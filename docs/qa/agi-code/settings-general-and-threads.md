@@ -155,7 +155,7 @@ First run: to confirm
 | 34 | Empty | Click "Archive" in the list | "No archived threads" with "Threads you archive stay here and can be restored at any time." | 3 s |
 | 35 | Error | Set up AGI-PAUSE | The command returns without words | 10 s |
 | 36 | Error | Wait 30 seconds | Nothing on screen has changed | 30 s |
-| 37 | Error | Click "Threads" in the list | Under "Text generation": "Connect an environment to choose its text generation model.". The other rows are greyed and show first values, not yours | 10 s |
+| 37 | Error | Click "Threads" in the list | Under "Text generation": "Connect an environment to choose its text generation model.". The other rows are greyed and keep your values | 10 s |
 | 38 | Offline | Click "General" in the list | General works and shows the values of this browser | 10 s |
 | 39 | Offline | Set up AGI-RESUME | Nothing jumps on General | 30 s |
 | 40 | Refresh | Reload | General opens again in the Settings window with the same values | 20 s |

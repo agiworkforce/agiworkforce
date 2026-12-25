@@ -87,7 +87,7 @@ First run: to confirm
 | 34 | Repeated press | Click the button "Remove snooze option 1" | Seven lines | 3 s |
 | 35 | Repeated press | Rapid-click "Add option" | There are 8 lines, never more | 5 s |
 | 36 | Session ends while idle | Set up AGI-SIGNOUT | The first tab still shows Threads; no pairing page | 30 s |
-| 37 | Session ends while idle | Look at "Resume after usage limits" | The rows are greyed and show first values, not yours: the switch is off. "Mark as done automatically" is gone and "Text generation" reads "Connect an environment to choose its text generation model." | 10 s |
+| 37 | Session ends while idle | Look at "Resume after usage limits" | The rows are greyed and keep your values. "Mark as done automatically" is gone and "Text generation" reads "Connect an environment to choose its text generation model." | 10 s |
 | 38 | Session ends while idle | Hover the switch "Resume after usage limits" | The words "Reconnect the selected environment to change this setting." | 3 s |
 | 39 | Session ends mid-action | Set up AGI-SIGNIN | The app opens | 30 s |
 | 40 | Session ends mid-action | Click the gear (Settings) | The Settings window | 5 s |
@@ -180,7 +180,7 @@ First run: to confirm
 | 33 | Loading | Set up AGI-RESUME | The Labs page with your switches | 30 s |
 | 34 | Repeated press | Rapid-click the switch "Thread pop-out windows" | Five presses from on leave it off | 3 s |
 | 35 | Session ends while idle | Set up AGI-SIGNOUT | The first tab still shows Labs; no pairing page | 30 s |
-| 36 | Session ends while idle | Hover the switch "Workflows" | It is greyed, shows off, not your value, and says "Reconnect the selected environment to change this setting.". "Skipped runs kept", "Fast worktree checkout" and "Delete old tool calls" are gone | 10 s |
+| 36 | Session ends while idle | Hover the switch "Workflows" | It is greyed, keeps your value, and says "Reconnect the selected environment to change this setting.". "Skipped runs kept", "Fast worktree checkout" and "Delete old tool calls" are gone | 10 s |
 | 37 | Session ends mid-action | Click the switch "Thread pop-out windows" | It moves: this choice is kept in this browser | 5 s |
 | 38 | Session ends mid-action | Set up AGI-SIGNIN | The app opens | 30 s |
 | 39 | Session ends mid-action | Click the gear (Settings) | The Settings window | 5 s |
@@ -288,4 +288,4 @@ These words cannot be produced here. When one shows, write where.
 
 - "All checkouts", "Unavailable project", "Unavailable environment", "Unavailable checkout" and "No environments" in the top line: a project or machine that has gone, or a second checkout.
 - "Reset all", "Reset it", "Apply to all", "Reset to inherited value", "Open all environments" and "Mixed. Enter instructions to apply to all selected targets.": two machines or projects whose values differ.
-- "Guest links" on Labs: hidden, because its cloud service is off. If the row shows, it is FAIL.
+- "Guest links" on Labs: hidden, because its cloud service is off. If the row shows, it is FAIL. Where that service is on, a person who is signed out of it sees "Sign in" in that row in place of the switch.

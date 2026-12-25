@@ -382,8 +382,8 @@ These cannot be produced with one GitHub account and a new repository. When one 
 - A narrow window: the lines "Involvement" and "Host" inside "Filters".
 - A published artifact: "Source", "Preview", "Previous", "Next". A diff the host cannot give: "Try again", "Technical details".
 - A pull request found through a stack: "Dismiss from thread", "Dismissed".
-- A second account: "Approve" (a box "Approve #" and the number asks first), "You approved", "Already asked", "Search people with access", "Nobody with access matches that.", "Allow edits from maintainers", "Saving…", "Could not save maintainer access".
-- A branch behind its base, a merge queue or auto-merge: "This branch is out-of-date with main.", "Update branch", "Update with rebase", "Auto-merge" and "Enable auto-merge" (a box asks first), "Disable auto-merge", "Remove from queue", "Queued (#", "Approve workflows to run", "Resolve conflicts", "Stacked on ", "Stacked pull request".
+- A second account: "Approve" (a box "Approve #" and the number asks first; the button reads "Approving..." while it runs), "You approved", "Already asked", "Search people with access", "Nobody with access matches that.", "Allow edits from maintainers", "Saving…", "Could not save maintainer access".
+- A branch behind its base, a merge queue or auto-merge: "This branch is out-of-date with main.", "Update branch", "Update with rebase", "Merge now", "Auto-merge" and "Enable auto-merge" (a box asks first), "Disable auto-merge", "Remove from queue", "Queued (#", "Approve workflows to run", "Resolve conflicts", "Stacked on ", "Stacked pull request".
 - After a merge or close: "Delete branch", "Deleting branch...", "Reconnect to delete this branch", "Revert changes" (a box asks first), "Branch deleted".
 - A push while the pull request is open: "New commits were pushed. A merge or review still applies to " and "Load new commits".
 - A list longer than one page: "Load more pull requests", "Narrow your search to find more pull requests.", "Updating pull requests".

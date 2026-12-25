@@ -116,7 +116,7 @@ First run: seen in part, 2026-12-25. Pictures show "Trust this folder?", "Workin
 | 29 | Repeated press | Rapid-click "Approve" | `a.txt` has one new line "y", not five | 30 s |
 | 30 | Session ends while idle | Type the line of step 13 with the path `s.txt` | The words stand in the field | 2 s |
 | 31 | Session ends while idle | Press Return | A card "Write s.txt?" with "Decline" and "Approve" | 2 s |
-| 32 | Session ends while idle | Set up AGI-SIGNOUT | A bar above the message box reads "is offline" after the machine name, with "did not accept this device" and "Reconnect". The page stays | 30 s |
+| 32 | Session ends while idle | Set up AGI-SIGNOUT | A bar above the message box reads "This browser was signed out" and "Pair it again to go on. What you typed stays here.", with "Pair again" and no "Reconnect". The page stays | 30 s |
 | 33 | Session ends while idle | Click "Approve" | `s.txt` is not written | 30 s |
 | 34 | Session ends mid-action | Set up AGI-SIGNIN | The app opens at its first page, with no bar above the message box | 30 s |
 | 35 | Session ends mid-action | Open the thread | The card for `s.txt` is still waiting for an answer | 30 s |
@@ -212,13 +212,13 @@ First run: seen in part, 2026-12-25. Pictures show the small copy mark under an 
 | 38 | Loading | Reload | Only the start screen with the logo, never "No messages yet" for a thread that has messages | 10 s |
 | 39 | Loading | Set up AGI-RESUME | All messages are back | 30 s |
 | 40 | Repeated press | Rapid-click "Fork from this response" | One new fork, not five, in the sidebar | 20 s |
-| 41 | Session ends while idle | Set up AGI-SIGNOUT | A bar above the message box reads "is offline" after the machine name, with "did not accept this device" and "Reconnect". The page stays | 30 s |
-| 42 | Session ends while idle | Click "Fork from this response" | No new thread appears in the sidebar; the bar reads "is offline" | 30 s |
+| 41 | Session ends while idle | Set up AGI-SIGNOUT | A bar above the message box reads "This browser was signed out" and "Pair it again to go on. What you typed stays here.", with "Pair again" and no "Reconnect". The page stays | 30 s |
+| 42 | Session ends while idle | Click "Fork from this response" | No new thread appears in the sidebar; the bar reads "This browser was signed out" | 30 s |
 | 43 | Session ends mid-action | Set up AGI-SIGNIN | The app opens at its first page, with no bar above the message box | 30 s |
 | 44 | Session ends mid-action | Drag over some words of an answer | The small bar with "Cite selection in composer" | 5 s |
 | 45 | Session ends mid-action | Click "Cite selection in composer" | "Comment on selected text" with "Add an optional comment..." | 5 s |
 | 46 | Session ends mid-action | Type `half` | The words stand in the field | 2 s |
-| 47 | Session ends mid-action | Set up AGI-SIGNOUT | The bar above the box reads "is offline"; "half" is not sent | 30 s |
+| 47 | Session ends mid-action | Set up AGI-SIGNOUT | The bar above the box reads "This browser was signed out"; "half" is not sent | 30 s |
 | 48 | Input limits | Set up AGI-SIGNIN | The app opens at its first page, with no bar above the message box | 30 s |
 | 49 | Input limits | Drag over some words of an answer | The small bar with "Cite selection in composer" | 5 s |
 | 50 | Input limits | Click "Cite selection in composer" | The comment editor | 5 s |
@@ -287,12 +287,12 @@ First run: seen in part, 2026-12-25. Pictures show "The agent needs a model", "N
 | 14 | Repeated press | Press Control C in Terminal 1 | The test model is stopped | 2 s |
 | 15 | Repeated press | Type `QA short` | The words stand in the box | 2 s |
 | 16 | Repeated press | Press Return | "The agent needs a model" with "Sign in" | 90 s |
-| 17 | Repeated press | Rapid-click "Sign in" | One terminal runs `agi login`. The code opens a new terminal for every press: write how many opened; more than one is a FAIL | 20 s |
-| 18 | Session ends while idle | Set up AGI-SIGNOUT | A bar above the message box reads "is offline" after the machine name, with "did not accept this device" and "Reconnect". The page stays | 30 s |
-| 19 | Session ends while idle | Click "Sign in" | No command runs in the terminal; the bar above the box reads "is offline" | 30 s |
+| 17 | Repeated press | Rapid-click "Sign in" | One terminal runs `agi login`, and every press shows that same one. More than one is a FAIL | 20 s |
+| 18 | Session ends while idle | Set up AGI-SIGNOUT | A bar above the message box reads "This browser was signed out" and "Pair it again to go on. What you typed stays here.", with "Pair again" and no "Reconnect". The page stays | 30 s |
+| 19 | Session ends while idle | Click "Sign in" | No command runs in the terminal; the bar above the box reads "This browser was signed out" | 30 s |
 | 20 | Session ends mid-action | Set up AGI-SIGNIN | The app opens at its first page, with no bar above the message box | 30 s |
 | 21 | Session ends mid-action | Click "Sign in" | The terminal opens and runs `agi login` | 20 s |
-| 22 | Session ends mid-action | Set up AGI-SIGNOUT while it waits | The bar reads "is offline" and the terminal shows nothing new | 30 s |
+| 22 | Session ends mid-action | Set up AGI-SIGNOUT while it waits | The bar reads "This browser was signed out" and the terminal shows nothing new | 30 s |
 | 23 | Input limits | Look at the help text | There is no field here; the only control is "Sign in" | 2 s |
 | 24 | Empty | Open a new thread while no model runs | "What should we build in code?" and no error before you send | 5 s |
 | 25 | Error | Look at the terminal after a failed `agi login` | The terminal says why the sign-in failed, in a sentence | 20 s |
@@ -356,11 +356,11 @@ First run: to confirm
 | 19 | Loading | Click the square | The lines stop | 10 s |
 | 20 | Loading | Reload | What had arrived is still there | 20 s |
 | 21 | Repeated press | Rapid-click "Copy code" | "Copied" once, no error | 3 s |
-| 22 | Session ends while idle | Set up AGI-SIGNOUT | A bar above the message box reads "is offline" after the machine name, with "did not accept this device" and "Reconnect". The page stays | 30 s |
+| 22 | Session ends while idle | Set up AGI-SIGNOUT | A bar above the message box reads "This browser was signed out" and "Pair it again to go on. What you typed stays here.", with "Pair again" and no "Reconnect". The page stays | 30 s |
 | 23 | Session ends while idle | Click the file link | No file text that was not read before. Not settled by code: write what opens | 30 s |
 | 24 | Session ends mid-action | Set up AGI-SIGNIN | The app opens at its first page, with no bar above the message box | 30 s |
 | 25 | Session ends mid-action | Click the table's copy button | The menu with "Copy as Markdown" | 5 s |
-| 26 | Session ends mid-action | Set up AGI-SIGNOUT | The bar reads "is offline" and no text of another thread shows | 30 s |
+| 26 | Session ends mid-action | Set up AGI-SIGNOUT | The bar reads "This browser was signed out" and no text of another thread shows | 30 s |
 | 27 | Input limits | Set up AGI-SIGNIN | The app opens at its first page, with no bar above the message box | 30 s |
 | 28 | Input limits | Type `QA echo <script>alert(1)</script>` | The words stand in the box | 2 s |
 | 29 | Input limits | Press Return | The answer shows the characters as text; no dialog of the browser opens | 30 s |

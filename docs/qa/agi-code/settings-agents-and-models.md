@@ -86,12 +86,12 @@ First run: to confirm
 | 24 | Loading | Reload | Only the start screen with the logo, never "No agents configured." | 20 s |
 | 25 | Loading | Set up AGI-RESUME | The card, and nothing jumps after it arrives | 30 s |
 | 26 | Repeated press | Rapid-click "Refresh agent status" | One check: the line reads "Refreshing agents" once, then a new "Checked" time | 30 s |
-| 27 | Session ends while idle | Set up AGI-SIGNOUT | The whole page is replaced by "Reconnect ", the machine name and " to change its settings." | 30 s |
+| 27 | Session ends while idle | Set up AGI-SIGNOUT | The page stays, greyed, under "This browser was signed out. Pair it again to change these settings." with "Pair again" | 30 s |
 | 28 | Session ends while idle | Reload | The page "Pair with this environment" | 20 s |
 | 29 | Session ends mid-action | Set up AGI-SIGNIN | The app opens | 30 s |
 | 30 | Session ends mid-action | Set up AGI-AGENTS | "AGI" is on | 20 s |
 | 31 | Session ends mid-action | Type `QA Lost` into "Display name" | The words stand in the field | 2 s |
-| 32 | Session ends mid-action | Set up AGI-SIGNOUT | The whole page is replaced by "Reconnect ", the machine name and " to change its settings." Your typed words are gone | 30 s |
+| 32 | Session ends mid-action | Set up AGI-SIGNOUT | The page stays, greyed, under "This browser was signed out. Pair it again to change these settings." with "Pair again" | 30 s |
 | 33 | Session ends mid-action | Set up AGI-SIGNIN | The app opens | 30 s |
 | 34 | Input limits | Set up AGI-AGENTS | The list reads "AGI" or "QA Lost": write which. The name is saved when the field loses the cursor | 20 s |
 | 35 | Input limits | Clear "Display name" | The field is empty | 2 s |
@@ -104,7 +104,7 @@ First run: to confirm
 | 42 | Empty | Press Tab | The list reads "AGI" | 5 s |
 | 43 | Error | Set up AGI-PAUSE | The command returns without words | 10 s |
 | 44 | Error | Click "Refresh agent status" within 10 seconds | "Refreshing agents" | 5 s |
-| 45 | Error | Wait 30 seconds | The whole page is replaced by "Reconnect ", the machine name and " to change its settings." | 40 s |
+| 45 | Error | Wait 30 seconds | The page stays, greyed, under "Reconnect ", the machine name and " to change its settings." | 40 s |
 | 46 | Offline | Set up AGI-RESUME | The card comes back | 30 s |
 | 47 | Offline | Look at the card | "Available" and the name "AGI" | 10 s |
 | 48 | Refresh | Reload | The page "Agents" with the agent on, named "AGI", "Available" | 30 s |
@@ -162,7 +162,7 @@ First run: to confirm
 | 22 | Click "Enable all" | The switches are on and the button reads "Disable all" | 5 s |
 | 23 | Click the switch "Show agi-test-model in the model picker" | It goes off; its hint is "Hidden from picker" | 3 s |
 | 24 | Click that switch | It goes on: "Shown in picker" | 3 s |
-| 25 | Click the bin on `QA Model` ("Remove custom model") | The row goes at once, with no question | 5 s |
+| 25 | Click the bin on `QA Model` ("Remove custom model") | A box "Remove QA Model?" with "Its settings go with it. To use it again, add it once more." Click "Confirm": the row goes | 5 s |
 
 ### Edge cases
 
@@ -174,12 +174,12 @@ First run: to confirm
 | 29 | Repeated press | Click "Add custom model" | The field "Model ID" | 3 s |
 | 30 | Repeated press | Type `qa-twice` | The words stand in the field | 2 s |
 | 31 | Repeated press | Rapid-click "Add" | One row `qa-twice`, not five | 10 s |
-| 32 | Session ends while idle | Set up AGI-SIGNOUT | The whole page is replaced by "Reconnect ", the machine name and " to change its settings." | 30 s |
+| 32 | Session ends while idle | Set up AGI-SIGNOUT | The page stays, greyed, under "This browser was signed out. Pair it again to change these settings." with "Pair again" | 30 s |
 | 33 | Session ends mid-action | Set up AGI-SIGNIN | The app opens | 30 s |
 | 34 | Session ends mid-action | Set up AGI-AGENTS | `qa-twice` is there once | 20 s |
 | 35 | Session ends mid-action | Click "Add custom model" | The field "Model ID" | 3 s |
 | 36 | Session ends mid-action | Type `qa-lost` | The words stand in the field | 2 s |
-| 37 | Session ends mid-action | Set up AGI-SIGNOUT | The whole page is replaced by "Reconnect ", the machine name and " to change its settings." | 30 s |
+| 37 | Session ends mid-action | Set up AGI-SIGNOUT | The page stays, greyed, under "This browser was signed out. Pair it again to change these settings." with "Pair again" | 30 s |
 | 38 | Session ends mid-action | Set up AGI-SIGNIN | The app opens | 30 s |
 | 39 | Input limits | Set up AGI-AGENTS | No row `qa-lost`: what was only typed is gone | 20 s |
 | 40 | Input limits | Click "Add custom model" | The field "Model ID" | 3 s |
@@ -192,12 +192,12 @@ First run: to confirm
 | 47 | Input limits | Clear "Model ID" | The field is empty | 2 s |
 | 48 | Input limits | Type `<b> 😀 سلام` | The words stand in the field | 2 s |
 | 49 | Input limits | Press Return | A row with those characters as text | 10 s |
-| 50 | Input limits | Click "Remove custom model" on that row | The row goes at once | 5 s |
+| 50 | Input limits | Click "Remove custom model" on that row, then "Confirm" | The row goes | 5 s |
 | 51 | Empty | Look for "Filter models" | Without the box, mark this step and the next BLOCKED: the list is short | 3 s |
 | 52 | Empty | Type `zzzz` into "Filter models" | "No models match." | 3 s |
 | 53 | Error | Set up AGI-PAUSE | The command returns without words | 10 s |
 | 54 | Error | Click the star of `agi-test-model` within 10 seconds | The star fills | 3 s |
-| 55 | Error | Wait 30 seconds | The whole page is replaced by "Reconnect ", the machine name and " to change its settings." | 40 s |
+| 55 | Error | Wait 30 seconds | The page stays, greyed, under "Reconnect ", the machine name and " to change its settings." | 40 s |
 | 56 | Offline | Set up AGI-RESUME | The card comes back | 30 s |
 | 57 | Offline | Look at the star of `agi-test-model` | Write whether it is filled: the frozen server may still take the press when it wakes | 10 s |
 | 58 | Refresh | Reload | The order, the stars and the custom rows are as they were before the reload | 30 s |
@@ -257,18 +257,18 @@ First run: to confirm
 | --- | --- | --- | --- | --- |
 | 20 | Loading | Set up AGI-PAUSE | The command returns without words | 10 s |
 | 21 | Loading | Click "Add agent" within 10 seconds | The dialog opens | 5 s |
-| 22 | Loading | Wait 30 seconds | The dialog is gone. The whole page is replaced by "Reconnect ", the machine name and " to change its settings." | 40 s |
+| 22 | Loading | Wait 30 seconds | The dialog stays open with your words. Behind it the page reads "Reconnect ", the machine name and " to change its settings." | 40 s |
 | 23 | Loading | Set up AGI-RESUME | The page comes back with no dialog | 30 s |
 | 24 | Repeated press | Click "Add agent" | The dialog, at its first step, under "Agent" | 3 s |
 | 25 | Repeated press | Click "Next" | The step with "Label" | 3 s |
 | 26 | Repeated press | Type `QA Twice` | "Instance ID" reads "agi_qa_twice" | 2 s |
 | 27 | Repeated press | Press Return | The step with "Add instance" | 5 s |
 | 28 | Repeated press | Rapid-click "Add instance" | One "QA Twice" in the list and one toast | 15 s |
-| 29 | Session ends while idle | Set up AGI-SIGNOUT | The whole page is replaced by "Reconnect ", the machine name and " to change its settings." | 30 s |
+| 29 | Session ends while idle | Set up AGI-SIGNOUT | The page stays, greyed, under "This browser was signed out. Pair it again to change these settings." with "Pair again" | 30 s |
 | 30 | Session ends mid-action | Set up AGI-SIGNIN | The app opens | 30 s |
 | 31 | Session ends mid-action | Set up AGI-AGENTS | "QA Twice" is there once | 20 s |
 | 32 | Session ends mid-action | Click "Add agent" | The dialog "Add agent" | 3 s |
-| 33 | Session ends mid-action | Set up AGI-SIGNOUT | The dialog closes by itself. The whole page is replaced by "Reconnect ", the machine name and " to change its settings." | 30 s |
+| 33 | Session ends mid-action | Set up AGI-SIGNOUT | The dialog stays open with your words. Behind it the page reads "This browser was signed out. Pair it again to change these settings." | 30 s |
 | 34 | Session ends mid-action | Set up AGI-SIGNIN | The app opens | 30 s |
 | 35 | Input limits | Set up AGI-AGENTS | No new agent beside "AGI" and "QA Twice" | 20 s |
 | 36 | Input limits | Click "Add agent" | The dialog "Add agent" | 3 s |
@@ -332,7 +332,7 @@ First run: to confirm
 | --- | --- | --- | --- | --- |
 | 5 | Loading | Reload | The "Agents" page loads and no other company's button appears late | 20 s |
 | 6 | Repeated press | Rapid-click the button "Refresh agent status" | One check, and still one agent in the list | 30 s |
-| 7 | Session ends while idle | Set up AGI-SIGNOUT | The whole page is replaced by "Reconnect ", the machine name and " to change its settings." | 30 s |
+| 7 | Session ends while idle | Set up AGI-SIGNOUT | The page stays, greyed, under "This browser was signed out. Pair it again to change these settings." with "Pair again" | 30 s |
 | 8 | Session ends mid-action | Reload | The page "Pair with this environment" | 20 s |
 | 9 | Session ends mid-action | Set up AGI-SIGNIN | The app opens | 30 s |
 | 10 | Input limits | Click the gear (Settings) | The Settings window | 5 s |
@@ -340,7 +340,7 @@ First run: to confirm
 | 12 | Empty | Press Escape | The search box is empty and the list of pages is back | 3 s |
 | 13 | Error | Click "Agents" | The page with the card of "AGI" | 5 s |
 | 14 | Error | Set up AGI-PAUSE | The command returns without words | 10 s |
-| 15 | Error | Wait 30 seconds | The whole page is replaced by "Reconnect ", the machine name and " to change its settings." | 40 s |
+| 15 | Error | Wait 30 seconds | The page stays, greyed, under "Reconnect ", the machine name and " to change its settings." | 40 s |
 | 16 | Offline | Set up AGI-RESUME | The page comes back with only "AGI" | 30 s |
 | 17 | Refresh | Reload | The "Agents" page with only "AGI" | 20 s |
 

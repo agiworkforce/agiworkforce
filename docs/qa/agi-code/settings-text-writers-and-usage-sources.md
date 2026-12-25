@@ -66,18 +66,18 @@ First run: to confirm
 | --- | --- | --- | --- | --- |
 | 24 | Loading | Set up AGI-PAUSE | The command returns without words | 10 s |
 | 25 | Loading | Click "Add generator" within 10 seconds | The dialog opens | 5 s |
-| 26 | Loading | Wait 30 seconds | The dialog is gone. The whole page is replaced by "Reconnect ", the machine name and " to change its settings." | 40 s |
+| 26 | Loading | Wait 30 seconds | The dialog stays open with your words. Behind it the page reads "Reconnect ", the machine name and " to change its settings." | 40 s |
 | 27 | Loading | Set up AGI-RESUME | The page comes back | 30 s |
 | 28 | Repeated press | Click "Add generator" | The dialog "Add a text generator" | 3 s |
 | 29 | Repeated press | Click "Custom" | "Base URL" | 3 s |
 | 30 | Repeated press | Type `http://localhost:1234/v1` into "Base URL" | "Connect" can be clicked | 2 s |
 | 31 | Repeated press | Rapid-click "Connect" | One check runs and the step "Use it" shows | 30 s |
 | 32 | Repeated press | Click "Done" | One generator in the list, not more | 10 s |
-| 33 | Session ends while idle | Set up AGI-SIGNOUT | The whole page is replaced by "Reconnect ", the machine name and " to change its settings." | 30 s |
+| 33 | Session ends while idle | Set up AGI-SIGNOUT | The page stays, greyed, under "This browser was signed out. Pair it again to change these settings." with "Pair again" | 30 s |
 | 34 | Session ends mid-action | Set up AGI-SIGNIN | The app opens | 30 s |
 | 35 | Session ends mid-action | Set up AGI-AGENTS | The generator is there once | 20 s |
 | 36 | Session ends mid-action | Click "Add generator" | The dialog "Add a text generator" | 3 s |
-| 37 | Session ends mid-action | Set up AGI-SIGNOUT | The dialog closes by itself. The whole page is replaced by "Reconnect ", the machine name and " to change its settings." | 30 s |
+| 37 | Session ends mid-action | Set up AGI-SIGNOUT | The dialog stays open with your words. Behind it the page reads "This browser was signed out. Pair it again to change these settings." | 30 s |
 | 38 | Session ends mid-action | Set up AGI-SIGNIN | The app opens | 30 s |
 | 39 | Input limits | Set up AGI-AGENTS | One generator | 20 s |
 | 40 | Input limits | Click "Add generator" | The dialog "Add a text generator" | 3 s |
@@ -140,12 +140,12 @@ First run: to confirm
 | --- | --- | --- | --- | --- |
 | 11 | Loading | Set up AGI-PAUSE | The command returns without words | 10 s |
 | 12 | Loading | Click "Add HTTP source" within 10 seconds | The dialog opens | 5 s |
-| 13 | Loading | Wait 30 seconds | The dialog is gone. The whole page is replaced by "Reconnect ", the machine name and " to change its settings." | 40 s |
+| 13 | Loading | Wait 30 seconds | The dialog stays open with your words. Behind it the page reads "Reconnect ", the machine name and " to change its settings." | 40 s |
 | 14 | Loading | Set up AGI-RESUME | The page comes back with "No usage sources configured." | 30 s |
 | 15 | Repeated press | Click "Add HTTP source" | The dialog "Add an HTTP quota source" | 3 s |
 | 16 | Repeated press | Type `http://localhost:1234/quota` into "Endpoint URL" | "Add source" can be clicked | 2 s |
 | 17 | Repeated press | Rapid-click "Add source" | The dialog closes and one row shows | 10 s |
-| 18 | Session ends while idle | Set up AGI-SIGNOUT | The whole page is replaced by "Reconnect ", the machine name and " to change its settings." | 30 s |
+| 18 | Session ends while idle | Set up AGI-SIGNOUT | The page stays, greyed, under "This browser was signed out. Pair it again to change these settings." with "Pair again" | 30 s |
 | 19 | Session ends mid-action | Set up AGI-SIGNIN | The app opens | 30 s |
 | 20 | Session ends mid-action | Set up AGI-AGENTS | The row is there once | 20 s |
 | 21 | Session ends mid-action | Click "Remove" on the row | The box "Remove QA source?" | 3 s |
@@ -161,7 +161,7 @@ First run: to confirm
 | 31 | Error | Type `not-an-address` into "Endpoint URL" | "Add source" stays greyed out | 3 s |
 | 32 | Offline | Press Escape | The dialog closes and Settings stays open | 3 s |
 | 33 | Offline | Set up AGI-PAUSE | The command returns without words | 10 s |
-| 34 | Offline | Wait 30 seconds | The whole page is replaced by "Reconnect ", the machine name and " to change its settings." | 40 s |
+| 34 | Offline | Wait 30 seconds | The page stays, greyed, under "Reconnect ", the machine name and " to change its settings." | 40 s |
 | 35 | Offline | Set up AGI-RESUME | "No usage sources configured." | 30 s |
 | 36 | Refresh | Reload | "No usage sources configured." | 30 s |
 

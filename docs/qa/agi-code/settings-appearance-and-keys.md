@@ -407,7 +407,7 @@ First run: to confirm
 | 29 | Repeated press | Press ⌘ + Shift + Y | "Save" is ready | 5 s |
 | 30 | Repeated press | Rapid-click "Save" | One row "Usage: Open" with ⌘ ⇧ Y, no second one | 10 s |
 | 31 | Session ends while idle | Set up AGI-SIGNOUT | The first tab still shows Keybindings; no pairing page | 30 s |
-| 32 | Session ends while idle | Look at "Usage: Open" | The list shows the standard keys, ⌘ U, not yours, under "Connect an environment to change keybindings.". "Add keybinding" is greyed out | 10 s |
+| 32 | Session ends while idle | Look at "Usage: Open" | The list still shows your own keys, under "Connect an environment to change keybindings.". "Add keybinding" is greyed out | 10 s |
 | 33 | Session ends mid-action | Click the keys of "Usage: Open" | Nothing happens | 5 s |
 | 34 | Session ends mid-action | Set up AGI-SIGNIN | The app opens | 30 s |
 | 35 | Input limits | Click the gear (Settings) | The Settings window | 5 s |

@@ -1,7 +1,7 @@
 {
   "$comment": "Written by node scripts/qa/inventory.mjs --snapshot-agi-code from the AGI Code checkout. Do not edit.",
-  "commit": "fba3ca3e1cc35b68ac3381b6ec5ba575cd550a39",
-  "changedFiles": 92,
+  "commit": "661127e5487ff4fe898f88ead2ad6d9572decb23",
+  "changedFiles": 63,
   "entries": [
     {
       "id": "agi-code:/",
@@ -890,7 +890,7 @@
       "seenOn": ["/", "/settings/labs", "/issues"],
       "seenOnCount": 36,
       "controls": 28,
-      "unlabelled": [654, 774, 1596],
+      "unlabelled": [655, 775, 1605],
       "labels": [
         "Setup Required",
         "Repository",
@@ -1339,7 +1339,7 @@
       "seenOn": ["/settings/scheduled-tasks"],
       "seenOnCount": 1,
       "controls": 44,
-      "unlabelled": [343, 1307, 1608, 1967, 2078, 2109, 2149, 2379, 2396, 2452, 2477],
+      "unlabelled": [358, 1342, 1643, 2036, 2147, 2178, 2218, 2474, 2491, 2547, 2572],
       "labels": [
         "Add filter",
         "Filter {…} path",
@@ -1407,7 +1407,7 @@
       "seenOnCount": 1,
       "controls": 4,
       "unlabelled": [],
-      "labels": ["Add agent", "Edit", "Remove", "Remove provider"]
+      "labels": ["Add provider", "Edit", "Remove", "Remove provider"]
     },
     {
       "id": "dialog:agi-code/server-browser-surface",
@@ -1679,17 +1679,6 @@
         "Remove selected",
         "Remove theme"
       ]
-    },
-    {
-      "id": "dialog:agi-code/thread-details-pr-row",
-      "surface": "agi-code",
-      "kind": "dialog",
-      "source": "apps/web/src/components/chat/ThreadDetailsPrRow.tsx",
-      "seenOn": ["/", "/settings/labs", "/issues"],
-      "seenOnCount": 36,
-      "controls": 2,
-      "unlabelled": [],
-      "labels": ["Stop watching #{…}", "Merge"]
     },
     {
       "id": "dialog:agi-code/thread-group",
@@ -2036,7 +2025,7 @@
       "surface": "agi-code",
       "kind": "menu",
       "source": "apps/web/src/components/chat/ComposerFooterControls.tsx",
-      "seenOn": ["/", "/settings/labs", "/issues"],
+      "seenOn": ["/settings/scheduled-tasks", "/", "/settings/labs"],
       "seenOnCount": 36,
       "controls": 1,
       "unlabelled": [],
@@ -2047,7 +2036,7 @@
       "surface": "agi-code",
       "kind": "menu",
       "source": "apps/web/src/components/chat/ComposerModelEffort.tsx",
-      "seenOn": ["/", "/settings/labs", "/issues"],
+      "seenOn": ["/settings/scheduled-tasks", "/", "/settings/labs"],
       "seenOnCount": 36,
       "controls": 8,
       "unlabelled": [257, 260, 455, 556, 643, 645, 702],
@@ -2458,8 +2447,8 @@
       "source": "apps/web/src/components/pullRequest/PullRequestActionsMenu.tsx",
       "seenOn": ["/issues", "/pull-requests", "/workflows"],
       "seenOnCount": 36,
-      "controls": 13,
-      "unlabelled": [467],
+      "controls": 17,
+      "unlabelled": [454],
       "labels": [
         "Refresh",
         "Opening...",
@@ -2476,14 +2465,18 @@
         "Saving…",
         "Ready for review",
         "Convert to draft",
+        "Merge now",
         "Remove from queue",
         "Disable auto-merge",
+        "Enable auto-merge",
         "Copy link",
         "Copy",
         "PR",
         "number",
+        "Close {…}",
         "Reopen",
         "pull request",
+        "Revert changes",
         "Deleting branch...",
         "Delete branch",
         "Reconnect to delete this branch"
@@ -2545,8 +2538,8 @@
       "source": "apps/web/src/components/pullRequest/PullRequestDetailActions.tsx",
       "seenOn": ["/issues", "/pull-requests", "/workflows"],
       "seenOnCount": 36,
-      "controls": 5,
-      "unlabelled": [],
+      "controls": 7,
+      "unlabelled": [576],
       "labels": [
         "In a separate worktree",
         "Its own folder and thread. Nothing you have open moves.",
@@ -2555,6 +2548,8 @@
         "Preparing...",
         "Resolve conflicts",
         "Ready for review",
+        "Approving...",
+        "Approve workflows to run",
         "Finish review"
       ]
     },
@@ -2979,7 +2974,7 @@
       "seenOn": ["/issues", "/pull-requests", "/workflows"],
       "seenOnCount": 36,
       "controls": 8,
-      "unlabelled": [234],
+      "unlabelled": [236],
       "labels": [
         "Copy link",
         "Open",
@@ -3230,7 +3225,7 @@
         "Copy preview",
         "Copy contents",
         "Preparing file…",
-        "Save file",
+        "Download a copy",
         "Add to chat",
         "Remove from draft",
         "Close"
@@ -3587,10 +3582,10 @@
       "surface": "agi-code",
       "kind": "panel",
       "source": "apps/web/src/components/chat/ComposerPrimaryActions.tsx",
-      "seenOn": ["/", "/settings/labs", "/issues"],
+      "seenOn": ["/", "/settings/labs", "/settings/scheduled-tasks"],
       "seenOnCount": 36,
       "controls": 6,
-      "unlabelled": [410, 509],
+      "unlabelled": [419, 518],
       "labels": [
         "Stopping",
         "Stop generation",
@@ -4140,7 +4135,7 @@
       "unlabelled": [2437],
       "labels": [
         "Preparing file…",
-        "Save file",
+        "Download a copy",
         "Disable word wrap",
         "Enable word wrap",
         "Copied",
@@ -5577,7 +5572,7 @@
       "seenOn": ["/pull-requests", "/issues", "/workflows"],
       "seenOnCount": 36,
       "controls": 1,
-      "unlabelled": [119],
+      "unlabelled": [123],
       "labels": ["Close", "Merge", "Ready for review", "Reopen"]
     },
     {
@@ -5796,6 +5791,17 @@
       ]
     },
     {
+      "id": "panel:agi-code/scheduled-task-permission",
+      "surface": "agi-code",
+      "kind": "panel",
+      "source": "apps/web/src/components/settings/ScheduledTaskPermission.tsx",
+      "seenOn": ["/settings/scheduled-tasks"],
+      "seenOnCount": 1,
+      "controls": 1,
+      "unlabelled": [114],
+      "labels": []
+    },
+    {
       "id": "panel:agi-code/secret-request-card",
       "surface": "agi-code",
       "kind": "panel",
@@ -5870,8 +5876,8 @@
       "seenOnCount": 7,
       "controls": 50,
       "unlabelled": [
-        338, 397, 433, 993, 1171, 1248, 1292, 1381, 1485, 1536, 1583, 1685, 1741, 1824, 1884, 1947,
-        2087, 2531, 2725, 2771
+        341, 400, 436, 1008, 1186, 1263, 1307, 1396, 1500, 1551, 1598, 1700, 1756, 1839, 1899, 1962,
+        2102, 2546, 2740, 2786
       ],
       "labels": [
         "Open downloads",
@@ -5908,6 +5914,17 @@
         "{…} + Enter for multiline prompts",
         "{…} + Enter always"
       ]
+    },
+    {
+      "id": "panel:agi-code/settings-reconnect-notice",
+      "surface": "agi-code",
+      "kind": "panel",
+      "source": "apps/web/src/components/settings/SettingsReconnectNotice.tsx",
+      "seenOn": ["/settings/providers", "/settings/secrets"],
+      "seenOnCount": 2,
+      "controls": 1,
+      "unlabelled": [],
+      "labels": ["Pair again"]
     },
     {
       "id": "panel:agi-code/settings-scope-notice",
@@ -6400,6 +6417,17 @@
       "labels": []
     },
     {
+      "id": "panel:agi-code/thread-details-pr-row",
+      "surface": "agi-code",
+      "kind": "panel",
+      "source": "apps/web/src/components/chat/ThreadDetailsPrRow.tsx",
+      "seenOn": ["/", "/settings/labs", "/issues"],
+      "seenOnCount": 36,
+      "controls": 1,
+      "unlabelled": [],
+      "labels": ["Stop watching #{…}"]
+    },
+    {
       "id": "panel:agi-code/thread-details-tasks",
       "surface": "agi-code",
       "kind": "panel",
@@ -6814,6 +6842,7 @@
       "labels": [
         "Hide this server's threads. Switch it on again in Environments.",
         "Disconnect server",
+        "Pair again",
         "Reload",
         "Retry now",
         "Reconnect"
@@ -6899,7 +6928,7 @@
       "seenOn": ["/settings/voice"],
       "seenOnCount": 1,
       "controls": 32,
-      "unlabelled": [354, 925, 968, 1591, 1725, 1907, 2026],
+      "unlabelled": [355, 926, 969, 1602, 1736, 1918, 2037],
       "labels": [
         "Cancel {…} download",
         "Download",
@@ -6953,7 +6982,7 @@
       "seenOn": ["/settings/appearance"],
       "seenOnCount": 1,
       "controls": 7,
-      "unlabelled": [3852],
+      "unlabelled": [3861],
       "labels": [
         "Clear search history",
         "Add project",
@@ -7011,7 +7040,7 @@
       "seenOn": ["/welcome"],
       "seenOnCount": 1,
       "controls": 20,
-      "unlabelled": [967, 1066, 1192, 1762, 1834, 1904],
+      "unlabelled": [969, 1068, 1194, 1764, 1836, 1906],
       "labels": [
         "Back",
         "Start without an agent",

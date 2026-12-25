@@ -128,14 +128,14 @@ First run: seen in part, 2026-12-25. Pictures show the empty box with "Ask anyth
 | 31 | Loading | Press Return | The message is sent and answered once | 30 s |
 | 32 | Repeated press | Type `QA echo once` | The words stand in the field | 2 s |
 | 33 | Repeated press | Rapid-click the arrow button | "QA echo once" stands once and no second message is sent. Not settled by code: the stop square takes the arrow's place under the pointer; write whether the later clicks stopped the answer | 30 s |
-| 34 | Session ends while idle | Set up AGI-SIGNOUT | A bar above the message box reads "is offline" after the machine name, with "did not accept this device" and "Reconnect". The page stays | 30 s |
+| 34 | Session ends while idle | Set up AGI-SIGNOUT | A bar above the message box reads "This browser was signed out" and "Pair it again to go on. What you typed stays here.", with "Pair again" and no "Reconnect". The page stays | 30 s |
 | 35 | Session ends while idle | Type `QA short` in the first tab | The words stand in the field | 2 s |
 | 36 | Session ends while idle | Press Return | A notice "Not connected: message not sent"; the words stay in the box | 10 s |
 | 37 | Session ends mid-action | Set up AGI-SIGNIN | The app opens at its first page | 30 s |
 | 38 | Session ends mid-action | Click that thread in the sidebar | The thread opens with "QA short" still in the box | 10 s |
 | 39 | Session ends mid-action | Clear the box | The field is empty | 2 s |
 | 40 | Session ends mid-action | Type `half a thought` | The words stand in the field | 2 s |
-| 41 | Session ends mid-action | Set up AGI-SIGNOUT | The bar reads "is offline" and "half a thought" stays in the box | 30 s |
+| 41 | Session ends mid-action | Set up AGI-SIGNOUT | The bar reads "This browser was signed out" and "half a thought" stays in the box | 30 s |
 | 42 | Session ends mid-action | Set up AGI-SIGNIN | The app opens at its first page, with no bar above the message box | 30 s |
 | 43 | Session ends mid-action | Open the same thread | "half a thought" is still in the box | 20 s |
 | 44 | Input limits | Clear the box | The field is empty | 2 s |
@@ -226,7 +226,7 @@ First run: to confirm
 | 32 | Repeated press | Type `QA files` | The words stand in the field | 2 s |
 | 33 | Repeated press | Rapid-click the arrow | One message with one "items.csv". Not settled by code: write whether the later clicks stopped the answer | 30 s |
 | 34 | Session ends while idle | Drag `notes.txt` on | A card "notes.txt" in the box | 5 s |
-| 35 | Session ends while idle | Set up AGI-SIGNOUT | A bar above the message box reads "is offline" after the machine name, with "did not accept this device" and "Reconnect". The page stays | 30 s |
+| 35 | Session ends while idle | Set up AGI-SIGNOUT | A bar above the message box reads "This browser was signed out" and "Pair it again to go on. What you typed stays here.", with "Pair again" and no "Reconnect". The page stays | 30 s |
 | 36 | Session ends while idle | Press Return | A notice "Not connected: message not sent"; the card stays | 10 s |
 | 37 | Session ends mid-action | Set up AGI-SIGNIN | The app opens at its first page, with no bar above the message box | 30 s |
 | 38 | Session ends mid-action | Click the thread in the sidebar | The card "notes.txt" is in the box again | 20 s |
@@ -319,7 +319,7 @@ First run: seen in part, 2026-12-25. Pictures show the model list with "Search m
 | 38 | Repeated press | Rapid-click "Approve" | The file is written once; no second approval appears for it | 30 s |
 | 39 | Session ends while idle | Type the same tool line with `c.txt` | The words stand in the field | 2 s |
 | 40 | Session ends while idle | Press Return | A card "Write c.txt?" | 30 s |
-| 41 | Session ends while idle | Set up AGI-SIGNOUT | A bar above the message box reads "is offline" after the machine name, with "did not accept this device" and "Reconnect". The page stays | 30 s |
+| 41 | Session ends while idle | Set up AGI-SIGNOUT | A bar above the message box reads "This browser was signed out" and "Pair it again to go on. What you typed stays here.", with "Pair again" and no "Reconnect". The page stays | 30 s |
 | 42 | Session ends while idle | Click "Approve" | Nothing is written: `ls ~/agi-qa-files/code` has no `c.txt` | 30 s |
 | 43 | Session ends mid-action | Set up AGI-SIGNIN | The app opens at its first page, with no bar above the message box | 30 s |
 | 44 | Session ends mid-action | Click the thread in the sidebar | The card "Write c.txt?" is still waiting | 20 s |
@@ -404,13 +404,13 @@ First run: to confirm
 | 26 | Repeated press | Clear the box | The field is empty | 2 s |
 | 27 | Repeated press | Type `x` | The letter stands in the box | 2 s |
 | 28 | Repeated press | Press Command S five times fast | The presses stash and restore in turn; after the fifth, the box is empty and the mark reads "Stashed prompts: 1. Open stash." | 5 s |
-| 29 | Session ends while idle | Set up AGI-SIGNOUT | A bar above the message box reads "is offline" after the machine name, with "did not accept this device" and "Reconnect". The page stays | 30 s |
-| 30 | Session ends while idle | Type `@h` in the first tab | No list of files shows; the bar still reads "is offline" | 30 s |
+| 29 | Session ends while idle | Set up AGI-SIGNOUT | A bar above the message box reads "This browser was signed out" and "Pair it again to go on. What you typed stays here.", with "Pair again" and no "Reconnect". The page stays | 30 s |
+| 30 | Session ends while idle | Type `@h` in the first tab | No list of files shows; the bar still reads "This browser was signed out" | 30 s |
 | 31 | Session ends mid-action | Set up AGI-SIGNIN | The app opens at its first page, with no bar above the message box | 30 s |
 | 32 | Session ends mid-action | Clear the box | The field is empty | 2 s |
 | 33 | Session ends mid-action | Type `half` | The words stand in the field | 2 s |
 | 34 | Session ends mid-action | Press Command S | The box empties and the stash mark shows | 3 s |
-| 35 | Session ends mid-action | Set up AGI-SIGNOUT | The bar reads "is offline" and the mark stays | 30 s |
+| 35 | Session ends mid-action | Set up AGI-SIGNOUT | The bar reads "This browser was signed out" and the mark stays | 30 s |
 | 36 | Input limits | Set up AGI-SIGNIN | The app opens at its first page | 5 s |
 | 37 | Input limits | Click the thread in the sidebar | The stash mark is still there, so the stash stayed in this browser | 10 s |
 | 38 | Input limits | Type `@` | The list of files | 5 s |

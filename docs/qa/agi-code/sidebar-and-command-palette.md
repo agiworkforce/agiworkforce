@@ -187,7 +187,7 @@ First run: seen in part, 2026-12-25. Pictures show "AGI Code" at the top with a 
 | 65 | Loading | Reload | "Loading" or grey rows, never "No threads yet" for a list that has threads | 10 s |
 | 66 | Loading | Set up AGI-RESUME | The rows are back | 30 s |
 | 67 | Repeated press | Rapid-click "Mark as done" on one row | That thread is under "Done" once and no other row moved with it | 10 s |
-| 68 | Session ends while idle | Set up AGI-SIGNOUT | A bar above the message box reads "is offline" after the machine name, with "did not accept this device" and "Reconnect". The page stays | 30 s |
+| 68 | Session ends while idle | Set up AGI-SIGNOUT | A bar above the message box reads "This browser was signed out" and "Pair it again to go on. What you typed stays here.", with "Pair again" and no "Reconnect". The page stays | 30 s |
 | 69 | Session ends while idle | Right-click a row | The menu of that row is open | 5 s |
 | 70 | Session ends while idle | Click "Delete…" | A question "Delete thread" with the title, and "Confirm" | 5 s |
 | 71 | Session ends while idle | Click "Confirm" | A toast "Failed to delete thread" and the row stays | 30 s |
@@ -296,7 +296,7 @@ First run: seen in part, 2026-12-25. A picture shows the palette with "Search co
 | 37 | Loading | Type `short` | "Searching thread messages…" stays | 10 s |
 | 38 | Loading | Set up AGI-RESUME | The threads that hold "short" are listed | 30 s |
 | 39 | Repeated press | Press Command K five times fast | Open or closed, one palette only | 3 s |
-| 40 | Session ends while idle | Set up AGI-SIGNOUT | A bar above the message box reads "is offline" after the machine name, with "did not accept this device" and "Reconnect". The page stays | 30 s |
+| 40 | Session ends while idle | Set up AGI-SIGNOUT | A bar above the message box reads "This browser was signed out" and "Pair it again to go on. What you typed stays here.", with "Pair again" and no "Reconnect". The page stays | 30 s |
 | 41 | Session ends while idle | Press Command K | The list of commands | 3 s |
 | 42 | Session ends while idle | Click "New project" | A field for a name | 3 s |
 | 43 | Session ends while idle | Type `qa-signed-out` | The name stands in the field | 2 s |
@@ -366,10 +366,10 @@ First run: to confirm
 | 15 | Loading | Press Command Shift ] | The next thread shows its stored messages | 10 s |
 | 16 | Loading | Set up AGI-RESUME | Its messages show | 30 s |
 | 17 | Repeated press | Press Command Shift ] ten times fast | A thread is open, one page, no error | 5 s |
-| 18 | Session ends while idle | Set up AGI-SIGNOUT | A bar above the message box reads "is offline" after the machine name, with "did not accept this device" and "Reconnect". The page stays | 30 s |
-| 19 | Session ends while idle | Press Command Shift ] | The address changes to the next thread and nothing new loads; the bar reads "is offline" | 30 s |
+| 18 | Session ends while idle | Set up AGI-SIGNOUT | A bar above the message box reads "This browser was signed out" and "Pair it again to go on. What you typed stays here.", with "Pair again" and no "Reconnect". The page stays | 30 s |
+| 19 | Session ends while idle | Press Command Shift ] | The address changes to the next thread and nothing new loads; the bar reads "This browser was signed out" | 30 s |
 | 20 | Session ends mid-action | Set up AGI-SIGNIN | The app opens at its first page, with no bar above the message box | 30 s |
-| 21 | Session ends mid-action | Set up AGI-SIGNOUT | The bar reads "is offline" and no action runs | 30 s |
+| 21 | Session ends mid-action | Set up AGI-SIGNOUT | The bar reads "This browser was signed out" and no action runs | 30 s |
 | 22 | Input limits | Set up AGI-SIGNIN | The app opens at its first page, with no bar above the message box | 30 s |
 | 23 | Input limits | Press Command 9 | No thread jump in a browser; Chrome changes its own tab | 3 s |
 | 24 | Empty | Press Command Shift ] after deleting all threads | Nothing happens | 3 s |
@@ -413,7 +413,7 @@ First run: to confirm
 | 4 | Press Command K | The list of commands | 3 s |
 | 5 | Click "Group threads by project" | A heading "code" in the sidebar | 5 s |
 | 6 | Right-click the heading "code" | A menu with "Copy path" | 2 s |
-| 7 | Click "Copy path" | No notice appears | 3 s |
+| 7 | Click "Copy path" | A notice "Path copied" with the path | 3 s |
 | 8 | Run `pbpaste` in Terminal | The path of the project folder | 5 s |
 | 9 | Press Command K | The list of commands | 3 s |
 | 10 | Click "Stop grouping threads by project" | The heading is gone | 5 s |
@@ -436,7 +436,7 @@ First run: to confirm
 | 22 | Loading | Reload | Only the start screen with the logo | 20 s |
 | 23 | Loading | Set up AGI-RESUME | The thread is shown again | 30 s |
 | 24 | Repeated press | Rapid-click "Go home" on the not found page | One home page and no error | 5 s |
-| 25 | Session ends while idle | Set up AGI-SIGNOUT | The bar reads "is offline" after the machine name | 60 s |
+| 25 | Session ends while idle | Set up AGI-SIGNOUT | The bar reads "This browser was signed out" | 60 s |
 | 26 | Session ends mid-action | Set up AGI-SIGNIN | The app opens at its first page, with no bar above the message box | 30 s |
 | 27 | Session ends mid-action | Open "Restore device defaults" | A dialog with "Cancel" and "Confirm" | 30 s |
 | 28 | Session ends mid-action | Set up AGI-SIGNOUT | Nothing is restored | 30 s |

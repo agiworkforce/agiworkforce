@@ -90,7 +90,7 @@ First run: seen in part, 2026-12-25. A picture shows the right panel with a tab 
 | 12 | Click "Hide file explorer" | The file list hides; the button reads "Show file explorer" | 2 s |
 | 13 | Click "Show file explorer" | The list is back | 3 s |
 | 14 | Click "Copy contents" | "Copied" | 3 s |
-| 15 | Click "Save file" | A copy of "notes.md" is downloaded; the file in the project does not change | 10 s |
+| 15 | Click "Download a copy" | A copy of "notes.md" is downloaded; the file in the project does not change | 10 s |
 | 16 | Click "Enable word wrap" | It reads "Disable word wrap" | 3 s |
 | 17 | Drag over words in the preview | A small bar over the selection with "Quote selection in composer" and "Comment on selection" | 3 s |
 | 18 | Click "Quote selection in composer" | A quoted chip in the message box | 3 s |
@@ -123,12 +123,12 @@ First run: seen in part, 2026-12-25. A picture shows the right panel with a tab 
 | 40 | Loading | Click "Refresh workspace files" | "Refreshing…" or the list stays; no file that is not there | 10 s |
 | 41 | Loading | Set up AGI-RESUME | The list is back | 30 s |
 | 42 | Repeated press | Rapid-click "Copy contents" | "Copied", with no error | 5 s |
-| 43 | Session ends while idle | Set up AGI-SIGNOUT | A bar above the message box reads "is offline" after the machine name, with "did not accept this device" and "Reconnect". The page stays | 30 s |
+| 43 | Session ends while idle | Set up AGI-SIGNOUT | A bar above the message box reads "This browser was signed out" and "Pair it again to go on. What you typed stays here.", with "Pair again" and no "Reconnect". The page stays | 30 s |
 | 44 | Session ends while idle | Click a file | No text of that file shows | 30 s |
 | 45 | Session ends mid-action | Set up AGI-SIGNIN | The app opens at its first page, with no bar above the message box | 30 s |
 | 46 | Session ends mid-action | Open hello.txt | The text of hello.txt in the editor | 30 s |
 | 47 | Session ends mid-action | Type `lost?` | The words stand in the field | 2 s |
-| 48 | Session ends mid-action | Set up AGI-SIGNOUT | The bar reads "is offline"; `cat` of the file does not show "lost?" | 30 s |
+| 48 | Session ends mid-action | Set up AGI-SIGNOUT | The bar reads "This browser was signed out"; `cat` of the file does not show "lost?" | 30 s |
 | 49 | Input limits | Set up AGI-SIGNIN | The app opens at its first page, with no bar above the message box | 30 s |
 | 50 | Input limits | Run `mkfile 2m ~/agi-qa-files/code/big.txt` | Terminal is ready for the next command | 30 s |
 | 51 | Input limits | Open it | The file opens and can be scrolled, or says it is too large with "Load anyway". Not settled by code: `mkfile` writes empty bytes, so write which viewer shows | 30 s |
@@ -204,7 +204,7 @@ First run: to confirm
 | 24 | Loading | Click "a.pdf" in a fresh tab | "Loading file" or nothing but the empty pane. Not settled by code: write which | 10 s |
 | 25 | Loading | Set up AGI-RESUME | The pages | 30 s |
 | 26 | Repeated press | Rapid-click "Next page" | The page number rises with each press and stops at the last page, where "Next page" is greyed | 5 s |
-| 27 | Session ends while idle | Set up AGI-SIGNOUT | A bar above the message box reads "is offline" after the machine name, with "did not accept this device" and "Reconnect". The page stays | 30 s |
+| 27 | Session ends while idle | Set up AGI-SIGNOUT | A bar above the message box reads "This browser was signed out" and "Pair it again to go on. What you typed stays here.", with "Pair again" and no "Reconnect". The page stays | 30 s |
 | 28 | Session ends while idle | Click "p.png" | Not settled by code (a picture opened before may still be in the browser): write whether it shows or reads "Unable to load image." | 30 s |
 | 29 | Session ends mid-action | Set up AGI-SIGNIN | The app opens at its first page, with no bar above the message box | 30 s |
 | 30 | Session ends mid-action | Open "a.zip" | "Archive contents" with "notes.txt" | 30 s |
@@ -285,8 +285,8 @@ First run: seen in part, 2026-12-25. A picture shows "Changes", "vs", "default b
 | 25 | Loading | Set up AGI-RESUME | The files | 30 s |
 | 26 | Repeated press | Type a comment | The words stand in the field | 2 s |
 | 27 | Repeated press | Rapid-click "Comment" | One comment | 5 s |
-| 28 | Session ends while idle | Set up AGI-SIGNOUT | A bar above the message box reads "is offline" after the machine name, with "did not accept this device" and "Reconnect". The page stays | 30 s |
-| 29 | Session ends while idle | Click "Refresh diff" | The bar reads "is offline" and the list does not change | 30 s |
+| 28 | Session ends while idle | Set up AGI-SIGNOUT | A bar above the message box reads "This browser was signed out" and "Pair it again to go on. What you typed stays here.", with "Pair again" and no "Reconnect". The page stays | 30 s |
+| 29 | Session ends while idle | Click "Refresh diff" | The bar reads "This browser was signed out" and the list does not change | 30 s |
 | 30 | Session ends mid-action | Set up AGI-SIGNIN | The app opens at its first page, with no bar above the message box | 30 s |
 | 31 | Session ends mid-action | Open a comment with `half` | The comment box opens | 30 s |
 | 32 | Session ends mid-action | Set up AGI-SIGNOUT | No comment is added | 30 s |
@@ -366,7 +366,7 @@ First run: seen in part, 2026-12-25. Pictures show the terminal at the bottom wi
 | 25 | Loading | Press Command J | A terminal area with no prompt | 10 s |
 | 26 | Loading | Set up AGI-RESUME | The prompt appears | 30 s |
 | 27 | Repeated press | Press Command J five times fast | Open, with one terminal | 5 s |
-| 28 | Session ends while idle | Set up AGI-SIGNOUT | A bar above the message box reads "is offline" after the machine name, with "did not accept this device" and "Reconnect". The page stays | 30 s |
+| 28 | Session ends while idle | Set up AGI-SIGNOUT | A bar above the message box reads "This browser was signed out" and "Pair it again to go on. What you typed stays here.", with "Pair again" and no "Reconnect". The page stays | 30 s |
 | 29 | Session ends while idle | Type `echo no > /tmp/agi-qa-no` then Return | `ls /tmp/agi-qa-no` finds nothing | 30 s |
 | 30 | Session ends mid-action | Set up AGI-SIGNIN | The app opens at its first page, with no bar above the message box | 30 s |
 | 31 | Session ends mid-action | Type `echo half` without Return | The words stand in the field | 2 s |

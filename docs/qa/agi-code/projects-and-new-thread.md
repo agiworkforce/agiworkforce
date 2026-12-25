@@ -85,7 +85,7 @@ First run: seen in part, 2026-12-25. Pictures show the page "What should we work
 | 23 | Loading | Set up AGI-RESUME | The folders appear | 30 s |
 | 24 | Repeated press | Type the same path `~/agi-qa-files/code` | The words stand in the field | 2 s |
 | 25 | Repeated press | Press Return five times fast | One project "code" only, and one new thread page | 15 s |
-| 26 | Session ends while idle | Set up AGI-SIGNOUT | The bar reads "is offline" after the machine name and the page stays | 30 s |
+| 26 | Session ends while idle | Set up AGI-SIGNOUT | The bar reads "This browser was signed out" and the page stays | 30 s |
 | 27 | Session ends mid-action | Set up AGI-SIGNIN | The app opens at its first page, with no bar above the message box | 30 s |
 | 28 | Session ends mid-action | Press Command K | The list of commands with "Add project" | 2 s |
 | 29 | Session ends mid-action | Click "Add project" | "Sources" with a search field | 2 s |
@@ -247,8 +247,8 @@ First run: seen in part, 2026-12-25. Pictures show "Add project script" in the d
 | 25 | Repeated press | Click the field "Command" | The cursor is in "Command" | 2 s |
 | 26 | Repeated press | Type `ls` | ls stands in "Command" | 2 s |
 | 27 | Repeated press | Rapid-click "Save action" | One action, not five | 10 s |
-| 28 | Session ends while idle | Set up AGI-SIGNOUT | A bar above the message box reads "is offline" after the machine name, with "did not accept this device" and "Reconnect". The page stays | 30 s |
-| 29 | Session ends while idle | Click "Run x" in the first tab | The command does not run and the bar reads "is offline" | 30 s |
+| 28 | Session ends while idle | Set up AGI-SIGNOUT | A bar above the message box reads "This browser was signed out" and "Pair it again to go on. What you typed stays here.", with "Pair again" and no "Reconnect". The page stays | 30 s |
+| 29 | Session ends while idle | Click "Run x" in the first tab | The command does not run and the bar reads "This browser was signed out" | 30 s |
 | 30 | Session ends mid-action | Set up AGI-SIGNIN | The app opens at its first page, with no bar above the message box | 30 s |
 | 31 | Session ends mid-action | Open the dialog | The dialog "Add Action" | 30 s |
 | 32 | Session ends mid-action | Type `half` in "Name" | The words stand in the field | 2 s |
@@ -299,7 +299,7 @@ First run: to confirm
 | --- | --- | --- | --- |
 | 1 | Right-click an empty part of the details card | A menu "Show in thread details" where "Git actions" is not ticked | 5 s |
 | 2 | Click "Git actions" | It is ticked | 3 s |
-| 3 | Press Escape | The menu closes and the card shows a button "Commit" with an arrow ("Git action options") | 3 s |
+| 3 | Press Escape | The menu closes and the card shows a button "Commit" with an arrow ("Git action options"). A click on "Commit" itself opens the dialog of step 5 too; nothing is committed before you confirm there | 3 s |
 | 4 | Click "Git action options" | A menu with "Commit" and "Publish repository..." | 5 s |
 | 5 | Click "Commit" in the menu | A dialog "Commit changes" with "Branch", "Files", "Edit", "Commit message (optional)" (grey "Leave empty to auto-generate"), "Commit on new branch", "Cancel" and "Commit" | 5 s |
 | 6 | Click the row "hello.txt" | Not settled by code (it needs an editor on this Mac): write what opens, or "Editor opening is unavailable." | 5 s |
@@ -323,8 +323,8 @@ First run: to confirm
 | 19 | Loading | Set up AGI-RESUME | "Changes" shows the line counts | 30 s |
 | 20 | Repeated press | Run `printf 'three\n' >> ~/agi-qa-files/code/hello.txt` | Terminal is ready for the next command | 40 s |
 | 21 | Repeated press | Look at the git button | "Commit" | 40 s |
-| 22 | Repeated press | Rapid-click "Commit" | One commit: `git -C ~/agi-qa-files/code log --oneline` shows one new line | 40 s |
-| 23 | Session ends while idle | Set up AGI-SIGNOUT | The bar reads "is offline" after the machine name | 30 s |
+| 22 | Repeated press | Rapid-click "Commit" | One dialog "Commit changes" and no commit yet. Click its "Commit" three times fast: `git -C ~/agi-qa-files/code log --oneline` shows one new line | 40 s |
+| 23 | Session ends while idle | Set up AGI-SIGNOUT | The bar reads "This browser was signed out" | 30 s |
 | 24 | Session ends mid-action | Set up AGI-SIGNIN | The app opens at its first page, with no bar above the message box | 30 s |
 | 25 | Session ends mid-action | Open "Commit" | The dialog "Commit changes" | 30 s |
 | 26 | Session ends mid-action | Type `half` | The words stand in the field | 2 s |

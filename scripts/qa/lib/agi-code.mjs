@@ -82,7 +82,11 @@ export async function collectAgiCode(folder) {
     labels: [],
   }));
   const entries = [...pages, ...components, ...shortcuts]
-    .map((entry) => ({ ...entry, labels: [...new Set(entry.labels.map(inOurWords))] }))
+    // The file matters: a few use one of the replaced words for something else and keep it.
+    .map((entry) => ({
+      ...entry,
+      labels: [...new Set(entry.labels.map((label) => inOurWords(label, `/${entry.source}`)))],
+    }))
     .sort((a, b) => a.id.localeCompare(b.id));
   return {
     commit: execFileSync('git', ['-C', folder, 'rev-parse', 'HEAD'], { encoding: 'utf8' }).trim(),

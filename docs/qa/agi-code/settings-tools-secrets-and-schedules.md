@@ -20,7 +20,9 @@ The Settings pages "Tools" (MCP servers), "Secrets", "Scheduled tasks" and "Brow
 - `dialog:agi-code/secrets-settings`
 - `dialog:agi-code/tools-settings-panel`
 - `dialog:agi-code/use-in-another-app`
+- `panel:agi-code/scheduled-task-permission`
 - `panel:agi-code/secret-source-input`
+- `panel:agi-code/settings-reconnect-notice`
 
 ## Set up for this file
 
@@ -104,7 +106,7 @@ First run: to confirm
 | 55 | Input limits | Click "Add server" in the dialog | "Use lowercase letters, digits, - and _, starting with a letter." under "Name" | 3 s |
 | 56 | Input limits | Type `<b> 😀 سلام` into "Name" | The characters show as text and the same red line stays | 2 s |
 | 57 | Input limits | Clear "Name" | The field is empty | 2 s |
-| 58 | Input limits | Paste 49 letters `a` into "Name" | All 49 stand in the field, and the same red line shows (the limit is 48) | 3 s |
+| 58 | Input limits | Paste 49 letters `a` into "Name" | All 49 stand in the field, and a red line reads "Use at most 48 letters." | 3 s |
 | 59 | Input limits | Clear "Name" | The field is empty | 2 s |
 | 60 | Input limits | Type `qa2` into "Name" | "AGI Code already has a server with this name." | 2 s |
 | 61 | Input limits | Clear "Name" | The field is empty | 2 s |
@@ -139,7 +141,7 @@ Take a screenshot of the whole window, and write the step number, what you saw w
 
 ## Flow CODE-SET-02: Add, use and remove a secret provider
 
-Covers: `agi-code:/settings/secrets`, `dialog:agi-code/secrets-settings`, `panel:agi-code/secret-source-input`
+Covers: `agi-code:/settings/secrets`, `dialog:agi-code/secrets-settings`, `panel:agi-code/secret-source-input`, `panel:agi-code/settings-reconnect-notice`
 
 First run: to confirm
 
@@ -192,14 +194,14 @@ First run: to confirm
 | 32 | Repeated press | Type `QA vault` into "Name" | `QA vault` stands in the field | 2 s |
 | 33 | Repeated press | Type `qa.example.com` into "Account" | The address stands in the field | 2 s |
 | 34 | Repeated press | Rapid-click "Add provider" in the dialog | The dialog closes and there is exactly one row "QA vault" | 10 s |
-| 35 | Session ends while idle | Set up AGI-SIGNOUT | The first tab stays on "Secrets" and reads "Connect an environment to manage the secret providers its provider variables read from." | 40 s |
+| 35 | Session ends while idle | Set up AGI-SIGNOUT | The first tab stays on "Secrets" with its rows and reads "This browser was signed out. Pair it again to change these settings." with "Pair again" | 40 s |
 | 36 | Session ends while idle | Reload | The page "Pair with this environment" | 20 s |
 | 37 | Session ends mid-action | Set up AGI-SIGNIN | The app opens | 30 s |
 | 38 | Session ends mid-action | Click the gear (Settings) | The Settings window | 5 s |
 | 39 | Session ends mid-action | Click "Secrets" | The row "QA vault" | 10 s |
 | 40 | Session ends mid-action | Click "Add provider" | The dialog | 3 s |
 | 41 | Session ends mid-action | Type `half` into "Name" | `half` stands in the field | 2 s |
-| 42 | Session ends mid-action | Set up AGI-SIGNOUT | The dialog closes by itself, the typed word is lost, and the page reads "Connect an environment to manage the secret providers its provider variables read from." | 40 s |
+| 42 | Session ends mid-action | Set up AGI-SIGNOUT | The dialog stays open with the typed word and says that the machine "is not connected. What you typed stays here; save it once it is back." Its save button is greyed out | 40 s |
 | 43 | Session ends mid-action | Set up AGI-SIGNIN | The app opens | 30 s |
 | 44 | Input limits | Click the gear (Settings) | The Settings window | 5 s |
 | 45 | Input limits | Click "Secrets" | One row "QA vault" and no "half" | 10 s |
@@ -238,7 +240,7 @@ Take a screenshot of the whole window, and write the step number, what you saw w
 
 ## Flow CODE-SET-03: Make a scheduled task, run it and delete it
 
-Covers: `agi-code:/settings/scheduled-tasks`, `dialog:agi-code/scheduled-tasks-settings`
+Covers: `agi-code:/settings/scheduled-tasks`, `dialog:agi-code/scheduled-tasks-settings`, `panel:agi-code/scheduled-task-permission`
 
 First run: to confirm
 

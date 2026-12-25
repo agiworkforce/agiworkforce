@@ -50,20 +50,20 @@ Covers: `agi-code:/welcome`, `panel:agi-code/welcome-page`, `panel:agi-code/welc
 
 First run: to confirm
 
-First run: seen in part, 2026-12-25. A picture shows the page "You're set. 1 agent ready." with "Agents", "AGI", "Ready", "Add more agents" and "Start".
+First run: seen in part, 2026-12-25. A picture shows the page "You're set. 1 agent ready." with "Agents", "AGI", "Ready", "Start" and "Add more agents", which is gone since: there is no other agent to add.
 
 ### Preconditions and visual anchors
 
 - Start: AGI-FRESH, window 1280 by 800.
 - State: `agi` is installed. The data folder is new, so no project and no thread exists.
-- Anchors: a heading "You're set." with "1 agent ready."; the word "Agents" at the left; a row with the AGI mark and "AGI"; "Add more agents" below it; a blue "Start" button at the bottom right of the list.
+- Anchors: a heading "You're set." with "1 agent ready."; the word "Agents" at the left; a row with the AGI mark and "AGI"; a blue "Start" button at the bottom right of the list.
 
 ### Steps
 
 | Step | Do | See | Wait |
 | --- | --- | --- | --- |
-| 1 | Look at the page | "You're set. 1 agent ready.", under "Agents" the row "AGI" with "Ready", "Add more agents" and "Start". No other company's agent | 30 s |
-| 2 | Click "Add more agents" | The arrow beside "Add more agents" turns; no other company's agent is listed as installed | 3 s |
+| 1 | Look at the page | "You're set. 1 agent ready.", under "Agents" the row "AGI" with "Ready" and "Start". No "Add more agents", because there is no other, and no other company's agent | 30 s |
+| 2 | Look below the row "AGI" | Nothing offers another agent | 3 s |
 | 3 | Click "Start" | The button reads "Starting…", then the home page "What should we work on?" | 20 s |
 
 ### Edge cases

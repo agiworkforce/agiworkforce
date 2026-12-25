@@ -14,7 +14,6 @@ The details card at the right of a thread, waiting messages, banners above the b
 - `dialog:agi-code/guest-share-controls`
 - `dialog:agi-code/html-render`
 - `dialog:agi-code/mcp-sign-in`
-- `dialog:agi-code/thread-details-pr-row`
 - `dialog:agi-code/thread-group`
 - `dialog:agi-code/thread-handoff`
 - `dialog:agi-code/thread-workspace`
@@ -44,6 +43,7 @@ The details card at the right of a thread, waiting messages, banners above the b
 - `panel:agi-code/thread-details-blocks`
 - `panel:agi-code/thread-details-control`
 - `panel:agi-code/thread-details-issue-rows`
+- `panel:agi-code/thread-details-pr-row`
 - `panel:agi-code/thread-details-tasks`
 - `panel:agi-code/thread-details-usage`
 - `panel:agi-code/thread-error-banner`
@@ -67,7 +67,7 @@ The details card at the right of a thread, waiting messages, banners above the b
 
 ## Flow CODE-DET-01: Read and arrange the thread details card
 
-Covers: `menu:agi-code/thread-details-panel`, `panel:agi-code/thread-details-control`, `menu:agi-code/thread-details-items`, `panel:agi-code/thread-details-blocks`, `panel:agi-code/thread-details-tasks`, `panel:agi-code/thread-details-usage`, `dialog:agi-code/thread-details-pr-row`, `panel:agi-code/thread-details-issue-rows`, `panel:agi-code/watched-pull-requests`, `menu:agi-code/thread-repository-sections`, `panel:agi-code/thread-servers-panel`, `panel:agi-code/thread-status-indicators`, `panel:agi-code/thread-context-chip`, `panel:agi-code/thread-name-link`, `panel:agi-code/thread-automations-panel`, `menu:agi-code/thread-link-picker`, `panel:agi-code/thread-find-bar`
+Covers: `menu:agi-code/thread-details-panel`, `panel:agi-code/thread-details-control`, `menu:agi-code/thread-details-items`, `panel:agi-code/thread-details-blocks`, `panel:agi-code/thread-details-tasks`, `panel:agi-code/thread-details-usage`, `panel:agi-code/thread-details-pr-row`, `panel:agi-code/thread-details-issue-rows`, `panel:agi-code/watched-pull-requests`, `menu:agi-code/thread-repository-sections`, `panel:agi-code/thread-servers-panel`, `panel:agi-code/thread-status-indicators`, `panel:agi-code/thread-context-chip`, `panel:agi-code/thread-name-link`, `panel:agi-code/thread-automations-panel`, `menu:agi-code/thread-link-picker`, `panel:agi-code/thread-find-bar`
 
 First run: to confirm
 
@@ -117,7 +117,7 @@ First run: seen in part, 2026-12-25. Pictures show the card with the machine nam
 | 27 | Loading | Set up AGI-RESUME | The card fills | 30 s |
 | 28 | Repeated press | Rapid-click "Toggle thread details" | After five presses the card is hidden; there is never a second card | 3 s |
 | 29 | Repeated press | Click "Toggle thread details" | The card is back | 3 s |
-| 30 | Session ends while idle | Set up AGI-SIGNOUT | A bar above the message box reads "is offline" after the machine name, with "did not accept this device" and "Reconnect". The page stays | 30 s |
+| 30 | Session ends while idle | Set up AGI-SIGNOUT | A bar above the message box reads "This browser was signed out" and "Pair it again to go on. What you typed stays here.", with "Pair again" and no "Reconnect". The page stays | 30 s |
 | 31 | Session ends while idle | Click "Changes" | No new numbers or files load and the page stays | 30 s |
 | 32 | Session ends mid-action | Set up AGI-SIGNIN | The app opens at its first page, with no bar above the message box | 30 s |
 | 33 | Session ends mid-action | Hover the title of a block | A handle "Move " and the block's name | 3 s |
@@ -202,7 +202,7 @@ First run: to confirm
 | 35 | Session ends while idle | Press Return | Numbered lines start | 20 s |
 | 36 | Session ends while idle | Type `QA short` | The words stand in the box | 2 s |
 | 37 | Session ends while idle | Press Command Return | A waiting row "QA short" | 5 s |
-| 38 | Session ends while idle | Set up AGI-SIGNOUT | A bar above the message box reads "is offline" after the machine name, with "did not accept this device" and "Reconnect". The page stays | 30 s |
+| 38 | Session ends while idle | Set up AGI-SIGNOUT | A bar above the message box reads "This browser was signed out" and "Pair it again to go on. What you typed stays here.", with "Pair again" and no "Reconnect". The page stays | 30 s |
 | 39 | Session ends mid-action | Set up AGI-SIGNIN | The app opens at its first page, with no bar above the message box | 30 s |
 | 40 | Session ends mid-action | Open the thread | "QA short" was run by the server after the long answer, once, and is answered in the thread | 90 s |
 | 41 | Input limits | Press Command Return after each of five short messages during `QA long` | Two waiting rows and a button "Show all 5 queued" | 10 s |
@@ -268,7 +268,7 @@ First run: to confirm
 | 15 | Loading | Click the send button in a side chat | It waits and the bar reads "is reconnecting" | 10 s |
 | 16 | Loading | Set up AGI-RESUME | One answer in the panel | 30 s |
 | 17 | Repeated press | Rapid-click "Ask in side chat" | One side chat panel | 10 s |
-| 18 | Session ends while idle | Set up AGI-SIGNOUT | A bar above the message box reads "is offline" after the machine name, with "did not accept this device" and "Reconnect". The page stays | 30 s |
+| 18 | Session ends while idle | Set up AGI-SIGNOUT | A bar above the message box reads "This browser was signed out" and "Pair it again to go on. What you typed stays here.", with "Pair again" and no "Reconnect". The page stays | 30 s |
 | 19 | Session ends while idle | Type `QA short` into the side chat's box | The words stand in the box | 2 s |
 | 20 | Session ends while idle | Press Return | A notice "Not connected: message not sent"; the words stay | 10 s |
 | 21 | Session ends mid-action | Set up AGI-SIGNIN | The app opens at its first page, with no bar above the message box | 30 s |
@@ -365,7 +365,7 @@ First run: to confirm
 | 39 | Repeated press | Click "Add to group…" | The dialog "Add to group" | 5 s |
 | 40 | Repeated press | Type `QA group` | The words stand in "Group name" | 2 s |
 | 41 | Repeated press | Rapid-click "Create group" | One group "QA group" holds both threads | 10 s |
-| 42 | Session ends while idle | Set up AGI-SIGNOUT | A bar above the message box reads "is offline" after the machine name, with "did not accept this device" and "Reconnect". The page stays | 30 s |
+| 42 | Session ends while idle | Set up AGI-SIGNOUT | A bar above the message box reads "This browser was signed out" and "Pair it again to go on. What you typed stays here.", with "Pair again" and no "Reconnect". The page stays | 30 s |
 | 43 | Session ends while idle | Right-click the group | The group menu | 3 s |
 | 44 | Session ends while idle | Click "Ungroup threads" | The dialog "Ungroup threads" | 5 s |
 | 45 | Session ends while idle | Click "Ungroup threads" in the dialog | A toast "Some threads could not be updated" | 10 s |

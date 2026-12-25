@@ -37,7 +37,7 @@ The Settings pages "Projects", "Worktrees", "Source control & issues" and "Brows
 
 ## Set up for this file
 
-Settings the server keeps turn grey while it is not reachable, and then show first values, not yours.
+Settings the server keeps turn grey while it is not reachable, and keep showing what it last sent.
 
 - **AGI-GITHUB.** A person, not the tester, makes these once: a GitHub test account `agi-qa-test`, a repository `agi-qa-test/agi-qa-sandbox` with a file `hello.txt`, and `gh auth login` in Terminal as that account. Never use a real account or a real repository. Run `gh auth status` and read the name `agi-qa-test`; any other name, stop. Then Run `cd ~/agi-qa-files && gh repo clone agi-qa-test/agi-qa-sandbox`, and add the folder `~/agi-qa-files/agi-qa-sandbox` as a project with "Add project", "Local folder".
 - **AGI-PROJECTS.** Click the gear (Settings) at the bottom left, "Projects", then the project "code" under "Your projects".
@@ -269,7 +269,7 @@ First run: to confirm
 | 35 | Repeated press | Rapid-click "Rescan server environment" | One scan: the icon turns and the button waits until it ends | 30 s |
 | 36 | Session ends while idle | Set up AGI-SIGNOUT | The first tab still shows the page; no pairing page | 30 s |
 | 37 | Session ends while idle | Look at "Version Control" | Under "Server environment": "Connect an environment to inspect its version control tools and hosting integrations." | 10 s |
-| 38 | Session ends while idle | Hover the switch "Default automatic pull" | The switch is greyed out and shows its first value, not yours; hovering it says "Reconnect the selected environment to change this setting." | 5 s |
+| 38 | Session ends while idle | Hover the switch "Default automatic pull" | The switch is greyed out and keeps your value; hovering it says "Reconnect the selected environment to change this setting." | 5 s |
 | 39 | Session ends mid-action | Set up AGI-SIGNIN | The app opens | 30 s |
 | 40 | Session ends mid-action | Click the gear (Settings) | The Settings window | 5 s |
 | 41 | Session ends mid-action | Click "Source control & issues" | Your choices are back: "Custom instructions" with "Keep it short." | 15 s |
@@ -337,7 +337,7 @@ First run: to confirm
 | 13 | Loading | Set up AGI-RESUME | The page | 30 s |
 | 14 | Repeated press | Rapid-click the switch "Agent browser access" | Five presses from on leave it off | 10 s |
 | 15 | Session ends while idle | Set up AGI-SIGNOUT | The first tab still shows "Browser"; no pairing page | 30 s |
-| 16 | Session ends while idle | Hover the switch "Agent browser access" | The switch is greyed out and shows its first value, not yours; hovering it says "Reconnect the selected environment to change this setting." | 5 s |
+| 16 | Session ends while idle | Hover the switch "Agent browser access" | The switch is greyed out and keeps your value; hovering it says "Reconnect the selected environment to change this setting." | 5 s |
 | 17 | Session ends mid-action | Click the list "Search engine" | The list | 3 s |
 | 18 | Session ends mid-action | Choose "Google" | The list reads "Google": saved in this browser although the session has ended | 3 s |
 | 19 | Session ends mid-action | Set up AGI-SIGNIN | The app opens | 30 s |
