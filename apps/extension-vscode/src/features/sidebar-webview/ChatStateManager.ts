@@ -1478,6 +1478,12 @@ export class ChatStateManager {
     this._post({ type: 'nextEffort', payload: {} });
   }
 
+  private _readEffortLadder(runtime: LocalRuntimeClient): void {
+    void this._syncEffortLadder(runtime).catch((error: unknown) => {
+      console.warn(`[${PRODUCT_NAMES.code}] could not read the CLI's effort levels`, error);
+    });
+  }
+
   private async _syncEffortLadder(
     runtime: LocalRuntimeClient,
   ): Promise<readonly DeveloperReasoningEffort[]> {
@@ -3420,9 +3426,7 @@ export class ChatStateManager {
           .includes(resumed.id) === true;
       if (this._editAutomatically) this._mode = 'auto';
       this._postAgentMode();
-      void this._syncEffortLadder(resolved.runtime).catch((error: unknown) => {
-        console.warn(`[${PRODUCT_NAMES.code}] could not read the CLI's effort levels`, error);
-      });
+      this._readEffortLadder(resolved.runtime);
 
       this._loadedConversation = this._conversationPayload(
         resumed,
@@ -5187,6 +5191,8 @@ export class ChatStateManager {
       this._runtimeReady = true;
       this._cliMissingMessage = undefined;
       this._post({ type: 'runtimeStatus', payload: { status: 'ready' } });
+      // A new chat has no thread yet, and its first message can already need any level.
+      this._readEffortLadder(activeRuntime);
       if (!wasReady && (await getAccountAuthState(this._secrets)).status !== 'signed-in') {
         forgetSharedCredentialRefusal();
         void this.refreshAccountPresentation();

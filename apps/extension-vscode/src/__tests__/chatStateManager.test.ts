@@ -3096,6 +3096,22 @@ describe('ChatStateManager local turn lifecycle', () => {
     await send;
   });
 
+  it('offers every effort level the CLI takes before the first message of a new chat', async () => {
+    const harness = makeHarness();
+    harness.runtime.offers.mockImplementation(
+      async (capability: string) => capability === 'reasoningEffortLadder',
+    );
+    await harness.manager.handleMessage({ type: 'retryRuntime' });
+
+    await vi.waitFor(() =>
+      expect(
+        harness.posted.filter((message) => message.type === 'effortChanged').at(-1)?.payload
+          .efforts,
+      ).toContain('xhigh'),
+    );
+    expect(harness.runtime.startTurn).not.toHaveBeenCalled();
+  });
+
   it('keeps a model choice when the default effort changes and uses the new default on other models', async () => {
     const harness = makeHarness();
     harness.runtime.offers.mockImplementation(
