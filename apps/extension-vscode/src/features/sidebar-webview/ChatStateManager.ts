@@ -4313,6 +4313,10 @@ export class ChatStateManager {
       return;
     }
     const fork = choice.restore === 'fork_and_code';
+    if (choice.restore === 'both' || choice.restore === 'conversation') {
+      await this.syncStoredTranscript();
+      if (!this._isCurrentNavigation(navigation, true)) return;
+    }
     const confirmAction = fork ? FORK_AND_REWIND : REWIND;
     const confirmed = await vscode.window.showWarningMessage(
       fork ? `Fork from “${picked.label}” and rewind code?` : `Rewind to “${picked.label}”?`,
@@ -4397,6 +4401,7 @@ export class ChatStateManager {
       void vscode.window.showErrorMessage(`${PRODUCT_NAMES.code}: ${error.message}`);
       return true;
     }
+    if (restore === 'both') await this.syncStoredTranscript();
     if (!this._isCurrentNavigation(navigation, true)) return true;
     type FileItem = vscode.QuickPickItem & { path: string };
     const optional: FileItem[] = [
@@ -6788,6 +6793,8 @@ export class ChatStateManager {
       void vscode.window.showWarningMessage(t('messageActions.needsUpdate'));
       return;
     }
+    await this.syncStoredTranscript();
+    if (!this._isCurrentNavigation(navigation)) return;
     const resend = t('messageActions.resend');
     const confirmed = await vscode.window.showWarningMessage(
       t('messageActions.resendTitle'),

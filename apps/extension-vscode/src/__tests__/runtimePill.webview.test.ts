@@ -125,6 +125,11 @@ function pill() {
   };
 }
 
+function shownAs(): string {
+  const { root } = pill();
+  return root === null ? 'missing' : getComputedStyle(root).display;
+}
+
 describe('header trust-boundary pill', () => {
   beforeEach(() => {
     document.head.innerHTML = '';
@@ -144,7 +149,7 @@ describe('header trust-boundary pill', () => {
 
   it('stays hidden until a real source arrives', () => {
     executeWebviewScript();
-    expect(pill().root?.style.display).toBe('none');
+    expect(shownAs()).toBe('none');
     expect(pill().label?.textContent).toBe('');
   });
 
@@ -158,7 +163,7 @@ describe('header trust-boundary pill', () => {
       executeWebviewScript();
       postUsageMeter(source);
 
-      expect(pill().root?.style.display).toBe('none');
+      expect(shownAs()).toBe('none');
       expect(pill().label?.textContent).toBe('');
       expect(pill().root?.dataset.boundary).toBe('none');
 
@@ -166,7 +171,7 @@ describe('header trust-boundary pill', () => {
 
       const { root, label: labelEl } = pill();
       expect(labelEl?.textContent).toBe(label);
-      expect(root?.style.display).toBe('inline-flex');
+      expect(shownAs()).toBe('inline-flex');
       expect(root?.dataset.boundary).toBe(boundary);
       expect(root?.title).toContain(titleFragment);
     },
@@ -197,7 +202,7 @@ describe('header trust-boundary pill', () => {
     executeWebviewScript();
     postUsageMeter('something-new-from-the-host');
 
-    expect(pill().root?.style.display).toBe('none');
+    expect(shownAs()).toBe('none');
     expect(pill().label?.textContent).toBe('');
     expect(pill().root?.dataset.boundary).toBe('none');
   });
@@ -227,10 +232,10 @@ describe('header trust-boundary pill', () => {
   it('combines provider and boundary regardless of host message order', () => {
     executeWebviewScript();
     postProvider('Ollama');
-    expect(pill().root?.style.display).toBe('none');
+    expect(shownAs()).toBe('none');
 
     postUsageMeter('unbounded');
-    expect(pill().root?.style.display).toBe('none');
+    expect(shownAs()).toBe('none');
     expect(pill().provider?.textContent).toBe('');
 
     postSessionBoundary('local', 'Ollama');

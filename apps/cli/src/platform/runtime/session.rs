@@ -235,6 +235,18 @@ fn preserve_conflicting_session(path: &Path, contents: &[u8]) -> Result<PathBuf>
     Ok(kept)
 }
 
+/// Keep the session file as it is now beside itself, for a cut about to remove
+/// turns another process added.
+pub(crate) fn keep_session_copy(path: &Path) -> Result<()> {
+    let target = session_target(path)?;
+    let _saves = lock_session_saves(&target)?;
+    if let Some(current) = read_session_bytes(&target)? {
+        let kept = preserve_conflicting_session(&target, &current)?;
+        eprintln!("{}", kept_copy_notice(&kept));
+    }
+    Ok(())
+}
+
 /// Current on-disk schema version for managed CLI sessions.
 /// v1: messages + fork only.
 /// v2: adds permission_mode, plan_mode, plan_approved, current_plan, fast_mode,
@@ -1844,6 +1856,11 @@ impl ManagedSession {
         let mut session = Self::from_serialized_str(contents).with_context(|| {
             format!("Failed to parse managed session file {}", target.display())
         })?;
+        // Earlier builds renamed a session on its header alone, so a header
+        // that disagrees with the canonical record holds the later name.
+        if session.title.is_some() {
+            session.set_title(session.title.clone());
+        }
         let complete = !session.persistence.incomplete;
         *session
             .persistence
@@ -2358,6 +2375,22 @@ mod tests {
         assert_eq!(loaded.code_session().tasks.len(), 1);
         assert_eq!(loaded.title.as_deref(), Some("Named by the domain record"));
         assert_eq!(loaded.session_identity().as_str(), "session-embedded");
+    }
+
+    #[test]
+    fn a_session_an_earlier_build_renamed_keeps_that_name() {
+        let temp_dir = tempdir().unwrap();
+        let path = temp_dir.path().join("session.jsonl");
+        let mut session = ManagedSession::new("session-renamed", Utc::now());
+        session.title = Some("First words of the chat".to_string());
+        session.set_code_session(session.code_session());
+        session.title = Some("Checkout tax".to_string());
+        session.save_to_path(&path).unwrap();
+
+        let mut loaded = ManagedSession::load_from_path(&path).unwrap();
+        loaded.set_code_session(loaded.code_session());
+
+        assert_eq!(loaded.title.as_deref(), Some("Checkout tax"));
     }
 
     fn null_state_fields() -> (

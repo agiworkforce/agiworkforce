@@ -135,13 +135,13 @@
    },
    {
     "file": "apps/extension-vscode/src/features/sidebar-webview/webviewContent.ts",
-    "text": "Managed Cloud quota exhausted"
+    "text": "Plan limit reached"
    }
   ],
   "needs": "an account that has hit a usage limit (hard to reach in a test; a Free or near-limit account)",
   "note": "The reset wording depends on whether the server gives a reset time; the exact banner placement was not confirmed.",
   "reachable": "yes",
-  "where": "Chat: the usage banner or the error message in the chat when a usage limit is hit (\"Managed Cloud quota exhausted\" or \"You have reached a usage limit on your account.\")"
+  "where": "Chat: the usage banner or the error message in the chat when a usage limit is hit (\"Plan limit reached\" or \"You have reached a usage limit on your account.\")"
  },
  "S10.37": {
   "labels": [
