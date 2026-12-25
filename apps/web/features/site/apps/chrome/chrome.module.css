@@ -119,7 +119,7 @@
   background: var(--s-card);
   box-shadow: var(--s-lift-card);
   color: var(--s-ink);
-  font-size: 0.875rem;
+  font-size: var(--s-t-note);
 }
 
 .store {
@@ -135,7 +135,7 @@
 }
 
 .store b {
-  font-size: 1.0625rem;
+  font-size: var(--s-t-17);
   font-weight: 600;
 }
 
@@ -144,7 +144,7 @@
   border-radius: var(--corner-pill);
   background: var(--s-blue);
   color: var(--s-on-blue);
-  font-size: 0.8125rem;
+  font-size: var(--s-t-tiny);
   font-weight: 560;
   line-height: 1;
 }

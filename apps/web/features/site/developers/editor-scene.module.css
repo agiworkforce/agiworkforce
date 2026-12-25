@@ -14,12 +14,14 @@
 }
 
 [data-site] .scene :global(.agi-app-code-lines) {
-  font-size: calc(var(--u) * 14);
+  --picture-text: calc(var(--u) * 14);
+  font-size: var(--picture-text);
   line-height: 1.75;
 }
 
 [data-site] .scene :global(.agi-app-view-thread) {
-  font-size: calc(var(--u) * 13.5);
+  --picture-text: calc(var(--u) * 13.5);
+  font-size: var(--picture-text);
 }
 
 [data-site] .scene :global([data-token='comment']) {
@@ -68,7 +70,8 @@
   }
 
   [data-site] .scene :global(.agi-app-code-lines) {
-    font-size: calc(var(--u) * 12.5);
+    --picture-text: calc(var(--u) * 12.5);
+    font-size: var(--picture-text);
   }
 
   [data-site] .scene :global(.agi-app-code-row) {
@@ -109,7 +112,8 @@
   }
 
   [data-site] .scene :global(.agi-app-code-lines) {
-    font-size: calc(var(--u) * 11.5);
+    --picture-text: calc(var(--u) * 11.5);
+    font-size: var(--picture-text);
   }
 
   [data-site] .scene :global(.agi-app-code-row) {

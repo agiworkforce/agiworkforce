@@ -186,7 +186,8 @@
   [data-site] .console :global(.agi-scene-member .agi-scene-picker) {
     inline-size: calc(var(--u) * 112);
     padding-inline: calc(var(--u) * 8);
-    font-size: calc(var(--u) * 12);
+    --picture-text: calc(var(--u) * 12);
+    font-size: var(--picture-text);
   }
 
   [data-site] .console :global(:is(.agi-scene-member-name, .agi-scene-member-email)) {

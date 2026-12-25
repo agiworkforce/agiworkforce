@@ -23,7 +23,7 @@
 .sample {
   font-family: var(--s-code);
   font-variant-ligatures: none;
-  font-size: 0.8125rem;
+  font-size: var(--s-t-tiny);
   line-height: 1.75;
 }
 
@@ -108,7 +108,7 @@
   min-block-size: 2.5rem;
   padding-inline: 0.875rem;
   border-radius: var(--s-r-control);
-  font-size: 0.875rem;
+  font-size: var(--s-t-note);
 }
 
 [data-site] .appList :global(.s-chip) svg {
@@ -128,7 +128,7 @@
   border-radius: var(--s-r-control);
   background: var(--s-chip);
   color: var(--s-soft);
-  font-size: 0.875rem;
+  font-size: var(--s-t-note);
 }
 
 .search svg {
@@ -156,7 +156,7 @@
 
 .serverName {
   color: var(--s-ink);
-  font-size: 0.875rem;
+  font-size: var(--s-t-note);
   font-weight: 560;
   white-space: nowrap;
 }
@@ -172,7 +172,7 @@
   min-block-size: 1.5rem;
   padding-inline: 0.5rem;
   border-radius: var(--s-r-small);
-  font: 450 0.71875rem/1 var(--s-code);
+  font: 450 var(--s-t-micro)/1 var(--s-code);
   font-variant-ligatures: none;
 }
 
@@ -219,6 +219,6 @@
 
   .code .terminal,
   .api .sample {
-    font-size: 0.75rem;
+    font-size: var(--s-t-micro);
   }
 }

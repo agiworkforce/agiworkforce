@@ -106,7 +106,7 @@
   align-items: center;
   min-inline-size: 0;
   color: var(--s-ink);
-  font-size: 1.0625rem;
+  font-size: var(--s-t-17);
 }
 
 [data-site] .slash input {
@@ -119,7 +119,7 @@
   background: transparent;
   box-shadow: none;
   color: var(--s-ink);
-  font: 460 1.0625rem/1.4 var(--s-body);
+  font: 460 var(--s-t-17)/1.4 var(--s-body);
 }
 
 .slash input::placeholder {
@@ -219,7 +219,7 @@ a.send {
 
 .find > span:first-child {
   color: var(--s-soft);
-  font: 500 1.125rem/1 var(--s-code);
+  font: 500 var(--s-t-18)/1 var(--s-code);
   font-variant-ligatures: none;
 }
 
@@ -233,7 +233,7 @@ a.send {
   background: transparent;
   box-shadow: none;
   color: var(--s-ink);
-  font: 480 1.0625rem/1.4 var(--s-body);
+  font: 480 var(--s-t-17)/1.4 var(--s-body);
   letter-spacing: -0.012em;
 }
 
@@ -282,14 +282,14 @@ a.send {
   inset-block-start: 0.8125rem;
   inset-inline-start: 0;
   color: var(--s-soft);
-  font-size: 1.125rem;
+  font-size: var(--s-t-18);
   font-weight: 560;
   line-height: 1.5;
 }
 
 .index strong {
   color: var(--s-ink);
-  font-size: 1.0625rem;
+  font-size: var(--s-t-17);
   font-weight: 560;
   letter-spacing: -0.016em;
   line-height: 1.4;

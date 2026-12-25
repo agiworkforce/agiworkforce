@@ -16,16 +16,6 @@ import {
 } from './ConsentCheckboxes';
 import styles from './public-waitlist-form.module.css';
 
-const CONSENT_CLASSES = {
-  fieldset: styles['agreement'],
-  legend: styles['legend'],
-  item: styles['item'],
-  box: styles['box'],
-  optionality: styles['optional'],
-  description: styles['description'],
-  notice: styles['notice'],
-};
-
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 export const ENTERPRISE_ENQUIRY_SUBMIT_LABEL = 'Request a follow-up';
@@ -135,7 +125,7 @@ export function PublicWaitlistForm({
       />
       <ConsentCheckboxes
         purposes={purposes}
-        classes={CONSENT_CLASSES}
+        onPage
         value={consented}
         disabled={state === 'submitting'}
         onChange={(next) => {

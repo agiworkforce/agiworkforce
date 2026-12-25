@@ -125,7 +125,7 @@
   background: var(--s-card);
   box-shadow: var(--s-lift-card);
   color: var(--s-tone);
-  font: 440 1rem/1.5 var(--s-body);
+  font: 440 var(--s-t-body)/1.5 var(--s-body);
   letter-spacing: -0.012em;
   text-align: start;
   cursor: pointer;
@@ -156,7 +156,7 @@
   padding: 1rem 1.25rem 0;
   background: var(--s-card);
   color: var(--s-soft);
-  font-size: 0.75rem;
+  font-size: var(--s-t-micro);
   line-height: 1.5;
   white-space: pre;
 }
@@ -257,7 +257,7 @@
 
 .noticeTitle {
   color: var(--s-ink);
-  font-size: 1.0625rem;
+  font-size: var(--s-t-17);
   font-weight: 560;
 }
 

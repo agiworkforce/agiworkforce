@@ -145,7 +145,7 @@
 .captions p {
   color: var(--s-ink);
   font:
-    500 clamp(1.125rem, 0.9rem + 1vw, 1.625rem) / 1.35 var(--font-geist-sans),
+    500 var(--s-t-to-26-3) / 1.35 var(--font-geist-sans),
     sans-serif;
   letter-spacing: -0.02em;
   overflow-wrap: anywhere;
@@ -198,7 +198,7 @@
   background: none;
   color: inherit;
   font:
-    400 1rem/1.4 var(--font-geist-sans),
+    400 var(--s-t-body)/1.4 var(--font-geist-sans),
     sans-serif;
 }
 
@@ -271,7 +271,7 @@
   background: none;
   color: inherit;
   font:
-    450 0.9375rem/1.3 var(--font-geist-sans),
+    450 var(--s-t-small)/1.3 var(--font-geist-sans),
     sans-serif;
   text-align: start;
   cursor: pointer;

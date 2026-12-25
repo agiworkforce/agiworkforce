@@ -25,7 +25,7 @@
   padding: 0.5rem 0.75rem;
   border-block-end: 1px solid var(--chat-border);
   background: var(--chat-sidebar-bg);
-  font-size: 0.8125rem;
+  font-size: var(--s-t-tiny);
 }
 
 .documentBar span {
@@ -64,13 +64,13 @@
   padding: 1.5rem 1.75rem 3rem;
   background: var(--c-white);
   color: var(--c-dark-grey);
-  font-size: 0.875rem;
+  font-size: var(--s-t-note);
   line-height: 1.5;
 }
 
 .sheet strong {
   color: var(--c-near-black);
-  font-size: 1.5rem;
+  font-size: var(--s-t-24);
   letter-spacing: -0.025em;
   line-height: 1.2;
 }
@@ -83,7 +83,7 @@
 
 .sheet div b {
   color: var(--c-near-black);
-  font-size: 1rem;
+  font-size: var(--s-t-body);
 }
 
 .sheet div span {
@@ -98,11 +98,11 @@
   display: grid;
   gap: 0.875rem;
   padding: 1.75rem var(--s-box-inset) 0;
-  font-size: 0.875rem;
+  font-size: var(--s-t-note);
 }
 
 .project > b {
-  font-size: 1.375rem;
+  font-size: var(--s-t-22);
   font-weight: 600;
   letter-spacing: -0.025em;
 }
@@ -147,7 +147,7 @@
   margin: 0;
   padding: 1.25rem var(--s-box-inset) 0;
   list-style: none;
-  font-size: 0.9375rem;
+  font-size: var(--s-t-small);
   font-weight: 500;
 }
 
@@ -174,7 +174,7 @@
   display: flex;
   align-items: center;
   gap: 0.5rem;
-  font-size: 0.875rem;
+  font-size: var(--s-t-note);
   font-weight: 560;
 }
 
@@ -196,7 +196,7 @@
   margin: 0;
   padding: 0;
   list-style: none;
-  font-size: 0.9375rem;
+  font-size: var(--s-t-small);
   line-height: 1.45;
 }
 
@@ -218,7 +218,7 @@
 }
 
 .report strong {
-  font-size: 1.375rem;
+  font-size: var(--s-t-22);
   font-weight: 640;
   letter-spacing: -0.025em;
   line-height: 1.2;
@@ -251,7 +251,7 @@
   margin: 0;
   padding: 1.75rem var(--s-box-inset) 0;
   color: var(--s-ink);
-  font: 400 0.8125rem/1.85 var(--s-code);
+  font: 400 var(--s-t-tiny)/1.85 var(--s-code);
   font-variant-ligatures: none;
   overflow: clip;
 }
@@ -294,7 +294,7 @@
   box-shadow: var(--s-lift-key);
   color: var(--s-ink);
   font:
-    450 0.8125rem/1.4 var(--font-geist-sans),
+    450 var(--s-t-tiny)/1.4 var(--font-geist-sans),
     sans-serif;
 }
 
@@ -360,7 +360,7 @@
 .voice p {
   color: var(--s-ink);
   font:
-    500 1.0625rem/1.35 var(--font-geist-sans),
+    500 var(--s-t-17)/1.35 var(--font-geist-sans),
     sans-serif;
   letter-spacing: -0.015em;
   text-wrap: balance;
@@ -381,7 +381,7 @@
   gap: 0.75rem;
   padding-block: 0.625rem;
   color: var(--s-ink);
-  font: 450 0.8125rem/1.4 var(--s-code);
+  font: 450 var(--s-t-tiny)/1.4 var(--s-code);
   font-variant-ligatures: none;
 }
 
@@ -412,7 +412,7 @@
   padding: 0.375rem 0.625rem;
   border-radius: var(--s-r-small);
   color: var(--s-soft);
-  font: 520 0.75rem/1 var(--s-body);
+  font: 520 var(--s-t-micro)/1 var(--s-body);
   white-space: nowrap;
 }
 
@@ -450,7 +450,7 @@
 .plugin pre {
   margin: 0;
   color: var(--s-ink);
-  font: 450 0.8125rem/1.8 var(--s-code);
+  font: 450 var(--s-t-tiny)/1.8 var(--s-code);
   font-variant-ligatures: none;
   white-space: pre-wrap;
 }
@@ -471,7 +471,7 @@
   gap: 0.75rem;
   padding-block: 0.75rem;
   color: var(--s-ink);
-  font-size: 0.9375rem;
+  font-size: var(--s-t-small);
   font-weight: 520;
 }
 
@@ -482,7 +482,7 @@
   block-size: 1.75rem;
   border-radius: var(--s-r-small);
   background: var(--s-chip);
-  font: 560 0.875rem/1 var(--s-code);
+  font: 560 var(--s-t-note)/1 var(--s-code);
   font-variant-ligatures: none;
 }
 

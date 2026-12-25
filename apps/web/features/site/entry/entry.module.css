@@ -221,7 +221,7 @@
     0 100%,
     calc(5 * var(--place)) 100%;
   background-size: calc(4 * var(--place)) 2px;
-  font: 500 clamp(1.5rem, 1.35rem + 0.6vw, 1.75rem) / 1.4 var(--s-code);
+  font: 500 var(--s-t-to-28) / 1.4 var(--s-code);
   font-variant-ligatures: none;
   font-variant-ligatures: none;
   letter-spacing: 0.5ch;

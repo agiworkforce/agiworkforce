@@ -42,7 +42,7 @@
   display: grid;
   grid-template-columns: 4rem minmax(0, 1fr);
   color: var(--s-ink);
-  font: 440 0.875rem / 1.6 var(--s-code);
+  font: 440 var(--s-t-note) / 1.6 var(--s-code);
   font-variant-ligatures: none;
   overflow-wrap: anywhere;
 }

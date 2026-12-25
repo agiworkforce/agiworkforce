@@ -81,7 +81,7 @@
   outline: 0;
   background: transparent;
   color: var(--s-ink);
-  font: 440 1rem/1.55 var(--s-body);
+  font: 440 var(--s-t-body)/1.55 var(--s-body);
   resize: none;
   transition: border-color var(--s-quick) linear;
 }
@@ -111,7 +111,7 @@
 .composer p {
   color: var(--s-ink);
   font:
-    420 0.9375rem/1.5 var(--font-geist-sans),
+    420 var(--s-t-small)/1.5 var(--font-geist-sans),
     system-ui,
     sans-serif;
 }
@@ -123,7 +123,7 @@
   margin-block-start: 1.5rem;
   color: var(--s-soft);
   font:
-    480 0.8125rem/1 var(--font-geist-sans),
+    480 var(--s-t-tiny)/1 var(--font-geist-sans),
     system-ui,
     sans-serif;
 }

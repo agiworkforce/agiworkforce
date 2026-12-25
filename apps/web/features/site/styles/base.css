@@ -59,6 +59,12 @@
   border-radius: var(--s-r-small);
 }
 
+/* The skip link puts focus on the page's main part, which is a place to start from, not a control. */
+[data-site] > main:focus-visible {
+  outline: 0;
+  border-radius: 0;
+}
+
 [data-site] .s-coal {
   background: var(--s-coal);
   color: var(--s-text);
@@ -148,6 +154,12 @@
   font-variant-ligatures: none;
 }
 
+/* Code inside a product window keeps the product's own face; everywhere else it is the site's. */
+:where([data-site]) :is(code, pre, samp):where(:not(.agi-app-window *)) {
+  font-family: var(--s-code);
+  font-variant-ligatures: none;
+}
+
 [data-site] .s-mono {
   font-family: var(--s-code);
   font-variant-ligatures: none;
@@ -230,7 +242,7 @@
 [data-site] .s-btn[data-size='small'] {
   min-block-size: 2.25rem;
   padding: 0.4375rem 0.875rem;
-  font-size: 0.875rem;
+  font-size: var(--s-t-note);
 }
 
 [data-site] .s-btn:is(:disabled, [aria-disabled='true']) {
@@ -325,7 +337,8 @@
 }
 
 [data-site] .s-initial > span {
-  font: 600 calc(var(--mark-size) * 0.62) / 1 var(--s-body);
+  --picture-text: calc(var(--mark-size) * 0.62);
+  font: 600 var(--picture-text) / 1 var(--s-body);
 }
 
 [data-site] .s-slate {

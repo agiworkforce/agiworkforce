@@ -33,7 +33,7 @@
 
 [data-site] .head h1 {
   text-wrap: nowrap;
-  font-size: clamp(2rem, 0.9rem + 5vw, var(--s-t-hero));
+  font-size: var(--s-t-to-hero);
 }
 
 .conviction {

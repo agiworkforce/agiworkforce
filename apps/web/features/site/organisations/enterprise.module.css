@@ -8,14 +8,14 @@
 [data-site] .title {
   display: grid;
   gap: 0.09em;
-  font-size: clamp(2.75rem, 1.35rem + 5.9vw, 6.25rem);
+  font-size: var(--s-t-to-100);
   font-weight: 620;
   line-height: 0.98;
   letter-spacing: -0.058em;
 }
 
 .title > span + span {
-  font-size: 0.46em;
+  font-size: var(--s-t-of-46);
   font-weight: 560;
   line-height: 1.12;
   letter-spacing: -0.045em;

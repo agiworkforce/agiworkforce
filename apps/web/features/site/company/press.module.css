@@ -15,7 +15,7 @@
 }
 
 [data-site] .words h1 {
-  font-size: clamp(2.25rem, 1.4rem + 2.7vw, 3.625rem);
+  font-size: var(--s-t-to-58);
 }
 
 .boilerplate {

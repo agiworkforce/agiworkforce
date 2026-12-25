@@ -37,7 +37,7 @@
 [data-site] .examples > button {
   flex: 1 0 auto;
   padding-inline: 0.625rem;
-  font-size: 0.875rem;
+  font-size: var(--s-t-note);
 }
 
 .field {
@@ -61,7 +61,7 @@
 
 .field p {
   color: var(--s-soft);
-  font-size: 0.875rem;
+  font-size: var(--s-t-note);
   line-height: 1.45;
   text-wrap: pretty;
 }
@@ -70,7 +70,7 @@
   background: var(--s-paper);
   grid-row: span 2;
   align-self: start;
-  font-size: 1.125rem;
+  font-size: var(--s-t-18);
   font-weight: 540;
   text-align: end;
 }
@@ -93,7 +93,7 @@
 
 .answerCost {
   color: var(--s-ink);
-  font-size: clamp(2.25rem, 1.6rem + 1.8vw, 3.25rem);
+  font-size: var(--s-t-to-52-3);
   font-weight: 600;
   letter-spacing: -0.05em;
   line-height: 1;
@@ -134,7 +134,7 @@
 .developer {
   padding-inline-start: 0.25rem;
   color: var(--s-soft);
-  font-size: 0.875rem;
+  font-size: var(--s-t-note);
   font-weight: 440;
 }
 
@@ -222,7 +222,7 @@
 
   [data-site] .examples > button {
     padding-inline: 0.5rem;
-    font-size: 0.8125rem;
+    font-size: var(--s-t-tiny);
   }
 
   .table tr:not([data-too-long]) {

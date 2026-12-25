@@ -37,7 +37,7 @@
   background: var(--s-card);
   box-shadow: var(--s-lift-card);
   color: var(--s-tone);
-  font: 440 1rem/1.5 var(--s-body);
+  font: 440 var(--s-t-body)/1.5 var(--s-body);
   letter-spacing: -0.012em;
   text-align: start;
   cursor: pointer;
@@ -223,7 +223,7 @@
   background: transparent;
   box-shadow: none;
   color: var(--s-ink);
-  font: 460 1rem/1.4 var(--s-body);
+  font: 460 var(--s-t-body)/1.4 var(--s-body);
 }
 
 .field input::placeholder {

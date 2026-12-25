@@ -31,7 +31,7 @@
 
 [data-site] .name {
   color: var(--s-ink);
-  font-size: 1.0625rem;
+  font-size: var(--s-t-17);
   font-weight: 580;
   letter-spacing: -0.016em;
   line-height: 1.4;
@@ -40,7 +40,7 @@
 .price {
   padding-block: 0.875rem 0.75rem;
   color: var(--s-ink);
-  font: 600 2.5rem/1.1 var(--s-display);
+  font: 600 var(--s-t-40)/1.1 var(--s-display);
   letter-spacing: -0.048em;
 }
 

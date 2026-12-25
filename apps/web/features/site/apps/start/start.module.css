@@ -241,7 +241,7 @@
 }
 
 [data-site] .panes :global(.s-copyline) code {
-  font-size: 0.8125rem;
+  font-size: var(--s-t-tiny);
 }
 
 [data-site] .panes :global(.s-copyline-state) {
@@ -263,7 +263,7 @@
 
 .mode code {
   color: var(--s-ink);
-  font: 460 0.875em / 1.4 var(--s-code);
+  font: 460 var(--s-t-of-875) / 1.4 var(--s-code);
   font-variant-ligatures: none;
   overflow-wrap: anywhere;
 }

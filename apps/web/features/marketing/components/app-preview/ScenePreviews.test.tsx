@@ -171,7 +171,7 @@ const scenes: Array<[string, (className?: string) => React.ReactElement]> = [
   ['memory-controls', (className) => <MemoryScenePreview className={className} />],
   ['memory-facts', (className) => <MemoryScenePreview className={className} view="facts" />],
   ['research', (className) => <ResearchScenePreview className={className} />],
-  ['approval', (className) => <ApprovalScenePreview className={className} />],
+  ['approval', () => <ApprovalScenePreview />],
   ['console-members', (className) => <ConsoleScenePreview className={className} />],
   ['console-policy', (className) => <ConsoleScenePreview className={className} view="policy" />],
   ['console-audit', (className) => <ConsoleScenePreview className={className} view="audit" />],
@@ -196,9 +196,9 @@ function sceneRoot(container: HTMLElement): HTMLElement {
 
 describe('every feature scene is a scaled, passive picture of the product', () => {
   it.each(scenes)('%s carries the web geometry, its scene name and a label', (scene, make) => {
-    const root = sceneRoot(render(make('owner-slot')).container);
+    const root = sceneRoot(render(make()).container);
     const geometry = PREVIEW_GEOMETRY.web;
-    expect(root).toHaveClass('agi-dev', 'agi-app--web', 'owner-slot');
+    expect(root).toHaveClass('agi-dev', 'agi-app--web');
     expect(root).toHaveAttribute('data-device', 'web');
     expect(root).toHaveAttribute('data-scene', scene);
     expect(root).toHaveAttribute('data-geometry', `${geometry.width}x${geometry.height}`);
@@ -206,6 +206,13 @@ describe('every feature scene is a scaled, passive picture of the product', () =
     expect(root.style.getPropertyValue('--app-w')).toBe(String(geometry.width));
     expect(root.style.getPropertyValue('--app-h')).toBe(String(geometry.height));
   });
+
+  it.each(scenes.filter(([scene]) => scene !== 'approval'))(
+    '%s takes the class its page gives it',
+    (_scene, make) => {
+      expect(sceneRoot(render(make('owner-slot')).container)).toHaveClass('owner-slot');
+    },
+  );
 
   it.each(scenes)('%s exposes no control a visitor could try to use', (_scene, make) => {
     const { container } = render(make());

@@ -43,7 +43,7 @@
 .summary {
   max-inline-size: 32em;
   color: var(--s-tone);
-  font-size: clamp(1.25rem, 1.1rem + 0.7vw, 1.625rem);
+  font-size: var(--s-t-to-26);
   font-weight: 500;
   line-height: 1.36;
   letter-spacing: -0.024em;
@@ -96,7 +96,7 @@
 .body {
   min-inline-size: 0;
   color: var(--s-text);
-  font-size: 1.125rem;
+  font-size: var(--s-t-18);
   line-height: 1.68;
   letter-spacing: -0.004em;
 }
@@ -114,7 +114,7 @@
   max-inline-size: 22em;
   scroll-margin-block-start: calc(var(--s-header) + 2rem);
   margin-block-start: 2.25em;
-  font-size: clamp(1.5rem, 1.25rem + 0.9vw, 2rem);
+  font-size: var(--s-t-to-32);
   font-weight: 600;
   line-height: 1.18;
   letter-spacing: -0.036em;
@@ -130,7 +130,7 @@
 
 .body > h3 {
   margin-block-start: 1.875em;
-  font-size: 1.1875rem;
+  font-size: var(--s-t-19);
   font-weight: 600;
   line-height: 1.35;
   letter-spacing: -0.02em;
@@ -183,7 +183,7 @@
   border-radius: var(--corner-compact);
   background: var(--s-chip);
   color: var(--s-ink);
-  font: 460 0.86em/1.5 var(--s-code);
+  font: 460 var(--s-t-of-86)/1.5 var(--s-code);
   font-variant-ligatures: none;
 }
 
@@ -291,6 +291,6 @@
   }
 
   .body {
-    font-size: 1.1875rem;
+    font-size: var(--s-t-19);
   }
 }

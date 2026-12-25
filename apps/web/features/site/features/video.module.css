@@ -67,7 +67,7 @@
 
 .setup p {
   max-inline-size: 19em;
-  font-size: clamp(1.25rem, 0.7rem + 2.3vw, 2.625rem);
+  font-size: var(--s-t-to-42);
   font-weight: 500;
   line-height: 1.25;
   letter-spacing: -0.03em;
@@ -95,7 +95,7 @@
   padding: 0.5rem 1rem;
   border: 1px solid color-mix(in srgb, var(--c-white) 28%, transparent);
   border-radius: var(--corner-pill);
-  font-size: 0.9375rem;
+  font-size: var(--s-t-small);
   font-weight: 500;
   opacity: 0;
   transform: translate3d(0, 10px, 0);
@@ -135,7 +135,7 @@
   display: inline-flex;
   align-items: center;
   gap: 0.5rem;
-  font-size: clamp(0.875rem, 0.8rem + 0.3vw, 1.0625rem);
+  font-size: var(--s-t-to-17);
   font-style: normal;
   font-weight: 500;
 }
@@ -183,7 +183,7 @@
   gap: 1rem;
   padding: 1rem 1.5rem;
   background: color-mix(in srgb, var(--c-black) 72%, transparent);
-  font-size: 0.9375rem;
+  font-size: var(--s-t-small);
   font-weight: 500;
 }
 

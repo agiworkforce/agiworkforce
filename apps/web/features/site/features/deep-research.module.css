@@ -61,7 +61,8 @@
   display: flex;
   align-items: center;
   gap: calc(var(--u) * 10);
-  font-size: calc(var(--u) * 15);
+  --picture-text: calc(var(--u) * 15);
+  font-size: var(--picture-text);
   font-weight: 600;
 }
 
@@ -74,7 +75,8 @@
 .planState {
   margin-inline-start: auto;
   color: var(--chat-text-secondary);
-  font-size: calc(var(--u) * 13);
+  --picture-text: calc(var(--u) * 13);
+  font-size: var(--picture-text);
   font-weight: 400;
 }
 
@@ -136,7 +138,8 @@
   border-radius: var(--corner-compact);
   outline-offset: -2px;
   background: none;
-  font-size: calc(var(--u) * 15);
+  --picture-text: calc(var(--u) * 15);
+  font-size: var(--picture-text);
   line-height: 1.45;
   resize: none;
   field-sizing: content;
@@ -174,7 +177,8 @@
   border: 1px solid var(--chat-border-strong);
   border-radius: calc(var(--u) * 9);
   background: var(--chat-bg);
-  font-size: calc(var(--u) * 13.5);
+  --picture-text: calc(var(--u) * 13.5);
+  font-size: var(--picture-text);
   font-weight: 500;
   cursor: pointer;
   transition:
@@ -211,7 +215,7 @@
   box-shadow: var(--s-lift-window);
   color: var(--chat-text-primary);
   font:
-    400 1.0625rem/1.65 var(--font-geist-sans),
+    400 var(--s-t-17)/1.65 var(--font-geist-sans),
     system-ui,
     sans-serif;
   transition: opacity var(--s-move) linear;
@@ -229,7 +233,7 @@
 
 [data-site] .report h3 {
   padding-block: 1.75rem 0.75rem;
-  font-size: clamp(1.5rem, 1.1rem + 1.4vw, 2rem);
+  font-size: var(--s-t-to-32-2);
   font-weight: 650;
   line-height: 1.2;
 }
@@ -238,7 +242,7 @@
   margin-block-start: 2.25rem;
   padding-block: 1.125rem 0.5rem;
   border-block-start: 1px solid var(--chat-border-strong);
-  font-size: 0.9375rem;
+  font-size: var(--s-t-small);
   font-weight: 600;
 }
 
@@ -248,7 +252,7 @@
   align-items: center;
   gap: 0.25rem 0.625rem;
   color: var(--chat-text-secondary);
-  font-size: 0.875rem;
+  font-size: var(--s-t-note);
 }
 
 .reportMeta svg {
@@ -270,7 +274,7 @@
 [data-site] .report ol {
   list-style: decimal;
   padding-inline-start: 1.25rem;
-  font-size: 0.9375rem;
+  font-size: var(--s-t-small);
 }
 
 .report a {

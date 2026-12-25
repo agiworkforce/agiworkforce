@@ -30,7 +30,7 @@
 
 :is([data-design='agi'], [data-site]) .agi-video-frame {
   position: relative;
-  inline-size: min(100%, calc(var(--u) * 384 * var(--video-ratio, 16 / 9)));
+  inline-size: min(100%, calc(var(--u) * 344 * var(--video-ratio, 16 / 9)));
   aspect-ratio: var(--video-ratio, 16 / 9);
   border: 1px solid var(--chat-border);
   border-radius: calc(var(--u) * 12);

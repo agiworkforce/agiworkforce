@@ -53,7 +53,7 @@
   color: var(--s-text);
   font-family: var(--s-code);
   font-variant-ligatures: none;
-  font-size: 0.8125rem;
+  font-size: var(--s-t-tiny);
   line-height: 1.75;
 }
 
@@ -108,7 +108,7 @@
   gap: 0.875rem;
   padding-block: 0.5625rem;
   color: var(--s-ink);
-  font-size: 1rem;
+  font-size: var(--s-t-body);
   font-weight: 540;
 }
 

@@ -6,7 +6,7 @@
   padding: 1.5rem var(--s-box-inset, 1.5rem) 0.5rem;
   list-style: none;
   color: var(--s-ink);
-  font-size: 1rem;
+  font-size: var(--s-t-body);
 }
 
 .local svg,
@@ -95,13 +95,13 @@
 
 .rows span {
   color: var(--s-soft);
-  font-size: 0.8125rem;
+  font-size: var(--s-t-tiny);
 }
 
 .rows b {
   display: block;
   color: var(--s-ink);
-  font-size: 1rem;
+  font-size: var(--s-t-body);
   font-weight: 540;
 }
 

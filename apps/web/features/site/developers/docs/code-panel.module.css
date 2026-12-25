@@ -22,7 +22,7 @@
 }
 
 [data-site] .tabs button {
-  font-size: 1rem;
+  font-size: var(--s-t-body);
 }
 
 [data-site] .bar button:focus-visible {
@@ -36,7 +36,7 @@
   border-radius: var(--s-r-control);
   background: none;
   color: var(--s-on-coal-soft);
-  font: 500 1rem / 1.2 var(--s-body);
+  font: 500 var(--s-t-body) / 1.2 var(--s-body);
   letter-spacing: -0.01em;
   cursor: pointer;
   display: inline-flex;
@@ -56,7 +56,7 @@
   margin: 0;
   padding: 1.25rem;
   overflow: auto;
-  font: 440 0.9375rem / 1.7 var(--s-code);
+  font: 440 var(--s-t-small) / 1.7 var(--s-code);
   font-variant-ligatures: none;
   scrollbar-color: var(--s-coal-line) transparent;
   scrollbar-width: thin;
@@ -93,14 +93,14 @@
 }
 
 .line [data-token='comment'] {
-  color: var(--chat-code-syntax-comment);
+  color: var(--s-on-coal-soft);
 }
 
 .panel figcaption {
   padding: 1rem 1.25rem;
   border-block-start: 1px solid var(--s-coal-line);
   color: var(--s-on-coal-soft);
-  font-size: 1rem;
+  font-size: var(--s-t-body);
   line-height: 1.5;
 }
 

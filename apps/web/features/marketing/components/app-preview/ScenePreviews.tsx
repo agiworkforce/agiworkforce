@@ -945,10 +945,8 @@ const APPROVAL_ACTIONS = [
 ];
 
 export function ApprovalScenePreview({
-  className,
   children,
 }: {
-  className?: string;
   /** A page's own working thread, in place of the drawn one. */
   children?: ReactNode;
 }) {
@@ -957,7 +955,6 @@ export function ApprovalScenePreview({
       <SceneShell
         scene="approval"
         label="Authored example of a tool waiting for approval in a chat"
-        className={className}
         chats={APPROVAL_SIDEBAR_CHATS}
         operable
       >
@@ -974,7 +971,6 @@ export function ApprovalScenePreview({
     <SceneShell
       scene="approval"
       label="Authored example of a tool waiting for approval in a chat"
-      className={className}
       chats={APPROVAL_SIDEBAR_CHATS}
     >
       <div className="agi-app-main">

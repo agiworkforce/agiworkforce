@@ -133,7 +133,7 @@
 .sheet h2 {
   position: relative;
   max-inline-size: 24em;
-  font-size: clamp(1.375rem, 1.2rem + 0.6vw, 1.75rem);
+  font-size: var(--s-t-to-28-2);
   font-weight: 600;
   letter-spacing: -0.03em;
   line-height: 1.2;
@@ -153,7 +153,7 @@
   inset-block-start: 0;
   inset-inline-start: calc(-1 * var(--margin) + 2rem);
   color: var(--s-soft);
-  font-size: 0.9375rem;
+  font-size: var(--s-t-small);
   font-weight: 500;
   font-variant-numeric: tabular-nums;
   letter-spacing: 0;
@@ -179,7 +179,7 @@
 .sheet h3 {
   max-inline-size: 34em;
   margin-block-start: 2.25rem;
-  font-size: 1.0625rem;
+  font-size: var(--s-t-17);
   font-weight: 600;
   letter-spacing: -0.016em;
   line-height: 1.4;
@@ -222,7 +222,7 @@
 .sheet code {
   font-family: var(--s-code);
   font-variant-ligatures: none;
-  font-size: 0.9em;
+  font-size: var(--s-t-of-9);
   overflow-wrap: anywhere;
 }
 
@@ -520,7 +520,7 @@
     --margin: 0rem;
     padding: 0;
     color: var(--c-black);
-    font-size: 10.5pt;
+    font-size: var(--s-t-print-10-5);
   }
 
   [data-site] .head,
@@ -536,7 +536,7 @@
   }
 
   [data-site] .title > h1 {
-    font-size: 24pt;
+    font-size: var(--s-t-print-24);
   }
 
   .sheet {
@@ -569,7 +569,7 @@
 
   .sheet :is(h2, h3) {
     break-after: avoid;
-    font-size: 13pt;
+    font-size: var(--s-t-print-13);
   }
 
   .terms > li {

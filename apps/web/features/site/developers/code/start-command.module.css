@@ -14,7 +14,7 @@
 }
 
 [data-site] .start > button code {
-  font-size: clamp(0.9375rem, 0.7rem + 0.9vw, 1.375rem);
+  font-size: var(--s-t-to-22);
 }
 
 [data-site] .start > button[data-copied] {

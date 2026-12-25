@@ -49,7 +49,7 @@
 }
 
 .packs h3 {
-  font-size: 1.1875rem;
+  font-size: var(--s-t-19);
   font-weight: 580;
   letter-spacing: -0.02em;
   line-height: 1.35;

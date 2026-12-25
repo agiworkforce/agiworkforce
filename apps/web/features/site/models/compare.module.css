@@ -149,7 +149,7 @@
     gap: 0.5rem;
     padding-block-end: 0.25rem;
     color: var(--s-ink);
-    font-size: 0.875rem;
+    font-size: var(--s-t-note);
     font-weight: 560;
     letter-spacing: -0.01em;
   }
@@ -276,7 +276,7 @@
   padding-block: 0.875rem 0.25rem;
   border-block-start: 1px solid var(--s-line);
   color: var(--s-soft);
-  font-size: 0.875rem;
+  font-size: var(--s-t-note);
 }
 
 .answered {

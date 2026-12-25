@@ -7,14 +7,14 @@
 [data-site] .title {
   display: grid;
   gap: 0.09em;
-  font-size: clamp(2.75rem, 1.35rem + 5.9vw, 6.25rem);
+  font-size: var(--s-t-to-100);
   font-weight: 620;
   line-height: 0.98;
   letter-spacing: -0.058em;
 }
 
 .title > span + span {
-  font-size: 0.5em;
+  font-size: var(--s-t-of-5);
   font-weight: 560;
   line-height: 1.12;
   letter-spacing: -0.045em;
@@ -73,7 +73,7 @@
   flex-wrap: wrap;
   align-items: baseline;
   gap: 0 1rem;
-  font: 460 1rem / 1.4 var(--s-code);
+  font: 460 var(--s-t-body) / 1.4 var(--s-code);
   font-variant-ligatures: none;
 }
 
@@ -83,7 +83,7 @@
 }
 
 .meter i {
-  color: var(--s-quiet);
+  color: var(--s-soft);
   font-style: normal;
 }
 
@@ -125,7 +125,7 @@
   border: 1px solid var(--s-coal-line);
   border-radius: var(--s-r-control);
   background: var(--s-coal);
-  font: 460 0.875rem / 1.5 var(--s-code);
+  font: 460 var(--s-t-note) / 1.5 var(--s-code);
   font-variant-ligatures: none;
 }
 
@@ -170,7 +170,7 @@
 }
 
 [data-site] .published code {
-  font-size: clamp(0.9375rem, 0.7rem + 0.9vw, 1.375rem);
+  font-size: var(--s-t-to-22);
 }
 
 .published p {
@@ -254,6 +254,6 @@
 
 @media (max-width: 599px) {
   .title > span + span {
-    font-size: 0.6em;
+    font-size: var(--s-t-of-6);
   }
 }

@@ -71,7 +71,7 @@
   background: none;
   color: var(--s-on-coal);
   caret-color: var(--term-accent);
-  font: 560 max(1em, 1rem) / 1.7 var(--s-code);
+  font: 560 var(--s-t-of-at-least-body) / 1.7 var(--s-code);
   font-variant-ligatures: none;
 }
 
@@ -88,7 +88,7 @@
   border-radius: var(--s-r-small);
   background: var(--s-coal-raised);
   color: var(--s-on-coal);
-  font: 460 0.8125rem / 1.2 var(--s-code);
+  font: 460 var(--s-t-tiny) / 1.2 var(--s-code);
   font-variant-ligatures: none;
   cursor: pointer;
 }
@@ -105,7 +105,7 @@
 .panel:not([hidden]) {
   display: grid;
   gap: 1.1em;
-  font-size: min(1em, 0.9375rem);
+  font-size: var(--s-t-of-at-most-small);
   animation: s-rise 320ms var(--s-out);
   --s-rise: 6px;
 }

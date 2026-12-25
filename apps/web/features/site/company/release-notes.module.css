@@ -89,7 +89,7 @@
 }
 
 [data-site] .headline {
-  font-size: clamp(1.1875rem, 1.05rem + 0.5vw, 1.4375rem);
+  font-size: var(--s-t-to-23);
   font-weight: 600;
   line-height: 1.3;
   letter-spacing: -0.026em;

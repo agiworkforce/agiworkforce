@@ -58,7 +58,8 @@
   overflow: hidden;
   background: var(--chat-bg);
   color: var(--chat-text-secondary);
-  font-size: calc(var(--u) * 14.5);
+  --picture-text: calc(var(--u) * 14.5);
+  font-size: var(--picture-text);
   line-height: 1.55;
 }
 
@@ -73,7 +74,8 @@
 
 .site b {
   color: var(--chat-text-primary);
-  font-size: calc(var(--u) * 15.5);
+  --picture-text: calc(var(--u) * 15.5);
+  font-size: var(--picture-text);
 }
 
 .article {
@@ -83,26 +85,30 @@
 }
 
 .crumb {
-  font-size: calc(var(--u) * 13);
+  --picture-text: calc(var(--u) * 13);
+  font-size: var(--picture-text);
 }
 
 .article strong {
   margin-block: calc(var(--u) * 6);
   color: var(--chat-text-primary);
-  font-size: calc(var(--u) * 28);
+  --picture-text: calc(var(--u) * 28);
+  font-size: var(--picture-text);
   font-weight: 650;
   letter-spacing: -0.02em;
   line-height: 1.25;
 }
 
 [data-site] .intro {
-  font-size: calc(var(--u) * 16);
+  --picture-text: calc(var(--u) * 16);
+  font-size: var(--picture-text);
 }
 
 .article b {
   margin-block: calc(var(--u) * 20) calc(var(--u) * 4);
   color: var(--chat-text-primary);
-  font-size: calc(var(--u) * 16.5);
+  --picture-text: calc(var(--u) * 16.5);
+  font-size: var(--picture-text);
 }
 
 .article ul,
@@ -127,7 +133,8 @@
   border-inline-start: 1px solid var(--chat-border-strong);
   background: var(--chat-sidebar-bg);
   color: var(--chat-text-primary);
-  font-size: calc(var(--u) * 14);
+  --picture-text: calc(var(--u) * 14);
+  font-size: var(--picture-text);
   line-height: 1.5;
   animation: panel-in 460ms var(--s-out);
 }
@@ -218,7 +225,8 @@
   gap: calc(var(--u) * 6);
   padding: calc(var(--u) * 5) calc(var(--u) * 10);
   border-radius: calc(var(--u) * 8);
-  font-size: calc(var(--u) * 13);
+  --picture-text: calc(var(--u) * 13);
+  font-size: var(--picture-text);
   animation: arrive 320ms var(--s-out) both;
 }
 
@@ -256,7 +264,8 @@
   border-radius: calc(var(--u) * 12);
   background: var(--chat-input-bg);
   color: var(--chat-text-primary);
-  font-size: calc(var(--u) * 13.5);
+  --picture-text: calc(var(--u) * 13.5);
+  font-size: var(--picture-text);
   line-height: 1.35;
   text-align: start;
   transition: border-color var(--s-quick) linear;

@@ -94,7 +94,7 @@
   border: 0;
   background: none;
   color: var(--s-on-coal);
-  font: 460 0.8125rem / 1.2 var(--s-code);
+  font: 460 var(--s-t-tiny) / 1.2 var(--s-code);
   font-variant-ligatures: none;
   cursor: pointer;
   opacity: 0;

@@ -9,7 +9,7 @@
 .json,
 .access,
 .finding {
-  font: 460 0.875rem / 1.65 var(--s-code);
+  font: 460 var(--s-t-note) / 1.65 var(--s-code);
   font-variant-ligatures: none;
 }
 
@@ -84,7 +84,7 @@
   display: grid;
   grid-template-columns: minmax(7.5rem, 1fr) repeat(5, clamp(1.75rem, 12%, 3rem));
   align-items: center;
-  font: 460 0.875rem / 1.4 var(--s-code);
+  font: 460 var(--s-t-note) / 1.4 var(--s-code);
   font-variant-ligatures: none;
 }
 

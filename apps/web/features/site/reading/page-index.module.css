@@ -57,7 +57,7 @@
 .index h2 {
   break-after: avoid;
   padding-block-end: 0.625rem;
-  font-size: 1.1875rem;
+  font-size: var(--s-t-19);
   font-weight: 600;
   letter-spacing: -0.02em;
 }
@@ -84,7 +84,7 @@
   max-inline-size: 13rem;
   overflow: hidden;
   color: var(--s-soft);
-  font: 400 0.75rem/1.5 var(--s-code);
+  font: 400 var(--s-t-micro)/1.5 var(--s-code);
   font-variant-ligatures: none;
   text-overflow: ellipsis;
   white-space: nowrap;

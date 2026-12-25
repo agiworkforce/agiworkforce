@@ -82,7 +82,7 @@
   border: 0;
   background: none;
   color: var(--s-ink);
-  font: 560 1.75rem/1.1 var(--s-display);
+  font: 560 var(--s-t-28)/1.1 var(--s-display);
   letter-spacing: -0.03em;
   text-align: start;
   text-decoration: none;
@@ -114,7 +114,7 @@
   align-items: center;
   min-block-size: 2.75rem;
   color: var(--s-text);
-  font-size: 1.125rem;
+  font-size: var(--s-t-18);
   letter-spacing: -0.012em;
   text-decoration: none;
 }

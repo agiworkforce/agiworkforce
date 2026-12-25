@@ -101,6 +101,7 @@
   [data-site] .press[data-size='xs'] {
     min-block-size: calc(var(--u) * 40);
     padding-inline: calc(var(--u) * 12);
-    font-size: calc(var(--u) * 13);
+    --picture-text: calc(var(--u) * 13);
+    font-size: var(--picture-text);
   }
 }

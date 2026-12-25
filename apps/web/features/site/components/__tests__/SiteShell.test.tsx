@@ -20,6 +20,7 @@ import { SiteFooter } from '../SiteFooter';
 import { SiteHeader } from '../SiteHeader';
 import { SiteMenu } from '../SiteMenu';
 import { SiteNav } from '../SiteNav';
+import { SitePage } from '../SitePage';
 
 const COOKIE_PREFERENCES = { name: 'Cookie preferences' };
 const SOCIAL_HOSTS = /twitter\.com|x\.com|github\.com|linkedin\.com|youtube\.com|instagram\.com/;
@@ -32,6 +33,23 @@ const hrefs = (scope: HTMLElement) =>
 afterEach(() => {
   viewed.pathname = '/';
   vi.restoreAllMocks();
+});
+
+describe('the page frame', () => {
+  it('lets the skip link move focus onto the one main of the page', () => {
+    render(
+      <SitePage>
+        <h1>Title</h1>
+      </SitePage>,
+    );
+    const main = screen.getByRole('main');
+    expect(main).toHaveAttribute('id', 'main-content');
+
+    main.focus();
+
+    expect(main).toHaveFocus();
+    expect(main).toHaveAttribute('tabindex', '-1');
+  });
 });
 
 describe('the site footer', () => {

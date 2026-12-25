@@ -99,7 +99,7 @@
   border-radius: var(--corner-compact);
   background: var(--s-cloud);
   color: var(--s-ink);
-  font: 460 0.875em / 1.5 var(--s-code);
+  font: 460 var(--s-t-of-875) / 1.5 var(--s-code);
   font-variant-ligatures: none;
   overflow-wrap: anywhere;
 }

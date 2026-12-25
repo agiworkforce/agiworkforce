@@ -81,13 +81,15 @@
 
 .question b {
   padding: calc(var(--u) * 22) calc(var(--u) * 20) calc(var(--u) * 6);
-  font-size: calc(var(--u) * 17);
+  --picture-text: calc(var(--u) * 17);
+  font-size: var(--picture-text);
   font-weight: 600;
 }
 
 [data-site] .question p {
   padding: 0 calc(var(--u) * 20) calc(var(--u) * 20);
-  font-size: calc(var(--u) * 14);
+  --picture-text: calc(var(--u) * 14);
+  font-size: var(--picture-text);
   line-height: 1.4;
 }
 
@@ -236,7 +238,7 @@
 
 .list summary h3 {
   color: var(--s-soft);
-  font-size: 1rem;
+  font-size: var(--s-t-body);
   font-weight: 580;
   letter-spacing: -0.014em;
   transition: color var(--s-quick) linear;

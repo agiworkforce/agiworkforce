@@ -29,6 +29,13 @@ describe('the code face', () => {
     expect(rules.length).toBeGreaterThan(40);
   });
 
+  it('is the default for code, so a page that says nothing about it still has it', () => {
+    const base = readFileSync(join(WEB_ROOT, 'features/site/styles/base.css'), 'utf8');
+    expect(base).toMatch(
+      /^:where\(\[data-site\]\) :is\(code, pre, samp\)[^{]*\{[^}]*font-family: var\(--s-code\);/mu,
+    );
+  });
+
   it('is not overruled by the alternates the app turns on for its own face', () => {
     const base = readFileSync(join(WEB_ROOT, 'features/site/styles/base.css'), 'utf8');
     expect(base).toMatch(/^\[data-site\] \{[^}]*font-feature-settings: normal;/mu);

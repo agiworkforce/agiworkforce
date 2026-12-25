@@ -26,11 +26,16 @@
     figure:is(.agi-app--web, .agi-app--desktop)
     .agi-app-window {
     --app-w: 880;
-    --app-h: 640;
+    --app-h: 700;
   }
 
   [data-site] .s-window[data-kind='window'] figure.agi-app--terminal .agi-app-window {
     --app-w: 800;
+  }
+
+  /* Beside an open page the chat is too narrow for every control of its composer. */
+  [data-site] .s-window[data-kind='window'] .agi-scene-split .agi-app-style {
+    display: none;
   }
 }
 
@@ -44,7 +49,7 @@
     figure:is(.agi-app--web, .agi-app--desktop)
     .agi-app-window {
     --app-w: 440;
-    --app-h: 560;
+    --app-h: 660;
   }
 
   [data-site] .s-window[data-kind='window'] .agi-app-side {
@@ -61,7 +66,7 @@
 
   [data-site] .s-window[data-kind='window'] figure.agi-app--terminal .agi-app-window {
     --app-w: 520;
-    --app-h: 470;
+    --app-h: 490;
   }
 
   /* Dialogs fill the window, and a settings list gives way to the page it opened. */
@@ -78,11 +83,24 @@
     flex-wrap: nowrap;
     gap: calc(var(--u) * 8);
     padding-inline: calc(var(--u) * 12);
-    font-size: calc(var(--u) * 12.5);
+    --picture-text: calc(var(--u) * 12.5);
+    font-size: var(--picture-text);
   }
 
-  [data-site] .s-window[data-kind='window'] figure:has(.agi-scene-dialog) .agi-app-window {
+  [data-site] .s-window[data-kind='window'] .agi-scene-dialog-foot svg {
+    display: none;
+  }
+
+  /* A scene with more to show gets a taller window, so its last line is not lost. */
+  [data-site]
+    .s-window[data-kind='window']
+    figure:is(:has(.agi-scene-dialog, .agi-scene-settings-dialog), [data-scene='image'])
+    .agi-app-window {
     --app-h: 720;
+  }
+
+  [data-site] .s-window[data-kind='window'] figure[data-scene='approval'] .agi-app-window {
+    --app-h: 760;
   }
 
   /* Two panes become the one that was just opened. */

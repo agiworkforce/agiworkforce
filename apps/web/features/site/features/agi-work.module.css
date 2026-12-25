@@ -253,7 +253,7 @@
 [data-site] .map :global(.s-chip) {
   min-block-size: 2.25rem;
   padding-inline: 0.875rem;
-  font-size: 0.9375rem;
+  font-size: var(--s-t-small);
 }
 
 .map [data-state='running'] i {

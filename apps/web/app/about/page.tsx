@@ -117,8 +117,6 @@ const FACTS = [
   },
 ];
 
-const order = (index: number) => ({ '--s-i': index }) as CSSProperties;
-
 export default function AboutPage() {
   return (
     <SitePage>
@@ -126,11 +124,17 @@ export default function AboutPage() {
         <h1 className="s-hero s-arrive" id="agi-about-title">
           {`About ${COMPANY_SITE_NAME}`}
         </h1>
-        <p className={`s-lead s-arrive ${styles['opening']}`} style={order(1)}>
+        <p
+          className={`s-lead s-arrive ${styles['opening']}`}
+          style={{ '--s-i': 1 } as CSSProperties}
+        >
           {`${COMPANY_SITE_NAME} is an AI workspace made by ${LEGAL_ENTITY}.`} You choose which
           company’s model does your work, so you are never tied to one of them.
         </p>
-        <ul className={`s-chips s-arrive ${styles['standing']}`} style={order(2)}>
+        <ul
+          className={`s-chips s-arrive ${styles['standing']}`}
+          style={{ '--s-i': 2 } as CSSProperties}
+        >
           {STANDING.map((fact) => (
             <li key={fact} className="s-chip" data-raised>
               {fact}

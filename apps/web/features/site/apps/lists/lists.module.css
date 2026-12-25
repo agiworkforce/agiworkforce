@@ -137,7 +137,7 @@
   grid-area: 1 / 2;
   align-self: center;
   color: var(--s-ink);
-  font-size: 1.125rem;
+  font-size: var(--s-t-18);
 }
 
 @media (min-width: 960px) {

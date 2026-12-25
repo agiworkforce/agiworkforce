@@ -103,7 +103,7 @@
   background: transparent;
   box-shadow: none;
   color: var(--s-ink);
-  font: 440 1rem/1.4 var(--s-body);
+  font: 440 var(--s-t-body)/1.4 var(--s-body);
 }
 
 .pill input::placeholder {
@@ -119,7 +119,7 @@
   background: var(--s-blue);
   box-shadow: var(--s-press-edge);
   color: var(--s-on-blue);
-  font: 560 0.9375rem/1 var(--s-body);
+  font: 560 var(--s-t-small)/1 var(--s-body);
   white-space: nowrap;
   cursor: pointer;
   transition:

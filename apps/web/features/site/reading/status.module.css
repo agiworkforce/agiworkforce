@@ -122,7 +122,7 @@
 
 .name {
   color: var(--s-ink);
-  font-size: 1rem;
+  font-size: var(--s-t-body);
   font-weight: 560;
   letter-spacing: -0.012em;
 }

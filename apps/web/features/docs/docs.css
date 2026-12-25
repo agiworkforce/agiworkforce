@@ -65,7 +65,7 @@
   background: var(--s-card);
   box-shadow: var(--s-lift-card);
   color: var(--s-soft);
-  font: 480 0.8125rem/1 var(--s-body);
+  font: 480 var(--s-t-tiny)/1 var(--s-body);
   text-align: start;
   white-space: nowrap;
   cursor: pointer;
@@ -90,7 +90,7 @@
   border-radius: var(--corner-control);
   background: var(--s-chip);
   color: var(--s-text);
-  font: 520 0.6875rem/1 var(--s-body);
+  font: 520 var(--s-t-micro)/1 var(--s-body);
 }
 
 .dx-nav-group + .dx-nav-group {
@@ -231,7 +231,7 @@
   border-radius: var(--s-r-control);
   background: var(--s-card);
   color: var(--s-ink);
-  font: 540 0.8125rem/1 var(--s-body);
+  font: 540 var(--s-t-tiny)/1 var(--s-body);
   text-decoration: none;
   white-space: nowrap;
   cursor: pointer;
@@ -412,7 +412,7 @@
 
 .dx-code-language {
   color: var(--s-on-coal-soft);
-  font: 460 0.75rem/1 var(--s-code);
+  font: 460 var(--s-t-micro)/1 var(--s-code);
   font-variant-ligatures: none;
 }
 
@@ -646,7 +646,7 @@
   border-radius: var(--s-r-control);
   background: var(--s-paper);
   color: var(--s-ink);
-  font: 440 1rem/1.5 var(--s-body);
+  font: 440 var(--s-t-body)/1.5 var(--s-body);
   resize: vertical;
 }
 
@@ -832,7 +832,7 @@ body > [data-state]:has(+ .dx-nav-drawer) {
 
 [data-site].dx-search-dialog > div:first-child h2 {
   color: var(--s-ink);
-  font: 600 1.125rem/1.35 var(--s-body);
+  font: 600 var(--s-t-18)/1.35 var(--s-body);
   letter-spacing: -0.02em;
 }
 
@@ -904,7 +904,7 @@ body > [data-state]:has(+ .dx-nav-drawer) {
   margin-block-end: 1rem;
   padding-inline: 0.75rem 3rem;
   color: var(--s-ink);
-  font: 600 1.125rem/1.5 var(--s-body);
+  font: 600 var(--s-t-18)/1.5 var(--s-body);
 }
 
 .dx-nav-drawer-body {

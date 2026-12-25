@@ -84,7 +84,7 @@
   background: var(--s-mist);
   box-shadow: inset 0 0 0 1px var(--s-line);
   color: var(--s-text);
-  font: 400 0.75rem/1.6 var(--s-code);
+  font: 400 var(--s-t-micro)/1.6 var(--s-code);
   font-variant-ligatures: none;
   white-space: pre-wrap;
   overflow-wrap: anywhere;

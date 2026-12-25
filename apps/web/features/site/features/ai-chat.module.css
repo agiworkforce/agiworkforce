@@ -125,14 +125,16 @@
 .file b,
 .file i {
   display: block;
-  font-size: calc(var(--u) * 13);
+  --picture-text: calc(var(--u) * 13);
+  font-size: var(--picture-text);
   font-style: normal;
   font-weight: 500;
 }
 
 .file i {
   color: var(--chat-text-muted);
-  font-size: calc(var(--u) * 12);
+  --picture-text: calc(var(--u) * 12);
+  font-size: var(--picture-text);
   font-weight: 400;
 }
 
@@ -154,7 +156,8 @@
   inline-size: fit-content;
   margin: 0;
   padding: calc(var(--u) * 2) calc(var(--u) * 6);
-  font-size: calc(var(--u) * 17);
+  --picture-text: calc(var(--u) * 17);
+  font-size: var(--picture-text);
   line-height: 1.5;
 }
 

@@ -15,7 +15,7 @@
 
 .panel p code {
   color: var(--s-ink);
-  font: 560 1em / 1.5 var(--s-code);
+  font: 560 var(--s-t-of-1) / 1.5 var(--s-code);
   font-variant-ligatures: none;
 }
 

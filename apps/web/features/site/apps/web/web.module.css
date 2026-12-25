@@ -71,7 +71,7 @@
 }
 
 .part h3 {
-  font-size: 1rem;
+  font-size: var(--s-t-body);
   font-weight: 600;
   letter-spacing: -0.014em;
 }
@@ -160,7 +160,7 @@
   border-radius: 50%;
   background: var(--s-ink);
   color: var(--s-paper);
-  font-size: 0.75rem;
+  font-size: var(--s-t-micro);
   font-weight: 600;
   line-height: 1;
 }

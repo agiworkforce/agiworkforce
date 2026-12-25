@@ -124,7 +124,7 @@ function Rows({
   across?: boolean;
 }) {
   return (
-    <ul className={styles[across ? 'across' : 'rows']} role="list" aria-label={caption}>
+    <ul className={across ? styles['across'] : styles['rows']} role="list" aria-label={caption}>
       {rows.map((row) => (
         <li key={row.label}>
           <strong>{row.label}</strong>

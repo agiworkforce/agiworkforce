@@ -19,6 +19,7 @@
 /* As tall as the tallest window, so changing app never moves the page. */
 .stage {
   display: grid;
+  inline-size: 100%;
   grid-template-columns: minmax(0, 1fr);
   place-items: center;
 }

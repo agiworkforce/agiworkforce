@@ -16,7 +16,7 @@
   gap: 0.25rem 1.25rem;
   padding: 0.75rem 1.125rem;
   background: var(--s-mist);
-  font-size: 0.875rem;
+  font-size: var(--s-t-note);
 }
 
 .bar {
@@ -40,7 +40,7 @@
 .code {
   min-block-size: 21rem;
   padding-block: 0.875rem;
-  font: 440 clamp(0.8125rem, 0.7rem + 0.4vw, 0.9375rem) / 1.85 var(--s-code);
+  font: 440 var(--s-t-to-15-2) / 1.85 var(--s-code);
   font-variant-ligatures: none;
 }
 
@@ -105,7 +105,7 @@
   border: 0;
   background: none;
   color: var(--s-link);
-  font: 500 0.8125rem / 1.2 var(--s-body);
+  font: 500 var(--s-t-tiny) / 1.2 var(--s-body);
   cursor: pointer;
 }
 

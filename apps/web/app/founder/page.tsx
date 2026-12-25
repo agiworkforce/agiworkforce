@@ -32,8 +32,6 @@ const FACTS: { label: string; value: string }[] = [
 
 const TOPICS = ['Product feedback', 'A bug', 'A partnership', 'Press'] as const;
 
-const order = (index: number) => ({ '--s-i': index }) as CSSProperties;
-
 export default function FounderPage() {
   return (
     <SitePage>
@@ -88,7 +86,7 @@ export default function FounderPage() {
           </section>
         </article>
 
-        <aside className={`s-arrive ${styles['margin']}`} style={order(2)}>
+        <aside className={`s-arrive ${styles['margin']}`} style={{ '--s-i': 2 } as CSSProperties}>
           <section id="facts" aria-labelledby="agi-founder-facts-title">
             <h2 className="s-h3" id="agi-founder-facts-title">
               Facts you can check.

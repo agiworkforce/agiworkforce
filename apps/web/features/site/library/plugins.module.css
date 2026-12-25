@@ -104,7 +104,7 @@
     0 0 0 1px var(--s-line),
     0 -6px 16px -10px color-mix(in srgb, var(--c-near-black) 14%, transparent);
   color: var(--s-ink);
-  font: 520 0.75rem/1.5 var(--s-code);
+  font: 520 var(--s-t-micro)/1.5 var(--s-code);
   font-variant-ligatures: none;
   overflow-wrap: anywhere;
 }
@@ -208,7 +208,7 @@
 
 .across strong {
   color: var(--s-ink);
-  font-size: 1rem;
+  font-size: var(--s-t-body);
   font-weight: 580;
 }
 
@@ -298,7 +298,7 @@
 
 .manifest h2 {
   max-inline-size: 12em;
-  font-size: 1.0625rem;
+  font-size: var(--s-t-17);
   font-weight: 600;
   letter-spacing: -0.016em;
   line-height: 1.4;
@@ -319,7 +319,7 @@
 [data-site] .manifest :global(.s-chip) {
   font-family: var(--s-code);
   font-variant-ligatures: none;
-  font-size: 0.75rem;
+  font-size: var(--s-t-micro);
 }
 
 .record {

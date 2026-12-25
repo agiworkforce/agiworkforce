@@ -181,7 +181,7 @@
 .itemName {
   display: block;
   color: var(--s-ink);
-  font-size: 1.125rem;
+  font-size: var(--s-t-18);
   font-weight: 560;
   letter-spacing: -0.018em;
   line-height: 1.3;

@@ -289,7 +289,7 @@
   border-radius: var(--corner-panel);
   background: var(--s-cloud);
   color: var(--s-ink);
-  font-size: 0.9375rem;
+  font-size: var(--s-t-small);
   line-height: 1.45;
 }
 
@@ -312,7 +312,7 @@
   background: var(--s-paper);
   box-shadow: var(--s-lift-panel);
   color: var(--s-ink);
-  font-size: 0.9375rem;
+  font-size: var(--s-t-small);
   font-weight: 500;
   line-height: 1.4;
 }

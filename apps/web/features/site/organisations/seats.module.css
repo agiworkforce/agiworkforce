@@ -198,7 +198,8 @@
 [data-site] .quietly {
   padding: calc(var(--u) * 18) calc(var(--u) * 24);
   color: var(--chat-text-muted);
-  font-size: calc(var(--u) * 13);
+  --picture-text: calc(var(--u) * 13);
+  font-size: var(--picture-text);
 }
 
 [data-site] .revoke {

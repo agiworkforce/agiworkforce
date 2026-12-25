@@ -87,6 +87,17 @@ describe('desktop sign-in completion', () => {
     expect(fetchMock).not.toHaveBeenCalled();
   });
 
+  it('says inside the desktop window that a link without its grant is incomplete', async () => {
+    const invokeRuntime = async <T,>() => ({ ok: true as const, value: { kind: 'idle' } as T });
+    setHost(hostBridgeStub({ invokeRuntime }));
+    window.history.replaceState(null, '', '/auth/desktop/complete');
+
+    render(<DesktopSignInComplete completeUrl={COMPLETE_URL} loginUrl={LOGIN_URL} />);
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('This sign-in link is incomplete.');
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
   it('redeems the grant inside the desktop window and signs in with its ticket', async () => {
     setHost({ shell: 'electron', browserSignIn: { cancellation: true } });
 

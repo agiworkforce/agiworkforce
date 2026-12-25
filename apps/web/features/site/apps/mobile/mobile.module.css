@@ -11,7 +11,7 @@
 }
 
 [data-site] .title {
-  font-size: clamp(2.375rem, 1.6rem + 2vw, 3.25rem);
+  font-size: var(--s-t-to-52);
   text-wrap: pretty;
 }
 
@@ -59,7 +59,7 @@
 
 .mode {
   color: var(--s-ink);
-  font-size: clamp(2.25rem, 1.6rem + 2.4vw, 3.5rem);
+  font-size: var(--s-t-to-56);
   font-weight: 600;
   letter-spacing: -0.05em;
   line-height: 1;

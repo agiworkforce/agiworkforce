@@ -69,9 +69,10 @@
   background: var(--s-paper);
   box-shadow: 0 1px 2px color-mix(in srgb, var(--c-near-black) 7%, transparent);
   color: var(--s-ink);
-  font: 500 inherit;
   font-family: inherit;
-  font-size: calc(var(--u) * 14);
+  font-weight: 500;
+  --picture-text: calc(var(--u) * 14);
+  font-size: var(--picture-text);
   white-space: nowrap;
   cursor: pointer;
 }
@@ -154,7 +155,7 @@
 
 [data-site] .factsName {
   color: var(--s-ink);
-  font-size: 0.9375rem;
+  font-size: var(--s-t-small);
   font-weight: 600;
   line-height: 1.35;
   animation: swap 320ms var(--s-out);
@@ -163,7 +164,7 @@
 [data-site] .factsName span {
   display: block;
   color: var(--s-soft);
-  font-size: 0.8125rem;
+  font-size: var(--s-t-tiny);
   font-weight: 400;
 }
 
@@ -178,7 +179,7 @@
   gap: 1rem;
   padding-block: 0.4375rem;
   border-block-start: 1px solid var(--s-line);
-  font-size: 0.8125rem;
+  font-size: var(--s-t-tiny);
   line-height: 1.4;
 }
 
@@ -203,7 +204,7 @@
 [data-site] .menuLabel {
   padding: 0.625rem 0.625rem 0.25rem;
   color: var(--s-soft);
-  font-size: 0.75rem;
+  font-size: var(--s-t-micro);
   line-height: 1.4;
 }
 
@@ -217,7 +218,7 @@
   padding: 0 0.625rem;
   border-radius: var(--corner-field);
   color: var(--s-ink);
-  font-size: 0.875rem;
+  font-size: var(--s-t-note);
   line-height: 1.2;
   cursor: pointer;
   transition: background-color var(--s-quick) linear;
@@ -244,7 +245,7 @@
 [data-site] .rowBy,
 [data-site] .rowContext {
   color: var(--s-soft);
-  font-size: 0.78125rem;
+  font-size: var(--s-t-tiny);
 }
 
 [data-site] .rowContext {
@@ -362,7 +363,8 @@
   padding-block-start: calc(var(--u) * 12);
   border-block-start: 1px solid var(--s-line);
   color: var(--s-soft);
-  font-size: calc(var(--u) * 13.5);
+  --picture-text: calc(var(--u) * 13.5);
+  font-size: var(--picture-text);
   line-height: 1.5;
   animation: part 460ms var(--s-out) 1400ms both;
 }

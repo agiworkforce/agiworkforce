@@ -49,7 +49,7 @@
   padding-inline: 0.75rem;
   overflow: hidden;
   color: var(--s-ink);
-  font-size: clamp(0.9375rem, 0.7rem + 0.9vw, 1.375rem);
+  font-size: var(--s-t-to-22);
   font-weight: 600;
   letter-spacing: -0.03em;
   line-height: 1.15;

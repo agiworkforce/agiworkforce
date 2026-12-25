@@ -25,7 +25,9 @@ export function SitePage({
       <Squares className="s-ground" />
       <Header minimal={minimal} />
       <ViewTransition enter="s-page" exit="s-page" default="none">
-        <main id="main-content">{children}</main>
+        <main id="main-content" tabIndex={-1}>
+          {children}
+        </main>
       </ViewTransition>
       {contact ? <ContactBand /> : null}
       {minimal ? null : <GreatName />}

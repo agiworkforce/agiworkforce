@@ -99,7 +99,7 @@
   min-inline-size: 32rem;
   padding: clamp(1.75rem, 1rem + 2.6vw, 3.5rem);
   font:
-    400 1.0625rem/1.6 var(--font-geist-sans),
+    400 var(--s-t-17)/1.6 var(--font-geist-sans),
     system-ui,
     sans-serif;
 }
@@ -112,13 +112,13 @@
 }
 
 [data-site] .paper h3 {
-  font-size: 2.125rem;
+  font-size: var(--s-t-34);
   line-height: 1.2;
 }
 
 [data-site] .paper h4 {
   padding-block: 1.25rem 0.5rem;
-  font-size: 1.25rem;
+  font-size: var(--s-t-20);
 }
 
 [data-site] .paper ul {
@@ -141,7 +141,7 @@
 .code {
   margin: 0;
   padding: clamp(1.75rem, 1rem + 2.6vw, 3.5rem) 1.5rem;
-  font: 400 0.875rem/1.72 var(--s-code);
+  font: 400 var(--s-t-note)/1.72 var(--s-code);
   font-variant-ligatures: none;
 }
 
@@ -318,7 +318,7 @@
 .sheet b {
   padding-block-end: 0.375rem;
   color: var(--s-ink);
-  font-size: 1.1875rem;
+  font-size: var(--s-t-19);
   letter-spacing: -0.02em;
 }
 
@@ -450,16 +450,16 @@
 @media (max-width: 699px) {
   [data-site] .paper {
     min-inline-size: calc(100vw - 2 * var(--s-gutter));
-    font-size: 0.9375rem;
+    font-size: var(--s-t-small);
   }
 
   [data-site] .paper h3 {
-    font-size: 1.5rem;
+    font-size: var(--s-t-24);
   }
 
   .code {
     padding-inline: 1.75rem 1rem;
-    font-size: 0.75rem;
+    font-size: var(--s-t-micro);
   }
 
   .code i {

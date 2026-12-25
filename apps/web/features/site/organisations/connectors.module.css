@@ -48,7 +48,7 @@
 }
 
 .apps b {
-  font-size: 1.375rem;
+  font-size: var(--s-t-22);
   font-weight: 600;
 }
 

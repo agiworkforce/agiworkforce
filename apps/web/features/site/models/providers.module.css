@@ -50,7 +50,7 @@
 .asOf {
   padding-block-start: 0.875rem;
   color: var(--s-soft);
-  font-size: 0.875rem;
+  font-size: var(--s-t-note);
 }
 
 /* ---- the roster ---- */
@@ -200,7 +200,7 @@
   overflow-wrap: anywhere;
   font-family: var(--s-code);
   font-variant-ligatures: none;
-  font-size: 0.875rem;
+  font-size: var(--s-t-note);
 }
 
 .models {
@@ -284,7 +284,7 @@
   color: var(--s-ink);
   font-family: var(--s-code);
   font-variant-ligatures: none;
-  font-size: 0.875em;
+  font-size: var(--s-t-of-875);
 }
 
 .deck {
@@ -310,9 +310,13 @@
   opacity: 1;
 }
 
+[data-site] .deck [role='tab'],
+.sheets p {
+  font-size: var(--s-t-body);
+}
+
 .sheets p {
   color: var(--s-soft);
-  font-size: 0.875rem;
 }
 
 .sheets pre,
@@ -320,7 +324,7 @@
   margin: 0;
   overflow-x: auto;
   color: var(--s-ink);
-  font: 440 0.875rem / 1.7 var(--s-code);
+  font: 440 var(--s-t-small) / 1.7 var(--s-code);
   font-variant-ligatures: none;
 }
 
@@ -391,7 +395,7 @@
 .scan {
   padding: 1.5rem var(--s-box-inset) 0;
   color: var(--s-ink);
-  font: 440 0.875rem / 1.7 var(--s-code);
+  font: 440 var(--s-t-note) / 1.7 var(--s-code);
   font-variant-ligatures: none;
   white-space: pre-wrap;
 }

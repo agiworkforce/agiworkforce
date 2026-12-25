@@ -8,7 +8,7 @@
   border-radius: var(--s-r-control);
   background: var(--s-paper);
   color: var(--s-soft);
-  font: 450 0.875rem/1 var(--s-body);
+  font: 450 var(--s-t-note)/1 var(--s-body);
   cursor: pointer;
   transition:
     border-color var(--s-quick) linear,
@@ -24,7 +24,7 @@
   padding: 0.1875rem 0.3125rem;
   border-radius: var(--corner-compact);
   background: var(--s-cloud);
-  font: 500 0.6875rem/1.1 var(--s-body);
+  font: 500 var(--s-t-micro)/1.1 var(--s-body);
 }
 
 .dialog {
@@ -103,7 +103,7 @@
   outline: 0;
   background: transparent;
   color: var(--s-ink);
-  font: 450 1.0625rem/1.4 var(--s-body);
+  font: 450 var(--s-t-17)/1.4 var(--s-body);
 }
 
 [data-site] .field input:focus-visible {
@@ -126,7 +126,7 @@
   border-radius: var(--s-r-small);
   background: transparent;
   color: var(--s-soft);
-  font: 500 0.75rem/1 var(--s-body);
+  font: 500 var(--s-t-micro)/1 var(--s-body);
   cursor: pointer;
 }
 
@@ -159,20 +159,20 @@
 
 .label {
   color: var(--s-ink);
-  font-size: 0.9375rem;
+  font-size: var(--s-t-small);
   font-weight: 560;
 }
 
 .summary {
   overflow: hidden;
-  font-size: 0.875rem;
+  font-size: var(--s-t-note);
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
 .section {
   color: var(--s-soft);
-  font-size: 0.75rem;
+  font-size: var(--s-t-micro);
 }
 
 .go {
@@ -189,7 +189,7 @@
   padding: 0.625rem 1.125rem;
   border-block-start: 1px solid var(--s-line);
   color: var(--s-soft);
-  font-size: 0.75rem;
+  font-size: var(--s-t-micro);
 }
 
 .hint svg {
