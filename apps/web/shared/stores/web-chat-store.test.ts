@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import {
+  DEFAULT_COMPOSER_TOGGLES,
   useChatStore,
   selectConversationMessages,
   selectIsActiveConversationStreaming,
@@ -123,21 +124,18 @@ describe('chatStore, per-conversation work mode persistence', () => {
     expect(useChatStore.getState().workModeByConversation).toEqual({ 'conv-a': 'agiwork' });
   });
 
-  it('does not turn the run-as-task choice into a standing mode for the conversation', () => {
-    useChatStore.getState().setComposerToggles({ workMode: 'agiwork' }, 'conv-a');
-
-    expect(useChatStore.getState().workModeByConversation).not.toHaveProperty('conv-a');
-  });
-
-  it('marks the conversation a first send created as Work and spends the one-send choice', () => {
+  it('spends a past task loaded to run again on the first send, and marks nothing itself', () => {
     const { setComposerToggles, adoptPendingComposerToggles } = useChatStore.getState();
 
-    setComposerToggles({ workMode: 'agiwork' }, null);
+    setComposerToggles(
+      { taskRerun: { constraints: 'Two pages', deliverable: '', excludedTools: [] } },
+      null,
+    );
     adoptPendingComposerToggles('conv-created');
 
     const state = useChatStore.getState();
-    expect(state.workModeByConversation['conv-created']).toBe('agiwork');
-    expect(state.getComposerToggles('conv-created').workMode).toBe('chat');
+    expect(state.workModeByConversation).not.toHaveProperty('conv-created');
+    expect(state.getComposerToggles('conv-created').taskRerun).toBeNull();
   });
 
   it('leaves a conversation a first chat send created unmarked', () => {
@@ -162,7 +160,7 @@ describe('chatStore, per-conversation work mode persistence', () => {
     useChatStore.getState().markConversationWork('conv-a');
     useChatStore.setState({ composerTogglesByConversation: {} });
 
-    expect(useChatStore.getState().getComposerToggles('conv-a').workMode).toBe('chat');
+    expect(useChatStore.getState().getComposerToggles('conv-a')).toEqual(DEFAULT_COMPOSER_TOGGLES);
   });
 
   it('drops a deleted conversation persisted mode', () => {

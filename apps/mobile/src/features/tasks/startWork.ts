@@ -72,6 +72,7 @@ export async function startCloudWorkRun(
     },
   );
   if (!accepted) {
+    void useChatStore.getState().discardUnsentConversation(conversationId);
     if (sendError instanceof Error && sendError.message) throw sendError;
     const reported = useChatStore.getState().error;
     throw new Error(reported && reported.trim() ? reported : START_WORK_ERROR);

@@ -31,13 +31,13 @@ jest.mock('@/src/platform/webContentPage', () => ({
   openWebAccountPage: (...args: unknown[]) => mockOpenWebAccountPage(...args),
 }));
 jest.mock('@/src/features/settings/account-security/service', () => ({
-  WEB_SECURITY_URL: 'https://example.test/settings/security',
+  WEB_SECURITY_PATH: '/settings/security',
   fetchWorkspaceMfaRequirement: (...args: unknown[]) => mockFetchRequirement(...args),
 }));
 
 import { useAuthStore } from '@/src/features/auth/store';
 import { useChatAppModeStore } from '@/src/features/chat/store/appModeStore';
-import { WEB_SECURITY_URL } from '@/src/features/settings/account-security/service';
+import { WEB_SECURITY_PATH } from '@/src/features/settings/account-security/service';
 import { WorkspaceMfaBanner } from '@/src/features/settings/account-security/WorkspaceMfaBanner';
 import { usePublishPinnedSidebarWidth } from '@/src/shared/layout/pinnedSidebar';
 
@@ -105,7 +105,7 @@ describe('workspace two-factor banner', () => {
 
     fireEvent.press(await screen.findByText('Turn on'));
 
-    expect(mockOpenWebAccountPage).toHaveBeenCalledWith(WEB_SECURITY_URL);
+    expect(mockOpenWebAccountPage).toHaveBeenCalledWith(WEB_SECURITY_PATH);
     expect(mockPush).not.toHaveBeenCalled();
   });
 });

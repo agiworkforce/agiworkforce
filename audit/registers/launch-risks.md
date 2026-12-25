@@ -20,7 +20,7 @@ or Low. Delete a risk when its trigger can no longer fire, or when the founder a
 
 - Likelihood: Medium. Impact: High (unbudgeted inference spend, or Free refused for everyone).
 - Owner: Billing.
-- Rests on: Free is open to every account (D-2026-12-01-01) and stays more generous than Basic until
+- Rests on: Free is open to every account (D-2026-12-01-01) and stays at least as generous as Premium until
   2027-01-01 (D-2026-12-02-05), behind one shared daily stop (D-2026-12-02-08).
   `BILLING-FREE-SHARED-STOP-MULTI-ACCOUNT-01` (High, `known-flaws.md`): a few accounts can empty the
   stop. Spend that bypasses or overshoots it: `WEB-FREE-GROUNDING-NOT-SWITCHABLE-01`,
@@ -54,6 +54,9 @@ or Low. Delete a risk when its trigger can no longer fire, or when the founder a
   (`../live-check/neon-free-plan-readiness.md:216`). The measured run rate exceeded the Free
   allowances (`NEON-FREE-TRANSFER-BUDGET-01`, `known-flaws.md`). Savings after the October changes
   are unmeasured (`neon-free-plan-readiness.md:185`). That was before any launch traffic.
+  It happened again: on 2026-12-24 `/api/health` reported the database unavailable (21:56 and 21:57 UTC)
+  and `POST /api/auth/device/code` answered 500 (21:54 UTC). The allowance is the likely cause, not
+  confirmed: nobody has read the Neon dashboard. The founder chose to wait for the January reset.
 - Mitigation: idle gating and caching are implemented (same file, `:60`); its status line says
   deployed while its remaining checks (`:142`) still ask to verify the serving release, so the
   production state is unverified here. A paid database plan is a founder spend decision (founder

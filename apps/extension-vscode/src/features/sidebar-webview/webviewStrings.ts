@@ -64,6 +64,7 @@ export function webviewStrings() {
     alwaysAllow: t('webview.alwaysAllow'),
     alwaysAllowHint: t('webview.alwaysAllowHint'),
     alwaysAllowedOutcome: t('webview.alwaysAllowedOutcome'),
+    approvalNotSent: t('webview.approvalNotSent'),
     mcpAuthRequired: t('webview.mcpAuthRequired'),
     mcpReconnect: t('webview.mcpReconnect'),
     mcpReconnecting: t('webview.mcpReconnecting'),

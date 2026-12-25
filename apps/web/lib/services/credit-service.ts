@@ -436,6 +436,7 @@ export class CreditService {
       periodEnd.toISOString(),
       ledgerCentsFromMicrousd(allocationDelta),
     ].join(':');
+    await db.query('select public.lock_credit_account($1::text)', [userId]);
     const [row] = await db.query<{ account_id: string }>(
       `with current_account as (
          select id
@@ -492,6 +493,14 @@ export class CreditService {
 
     if (!row?.account_id) {
       throw new Error('No credit account found for paid-plan upgrade');
+    }
+    // The period is extended in place, so nothing was inserted that would move a
+    // plan-free balance to it.
+    if (periodEnd.getTime() > Date.now()) {
+      await db.query('select public.absorb_plan_free_credits($1::text, $2::uuid)', [
+        userId,
+        row.account_id,
+      ]);
     }
     await recordAccountCatalogVersion(db, userId, row.account_id, catalogVersion);
     return row.account_id;

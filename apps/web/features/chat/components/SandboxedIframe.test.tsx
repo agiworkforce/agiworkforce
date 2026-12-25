@@ -77,6 +77,23 @@ describe('SandboxedIframe', () => {
     expect(iframe).not.toHaveAttribute('sandbox', expect.stringContaining('allow-same-origin'));
   });
 
+  it('says that scripts are blocked only for a page that has one of its own', () => {
+    vi.stubEnv('NEXT_PUBLIC_SANDBOX_ORIGIN', '');
+    const frame = (body: string) => (
+      <SandboxedIframe
+        title="Artifact preview"
+        payload={{ type: 'render', kind: 'html', html: body }}
+        fallbackSrcDoc={`<!doctype html><html><head></head><body>${body}</body></html>`}
+      />
+    );
+
+    const { rerender } = render(frame('<h1>Menu</h1>'));
+    expect(screen.queryByTestId('artifact-scripts-blocked')).toBeNull();
+
+    rerender(frame('<h1>Menu</h1><script>add()</script>'));
+    expect(screen.getByTestId('artifact-scripts-blocked')).toBeInTheDocument();
+  });
+
   it('ignores a render-error posted by any origin other than the sandbox', () => {
     vi.stubEnv('NEXT_PUBLIC_SANDBOX_ORIGIN', 'https://sandbox.agiworkforce.com');
     const onRenderError = vi.fn();

@@ -9,7 +9,7 @@ area: "26"
 ---
 # Chrome · 26. Artifact container and panel
 
-30 items. For each one: find it in the app, do it like a person, compare what you see with **Expected**, then record the result in `results/chrome/results.csv` under the same ID.
+30 items. Expected behaviour and where to find it; the test steps are in [docs/qa](../../../../docs/qa/INDEX.md). Compare what you see with **Expected**, then record the result in `results/chrome/results.csv` under the same ID.
 
 The line **Code** says what the code audit found and whether the code it pointed to is still there today. It is not proof that the feature works.
 
@@ -20,12 +20,6 @@ The line **Code** says what the code audit found and whether the code it pointed
 - **Needs:** live-web
 - **Where to find it:** Side panel chat > reply with an artifact > artifact card under the reply (name line) > Open (labels found in the code)
 - **Needs:** a signed-in account and a reply that makes an artifact
-- **Steps:**
-  1. Sign in and open the side panel chat.
-  2. Ask the chat for one HTML page or one code file and wait for the reply to finish.
-  3. Look at the artifact card under the reply: its name line should show the artifact's title.
-  4. Click Open on the card.
-  5. Compare the heading at the top of the artifact panel with the card name; both should show the same title.
 
 ## S26.03 Artifact type.
 
@@ -34,11 +28,6 @@ The line **Code** says what the code audit found and whether the code it pointed
 - **Needs:** live-web
 - **Where to find it:** Side panel chat > reply with an artifact > artifact card under the reply (line under the name) (labels found in the code)
 - **Needs:** a signed-in account and a reply that makes an artifact
-- **Steps:**
-  1. Ask the chat for one HTML page and wait for the reply to finish.
-  2. Look at the line under the card name: it should read 'Artifact · HTML'.
-  3. Ask for a React component, then for a Mermaid diagram, and check the same line reads 'Artifact · React' and 'Artifact · Mermaid'.
-  4. Ask for a code file or a document and compare the line with Expected.
 
 ## S26.05 Open artifact.
 
@@ -47,11 +36,6 @@ The line **Code** says what the code audit found and whether the code it pointed
 - **Needs:** live-web
 - **Where to find it:** Side panel chat > reply with an artifact > artifact card under the reply > Open (labels found in the code)
 - **Needs:** a signed-in account and a reply that makes an artifact
-- **Steps:**
-  1. Sign in, ask the chat for one HTML page and wait for the reply.
-  2. Find the artifact card under the reply.
-  3. Click Open on the card.
-  4. Look: the artifact panel opens above the messages and shows the artifact's content.
 
 ## S26.06 Close artifact without deleting it.
 
@@ -60,11 +44,6 @@ The line **Code** says what the code audit found and whether the code it pointed
 - **Needs:** live-web
 - **Where to find it:** Artifact panel header > close icon button (tooltip 'Close artifact') (labels found in the code)
 - **Needs:** a signed-in account and a reply that makes an artifact
-- **Steps:**
-  1. Open an artifact with the card's Open button.
-  2. Click the X icon at the top right of the panel, or press Escape.
-  3. Look: the panel hides and the card under the reply still shows, with its button reading Open again.
-  4. Click Open on the card to check the artifact is still there.
 
 ## S26.07 Reopen artifact.
 
@@ -73,11 +52,6 @@ The line **Code** says what the code audit found and whether the code it pointed
 - **Needs:** live-web
 - **Where to find it:** Artifact card under the reply > Open (after the panel is closed) (labels found in the code)
 - **Needs:** a signed-in account and a reply that makes an artifact
-- **Steps:**
-  1. Open an artifact, then close the panel with the X icon.
-  2. Click Open on the same artifact card again.
-  3. Look: the panel opens with the same title and content as before.
-  4. Reload the side panel and check whether the card under the reply still opens the artifact.
 
 ## S26.08 Docked side panel.
 
@@ -86,11 +60,6 @@ The line **Code** says what the code audit found and whether the code it pointed
 - **Needs:** live-web
 - **Where to find it:** Artifact card under the reply > Open; the panel appears above the chat messages (labels found in the code)
 - **Needs:** a signed-in account and a reply that makes an artifact
-- **Steps:**
-  1. Ask for one HTML page and wait for the reply.
-  2. Click Open on the artifact card.
-  3. Look: the artifact panel takes the top part of the chat and the messages stay visible below it.
-  4. Compare with Expected: both should be visible at once, side by side.
 
 ## S26.09 Resizable panel.
 
@@ -120,11 +89,6 @@ The line **Code** says what the code audit found and whether the code it pointed
 - **Needs:** live-web
 - **Where to find it:** Side panel chat > reply with two or more artifacts > artifact cards under the reply > Open on the second card (labels found in the code)
 - **Needs:** a signed-in account and a reply that makes two artifacts
-- **Steps:**
-  1. Ask the chat for two different artifacts in one reply and wait for the reply to finish.
-  2. Click Open on the first artifact card.
-  3. Click Open on the second artifact card.
-  4. Look: the panel now shows the second artifact and the second card's button reads Hide, without closing the panel.
 
 ## S26.13 Artifact tabs.
 
@@ -140,11 +104,6 @@ The line **Code** says what the code audit found and whether the code it pointed
 - **Needs:** live-web
 - **Where to find it:** Artifact panel > Preview and Code buttons above the panel body (labels found in the code)
 - **Needs:** a signed-in account and a reply that makes an HTML artifact
-- **Steps:**
-  1. Ask for one HTML page, wait for the reply, and click Open on its card.
-  2. Look: the Preview button is pressed and the rendered page shows.
-  3. Click Code.
-  4. Look: the artifact's source shows in a code block with Code pressed; click Preview to return.
 
 ## S26.15 Direct-edit mode.
 
@@ -216,11 +175,6 @@ The line **Code** says what the code audit found and whether the code it pointed
 - **Needs:** live-web
 - **Where to find it:** Artifact panel header > Download icon button (tooltip 'Download $FILE$') (labels found in the code)
 - **Needs:** a signed-in account and a reply that makes an artifact
-- **Steps:**
-  1. Open an artifact from its card.
-  2. Click the Download icon in the panel header.
-  3. Look: the status line under the header reads 'Saved' with the file name, and one file is saved in the artifact's own format.
-  4. Compare with Expected: Expected says a menu of export formats, but no menu was found.
 
 ## S26.30 Copy content.
 
@@ -229,11 +183,6 @@ The line **Code** says what the code audit found and whether the code it pointed
 - **Needs:** live-web
 - **Where to find it:** Artifact panel header > Copy icon button (tooltip 'Copy the source of $TITLE$') (labels found in the code)
 - **Needs:** a signed-in account and a reply that makes an artifact
-- **Steps:**
-  1. Open an artifact from its card.
-  2. Click the Copy icon in the panel header.
-  3. Look: the status line under the header reads 'Copied.'.
-  4. Paste into a plain text field and compare with the text in the Code view.
 
 ## S26.31 Share controls.
 
@@ -256,13 +205,6 @@ The line **Code** says what the code audit found and whether the code it pointed
 - **Needs:** live-web
 - **Where to find it:** Side panel: an answer with an artifact card > Open > the panel's status line that reads "The preview could not start. Review the source or try again." > Code switch to see the source (labels found in the code)
 - **Needs:** a signed-in account, and an artifact that fails to render (not something the tester can fully control)
-- **Steps:**
-  1. Sign in and open the AGI side panel in Chrome.
-  2. Ask the assistant for a small web page (HTML) or another artifact that may fail to run. A deliberate script error is the reliable way to trigger it.
-  3. Click Open on the artifact card in the answer.
-  4. If the preview fails, read the status line under the panel header.
-  5. Click Code to see the source.
-  6. Compare with Expected: Expected asks for an error panel that explains the failure and offers source and retry. The code shows a status line plus the Preview/Code switch only, with no retry button.
 
 ## S26.36 Dependency-loading state.
 
@@ -271,13 +213,6 @@ The line **Code** says what the code audit found and whether the code it pointed
 - **Needs:** live-web
 - **Where to find it:** Side panel: an answer with an artifact card > Open > the panel's status line "Starting the preview…"; if the preview never starts, the note "The live preview is not available right now, so the panel shows the source." (labels found in the code)
 - **Needs:** a signed-in account; a way to block or slow the preview (for example a network block) to see the failure path
-- **Steps:**
-  1. Sign in and open the AGI side panel in Chrome.
-  2. Ask the assistant for an HTML artifact, then wait for the reply to finish.
-  3. Click Open on the artifact card.
-  4. Look right after it opens for the status line "Starting the preview…".
-  5. If the preview does not start, wait about 15 seconds. The panel should switch to the source with the note "The live preview is not available right now, so the panel shows the source."
-  6. Compare with Expected: Expected asks for a loading state while libraries load and a reported failure. The code shows the status line and the timeout note, and has no separate library-loading indicator.
 
 ## S26.38 Open originating session.
 
@@ -285,13 +220,6 @@ The line **Code** says what the code audit found and whether the code it pointed
 - **Code:** done. Evidence present: apps/extension/src/features/cloud-bridge/artifactsClient.ts:4
 - **Where to find it:** Side panel: an answer with an artifact card > Open > the panel's external-link icon button (tooltip "Run $TITLE$ in this chat on the web") (labels found in the code)
 - **Needs:** a signed-in account and a chat saved to the account (the button is hidden for Temporary chat or for chats not synced to the account)
-- **Steps:**
-  1. Sign in and open the AGI side panel in Chrome, in a normal chat (not a Temporary chat).
-  2. Ask for an artifact so a card appears in the reply.
-  3. Click Open on the artifact card.
-  4. Hover the external-link icon button in the panel header to read its tooltip.
-  5. Click that button. A new browser tab should open for the same chat on the web.
-  6. Compare with Expected: Expected asks for a jump from a gallery, list or library. The extension has no such view; the jump exists only from the panel opened from a chat reply.
 
 ## S26.39 Live updates from ongoing work.
 
@@ -300,12 +228,6 @@ The line **Code** says what the code audit found and whether the code it pointed
 - **Needs:** live-web
 - **Where to find it:** Side panel: an answer that is still writing > artifact card titled "Creating $TITLE$" > Open, then watch the source update (labels found in the code)
 - **Needs:** a signed-in account and a reply long enough to stay in progress while the tester watches
-- **Steps:**
-  1. Sign in and open the AGI side panel in Chrome.
-  2. Ask for a long artifact (for example a multi-section HTML page) and do not wait for the reply to finish.
-  3. While the reply is still writing, look for the card titled "Creating $TITLE$".
-  4. Click Open on that card and watch the source area for text appearing as the reply streams.
-  5. Compare with Expected: Expected asks for the view to update live as content arrives. The code re-renders the panel when the artifact changes, and the preview only runs after streaming ends, so the panel shows source while it updates.
 
 ## S26.40 Mobile reader adaptation.
 

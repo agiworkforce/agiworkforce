@@ -19,7 +19,7 @@ for (const reducedMotion of ['reduce', 'no-preference'] as const) {
       ] as const);
       expect((await page.goto('/providers'))?.status()).toBe(200);
       await page.evaluate(() => document.fonts.ready);
-      const control = page.locator('[data-design="agi"] .agi-ds-btn').first();
+      const control = page.locator('main .s-btn').first();
       await expect(control).toBeAttached();
       const controlTransition = await control.evaluate((element) => {
         const style = getComputedStyle(element);

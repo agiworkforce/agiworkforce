@@ -35,6 +35,7 @@ export const ELECTRON_IPC_CHANNELS = {
   hostCommand: 'agi:host-command',
   terminalState: 'agi:terminal-state',
   sideChatState: 'agi:side-chat-state',
+  paneState: 'agi:pane-state',
   hostPreferences: 'agi:host-preferences',
   checkUpdate: 'agi:check-update',
   pendingUpdate: 'agi:pending-update',

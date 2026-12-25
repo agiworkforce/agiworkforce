@@ -118,6 +118,8 @@ describe('real document editor bindings to Preview recovery', () => {
   });
   afterEach(() => vi.unstubAllGlobals());
 
+  const keptText = () => (JSON.parse(localStorage.getItem(documentKey)!) as { text: string }).text;
+
   it('retains a real rich-editor toolbar update on immediate unmount', async () => {
     seedDocument('First line\n\nSecond line');
     const panel = render(<RealDocumentPanel />);
@@ -127,9 +129,9 @@ describe('real document editor bindings to Preview recovery', () => {
     expect(localStorage.getItem(documentKey)).toBeNull();
     fireEvent.change(style, { target: { value: 'h2' } });
     const latest = '## First line\n\nSecond line';
-    expect(localStorage.getItem(documentKey)).toBe(latest);
+    expect(keptText()).toBe(latest);
     panel.unmount();
-    expect(localStorage.getItem(documentKey)).toBe(latest);
+    expect(keptText()).toBe(latest);
     expect(useArtifactsStore.getState().getArtifactVersions(DOCUMENT_ID)).toHaveLength(1);
   });
 
@@ -148,7 +150,7 @@ describe('real document editor bindings to Preview recovery', () => {
       }),
     );
     panel.unmount();
-    expect(localStorage.getItem(documentKey)).toBe('# Notes\n\n$x+y$');
+    expect(keptText()).toBe('# Notes\n\n$x+y$');
     expect(useArtifactsStore.getState().getArtifactVersions(DOCUMENT_ID)).toHaveLength(1);
   });
 });

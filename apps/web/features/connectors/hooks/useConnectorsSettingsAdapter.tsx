@@ -94,6 +94,7 @@ import { useSettingsModal } from '@/features/settings/components/SettingsModalPr
 import { SettingsPageLink } from '@/features/settings/components/SettingsSectionLink';
 import { useGuardedRouter } from '@shared/hooks/use-guarded-router';
 import { openUpgrade } from '@shared/lib/app-commands';
+import { responseErrorMessage } from '@shared/utils/api-error';
 
 export const CONNECTOR_DETAIL_FOOTER_TESTID = 'connector-detail-footer';
 
@@ -1084,8 +1085,9 @@ export function useConnectorsSettingsAdapter({
       });
       if (!res.ok) {
         setGithubInstallations(previous);
-        const body = (await res.json().catch(() => ({}))) as { error?: string };
-        throw new Error(body.error ?? 'Could not save the pull request review setting.');
+        throw new Error(
+          await responseErrorMessage(res, 'Could not save the pull request review setting.'),
+        );
       }
     },
     [authedHeaders, githubInstallations],
@@ -1111,10 +1113,11 @@ export function useConnectorsSettingsAdapter({
           });
           if (!res.ok) {
             setGithubInstallations(remaining);
-            const body = (await res.json().catch(() => ({}))) as { error?: string };
             throw new Error(
-              body.error ??
+              await responseErrorMessage(
+                res,
                 'The GitHub App is still installed on that account, so nothing was disconnected.',
+              ),
             );
           }
           const body = (await res.json().catch(() => ({}))) as { notice?: unknown };
@@ -1244,7 +1247,7 @@ export function useConnectorsSettingsAdapter({
         );
         await refreshCustomConnectors();
         if (!removed.ok) throw error;
-        const reason = error instanceof Error ? error.message : `Could not connect ${input.name}.`;
+        const reason = toUserMessage(error, `Could not connect ${input.name}.`);
         throw new Error(`${reason} ${CUSTOM_CONNECTOR_OAUTH_CLIENT_HINT}`);
       }
     },

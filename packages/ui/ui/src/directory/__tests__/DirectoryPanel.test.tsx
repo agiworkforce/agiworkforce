@@ -494,6 +494,24 @@ describe('DirectoryPanel detail', () => {
     expect(screen.queryByText(/Download/)).toBeNull();
   });
 
+  it('names the command in the delete question, not the readable title', async () => {
+    renderPanel('skills', {
+      deleteEntry: vi.fn(),
+      openSettings: vi.fn(),
+      loadDetail: () =>
+        Promise.resolve({
+          ...DETAILS.skills,
+          id: 'qa-skill',
+          name: 'Qa skill',
+          installed: true,
+          editable: true,
+        } as DirectoryDetail),
+    });
+    fireEvent.click(screen.getByRole('button', { name: '/canvas-design' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Delete skill' }));
+    expect(await screen.findByText('Delete /qa-skill?')).toBeTruthy();
+  });
+
   it('surfaces a detail load failure', async () => {
     renderPanel('skills', { loadDetail: () => Promise.reject(new Error('Detail unavailable')) });
     fireEvent.click(screen.getByRole('button', { name: '/canvas-design' }));

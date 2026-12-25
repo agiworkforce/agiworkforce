@@ -50,7 +50,14 @@ function refundSubject(refund: BillingRefund): string {
   return refund.credits ? `Credit pack, ${formatCredits(refund.credits)}` : 'Credit pack';
 }
 
-export function BillingPaymentHistory({ refreshKey }: { refreshKey: number }) {
+export function BillingPaymentHistory({
+  refreshKey,
+  onlyWithPurchases = false,
+}: {
+  refreshKey: number;
+  /** For an account with no card plan here: nothing shows until a purchase or a refund does. */
+  onlyWithPurchases?: boolean;
+}) {
   const [state, setState] = useState<HistoryState>({ status: 'loading' });
 
   const load = useCallback(async (isCancelled: () => boolean) => {
@@ -75,6 +82,11 @@ export function BillingPaymentHistory({ refreshKey }: { refreshKey: number }) {
       cancelled = true;
     };
   }, [load, refreshKey]);
+
+  const nothingToShow =
+    state.status === 'loading' ||
+    (state.status === 'ready' && state.receipts.length === 0 && state.refunds.length === 0);
+  if (onlyWithPurchases && nothingToShow) return null;
 
   return (
     <div className="flex flex-col gap-6">

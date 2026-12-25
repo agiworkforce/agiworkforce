@@ -13,6 +13,7 @@ basis: "code inspection"
 second_reader: "not sampled: statements are code readings that nobody has re-checked"
 last_reviewed: "2026-11-24"
 revision: "f51d16e747"
+corrected_on: "2026-12-25"
 ---
 # F054-01 Customize area and tabs
 
@@ -114,6 +115,7 @@ From reading the code. Not a test result.
 - Mobile: Customize screen with Plugins, Skills, Connectors, Agents rows, a plugins count and search (apps/mobile/src/features/customize/CustomizeScreen.tsx:41-190); routes /(app)/plugins, /(app)/skills, /(app)/connectors exist (apps/mobile/app/(app)/plugins/index.tsx, apps/mobile/app/(app)/skills/index.tsx, apps/mobile/app/(app)/connectors/index.tsx).
 - CLI: plugin subcommands list, install, info, login, configure, remove, enable, disable, update, digest, sign (apps/cli/src/lib.rs:2017-2082); /plugin overlay lists installed plugins (apps/cli/src/tui/tui_app.rs:6292-6327).
 - VS Code: 'Show Plugins' lists installed plugins with on/off, options, update and remove actions; 'Show Skills' lists skills (apps/extension-vscode/src/features/surfaces/capabilityManagement.ts:220, 418-515).
+- Web: a plugin that the account wrote or uploaded can be deleted, from its row menu or its page ('Delete plugin'). The question says that the plugin and its files cannot be restored and that a version in the directory is withdrawn. A repository's plugin is not the account's to delete, and a plugin that another installed plugin needs is refused (apps/web/app/api/plugins/authored/[entryId]/route.ts; apps/web/lib/services/plugin-owned-source-service.ts; apps/web/features/directory/components/PluginRow.tsx).
 
 **Incomplete**
 

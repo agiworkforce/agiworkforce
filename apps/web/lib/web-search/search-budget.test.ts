@@ -298,7 +298,7 @@ describe('plan search count', () => {
     }
   });
 
-  it.each(['free', 'basic', 'premium', 'max', 'ultra', 'team', 'team_premium', 'enterprise'])(
+  it.each(['free', 'premium', 'max', 'ultra', 'team', 'team_premium', 'enterprise'])(
     'blocks a %s search once the day is used, saying when searches start again',
     async (planTier) => {
       const limits = searchLimits(planTier);

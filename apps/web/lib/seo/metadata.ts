@@ -1,19 +1,39 @@
 import type { Metadata } from 'next';
 
-import { OG_IMAGE, SITE_NAME, absoluteUrl } from './site';
+import { OG_IMAGE, SITE_DISPLAY_NAME, absoluteUrl } from './site';
 
 export interface BuildMetadataOptions {
   title: string;
   description: string;
   path: string;
-  keywords?: string[];
   ogTitle?: string;
   ogDescription?: string;
   ogType?: 'website' | 'article';
+  published?: string;
   updated?: string;
   imageAlt?: string;
   robots?: Metadata['robots'];
   feeds?: NonNullable<Metadata['alternates']>['types'];
+}
+
+/**
+ * The whole `<title>`, brand included. It is absolute because the root layout's
+ * `%s | brand` template reaches only the segments directly beneath it: a page
+ * under a layout that sets its own title used to lose the brand.
+ */
+export function documentTitle(title: string): string {
+  return title.includes(SITE_DISPLAY_NAME) ? title : `${title} | ${SITE_DISPLAY_NAME}`;
+}
+
+const SEARCH_SUMMARY_MAX = 160;
+
+/** The opening of a longer text, cut at a sentence where one ends in time, else at a word. */
+export function searchSummary(text: string): string {
+  if (text.length <= SEARCH_SUMMARY_MAX) return text;
+  const head = text.slice(0, SEARCH_SUMMARY_MAX);
+  const sentence = head.lastIndexOf('. ');
+  if (sentence >= SEARCH_SUMMARY_MAX / 2) return head.slice(0, sentence + 1);
+  return `${head.slice(0, head.lastIndexOf(' ')).replace(/[,;:]$/u, '')}…`;
 }
 
 /**
@@ -33,10 +53,10 @@ export function buildMetadata(options: BuildMetadataOptions): Metadata {
     title,
     description,
     path,
-    keywords,
     ogTitle,
     ogDescription,
     ogType = 'website',
+    published,
     updated,
     imageAlt,
     robots,
@@ -54,15 +74,15 @@ export function buildMetadata(options: BuildMetadataOptions): Metadata {
   };
 
   return {
-    title,
+    title: { absolute: documentTitle(title) },
     description,
-    ...(keywords && keywords.length > 0 ? { keywords } : {}),
     alternates: feeds ? { canonical, types: feeds } : { canonical },
     openGraph: {
       type: ogType,
+      ...(ogType === 'article' && published ? { publishedTime: published } : {}),
       ...(ogType === 'article' && updated ? { modifiedTime: updated } : {}),
       locale: 'en_US',
-      siteName: SITE_NAME,
+      siteName: SITE_DISPLAY_NAME,
       url: canonical,
       title: resolvedOgTitle,
       description: resolvedOgDescription,

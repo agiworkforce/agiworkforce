@@ -19,7 +19,6 @@ const NAMES = {
   cli: 'AGI CLI',
   extension: 'AGI Extension',
   code: 'AGI Code',
-  work: 'AGI Work',
 };
 
 const COPYRIGHT_NAME = 'AGI';

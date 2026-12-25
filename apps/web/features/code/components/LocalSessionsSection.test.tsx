@@ -61,9 +61,10 @@ describe('on this device', () => {
     renderSection();
 
     expect(screen.getByText('qa-project')).toBeInTheDocument();
-    expect(screen.getByText('main')).toBeInTheDocument();
-    expect(screen.getByText('Quote the readme')).toBeInTheDocument();
-    expect(screen.getByText(/^CLI · qa-provider\/qa-model/)).toBeInTheDocument();
+    const row = screen.getByRole('button', { name: 'Quote the readme' });
+    expect(within(row).getByText('main')).toBeInTheDocument();
+    expect(within(row).getByText('qa-provider/qa-model')).toBeInTheDocument();
+    expect(row).toHaveAttribute('title', expect.stringContaining('CLI'));
   });
 
   it('says why git status is off for a folder whose repository settings run programs', () => {
@@ -96,7 +97,8 @@ describe('on this device', () => {
     const props = renderSection();
 
     await userEvent.click(screen.getByRole('button', { name: 'New session in qa-project' }));
-    await userEvent.click(screen.getByRole('button', { name: 'Add a folder' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Add a folder or a repository' }));
+    await userEvent.click(await screen.findByRole('menuitem', { name: 'Add a folder' }));
 
     expect(props.onNewSession).toHaveBeenCalledWith('root-1');
     expect(props.onAddFolder).toHaveBeenCalled();
@@ -105,7 +107,8 @@ describe('on this device', () => {
   it('offers a repository apart from a plain folder', async () => {
     const props = renderSection();
 
-    await userEvent.click(screen.getByRole('button', { name: 'Add a repository' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Add a folder or a repository' }));
+    await userEvent.click(await screen.findByRole('menuitem', { name: 'Add a repository' }));
 
     expect(props.onAddRepository).toHaveBeenCalled();
     expect(props.onAddFolder).not.toHaveBeenCalled();
@@ -183,12 +186,12 @@ describe('on this device', () => {
       'data-marker',
       'running',
     );
-    expect(screen.getByText(/^Running · CLI/)).toBeInTheDocument();
+    expect(screen.getByText('Running')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /Second/ })).toHaveAttribute(
       'data-marker',
       'needs-approval',
     );
-    expect(screen.getByText(/^Needs approval · CLI/)).toBeInTheDocument();
+    expect(screen.getByText('Needs approval')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /Third/ })).toHaveAttribute('data-marker', 'failed');
     expect(screen.getByText('Failed')).toBeInTheDocument();
   });
@@ -370,7 +373,10 @@ describe('managing a local session from the rail', () => {
       onSetArchived,
     });
     expect(screen.getByText(/Archived/)).toBeInTheDocument();
-    await user.click(screen.getByRole('button', { name: 'Hide archived' }));
+    await user.click(screen.getByRole('button', { name: 'Session list options' }));
+    const toggle = await screen.findByRole('menuitemcheckbox', { name: 'Show archived' });
+    expect(toggle).toBeChecked();
+    await user.click(toggle);
     expect(onToggleArchived).toHaveBeenCalled();
     await user.click(screen.getByRole('button', { name: 'More actions for Quote the readme' }));
     expect(screen.queryByRole('menuitem', { name: 'Pin' })).not.toBeInTheDocument();

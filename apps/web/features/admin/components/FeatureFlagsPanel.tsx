@@ -401,7 +401,11 @@ export default function FeatureFlagsPanel() {
       ) : null}
       {notice ? <p className="text-sm text-muted-foreground">{notice}</p> : null}
 
-      {flags === null ? (
+      {flags === null && error ? (
+        <button type="button" className={ACTION_CLASS} onClick={() => void load()}>
+          Try again
+        </button>
+      ) : flags === null ? (
         <div className={`${CARD_CLASS} flex items-center gap-3`}>
           <Spinner size="sm" />
           <span className="text-sm text-muted-foreground">Reading flag definitions…</span>

@@ -5,6 +5,7 @@ import { ScheduledTaskTransportControl } from '../background/scheduled-task-tran
 import type { RoutingTaskType } from '@agiworkforce/routing';
 import type { AgentTaskState } from '@agiworkforce/types/protocol';
 import {
+  billingPlanCapabilityPlanLabels,
   canUseBillingPlanCapability,
   getAutoRoutingProfileTiers,
   getModelEffortOptions,
@@ -207,6 +208,8 @@ export interface ChromeManagedChatDependencies {
   onSources?: (chunk: Extract<FreeTrialChunk, { type: 'sources' }>) => void | Promise<void>;
   onRunReference?: (run: Extract<FreeTrialChunk, { type: 'run' }>['run']) => void | Promise<void>;
   onQuotaWarning?: (warning: ManagedQuotaWarningSignal) => void | Promise<void>;
+  /** The plan has no multi-step tasks, so the server answered this one in chat. */
+  onWorkWithheld?: () => void | Promise<void>;
   onToolHandoff?: (
     calls: ToolCall[],
     checkpoint?: CallerToolContinuation,
@@ -420,7 +423,7 @@ function validateRequest(request: ChromeManagedChatRequest): string | null {
           step.trim().length > MAX_AGIWORK_PLAN_STEP_CHARS,
       ))
   ) {
-    return 'The AGI Work plan is invalid.';
+    return 'The plan for this task is invalid.';
   }
   if (
     request.tools !== undefined &&
@@ -706,7 +709,7 @@ export async function executeChromeManagedChat(
     return {
       status: 'error',
       code: 'plan_required',
-      message: 'AGI Work is not included in this plan. Turn it off to keep chatting.',
+      message: `Multi-step tasks are included in ${billingPlanCapabilityPlanLabels('agi_work')}.`,
     };
   }
 
@@ -834,7 +837,13 @@ export async function executeChromeManagedChat(
     idempotencyKey: request.idempotencyKey ?? (await managedChatIdempotencyKey('send', request.id)),
     ...(effort ? { effort } : {}),
     extendedThinking: request.extendedThinking,
-    workMode: request.workMode === 'agiwork' ? 'agiwork' : 'chat',
+    // Nobody is there to answer an unattended run, so it stays the turn it was scheduled as.
+    workMode:
+      request.workMode === 'agiwork'
+        ? 'agiwork'
+        : request.completionMode === 'unattended'
+          ? 'chat'
+          : 'auto',
     ...(reviewsPlan ? { agiWorkGoal: goal } : {}),
     ...(reviewsPlan && request.agiWorkPlan
       ? { agiWorkPlan: request.agiWorkPlan.map((step) => step.trim()) }
@@ -1015,6 +1024,10 @@ export async function executeChromeManagedChat(
         }
         if (chunk.type === 'quota-warning') {
           await dependencies.onQuotaWarning?.(chunk.warning);
+          continue;
+        }
+        if (chunk.type === 'work-withheld') {
+          await dependencies.onWorkWithheld?.();
           continue;
         }
         if (chunk.type === 'answered-model') {
@@ -1487,6 +1500,7 @@ export function createChromeManagedChatDependencies(
     | 'onSources'
     | 'onRunReference'
     | 'onQuotaWarning'
+    | 'onWorkWithheld'
     | 'onToolHandoff'
     | 'beforeCallerAction'
   > = {},

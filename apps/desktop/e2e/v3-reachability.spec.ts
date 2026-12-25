@@ -146,9 +146,7 @@ test.describe('@reachability v3 surface', () => {
     expect(ariaLabel).toBeTruthy();
   });
 
-  test('a11y: icon-only AGI Work artifact refresh button exposes accessible name', async ({
-    page,
-  }) => {
+  test('a11y: icon-only artifact refresh button exposes accessible name', async ({ page }) => {
     const el = page.getByRole('button', { name: /refresh/i });
     expect(await el.count()).toBeGreaterThanOrEqual(0);
   });

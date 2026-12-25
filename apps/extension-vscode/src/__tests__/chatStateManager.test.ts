@@ -1301,7 +1301,7 @@ describe('ChatStateManager local turn lifecycle', () => {
     expect(harness.posted).toContainEqual({
       type: 'error',
       payload: expect.objectContaining({
-        headline: expect.stringContaining('no verified Local, BYOK, or Managed boundary'),
+        headline: expect.stringContaining('no verified Local, Your key, or Managed boundary'),
       }),
     });
   });
@@ -5670,40 +5670,108 @@ describe('ChatStateManager local turn lifecycle', () => {
     await turn.finish();
   });
 
-  it('interrupts and settles the turn when an approval response is rejected', async () => {
-    const harness = makeHarness({ approvalFailure: new Error('approval channel closed') });
-    let settled = false;
-    const send = harness.manager
-      .handleMessage({ type: 'sendMessage', payload: { text: 'Run tests' } })
-      .then(() => {
-        settled = true;
-      });
-
-    await vi.waitFor(() => expect(harness.runtime.startTurn).toHaveBeenCalledOnce());
-    harness.emit({
-      type: 'approval_requested',
-      threadId: 'thread-1',
-      turnId: 'turn-1',
-      requestId: 'approval-1',
-      kind: 'Exec { command: "pnpm test" }',
-      summary: 'Allow this command?',
-      detail: 'pnpm test',
-    });
+  it('keeps the approval open and answerable when the answer could not be sent', async () => {
+    const harness = makeHarness();
+    harness.runtime.respondToApproval.mockRejectedValueOnce(new Error('approval channel closed'));
+    const turn = await runApprovalTurn(harness);
+    requestApproval(harness, 'approval-1', 'Exec { command: "pnpm test" }');
+    await vi.waitFor(() =>
+      expect(harness.posted).toContainEqual(expect.objectContaining({ type: 'approvalRequested' })),
+    );
     await harness.manager.handleMessage({
       type: 'respondToApproval',
       payload: { requestId: 'approval-1', decision: 'once' },
     });
 
-    await vi.waitFor(() => expect(settled).toBe(true));
-    expect(harness.runtime.respondToApproval).toHaveBeenCalledWith(
-      expect.objectContaining({ decision: 'approved' }),
-    );
-    expect(harness.runtime.interruptTurn).toHaveBeenCalledOnce();
     expect(harness.posted).toContainEqual({
-      type: 'error',
-      payload: { category: 'runtime', headline: 'approval channel closed', retryable: true },
+      type: 'approvalNotSent',
+      payload: { requestId: 'approval-1' },
     });
-    await send;
+    expect(harness.posted).not.toContainEqual(
+      expect.objectContaining({ type: 'approvalResolved' }),
+    );
+    expect(harness.posted).not.toContainEqual(expect.objectContaining({ type: 'error' }));
+    expect(harness.runtime.interruptTurn).not.toHaveBeenCalled();
+
+    await harness.manager.handleMessage({
+      type: 'respondToApproval',
+      payload: { requestId: 'approval-1', decision: 'once' },
+    });
+    expect(harness.runtime.respondToApproval).toHaveBeenCalledTimes(2);
+    expect(harness.posted).toContainEqual({
+      type: 'approvalResolved',
+      payload: { requestId: 'approval-1', outcome: 'once' },
+    });
+    await turn.finish();
+  });
+
+  it('sends the edits made in the review again with the next answer', async () => {
+    const harness = makeHarness();
+    harness.runtime.offers.mockResolvedValue(true);
+    harness.runtime.respondToApproval.mockRejectedValueOnce(new Error('approval channel closed'));
+    const review = vi
+      .spyOn(proposedChangeReview, 'finishProposedChange')
+      .mockResolvedValueOnce('edited by the person')
+      .mockResolvedValueOnce(undefined);
+    const turn = await runApprovalTurn(harness);
+    try {
+      harness.emit({
+        type: 'approval_requested',
+        threadId: 'thread-1',
+        turnId: 'turn-1',
+        requestId: 'edit-1',
+        kind: 'FileWrite { path: "/workspace/a.ts" }',
+        summary: 'Edit?',
+        detail: 'a.ts',
+        editable: true,
+        proposedContent: 'new text',
+      });
+      await vi.waitFor(() =>
+        expect(harness.posted).toContainEqual(
+          expect.objectContaining({ type: 'approvalRequested' }),
+        ),
+      );
+      const answer = {
+        type: 'respondToApproval' as const,
+        payload: { requestId: 'edit-1', decision: 'once' as const },
+      };
+      await harness.manager.handleMessage(answer);
+      await harness.manager.handleMessage(answer);
+      expect(harness.runtime.respondToApproval).toHaveBeenCalledTimes(2);
+      expect(harness.runtime.respondToApproval).toHaveBeenLastCalledWith(
+        expect.objectContaining({ editedContent: 'edited by the person' }),
+      );
+      await turn.finish();
+    } finally {
+      review.mockRestore();
+    }
+  });
+
+  it('shows the card when an answer remembered for the session could not be sent', async () => {
+    const harness = makeHarness();
+    const turn = await runApprovalTurn(harness);
+    const kind = 'Exec { command: "ls" }';
+    requestApproval(harness, 'first', kind);
+    await vi.waitFor(() =>
+      expect(harness.posted).toContainEqual(expect.objectContaining({ type: 'approvalRequested' })),
+    );
+    await harness.manager.handleMessage({
+      type: 'respondToApproval',
+      payload: { requestId: 'first', decision: 'session' },
+    });
+    harness.runtime.respondToApproval.mockRejectedValueOnce(new Error('approval channel closed'));
+    requestApproval(harness, 'second', kind);
+    await vi.waitFor(() =>
+      expect(harness.posted).toContainEqual({
+        type: 'approvalNotSent',
+        payload: { requestId: 'second' },
+      }),
+    );
+    expect(harness.posted).toContainEqual({
+      type: 'approvalRequested',
+      payload: expect.objectContaining({ requestId: 'second' }),
+    });
+    await turn.finish();
   });
 
   it('does not resurrect an approval after capability discovery outlives its turn', async () => {
@@ -5859,6 +5927,15 @@ describe('ChatStateManager local turn lifecycle', () => {
     await harness.manager.handleMessage({
       type: 'respondToApproval',
       payload: { requestId: 'failed-session', decision: 'session' },
+    });
+    harness.emit({
+      type: 'turn_completed',
+      threadId: 'thread-1',
+      turnId: 'turn-1',
+      status: 'completed',
+      response: 'done',
+      inputTokens: 1,
+      outputTokens: 1,
     });
     await send;
     expect(harness.posted).not.toContainEqual({
@@ -6171,6 +6248,9 @@ describe('ChatStateManager local turn lifecycle', () => {
       turnId: 'turn-1',
     });
     expect(harness.runtime.respondToApproval).not.toHaveBeenCalled();
+    expect(harness.posted.filter((message) => message.type === 'approvalResolved')).toEqual([
+      { type: 'approvalResolved', payload: { requestId: 'approval-1', outcome: 'abort' } },
+    ]);
   });
 
   it('does not approve a stale card after New Chat retires its turn', async () => {
@@ -7076,6 +7156,21 @@ describe('ChatStateManager session compaction', () => {
     );
   });
 
+  it('says when a plan decision could not be sent, so the plan can be answered again', async () => {
+    const harness = await startedHarness();
+    const decidePlan = vi.fn().mockRejectedValue(new Error('runtime went away'));
+    Object.assign(harness.runtime, { decidePlan, offers: vi.fn().mockResolvedValue(true) });
+    const turns = harness.runtime.startTurn.mock.calls.length;
+
+    await harness.manager.handleMessage({
+      type: 'planDecision',
+      payload: { decision: 'reject', feedback: 'Keep the guard' },
+    });
+
+    expect(harness.posted).toContainEqual({ type: 'planDecisionNotSent' });
+    expect(harness.runtime.startTurn).toHaveBeenCalledTimes(turns);
+  });
+
   it('revises the plan with only the notes written into the plan document', async () => {
     const harness = makeHarness();
     const send = harness.manager.handleMessage({
@@ -7440,7 +7535,7 @@ describe('ChatStateManager error classification', () => {
       payload: expect.objectContaining({ category: 'permission', retryable: false }),
     });
     expect(vscode.window.showWarningMessage).toHaveBeenCalledWith(
-      expect.stringContaining('no verified Local, BYOK, or Managed boundary'),
+      expect.stringContaining('no verified Local, Your key, or Managed boundary'),
     );
   });
 

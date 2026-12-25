@@ -89,9 +89,6 @@ def where_lines(w):
     else:
         out.append(f"- **Where to find it:** not found in the code. {w.get('note', '')}".rstrip())
     if w.get("needs") and w["needs"].lower() != "none": out.append(f"- **Needs:** {w['needs']}")
-    if w.get("steps"):
-        out.append("- **Steps:**")
-        out += [f"  {i}. {st}" for i, st in enumerate(w["steps"], 1)]
     return out
 
 def live_text(cell):
@@ -144,7 +141,7 @@ for key, name in APPS + CODE_ONLY:
         never = sum(1 for r in rs if not r["earlier_live_check"].startswith("PASS"))
         index.append(f"| {sec}. {title} | {len(rs)} | {never} | [{fn}]({fn}) |")
         out = [f"# {name} · {sec}. {title}", "",
-               f"{len(rs)} items. For each one: find it in the app, do it like a person, compare what you see with **Expected**, then record the result in `results/{key}/results.csv` under the same ID.",
+               f"{len(rs)} items. Expected behaviour and where to find it; the test steps are in [docs/qa](../../../../docs/qa/INDEX.md). Compare what you see with **Expected**, then record the result in `results/{key}/results.csv` under the same ID.",
                "", "The line **Code** says what the code audit found and whether the code it pointed to is still there today. It is not proof that the feature works.", ""]
         for r in rs:
             out += [f"## {r['id']} {r['feature']}", "", f"- **Expected:** {r['expected'] or 'not written in the ledger'}",

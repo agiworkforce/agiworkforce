@@ -2,6 +2,11 @@
   "$comment": "The gates a production promotion cannot skip, measured by scripts/check-deploy-gates.mjs against the workflow itself. Editing the workflow so a gate disappears fails this guard rather than shipping quietly.",
   "workflow": "deploy-production.yml",
   "verifiedCommitRef": "${{ github.event.workflow_run.head_sha }}",
+  "ownerApproval": {
+    "env": "DEPLOY_APPROVED_SHA",
+    "value": "${{ vars.AGI_DEPLOY_APPROVED_SHA }}",
+    "why": "A private repository on the Free plan has no required reviewers, so the release check refuses a commit the owner has not named."
+  },
   "requiredConditions": [
     {
       "expression": "github.event.workflow_run.conclusion == 'success'",

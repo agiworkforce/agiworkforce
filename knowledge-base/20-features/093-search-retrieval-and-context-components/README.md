@@ -6,6 +6,7 @@ features: ["F093-01", "F093-02", "F093-03", "F093-04", "F093-05", "F093-06", "F0
 basis: "code inspection"
 last_reviewed: "2026-11-24"
 revision: "f51d16e747"
+corrected_on: "2026-12-25"
 ---
 # 93. Search, retrieval, and context components
 
@@ -92,7 +93,7 @@ Plan gates, flags and settings that turn parts of this area on or off.
 - **Search provider key**: A provider is configured only when its key is set. With no key, search says it is not configured. (apps/web/lib/web-search/web-search-providers.json:6 (key variable name); apps/web/lib/web-search/web-search-tool.ts:388-394 and 399-402)
 - **AGI_NATIVE_SEARCH_MAX_USES (environment variable)**: Limit on native search uses per turn, from 1 to 50. Defaults are 3 for chat and 20 for research. (apps/web/app/api/llm/v1/chat/completions/lib/request-processor.ts:2542-2560)
 - **Research limits (environment variables)**: AGI_RESEARCH_MAX_ITERATIONS, AGI_RESEARCH_MAX_SEARCHES, AGI_RESEARCH_BUDGET_MS, AGI_RESEARCH_MAX_PARALLEL_TOOL_CALLS, AGI_RESEARCH_MAX_QUERY_REWRITES. Each is clamped to a fixed range. (apps/web/app/api/llm/v1/chat/completions/lib/research-loop.ts:1771-1840)
-- **Per-turn caps for search and page reads**: Searches per turn 3 (10 for AGI Work). Page reads per turn 5 (15 for AGI Work). (apps/web/lib/web-search/web-search-tool.ts:54-58; apps/web/lib/url-fetch/url-fetch-tool.ts:30-31)
+- **Per-turn caps for search and page reads**: Searches per turn 3 (10 for a multi-step task). Page reads per turn 5 (15 for a multi-step task). (apps/web/lib/web-search/web-search-tool.ts:54-58; apps/web/lib/url-fetch/url-fetch-tool.ts:30-31)
 - **Embedding route slot**: Chooses which embedding model serves indexing and query embedding. Changed in the model catalog, not in code. (apps/web/lib/services/retrieval-embedding-service.ts:48 (slot name) and 96-115)
 - **Indexing sweep cron**: Runs the background indexing of due documents. Skipped on low-power runs. (apps/web/app/api/cron/index-retrieval-documents/route.ts:15-33)
 

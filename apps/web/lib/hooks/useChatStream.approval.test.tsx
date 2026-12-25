@@ -14,6 +14,7 @@ import {
   __resetPendingTurnsForTests,
   isApprovalTurnLive,
   isInputTurnLive,
+  isPausedAnswerUnsent,
   useToolApprovalResolver,
   useToolInputResolver,
 } from './useChatStream';
@@ -722,6 +723,83 @@ describe('useChatStream, tool approval → resume', () => {
     expect(['failed', 'completed']).toContain(card?.status);
     expect(assistantMessage()?.content).toContain('Understood, skipping.');
     expectApprovalStateAfterDone(false);
+  });
+
+  it.each(['approved', 'rejected'] as const)(
+    'keeps the request open when an "%s" answer never reaches the server, and sends it once on the next press',
+    async (decision) => {
+      mockSseStream([approvalEvent]);
+      const { result } = renderHook(() => useChatStream());
+      await act(async () => {
+        await result.current.sendMessage('summarize PR 7', {
+          conversationId: TEMP_CONVERSATION.id,
+        });
+      });
+      const assistantId = assistantMessage()!.id;
+      vi.mocked(fetch).mockRejectedValueOnce(new TypeError('Failed to fetch'));
+
+      await act(async () => {
+        await result.current.resolveToolApproval(assistantId, 'call_1', decision, 'only the docs');
+      });
+
+      const reopened = assistantMessage()?.metadata?.tools?.find((t) => t.toolCallId === 'call_1');
+      expect(reopened?.status).toBe('awaiting_approval');
+      expect(reopened?.approved).toBeUndefined();
+      expect(reopened?.error).toBeUndefined();
+      expect(isApprovalTurnLive(assistantId)).toBe(true);
+      expect(isPausedAnswerUnsent(assistantId)).toBe(true);
+      expectApprovalStateAfterDone(true);
+
+      mockSseStream([{ choices: [{ delta: { content: 'Carried on.' } }] }]);
+      await act(async () => {
+        await result.current.resolveToolApproval(assistantId, 'call_1', decision, 'only the docs');
+      });
+
+      const approveCalls = vi
+        .mocked(fetch)
+        .mock.calls.filter((c) => String(c[0]).includes('/approve'));
+      expect(approveCalls).toHaveLength(2);
+      const body = JSON.parse((approveCalls[1]![1] as RequestInit).body as string);
+      expect(body.tool_approvals).toEqual([{ tool_call_id: 'call_1', decision }]);
+      expect(body.guidance).toBe('only the docs');
+      expect(isPausedAnswerUnsent(assistantId)).toBe(false);
+      expect(assistantMessage()?.content).toContain('Carried on.');
+      expectApprovalStateAfterDone(false);
+    },
+  );
+
+  it('waits for the run instead of failing the card when the server already holds the answer whose reply was lost', async () => {
+    mockSseStream([approvalEvent]);
+    const { result } = renderHook(() => useChatStream());
+    await act(async () => {
+      await result.current.sendMessage('summarize PR 7', {
+        conversationId: TEMP_CONVERSATION.id,
+      });
+    });
+    const assistantId = assistantMessage()!.id;
+    const alreadyResuming = () =>
+      Response.json(
+        { error: { message: 'This approval is already being resumed.' } },
+        { status: 409 },
+      );
+    const status = () =>
+      assistantMessage()?.metadata?.tools?.find((t) => t.toolCallId === 'call_1')?.status;
+
+    vi.mocked(fetch).mockRejectedValueOnce(new TypeError('Failed to fetch'));
+    await act(async () => {
+      await result.current.resolveToolApproval(assistantId, 'call_1', 'approved');
+    });
+    vi.mocked(fetch).mockResolvedValueOnce(alreadyResuming());
+    await act(async () => {
+      await result.current.resolveToolApproval(assistantId, 'call_1', 'approved');
+    });
+    expect(status()).toBe('awaiting_approval');
+
+    vi.mocked(fetch).mockResolvedValueOnce(alreadyResuming());
+    await act(async () => {
+      await result.current.resolveToolApproval(assistantId, 'call_1', 'approved');
+    });
+    expect(status()).toBe('failed');
   });
 
   it('stopGeneration aborts an in-flight tool-approval resume (Finding 4: resolveToolApproval used to keep its own private AbortController that stopGeneration never touched)', async () => {
@@ -1486,6 +1564,29 @@ describe('useChatStream, approval scopes and connector input', () => {
       tool_inputs: [{ tool_call_id: 'call_9', input_responses: answers }],
     });
     expect(assistantMessage()?.content).toContain('Task created.');
+  });
+
+  it('keeps a connector question open when its answer never reaches the server', async () => {
+    mockSseStream([inputEvent]);
+    const { result } = renderHook(() => useChatStream());
+    await act(async () => {
+      await result.current.sendMessage('make a task', { conversationId: TEMP_CONVERSATION.id });
+    });
+    const assistantId = assistantMessage()!.id;
+    const answers = { priority: { action: 'accept' as const, content: { priority: 'high' } } };
+    vi.mocked(fetch).mockRejectedValueOnce(new TypeError('Failed to fetch'));
+
+    let sent: boolean | undefined;
+    await act(async () => {
+      sent = await result.current.resolveToolInput(assistantId, 'call_9', answers);
+    });
+
+    expect(sent).toBe(false);
+    expect(
+      assistantMessage()?.metadata?.tools?.find((t) => t.toolCallId === 'call_9')?.status,
+    ).toBe('awaiting_input');
+    expect(isInputTurnLive(assistantId)).toBe(true);
+    expect(isPausedAnswerUnsent(assistantId)).toBe(true);
   });
 
   it.each([false, true])(

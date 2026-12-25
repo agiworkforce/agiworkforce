@@ -462,6 +462,14 @@ export function OperatorDashboardPage() {
             </div>
             <GrowthChart points={overview.growth} />
           </div>
+        ) : error ? (
+          <button
+            type="button"
+            className="self-start text-sm underline"
+            onClick={() => void load(tab)}
+          >
+            Try again
+          </button>
         ) : (
           <p className="text-sm text-muted-foreground">Loading…</p>
         )
@@ -663,6 +671,14 @@ export function OperatorDashboardPage() {
               </tbody>
             </table>
           </div>
+        ) : error ? (
+          <button
+            type="button"
+            className="self-start text-sm underline"
+            onClick={() => void load(tab)}
+          >
+            Try again
+          </button>
         ) : (
           <p className="text-sm text-muted-foreground">Loading…</p>
         )

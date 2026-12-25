@@ -71,7 +71,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 **Before you start**
 
 - Signed in.
-- Connectors need a cloud plan: capability 'connectors' is granted to free, basic, premium, max, ultra, team, team_premium, enterprise (packages/contracts/types/src/billing-catalog.ts:315-324, 351).
+- Connectors need a cloud plan: capability 'connectors' is granted to free, premium, max, ultra, team, team_premium, enterprise (packages/contracts/types/src/billing-catalog.ts:315-324, 351).
 - API keys need pro or higher (managed_api, packages/contracts/types/src/billing-catalog.ts:358).
 - Server must have the connector token encryption key configured, else connector authorization is refused (apps/web/lib/custom-connector-crypto.ts:32-41; apps/web/app/api/connectors/route.ts:415).
 

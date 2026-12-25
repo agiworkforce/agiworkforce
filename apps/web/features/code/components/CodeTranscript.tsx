@@ -1,16 +1,7 @@
 'use client';
 
-import { Fragment, useEffect, useMemo, useState } from 'react';
-import {
-  Check,
-  ChevronRight,
-  Copy,
-  Minus,
-  RefreshCw,
-  Square,
-  TriangleAlert,
-  Volume2,
-} from '@agiworkforce/icons';
+import { Fragment, useMemo, useRef, useState } from 'react';
+import { Check, Copy, Minus, RefreshCw, Square, TriangleAlert, Volume2 } from '@agiworkforce/icons';
 import { MarkdownContent } from '@agiworkforce/unified-chat';
 import { copyTextToClipboard } from '@agiworkforce/unified-chat/clipboard';
 import { Spinner } from '@agiworkforce/ui';
@@ -24,80 +15,53 @@ import {
   type CloudCodeTurnMode,
 } from '@agiworkforce/types';
 import type { CodeApprovalPrompt, CodeTranscriptItem } from '@agiworkforce/cloud-contracts';
-import { AgiMark } from '@shared/components/agi/AgiMark';
 import { formatRelativeTime } from '@shared/utils/format';
 import { useTTS } from '@/lib/hooks/useTTS';
 import { codeFilePathFromHref, linkTouchedFiles } from '../code-file-links';
-import { CODE_COPY, CODE_TIMING, formatElapsed, provisioningSteps } from '../code-surface';
-import { codeTurnFileChanges, codeTurnTouchedPaths } from '../code-turn-changes';
+import { compactAge } from '../code-rail-model';
+import { CODE_COPY, provisioningSteps } from '../code-surface';
+import {
+  changeStepsOf,
+  codeTranscriptView,
+  type CodeTranscriptBlock,
+  type CodeTurnWork,
+} from '../code-transcript-turns';
+import { codeTurnTouchedPaths } from '../code-turn-changes';
+import { CODE_TURN_COPY, workedLabel } from '../code-turn-copy';
+import { CloudApprovalCard } from './CloudApprovalCard';
 import { CodeChangeChip } from './CodeChangeChip';
-import { CodeTurnSteps, turnStepsHaveSummary } from './CodeTurnSteps';
-import styles from '../CloudCodePage.module.css';
+import { CodeLiveLine, LiveAnnouncer, liveActivity } from './CodeLiveLine';
+import { CodeTurnSteps, FoldChevron } from './CodeTurnSteps';
+import frame from '../CloudCodePage.module.css';
+import turn from '../CodeTurn.module.css';
+import styles from './CodeTranscript.module.css';
 
 const ACTION_GLYPH_SIZE = 14;
-const CHEVRON_GLYPH_SIZE = 14;
 const STEP_GLYPH_SIZE = 13;
-const MARK_SIZE = 16;
 const EXIT_CODE_OK = 0;
-const FIRST_OUTPUT_LINE = 0;
-
-function firstLine(output: string): string {
-  return output.split('\n')[FIRST_OUTPUT_LINE]?.trim() ?? '';
-}
-
-function firstOutputLine(entry: CloudCodeTerminalEntry): string {
-  return firstLine(entry.stdout || entry.stderr);
-}
-
-function DisclosureRow({
-  label,
-  expanded,
-  onToggle,
-  failed = false,
-}: {
-  label: string;
-  expanded: boolean;
-  onToggle: () => void;
-  failed?: boolean;
-}) {
-  return (
-    <button
-      type="button"
-      className={`${styles['activityRow']} ${failed ? styles['activityRowFailed'] : ''}`}
-      aria-expanded={expanded}
-      onClick={onToggle}
-    >
-      <span>{label}</span>
-      <span
-        className={`${styles['activityChevron']} ${expanded ? styles['activityChevronOpen'] : ''}`}
-      >
-        <ChevronRight size={CHEVRON_GLYPH_SIZE} aria-hidden="true" />
-      </span>
-    </button>
-  );
-}
 
 function InitializedSession({ session }: { session: CloudCodeSession }) {
-  const [expanded, setExpanded] = useState(false);
+  const [open, setOpen] = useState(false);
   const steps = provisioningSteps(session);
   const failed = steps.some((step) => step.state === 'failed');
 
   return (
-    <div className={styles['activity']}>
-      <DisclosureRow
-        label={failed ? CODE_COPY.stepFailed : CODE_COPY.initializedSession}
-        expanded={expanded}
-        onToggle={() => setExpanded((open) => !open)}
-        failed={failed}
-      />
-      {expanded && (
-        <ul className={styles['stepList']}>
+    <div className={turn['work']}>
+      <button
+        type="button"
+        className={`${turn['fold']} ${failed ? styles['foldFailed'] : ''}`}
+        aria-expanded={open}
+        onClick={() => setOpen((shown) => !shown)}
+      >
+        {failed ? CODE_COPY.stepFailed : CODE_COPY.initializedSession}
+        <FoldChevron open={open} />
+      </button>
+      {open && (
+        <ul className={frame['stepList']}>
           {steps.map((step) => (
-            <li key={step.id} className={styles['stepRow']}>
+            <li key={step.id} className={frame['stepRow']}>
               <span
-                className={
-                  step.state === 'failed' ? styles['stepGlyphFailed'] : styles['stepGlyph']
-                }
+                className={step.state === 'failed' ? frame['stepGlyphFailed'] : frame['stepGlyph']}
               >
                 {step.state === 'done' && <Check size={STEP_GLYPH_SIZE} aria-hidden="true" />}
                 {step.state === 'skipped' && <Minus size={STEP_GLYPH_SIZE} aria-hidden="true" />}
@@ -108,132 +72,22 @@ function InitializedSession({ session }: { session: CloudCodeSession }) {
               <span>{step.label}</span>
             </li>
           ))}
-          {session.lastError && <li className={styles['stepError']}>{session.lastError}</li>}
+          {session.lastError && <li className={frame['stepError']}>{session.lastError}</li>}
         </ul>
       )}
     </div>
   );
 }
 
-function CommandCard({ entry, verbose }: { entry: CloudCodeTerminalEntry; verbose: boolean }) {
-  const [expanded, setExpanded] = useState(verbose);
-  const failed = entry.exitCode !== EXIT_CODE_OK;
-  const summary = firstOutputLine(entry);
-
-  useEffect(() => setExpanded(verbose), [verbose]);
-
-  return (
-    <div className={styles['commandCard']}>
-      <DisclosureRow
-        label={entry.command}
-        expanded={expanded}
-        onToggle={() => setExpanded((open) => !open)}
-        failed={failed}
-      />
-      {!expanded && summary && <p className={styles['commandSummary']}>{summary}</p>}
-      {expanded && (
-        <div className={styles['activityDetail']}>
-          {entry.stdout && <pre className={styles['activityOutput']}>{entry.stdout}</pre>}
-          {entry.stderr && (
-            <pre className={`${styles['activityOutput']} ${styles['terminalError']}`}>
-              {entry.stderr}
-            </pre>
-          )}
-          <p className={failed ? styles['activityFailure'] : styles['activityExit']}>
-            {`exit ${entry.exitCode}`}
-          </p>
-        </div>
-      )}
-    </div>
-  );
-}
-
-function CommandGroup({
-  entries,
-  verbose,
-}: {
-  entries: CloudCodeTerminalEntry[];
-  verbose: boolean;
-}) {
-  const [expanded, setExpanded] = useState(verbose);
-  const failed = entries.filter((entry) => entry.exitCode !== EXIT_CODE_OK);
-
-  useEffect(() => setExpanded(verbose), [verbose]);
-
-  return (
-    <div className={styles['activity']}>
-      <DisclosureRow
-        label={cloudCodeCommandRanLabel(entries.length)}
-        expanded={expanded}
-        onToggle={() => setExpanded((open) => !open)}
-      />
-
-      {!expanded &&
-        failed.map((entry) => (
-          <p key={entry.id} className={styles['activityFailure']}>
-            {`${entry.command} exited ${entry.exitCode}`}
-          </p>
-        ))}
-
-      {expanded && (
-        <div className={styles['commandCards']}>
-          {entries.map((entry) => (
-            <CommandCard key={entry.id} entry={entry} verbose={verbose} />
-          ))}
-        </div>
-      )}
-    </div>
-  );
-}
-
-function StepCard({ step, verbose }: { step: CloudCodeAgentStep; verbose: boolean }) {
-  const [expanded, setExpanded] = useState(verbose);
-
-  useEffect(() => setExpanded(verbose), [verbose]);
-
-  return (
-    <div className={styles['commandCard']}>
-      <DisclosureRow
-        label={step.label ?? step.toolName}
-        expanded={expanded}
-        onToggle={() => setExpanded((open) => !open)}
-        failed={step.isError}
-      />
-      {!expanded && step.output && (
-        <p className={styles['commandSummary']}>{firstLine(step.output)}</p>
-      )}
-      {expanded && step.output && (
-        <div className={styles['activityDetail']}>
-          <pre
-            className={`${styles['activityOutput']} ${step.isError ? styles['terminalError'] : ''}`}
-          >
-            {step.output}
-          </pre>
-        </div>
-      )}
-    </div>
-  );
-}
-
-function StepGroup({
-  steps,
-  verbose,
-  onOpenFile,
-}: {
-  steps: CloudCodeAgentStep[];
-  verbose: boolean;
-  onOpenFile?: ((path: string) => void) | undefined;
-}) {
-  if (turnStepsHaveSummary(steps)) {
-    return <CodeTurnSteps steps={steps} verbose={verbose} onOpenFile={onOpenFile} />;
-  }
-  return (
-    <div className={styles['commandCards']}>
-      {steps.map((step) => (
-        <StepCard key={step.index} step={step} verbose={verbose} />
-      ))}
-    </div>
-  );
+/** The commands the reader ran in the terminal, drawn like the agent's own. */
+function commandSteps(entries: readonly CloudCodeTerminalEntry[]): CloudCodeAgentStep[] {
+  return entries.map((entry, index) => ({
+    index,
+    toolName: 'run_command',
+    label: entry.command,
+    output: `${[entry.stdout, entry.stderr].filter(Boolean).join('\n')}\n[exit ${entry.exitCode}]`,
+    isError: entry.exitCode !== EXIT_CODE_OK,
+  }));
 }
 
 function ReplyActions({
@@ -243,7 +97,7 @@ function ReplyActions({
   readAloudUnavailableReason,
 }: {
   text: string;
-  at: string;
+  at: string | null;
   readAloudScope?: string;
   readAloudUnavailableReason?: string | null;
 }) {
@@ -294,7 +148,12 @@ function ReplyActions({
           </span>
         </button>
       )}
-      <span className={styles['actionTime']}>{formatRelativeTime(at)}</span>
+      {at && (
+        <time className={styles['actionTime']} dateTime={at}>
+          <span aria-hidden="true">{CODE_TURN_COPY.ago(compactAge(at, Date.now()))}</span>
+          <span className="sr-only">{formatRelativeTime(at)}</span>
+        </time>
+      )}
     </div>
   );
 }
@@ -324,24 +183,6 @@ function ReplyText({
       }}
     >
       <MarkdownContent content={content} />
-    </div>
-  );
-}
-
-function RunningRow({ startedAt, phase }: { startedAt: string; phase: string }) {
-  const [now, setNow] = useState(() => Date.now());
-
-  useEffect(() => {
-    const timer = window.setInterval(() => setNow(Date.now()), CODE_TIMING.elapsedTickMs);
-    return () => window.clearInterval(timer);
-  }, []);
-
-  const elapsed = formatElapsed(now - new Date(startedAt).getTime());
-
-  return (
-    <div className={styles['runningRow']} role="status">
-      <AgiMark size={MARK_SIZE} spinning />
-      <span>{`${elapsed} · ${phase}`}</span>
     </div>
   );
 }
@@ -394,6 +235,8 @@ export interface CodeTranscriptBodyProps extends Omit<
   /** A one-line status between the transcript and the working row. */
   pending?: string | null;
   busyPhase?: string;
+  /** The turn waits for the reader's own answer, so nothing is said to be running. */
+  waitingForReader?: boolean;
   /** Offered on a task that began a turn the session can rewind to. */
   onRewindTask?: (turnId: string) => void;
   rewindLabel?: string;
@@ -401,6 +244,43 @@ export interface CodeTranscriptBodyProps extends Omit<
   onForkTask?: (turnId: string) => void;
   forkLabel?: string;
   forkDescription?: string;
+}
+
+function TurnChanges({
+  work,
+  onOpenFile,
+  onUndoChanges,
+  undoBasis,
+  confirmUndo,
+}: { work: CodeTurnWork } & Pick<
+  CodeTranscriptProps,
+  'onOpenFile' | 'onUndoChanges' | 'undoBasis' | 'confirmUndo'
+>) {
+  return (
+    <CodeChangeChip
+      steps={changeStepsOf(work)}
+      onOpenFile={onOpenFile}
+      onUndo={onUndoChanges ? (paths) => onUndoChanges(paths, work.turnId) : undefined}
+      undoBasis={undoBasis}
+      laterEdits={work.laterEdits}
+      {...(confirmUndo === undefined ? {} : { confirmUndo })}
+    />
+  );
+}
+
+/** What the screen reader hears: the running turn's activity, then how it ended. */
+function statusText(
+  view: { blocks: readonly CodeTranscriptBlock[]; live: CodeTurnWork | null },
+  busy: boolean,
+  phase: string,
+): string {
+  if (busy) return liveActivity(view.live, phase);
+  const last = view.blocks.at(-1);
+  if (last?.kind !== 'reply' || last.item.stopReason === null) return '';
+  return [
+    last.work ? workedLabel(last.work.durationMs) : CODE_TURN_COPY.worked,
+    CLOUD_CODE_STOP_REASON_LABELS[last.item.stopReason],
+  ].join('. ');
 }
 
 export function CodeTranscriptBody({
@@ -420,6 +300,7 @@ export function CodeTranscriptBody({
   readAloudUnavailableReason,
   pending,
   busyPhase = CODE_COPY.agentWorking,
+  waitingForReader = false,
   onRewindTask,
   rewindLabel,
   onForkTask,
@@ -428,139 +309,124 @@ export function CodeTranscriptBody({
 }: CodeTranscriptBodyProps) {
   const canRewind = Boolean(onRewindTask && rewindLabel);
   const canFork = Boolean(onForkTask && forkLabel);
-  const lastReplyId = [...items].reverse().find((item) => item.kind === 'reply')?.id ?? null;
-  const turnsByReply = useMemo(() => {
-    const turns: { replyId: string; turnId: string | null; steps: CloudCodeAgentStep[] }[] = [];
-    let turnSteps: CloudCodeAgentStep[] = [];
-    let turnId: string | null = null;
-    for (const item of items) {
-      if (item.kind === 'task') {
-        turnSteps = [];
-        turnId = null;
-      } else if (item.kind === 'steps') {
-        turnSteps = [...turnSteps, ...item.steps];
-        turnId = item.turnId ?? turnId;
-      } else if (item.kind === 'reply') {
-        turns.push({ replyId: item.id, turnId, steps: turnSteps });
-      }
-    }
-    // What a turn's undo would also take back: files that a later turn wrote again.
-    const byReply = new Map<
-      string,
-      { turnId: string | null; steps: CloudCodeAgentStep[]; laterEdits: string[] }
-    >();
-    turns.forEach((turn, index) => {
-      const later = new Set<string>();
-      for (const next of turns.slice(index + 1)) {
-        for (const change of codeTurnFileChanges(next.steps)) later.add(change.path);
-      }
-      byReply.set(turn.replyId, { ...turn, laterEdits: [...later] });
-    });
-    return byReply;
-  }, [items]);
+  const view = useMemo(() => codeTranscriptView(items, busy), [items, busy]);
+  const lastReply = view.blocks.findLast((block) => block.kind === 'reply' && !block.live);
+  const lastReplyId = lastReply?.kind === 'reply' ? lastReply.item.id : null;
+  const firstApproval = approvals[0];
+  const working = busy && !waitingForReader;
+  // A transcript that was only opened has nothing to announce.
+  const hasRun = useRef(false);
+  hasRun.current ||= busy;
+  const spoken = hasRun.current && !waitingForReader ? statusText(view, busy, busyPhase) : '';
+  const changes = { onOpenFile, onUndoChanges, undoBasis, confirmUndo };
 
   return (
     <div className={styles['transcript']} data-testid="code-transcript">
       {header}
 
-      {items.map((item) => {
-        if (item.kind === 'commands') {
-          return <CommandGroup key={item.id} entries={item.entries} verbose={verbose} />;
-        }
-        if (item.kind === 'task') {
-          const rewindTurnId = item.rewindTurnId;
-          const modeLine = item.mode === 'plan' && (
-            <p className={styles['taskMode']}>{CODE_COPY.planMode}</p>
+      {view.blocks.map((block) => {
+        if (block.kind === 'commands') {
+          return (
+            <CodeTurnSteps
+              key={block.item.id}
+              label={cloudCodeCommandRanLabel(block.item.entries.length)}
+              steps={commandSteps(block.item.entries)}
+              verbose={verbose}
+            />
           );
-          if (rewindTurnId === undefined || (!canRewind && !canFork)) {
-            return (
-              <Fragment key={item.id}>
-                {modeLine}
-                <p className={styles['task']}>{item.text}</p>
-              </Fragment>
-            );
-          }
+        }
+        if (block.kind === 'work') {
+          return (
+            <CodeTurnSteps
+              key={block.work.id}
+              steps={block.work.steps}
+              durationMs={block.work.durationMs}
+              verbose={verbose}
+              onOpenFile={onOpenFile}
+            />
+          );
+        }
+        if (block.kind === 'changes') {
+          return <TurnChanges key={`${block.work.id}-changes`} work={block.work} {...changes} />;
+        }
+        if (block.kind === 'task') {
+          const { item } = block;
+          const turnId = item.rewindTurnId;
           return (
             <Fragment key={item.id}>
-              {modeLine}
+              {item.mode === 'plan' && <p className={styles['taskMode']}>{CODE_COPY.planMode}</p>}
               <div className={styles['taskRow']}>
-                <p className={styles['task']}>{item.text}</p>
-                <div className={styles['taskActions']}>
-                  {canFork && (
-                    <button
-                      type="button"
-                      className={styles['taskAction']}
-                      title={forkDescription}
-                      onClick={() => onForkTask?.(rewindTurnId)}
-                    >
-                      {forkLabel}
-                    </button>
-                  )}
-                  {canRewind && (
-                    <button
-                      type="button"
-                      className={styles['taskAction']}
-                      onClick={() => onRewindTask?.(rewindTurnId)}
-                    >
-                      {rewindLabel}
-                    </button>
-                  )}
-                </div>
+                <p className={styles['task']} dir="auto">
+                  {item.text}
+                </p>
+                {turnId !== undefined && (canRewind || canFork) && (
+                  <div className={styles['taskActions']}>
+                    {canFork && (
+                      <button
+                        type="button"
+                        className={styles['taskAction']}
+                        title={forkDescription}
+                        onClick={() => onForkTask?.(turnId)}
+                      >
+                        {forkLabel}
+                      </button>
+                    )}
+                    {canRewind && (
+                      <button
+                        type="button"
+                        className={styles['taskAction']}
+                        onClick={() => onRewindTask?.(turnId)}
+                      >
+                        {rewindLabel}
+                      </button>
+                    )}
+                  </div>
+                )}
               </div>
             </Fragment>
           );
         }
-        if (item.kind === 'steps') {
-          return (
-            <StepGroup key={item.id} steps={item.steps} verbose={verbose} onOpenFile={onOpenFile} />
-          );
-        }
-        const turn = turnsByReply.get(item.id);
-        const turnSteps = turn?.steps ?? [];
+        const { item, work, closesTurn, live } = block;
+        const shownReason =
+          item.stopReason === 'done' && (item.text !== '' || work !== null)
+            ? null
+            : item.stopReason;
         return (
           <div key={item.id} className={styles['replyBlock']}>
             {item.text && (
               <ReplyText
                 text={item.text}
-                touched={onOpenFile ? codeTurnTouchedPaths(turnSteps) : []}
+                touched={onOpenFile ? codeTurnTouchedPaths((work ?? view.live)?.steps ?? []) : []}
                 onOpenFile={onOpenFile}
               />
             )}
-            <CodeChangeChip
-              steps={turnSteps}
-              onOpenFile={onOpenFile}
-              onUndo={
-                onUndoChanges ? (paths) => onUndoChanges(paths, turn?.turnId ?? null) : undefined
-              }
-              undoBasis={undoBasis}
-              laterEdits={turn?.laterEdits ?? []}
-              {...(confirmUndo === undefined ? {} : { confirmUndo })}
-            />
-            {item.stopReason && (
+            {closesTurn && work && <TurnChanges work={work} {...changes} />}
+            {shownReason && (
               <p
                 className={
-                  cloudCodeStopReasonIsFailure(item.stopReason)
-                    ? styles['activityFailure']
-                    : styles['statusLine']
+                  cloudCodeStopReasonIsFailure(shownReason) ? styles['failure'] : styles['note']
                 }
               >
-                {CLOUD_CODE_STOP_REASON_LABELS[item.stopReason]}
+                {cloudCodeStopReasonIsFailure(shownReason) && (
+                  <TriangleAlert size={ACTION_GLYPH_SIZE} aria-hidden="true" />
+                )}
+                {CLOUD_CODE_STOP_REASON_LABELS[shownReason]}
               </p>
             )}
             {item.retryGoal && onRetryTask && (
               <button
                 type="button"
-                className={`${styles['secondaryButton']} ${styles['retryButton']}`}
+                className={`${frame['secondaryButton']} ${styles['retryButton']}`}
                 onClick={() => onRetryTask(item.retryGoal ?? '', item.retryMode)}
               >
                 <RefreshCw size={ACTION_GLYPH_SIZE} aria-hidden="true" />
                 {CODE_COPY.retryTask}
               </button>
             )}
-            {item.id === lastReplyId && item.text && (
+            {!live && item.id === lastReplyId && item.text && (
               <ReplyActions
                 text={item.text}
-                at={item.at}
+                at={work?.endedAt ?? (item.at || null)}
                 readAloudScope={readAloudScope}
                 readAloudUnavailableReason={readAloudUnavailableReason}
               />
@@ -569,45 +435,32 @@ export function CodeTranscriptBody({
         );
       })}
 
-      {approvals.map((approval) => (
-        <div
-          key={`${approval.turnId}:${approval.stepIndex}`}
-          className={styles['approval']}
-          role="group"
-          aria-label={CODE_COPY.approvalHeading}
-        >
-          <span className={styles['approvalHeading']}>{CODE_COPY.approvalHeading}</span>
-          <span>{approval.reason}</span>
-          <pre className={styles['approvalCommand']}>{approval.command}</pre>
-          <div className={styles['approvalActions']}>
-            <button
-              type="button"
-              className={styles['secondaryButton']}
-              disabled={busy}
-              onClick={() => onDecideApproval(approval, 'reject')}
-            >
-              {CODE_COPY.reject}
-            </button>
-            <button
-              type="button"
-              className={styles['primaryButton']}
-              disabled={busy}
-              onClick={() => onDecideApproval(approval, 'approve')}
-            >
-              {CODE_COPY.approve}
-            </button>
-          </div>
-        </div>
-      ))}
+      {firstApproval && (
+        <CloudApprovalCard
+          key={`${firstApproval.turnId}:${firstApproval.stepIndex}`}
+          approval={firstApproval}
+          waiting={approvals.length - 1}
+          busy={busy}
+          onDecide={onDecideApproval}
+        />
+      )}
 
       {pending && (
-        <div className={styles['activityRow']} role="status">
+        <div className={turn['live']} role="status">
           <Spinner size="sm" aria-hidden="true" />
           <span>{pending}</span>
         </div>
       )}
 
-      {busy && busySince && <RunningRow startedAt={busySince} phase={busyPhase} />}
+      {working && (
+        <CodeLiveLine
+          work={view.live}
+          phase={busyPhase}
+          startedAt={busySince}
+          onOpenFile={onOpenFile}
+        />
+      )}
+      {hasRun.current && <LiveAnnouncer text={spoken} />}
     </div>
   );
 }

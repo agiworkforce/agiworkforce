@@ -50,7 +50,7 @@ export const UNRESTRICTED_WORKSPACE_FEATURE_ACCESS: WorkspaceFeatureAccess = Obj
 );
 
 export const WORKSPACE_FEATURE_LABELS: Readonly<Record<WorkspaceFeature, string>> = Object.freeze({
-  work: 'Work',
+  work: 'Tasks',
   code: 'Code',
   research: 'Research',
   skills: 'Skills',

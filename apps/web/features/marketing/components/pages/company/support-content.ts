@@ -1,22 +1,22 @@
-import { BILLING_PLAN_PRICING } from '@agiworkforce/types';
+import { BILLING_PLAN_PRICING, SELF_SERVE_INDIVIDUAL_UPGRADE_LADDER } from '@agiworkforce/types';
 import { CONTACT_EMAIL } from '@/lib/legal-constants';
 
 const INDIVIDUAL_PLAN_LABELS = new Intl.ListFormat('en', {
   style: 'long',
   type: 'conjunction',
 }).format(
-  (['free', 'basic', 'premium', 'max', 'ultra'] as const).map(
+  (['free', ...SELF_SERVE_INDIVIDUAL_UPGRADE_LADDER] as const).map(
     (plan) => BILLING_PLAN_PRICING[plan].label,
   ),
 );
 
 // The response target itself is a governed setting (D-2026-12-13-05), stated on
 // /sla and computed per case; this row names where to find it, not the hours.
-const INDIVIDUAL_SUPPORT = `Help centre and the support assistant at any time, and a person on request. When you ask for a person, the support messenger shows the response target for your case. Email ${CONTACT_EMAIL} also reaches the team.`;
+const INDIVIDUAL_SUPPORT = `Help center and the support assistant at any time, and a person on request. When you ask for a person, the support messenger shows the response target for your case. Email ${CONTACT_EMAIL} also reaches the team.`;
 
 export const SUPPORT_ROWS: readonly { label: string; value: string }[] = [
   {
-    label: 'Local / BYOK',
+    label: 'Local / Your key',
     value: INDIVIDUAL_SUPPORT,
   },
   {

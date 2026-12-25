@@ -108,7 +108,7 @@
   "found_by": "SYS-execution-boundaries",
   "document": "docs/architecture/trust-boundaries.md",
   "what_is_outdated": "The policy table (lines 36-45) presents Local, own key and Cloud as uniform capabilities per app.",
-  "what_the_code_says": "Mobile and desktop Local and CLI Local are partial. The Electron shell refuses local inference outright, and CLI and VS Code Cloud chat need developer_surfaces (PREMIUM_AND_ABOVE_TIERS) while other apps need only managed_chat. The policy's VS Code Local and own-key entries match the code.",
+  "what_the_code_says": "Mobile and desktop Local and CLI Local are partial. The Electron shell refuses local inference outright, and CLI and VS Code Cloud chat need developer_surfaces (PAID_TIERS) while other apps need only managed_chat. The policy's VS Code Local and own-key entries match the code.",
   "evidence": "apps/desktop/electron/runtime/dispatcher.ts:3235-3244; apps/web/lib/free-chat-surface-policy.ts:96-113; apps/extension-vscode/README.md:~35-38"
  },
  {

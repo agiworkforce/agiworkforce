@@ -60,11 +60,12 @@
     "enableThinking": "थिंकिंग मोड सक्षम करें",
     "functionToolsCapability": "फ़ंक्शन टूल",
     "local": "लोकल",
+    "yourKey": "आपकी कुंजी",
     "localCatalogFailed": "लोकल मॉडल रीफ़्रेश नहीं हो सके",
     "manageApiKeys": "API कुंजियां प्रबंधित करें",
     "manageLocalModels": "लोकल मॉडल प्रबंधित करें",
     "model": "मॉडल",
-    "noByokModels": "कोई BYOK मॉडल कॉन्फ़िगर नहीं है",
+    "noByokModels": "आपकी कुंजी से कोई मॉडल कॉन्फ़िगर नहीं है",
     "noByokModelsHint": "मॉडल और कुंजियों में प्रदाता API कुंजी जोड़ें।",
     "noLocalModels": "कोई लोकल मॉडल नहीं मिला",
     "noLocalModelsHint": "एक लोकल रनटाइम शुरू करें और एक मॉडल डाउनलोड करें।",
@@ -84,7 +85,7 @@
     "thinkingState": "थिंकिंग: {{state}}",
     "unavailable": "अनुपलब्ध",
     "useYourApiKey": "अपनी API कुंजी से मॉडल इस्तेमाल करें",
-    "useYourApiKeyHint": "एक अलग BYOK चैट खुलेगी। यह लोकल चैट इसी डिवाइस पर रहेगी।",
+    "useYourApiKeyHint": "आपकी कुंजी वाली एक अलग चैट खुलेगी। यह लोकल चैट इसी डिवाइस पर रहेगी।",
     "visionCapability": "विज़न"
   },
   "counts": {

@@ -6,6 +6,7 @@ basis: "code inspection and project documents"
 second_reader: "not challenged"
 last_reviewed: "2026-12-05"
 revision: "a331aff2e6"
+corrected_on: "2026-12-25"
 ---
 # Deployment
 
@@ -20,7 +21,7 @@ Key idea: there are two things to keep apart.
 - **Implementation status** (is the code there): full workflows for staging, production, rollback and signaling exist in `.github/workflows/`.
 - **Operating status** (what is switched on): `Deploy Production Surfaces` and `Deploy Staging Web` are disabled in GitHub, so production web is deployed by hand. [requirement] (docs/development/ci-and-deploys.md, Current state), (docs/architecture/release-architecture.md, Current state). On 2026-12-05 `gh workflow list --all` showed `Deploy Production Surfaces`, `Deploy Staging Web`, `Release Desktop` and `Build & Upload Windows Installer` as `disabled_manually`; the state can change, so read it again before relying on it. [code]
 
-Related pages: SYS-chat-turn-pipeline is unrelated to deploys; no other deploy page id was provided.
+**After 2027-01-01.** This page describes hosting as it runs today. By 2027-01-01 the full stack moves to the Mac Studio (D-2026-12-25-02, docs/decisions/2026-12-25-zero-infrastructure-cost.md); Vercel and Neon stay configured as the way back. The set-up is in docs/MAC_STUDIO_SETUP.md, updates and restore in docs/runbooks/self-host.md. Nothing there has run on a Mac yet.
 
 ## Procedure
 

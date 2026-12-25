@@ -1,0 +1,54 @@
+name: Publish Downloads
+
+# Copies one published release to the store behind the downloads address, checks its signature and
+# checksums first, and offers it last (scripts/release/publish-downloads.mjs). Until the repository
+# variable AGI_DOWNLOADS_BUCKET is set it does nothing. Setup: docs/runbooks/private-repository.md.
+
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Published release to copy, for example v-cloud-desktop-1.2.0'
+        required: true
+        type: string
+  workflow_call:
+    inputs:
+      tag:
+        required: true
+        type: string
+    secrets:
+      AGI_DOWNLOADS_ACCESS_KEY_ID:
+        required: false
+      AGI_DOWNLOADS_SECRET_ACCESS_KEY:
+        required: false
+
+concurrency:
+  group: publish-downloads-${{ inputs.tag }}
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  publish:
+    name: Publish to the download store
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+
+      - name: Copy the release and offer it
+        env:
+          RELEASE_TAG: ${{ inputs.tag }}
+          GITHUB_TOKEN: ${{ github.token }}
+          AGI_DOWNLOADS_ENDPOINT: ${{ vars.AGI_DOWNLOADS_ENDPOINT }}
+          AGI_DOWNLOADS_BUCKET: ${{ vars.AGI_DOWNLOADS_BUCKET }}
+          AGI_DOWNLOADS_ACCESS_KEY_ID: ${{ secrets.AGI_DOWNLOADS_ACCESS_KEY_ID }}
+          AGI_DOWNLOADS_SECRET_ACCESS_KEY: ${{ secrets.AGI_DOWNLOADS_SECRET_ACCESS_KEY }}
+        run: node scripts/release/publish-downloads.mjs --tag "$RELEASE_TAG"

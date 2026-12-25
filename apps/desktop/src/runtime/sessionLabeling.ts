@@ -178,7 +178,7 @@ export function assertDesktopRuntimeAgreesWithExecutionProfile(
     throw new Error(
       'AGI desktop runtime-agreement violation: a local ExecutionProfile ' +
         `(providerMode "${profile.inference.providerMode}") resolved to a cloud-persistence ` +
-        'runtime (CloudRuntime/WebRuntime). Local/BYOK conversations must never reach the ' +
+        'runtime (CloudRuntime/WebRuntime). Local and your-key conversations must never reach the ' +
         'cloud persistence client.',
     );
   }

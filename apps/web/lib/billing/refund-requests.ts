@@ -235,6 +235,8 @@ export interface OperatorAccountBilling {
   charges: RefundableChargeView[];
   requests: OperatorRefundRequestView[];
   disputes: OperatorDisputeView[];
+  /** Credit purchases the card network warned about: bought credits wait until each is cleared. */
+  creditHoldChargeIds: string[];
 }
 
 export function paymentFractionDigits(currency: string): number {

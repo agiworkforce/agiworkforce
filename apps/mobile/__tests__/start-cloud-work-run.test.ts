@@ -2,6 +2,7 @@ import { requireMobileCloudModel } from '../test-utils/modelFixtures';
 
 const createConversationMock = jest.fn();
 const sendMessageMock = jest.fn();
+const discardUnsentConversationMock = jest.fn(async () => undefined);
 const guardedFetchMock = jest.fn();
 const getAuthTokenMock = jest.fn();
 const modelState = { selectedModel: '', endConversationModel: jest.fn() };
@@ -18,6 +19,7 @@ async function loadStartWork() {
       getState: () => ({
         createConversation: createConversationMock,
         sendMessage: sendMessageMock,
+        discardUnsentConversation: discardUnsentConversationMock,
       }),
     },
   }));
@@ -152,6 +154,7 @@ describe('starting an AGI Work run from mobile', () => {
     await expect(startCloudWorkRun({ goal: 'Draft the launch plan' })).rejects.toThrow(
       START_WORK_ERROR,
     );
+    expect(discardUnsentConversationMock).toHaveBeenCalledWith('conversation-1');
   });
 
   it('keeps internal send diagnostics out of the start-work sheet', async () => {

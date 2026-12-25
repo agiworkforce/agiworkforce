@@ -28,16 +28,7 @@ export interface PlansModalProps {
   onOpenChange: (open: boolean) => void;
 }
 
-const TIER_ORDER: UIPlanTier[] = [
-  'local',
-  'byok',
-  'free',
-  'basic',
-  'premium',
-  'max',
-  'ultra',
-  'team',
-];
+const TIER_ORDER: UIPlanTier[] = ['local', 'byok', 'free', 'premium', 'max', 'ultra', 'team'];
 
 const VISIBLE_TIERS = TIER_ORDER.filter((tier) =>
   isPlanSelectableOnSurface(tier === 'local' ? 'local-only' : tier, 'desktop'),
@@ -127,7 +118,9 @@ export function PlansModal({ open, onOpenChange }: PlansModalProps) {
                 <DialogTitle className="text-h3 text-foreground">Plans &amp; Pricing</DialogTitle>
                 <DialogDescription className="text-sm text-muted-foreground">
                   {PRODUCT_BRAND}, Beyond one model. Beyond one surface.{' '}
-                  <span className="font-medium">Local and BYOK are always free.</span>
+                  <span className="font-medium">
+                    Local models and your own key are always free.
+                  </span>
                 </DialogDescription>
               </div>
               {/* Radix provides a built-in close button; we also add an explicit one for clarity */}
@@ -189,8 +182,8 @@ export function PlansModal({ open, onOpenChange }: PlansModalProps) {
             {/* Footer note */}
             <p className="mt-6 text-center text-[11px] text-muted-foreground">
               AGI Cloud is in public alpha, no invite needed, available on desktop, web, and mobile.
-              Local and BYOK also work on desktop and stay on your device. Paid upgrades show the
-              exact charge before confirmation.{' '}
+              Local models and your own key also work on desktop and stay on your device. Paid
+              upgrades show the exact charge before confirmation.{' '}
               <button
                 type="button"
                 onClick={() => void openExternalUrl(`${WEB_APP_URL}/contact-sales`)}

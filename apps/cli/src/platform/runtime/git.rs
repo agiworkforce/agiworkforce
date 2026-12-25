@@ -526,6 +526,9 @@ pub(crate) fn use_git_state_dir() {
 /// sandboxed command runs, so what a command writes later is told apart
 /// from what was there. See [`agiworkforce_worktree::config_guard`].
 pub(crate) async fn record_config_baseline_at_start(dir: &Path) {
+    if crate::trust::repository_refusal(dir).is_some() {
+        return;
+    }
     use_git_state_dir();
     let runner = super::worktree::ProcessTreeRunner;
     let recorded = match agiworkforce_worktree::checkpoint::Workspace::discover(&runner, dir).await
@@ -1850,7 +1853,10 @@ impl GitApi {
             .context("check the repository's submodules")??;
         }
         let mut command = match &self.hooks {
-            HookMode::Approved(approved) if !operation.host_hooks().is_empty() => {
+            HookMode::Approved(approved)
+                if !operation.host_hooks().is_empty()
+                    && !crate::trust::withholds_folder_content(&self.root) =>
+            {
                 let found = self.host_hooks().await?;
                 if found != *approved {
                     let now = found.describe();
@@ -1865,7 +1871,9 @@ impl GitApi {
                         }
                     );
                 }
-                agiworkforce_worktree::host_git_keeping_hooks_async()
+                let mut command = agiworkforce_worktree::host_git_keeping_hooks_async();
+                crate::sandbox::give_hooks_a_commands_environment(&mut command, &self.root);
+                command
             }
             _ => agiworkforce_worktree::host_git_async(),
         };

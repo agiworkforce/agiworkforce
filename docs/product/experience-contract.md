@@ -864,7 +864,7 @@ separate competitor-named surface. Current status comes from
 | Primary shell                               | Live           | Live                                                     | Live                     | Live                   | Live                   | Live                                     |
 | Consumer cloud chat                         | Live           | Partial                                                  | Live                     | N/A                    | N/A                    | Separate browser chat                    |
 | Local consumer chat                         | N/A            | Live                                                     | Live                     | N/A                    | N/A                    | N/A                                      |
-| AGI Work run (composer mode)                | Live           | Live                                                     | Live                     | N/A                    | N/A                    | Workflow UI is not Cloud Work            |
+| Multi-step task from a chat                 | Live           | Live                                                     | Live                     | N/A                    | N/A                    | Asked for in the side panel chat         |
 | Standalone work product (historical target) | Missing        | Missing                                                  | Missing                  | N/A                    | N/A                    | N/A                                      |
 | Developer sessions                          | N/A            | Local-only `CodeWorkspace` mounted; no remote projection | Static/unwired remote UI | Live                   | Live with split stack  | Not developer-session remote control     |
 | Artifacts/files                             | Partial        | Live/partial                                             | Partial                  | Developer files only   | Developer files/diffs  | Image/screenshot only                    |
@@ -881,7 +881,8 @@ work superseded; mirrors the same corrections in
 
 - The single "Work/run: Missing/Missing/Missing" row conflated two
   capabilities and is split, matching the parity matrix's 2026-08-06 split.
-  **AGI Work**: composer-mode dispatch, is mounted and wired end to end on all
+  **Multi-step tasks**, asked for in words in any chat since D-2026-12-24-01
+  (they were a composer mode before), are mounted and wired end to end on all
   three consumer surfaces (`apps/web/lib/workflows/start-cloud-agent-workflow.ts`,
   `apps/web/app/tasks/page.tsx`, `apps/mobile/app/(app)/tasks.tsx`,
   `AgiWorkProjects`/`AgiWorkArtifacts`/`AgiWorkScheduled` rendered from

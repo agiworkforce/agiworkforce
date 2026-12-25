@@ -426,7 +426,7 @@ code still referencing it goes to the stale list (exists).
    request. An earlier draft disagreed with "complimentary, otherwise paid"; the core now says
    "higher of", so that disagreement is closed.
 2. **Today's override cannot do it.** The 0471 override applies only to free test accounts with no
-   payment record. "Basic to Premium for a paying tester" therefore needs deliverable D's complimentary
+   payment record. "Premium to Max for a paying tester" therefore needs deliverable D's complimentary
    plan, not 0471.
 
 ## Owner decisions needed

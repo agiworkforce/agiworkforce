@@ -596,6 +596,21 @@ describe('email editor ownership and completion', () => {
     },
   );
 
+  it('says why an address was refused and lets another one be typed', async () => {
+    fetchMock.mockResolvedValueOnce(
+      json(
+        { error: { code: 'VALIDATION_ERROR', message: 'That is already your email address.' } },
+        400,
+      ),
+    );
+    await renderReady();
+    submitAddress();
+    expect(await screen.findByText('That is already your email address.')).toBeInTheDocument();
+    expect(screen.queryByText(/could not confirm the complete email change outcome/)).toBeNull();
+    expect(screen.getByRole('button', { name: 'Send code' })).toBeEnabled();
+    expect(changed).not.toHaveBeenCalled();
+  });
+
   it('never treats a resolved nonverified native attempt as permission to promote', async () => {
     const address = fixture.sdk.user!.emailAddresses[0]!;
     vi.mocked(address.attemptVerification).mockResolvedValueOnce(address);

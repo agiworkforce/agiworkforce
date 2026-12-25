@@ -32,6 +32,7 @@ const LIVE_SUBSCRIPTION_STATUSES = new Set([
 export const LEGACY_LOOKUP_KEYS = Object.freeze({
   basic_monthly_usd: { plan: 'basic', interval: 'monthly' },
   basic_monthly_inr: { plan: 'basic', interval: 'monthly' },
+  agi_basic_monthly: { plan: 'basic', interval: 'monthly' },
   pro_monthly: { plan: 'premium', interval: 'monthly' },
   pro_monthly_inr: { plan: 'premium', interval: 'monthly' },
   pro_annual: { plan: 'premium', interval: 'yearly' },
@@ -106,11 +107,11 @@ function needsStamp(price, stamp) {
  * plan its keyed prices (current or legacy keys) agree on. A product whose
  * prices name two plans is a problem, never a guess.
  */
-function productPlans(inventory, catalogKeys, plans, problems) {
+function productPlans(inventory, catalogKeys, knownPlans, problems) {
   const byProduct = new Map();
   for (const product of inventory.products) {
     if (!product.active) continue;
-    const own = metadataPlanOf(product, plans);
+    const own = metadataPlanOf(product, knownPlans);
     const named = new Set(own ? [own] : []);
     for (const price of inventory.prices) {
       if (idOf(price.product) !== product.id || !price.lookup_key) continue;
@@ -144,14 +145,24 @@ function productPlans(inventory, catalogKeys, plans, problems) {
  * @param {'test'|'live'} input.mode
  * @param {Array<object>} input.catalog terms from `listCatalogPriceTerms()`
  * @param {Record<string,string>} input.planLabels customer-facing plan names
+ * @param {readonly string[]} [input.removedPlans] plans no longer in the product, whose prices
+ *   in the account stay resolvable and can be archived, and are never created or reused
  * @param {{products: object[], prices: object[], subscriptions: object[]}} input.inventory
  * @param {{archiveRetired?: boolean, keepProductNames?: boolean}} [input.options]
  */
-export function planCatalogSync({ mode, catalog, planLabels, inventory, options = {} }) {
+export function planCatalogSync({
+  mode,
+  catalog,
+  planLabels,
+  removedPlans = [],
+  inventory,
+  options = {},
+}) {
   const problems = [];
   const actions = [];
   const notes = [];
   const plans = new Set(catalog.map((terms) => terms.plan));
+  const knownPlans = new Set([...plans, ...removedPlans]);
   const catalogKeys = new Map(catalog.map((terms) => [terms.key, terms]));
 
   for (const price of inventory.prices) {
@@ -160,7 +171,12 @@ export function planCatalogSync({ mode, catalog, planLabels, inventory, options 
     }
   }
 
-  const { planOfProduct, productOfPlan } = productPlans(inventory, catalogKeys, plans, problems);
+  const { planOfProduct, productOfPlan } = productPlans(
+    inventory,
+    catalogKeys,
+    knownPlans,
+    problems,
+  );
 
   for (const plan of plans) {
     if (productOfPlan.has(plan)) continue;
@@ -314,7 +330,7 @@ export function planCatalogSync({ mode, catalog, planLabels, inventory, options 
       );
       continue;
     }
-    const identity = priceIdentity(price, plans);
+    const identity = priceIdentity(price, knownPlans);
     if (identity && (identity.plan !== plan || identity.interval !== interval)) {
       problems.push(
         `price ${price.id} says ${identity.plan} ${identity.interval} but sits on the ${plan} product`,
@@ -336,6 +352,12 @@ export function planCatalogSync({ mode, catalog, planLabels, inventory, options 
         const productId = idOf(price.product);
         if (idOf(productById.get(productId)?.default_price) === price.id) {
           const replacement = catalogPriceOfProduct.get(productId);
+          if (!replacement && !plans.has(plan)) {
+            notes.push(
+              `price ${price.id} is the default price of ${productId}, whose plan was removed; archive that product in Stripe to retire both`,
+            );
+            continue;
+          }
           if (!replacement) {
             notes.push(
               `price ${price.id} is the default price of ${productId}; kept active until its catalog price exists, so run again`,

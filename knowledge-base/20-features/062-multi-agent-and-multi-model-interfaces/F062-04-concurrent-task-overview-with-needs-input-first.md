@@ -2,7 +2,7 @@
 id: "F062-04"
 type: "feature"
 title: "Concurrent task overview with needs-input first"
-aliases: ["Work history", "Tasks page", "Needs you", "Cloud tasks", "AGI Work screen", "Cloud tasks tree", "Concurrent task view", "Inline unblock", "S62.09", "S62.10", "S62.11"]
+aliases: ["Tasks", "Tasks page", "Needs you", "Cloud tasks", "Tasks screen", "Cloud tasks tree", "Concurrent task view", "Inline unblock", "S62.09", "S62.10", "S62.11"]
 area: "62 Multi-agent and multi-model interfaces"
 available_on: ["web", "desktop", "mobile", "cli", "vscode", "chrome"]
 implementation: {web: "built", desktop: "built", mobile: "built", cli: "partial", vscode: "built", chrome: "partial"}
@@ -13,10 +13,11 @@ basis: "code inspection"
 second_reader: "not sampled: statements are code readings that nobody has re-checked"
 last_reviewed: "2026-11-24"
 revision: "f51d16e747"
+corrected_on: "2026-12-25"
 ---
 # F062-04 Concurrent task overview with needs-input first
 
-One overview of many Cloud agent runs. Runs that wait for the person (needs input, approval, paused) come first or have their own filter, and can be answered in place. Web and desktop: Work history page. Mobile: AGI Work screen. VS Code: Cloud tasks tree. Chrome: a Tasks sheet with Open and Stop only.
+One overview of many Cloud agent runs. Runs that wait for the person (needs input, approval, paused) come first or have their own filter, and can be answered in place. Web and desktop: Tasks page. Mobile: Tasks screen. VS Code: Cloud tasks tree. Chrome: a Tasks sheet with Open and Stop only.
 
 Area: [62. Multi-agent and multi-model interfaces](README.md). Requirement items: [S62.09](../../10-requirements/capabilities/062-multi-agent-and-multi-model-interfaces.md#s6209), [S62.10](../../10-requirements/capabilities/062-multi-agent-and-multi-model-interfaces.md#s6210), [S62.11](../../10-requirements/capabilities/062-multi-agent-and-multi-model-interfaces.md#s6211).
 
@@ -37,11 +38,11 @@ The first column was derived from this page's text by a second, cheaper pass and
 
 ## 1. Purpose and user value
 
-**What it does.** Lists the person's Cloud AGI Work runs from every app, shows state, model, age and cost, and lets the person approve, deny, steer, pause, resume, stop or archive without leaving the list. Waiting runs are surfaced first.
+**What it does.** Lists the person's Cloud task runs from every app, shows state, model, age and cost, and lets the person approve, deny, steer, pause, resume, stop or archive without leaving the list. Waiting runs are surfaced first.
 
 **Why it exists.** Long agent runs stall when they need a decision. A single overview with a Needs you view and in-place answers keeps many runs moving (doc: docs/product/experience-contract.md rule 6; docs/product/suite.md Cloud Work).
 
-**Who uses it.** Anyone running AGI Work or research in Cloud on web, desktop, mobile or VS Code.
+**Who uses it.** Anyone running multi-step tasks or research in Cloud on web, desktop, mobile or VS Code.
 
 **Problems it solves**
 
@@ -51,8 +52,8 @@ The first column was derived from this page's text by a second, cheaper pass and
 
 **Use cases**
 
-- Open Work history on web, press 'Needs you', approve a pending tool call.
-- On mobile, open AGI Work, filter 'Needs you', open a run and tap Approve.
+- Open Tasks on web, press 'Needs you', approve a pending tool call.
+- On mobile, open Tasks, filter 'Needs you', open a run and tap Approve.
 - In VS Code, see a run under 'Needs you' and approve it from the tree.
 - Switch web to Board layout to see runs by stage.
 
@@ -60,9 +61,9 @@ The first column was derived from this page's text by a second, cheaper pass and
 
 **Where to find it**
 
-- Web: /tasks, heading 'Work history', subtitle 'Your Cloud work sessions' (apps/web/app/tasks/page.tsx; apps/web/features/chat/lib/agi-work.ts:5-7; TasksPage.tsx:548-552).
+- Web: /tasks, heading 'Tasks' (apps/web/app/tasks/page.tsx; apps/web/features/chat/lib/agi-work.ts:5-7; TasksPage.tsx:548-552).
 - Desktop Tauri: DesktopTasks shows the same shared page after sign-in; signed-out text 'Sign in to see your tasks' (apps/desktop/src/features/tasks/DesktopTasks.tsx:34-46). Electron desktop: hosted web page, [inferred].
-- Mobile: AGI Work screen (title 'AGI Work', subtitle 'AGI Cloud') at route /(app)/tasks, drawer item 'tasks' when AGI Work is on (apps/mobile/src/features/tasks/CloudTasksScreen.tsx:67-68; apps/mobile/src/features/drawer/components/DrawerContent.tsx:567).
+- Mobile: Tasks screen (title 'Tasks', subtitle 'AGI Cloud') at route /(app)/tasks, drawer item 'Tasks' when the plan includes multi-step tasks (apps/mobile/src/features/tasks/CloudTasksScreen.tsx:67-68; apps/mobile/src/features/drawer/components/DrawerContent.tsx:567).
 - VS Code: Cloud tasks tree, command agi-workforce.showCloudTasks (apps/extension-vscode/package.json:533; cloudTasksTree.ts).
 - Chrome: side panel More menu entry 'Tasks' opens a sheet titled 'Tasks' (apps/extension/src/side_panel.ts:12066-12072; _locales/en/messages.json spTasksTitle).
 - CLI: no needs-you overview; approvals use an overlay (apps/cli/src/tui/widgets/approval_overlay.rs) and the '⧉ N subagents working at once' line.
@@ -71,20 +72,20 @@ The first column was derived from this page's text by a second, cheaper pass and
 
 - Signed-in Cloud account on every app.
 - Mobile: Cloud mode and Cloud unlocked, else a gate screen (CloudTasksScreen.tsx:657-664).
-- Runs come only from AGI Work mode; ordinary chat turns are not listed (apps/web/app/api/llm/v1/chat/completions/runs/route.ts:150-158).
+- Runs come only from multi-step tasks (work_mode agiwork); ordinary chat turns are not listed (apps/web/app/api/llm/v1/chat/completions/runs/route.ts:150-158).
 
 **Screens and controls**
 
 - Web: filter buttons Active, Needs you, All, Archived (aria-label 'Filter work sessions'); layout buttons List and Board; run cards with Open chat, Pause, Resume, Stop, Archive, Restore; 'Show more' (TasksPage.tsx:61-72, :555-566).
 - Web approval card 'Waiting for your approval' with approve and deny buttons and optional guidance box 'Add guidance to steer this run (optional)'; paused runs have box 'Tell the agent what to change when it resumes (optional)' (TasksPage.tsx:896-935, :866-880).
 - Web detail panel: 'Message the agent to add instructions or change course' with Send (TaskSteerSection.tsx:124-142).
-- Mobile filters All, Needs you, Running, Finished; sections Today, Yesterday, This Week, Older; 'Load more'; search; 'New task' button (runPresentation.ts:21-42; CloudTasksScreen.tsx).
+- Mobile filters All, Needs you, Running, Finished; sections Today, Yesterday, This Week, Older; 'Load more'; search; 'New chat' button (runPresentation.ts:21-42; CloudTasksScreen.tsx).
 - VS Code tree groups Needs you, Working, Ready for review, Done, Stopped; commands Approve and Reject on runs with a pending approval (cloudTasksTree.ts:36-42; package.json:552-557).
 - Chrome sheet rows: title, state and time, Open, Stop with confirmation, 'All tasks on the web'.
 
 **Journey**
 
-1. 1. Open the overview (/tasks, AGI Work, Cloud tasks, Tasks sheet).
+1. 1. Open the overview (/tasks, Cloud tasks, Tasks sheet).
 2. 2. Pick 'Needs you' or read the top of the list.
 3. 3. On web, press approve or deny on the card, optionally typing guidance; on mobile open the run and press Approve or Deny; on VS Code press Approve or Reject.
 4. 4. The card or row updates; the list reloads.
@@ -112,7 +113,7 @@ From reading the code. Not a test result.
 
 - Web and desktop shared page: filters, list and board, paging 25 at a time, needs-input runs sorted first in the list, inline approve or deny with guidance, steer messages, pause, resume, stop, archive (web only) (packages/ui/unified-chat/src/components/tasks/TasksPage.tsx:57, :218-221, :262-488).
 - Needs-you states are awaiting_input, awaiting_approval and paused (TasksPage.tsx:61-65).
-- Server lists runs paged (limit 1-100, default 25) with a cursor, restricted to AGI Work mode, with optional search and project filter (runs/route.ts:78-190).
+- Server lists runs paged (limit 1-100, default 25) with a cursor, restricted to multi-step tasks (work_mode agiwork), with optional search and project filter (runs/route.ts:78-190).
 - Resume of an approval runs through managed compute, organisation policy and spend-limit gates (apps/web/app/api/llm/v1/chat/completions/runs/[runId]/resume/route.ts:166-186).
 - Mobile: filters, recency sections, 15 s poll while steerable runs exist, approval resolve, stop, pause, resume, rerun, routine, share (CloudTasksScreen.tsx:64, :455-462; service.ts).
 - VS Code: tree grouped by stage with needs-you first; runs with a pending approval are forced into Needs you (cloudTasksTree.ts:144-146); approve, reject, steer, cancel and rename from the detail pick list (cloudRunDetail.ts:50-60).
@@ -181,7 +182,7 @@ From reading the code. Not a test result.
 | component | web TasksPage wrapper | `apps/web/features/tasks/components/TasksPage.tsx` | Transport: open chat, archive, rerun, routine. |
 | service | cloud-tasks-client | `apps/web/features/tasks/services/cloud-tasks-client.ts` | Managed run client and archive call. |
 | screen | tasks route and layout | `apps/web/app/tasks/page.tsx` | Route; layout checks session and adult eligibility. |
-| endpoint | GET /api/llm/v1/chat/completions/runs | `apps/web/app/api/llm/v1/chat/completions/runs/route.ts` | Paged list restricted to AGI Work. |
+| endpoint | GET /api/llm/v1/chat/completions/runs | `apps/web/app/api/llm/v1/chat/completions/runs/route.ts` | Paged list restricted to multi-step tasks. |
 | endpoint | POST .../runs/{runId}/resume | `apps/web/app/api/llm/v1/chat/completions/runs/[runId]/resume/route.ts` | Approve or reject, resume paused run, with gates. |
 | endpoint | POST .../runs/{runId}/steer | `apps/web/app/api/llm/v1/chat/completions/runs/[runId]/steer/route.ts` | Queue a message for the agent. |
 | endpoint | POST .../runs/{runId}/pause, POST/DELETE .../archive | `apps/web/app/api/llm/v1/chat/completions/runs/[runId]/pause/route.ts` | Pause and archive actions (archive/route.ts). |
@@ -224,7 +225,7 @@ From reading the code. Not a test result.
 |---|---|
 | Account | Signed-in Cloud account on every app (web layout redirects when no session, tasks/layout.tsx:14-19; mobile gate; VS Code and Chrome sign-in prompts). |
 | Permissions | Per-user rows; an adult-eligibility check on web (tasks/layout.tsx:19). Approvals expire; another device may win the answer. |
-| Subscription | Starting AGI Work needs the 'canUseAgiWork' capability on mobile (CloudTasksScreen.tsx:669). Resume is checked by managed compute, organisation policy and spend gates, and free-tier trial handling (resume/route.ts:166-186). Run cost shows credits or 'free trial allowance'. |
+| Subscription | Starting multi-step tasks needs the 'canUseAgiWork' capability on mobile (CloudTasksScreen.tsx:669). Resume is checked by managed compute, organisation policy and spend gates, and free-tier trial handling (resume/route.ts:166-186). Run cost shows credits or 'free trial allowance'. |
 | Limits and metering | 25 runs per page; list rate limit 'agent-run-follow'; steer and pause rate limit 'llm-completion' (steer/route.ts:41, pause/route.ts:31). Mobile poll 15 s; web journal poll 4 s; VS Code refresh 15 s. |
 | Feature flags | Mobile FEATURES.cloudTasks (v1FeatureFlags.ts:10). Others none found. |
 | Model compatibility | not model specific; the run keeps whichever managed model started it. |
@@ -272,8 +273,8 @@ What has actually been seen by a person is in the Status table above. This secti
 **Test scenarios**
 
 - **Needs you filter**
-  1. Create an AGI Work run that reaches a tool approval.
-  2. Open Work history, press Needs you.
+  1. Create a task run that reaches a tool approval.
+  2. Open Tasks, press Needs you.
   - Expected: Only waiting runs listed; the pending approval card shows.
 - **Inline approve**
   1. On the card press approve with guidance text.
@@ -313,7 +314,7 @@ What has actually been seen by a person is in the Status table above. This secti
 - **CLI has no Cloud run overview.** Affects: CLI. Evidence: No code found. Work needed: Product decision.
 - **VS Code lists only 25 runs and likely hides finished groups.** Affects: VS Code. Evidence: cloudTasksTree.ts:137, runs/route.ts:36-42. Work needed: Pass states and a cursor.
 - **Desktop Tauri cannot archive.** Affects: Desktop Tauri. Evidence: DesktopTasks.tsx has no setRunArchived. Work needed: Wire archive or keep Electron as the public desktop.
-- **Overview covers AGI Work runs only; chat and Local sessions are not shown.** Affects: All. Evidence: runs/route.ts:150-158. Work needed: Product decision on a combined view.
+- **Overview covers task runs only; chat and Local sessions are not shown.** Affects: All. Evidence: runs/route.ts:150-158. Work needed: Product decision on a combined view.
 
 **Depends on**
 

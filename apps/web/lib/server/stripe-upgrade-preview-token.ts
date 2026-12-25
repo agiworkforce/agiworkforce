@@ -6,6 +6,27 @@ import { MAX_PURCHASABLE_SEATS, SELF_SERVE_PAID_PLAN_TIERS } from '@agiworkforce
 
 const PREVIEW_TOKEN_TTL_MS = 10 * 60 * 1000;
 
+const UpgradeQuoteSchema = z
+  .object({
+    priceId: z.string().min(1),
+    currency: z.string().min(1),
+    dueTodayCents: z.number().int().nonnegative(),
+    taxCents: z.number().int(),
+    recurringAmountCents: z.number().int().nonnegative(),
+    recurringCurrency: z.string().min(1),
+    recurringTaxBehavior: z.enum(['inclusive', 'exclusive']),
+  })
+  .strict();
+
+export type UpgradeQuote = z.infer<typeof UpgradeQuoteSchema>;
+
+export class UpgradePreviewExpiredError extends Error {
+  constructor() {
+    super('Upgrade preview token expired');
+    this.name = 'UpgradePreviewExpiredError';
+  }
+}
+
 const UpgradePreviewTokenPayloadSchema = z
   .object({
     userId: z.string().min(1),
@@ -18,6 +39,7 @@ const UpgradePreviewTokenPayloadSchema = z
       .regex(/^promo_[A-Za-z0-9]+$/)
       .nullable(),
     prorationDate: z.number().int().positive(),
+    quote: UpgradeQuoteSchema,
     expiresAt: z.number().int().positive(),
   })
   .strict();
@@ -26,7 +48,10 @@ type UpgradePreviewTokenPayload = z.infer<typeof UpgradePreviewTokenPayloadSchem
 
 type CreateUpgradePreviewTokenInput = Omit<UpgradePreviewTokenPayload, 'expiresAt'>;
 
-type ExpectedUpgradePreview = Omit<UpgradePreviewTokenPayload, 'prorationDate' | 'expiresAt'>;
+type ExpectedUpgradePreview = Omit<
+  UpgradePreviewTokenPayload,
+  'prorationDate' | 'quote' | 'expiresAt'
+>;
 
 function signatureFor(encodedPayload: string, secret: string): string {
   return createHmac('sha256', secret).update(encodedPayload).digest('base64url');
@@ -76,7 +101,7 @@ export function verifyUpgradePreviewToken(
   if (!result.success) throw new Error('Invalid upgrade preview token');
 
   const payload = result.data;
-  if (payload.expiresAt < nowMs) throw new Error('Upgrade preview token expired');
+  if (payload.expiresAt < nowMs) throw new UpgradePreviewExpiredError();
   if (
     payload.userId !== expected.userId ||
     payload.plan !== expected.plan ||

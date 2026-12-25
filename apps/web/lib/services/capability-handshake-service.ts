@@ -45,6 +45,7 @@
 import 'server-only';
 
 import {
+  canUseCapabilityWithCredits,
   ALL_PLATFORM_CAPABILITIES,
   CONNECTORS_COMING_SOON_REASON,
   buildEffectiveCapabilityDocument,
@@ -102,15 +103,22 @@ function buildModelLayerGrant(cloudExecutionDeploymentEnabled: boolean): Capabil
   };
 }
 
-function buildTierLayerGrant(tier: string | null | undefined): CapabilityLayerGrant {
+function buildTierLayerGrant(
+  tier: string | null | undefined,
+  creditsPay: boolean,
+): CapabilityLayerGrant {
   const policy = getTierPolicy(tier);
   const granted = allCapabilities();
   if (!policy.allowSearch) granted.delete('canUseWebSearch');
   if (!policy.allowVoice) granted.delete('canUseVoice');
   if (!canUseBillingPlanCapability(tier, 'connectors')) granted.delete('canUseConnectors');
-  if (!canUseBillingPlanCapability(tier, 'deep_research')) granted.delete('canUseDeepResearch');
-  if (!canUseBillingPlanCapability(tier, 'agi_work')) granted.delete('canUseAgiWork');
-  if (!canUseBillingPlanCapability(tier, 'image_generation')) granted.delete('canUseImages');
+  if (!canUseCapabilityWithCredits(tier, 'deep_research', creditsPay)) {
+    granted.delete('canUseDeepResearch');
+  }
+  if (!canUseCapabilityWithCredits(tier, 'agi_work', creditsPay)) granted.delete('canUseAgiWork');
+  if (!canUseCapabilityWithCredits(tier, 'image_generation', creditsPay)) {
+    granted.delete('canUseImages');
+  }
   if (!canUseBillingPlanCapability(tier, 'video_generation')) {
     granted.delete('canUseVideoGeneration');
   }
@@ -294,6 +302,8 @@ export interface BuildMeCapabilityHandshakeInput {
   userId: string;
   tier: string | null | undefined;
   catalogVersion?: number | null;
+  /** Bought credits pay on Free now, on this surface. */
+  creditsPay?: boolean;
   surface: SyncedAppSurface;
   cloudExecutionDeploymentEnabled: boolean;
   /** Capabilities an operator has switched off, from the kill-switch gate. */
@@ -313,7 +323,7 @@ export function buildMeCapabilityHandshake(
 ): EffectiveCapabilityDocument {
   const layers = {
     model: buildModelLayerGrant(input.cloudExecutionDeploymentEnabled),
-    tier: buildTierLayerGrant(input.tier),
+    tier: buildTierLayerGrant(input.tier, input.creditsPay === true),
     surface: buildSurfaceLayerGrant(input.surface),
     settings: buildSettingsLayerGrant(
       input.closedCapabilities ?? [],

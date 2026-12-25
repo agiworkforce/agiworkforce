@@ -72,6 +72,19 @@ describe('OnboardingWizard', () => {
     expect(nameInput).toHaveValue('Grace');
   });
 
+  it('still fills and focuses the name when the stored answers cannot be read, and keeps them', async () => {
+    const user = userEvent.setup();
+    mocks.loadSeed.mockRejectedValue(new Error('preferences are down'));
+
+    render(<OnboardingWizard />);
+
+    const nameInput = await screen.findByDisplayValue('Ada');
+    await waitFor(() => expect(nameInput).toHaveFocus());
+    await user.click(screen.getByRole('button', { name: 'Continue' }));
+    await user.click(await screen.findByRole('button', { name: 'Finish' }));
+    await waitFor(() => expect(mocks.complete).toHaveBeenCalledWith({ preferredName: 'Ada' }));
+  });
+
   it('advances to the use-case step and finishes with the chosen use case', async () => {
     const user = userEvent.setup();
     render(<OnboardingWizard />);

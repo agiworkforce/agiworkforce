@@ -9,7 +9,7 @@ area: "62"
 ---
 # Chrome · 62. Multi-agent and multi-model interfaces
 
-4 items. For each one: find it in the app, do it like a person, compare what you see with **Expected**, then record the result in `results/chrome/results.csv` under the same ID.
+4 items. Expected behaviour and where to find it; the test steps are in [docs/qa](../../../../docs/qa/INDEX.md). Compare what you see with **Expected**, then record the result in `results/chrome/results.csv` under the same ID.
 
 The line **Code** says what the code audit found and whether the code it pointed to is still there today. It is not proof that the feature works.
 
@@ -20,11 +20,6 @@ The line **Code** says what the code audit found and whether the code it pointed
 - **Needs:** live-web
 - **Where to find it:** More (⋮) > Tasks (labels found in the code)
 - **Needs:** a signed-in account with two or more tasks running
-- **Steps:**
-  1. Sign in to AGI in the side panel, and start two or more tasks (the cloud tasks AGI runs for you).
-  2. Click the ⋮ button at the top of the side panel.
-  3. Click Tasks.
-  4. Look for several running tasks listed together, each with its state label and time, and compare with Expected (several running tasks or agents in one view).
 
 ## S62.10 Needs-input prioritization.
 
@@ -49,8 +44,3 @@ The line **Code** says what the code audit found and whether the code it pointed
 - **Needs:** live-web
 - **Where to find it:** More (⋮) > Tasks > Open (labels found in the code)
 - **Needs:** a signed-in account with at least one task
-- **Steps:**
-  1. Sign in to AGI in the side panel and have at least one task in your history.
-  2. Click the ⋮ button at the top of the side panel, then click Tasks.
-  3. On a task row, click Open (or open the row named 'Open task: <title>').
-  4. Look at the opened page: it is the web chat for that task, showing its full transcript. Compare with Expected (full transcript drill-down from the overview). Note it opens in a browser tab on the web, not inside the side panel.

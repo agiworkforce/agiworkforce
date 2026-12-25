@@ -120,12 +120,15 @@ export function PreviewRoot({
   label,
   className,
   scene,
+  operable = false,
   children,
 }: {
   kind: PreviewKind;
   label: string;
   className?: string;
   scene?: string;
+  /** Set when the window holds controls a visitor can use; the parts that are only drawn stay hidden. */
+  operable?: boolean;
   children: ReactNode;
 }) {
   const geometry = PREVIEW_GEOMETRY[kind];
@@ -148,7 +151,7 @@ export function PreviewRoot({
       data-geometry={`${geometry.width}x${geometry.height}`}
       aria-label={label}
     >
-      <div className="agi-app-window" aria-hidden="true">
+      <div className="agi-app-window" aria-hidden={operable ? undefined : true}>
         {children}
       </div>
     </figure>
@@ -349,14 +352,14 @@ export function AppComposer({
   );
 }
 
-const WEB_CHATS = ['EU AI Act duties', 'Onboarding email', 'Pricing page copy'];
+export const WEB_CHATS = ['EU AI Act duties', 'Onboarding email', 'Pricing page copy'];
 const WEB_TABLE = [
   ['Risk management', 'Required', 'Not required'],
   ['Human oversight', 'Design for it', 'Operate it'],
   ['Logging', 'Enable it', 'Keep six months'],
 ] as const;
 
-function WebThread() {
+export function WebThread() {
   return (
     <div className="agi-app-thread">
       <p className="agi-app-user">Compare the EU AI Act duties for providers versus deployers.</p>
@@ -876,10 +879,15 @@ export function PhoneAppPreview({
   className,
   label = `Authored example of the ${PRODUCT_NAMES.mobile} chat screen`,
   drawerOpen = false,
+  mode = 'local',
+  children,
 }: {
   className?: string;
   label?: string;
   drawerOpen?: boolean;
+  mode?: 'local' | 'cloud';
+  /** Something the app shows over the screen, such as a question. */
+  children?: ReactNode;
 }) {
   return (
     <PreviewRoot kind="phone" label={label} className={className}>
@@ -901,11 +909,11 @@ export function PhoneAppPreview({
       </div>
       <div className="agi-app-phone-body">
         <span className="agi-app-phone-mode">
-          <span data-on="true">
+          <span data-on={mode === 'local' ? 'true' : undefined}>
             <Cpu className="agi-app-icon" />
             Local
           </span>
-          <span>
+          <span data-on={mode === 'cloud' ? 'true' : undefined}>
             <Cloud className="agi-app-icon" />
             Cloud
           </span>
@@ -928,6 +936,7 @@ export function PhoneAppPreview({
         </div>
       </div>
       {drawerOpen ? <PhoneDrawer /> : null}
+      {children}
     </PreviewRoot>
   );
 }

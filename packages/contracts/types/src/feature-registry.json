@@ -1,7 +1,7 @@
 {
   "features": {
     "work": {
-      "label": "Work",
+      "label": "Tasks",
       "domain": "work",
       "maturity": "general_availability",
       "dependsOn": [],

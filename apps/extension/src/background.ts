@@ -7304,13 +7304,13 @@ async function handleMessageAsync(
       if (!cuGoal) {
         return {
           success: false,
-          error: 'AGI_START_COMPUTER_USE: goal is required',
+          error: 'Say what the task should do.',
         } as ExtensionResponse;
       }
       if (cuGoal.length > 4096) {
         return {
           success: false,
-          error: 'AGI_START_COMPUTER_USE: goal must be 4096 characters or fewer',
+          error: 'This task is too long. Keep it to 4096 characters or fewer.',
         } as ExtensionResponse;
       }
       if (
@@ -7325,13 +7325,13 @@ async function handleMessageAsync(
       if (typeof cuTabId !== 'number') {
         return {
           success: false,
-          error: 'AGI_START_COMPUTER_USE: tabId is required',
+          error: 'The browser task could not start. Please try again.',
         } as ExtensionResponse;
       }
       if (!cuRunId) {
         return {
           success: false,
-          error: 'AGI_START_COMPUTER_USE: valid runId is required',
+          error: 'The browser task could not start. Please try again.',
         } as ExtensionResponse;
       }
 
@@ -7380,27 +7380,32 @@ async function handleMessageAsync(
       try {
         cuTab = await chrome.tabs.get(cuTabId);
       } catch {
-        return failStart('AGI_START_COMPUTER_USE: tab not found');
+        return failStart(
+          'The tab for this task was closed. Open the page and start the task again.',
+        );
       }
       if (startWasCancelled()) {
-        return failStart('AGI_START_COMPUTER_USE: superseded or cancelled before admission');
+        return failStart('This task was stopped or replaced before it started.');
       }
       if (!cuTab?.url) {
-        return failStart('AGI_START_COMPUTER_USE: tab has no URL');
+        return failStart('This page has no address AGI can work on. Open an ordinary website.');
       }
       let cuOrigin: string;
       try {
         cuOrigin = new URL(cuTab.url).origin;
       } catch {
-        return failStart('AGI_START_COMPUTER_USE: invalid tab URL');
+        return failStart('This page has no address AGI can work on. Open an ordinary website.');
       }
       await siteAllowlistReady;
+      if (userBlocklistCache && urlBlockedBy(cuOrigin, userBlocklistCache)) {
+        return failStart(t('spSiteBlockedByYou', [hostOfUrl(cuTab.url)]));
+      }
       // Covered only by the one approval to work on websites: where the page was loaded from decides
       // whether that approval reaches it, before the task's first action.
       if (!isOriginApprovedForAutomation(cuOrigin) && isOriginApprovedForBrowserTasks(cuOrigin)) {
         const address = await taskSiteAddressOf(cuTabId, cuTab.url);
         if (startWasCancelled()) {
-          return failStart('AGI_START_COMPUTER_USE: superseded or cancelled before admission');
+          return failStart('This task was stopped or replaced before it started.');
         }
         if (address !== 'public') {
           const host = hostOfUrl(cuTab.url);
@@ -7413,8 +7418,8 @@ async function handleMessageAsync(
       }
       if (!isOriginApprovedForBrowserTasks(cuOrigin)) {
         return failStart(
-          `AGI_START_COMPUTER_USE: tab origin "${cuOrigin}" is not on the site allowlist. ` +
-            `${SITE_NOT_APPROVED_MESSAGE} Then start computer use again.`,
+          `${cuOrigin} is not on the site allowlist. ` +
+            `${SITE_NOT_APPROVED_MESSAGE} Then start the task again.`,
         );
       }
 
@@ -7422,15 +7427,13 @@ async function handleMessageAsync(
       try {
         cuBrowserControlGranted = await hasBrowserControlConsent(cuOrigin);
       } catch {
-        return failStart('AGI_START_COMPUTER_USE: browser control consent could not be verified');
+        return failStart('Browser control consent could not be verified. Please try again.');
       }
       if (startWasCancelled()) {
-        return failStart('AGI_START_COMPUTER_USE: superseded or cancelled before admission');
+        return failStart('This task was stopped or replaced before it started.');
       }
       if (!cuBrowserControlGranted) {
-        return failStart(
-          `AGI_START_COMPUTER_USE: ${browserControlConsentRequiredMessage(cuOrigin)}`,
-        );
+        return failStart(browserControlConsentRequiredMessage(cuOrigin));
       }
 
       // A task is bound to its own tab, not to the tab in front: it runs in the background through the
@@ -7440,15 +7443,15 @@ async function handleMessageAsync(
       try {
         authContext = await getManagedCloudAuthContext();
       } catch {
-        return failStart('AGI_START_COMPUTER_USE: Cloud authentication could not be verified');
+        return failStart(
+          'Your AGI Cloud sign-in could not be checked. Check your connection and try again.',
+        );
       }
       if (startWasCancelled()) {
-        return failStart('AGI_START_COMPUTER_USE: superseded or cancelled before admission');
+        return failStart('This task was stopped or replaced before it started.');
       }
       if (!authContext || isRetiredManagedCloudOwner(authContext.owner)) {
-        return failStart(
-          'AGI_START_COMPUTER_USE: sign in to AGI Cloud before starting computer use',
-        );
+        return failStart('Sign in to AGI Cloud before starting a browser task.');
       }
 
       try {
@@ -7463,18 +7466,20 @@ async function handleMessageAsync(
       try {
         askPref = await chrome.storage.local.get(ASK_BEFORE_ACTING_KEY);
       } catch {
-        return failStart('AGI_START_COMPUTER_USE: approval preference could not be loaded');
+        return failStart('Your approval setting could not be loaded. Please try again.');
       }
       const initialPermissionMode = readBrowserPermissionMode(askPref[ASK_BEFORE_ACTING_KEY]);
       if (startWasCancelled()) {
-        return failStart('AGI_START_COMPUTER_USE: superseded or cancelled before admission');
+        return failStart('This task was stopped or replaced before it started.');
       }
 
       let computerUseModel: string;
       let fallbackAfterProviderRejection: ReturnType<typeof browserModelFallback>;
       try {
         if (cuMsg.modelSelection !== undefined && typeof cuMsg.modelSelection !== 'string') {
-          return failStart('AGI_START_COMPUTER_USE: valid model selection is required');
+          return failStart(
+            'A valid model selection is required. Choose a model in the chat, then start again.',
+          );
         }
         const modelAccess = await getManagedModelAccess(authContext.token);
         applyTaskSlotLimit(modelAccess.subscriptionTier);
@@ -7482,11 +7487,11 @@ async function handleMessageAsync(
         fallbackAfterProviderRejection = browserModelFallback(modelAccess, cuMsg.modelSelection);
       } catch (error) {
         return failStart(
-          `AGI_START_COMPUTER_USE: ${error instanceof Error ? error.message : 'Cloud model access could not be verified'}`,
+          error instanceof Error ? error.message : 'AGI Cloud model access could not be verified.',
         );
       }
       if (startWasCancelled()) {
-        return failStart('AGI_START_COMPUTER_USE: superseded or cancelled before admission');
+        return failStart('This task was stopped or replaced before it started.');
       }
 
       let selectedTabs: readonly BrowserContextTabReference[];
@@ -7533,7 +7538,7 @@ async function handleMessageAsync(
 
       await lostComputerUseRunRecovery;
       if (startWasCancelled()) {
-        return failStart('AGI_START_COMPUTER_USE: superseded or cancelled before admission');
+        return failStart('This task was stopped or replaced before it started.');
       }
       // A free task slot, or a visible place in line until one frees.
       const slot = computerUseSlots.acquire(cuRunId);
@@ -7553,7 +7558,7 @@ async function handleMessageAsync(
         return failStart('The queued browser task was stopped before it started.');
       }
       if (startWasCancelled()) {
-        return failStart('AGI_START_COMPUTER_USE: superseded or cancelled before admission');
+        return failStart('This task was stopped or replaced before it started.');
       }
       try {
         // Waiting in line can take a while: the account, the page and the tab are read again.
@@ -9640,6 +9645,12 @@ async function handleChatMessage(
               text: '',
               done: false,
               quotaWarning,
+            }),
+          onWorkWithheld: () =>
+            publishManagedChatChunk(streamKey, activeStream, id, {
+              text: '',
+              done: false,
+              workWithheld: true,
             }),
           beforeCallerAction: async (checkpoint, call) => {
             const saved = await readChromeCallerToolCustody(owner, checkpoint.run_id, () => {

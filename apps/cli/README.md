@@ -65,9 +65,14 @@ Then sign in to your AGI account, or add your own provider key:
 
 ```bash
 agi login            # AGI account (device code in the browser)
-agi login anthropic  # your own provider key (BYOK)
+agi login anthropic  # your own provider key
 agi auth-status      # confirm
 ```
+
+To use another AGI deployment, such as one you run on this computer, set
+`AGIWORKFORCE_API_BASE` to its address. Sign-in goes there too, unless
+`AGI_AUTH_BASE` names another base, which ends in `/api`. `agi login` stops at an
+address it does not trust instead of signing you in elsewhere.
 
 `agi` is the primary command. `agiworkforce` remains available as a backward-compatible alias.
 
@@ -172,10 +177,69 @@ base_url = "https://api.groq.com/openai/v1"
 api_key_env = "GROQ_API_KEY"
 ```
 
-Custom names that collide with a pre-registered provider (`anthropic`,
-`openai`, `google`, `ollama`, `xai`, `deepseek`, `perplexity`, `qwen`,
-`moonshot`, `zhipu`, `lmstudio`, `mistral`, `openrouter`, `nvidia`) are
-ignored, the native handler always wins.
+`/chat/completions` is added to a `base_url` that does not end in it. An
+address must be `https://`, or `http://` on this computer, without a user name
+or password in it.
+
+### Run a model by its name
+
+The model catalog lists no models for NVIDIA NIM, Perplexity and Ollama Cloud.
+With your key for one of them (`agi login nvidia`, or its key variable) you run
+any model it serves by the name it gives it:
+
+```bash
+agi --model nvidia/<vendor>/<model> "..."
+agi --model perplexity/<model> "..."
+agi --model ollama-cloud/<model> "..."
+```
+
+The same names work in `/model`, `agi exec`, `agi models set` and as a choice in
+an editor. NVIDIA NIM and Ollama Cloud list their models for your key, so
+`/model`, `agi models list` and the editor offer that list; for Perplexity you
+type the name. The CLI does not know the tools, context size or price of such a
+model and says so. It offers its tools, and when the provider refuses them it
+runs the turn without them. A name the provider does not know gets the
+provider's own refusal. A name that OpenRouter lists too, such as
+`perplexity/<model>`, goes to the provider when its key is here and to
+OpenRouter otherwise.
+
+### Send a built-in provider to an address of yours
+
+A company gateway or a proxy on this computer that speaks a provider's own
+protocol goes under that provider's name. Every request with that provider's
+key then goes there: chats, sub-agents, background runs, editor sessions,
+speech to text (OpenAI) and the model list (OpenRouter).
+
+```toml
+[providers.anthropic]
+base_url = "https://gateway.example.com/anthropic"
+```
+
+| Provider                                                                                           | Write                        | What the CLI adds                              |
+| -------------------------------------------------------------------------------------------------- | ---------------------------- | ---------------------------------------------- |
+| `anthropic`                                                                                        | `https://<host>[/<path>]`    | `/v1/messages`                                 |
+| `google`                                                                                           | `https://<host>[/<path>]`    | `/v1beta/models/<model>:streamGenerateContent` |
+| `openai`, `xai`, `deepseek`, `qwen`, `moonshot`, `minimax`, `openrouter`, `nvidia`, `ollama-cloud` | `https://<host>[/<path>]/v1` | `/chat/completions`                            |
+| `zhipu`                                                                                            | `https://<host>[/<path>]/v4` | `/chat/completions`                            |
+| `perplexity`                                                                                       | `https://<host>[/<path>]`    | `/chat/completions`                            |
+
+The version may be left out, a slash at the end does not matter, and the whole
+request address (`.../v1/messages`, `.../chat/completions`) works too, which is
+the form for a gateway that has no version in its address.
+Without `api_key_env` the provider's usual key variable is used. An address
+that cannot be followed stops the run before anything is sent and names the
+form; a server with another protocol, or OpenAI's Responses API only, goes
+under a name of its own instead, for any OpenAI-compatible server. `agi doctor`
+checks the addresses and the status line shows them, as in
+`Anthropic via gateway.example.com`. It stays a "Your key" chat, on an address
+on this computer too, because the key and the text go to a program the CLI
+knows nothing about. AGI Cloud (`agiworkforce`) has no address to set, and
+`ollama` and `lmstudio` accept only an address on this computer.
+
+A project's own `.agiworkforce/config.toml` can ask for this as well. The CLI
+then asks you once per project, provider, address and key, on this computer
+too when a key would go there, and leaves the entry out until you agree. A run
+without a terminal cannot ask, so it leaves the entry out.
 
 ## The four differentiators
 
@@ -236,11 +300,20 @@ agi session unpin <id>
 
 `-c` (also `--continue`) picks up the newest session started in this project,
 archived ones left out, in the interactive interface and with `--print` or
-`agi "<prompt>"` alike. `--session-id <id>` starts a new session under that id,
+`agi "<prompt>"` alike. `--session-id <uuid>` starts a new session under that id,
 so `--resume <id>` and `agi session show <id>` find it; an id already in use is
 refused. Ctrl-C during `agi exec`, `--print` or `agi "<prompt>"` stops the
 turn and every command it started, saves the session so it resumes cleanly, and
 exits with status 130.
+
+### 5. Use in scripts
+
+When its output goes to another program or a file, `agi "<prompt>"` prints the
+answer as the model wrote it; in a terminal it is formatted. A wrong value ends
+with one sentence that names what is allowed and exit code 2, before anything is
+sent. `--max-budget-usd` stops a run once it has spent that many US dollars.
+`--worktree <name>` runs in a git worktree of the folder, and a worktree of a
+trusted folder is trusted, so it needs no question.
 
 ## Output styles
 
@@ -276,6 +349,9 @@ load automatically in later sessions for that repo.
                 Review your changes; a level sets the depth, otherwise the session effort does
 /exit           Quit
 ```
+
+Return runs exactly what you typed when it is a command or an alias of one, such
+as `/quit` or `/bg`. A row of the `/` list is marked only when Return would run it.
 
 Typing `@` in the composer opens a fuzzy file picker over the workspace, filtered
 by `.gitignore`. Enter inserts the path, and on send the file's contents reach the
@@ -335,9 +411,9 @@ there is no separate cloud-task command.
 Managed Cloud in the CLI needs a plan that includes "Cloud in the CLI and VS
 Code"; `agi plans` lists which plans do, from a table that
 `pnpm check:protocol-types` keeps equal to the billing catalog. Accounts on other plans, and expired or unpaid ones, fail closed
-on this surface. Local mode and BYOK need no plan. Account commands (`usage`,
+on this surface. Local mode and your own key need no plan. Account commands (`usage`,
 `invite`, `library`, `projects` and the rest) run only in Managed mode and
-refuse in Local and BYOK before any request. Billing, Team administration,
+refuse in Local and Your key mode before any request. Billing, Team administration,
 connector setup and Enterprise sales live in the Web control plane so every
 AGI client consumes one account and policy source.
 
@@ -367,8 +443,40 @@ tree into `assets/THIRD_PARTY_NOTICES.txt`; after changing dependencies run
 
 `agi acp` serves the Agent Client Protocol on stdio. The editor starts the
 process in the project folder and talks to it over stdin and stdout; nothing
-listens on the network and approvals appear in the editor. The folder must
-already be trusted, so run `agi` there once.
+listens on the network and approvals appear in the editor.
+
+The editor can choose, as ACP session options, the model (grouped by maker, with
+where it runs: Cloud, Your key or Local), its reasoning effort where the model
+has one, and the permission mode: Plan, Ask first (the default) or Edit and run.
+Bypass permissions is offered only when the editor starts `agi` with
+`--allow-dangerously-skip-permissions`. A choice applies to the next message. A
+model that runs somewhere else can be chosen until the first message; after it,
+a new session is needed, so what was said does not leave where it was said.
+
+An editor that keeps the session id can go on with a session after either
+program restarts (`session/resume`). It continues in the same folder and in the
+same place, and a restricted session stays restricted. A session without a
+message is not kept.
+
+In a folder you have not trusted, the session opens restricted: commands are off
+and the folder's instructions, hooks, MCP servers and permission rules are not
+loaded. At your first message `agi` asks whether you trust the folder, in an ACP
+form. It never uses a permission request for this, because some editors approve
+those by themselves. An editor that draws no forms keeps the session restricted;
+run `agi init` in the folder and start a new session to trust it.
+
+A folder is trusted for itself: a `.git` that points at a repository you trust
+borrows nothing from it, and only a worktree that repository registered shares
+its trust. Trust goes with the path, so a folder someone puts at a trusted path,
+or at that of a deleted worktree still registered, counts as the one you trusted. In a restricted folder git works with the folder's hooks off, and is
+off altogether when the folder's git data belongs to another folder. The agent
+can save memory for that folder only.
+
+Every form carries `_meta["com.agiworkforce/form"].askedBy`: `host` for a
+question from `agi` itself, `agent` for one the model wrote. A client should
+label the second kind, because the model chooses its words. `agi` also turns down
+a question that asks for a password or a key in plain English. That is a
+best-effort help against mistakes, not a protection: the label is.
 
 Zed: add the agent to `settings.json`, then pick it in the Agent Panel.
 

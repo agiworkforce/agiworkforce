@@ -1,0 +1,197 @@
+.hero {
+  display: grid;
+  gap: 1.5rem 4rem;
+  padding-block: clamp(2rem, 1.2rem + 3vw, 4.5rem) clamp(2.5rem, 1.8rem + 2.4vw, 4.5rem);
+}
+
+.hero > div {
+  display: grid;
+  gap: 1.5rem;
+}
+
+/* ---- the rail ---- */
+
+.index {
+  padding-block: clamp(1.5rem, 1rem + 1.6vw, 2.5rem) var(--s-chapter);
+}
+
+.railwrap {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1.5rem;
+}
+
+.railKeys {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.arrows {
+  display: none;
+  flex: none;
+  gap: 0.5rem;
+}
+
+.arrows button {
+  display: grid;
+  place-items: center;
+  inline-size: 2.75rem;
+  block-size: 2.75rem;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: var(--s-card);
+  box-shadow: var(--s-lift-key);
+  color: var(--s-ink);
+  cursor: pointer;
+  transition:
+    color var(--s-quick) linear,
+    transform var(--s-move) var(--s-out);
+}
+
+.arrows button:active {
+  transform: scale(0.94);
+}
+
+.arrows button:disabled {
+  color: var(--s-quiet);
+  cursor: default;
+}
+
+.arrows svg {
+  inline-size: 1.125rem;
+  block-size: 1.125rem;
+}
+
+.rail {
+  --panel: min(100vw - 2 * var(--s-gutter), 62rem);
+  position: relative;
+  display: flex;
+  gap: clamp(1rem, 2.4vw, 2.5rem);
+  padding: 0.5rem calc((100% - var(--panel)) / 2) 4.5rem;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scroll-snap-type: x mandatory;
+  scrollbar-width: none;
+}
+
+.rail li {
+  position: relative;
+  display: grid;
+  flex: none;
+  gap: 1.5rem;
+  align-content: start;
+  inline-size: var(--panel);
+  scroll-snap-align: center;
+}
+
+.rail li > div:last-child {
+  display: grid;
+  gap: 0.5rem 3rem;
+  transition: opacity 420ms linear;
+}
+
+.rail a {
+  color: inherit;
+  text-decoration: none;
+}
+
+.rail a::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: var(--z-content);
+}
+
+.rail li:has(a:focus-visible) {
+  outline: 2px solid var(--s-mark);
+  outline-offset: 8px;
+  border-radius: var(--s-r-window);
+}
+
+.rail a:focus-visible {
+  outline: 0;
+}
+
+.indexText {
+  display: grid;
+  gap: 1rem 4rem;
+}
+
+/* ---- what it costs to start ---- */
+
+.cost {
+  display: grid;
+  gap: var(--s-beat) 5rem;
+}
+
+.cost > div {
+  display: grid;
+  gap: 1.25rem;
+  align-content: start;
+  justify-items: start;
+}
+
+.cost dl {
+  margin: 0;
+}
+
+.cost dl > div {
+  display: grid;
+  gap: 0.25rem 2rem;
+  align-items: baseline;
+  padding-block: 1.375rem;
+  border-block-start: 1px solid var(--s-line);
+}
+
+.cost dt {
+  color: var(--s-ink);
+  font: 600 var(--s-t-2) / 1.2 var(--s-display);
+  letter-spacing: -0.034em;
+}
+
+.cost dd {
+  margin: 0;
+}
+
+@media (hover: hover) {
+  .rail a:hover {
+    color: var(--s-link);
+  }
+
+  .arrows button:not(:disabled):hover {
+    color: var(--s-link);
+  }
+}
+
+@media (min-width: 700px) {
+  .arrows {
+    display: inline-flex;
+  }
+
+  .rail li:not([data-on]) > div:last-child {
+    opacity: 0.35;
+  }
+
+  .rail li > div:last-child {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr);
+  }
+
+  .cost dl > div {
+    grid-template-columns: 7.5rem minmax(0, 1fr);
+  }
+}
+
+@media (min-width: 1000px) {
+  .hero,
+  .indexText {
+    grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
+    align-items: end;
+  }
+
+  .cost {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr);
+  }
+}

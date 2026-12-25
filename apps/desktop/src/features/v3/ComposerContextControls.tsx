@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { AlertTriangle, Cloud, EyeOff, Folder, GitBranch, Laptop, ShieldCheck } from 'lucide-react';
-import type { PrivacyMode } from '@agiworkforce/types';
+import { PRIVACY_MODE_DISPLAY, type PrivacyMode } from '@agiworkforce/types';
 
 import { gitStatus } from '@/api/git';
 import { isTauri } from '@/lib/tauri-mock';
@@ -165,7 +165,7 @@ export function ComposerContextControls({
         ) : (
           <Laptop className="h-3 w-3 shrink-0" aria-hidden="true" />
         )}
-        {mode === 'managed' ? 'Cloud' : mode === 'byok' ? 'BYOK' : 'Local'}
+        {PRIVACY_MODE_DISPLAY[mode].label}
       </span>
 
       {folderLabel && (

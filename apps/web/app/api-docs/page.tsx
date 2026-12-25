@@ -1,6 +1,14 @@
 import Link from 'next/link';
 
 import { billingPlanCapabilityPlanLabels } from '@agiworkforce/types';
+import { Action } from '@/features/site/components/Action';
+import { CopyLine } from '@/features/site/components/CopyLine';
+import { SitePage } from '@/features/site/components/SitePage';
+import { CodeChoice, CodePanel } from '@/features/site/developers/docs/CodePanel';
+import { Contents } from '@/features/site/developers/docs/Contents';
+import styles from '@/features/site/developers/docs/docs.module.css';
+import { EndpointIndex } from '@/features/site/developers/docs/EndpointIndex';
+import { endpointGroups } from '@/features/site/developers/docs/endpoints';
 import { BYOK_SURFACES } from '@/lib/marketing-constants';
 import { listScheduledModelRetirements } from '@/lib/developer-api/model-retirements';
 import {
@@ -10,19 +18,6 @@ import {
   developerWebhookRetryDays,
 } from '@/lib/developer-api/webhook-events';
 import { buildMetadata } from '@/lib/seo/metadata';
-import { Header } from '@shared/components/layout/Header';
-import { MarketingFooter } from '@/features/marketing/components/MarketingFooter';
-import {
-  Button,
-  ButtonRow,
-  CodeTabs,
-  Ledger,
-  Prose,
-  Section,
-  SplitFeature,
-  Stack,
-} from '@/features/marketing/components/system';
-import { PageHero } from '@/features/marketing/components/pages/surfaces/Shared';
 import {
   CODE_SAMPLES,
   GATEWAY_BASE_URL,
@@ -30,9 +25,9 @@ import {
 } from '@/lib/developer-api/code-samples';
 
 export const metadata = buildMetadata({
-  title: 'API docs: the OpenAI-compatible gateway',
+  title: 'OpenAI-compatible API for many AI models',
   description:
-    'API reference for the managed AGI gateway: OpenAI-compatible endpoints authenticated with a session token or an AGI developer API key.',
+    'Call models from several developers through one OpenAI-compatible API. Base URL, authentication, scopes, endpoints, errors and a downloadable OpenAPI file.',
   path: '/api-docs',
 });
 
@@ -157,240 +152,428 @@ usage:read       GET  /api/llm/v1/credits/balance`,
   },
 ] as const;
 
+const PARTS = [
+  { id: 'quickstart', title: 'Credentials' },
+  { id: 'sdks', title: 'SDKs' },
+  { id: 'webhooks', title: 'Webhooks' },
+  { id: 'migrating', title: 'Moving here' },
+  { id: 'deprecations', title: 'Deprecations' },
+  { id: 'reference', title: 'Reference' },
+] as const;
+
 export default function ApiDocsPage() {
   const retirements = listScheduledModelRetirements();
   return (
-    <div data-design="agi" className="agi-ds-page">
-      <Header />
-      <main id="main-content" tabIndex={-1}>
-        <PageHero
-          minimal
-          id="agi-api-docs-title"
-          eyebrow="API docs"
-          title="OpenAI-compatible endpoints."
-          lede="Use a session token or an AGI developer API key, route through the managed gateway, and stream tokens back. Calls consume the cloud credits attached to the account."
-          ctas={[
-            { href: '/openapi.json', label: 'OpenAPI bundle' },
-            { href: '#quickstart', label: 'Authentication and scopes', variant: 'secondary' },
-          ]}
-          visual={<CodeTabs tabs={HERO_TABS} title="One chat completion against the gateway" />}
-        />
-
-        <Section id="quickstart" labelledBy="agi-api-docs-quickstart-title" rule>
-          <SplitFeature
-            id="agi-api-docs-quickstart-title"
-            title="Two credentials, and only one of them is refused anywhere."
-            body={
-              <p>
-                A session bearer token, the same one the apps hold, is accepted on every operation.
-                An AGI API key (<code>sk_live_…</code>, issued in the{' '}
-                <Link href="/developers">developer console</Link>) carries the scopes you pick when
-                you create it and reaches everything except embeddings: <code>models:read</code> for
-                the catalog, <code>inference:write</code> for chat completions, audio transcriptions
-                and route preview, <code>usage:read</code> for the credit balance. Every operation
-                in the bundle names the credential and the scope it accepts. API key access is
-                included with {MANAGED_API_PLANS}. On any other plan the developer console issues no
-                keys, and the gateway refuses an existing key with{' '}
-                <code>managed_api_plan_required</code>.
+    <SitePage>
+      <CodeChoice>
+        <div className={`s-wrap ${styles['docs']}`}>
+          <header className={styles['masthead']}>
+            <div>
+              <h1 className="s-h1" id="agi-api-docs-title">
+                One OpenAI-compatible API for many models
+              </h1>
+              <p className="s-lead">
+                Point an OpenAI client at our base URL, use a developer key and call models from
+                several developers. Calls use the cloud credits on your account.
               </p>
-            }
-            points={[
-              'Stream tokens back with stream: true',
-              'model: "auto" routes per request; name a model to pin it',
-              `BYOK on ${BYOK_SURFACES.label} never touches this gateway`,
-            ]}
-            visual={
-              <CodeTabs tabs={CREDENTIAL_TABS} title="Which credential each endpoint takes" />
-            }
-          />
-        </Section>
+              <div className={styles['base']}>
+                <p className="s-label">Base URL</p>
+                <CopyLine command={GATEWAY_BASE_URL} label="Copy the base URL" />
+              </div>
+              <div className="s-actions">
+                <Action href="/openapi.json">OpenAPI bundle</Action>
+                <Action href="#quickstart" kind="line">
+                  Authentication and scopes
+                </Action>
+              </div>
+            </div>
+            <CodePanel tabs={HERO_TABS} title="One chat completion against the gateway" />
+          </header>
 
-        <Section id="sdks" labelledBy="agi-api-docs-sdks-title" rule ground="2">
-          <Stack gap="loose">
+          <div className={styles['body']}>
+            <Contents parts={PARTS} />
             <div>
-              <h2 className="agi-ds-h2" id="agi-api-docs-sdks-title">
-                SDKs.
-              </h2>
-              <Prose>
-                There is no AGI SDK. The gateway speaks the OpenAI chat format, so OpenAI&apos;s
-                official libraries are the client: install <code>openai</code> from pip or npm, set{' '}
-                <code>OPENAI_BASE_URL</code> to <code>{GATEWAY_BASE_URL}</code> and{' '}
-                <code>OPENAI_API_KEY</code> to an AGI API key, or pass the same two values to the
-                client. Through the library you list models, create chat completions, buffered or
-                streamed, and transcribe audio. Embeddings take a session token, not a key. An{' '}
-                <code>Idempotency-Key</code> header, sent through <code>extra_headers</code> in
-                Python or the request options&apos; <code>headers</code> in TypeScript, makes a
-                retry count once and lets you look up what the request cost; without one the gateway
-                assigns its own to each call.
-              </Prose>
-            </div>
-            <CodeTabs tabs={SDK_TABS} title="OpenAI's official libraries against the gateway" />
-            <div>
-              <h3 className="agi-ds-h3">Plain HTTP for the rest</h3>
-              <Prose>
-                Route preview, the credit balance, cost estimates and settled costs are AGI
-                endpoints that the OpenAI libraries have no method for. Call them with any HTTP
-                client, with the same key in the <code>Authorization</code> header.
-              </Prose>
-            </div>
-            <CodeTabs tabs={HTTP_TABS} title="AGI endpoints over plain HTTP" />
-          </Stack>
-        </Section>
+              <section
+                id="quickstart"
+                className={styles['part']}
+                aria-labelledby="agi-api-docs-quickstart-title"
+              >
+                <div className={styles['prose']}>
+                  <h2 className="s-h2" id="agi-api-docs-quickstart-title">
+                    Two credentials, and only one of them is refused anywhere
+                  </h2>
+                  <dl className={styles['facts']}>
+                    <div>
+                      <dt>Session token</dt>
+                      <dd>The same one the apps hold. It is accepted on every operation.</dd>
+                    </div>
+                    <div>
+                      <dt>
+                        AGI API key <code>sk_live_…</code>
+                      </dt>
+                      <dd>
+                        Issued in the{' '}
+                        <Link className="s-link" href="/developers">
+                          developer console
+                        </Link>
+                        . It carries the scopes you pick when you create it and reaches everything
+                        except embeddings.
+                      </dd>
+                    </div>
+                  </dl>
+                  <h3 className="s-h3">Scopes</h3>
+                  <dl className={styles['facts']}>
+                    <div>
+                      <dt>
+                        <code>models:read</code>
+                      </dt>
+                      <dd>The catalog</dd>
+                    </div>
+                    <div>
+                      <dt>
+                        <code>inference:write</code>
+                      </dt>
+                      <dd>Chat completions, audio transcriptions and route preview</dd>
+                    </div>
+                    <div>
+                      <dt>
+                        <code>usage:read</code>
+                      </dt>
+                      <dd>The credit balance</dd>
+                    </div>
+                  </dl>
+                  <p>
+                    Every operation in the bundle names the credential and the scope it accepts. API
+                    key access is included with {MANAGED_API_PLANS}. On any other plan the developer
+                    console issues no keys, and the gateway refuses an existing key with{' '}
+                    <code>managed_api_plan_required</code>.
+                  </p>
+                  <ul className={styles['points']}>
+                    <li>
+                      Stream tokens back with <code>stream: true</code>
+                    </li>
+                    <li>
+                      <code>model: &quot;auto&quot;</code> routes per request; name a model to pin
+                      it
+                    </li>
+                    <li>
+                      Requests on your own key in the {BYOK_SURFACES.label} never touch this gateway
+                    </li>
+                  </ul>
+                </div>
+                <div className={styles['examples']}>
+                  <CodePanel tabs={CREDENTIAL_TABS} title="Which credential each endpoint takes" />
+                </div>
+              </section>
 
-        <Section id="webhooks" labelledBy="agi-api-docs-webhooks-title" rule>
-          <Stack gap="loose">
-            <div>
-              <h2 className="agi-ds-h2" id="agi-api-docs-webhooks-title">
-                Webhooks.
-              </h2>
-              <Prose>
-                Register an HTTPS endpoint in the <Link href="/developers">developer console</Link>{' '}
-                and choose its events. Each event is a POST with a JSON body carrying{' '}
-                <code>object</code>, <code>id</code>, <code>type</code>, <code>created_at</code> in
-                Unix seconds and <code>data</code>. Requests follow Standard Webhooks:{' '}
-                <code>webhook-id</code> is the event id, <code>webhook-timestamp</code> the send
-                time in Unix seconds, and <code>webhook-signature</code> is <code>v1,</code>{' '}
-                followed by the base64 HMAC-SHA256 of the id, the timestamp and the raw body joined
-                with full stops, keyed with the part of your <code>whsec_</code> secret after the
-                prefix. Answer with a 2xx within {DEVELOPER_WEBHOOK_TIMEOUT_SECONDS} seconds. Any
-                other answer, a redirect or silence is retried with exponential backoff for about{' '}
-                {developerWebhookRetryDays()} days, and the console&apos;s delivery log shows each
-                attempt and resends any delivery. Send test event delivers{' '}
-                <code>{DEVELOPER_WEBHOOK_TEST_EVENT}</code>.
-              </Prose>
-            </div>
-            <Ledger
-              caption="Events an endpoint can receive"
-              rows={DEVELOPER_WEBHOOK_EVENTS.map((event) => ({
-                label: <code>{event.type}</code>,
-                value: event.description,
-              }))}
-            />
-            <CodeTabs tabs={WEBHOOK_TABS} title="Receiving and verifying an event" />
-          </Stack>
-        </Section>
+              <section
+                id="sdks"
+                className={styles['part']}
+                aria-labelledby="agi-api-docs-sdks-title"
+              >
+                <div className={styles['prose']}>
+                  <h2 className="s-h2" id="agi-api-docs-sdks-title">
+                    SDKs
+                  </h2>
+                  <p>
+                    There is no AGI SDK. The gateway speaks the OpenAI chat format, so OpenAI&apos;s
+                    official libraries are the client.
+                  </p>
+                  <p>
+                    Install <code>openai</code> from pip or npm, set <code>OPENAI_BASE_URL</code> to{' '}
+                    <code>{GATEWAY_BASE_URL}</code> and <code>OPENAI_API_KEY</code> to an AGI API
+                    key, or pass the same two values to the client.
+                  </p>
+                  <p>
+                    Through the library you list models, create chat completions, buffered or
+                    streamed, and transcribe audio. Embeddings take a session token, not a key.
+                  </p>
+                  <h3 className="s-h3">Retries that count once</h3>
+                  <p>
+                    An <code>Idempotency-Key</code> header, sent through <code>extra_headers</code>{' '}
+                    in Python or the request options&apos; <code>headers</code> in TypeScript, makes
+                    a retry count once and lets you look up what the request cost. Without one the
+                    gateway assigns its own to each call.
+                  </p>
+                </div>
+                <div className={styles['examples']}>
+                  <CodePanel
+                    tabs={SDK_TABS}
+                    title="OpenAI's official libraries against the gateway"
+                  />
+                </div>
+              </section>
 
-        <Section id="migrating" labelledBy="agi-api-docs-migrating-title" rule ground="2">
-          <Stack gap="loose">
-            <div>
-              <h2 className="agi-ds-h2" id="agi-api-docs-migrating-title">
-                Moving to the gateway.
-              </h2>
-              <Prose>
-                Three moves cover most code: from the OpenAI API, from the Anthropic API, and from
-                one model to another once you are here.
-              </Prose>
-            </div>
-            <div>
-              <h3 className="agi-ds-h3">From the OpenAI API</h3>
-              <Prose>
-                Point the client at <code>{GATEWAY_BASE_URL}</code> and pass an AGI API key with the{' '}
-                <code>inference:write</code> scope. An <code>Idempotency-Key</code> header is
-                optional with a key; reuse one only to retry the same body. Replace model names with
-                an id from <code>GET /models</code>, or send <code>auto</code> to have each request
-                routed. The model receives <code>messages</code>, <code>temperature</code>,{' '}
-                <code>max_tokens</code> or <code>max_completion_tokens</code>, and{' '}
-                <code>tools</code> with <code>tool_choice</code>; <code>response_format</code> with{' '}
-                <code>json_object</code> or <code>json_schema</code> is enforced when{' '}
-                <code>stream</code> is false. <code>top_p</code>, <code>stop</code>,{' '}
-                <code>seed</code>, the penalties, <code>logit_bias</code> and <code>user</code>{' '}
-                reach models that accept them; a model that does not answers 400{' '}
-                <code>unsupported_parameter</code>, and <code>n</code> above 1 is always refused.
-                The gateway serves chat completions, models, audio transcriptions, embeddings
-                (session token only), route preview and the credit balance; there is no Responses,
-                Assistants, Batch, Files, Images or fine-tuning endpoint.
-              </Prose>
-            </div>
-            <div>
-              <h3 className="agi-ds-h3">From the Anthropic API</h3>
-              <Prose>
-                Requests use the OpenAI chat format rather than Messages. Put the{' '}
-                <code>system</code> prompt first in <code>messages</code> with the role{' '}
-                <code>system</code>. A tool becomes{' '}
-                <code>
-                  {'{ "type": "function", "function": { name, description, parameters } }'}
-                </code>
-                , with your <code>input_schema</code> as <code>parameters</code>. A{' '}
-                <code>tool_use</code> block comes back as an entry in the assistant message&apos;s{' '}
-                <code>tool_calls</code>, its input a JSON string in <code>function.arguments</code>,
-                and you answer it with a message whose role is <code>tool</code> and whose{' '}
-                <code>tool_call_id</code> names the call. <code>stream: true</code> sends{' '}
-                <code>chat.completion.chunk</code> events ending in <code>[DONE]</code> instead of
-                message events. Stop sequences reach models that accept them.
-              </Prose>
-            </div>
-            <div>
-              <h3 className="agi-ds-h3">Between models</h3>
-              <Prose>
-                A request that names a model keeps it until you change the id; <code>auto</code>{' '}
-                picks per request under your plan and workspace policy.{' '}
-                <code>POST /route/preview</code> shows the route <code>auto</code> would take for a
-                task without running it, so you can compare before switching. When a model you pin
-                is scheduled to leave, its <code>deprecation_date</code> in <code>GET /models</code>{' '}
-                tells you when to move.
-              </Prose>
-            </div>
-          </Stack>
-        </Section>
+              <section className={styles['part']} aria-labelledby="agi-api-docs-http-title">
+                <div className={styles['prose']}>
+                  <h3 className="s-h3" id="agi-api-docs-http-title" style={{ marginBlockStart: 0 }}>
+                    Plain HTTP for the rest
+                  </h3>
+                  <p>
+                    Route preview, the credit balance, cost estimates and settled costs are AGI
+                    endpoints that the OpenAI libraries have no method for. Call them with any HTTP
+                    client, with the same key in the <code>Authorization</code> header.
+                  </p>
+                </div>
+                <div className={styles['examples']}>
+                  <CodePanel tabs={HTTP_TABS} title="AGI endpoints over plain HTTP" />
+                </div>
+              </section>
 
-        <Section id="deprecations" labelledBy="agi-api-docs-deprecations-title" rule>
-          <Stack gap="loose">
-            <div>
-              <h2 className="agi-ds-h2" id="agi-api-docs-deprecations-title">
-                Deprecations.
-              </h2>
-              <Prose>
-                A model that is leaving is announced before it goes. Every model in{' '}
-                <code>GET /models</code> carries a <code>deprecation_date</code>, <code>null</code>{' '}
-                until a retirement is scheduled; the Models page in the app marks it Retiring with
-                that date, and as the date nears the model picker says Leaving. From that date the
-                model is no longer listed.
-              </Prose>
-            </div>
-            {retirements.length > 0 ? (
-              <Ledger
-                caption="Scheduled model retirements"
-                rows={retirements.map((retirement) => ({
-                  label: (
-                    <>
-                      {retirement.name} <code>{retirement.id}</code>
-                    </>
-                  ),
-                  value: RETIREMENT_DATE.format(new Date(`${retirement.retiresOn}T00:00:00Z`)),
-                }))}
-              />
-            ) : (
-              <Prose>No model retirements are scheduled.</Prose>
-            )}
-          </Stack>
-        </Section>
+              <section
+                id="webhooks"
+                className={styles['part']}
+                aria-labelledby="agi-api-docs-webhooks-title"
+              >
+                <div className={styles['prose']}>
+                  <h2 className="s-h2" id="agi-api-docs-webhooks-title">
+                    Webhooks
+                  </h2>
+                  <p>
+                    Register an HTTPS endpoint in the{' '}
+                    <Link href="/developers">developer console</Link> and choose its events. Each
+                    event is a POST with a JSON body carrying <code>object</code>, <code>id</code>,{' '}
+                    <code>type</code>, <code>created_at</code> in Unix seconds and <code>data</code>
+                    .
+                  </p>
+                  <h3 className="s-h3">Events an endpoint can receive</h3>
+                  <dl className={styles['facts']} data-stacked="">
+                    {DEVELOPER_WEBHOOK_EVENTS.map((event) => (
+                      <div key={event.type}>
+                        <dt>
+                          <code>{event.type}</code>
+                        </dt>
+                        <dd>{event.description}</dd>
+                      </div>
+                    ))}
+                  </dl>
+                  <h3 className="s-h3">Signature</h3>
+                  <p>Requests follow Standard Webhooks.</p>
+                  <dl className={styles['facts']}>
+                    <div>
+                      <dt>
+                        <code>webhook-id</code>
+                      </dt>
+                      <dd>The event id</dd>
+                    </div>
+                    <div>
+                      <dt>
+                        <code>webhook-timestamp</code>
+                      </dt>
+                      <dd>The send time in Unix seconds</dd>
+                    </div>
+                    <div>
+                      <dt>
+                        <code>webhook-signature</code>
+                      </dt>
+                      <dd>
+                        <code>v1,</code> followed by the base64 HMAC-SHA256 of the id, the timestamp
+                        and the raw body joined with full stops, keyed with the part of your{' '}
+                        <code>whsec_</code> secret after the prefix
+                      </dd>
+                    </div>
+                  </dl>
+                  <h3 className="s-h3">Delivery</h3>
+                  <p>
+                    Answer with a 2xx within {DEVELOPER_WEBHOOK_TIMEOUT_SECONDS} seconds. Any other
+                    answer, a redirect or silence is retried with exponential backoff for about{' '}
+                    {developerWebhookRetryDays()} days, and the console&apos;s delivery log shows
+                    each attempt and resends any delivery. Send test event delivers{' '}
+                    <code>{DEVELOPER_WEBHOOK_TEST_EVENT}</code>.
+                  </p>
+                </div>
+                <div className={styles['examples']}>
+                  <CodePanel tabs={WEBHOOK_TABS} title="Receiving and verifying an event" />
+                </div>
+              </section>
 
-        <Section id="reference" labelledBy="agi-api-docs-reference-title" rule ground="2">
-          <Stack gap="loose">
-            <div>
-              <h2 className="agi-ds-h2" id="agi-api-docs-reference-title">
-                Reference.
-              </h2>
-              <Prose>
-                The OpenAPI 3 bundle is published. It describes every endpoint that ships and the
-                credential each one takes. There is no Postman collection and no AGI SDK: use
-                OpenAI&apos;s libraries for models, chat and transcription, and plain HTTP for the
-                rest.
-              </Prose>
+              <section
+                id="migrating"
+                className={styles['part']}
+                data-wide=""
+                aria-labelledby="agi-api-docs-migrating-title"
+              >
+                <div className={styles['prose']}>
+                  <h2 className="s-h2" id="agi-api-docs-migrating-title">
+                    Moving to the gateway
+                  </h2>
+                  <p>
+                    Three moves cover most code: from the OpenAI API, from the Anthropic API, and
+                    from one model to another once you are here.
+                  </p>
+
+                  <h3 className="s-h3">From the OpenAI API</h3>
+                  <p>
+                    Point the client at <code>{GATEWAY_BASE_URL}</code> and pass an AGI API key with
+                    the <code>inference:write</code> scope. An <code>Idempotency-Key</code> header
+                    is optional with a key; reuse one only to retry the same body. Replace model
+                    names with an id from <code>GET /models</code>, or send <code>auto</code> to
+                    have each request routed.
+                  </p>
+                  <dl className={styles['facts']}>
+                    <div>
+                      <dt>Reaches the model</dt>
+                      <dd>
+                        <code>messages</code>, <code>temperature</code>, <code>max_tokens</code> or{' '}
+                        <code>max_completion_tokens</code>, and <code>tools</code> with{' '}
+                        <code>tool_choice</code>
+                      </dd>
+                    </div>
+                    <div>
+                      <dt>Enforced</dt>
+                      <dd>
+                        <code>response_format</code> with <code>json_object</code> or{' '}
+                        <code>json_schema</code>, when <code>stream</code> is false
+                      </dd>
+                    </div>
+                    <div>
+                      <dt>Where a model accepts it</dt>
+                      <dd>
+                        <code>top_p</code>, <code>stop</code>, <code>seed</code>, the penalties,{' '}
+                        <code>logit_bias</code> and <code>user</code>; a model that does not answers
+                        400 <code>unsupported_parameter</code>
+                      </dd>
+                    </div>
+                    <div>
+                      <dt>Refused</dt>
+                      <dd>
+                        <code>n</code> above 1
+                      </dd>
+                    </div>
+                    <div>
+                      <dt>Not here</dt>
+                      <dd>
+                        Responses, Assistants, Batch, Files, Images and fine-tuning endpoints. The
+                        gateway serves chat completions, models, audio transcriptions, embeddings
+                        (session token only), route preview and the credit balance.
+                      </dd>
+                    </div>
+                  </dl>
+
+                  <h3 className="s-h3">From the Anthropic API</h3>
+                  <p>Requests use the OpenAI chat format rather than Messages.</p>
+                  <dl className={styles['facts']}>
+                    <div>
+                      <dt>
+                        <code>system</code>
+                      </dt>
+                      <dd>
+                        Put the prompt first in <code>messages</code> with the role{' '}
+                        <code>system</code>
+                      </dd>
+                    </div>
+                    <div>
+                      <dt>A tool</dt>
+                      <dd>
+                        <code>
+                          {'{ "type": "function", "function": { name, description, parameters } }'}
+                        </code>
+                        , with your <code>input_schema</code> as <code>parameters</code>
+                      </dd>
+                    </div>
+                    <div>
+                      <dt>
+                        <code>tool_use</code>
+                      </dt>
+                      <dd>
+                        Comes back as an entry in the assistant message&apos;s{' '}
+                        <code>tool_calls</code>, its input a JSON string in{' '}
+                        <code>function.arguments</code>. Answer it with a message whose role is{' '}
+                        <code>tool</code> and whose <code>tool_call_id</code> names the call.
+                      </dd>
+                    </div>
+                    <div>
+                      <dt>
+                        <code>stream: true</code>
+                      </dt>
+                      <dd>
+                        Sends <code>chat.completion.chunk</code> events ending in{' '}
+                        <code>[DONE]</code> instead of message events
+                      </dd>
+                    </div>
+                    <div>
+                      <dt>Stop sequences</dt>
+                      <dd>Reach models that accept them</dd>
+                    </div>
+                  </dl>
+
+                  <h3 className="s-h3">Between models</h3>
+                  <p>
+                    A request that names a model keeps it until you change the id; <code>auto</code>{' '}
+                    picks per request under your plan and workspace policy.{' '}
+                    <code>POST /route/preview</code> shows the route <code>auto</code> would take
+                    for a task without running it, so you can compare before switching. When a model
+                    you pin is scheduled to leave, its <code>deprecation_date</code> in{' '}
+                    <code>GET /models</code> tells you when to move.
+                  </p>
+                </div>
+              </section>
+
+              <section
+                id="deprecations"
+                className={styles['part']}
+                data-wide=""
+                aria-labelledby="agi-api-docs-deprecations-title"
+              >
+                <div className={styles['prose']}>
+                  <h2 className="s-h2" id="agi-api-docs-deprecations-title">
+                    Deprecations
+                  </h2>
+                  <p>
+                    A model that is leaving is announced before it goes. Every model in{' '}
+                    <code>GET /models</code> carries a <code>deprecation_date</code>,{' '}
+                    <code>null</code> until a retirement is scheduled; the Models page in the app
+                    marks it Retiring with that date, and as the date nears the model picker says
+                    Leaving. From that date the model is no longer listed.
+                  </p>
+                  {retirements.length > 0 ? (
+                    <dl className={styles['facts']} aria-label="Scheduled model retirements">
+                      {retirements.map((retirement) => (
+                        <div key={retirement.id}>
+                          <dt>
+                            {RETIREMENT_DATE.format(new Date(`${retirement.retiresOn}T00:00:00Z`))}
+                          </dt>
+                          <dd>
+                            {retirement.name} <code>{retirement.id}</code>
+                          </dd>
+                        </div>
+                      ))}
+                    </dl>
+                  ) : (
+                    <p>No model retirements are scheduled.</p>
+                  )}
+                </div>
+              </section>
+
+              <section
+                id="reference"
+                className={styles['part']}
+                data-wide=""
+                aria-labelledby="agi-api-docs-reference-title"
+              >
+                <div className={styles['prose']}>
+                  <h2 className="s-h2" id="agi-api-docs-reference-title">
+                    Reference
+                  </h2>
+                  <p>
+                    The OpenAPI 3 bundle is published. It describes every endpoint that ships and
+                    the credential each one takes. There is no Postman collection and no AGI SDK:
+                    use OpenAI&apos;s libraries for models, chat and transcription, and plain HTTP
+                    for the rest.
+                  </p>
+                  <div className="s-actions">
+                    <Action href="/openapi.json">OpenAPI bundle</Action>
+                    <Action href="/contact-sales" kind="line">
+                      Discuss Enterprise access
+                    </Action>
+                  </div>
+                </div>
+                <EndpointIndex groups={endpointGroups()} />
+              </section>
             </div>
-            <ButtonRow>
-              <Button href="/openapi.json">OpenAPI bundle</Button>
-              <Button href="#quickstart" variant="secondary">
-                Authentication and scopes
-              </Button>
-              <Button href="/waitlist" variant="secondary">
-                Discuss Enterprise access
-              </Button>
-            </ButtonRow>
-          </Stack>
-        </Section>
-      </main>
-      <MarketingFooter condensed />
-    </div>
+          </div>
+        </div>
+      </CodeChoice>
+    </SitePage>
   );
 }

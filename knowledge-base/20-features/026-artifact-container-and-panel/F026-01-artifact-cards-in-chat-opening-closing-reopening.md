@@ -13,6 +13,7 @@ basis: "code inspection"
 second_reader: "not sampled: statements are code readings that nobody has re-checked"
 last_reviewed: "2026-11-24"
 revision: "f51d16e747"
+corrected_on: "2026-12-25"
 ---
 # F026-01 Artifact cards in chat, opening, closing, reopening
 
@@ -94,7 +95,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 
 - The open card gets a stronger border and the button reads 'Hide' (ArtifactCard.tsx:119-125,168)
 - Download all shows a toast: 'Preparing artifact download…', then 'Artifact download ready', or a user message on failure (InlineArtifactCards.tsx:74-78)
-- Panel header shows the artifact count, 'Not saved' when browser storage is full, and 'Syncing…', 'Synced' or 'Sync retrying' (ArtifactsPanel.tsx:698-725)
+- Panel header shows the artifact count, 'Not saved' when browser storage is full, and 'Saving…', 'Saved' or 'Couldn’t save, retrying' (ArtifactsPanel.tsx:698-725)
 - Toggle badge shows the artifact count while the panel is closed (ArtifactsPanel.tsx:894-898)
 
 **Settings**
@@ -232,8 +233,8 @@ From reading the code. Not a test result.
 | Switch conversation | If the selected artifact belongs to the new conversation it stays; otherwise the first artifact of that conversation or none is selected | ArtifactsPanel.tsx:622-633 |
 | Deep link with an unknown id | Nothing happens: the id is applied only if the artifact exists | ArtifactsPanel.tsx:642-650 |
 | Browser storage full | 'Not saved' label; artifacts vanish when the tab closes | ArtifactsPanel.tsx:703-710 |
-| Sync failure | 'Sync retrying' with the error as tooltip; retry delay grows to five minutes | ArtifactsPanel.tsx:711-724; use-artifact-cloud-sync.ts:21-23 |
-| Offline | not handled in the code beyond sync retry in the files opened; cards still show from local storage | use-artifact-cloud-sync.ts:21-23; artifacts-store.ts:591 |
+| Sync failure | 'Couldn’t save, retrying' with the error as tooltip; retry delay grows to five minutes | ArtifactsPanel.tsx:711-724; use-artifact-cloud-sync.ts:21-23 |
+| Offline | An edit made offline stays in the browser through a reload and is sent when the network is back; an edit that would go over a newer one asks first | use-artifact-cloud-sync.ts:21-23; artifacts-store.ts:591 |
 | Accessibility | List role with label 'Artifacts'; Open/Hide has aria-expanded and a descriptive label; overlay panel is aria-modal with focus handling | InlineArtifactCards.tsx:44; ArtifactCard.tsx:160-167; ArtifactsPanel.tsx:674-680 |
 | Download all fails | Toast with a user-readable message | InlineArtifactCards.tsx:77 |
 
@@ -286,7 +287,7 @@ What has actually been seen by a person is in the Status table above. This secti
 **Where to look when it fails**
 
 - Web: logger lines 'Artifact persistence disabled: browser storage quota exhausted' (artifacts-store.ts:583)
-- Web: header status 'Sync retrying' and its tooltip (ArtifactsPanel.tsx:717)
+- Web: header status 'Couldn’t save, retrying' and its tooltip (ArtifactsPanel.tsx:717)
 - CLI: CloudError::NotManaged and SignedOut (client.rs:362-378)
 - Mobile: error 'Artifact persistence requires Local scope or a non-empty Cloud owner id' (store.ts:60)
 

@@ -3,7 +3,7 @@ import * as vscode from 'vscode';
 import { z } from 'zod';
 import { getAccountToken, getCloudWebOrigin } from '../../utils/api';
 import { platformRequestHeaders } from '../../platform/platformHeaders';
-import { readAccountRefusal } from '../../utils/accountRefusal';
+import { connectionFailureMessage, readAccountRefusal } from '../../utils/accountRefusal';
 import { resolveConfiguredCli } from '../../platform/config';
 import {
   readableApprovalTarget,
@@ -152,6 +152,10 @@ async function loadAccountHistory(
     }
     return { kind: 'ok', approvals: ApprovalHistorySchema.parse(await response.json()).approvals };
   } catch (error) {
-    return { kind: 'failed', message: error instanceof Error ? error.message : String(error) };
+    return {
+      kind: 'failed',
+      message:
+        connectionFailureMessage(error) ?? (error instanceof Error ? error.message : String(error)),
+    };
   }
 }

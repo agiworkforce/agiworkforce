@@ -10,6 +10,7 @@ import {
   type HostPreferencesState,
 } from '@agiworkforce/local-runtime-contract';
 import { DesktopSettingsSection } from '../components/DesktopSettingsSection';
+import { SettingsSectionNavigationProvider } from '@/features/settings/components/SettingsSectionLink';
 import { HOSTED_SETTINGS_NAV_FIELDS } from '@/features/settings/components/web-settings-navigation';
 import { PRODUCT_NAMES } from '@agiworkforce/types';
 
@@ -64,10 +65,12 @@ function installHost(
     preferences: { ...DEFAULT_STATE.preferences, ...overrides.preferences },
     shortcutStatus: { ...DEFAULT_STATE.shortcutStatus, ...overrides.shortcutStatus },
   };
-  const writePreferences = vi.fn(async (patch: Partial<HostPreferences>) => {
-    state.preferences = { ...state.preferences, ...patch };
-    return { preferences: state.preferences, shortcutStatus: state.shortcutStatus };
-  });
+  const writePreferences = vi.fn(
+    async (patch: Partial<HostPreferences>): Promise<HostPreferencesState> => {
+      state.preferences = { ...state.preferences, ...patch };
+      return { preferences: state.preferences, shortcutStatus: state.shortcutStatus };
+    },
+  );
   Object.assign(window, {
     agiHost: {
       platform: 'electron-darwin',
@@ -288,6 +291,58 @@ describe('the desktop settings section', () => {
     await userEvent.click(startup);
 
     expect(await screen.findByRole('alert')).toHaveTextContent('That setting was not saved.');
+  });
+
+  it.each([
+    'You chose Cancel for this a moment ago, so it was not asked again. Try again in a minute.',
+    'No program this computer can run was found at /opt/agi/bin/agi.',
+  ])('shows why the app did not take a change: %s', async (refusal) => {
+    const { writePreferences } = installHost();
+    writePreferences.mockResolvedValueOnce({ ...DEFAULT_STATE, refusal });
+    render(<DesktopSettingsSection />);
+
+    const startup = await screen.findByLabelText('Run on startup');
+    await waitFor(() => expect(startup).toBeEnabled());
+    await userEvent.click(startup);
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(refusal);
+    expect(startup).not.toBeChecked();
+
+    await userEvent.click(startup);
+    await waitFor(() => expect(screen.queryByRole('alert')).not.toBeInTheDocument());
+  });
+
+  it('shows why an agent notification change was not taken', async () => {
+    const refusal = 'The setting could not be saved on this computer, so it was not changed.';
+    const { writePreferences, state } = installHost({
+      preferences: {
+        ...DEFAULT_STATE.preferences,
+        agentNotifications: { when: 'unfocused', muted: [], sound: true },
+      },
+    });
+    writePreferences.mockResolvedValueOnce({ ...state, refusal });
+    render(<DesktopSettingsSection />);
+
+    await userEvent.click(await screen.findByLabelText('Notification sound'));
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(refusal);
+  });
+
+  it('says what is kept here and leads to Storage, for chats are in the account', async () => {
+    installHost();
+    Object.assign(window.agiHost as object, { shell: 'electron' });
+    const onNavigate = vi.fn();
+    render(
+      <SettingsSectionNavigationProvider onNavigate={onNavigate}>
+        <DesktopSettingsSection />
+      </SettingsSectionNavigationProvider>,
+    );
+
+    expect(await screen.findByText(/Your chats are in your account\./u)).toBeVisible();
+    await userEvent.click(screen.getByRole('button', { name: 'Manage storage' }));
+
+    expect(onNavigate).toHaveBeenCalledWith('storage');
+    expect(screen.queryByText(/Chats stay on this computer/u)).not.toBeInTheDocument();
   });
 
   it('writes a switch through the bridge and keeps what comes back', async () => {
@@ -551,5 +606,23 @@ describe('the desktop settings section search index', () => {
     for (const field of fields) {
       expect(await screen.findByRole('switch', { name: field.label })).toBeInTheDocument();
     }
+  });
+
+  it(`offers ${PRODUCT_NAMES.code} only in an app that carries it, off until it is turned on`, async () => {
+    installHost();
+    const { unmount } = render(<DesktopSettingsSection />);
+    await screen.findByText('Using agi 1.7.1 from ~/.cargo/bin/agi');
+    expect(screen.queryByRole('switch', { name: PRODUCT_NAMES.code })).toBeNull();
+    unmount();
+
+    const { writePreferences } = installHost({
+      preferences: { ...DEFAULT_STATE.preferences, agiCode: false },
+    });
+    render(<DesktopSettingsSection />);
+    const control = await screen.findByRole('switch', { name: PRODUCT_NAMES.code });
+    expect(control).not.toBeChecked();
+    await userEvent.click(control);
+    expect(writePreferences).toHaveBeenCalledWith({ agiCode: true });
+    await waitFor(() => expect(control).toBeChecked());
   });
 });

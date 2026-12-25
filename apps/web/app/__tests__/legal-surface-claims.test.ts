@@ -1,7 +1,7 @@
 import { readFileSync, readdirSync, statSync } from 'node:fs';
 import path from 'node:path';
 
-import { describe, expect, it } from 'vitest';
+import { beforeAll, describe, expect, it } from 'vitest';
 import { PRODUCT_ROUTE_PREFIXES } from '@agiworkforce/types/product-routes';
 
 /**
@@ -39,7 +39,7 @@ function published(page: PageName): string {
 }
 
 function flat(page: PageName): string {
-  return published(page).replace(/\s+/gu, ' ');
+  return published(page).replaceAll("{' '}", ' ').replace(/\s+/gu, ' ');
 }
 
 function cronSchedule(cronPath: string): string {
@@ -96,6 +96,9 @@ describe('/privacy discloses the workspace retention sweep it used to deny', () 
 });
 
 describe('/privacy states the erasure table count the code enumerates', () => {
+  // Loading the erasure list loads the modules that erase. That has its own limit.
+  beforeAll(() => import('@/lib/server/account-erasure'), 60_000);
+
   it('publishes USER_SCOPED_TABLES.length, not a remembered figure', async () => {
     const { USER_SCOPED_TABLES } = await import('@/lib/server/account-erasure');
     const { ERASED_TABLE_COUNT } = await import('@/lib/legal/published-counts');

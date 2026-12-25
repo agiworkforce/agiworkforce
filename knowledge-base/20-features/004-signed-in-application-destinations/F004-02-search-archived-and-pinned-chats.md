@@ -13,6 +13,7 @@ basis: "code inspection"
 second_reader: "not sampled: statements are code readings that nobody has re-checked"
 last_reviewed: "2026-11-24"
 revision: "f51d16e747"
+corrected_on: "2026-12-25"
 ---
 # F004-02 Search, archived and pinned chats
 
@@ -120,6 +121,7 @@ From reading the code. Not a test result.
 - Mobile search runs on the server in Cloud mode and on the device in Local mode (apps/mobile/stores/chat/chatViewStore.ts:244-330).
 - Mobile archive page lists archived=only with paging and search (apps/mobile/src/features/archived-chats/service.ts:44-84).
 - CLI search covers titles and message text and PR links, archived sessions stay findable; CLI supports pin, unpin, archive, unarchive (apps/cli/src/sessions.rs:919-940,1707; lib.rs:5646-5648,5765-5776).
+- Restoring a deleted chat brings it back without its share links and published pages, and Recently deleted says so (apps/web/features/settings/sections/DeletedChatsSection.tsx).
 
 **Incomplete**
 

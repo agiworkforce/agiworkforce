@@ -76,7 +76,6 @@
     },
     "modes": {
       "chat": "Chat",
-      "work": "Work",
       "code": "Code"
     },
     "nav": {
@@ -193,7 +192,7 @@
     "language": "Language",
     "privacySecurity": "Privacy & security",
     "viewAllPlans": "View all plans",
-    "byokLocal": "BYOK & local models",
+    "byokLocal": "आपकी कुंजी और लोकल मॉडल",
     "appsExtensions": "Apps & extensions",
     "giftAGI": "Gift AGI",
     "helpSupport": "Help & support",
@@ -312,24 +311,8 @@
   },
   "agiWork": {
     "home": {
-      "headline": "Let's knock something off your list",
-      "learnLink": "Learn how to use Work safely.",
-      "placeholder": "How can I help you today?",
-      "startTask": "Start task",
-      "kbdHint": "to start a task and keep going",
       "active": "Active",
-      "clearActive": "Clear active",
-      "onboardingTitle": "Get to know Work",
-      "onboarding": {
-        "startTitle": "Start your first task",
-        "startDesc": "Describe a recurring work job above and let your AI team handle it.",
-        "connectTitle": "Connect a project",
-        "connectDesc": "Link a project to give tasks context, emails, docs, CRM, repo.",
-        "scheduleTitle": "Schedule a recurring task",
-        "scheduleDesc": "Run tasks automatically on a cron schedule, even while you sleep.",
-        "phoneTitle": "Send a task from your phone",
-        "phoneDesc": "Install the mobile app and dispatch work from anywhere via Dispatch."
-      }
+      "clearActive": "Clear active"
     },
     "dispatch": {
       "title": "Dispatch",
@@ -401,26 +384,13 @@
       "ranLate": "इसका पिछला रन देर से चला: इसका समय {{when}} था।"
     },
     "compose": {
-      "scopeAdd": "दायरा जोड़ें (वैकल्पिक)",
-      "scopeHide": "दायरा छिपाएँ",
       "constraintsLabel": "बाधाएँ",
       "constraintsPlaceholder": "सीमाएँ, किनसे बचना है, पसंदीदा स्रोत…",
       "deliverableLabel": "डिलिवरेबल",
       "deliverablePlaceholder": "आपको अपेक्षित ठोस परिणाम (एक फ़ाइल, एक तालिका, एक सारांश…)",
       "toolsLabel": "इस कार्य के लिए उपलब्ध टूल",
       "toolWebSearch": "वेब खोज और ब्राउज़िंग",
-      "toolCodeExecution": "कोड चलाना",
-      "palette": {
-        "label": "AGI Work टूल",
-        "searchPlaceholder": "प्लगइन, फ़ोल्डर और स्किल खोजें",
-        "searchLabel": "AGI Work पैलेट में खोजें",
-        "connectorsHeading": "जुड़े हुए ऐप",
-        "connectorsLoading": "जुड़े हुए ऐप लोड हो रहे हैं",
-        "skillsHeading": "स्किल",
-        "foldersHeading": "फ़ोल्डर",
-        "pluginsHeading": "प्लगइन",
-        "noMatches": "कोई मिलान नहीं"
-      }
+      "toolCodeExecution": "कोड चलाना"
     }
   },
   "time": {

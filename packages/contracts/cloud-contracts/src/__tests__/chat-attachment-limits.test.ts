@@ -74,7 +74,7 @@ describe('chat attachment limits', () => {
     );
     expect(
       chatAttachmentSizeRefusal('a.pdf', 'application/pdf', MAX_CHAT_ATTACHMENT_BYTES + 1),
-    ).toBe('"a.pdf" is larger than the 25 MB chat attachment limit.');
+    ).toBe('"a.pdf" is larger than the 25 MB limit for one file.');
     expect(chatAttachmentSizeRefusal('b.png', 'image/png', MAX_CHAT_IMAGE_ATTACHMENT_BYTES)).toBe(
       null,
     );
@@ -157,7 +157,7 @@ describe('chat attachment limits', () => {
     const raised = { ...CHAT_ATTACHMENT_LIMITS, maxFileBytes: 50 * MIB, maxImageBytes: 30 * MIB };
     expect(chatAttachmentSizeRefusal('a.pdf', 'application/pdf', 40 * MIB, raised)).toBe(null);
     expect(chatAttachmentSizeRefusal('a.pdf', 'application/pdf', 50 * MIB + 1, raised)).toBe(
-      '"a.pdf" is larger than the 50 MB chat attachment limit.',
+      '"a.pdf" is larger than the 50 MB limit for one file.',
     );
     expect(chatAttachmentSizeRefusal('b.png', 'image/png', 30 * MIB + 1, raised)).toBe(
       '"b.png" is too large. Images can be up to 30 MB each. Attach a smaller image.',
@@ -439,5 +439,18 @@ describe('the shared chat attachment notice', () => {
     expect(SHARED_ATTACHMENTS_NOT_COPIED).toBe(
       'Attached in the shared chat and kept private to the person who shared it:',
     );
+  });
+});
+
+describe('an empty file', () => {
+  it('is refused as empty, whatever its type', () => {
+    for (const [name, type] of [
+      ['empty.txt', 'text/plain'],
+      ['empty.png', 'image/png'],
+    ] as const) {
+      expect(chatAttachmentSizeRefusal(name, type, 0)).toBe(
+        `"${name}" is empty. Add content to the file and try again.`,
+      );
+    }
   });
 });

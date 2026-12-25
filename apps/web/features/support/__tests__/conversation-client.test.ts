@@ -9,11 +9,17 @@ import {
 
 type CsrfModule = typeof import('@/lib/client/csrf');
 
-const csrf = vi.hoisted(() => ({ token: 'test-csrf', cleared: 0 }));
+const csrf = vi.hoisted(() => ({
+  token: 'test-csrf',
+  cleared: 0,
+  refusal: null as Error | null,
+}));
 vi.mock('@/lib/client/csrf', async (importOriginal) => ({
   ...(await importOriginal<CsrfModule>()),
   addCsrfHeaders: (headers: Record<string, string> = {}) =>
-    Promise.resolve({ ...headers, 'x-csrf-token': csrf.token }),
+    csrf.refusal
+      ? Promise.reject(csrf.refusal)
+      : Promise.resolve({ ...headers, 'x-csrf-token': csrf.token }),
   clearCsrfToken: () => {
     csrf.cleared += 1;
     csrf.token = 'fresh-csrf';
@@ -28,6 +34,7 @@ function response(body: unknown, status = 200, headers: Record<string, string> =
 }
 
 afterEach(() => {
+  csrf.refusal = null;
   vi.unstubAllGlobals();
 });
 
@@ -78,6 +85,17 @@ describe('conversation client', () => {
     );
     const result = await sendSupportMessage('conv-1', { clientMessageId: 'abcdefgh1', body: 'x' });
     expect(result).toEqual({ ok: false, failure: { kind: 'offline' } });
+  });
+
+  it.each([
+    [503, { kind: 'server', status: 503 }],
+    [429, { kind: 'rate_limited', retryAfterMs: null }],
+  ])('does not call it offline when the token was refused with %i', async (status, failure) => {
+    csrf.refusal = Object.assign(new Error('refused'), { status });
+    vi.stubGlobal('fetch', vi.fn());
+    const result = await sendSupportMessage('conv-1', { clientMessageId: 'abcdefgh1', body: 'x' });
+    expect(result).toEqual({ ok: false, failure });
+    expect(fetch).not.toHaveBeenCalled();
   });
 
   it('reads the support reason from the canonical error and the retry delay from 429', async () => {

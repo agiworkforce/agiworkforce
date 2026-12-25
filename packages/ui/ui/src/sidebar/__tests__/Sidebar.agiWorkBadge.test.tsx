@@ -30,8 +30,8 @@ function renderSidebar() {
 
 // Both leaders mark a task inline in the one shared recents list rather than
 // filing it elsewhere; ours marked nothing, so a task and a chat were identical.
-describe('Sidebar AGI Work marker', () => {
-  it('marks a task started in AGI Work with a dot', () => {
+describe('Sidebar task marker', () => {
+  it('marks a chat that ran a task with a dot', () => {
     renderSidebar();
 
     expect(screen.getByTestId('session-agi-work-task')).not.toBeNull();
@@ -46,7 +46,7 @@ describe('Sidebar AGI Work marker', () => {
   it('names the mode in the row accessible name, not by colour alone', () => {
     renderSidebar();
 
-    expect(screen.getByRole('button', { name: 'Pricing research, Work' })).not.toBeNull();
+    expect(screen.getByRole('button', { name: 'Pricing research, Task' })).not.toBeNull();
     expect(screen.getByRole('button', { name: 'Weekend plans' })).not.toBeNull();
   });
 });

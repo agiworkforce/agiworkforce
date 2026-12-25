@@ -101,6 +101,40 @@ describe('schedule triggers on mobile', () => {
     );
   });
 
+  it('shows nothing of one schedule under the next one it is opened for', async () => {
+    mockPost.mockResolvedValue({
+      trigger: { ...TRIGGER, id: 'trig-2', source: 'connector', name: 'Webhook trigger' },
+      verificationCode: null,
+      signingSecret: 'whsec_123',
+      webhookPath: '/api/webhooks/triggers/trig-2',
+    });
+    const screen = render(<ScheduleTriggersScreen />);
+    fireEvent.press(await screen.findByLabelText('Add trigger'));
+    fireEvent.press(screen.getByText('Anything else (signed webhook)'));
+    fireEvent.press(screen.getByText('Save trigger'));
+    expect(await screen.findByText('Trigger added')).toBeTruthy();
+
+    try {
+      mockParams.id = 'task-2';
+      mockParams.name = 'Weekly review';
+      mockGet.mockReturnValue(new Promise(() => undefined));
+      screen.rerender(<ScheduleTriggersScreen />);
+      expect(screen.getByText('Triggers for Weekly review')).toBeTruthy();
+      expect(screen.queryByText('Trigger added')).toBeNull();
+      expect(screen.queryByText('New PRs')).toBeNull();
+    } finally {
+      mockParams.id = 'task-1';
+      mockParams.name = 'Morning brief';
+    }
+  });
+
+  it('offers a retry instead of loading for ever when the triggers cannot be read', async () => {
+    mockGet.mockRejectedValueOnce(new Error('down'));
+    const screen = render(<ScheduleTriggersScreen />);
+    fireEvent.press(await screen.findByLabelText('Try again'));
+    expect(await screen.findByText('New PRs')).toBeTruthy();
+  });
+
   it('offers only the trigger sources it can run while connectors are not released', async () => {
     const { findByLabelText, getByText, queryByText } = render(<ScheduleTriggersScreen />);
     fireEvent.press(await findByLabelText('Add trigger'));

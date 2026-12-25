@@ -22,7 +22,6 @@ jest.mock('@/src/features/tasks/service', () => ({
 
 import React from 'react';
 import { act, render, screen, waitFor } from '@testing-library/react-native';
-import { PRODUCT_NAMES } from '@agiworkforce/types';
 import { ProjectWorkTab } from '@/src/features/projects/components/ProjectWorkTab';
 import { useTierStore } from '@/src/features/billing/store';
 
@@ -36,36 +35,36 @@ describe('ProjectWorkTab', () => {
     useTierStore.setState({ tier: 'free', lastRefreshedAt: null });
   });
 
-  it('says AGI Work is not included on the Free plan, without asking for a purchase and without loading runs', () => {
+  it('says tasks are not included on the Free plan, without asking for a purchase and without loading runs', () => {
     useTierStore.setState({ tier: 'free', lastRefreshedAt: new Date().toISOString() });
     render(<ProjectWorkTab projectId="p-1" projectName="Launch plan" />);
 
-    expect(screen.getByText(`${PRODUCT_NAMES.work} isn’t included in your plan.`)).toBeTruthy();
+    expect(screen.getByText('Multi-step tasks aren’t included in your plan.')).toBeTruthy();
     expect(screen.queryByText(/Switch a chat/)).toBeNull();
     expect(screen.queryByText(/upgrade|buy|purchase|subscribe/i)).toBeNull();
     expect(mockListRuns).not.toHaveBeenCalled();
   });
 
-  it('lists the project’s runs on a plan with AGI Work and explains the empty list', async () => {
+  it('lists the project’s runs on a plan with tasks and explains the empty list', async () => {
     useTierStore.setState({ tier: 'premium', lastRefreshedAt: new Date().toISOString() });
     render(<ProjectWorkTab projectId="p-1" projectName="Launch plan" />);
 
     expect(
       await screen.findByText(
-        `Switch a chat in Launch plan to ${PRODUCT_NAMES.work} and its runs will be listed here.`,
+        'Ask for a task in a chat in Launch plan and it will be listed here.',
       ),
     ).toBeTruthy();
-    expect(screen.queryByText(`${PRODUCT_NAMES.work} isn’t included in your plan.`)).toBeNull();
+    expect(screen.queryByText('Multi-step tasks aren’t included in your plan.')).toBeNull();
     await waitFor(() =>
       expect(mockListRuns).toHaveBeenCalledWith(expect.objectContaining({ projectId: 'p-1' })),
     );
   });
 
-  it('asks the server instead of claiming the plan lacks AGI Work before the plan is known', async () => {
+  it('asks the server instead of claiming the plan lacks tasks before the plan is known', async () => {
     useTierStore.setState({ tier: 'free', lastRefreshedAt: null });
     render(<ProjectWorkTab projectId="p-1" projectName="Launch plan" />);
 
-    expect(screen.queryByText(/isn’t included in your plan/)).toBeNull();
+    expect(screen.queryByText(/aren’t included in your plan/)).toBeNull();
     await waitFor(() =>
       expect(mockListRuns).toHaveBeenCalledWith(expect.objectContaining({ projectId: 'p-1' })),
     );
@@ -79,10 +78,10 @@ describe('ProjectWorkTab', () => {
       useTierStore.setState({ tier: 'premium', lastRefreshedAt: new Date().toISOString() });
     });
 
-    expect(screen.queryByText(/isn’t included in your plan/)).toBeNull();
+    expect(screen.queryByText(/aren’t included in your plan/)).toBeNull();
     expect(
       await screen.findByText(
-        `Switch a chat in Launch plan to ${PRODUCT_NAMES.work} and its runs will be listed here.`,
+        'Ask for a task in a chat in Launch plan and it will be listed here.',
       ),
     ).toBeTruthy();
   });

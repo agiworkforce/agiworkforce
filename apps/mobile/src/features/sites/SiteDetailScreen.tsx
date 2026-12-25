@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { ScrollView, Share, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { useLocalSearchParams, useRouter } from 'expo-router';
+import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import {
   MANAGED_CLOUD_PUBLISHED_ARTIFACT_TITLE_MAX_CHARS,
   MANAGED_CLOUD_PUBLISHED_ARTIFACT_VISIBILITIES,
@@ -99,6 +99,20 @@ export function SiteDetailScreen() {
   const token = typeof param === 'string' ? param : '';
   const access = useCloudFeatureAccess();
   const view = useSiteDetailLifetime(token, access);
+  const viewRef = useRef(view);
+  viewRef.current = view;
+  const left = useRef(false);
+  // The drawer keeps this screen mounted, so a site published again or renamed
+  // elsewhere would come back as it was read the first time.
+  useFocusEffect(
+    useCallback(() => {
+      if (left.current) viewRef.current.refresh();
+      left.current = false;
+      return () => {
+        left.current = true;
+      };
+    }, []),
+  );
   return <SiteDetailBody key={view.key} view={view} access={access} />;
 }
 

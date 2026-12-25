@@ -131,7 +131,7 @@ From reading the code. Not a test result.
 
 - Users can buy extra usage when they run out, from where they hit the limit. (source: S82.29 (brief))
 - Users can turn on automatic credit reload and configure it. (source: S82.30 (brief))
-- Buying is allowed only on an active paid plan with a payment source. (source: apps/web/app/api/billing/top-up/route.ts:156-166)
+- Buying is allowed on an active paid plan with a payment source and, once the release switch platform.pay_per_use is on, on Free (D-2026-12-24-06). (source: apps/web/app/api/billing/top-up/route.ts:156-166)
 - Auto-reload runs only when the payment processor is enabled; the consent text is versioned and must be accepted before saving. (source: apps/web/lib/services/auto-reload-service.ts:159-166, 441-445)
 - A failed reload is recorded with a reason. (source: apps/web/lib/services/auto-reload-service.ts:635-670)
 - Plan-limit refusals offer top-up only when the plan is self-serve and billed by a payment source and credits clear the block. (source: apps/web/lib/services/managed-usage-request-service.ts:86-104)

@@ -13,6 +13,7 @@ basis: "code inspection"
 second_reader: "not sampled: statements are code readings that nobody has re-checked"
 last_reviewed: "2026-11-24"
 revision: "f51d16e747"
+corrected_on: "2026-12-25"
 ---
 # F087-03 Roles, custom roles and groups
 
@@ -223,6 +224,7 @@ From reading the code. Not a test result.
 | Escalation attempt | 403 with the missing permissions, reported as an alert event. | organization-role-service.ts:355-370 |
 | Empty roles/groups | not established in this pass. | WorkspaceRoles.tsx groups section was not read to its empty branch |
 | Offline / retry | not handled beyond Try again. | WorkspaceRoles.tsx:814-826 shows only a refetch button |
+| Groups or members cannot be read | Web says that they could not be loaded and offers 'Try again'; it does not show an empty list, and the member selection stays closed. A selection that takes somebody out of a group asks first and names them. | apps/web/features/workspace-console/components (tests of the groups and roles panels) |
 
 ## 9. Verification
 
@@ -281,7 +283,6 @@ What has actually been seen by a person is in the Status table above. This secti
 
 - **Mobile has no custom role or group management.** Affects: Mobile admins. Evidence: mobile team files only call PATCH role (team/service.ts:155-160). Work needed: Product decision.
 - **CLI has none.** Affects: CLI. Evidence: no references. Work needed: Product decision.
-- **Empty and failure states for groups not confirmed.** Affects: Web. Evidence: not read. Work needed: Check WorkspaceRoles groups section.
 - **The brief names 'sync groups'; sync is only through the SCIM endpoint, with no console sync button found.** Affects: Admins. Evidence: groups/route.ts has create; sync via scim/v2/Groups/route.ts. Work needed: Clarify brief wording.
 - Not built on: CLI (from the capability ledger).
 

@@ -7,7 +7,7 @@ revision: "f51d16e747"
 ---
 # Gaps: 12. New-chat experience
 
-72 open gaps that touch this area. Area page: [20-features/012-new-chat-experience](../../20-features/012-new-chat-experience/README.md).
+71 open gaps that touch this area. Area page: [20-features/012-new-chat-experience](../../20-features/012-new-chat-experience/README.md).
 
 ## CMP-C264
 
@@ -586,15 +586,6 @@ revision: "f51d16e747"
 - Evidence: apps/extension/src/side_panel.ts:10119
 
 ## GAP-F012-11-03
-
-**Cleanup of web drafts on sign-out is mentioned in a comment but not found.**
-
-- Kind: current behaviour differs from required (read in the code; source: feature page (code reading))
-- Features: [F012-11](../../20-features/012-new-chat-experience/F012-11-unsent-draft-restore.md)
-- Detail: Affects: Web, Desktop. Work needed: Verify and test.
-- Evidence: apps/web/features/chat/components/Composer/composer-draft-storage.ts:121
-
-## GAP-F012-11-04
 
 **Brief line numbers for web draft code are stale.**
 

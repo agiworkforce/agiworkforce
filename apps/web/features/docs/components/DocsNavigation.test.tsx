@@ -11,6 +11,7 @@ import { retrieveSupportChunks } from '@/lib/support/agent/retrieval/retrieve';
 import { helpResultPath } from '@/lib/support/help-articles';
 import type { HelpSearchResult } from '@/app/api/help/search/route';
 import { docsSearchLinks, type DocsNavGroup } from '../lib/docs-nav';
+import { SiteFind } from '@/features/site/components/SiteFind';
 import { DocsNavigation } from './DocsNavigation';
 
 const { navigate } = vi.hoisted(() => ({ navigate: vi.fn() }));
@@ -143,6 +144,26 @@ describe('documentation search navigation', () => {
     expect(trigger.querySelector('svg')).toHaveAttribute('aria-hidden', 'true');
   });
 
+  it('answers the header Search button and its keys alike, so one page has one search', async () => {
+    const { container } = render(
+      <>
+        <SiteFind />
+        <DocsNavigation groups={groups} searchLinks={docsSearchLinks()} />
+      </>,
+    );
+    const header = screen.getAllByRole('button', { name: /^Search/ })[0]!;
+    fireEvent.click(header);
+
+    expect(await screen.findByRole('dialog', { name: 'Search documentation' })).toBeVisible();
+    expect(container.querySelector('dialog')).not.toHaveAttribute('open');
+    fireEvent.keyDown(document, { key: 'Escape' });
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+
+    fireEvent.keyDown(document, { key: 'k', metaKey: true });
+    expect(await screen.findByRole('dialog', { name: 'Search documentation' })).toBeVisible();
+    expect(container.querySelector('dialog')).not.toHaveAttribute('open');
+  });
+
   it.each(['ctrlKey', 'metaKey'] as const)(
     'opens one dialog with %s+K and restores the original focus after repeated shortcuts',
     async (modifier) => {
@@ -153,7 +174,7 @@ describe('documentation search navigation', () => {
       overview.focus();
       fireEvent.keyDown(document, { key: 'k', [modifier]: true });
       expect(screen.getAllByRole('dialog', { name: 'Search documentation' })).toHaveLength(1);
-      const input = screen.getByRole('searchbox', { name: 'Search the help centre' });
+      const input = screen.getByRole('searchbox', { name: 'Search the help center' });
       expect(input).toHaveFocus();
       fireEvent.keyDown(input, { key: 'K', [modifier]: true });
       expect(input).toHaveFocus();
@@ -164,6 +185,19 @@ describe('documentation search navigation', () => {
       expect(fetchMock).not.toHaveBeenCalled();
     },
   );
+
+  it('answers the shortcut alone, so the site search in the header stays closed', () => {
+    const onWindow = vi.fn();
+    window.addEventListener('keydown', onWindow);
+    try {
+      render(<DocsNavigation groups={groups} searchLinks={docsSearchLinks()} />);
+      fireEvent.keyDown(document, { key: 'k', metaKey: true });
+      expect(screen.getAllByRole('dialog', { name: 'Search documentation' })).toHaveLength(1);
+      expect(onWindow).not.toHaveBeenCalled();
+    } finally {
+      window.removeEventListener('keydown', onWindow);
+    }
+  });
 
   it('searches article bodies once, passes through canonical paths, and navigates results by keyboard', async () => {
     fetchMock.mockResolvedValue(response(results));
@@ -496,7 +530,7 @@ describe('documentation print controls', () => {
     expect(declarations('.dx .dx-table').get('overflow')).toBe('visible !important');
     expect(declarations('.dx .dx-prose table').get('table-layout')).toBe('fixed');
     expect(declarations('.dx .dx-prose thead').get('display')).toBe('table-header-group');
-    expect(declarations("body:has([data-design='agi'].dx) > [role='dialog']").get('display')).toBe(
+    expect(declarations("body:has([data-site].dx) > [role='dialog']").get('display')).toBe(
       'none !important',
     );
   });
@@ -508,6 +542,7 @@ describe('documentation print controls', () => {
       readFileSync(require.resolve('@agiworkforce/design-tokens/chat.css'), 'utf8'),
       readFileSync(require.resolve('@agiworkforce/design-tokens/tailwind.css'), 'utf8'),
       readFileSync(join(process.cwd(), 'app/globals.css'), 'utf8'),
+      readFileSync(join(process.cwd(), 'features/site/styles/tokens.css'), 'utf8'),
       css.toString(),
     ];
     const declared = new Set<string>();

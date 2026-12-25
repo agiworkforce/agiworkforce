@@ -76,7 +76,6 @@
     },
     "modes": {
       "chat": "Chat",
-      "work": "Work",
       "code": "Code"
     },
     "nav": {
@@ -84,7 +83,7 @@
       "artifacts": "Artifacts",
       "code": "Code",
       "library": "المكتبة",
-      "tasks": "العمل",
+      "tasks": "المهام",
       "customize": "Customize",
       "scheduled": "Scheduled",
       "liveArtifacts": "Live artifacts",
@@ -197,7 +196,7 @@
     "language": "Language",
     "privacySecurity": "Privacy & security",
     "viewAllPlans": "View all plans",
-    "byokLocal": "BYOK & local models",
+    "byokLocal": "مفتاحك والنماذج المحلية",
     "appsExtensions": "Apps & extensions",
     "giftAGI": "Gift AGI",
     "helpSupport": "Help & support",
@@ -316,24 +315,8 @@
   },
   "agiWork": {
     "home": {
-      "headline": "Let's knock something off your list",
-      "learnLink": "Learn how to use Work safely.",
-      "placeholder": "How can I help you today?",
-      "startTask": "Start task",
-      "kbdHint": "to start a task and keep going",
       "active": "Active",
-      "clearActive": "Clear active",
-      "onboardingTitle": "Get to know Work",
-      "onboarding": {
-        "startTitle": "Start your first task",
-        "startDesc": "Describe a recurring work job above and let your AI team handle it.",
-        "connectTitle": "Connect a project",
-        "connectDesc": "Link a project to give tasks context, emails, docs, CRM, repo.",
-        "scheduleTitle": "Schedule a recurring task",
-        "scheduleDesc": "Run tasks automatically on a cron schedule, even while you sleep.",
-        "phoneTitle": "Send a task from your phone",
-        "phoneDesc": "Install the mobile app and dispatch work from anywhere via Dispatch."
-      }
+      "clearActive": "Clear active"
     },
     "dispatch": {
       "title": "Dispatch",
@@ -405,26 +388,13 @@
       "ranLate": "تأخر آخر تشغيل لها: كان موعده {{when}}."
     },
     "compose": {
-      "scopeAdd": "إضافة نطاق (اختياري)",
-      "scopeHide": "إخفاء النطاق",
       "constraintsLabel": "القيود",
       "constraintsPlaceholder": "الحدود، ما يجب تجنّبه، المصادر المفضّلة…",
       "deliverableLabel": "المُخرَج",
       "deliverablePlaceholder": "الناتج الملموس الذي تتوقعه (ملف، جدول، ملخّص…)",
       "toolsLabel": "الأدوات التي يمكن لهذه المهمة استخدامها",
       "toolWebSearch": "البحث على الويب والتصفح",
-      "toolCodeExecution": "تنفيذ التعليمات البرمجية",
-      "palette": {
-        "label": "أدوات AGI Work",
-        "searchPlaceholder": "ابحث في الإضافات والمجلدات والمهارات",
-        "searchLabel": "البحث في لوحة AGI Work",
-        "connectorsHeading": "التطبيقات المتصلة",
-        "connectorsLoading": "جارٍ تحميل التطبيقات المتصلة",
-        "skillsHeading": "المهارات",
-        "foldersHeading": "المجلدات",
-        "pluginsHeading": "الإضافات",
-        "noMatches": "لا توجد نتائج"
-      }
+      "toolCodeExecution": "تنفيذ التعليمات البرمجية"
     }
   },
   "time": {

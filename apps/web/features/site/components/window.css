@@ -1,0 +1,127 @@
+[data-site] .s-window {
+  --agi-shadow-lift: var(--s-lift-window);
+  --agi-shadow: color-mix(in srgb, var(--c-near-black) 16%, transparent);
+  position: relative;
+  inline-size: 100%;
+}
+
+[data-site] .s-window figure.agi-dev.agi-app[data-device][data-geometry] {
+  container-type: inline-size;
+  max-inline-size: none;
+}
+
+[data-site] .s-window[data-kind='phone'] {
+  max-inline-size: 24.375rem;
+  margin-inline: auto;
+}
+
+[data-site] .s-window[data-kind='panel'] {
+  max-inline-size: 26rem;
+}
+
+/* A tablet gets a smaller window, not a smaller interface. */
+@container (min-width: 34.01rem) and (max-width: 52rem) {
+  [data-site]
+    .s-window[data-kind='window']
+    figure:is(.agi-app--web, .agi-app--desktop)
+    .agi-app-window {
+    --app-w: 880;
+    --app-h: 700;
+  }
+
+  [data-site] .s-window[data-kind='window'] figure.agi-app--terminal .agi-app-window {
+    --app-w: 800;
+  }
+
+  /* Beside an open page the chat is too narrow for every control of its composer. */
+  [data-site] .s-window[data-kind='window'] .agi-scene-split .agi-app-style {
+    display: none;
+  }
+}
+
+/*
+ * On a phone the interface is laid out again at a phone's width, the way the product does it,
+ * instead of being shrunk until nobody can read it.
+ */
+@container (max-width: 34rem) {
+  [data-site]
+    .s-window[data-kind='window']
+    figure:is(.agi-app--web, .agi-app--desktop)
+    .agi-app-window {
+    --app-w: 440;
+    --app-h: 660;
+  }
+
+  [data-site] .s-window[data-kind='window'] .agi-app-side {
+    display: none;
+  }
+
+  [data-site] .s-window[data-kind='window'] .agi-app-shell {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  [data-site] .s-window[data-kind='window'] .agi-app-style {
+    display: none;
+  }
+
+  [data-site] .s-window[data-kind='window'] figure.agi-app--terminal .agi-app-window {
+    --app-w: 520;
+    --app-h: 490;
+  }
+
+  /* Dialogs fill the window, and a settings list gives way to the page it opened. */
+  [data-site] .s-window[data-kind='window'] :is(.agi-scene-dialog, .agi-scene-settings-dialog) {
+    inline-size: calc(100% - var(--u) * 24);
+    max-block-size: calc(100% - var(--u) * 24);
+  }
+
+  [data-site] .s-window[data-kind='window'] .agi-scene-settings-nav {
+    display: none;
+  }
+
+  [data-site] .s-window[data-kind='window'] .agi-scene-dialog-foot {
+    flex-wrap: nowrap;
+    gap: calc(var(--u) * 8);
+    padding-inline: calc(var(--u) * 12);
+    --picture-text: calc(var(--u) * 12.5);
+    font-size: var(--picture-text);
+  }
+
+  [data-site] .s-window[data-kind='window'] .agi-scene-dialog-foot svg {
+    display: none;
+  }
+
+  /* A scene with more to show gets a taller window, so its last line is not lost. */
+  [data-site]
+    .s-window[data-kind='window']
+    figure:is(:has(.agi-scene-dialog, .agi-scene-settings-dialog), [data-scene='image'])
+    .agi-app-window {
+    --app-h: 720;
+  }
+
+  [data-site] .s-window[data-kind='window'] figure[data-scene='approval'] .agi-app-window {
+    --app-h: 760;
+  }
+
+  /* Two panes become the one that was just opened. */
+  [data-site] .s-window[data-kind='window'] .agi-scene-split {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  [data-site] .s-window[data-kind='window'] .agi-scene-split > :first-child:not(:only-child) {
+    display: none;
+  }
+}
+
+/* The three window lights, in the colours a Mac gives them. */
+[data-site] .s-window .agi-app-lights i:nth-child(1) {
+  background: var(--s-light-close);
+}
+
+[data-site] .s-window .agi-app-lights i:nth-child(2) {
+  background: var(--s-light-minimise);
+}
+
+[data-site] .s-window .agi-app-lights i:nth-child(3) {
+  background: var(--s-light-zoom);
+}

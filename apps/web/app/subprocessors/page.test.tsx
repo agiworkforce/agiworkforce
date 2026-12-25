@@ -6,9 +6,6 @@ import { describe, expect, it, vi } from 'vitest';
 import { POLICY_LAST_UPDATED } from '@/lib/legal-constants';
 
 vi.mock('@shared/components/layout/Header', () => ({ Header: () => null }));
-vi.mock('@/features/marketing/components/MarketingFooter', () => ({
-  MarketingFooter: () => null,
-}));
 
 import SubprocessorsPage from './page';
 import { PRIVACY_MODE_DISPLAY } from '@agiworkforce/types';
@@ -98,6 +95,18 @@ describe('SubprocessorsPage', () => {
     expect(latestFinding).toBe('29 November');
     expect(lede).toContain(`21 September and ${latestFinding}, found this page had been wrong`);
     expect(lede).not.toContain(POLICY_LAST_UPDATED.subprocessors);
+  });
+
+  it('says the app and its database run on our own server, and drops the hosts that left', () => {
+    render(<SubprocessorsPage />);
+
+    expect(declaredRecipients()).not.toContain('Upstash');
+    expect(declaredRecipients()).not.toContain('Fly.io');
+    const copy = flatCopy();
+    expect(copy).toContain('on one server, which we operate ourselves in the United States');
+    expect(copy).toContain('All traffic: every request to our website, app and API passes through');
+    expect(copy).toContain('It gets no new data. It still keeps the copy from the day of the move');
+    expect(copy).toContain('with a key Cloudflare does not have');
   });
 
   it('states when the page was last updated', () => {

@@ -168,7 +168,7 @@ From reading the code. Not a test result.
 | component | Button (web, shared) | `packages/ui/ui/src/primitives/Button.tsx` | Variants, sizes, disabled, loading, fallback accessible name |
 | component | Button (desktop re-export) | `apps/desktop/src/ui/Button.tsx` | Re-exports the shared Button for the internal Tauri build |
 | component | Button (web shared ui) | `apps/web/shared/ui/Button.test.tsx` | Test file sitting beside web shared ui; component source not opened |
-| component | Button (mobile) | apps/mobile/components/ui/button.tsx (not found) | Mobile button with five looks, haptics, touch target |
+| component | Button (mobile) | apps/mobile/components/ui/button.tsx (not found) (not found) | Mobile button with five looks, haptics, touch target |
 | component | PressableBox | `apps/mobile/components/ui/PressableBox.tsx` | Pressable wrapper used for icon and approval buttons |
 | component | CloudToolApprovalControls | `apps/mobile/src/features/chat/components/CloudToolApprovalControls.tsx` | Mobile tool approval button row and Raw JSON disclosure |
 | component | DictationStrip | `apps/web/features/chat/components/Composer/DictationStrip.tsx` | Labelled button group for dictation cancel and send |

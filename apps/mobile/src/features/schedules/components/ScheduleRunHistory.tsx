@@ -318,6 +318,15 @@ export function ScheduleRunHistory({ scheduleId, maxRuns = 5 }: ScheduleRunHisto
         </View>
       ) : (
         <View>
+          {error ? (
+            <Text
+              accessibilityRole="alert"
+              className="mb-1 text-sm leading-5"
+              style={{ color: colors.agentError }}
+            >
+              {error}
+            </Text>
+          ) : null}
           {runs.map((run, idx) => (
             <View key={run.id}>
               {idx > 0 && (

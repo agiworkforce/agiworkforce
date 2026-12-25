@@ -47,7 +47,7 @@ jobs:
   # ==========================================================================
   prepare-release:
     name: Prepare Release
-    runs-on: ubuntu-24.04
+    runs-on: &linux ${{ github.event.repository.private == true && vars.AGI_RUNNERS == 'own' && 'agi-linux' || 'ubuntu-24.04' }}
     permissions:
       contents: write
     outputs:
@@ -304,7 +304,7 @@ jobs:
   # ==========================================================================
   validate:
     needs: [prepare-release]
-    runs-on: ubuntu-24.04
+    runs-on: *linux
     timeout-minutes: 45
     steps:
       - name: Checkout repository
@@ -583,7 +583,7 @@ jobs:
   build-macos:
     name: Build notarized macOS universal release
     needs: [prepare-release, validate]
-    runs-on: macos-15
+    runs-on: ${{ github.event.repository.private == true && vars.AGI_RUNNERS == 'own' && 'agi-macos' || 'macos-15' }}
     timeout-minutes: 120
     environment:
       name: macos-release
@@ -625,7 +625,7 @@ jobs:
       - name: Install JavaScript and verification dependencies
         run: |
           pnpm install --frozen-lockfile
-          brew install minisign
+          command -v minisign >/dev/null || brew install minisign
 
       - name: Require Apple signing and notarization credentials
         env:
@@ -1035,7 +1035,7 @@ jobs:
     # Ingest only after GitHub serves the artifact URL. Publishing database
     # metadata first creates an updater-visible 404 window and leaves a stale
     # row when draft publication fails.
-    needs: [prepare-release, build-linux, build-macos, publish-release]
+    needs: [prepare-release, build-linux, build-macos, publish-release, downloads]
     runs-on: ubuntu-24.04
     steps:
       - name: Checkout code
@@ -1067,10 +1067,9 @@ jobs:
           TAG: ${{ needs.prepare-release.outputs.tag }}
           CHANNEL: ${{ needs.prepare-release.outputs.channel }}
           PRERELEASE: ${{ needs.prepare-release.outputs.prerelease }}
-          GITHUB_REPO: ${{ github.repository }}
         run: |
           PUB_DATE=$(date -u +"%Y-%m-%dT%H:%M:%SZ")
-          BASE_URL="https://github.com/${GITHUB_REPO}/releases/download/${TAG}"
+          BASE_URL="$(node scripts/release/downloads-base.mjs show)/${TAG}"
           IS_PRERELEASE=$( [ "${PRERELEASE}" = "true" ] && echo "true" || echo "false" )
 
           # Call the Neon-backed release RPC through the serverless Postgres driver.
@@ -1155,7 +1154,7 @@ jobs:
     name: Publish Release
     needs:
       [prepare-release, build-linux, build-macos, clean-install-linux, upgrade-from-previous-linux]
-    runs-on: ubuntu-24.04
+    runs-on: *linux
     permissions:
       contents: write
     steps:
@@ -1211,6 +1210,18 @@ jobs:
           echo "Channel: ${RELEASE_CHANNEL}"
           echo "Pre-release: ${RELEASE_PRERELEASE}"
 
+  downloads:
+    name: Offer the release from the downloads address
+    needs: [prepare-release, publish-release]
+    permissions:
+      contents: read
+    uses: ./.github/workflows/publish-downloads.yml
+    with:
+      tag: ${{ needs.prepare-release.outputs.tag }}
+    secrets:
+      AGI_DOWNLOADS_ACCESS_KEY_ID: ${{ secrets.AGI_DOWNLOADS_ACCESS_KEY_ID }}
+      AGI_DOWNLOADS_SECRET_ACCESS_KEY: ${{ secrets.AGI_DOWNLOADS_SECRET_ACCESS_KEY }}
+
   # ==========================================================================
   # Cleanup on Failure
   # ==========================================================================
@@ -1221,7 +1232,7 @@ jobs:
     # not leave an orphan draft behind.
     needs: [prepare-release, publish-release]
     if: ${{ always() && needs.prepare-release.result == 'success' && needs.publish-release.result != 'success' }}
-    runs-on: ubuntu-24.04
+    runs-on: *linux
     permissions:
       contents: write
     steps:

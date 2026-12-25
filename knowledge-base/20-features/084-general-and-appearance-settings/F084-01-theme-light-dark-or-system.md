@@ -13,6 +13,7 @@ basis: "code inspection"
 second_reader: "not sampled: statements are code readings that nobody has re-checked"
 last_reviewed: "2026-11-24"
 revision: "f51d16e747"
+corrected_on: "2026-12-25"
 ---
 # F084-01 Theme (light, dark or system)
 
@@ -90,7 +91,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 **What the person sees and gets**
 
 - The active choice shows as pressed or checked.
-- Web shows an alert 'error text + This device keeps your choice.' with a Retry button when the account save or read fails (apps/web/features/settings/components/SettingsPreferenceRow.tsx:8-26).
+- Web shows the error with Retry in Settings when the account save or read fails, and 'Sign in again' in place of Retry when the session ended (SettingsPreferenceRow.tsx; SignInAgain.tsx). The change stays on the device, is remembered as not sent across a reload and is sent when the connection returns or the app opens again (CloudSettingsSync.tsx:477-489; apps/web/features/settings/lib/unsent-settings.ts).
 - CLI prints 'Theme set to X, saved in <path>.' or 'Theme set to X for this session; it could not be saved: ...' (apps/cli/src/tui/tui_app.rs:5232-5245).
 - Chrome shows 'Saving…', then the description; on failure 'Could not save your theme. Please try again.' and the old value returns (appearance-section.ts:14-16, 82-99).
 
@@ -118,6 +119,7 @@ From reading the code. Not a test result.
 - Mobile: three modes, kept separately for Local and Cloud (appearance/index.tsx:21-29). The app sets the OS colour scheme from the active mode (apps/mobile/app/_layout.tsx:553-561). Cloud theme is sent to the account in the settings sync (apps/mobile/services/cloudSettingsMapping.ts:130-137, 180-188).
 - CLI: seven themes. The saved slug is read before the first frame and defaults to Dark if missing or unknown (apps/cli/src/tui/tui_app.rs:650-660). The picker and /theme <name> both save to the project config (tui_app.rs:5260-5268; slash_commands.rs:793-799; apps/cli/src/config.rs:1263-1266).
 - Chrome: Options saves to chrome.storage.local and applies at once; the side panel reads the value on load and on later changes (themePreference.ts:29-43; apps/extension/src/side_panel.ts:16149).
+- Web: a change the account has not confirmed is remembered per setting and account in the browser. When the account's value changed more recently, the account wins and a notice names the settings that were not sent; a value the server refuses is taken back to the account's (CloudSettingsSync.tsx:355-395,600-632; unsent-settings.ts).
 
 **Incomplete**
 
@@ -224,7 +226,7 @@ From reading the code. Not a test result.
 |---|---|
 | Account | Not needed for the device choice on any app. Web and Mobile Cloud mode need a sign-in for the account copy (CloudSettingsSync.tsx:192-201). |
 | Permissions | none found in the code. The account write passes the CSRF check and the signed-in user's database scope (apps/web/app/api/settings/preferences/route.ts imports requireCsrfToken and getUserScopedDb). |
-| Subscription | No plan limit seen. No entitlement check in AppearanceSection.tsx or appearance/index.tsx. Not governed by plan:free, plan:basic, plan:pro or plan:max. |
+| Subscription | No plan limit seen. No entitlement check in AppearanceSection.tsx or appearance/index.tsx. Not governed by plan:free, plan:pro or plan:max. |
 | Limits and metering | The settings endpoint is rate limited under the 'settings-activity' and 'settings-org-patch' limits (apps/web/app/api/settings/preferences/route.ts:136, 180). Nothing is metered as usage. |
 | Feature flags | none found in the code for the theme itself. |
 | Model compatibility | Not related to any model. |
@@ -238,7 +240,7 @@ From reading the code. Not a test result.
 | Loading before mount (Web) | The section shows dark until mounted, then the real value. | apps/web/features/settings/sections/AppearanceSection.tsx:30-37 |
 | Invalid stored value | Web repairs to dark; Chrome falls back to system; CLI falls back to Dark. | ThemeProvider.tsx:18-20; themePreference.ts:11-13; apps/cli/src/tui/tui_app.rs:650-657 |
 | Account read fails | Nothing is written to the account until a read succeeds; an alert with Retry appears. | CloudSettingsSync.tsx:245-252 |
-| Account write fails | Alert shows the error and 'This device keeps your choice.' with Retry. | CloudSettingsSync.tsx:182-186; SettingsPreferenceRow.tsx:8-26 |
+| Account write fails | Alert shows the error with Retry, or 'Sign in again' when the session ended. The change waits on the device and is sent later. | CloudSettingsSync.tsx:182-186; SettingsPreferenceRow.tsx:8-26 |
 | Change made while the account read is in flight | The newer local choice wins, then is saved. | CloudSettingsSync.tsx:214-221; test CloudSettingsSync.theme-change.test.tsx |
 | Page closes within 400 ms of a change | A pagehide handler sends the pending patch with keepalive. | CloudSettingsSync.tsx:313-326 |
 | Storage unavailable (private window) | The init script catches the error and uses System. | apps/web/shared/components/seo/theme-init-script.ts:12-18 |
@@ -279,7 +281,7 @@ What has actually been seen by a person is in the Status table above. This secti
 - **Sync failure**
   1. Block the /api/settings/preferences request in dev tools.
   2. Press Dark.
-  - Expected: The page turns dark; an alert shows the error text and 'This device keeps your choice.' with Retry. Unblock and press Retry: the alert goes.
+  - Expected: The page turns dark; an alert shows the error text with Retry. Unblock and press Retry: the alert goes.
 - **Desktop native dialog**
   1. In the Desktop app set Light while the operating system is dark.
   2. Trigger a permission prompt.
@@ -315,7 +317,6 @@ What has actually been seen by a person is in the Status table above. This secti
 - **CLI picker and /theme save only to the project folder, so another folder starts on Dark again.** Affects: CLI. Evidence: apps/cli/src/config.rs:1263-1266; slash_commands.rs:793-799. Work needed: Save at user level or fall back to the user value.
 - **Chrome theme is not synced to the account.** Affects: Chrome. Evidence: themePreference.ts:29-43 uses chrome.storage.local only. Work needed: Add an account namespace read and write, or record the decision to keep it per device.
 - **The Web repair sends invalid values to dark while the default is System; Chrome repairs to System.** Affects: Web, Chrome. Evidence: ThemeConstants.ts:5-9 vs themePreference.ts:11-13. Work needed: Pick one fallback for both (product decision).
-- **No retry queue when offline; only manual Retry.** Affects: Web. Evidence: CloudSettingsSync.tsx:182-186. Work needed: Retry on reconnect.
 
 **Depends on**
 

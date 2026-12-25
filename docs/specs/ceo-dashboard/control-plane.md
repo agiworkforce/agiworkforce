@@ -93,7 +93,7 @@ Rules inside the layers:
   or BYOK plan wins over any complimentary plan, and no plan or grant moves Local or BYOK traffic
   to Managed Cloud. Details: `entitlements-architecture.md` section 1.5.
 - **Experimental features.** These need layer 3, a release to this account, plus any plan or
-  grant the feature declares. A feature can declare "any plan", which is how a Basic tester gets
+  grant the feature declares. A feature can declare "any plan", which is how a Free tester gets
   one experimental feature without an upgrade. A premium plan never implies a release.
 - **Explanations.** Every decision returns its explanation, the chain of layers that produced it
   (for example "Premium includes it; switched off for Premium by a plan override on 10 Dec by the
@@ -168,7 +168,7 @@ These settle questions that more than one document touches. The documents follow
 
 ## Glossary
 
-- **Plan.** A billing tier (Free, Basic, Premium, Max, Ultra, Team, Team Premium, Enterprise).
+- **Plan.** A billing tier (Free, Premium, Max, Ultra, Team, Team Premium, Enterprise).
 - **Subscription.** A paid plan the billing system holds.
 - **Complimentary plan.** A temporary effective plan granted by staff, kept apart from any
   subscription.

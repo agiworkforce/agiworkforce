@@ -96,7 +96,7 @@ describe('runAuthGate rate limiting', () => {
     mocks.getSubscription.mockResolvedValue({
       id: 'subscription-123',
       status: 'active',
-      plan_tier: 'basic',
+      plan_tier: 'premium',
     });
   });
 
@@ -112,7 +112,7 @@ describe('runAuthGate rate limiting', () => {
       request,
       'llm-completion',
       'user:user-123',
-      'basic',
+      'premium',
     );
   });
 
@@ -264,7 +264,7 @@ describe('runAuthGate enterprise collection grace', () => {
     mocks.getSubscription.mockResolvedValue({
       id: 'subscription-123',
       status: 'active',
-      plan_tier: 'basic',
+      plan_tier: 'premium',
     });
 
     const result = await runAuthGate(makeRequest());
@@ -423,7 +423,7 @@ describe('runAuthGate first-token cost', () => {
     mocks.getSubscription.mockResolvedValue({
       id: 'subscription-123',
       status: 'active',
-      plan_tier: 'basic',
+      plan_tier: 'premium',
     });
   });
 
@@ -516,7 +516,7 @@ describe('runAuthGate adult eligibility', () => {
     mocks.getSubscription.mockResolvedValue({
       id: 'subscription-123',
       status: 'active',
-      plan_tier: 'basic',
+      plan_tier: 'premium',
     });
     mocks.dbQuery.mockResolvedValue([]);
     mocks.projectSpendRefusal.mockResolvedValue(null);

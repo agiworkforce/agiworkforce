@@ -217,12 +217,7 @@ import { useChatViewStore } from '../stores/chat/chatViewStore';
 import { useAuthStore } from '../src/features/auth/store';
 import * as Clipboard from 'expo-clipboard';
 import { listMediaModels } from '../src/features/chat/actions/mediaMode';
-import {
-  PRODUCT_NAMES,
-  getModelMetadataById,
-  isModelLive,
-  modelsCatalog,
-} from '@agiworkforce/types';
+import { getModelMetadataById, isModelLive, modelsCatalog } from '@agiworkforce/types';
 import { ownerHandler } from '../test-utils/ownerProps';
 import {
   SYNTHETIC_RETIRED_VIDEO_MODEL_ID,
@@ -280,7 +275,6 @@ function resetStores() {
     mediaMode: 'text',
     selectedMediaModel: {},
     styleConversationId: null,
-    runAsTaskByConversation: {},
   });
   useAuthStore.setState({ isClerkSignedIn: true });
   useModelStore.setState({ selectedModel: SEARCH_CAPABLE_MODEL_ID });
@@ -949,53 +943,17 @@ describe('AddToChatSheet', () => {
       expect(queryByLabelText('Notion on')).toBeNull();
     });
 
-    it('offers Run as task for this chat on a plan with Work, as web does', () => {
-      useChatAppModeStore.setState({ appMode: 'cloud' });
-      useTierStore.setState({ tier: 'max' });
-      useChatViewStore.setState({ styleConversationId: 'chat-42' });
+    it.each(['free', 'max'] as const)(
+      'offers no way to choose a task on %s in AGI Cloud',
+      (tier) => {
+        useChatAppModeStore.setState({ appMode: 'cloud' });
+        useTierStore.setState({ tier, lastRefreshedAt: '2026-12-13T00:00:00.000Z' });
 
-      const { getByLabelText, queryByText } = renderSheet();
+        const { queryByText } = renderSheet();
 
-      fireEvent(getByLabelText('Run as task off'), 'valueChange', true);
-      expect(useChatViewStore.getState().runAsTaskByConversation).toEqual({ 'chat-42': true });
-      expect(queryByText('Not on your plan')).toBeNull();
-    });
-
-    it('shows a Free account the plan notice for Run as task, with no purchase control', () => {
-      useChatAppModeStore.setState({ appMode: 'cloud' });
-      useTierStore.setState({ tier: 'free', lastRefreshedAt: '2026-12-13T00:00:00.000Z' });
-
-      const { getByLabelText, getByTestId, queryByText, queryByLabelText } = renderSheet();
-
-      expect(queryByLabelText('Run as task off')).toBeNull();
-      fireEvent.press(getByLabelText('Run as task, Not on your plan'));
-      expect(getByTestId('add-to-chat.run-as-task.plan-notice')).toHaveTextContent(
-        new RegExp(`^${PRODUCT_NAMES.work} is included in `),
-      );
-      expect(queryByText(/upgrade|buy|subscribe/i)).toBeNull();
-      expect(useChatViewStore.getState().runAsTaskByConversation).toEqual({});
-    });
-
-    it('waits for the plan before calling Run as task locked', () => {
-      useChatAppModeStore.setState({ appMode: 'cloud' });
-      useTierStore.setState({
-        tier: 'free',
-        lastRefreshedAt: null,
-        capabilityHandshakeReceived: false,
-      });
-
-      const { queryByText } = renderSheet();
-
-      expect(queryByText('Run as task')).toBeNull();
-    });
-
-    it('offers no Run as task in Local Mode', () => {
-      useTierStore.setState({ tier: 'max' });
-
-      const { queryByText } = renderSheet();
-
-      expect(queryByText('Run as task')).toBeNull();
-    });
+        expect(queryByText(/run as task|\bwork\b/i)).toBeNull();
+      },
+    );
   });
 
   describe('feature toggles', () => {
@@ -1024,7 +982,7 @@ describe('AddToChatSheet', () => {
 
     it('hides Image below Premium so the option cannot promise a denied request', () => {
       useChatAppModeStore.setState({ appMode: 'cloud' });
-      useTierStore.setState({ tier: 'basic' });
+      useTierStore.setState({ tier: 'premium' });
 
       const { queryByText } = renderSheet();
 

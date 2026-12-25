@@ -8,7 +8,9 @@ import { Alert } from 'react-native';
 import { render, fireEvent, waitFor, act } from '@testing-library/react-native';
 import {
   MOBILE_IAP_PRODUCT_DEFINITIONS,
+  formatCredits,
   getBillingPlanPricing,
+  topUpUnitsForUsd,
   type MobileIapCatalogResponse,
 } from '@agiworkforce/types';
 
@@ -162,6 +164,9 @@ import { openExternalUrl, openInAppBrowser } from '../lib/safeOpenURL';
 import { fetchPortalSessionUrl } from '../src/features/billing/service';
 import * as releaseState from '../src/features/release-state';
 import { ApiHttpError } from '../services/apiErrors';
+
+/** The label the catalog gives the $10 pack, so a new rate does not need a new test. */
+const TEN_DOLLAR_PACK = formatCredits(topUpUnitsForUsd(10)!);
 
 describe('Cloud Billing screen, Local-mode-blocked tier refresh (2026-07-05)', () => {
   beforeEach(() => {
@@ -377,7 +382,7 @@ describe('Cloud Billing screen, Local-mode-blocked tier refresh (2026-07-05)', (
     expect(queryByText('Manage billing')).toBeNull();
   });
 
-  it('does not offer Team or Enterprise customers a fake downgrade to Basic', () => {
+  it('does not offer Team or Enterprise customers a fake downgrade', () => {
     Object.assign(mockTierState, {
       tier: 'team',
       billingTier: 'team',
@@ -681,7 +686,7 @@ describe('buying and changing plans in the app', () => {
     const state = iapState();
     const screen = renderWith(state);
 
-    for (const label of (['basic', 'premium', 'max', 'ultra'] as const).map(
+    for (const label of (['premium', 'max', 'ultra'] as const).map(
       (tier) => getBillingPlanPricing(tier).label,
     )) {
       expect(screen.getByLabelText(`${label} · monthly`)).toBeTruthy();
@@ -726,26 +731,25 @@ describe('buying and changing plans in the app', () => {
   });
 
   it('marks the current plan and labels each other plan as an upgrade or a downgrade', () => {
-    holdStorePlan('premium');
+    holdStorePlan('max');
     const state = iapState();
     const screen = renderWith(state);
 
     expect(
-      screen.getByLabelText(`${getBillingPlanPricing('premium').label} · monthly`).props
+      screen.getByLabelText(`${getBillingPlanPricing('max').label} · monthly`).props
         .accessibilityState.disabled,
     ).toBe(true);
     expect(screen.getByText('Current plan')).toBeTruthy();
-    expect(screen.getByText('Downgrade · price:subscription_basic_monthly')).toBeTruthy();
-    expect(screen.getByText('Upgrade · price:subscription_max_monthly')).toBeTruthy();
+    expect(screen.getByText('Downgrade · price:subscription_premium_monthly')).toBeTruthy();
     expect(screen.getByText('Upgrade · price:subscription_ultra_monthly')).toBeTruthy();
     expect(
       screen.getByText(
-        `Upgrades start right away; downgrades start at renewal, and you keep ${getBillingPlanPricing('premium').label} until then.`,
+        `Upgrades start right away; downgrades start at renewal, and you keep ${getBillingPlanPricing('max').label} until then.`,
       ),
     ).toBeTruthy();
 
-    fireEvent.press(screen.getByLabelText('Basic · monthly'));
-    expect(state.purchase).toHaveBeenCalledWith('subscription_basic_monthly');
+    fireEvent.press(screen.getByLabelText('Premium · monthly'));
+    expect(state.purchase).toHaveBeenCalledWith('subscription_premium_monthly');
   });
 
   it('tells an Android buyer a downgrade is immediate when the server sets it that way', () => {
@@ -775,29 +779,29 @@ describe('buying and changing plans in the app', () => {
   });
 
   it('shows a downgrade the store has scheduled and when it starts', () => {
-    holdStorePlan('premium');
-    const screen = renderWith(iapState({ scheduledProductKey: 'subscription_basic_monthly' }));
+    holdStorePlan('max');
+    const screen = renderWith(iapState({ scheduledProductKey: 'subscription_premium_monthly' }));
 
-    expect(screen.getByText('Changing to Basic at renewal')).toBeTruthy();
+    expect(screen.getByText('Changing to Premium at renewal')).toBeTruthy();
   });
 
   it('confirms a deferred downgrade without claiming the plan already changed', () => {
-    holdStorePlan('premium');
+    holdStorePlan('max');
     const screen = renderWith(
       iapState({
         lastResult: {
           success: true,
           kind: 'subscription',
-          productKey: 'subscription_premium_monthly',
+          productKey: 'subscription_max_monthly',
           status: 'already_processed',
-          planTier: 'premium',
-          scheduledPlanTier: 'basic',
+          planTier: 'max',
+          scheduledPlanTier: 'premium',
         },
       }),
     );
 
     expect(
-      screen.getByText('Your change to Basic is confirmed and starts at your next renewal.'),
+      screen.getByText('Your change to Premium is confirmed and starts at your next renewal.'),
     ).toBeTruthy();
   });
 
@@ -827,7 +831,7 @@ describe('buying and changing plans in the app', () => {
 
     expect(screen.getByText('Usage top-ups')).toBeTruthy();
     expect(screen.getByText('price:top_up_10')).toBeTruthy();
-    fireEvent.press(screen.getByLabelText('500 credits'));
+    fireEvent.press(screen.getByLabelText(TEN_DOLLAR_PACK));
     expect(state.purchase).toHaveBeenCalledWith('top_up_10');
     expect(screen.queryByText(/bought on the web/i)).toBeNull();
   });
@@ -873,7 +877,7 @@ describe('buying and changing plans in the app', () => {
 
     expect(screen.queryByLabelText(`${getBillingPlanPricing('max').label} · monthly`)).toBeNull();
     expect(screen.getByText('Subscription managed elsewhere')).toBeTruthy();
-    expect(screen.getByLabelText('500 credits')).toBeTruthy();
+    expect(screen.getByLabelText(TEN_DOLLAR_PACK)).toBeTruthy();
   });
 
   it("says why plans are withheld when the server withholds them and the app's own plan record is stale", () => {

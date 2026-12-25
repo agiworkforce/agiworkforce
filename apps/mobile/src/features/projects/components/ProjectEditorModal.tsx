@@ -22,6 +22,15 @@ import type { ProjectEditor } from '@/src/features/projects/useProjectEditor';
 
 const FOOTER_MIN_BOTTOM_PADDING = 16;
 
+/** A template fills a field that is empty or still holds another template's text, never typed words. */
+function canFillFromTemplate(
+  value: string,
+  field: 'name' | 'description' | 'instructions',
+): boolean {
+  const typed = value.trim();
+  return !typed || PROJECT_TEMPLATES.some((template) => template[field].trim() === typed);
+}
+
 function EditorFooter({ children }: { children: ReactNode }) {
   const colors = useThemeColors();
   const insets = useSafeAreaInsets();
@@ -213,14 +222,15 @@ export function ProjectEditorModal({ editor }: { editor: ProjectEditor }) {
                             accessibilityState={{ selected }}
                             onPress={() => {
                               setSelectedTemplateId(template.id);
-                              if (
-                                !formName.trim() ||
-                                PROJECT_TEMPLATES.some((entry) => entry.name === formName.trim())
-                              ) {
+                              if (canFillFromTemplate(formName, 'name')) {
                                 setFormName(template.name);
                               }
-                              setFormDescription(template.description);
-                              setFormInstructions(template.instructions);
+                              if (canFillFromTemplate(formDescription, 'description')) {
+                                setFormDescription(template.description);
+                              }
+                              if (canFillFromTemplate(formInstructions, 'instructions')) {
+                                setFormInstructions(template.instructions);
+                              }
                             }}
                             style={{
                               minHeight: 44,

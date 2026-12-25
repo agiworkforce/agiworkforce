@@ -7,6 +7,7 @@ import {
   type BillingInterval,
   type CatalogPriceKey,
   type CatalogPricePlan,
+  type ProviderPricePlan,
 } from '@agiworkforce/types';
 
 /**
@@ -38,7 +39,8 @@ export interface StripePriceLike {
 
 export interface RegisteredStripePrice {
   priceId: string;
-  plan: CatalogPricePlan;
+  /** `free` for a price of a plan removed from the product: known, and granting nothing. */
+  plan: ProviderPricePlan;
   interval: BillingInterval;
   /** The currency the price charges in; an earlier regional price may not be USD. */
   currency: string;

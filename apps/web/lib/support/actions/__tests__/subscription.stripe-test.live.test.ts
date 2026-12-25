@@ -6,7 +6,7 @@ import { afterAll, describe, expect, it, vi } from 'vitest';
 /**
  * Cancel at the period end and resume through the support assistant, against
  * Stripe TEST mode and the local database: a real test-mode subscription on the
- * catalog's Basic monthly price, the assistant's cards, the customer's confirm,
+ * catalog's Premium monthly price, the assistant's cards, the customer's confirm,
  * and the result read back from Stripe and the database. The subscription is
  * canceled at the end so it never renews. Same opt-in as the refund journey.
  */
@@ -90,10 +90,10 @@ describe.skipIf(!live)(
   () => {
     it('schedules the end, then keeps the plan, each verified in Stripe and stored', async () => {
       const db = database!;
-      const [price] = (await stripe.prices.list({ lookup_keys: ['agi_basic_monthly'] })).data;
+      const [price] = (await stripe.prices.list({ lookup_keys: ['agi_premium_monthly'] })).data;
       expect(
         price,
-        'the test-mode catalog needs agi_basic_monthly (pnpm billing:stripe-sync --dry-run shows it)',
+        'the test-mode catalog needs agi_premium_monthly (pnpm billing:stripe-sync --dry-run shows it)',
       ).toBeTruthy();
 
       const userId = `user_supportcancel_${randomUUID().replace(/-/g, '').slice(0, 16)}`;
@@ -112,7 +112,7 @@ describe.skipIf(!live)(
       const subscription = await stripe.subscriptions.create({
         customer: customer.id,
         items: [{ price: price!.id }],
-        metadata: { user_id: userId, plan_tier: 'basic', qa: 'support-cancel' },
+        metadata: { user_id: userId, plan_tier: 'premium', qa: 'support-cancel' },
       });
       cleanup.push(subscription.id);
       expect(subscription.status).toBe('active');
@@ -121,7 +121,7 @@ describe.skipIf(!live)(
         `insert into public.subscriptions
          (user_id, plan_tier, status, stripe_customer_id, stripe_subscription_id, stripe_price_id,
           current_period_start, current_period_end)
-       values ($1, 'basic', 'active', $2, $3, $4, to_timestamp($5), to_timestamp($6))
+       values ($1, 'premium', 'active', $2, $3, $4, to_timestamp($5), to_timestamp($6))
        on conflict (user_id) do nothing`,
         [
           userId,
@@ -151,7 +151,7 @@ describe.skipIf(!live)(
         { idempotencyKey: 'preview-read-1' },
       );
       expect(preview.findings).toMatchObject({
-        current_plan: 'Basic',
+        current_plan: 'Premium',
         direction: 'upgrade',
         checkout_url: '/settings/billing',
       });
@@ -182,7 +182,7 @@ describe.skipIf(!live)(
       // (stripe listen to the dev server), which may land late and in any order.
       expect(await storedPlan(userId, (row) => row.cancel_at_period_end === true)).toEqual({
         cancel_at_period_end: true,
-        plan_tier: 'basic',
+        plan_tier: 'premium',
         status: 'active',
       });
 
@@ -281,10 +281,10 @@ describe.skipIf(!live)(
 
     it('applies a paid subscription the webhook never delivered, then explains an unpaid one', async () => {
       const db = database!;
-      const [price] = (await stripe.prices.list({ lookup_keys: ['agi_basic_monthly'] })).data;
+      const [price] = (await stripe.prices.list({ lookup_keys: ['agi_premium_monthly'] })).data;
       const userId = `user_supportresync_${randomUUID().replace(/-/g, '').slice(0, 16)}`;
       // No profile names this customer yet, so the subscription webhooks cannot find the
-      // account: the stored plan stays Free while Stripe shows Basic paid.
+      // account: the stored plan stays Free while Stripe shows Premium paid.
       const customer = await stripe.customers.create({
         description: 'support resync test-mode journey',
         metadata: { qa: 'support-resync' },
@@ -330,10 +330,10 @@ describe.skipIf(!live)(
       );
       expect(resync, JSON.stringify(resync)).toMatchObject({
         status: 'succeeded',
-        findings: { result: 'applied', plan_before: 'Free', plan_after: 'Basic' },
+        findings: { result: 'applied', plan_before: 'Free', plan_after: 'Premium' },
       });
-      expect(await storedPlan(userId, (row) => row.plan_tier === 'basic')).toMatchObject({
-        plan_tier: 'basic',
+      expect(await storedPlan(userId, (row) => row.plan_tier === 'premium')).toMatchObject({
+        plan_tier: 'premium',
         status: 'active',
       });
       const [event] = await db.query<{ body: string; facts: unknown }>(
@@ -344,7 +344,7 @@ describe.skipIf(!live)(
       );
       expect(event?.facts).toEqual([
         { label: 'Plan before', value: 'Free' },
-        { label: 'Plan now', value: 'Basic' },
+        { label: 'Plan now', value: 'Premium' },
       ]);
       const again = await invoker.invoke(
         'billing.resync_subscription',

@@ -172,7 +172,7 @@ describe('/features/tools, the approval card', () => {
     expect(card).toContain('{onApproveForChat && !highRiskApproval && (');
     expect(card).toContain('TOOL_APPROVAL_HIGH_RISK_NOTICE');
     expect(bubble).toContain("entry.approval?.riskLevel === 'high' ||");
-    expect(page).toContain('{TOOL_APPROVAL_HIGH_RISK_NOTICE}');
+    expect(page).toContain('highNotice: TOOL_APPROVAL_HIGH_RISK_NOTICE,');
     expect(page).toContain('offers only {allow} and {deny}');
   });
 
@@ -193,9 +193,7 @@ describe('/features/tools, the CLI rows', () => {
       "const CLI_NOTE = CLI_AVAILABILITY_NOTE ? ` ${CLI_AVAILABILITY_NOTE}` : '';",
     );
     expect(page).toContain('are not offered there.${CLI_NOTE}`');
-    expect(page).toContain(
-      '{CLI_AVAILABILITY_NOTE ? <Prose>{CLI_AVAILABILITY_NOTE}</Prose> : null}',
-    );
+    expect(page).toContain('CLI_AVAILABILITY_NOTE ? <p>{CLI_AVAILABILITY_NOTE}</p> : null');
   });
 
   it('names the tabs agi approvals list prints and the commands that edit the rules', () => {

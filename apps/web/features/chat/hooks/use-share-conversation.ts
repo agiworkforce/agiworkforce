@@ -16,7 +16,7 @@ import {
   MANAGED_CLOUD_PERSONAL_WORKSPACE_HEADER_VALUE,
   type ConversationShareVisibility,
 } from '@agiworkforce/cloud-contracts';
-import { translateUi } from '@agiworkforce/ui';
+import { httpStatusMessage, translateUi } from '@agiworkforce/ui';
 import { toUserMessage } from '@/lib/user-error-message';
 import { useChatStore, type Message } from '@shared/stores/web-chat-store';
 import { useArtifactsStore } from '@features/chat/stores/artifacts-store';
@@ -188,7 +188,22 @@ function snapshotMessages(conversationId: string, messages: Message[]) {
   });
 }
 
+const SESSION_EXPIRED_STATUS = 401;
+const SESSION_EXPIRED_CODE = 'session_expired';
+
+function sessionExpiredError(): ShareRequestError {
+  return new ShareRequestError(
+    httpStatusMessage(SESSION_EXPIRED_STATUS) ?? '',
+    SESSION_EXPIRED_CODE,
+  );
+}
+
+function isSessionExpired(error: unknown): boolean {
+  return error instanceof ShareRequestError && error.code === SESSION_EXPIRED_CODE;
+}
+
 async function readError(res: Response, fallback: string): Promise<ShareRequestError> {
+  if (res.status === SESSION_EXPIRED_STATUS) return sessionExpiredError();
   const body: unknown = await res.json().catch(() => ({}));
   const error = (body as { error?: { message?: string; code?: unknown } }).error;
   return new ShareRequestError(
@@ -206,6 +221,7 @@ async function readLiveShares(
     cache: 'no-store',
     headers: { [MANAGED_CLOUD_ORGANIZATION_HEADER]: selector },
   });
+  if (res.status === SESSION_EXPIRED_STATUS) throw sessionExpiredError();
   if (!res.ok) throw new Error(SHARE_LOOKUP_FAILED);
   const { shares, workspace, complete } = ConversationShareListResponseSchema.parse(
     await res.json(),
@@ -312,13 +328,17 @@ export function useShareConversation(
     [],
   );
   const [lookupPending, setLookupPending] = useState<ShareView | null>(null);
-  const [viewError, setViewError] = useState<{ view: ShareView; message: string } | null>(null);
+  const [viewError, setViewError] = useState<{
+    view: ShareView;
+    message: string;
+    sessionExpired: boolean;
+  } | null>(null);
   const setError = useCallback(
-    (message: string | null) => {
+    (message: string | null, sessionExpired = false) => {
       if (!viewIsCurrent(view)) return;
       setViewError((current) => {
         if (!viewIsCurrent(view)) return current;
-        return message === null ? null : { view, message };
+        return message === null ? null : { view, message, sessionExpired };
       });
     },
     [view],
@@ -364,6 +384,8 @@ export function useShareConversation(
     : viewIsCurrent(view) && viewError?.view === view
       ? viewError.message
       : null;
+  const sessionExpired =
+    viewIsCurrent(view) && viewError?.view === view && viewError.sessionExpired;
   const transcript = useChatStore((s) => transcriptOf(s, conversationId));
   const isTemporary = useChatStore((s) =>
     conversationId
@@ -454,7 +476,7 @@ export function useShareConversation(
               : current,
           );
           setLookupPending((current) => (viewIsCurrent(view) && current === view ? null : current));
-          setError(toUserMessage(caught, SHARE_LOOKUP_FAILED));
+          setError(toUserMessage(caught, SHARE_LOOKUP_FAILED), isSessionExpired(caught));
         },
       )
       .finally(() => {
@@ -513,6 +535,7 @@ export function useShareConversation(
         request.timedOut
           ? 'The request took too long. Please try again.'
           : toUserMessage(caught, fallback),
+        !request.timedOut && isSessionExpired(caught),
       );
     },
     [setError],
@@ -849,6 +872,7 @@ export function useShareConversation(
     checkingShare,
     loadingChat,
     error,
+    sessionExpired,
     cancelPending,
   };
 }

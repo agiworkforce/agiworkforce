@@ -154,3 +154,43 @@ describe('drafts across page loads', () => {
     expect(current.read(null)).toBe('unsent');
   });
 });
+
+describe('messages waiting in the queue', () => {
+  const waiting = { id: 'q1', text: 'after this answer', invertFollowUp: true };
+
+  it('outlive the draft beside them and go when they are taken away', () => {
+    const storage = memoryStorage();
+    const drafts = createComposerDraftStorage(storage, 'owner', []);
+    drafts.write('conv-1', 'half typed');
+    drafts.writeQueued('conv-1', [waiting]);
+
+    drafts.write('conv-1', '');
+    drafts.clear('conv-1');
+    expect(drafts.readQueued('conv-1')).toEqual([waiting]);
+    expect(drafts.read('conv-1')).toBe('');
+
+    drafts.writeQueued('conv-1', []);
+    expect(draftKeys(storage)).toEqual([]);
+  });
+
+  it('come back as they were after a reload', () => {
+    const storage = memoryStorage();
+    createComposerDraftStorage(storage, 'earlier', []).writeQueued('conv-1', [waiting]);
+    const reloaded = createComposerDraftStorage(storage, 'current', ['earlier'], true);
+    expect(reloaded.readQueued('conv-1')).toEqual([waiting]);
+  });
+
+  it('wait for the person in a copied tab, whose original may still send them', () => {
+    const storage = memoryStorage();
+    createComposerDraftStorage(storage, 'original', []).writeQueued('conv-1', [waiting]);
+    const copy = createComposerDraftStorage(storage, 'copy', ['original']);
+    expect(copy.readQueued('conv-1')).toEqual([{ ...waiting, held: true }]);
+  });
+
+  it('skip entries a damaged record holds', () => {
+    const storage = memoryStorage();
+    const drafts = createComposerDraftStorage(storage, 'owner', []);
+    drafts.writeQueued('conv-1', [waiting, { id: 7 } as never]);
+    expect(drafts.readQueued('conv-1')).toEqual([waiting]);
+  });
+});

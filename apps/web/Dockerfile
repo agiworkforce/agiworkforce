@@ -44,7 +44,11 @@ ENV NEXT_PUBLIC_API_URL=${NEXT_PUBLIC_API_URL}
 ENV NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY=${NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY}
 ENV NODE_OPTIONS=--max-old-space-size=${NODE_HEAP_MB}
 
-RUN pnpm --filter @agiworkforce/web build
+# The other NEXT_PUBLIC_ settings a deployment bakes in arrive as one optional file, which stays out
+# of every layer: docker build --secret id=public_env,src=<file>.
+RUN --mount=type=secret,id=public_env \
+    if [ -f /run/secrets/public_env ]; then set -a && . /run/secrets/public_env && set +a; fi && \
+    pnpm --filter @agiworkforce/web build
 
 FROM ${NODE_RUNTIME_IMAGE} AS runner
 

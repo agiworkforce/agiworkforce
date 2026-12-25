@@ -13,7 +13,6 @@ const versions = {};
 
 describe('carriesUsageIntoUpgrade, the one upgrade rule for web and store payments', () => {
   it('carries usage onto a higher-ranked paid plan with a larger allowance', () => {
-    expect(carriesUsageIntoUpgrade('basic', 'premium', versions)).toBe(true);
     expect(carriesUsageIntoUpgrade('premium', 'max', versions)).toBe(true);
     expect(carriesUsageIntoUpgrade('max', 'ultra', versions)).toBe(true);
   });
@@ -44,7 +43,7 @@ describe('carriesUsageIntoUpgrade, the one upgrade rule for web and store paymen
   });
 
   it('does not carry from Free, a missing tier or a tier the order does not rank', () => {
-    expect(carriesUsageIntoUpgrade('free', 'basic', versions)).toBe(false);
+    expect(carriesUsageIntoUpgrade('free', 'premium', versions)).toBe(false);
     expect(carriesUsageIntoUpgrade(null, 'max', versions)).toBe(false);
     expect(carriesUsageIntoUpgrade('premium', 'mystery', versions)).toBe(false);
     expect(TIER_ORDER).not.toHaveProperty('team_premium');

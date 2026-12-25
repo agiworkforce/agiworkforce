@@ -1,6 +1,5 @@
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { PRODUCT_NAMES } from '@agiworkforce/types';
 import { COMPOSER_SEND_ACCEPTED, ChatInput, type ChatInputProps } from '../ChatInput';
 import { useChatStore } from '../../stores/chatStore';
 import { useModelStore } from '../../stores/modelStore';
@@ -32,7 +31,7 @@ function makePicker(overrides: Partial<NonNullable<ChatInputProps['projectPicker
   };
 }
 
-describe('ChatInput work scope (Chat | Work toggle + project/folder picker)', () => {
+describe('ChatInput scope (project or folder picker)', () => {
   beforeEach(() => {
     useChatStore.setState({
       activeConversationId: 'conv-1',
@@ -114,11 +113,10 @@ describe('ChatInput work scope (Chat | Work toggle + project/folder picker)', ()
     expect(screen.queryByText('Skill: fixture-reviewed-skill')).toBeNull();
   });
 
-  it('renders no toggle and keeps the unchanged send signature when the host feeds no picker', () => {
+  it('renders no picker and keeps the unchanged send signature when the host feeds no picker', () => {
     const { onSend, textarea } = renderComposer();
 
-    expect(screen.queryByRole('group', { name: 'Composer mode' })).toBeNull();
-    expect(screen.queryByRole('button', { name: PRODUCT_NAMES.work })).toBeNull();
+    expect(screen.queryByRole('button', { name: /^Project/ })).toBeNull();
 
     fireEvent.change(textarea, { target: { value: 'Plain send' } });
     fireEvent.click(screen.getByRole('button', { name: 'Send message (Enter)' }));
@@ -126,38 +124,30 @@ describe('ChatInput work scope (Chat | Work toggle + project/folder picker)', ()
     expect(onSend).toHaveBeenCalledWith('Plain send', 'ask', undefined, undefined, false);
   });
 
-  it('renders the toggle when the host feeds the picker, and Work reveals the scope chip', () => {
+  it('shows the scope chip when the host feeds the picker, and no choice of a mode', () => {
     renderComposer({ projectPicker: makePicker() });
 
-    expect(screen.queryByRole('group', { name: 'Composer mode' })).not.toBeNull();
-    expect(screen.queryByRole('button', { name: 'Project or folder' })).toBeNull();
-
-    fireEvent.click(screen.getByRole('button', { name: PRODUCT_NAMES.work }));
-
-    expect(
-      screen.getByRole('button', { name: PRODUCT_NAMES.work }).getAttribute('aria-pressed'),
-    ).toBe('true');
     expect(screen.queryByRole('button', { name: 'Project or folder' })).not.toBeNull();
+    expect(screen.queryByRole('group', { name: 'Composer mode' })).toBeNull();
+    expect(screen.queryByRole('button', { name: /^(Chat|(AGI )?Work)$/ })).toBeNull();
   });
 
-  it('keeps ordinary project chat but withholds Work when the host denies the entitlement', () => {
+  it('keeps ordinary project chat but withholds the folder when the host denies the entitlement', () => {
     const picker = makePicker({ activeProjectId: 'p1' });
     const { onSend, textarea } = renderComposer({
       projectPicker: picker,
       canUseAgiWork: false,
       agiWorkUnavailableReason:
-        'Work is not available for this local model. Project chat still works.',
+        'Tasks are not available for this local model. Project chat still works.',
       onSelectFolder: vi.fn(),
     });
 
-    expect(screen.queryByRole('group', { name: 'Composer mode' })).toBeNull();
-    expect(screen.queryByRole('button', { name: PRODUCT_NAMES.work })).toBeNull();
     expect(screen.queryByRole('button', { name: 'Project' })).not.toBeNull();
     expect(screen.queryByRole('status')).toBeNull();
 
     fireEvent.click(screen.getByRole('button', { name: 'Project' }));
     expect(screen.getByRole('status').textContent).toContain(
-      'Work is not available for this local model. Project chat still works.',
+      'Tasks are not available for this local model. Project chat still works.',
     );
     expect(screen.queryByText(/Choose a local folder/)).toBeNull();
 
@@ -172,7 +162,7 @@ describe('ChatInput work scope (Chat | Work toggle + project/folder picker)', ()
       false,
       undefined,
       {
-        workMode: 'chat',
+        workMode: 'auto',
         projectId: 'p1',
       },
     );
@@ -188,7 +178,6 @@ describe('ChatInput work scope (Chat | Work toggle + project/folder picker)', ()
       currentFolderLabel: 'my-folder',
     });
 
-    fireEvent.click(screen.getByRole('button', { name: PRODUCT_NAMES.work }));
     fireEvent.click(screen.getByRole('button', { name: 'Project or folder' }));
     fireEvent.click(screen.getByRole('option', { name: 'Apollo' }));
 
@@ -199,7 +188,6 @@ describe('ChatInput work scope (Chat | Work toggle + project/folder picker)', ()
   it('closes the scope picker on Escape and returns focus to its trigger', () => {
     renderComposer({ projectPicker: makePicker() });
 
-    fireEvent.click(screen.getByRole('button', { name: PRODUCT_NAMES.work }));
     const trigger = screen.getByRole('button', { name: 'Project or folder' });
     fireEvent.click(trigger);
 
@@ -214,7 +202,6 @@ describe('ChatInput work scope (Chat | Work toggle + project/folder picker)', ()
   it('arrow-navigates between project options in the scope picker', () => {
     renderComposer({ projectPicker: makePicker() });
 
-    fireEvent.click(screen.getByRole('button', { name: PRODUCT_NAMES.work }));
     fireEvent.click(screen.getByRole('button', { name: 'Project or folder' }));
 
     fireEvent.keyDown(document, { key: 'ArrowDown' });
@@ -254,14 +241,10 @@ describe('ChatInput work scope (Chat | Work toggle + project/folder picker)', ()
     expect(picker.onSelectProject).toHaveBeenCalledWith(null);
   });
 
-  it('stamps workMode + projectId into the send when scoped', () => {
+  it('lets the server decide a scoped send, with the project stamped in', () => {
     const { onSend, textarea } = renderComposer({
       projectPicker: makePicker({ activeProjectId: 'p1' }),
     });
-
-    expect(
-      screen.getByRole('button', { name: PRODUCT_NAMES.work }).getAttribute('aria-pressed'),
-    ).toBe('true');
 
     fireEvent.change(textarea, { target: { value: 'Scoped send' } });
     fireEvent.click(screen.getByRole('button', { name: 'Send message (Enter)' }));
@@ -274,33 +257,49 @@ describe('ChatInput work scope (Chat | Work toggle + project/folder picker)', ()
       false,
       undefined,
       {
-        workMode: 'agiwork',
+        workMode: 'auto',
         projectId: 'p1',
       },
     );
   });
 
-  it('switching back to Chat clears the scope selection (no hidden project on a Chat send)', () => {
-    const picker = makePicker({ activeProjectId: 'p1' });
-    const onClearFolder = vi.fn();
-    renderComposer({ projectPicker: picker, onClearFolder });
+  it('runs a past task again on the next send only', () => {
+    useChatStore.setState({ pendingTaskRerun: true });
+    const { onSend, textarea } = renderComposer({ projectPicker: makePicker() });
 
-    fireEvent.click(screen.getByRole('button', { name: 'Chat' }));
+    expect(screen.queryByTestId('composer-task-rerun')).not.toBeNull();
+    expect(useChatStore.getState().pendingTaskRerun).toBe(false);
 
-    expect(picker.onSelectProject).toHaveBeenCalledWith(null);
-    expect(onClearFolder).toHaveBeenCalled();
+    fireEvent.change(textarea, { target: { value: 'Watch prices' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Send message (Enter)' }));
+    expect(onSend.mock.calls[0]?.[6]).toEqual({ workMode: 'agiwork', projectId: null });
+    expect(screen.queryByTestId('composer-task-rerun')).toBeNull();
+
+    fireEvent.change(textarea, { target: { value: 'Thanks' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Send message (Enter)' }));
+    expect(onSend.mock.calls[1]?.[6]).toEqual({ workMode: 'auto', projectId: null });
+  });
+
+  it('sends an ordinary message once running the past task again is cancelled', () => {
+    useChatStore.setState({ pendingTaskRerun: true });
+    const { onSend, textarea } = renderComposer({ projectPicker: makePicker() });
+
+    fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
+    expect(screen.queryByTestId('composer-task-rerun')).toBeNull();
+
+    fireEvent.change(textarea, { target: { value: 'Watch prices' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Send message (Enter)' }));
+    expect(onSend.mock.calls[0]?.[6]).toEqual({ workMode: 'auto', projectId: null });
   });
 
   it('offers the local-folder action only when the host feeds the folder seam', () => {
     const { view } = renderComposer({ projectPicker: makePicker() });
 
-    fireEvent.click(screen.getByRole('button', { name: PRODUCT_NAMES.work }));
     fireEvent.click(screen.getByRole('button', { name: 'Project or folder' }));
     expect(screen.queryByText(/Choose a local folder/)).toBeNull();
     view.unmount();
 
     renderComposer({ projectPicker: makePicker(), onSelectFolder: vi.fn() });
-    fireEvent.click(screen.getByRole('button', { name: PRODUCT_NAMES.work }));
     fireEvent.click(screen.getByRole('button', { name: 'Project or folder' }));
     expect(screen.queryByText(/Choose a local folder/)).not.toBeNull();
   });
@@ -309,7 +308,6 @@ describe('ChatInput work scope (Chat | Work toggle + project/folder picker)', ()
     const onCreateProject = vi.fn();
     renderComposer({ projectPicker: makePicker({ onCreateProject }) });
 
-    fireEvent.click(screen.getByRole('button', { name: PRODUCT_NAMES.work }));
     fireEvent.click(screen.getByRole('button', { name: 'Project or folder' }));
     fireEvent.click(screen.getByRole('button', { name: 'Create project' }));
 

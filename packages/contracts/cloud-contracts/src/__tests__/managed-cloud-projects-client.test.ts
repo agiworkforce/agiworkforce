@@ -3,6 +3,7 @@ import {
   ManagedCloudProjectsContractError,
   createManagedCloudProjectsClient,
 } from '../managed-cloud-projects-client';
+import { managedCloudProjectAccess } from '../projects';
 
 const project = {
   id: '0190a000-0000-7000-8000-0000000000d1',
@@ -177,5 +178,14 @@ describe('createManagedCloudProjectsClient', () => {
       ManagedCloudProjectsContractError,
     );
     expect(requestJson).not.toHaveBeenCalled();
+  });
+});
+
+describe('managedCloudProjectAccess', () => {
+  it('reads the caller as owner until the routes say the project was shared with them', () => {
+    expect(managedCloudProjectAccess({})).toBe('owner');
+    expect(managedCloudProjectAccess({ isOrgShared: false, sharedAccess: null })).toBe('owner');
+    expect(managedCloudProjectAccess({ isOrgShared: true, sharedAccess: 'write' })).toBe('editor');
+    expect(managedCloudProjectAccess({ isOrgShared: true, sharedAccess: null })).toBe('viewer');
   });
 });

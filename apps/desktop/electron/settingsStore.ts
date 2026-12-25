@@ -9,6 +9,7 @@ import {
   parsePreferencesFile,
   parseSettingsFile,
 } from './garnishCore';
+import { SettingRefused } from './settingRefused';
 
 export type ShellSettings = GarnishShortcuts & GarnishPreferences;
 
@@ -65,9 +66,10 @@ export function saveSettingsDurably(patch: Partial<ShellSettings>): ShellSetting
     writeSettingsFile(merged);
   } catch (error) {
     console.warn('[settings] could not persist settings.json:', error);
-    throw new Error('The setting could not be saved on this computer, so it was not changed.', {
-      cause: error,
-    });
+    throw new SettingRefused(
+      'The setting could not be saved on this computer, so it was not changed.',
+      { cause: error },
+    );
   }
   cached = merged;
   return merged;

@@ -13,6 +13,7 @@ basis: "code inspection"
 second_reader: "not sampled: statements are code readings that nobody has re-checked"
 last_reviewed: "2026-11-24"
 revision: "f51d16e747"
+corrected_on: "2026-12-25"
 ---
 # F009-10 Usage meter and credit balance
 
@@ -93,7 +94,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 **What the person sees and gets**
 
 - Bar turns warning colour at 90 percent and critical colour at 95 percent (usage-vocabulary.ts:15-19; UsageSection.tsx:330-336).
-- 'Unavailable' with 'Could not read your usage. Retry to load it.' when no data (UsageSection.tsx:301-321).
+- When usage could not be read the page says so with a retry, and shows nothing of a plan before it is read (UsageSection.tsx:301-321).
 - Billing period lapsed message 'Your billing period ended and has not renewed yet...' (UsageSection.tsx:299-300).
 - Error alert text on a failed first load (UsageSection.tsx:1300-1308).
 - Credit expiry lines for bonus and purchased credits (UsageSection.tsx:370-405).
@@ -111,9 +112,9 @@ From reading the code. Not a test result.
 - Web usage page with bars, progress role, aria-label '<label> usage' and aria-valuetext of the detail text (UsageSection.tsx:325-328).
 - Shared fetch of /api/usage with request joining and stale marking on failure (useManagedUsageSummary.ts:67-85).
 - Background refresh every 300,000 ms only when the person is active, and on activity after the interval (useManagedUsageSummary.ts:22, 87-110).
-- Free plan shows Upgrade, not meters (UsageSection.tsx:1313-1328).
+- Free plan shows Upgrade, not meters; a Free account that holds bought credits also sees its balance and what the credits do on Free now (apps/web/features/settings/sections/UsageSection.tsx).
 - Contract priced plans show a link to workspace usage (UsageSection.tsx:1331-1340).
-- Credit balances card hidden for Free and contract plans (UsageSection.tsx:1445).
+- Credit balances card hidden for contract plans, and for Free while no bought credits are held (apps/web/features/settings/sections/UsageSection.tsx).
 - Bonus then purchased order is stated; expiry dates for both (UsageSection.tsx:370-405, 426).
 - Server route reads the summary with a rate limit (apps/web/app/api/usage/route.ts:1-45).
 - CLI prints per-window credit lines, purchased credits with overage state and an 'Add credits' link (apps/cli/src/usage_summary.rs:564-607, 695-706).
@@ -223,7 +224,7 @@ From reading the code. Not a test result.
 | Feature flags | Mobile build switch nativePurchases (storePurchases.json). Other flags none found. |
 | Model compatibility | none found in the code. |
 | Provider restrictions | none found in the code. CLI own-key accounts see 'provider spend is billed by the provider' (usage_summary.rs:346-349). |
-| Local mode | Local inference is free and metered by no AGI plan; the web meter shows managed Cloud use only. CLI says 'no AGI credential, so this session runs local or BYOK' (usage_summary.rs:353-356). |
+| Local mode | Local inference is free and metered by no AGI plan; the web meter shows managed Cloud use only. CLI says 'no AGI credential, so this session runs a local model or uses your key. Run `agi login` to see account usage' (usage_summary.rs:353-356). |
 
 ## 8. States and edge cases
 

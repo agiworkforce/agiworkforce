@@ -69,25 +69,25 @@ describe('Desktop Cloud entitlement projection', () => {
 
   it('prepends canonical Auto and intersects discovery with the hydrated tier and Desktop runtime', () => {
     const discovered = discoveredMaxCatalog();
-    const basic = resolveDesktopCloudPickerModels(discovered, 'basic');
+    const premium = resolveDesktopCloudPickerModels(discovered, 'premium');
     const max = resolveDesktopCloudPickerModels(discovered, 'max');
-    const allowedBasicIds = new Set(
-      getModelsForTierAndSurface('basic', 'desktop/cloud-chat', modelOptions()).map(
+    const allowedPremiumIds = new Set(
+      getModelsForTierAndSurface('premium', 'desktop/cloud-chat', modelOptions()).map(
         (model) => model.id,
       ),
     );
 
-    expect(basic[0]?.id).toBe('auto');
-    expect(basic.slice(1).every((model) => allowedBasicIds.has(model.id))).toBe(true);
-    expect(basic.map((model) => model.id)).not.toContain(
+    expect(premium[0]?.id).toBe('auto');
+    expect(premium.slice(1).every((model) => allowedPremiumIds.has(model.id))).toBe(true);
+    expect(premium.map((model) => model.id)).not.toContain(
       'image-only-row-that-does-not-belong-in-chat',
     );
-    expect(new Set(basic.map((model) => model.id)).size).toBe(basic.length);
-    expect(max.length).toBeGreaterThan(basic.length);
+    expect(new Set(premium.map((model) => model.id)).size).toBe(premium.length);
+    expect(max.length).toBeGreaterThan(premium.length);
   });
 
   it('does not advertise Auto without a live admitted backing model', () => {
-    expect(resolveDesktopCloudPickerModels([], 'basic')).toEqual([]);
+    expect(resolveDesktopCloudPickerModels([], 'premium')).toEqual([]);
   });
 
   it('matches the server billing gates for AGI Work, images, and managed sandboxes', () => {

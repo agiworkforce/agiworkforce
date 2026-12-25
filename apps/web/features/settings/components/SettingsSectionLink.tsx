@@ -5,6 +5,7 @@ import { PageLink } from '@shared/components/layout/EmbeddedPage';
 import {
   settingsSectionPath,
   type WebSettingsContentSection,
+  type WebSettingsHostedSection,
 } from '@/features/settings/lib/web-settings-sections';
 import {
   createContext,
@@ -46,7 +47,7 @@ export function SettingsSectionLink({
   className,
   style,
 }: {
-  section: WebSettingsContentSection;
+  section: WebSettingsContentSection | WebSettingsHostedSection;
   children: ReactNode;
   className?: string;
   style?: CSSProperties;

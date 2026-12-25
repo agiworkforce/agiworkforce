@@ -37,8 +37,6 @@ export default function DownloadError({
       )}
 
       <div className="mt-6 flex flex-col justify-center gap-3 sm:flex-row">
-        {/* The boundary replaces the page's `[data-design="agi"]` root, so the
-            `.agi-*` classes do not resolve here; plain semantic tokens do. */}
         <button
           type="button"
           onClick={reset}

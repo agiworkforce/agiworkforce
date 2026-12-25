@@ -12,6 +12,7 @@ vi.mock('@features/auth/step-up-fetch', () => ({ sendAuthorizedJson: vi.fn() }))
 
 import { PromptEvaluations } from '../components/PromptEvaluations';
 import type { PromptsApi } from '../lib/prompts-client';
+import { httpStatusMessage } from '@/lib/user-error-message';
 
 const PROMPT_ID = '0190a000-0000-7000-8000-0000000000f1';
 const RUN_ID = '0190a000-0000-7000-8000-0000000000f2';
@@ -228,7 +229,7 @@ describe('PromptEvaluations', () => {
     await waitFor(() => expect(api.recordResult).toHaveBeenCalledTimes(2));
     expect(vi.mocked(api.recordResult).mock.calls[0]?.[2]).toMatchObject({
       output: null,
-      error: expect.stringContaining('429'),
+      error: httpStatusMessage(429),
     });
   });
 

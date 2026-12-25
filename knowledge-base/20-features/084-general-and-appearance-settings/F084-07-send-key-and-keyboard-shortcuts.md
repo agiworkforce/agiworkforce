@@ -13,6 +13,7 @@ basis: "code inspection"
 second_reader: "not sampled: statements are code readings that nobody has re-checked"
 last_reviewed: "2026-11-24"
 revision: "f51d16e747"
+corrected_on: "2026-12-25"
 ---
 # F084-07 Send key and keyboard shortcuts
 
@@ -127,6 +128,7 @@ From reading the code. Not a test result.
 - VS Code: three send modes exist in the manifest, config reader, settings panel and composer script (package.json:1251-1266; apps/extension-vscode/src/platform/config.ts:282; settingsProtocol.ts:117; sidebar-webview/webviewContent.ts:5088-5097). The brief lists VS Code send key as missing, which the code contradicts.
 - CLI: seven configurable actions (quit, cycle_mode, cycle_model, redraw, clear_chat, clear_input, open_palette) with defaults, validated, bad config falls back to defaults (apps/cli/src/keybindings.rs:13-60, 108-122). Enter sends and Shift+Enter or Alt+Enter adds a line, fixed (apps/cli/src/tui/tui_app.rs:4072-4090).
 - Chrome: Options lists commands from chrome.commands.getAll and opens chrome://extensions/shortcuts (apps/extension/src/features/options/keyboard-shortcut-rows.ts:38-95; manifest.json commands _execute_action and capture_page).
+- A change to the send switch that did not reach the account is kept in the browser and sent later (apps/web/features/settings/lib/unsent-settings.ts).
 
 **Incomplete**
 

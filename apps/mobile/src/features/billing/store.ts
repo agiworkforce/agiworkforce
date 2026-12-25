@@ -164,6 +164,16 @@ export const useTierStore = create<TierState>()(
         capabilityHandshakeVersion: state.capabilityHandshakeVersion,
         capabilityHandshakeReceived: state.capabilityHandshakeReceived,
       }),
+      // A tier saved by an earlier build may name a plan that no longer exists.
+      merge: (persisted, current) => {
+        const saved = (persisted ?? {}) as Partial<TierState>;
+        return {
+          ...current,
+          ...saved,
+          tier: normalizeBillingPlanTier(saved.tier ?? current.tier),
+          billingTier: normalizeBillingPlanTier(saved.billingTier ?? current.billingTier),
+        };
+      },
       onRehydrateStorage: () => (_state, error) => {
         if (error) console.warn('[tierStore] Hydration failed:', error);
       },

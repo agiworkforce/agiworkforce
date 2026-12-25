@@ -8,7 +8,11 @@ import { cn } from '../cn';
 import { toUserMessage } from '../lib/network-error';
 import { Spinner } from '../primitives/Spinner';
 import { useConfirmAction } from '../primitives/ConfirmAction';
-import { isDirectoryActionConfirmation, isDirectoryActionNotice } from './action-notice';
+import {
+  DirectoryActionConfirmation,
+  isDirectoryActionConfirmation,
+  isDirectoryActionNotice,
+} from './action-notice';
 import { AddMarketplaceDialog } from './AddMarketplaceDialog';
 import { ConnectorDetailView } from './ConnectorDetailView';
 import { CreatePluginDialog } from './CreatePluginDialog';
@@ -16,6 +20,9 @@ import { UploadFileDialog } from './UploadFileDialog';
 import {
   ADD_MARKETPLACE_ACTION_ID,
   ADD_MARKETPLACE_LABEL,
+  ADD_MARKETPLACE_REMOVE_CONFIRM_TITLE,
+  ADD_MARKETPLACE_REMOVE_LABEL,
+  marketplaceRemovalDescription,
   CUSTOM_BADGE,
   DIRECTORY_CATALOG_HEADINGS,
   DIRECTORY_CUSTOM_HEADING,
@@ -232,6 +239,8 @@ function DirectorySectionPanel({
     [adapter],
   );
 
+  const removableSource = data.sources?.find((source) => source.id === refreshableSourceId);
+
   const loadSection = adapter.loadSection;
   useEffect(() => {
     if (remote) return;
@@ -417,6 +426,28 @@ function DirectorySectionPanel({
     [data.entries, data.locked, adapter, section, confirm, runAction],
   );
 
+  /*
+   * Deleting leaves no entry to show, so the panel goes back to where the entry was opened from.
+   * An adapter that asks first runs the deletion from its own confirmation, which closes then.
+   */
+  const deleteAndClose = async (id: string) => {
+    try {
+      await adapter.deleteEntry?.(section, id);
+    } catch (caught: unknown) {
+      if (!isDirectoryActionConfirmation(caught)) throw caught;
+      throw new DirectoryActionConfirmation(
+        caught.title,
+        caught.message,
+        caught.confirmLabel,
+        async () => {
+          await caught.run();
+          setEntryId(null);
+        },
+      );
+    }
+    setEntryId(null);
+  };
+
   const gridActions = {
     onOpen: setEntryId,
     ...(adapter.install && data.installable ? { onInstall: requestInstall } : {}),
@@ -554,12 +585,12 @@ function DirectorySectionPanel({
         adapter.deleteEntry && detail.kind === 'skill' && detail.editable === true
           ? () =>
               confirm({
-                title: deleteSkillConfirmTitle(detail.name),
+                title: deleteSkillConfirmTitle(detail.id),
                 description: DELETE_SKILL_CONFIRM_DESCRIPTION,
                 confirmLabel: DELETE_SKILL_CONFIRM_LABEL,
                 cancelLabel: INSTALL_CONFIRM_CANCEL_LABEL,
                 destructive: true,
-                onConfirm: () => runAction(detail.id, adapter.deleteEntry),
+                onConfirm: () => runGuarded(detail.id, () => deleteAndClose(detail.id)),
               })
           : undefined;
 
@@ -719,6 +750,9 @@ function DirectorySectionPanel({
             onInstall={install}
             onUninstall={remove}
             onRepair={repair}
+            {...(detail.deletable && adapter.deleteEntry
+              ? { onDelete: () => void runGuarded(detail.id, () => deleteAndClose(detail.id)) }
+              : {})}
             {...(edit ? { onEdit: edit } : {})}
             {...(customize ? { onCustomize: customize } : {})}
             {...(submit ? { onSubmit: submit } : {})}
@@ -813,6 +847,29 @@ function DirectorySectionPanel({
                   <Spinner size="sm" aria-label={MARKETPLACE_REFRESHING_LABEL} />
                 ) : null}
                 {MARKETPLACE_REFRESH_LABEL}
+              </button>
+            ) : null}
+            {removableSource && adapter.removeMarketplace ? (
+              <button
+                type="button"
+                disabled={busyId === removableSource.id}
+                onClick={() =>
+                  confirm({
+                    title: ADD_MARKETPLACE_REMOVE_CONFIRM_TITLE,
+                    description: marketplaceRemovalDescription(removableSource.pluginNames ?? []),
+                    confirmLabel: ADD_MARKETPLACE_REMOVE_LABEL,
+                    cancelLabel: INSTALL_CONFIRM_CANCEL_LABEL,
+                    destructive: true,
+                    onConfirm: () =>
+                      runGuarded(removableSource.id, async () => {
+                        await adapter.removeMarketplace?.(removableSource.id);
+                        setSourceId(null);
+                      }),
+                  })
+                }
+                className={cn(DIRECTORY_CREATE_BUTTON, 'text-danger disabled:opacity-50')}
+              >
+                {ADD_MARKETPLACE_REMOVE_LABEL}
               </button>
             ) : null}
             {adapter.createEntry && data.createLabel ? (

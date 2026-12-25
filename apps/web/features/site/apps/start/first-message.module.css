@@ -1,0 +1,101 @@
+.message {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.875rem;
+}
+
+.composer {
+  display: grid;
+  gap: 0.25rem;
+  padding: 1rem 0.75rem 0.75rem 1.25rem;
+  border-radius: var(--corner-overlay);
+  background: var(--s-card);
+  box-shadow:
+    0 0 0 1px var(--s-field),
+    var(--s-lift-panel);
+  transition: box-shadow var(--s-move) var(--s-out);
+}
+
+.composer:focus-within {
+  box-shadow:
+    0 0 0 2px var(--s-mark),
+    var(--s-lift-panel);
+}
+
+.composer textarea {
+  inline-size: 100%;
+  padding: 0.25rem 0.5rem 0 0;
+  border: 0;
+  outline: 0;
+  background: none;
+  color: var(--s-ink);
+  font: 440 var(--s-t-lead) / 1.5 var(--s-body);
+  resize: none;
+  field-sizing: content;
+  min-block-size: 3.75rem;
+  max-block-size: 12rem;
+}
+
+[data-site] .composer textarea:focus-visible {
+  outline: 0;
+}
+
+.composer textarea::placeholder {
+  color: var(--s-soft);
+}
+
+.composer button {
+  display: inline-flex;
+  align-items: center;
+  justify-self: end;
+  gap: 0.5rem;
+  min-block-size: 2.75rem;
+  padding: 0 1rem 0 1.125rem;
+  border: 0;
+  border-radius: var(--corner-pill);
+  background: var(--s-chip);
+  color: var(--s-ink);
+  font: 560 var(--s-t-small) / 1 var(--s-body);
+  cursor: pointer;
+  transition:
+    background-color var(--s-move) linear,
+    color var(--s-move) linear;
+}
+
+.composer button[data-ready] {
+  background: var(--s-blue);
+  box-shadow: var(--s-press-edge);
+  color: var(--s-on-blue);
+}
+
+.composer button svg {
+  inline-size: 1.0625rem;
+  block-size: 1.0625rem;
+}
+
+[data-site] .example:global(.s-chip) {
+  min-block-size: 2rem;
+  max-inline-size: 100%;
+  border: 0;
+  line-height: 1.35;
+  text-align: start;
+  white-space: normal;
+  cursor: pointer;
+}
+
+@media (hover: hover) {
+  .composer button[data-ready]:hover {
+    background: var(--s-blue-press);
+  }
+
+  [data-site] .example:global(.s-chip):hover {
+    background: var(--s-line);
+  }
+}
+
+@media (pointer: coarse) {
+  [data-site] .example:global(.s-chip) {
+    min-block-size: 2.75rem;
+    padding-block: 0.375rem;
+  }
+}

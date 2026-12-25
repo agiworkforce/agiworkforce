@@ -210,7 +210,7 @@ Entry point: Composer attach Size of the work: small.
 
 **With different models, providers and the one subscription.** Limits come from the AGI Subscription entitlement and the file policy, not from the model. A smaller model context may reduce what is read, with a notice, not what is accepted.
 
-**Current implementation, as this trace read it on 2026-11-24: partly built.** Web: 20 files, 500 MiB paid, 25 MiB Free and Basic, images 20 MiB and 8000 px. Mobile: 25 MB each and per message, 20 files. The feature pages and the ledger may say otherwise per app; follow the item links.
+**Current implementation, as this trace read it on 2026-11-24: partly built.** Web: 20 files, 500 MiB paid, 25 MiB Free, images 20 MiB and 8000 px. Mobile: 25 MB each and per message, 20 files. The feature pages and the ledger may say otherwise per app; follow the item links.
 
 - Capability ledger items: S14.23
 - Comparison list ids: MP32, WP84

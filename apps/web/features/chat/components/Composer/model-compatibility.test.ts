@@ -247,11 +247,11 @@ describe('evaluateModelCompatibility on a plan whose chats differ by model', () 
   });
 
   it('does not bound a switch by the plan budget on a plan that summarises in place', () => {
-    // Basic summarises in place past its budget, so a chat that fits the model's own window
+    // Premium summarises in place past its budget, so a chat that fits the model's own window
     // switches without a warning, as it did before D-2026-12-07-01. Paid plans are unchanged.
     const result = evaluateModelCompatibility(
       smaller,
-      request({ messages: history, planTier: 'basic' }),
+      request({ messages: history, planTier: 'premium' }),
     );
     expect(result.findings).toEqual([]);
     expect(result.fullOnPlan).toBeUndefined();

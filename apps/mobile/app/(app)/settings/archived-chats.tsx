@@ -335,7 +335,7 @@ export default function ArchivedChatsScreen() {
       let consumed = false;
       Alert.alert(
         'Delete this chat?',
-        `"${conversation.title}" is removed from every device; restore it from Recently deleted on the web.`,
+        `"${conversation.title}" is removed from every device; restore it from Recently deleted on the web. Its share links stop working, and pages published from it are deleted for good.`,
         [
           {
             text: 'Cancel',
@@ -365,7 +365,7 @@ export default function ArchivedChatsScreen() {
       let consumed = false;
       Alert.alert(
         'Delete all archived chats?',
-        'Every archived chat is removed from every device; restore them from Recently deleted on the web.',
+        'Every archived chat is removed from every device; restore them from Recently deleted on the web. Their share links stop working, and pages published from them are deleted for good.',
         [
           {
             text: 'Cancel',

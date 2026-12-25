@@ -93,7 +93,7 @@ const SUPPORT: readonly string[] = [
   'how do I make a schedule that runs every day',
   'how do I invite a teammate to my workspace',
   'is support available 24/7',
-  'what is the difference between Basic and Premium',
+  'what is the difference between Free and Premium',
   'who is the admin of my workspace',
   'what is the weather tool and how do I turn it on',
   'how do I act as an admin for another workspace',

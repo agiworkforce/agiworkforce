@@ -72,6 +72,21 @@ export async function saveScheduleShare(
   return share;
 }
 
+export async function getScheduleShare(
+  db: DatabaseAdapter,
+  userId: string,
+  taskId: string,
+): Promise<ManagedCloudScheduleShare | null> {
+  const [row] = await db.query<ShareRow>(
+    `select token, snapshot, created_at
+       from scheduled_task_shares
+      where user_id = $1 and task_id = $2 and revoked_at is null
+      limit 1`,
+    [userId, taskId],
+  );
+  return row ? toShare(row) : null;
+}
+
 export async function unshareSchedule(
   db: DatabaseAdapter,
   userId: string,

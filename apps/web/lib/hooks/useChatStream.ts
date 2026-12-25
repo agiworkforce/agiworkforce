@@ -1058,6 +1058,8 @@ interface PendingTurn {
   decisions: Map<string, ToolApprovalDecision>;
   resolving: boolean;
   guidance?: string;
+  /** The last answer's request got no reply, so the server may hold it already. */
+  answerUnconfirmed?: boolean;
 }
 
 const pendingTurns = new Map<string, PendingTurn>();
@@ -1120,10 +1122,31 @@ function useExpiredPausedTurnsVersion(): number {
   );
 }
 
-function markPausedTurnExpired(assistantMessageId: string): void {
-  expiredPausedTurnIds.add(assistantMessageId);
+function notifyPausedTurnListeners(): void {
   expiredPausedTurnsVersion += 1;
   for (const listener of expiredPausedTurnListeners) listener();
+}
+
+function markPausedTurnExpired(assistantMessageId: string): void {
+  expiredPausedTurnIds.add(assistantMessageId);
+  notifyPausedTurnListeners();
+}
+
+const unsentPausedAnswerIds = new Set<string>();
+
+function markPausedAnswerUnsent(assistantMessageId: string, unsent: boolean): void {
+  if (unsentPausedAnswerIds.has(assistantMessageId) === unsent) return;
+  if (unsent) unsentPausedAnswerIds.add(assistantMessageId);
+  else unsentPausedAnswerIds.delete(assistantMessageId);
+  notifyPausedTurnListeners();
+}
+
+/** The last answer to this message's request never reached the server, so the request is open again. */
+export function isPausedAnswerUnsent(assistantMessageId: string): boolean {
+  return (
+    unsentPausedAnswerIds.has(assistantMessageId) &&
+    (isApprovalTurnLive(assistantMessageId) || isInputTurnLive(assistantMessageId))
+  );
 }
 
 export function __resetPendingTurnsForTests(): void {
@@ -1131,6 +1154,7 @@ export function __resetPendingTurnsForTests(): void {
   pendingInputTurns.clear();
   remoteApprovalWatches.clear();
   expiredPausedTurnIds.clear();
+  unsentPausedAnswerIds.clear();
 }
 
 function isPausedTurnSuperseded(conversationId: string, assistantMessageId: string): boolean {
@@ -2193,7 +2217,19 @@ async function consumeAssistantStream(ctx: ConsumeStreamContext): Promise<Stream
   }
   let streamWorkWithheld: WorkWithheldReason | undefined;
   const applyWorkModeSignal = (mode: unknown, withheld: unknown) => {
-    if (readWorkModeSignal(mode) === AGI_WORK_MODE) store.markConversationWork(conversationId);
+    if (readWorkModeSignal(mode) === AGI_WORK_MODE) {
+      store.markConversationWork(conversationId);
+      updateMessage(
+        assistantMessageId,
+        {
+          ranAsTask: true,
+          // A task is presented as work that outlives the tab, so the reader is
+          // owed a correction when the server could not make it durable.
+          ...(runHandle ? { turnDetachable: runHandle.detachable } : {}),
+        },
+        conversationId,
+      );
+    }
     const reason = readWorkWithheldSignal(withheld);
     if (!reason || reason === streamWorkWithheld) return;
     streamWorkWithheld = reason;
@@ -4974,7 +5010,7 @@ export function useChatStream(
             turnId: assistantMessageId,
             summary:
               options.workMode === 'agiwork'
-                ? 'Starting AGI Work'
+                ? 'Starting the task'
                 : deriveAgentActivityLabel({
                     kind: 'idle',
                     modelName: getModelMetadataById(model)?.name,
@@ -5430,13 +5466,11 @@ export function useChatStream(
                   authority,
                   settlement: request,
                 });
-                // AGI Work is the only mode sold as work that outlives the tab,
-                // so it is the only one that owes the reader a correction when
-                // the server could not give it the durable transport.
+                // A task the caller asked for by mode gets no mode header back.
                 if (options.workMode === 'agiwork') {
                   updateMessage(
                     assistantMessageId,
-                    { turnDetachable: handle.detachable },
+                    { ranAsTask: true, turnDetachable: handle.detachable },
                     conversationId,
                   );
                 }
@@ -6308,6 +6342,7 @@ export function useResolveToolApproval(
       const request = requests.begin(turn.conversationId, assistantMessageId);
       const abortController = request.controller;
       try {
+        markPausedAnswerUnsent(assistantMessageId, false);
         turn.decisions.set(toolCallId, decision);
         const trimmedGuidance = guidance?.trim();
         if (trimmedGuidance) {
@@ -6382,6 +6417,8 @@ export function useResolveToolApproval(
           if (!tokenOwnerCurrent(getAuthToken)) return;
           turn.resolving = false;
           turn.decisions.clear();
+          delete turn.guidance;
+          markPausedAnswerUnsent(assistantMessageId, true);
           for (const call of turn.calls) {
             updateToolEntry(
               assistantMessageId,
@@ -6479,6 +6516,7 @@ export function useResolveToolApproval(
         setLoading(true, turn.conversationId);
         setError(null, turn.conversationId);
 
+        let answered = false;
         try {
           const resumeOperationId = crypto.randomUUID();
           const hostContext = await readChatHostContext(turn.conversationId);
@@ -6503,6 +6541,7 @@ export function useResolveToolApproval(
             }),
             signal: abortController.signal,
           });
+          answered = true;
 
           if (!response.ok) {
             throw await chatApiErrorFromResponse(response, `Resume failed: ${response.status}`);
@@ -6575,13 +6614,27 @@ export function useResolveToolApproval(
         } catch (error) {
           if (!tokenOwnerCurrent(getAuthToken)) return;
           if (error instanceof ChatApiError) {
-            if (error.status !== undefined && ANSWERED_APPROVAL_STATUSES.has(error.status)) {
+            const answeredElsewhere =
+              error.status !== undefined && ANSWERED_APPROVAL_STATUSES.has(error.status);
+            // The refusal may be about this turn's own earlier answer, sent on a
+            // connection that dropped before the reply. The run says which it was.
+            const refusedOwnAnswer = answeredElsewhere && turn.answerUnconfirmed === true;
+            delete turn.answerUnconfirmed;
+            if (answeredElsewhere && !refusedOwnAnswer) {
               await closeAnsweredApprovalTurn(getVisibleErrorMessage(error));
             } else {
               await restoreApprovalControls();
             }
             if (!tokenOwnerCurrent(getAuthToken)) return;
             setError(getVisibleErrorMessage(error), turn.conversationId);
+            stopStreaming(turn.conversationId);
+            setLoading(false, turn.conversationId);
+            return;
+          }
+          if (!answered && !abortController.signal.aborted) {
+            turn.answerUnconfirmed = true;
+            await restoreApprovalControls();
+            if (!tokenOwnerCurrent(getAuthToken)) return;
             stopStreaming(turn.conversationId);
             setLoading(false, turn.conversationId);
             return;
@@ -6651,6 +6704,7 @@ function useResolveToolInput(
       const request = requests.begin(turn.conversationId, assistantMessageId);
       const abortController = request.controller;
       try {
+        markPausedAnswerUnsent(assistantMessageId, false);
         turn.resolving = true;
 
         for (const call of turn.calls) {
@@ -6669,6 +6723,7 @@ function useResolveToolInput(
           if (!tokenOwnerCurrent(getAuthToken)) return;
           turn.resolving = false;
           turn.responses.clear();
+          markPausedAnswerUnsent(assistantMessageId, true);
           for (const call of turn.calls) {
             updateToolEntry(
               assistantMessageId,
@@ -6738,6 +6793,7 @@ function useResolveToolInput(
         setLoading(true, turn.conversationId);
         setError(null, turn.conversationId);
 
+        let answered = false;
         try {
           const hostContext = await readChatHostContext(turn.conversationId);
           const headers = await addCsrfHeaders({
@@ -6757,6 +6813,7 @@ function useResolveToolInput(
             body: JSON.stringify(resumeRequest),
             signal: abortController.signal,
           });
+          answered = true;
 
           if (!response.ok) {
             throw await chatApiErrorFromResponse(response, `Resume failed: ${response.status}`);
@@ -6835,6 +6892,12 @@ function useResolveToolInput(
             }
             if (!tokenOwnerCurrent(getAuthToken)) return false;
             setError(getVisibleErrorMessage(error), turn.conversationId);
+            stopStreaming(turn.conversationId);
+            setLoading(false, turn.conversationId);
+            return false;
+          }
+          if (!answered && !abortController.signal.aborted) {
+            restoreInputControls();
             stopStreaming(turn.conversationId);
             setLoading(false, turn.conversationId);
             return false;

@@ -1,116 +1,107 @@
 import { expect, test } from '@playwright/test';
-import { HERO } from '../features/marketing/components/landing/landing-content';
-import { routeIsServed } from './route-availability';
 
-const ROUTES = ['/', '/dev/landing-preview'];
+const ROUTE = '/';
 const PHONE = { width: 390, height: 844 };
 const MIN_TARGET_PX = 44;
-const SHEET_GROUPS = ['Products', 'Solutions', 'Resources'];
-const SHEET_LINKS = [
-  'Features',
-  'Downloads',
-  'All solutions',
-  'Pricing',
-  'Contact sales',
-  'Sign in',
-  HERO.primary.label,
-];
+const PRIMARY_ACTION = 'Try chat';
+const GROUPS: Record<string, readonly string[]> = {
+  Products: ['Features', 'Downloads'],
+  Solutions: ['All use cases'],
+  Resources: ['Help center'],
+};
 
-for (const route of ROUTES) {
-  test.describe(`marketing mobile navigation on ${route}`, () => {
-    test.use({ viewport: PHONE });
+test.describe(`marketing mobile navigation on ${ROUTE}`, () => {
+  test.use({ viewport: PHONE });
 
-    test.beforeEach(async ({ page }) => {
-      const response = await page.goto(route, { waitUntil: 'networkidle' });
-      // llm-guardrail-allow: the dev preview route answers 404 on a production build, so this is not a skipped check
-      test.skip(!(await routeIsServed(page, response)), `${route} is not served by this build`);
-    });
-
-    test('the header nav is unreachable without the menu button below 768px', async ({ page }) => {
-      await expect(page.locator('nav[aria-label="Primary"]')).toBeHidden();
-
-      const trigger = page.getByRole('button', { name: 'Menu' });
-      await expect(trigger).toBeVisible();
-
-      const box = await trigger.boundingBox();
-      expect(box).not.toBeNull();
-      expect(box?.width ?? 0).toBeGreaterThanOrEqual(MIN_TARGET_PX);
-      expect(box?.height ?? 0).toBeGreaterThanOrEqual(MIN_TARGET_PX);
-    });
-
-    test('the sheet carries every header destination and the primary call to action', async ({
-      page,
-    }) => {
-      await page.getByRole('button', { name: 'Menu' }).click();
-
-      const sheet = page.getByRole('dialog');
-      await expect(sheet).toBeVisible();
-
-      const nav = sheet.getByRole('navigation', { name: 'Site' });
-      for (const group of SHEET_GROUPS) {
-        await expect(nav.getByText(group, { exact: true })).toBeVisible();
-      }
-      for (const label of SHEET_LINKS) {
-        await expect(nav.getByRole('link', { name: label })).toBeVisible();
-      }
-
-      await expect(nav.getByRole('link', { name: 'Pricing' })).toHaveAttribute('href', '/pricing');
-      await expect(nav.getByRole('link', { name: HERO.primary.label })).toHaveAttribute(
-        'href',
-        /^\/login\?redirectTo=/,
-      );
-    });
-
-    test('escape closes the sheet and returns focus to the menu button', async ({ page }) => {
-      const trigger = page.getByRole('button', { name: 'Menu' });
-      await trigger.click();
-
-      const sheet = page.getByRole('dialog');
-      await expect(sheet).toBeVisible();
-
-      await page.keyboard.press('Escape');
-      await expect(sheet).toBeHidden();
-
-      await expect(trigger).toBeFocused();
-    });
-
-    test('the close control stays visible while the long link list scrolls', async ({ page }) => {
-      const trigger = page.getByRole('button', { name: 'Menu', exact: true });
-      await trigger.click();
-      const sheet = page.getByRole('dialog');
-      const close = sheet.getByRole('button', { name: 'Close', exact: true });
-      const before = await close.boundingBox();
-      const body = sheet.locator('.agi-ds-mobile-nav-body');
-      await body.evaluate((el) => {
-        el.scrollTop = el.scrollHeight;
-      });
-      expect(await body.evaluate((el) => el.scrollTop)).toBeGreaterThan(0);
-      await expect(close).toBeInViewport();
-      expect((await close.boundingBox())?.y).toBe(before?.y);
-      await close.click();
-      await expect(sheet).toBeHidden();
-      await expect(trigger).toBeFocused();
-    });
-
-    test('the page behind the sheet cannot scroll while it is open', async ({ page }) => {
-      const overflowWhileClosed = await page.evaluate(
-        () => getComputedStyle(document.body).overflow,
-      );
-      expect(overflowWhileClosed).not.toBe('hidden');
-
-      await page.getByRole('button', { name: 'Menu' }).click();
-      await expect(page.getByRole('dialog')).toBeVisible();
-
-      await expect
-        .poll(() => page.evaluate(() => getComputedStyle(document.body).overflow))
-        .toBe('hidden');
-
-      await page.keyboard.press('Escape');
-      await expect(page.getByRole('dialog')).toBeHidden();
-
-      await expect
-        .poll(() => page.evaluate(() => getComputedStyle(document.body).overflow))
-        .not.toBe('hidden');
-    });
+  test.beforeEach(async ({ page }) => {
+    expect((await page.goto(ROUTE, { waitUntil: 'networkidle' }))?.status()).toBe(200);
   });
-}
+
+  test('the header nav is unreachable without the menu button on a phone', async ({ page }) => {
+    await expect(page.locator('nav[aria-label="Primary"]')).toBeHidden();
+
+    const trigger = page.getByRole('button', { name: 'Menu', exact: true });
+    await expect(trigger).toBeVisible();
+
+    const box = await trigger.boundingBox();
+    expect(box?.width ?? 0).toBeGreaterThanOrEqual(MIN_TARGET_PX);
+    expect(box?.height ?? 0).toBeGreaterThanOrEqual(MIN_TARGET_PX);
+  });
+
+  test('the sheet opens every group in place and carries the ways in', async ({ page }) => {
+    await page.getByRole('button', { name: 'Menu', exact: true }).click();
+
+    const sheet = page.getByRole('dialog');
+    const nav = sheet.getByRole('navigation', { name: 'Site' });
+    for (const [group, links] of Object.entries(GROUPS)) {
+      const name = nav.getByRole('button', { name: group, exact: true });
+      if ((await name.getAttribute('aria-expanded')) !== 'true') await name.click();
+      await expect(name).toHaveAttribute('aria-expanded', 'true');
+      for (const link of links) {
+        await expect(nav.getByRole('link', { name: link, exact: true })).toBeVisible();
+      }
+    }
+
+    await expect(nav.getByRole('link', { name: 'Pricing', exact: true })).toHaveAttribute(
+      'href',
+      '/pricing',
+    );
+    await expect(nav.getByRole('link', { name: 'Contact sales', exact: true })).toBeVisible();
+    await expect(sheet.getByRole('link', { name: 'Sign in', exact: true })).toBeVisible();
+    await expect(sheet.getByRole('link', { name: PRIMARY_ACTION, exact: true })).toHaveAttribute(
+      'href',
+      /^\/login\?redirectTo=/,
+    );
+  });
+
+  test('escape closes the sheet and returns focus to the menu button', async ({ page }) => {
+    const trigger = page.getByRole('button', { name: 'Menu', exact: true });
+    await trigger.click();
+
+    const sheet = page.getByRole('dialog');
+    await expect(sheet).toBeVisible();
+
+    await page.keyboard.press('Escape');
+    await expect(sheet).toBeHidden();
+
+    await expect(trigger).toBeFocused();
+  });
+
+  test('the close control and the action stay in reach while the links scroll', async ({
+    page,
+  }) => {
+    const trigger = page.getByRole('button', { name: 'Menu', exact: true });
+    await trigger.click();
+    const sheet = page.getByRole('dialog');
+    const close = sheet.getByRole('button', { name: 'Close', exact: true });
+    const before = await close.boundingBox();
+    const nav = sheet.getByRole('navigation', { name: 'Site' });
+    await nav.getByRole('button', { name: 'Products', exact: true }).click();
+    await expect
+      .poll(() => nav.evaluate((element) => element.scrollHeight - element.clientHeight))
+      .toBeGreaterThan(0);
+    await nav.evaluate((element) => {
+      element.scrollTop = element.scrollHeight;
+    });
+    expect(await nav.evaluate((element) => element.scrollTop)).toBeGreaterThan(0);
+    await expect(close).toBeInViewport();
+    await expect(sheet.getByRole('link', { name: PRIMARY_ACTION, exact: true })).toBeInViewport();
+    expect((await close.boundingBox())?.y).toBe(before?.y);
+    await close.click();
+    await expect(sheet).toBeHidden();
+    await expect(trigger).toBeFocused();
+  });
+
+  test('the page behind the sheet cannot scroll while it is open', async ({ page }) => {
+    const overflow = () => page.evaluate(() => getComputedStyle(document.body).overflow);
+    expect(await overflow()).not.toBe('hidden');
+
+    await page.getByRole('button', { name: 'Menu', exact: true }).click();
+    await expect(page.getByRole('dialog')).toBeVisible();
+    await expect.poll(overflow).toBe('hidden');
+
+    await page.keyboard.press('Escape');
+    await expect(page.getByRole('dialog')).toBeHidden();
+    await expect.poll(overflow).not.toBe('hidden');
+  });
+});

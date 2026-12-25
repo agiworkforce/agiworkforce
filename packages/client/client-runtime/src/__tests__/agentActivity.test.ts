@@ -154,13 +154,13 @@ describe('portable agent activity projection', () => {
     const starting = startAgentActivityLocally({
       sessionId: 'session-1',
       turnId: 'turn-1',
-      summary: 'Starting AGI Work',
+      summary: 'Starting the task',
       startedAtMs: 900,
     });
     expect(starting).toMatchObject({
       status: 'running',
       lastSequence: -1,
-      entries: [expect.objectContaining({ summary: 'Starting AGI Work', status: 'running' })],
+      entries: [expect.objectContaining({ summary: 'Starting the task', status: 'running' })],
     });
 
     const canonical = applyAgentActivityEvent(
@@ -175,7 +175,7 @@ describe('portable agent activity projection', () => {
     expect(canonical.entries).toEqual([
       expect.objectContaining({ summary: 'Planning the workspace task', status: 'running' }),
     ]);
-    expect(JSON.stringify(canonical)).not.toContain('Starting AGI Work');
+    expect(JSON.stringify(canonical)).not.toContain('Starting the task');
   });
 
   it('shows a queued call as waiting, then its command, its writes and the turn diff', () => {
@@ -274,7 +274,7 @@ describe('portable agent activity projection', () => {
     const starting = startAgentActivityLocally({
       sessionId: 'session-1',
       turnId: 'turn-1',
-      summary: 'Starting AGI Work',
+      summary: 'Starting the task',
       startedAtMs: 900,
     });
 
@@ -303,14 +303,14 @@ describe('portable agent activity projection', () => {
     const tool = next.entries.find((entry) => entry.id === 'tool:native-web-search');
     expect(isToolEntry(tool)).toBe(true);
     expect(tool).toMatchObject({ summary: 'Reading 3 sources', status: 'running' });
-    expect(JSON.stringify(next)).not.toContain('Starting AGI Work');
+    expect(JSON.stringify(next)).not.toContain('Starting the task');
   });
 
   it('can complete a local starting action when a provider returns without activity events', () => {
     const starting = startAgentActivityLocally({
       sessionId: 'session-1',
       turnId: 'turn-1',
-      summary: 'Starting AGI Work',
+      summary: 'Starting the task',
       startedAtMs: 900,
     });
     const completed = finishAgentActivityLocally(starting, {
@@ -779,7 +779,7 @@ describe('run outcome versus stop reason', () => {
     let state = startAgentActivityLocally({
       sessionId: 'session-1',
       turnId: 'turn-1',
-      summary: 'Starting AGI Work',
+      summary: 'Starting the task',
       startedAtMs: 900,
     });
     let sequence = 0;
@@ -833,7 +833,7 @@ describe('run outcome versus stop reason', () => {
     let state = startAgentActivityLocally({
       sessionId: 'session-1',
       turnId: 'turn-1',
-      summary: 'Starting AGI Work',
+      summary: 'Starting the task',
       startedAtMs: 900,
     });
     state = applyAgentActivityEvent(state, envelope(1, { type: 'stop', reason: 'cancelled' }));

@@ -7,7 +7,8 @@ export function isQuickAskPath(pathname: string | null | undefined): boolean {
 
 export const NEW_CHAT_DRAFT_PARAM = 'q';
 export const NEW_CHAT_SOURCE_PARAM = 'from';
-export const NEW_CHAT_MODE_PARAM = 'mode';
+/** Older links carried a mode; it is read by nothing and only stripped from the address. */
+export const RETIRED_NEW_CHAT_MODE_PARAM = 'mode';
 
 export const NEW_CHAT_SOURCE_KINDS = [
   'conversation',
@@ -20,8 +21,6 @@ export const NEW_CHAT_SOURCE_KINDS = [
 
 export type NewChatSourceKind = (typeof NEW_CHAT_SOURCE_KINDS)[number];
 
-export type NewChatWorkMode = 'chat' | 'agiwork';
-
 export interface NewChatSource {
   kind: NewChatSourceKind;
   id: string;
@@ -29,7 +28,6 @@ export interface NewChatSource {
 
 export interface NewChatEntry {
   draft: string;
-  workMode: NewChatWorkMode;
   source: NewChatSource | null;
 }
 
@@ -61,7 +59,6 @@ export function buildNewChatHref(entry: Partial<NewChatEntry> = {}): string {
   const draft = entry.draft?.trim().slice(0, MAX_DRAFT_LENGTH) ?? '';
   if (draft) params.set(NEW_CHAT_DRAFT_PARAM, draft);
   if (entry.source) params.set(NEW_CHAT_SOURCE_PARAM, formatNewChatSource(entry.source));
-  if (entry.workMode === 'agiwork') params.set(NEW_CHAT_MODE_PARAM, entry.workMode);
   const query = params.toString();
   return query ? `${NEW_CHAT_PATH}?${query}` : NEW_CHAT_PATH;
 }
@@ -70,10 +67,8 @@ export function parseNewChatEntry(params: URLSearchParams | null | undefined): N
   if (!params) return null;
   const draft = (params.get(NEW_CHAT_DRAFT_PARAM) ?? '').trim().slice(0, MAX_DRAFT_LENGTH);
   const source = parseNewChatSource(params.get(NEW_CHAT_SOURCE_PARAM));
-  const workMode: NewChatWorkMode =
-    params.get(NEW_CHAT_MODE_PARAM) === 'agiwork' ? 'agiwork' : 'chat';
   if (!draft && !source) return null;
-  return { draft, workMode, source };
+  return { draft, source };
 }
 
 const MAX_QUOTE_LENGTH = 500;
@@ -91,7 +86,7 @@ export function stripNewChatParams(
   const next = new URLSearchParams(params);
   next.delete(NEW_CHAT_DRAFT_PARAM);
   next.delete(NEW_CHAT_SOURCE_PARAM);
-  next.delete(NEW_CHAT_MODE_PARAM);
+  next.delete(RETIRED_NEW_CHAT_MODE_PARAM);
   const query = next.toString();
   return query ? `${surfaceRoot}?${query}` : surfaceRoot;
 }

@@ -11,8 +11,9 @@ import {
   COMPOSER_EDITOR_MODES,
   COMPOSER_EDITOR_QUERY_PARAM,
 } from '@features/chat/lib/composer-editor-gate';
+import { __resetPageAccountForTests, notePageAccount } from '@shared/stores/page-account';
 import { ChatComposerNew } from './ChatComposerNew';
-import { __resetComposerDraftStorageForTests } from './composer-draft-storage';
+import { __resetComposerDraftStorageForTests, adoptKeptDrafts } from './composer-draft-storage';
 
 /**
  * The empty-state and in-conversation composers are different positions in
@@ -132,6 +133,7 @@ beforeEach(() => {
   // into the next would be a reload none of them performed.
   window.localStorage.clear();
   window.sessionStorage.clear();
+  __resetPageAccountForTests();
   __resetComposerDraftStorageForTests();
   useBillingStore.setState({ subscription: PREMIUM_SUBSCRIPTION });
   useChatStore.setState({
@@ -187,6 +189,29 @@ describe('draft survives a composer remount · textarea arm', () => {
     render(<ChatComposerNew onSend={vi.fn()} conversationId="conv-1" />);
 
     expect(textarea().value).toBe(DRAFT);
+  });
+
+  it('takes in what was kept through an ended session, and sends no waiting message by itself', async () => {
+    const onSend = vi.fn();
+    act(() => notePageAccount('user-1'));
+    render(<ChatComposerNew onSend={onSend} conversationId="conv-1" />);
+    typeInTextarea('typed since');
+
+    act(() =>
+      adoptKeptDrafts('user-1', {
+        'agi-composer-draft:v2:earlier-tab:conv-1': JSON.stringify({
+          version: 2,
+          text: DRAFT,
+          accountId: 'user-1',
+          queued: [{ id: 'q1', text: 'a waiting message' }],
+          updatedAt: 1,
+        }),
+      }),
+    );
+
+    expect(textarea().value).toBe(`${DRAFT}\n\ntyped since`);
+    expect(await screen.findByText(/Queued: a waiting message/)).toBeInTheDocument();
+    expect(onSend).not.toHaveBeenCalled();
   });
 
   it('leaves the composer empty when the remount lands on another conversation', async () => {

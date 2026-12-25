@@ -6,6 +6,7 @@ features: ["F016-01", "F016-02", "F016-03", "F016-04", "F016-05", "F016-06", "F0
 basis: "code inspection"
 last_reviewed: "2026-11-24"
 revision: "f51d16e747"
+corrected_on: "2026-12-25"
 ---
 # 16. User-message components
 
@@ -41,7 +42,7 @@ Requirement items for this area: [10-requirements/capabilities/016-user-message-
 6. **Page between versions.** VariantPager shows n/m and calls onSelectVariant with the previous or next message id; the page switches the active path. (`apps/web/features/chat/components/messages/VariantPager.tsx:44`, `apps/web/features/chat/pages/WebChatPage.tsx:7755`)
 7. **Retry a failed turn.** If the last user message has no good reply, the banner offers Retry, which rolls back that turn and sends it again. (`apps/web/features/chat/lib/retryable-turn.ts:19`, `apps/web/features/chat/pages/WebChatPage.tsx:5686`, `apps/web/features/chat/pages/WebChatPage.tsx:5704`, `apps/web/features/chat/pages/WebChatPage.tsx:7565`)
 8. **Branch.** The hook posts to the branches route; the route validates, applies the rate limit and calls forkConversation, which copies the thread in a transaction. (`apps/web/features/chat/hooks/use-conversation-branches.ts:103`, `apps/web/app/api/chat/conversations/[id]/branches/route.ts:52`, `apps/web/lib/services/conversation-branch-service.ts:194`)
-9. **Queue and draft.** The composer queues follow-ups in memory; the draft hook saves unsent text to the conversation row with a revision. (`apps/web/features/chat/components/Composer/ChatComposerNew.tsx:910`, `apps/web/features/chat/hooks/use-conversation-draft-sync.ts:84`, `apps/web/app/api/chat/conversations/[id]/route.ts:208`)
+9. **Queue and draft.** The composer keeps queued follow-ups per chat, in the store and in the browser draft record, so they survive a reload; the draft hook saves unsent text to the conversation row with a revision. (`apps/web/features/chat/components/Composer/ChatComposerNew.tsx:1023`, `apps/web/features/chat/hooks/use-conversation-draft-sync.ts:84`, `apps/web/app/api/chat/conversations/[id]/route.ts:208`)
 
 ## Files to know
 

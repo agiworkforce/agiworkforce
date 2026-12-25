@@ -13,6 +13,7 @@ basis: "code inspection"
 second_reader: "not sampled: statements are code readings that nobody has re-checked"
 last_reviewed: "2026-11-24"
 revision: "f51d16e747"
+corrected_on: "2026-12-25"
 ---
 # F059-07 Edit or redirect a pending action
 
@@ -61,7 +62,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 **Where to find it**
 
 - Web: Approvals button (ShieldCheck icon, label 'Approvals') in the chat header opens a popover with a guidance box per request (apps/web/features/chat/components/approvals/ApprovalInbox.tsx:116,237). The inline tool card has Allow and Deny only (packages/ui/unified-chat/src/components/ToolCallCard.tsx:419).
-- Web and Desktop Tasks page (web page titled 'Work history', route /tasks; Desktop renders the same TasksPage): card 'Waiting for your approval' with a box 'Add guidance to steer this run (optional)' (packages/ui/unified-chat/src/components/tasks/TasksPage.tsx:891,921; apps/web/app/tasks/page.tsx:16; apps/desktop/src/features/tasks/DesktopTasks.tsx:13).
+- Web and Desktop Tasks page (web page titled 'Tasks', route /tasks; Desktop renders the same TasksPage): card 'Waiting for your approval' with a box 'Add guidance to steer this run (optional)' (packages/ui/unified-chat/src/components/tasks/TasksPage.tsx:891,921; apps/web/app/tasks/page.tsx:16; apps/desktop/src/features/tasks/DesktopTasks.tsx:13).
 - Mobile chat: approval card with an 'Add guidance' button that opens a box 'Tell the agent what to do instead' (apps/mobile/src/features/chat/components/CloudToolApprovalControls.tsx:305,410).
 - CLI TUI: Tool Approval overlay, Tab on Yes or No adds a note (apps/cli/src/tui/widgets/approval_overlay.rs:102,130).
 - VS Code: chat approval card has a text box 'Or deny and tell AGI what to do instead, then press Enter' and a 'Review change' button for file changes (apps/extension-vscode/src/features/sidebar-webview/webviewContent.ts:7188,7240). Cloud tasks: Reject opens an input box 'Optional reason, Enter to reject without one, Escape to keep waiting' (apps/extension-vscode/src/features/cloud-tasks/cloudRunApproval.ts:94).

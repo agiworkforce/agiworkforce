@@ -10,10 +10,11 @@ const loggerMocks = vi.hoisted(() => ({
 }));
 vi.mock('@/lib/logger', () => ({ logger: loggerMocks }));
 
+const billed = vi.hoisted(() => ({ plan: 'premium' }));
 vi.mock('@/lib/price-tier-mapping', () => ({
   isPriceIdRegistered: (priceId: string | null | undefined) => priceId === 'price_current',
-  resolvePlanTier: () => 'premium',
-  isValidPlanTier: (tier: string | null | undefined) => tier === 'premium',
+  resolvePlanTier: () => billed.plan,
+  isValidPlanTier: (tier: string | null | undefined) => tier === 'premium' || tier === 'max',
   getTierMapping: () => ({ price_current: { tier: 'premium', interval: 'monthly' } }),
   getEnterpriseProductId: () => null,
   isEnterpriseProductId: () => false,
@@ -95,7 +96,10 @@ function dbWithStoredPeriodStart(
 }
 
 describe('credit handling across the billing period boundary', () => {
-  beforeEach(() => vi.clearAllMocks());
+  beforeEach(() => {
+    vi.clearAllMocks();
+    billed.plan = 'premium';
+  });
 
   it('does not reset consumed usage when the period has not changed', async () => {
     // A card swap, a seat change, a cancel-and-resume: benign events that all
@@ -138,8 +142,9 @@ describe('credit handling across the billing period boundary', () => {
   });
 
   it('carries usage when a new period starts on a higher-ranked paid plan', async () => {
+    billed.plan = 'max';
     await updateSubscriptionFromStripeSubscription(
-      dbWithStoredPeriodStart(PERIOD_START, 'basic'),
+      dbWithStoredPeriodStart(PERIOD_START, 'premium'),
       {} as Stripe,
       subscriptionEvent(PERIOD_END),
     );
@@ -147,8 +152,8 @@ describe('credit handling across the billing period boundary', () => {
     expect(subscriptionServiceMocks.carryCreditsForUpgradePeriod).toHaveBeenCalledWith(
       'user_123',
       'row_1',
-      'basic',
       'premium',
+      'max',
       expect.any(Date),
       expect.any(Date),
       expect.anything(),

@@ -1,0 +1,259 @@
+.opening {
+  display: grid;
+  gap: 1.75rem;
+  padding-block: clamp(3rem, 2rem + 4vw, 5.5rem) clamp(2.25rem, 1.5rem + 2.4vw, 3.5rem);
+}
+
+[data-site] .title {
+  display: grid;
+  gap: 0.09em;
+  font-size: var(--s-t-to-100);
+  font-weight: 620;
+  line-height: 0.98;
+  letter-spacing: -0.058em;
+}
+
+.title > span + span {
+  font-size: var(--s-t-of-5);
+  font-weight: 560;
+  line-height: 1.12;
+  letter-spacing: -0.045em;
+}
+
+.pitch {
+  display: grid;
+  gap: 1.5rem 4rem;
+}
+
+.head {
+  max-inline-size: 54rem;
+  margin-block-end: clamp(2rem, 1.5rem + 2vw, 3.25rem);
+}
+
+.sandbox {
+  padding-block-end: var(--s-chapter);
+}
+
+.sandboxGrid {
+  display: grid;
+  gap: 2.5rem;
+}
+
+.sandboxText {
+  display: grid;
+  align-content: start;
+  gap: 1.25rem;
+}
+
+.facts {
+  display: grid;
+  gap: 0.75em;
+  margin-block-start: 1.25em;
+}
+
+.facts > div {
+  display: grid;
+  gap: 0 2ch;
+}
+
+.facts dt {
+  color: var(--term-soft);
+}
+
+.manualTitle {
+  margin-block-end: clamp(1.75rem, 1.25rem + 2vw, 3rem);
+}
+
+.boxes {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.meter {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 1rem;
+  font: 460 var(--s-t-body) / 1.4 var(--s-code);
+  font-variant-ligatures: none;
+}
+
+.meter b {
+  font: 600 var(--s-t-1) / 1.1 var(--s-display);
+  letter-spacing: -0.042em;
+}
+
+.meter i {
+  color: var(--s-soft);
+  font-style: normal;
+}
+
+.routes {
+  padding-block: var(--s-chapter);
+}
+
+.routesHead {
+  display: grid;
+  gap: 1.25rem 4rem;
+  margin-block-end: clamp(2rem, 1.5rem + 2vw, 3.25rem);
+}
+
+.routesHead p {
+  max-inline-size: 30rem;
+}
+
+.lane {
+  display: grid;
+  align-content: start;
+  gap: 0.75rem;
+  padding: var(--s-box-inset);
+}
+
+.lanes > li > p:not(.laneStatus) {
+  font-size: var(--s-t-small);
+  text-wrap: pretty;
+}
+
+.laneStatus {
+  --term-soft: var(--s-on-coal-soft);
+  --term-accent: color-mix(in srgb, var(--chat-code-syntax-number) 88%, var(--c-white));
+
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 1.25rem;
+  margin-block-end: 0.75rem;
+  padding: 0.75rem 1rem;
+  border: 1px solid var(--s-coal-line);
+  border-radius: var(--s-r-control);
+  background: var(--s-coal);
+  font: 460 var(--s-t-note) / 1.5 var(--s-code);
+  font-variant-ligatures: none;
+}
+
+.lanePoints {
+  margin-block-start: 0.5rem;
+}
+
+.lanePoints li {
+  padding-block: 0.5rem;
+  border-block-start: 1px solid var(--s-line);
+  font-size: var(--s-t-small);
+  line-height: 1.5;
+}
+
+.install {
+  padding-block-end: var(--s-chapter);
+}
+
+.install h2 {
+  max-inline-size: 18em;
+}
+
+.installLine {
+  display: grid;
+  align-items: center;
+  min-block-size: 5.5rem;
+  margin-block: clamp(1.75rem, 1.25rem + 2vw, 3rem);
+  padding-block: 1.25rem;
+  border-block: 1px solid var(--s-line);
+  color: var(--s-ink);
+}
+
+.published {
+  display: grid;
+  gap: 0.75rem;
+}
+
+[data-site] .published button {
+  inline-size: 100%;
+  min-block-size: 4rem;
+  padding-inline: 1.25rem;
+}
+
+[data-site] .published code {
+  font-size: var(--s-t-to-22);
+}
+
+.published p {
+  color: var(--s-soft);
+  font-size: var(--s-t-small);
+}
+
+.failed {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.installText {
+  display: grid;
+  gap: 1.5rem;
+}
+
+.installText p {
+  max-inline-size: 36rem;
+}
+
+@container (min-width: 34rem) {
+  .facts > div {
+    grid-template-columns: 9ch minmax(0, 1fr);
+  }
+}
+
+@media (min-width: 820px) {
+  .lanes {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-rows: repeat(5, auto);
+  }
+
+  .lane {
+    grid-row: span 5;
+    grid-template-rows: subgrid;
+    gap: 0.75rem;
+  }
+
+  .installText {
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: end;
+  }
+}
+
+@media (min-width: 1000px) {
+  .pitch {
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: end;
+  }
+
+  .sandboxGrid {
+    grid-template-columns: minmax(0, 4fr) minmax(0, 7fr);
+    gap: 4rem;
+  }
+
+  .routesHead {
+    grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+    align-items: end;
+  }
+
+  .boxes {
+    grid-template-columns: repeat(12, minmax(0, 1fr));
+  }
+
+  .wide {
+    grid-column: span 7;
+  }
+
+  .narrow {
+    grid-column: span 5;
+  }
+
+  .third {
+    grid-column: span 4;
+  }
+}
+
+@media (max-width: 599px) {
+  .title > span + span {
+    font-size: var(--s-t-of-6);
+  }
+}

@@ -22,14 +22,14 @@ describe('the plan the desk shows for each customer', () => {
     vi.clearAllMocks();
     clearEntitledPlanCache();
     mocks.resolveEntitledPlanTier.mockImplementation(async (_db: unknown, userId: string) =>
-      userId === 'user_seat_member' ? 'team' : userId === 'user_owner' ? 'basic' : 'free',
+      userId === 'user_seat_member' ? 'team' : userId === 'user_owner' ? 'premium' : 'free',
     );
   });
 
   it('shows a Team seat member as Team, not Free, through the entitlement owner', async () => {
     const plans = await entitledPlanLabels(['user_seat_member', 'user_owner']);
     expect(plans.get('user_seat_member')).toBe('Team');
-    expect(plans.get('user_owner')).toBe('Basic');
+    expect(plans.get('user_owner')).toBe('Premium');
   });
 
   it('asks once per customer however many cases they have, and never for a visitor', async () => {
@@ -40,11 +40,11 @@ describe('the plan the desk shows for each customer', () => {
   it('leaves the plan unknown for one account whose lookup fails, and shows the rest', async () => {
     mocks.resolveEntitledPlanTier.mockImplementation(async (_db: unknown, userId: string) => {
       if (userId === 'user_broken') throw new Error('entitlement lookup failed');
-      return 'basic';
+      return 'premium';
     });
     const plans = await entitledPlanLabels(['user_broken', 'user_owner']);
     expect(plans.get('user_broken')).toBeNull();
-    expect(plans.get('user_owner')).toBe('Basic');
+    expect(plans.get('user_owner')).toBe('Premium');
   });
 
   it('reuses a plan read in the last minute while the inbox polls', async () => {

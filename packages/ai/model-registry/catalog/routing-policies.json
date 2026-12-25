@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "release": {
-    "policyVersion": 81,
+    "policyVersion": 82,
     "records": [
       {
         "version": 1,
@@ -747,6 +747,14 @@
         "channel": "internal",
         "effectiveOn": "2026-12-22",
         "reason": "adds three behaviors from the Anthropic prompting guide for its newest Opus generation, fitted to this loop: say the plan with the first tool call (a reply with no tool call ends the turn) and give short updates, shorten slow commands without skipping checks, and finish the requested work instead of stopping over notes or minor side effects. The approval and refusal boundaries are word for word those of version 1. It enters on internal and takes no customer traffic until a canary advance carries a quality signal; agent.cloud_code_system has no eval corpus, so that signal is a sandboxed run of the agent loop on both versions, and the loop has to pass a prompt selection first, because today it resolves only the pinned version"
+      },
+      {
+        "version": 82,
+        "artifact": "prompt",
+        "id": "chat.system@41",
+        "channel": "internal",
+        "effectiveOn": "2026-12-24",
+        "reason": "chat.system@40 with only the two lines on multi-step tasks changed: D-2026-12-24-01 removed the separate option and its product name, so the capability is described as a longer task that starts when the user asks for one in the chat, and the plan-locked line names no product. The pinned chat.system@26 and chat.system@27 to @40 still name the removed product, so promote this version or a later one rather than any of them. Every other section renders as chat.system@40, which a deterministic test checks. It enters on internal and takes no customer traffic until a canary advance carries an eval quality signal"
       }
     ]
   },
@@ -812,7 +820,6 @@
     },
     "tierMaximumProfiles": {
       "free": "economy",
-      "basic": "economy",
       "premium": "balanced",
       "max": "premium",
       "enterprise": "premium",
@@ -820,14 +827,6 @@
     },
     "tierAllowedSlots": {
       "free": ["free_workhorse", "free_workhorse_fast", "fast_anthropic", "fast_qwen"],
-      "basic": [
-        "workhorse_general",
-        "reasoning_economy",
-        "coding_fast",
-        "vision_fast",
-        "fast_anthropic",
-        "advanced_qwen"
-      ],
       "premium": [
         "workhorse_general",
         "general_balanced",
@@ -842,7 +841,8 @@
         "computer_use_balanced",
         "image_generation",
         "vision_fast",
-        "fast_anthropic"
+        "fast_anthropic",
+        "advanced_qwen"
       ],
       "max": [
         "workhorse_general",
@@ -920,7 +920,7 @@
         "selectable": true,
         "computeProfile": true,
         "tierPolicy": {
-          "minTier": "basic"
+          "minTier": "premium"
         }
       },
       "auto-economy": {

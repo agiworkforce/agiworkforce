@@ -92,7 +92,6 @@ import i18n from '../src/i18n';
 import { DrawerContent } from '../src/features/drawer/components/DrawerContent';
 import { HEADER_TEXT_SCALE_LIMIT } from '@/src/ui/theme/tokens';
 import { useChatStore } from '../stores/chatStore';
-import { NEW_CHAT_STYLE_KEY, useChatViewStore } from '../stores/chat/chatViewStore';
 import { useChatCloudMessageStore } from '../stores/chat/chatCloudMessageStore';
 import { useAuthStore } from '../src/features/auth/store';
 import { useProjectStore } from '../src/features/projects/store';
@@ -304,15 +303,13 @@ describe('DrawerContent', () => {
     expect(mockPush).not.toHaveBeenCalledWith({ pathname: '/(app)/(tabs)/chat' });
   });
 
-  it('switches back to Local from the sidebar and drops Run as task', () => {
+  it('switches back to Local from the sidebar', () => {
     useChatAppModeStore.setState({ appMode: 'cloud' });
-    useChatViewStore.getState().setRunAsTask(NEW_CHAT_STYLE_KEY, true);
     const { getByTestId } = renderDrawer();
 
     fireEvent.press(getByTestId('chat.mode-toggle.local'));
 
     expect(useChatAppModeStore.getState().appMode).toBe('local');
-    expect(useChatViewStore.getState().runAsTaskByConversation[NEW_CHAT_STYLE_KEY]).toBeUndefined();
     expect(mockPush).toHaveBeenCalledWith({ pathname: '/(app)/(tabs)/chat' });
   });
 
@@ -360,14 +357,14 @@ describe('DrawerContent', () => {
       [...positions].sort((a, b) => a - b).join() === positions.join();
 
     expect(ascending(order(['New chat', 'Projects', 'Library', 'AGI Code', 'More']))).toBe(true);
-    for (const hidden of ['Remote', 'Schedules', 'AGI Work', 'Sites', 'Agents', 'Reports']) {
+    for (const hidden of ['Remote', 'Schedules', 'Tasks', 'Sites', 'Agents', 'Reports']) {
       expect(queryByLabelText(hidden)).toBeNull();
     }
     expect(getByLabelText('More').props.accessibilityState.expanded).toBe(false);
 
     fireEvent.press(getByLabelText('More'));
 
-    expect(ascending(order(['Less', 'Schedules', 'AGI Work', 'Sites', 'Agents', 'Reports']))).toBe(
+    expect(ascending(order(['Less', 'Schedules', 'Tasks', 'Sites', 'Agents', 'Reports']))).toBe(
       true,
     );
     expect(getByLabelText('Less').props.accessibilityState.expanded).toBe(true);
@@ -375,7 +372,7 @@ describe('DrawerContent', () => {
 
     fireEvent.press(getByLabelText('Less'));
 
-    expect(queryByLabelText('AGI Work')).toBeNull();
+    expect(queryByLabelText('Tasks')).toBeNull();
     expect(getByLabelText('More')).toBeTruthy();
   });
 
@@ -594,10 +591,10 @@ describe('DrawerContent', () => {
     expect(getByText('Project Chat')).toBeTruthy();
   });
 
-  it('shows cloud-only drawer items (AGI Work, Schedules, Projects) while in Cloud mode', () => {
+  it('shows cloud-only drawer items (Tasks, Schedules, Projects) while in Cloud mode', () => {
     const local = renderDrawer();
     expect(local.queryByText('Schedules')).toBeNull();
-    expect(local.queryByText('AGI Work')).toBeNull();
+    expect(local.queryByText('Tasks')).toBeNull();
     expect(local.queryByText('Customize')).toBeNull();
     expect(local.queryByText('Agents')).toBeNull();
     local.unmount();
@@ -605,19 +602,19 @@ describe('DrawerContent', () => {
     useChatAppModeStore.setState({ appMode: 'cloud' });
     useTierStore.setState({ tier: 'max' });
     const ungranted = renderDrawer();
-    expect(ungranted.queryByText('AGI Work')).toBeNull();
+    expect(ungranted.queryByText('Tasks')).toBeNull();
     ungranted.unmount();
 
     useTierStore.setState({ tier: 'free', grantedCapabilities: ['canUseAgiWork'] });
     const freePlan = renderDrawer();
-    expect(freePlan.queryByText('AGI Work')).toBeNull();
+    expect(freePlan.queryByText('Tasks')).toBeNull();
     freePlan.unmount();
 
     useTierStore.setState({ tier: 'max', grantedCapabilities: ['canUseAgiWork'] });
     const cloud = renderDrawer();
 
     fireEvent.press(cloud.getByLabelText('More'));
-    expect(cloud.getByLabelText('AGI Work')).toBeTruthy();
+    expect(cloud.getByLabelText('Tasks')).toBeTruthy();
     expect(cloud.getByLabelText('Schedules')).toBeTruthy();
     expect(cloud.queryByText('Customize')).toBeNull();
     expect(cloud.getByLabelText('Agents')).toBeTruthy();
@@ -807,7 +804,7 @@ describe('DrawerContent', () => {
     expect(queryByLabelText('Remote')).toBeNull();
     fireEvent.press(getByLabelText('More'));
     expect(queryByLabelText('Remote')).toBeNull();
-    expect(getByLabelText('AGI Work')).toBeTruthy();
+    expect(getByLabelText('Tasks')).toBeTruthy();
   });
 
   it('marks AGI Code as the current place while a computer page is open', () => {
@@ -819,13 +816,13 @@ describe('DrawerContent', () => {
     expect(getByLabelText('More').props.accessibilityState.selected).toBe(false);
   });
 
-  it('opens the durable agent-run list from AGI Work', () => {
+  it('opens the durable agent-run list from Tasks', () => {
     useChatAppModeStore.setState({ appMode: 'cloud' });
     useTierStore.setState({ tier: 'max', grantedCapabilities: ['canUseAgiWork'] });
     const { getByLabelText } = renderDrawer();
 
     fireEvent.press(getByLabelText('More'));
-    fireEvent.press(getByLabelText('AGI Work'));
+    fireEvent.press(getByLabelText('Tasks'));
 
     expect(mockCloseDrawer).toHaveBeenCalled();
     expect(mockNavigate).toHaveBeenCalledWith('/(app)/tasks');
@@ -993,7 +990,7 @@ describe('DrawerContent', () => {
     const column = within(getByTestId('drawer.scroll'));
     const navigation = within(getByTestId('drawer.navigation'));
     expect(navigation.getByLabelText('Less')).toBeTruthy();
-    for (const folded of ['AGI Work', 'Sites', 'Agents', 'Reports']) {
+    for (const folded of ['Tasks', 'Sites', 'Agents', 'Reports']) {
       expect(navigation.getByLabelText(folded)).toBeTruthy();
       expect(column.getByLabelText(folded)).toBeTruthy();
     }
@@ -1018,7 +1015,7 @@ describe('DrawerContent', () => {
       'AGI Code',
       'Schedules',
       'Less',
-      'AGI Work',
+      'Tasks',
       'Sites',
       'Agents',
       'Reports',
@@ -1082,7 +1079,7 @@ describe('DrawerContent', () => {
       const { getByLabelText } = renderDrawer();
       fireEvent.press(getByLabelText('More'));
 
-      for (const label of ['New chat', 'Projects', 'Schedules', 'AGI Work', 'Sites']) {
+      for (const label of ['New chat', 'Projects', 'Schedules', 'Tasks', 'Sites']) {
         const row = within(getByLabelText(label)).getByText(label);
         expect(row.props.maxFontSizeMultiplier).toBe(HEADER_TEXT_SCALE_LIMIT);
         expect(row.props.numberOfLines).toBe(2);

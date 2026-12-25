@@ -11,6 +11,15 @@
 
 export const NATIVE_MESSAGING_HOST_NAME = 'com.agiworkforce.browser';
 
+/**
+ * What the extension calls the two steps to pairing, for a shell that tells a
+ * person where to press. A test in the extension holds its own messages to them.
+ */
+export const BROWSER_PAIRING_LABELS = {
+  menuItem: 'Desktop connection',
+  pair: 'Pair with Desktop',
+} as const;
+
 export const BROWSER_BRIDGE_LOOPBACK_ADDRESS = '127.0.0.1';
 export const BROWSER_BRIDGE_DEFAULT_PORT = 8787;
 

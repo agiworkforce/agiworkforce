@@ -43,8 +43,8 @@ export function ArchivedChatsSection() {
           }
           description={
             confirmation.action === 'delete_archived'
-              ? 'Every archived chat in this workspace will leave your history. Other chats are not affected. You can restore deleted chats from Recently deleted for 30 days.'
-              : `“${confirmation.row!.title}” will leave your history. You can restore it from Recently deleted for 30 days.`
+              ? 'Every archived chat in this workspace will leave your history. Other chats are not affected. You can restore deleted chats from Recently deleted for 30 days. Their share links stop working and stay off if you restore them, and pages published from them are deleted for good.'
+              : `“${confirmation.row!.title}” will leave your history. You can restore it from Recently deleted for 30 days. Its share links stop working and stay off if you restore it, and pages published from it are deleted for good.`
           }
           confirmText={
             confirmation.action === 'delete_archived' ? 'Delete all archived' : 'Delete chat'

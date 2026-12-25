@@ -50,6 +50,10 @@ export interface ManagedUsagePurchasedCredits {
    * does; absent on older servers.
    */
   self_serve?: boolean;
+  /** On Free: bought credits pay now for what Free does not include. */
+  pays_on_free?: boolean;
+  /** A purchase is under review, so the balance pays for nothing until it is cleared. */
+  on_hold?: boolean;
 }
 
 export interface ManagedUsageBonusCredits {
@@ -241,6 +245,8 @@ function readPurchasedCredits(value: unknown, key: string): ManagedUsagePurchase
     remaining: record['remaining'] === null ? null : readCredits(record, 'remaining'),
     overage_enabled: record['overage_enabled'] === true,
     ...(record['self_serve'] === undefined ? {} : { self_serve: record['self_serve'] === true }),
+    ...(record['pays_on_free'] === true ? { pays_on_free: true } : {}),
+    ...(record['on_hold'] === true ? { on_hold: true } : {}),
   };
 }
 

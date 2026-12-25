@@ -95,9 +95,13 @@ export function parseMobileIapCatalogResponse(value: unknown): MobileIapCatalogR
   ) {
     throw new Error('Native billing catalog returned an invalid response.');
   }
-  const products = value['products'].map(parseCatalogProduct);
-  if (products.some((product) => product === null)) {
-    throw new Error('Native billing catalog contains an invalid product.');
+  // An installed app is older than the server. What it does not know, or knows at another price, is
+  // not for sale in it; everything else stays.
+  const products = value['products']
+    .map(parseCatalogProduct)
+    .filter((product): product is MobileIapCatalogProduct => product !== null);
+  if (value['products'].length > 0 && products.length === 0) {
+    throw new Error('Native billing catalog contains no product this version can sell.');
   }
   const appAccountToken = value['appAccountToken'];
   if (
@@ -116,7 +120,7 @@ export function parseMobileIapCatalogResponse(value: unknown): MobileIapCatalogR
     enabled: value['enabled'],
     platform: value['platform'] as MobileIapPlatform | null,
     appAccountToken,
-    products: products as MobileIapCatalogProduct[],
+    products,
     unavailableReason: value['unavailableReason'],
     ...(androidReplacementModes ? { androidReplacementModes } : {}),
     ...(typeof subscriptionsUnavailableReason === 'string' && subscriptionsUnavailableReason

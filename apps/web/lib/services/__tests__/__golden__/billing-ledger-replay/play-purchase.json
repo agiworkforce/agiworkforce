@@ -48,6 +48,13 @@
         "units_granted": 0
       }
     ],
+    "profiles": [
+      {
+        "usage_credits_enabled": false,
+        "usage_credits_held_at": null,
+        "usage_credits_hold_references": []
+      }
+    ],
     "subscriptions": [
       {
         "apple_original_transaction_id": null,
@@ -58,7 +65,7 @@
         "google_purchase_token": "play-ledger-replay-token-1",
         "id": "<id 3>",
         "last_stripe_event_at": null,
-        "plan_catalog_version": 5,
+        "plan_catalog_version": 6,
         "plan_tier": "premium",
         "status": "active",
         "stripe_customer_id": null,
@@ -76,7 +83,7 @@
         "id": "<id 1>",
         "period_end": "T0+20d",
         "period_start": "T0-10d",
-        "plan_catalog_version": 5,
+        "plan_catalog_version": 6,
         "subscription_id": "<id 3>",
         "top_up_allocated_cents": 0,
         "top_up_allocated_microusd": 0

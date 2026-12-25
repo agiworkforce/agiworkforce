@@ -630,7 +630,7 @@ describe('uploadChatAttachments with the large file handshake', { timeout: 30_00
     vi.stubGlobal('fetch', server.fetchMock);
 
     await expect(uploadChatAttachments([largePdf()], {}, ownerAuthority())).rejects.toThrow(
-      '25 MiB',
+      '25 MB',
     );
     expect(server.calls).toEqual([]);
   });
@@ -642,7 +642,7 @@ describe('uploadChatAttachments with the large file handshake', { timeout: 30_00
       () => null,
       (error: unknown) => (error as Error).message,
     );
-    expect(today).toContain('25 MiB');
+    expect(today).toContain('25 MB');
 
     useBillingStore.setState({ attachmentLimits: OFFER });
     const onStatus = vi.fn();
@@ -666,7 +666,7 @@ describe('uploadChatAttachments with the large file handshake', { timeout: 30_00
 
     await expect(
       uploadChatAttachments([small, largePdf()], { declineLargeFiles: true }, ownerAuthority()),
-    ).rejects.toThrow('25 MiB');
+    ).rejects.toThrow('25 MB');
     expect(server.calls).toEqual([]);
   });
 

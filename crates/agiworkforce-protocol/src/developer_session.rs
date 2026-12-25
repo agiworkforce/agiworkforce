@@ -6,6 +6,8 @@
 //! thread/turn/item vocabulary used by modern coding-agent app servers while
 //! all payloads and trust decisions remain AGI-owned.
 
+use std::collections::HashMap;
+
 use chrono::{DateTime, Utc};
 use schemars::JsonSchema;
 use serde::de::DeserializeOwned;
@@ -17,6 +19,7 @@ use crate::agent_events::{
     AGENT_EVENT_SCHEMA_VERSION, AgentEvent, AgentEventApprovalRiskLevel, AgentEventEnvelope,
 };
 use crate::protocol::{ExecPolicyAmendment, ReviewDecision};
+use crate::request_user_input::RequestUserInputAnswer;
 use crate::task_state::{AgentTaskState, AgentTaskStateChanged};
 use crate::user_input::UserInput;
 
@@ -1485,6 +1488,48 @@ pub struct ApprovalQuestion {
     pub option_details: Option<Vec<ApprovalQuestionOption>>,
 }
 
+/// One file an approval would change.
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq, JsonSchema, TS)]
+#[serde(rename_all = "camelCase")]
+#[ts(rename_all = "camelCase")]
+pub struct ApprovalFileChange {
+    /// Absolute.
+    pub path: String,
+    /// The whole file now, or null when there is none yet.
+    pub old_text: Option<String>,
+    /// The whole file afterwards.
+    pub new_text: String,
+}
+
+/// Why the host stopped to ask, when the check that stopped it is known. A
+/// host that does not know sends nothing, and a client then states only the
+/// facts it has rather than naming a reason.
+#[derive(Debug, Clone, Copy, Serialize, Deserialize, PartialEq, Eq, JsonSchema, TS)]
+#[serde(rename_all = "snake_case")]
+#[ts(rename_all = "snake_case")]
+pub enum ApprovalAskReason {
+    /// The turn's permission mode asks before this kind of step.
+    PermissionMode,
+    /// A policy or command rule says to ask.
+    PolicyRule,
+    /// A permission the user saved says to ask.
+    SavedRule,
+    /// The folder has not been trusted yet.
+    UntrustedFolder,
+    /// It changes files that decide what runs on this machine.
+    ProtectedPath,
+    /// It reaches files outside the session's folder.
+    OutsideFolder,
+    /// It names a file that may hold a secret.
+    SensitiveFile,
+    /// The agent keeps repeating one step.
+    RepeatedAction,
+    /// The agent asked for the approval itself.
+    AgentRequest,
+    /// This kind of step asks in every permission mode.
+    AlwaysAsks,
+}
+
 /// A pending approval as `approval/requested` announced it.
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq, JsonSchema, TS)]
 #[serde(rename_all = "camelCase")]
@@ -1509,6 +1554,16 @@ pub struct PendingApprovalSnapshot {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[ts(optional)]
     pub proposed_content: Option<String>,
+    /// The command allowing this runs, whole.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub command: Option<String>,
+    /// Every file allowing this changes, as it is and as it would be. Absent
+    /// when the host could not read one of them or they are too large to send,
+    /// so a client never shows part of a change as all of it.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub file_changes: Option<Vec<ApprovalFileChange>>,
     #[serde(default)]
     pub always_allow_saved: bool,
     #[serde(default, skip_serializing_if = "is_false")]
@@ -1522,6 +1577,19 @@ pub struct PendingApprovalSnapshot {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[ts(optional)]
     pub question: Option<ApprovalQuestion>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub ask_reason: Option<ApprovalAskReason>,
+    /// The permission mode the turn was in when it asked.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub agent_mode: Option<DeveloperAgentMode>,
+    /// Whether an "allow for this session" answer is remembered. When it is
+    /// `false` that answer allows this one request and nothing more, so a
+    /// client does not offer it. Absent when the host did not say.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub session_allow_saved: Option<bool>,
 }
 
 /// Everything a client needs to render a turn it joined mid-flight.
@@ -1552,6 +1620,29 @@ pub struct ActiveTurnSnapshot {
 pub struct PendingUserInputSnapshot {
     pub request_id: String,
     pub question: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub questions: Option<Vec<UserInputQuestion>>,
+}
+
+/// One question of a `userInput/requested`, with the answers it offers. The
+/// user may always write their own answer instead of choosing one.
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq, JsonSchema, TS)]
+#[serde(rename_all = "camelCase")]
+#[ts(rename_all = "camelCase")]
+pub struct UserInputQuestion {
+    /// Names the question in `UserInputResponseParams::answers`.
+    pub id: String,
+    /// A few words naming what the question is about.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub header: Option<String>,
+    pub question: String,
+    #[serde(default)]
+    pub options: Vec<ApprovalQuestionOption>,
+    /// Whether several options may be chosen.
+    #[serde(default)]
+    pub multi_select: bool,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq, JsonSchema, TS)]
@@ -1596,12 +1687,27 @@ pub struct ApprovalRequestedNotification {
     pub risk_level: Option<AgentEventApprovalRiskLevel>,
     pub reversible: Option<bool>,
     pub proposed_content: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub command: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub file_changes: Option<Vec<ApprovalFileChange>>,
     pub always_allow_saved: bool,
     #[serde(default, skip_serializing_if = "is_false")]
     pub requires_explicit_decision: bool,
     pub proposed_execpolicy_amendment: Option<ExecPolicyAmendment>,
     pub editable: bool,
     pub question: Option<Value>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub ask_reason: Option<ApprovalAskReason>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub agent_mode: Option<DeveloperAgentMode>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub session_allow_saved: Option<bool>,
 }
 
 impl ApprovalRequestedNotification {
@@ -1622,10 +1728,15 @@ impl ApprovalRequestedNotification {
             reversible: request.reversible,
             editable: request.proposed_content.is_some(),
             proposed_content: request.proposed_content,
+            command: request.command,
+            file_changes: request.file_changes,
             always_allow_saved: request.always_allow_saved,
             requires_explicit_decision: request.requires_explicit_decision,
             proposed_execpolicy_amendment: request.proposed_execpolicy_amendment,
             question: question.or_else(|| serde_json::to_value(request.question?).ok()),
+            ask_reason: request.ask_reason,
+            agent_mode: request.agent_mode,
+            session_allow_saved: request.session_allow_saved,
         }
     }
 }
@@ -2625,7 +2736,14 @@ pub struct UserInputRequestedParams {
     pub thread_id: String,
     pub turn_id: String,
     pub request_id: String,
+    /// Everything that was asked, as text: a client that reads nothing else
+    /// can still show it and send the user's words back as `answer`.
     pub question: String,
+    /// The same request as questions with options. A client that shows these
+    /// answers them by id in `UserInputResponseParams::answers`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub questions: Option<Vec<UserInputQuestion>>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq, JsonSchema, TS)]
@@ -2635,9 +2753,17 @@ pub struct UserInputResponseParams {
     pub thread_id: String,
     pub turn_id: String,
     pub request_id: String,
-    /// `None` cancels the question; the agent is told no answer was given.
+    /// The user's words. Absent together with `answers`, the question is
+    /// cancelled and the agent is told no answer was given.
     #[serde(default)]
     pub answer: Option<String>,
+    /// The answers by question id: labels of the options chosen, or the
+    /// user's own words. A question with no entry was skipped. Sent instead
+    /// of `answer`, never with it, and only for a request that carried
+    /// `questions`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub answers: Option<HashMap<String, RequestUserInputAnswer>>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq, JsonSchema, TS)]
@@ -5604,10 +5730,15 @@ mod tests {
                 risk_level: Some(AgentEventApprovalRiskLevel::High),
                 reversible: Some(false),
                 proposed_content: None,
+                command: None,
+                file_changes: None,
                 always_allow_saved: false,
                 requires_explicit_decision: false,
                 proposed_execpolicy_amendment: None,
                 question: None,
+                ask_reason: None,
+                agent_mode: None,
+                session_allow_saved: None,
             }],
             last_turn: Some(HandoffLastTurn {
                 turn_id: "turn-9".to_string(),
@@ -5943,6 +6074,81 @@ mod tests {
     }
 
     #[test]
+    fn questions_with_options_are_optional_on_the_wire_and_answered_by_id() {
+        let wire = serde_json::json!({
+            "threadId": "thread-1",
+            "turnId": "turn-1",
+            "requestId": "q-1",
+            "question": "Which cases should the tests cover?",
+            "questions": [{
+                "id": "q1",
+                "header": "Tests",
+                "question": "Which cases should the tests cover?",
+                "options": [
+                    { "label": "One failure", "description": "The second try works." },
+                    { "label": "Five failures" },
+                ],
+                "multiSelect": true,
+            }],
+        });
+        let requested: UserInputRequestedParams =
+            serde_json::from_value(wire.clone()).expect("structured request");
+        let questions = requested.questions.as_ref().expect("questions");
+        assert!(questions[0].multi_select);
+        assert_eq!(questions[0].options[1].label, "Five failures");
+        assert_eq!(serde_json::to_value(&requested).expect("serialize"), wire);
+
+        let plain: UserInputQuestion =
+            serde_json::from_value(serde_json::json!({ "id": "q1", "question": "Why?" }))
+                .expect("a question with nothing to choose from");
+        assert!(plain.options.is_empty() && !plain.multi_select && plain.header.is_none());
+
+        let answered: UserInputResponseParams = serde_json::from_value(serde_json::json!({
+            "threadId": "thread-1",
+            "turnId": "turn-1",
+            "requestId": "q-1",
+            "answers": { "q1": { "answers": ["One failure", "Five failures"] } },
+        }))
+        .expect("structured answer");
+        assert_eq!(answered.answer, None);
+        assert_eq!(
+            answered.answers.expect("answers")["q1"].answers,
+            ["One failure", "Five failures"]
+        );
+    }
+
+    #[test]
+    fn an_approval_from_a_host_that_gives_no_reason_still_reads() {
+        let wire = serde_json::json!({
+            "requestId": "approval-1",
+            "kind": "Exec",
+            "summary": "Allow this command?",
+            "detail": "",
+        });
+        let old: PendingApprovalSnapshot = serde_json::from_value(wire.clone()).expect("old");
+        assert_eq!(old.ask_reason, None);
+        assert_eq!(old.agent_mode, None);
+        assert_eq!(old.session_allow_saved, None);
+
+        let stated = PendingApprovalSnapshot {
+            ask_reason: Some(ApprovalAskReason::PermissionMode),
+            agent_mode: Some(DeveloperAgentMode::Ask),
+            session_allow_saved: Some(false),
+            ..old
+        };
+        let sent = serde_json::to_value(ApprovalRequestedNotification::new(
+            "thread".to_owned(),
+            "turn".to_owned(),
+            stated,
+            None,
+        ))
+        .expect("serialize");
+        assert_eq!(sent["askReason"], "permission_mode");
+        assert_eq!(sent["agentMode"], "ask");
+        assert_eq!(sent["sessionAllowSaved"], false);
+    }
+
+    #[test]
     fn a_user_input_answer_round_trips_and_a_missing_one_cancels() {
         let answered: UserInputResponseParams = serde_json::from_value(serde_json::json!({
             "threadId": "thread-1",
@@ -5971,6 +6177,7 @@ mod tests {
             turn_id: "turn-1".to_string(),
             request_id: "q-1".to_string(),
             question: "Which branch?".to_string(),
+            questions: None,
         };
         assert_eq!(
             serde_json::to_value(&requested).expect("serialize"),

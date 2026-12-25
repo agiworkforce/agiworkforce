@@ -82,7 +82,7 @@ describe('Clerk native pending-session policy', () => {
       source.indexOf('export default function RootLayout()'),
     );
     const loadedGuardIndex = bridge.indexOf('if (!isLoaded) return;');
-    const localResetIndex = bridge.indexOf('clearLocalCloudAccountState();', loadedGuardIndex);
+    const localResetIndex = bridge.indexOf('clearLocalCloudAccountState(', loadedGuardIndex);
 
     expect(loadedGuardIndex).toBeGreaterThan(-1);
     expect(localResetIndex).toBeGreaterThan(loadedGuardIndex);
@@ -96,10 +96,10 @@ describe('Clerk native pending-session policy', () => {
       source.indexOf('export default function RootLayout()'),
     );
     const loadedGuardIndex = bridge.indexOf('if (!isLoaded) return;');
-    const teardownIndex = bridge.indexOf('clearLocalCloudAccountState();', loadedGuardIndex);
+    const teardownIndex = bridge.indexOf('clearLocalCloudAccountState(', loadedGuardIndex);
 
     expect(source).toContain(
-      "import { clearLocalCloudAccountState } from '@/src/features/auth/services/cloudAccountTeardown';",
+      "import {\n  clearLocalCloudAccountState,\n  clearUnsentCloudWork,\n} from '@/src/features/auth/services/cloudAccountTeardown';",
     );
     expect(teardownIndex).toBeGreaterThan(loadedGuardIndex);
     expect(bridge).not.toContain('useAuthStore.getState().signOut(');
@@ -112,11 +112,16 @@ describe('Clerk native pending-session policy', () => {
       source.indexOf('export default function RootLayout()'),
     );
     const signedOut = bridge.slice(bridge.indexOf('} else {', bridge.indexOf('if (isSignedIn)')));
-    const owedIndex = signedOut.indexOf('if (hasCloudAccountOwner()) oweSignInForEndedSession();');
+    const owedIndex = signedOut.indexOf(
+      'const endedOwnerId = recordedCloudAccountOwnerId();\n      if (endedOwnerId !== null) oweSignInForEndedSession();',
+    );
     const ownerRetiredIndex = signedOut.indexOf('invalidateCloudAccount();');
 
     expect(owedIndex).toBeGreaterThan(-1);
     expect(ownerRetiredIndex).toBeGreaterThan(owedIndex);
+    expect(signedOut).toMatch(
+      /endedOwnerId !== null \|\| hasKeptUnsentWork\(\)\s+\? \{ keepUnsentWork: true, sessionEndedFor: endedOwnerId \}\s+: \{\}/,
+    );
 
     const routing = source.slice(source.indexOf('const redirect = resolveRootRedirect({'));
     expect(routing).toContain('signInOwedForEndedSession: isSignInOwedForEndedSession(),');
@@ -132,6 +137,9 @@ describe('Clerk native pending-session policy', () => {
     expect(appLockReset.indexOf('invalidateCloudAccount();')).toBeLessThan(
       appLockReset.indexOf('await clearAuthSession();'),
     );
+    expect(appLockReset.indexOf('clearUnsentCloudWork();')).toBeLessThan(
+      appLockReset.indexOf('await clearAuthSession();'),
+    );
 
     const store = fs.readFileSync(
       path.join(__dirname, '..', 'src', 'features', 'auth', 'store.ts'),
@@ -144,18 +152,20 @@ describe('Clerk native pending-session policy', () => {
     expect(retire.indexOf('invalidateCloudAccount();')).toBeGreaterThan(-1);
 
     const endEverySession = store.slice(store.indexOf('async function endEveryDeviceSession('));
-    expect(endEverySession.indexOf('retireActiveCloudAccount(set);')).toBeGreaterThan(-1);
-    expect(endEverySession.indexOf('retireActiveCloudAccount(set);')).toBeLessThan(
+    expect(endEverySession.indexOf('retireActiveCloudAccount(set, unsentWork);')).toBeGreaterThan(
+      -1,
+    );
+    expect(endEverySession.indexOf('retireActiveCloudAccount(set, unsentWork);')).toBeLessThan(
       endEverySession.indexOf('await endCapturedDeviceSessions(scope);'),
     );
 
     const signOut = store.slice(
-      store.indexOf('signOut: async () => {'),
+      store.indexOf('signOut: async (options) => {'),
       store.indexOf('signOutAllAccounts: async () => {'),
     );
-    expect(signOut.indexOf('await endEveryDeviceSession(set,')).toBeGreaterThan(-1);
-    expect(signOut.indexOf('retireActiveCloudAccount(set);')).toBeGreaterThan(-1);
-    expect(signOut.indexOf('retireActiveCloudAccount(set);')).toBeLessThan(
+    expect(signOut.indexOf('await endEveryDeviceSession(')).toBeGreaterThan(-1);
+    expect(signOut.indexOf('retireActiveCloudAccount(set, unsentWork);')).toBeGreaterThan(-1);
+    expect(signOut.indexOf('retireActiveCloudAccount(set, unsentWork);')).toBeLessThan(
       signOut.indexOf('await endCapturedDeviceSessions(scope);'),
     );
 
@@ -173,11 +183,13 @@ describe('Clerk native pending-session policy', () => {
     const signedInIndex = bridge.indexOf('setClerkSignedIn(true);');
 
     expect(source).toContain(
-      "import {\n  activateCloudAccount,\n  hasCloudAccountOwner,\n  invalidateCloudAccount,\n  recordedCloudAccountOwnerId,\n} from '@/src/features/auth/services/cloudAccountSession';",
+      "import {\n  activateCloudAccount,\n  invalidateCloudAccount,\n  recordedCloudAccountOwnerId,\n} from '@/src/features/auth/services/cloudAccountSession';",
     );
     expect(activateIndex).toBeGreaterThan(bridge.indexOf('if (isSignedIn)'));
     expect(activateIndex).toBeLessThan(signedInIndex);
-    expect(bridge).toMatch(/if \(owner\.changed\) \{\s*clearLocalCloudAccountState\(\);/);
+    expect(bridge).toMatch(
+      /if \(owner\.changed\) \{\s*clearLocalCloudAccountState\(\s*owner\.previousOwnerId === null/,
+    );
     expect(bridge).toContain('invalidateCloudAccount();');
   });
 

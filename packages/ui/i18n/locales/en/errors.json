@@ -221,12 +221,14 @@
     "unreachable": "Could not reach the server."
   },
   "http": {
+    "signInAgain": "Sign in again",
     "sessionExpired": "Your session has expired. Sign in again to continue.",
     "forbidden": "You do not have access to this.",
     "notFound": "That is no longer available.",
     "timeout": "The server took too long to answer. Try again.",
     "rateLimited": "You are going a little fast. Wait a moment and try again.",
-    "server": "Something went wrong on our side. Try again shortly."
+    "server": "Something went wrong on our side. Try again shortly.",
+    "notSent": "Nothing was sent. Reload the page and try again."
   },
   "boundary": {
     "title": "Something went wrong",

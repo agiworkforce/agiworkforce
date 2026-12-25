@@ -51,7 +51,6 @@ interface VoiceInputButtonProps {
   onRecordingStop?: () => void;
   onProcessingChange?: (processing: boolean) => void;
   onMetering?: (event: VoiceMeteringEvent) => void;
-  onLongPress?: () => void;
   onError?: (error: string, permissionDenied?: boolean) => void;
   onFailure?: () => void;
   controlRef?: Ref<VoiceInputHandle>;
@@ -71,17 +70,9 @@ interface RecordingAttempt {
 }
 
 const AnimatedPressable = Animated.createAnimatedComponent(Pressable);
-const LONG_PRESS_DELAY_MS = 600;
 
 export function VoiceInputButton(props: VoiceInputButtonProps) {
-  const {
-    onLongPress,
-    controlRef,
-    scopeKey = '',
-    resetSignal = 0,
-    startSignal = 0,
-    disabled = false,
-  } = props;
+  const { controlRef, scopeKey = '', resetSignal = 0, startSignal = 0, disabled = false } = props;
   const colors = useThemeColors();
   const [state, setState] = useState<VoiceState>('idle');
   const [introVisible, setIntroVisible] = useState(false);
@@ -99,9 +90,6 @@ export function VoiceInputButton(props: VoiceInputButtonProps) {
   const active = useRef<RecordingAttempt | null>(null);
   const stateRef = useRef<VoiceState>('idle');
   const pressStartRef = useRef(0);
-  const isLongPressRef = useRef(false);
-  const holdAttemptRef = useRef<RecordingAttempt | null>(null);
-  const holdFailedRef = useRef(false);
   const isPTTRef = useRef(false);
   const pttTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const ringScale = useSharedValue(1);
@@ -146,13 +134,12 @@ export function VoiceInputButton(props: VoiceInputButtonProps) {
   }, [changeState, clearPTTTimer]);
   const reportError = useCallback((error: unknown) => {
     const kind = classifyVoiceFailure(error);
-    if (kind === 'aborted') return false;
+    if (kind === 'aborted') return;
     if (kind === 'permission') {
       current.current.props.onError?.(voiceFailureMessage(error), true);
     } else if (kind === 'unavailable' || kind === 'busy' || kind === 'disabled') {
       current.current.props.onError?.(voiceFailureMessage(error));
     } else current.current.props.onFailure?.();
-    return true;
   }, []);
   const fail = useCallback(
     (attempt: RecordingAttempt, error: unknown) => {
@@ -162,7 +149,7 @@ export function VoiceInputButton(props: VoiceInputButtonProps) {
       changeState('idle');
       current.current.props.onRecordingStop?.();
       current.current.props.onProcessingChange?.(false);
-      if (reportError(error) && attempt === holdAttemptRef.current) holdFailedRef.current = true;
+      reportError(error);
     },
     [changeState, owns, reportError],
   );
@@ -291,24 +278,19 @@ export function VoiceInputButton(props: VoiceInputButtonProps) {
   }, [startSignal, startRecording]);
 
   const handlePressIn = useCallback(() => {
-    holdAttemptRef.current = null;
-    holdFailedRef.current = false;
     if (current.current.disabled || stateRef.current === 'processing') return;
     clearPTTTimer();
     pressStartRef.current = Date.now();
-    isLongPressRef.current = false;
     if (stateRef.current !== 'idle' || !dictationOnboardingSeen) return;
     pttTimerRef.current = setTimeout(() => {
       pttTimerRef.current = null;
-      if (!isLongPressRef.current && pressStartRef.current > 0)
-        holdAttemptRef.current = startRecording(true);
+      if (pressStartRef.current > 0) startRecording(true);
     }, HOLD_TO_TALK_THRESHOLD_MS);
   }, [clearPTTTimer, dictationOnboardingSeen, startRecording]);
   const handlePressOut = useCallback(() => {
     clearPTTTimer();
     const holdMs = Date.now() - pressStartRef.current;
     pressStartRef.current = 0;
-    if (isLongPressRef.current) return;
     if (active.current) {
       if (stateRef.current === 'recording' || isPTTRef.current) void finish();
       return;
@@ -316,14 +298,6 @@ export function VoiceInputButton(props: VoiceInputButtonProps) {
     if (!dictationOnboardingSeen) setIntroVisible(true);
     else if (holdMs < HOLD_TO_TALK_THRESHOLD_MS) startRecording(false);
   }, [clearPTTTimer, dictationOnboardingSeen, finish, startRecording]);
-  const handleLongPress = useCallback(() => {
-    if (!current.current.props.onLongPress) return;
-    isLongPressRef.current = true;
-    cancelActiveRecording();
-    if (holdFailedRef.current) return;
-    if (current.current.hapticsEnabled) void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Heavy);
-    current.current.props.onLongPress();
-  }, [cancelActiveRecording]);
   const handleIntroContinue = useCallback(() => {
     setIntroVisible(false);
     startRecording(false);
@@ -399,8 +373,6 @@ export function VoiceInputButton(props: VoiceInputButtonProps) {
         testID="voice-input-button"
         onPressIn={handlePressIn}
         onPressOut={handlePressOut}
-        onLongPress={onLongPress ? handleLongPress : undefined}
-        delayLongPress={LONG_PRESS_DELAY_MS}
         disabled={isDisabled}
         style={[
           {
@@ -415,7 +387,7 @@ export function VoiceInputButton(props: VoiceInputButtonProps) {
           isDisabled ? { opacity: 0.5 } : undefined,
         ]}
         accessibilityLabel={accessibilityLabel}
-        accessibilityHint="Tap to start or stop recording. Hold for instant push-to-talk. Long press for voice conversation mode."
+        accessibilityHint="Tap to start or stop recording. Hold to talk and release to transcribe."
         accessibilityRole="button"
         accessibilityState={{ disabled: isDisabled, busy: isProcessing }}
       >

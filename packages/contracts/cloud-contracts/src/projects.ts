@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { SYNCED_APP_SURFACES } from '@agiworkforce/types';
+import { SYNCED_APP_SURFACES, type ResourceRole } from '@agiworkforce/types';
 import projectContract from './project-contract.json' with { type: 'json' };
 
 export const MANAGED_CLOUD_PROJECTS_PATH = projectContract.path;
@@ -65,6 +65,23 @@ export const ManagedCloudProjectSchema = z.object({
   updatedAt: z.string().min(1),
 });
 export type ManagedCloudProject = z.infer<typeof ManagedCloudProjectSchema>;
+
+export type ManagedCloudProjectAccess = Exclude<ResourceRole, 'commenter'>;
+
+/**
+ * What the caller may do with a project. The routes set `isOrgShared` only for
+ * a project shared with the caller, never for one the caller owns, so an owner
+ * reads as not shared even after sharing the project out. An editor changes
+ * the name, instructions, appearance and sources; pinning, archiving, copying
+ * and deleting stay with the owner.
+ */
+export function managedCloudProjectAccess(project: {
+  isOrgShared?: boolean | null;
+  sharedAccess?: 'read' | 'write' | null;
+}): ManagedCloudProjectAccess {
+  if (project.isOrgShared !== true) return 'owner';
+  return project.sharedAccess === 'write' ? 'editor' : 'viewer';
+}
 
 export const ManagedCloudProjectListQuerySchema = z.object({
   cursor: z.string().min(1).optional(),
@@ -136,4 +153,8 @@ export const ManagedCloudProjectDeleteResponseSchema = z.object({ success: z.lit
 
 export function managedCloudProjectPath(projectId: string): string {
   return `${MANAGED_CLOUD_PROJECTS_PATH}/${encodeURIComponent(projectId)}`;
+}
+
+export function managedCloudProjectDuplicatePath(projectId: string): string {
+  return `${managedCloudProjectPath(projectId)}/duplicate`;
 }

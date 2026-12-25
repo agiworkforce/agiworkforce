@@ -1,6 +1,7 @@
 import 'server-only';
 
 import {
+  currentPlanKey,
   SELF_SERVE_INDIVIDUAL_UPGRADE_LADDER,
   TEAM_SEAT_TYPE_LABELS,
   getBillingPlanPricing,
@@ -71,7 +72,6 @@ function sellsCadence(plan: BillingPlanTier, price: RecurringPrice): boolean {
 
 export const TIER_ORDER: Readonly<Record<string, number>> = Object.freeze({
   free: 0,
-  basic: 0.5,
   premium: 1,
   team: 1.5,
   max: 2,
@@ -80,7 +80,7 @@ export const TIER_ORDER: Readonly<Record<string, number>> = Object.freeze({
 });
 
 export function isUpgrade(from: string, to: string): boolean {
-  return (TIER_ORDER[to] ?? -1) > (TIER_ORDER[from] ?? -1);
+  return (TIER_ORDER[currentPlanKey(to)] ?? -1) > (TIER_ORDER[currentPlanKey(from)] ?? -1);
 }
 
 export type PlanChangeKind = 'tier_upgrade' | 'seat_increase';
@@ -94,7 +94,11 @@ export function planChangeAnchor(kind: PlanChangeKind): PlanChangeAnchor {
 /**
  * The preview and the charge must use the same anchor or the number quoted and
  * the number charged come from different rules. A tier upgrade restarts the
- * cycle, and Stripe rejects `proration_date` alongside that reset. A seat
+ * cycle, and Stripe refuses to pin that to the quoted instant: "You cannot
+ * specify `proration_date` when `billing_cycle_anchor=now`" (production,
+ * 2026-08-14). Its reset to a chosen time is a public preview for flexible
+ * billing mode only (docs.stripe.com/billing/subscriptions/billing-cycle, read
+ * 2026-12-25); once released, it can replace the drift allowance below. A seat
  * increase keeps the renewal date, so the added seats co-term with the seats
  * already held, and `proration_date` pins the charge to the quoted instant.
  */
@@ -115,6 +119,131 @@ export function planChangeProration(
         proration_date: prorationDate,
       }
     : { proration_behavior: 'always_invoice', billing_cycle_anchor: 'now' };
+}
+
+/**
+ * What Stripe will actually charge the moment the upgrade is confirmed.
+ *
+ * NOT `preview.amount_due`. `invoices.createPreview` defaults to
+ * `preview_mode: 'next'`, so its total also carries the NEXT period's recurring
+ * subscription line, a line that is not billed today, so quoting it overstates
+ * the charge by one full period of the new plan.
+ *
+ * `subscriptions.update` with `proration_behavior: 'always_invoice'` raises an
+ * invoice containing the proration lines only, with no renewal line.
+ *
+ * Stripe's guidance is to select `parent.subscription_item_details.proration`,
+ * and tax is summed per line because the figure shown must be the amount taken,
+ * which is tax-inclusive.
+ */
+export interface UpgradeChargeBreakdown {
+  /** One row per proration line, in Stripe's order, for an itemized receipt. */
+  lineItems: { description: string; amountCents: number }[];
+  subtotalCents: number;
+  discountCents: number;
+  taxCents: number;
+  /** Invoice total before the customer balance is applied. */
+  totalCents: number;
+  /**
+   * Stripe's customer balance, signed as Stripe signs it: positive is owed and
+   * increases what is taken, negative is credit and reduces it. Separate from
+   * the total because it is not part of the invoice, it is settled against it.
+   */
+  appliedBalanceCents: number;
+  totalDueTodayCents: number;
+  creditToBalanceCents: number;
+  /** End of the period being started, so the UI can state the renewal date. */
+  renewsAt: string | null;
+}
+
+/**
+ * Under `billing_cycle_anchor: 'now'` the invoice holds two kinds of line, and
+ * both are due today:
+ *
+ *   proration=true   -$1.05   Unused time on Premium
+ *   proration=false  $20.00   1 x Premium (at $20.00 / month)
+ *
+ * The new plan's charge is NOT a proration line, because the cycle restarts and
+ * a full period is being bought outright. Filtering to proration lines would
+ * therefore show the credit and drop the charge it offsets, quoting -$1.05.
+ * Every line on this preview belongs on the bill.
+ */
+function isProrationLine(line: Stripe.InvoiceLineItem): boolean {
+  return (
+    line.parent?.subscription_item_details?.proration === true ||
+    line.parent?.invoice_item_details?.proration === true
+  );
+}
+
+/**
+ * A seat increase co-terms: the added seats are charged only for the rest of
+ * the current period and renew with the seats already held, so the renewal
+ * date does not move. That preview carries the next period's recurring line
+ * as well, which is not billed today, so only proration lines are due now.
+ */
+export function immediateProrationBreakdown(
+  preview: Stripe.Invoice,
+  anchor: PlanChangeAnchor,
+): UpgradeChargeBreakdown {
+  const allLines = preview.lines?.data ?? [];
+  const lines = anchor === 'unchanged' ? allLines.filter(isProrationLine) : allLines;
+
+  let subtotalCents = 0;
+  let discountCents = 0;
+  let taxCents = 0;
+  const lineItems = lines.map((line) => {
+    const tax = (line.taxes ?? []).reduce(
+      (sum: number, entry: { amount?: number }) => sum + (entry.amount ?? 0),
+      0,
+    );
+    subtotalCents += line.amount;
+    discountCents += (line.discount_amounts ?? []).reduce((sum, entry) => sum + entry.amount, 0);
+    taxCents += tax;
+    return { description: line.description ?? '', amountCents: line.amount };
+  });
+
+  // The charge line is the positive one; credits for unused time are negative.
+  // Its period end is the new renewal date, which the anchor reset has moved.
+  const chargeLine = lines.find((line) => line.amount > 0);
+  const periodEnd = (chargeLine as { period?: { end?: number } } | undefined)?.period?.end;
+
+  const totalCents = subtotalCents - discountCents + taxCents;
+  const appliedBalanceCents = preview.starting_balance ?? 0;
+  const netCents = totalCents + appliedBalanceCents;
+
+  return {
+    lineItems,
+    subtotalCents,
+    discountCents,
+    taxCents,
+    totalCents,
+    appliedBalanceCents,
+    totalDueTodayCents: Math.max(0, netCents),
+    creditToBalanceCents: Math.max(0, -netCents),
+    renewsAt: typeof periodEnd === 'number' ? new Date(periodEnd * 1000).toISOString() : null,
+  };
+}
+
+const ROUNDING_CENTS = 2;
+
+/**
+ * How far today's figures may move only because time passed. A plan change is prorated by Stripe
+ * at the moment it is applied, so the credit for the current plan shrinks by the second; the
+ * doubling leaves room for tax on it. A seat change is pinned to the quoted instant.
+ */
+export function upgradeQuoteDriftCents(input: {
+  anchor: PlanChangeAnchor;
+  item: Stripe.SubscriptionItem;
+  quotedAtSeconds: number;
+  nowSeconds: number;
+}): number {
+  const { anchor, item, quotedAtSeconds, nowSeconds } = input;
+  if (anchor === 'unchanged') return 0;
+  const periodSeconds = item.current_period_end - item.current_period_start;
+  const periodCents = (item.price.unit_amount ?? 0) * (item.quantity ?? 1);
+  if (!(periodSeconds > 0) || periodCents <= 0) return ROUNDING_CENTS;
+  const elapsedSeconds = Math.max(0, nowSeconds - quotedAtSeconds);
+  return Math.ceil((2 * periodCents * elapsedSeconds) / periodSeconds) + ROUNDING_CENTS;
 }
 
 export type PlanChangeDecision =
@@ -471,10 +600,13 @@ export async function scheduleDowngrade(
 ): Promise<void> {
   const plan = currentPlanOf(managed);
   const block = downgradeBlockOf(plan, cancelAtOf(managed.subscription));
-  if (block) throw createError.conflict(DOWNGRADE_BLOCK_MESSAGE[block]);
-
   const current = currentPriceOf(managed.subscription);
   const switchesCadence = target === plan && current !== null && !sellsCadence(plan, current);
+  // The smallest plan has no plan below it, yet a cadence no longer sold can still be left.
+  if (block && !(block === 'lowest_plan' && switchesCadence)) {
+    throw createError.conflict(DOWNGRADE_BLOCK_MESSAGE[block]);
+  }
+
   if (
     !current ||
     !isSelfServeIndividualPlanTier(plan) ||

@@ -1,7 +1,19 @@
-import { fireEvent, render, screen } from '@testing-library/react';
-import { describe, expect, it, vi } from 'vitest';
+import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+
+const { overview } = vi.hoisted(() => ({ overview: vi.fn() }));
+
+vi.mock('../hooks/use-settings-queries', () => ({
+  useOrganizationOverview: () => ({ data: overview() }),
+}));
+
 import { WorkspaceConsolePointer } from './WorkspaceConsolePointer';
 import { SettingsSectionNavigationProvider } from '../components/SettingsSectionLink';
+
+beforeEach(() => {
+  overview.mockReturnValue({ organization: { currentUserRole: 'owner' } });
+});
+afterEach(cleanup);
 
 describe('WorkspaceConsolePointer', () => {
   it('renders a plain row linking to the workspace console, not a promotional card', () => {
@@ -10,6 +22,24 @@ describe('WorkspaceConsolePointer', () => {
     const link = screen.getByRole('link', { name: /workspace administration/i });
     expect(link).toHaveAttribute('href', '/workspace');
     expect(screen.queryByText(/security posture, identity and sso/i)).toBeNull();
+  });
+
+  it.each([
+    ['an account with no workspace', { organization: null, workspaces: [] }],
+    [
+      'a member of a workspace',
+      { organization: { currentUserRole: 'member' }, workspaces: [{ role: 'member' }] },
+    ],
+  ])('is not offered to %s', (_who, data) => {
+    overview.mockReturnValue(data);
+    render(<WorkspaceConsolePointer />);
+    expect(screen.queryByRole('link')).toBeNull();
+  });
+
+  it('is offered to an admin who is in their personal account', () => {
+    overview.mockReturnValue({ organization: null, workspaces: [{ role: 'admin' }] });
+    render(<WorkspaceConsolePointer />);
+    expect(screen.getByRole('link', { name: /workspace administration/i })).toBeInTheDocument();
   });
 });
 

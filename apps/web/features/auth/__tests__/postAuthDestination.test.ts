@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { postAuthDestination } from '../postAuthDestination';
+import { newAccountDestination, postAuthDestination } from '../postAuthDestination';
 
 describe('the destination after authentication', () => {
   it.each([
@@ -27,4 +27,12 @@ describe('the destination after authentication', () => {
   });
   it('keeps a chat action on the home alias', () =>
     expect(postAuthDestination('/?q=hello#composer')).toBe('/chat?q=hello#composer'));
+});
+
+describe('where a new account goes first', () => {
+  it('leads to the welcome steps only when nothing else was asked for', () => {
+    expect(newAccountDestination(postAuthDestination(undefined))).toBe('/welcome');
+    expect(newAccountDestination('/chat?q=hello')).toBe('/chat?q=hello');
+    expect(newAccountDestination('/pricing')).toBe('/pricing');
+  });
 });

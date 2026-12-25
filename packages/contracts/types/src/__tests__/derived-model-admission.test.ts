@@ -63,19 +63,17 @@ describe('derived model admission · the ceilings and the premium share are per 
     for (const tier of NAMED_TIERS) {
       for (const modelId of getAllowedModelsForTier(tier)) {
         // Economy splits by the same rule the gate uses: an economy model named
-        // `minTier: 'free'` IS admitted to Free, so reporting it as Basic told
+        // `minTier: 'free'` IS admitted to Free, so reporting it as paid told
         // a free user to upgrade for a model they could already run. Every
-        // other economy model still floors at Basic, and the point of this case
+        // other economy model still floors at Premium, and the point of this case
         // is unchanged: a named model reports its list verdict and never the
         // price-derived floor.
         const expected =
           tier === 'flagship_additions'
             ? 'max'
-            : tier === 'premium_additions'
-              ? 'premium'
-              : getModelMetadataById(modelId)?.tierPolicy?.minTier === 'free'
-                ? 'free'
-                : 'basic';
+            : tier === 'economy' && getModelMetadataById(modelId)?.tierPolicy?.minTier === 'free'
+              ? 'free'
+              : 'premium';
         expect(getMinimumRequiredTier(modelId)).toBe(expected);
       }
     }
@@ -91,7 +89,6 @@ describe('derived model admission · the ceilings and the premium share are per 
     expect(model).toBeDefined();
     expect(getMinimumRequiredTier(model!.id)).toBe('premium');
     expect(canAccessModelForSubscriptionTier(model!.id, 'free')).toBe(false);
-    expect(canAccessModelForSubscriptionTier(model!.id, 'basic')).toBe(false);
     expect(canAccessModelForSubscriptionTier(model!.id, 'premium')).toBe(true);
     expect(canAccessModelForSubscriptionTier(model!.id, 'max')).toBe(true);
     expect(canAccessModelForSubscriptionTier(model!.id, 'enterprise')).toBe(true);
@@ -101,7 +98,7 @@ describe('derived model admission · the ceilings and the premium share are per 
     expect(byokOnly.length).toBeGreaterThan(0);
     for (const model of byokOnly) {
       expect(getMinimumRequiredTier(model.id)).toBeNull();
-      for (const tier of ['free', 'basic', 'premium', 'max', 'enterprise']) {
+      for (const tier of ['free', 'premium', 'max', 'enterprise']) {
         expect(canAccessModelForSubscriptionTier(model.id, tier)).toBe(false);
       }
     }
@@ -112,8 +109,7 @@ describe('derived model admission · the ceilings and the premium share are per 
       const price = model.inputCost + model.outputCost;
       const derived = getMinimumRequiredTier(model.id);
       expect(derived).not.toBeNull();
-      if (price <= namedCeiling('economy')) expect(derived).toBe('basic');
-      else if (price <= namedCeiling('premium_additions')) expect(derived).toBe('premium');
+      if (price <= namedCeiling('premium_additions')) expect(derived).toBe('premium');
       else expect(derived).toBe('max');
     }
   });

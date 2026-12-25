@@ -12,8 +12,15 @@ const CLOUD_ACCOUNT_STORE_NAMES = [
   'tier-store',
 ] as const;
 
+/**
+ * Unsent words go with the account unless told otherwise: `keepUnsentWork`
+ * leaves them alone, `sessionEndedFor` keeps them for that account to come back
+ * to, and `unsentWorkOwnerId` limits the erasing to that account's words.
+ */
 export interface ClearCloudAccountOptions {
   keepUnsentWork?: boolean;
+  sessionEndedFor?: string | null;
+  unsentWorkOwnerId?: string | null;
 }
 
 function runTeardownStep(label: string, step: () => void): void {
@@ -31,24 +38,46 @@ function deleteSetAsideCloudStoreCopies(): void {
   }
 }
 
-function clearUnsentCloudWorkNow(): void {
+function clearUnsentCloudWorkNow(ownerId?: string | null): void {
   /* eslint-disable @typescript-eslint/no-require-imports */
   runTeardownStep('offline Cloud sends', () => {
     const { clearAccountScopedOfflineQueue } = require('@/services/offlineQueue');
-    clearAccountScopedOfflineQueue();
+    clearAccountScopedOfflineQueue(ownerId ?? undefined);
   });
 
   runTeardownStep('Cloud composer drafts', () => {
     const { clearAccountScopedDrafts } = require('@/src/features/chat/draftStore');
-    clearAccountScopedDrafts();
+    clearAccountScopedDrafts(ownerId ?? undefined);
+  });
+
+  runTeardownStep('unsynced artifact edits', () => {
+    const { clearUnsentArtifactWork } = require('@/src/features/artifacts/store');
+    clearUnsentArtifactWork(ownerId ?? undefined);
+  });
+
+  runTeardownStep('unsent work kept for the account', () => {
+    const { forgetKeptUnsentWork } = require('@/src/features/auth/services/keptUnsentWork');
+    forgetKeptUnsentWork(ownerId);
   });
   /* eslint-enable @typescript-eslint/no-require-imports */
 }
 
-function clearLocalCloudAccountStateNow({ keepUnsentWork }: ClearCloudAccountOptions): void {
+function clearLocalCloudAccountStateNow({
+  keepUnsentWork,
+  sessionEndedFor,
+  unsentWorkOwnerId,
+}: ClearCloudAccountOptions): void {
   /* eslint-disable @typescript-eslint/no-require-imports */
   let cloudConversationIds: string[] = [];
   let cloudProjectIds: string[] = [];
+
+  if (sessionEndedFor) {
+    // Reads the chat cache and the sync marks, so it runs before both are cleared.
+    runTeardownStep('unsent work kept for the account', () => {
+      const { keepUnsentCloudWork } = require('@/src/features/chat/keepUnsentCloudWork');
+      keepUnsentCloudWork(sessionEndedFor);
+    });
+  }
 
   runTeardownStep('app mode', () => {
     const { useChatAppModeStore } = require('@/src/features/chat/store/appModeStore');
@@ -125,7 +154,7 @@ function clearLocalCloudAccountStateNow({ keepUnsentWork }: ClearCloudAccountOpt
     clearInFlightTurnRuns();
   });
 
-  if (!keepUnsentWork) clearUnsentCloudWorkNow();
+  if (!keepUnsentWork && !sessionEndedFor) clearUnsentCloudWorkNow(unsentWorkOwnerId);
 
   runTeardownStep('composer handoff', () => {
     const { clearComposerHandoff } = require('@/src/features/chat/composerHandoff');
@@ -318,8 +347,8 @@ export function clearLocalCloudAccountState(options: ClearCloudAccountOptions = 
   runNowAndOnceStorageIsReady(() => clearLocalCloudAccountStateNow(options));
 }
 
-export function clearUnsentCloudWork(): void {
-  runNowAndOnceStorageIsReady(clearUnsentCloudWorkNow);
+export function clearUnsentCloudWork(ownerId?: string | null): void {
+  runNowAndOnceStorageIsReady(() => clearUnsentCloudWorkNow(ownerId));
 }
 
 export function hasQueuedCloudSends(): boolean {

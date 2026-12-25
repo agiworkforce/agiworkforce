@@ -884,7 +884,7 @@ describe('LiveVoiceSession', () => {
     }
   });
 
-  it('leaves the live model a quiet note when an AGI Work hand-off starts in the chat', async () => {
+  it('leaves the live model a quiet note when a task starts in the chat', async () => {
     const onStartWorkTask = vi.fn(() => true);
     await startSession({ ...callbacks(), onStartWorkTask });
     peer.channel.receive({ type: 'session.started', event_id: 'e1' });

@@ -85,7 +85,6 @@ beforeEach(() => {
 describe('per-plan attachment limits', () => {
   it.each([
     ['free', 25],
-    ['basic', 25],
     ['premium', 25],
     ['max', 25],
     ['ultra', 25],
@@ -97,23 +96,13 @@ describe('per-plan attachment limits', () => {
   });
 
   it('allows 20 files a message on every plan, Free included', () => {
-    for (const plan of [
-      'free',
-      'basic',
-      'premium',
-      'max',
-      'ultra',
-      'team',
-      'team_premium',
-      'enterprise',
-    ]) {
+    for (const plan of ['free', 'premium', 'max', 'ultra', 'team', 'team_premium', 'enterprise']) {
       expect(getPlanMaxAttachmentsPerMessage(plan), plan).toBe(20);
     }
   });
 
   it('counts uploads a day on every cloud plan, from the catalog (owner decision 2026-12-01)', () => {
     expect(getPlanDailyAttachmentUploads('free')).toBe(5);
-    expect(getPlanDailyAttachmentUploads('basic')).toBe(25);
     expect(getPlanDailyAttachmentUploads('premium')).toBe(100);
     expect(getPlanDailyAttachmentUploads('max')).toBe(500);
     expect(getPlanDailyAttachmentUploads('ultra')).toBe(1_000);
@@ -169,7 +158,7 @@ describe('chatAttachmentLimitsForPlan', () => {
   });
 
   it('hands every Cloud plan twenty files to one message, Free included', () => {
-    for (const plan of ['free', 'basic', 'premium', 'max', 'ultra', 'team']) {
+    for (const plan of ['free', 'premium', 'max', 'ultra', 'team']) {
       expect(chatAttachmentLimitsForPlan(plan).maxFilesPerMessage, plan).toBe(20);
     }
   });
@@ -221,9 +210,9 @@ describe('attachmentSizeRefusal', () => {
   });
 
   it('names the plan limit and offers no upgrade while every plan shares it', () => {
-    const refusal = attachmentSizeRefusal('basic', 'knowledge-file', 26 * MIB);
+    const refusal = attachmentSizeRefusal('premium', 'knowledge-file', 26 * MIB);
     expect(refusal?.statusCode).toBe(413);
-    expect(refusal?.message).toBe('Basic accounts can upload files up to 25 MB each.');
+    expect(refusal?.message).toBe('Premium accounts can upload files up to 25 MB each.');
     expect(refusal?.details).toMatchObject({ code: ATTACHMENT_TOO_LARGE_CODE });
     expect(refusal?.details).not.toHaveProperty('recovery');
   });
@@ -261,8 +250,8 @@ describe('admitAttachmentUpload', () => {
   it('counts a paid plan by day and by week, and names the week once that is used', async () => {
     const store = memoryStore();
     mocks.store.mockReturnValue(store);
-    mocks.planTier.mockResolvedValue('basic');
-    store.values.set('agi:uploads:weekly:user-1:2026-10-05', 125);
+    mocks.planTier.mockResolvedValue('premium');
+    store.values.set('agi:uploads:weekly:user-1:2026-10-05', 500);
 
     const refusal = await upload().catch((error: unknown) => error);
 
@@ -270,10 +259,10 @@ describe('admitAttachmentUpload', () => {
       statusCode: 429,
       details: { code: WEEKLY_UPLOAD_LIMIT_CODE, resets_at: '2026-10-12T00:00:00.000Z' },
     });
-    expect((refusal as Error).message).toContain('125 file uploads a week');
+    expect((refusal as Error).message).toContain('500 file uploads a week');
     expect((refusal as Error).message).toContain('Monday, 12 October at 00:00 UTC');
     // The refused upload spent neither window.
-    expect(store.values.get('agi:uploads:weekly:user-1:2026-10-05')).toBe(125);
+    expect(store.values.get('agi:uploads:weekly:user-1:2026-10-05')).toBe(500);
     expect(store.values.get('agi:uploads:daily:user-1:2026-10-10')).toBe(0);
   });
 
@@ -330,7 +319,7 @@ describe('admitAttachmentUpload', () => {
 
 const GIB = 1024 * MIB;
 
-function storageBytes(planTier: 'basic' | 'premium'): number {
+function storageBytes(planTier: 'premium'): number {
   return getBillingPlanProductLimits(planTier)!.knowledgeStorageBytes as number;
 }
 const SCANNER_MAX_BYTES = PROTOCOL_2.answers['capability']!.body['maxSourceScanBytes'] as number;
@@ -481,14 +470,14 @@ describe('large chat files', () => {
     });
 
     it('lowers the large file limit to the storage left, never below today’s', async () => {
-      const today = chatAttachmentLimitsForPlan('basic');
-      const nearlyFull = scope('basic', {
-        storedBytes: storageBytes('basic') - 100 * MIB,
+      const today = chatAttachmentLimitsForPlan('premium');
+      const nearlyFull = scope('premium', {
+        storedBytes: storageBytes('premium') - 100 * MIB,
         inFlightBytes: 0,
         inFlightCount: 0,
       });
-      const full = scope('basic', {
-        storedBytes: storageBytes('basic'),
+      const full = scope('premium', {
+        storedBytes: storageBytes('premium'),
         inFlightBytes: 0,
         inFlightCount: 0,
       });
@@ -543,9 +532,9 @@ describe('large chat files', () => {
       const store = memoryStore();
       mocks.store.mockReturnValue(store);
 
-      const admitted = await admit('basic', EMPTY);
+      const admitted = await admit('premium', EMPTY);
 
-      expect(admitted).toMatchObject({ planTier: 'basic', dailyBytesCharged: 100 * MIB });
+      expect(admitted).toMatchObject({ planTier: 'premium', dailyBytesCharged: 100 * MIB });
       expect([...store.values.values()]).toEqual([100 * MIB]);
     });
 
@@ -629,12 +618,12 @@ describe('large chat files', () => {
       const store = memoryStore();
       mocks.store.mockReturnValue(store);
       const twoInFlight = {
-        storedBytes: storageBytes('basic') - 1000 * MIB,
+        storedBytes: storageBytes('premium') - 1000 * MIB,
         inFlightBytes: 1000 * MIB,
         inFlightCount: 2,
       };
 
-      await expect(admit('basic', twoInFlight)).rejects.toMatchObject({
+      await expect(admit('premium', twoInFlight)).rejects.toMatchObject({
         statusCode: 413,
         details: { code: CHAT_LARGE_FILE_STORAGE_FULL_CODE },
       });
@@ -646,22 +635,22 @@ describe('large chat files', () => {
       mocks.store.mockReturnValue(store);
       store.values.set(
         'agi:chat-files:daily-bytes:user-1:2026-11-15',
-        getPlanDailyChatFileUploadBytes('basic') - 50 * MIB,
+        getPlanDailyChatFileUploadBytes('premium') - 50 * MIB,
       );
 
-      await expect(admit('basic', EMPTY)).rejects.toMatchObject({
+      await expect(admit('premium', EMPTY)).rejects.toMatchObject({
         statusCode: 429,
         details: { code: DAILY_LARGE_FILE_BYTES_CODE },
       });
       expect(store.values.get('agi:chat-files:daily-bytes:user-1:2026-11-15')).toBe(
-        getPlanDailyChatFileUploadBytes('basic') - 50 * MIB,
+        getPlanDailyChatFileUploadBytes('premium') - 50 * MIB,
       );
     });
 
     describe('confirmChatLargeFileAdmission, once the row is written', () => {
       const LIMIT = 1000 * MIB;
 
-      function confirm(state: StorageState, planTier = 'basic') {
+      function confirm(state: StorageState, planTier = 'premium') {
         const { db } = largeFileDb(state);
         return confirmChatLargeFileAdmission({
           db: db as never,
@@ -726,7 +715,7 @@ describe('large chat files', () => {
           userId: 'user-1',
           organizationId: null,
           admitted: {
-            planTier: 'basic',
+            planTier: 'premium',
             dailyBytesCharged: 100 * MIB,
             chargedAtMs: 0,
             storageLimitBytes: LIMIT,
@@ -752,12 +741,12 @@ describe('large chat files', () => {
       });
     });
 
-    it('refuses a fourth file in flight on Basic with 429 before charging', async () => {
+    it('refuses a fourth file in flight on Premium with 429 before charging', async () => {
       const store = memoryStore();
       mocks.store.mockReturnValue(store);
 
       await expect(
-        admit('basic', { storedBytes: 0, inFlightBytes: 0, inFlightCount: 3 }),
+        admit('premium', { storedBytes: 0, inFlightBytes: 0, inFlightCount: 3 }),
       ).rejects.toMatchObject({
         statusCode: 429,
         details: { code: LARGE_FILE_INTAKES_IN_FLIGHT_CODE },

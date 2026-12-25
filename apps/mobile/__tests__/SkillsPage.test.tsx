@@ -152,16 +152,10 @@ jest.mock('@/src/features/auth/services/cloudAccountSession', () => ({
   isCloudAccountEpochCurrent: () => Boolean(mockAuthState.clerkUserId),
 }));
 
-jest.mock('@/services/api', () => {
-  class ApiHttpError extends Error {
-    readonly status: number;
-    constructor(message: string, status: number) {
-      super(message);
-      this.status = status;
-    }
-  }
-  return { api: {}, ApiHttpError };
-});
+jest.mock('@/services/api', () => ({
+  api: {},
+  ApiHttpError: jest.requireActual('@/services/apiErrors').ApiHttpError,
+}));
 
 const mockGetDocumentAsync = jest.fn();
 jest.mock('expo-document-picker', () => ({
@@ -564,7 +558,8 @@ describe('Mobile Skills screen', () => {
 
     fireEvent.press(await screen.findByLabelText('Import a skill from a SKILL.md or zip file'));
 
-    expect(await screen.findByText(/SKILL.md is at the top of the zip./)).toBeTruthy();
+    expect(await screen.findByText('SKILL.md is at the top of the zip.')).toBeTruthy();
+    expect(screen.queryByText(/Refresh failed/)).toBeNull();
     mockFetchCanAuthorSkills.mockResolvedValue(false);
   });
 

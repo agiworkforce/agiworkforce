@@ -41,7 +41,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 
 **Why it exists.** Models answer from training data that goes stale. Search gives current, citable facts, and the per-call limits and charges keep the cost of a bought search call bounded [apps/web/lib/web-search/search-budget.ts:25-31 comment].
 
-**Who uses it.** Anyone chatting with Cloud models on web, mobile, Chrome and the Desktop window that shows the web app; also automated callers (API, CLI, VS Code in Cloud mode, AGI Work, Deep Research, scheduled runs), which are billed differently [apps/web/lib/web-search/search-budget.ts:45-64].
+**Who uses it.** Anyone chatting with Cloud models on web, mobile, Chrome and the Desktop window that shows the web app; also automated callers (API, CLI, VS Code in Cloud mode, multi-step tasks, Deep Research, scheduled runs), which are billed differently [apps/web/lib/web-search/search-budget.ts:45-64].
 
 **Problems it solves**
 
@@ -54,7 +54,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 
 - Ask 'who is the current head of a company' and get a sourced answer; the office-holder pattern forces a search [apps/web/lib/web-search/required-search.ts:110-125]
 - Type /search followed by a question to force a search on the web composer [apps/web/features/chat/components/Composer/ChatComposerNew.tsx:3190-3205]
-- Run an AGI Work task that needs outside facts; search is mandatory there [apps/web/lib/web-search/required-search.ts:190]
+- Run a multi-step task that needs outside facts; search is mandatory there [apps/web/lib/web-search/required-search.ts:190]
 - A model without built-in search still searches through the platform tool [apps/web/app/api/llm/v1/chat/completions/lib/request-processor.ts:2520-2530 comment]
 
 ## 2. User experience
@@ -113,7 +113,7 @@ From reading the code. Not a test result.
 - One adapter exists, for Perplexity search over HTTP, with a 15 s timeout [apps/web/lib/web-search/web-search-tool.ts:37-39, 388-397].
 - Not-configured message: 'Web search is not configured on this server (no key for ...)' [web-search-tool.ts:399-402, 426].
 - Every non-cancelled provider failure moves to the next configured provider; a cancelled call stops [web-search-tool.ts:436-456]. (Only one provider is declared today, so this fall-through has nothing to fall to [web-search-providers.json:1-9].)
-- Limits: 5 results per call, 3 calls per chat turn, 10 per AGI Work turn, query cut at 400 characters [web-search-tool.ts:54-58; tool-loop.ts:4668-4672, 5515-5518].
+- Limits: 5 results per call, 3 calls per chat turn, 10 per multi-step task turn, query cut at 400 characters [web-search-tool.ts:54-58; tool-loop.ts:4668-4672, 5515-5518].
 - Required-search classification: explicit mode, work mode, explicit intent, research task, freshness patterns; politeness and transformation requests (write, translate...) do not force a search [required-search.ts:186-262].
 - Free plan: 20 calls per rolling 30 days; automated callers and paid plans are charged; a call whose count cannot be read is refused [search-budget.ts:32-33, 133-142].
 - Paid and automated calls reserve a charge before the call, then settle or release it; a refused reserve (HTTP 402 or 429) stops the call; any other hold failure lets the call run and queues the charge [search-budget.ts:199-272, 404-428; tool-loop.ts:5020-5075].
@@ -152,7 +152,7 @@ From reading the code. Not a test result.
 
 1. With a configured backend and a search-capable model, a question that needs current facts returns an answer with numbered sources.
 2. With no search key on the server, the model is told search is not configured and the composer does not offer search [web-search-tool.ts:399-402; ChatComposerNew.tsx:1596-1608].
-3. A fourth web_search call in one chat turn is refused with a budget message; an AGI Work turn allows 10 [tool-loop.ts:5515-5518].
+3. A fourth web_search call in one chat turn is refused with a budget message; a multi-step task turn allows 10 [tool-loop.ts:5515-5518].
 4. A Free account that has used 20 searches in 30 days gets no further searches and the model says so [search-budget.ts:133-142; web-search-tool.ts:552-559].
 5. A message asking to write, translate or reformat given text does not force a search [required-search.ts:164-184].
 6. Search result text containing a fake closing tag cannot escape the untrusted fence [web-search-tool.ts:539-549].
@@ -226,7 +226,7 @@ From reading the code. Not a test result.
 | Account | Signed-in Cloud account; the server gate runs per user [request-processor.ts:5199-5240]. |
 | Permissions | Capability canUseWebSearch, a kill switch, and the tool-approval policy; search and fetch are treated as actions that can send data out [request-processor.ts:5224-5238; doc: docs/decisions/2026-09-10-managed-gateway-routes.md:44-51]. |
 | Subscription | Free plan can search (contract expectation: allowed) within 20 calls per 30 days; on Free the tool is offered only when the turn needs it for the plan's own model [packages/contracts/cloud-contracts/src/capability-handshake.ts:57-59; search-budget.ts:32-33; required-search.ts:229-246]. Paid plans are charged per call to managed credits [search-budget.ts:133-136]. Per-tier allowSearch values were not enumerated (unknown) [packages/contracts/types/src/model-catalog.ts:1092]. |
-| Limits and metering | 5 results per call; 3 calls per chat turn, 10 per AGI Work turn; 15 s timeout; 400-character query; reservation lease 300 s; Free 20 per 30 days [web-search-tool.ts:39, 54-58; search-budget.ts:196-197, 32-33]. Provider-native search has its own max-uses and a Google grounding pool [request-processor.ts:2542-2561; apps/web/lib/web-search/grounding-pool.ts]. |
+| Limits and metering | 5 results per call; 3 calls per chat turn, 10 per multi-step task turn; 15 s timeout; 400-character query; reservation lease 300 s; Free 20 per 30 days [web-search-tool.ts:39, 54-58; search-budget.ts:196-197, 32-33]. Provider-native search has its own max-uses and a Google grounding pool [request-processor.ts:2542-2561; apps/web/lib/web-search/grounding-pool.ts]. |
 | Feature flags | generic_web_search (from /api/me), kill switch for canUseWebSearch, mobile FEATURES.webSearch, tier policy allowSearch [apps/web/app/api/me/route.ts:283; apps/mobile/stores/chat/chatExecutionStore.ts:3253]. |
 | Model compatibility | A model needs native search or tools support; unknown models default to allowed on the server tool path [request-processor.ts:2630-2640 comment region; web-search-support.ts:32-43]. |
 | Provider restrictions | Generic search provider needs its key variable (PERPLEXITY_API_KEY) set on the server [web-search-providers.json:5; web-search-tool.ts:392-393]. Native search exists only on providers that implement the harness feature. |
@@ -255,7 +255,7 @@ What has actually been seen by a person is in the Status table above. This secti
 **Existing tests**
 
 - `apps/web/lib/web-search/web-search-tool.test.ts`: 66 cases: tool definition, key check, not-configured, failure messages, results formatting, fencing, provider order and fall-through, domain filter, citation numbering, redirect resolution
-- `apps/web/lib/web-search/required-search.test.ts`: 47 cases: when search is offered versus forced, AGI Work, intent, freshness, transformation requests
+- `apps/web/lib/web-search/required-search.test.ts`: 47 cases: when search is offered versus forced, multi-step tasks, intent, freshness, transformation requests
 - `apps/web/lib/web-search/search-budget.test.ts`: 27 cases: caller kind, Free count window, charge reservation and settlement
 - `apps/web/lib/web-search/search-provider.test.ts`: 9 cases: provider list shape, hosts, runtime registration
 - `apps/web/app/api/llm/v1/chat/completions/lib/tool-loop.web-search.test.ts`: 14 cases: end-to-end web_search call, 5-result cap on Free, per-turn source cap
@@ -273,7 +273,7 @@ What has actually been seen by a person is in the Status table above. This secti
 - **Per-turn cap**
   1. Ask a broad multi-part question that tempts many searches
   2. Count web_search calls in the turn
-  - Expected: No more than 3 calls (10 in AGI Work); later calls get a budget message.
+  - Expected: No more than 3 calls (10 in a multi-step task); later calls get a budget message.
 - **Free allowance**
   1. Use a Free test account
   2. Run 20 searches in a window, then a 21st

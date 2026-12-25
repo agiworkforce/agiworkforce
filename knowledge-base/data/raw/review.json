@@ -3108,7 +3108,7 @@
       },
       {
         "id": "F069-01",
-        "path": "20-features/069-web-application/F069-01-chat-page-and-work-mode.md",
+        "path": "20-features/069-web-application/F069-01-chat-page.md",
         "review": {
           "checked": [
             {
@@ -5793,7 +5793,7 @@
       "attempt": 1,
       "lastToolName": "StructuredOutput",
       "lastToolSummary": "Most plan, 403, kill-switch and toggle-gating claims check …",
-      "promptPreview": "You are reviewing one page of a knowledge base about the AGI Workforce codebase. Your job is to find what is WRONG on it. The page was written by another model from the code; nobody has checked it.\n\nPage: ~/Desktop/agiworkforce/knowledge-base/20-features/069-web-application/F069-01-chat-page-and-work-mode.md (feature F069-01, Chat page and Work mode).\nProject code (READ ONLY; never…",
+      "promptPreview": "You are reviewing one page of a knowledge base about the AGI Workforce codebase. Your job is to find what is WRONG on it. The page was written by another model from the code; nobody has checked it.\n\nPage: ~/Desktop/agiworkforce/knowledge-base/20-features/069-web-application/F069-01-chat-page.md (feature F069-01, Chat page and Work mode).\nProject code (READ ONLY; never…",
       "promptFramed": true,
       "lastProgressAt": 1795569817112,
       "tokens": 66961,

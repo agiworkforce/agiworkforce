@@ -132,6 +132,16 @@ async function open(action = 'Archive all') {
 }
 
 describe('owned bulk chat settings', () => {
+  it('names the share links and published pages that delete all takes for good', async () => {
+    render(<BulkConversationControls />, { wrapper });
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Delete all' })).toBeEnabled());
+    fireEvent.click(screen.getByRole('button', { name: 'Delete all' }));
+
+    expect(await screen.findByRole('alertdialog')).toHaveTextContent(
+      'pages published from them are deleted for good.',
+    );
+  });
+
   it('reserves one count and exact confirmation, including repeated confirm and cancel callbacks', async () => {
     const pending = deferred<Response>();
     fetchMock.mockImplementation(async (path, init) =>

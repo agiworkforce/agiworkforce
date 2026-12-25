@@ -1,0 +1,25 @@
+/* A quiet button for actions that arrive as a class name only, such as the enterprise dialog. */
+[data-site] .lineButton {
+  border-color: var(--s-line);
+  background: var(--s-paper);
+  box-shadow: var(--s-lift-chip);
+  color: var(--s-ink);
+}
+
+.more {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-block-size: 2.75rem;
+  color: var(--s-link);
+  font-size: var(--s-t-small);
+  font-weight: 560;
+  text-decoration: none;
+}
+
+@media (hover: hover) {
+  [data-site] .lineButton:hover {
+    border-color: var(--s-line-strong);
+    background: var(--s-mist);
+  }
+}

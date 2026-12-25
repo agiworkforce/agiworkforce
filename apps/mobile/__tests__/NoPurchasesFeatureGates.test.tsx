@@ -213,7 +213,7 @@ describe('schedules without purchases', () => {
     expect(queryByText('View Plans')).toBeNull();
     expect(queryByLabelText('View plans for scheduled tasks')).toBeNull();
     expect(queryAllByText(/upgrade/i)).toEqual([]);
-    expect(queryAllByText(/require Basic/i)).toEqual([]);
+    expect(queryAllByText(/require Premium/i)).toEqual([]);
     expect(pushedPurchasePath()).toBe(false);
   });
 
@@ -250,7 +250,7 @@ describe('Remote Control without purchases', () => {
   });
 
   it('still pairs for an account whose plan includes it', () => {
-    useTierStore.setState({ tier: 'basic', lastRefreshedAt: '2026-10-22T00:00:00.000Z' });
+    useTierStore.setState({ tier: 'premium', lastRefreshedAt: '2026-10-22T00:00:00.000Z' });
     const { getByLabelText, queryByText } = render(<RemoteControlSettingsScreen />);
 
     expect(queryByText("Remote Control isn't included in your plan.")).toBeNull();

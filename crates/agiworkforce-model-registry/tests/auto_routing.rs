@@ -157,11 +157,17 @@ fn clamps_premium_to_free_tier_maximum() {
     assert_eq!(selected.effective_profile, Some(RoutingProfile::Economy));
 }
 
-/// Basic keeps the economy pool its subscription buys while the free plan is
-/// clamped to its own slots. Both are still clamped to the economy band, which
-/// is the other half of what this pins.
+/// An account still stored on the removed Basic plan routes exactly as Free,
+/// while Premium reaches past Free's slots.
 #[test]
-fn separates_basic_from_free_and_routes_team_premium_as_max() {
+fn routes_the_removed_basic_plan_as_free_and_team_premium_as_max() {
+    let premium = resolve_auto_route(&request(
+        "auto-premium",
+        RoutingTaskType::Coding,
+        "premium",
+        TrustMode::ManagedCloud,
+    ))
+    .expect("generated registry should load");
     let basic = resolve_auto_route(&request(
         "auto-premium",
         RoutingTaskType::Coding,
@@ -185,7 +191,7 @@ fn separates_basic_from_free_and_routes_team_premium_as_max() {
     .expect("generated registry should load");
 
     let AutoRouteDecision::Selected(basic) = basic else {
-        panic!("expected Basic to select its economy route");
+        panic!("expected the removed Basic plan to route as Free");
     };
     let AutoRouteDecision::Selected(free) = free else {
         panic!("expected Free to select its route");
@@ -193,7 +199,12 @@ fn separates_basic_from_free_and_routes_team_premium_as_max() {
     let AutoRouteDecision::Selected(max_plus) = max_plus else {
         panic!("expected Team Premium to select its Max route");
     };
-    assert_eq!(basic.model_key, slot_model("coding_fast"));
+    let AutoRouteDecision::Selected(premium) = premium else {
+        panic!("expected Premium to select its route");
+    };
+    assert_eq!(basic.model_key, free.model_key);
+    assert_eq!(basic.route_id, free.route_id);
+    assert_ne!(premium.model_key, free.model_key);
     assert_eq!(free.model_key, slot_model("free_workhorse"));
     assert_eq!(basic.effective_profile, Some(RoutingProfile::Economy));
     assert_eq!(free.effective_profile, Some(RoutingProfile::Economy));
@@ -239,7 +250,8 @@ fn an_absent_plan_routes_as_free_and_every_catalog_key_is_accepted() {
         ("free", "free"),
         ("local-only", "free"),
         ("byok", "byok"),
-        ("basic", "basic"),
+        ("basic", "free"),
+        ("Basic", "free"),
         ("premium", "premium"),
         ("team", "premium"),
         ("max", "max"),

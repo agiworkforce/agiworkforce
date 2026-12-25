@@ -4,6 +4,7 @@ import { Alert, ScrollView, Text, View } from 'react-native';
 import { PressableBox as Pressable } from '@/components/ui/PressableBox';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Redirect, useLocalSearchParams, useRouter } from 'expo-router';
+import { useTranslation } from 'react-i18next';
 import { useAuth } from '@clerk/expo';
 import { AuthView } from '@clerk/expo/native';
 import { Check, X } from 'lucide-react-native';
@@ -35,7 +36,17 @@ import {
 import { AccountAgeCheck } from '@/src/features/auth/components/AccountAgeCheck';
 import { markAccountSetUpThisSession } from '@/src/features/onboarding/promptCoordinator';
 import { useAuthStore } from '@/src/features/auth/store';
-import { deviceAccountErrorMessage } from '@/src/features/accounts/deviceAccounts';
+import {
+  clearEndedSessionNotice,
+  useEndedSessionNotice,
+} from '@/src/features/auth/services/endedSession';
+import { KEPT_UNSENT_WORK_DAYS } from '@/src/features/auth/services/keptUnsentWork';
+import {
+  activeDeviceAccount,
+  deviceAccountErrorMessage,
+  getDeviceAccountsClerk,
+  readDeviceAccounts,
+} from '@/src/features/accounts/deviceAccounts';
 import { isAgeGateConfirmed } from '@/src/features/auth/services/ageGate';
 import { MobileSignUp } from '@/src/features/auth/components/MobileSignUp';
 import { MobileSignIn } from '@/src/features/auth/components/MobileSignIn';
@@ -51,10 +62,16 @@ const TERMS_CHECKBOX_SIZE = 22;
 const TERMS_LINE_HEIGHT = 22;
 
 export default function LoginScreen() {
+  const { t } = useTranslation();
   const [authMode, setAuthMode] = useState<'signIn' | 'signUp'>('signIn');
   const [signupEmail, setSignupEmail] = useState<string>();
   const [nativeSignUpFallback, setNativeSignUpFallback] = useState(false);
   const [nativeSignInFallback, setNativeSignInFallback] = useState(false);
+  const sessionEndedElsewhere = useEndedSessionNotice((state) => state.due);
+  const [sessionLostHere, setSessionLostHere] = useState(false);
+  const [signInEmail, setSignInEmail] = useState<string>();
+  const heldSession = useRef(false);
+  const leaving = useRef(false);
   const router = useRouter();
   const colors = useThemeColors();
   const { isLoaded, isSignedIn, userId } = useAuth(CLERK_NATIVE_AUTH_OPTIONS);
@@ -127,6 +144,30 @@ export default function LoginScreen() {
     if (isSignedIn) markAccountSetUpThisSession();
   }, [isSignedIn]);
 
+  // The forms start over as soon as one of them has signed the person in, so a
+  // session that ends on the Terms or age question leads to sign-in and never
+  // submits the finished sign-up a second time.
+  useEffect(() => {
+    if (!isLoaded) return;
+    if (!isSignedIn) {
+      if (heldSession.current && !leaving.current) setSessionLostHere(true);
+      heldSession.current = false;
+      return;
+    }
+    heldSession.current = true;
+    clearEndedSessionNotice();
+    setSessionLostHere(false);
+    if (addingAccount) return;
+    const email = activeDeviceAccount(readDeviceAccounts(getDeviceAccountsClerk()))?.email;
+    setSignInEmail((known) => email ?? signupEmail ?? known);
+    setAuthMode('signIn');
+    setSignupEmail(undefined);
+    setNativeSignInFallback(false);
+    setNativeSignUpFallback(false);
+  }, [addingAccount, isLoaded, isSignedIn, signupEmail, userId]);
+
+  useEffect(() => clearEndedSessionNotice, []);
+
   useEffect(
     () => () => {
       const addition = additionRef.current;
@@ -143,6 +184,7 @@ export default function LoginScreen() {
   );
 
   const handleDismiss = () => {
+    leaving.current = true;
     if (addingAccount) {
       endCloudAccountAddition({ cancelled: true });
       if (router.canGoBack()) router.back();
@@ -203,6 +245,19 @@ export default function LoginScreen() {
                   ? `Version dated ${termsVersion}. Your agreement will be recorded with your account.`
                   : termsError}
               </Text>
+              {termsStatus === 'required' && termsError ? (
+                <Text
+                  testID="mobile-terms-changed"
+                  accessibilityRole="alert"
+                  style={{
+                    color: colors.agentError,
+                    fontSize: typeScale.subhead,
+                    lineHeight: 21,
+                  }}
+                >
+                  {termsError}
+                </Text>
+              ) : null}
               {termsStatus === 'required' ? (
                 <>
                   <Pressable
@@ -419,10 +474,29 @@ export default function LoginScreen() {
           Your other accounts stay signed in on this device.
         </Text>
       ) : null}
+      {sessionEndedElsewhere || sessionLostHere ? (
+        <Text
+          testID="cloud-session-ended-notice"
+          accessibilityRole="alert"
+          accessibilityLiveRegion="polite"
+          style={{
+            color: colors.textPrimary,
+            fontSize: typeScale.subhead,
+            textAlign: 'center',
+            paddingHorizontal: 24,
+          }}
+        >
+          {t('auth:sessionEnded')}
+          {sessionEndedElsewhere
+            ? ` ${t('auth:unsentWorkKept', { days: KEPT_UNSENT_WORK_DAYS })}`
+            : null}
+        </Text>
+      ) : null}
       <View style={{ flex: 1 }} testID="cloud-sign-in-screen">
         {authMode === 'signIn' && !nativeSignInFallback ? (
           <MobileSignIn
             addingAccount={addingAccount}
+            initialEmail={signInEmail}
             onNativeFallback={() => setNativeSignInFallback(true)}
             onSignUp={(email) => {
               setSignupEmail(email);

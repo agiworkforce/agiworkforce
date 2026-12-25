@@ -18,7 +18,10 @@ import {
   submitAccountAppeal,
   submitSignedOutAppeal,
 } from '@/lib/support/tickets/appeals';
-import { SupportAppealRequestSchema } from '@agiworkforce/cloud-contracts/support';
+import {
+  SupportAppealRequestSchema,
+  type SupportErrorReason,
+} from '@agiworkforce/cloud-contracts/support';
 
 export const runtime = 'nodejs';
 
@@ -83,7 +86,9 @@ async function handleSubmit(request: NextRequest) {
 
   await requireHumanCaller(BOT_CHALLENGED_ENDPOINTS.supportAppeal);
   if (!parsed.data.email) {
-    throw createError.validation('Enter the email address of the suspended account.');
+    throw createError.validation('Enter the email address of the suspended account.', {
+      reason: 'contact_email_required' satisfies SupportErrorReason,
+    });
   }
   const { email, message } = parsed.data;
   after(async () => {

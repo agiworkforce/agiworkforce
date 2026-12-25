@@ -1,9 +1,8 @@
 import { notFound } from 'next/navigation';
 import ReactMarkdown, { type Components } from 'react-markdown';
 import remarkGfm from 'remark-gfm';
-import { Header } from '@shared/components/layout/Header';
-import { MarketingFooter } from '@/features/marketing/components/MarketingFooter';
-import { Breadcrumb, Eyebrow, Prose, Section, Stack } from '@/features/marketing/components/system';
+import { Article, ArticleTable } from '@/features/site/company/Article';
+import { articleParts, headingId } from '@/features/site/company/article-parts';
 import {
   BLOG_ARTICLE_CATEGORY_LABELS,
   blogArticlePath,
@@ -12,7 +11,6 @@ import {
 } from '@/lib/blog/articles';
 import { LEGAL_ENTITY } from '@/lib/legal-constants';
 import { buildMetadata } from '@/lib/seo/metadata';
-import '@/features/marketing/components/pages/company/company.css';
 import { RelativeDate } from '@shared/components/RelativeDate';
 
 type ArticleProps = { params: Promise<{ slug: string }> };
@@ -38,12 +36,8 @@ export async function generateMetadata({ params }: ArticleProps) {
 }
 
 const MARKDOWN_COMPONENTS: Components = {
-  h2: ({ children }) => <h2 className="agi-ds-h2">{children}</h2>,
-  h3: ({ children }) => <h3 className="agi-ds-h3">{children}</h3>,
-  p: ({ children }) => <Prose>{children}</Prose>,
-  ul: ({ children }) => <ul className="list-disc ps-[var(--space-5)]">{children}</ul>,
-  ol: ({ children }) => <ol className="list-decimal ps-[var(--space-5)]">{children}</ol>,
-  li: ({ children }) => <li className="agi-ds-prose">{children}</li>,
+  h2: ({ children }) => <h2 id={headingId(String(children))}>{children}</h2>,
+  table: ({ children }) => <ArticleTable>{children}</ArticleTable>,
 };
 
 export default async function BlogArticlePage({ params }: ArticleProps) {
@@ -56,41 +50,27 @@ export default async function BlogArticlePage({ params }: ArticleProps) {
   const titleId = `blog-article-${article.slug}`;
 
   return (
-    <div data-design="agi" data-public-reference="article" className="agi-ds-page agi-co">
-      <Header />
-      <main id="main-content" tabIndex={-1}>
-        <article aria-labelledby={titleId}>
-          <Section>
-            <Stack>
-              <Breadcrumb
-                items={[
-                  { label: 'Home', href: '/' },
-                  { label: 'Blog', href: '/blog' },
-                  { label: article.title },
-                ]}
-              />
-              <Eyebrow>{article.status === 'draft' ? `${category} draft` : category}</Eyebrow>
-              <h1 className="agi-ds-h1" id={titleId}>
-                {article.title}
-              </h1>
-              <Prose>{article.summary}</Prose>
-              <Prose size="sm">
-                Published by the team behind this workspace, operated by {LEGAL_ENTITY}.{' '}
-                <RelativeDate date={date} />.
-              </Prose>
-              <ReactMarkdown
-                skipHtml
-                disallowedElements={['img']}
-                remarkPlugins={[remarkGfm]}
-                components={MARKDOWN_COMPONENTS}
-              >
-                {article.body}
-              </ReactMarkdown>
-            </Stack>
-          </Section>
-        </article>
-      </main>
-      <MarketingFooter />
-    </div>
+    <Article
+      titleId={titleId}
+      title={article.title}
+      category={article.status === 'draft' ? `${category} draft` : category}
+      summary={article.summary}
+      about={
+        <>
+          Published by the team behind this workspace, operated by {LEGAL_ENTITY}.{' '}
+          <RelativeDate date={date} />.
+        </>
+      }
+      parts={articleParts(article.body)}
+    >
+      <ReactMarkdown
+        skipHtml
+        disallowedElements={['img']}
+        remarkPlugins={[remarkGfm]}
+        components={MARKDOWN_COMPONENTS}
+      >
+        {article.body}
+      </ReactMarkdown>
+    </Article>
   );
 }

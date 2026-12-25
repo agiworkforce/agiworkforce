@@ -7,6 +7,16 @@ import {
 const SECRET = 'sk_test_preview_signing_secret';
 const NOW_MS = Date.parse('2026-07-23T10:00:00.000Z');
 
+const QUOTE = {
+  priceId: 'price_x',
+  currency: 'usd',
+  dueTodayCents: 9_256,
+  taxCents: 660,
+  recurringAmountCents: 10_000,
+  recurringCurrency: 'usd',
+  recurringTaxBehavior: 'exclusive' as const,
+};
+
 describe('Stripe upgrade preview tokens', () => {
   it('binds the preview timestamp to the user, plan, interval, and subscription', () => {
     const token = createUpgradePreviewToken(
@@ -18,6 +28,7 @@ describe('Stripe upgrade preview tokens', () => {
         seats: 1,
         promotionCodeId: null,
         prorationDate: Math.floor(NOW_MS / 1000),
+        quote: QUOTE,
       },
       SECRET,
       NOW_MS,
@@ -39,6 +50,7 @@ describe('Stripe upgrade preview tokens', () => {
       ),
     ).toMatchObject({
       prorationDate: Math.floor(NOW_MS / 1000),
+      quote: QUOTE,
     });
   });
 
@@ -52,6 +64,7 @@ describe('Stripe upgrade preview tokens', () => {
         seats: 1,
         promotionCodeId: null,
         prorationDate: Math.floor(NOW_MS / 1000),
+        quote: QUOTE,
       },
       SECRET,
       NOW_MS,
@@ -99,6 +112,7 @@ describe('Stripe upgrade preview tokens', () => {
         seats: 2,
         promotionCodeId: null,
         prorationDate: Math.floor(NOW_MS / 1000),
+        quote: QUOTE,
       },
       SECRET,
       NOW_MS,
@@ -147,6 +161,7 @@ describe('Stripe upgrade preview tokens', () => {
         seats: 1,
         promotionCodeId: 'promo_SPRING',
         prorationDate: Math.floor(NOW_MS / 1000),
+        quote: QUOTE,
       },
       SECRET,
       NOW_MS,
@@ -190,6 +205,7 @@ describe('Stripe upgrade preview tokens', () => {
           seats: 1,
           promotionCodeId: 'SPRING25',
           prorationDate: Math.floor(NOW_MS / 1000),
+          quote: QUOTE,
         },
         SECRET,
         NOW_MS,

@@ -15,7 +15,10 @@ import {
   Input,
   Textarea,
 } from '@agiworkforce/ui';
-import { PROJECT_DESCRIPTION_MAX_LENGTH } from '@agiworkforce/cloud-contracts';
+import {
+  PROJECT_DESCRIPTION_MAX_LENGTH,
+  PROJECT_NAME_MAX_LENGTH,
+} from '@agiworkforce/cloud-contracts';
 import { cn } from '@shared/lib/utils';
 import { useProjectStore } from '@features/projects/stores/project-store';
 import type { Project } from '@features/projects/stores/project-store';
@@ -159,6 +162,7 @@ function CreateProjectDialogImpl({ open, onOpenChange, onCreated }: CreateProjec
                 autoComplete="off"
                 autoCorrect="off"
                 spellCheck={false}
+                maxLength={PROJECT_NAME_MAX_LENGTH}
                 disabled={submitState === 'submitting'}
                 hasError={Boolean(errorMsg)}
                 errorMessageId={errorId}

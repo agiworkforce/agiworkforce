@@ -8,8 +8,8 @@ vi.mock('@shared/components/layout/Header', () => ({
   Header: () => <header>AGI navigation</header>,
 }));
 
-vi.mock('@/features/marketing/components/MarketingFooter', () => ({
-  MarketingFooter: () => <footer>AGI footer</footer>,
+vi.mock('@/features/site/components/SiteFooter', () => ({
+  SiteFooter: () => <footer>AGI footer</footer>,
 }));
 
 vi.mock('next/navigation', () => ({
@@ -18,11 +18,13 @@ vi.mock('next/navigation', () => ({
 }));
 
 describe('DocsPage', () => {
-  it('lists every docs section with links to its pages, separate from the help centre', async () => {
+  it('lists every docs section with links to its pages, separate from the help center', async () => {
     const { container } = render(await DocsPage({ searchParams: Promise.resolve({}) }));
 
     expect(screen.getByRole('heading', { level: 1, name: 'Documentation' })).toBeVisible();
-    expect(container.querySelector('.agi-ds-hero, .agi-ds-eyebrow')).toBeNull();
+    expect(container.querySelector('[data-site="page"] main h1')).toHaveTextContent(
+      'Documentation',
+    );
     expect(
       screen.getAllByRole('navigation', { name: 'Documentation pages' }).length,
     ).toBeGreaterThan(0);
@@ -34,7 +36,7 @@ describe('DocsPage', () => {
       'href',
       '/docs/get-started/web',
     );
-    expect(main.getByRole('link', { name: /help centre/ })).toHaveAttribute('href', '/help');
+    expect(main.getByRole('link', { name: /help center/ })).toHaveAttribute('href', '/help');
     expect(main.getByRole('link', { name: 'llms.txt' })).toHaveAttribute('href', '/docs/llms.txt');
     expect(screen.getByRole('contentinfo')).toHaveTextContent('AGI footer');
   });

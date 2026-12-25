@@ -3,6 +3,7 @@
 import { useEffect, useRef } from 'react';
 import { toast } from 'sonner';
 import { useSessionTimeout } from '@shared/hooks/useSessionTimeout';
+import { keptUnsentWorkSentence } from '@shared/lib/kept-unsent-work-sentence';
 
 const SIGNED_OUT_NOTICE = 'Signed out due to inactivity.';
 const SIGNED_OUT_NOTICE_ID = 'signed-out-inactivity';
@@ -50,7 +51,9 @@ function signOutAwaitingNotice(consume: boolean): boolean {
 }
 
 function announceSignOut(): void {
-  toast.info(SIGNED_OUT_NOTICE, { id: SIGNED_OUT_NOTICE_ID });
+  toast.info([SIGNED_OUT_NOTICE, keptUnsentWorkSentence()].filter(Boolean).join(' '), {
+    id: SIGNED_OUT_NOTICE_ID,
+  });
 }
 
 export function SessionTimeoutGuard() {

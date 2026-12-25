@@ -21,7 +21,6 @@ export const localizedPricingCatalogSchema = z.object({
   country: z.string().min(2).max(2),
   requestedCurrency: z.string().regex(/^[a-z]{3}$/i),
   plans: z.object({
-    basic: localizedPlanPricesSchema,
     premium: localizedPlanPricesSchema,
     max: localizedPlanPricesSchema,
     ultra: localizedPlanPricesSchema,

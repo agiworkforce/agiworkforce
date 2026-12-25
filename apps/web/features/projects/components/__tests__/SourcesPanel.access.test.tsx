@@ -28,12 +28,14 @@ const service = vi.hoisted(() => ({
   list: vi.fn<(...args: unknown[]) => Promise<unknown[]>>(),
   reindex: vi.fn<(...args: unknown[]) => Promise<unknown>>(),
   refreshable: vi.fn<(...args: unknown[]) => Promise<ReadonlySet<string>>>(),
+  upload: vi.fn<(input: { file: File }) => Promise<unknown>>(),
 }));
 
 vi.mock('../../services/project-knowledge-upload', async (importOriginal) => ({
   ...(await importOriginal<UploadModule>()),
   listProjectKnowledgeFiles: (...args: unknown[]) => service.list(...args),
   reindexProjectKnowledgeFile: (...args: unknown[]) => service.reindex(...args),
+  uploadProjectKnowledgeFile: (input: { file: File }) => service.upload(input),
 }));
 
 vi.mock('../../services/project-source-origins', async (importOriginal) => ({
@@ -82,6 +84,7 @@ beforeEach(() => {
   service.list.mockReset();
   service.reindex.mockReset();
   service.refreshable.mockReset();
+  service.upload.mockReset();
   service.refreshable.mockResolvedValue(new Set(['file-1']));
   router.push.mockReset();
 });
@@ -109,6 +112,28 @@ describe('SourcesPanel for the project owner', () => {
     await openAddSources();
     expect(screen.getByRole('button', { name: /Google Drive/ })).toBeTruthy();
     expect(screen.queryByTestId('add-sources-drive-shared-note')).toBeNull();
+  });
+
+  it.each([
+    ['研究ノート', '研究ノート.txt'],
+    ['ملاحظات المشروع', 'ملاحظات المشروع.txt'],
+    ['प्रोजेक्ट नोट्स', 'प्रोजेक्ट नोट्स.txt'],
+    ['Plan: Q3/Q4?', 'Plan Q3Q4.txt'],
+    ['???', 'text-note.txt'],
+  ])('names a text source after its title: %s', async (title, fileName) => {
+    service.list.mockResolvedValue([FAILED_FILE]);
+    render(<SourcesPanel projectId="project-1" access="owner" />);
+
+    await openAddSources();
+    fireEvent.click(screen.getByRole('button', { name: /Text input/ }));
+    fireEvent.change(screen.getByLabelText(/^Title/), { target: { value: title } });
+    fireEvent.change(screen.getByPlaceholderText(/Paste or type text/), {
+      target: { value: 'Some text' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Add text' }));
+
+    await waitFor(() => expect(service.upload).toHaveBeenCalled());
+    expect(service.upload.mock.calls[0]?.[0].file.name).toBe(fileName);
   });
 
   it('names Google Drive in the empty state', async () => {

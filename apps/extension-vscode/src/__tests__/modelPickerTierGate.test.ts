@@ -21,6 +21,7 @@ import {
   modelLockReason,
   isAutoPickerModelId,
 } from '../features/model-picker/modelConstants';
+import { coerceTier } from '../integrations/tierResolver';
 
 const catalogModels = getCoreManualModelOptions();
 const CLOUD_MODEL =
@@ -29,8 +30,8 @@ const CLOUD_MODEL =
       canAccessModelForSubscriptionTier(model.id, 'max') &&
       !canAccessModelForSubscriptionTier(model.id, 'premium'),
   )?.id ?? '';
-const BASIC_MODEL =
-  catalogModels.find((model) => canAccessModelForSubscriptionTier(model.id, 'basic'))?.id ?? '';
+const ECONOMY_MODEL =
+  catalogModels.find((model) => canAccessModelForSubscriptionTier(model.id, 'free'))?.id ?? '';
 
 describe('isModelReachableForTier', () => {
   it('treats an unresolved tier as reachable (pre-gate behaviour preserved)', () => {
@@ -49,9 +50,10 @@ describe('isModelReachableForTier', () => {
     expect(isModelReachableForTier(CLOUD_MODEL, 'free')).toBe(false);
   });
 
-  it('denies managed developer models on Basic', () => {
-    expect(BASIC_MODEL).not.toBe('');
-    expect(isModelReachableForTier(BASIC_MODEL, 'basic')).toBe(false);
+  it('denies managed developer models on Free, and on a stored Basic plan, which is Free', () => {
+    expect(ECONOMY_MODEL).not.toBe('');
+    expect(isModelReachableForTier(ECONOMY_MODEL, 'free')).toBe(false);
+    expect(coerceTier('basic')).toBe('free');
   });
 
   it('allows a flagship model on max', () => {
@@ -76,10 +78,9 @@ describe('own provider key and local runtime on plans without managed editor mod
     expect(hostRunnableOffPlan(undefined).size).toBe(0);
   });
 
-  it("admits a Free or Basic model the CLI runs on the user's own key", () => {
-    const ownKey = new Set([BASIC_MODEL]);
-    expect(isModelReachableForTier(BASIC_MODEL, 'free', ownKey)).toBe(true);
-    expect(isModelReachableForTier(BASIC_MODEL, 'basic', ownKey)).toBe(true);
+  it("admits a model the CLI runs on the user's own key while the account is on Free", () => {
+    const ownKey = new Set([ECONOMY_MODEL]);
+    expect(isModelReachableForTier(ECONOMY_MODEL, 'free', ownKey)).toBe(true);
     expect(isModelReachableForTier(CLOUD_MODEL, 'free', ownKey)).toBe(false);
   });
 
@@ -88,26 +89,26 @@ describe('own provider key and local runtime on plans without managed editor mod
   });
 
   it('keeps Auto off Free even when the CLI holds a key', () => {
-    expect(isModelReachableForTier('auto', 'free', new Set([BASIC_MODEL]))).toBe(false);
+    expect(isModelReachableForTier('auto', 'free', new Set([ECONOMY_MODEL]))).toBe(false);
   });
 
   it('unlocks the own-key row in the grouped picker and leaves the rest behind the upgrade', () => {
-    const items = buildGroupedQuickPickItems('free', undefined, new Set([BASIC_MODEL]));
-    const ownKey = items.find((item) => item.modelId === BASIC_MODEL);
+    const items = buildGroupedQuickPickItems('free', undefined, new Set([ECONOMY_MODEL]));
+    const ownKey = items.find((item) => item.modelId === ECONOMY_MODEL);
     expect(ownKey?.disabled).toBeUndefined();
     expect(ownKey?.description).not.toMatch(/ plan( and up)?\b/u);
     const other = items.find(
       (item) =>
         item.modelId !== undefined &&
-        item.modelId !== BASIC_MODEL &&
+        item.modelId !== ECONOMY_MODEL &&
         !isAutoPickerModelId(item.modelId),
     );
     expect(other?.lock).toEqual({ kind: 'upgrade' });
   });
 
   it('names the plan that unlocks managed models in the editor, not a lower one', () => {
-    const developerTier = (['basic', 'premium', 'max', 'ultra'] as const).find((tier) =>
-      isModelReachableForTier(BASIC_MODEL, tier),
+    const developerTier = (['premium', 'max', 'ultra'] as const).find((tier) =>
+      isModelReachableForTier(ECONOMY_MODEL, tier),
     );
     expect(developerTier).toBeDefined();
     const label = BILLING_PLAN_PRICING[developerTier!].label;
@@ -220,8 +221,8 @@ describe('buildGroupedQuickPickItems, tier gating', () => {
   });
 
   it('names an upgrade rather than a sign-in when the plan is the thing missing', () => {
-    const items = buildGroupedQuickPickItems('basic');
-    const index = items.findIndex((i) => i.modelId === BASIC_MODEL);
+    const items = buildGroupedQuickPickItems('free');
+    const index = items.findIndex((i) => i.modelId === ECONOMY_MODEL);
 
     expect(items[index]?.lock).toEqual({ kind: 'upgrade' });
     expect(headingAbove(items, index)).toBe('Upgrade your AGI plan');
@@ -399,9 +400,9 @@ describe('getModelPickerOptionsForTier, webview <select>', () => {
 describe('model picker plan labels', () => {
   // Managed models in the editor also need the developer-surfaces capability,
   // so the editor's minimum is the later of the model's own minimum and that.
-  const ladder = ['free', 'basic', 'premium', 'max', 'ultra'] as const;
+  const ladder = ['free', 'premium', 'max', 'ultra'] as const;
   const developerTier = ladder.find(
-    (tier) => tier !== 'free' && isModelReachableForTier(BASIC_MODEL, tier),
+    (tier) => tier !== 'free' && isModelReachableForTier(ECONOMY_MODEL, tier),
   )!;
   const editorMinimum = (minimum: (typeof ladder)[number]): (typeof ladder)[number] =>
     ladder.indexOf(minimum) < ladder.indexOf(developerTier) ? developerTier : minimum;

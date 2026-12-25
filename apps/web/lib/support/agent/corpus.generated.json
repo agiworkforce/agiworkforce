@@ -2,7 +2,7 @@
   "version": 1,
   "generatedBy": "scripts/build-support-corpus.mjs",
   "documentCount": 52,
-  "chunkCount": 317,
+  "chunkCount": 318,
   "documents": [
     {
       "id": "account-security",
@@ -157,7 +157,7 @@
           "ordinal": 2,
           "heading": "CLI provider credentials are separate",
           "headingPath": "Accounts and signing in › CLI provider credentials are separate",
-          "text": "Check [surface availability](https://agiworkforce.com/get-started) before using\nCLI setup instructions. A bare `agi login` starts AGI managed-cloud sign-in and\ndoes not prompt for a provider API key. For provider-key login and its storage\nrules, see [BYOK](https://agiworkforce.com/help/byok-provider-keys)."
+          "text": "Check [surface availability](https://agiworkforce.com/get-started) before using\nCLI setup instructions. A bare `agi login` starts AGI managed-cloud sign-in and\ndoes not prompt for a provider API key. For provider-key login and its storage\nrules, see [Add your own provider API key](https://agiworkforce.com/help/byok-provider-keys)."
         },
         {
           "id": "accounts-and-sign-in#3",
@@ -170,12 +170,13 @@
     },
     {
       "id": "agi-work",
-      "title": "Run a task with AGI Work",
+      "title": "Run a multi-step task",
       "path": "/agi-work",
       "category": "work",
       "tags": [
         "agi work",
         "work",
+        "multi-step",
         "agent",
         "task",
         "autonomous",
@@ -187,46 +188,46 @@
         "work history",
         "deliverables"
       ],
-      "description": "How AGI Work runs a multi-step task, shows progress, asks for approvals and keeps past sessions.",
-      "updated": "2026-11-16",
+      "description": "How a chat runs a multi-step task, shows progress, asks for approvals and keeps past sessions.",
+      "updated": "2026-12-24",
       "source": "content/support/agi-work.md",
       "onPhone": true,
       "chunks": [
         {
           "id": "agi-work#0",
           "ordinal": 0,
-          "heading": "What AGI Work is",
-          "headingPath": "Run a task with AGI Work › What AGI Work is",
-          "text": "AGI Work is the mode for a task rather than a question: you describe a\nmulti-step job and what it should deliver, and the session plans, works and\nproduces files. The composer switches between **Chat**, for quick questions and\nconversation, and **Work**, where the placeholder asks you to describe a\nmulti-step task and what it should deliver."
+          "heading": "What a multi-step task is",
+          "headingPath": "Run a multi-step task › What a multi-step task is",
+          "text": "A chat can take on a task as well as a question: you describe a multi-step job\nand what it should deliver, and the session plans, works and produces files.\nThere is no separate mode. Write the goal in the ordinary composer and a message\nthat needs several steps can run as a task by itself. To ask for one directly,\nwrite **Run this as a task** in your message."
         },
         {
           "id": "agi-work#1",
           "ordinal": 1,
           "heading": "Watching a session",
-          "headingPath": "Run a task with AGI Work › Watching a session",
-          "text": "A running session opens a dock beside the conversation with four sections:\n\n- **Progress**: the steps the session planned. Before it plans, the section says\n  steps appear once the session plans its work.\n- **Sources**: the pages the session reads as it searches.\n- **Outputs**: the files the session produced, each with **Open** and\n  **Download**.\n- **Context**: the connectors the session used, empty until one is called.\n\nA plain chat gets the same dock titled **Chat details**, listing the files\ncreated in that chat, and does not claim to be a Work session."
+          "headingPath": "Run a multi-step task › Watching a session",
+          "text": "A running session opens a dock beside the conversation with four sections:\n\n- **Progress**: the steps the session planned. Before it plans, the section says\n  steps appear once the session plans its work.\n- **Sources**: the pages the session reads as it searches.\n- **Outputs**: the files the session produced, each with **Open** and\n  **Download**.\n- **Context**: the connectors the session used, empty until one is called.\n\nA plain chat gets the same dock titled **Chat details**, listing the files\ncreated in that chat, and does not claim to be a task."
         },
         {
           "id": "agi-work#2",
           "ordinal": 2,
           "heading": "Approvals during a session",
-          "headingPath": "Run a task with AGI Work › Approvals during a session",
+          "headingPath": "Run a multi-step task › Approvals during a session",
           "text": "What a session may do on its own follows your Tool Approvals setting. The\nwebsite starts with **Run actions without asking** for eligible tools. You can choose\n**Ask before every action** or **Run read-only actions without asking** instead.\nWhen automatic approvals are active, the session shows a notice and a link to\nreview them. Sends and posts, changes in connected apps, unknown tools, spending\nmoney, deletes that cannot be undone, saved Ask and Deny choices, and workspace\nrestrictions still apply."
         },
         {
           "id": "agi-work#3",
           "ordinal": 3,
           "heading": "Finding past sessions",
-          "headingPath": "Run a task with AGI Work › Finding past sessions",
-          "text": "**Work history** at the tasks page lists previous sessions. Opening one and\nchoosing to run it again loads that session's goal into a new AGI Work chat for\nyou to review and send, rather than re-running it unattended."
+          "headingPath": "Run a multi-step task › Finding past sessions",
+          "text": "**Work history** at the tasks page lists previous sessions. Opening one and\nchoosing to run it again loads that session's goal into a new chat for\nyou to review and send, rather than re-running it unattended."
         },
         {
           "id": "agi-work#4",
           "ordinal": 4,
           "heading": "Availability",
-          "headingPath": "Run a task with AGI Work › Availability",
-          "text": "AGI Work is a paid-plan feature, included on {{PLANS.agi_work}}.\n\nA workspace administrator can turn AGI Work off for a managed workspace.\n\nThe pricing page carries the current details.",
-          "phoneText": "A workspace administrator can turn AGI Work off for a managed workspace."
+          "headingPath": "Run a multi-step task › Availability",
+          "text": "Multi-step tasks are a paid-plan feature, included on {{PLANS.agi_work}}.\n\nA workspace administrator can turn multi-step tasks off for a managed workspace.\n\nThe pricing page carries the current details.",
+          "phoneText": "A workspace administrator can turn multi-step tasks off for a managed workspace."
         }
       ]
     },
@@ -326,7 +327,7 @@
         "refund"
       ],
       "description": "What the Free plan includes, where billing lives, and how to upgrade, switch between monthly and yearly billing, cancel and find invoices.",
-      "updated": "2026-12-13",
+      "updated": "2026-12-25",
       "source": "content/support/billing-and-plans.md",
       "onPhone": false,
       "chunks": [
@@ -342,14 +343,14 @@
           "ordinal": 1,
           "heading": "What Free includes",
           "headingPath": "Plans, upgrading, and cancelling › What Free includes",
-          "text": "{{PLAN.free}} is open to every account, with no waitlist and no invite code.\n\nIt includes cloud chat, chat tools, projects, memory, skills, Word, Excel,\nPowerPoint, PDF and text files, connectors for the apps available now, and voice. On\n{{PLAN.free}}, Settings, Usage shows only **Upgrade**, never a meter.\n\nDeep Research is available on {{PLANS.deep_research}}. Image generation is\navailable on {{PLANS.image_generation}}. Cloud access from the CLI and VS Code is\navailable on {{PLANS.developer_surfaces}}.\n\nA {{PLAN.free}} account also has its own limits: usage over a day, a week and\na month, a daily and weekly count of file uploads and of web searches, and a\ncap on projects and stored knowledge. A refusal at one of them names when it\nresets. The pricing page carries the current numbers, so this article states\nnone."
+          "text": "{{PLAN.free}} is open to every account, with no waitlist and no invite code.\n\nIt includes cloud chat, chat tools, projects, memory, skills, Word, Excel,\nPowerPoint, PDF and text files, connectors for the apps available now, and voice. On\n{{PLAN.free}}, Settings, Usage shows only **Upgrade**, never a meter.\n\nDeep Research is available on {{PLANS.deep_research}}.\n{{AVAILABILITY.image_generation}} {{AVAILABILITY.video_generation}} Cloud access from the CLI and VS Code is\navailable on {{PLANS.developer_surfaces}}.\n\nA {{PLAN.free}} account also has its own limits: usage over a day, a week and\na month, a daily and weekly count of file uploads and of web searches, and a\ncap on projects and stored knowledge. A refusal at one of them names when it\nresets. The pricing page carries the current numbers, so this article states\nnone."
         },
         {
           "id": "billing-and-plans#2",
           "ordinal": 2,
           "heading": "Upgrading",
           "headingPath": "Plans, upgrading, and cancelling › Upgrading",
-          "text": "**Upgrade plan** lists the plans available to you. On the {{PLAN.free}} plan\nchoosing one goes to checkout when paid upgrades are open to your account; while\nthey are not, it opens the upgrade waitlist instead: join the waitlist, or enter an\naccess code to continue to checkout. Your place on a plan's waitlist is kept with\nyour account, so the website and the desktop app show it wherever you sign in.\nWhen paid upgrades open, everyone on a waitlist gets a notice in Notifications,\nand the confirmation you see after joining says whether we also email you.\nJoining does not start a subscription, and when upgrades open for your account,\nchoosing the plan again takes you to checkout. Once an account has redeemed an\naccess code, choosing a plan opens checkout directly. While upgrades are not\nopen, checkout is refused to an account that has not redeemed a code. On a plan\nyou already pay for the access step does not apply, and an upgrade shows what it\nwill cost and waits for you to confirm before anything is charged.\n\nAn upgrade takes effect straight away and starts a new billing period that day:\nyou pay the new plan's price, minus a credit for the unused time on your current\nplan, and your renewal date moves to the day you upgrade. Adding seats to a\n{{PLAN.team}} plan keeps the renewal date and charges only for the rest of the\ncurrent period.\n\nLocal mode and BYOK are free and need no plan at all. Managed cloud plans differ\nin usage capacity and in which features they include: projects, concurrent\nresponses, sandboxes and scheduled tasks all scale with the plan, as do custom\nMCP connections and connector tools. The pricing page carries the current\nprices and per-plan limits, and adds the connector limits once connectors are\nopen. {{AVAILABILITY.connectors}}"
+          "text": "**Upgrade plan** lists the plans available to you. On the {{PLAN.free}} plan\nchoosing one goes to checkout when paid upgrades are open to your account; while\nthey are not, it opens the upgrade waitlist instead: join the waitlist, or enter an\naccess code to continue to checkout. Your place on a plan's waitlist is kept with\nyour account, so the website and the desktop app show it wherever you sign in.\nWhen paid upgrades open, everyone on a waitlist gets a notice in Notifications,\nand the confirmation you see after joining says whether we also email you.\nJoining does not start a subscription, and when upgrades open for your account,\nchoosing the plan again takes you to checkout. Once an account has redeemed an\naccess code, choosing a plan opens checkout directly. While upgrades are not\nopen, checkout is refused to an account that has not redeemed a code. On a plan\nyou already pay for the access step does not apply, and an upgrade shows what it\nwill cost and waits for you to confirm before anything is charged.\n\nAn upgrade takes effect straight away and starts a new billing period that day:\nyou pay the new plan's price, minus a credit for the unused time on your current\nplan, and your renewal date moves to the day you upgrade. Adding seats to a\n{{PLAN.team}} plan keeps the renewal date and charges only for the rest of the\ncurrent period.\n\nLocal mode and your own key are free and need no plan at all. Managed cloud plans differ\nin usage capacity and in which features they include: projects, concurrent\nresponses, sandboxes and scheduled tasks all scale with the plan, as do custom\nMCP connections and connector tools. The pricing page carries the current\nprices and per-plan limits, and adds the connector limits once connectors are\nopen. {{AVAILABILITY.connectors}}"
         },
         {
           "id": "billing-and-plans#3",
@@ -363,7 +364,7 @@
           "ordinal": 4,
           "heading": "Monthly and yearly billing",
           "headingPath": "Plans, upgrading, and cancelling › Monthly and yearly billing",
-          "text": "{{PLAN.basic}}, {{PLAN.premium}}, {{PLAN.max}} and {{PLAN.ultra}} are billed\nmonthly only; {{PLAN.team}} can be billed monthly or yearly.\n\nIf you already pay yearly for {{PLAN.premium}}, nothing changes. Your subscription keeps its\nprice and renews yearly until you switch to monthly or cancel. Once you switch\nto monthly, yearly billing is no longer available for that plan.\n\n**Switch to monthly billing** in Settings, Billing makes the switch when your\nyearly term ends. Upgrading to {{PLAN.max}} or {{PLAN.ultra}} moves you to\nthat plan's monthly price straight away, and the unused part of your year is credited\ntoward future invoices."
+          "text": "{{PLAN.premium}}, {{PLAN.max}} and {{PLAN.ultra}} are billed\nmonthly only; {{PLAN.team}} can be billed monthly or yearly.\n\nIf you already pay yearly for {{PLAN.premium}}, nothing changes. Your subscription keeps its\nprice and renews yearly until you switch to monthly or cancel. Once you switch\nto monthly, yearly billing is no longer available for that plan.\n\n**Switch to monthly billing** in Settings, Billing makes the switch when your\nyearly term ends. Upgrading to {{PLAN.max}} or {{PLAN.ultra}} moves you to\nthat plan's monthly price straight away, and the unused part of your year is credited\ntoward future invoices."
         },
         {
           "id": "billing-and-plans#5",
@@ -439,7 +440,7 @@
     },
     {
       "id": "byok-provider-keys",
-      "title": "Add your own provider API key (BYOK)",
+      "title": "Add your own provider API key",
       "path": "/byok",
       "category": "providers",
       "tags": [
@@ -455,50 +456,50 @@
       ],
       "platforms": ["cli", "vscode"],
       "description": "How to add your own provider API key, where it is stored and how to use a custom OpenAI-compatible endpoint.",
-      "updated": "2026-11-16",
+      "updated": "2026-12-24",
       "source": "content/support/byok-provider-keys.md",
       "onPhone": true,
       "chunks": [
         {
           "id": "byok-provider-keys#0",
           "ordinal": 0,
-          "heading": "What BYOK means here",
-          "headingPath": "Add your own provider API key (BYOK) › What BYOK means here",
-          "text": "BYOK means \"bring your own key\". Check [surface availability](https://agiworkforce.com/get-started)\nbefore installing the CLI or VS Code extension. Review your provider's charges\nand data-use terms before using a key."
+          "heading": "What \"Your key\" means here",
+          "headingPath": "Add your own provider API key › What \"Your key\" means here",
+          "text": "\"Your key\" means you bring your own provider API key. You add it in the CLI or VS\nCode. Web, Mobile, Desktop and Chrome do not accept provider keys. Check [surface availability](https://agiworkforce.com/get-started)\nbefore installing the CLI or VS Code extension. Review your provider's charges\nand data-use terms before using a key."
         },
         {
           "id": "byok-provider-keys#1",
           "ordinal": 1,
           "heading": "Adding a key",
-          "headingPath": "Add your own provider API key (BYOK) › Adding a key",
+          "headingPath": "Add your own provider API key › Adding a key",
           "text": "1. Run `agi login <provider>` with a supported provider name. Use\n   `agi login --help` to inspect the command usage.\n2. Paste the provider API key when the CLI prompts for it.\n3. Run `agi auth-status` to inspect the saved credentials.\n\nA bare `agi login` starts AGI managed-cloud sign-in and does not prompt for a\nprovider API key. `agi auth-status` reports stored credentials and does not\nvalidate the key with the provider."
         },
         {
           "id": "byok-provider-keys#2",
           "ordinal": 2,
           "heading": "Key storage",
-          "headingPath": "Add your own provider API key (BYOK) › Key storage",
+          "headingPath": "Add your own provider API key › Key storage",
           "text": "Keys saved with `agi login <provider>` are stored in the OS credential store\nexcept on Linux or when `AGIWORKFORCE_NO_KEYRING` disables the keyring. In those\ncases, these saved keys are stored in files in the CLI configuration directory."
         },
         {
           "id": "byok-provider-keys#3",
           "ordinal": 3,
           "heading": "Custom OpenAI-compatible endpoints",
-          "headingPath": "Add your own provider API key (BYOK) › Custom OpenAI-compatible endpoints",
+          "headingPath": "Add your own provider API key › Custom OpenAI-compatible endpoints",
           "text": "Provider API-key login accepts only the built-in provider list. Custom\nOpenAI-compatible providers require a CLI configuration entry with `base_url`;\n`api_key_env` is optional. Custom-provider URLs must pass the CLI endpoint\nvalidation."
         },
         {
           "id": "byok-provider-keys#4",
           "ordinal": 4,
           "heading": "VS Code provider keys",
-          "headingPath": "Add your own provider API key (BYOK) › VS Code provider keys",
+          "headingPath": "Add your own provider API key › VS Code provider keys",
           "text": "VS Code provider-key management requires a connected local CLI runtime and\ndelegates key storage to that runtime. The CLI storage rules above apply to those\nkeys."
         },
         {
           "id": "byok-provider-keys#5",
           "ordinal": 5,
           "heading": "Managed Cloud sign-in",
-          "headingPath": "Add your own provider API key (BYOK) › Managed Cloud sign-in",
+          "headingPath": "Add your own provider API key › Managed Cloud sign-in",
           "text": "CLI Managed Cloud requests require an AGI account token rather than a saved\nprovider API key."
         }
       ]
@@ -654,7 +655,7 @@
           "ordinal": 3,
           "heading": "Managed cloud from the extension",
           "headingPath": "The Chrome extension › Managed cloud from the extension",
-          "text": "Managed chat in the Chrome side panel works on every cloud plan, {{PLAN.free}}\nincluded, and is metered the same way as the web app. The extension does not\naccept provider keys, and neither do web, mobile or desktop; BYOK is a CLI and\nVS Code capability."
+          "text": "Managed chat in the Chrome side panel works on every cloud plan, {{PLAN.free}}\nincluded, and is metered the same way as the web app. The extension does not\naccept provider keys, and neither do web, mobile or desktop; using your\nown key is a CLI and VS Code capability."
         },
         {
           "id": "chrome-extension#4",
@@ -969,7 +970,7 @@
           "ordinal": 1,
           "heading": "Repository memory",
           "headingPath": "Custom instructions for the CLI and VS Code › Repository memory",
-          "text": "Notes the agent should keep for a repository are saved in `CLAUDE.md` at the\nrepository root. In VS Code, run **Remember for This Repository** to add one;\nit tells you which file it saved to. Notes for every repository go in\n`~/.agiworkforce/CLAUDE.md` in Local mode, `CLAUDE.byok.md` in BYOK mode and\n`CLAUDE.managed.md` in Managed mode, so a note saved in one mode never reaches\nanother. Each note can be up to 4,000 characters."
+          "text": "Notes the agent should keep for a repository are saved in `CLAUDE.md` at the\nrepository root. In VS Code, run **Remember for This Repository** to add one;\nit tells you which file it saved to. Notes for every repository go in\n`~/.agiworkforce/CLAUDE.md` in Local mode, `CLAUDE.byok.md` on your own key and\n`CLAUDE.managed.md` in Managed mode, so a note saved in one mode never reaches\nanother. Each note can be up to 4,000 characters."
         },
         {
           "id": "custom-instructions#2",
@@ -997,7 +998,7 @@
         "remove my data"
       ],
       "description": "How to delete your account on the web or in the AGI Mobile app, what is deleted and what is kept, how to cancel a scheduled deletion and how to delete conversations without deleting the account.",
-      "updated": "2026-11-16",
+      "updated": "2026-12-25",
       "source": "content/support/delete-your-account.md",
       "onPhone": true,
       "chunks": [
@@ -1020,8 +1021,8 @@
           "ordinal": 2,
           "heading": "What is deleted and what is kept",
           "headingPath": "Delete your account, or cancel a scheduled deletion › What is deleted and what is kept",
-          "text": "The daily job erases your user-scoped records and stored objects and deletes\nyour identity at our authentication provider. Section 05 of the\n[privacy policy](https://agiworkforce.com/privacy#s-05) holds the full retention\nschedule and says why each of these is kept after erasure:\n\n- Security and organisation audit log entries naming you. Erasure does not purge\n  them. The security audit log keeps an entry for 90 days. Organisation audit log\n  entries have no automatic end date: a separate privileged routine exists to\n  purge them, and it is not part of the automatic path.\n- A record that you were erased, so the system can tell that you must stay\n  erased.\n- Double-charge protection keys, deleted once their 24-hour window closes, and\n  any payment still moving when you delete.\n- Rows that belong to an organisation rather than to you, such as its billing\n  ledger row with your user id removed. Books of account are kept\n  {{RETENTION.statutoryRecordYears}} years and then deleted.\n- Stripe's own record of your payments and invoices, under Stripe's retention.\n- Platform logs and database or object-storage snapshots, retained according to\n  our hosting vendors' own configuration.",
-          "phoneText": "The daily job erases your user-scoped records and stored objects and deletes\nyour identity at our authentication provider. Section 05 of the\n[privacy policy](https://agiworkforce.com/privacy#s-05) holds the full retention\nschedule and says why each of these is kept after erasure:\n\n- Security and organisation audit log entries naming you. Erasure does not purge\n  them. The security audit log keeps an entry for 90 days. Organisation audit log\n  entries have no automatic end date: a separate privileged routine exists to\n  purge them, and it is not part of the automatic path.\n- A record that you were erased, so the system can tell that you must stay\n  erased.\n- Platform logs and database or object-storage snapshots, retained according to\n  our hosting vendors' own configuration."
+          "text": "The daily job erases your user-scoped records and stored objects and deletes\nyour identity at our authentication provider. Section 05 of the\n[privacy policy](https://agiworkforce.com/privacy#s-05) holds the full retention\nschedule and says why each of these is kept after erasure:\n\n- Security and organisation audit log entries naming you. Erasure does not purge\n  them. The security audit log keeps an entry for 90 days. Organisation audit log\n  entries have no automatic end date: a separate privileged routine exists to\n  purge them, and it is not part of the automatic path.\n- A record that you were erased, so the system can tell that you must stay\n  erased.\n- Double-charge protection keys, deleted once their 24-hour window closes, and\n  any payment still moving when you delete.\n- Rows that belong to an organisation rather than to you, such as its billing\n  ledger row with your user id removed. Books of account are kept\n  {{RETENTION.statutoryRecordYears}} years and then deleted.\n- Stripe's own record of your payments and invoices, under Stripe's retention.\n- Encrypted backups of the database, for up to 35 days. If we restore one, your\n  account is erased again before the service opens.\n- Logs on our server, until newer entries push them out.",
+          "phoneText": "The daily job erases your user-scoped records and stored objects and deletes\nyour identity at our authentication provider. Section 05 of the\n[privacy policy](https://agiworkforce.com/privacy#s-05) holds the full retention\nschedule and says why each of these is kept after erasure:\n\n- Security and organisation audit log entries naming you. Erasure does not purge\n  them. The security audit log keeps an entry for 90 days. Organisation audit log\n  entries have no automatic end date: a separate privileged routine exists to\n  purge them, and it is not part of the automatic path.\n- A record that you were erased, so the system can tell that you must stay\n  erased.\n- Encrypted backups of the database, for up to 35 days. If we restore one, your\n  account is erased again before the service opens.\n- Logs on our server, until newer entries push them out."
         },
         {
           "id": "delete-your-account#3",
@@ -1090,7 +1091,7 @@
           "ordinal": 1,
           "heading": "The CLI implementation",
           "headingPath": "Desktop app and CLI › The CLI implementation",
-          "text": "The AGI CLI is a Rust developer agent. Its commands include saved-session resume,\nsandboxed execution, model review and patch application. With an installed CLI,\nuse [Local mode](https://agiworkforce.com/help/local-mode) for local model setup\nor [BYOK](https://agiworkforce.com/help/byok-provider-keys) for provider-key setup\nand storage rules. The implemented local inference routes support Ollama and\nLM Studio."
+          "text": "The AGI CLI is a Rust developer agent. Its commands include saved-session resume,\nsandboxed execution, model review and patch application. With an installed CLI,\nuse [Local mode](https://agiworkforce.com/help/local-mode) for local model setup\nor [Add your own provider API key](https://agiworkforce.com/help/byok-provider-keys) for provider-key setup\nand storage rules. The implemented local inference routes support Ollama and\nLM Studio."
         },
         {
           "id": "desktop-and-cli#2",
@@ -1129,7 +1130,7 @@
         "evaluation"
       ],
       "description": "What to evaluate before you sign: what is claimed, administrator controls, audit evidence and data residency.",
-      "updated": "2026-12-19",
+      "updated": "2026-12-25",
       "source": "content/support/enterprise-security.md",
       "onPhone": true,
       "chunks": [
@@ -1138,7 +1139,7 @@
           "ordinal": 0,
           "heading": "Evaluate before you sign anything",
           "headingPath": "Security review of AGI for an enterprise › Evaluate before you sign anything",
-          "text": "Local mode and BYOK need no contract, no trial and no seat. They run in the\nCLI, which is {{STATUS.cli}}. In Local mode on the CLI, conversations stay on\nyour device and are never uploaded. A signed-in CLI may still refresh the\nmanaged model catalog when it is not cached.\nSee [Run a local model](https://agiworkforce.com/help/local-mode) for setup."
+          "text": "Local mode and your own key need no contract, no trial and no seat. They run in the\nCLI, which is {{STATUS.cli}}. In Local mode on the CLI, conversations stay on\nyour device and are never uploaded. A signed-in CLI may still refresh the\nmanaged model catalog when it is not cached.\nSee [Run a local model](https://agiworkforce.com/help/local-mode) for setup."
         },
         {
           "id": "enterprise-security#1",
@@ -1152,7 +1153,7 @@
           "ordinal": 2,
           "heading": "Controls an administrator actually has",
           "headingPath": "Security review of AGI for an enterprise › Controls an administrator actually has",
-          "text": "- Local, BYOK and managed cloud allowed or refused per workspace.\n- Public share links and phone sync switched off server side, not by asking\n  people not to use them.\n- Retention windows, enforced once the workspace turns them on, with a record\n  of what retention deleted and legal holds that suspend it.\n- Feature, model and connector policy, with exceptions scoped to a role, a\n  group or a person.\n- The model that answered, named on the reply, and a **Local** mark on a reply\n  from a model running on the device."
+          "text": "- Local, Your key and managed cloud allowed or refused per workspace.\n- Public share links and phone sync switched off server side, not by asking\n  people not to use them.\n- Retention windows, enforced once the workspace turns them on, with a record\n  of what retention deleted and legal holds that suspend it.\n- Feature, model and connector policy, with exceptions scoped to a role, a\n  group or a person.\n- The model that answered, named on the reply, and a **Local** mark on a reply\n  from a model running on the device."
         },
         {
           "id": "enterprise-security#3",
@@ -1166,7 +1167,7 @@
           "ordinal": 4,
           "heading": "Data residency",
           "headingPath": "Security review of AGI for an enterprise › Data residency",
-          "text": "Our primary database and sign-in service are in the United States. The other\nproviders that handle hosted data, and the region each one gives, are listed on\n[/subprocessors](https://agiworkforce.com/subprocessors); several are listed as Global edge. EU and UK\nresidency hosting is on the roadmap and is not available today. Local conversations never leave the device\nin the first place, which is the residency answer for the strictest cases.\n\nLocal mode runs in the CLI, which is {{STATUS.cli}}."
+          "text": "Our primary database and sign-in service are in the United States. We run the\ndatabase ourselves, on one server, so ask about outages and backups as well as\nabout place. The other\nproviders that handle hosted data, and the region each one gives, are listed on\n[/subprocessors](https://agiworkforce.com/subprocessors); some are listed as Global edge. We do not offer\nEU or UK residency hosting. Local conversations never leave the device\nin the first place, which is the residency answer for the strictest cases.\n\nLocal mode runs in the CLI, which is {{STATUS.cli}}."
         }
       ]
     },
@@ -1282,7 +1283,7 @@
           "ordinal": 4,
           "heading": "Files AGI creates",
           "headingPath": "Attach files to a chat › Files AGI creates",
-          "text": "Generated images, documents and other outputs appear in the conversation and in\nthe Library alongside your uploads. In an AGI Work session they also collect in\nthe session dock under **Outputs**, with **Open** and **Download** on each one."
+          "text": "Generated images, documents and other outputs appear in the conversation and in\nthe Library alongside your uploads. In a multi-step task they also collect in\nthe session dock under **Outputs**, with **Open** and **Download** on each one."
         }
       ]
     },
@@ -1334,7 +1335,7 @@
           "ordinal": 3,
           "heading": "Choose a model route",
           "headingPath": "Getting started with AGI › Choose a model route",
-          "text": "Check [surface availability](https://agiworkforce.com/get-started) before\ninstalling the CLI or another client.\n\n- **Local** uses a model served by a local runtime. With an installed CLI and\n  local model server, select Ollama or LM Studio. See\n  [Local mode](https://agiworkforce.com/help/local-mode) for setup.\n- **BYOK** means bringing your own provider API key. See\n  [BYOK](https://agiworkforce.com/help/byok-provider-keys) for supported login\n  commands, key storage and custom endpoints. Review your provider's charges and\n  data-use terms before using a key.\n- **Managed cloud** uses your AGI account.\n\nDesktop chat uses Cloud and Desktop does not accept provider keys; its local\ncoding sessions run the CLI, which can use a local model or a provider key you set\nup there."
+          "text": "Check [surface availability](https://agiworkforce.com/get-started) before\ninstalling the CLI or another client.\n\n- **Local** uses a model served by a local runtime. With an installed CLI and\n  local model server, select Ollama or LM Studio. See\n  [Local mode](https://agiworkforce.com/help/local-mode) for setup.\n- **Your key** means bringing your own provider API key. See\n  [Add your own provider API key](https://agiworkforce.com/help/byok-provider-keys) for supported login\n  commands, key storage and custom endpoints. Review your provider's charges and\n  data-use terms before using a key.\n- **Managed cloud** uses your AGI account.\n\nDesktop chat uses Cloud and Desktop does not accept provider keys; its local\ncoding sessions run the CLI, which can use a local model or a provider key you set\nup there."
         },
         {
           "id": "getting-started#4",
@@ -1418,15 +1419,15 @@
           "ordinal": 1,
           "heading": "Trust modes",
           "headingPath": "Glossary of AGI terms › Trust modes",
-          "text": "**Trust mode** is which machine and which provider account runs your request.\nAGI runs three and never moves work to a less private one without your approval.\n\n**Local** runs models on your own hardware through a runtime you install. It is\nfree, and inference can run offline once the runtime and model are installed.\n\n**BYOK**, \"bring your own key\", means you supply a provider API key and AGI\nsends your requests directly to that provider with it. By default the CLI stores\nkeys in your operating system's credential store, and in owner-only files on\nLinux or when the keyring is turned off. Your provider bills the usage, and AGI\nadds no markup. BYOK is free.\n\n**Managed cloud** runs on AGI-operated provider access. It is metered, and it\nrefuses BYOK credentials by design so the two trust boundaries stay separate."
+          "text": "**Trust mode** is which machine and which provider account runs your request.\nAGI runs three and never moves work to a less private one without your approval.\n\n**Local** runs models on your own hardware through a runtime you install. It is\nfree, and inference can run offline once the runtime and model are installed.\n\n**Your key** means you supply a provider API key and AGI\nsends your requests directly to that provider with it. By default the CLI stores\nkeys in your operating system's credential store, and in owner-only files on\nLinux or when the keyring is turned off. Your provider bills the usage, and AGI\nadds no markup. Using your own key is free.\n\n**Managed cloud** runs on AGI-operated provider access. It is metered, and it\nrefuses your own provider keys by design so the two trust boundaries stay separate."
         },
         {
           "id": "glossary#2",
           "ordinal": 2,
           "heading": "Usage terms",
           "headingPath": "Glossary of AGI terms › Usage terms",
-          "text": "**Allowance** is the metered capacity a plan carries for managed cloud. When it\nruns out, managed requests stop until it resets; Local and BYOK are unaffected.\n\nWith **Keep going after a usage limit** on, managed requests continue past the\nallowance while you have credits.\n\n**Credits** are a prepaid balance, separate from the allowance, that managed\nusage can draw on once the allowance is exhausted.\n\n**Top-up** is a credit purchase, either a preset pack or another amount in whole\ndollars.\n\n**Concurrency** is how many responses may be generating at once. Reaching that\nceiling is not the same as exhausting an allowance: it clears as soon as an\nin-flight response finishes.\n\n**Auto** is the routing choice that picks a model for you. Where the free lane is\noffered, it appears as Auto (free), and its capacity is not guaranteed.",
-          "phoneText": "**Allowance** is the metered capacity a plan carries for managed cloud. When it\nruns out, managed requests stop until it resets; Local and BYOK are unaffected.\n\n**Concurrency** is how many responses may be generating at once. Reaching that\nceiling is not the same as exhausting an allowance: it clears as soon as an\nin-flight response finishes.\n\n**Auto** is the routing choice that picks a model for you. Where the free lane is\noffered, it appears as Auto (free), and its capacity is not guaranteed."
+          "text": "**Allowance** is the metered capacity a plan carries for managed cloud. When it\nruns out, managed requests stop until it resets; local models and your own\nkey are unaffected.\n\nWith **Keep going after a usage limit** on, managed requests continue past the\nallowance while you have credits.\n\n**Credits** are a prepaid balance, separate from the allowance, that managed\nusage can draw on once the allowance is exhausted.\n\n**Top-up** is a credit purchase, either a preset pack or another amount in whole\ndollars.\n\n**Concurrency** is how many responses may be generating at once. Reaching that\nceiling is not the same as exhausting an allowance: it clears as soon as an\nin-flight response finishes.\n\n**Auto** is the routing choice that picks a model for you. Where the free lane is\noffered, it appears as Auto (free), and its capacity is not guaranteed.",
+          "phoneText": "**Allowance** is the metered capacity a plan carries for managed cloud. When it\nruns out, managed requests stop until it resets; local models and your own\nkey are unaffected.\n\n**Concurrency** is how many responses may be generating at once. Reaching that\nceiling is not the same as exhausting an allowance: it clears as soon as an\nin-flight response finishes.\n\n**Auto** is the routing choice that picks a model for you. Where the free lane is\noffered, it appears as Auto (free), and its capacity is not guaranteed."
         },
         {
           "id": "glossary#3",
@@ -1440,7 +1441,7 @@
           "ordinal": 4,
           "heading": "Tools and connectors",
           "headingPath": "Glossary of AGI terms › Tools and connectors",
-          "text": "**Connector** lets AGI call an external system on your behalf. Every connector\nis scoped to your own account.\n\n{{AVAILABILITY.connectors}}\n\n**MCP**, the Model Context Protocol, is the open protocol a connector can use to\nexpose tools. A custom MCP endpoint is a connector too, added with its own URL.\n\n**Tool approval** is the verdict that decides whether a tool may run without\nasking. On the website, an account that has never chosen one defaults to **Run actions\nwithout asking**, which runs reads, searches and changes inside AGI without asking and\nstill asks before sends, changes in connected apps, unknown tools, spending money and\ndeletes that cannot be undone.\n\n**AGI Work** is the mode for a multi-step task rather than a question: the\nsession plans, works, and produces files."
+          "text": "**Connector** lets AGI call an external system on your behalf. Every connector\nis scoped to your own account.\n\n{{AVAILABILITY.connectors}}\n\n**MCP**, the Model Context Protocol, is the open protocol a connector can use to\nexpose tools. A custom MCP endpoint is a connector too, added with its own URL.\n\n**Tool approval** is the verdict that decides whether a tool may run without\nasking. On the website, an account that has never chosen one defaults to **Run actions\nwithout asking**, which runs reads, searches and changes inside AGI without asking and\nstill asks before sends, changes in connected apps, unknown tools, spending money and\ndeletes that cannot be undone.\n\n**Multi-step task** is a message that asks for a job rather than an answer: the\nchat plans, works, and produces files."
         },
         {
           "id": "glossary#5",
@@ -1498,7 +1499,7 @@
           "ordinal": 2,
           "heading": "What desktop provides",
           "headingPath": "Installing the desktop and mobile apps › What desktop provides",
-          "text": "Desktop chat uses Cloud and Desktop does not accept provider keys; its local\ncoding sessions run the CLI, which can use a local model or a provider key you set\nup there. Read the\n[Desktop overview](https://agiworkforce.com/desktop) for supported workflows.\nFor CLI local inference and provider-key setup, see\n[Local mode](https://agiworkforce.com/help/local-mode) and\n[BYOK](https://agiworkforce.com/help/byok-provider-keys)."
+          "text": "Desktop chat uses Cloud and Desktop does not accept provider keys; its local\ncoding sessions run the CLI, which can use a local model or a provider key you set\nup there. Read the\n[Desktop overview](https://agiworkforce.com/desktop) for supported workflows.\nFor CLI local inference and provider-key setup, see\n[Local mode](https://agiworkforce.com/help/local-mode) and\n[Add your own provider API key](https://agiworkforce.com/help/byok-provider-keys)."
         },
         {
           "id": "install-desktop-and-mobile#3",
@@ -1564,7 +1565,7 @@
           "ordinal": 2,
           "heading": "First run",
           "headingPath": "Install and set up the CLI › First run",
-          "text": "```\nagi login                # sign in to your AGI account (device code in the browser)\nagi login anthropic      # or use your own provider key (BYOK), pasted when prompted\nagi auth-status    # every configured provider, and how it authenticates\nagi --list-models  # the model catalog, plus the local models it finds\nagi exec \"what files are in this directory?\"\nagi                # the interactive terminal UI\n```\n\n`agi init` creates `~/.agiworkforce/`, and `agi onboarding` walks the first-time\nsetup.\n\nA bare `agi login` never asks for a provider key; [Bring your own provider keys](https://agiworkforce.com/help/byok-provider-keys) covers `agi login <provider>`."
+          "text": "```\nagi login                # sign in to your AGI account (device code in the browser)\nagi login anthropic      # or use your own provider key, pasted when prompted\nagi auth-status    # every configured provider, and how it authenticates\nagi --list-models  # the model catalog, plus the local models it finds\nagi exec \"what files are in this directory?\"\nagi                # the interactive terminal UI\n```\n\n`agi init` creates `~/.agiworkforce/`, and `agi onboarding` walks the first-time\nsetup.\n\nA bare `agi login` never asks for a provider key; [Bring your own provider keys](https://agiworkforce.com/help/byok-provider-keys) covers `agi login <provider>`."
         },
         {
           "id": "install-the-cli#3",
@@ -1585,14 +1586,14 @@
           "ordinal": 5,
           "heading": "Trust boundaries in the terminal",
           "headingPath": "Install and set up the CLI › Trust boundaries in the terminal",
-          "text": "In the terminal UI, `/privacy-mode` shows the active trust boundary, and moving\nto BYOK is an explicit `/continue-with-byok` step, never automatic. There is no\n`agi cloud` command: managed runs use the normal model path and fail closed\nwithout an explicit route."
+          "text": "In the terminal UI, `/privacy-mode` shows the active trust boundary, and moving\nto your own key is an explicit `/continue-with-byok` step, never automatic. There is no\n`agi cloud` command: managed runs use the normal model path and fail closed\nwithout an explicit route."
         },
         {
           "id": "install-the-cli#6",
           "ordinal": 6,
           "heading": "Managed cloud from the CLI",
           "headingPath": "Install and set up the CLI › Managed cloud from the CLI",
-          "text": "Managed cloud access from the CLI requires one of these plans:\n{{PLANS.developer_surfaces}}. Local mode and BYOK work on any account, whatever\nits plan.\n\nSee [Pricing](https://agiworkforce.com/pricing) for the plans that include\nmanaged cloud in the CLI and VS Code.",
+          "text": "Managed cloud access from the CLI requires one of these plans:\n{{PLANS.developer_surfaces}}. Local mode and your own key work on any account, whatever\nits plan.\n\nSee [Pricing](https://agiworkforce.com/pricing) for the plans that include\nmanaged cloud in the CLI and VS Code.",
           "phoneText": null
         },
         {
@@ -1774,7 +1775,7 @@
           "ordinal": 3,
           "heading": "Other clients",
           "headingPath": "Run a local model › Other clients",
-          "text": "Consult surface availability and the guide for each client before trying its\nlocal workflows. For provider-key setup in the CLI, see\n[BYOK](https://agiworkforce.com/help/byok-provider-keys)."
+          "text": "Consult surface availability and the guide for each client before trying its\nlocal workflows. For provider-key setup in the CLI, see\n[Add your own provider API key](https://agiworkforce.com/help/byok-provider-keys)."
         }
       ]
     },
@@ -1795,7 +1796,7 @@
         "limit"
       ],
       "description": "How AGI managed cloud works: access, usage, running out of capacity, where data is hosted and training.",
-      "updated": "2026-12-19",
+      "updated": "2026-12-25",
       "source": "content/support/managed-cloud.md",
       "onPhone": true,
       "chunks": [
@@ -1820,14 +1821,14 @@
           "ordinal": 2,
           "heading": "Running out of capacity",
           "headingPath": "AGI managed cloud › Running out of capacity",
-          "text": "When your allowance is exhausted, managed cloud requests stop until the allowance\nresets. Local mode and BYOK are unaffected by managed-cloud capacity because they do\nnot run on AGI-operated provider access."
+          "text": "When your allowance is exhausted, managed cloud requests stop until the allowance\nresets. Local mode and your own key are unaffected by managed-cloud capacity because they do\nnot run on AGI-operated provider access."
         },
         {
           "id": "managed-cloud#3",
           "ordinal": 3,
           "heading": "Where AGI managed cloud data is hosted",
           "headingPath": "AGI managed cloud › Where AGI managed cloud data is hosted",
-          "text": "Our primary database and sign-in service are in the United States. The other\nproviders that handle hosted data, and the region each one gives, are listed on\n[/subprocessors](https://agiworkforce.com/subprocessors); several are listed as Global edge. EU and UK\nresidency hosting is on the roadmap and is not available today. Local conversations never leave your device in\nthe first place."
+          "text": "Our primary database and sign-in service are in the United States. We run the\ndatabase ourselves, on one server. The other\nproviders that handle hosted data, and the region each one gives, are listed on\n[/subprocessors](https://agiworkforce.com/subprocessors); some are listed as Global edge. We do not offer\nEU or UK residency hosting. Local conversations never leave your device in\nthe first place."
         },
         {
           "id": "managed-cloud#4",
@@ -1938,7 +1939,7 @@
         "project memory"
       ],
       "description": "The memory switches in Settings, what memory is designed not to keep and how to clear it.",
-      "updated": "2026-12-09",
+      "updated": "2026-12-25",
       "source": "content/support/memory.md",
       "onPhone": true,
       "chunks": [
@@ -1947,14 +1948,14 @@
           "ordinal": 0,
           "heading": "Memory switches",
           "headingPath": "What AGI remembers, and how to change it › Memory switches",
-          "text": "Settings, Memory includes these controls, each doing a different thing:\n\n- **Persistent memory**: \"Allow the assistant to remember details across\n  conversations.\" With it off, persistent remembered facts are not included in\n  chat context.\n  Search past chats has a separate switch.\n- **Search past chats**: \"Let the assistant look up excerpts from your other\n  conversations when answering.\" This reads your history at answer time rather\n  than storing facts. It is never used in temporary chats.\n- **Include sensitive topics in memory**: off by default. While it is off, AGI\n  is designed to keep your health, race or ethnicity, religious beliefs,\n  politics, sexual orientation, gender identity or union membership only when\n  you say \"Remember that\" in a chat on the web, desktop, mobile or Chrome, or\n  add them yourself in Settings, Memory. In the CLI, add one with\n  `agi memory add`. Memories saved earlier stay until you delete them.\n- **Allow memory generation from tool-assisted chats**: whether memories may be\n  created from chats that used tools, connectors, code or web search."
+          "text": "Settings, Personalization has a Memory part with these controls, each doing a\ndifferent thing:\n\n- **Persistent memory**: \"Allow the assistant to remember details across\n  conversations.\" With it off, persistent remembered facts are not included in\n  chat context.\n  Search past chats has a separate switch.\n- **Search past chats**: \"Let the assistant look up excerpts from your other\n  conversations when answering.\" This reads your history at answer time rather\n  than storing facts. It is never used in temporary chats.\n- **Include sensitive topics in memory**: off by default. While it is off, AGI\n  is designed to keep your health, race or ethnicity, religious beliefs,\n  politics, sexual orientation, gender identity or union membership only when\n  you say \"Remember that\" in a chat on the web, desktop, mobile or Chrome, or\n  add them yourself in Settings, Personalization. In the CLI, add one with\n  `agi memory add`. Memories saved earlier stay until you delete them.\n- **Allow memory generation from tool-assisted chats**: whether memories may be\n  created from chats that used tools, connectors, code or web search."
         },
         {
           "id": "memory#1",
           "ordinal": 1,
           "heading": "Memory in a workspace",
           "headingPath": "What AGI remembers, and how to change it › Memory in a workspace",
-          "text": "The memory switches are per workspace and start off in each one. What you set in\nyour personal account does not carry into a workspace, and what you set in a\nworkspace does not carry back. Turn them on in Settings, Memory while that\nworkspace is active."
+          "text": "The memory switches are per workspace and start off in each one. What you set in\nyour personal account does not carry into a workspace, and what you set in a\nworkspace does not carry back. Turn them on in Settings, Personalization while that\nworkspace is active."
         },
         {
           "id": "memory#2",
@@ -1968,7 +1969,7 @@
           "ordinal": 3,
           "heading": "Clearing memory",
           "headingPath": "What AGI remembers, and how to change it › Clearing memory",
-          "text": "In Settings, Memory, choose **Clear all memories**, then confirm\n**Forget everything**. This acts on remembered facts in the current personal\nor workspace scope."
+          "text": "In Settings, Personalization, choose **Clear all memories**, then confirm\n**Forget everything**. This acts on remembered facts in the current personal\nor workspace scope."
         },
         {
           "id": "memory#4",
@@ -1982,7 +1983,7 @@
           "ordinal": 5,
           "heading": "When memory is unavailable in a chat",
           "headingPath": "What AGI remembers, and how to change it › When memory is unavailable in a chat",
-          "text": "If Memory is unavailable in the composer, open Settings, Memory and check\n**Persistent memory**. The composer can also show the unavailable state while\nsettings are loading or after a settings-load error. Retry loading settings\nif a load error appears."
+          "text": "If Memory is unavailable in the composer, open Settings, Personalization and check\n**Persistent memory**. The composer can also show the unavailable state while\nsettings are loading or after a settings-load error. Retry loading settings\nif a load error appears."
         },
         {
           "id": "memory#6",
@@ -2113,7 +2114,7 @@
           "ordinal": 3,
           "heading": "Switching mid-conversation",
           "headingPath": "Pick a model, and control how hard it thinks › Switching mid-conversation",
-          "text": "Within the same trust boundary you can switch models in the middle of a\nconversation; the provider label updates before the next request. The control\nwarns that switching here starts a new prompt cache, so the next message is\nprocessed fresh.\n\nContinuing a Local chat on a BYOK provider is different: it is an explicit\ncontinuation with context selection, a payload preview, your consent, and a\nlabel naming the destination provider."
+          "text": "Within the same trust boundary you can switch models in the middle of a\nconversation; the provider label updates before the next request. The control\nwarns that switching here starts a new prompt cache, so the next message is\nprocessed fresh.\n\nContinuing a Local chat on your own provider key is different: it is an explicit\ncontinuation with context selection, a payload preview, your consent, and a\nlabel naming the destination provider."
         },
         {
           "id": "models-and-reasoning#4",
@@ -2133,7 +2134,7 @@
     },
     {
       "id": "personalization",
-      "title": "Personalization: response style, instructions and what AGI knows about you",
+      "title": "Personalization: style, instructions and memory",
       "path": "/features/memory",
       "category": "chat",
       "tags": [
@@ -2160,42 +2161,42 @@
           "id": "personalization#0",
           "ordinal": 0,
           "heading": "Where personalization lives",
-          "headingPath": "Personalization: response style, instructions and what AGI knows about you › Where personalization lives",
+          "headingPath": "Personalization: style, instructions and memory › Where personalization lives",
           "text": "Settings, Personalization holds how AGI writes for you: the response style, a\nset of characteristics, instructions for AGI, and what AGI knows about you.\nSettings, General points there too. Memory has its own section on the same\npane; see [Memory](https://agiworkforce.com/help/memory)."
         },
         {
           "id": "personalization#1",
           "ordinal": 1,
           "heading": "Response style",
-          "headingPath": "Personalization: response style, instructions and what AGI knows about you › Response style",
+          "headingPath": "Personalization: style, instructions and memory › Response style",
           "text": "**Response style** sets the overall tone of replies. **Response length**,\n**Technical level**, **Preferred formatting** and **Response language** refine\nit, one choice each."
         },
         {
           "id": "personalization#2",
           "ordinal": 2,
           "heading": "Characteristics",
-          "headingPath": "Personalization: response style, instructions and what AGI knows about you › Characteristics",
+          "headingPath": "Personalization: style, instructions and memory › Characteristics",
           "text": "Four characteristics refine the style further. Each one can be set to Less,\nDefault or More."
         },
         {
           "id": "personalization#3",
           "ordinal": 3,
           "heading": "Instructions for AGI",
-          "headingPath": "Personalization: response style, instructions and what AGI knows about you › Instructions for AGI",
+          "headingPath": "Personalization: style, instructions and memory › Instructions for AGI",
           "text": "Write what AGI should keep in mind in **Instructions for AGI**, for example how\nyou like new concepts explained. The switch beside it turns the instructions\noff without emptying the field, so you can turn them back on later."
         },
         {
           "id": "personalization#4",
           "ordinal": 4,
           "heading": "About you",
-          "headingPath": "Personalization: response style, instructions and what AGI knows about you › About you",
+          "headingPath": "Personalization: style, instructions and memory › About you",
           "text": "Add a nickname, choose what best describes your work, and add anything else AGI\nshould know about you."
         },
         {
           "id": "personalization#5",
           "ordinal": 5,
           "heading": "The CLI and VS Code",
-          "headingPath": "Personalization: response style, instructions and what AGI knows about you › The CLI and VS Code",
+          "headingPath": "Personalization: style, instructions and memory › The CLI and VS Code",
           "text": "The CLI and the VS Code extension read their own instruction files; see\n[Custom instructions](https://agiworkforce.com/help/custom-instructions)."
         }
       ]
@@ -2218,7 +2219,7 @@
         "anonymized usage"
       ],
       "description": "What is stored where, how diagnostics and temporary chats work and how to manage your data and sessions.",
-      "updated": "2026-12-19",
+      "updated": "2026-12-25",
       "source": "content/support/privacy-controls.md",
       "onPhone": true,
       "chunks": [
@@ -2227,7 +2228,7 @@
           "ordinal": 0,
           "heading": "What is stored where",
           "headingPath": "Privacy controls in Settings › What is stored where",
-          "text": "In Local mode on the CLI, conversations stay on your device and are never\nuploaded. CLI BYOK sends requests directly to the provider you select. The CLI is\n{{STATUS.cli}}. VS Code is {{STATUS.vscode}}. Web, Mobile, Desktop and Chrome\nuse managed cloud and do not accept provider keys. Managed cloud conversations\nare encrypted in transit, and at rest by the database and object-storage vendors\nthat hold them, as a property of those vendors' platforms and not a layer AGI\nadds. AGI does not sell your\ndata, and does not use customer conversation content to train AGI-owned models.\nOn the {{PLAN.free}} plan, the default model runs on its developer's own route.\nIf a turn fails, AGI retries it only on a route that serves the same model, or\nunder Auto on another model. A retry goes through OpenRouter only on a route\npinned to the providers that run the model. Some providers' terms may allow\ntraining on what you send; to keep your chats out of training, turn on **Only\nuse models that do not train on your chats** in Settings, Privacy."
+          "text": "In Local mode on the CLI, conversations stay on your device and are never\nuploaded. On your own key, the CLI sends requests directly to the provider you select. The CLI is\n{{STATUS.cli}}. VS Code is {{STATUS.vscode}}. Web, Mobile, Desktop and Chrome\nuse managed cloud and do not accept provider keys. Managed cloud conversations\nare encrypted in transit. At rest, the disk of our server is encrypted, and\nCloudflare encrypts the files it stores for us. AGI does not sell your\ndata, and does not use customer conversation content to train AGI-owned models.\nOn the {{PLAN.free}} plan, the default model runs on its developer's own route.\nIf a turn fails, AGI retries it only on a route that serves the same model, or\nunder Auto on another model. A retry goes through OpenRouter only on a route\npinned to the providers that run the model. Some providers' terms may allow\ntraining on what you send; to keep your chats out of training, turn on **Only\nuse models that do not train on your chats** in Settings, Privacy."
         },
         {
           "id": "privacy-controls#1",
@@ -2255,7 +2256,7 @@
           "ordinal": 4,
           "heading": "Where managed cloud data is hosted",
           "headingPath": "Privacy controls in Settings › Where managed cloud data is hosted",
-          "text": "Our primary database and sign-in service are in the United States. The other\nproviders that handle hosted data, and the region each one gives, are listed on\n[/subprocessors](https://agiworkforce.com/subprocessors); several are listed as Global edge. EU and UK\nresidency hosting is on the roadmap and is not available today. Local conversations never leave your device\nin the first place."
+          "text": "Our primary database and sign-in service are in the United States. We run the\ndatabase ourselves, on one server. The other\nproviders that handle hosted data, and the region each one gives, are listed on\n[/subprocessors](https://agiworkforce.com/subprocessors); some are listed as Global edge. We do not offer\nEU or UK residency hosting. Local conversations never leave your device\nin the first place."
         },
         {
           "id": "privacy-controls#5",
@@ -2367,7 +2368,7 @@
           "ordinal": 0,
           "heading": "Choose a product surface first",
           "headingPath": "Providers and models › Choose a product surface first",
-          "text": "Check [surface availability](https://agiworkforce.com/get-started) before\ninstalling the CLI or another client. Use the\n[provider directory](https://agiworkforce.com/providers) and the product's model\npicker when choosing a provider or model.\n\nDesktop chat uses Cloud and Desktop does not accept provider keys; its local\ncoding sessions run the CLI, which can use a local model or a provider key you set\nup there. For CLI local inference, see\n[Local mode](https://agiworkforce.com/help/local-mode). For provider-key login and\ncustom endpoint configuration, see\n[BYOK](https://agiworkforce.com/help/byok-provider-keys)."
+          "text": "Check [surface availability](https://agiworkforce.com/get-started) before\ninstalling the CLI or another client. Use the\n[provider directory](https://agiworkforce.com/providers) and the product's model\npicker when choosing a provider or model.\n\nDesktop chat uses Cloud and Desktop does not accept provider keys; its local\ncoding sessions run the CLI, which can use a local model or a provider key you set\nup there. For CLI local inference, see\n[Local mode](https://agiworkforce.com/help/local-mode). For provider-key login and\ncustom endpoint configuration, see\n[Add your own provider API key](https://agiworkforce.com/help/byok-provider-keys)."
         },
         {
           "id": "providers-and-models#1",
@@ -2503,13 +2504,13 @@
           "ordinal": 4,
           "heading": "Limits",
           "headingPath": "Schedule a task, or run it on a trigger › Limits",
-          "text": "Scheduled tasks are included from the {{PLAN.schedules_minimum}} plan up, and how many\nyou can keep depends on your plan; plans below it and BYOK-only accounts have none. A\nworkspace administrator can turn Schedules and Event triggers off for a managed workspace."
+          "text": "Scheduled tasks are included from the {{PLAN.schedules_minimum}} plan up, and how many\nyou can keep depends on your plan; plans below it and accounts that use only their own key have none. A\nworkspace administrator can turn Schedules and Event triggers off for a managed workspace."
         }
       ]
     },
     {
       "id": "search",
-      "title": "Search: the web, your chats and the help centre",
+      "title": "Search: the web, your chats and the help center",
       "path": "/chat",
       "category": "search",
       "tags": [
@@ -2524,8 +2525,8 @@
         "citations",
         "help search"
       ],
-      "description": "How web search, Deep Research and searching your own chats and the help centre work.",
-      "updated": "2026-12-05",
+      "description": "How web search, Deep Research and searching your own chats and the help center work.",
+      "updated": "2026-12-25",
       "source": "content/support/search.md",
       "onPhone": true,
       "chunks": [
@@ -2533,14 +2534,14 @@
           "id": "search#0",
           "ordinal": 0,
           "heading": "Searching the web from a chat",
-          "headingPath": "Search: the web, your chats and the help centre › Searching the web from a chat",
-          "text": "There is no search switch to find. Managed web search is ambient: it stays on\nwhenever the selected model and deployment have a real search path, and turns\noff only when no such path exists. The composer states whether search is on for\nthe model you picked. `/search` in the composer states the intent explicitly for\na single message.\n\nManaged cloud search follows the chat and usage policy for your plan. In Local\nand BYOK the behaviour depends on the runtime and provider you selected.\n\nIn a Team or Enterprise workspace, an owner or admin can limit which websites\nweb search and page fetching read, on the workspace Connectors page. Results\nfrom other sites are left out, and a page outside the allowed sites is not\nfetched."
+          "headingPath": "Search: the web, your chats and the help center › Searching the web from a chat",
+          "text": "There is no search switch to find. Managed web search is ambient: it stays on\nwhenever the selected model and deployment have a real search path, and turns\noff only when no such path exists. The composer states whether search is on for\nthe model you picked. `/search` in the composer states the intent explicitly for\na single message.\n\nManaged cloud search follows the chat and usage policy for your plan. On a\nlocal model or your own key, the behaviour depends on the runtime and provider you selected.\n\nIn a Team or Enterprise workspace, an owner or admin can limit which websites\nweb search and page fetching read, on the workspace Connectors page. Results\nfrom other sites are left out, and a page outside the allowed sites is not\nfetched."
         },
         {
           "id": "search#1",
           "ordinal": 1,
           "heading": "Deep Research",
-          "headingPath": "Search: the web, your chats and the help centre › Deep Research",
+          "headingPath": "Search: the web, your chats and the help center › Deep Research",
           "text": "**Deep Research** is a separate composer mode for multi-step investigation\nrather than a single answer. It is not available on every model: choosing one\nthat cannot do it says \"Deep Research isn't available for this model. Choose\nAuto or a model that supports Deep Research.\" Availability also depends on your\nplan.\n\nAn ineligible plan shows \"Upgrade to use Deep Research\".",
           "phoneText": "**Deep Research** is a separate composer mode for multi-step investigation\nrather than a single answer. It is not available on every model: choosing one\nthat cannot do it says \"Deep Research isn't available for this model. Choose\nAuto or a model that supports Deep Research.\" Availability also depends on your\nplan."
         },
@@ -2548,21 +2549,21 @@
           "id": "search#2",
           "ordinal": 2,
           "heading": "Finding your own conversations",
-          "headingPath": "Search: the web, your chats and the help centre › Finding your own conversations",
+          "headingPath": "Search: the web, your chats and the help center › Finding your own conversations",
           "text": "Shift+Ctrl+F (Shift+Cmd+F on macOS), or **Search** in the sidebar, opens search\nacross your messages and conversations. It searches\nmessage text as well as titles, filters by date, and marks results that came\nfrom a code session or a project source. Your recent searches are kept; clearing\nthem warns that it cannot be undone."
         },
         {
           "id": "search#3",
           "ordinal": 3,
           "heading": "Letting AGI search your past chats",
-          "headingPath": "Search: the web, your chats and the help centre › Letting AGI search your past chats",
-          "text": "Settings, Memory holds **Search past chats**: \"Let the assistant look up\nexcerpts from your other conversations when answering.\" It is never used in\ntemporary chats."
+          "headingPath": "Search: the web, your chats and the help center › Letting AGI search your past chats",
+          "text": "Settings, Personalization holds **Search past chats**: \"Let the assistant look up\nexcerpts from your other conversations when answering.\" It is never used in\ntemporary chats."
         },
         {
           "id": "search#4",
           "ordinal": 4,
-          "heading": "Searching the help centre",
-          "headingPath": "Search: the web, your chats and the help centre › Searching the help centre",
+          "heading": "Searching the help center",
+          "headingPath": "Search: the web, your chats and the help center › Searching the help center",
           "text": "The help page carries a search box over everything published here. It is plain\nkeyword retrieval over the published pages, with no model call, so it keeps\nworking even when the support assistant is off. If nothing matches, it says so\nrather than guessing, and points at {{CONTACT.email}}."
         }
       ]
@@ -3086,7 +3087,7 @@
           "ordinal": 5,
           "heading": "A usage limit stopped my message",
           "headingPath": "Troubleshooting: when something does not work › A usage limit stopped my message",
-          "text": "The notice names the limit and, where it has a reset time, says when use resumes.\nRead it before changing anything. Local mode and BYOK are unaffected by a managed\nlimit."
+          "text": "The notice names the limit and, where it has a reset time, says when use resumes.\nRead it before changing anything. Local mode and your own key are unaffected by a managed\nlimit."
         },
         {
           "id": "troubleshooting#6",
@@ -3129,7 +3130,7 @@
           "ordinal": 11,
           "heading": "Search did not run",
           "headingPath": "Troubleshooting: when something does not work › Search did not run",
-          "text": "A web search that could not run shows as a failed search step in the reply, and\nthe answer is written without live results. The model is told the search did\nnot run and why, and is instructed to say which parts it could not confirm, so\ncheck the step before relying on anything time-sensitive. If the composer shows\nsearch as off for the model you picked, that model has no search path here, so\npick one that has.\n\nSearching your own conversations with Shift+Ctrl+F (Shift+Cmd+F on macOS) reports a failed request as\n\"Search could not be completed\" with a Retry button and never as no matches; if\nthe search window itself cannot open, it shows \"Search unavailable\" instead, so\nclose it and open it again.\n\nThe help centre's search tells an index that could not be loaded apart from a\nquery that matched nothing, so \"nothing matched\" really means nothing matched."
+          "text": "A web search that could not run shows as a failed search step in the reply, and\nthe answer is written without live results. The model is told the search did\nnot run and why, and is instructed to say which parts it could not confirm, so\ncheck the step before relying on anything time-sensitive. If the composer shows\nsearch as off for the model you picked, that model has no search path here, so\npick one that has.\n\nSearching your own conversations with Shift+Ctrl+F (Shift+Cmd+F on macOS) reports a failed request as\n\"Search could not be completed\" with a Retry button and never as no matches; if\nthe search window itself cannot open, it shows \"Search unavailable\" instead, so\nclose it and open it again.\n\nThe help center's search tells an index that could not be loaded apart from a\nquery that matched nothing, so \"nothing matched\" really means nothing matched."
         },
         {
           "id": "troubleshooting#12",
@@ -3212,14 +3213,14 @@
           "ordinal": 0,
           "heading": "How usage is measured",
           "headingPath": "Usage limits, credits and top-ups › How usage is measured",
-          "text": "Managed cloud usage is metered. For paid plans with included allowances,\nSettings, Usage shows each window as the share used and when it resets. A\n{{PLAN.free}} account sees an Upgrade prompt there instead of a meter. Plan usage\nis never shown in credits: credits appear only for credits you bought or were\ngiven.\n\nIn the CLI on a paid plan, `agi usage` prints the plan, each window as a\npercentage used with its reset time, and any purchased credits; on {{PLAN.free}} it\nshows the plan and an Upgrade link. A Local or BYOK session is refused\nthere, because those sessions are not metered.\n\nEnterprise allowances and billing follow the workspace contract. Use **View\nworkspace usage** to see organization consumption; the contract determines the\napplicable allowance rather than a personal-plan percentage bar."
+          "text": "Managed cloud usage is metered. For paid plans with included allowances,\nSettings, Usage shows each window as the share used and when it resets. A\n{{PLAN.free}} account sees an Upgrade prompt there instead of a meter. Plan usage\nis never shown in credits: credits appear only for credits you bought or were\ngiven.\n\nIn the CLI on a paid plan, `agi usage` prints the plan, each window as a\npercentage used with its reset time, and any purchased credits; on {{PLAN.free}} it\nshows the plan and an Upgrade link. A session on a local model or your own key is refused\nthere, because those sessions are not metered.\n\nEnterprise allowances and billing follow the workspace contract. Use **View\nworkspace usage** to see organization consumption; the contract determines the\napplicable allowance rather than a personal-plan percentage bar."
         },
         {
           "id": "usage-and-credits#1",
           "ordinal": 1,
           "heading": "When the allowance runs out",
           "headingPath": "Usage limits, credits and top-ups › When the allowance runs out",
-          "text": "Managed cloud requests stop until the allowance resets. Local mode and BYOK are\nunaffected, because they do not run on AGI-operated provider access: neither one\ndraws on a managed allowance.\n\nOn the {{PLAN.free}} plan, cloud usage also shares one daily limit across every\nFree account, and that limit grows with the number of accounts using Free that\nday. When it is reached, Free cloud requests stop until midnight UTC, and the\nmessage says when they resume."
+          "text": "Managed cloud requests stop until the allowance resets. Local mode and your own key are\nunaffected, because they do not run on AGI-operated provider access: neither one\ndraws on a managed allowance.\n\nOn the {{PLAN.free}} plan, cloud usage also shares one daily limit across every\nFree account, and that limit grows with the number of accounts using Free that\nday. When it is reached, Free cloud requests stop until midnight UTC, and the\nmessage says when they resume."
         },
         {
           "id": "usage-and-credits#2",
@@ -3267,10 +3268,11 @@
         "marin",
         "mute",
         "microphone denied",
-        "speak"
+        "speak",
+        "read aloud"
       ],
       "description": "The difference between dictation and voice mode, and what to check when voice will not start.",
-      "updated": "2026-09-19",
+      "updated": "2026-12-25",
       "source": "content/support/voice.md",
       "onPhone": true,
       "chunks": [
@@ -3298,6 +3300,13 @@
         {
           "id": "voice#3",
           "ordinal": 3,
+          "heading": "Hearing a reply read out",
+          "headingPath": "Talk to AGI: voice mode and dictation › Hearing a reply read out",
+          "text": "**Read message aloud** is in the menu under a reply. {{AVAILABILITY.read_aloud}}\nSettings, General sets the device voice and the speed."
+        },
+        {
+          "id": "voice#4",
+          "ordinal": 4,
           "heading": "When voice will not start",
           "headingPath": "Talk to AGI: voice mode and dictation › When voice will not start",
           "text": "The message names the cause:\n\n- \"Microphone access was denied. Allow the microphone to use voice mode.\"\n  Grant the microphone permission in your browser's site settings and retry.\n- \"No microphone is available in this browser.\" No input device was found.\n- \"This browser cannot open a voice connection.\" The browser does not support\n  the connection voice mode needs.\n- \"The voice connection could not be established.\" or \"The voice connection\n  dropped.\" A network problem; start the session again.\n\nSome embedded surfaces cannot record audio at all because the host blocks\nmicrophone access, so dictation and voice mode are unavailable there rather than\nfailing mid-session."
@@ -3355,7 +3364,7 @@
           "ordinal": 3,
           "heading": "Choose a model",
           "headingPath": "Chat in VS Code › Choose a model",
-          "text": "The model picker groups models under **On this device**, **Your providers** and\n**Managed Cloud**. The first lists models that Ollama or LM Studio is running on\nyour computer, and the second lists models on a provider key you added; see\n[BYOK](https://agiworkforce.com/help/byok-provider-keys).\n\nOn a {{PLAN.free}} account the editor chat cannot use Managed Cloud models or\nAuto, and the picker shows them locked, but models on your computer and on your\nown provider key still work."
+          "text": "The model picker groups models under **On this device**, **Your providers** and\n**Managed Cloud**. The first lists models that Ollama or LM Studio is running on\nyour computer, and the second lists models on a provider key you added; see\n[Add your own provider API key](https://agiworkforce.com/help/byok-provider-keys).\n\nOn a {{PLAN.free}} account the editor chat cannot use Managed Cloud models or\nAuto, and the picker shows them locked, but models on your computer and on your\nown provider key still work."
         },
         {
           "id": "vscode-chat#4",
@@ -3410,7 +3419,7 @@
           "ordinal": 2,
           "heading": "Account and provider credentials",
           "headingPath": "The VS Code extension › Account and provider credentials",
-          "text": "**Set API Key** and **Clear API Key** manage the AGI account API key.\nFor model-provider key setup and storage, see\n[BYOK](https://agiworkforce.com/help/byok-provider-keys). Keep account sign-in\nseparate from provider-key setup."
+          "text": "**Set API Key** and **Clear API Key** manage the AGI account API key.\nFor model-provider key setup and storage, see\n[Add your own provider API key](https://agiworkforce.com/help/byok-provider-keys). Keep account sign-in\nseparate from provider-key setup."
         },
         {
           "id": "vscode-extension#3",
@@ -3424,7 +3433,7 @@
           "ordinal": 4,
           "heading": "The CLI in the integrated terminal",
           "headingPath": "The VS Code extension › The CLI in the integrated terminal",
-          "text": "With an installed CLI, open the integrated terminal and inspect the command help.\n`agi review` sends a Git diff to the selected model for review. `agi apply` applies\na diff from a file or saved session. Review the proposed patch before applying it.\nFor provider-key login, follow the BYOK guide after checking availability."
+          "text": "With an installed CLI, open the integrated terminal and inspect the command help.\n`agi review` sends a Git diff to the selected model for review. `agi apply` applies\na diff from a file or saved session. Review the proposed patch before applying it.\nFor provider-key login, follow the provider-key guide after checking availability."
         }
       ]
     },

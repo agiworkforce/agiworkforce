@@ -171,7 +171,7 @@ describe('support doc metadata', () => {
     for (const plan of ALL_DOC_PLANS) {
       expect(plans.includes(plan), plan).toBe(canUseBillingPlanCapability(plan, 'agi_work'));
     }
-    expect(describePlans(plans)).not.toBe('Every paid plan');
+    expect(describePlans(plans)).toBe('Every paid plan');
   });
 
   it('lists voice on every managed cloud plan whose policy allows it', () => {

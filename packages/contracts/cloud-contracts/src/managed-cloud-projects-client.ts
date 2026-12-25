@@ -16,13 +16,16 @@ import {
   MANAGED_CLOUD_PROJECTS_SYNC_PATH,
   ManagedCloudProjectCreateRequestSchema,
   ManagedCloudProjectDeleteResponseSchema,
+  ManagedCloudProjectDuplicateResponseSchema,
   ManagedCloudProjectListQuerySchema,
   ManagedCloudProjectListResponseSchema,
   ManagedCloudProjectResponseSchema,
   ManagedCloudProjectUpdateRequestSchema,
+  managedCloudProjectDuplicatePath,
   managedCloudProjectPath,
   type ManagedCloudProject,
   type ManagedCloudProjectCreateRequest,
+  type ManagedCloudProjectDuplicateResponse,
   type ManagedCloudProjectListQuery,
   type ManagedCloudProjectUpdateRequest,
 } from './projects';
@@ -77,6 +80,10 @@ export interface ManagedCloudProjectsClient {
     input: ManagedCloudProjectUpdateRequest,
     options?: ManagedCloudProjectsRequestOptions,
   ): Promise<ManagedCloudProject>;
+  duplicateProject(
+    projectId: string,
+    options?: ManagedCloudProjectsRequestOptions,
+  ): Promise<ManagedCloudProjectDuplicateResponse>;
   deleteProject(projectId: string, options?: ManagedCloudProjectsRequestOptions): Promise<void>;
   pullProjects(
     cursor: string,
@@ -239,6 +246,18 @@ export function createManagedCloudProjectsClient(
         'update',
       );
       return result.project;
+    },
+
+    async duplicateProject(projectId, options = {}) {
+      return request(
+        {
+          path: managedCloudProjectDuplicatePath(projectId),
+          method: 'POST',
+          signal: options.signal,
+        },
+        ManagedCloudProjectDuplicateResponseSchema,
+        'duplicate',
+      );
     },
 
     async deleteProject(projectId, options = {}) {

@@ -23,6 +23,8 @@ import {
 
 const TOKEN = 'abcdefghijklmnopqrstuvwx';
 const SHARE_URL = `https://agiworkforce.com/shared-artifact/${TOKEN}`;
+const PUBLISHED_AT = '2026-11-06T00:00:00Z';
+const UPDATED_AT = '2026-11-07T00:00:00Z';
 
 const audienceReceipt = {
   token: TOKEN,
@@ -30,7 +32,7 @@ const audienceReceipt = {
   title: 'Report',
   visibility: 'organization',
   organizationId: 'org-1',
-  updatedAt: '2026-11-07T00:00:00Z',
+  updatedAt: UPDATED_AT,
 };
 
 function lookupReply(artifactId: string, visibility: string) {
@@ -44,7 +46,7 @@ function lookupReply(artifactId: string, visibility: string) {
       contentChars: 14,
       visibility,
       createdAt: '2026-11-07T00:00:00Z',
-      updatedAt: '2026-11-07T00:00:00Z',
+      updatedAt: UPDATED_AT,
       shareUrl: SHARE_URL,
       sandboxed: true,
     },
@@ -73,7 +75,7 @@ describe('published artifact controls', () => {
     mockApi.get.mockResolvedValue(lookupReply('a1', 'organization'));
 
     await expect(fetchArtifactPublication('a1')).resolves.toEqual({
-      publication: { shareUrl: SHARE_URL, visibility: 'organization' },
+      publication: { shareUrl: SHARE_URL, visibility: 'organization', updatedAt: UPDATED_AT },
       workspaceMemberCount: 4,
     });
     expect(readPublishedTokenFromUrl(SHARE_URL)).toBe(TOKEN);
@@ -102,7 +104,7 @@ describe('published artifact controls', () => {
     const { getByTestId } = render(
       <PublishedArtifactControls
         title="Report"
-        publication={{ shareUrl: SHARE_URL, visibility: 'public' }}
+        publication={{ shareUrl: SHARE_URL, visibility: 'public', updatedAt: PUBLISHED_AT }}
         workspaceMemberCount={3}
         onChanged={onChanged}
         onUnpublished={jest.fn()}
@@ -120,7 +122,11 @@ describe('published artifact controls', () => {
       },
       { accountEpoch: captureCloudAccountEpoch(), auth401Recovery: 'caller-owned' },
     );
-    expect(onChanged).toHaveBeenCalledWith({ shareUrl: SHARE_URL, visibility: 'organization' });
+    expect(onChanged).toHaveBeenCalledWith({
+      shareUrl: SHARE_URL,
+      visibility: 'organization',
+      updatedAt: UPDATED_AT,
+    });
   });
 
   // UNRUN: real service receipt rejection must not call the adoption callback.
@@ -141,7 +147,7 @@ describe('published artifact controls', () => {
     const { getByTestId } = render(
       <PublishedArtifactControls
         title="Report"
-        publication={{ shareUrl: SHARE_URL, visibility: 'public' }}
+        publication={{ shareUrl: SHARE_URL, visibility: 'public', updatedAt: PUBLISHED_AT }}
         workspaceMemberCount={3}
         onChanged={onChanged}
         onUnpublished={jest.fn()}
@@ -169,7 +175,7 @@ describe('published artifact controls', () => {
     const { getByTestId, queryByTestId } = render(
       <PublishedArtifactControls
         title="Report"
-        publication={{ shareUrl: SHARE_URL, visibility: 'public' }}
+        publication={{ shareUrl: SHARE_URL, visibility: 'public', updatedAt: PUBLISHED_AT }}
         workspaceMemberCount={null}
         onChanged={jest.fn()}
         onUnpublished={onUnpublished}

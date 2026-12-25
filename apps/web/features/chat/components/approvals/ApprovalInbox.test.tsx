@@ -314,4 +314,33 @@ describe('ApprovalInbox', () => {
     ).toBeInTheDocument();
     expect(screen.getByText('Inbox helper')).toBeInTheDocument();
   });
+
+  it('shows the message behind a request and closes over it', async () => {
+    const onShowMessage = vi.fn();
+    render(
+      <ApprovalInbox
+        messages={[
+          assistantMessage({
+            metadata: {
+              cloudApproval: {
+                schemaVersion: 1,
+                runId: '5c8e9b8e-cbad-4e76-87cf-e17e7d828c40',
+                calls: [{ toolCallId: 'call-read', name: 'file_read' }],
+              },
+            },
+          }),
+        ]}
+        onResolve={vi.fn()}
+        onShowMessage={onShowMessage}
+        isApprovalLive={() => true}
+      />,
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'Approvals (1 pending)' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Show in conversation' }));
+
+    expect(onShowMessage).toHaveBeenCalledWith('assistant-1');
+    await waitFor(() =>
+      expect(screen.queryByRole('button', { name: 'Show in conversation' })).toBeNull(),
+    );
+  });
 });

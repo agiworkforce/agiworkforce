@@ -91,7 +91,7 @@ permissions:
 jobs:
   harness:
     name: Eval harness (offline)
-    runs-on: ubuntu-24.04
+    runs-on: &linux ${{ github.event.repository.private == true && vars.AGI_RUNNERS == 'own' && 'agi-linux' || 'ubuntu-24.04' }}
     timeout-minutes: 15
     steps:
       - name: Checkout code
@@ -159,7 +159,7 @@ jobs:
   certification:
     name: New model and route certification (14C.591/592)
     if: github.event_name == 'pull_request'
-    runs-on: ubuntu-24.04
+    runs-on: *linux
     timeout-minutes: 15
     steps:
       - name: Checkout code
@@ -187,7 +187,7 @@ jobs:
   live-quality:
     name: Live model quality (paid, weekly + on demand)
     if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
-    runs-on: ubuntu-24.04
+    runs-on: *linux
     timeout-minutes: 60
     env:
       AGIWORKFORCE_LIVE_TEST: '1'
@@ -225,7 +225,7 @@ jobs:
     name: Publish the eval quality signal for the staged-release gate
     needs: harness
     if: github.event_name != 'pull_request'
-    runs-on: ubuntu-24.04
+    runs-on: *linux
     timeout-minutes: 10
     permissions:
       contents: read

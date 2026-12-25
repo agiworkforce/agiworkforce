@@ -176,7 +176,7 @@ describe('the effort picker describes usage only where the plan has an allowance
   });
 
   it('warns a paid plan that higher effort draws its allowance faster', () => {
-    mocks.tier = 'basic';
+    mocks.tier = 'premium';
     render(<GeneralSection />);
 
     // The budget is a maximum; an easy question uses far less. "Costs 16x more"

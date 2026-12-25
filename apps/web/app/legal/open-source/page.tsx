@@ -1,12 +1,8 @@
 import { buildMetadata } from '@/lib/seo/metadata';
-import { Header } from '@shared/components/layout/Header';
-import { MarketingFooter } from '@/features/marketing/components/MarketingFooter';
-import { Section } from '@/features/marketing/components/system';
-import { PageHero } from '@/features/marketing/components/pages/surfaces/Shared';
 import { GENERATED_NOTICES_FILE, NOTICES_URL, loadThirdPartyNotices } from './load-notices';
 import { summarizeNotices, type NoticesSummary } from './notices';
 import { OpenSourceNotices } from './OpenSourceNotices';
-import './open-source.css';
+import { Clause, Paper, PaperBody, PaperHead } from '@/features/site/reading/Paper';
 
 export const metadata = buildMetadata({
   title: 'Open source licenses',
@@ -27,28 +23,25 @@ export default function OpenSourceLicensesPage() {
   }
 
   return (
-    <div data-design="agi" className="agi-ds-page agi-oss">
-      <Header />
-      <main id="main-content">
-        <PageHero
-          id="agi-open-source-title"
-          eyebrow="Legal"
-          title="Open source licenses."
-          lede={summary ? lede(summary) : 'Third-party notices for bundled dependencies.'}
-          ctas={[]}
-        />
+    <Paper>
+      <PaperHead
+        id="agi-open-source-title"
+        eyebrow="Legal"
+        title="Open source licenses."
+        lede={summary ? lede(summary) : 'Third-party notices for bundled dependencies.'}
+      />
+      <PaperBody>
         {summary ? (
           <OpenSourceNotices summary={summary} url={NOTICES_URL} />
         ) : (
-          <Section id="notices" labelledBy="agi-open-source-title" rule>
-            <p className="agi-oss-meta">
+          <Clause id="notices" labelledBy="agi-open-source-title">
+            <p className="s-small">
               Notices are generated at build time. Run pnpm --filter @agiworkforce/web notices to
               see them here.
             </p>
-          </Section>
+          </Clause>
         )}
-      </main>
-      <MarketingFooter />
-    </div>
+      </PaperBody>
+    </Paper>
   );
 }

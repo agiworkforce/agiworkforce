@@ -1,6 +1,5 @@
 import {
   BILLING_PLAN_CAPABILITY_TIERS,
-  PRODUCT_NAMES,
   SELF_SERVE_INDIVIDUAL_UPGRADE_LADDER,
   billingPlanCapabilityPlanLabels,
   canUseBillingPlanCapability,
@@ -8,15 +7,10 @@ import {
 } from '@agiworkforce/types';
 import { describe, expect, it } from 'vitest';
 
-import {
-  AGIWORK_DESCRIPTION,
-  agiWorkLowestPlan,
-  agiWorkNeedsPlan,
-  agiWorkUpgradeReason,
-} from './agiwork-access';
+import { agiWorkLowestPlan, agiWorkNeedsPlan, agiWorkUpgradeReason } from './agiwork-access';
 
 const WORK_TIERS = BILLING_PLAN_CAPABILITY_TIERS.agi_work;
-const LOWER_TIERS: BillingPlanTier[] = ['free', 'basic'];
+const LOWER_TIERS: BillingPlanTier[] = ['free'];
 
 describe('agiWorkNeedsPlan', () => {
   it.each(LOWER_TIERS)('asks for a plan on %s once the billing policy is ready', (tier) => {
@@ -40,11 +34,11 @@ describe('agiWorkNeedsPlan', () => {
 });
 
 describe('agiWorkUpgradeReason', () => {
-  it('is one sentence saying what Work does and which plans include it', () => {
+  it('is one sentence saying what a task does and which plans include it', () => {
     const reason = agiWorkUpgradeReason();
 
     expect(reason).toBe(
-      `${PRODUCT_NAMES.work} handles ${AGIWORK_DESCRIPTION}, and is included in ${billingPlanCapabilityPlanLabels('agi_work')}.`,
+      `Multi-step tasks with tools, files, and reviewable deliverables are included in ${billingPlanCapabilityPlanLabels('agi_work')}.`,
     );
     expect(reason.match(/\./g)).toHaveLength(1);
     expect(reason).toContain('Premium');
@@ -62,7 +56,7 @@ describe('agiWorkLowestPlan', () => {
       0,
       SELF_SERVE_INDIVIDUAL_UPGRADE_LADDER.indexOf(lowest!),
     );
-    expect(earlier.length).toBeGreaterThan(0);
-    for (const tier of earlier) expect(canUseBillingPlanCapability(tier, 'agi_work')).toBe(false);
+    for (const tier of ['free', ...earlier])
+      expect(canUseBillingPlanCapability(tier, 'agi_work')).toBe(false);
   });
 });

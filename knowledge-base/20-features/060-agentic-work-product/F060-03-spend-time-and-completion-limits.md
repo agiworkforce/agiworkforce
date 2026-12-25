@@ -13,10 +13,11 @@ basis: "code inspection"
 second_reader: "not sampled: statements are code readings that nobody has re-checked"
 last_reviewed: "2026-11-24"
 revision: "f51d16e747"
+corrected_on: "2026-12-25"
 ---
 # F060-03 Spend, time and completion limits
 
-No person-facing spend cap, time limit or completion condition exists for AGI Work on any app. Only the CLI local agent has a per-turn spend cap (/budget and --max-budget-usd). The Cloud run is bounded by fixed system limits (100 steps, 120 tool calls, a 4-minute invocation clock with automatic continuation) that the person cannot set.
+No person-facing spend cap, time limit or completion condition exists for multi-step tasks on any app. Only the CLI local agent has a per-turn spend cap (/budget and --max-budget-usd). The Cloud run is bounded by fixed system limits (100 steps, 120 tool calls, a 4-minute invocation clock with automatic continuation) that the person cannot set.
 
 Area: [60. Agentic work product](README.md). Requirement items: [S60.10](../../10-requirements/capabilities/060-agentic-work-product.md#s6010), [S60.11](../../10-requirements/capabilities/060-agentic-work-product.md#s6011), [S60.12](../../10-requirements/capabilities/060-agentic-work-product.md#s6012).
 
@@ -59,7 +60,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 **Where to find it**
 
 - CLI: slash command /budget <credits>, /budget off, /budget alone (apps/cli/src/claude_parity.rs:1429-1456) and flag --max-budget-usd (apps/cli/src/lib.rs:489-491).
-- Web, desktop, mobile, VS Code, Chrome: no control for spend cap, time budget or completion condition was found in the Work composer, the New task sheet, the Tasks page or the extension code read.
+- Web, desktop, mobile, VS Code, Chrome: no control for spend cap, time budget or completion condition was found in the message box, the Tasks page or the extension code read.
 
 **Before you start**
 
@@ -157,7 +158,7 @@ From reading the code. Not a test result.
 | config | Web search and fetch caps per Work turn | `apps/web/lib/web-search/web-search-tool.ts` | WEB_SEARCH_MAX_CALLS_PER_AGI_WORK_TURN 10 (line 57); fetch cap 15 in apps/web/lib/url-fetch/url-fetch-tool.ts:31. |
 | service | buildSpendLimitGateResponse | `apps/web/lib/managed-compute-gate.ts` | Workspace budget gate returning 402 (lines 511-542). |
 | service | Usage lease | `apps/web/app/api/llm/v1/chat/completions/lib/request-processor.ts` | 86,400 second usage lease for Work turns (lines 1526-1536). |
-| component | WorkUsageCard | `apps/web/features/chat/components/Composer/ChatComposerNew.tsx` | Shows the usage-limit state in Work mode (lines 5080-5110). |
+| component | WorkUsageCard | `apps/web/features/chat/components/Composer/ChatComposerNew.tsx` | Shows the usage-limit state of a task (lines 5080-5110). |
 | service | flushTerminal plan completion | `apps/web/app/api/llm/v1/chat/completions/lib/tool-loop.ts` | Marks plan steps complete at the end of the turn (lines 5210-5227). |
 
 ## 6. Execution and data flow
@@ -230,7 +231,7 @@ What has actually been seen by a person is in the Status table above. This secti
   2. Let it run to the limit.
   - Expected: Error max_agent_steps_reached; check whether plan steps still show Done (suspected wrong).
 - **Absence check**
-  1. Open the Work composer, New task sheet, Tasks page and extension panels.
+  1. Open the message box, Tasks page and extension panels.
   2. Look for spend, time or completion fields.
   - Expected: None present.
 

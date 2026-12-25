@@ -3,7 +3,6 @@ import { join, relative, resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { getAllowedModelsForTier } from '@agiworkforce/types';
 import { BYOK_PROVIDER_IDS } from '@/app/byok/byok-providers';
-import { MODELS_SECTION } from '@/features/marketing/components/landing/landing-content';
 import { interpolateFacts } from '@/lib/support/agent/corpus';
 import {
   CATALOG_SCOPES,
@@ -224,7 +223,7 @@ describe('the pages that print a scope keep the scope and its definition reachab
   it('renders the definitions block on /providers from the scope order', () => {
     const page = pageSource('app/providers/page.tsx');
 
-    expect(page).toMatch(/<Section id="definitions"/);
+    expect(page).toMatch(/<section[^>]*id="definitions"/);
     expect(page).toMatch(/rows=\{CATALOG_SCOPE_ORDER\.map\(/);
     expect(page).toMatch(/label: CATALOG_SCOPES\[id\]\.text/);
     expect(page).toMatch(/value: CATALOG_SCOPES\[id\]\.definition/);
@@ -241,7 +240,7 @@ describe('the pages that print a scope keep the scope and its definition reachab
     const page = pageSource('app/web/page.tsx');
 
     expect(page).toMatch(
-      /const FINAL_CTA_BODY = \[[^\]]*Local and BYOK run in the \$\{PRODUCT_NAMES\.cli\}\.`,? CLI_AVAILABILITY_NOTE,? ?\]/,
+      /const FINAL_CTA_BODY = \[[^\]]*local models and your own key run in the \$\{PRODUCT_NAMES\.cli\}\.`,? CLI_AVAILABILITY_NOTE,? ?\]/,
     );
     expect(page).toMatch(/body=\{FINAL_CTA_BODY\}/);
     expect(page).not.toMatch(/available from the CLI/);
@@ -250,15 +249,8 @@ describe('the pages that print a scope keep the scope and its definition reachab
   it('prints no provider count on the /cli BYOK card', () => {
     const page = pageSource('app/cli/page.tsx');
 
-    expect(page).toContain(
-      "'Provider keys for the built-in providers, plus custom OpenAI-compatible endpoints'",
-    );
+    expect(page).toContain("'The built-in providers, plus custom OpenAI-compatible endpoints'");
     expect(page).not.toMatch(/CATALOG_SCOPES|BYOK_PROVIDER_IDS/);
-  });
-
-  it('names the scope of the catalogue figure in the landing models lede', () => {
-    expect(MODELS_SECTION.lede).toContain(`Pick any of ${CATALOG_SCOPES.catalogueEntries.text} by`);
-    expect(MODELS_SECTION.lede).not.toMatch(/\d+ models\b/);
   });
 });
 

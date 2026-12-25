@@ -22,7 +22,7 @@ const registryFixtures = await vi.hoisted(async () => {
   const locked = models.find((entry) => {
     if (entry.id === catalog.id) return false;
     const minimumTier = getMinimumRequiredTier(entry.id);
-    return minimumTier !== null && minimumTier !== 'basic';
+    return minimumTier !== null && minimumTier !== 'free';
   });
   if (!locked) throw new Error('catalog exposes no model gated above the entry plan');
   const topPlan = models.find(

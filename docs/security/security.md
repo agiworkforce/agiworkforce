@@ -396,7 +396,7 @@ because a security reviewer will find them anyway:
   channel is invisible. Undeclared tools are therefore classified as having egress.
 - It gates auto-approval only. It cannot stop a user who approves.
 
-#### 1.1b A Block is absolute, with the accurate scope of "absolute"
+#### 1.1b A Deny is absolute, with the accurate scope of "absolute"
 
 A saved `deny` is enforced server-side before any side effect: every execution
 site calls `connectorPermissions.isDenied`, on the tool loop in `tool-loop.ts`

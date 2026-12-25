@@ -147,10 +147,10 @@ describe('CreditLedger', () => {
 
 describe('the naming layer does not fork the catalog', () => {
   it('derives every product field from the catalog objects', () => {
-    const product: Product = toProduct('basic');
+    const product: Product = toProduct('premium');
     expect(product).toEqual({
-      id: 'basic',
-      label: BILLING_PLAN_PRICING['basic'].label,
+      id: 'premium',
+      label: BILLING_PLAN_PRICING['premium'].label,
       audience: 'individual',
       selfServeSellable: true,
       contractPriced: false,

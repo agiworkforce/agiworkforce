@@ -397,6 +397,25 @@ describe('schedules manifest', () => {
     }
   });
 
+  it('offers only what the schedule can still do', () => {
+    const offered = (task: ManagedCloudScheduleTask): string[] =>
+      SCHEDULE_ROW_ACTIONS.filter((action) => action.matches(scheduleContextValue(task))).map(
+        (action) => action.command,
+      );
+
+    expect(offered(makeSchedule({ status: 'paused', isEnabled: false }))).toEqual([
+      RESUME_SCHEDULE_COMMAND,
+      SHOW_SCHEDULE_RUNS_COMMAND,
+    ]);
+    expect(offered(makeSchedule({ status: 'completed', isEnabled: false }))).toEqual([
+      SHOW_SCHEDULE_RUNS_COMMAND,
+    ]);
+    expect(offered(makeSchedule({ status: 'failed' }))).toEqual([
+      PAUSE_SCHEDULE_COMMAND,
+      SHOW_SCHEDULE_RUNS_COMMAND,
+    ]);
+  });
+
   it('keeps refresh and open-on-web on the schedules surface', () => {
     expect(SCHEDULE_TITLE_ACTIONS.map((action) => action.command)).toEqual([
       'agi-workforce.refreshSchedules',

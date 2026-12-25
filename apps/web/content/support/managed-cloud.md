@@ -4,7 +4,7 @@ title: AGI managed cloud
 path: /docs
 category: managed-cloud
 tags: managed cloud, hosted, open by default, waitlist, usage, metered, capacity, quota, limit
-updated: 2026-12-19
+updated: 2026-12-25
 description: How AGI managed cloud works: access, usage, running out of capacity, where data is hosted and training.
 scope: public
 ---
@@ -41,15 +41,16 @@ meter.
 ## Running out of capacity
 
 When your allowance is exhausted, managed cloud requests stop until the allowance
-resets. Local mode and BYOK are unaffected by managed-cloud capacity because they do
+resets. Local mode and your own key are unaffected by managed-cloud capacity because they do
 not run on AGI-operated provider access.
 
 ## Where AGI managed cloud data is hosted
 
-Our primary database and sign-in service are in the United States. The other
+Our primary database and sign-in service are in the United States. We run the
+database ourselves, on one server. The other
 providers that handle hosted data, and the region each one gives, are listed on
-[/subprocessors](https://agiworkforce.com/subprocessors); several are listed as Global edge. EU and UK
-residency hosting is on the roadmap and is not available today. Local conversations never leave your device in
+[/subprocessors](https://agiworkforce.com/subprocessors); some are listed as Global edge. We do not offer
+EU or UK residency hosting. Local conversations never leave your device in
 the first place.
 
 ## Training

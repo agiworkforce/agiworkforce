@@ -13,6 +13,7 @@ basis: "code inspection"
 second_reader: "not sampled: statements are code readings that nobody has re-checked"
 last_reviewed: "2026-11-24"
 revision: "f51d16e747"
+corrected_on: "2026-12-25"
 ---
 # F008-11 Hints, tags and status markers
 
@@ -60,7 +61,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 
 **Where to find it**
 
-- Web: citation chips in markdown answers (packages/ui/unified-chat/src/components/markdown/CitationChip.tsx:125-190); files popover (apps/web/features/chat/components/Composer/ComposerFilesMenu.tsx:280-282); author headings in message bubbles (apps/web/features/chat/components/messages/MessageBubble.tsx:2588-2590).
+- Web: citation chips in markdown answers (packages/ui/unified-chat/src/components/markdown/CitationChip.tsx:125-190); library list in the plus menu (apps/web/features/chat/components/Composer/ComposerPlusMenu.tsx:1022-1065); author headings in message bubbles (apps/web/features/chat/components/messages/MessageBubble.tsx:2588-2590).
 - Desktop: Electron shows hosted web (doc: AGENTS.md section 5).
 - Mobile: bubble label 'Your message: ...' or role label (apps/mobile/src/features/chat/components/MessageBubble.tsx:2217-2221); project badges on the Projects tab (brief: projects.tsx:312).
 - CLI: line prefixes '> ' user, a star assistant, a diamond teammate, an info mark system (apps/cli/src/tui/tui_app.rs:2880-2899); effort picker overlay (apps/cli/src/tui/widgets/effort_picker.rs).
@@ -164,7 +165,7 @@ From reading the code. Not a test result.
 | component | Avatar | `packages/ui/ui/src/primitives/Avatar.tsx` | Avatar and fallback |
 | component | CitationChip | `packages/ui/unified-chat/src/components/markdown/CitationChip.tsx` | Citation chip with preview card |
 | component | MarkdownContent | `packages/ui/unified-chat/src/components/markdown/MarkdownContent.tsx` | Mounts tooltip provider for chips (line 938) |
-| component | ComposerFilesMenu | `apps/web/features/chat/components/Composer/ComposerFilesMenu.tsx` | Popover from the plus control |
+| component | ComposerPlusMenu | `apps/web/features/chat/components/Composer/ComposerPlusMenu.tsx` | Popover from the plus control |
 | component | MessageBubble (web) | `apps/web/features/chat/components/messages/MessageBubble.tsx` | Author headings, icon actions |
 | component | MessageBubble (shared) | `packages/ui/unified-chat/src/components/MessageBubble.tsx` | Shared bubble with author headings |
 | component | MessageBubble (mobile) | `apps/mobile/src/features/chat/components/MessageBubble.tsx` | Bubble accessibility label |

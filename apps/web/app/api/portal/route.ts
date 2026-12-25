@@ -24,6 +24,7 @@ import {
 } from '@/lib/server/billing-waitlist-access';
 import { isStripeCustomerId, isStripeResourceMissing } from '@/lib/server/stripe-resource-ids';
 import { resolveCheckoutReturnOrigin } from '@/lib/server/checkout-return-origin';
+import { sameOriginReturnPath } from '@/app/session-expired/sameOriginReturnPath';
 
 if (!process.env['STRIPE_SECRET_KEY']) {
   logger.warn(
@@ -35,17 +36,18 @@ const stripe = getStripeClientOrNull();
 
 const PORTAL_SCOPE = { resolveOrganization: false } as const;
 
+const DEFAULT_RETURN_PATH = '/settings/billing';
+const MAX_RETURN_PATH_LENGTH = 2_000;
+
 /**
- * Same-origin relative paths only.
- *
- * This value is handed to Stripe as the page to send the user back to, so an
- * absolute URL or a protocol-relative `//host` would turn the portal into an
- * open redirect off our own domain.
+ * The page the person came from, as a path of this app only: Stripe sends them back to it, so an
+ * absolute or protocol-relative address would make the portal an open redirect off our domain.
  */
 function resolveReturnPath(value: unknown): string {
-  if (typeof value !== 'string') return '/pricing';
-  if (!value.startsWith('/') || value.startsWith('//')) return '/pricing';
-  return value;
+  if (typeof value !== 'string' || value.length > MAX_RETURN_PATH_LENGTH) {
+    return DEFAULT_RETURN_PATH;
+  }
+  return sameOriginReturnPath(value) ?? DEFAULT_RETURN_PATH;
 }
 
 /**

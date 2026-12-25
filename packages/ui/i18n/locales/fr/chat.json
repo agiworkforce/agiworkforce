@@ -63,6 +63,10 @@
   "openPanels": "Panneaux",
   "artifactPublish": {
     "untitled": "Artefact publié",
+    "publishing": "Publication…",
+    "checkFoundNoLink": "La dernière vérification n'a trouvé aucun lien publié. Publiez à nouveau ou vérifiez encore dans un instant.",
+    "checkFoundEarlierVersion": "La dernière vérification a trouvé la publication précédente, pas la nouvelle version. Publiez à nouveau ou vérifiez encore dans un instant.",
+    "checkFailed": "Impossible de vérifier l'état de la publication. Vérifiez votre connexion et réessayez.",
     "publishedOn": "Publié le {{date}}",
     "sharedFrom": "Partagé depuis AGI",
     "sharedWithWorkspace": "Partagé avec votre espace de travail",
@@ -86,8 +90,9 @@
     "saveCopyFailed": "Cet artefact n’a pas pu être copié."
   },
   "sidebar": {
+    "nameLimit": "Un nom peut contenir {{limit}} caractères au maximum.",
     "activeConversation": "Conversation active",
-    "agiWork": "Work",
+    "agiWork": "Tâche",
     "archive": "Archiver",
     "archivedCount": "Archivées ({{count}})",
     "budgetResetDays_one": "Réinitialisation dans {{count}} jour",
@@ -110,7 +115,6 @@
     "collapseProjects": "Réduire les projets",
     "collapseSidebar": "Réduire la barre latérale",
     "conversationActions": "Actions de la conversation",
-    "customInstructions": "Instructions personnalisées",
     "delete": "Supprimer",
     "deleteProject": "Supprimer le projet",
     "expandProject": "Développer le projet {{name}}",
@@ -151,6 +155,8 @@
     "restore": "Restaurer",
     "running": "En cours d'exécution",
     "unread": "Non lu",
+    "noPinnedChats": "Aucune discussion épinglée pour l'instant",
+    "noUnreadChats": "Aucune discussion non lue",
     "needsYou": "Attend votre action",
     "searchConversations": "Rechercher des conversations",
     "searchConversationsDescription": "Recherchez dans votre historique de conversations et ouvrez la conversation correspondante.",
@@ -172,7 +178,6 @@
   },
   "composer": {
     "addAttachment": "Ajouter une pièce jointe",
-    "agiWorkUnavailable": "Work n'est pas disponible. Le chat du projet fonctionne toujours.",
     "analyzeAttachedFile": "Veuillez analyser le fichier joint.",
     "analyzeAttachedFiles": "Veuillez analyser les fichiers joints.",
     "chooseDifferentFolder": "Choisir un autre dossier",
@@ -182,8 +187,6 @@
     "connectToChat": "Connectez-vous pour commencer à discuter",
     "findingModels": "Recherche des modèles disponibles…",
     "messageInput": "Champ du message de chat",
-    "mode": "Mode du compositeur",
-    "modeChat": "Chat",
     "noProjectsYet": "Aucun projet pour l'instant",
     "project": "Projet",
     "projectOrFolder": "Projet ou dossier",
@@ -207,9 +210,6 @@
     "voiceStopping": "Arrêt de l'action vocale",
     "voiceTranscribing": "Transcription de la voix",
     "voiceUnsupported": "Entrée vocale indisponible",
-    "modeAgiWork": "Work",
-    "modeChatTitle": "Chat : questions rapides et conversation",
-    "modeAgiWorkTitle": "Work : tâches en plusieurs étapes avec outils, fichiers et livrables vérifiables",
     "style": "Style",
     "styleCustom": "Personnalisé",
     "responseStyle": "Style de réponse",
@@ -233,7 +233,9 @@
     "voiceUnsupportedBrowser": "La saisie vocale n’est pas prise en charge par ce navigateur",
     "voiceUnsupportedHint": "La saisie vocale n’est pas prise en charge par ce navigateur. Essayez Chrome ou Edge.",
     "expandInput": "Agrandir le champ de message",
-    "collapseInput": "Réduire le champ de message"
+    "collapseInput": "Réduire le champ de message",
+    "taskRerunTitle": "Relancer une tâche passée",
+    "taskRerunCancel": "Annuler"
   },
   "bubble": {
     "assistantSaid": "AGI a dit :",
@@ -250,11 +252,6 @@
     "saveEdit": "Enregistrer",
     "toolResult": "Résultat",
     "userSaid": "Vous avez dit :"
-  },
-  "goalHandoff": {
-    "action": "Exécuter comme tâche",
-    "offer": "Cela ressemble à un objectif. L'exécuter comme tâche d'agent à la place ?",
-    "submitted": "Envoyé aux tâches d'agent. Suivez-la dans le panneau des tâches d'agent."
   },
   "header": {
     "cancelRename": "Annuler le renommage",
@@ -294,6 +291,7 @@
     "scrollToLatestUnread": "Défiler jusqu'aux derniers messages ({{count}} nouveaux)"
   },
   "projects": {
+    "deleteConsequence": "Ses instructions et ses fichiers sont supprimés, et les personnes avec qui il est partagé perdent l’accès. Ses chats passent dans « Tous les chats ». Cette action est irréversible.",
     "none": "Aucun projet trouvé",
     "searchPlaceholder": "Rechercher des projets..."
   },
@@ -578,7 +576,7 @@
   "streaming": {
     "reconnecting": "Reconnexion…",
     "stopping": "Arrêt…",
-    "stoppingTask": "Arrêt de la tâche {{product}}…"
+    "stoppingTask": "Arrêt de la tâche…"
   },
   "toolSummary": {
     "list": "{{items}} et {{last}}",
@@ -667,6 +665,16 @@
     "publicLinksOff": "Votre espace de travail a désactivé les liens publics. Vous pouvez quand même partager ce chat avec votre espace de travail.",
     "createWorkspaceFailed": "Impossible de partager ce chat avec votre espace de travail."
   },
+  "followUps": {
+    "sendNow": "Envoyer maintenant",
+    "editing": "Modification",
+    "attachAgain": "À joindre de nouveau : {{files}}",
+    "leftWaiting": "Un message en attente se trouve encore dans la discussion que vous avez quittée. Il ne sera pas envoyé tant que vous n’aurez pas rouvert cette discussion."
+  },
+  "question": {
+    "sendFailed": "Votre réponse n’a pas été envoyée. Réessayez."
+  },
+  "editMessageTooLong": "Trop long de {{over}}. Un message peut contenir {{limit}} caractères. Raccourcissez-le pour l’enregistrer.",
   "reportResponse": {
     "menuItem": "Signaler cette réponse",
     "reported": "Signalée",
@@ -706,6 +714,8 @@
     "keptAsTextWithReason": "{{reason}} Le contenu collé est resté dans votre message sous forme de texte."
   },
   "library": {
+    "askFailed": "Ce fichier n’a pas pu être joint. Téléchargez-le, puis joignez-le vous-même.",
+    "previewFailed": "L’aperçu n’a pas pu être chargé.",
     "unsafeFileAddress": "Ce fichier est enregistré à une adresse que la bibliothèque ne peut pas ouvrir."
   }
 }

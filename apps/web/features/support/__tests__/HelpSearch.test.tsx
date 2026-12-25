@@ -79,21 +79,21 @@ describe('HelpSearch', () => {
     expect(url.searchParams.has(EMBEDDED_PAGE_PARAM)).toBe(false);
   });
 
-  it('stretches the field across the row so the placeholder is not clipped', () => {
-    const { container } = render(<HelpSearch />);
-    const input = screen.getByLabelText('Search the help centre');
-    expect(input.closest('.agi-ds-field')).toHaveClass('agi-ds-full');
-    expect(container.firstElementChild).toHaveClass('agi-ds-full', 'agi-ds-measure-search');
+  it('gives the field a name for assistive technology and the placeholder for everyone else', () => {
+    render(<HelpSearch />);
+    const input = screen.getByRole('searchbox', { name: 'Search the help center' });
     expect(input).toHaveAttribute('placeholder', 'Search help articles');
+    const status = document.getElementById(input.getAttribute('aria-describedby') ?? '');
+    expect(status).toHaveAttribute('aria-live', 'polite');
   });
 
-  it('caps the search measure at 40rem while staying full width below it', () => {
+  it('stretches the field across the row so the placeholder is not clipped', () => {
     const css = readFileSync(
-      join(process.cwd(), 'features/marketing/components/system/system.css'),
+      join(process.cwd(), 'features/site/reading/search-desk.module.css'),
       'utf8',
     );
-    expect(css).toMatch(/\.agi-ds-full\s*\{\s*width:\s*100%;\s*\}/);
-    expect(css).toMatch(/\.agi-ds-measure-search\s*\{\s*max-width:\s*40rem;\s*\}/);
+    expect(css).toMatch(/\.desk\s*\{[^}]*inline-size:\s*100%;/);
+    expect(css).toMatch(/\.field input\s*\{[^}]*inline-size:\s*100%;/);
   });
 
   it.each(['', 'privacy'])(
@@ -107,7 +107,7 @@ describe('HelpSearch', () => {
       render(<HelpSearch initialQuery="billing" />);
       await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(1));
       const signal = fetchMock.mock.calls[0]?.[1].signal as AbortSignal;
-      fireEvent.change(screen.getByLabelText('Search the help centre'), {
+      fireEvent.change(screen.getByLabelText('Search the help center'), {
         target: { value: query },
       });
       await act(async () => {
@@ -133,7 +133,7 @@ describe('HelpSearch', () => {
     const user = userEvent.setup();
     render(<HelpSearch />);
 
-    await user.type(screen.getByLabelText('Search the help centre'), 'a');
+    await user.type(screen.getByLabelText('Search the help center'), 'a');
 
     await new Promise((resolve) => setTimeout(resolve, 400));
     expect(fetchMock).not.toHaveBeenCalled();
@@ -159,7 +159,7 @@ describe('HelpSearch', () => {
 
     const user = userEvent.setup();
     render(<HelpSearch />);
-    await user.type(screen.getByLabelText('Search the help centre'), 'byok');
+    await user.type(screen.getByLabelText('Search the help center'), 'byok');
 
     const link = await screen.findByRole('link', { name: 'Bring your own key' });
     expect(link).toHaveAttribute('href', '/byok');
@@ -198,7 +198,7 @@ describe('HelpSearch', () => {
 
     const user = userEvent.setup();
     const { container } = render(<HelpSearch />);
-    await user.type(screen.getByLabelText('Search the help centre'), 'billing');
+    await user.type(screen.getByLabelText('Search the help center'), 'billing');
 
     const heading = await screen.findByRole('heading', { name: faq.question });
     expect(screen.getAllByRole('heading')).toHaveLength(2);
@@ -245,7 +245,7 @@ describe('HelpSearch', () => {
 
     render(<HelpSearch initialQuery="permissions" />);
 
-    expect(screen.getByLabelText('Search the help centre')).toHaveValue('permissions');
+    expect(screen.getByLabelText('Search the help center')).toHaveValue('permissions');
     await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(1));
     expect(String(fetchMock.mock.calls[0]?.[0])).toContain('q=permissions');
   });
@@ -255,7 +255,7 @@ describe('HelpSearch', () => {
 
     const user = userEvent.setup();
     render(<HelpSearch />);
-    await user.type(screen.getByLabelText('Search the help centre'), 'zzz');
+    await user.type(screen.getByLabelText('Search the help center'), 'zzz');
 
     expect(await screen.findByText(/Nothing here covers that yet/u)).toBeInTheDocument();
   });
@@ -267,7 +267,7 @@ describe('HelpSearch', () => {
 
     const user = userEvent.setup();
     render(<HelpSearch />);
-    await user.type(screen.getByLabelText('Search the help centre'), 'billing');
+    await user.type(screen.getByLabelText('Search the help center'), 'billing');
 
     expect(await screen.findByText(/Search is not answering right now/u)).toBeInTheDocument();
   });
@@ -277,7 +277,7 @@ describe('HelpSearch', () => {
 
     const user = userEvent.setup();
     render(<HelpSearch />);
-    await user.type(screen.getByLabelText('Search the help centre'), 'billing');
+    await user.type(screen.getByLabelText('Search the help center'), 'billing');
 
     expect(await screen.findByText(/That search did not go through/u)).toBeInTheDocument();
   });
@@ -287,7 +287,7 @@ describe('HelpSearch', () => {
 
     const user = userEvent.setup();
     render(<HelpSearch />);
-    await user.type(screen.getByLabelText('Search the help centre'), 'zzz');
+    await user.type(screen.getByLabelText('Search the help center'), 'zzz');
 
     await waitFor(() => {
       const status = screen.getByRole('status');

@@ -217,5 +217,55 @@
     "memoriesSelected_other": "Importar {{count}} memórias"
   },
   "autoCorrectSpelling": "Correção ortográfica automática",
-  "defaultEffort": "Esforço padrão"
+  "defaultEffort": "Esforço padrão",
+  "providerSharingOff": {
+    "title": "Parar de compartilhar com provedores de IA?",
+    "body": "Os agendamentos ativos e as tarefas em andamento da sua conta são pausados em todos os dispositivos. Neste telefone, as respostas em andamento param e o app passa para o modo local. Nada é excluído. Para voltar, ative este botão e retome cada agendamento e cada tarefa.",
+    "siri": "O Ask from Siri também é desativado. Ative-o de novo em Security and login.",
+    "confirm": "Parar de compartilhar"
+  },
+  "timeNotValid": "Isso não é um horário. Digite horas e minutos de 00:00 a 23:59.",
+  "fieldTooLong": "Passou {{over}} do limite. Este campo comporta {{limit}} caracteres. Encurte-o para salvar.",
+  "agiCode": {
+    "settingHint": "Trabalhe em projetos deste computador na aba Code do {{desktop}}. Ele pergunta antes de confiar em uma pasta, alterar um arquivo ou executar um comando.",
+    "earlier": "Sessões anteriores",
+    "back": "Voltar ao {{code}}",
+    "switchHint": "Pressione {{key}} para alternar entre o {{code}} e o restante do app.",
+    "tryAgain": "Tentar novamente",
+    "copyDetails": "Copiar detalhes",
+    "copied": "Copiado",
+    "openApp": "Abrir o {{code}}",
+    "starting": {
+      "title": "Iniciando o {{code}}",
+      "body": "Isso pode levar um minuto na primeira vez."
+    },
+    "tooSmall": {
+      "title": "Espaço insuficiente",
+      "body": "Aumente esta janela para usar o {{code}}."
+    },
+    "elsewhere": {
+      "title": "O {{code}} já está aberto",
+      "body": "O app próprio dele está usando suas conversas neste computador. Continue por lá ou feche-o e use o {{code}} aqui."
+    },
+    "missing": {
+      "title": "O {{code}} não está instalado",
+      "body": "Esta cópia do {{desktop}} não o inclui. Atualize o {{desktop}} e tente novamente."
+    },
+    "startFailed": {
+      "title": "O {{code}} não iniciou",
+      "body": "Suas conversas estão seguras. Tente novamente ou copie os detalhes para o suporte."
+    },
+    "startTimeout": {
+      "title": "O {{code}} está demorando demais",
+      "body": "Ele não respondeu em um minuto e foi interrompido. Um software de segurança que bloqueia programas neste computador pode ser a causa."
+    },
+    "stopped": {
+      "title": "O {{code}} parou",
+      "body": "Suas conversas estão salvas. Uma etapa em andamento parou onde estava."
+    },
+    "notAccepted": {
+      "title": "O {{code}} não abriu",
+      "body": "Ele está em execução, mas não aceitou esta janela. Tente novamente."
+    }
+  }
 }

@@ -210,3 +210,40 @@ describe('ProjectCard as a link', () => {
     expect(screen.queryByRole('link', { name: /open project design system/i })).toBeNull();
   });
 });
+
+describe('ProjectCard, what the role allows', () => {
+  const handlers = () => ({
+    onShare: vi.fn(),
+    onEdit: vi.fn(),
+    onArchive: vi.fn(),
+    onDelete: vi.fn(),
+  });
+  const menuOf = (project: Project) => {
+    render(<ProjectCard project={project} {...handlers()} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Project options' }));
+    return screen.getAllByRole('menuitem').map((item) => item.textContent?.trim());
+  };
+
+  it('offers a member who may only read neither edit, archive, delete nor star', () => {
+    expect(menuOf({ ...PROJECT, isOrgShared: true, sharedAccess: 'read' })).toEqual(['Share']);
+    expect(screen.queryByRole('button', { name: 'Star project' })).toBeNull();
+  });
+
+  it('offers an editor the details, and leaves archiving and deleting to the owner', () => {
+    expect(menuOf({ ...PROJECT, isOrgShared: true, sharedAccess: 'write' })).toEqual([
+      'Share',
+      'Edit details',
+    ]);
+  });
+
+  it('names what a deletion takes, from whom, and that it is final', () => {
+    render(<ProjectCard project={PROJECT} {...handlers()} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Project options' }));
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Delete' }));
+
+    const dialog = screen.getByRole('alertdialog');
+    expect(dialog.textContent).toContain('instructions and files are deleted');
+    expect(dialog.textContent).toContain('anyone it is shared with loses access');
+    expect(dialog.textContent).toContain('cannot be undone');
+  });
+});

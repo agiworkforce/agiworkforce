@@ -68,7 +68,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 **Before you start**
 
 - Signed in with a Managed Cloud account.
-- For Work mode, the Work capability must be admitted (start-cloud-agent-workflow.ts:84-92).
+- For a multi-step task, the Work capability must be admitted (start-cloud-agent-workflow.ts:84-92).
 - Durable start must not be switched off (durable-initial-turns.ts:1-20).
 
 **Screens and controls**
@@ -207,7 +207,7 @@ From reading the code. Not a test result.
 |---|---|
 | Account | Cloud runs need a signed-in account; the drain needs cron auth, not a user (drain-background-jobs/route.ts:21). |
 | Permissions | Runs are keyed to user_id with foreign keys (0061_cloud_agent_runs.sql:9-50); job handlers use claimed user-scoped databases (job-handlers.ts:280-300). |
-| Subscription | Work mode is gated by a capability check (start-cloud-agent-workflow.ts:84-92); Work and cloud agent availability for a plan: unknown. |
+| Subscription | A multi-step task is gated by a capability check (start-cloud-agent-workflow.ts:84-92); Work and cloud agent availability for a plan: unknown. |
 | Limits and metering | Per-queue concurrency and attempts (job-queues.ts:19-100); drain budget 250 s and 12 in flight (route.ts:17-18); device wait 60 minutes (cloud-agent-workflow.ts:14-15); agent usage is reserved and settled (cloud-agent-workflow.metering.test.ts exists). |
 | Feature flags | AGI_DURABLE_INITIAL_TURNS kill switch (durable-initial-turns.ts:3-18); AGI_DB_LOW_POWER (cron-low-power.ts:9); WORK_CAPABILITY kill switch (start-cloud-agent-workflow.ts:87). |
 | Model compatibility | Any model admitted for the run; no queue dependence on model. |

@@ -31,13 +31,10 @@ import {
   type StreamChunk,
 } from '@agiworkforce/types';
 import { OpenAIWireAssembler } from '@agiworkforce/provider-protocol';
-import {
-  classifyError,
-  isErrorCategory,
-  type ClassifiedError,
-} from '@agiworkforce/provider-runtime';
+import { classifyError } from '@agiworkforce/provider-runtime';
 import {
   mapClassifiedUpstreamError,
+  classifyStreamErrorChunk,
   streamErrorFrame,
   type StreamErrorFrame,
 } from './upstream-error-copy';
@@ -622,16 +619,7 @@ function presentStreamError(
   processed: ProcessedRequest,
   answerStarted: boolean,
 ): StreamErrorChunk {
-  const classification = chunk.classification;
-  const classified: ClassifiedError =
-    classification !== undefined && isErrorCategory(classification.category)
-      ? { ...classification, category: classification.category, message: chunk.message }
-      : classifyError(
-          Object.assign(
-            new Error(chunk.message),
-            /^\d{3}$/.test(chunk.code ?? '') ? { status: Number(chunk.code) } : {},
-          ),
-        );
+  const classified = classifyStreamErrorChunk(chunk);
   const mapped = mapClassifiedUpstreamError(classified, processed.provider, {
     requestedModel: processed.requestedModel,
     answerStarted,

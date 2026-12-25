@@ -9,22 +9,17 @@ import {
 } from './billing-catalog';
 
 const UPGRADE_OFFER_SIZE = 2;
-const ENTRY_PLAN = SELF_SERVE_INDIVIDUAL_UPGRADE_LADDER[0];
 
 /**
  * The paid plans a general Upgrade offers: the two above the account's plan.
- * The entry plan is never offered to an account below it, because Free is more
- * generous than it until the plan numbers are revised (D-2026-12-02-05), so
- * Free and Basic see the same two plans. A capability-gated offer passes the
- * lowest plan that has the blocked feature as `target`, and the offer starts
- * there instead.
+ * A capability-gated offer passes the lowest plan that has the blocked feature
+ * as `target`, and the offer starts there instead.
  */
 export function upgradeOfferTiers(
   plan: string | null | undefined,
   target: SelfServePaidPlanTier | null = null,
 ): SelfServePaidPlanTier[] {
-  const next = getNextUpgradeTier(plan);
-  const first = target ?? (next === ENTRY_PLAN ? getNextUpgradeTier(ENTRY_PLAN) : next);
+  const first = target ?? getNextUpgradeTier(plan);
   if (!first) return [];
   const ladder: readonly SelfServePaidPlanTier[] = SELF_SERVE_INDIVIDUAL_UPGRADE_LADDER;
   const start = ladder.indexOf(first);

@@ -1,13 +1,12 @@
+import type { ReactNode } from 'react';
 import { render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 
 import TermsPage from '../page';
 
-vi.mock('@shared/components/layout/Header', () => ({ Header: () => null }));
-vi.mock('@/features/marketing/components/MarketingFooter', () => ({
-  MarketingFooter: () => null,
+vi.mock('@/features/site/components/SitePage', () => ({
+  SitePage: ({ children }: { children: ReactNode }) => <main>{children}</main>,
 }));
-vi.mock('@shared/components/legal/PolicyContents', () => ({ PolicyContents: () => null }));
 vi.mock('@shared/components/legal/PolicyVersionsLink', () => ({
   PolicyVersionsLink: () => null,
 }));
@@ -19,7 +18,7 @@ describe('terms auto-renewal sentence', () => {
     const link = screen.getByRole('link', { name: 'cancel' });
 
     expect(link).toHaveAttribute('href', '/settings/billing');
-    expect(link).toHaveClass('agi-ds-link');
+    expect(link.closest('p')).not.toBeNull();
   });
 
   it('keeps the surrounding sentence word for word', () => {

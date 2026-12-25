@@ -6,6 +6,7 @@ basis: "code inspection and project documents"
 second_reader: "not challenged"
 last_reviewed: "2026-11-24"
 revision: "f51d16e747"
+corrected_on: "2026-12-25"
 ---
 # Sync, continuity and notifications
 
@@ -44,6 +45,15 @@ The hand-off idea has no single feature. In code it appears as three things. (a)
 - **CLI** reads and writes the same `/api/chat/sync` records so a CLI turn shows in the other apps. [code] (apps/cli/src/cloud/chat.rs:1-14)
 - **Chrome extension** pulls the conversations scope with an alarm-driven sweep and keeps a local cursor. It checks a local cloud-mirroring switch first. [code] (apps/extension/src/features/cloud-bridge/conversationSync.ts:62-65, 131). How it pushes is [unknown]: it was not traced.
 - **Web and Electron desktop**: the public Desktop shows the hosted web app (AGENTS.md section 5). The web app's own chat uses the conversation routes. The only `chat/sync` caller found in `apps/web/features` is artifact sync. [inferred] (apps/web/features/chat/services/artifact-cloud-sync.ts)
+
+### What waits on the device (read in the code, 2026-12-25)
+
+- **Web drafts and queued messages** are kept per chat in the browser and survive a reload; attached files do not. Sign-out clears them. [code] (apps/web/features/chat/components/Composer/composer-draft-storage.ts; F013-07, F013-13)
+- **Web artifacts**: an edit the account has not confirmed survives a reload and is sent when the network is back. An edit that would go over a newer one from another device asks first, and one whose artifact was deleted elsewhere can be kept as a new artifact. [code] (apps/web/features/chat/hooks/use-artifact-cloud-sync.ts; F026-04)
+- **Web, session came to its own end** (the inactivity limit, or the end the sign-in service or this product had set): unsent words, waiting messages and unsent artifact edits wait seven days for the same account, out of sight, and the sign-in screen says so. Logging out, a session ended by somebody, or another account signing in leaves none. A waiting message is not sent by itself afterwards. [code] (apps/web/shared/stores/kept-unsent-work.ts)
+- **Web settings** that did not reach the account are remembered per setting, survive a reload and are sent later. When the account changed more recently, the account wins and a notice names the settings that were not sent. When the session ended, Settings offers "Sign in again". [code] (apps/web/features/settings/components/CloudSettingsSync.tsx; apps/web/features/settings/lib/unsent-settings.ts)
+- **Web reading offline**: a screen with nothing cached says at once that the person is offline, instead of showing an empty list; cached data stays on screen. [code] (apps/web/shared/stores/query-client.ts). A change is sent once, when the person asks for it: it is not sent again when the answer is lost, and offline it fails at once with words. [code]
+- **Phone, session ended by itself**: unsent Cloud drafts, messages waiting to send (they become drafts) and unsynced projects, memories and artifact edits wait seven days for the same account. Sign-out, or another account signing in on the phone, erases them at once. Deleting the account erases that account's unsent work after the server confirmed it, and leaves other accounts' alone. [code] (apps/mobile/src/features/auth/services/keptUnsentWork.ts; apps/mobile/src/features/chat/keepUnsentCloudWork.ts)
 
 ### Remote Control (implementation status: code present; deployed relay not live; shipped as Coming soon)
 
@@ -231,7 +241,7 @@ Implementation status and verification status are kept apart. No document found 
 | Relay peer matching works only with one serving process | Limit on scaling | [requirement] services/signaling-server/README.md |
 | Surface matrix says no CLI remote-control host exists | Doc wrong, code has one | see outdated documents |
 | Relay README says initiator defaults to desktop; the web route defaults to mobile | Two defaults; the web route always passes a value in the request path used here, so only direct relay calls see the README default | [code] pair/initiate/route.ts:62-70 |
-| Feature registry gates Remote Control on entitlement `developer_surfaces` (Pro and above) but the pairing code uses `remote_control` (Basic and above) | Contradictory sources; code governs | [code] feature-registry.json:195; remote-control-gate.ts:68 |
+| Feature registry gates Remote Control on entitlement `developer_surfaces` (Pro and above) but the pairing code uses `remote_control` (Premium and above) | Contradictory sources; code governs | [code] feature-registry.json:195; remote-control-gate.ts:68 |
 | Phone code comment says the schedule service is the only server push producer | Stale comment; at least agent, research, code, chat reply and product update producers exist | [code] apps/mobile/services/notificationEventTypes.ts:8-14 vs agent-notification-service.ts |
 | In-app feed is polled every 60 s, not pushed | Latency | [code] use-notification-feed.ts:8 |
 | Mobile's notification list is a local store of 50; whether it also reads api:GET /api/notifications is not established | [unknown] | [code] notifications.ts:662; grep found the feed client only under apps/web |
@@ -303,7 +313,7 @@ Nothing was run for this page. These are the checks a person can run, and the te
 - Does mobile read the server notification feed (api:GET /api/notifications) or only its local store of 50 items? Only the web client of the feed was found.
 - How does the Electron desktop chat sync? It shows the hosted web app, and the conversation routes it uses were not traced.
 - Is sync allowed in mode:own-key? Code does not say; AGENTS.md section 6 requires an explicit consent fork between Local and BYOK.
-- Which plan should gate Remote Control: developer_surfaces (Pro and above, per the feature registry) or remote_control (Basic and above, per the code)?
+- Which plan should gate Remote Control: developer_surfaces (Pro and above, per the feature registry) or remote_control (Premium and above, per the code)?
 - Production values of SIGNALING_HTTP_URL, SIGNALING_STANDING_URL, ALLOWED_ORIGINS, Resend and VAPID configuration are not visible in the repository.
 - When will the relay host be deployed and the mobile companion and dispatch switches flipped? This is an owner decision.
 - Should browsers also get push for local code-session activity? The code sends phones only.

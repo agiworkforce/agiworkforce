@@ -958,7 +958,7 @@ impl AgentSession {
 
         Self {
             messages: vec![system_message],
-            model: model.to_string(),
+            model: models::named::session_name(&provider, model),
             provider,
             managed_origin: models::ManagedRouteOrigin::Chosen,
             total_input_tokens: 0,
@@ -1187,6 +1187,12 @@ impl AgentSession {
                 mcp_tool_definitions.as_deref(),
             );
 
+        if self.on_user_input.is_some() {
+            tool_definitions.extend(crate::runtime::tool_catalog::offered_ask_user_definition(
+                self.allowed_tools.as_deref(),
+            ));
+        }
+
         if !planning_locked
             && self.privacy_mode == PrivacyMode::Managed
             && crate::tier_cache::capability_allowed(crate::tier_cache::IMAGES_CAPABILITY)
@@ -1259,32 +1265,38 @@ impl AgentSession {
 
     /// Switch the model mid-session (keeps conversation history).
     pub fn switch_model(&mut self, model: &str) -> Result<()> {
-        let next_provider = models::try_detect_provider(model)
-            .or_else(|| {
-                // OpenRouter BYOK models are fetched at runtime and aren't in the
-                // static catalog. If the selected model is in the OpenRouter
-                // cache (i.e. the picker listed it), route it via openrouter.
-                if crate::models::openrouter_models::load_cached_models()
-                    .iter()
-                    .any(|m| m.id == model)
-                {
-                    models::provider_from_name("openrouter")
-                } else {
-                    None
-                }
-            })
-            .with_context(|| {
-                format!(
-                    "Unknown model '{}'. Run `agi models scan` for local models or `agi models list` for catalog models, then choose a listed model.",
-                    model
-                )
-            })?;
+        // OpenRouter BYOK models are fetched at runtime and aren't in the
+        // static catalog. If the selected model is in the OpenRouter
+        // cache (i.e. the picker listed it), route it via openrouter.
+        let listed_by_openrouter = || {
+            crate::models::openrouter_models::load_cached_models()
+                .iter()
+                .any(|m| m.id == model)
+                .then(|| models::provider_from_name("openrouter"))
+                .flatten()
+        };
+        let next_provider = match models::try_detect_provider(model) {
+            Some(named) if models::named::facts_unknown(&named, model) => {
+                listed_by_openrouter().or(Some(named))
+            }
+            detected => detected.or_else(listed_by_openrouter),
+        }
+        .with_context(|| {
+            format!(
+                "Unknown model '{}'. Run `agi models scan` for local models or `agi models list` for catalog models, then choose a listed model.",
+                model
+            )
+        })?;
+        self.switch_to_route(model, next_provider)
+    }
+
+    fn switch_to_route(&mut self, model: &str, next_provider: Provider) -> Result<()> {
         let current_provider_mode = self.provider_privacy_mode();
         if current_provider_mode != self.privacy_mode && self.privacy_mode != PrivacyMode::Local {
             anyhow::bail!(
                 "Cannot switch models while the session's {} privacy authority conflicts with its {} provider route",
-                self.privacy_mode.label(),
-                current_provider_mode.label()
+                self.privacy_mode.trust_word(),
+                current_provider_mode.trust_word()
             );
         }
         let next_provider_mode = provider_privacy_mode(&next_provider);
@@ -1292,8 +1304,8 @@ impl AgentSession {
             anyhow::bail!(
                 "Model '{}' routes through {} mode, but this established session is {}; start a new session instead of carrying its transcript across trust boundaries",
                 model,
-                next_provider_mode.label(),
-                self.privacy_mode.label()
+                next_provider_mode.trust_word(),
+                self.privacy_mode.trust_word()
             );
         }
         self.land_on_route(model, next_provider);
@@ -1307,7 +1319,7 @@ impl AgentSession {
         self.managed_origin = self
             .managed_origin
             .after_route_change(&self.provider, &provider);
-        self.model = model.to_string();
+        self.model = models::named::session_name(&provider, model);
         self.provider = provider;
     }
 
@@ -1325,7 +1337,11 @@ impl AgentSession {
             self.land_on_route(model, models::Provider::ManagedCloud);
             return Ok(());
         }
-        self.switch_model(model)
+        let config = models::endpoint::with_launch_providers(crate::config::CliConfig::default());
+        match models::named::provider_with_key_named_in(&config, model) {
+            Some(provider) => self.switch_to_route(model, provider),
+            None => self.switch_model(model),
+        }
     }
 
     /// A model the user typed that no catalog names can still be one the local
@@ -1355,7 +1371,11 @@ impl AgentSession {
         }
     }
 
-    fn switch_to_discovered_local_model(&mut self, model: &str, provider_name: &str) -> Result<()> {
+    pub(crate) fn switch_to_discovered_local_model(
+        &mut self,
+        model: &str,
+        provider_name: &str,
+    ) -> Result<()> {
         let provider = models::provider_from_name(provider_name)
             .filter(|provider| provider_privacy_mode(provider) == PrivacyMode::Local)
             .with_context(|| format!("'{provider_name}' is not a local model provider"))?;
@@ -1381,7 +1401,7 @@ impl AgentSession {
         if !already_managed && !fresh_session {
             anyhow::bail!(
                 "Cannot carry an established {} transcript into Managed Cloud; start a fresh Managed session or use a reviewed continuation",
-                self.privacy_mode.label()
+                self.privacy_mode.trust_word()
             );
         }
         if !crate::models::gateway_models::cached_model_is_available(model) {
@@ -1820,8 +1840,8 @@ impl AgentSession {
         if destination == PrivacyMode::Local || self.provider_privacy_mode() != destination {
             anyhow::bail!(
                 "Selected provider routes through {} mode, not {} mode",
-                self.provider_privacy_mode().label(),
-                destination.label()
+                self.provider_privacy_mode().trust_word(),
+                destination.trust_word()
             );
         }
         if !self.session_persistence {
@@ -1934,7 +1954,7 @@ impl AgentSession {
         destination.messages = vec![Message::text(
             "system",
             prompt::build_reviewed_continuation_system_prompt(
-                pending.destination.label(),
+                pending.destination.trust_word(),
                 &pending.destination_provider,
             ),
         )];
@@ -2028,7 +2048,7 @@ impl AgentSession {
         if self.privacy_mode == PrivacyMode::Local && provider_mode != PrivacyMode::Local {
             let handoff_command = match provider_mode {
                 PrivacyMode::Managed => "/continue-with-cloud",
-                PrivacyMode::Byok => "/continue-with-byok",
+                PrivacyMode::Byok => "/continue-with-your-key",
                 PrivacyMode::Local => unreachable!("local provider already passed the guard"),
             };
             anyhow::bail!(
@@ -2036,16 +2056,16 @@ impl AgentSession {
                 self.model,
                 self.provider,
                 provider_mode.description(),
-                provider_mode.label(),
+                provider_mode.trust_word(),
                 handoff_command,
             );
         }
         if self.privacy_mode != provider_mode {
             anyhow::bail!(
                 "Privacy boundary blocked: this session is {}, but model `{}` routes through {} mode. Start a new session instead of carrying its transcript across trust boundaries.",
-                self.privacy_mode.label(),
+                self.privacy_mode.trust_word(),
                 self.model,
-                provider_mode.label()
+                provider_mode.trust_word()
             );
         }
         if let Some(origin) = self.memory_from_outside(self.privacy_mode) {
@@ -2336,7 +2356,7 @@ impl AgentSession {
         let provider =
             resolve_persisted_session_provider(&model, &authority, &managed_session.session_id)?;
 
-        self.model = model;
+        self.model = models::named::session_name(&provider, &model);
         self.provider = provider;
         self.set_privacy_mode(authority.privacy_mode);
         if let Some(pm) = managed_session.permission_mode {
@@ -3226,27 +3246,34 @@ impl AgentSession {
         &self.hooks_config
     }
 
+    /// The route `model` takes in this session. The session's own provider
+    /// comes first: a local server's models are in no catalog.
+    fn fast_mode_provider(&self, model: &str) -> Result<Provider> {
+        let own = crate::models::provider_persistence_name(&self.provider);
+        match crate::models::resolve_selected_provider(model, Some(&own)) {
+            Err(error) if self.privacy_mode != PrivacyMode::Managed => {
+                crate::models::try_detect_provider(model).ok_or(error)
+            }
+            resolved => resolved,
+        }
+    }
+
     /// Toggle fast mode on/off.
     #[allow(dead_code)]
     pub fn toggle_fast_mode(&mut self, fast_model: Option<&str>) -> Result<()> {
         if self.fast_mode {
             if let Some(original) = self.original_model.as_ref() {
-                let original_provider = if self.privacy_mode == PrivacyMode::Managed {
-                    crate::models::resolve_selected_provider(original, Some("managed_cloud"))?
-                } else {
-                    crate::models::try_detect_provider(original).with_context(|| {
-                        format!(
-                            "Original model '{}' is no longer recognized; refusing to switch providers silently.",
-                            original
-                        )
-                    })?
-                };
+                let original_provider = self.fast_mode_provider(original).with_context(|| {
+                    format!(
+                        "Original model '{original}' is no longer recognized; refusing to switch providers silently."
+                    )
+                })?;
                 let original_mode = provider_privacy_mode(&original_provider);
                 if original_mode != self.privacy_mode {
                     anyhow::bail!(
                         "Original fast-mode model routes through {} mode, not this session's {} authority",
-                        original_mode.label(),
-                        self.privacy_mode.label()
+                        original_mode.trust_word(),
+                        self.privacy_mode.trust_word()
                     );
                 }
                 self.model = original.clone();
@@ -3258,30 +3285,24 @@ impl AgentSession {
             self.validate_privacy_boundary()?;
             let target = fast_model
                 .map(str::to_string)
-                .unwrap_or_else(|| match &self.provider {
-                    Provider::Ollama(_) | Provider::Custom { .. } => self.model.clone(),
-                    provider => {
-                        let provider_name = crate::models::provider_name(provider);
-                        crate::model_catalog::fast_completion_model(provider_name)
-                    }
-                });
-            let provider = if self.privacy_mode == PrivacyMode::Managed {
-                crate::models::resolve_selected_provider(&target, Some("managed_cloud"))?
-            } else {
-                crate::models::try_detect_provider(&target).with_context(|| {
+                .or_else(|| {
+                    let provider = crate::models::provider_name(&self.provider);
+                    crate::model_catalog::provider_fast_model(provider)
+                })
+                .with_context(|| {
                     format!(
-                        "Configured fast model '{}' is not recognized. Set `fast_model` to a catalog model or discovered local model.",
-                        target
+                        "{} names no fast model of its own, so there is nothing to switch to. Choose one with /config set fast-model <model>.",
+                        crate::design_system::provider_label(&self.provider)
                     )
-                })?
-            };
+                })?;
+            let provider = self.fast_mode_provider(&target)?;
             let provider_mode = provider_privacy_mode(&provider);
             if provider_mode != self.privacy_mode {
                 anyhow::bail!(
                     "Fast model '{}' routes through {} mode, not this session's {} authority",
                     target,
-                    provider_mode.label(),
-                    self.privacy_mode.label()
+                    provider_mode.trust_word(),
+                    self.privacy_mode.trust_word()
                 );
             }
             self.original_model = Some(self.model.clone());
@@ -3311,7 +3332,7 @@ pub(crate) fn resolve_persisted_session_provider(
         anyhow::bail!(
             "Managed session '{}' has incompatible {} trust and {} provider authority",
             session_id,
-            authority.privacy_mode.label(),
+            authority.privacy_mode.trust_word(),
             provider_name
         );
     }
@@ -5655,7 +5676,7 @@ mod tests {
         let byok_error = byok
             .switch_managed_model("not-even-consulted")
             .expect_err("BYOK transcript must not enter Managed Cloud");
-        assert!(byok_error.to_string().contains("established byok"));
+        assert!(byok_error.to_string().contains("established Your key"));
         assert_eq!(byok.privacy_mode, PrivacyMode::Byok);
 
         let mut local = AgentSession::new("fixture-local-model:latest", &test_context(), None);
@@ -5665,7 +5686,7 @@ mod tests {
         let local_error = local
             .switch_managed_model("not-even-consulted")
             .expect_err("Local transcript must not enter Managed Cloud");
-        assert!(local_error.to_string().contains("established local"));
+        assert!(local_error.to_string().contains("established Local"));
         assert_eq!(local.privacy_mode, PrivacyMode::Local);
     }
 
@@ -5958,6 +5979,35 @@ mod tests {
     }
 
     #[test]
+    fn a_local_chat_has_no_fast_model_until_one_is_set_and_names_no_other() {
+        let mut session = AgentSession::new_with_provider(
+            "local-large",
+            &test_context(),
+            None,
+            crate::models::lmstudio_provider(),
+        );
+        let refused = session.toggle_fast_mode(None).unwrap_err().to_string();
+        assert!(refused.contains("/config set fast-model"), "{refused}");
+        for model in crate::model_catalog::catalog().all() {
+            assert!(!refused.contains(&model.id), "{refused}");
+        }
+        assert!(!session.fast_mode);
+
+        session
+            .toggle_fast_mode(Some("local-small"))
+            .expect("a model of the same local server");
+        assert_eq!(session.model, "local-small");
+        assert_eq!(session.privacy_mode, PrivacyMode::Local);
+        session.toggle_fast_mode(None).expect("back again");
+        assert_eq!(session.model, "local-large");
+
+        let cloud = crate::model_catalog::fast_completion_model("anthropic");
+        let refused = session.toggle_fast_mode(Some(&cloud)).unwrap_err();
+        assert!(refused.to_string().contains("not this session's Local"));
+        assert!(session.validate_privacy_boundary().is_ok());
+    }
+
+    #[test]
     fn test_max_turns_default_none() {
         let ctx = SystemContext {
             cwd: "/tmp".to_string(),
@@ -6021,6 +6071,30 @@ mod tests {
             .collect::<Vec<_>>();
 
         assert!(names.iter().any(|name| name == "run_command"));
+    }
+
+    #[test]
+    fn a_question_tool_is_offered_from_the_start_only_where_someone_can_answer() {
+        let ctx = test_context();
+        let mut session = AgentSession::new("test-model", &ctx, None);
+        let offers = |session: &AgentSession| {
+            session
+                .effective_tool_definitions()
+                .into_iter()
+                .filter(|tool| tool.name == "ask_user")
+                .count()
+        };
+        assert_eq!(offers(&session), 0);
+
+        session.on_user_input = Some(UserInputSink(std::sync::Arc::new(|_| {
+            Box::pin(async { None })
+        })));
+        assert_eq!(offers(&session), 1);
+        session.plan_mode = true;
+        assert_eq!(offers(&session), 1);
+
+        session.apply_tool_filters(&[], &["ask_user".to_string()]);
+        assert_eq!(offers(&session), 0);
     }
 
     #[test]

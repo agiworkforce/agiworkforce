@@ -13,6 +13,7 @@ basis: "code inspection"
 second_reader: "not sampled: statements are code readings that nobody has re-checked"
 last_reviewed: "2026-11-24"
 revision: "f51d16e747"
+corrected_on: "2026-12-25"
 ---
 # F012-11 Unsent draft restore
 
@@ -106,6 +107,7 @@ From reading the code. Not a test result.
 - Mobile stores draft text and attachments with provenance (local or cloud owner) in MMKV under 'composer-draft:' (apps/mobile/src/features/chat/draftStore.ts:5-13).
 - VS Code keeps drafts per thread in webview state (apps/extension-vscode/src/features/sidebar-webview/webviewContent.ts:4247).
 - Chrome keeps a draft per account, auth incarnation and conversation in session storage (apps/extension/src/side_panel.ts:10123-10145).
+- Web drafts are cleared at sign-out. On the web, a session that came to its own end (the inactivity limit, or the end the sign-in service or this product had set) keeps them seven days for the same account, out of sight; logging out, a session ended by somebody, or another account signing in leaves none (apps/web/shared/stores/kept-unsent-work.ts).
 
 **Incomplete**
 
@@ -142,7 +144,6 @@ From reading the code. Not a test result.
 **Inferred requirements** (not stated anywhere; reasoned from the code or from competitor parity)
 
 - A draft typed while signed out of the cloud account on mobile stays under the local scope and is not shown to a cloud owner [inferred from provenance scoping].
-- Sign-out cleanup of web drafts is intended (comment mentions sign-out cleanup) but the code was not found [inferred; unknown].
 
 **Proposed improvements** (suggestions, not requirements)
 
@@ -279,7 +280,6 @@ What has actually been seen by a person is in the Status table above. This secti
 
 - **CLI does not restore an unsent draft.** Affects: CLI. Evidence: brief S12.23; no draft code for the input line found in apps/cli/src. Work needed: Decide if needed; add a draft file.
 - **Brief marks Chrome missing but code restores drafts in the session.** Affects: Chrome. Evidence: apps/extension/src/side_panel.ts:10119. Work needed: Update brief; decide on cross-restart persistence.
-- **Cleanup of web drafts on sign-out is mentioned in a comment but not found.** Affects: Web, Desktop. Evidence: apps/web/features/chat/components/Composer/composer-draft-storage.ts:121. Work needed: Verify and test.
 - **Brief line numbers for web draft code are stale.** Affects: Brief readers. Evidence: apps/web/features/chat/components/Composer/ChatComposerNew.tsx:4098. Work needed: Refresh references.
 - Not built on: CLI (from the capability ledger).
 
@@ -298,7 +298,6 @@ What has actually been seen by a person is in the Status table above. This secti
 
 ## Unknown
 
-- Whether web drafts are cleared on sign-out.
 - Whether VS Code drafts survive window reload (uses vscode.getState; durability not verified).
 - Draft size limits.
 - Whether desktop uses extra storage beyond the hosted web.

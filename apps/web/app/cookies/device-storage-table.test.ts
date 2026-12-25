@@ -162,6 +162,28 @@ describe('the device-storage table on /cookies', () => {
     expect([...new Set(undisclosed)].sort()).toEqual([]);
   });
 
+  it('names every key that keeps what a person typed, and never calls the rest free of personal data', () => {
+    const declared = declaredKeys();
+    const typed: Readonly<Record<string, string>> = {
+      'agi-composer-draft': 'features/chat/components/Composer/composer-draft-storage.ts',
+      'agi.support.draft': 'features/support/components/MessengerComposer.tsx',
+      'agi.support-desk.draft': 'features/support-desk/lib/use-desk-draft.ts',
+      'agi:schedule-draft': 'features/schedules/components/schedule-from-turn.ts',
+      'agi.project.pendingHandoff.v1': 'features/projects/lib/project-chat-handoff.ts',
+      'agi:mcp-context-pending': 'features/connectors/lib/mcp-context-selection.ts',
+    };
+    for (const [key, file] of Object.entries(typed)) {
+      expect(
+        readFileSync(join(webRoot, file), 'utf8'),
+        `${file} no longer writes ${key}`,
+      ).toContain(key);
+      expect(declared.has(key), `${key} holds typed text and has no row`).toBe(true);
+    }
+    const rest = storageEntries().at(-1)?.get('holds') ?? '';
+    expect(rest).toContain('nothing you wrote');
+    expect(rest).not.toMatch(/no personal data/i);
+  });
+
   it('names the store a named key is actually written to', () => {
     const declared = declaredStores();
     const misfiled = written

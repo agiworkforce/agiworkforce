@@ -89,9 +89,11 @@ export function agentToSubagentMarkdown(
   environment: AgentEnvironment = 'cloud',
 ): string {
   const model = config.model && !isAutoModeModelId(config.model) ? config.model : INHERIT_MODEL;
+  const slug = agentSlug(config.name);
   const lines = [
     '---',
-    `name: ${agentSlug(config.name)}`,
+    `name: ${slug}`,
+    ...(nameFromSlug(slug) === config.name ? [] : [`displayName: ${yamlString(config.name)}`]),
     `description: ${yamlString(config.description || config.name)}`,
     `model: ${model}`,
   ];
@@ -111,7 +113,7 @@ export function agentToSubagentMarkdown(
   return `${lines.join('\n')}\n${body.join('\n')}\n`;
 }
 
-function displayName(slug: string): string {
+function nameFromSlug(slug: string): string {
   const words = slug.replace(/[-_]+/g, ' ').trim();
   return words ? words.charAt(0).toUpperCase() + words.slice(1) : '';
 }
@@ -165,7 +167,10 @@ export function agentFromSubagentMarkdown(markdown: string): AgentCreateRequest 
   } catch {
     throw new AgentMarkdownError('The file’s frontmatter could not be read.');
   }
-  const name = displayName(stringField(parsed.data['name']) ?? '');
+  const slug = stringField(parsed.data['name']) ?? '';
+  const displayName = stringField(parsed.data['displayName']);
+  // A display name left behind by a renamed file no longer describes the agent.
+  const name = displayName && agentSlug(displayName) === slug ? displayName : nameFromSlug(slug);
   if (!name) {
     throw new AgentMarkdownError(
       'The file needs a name in its frontmatter, as a Claude Code agent has.',

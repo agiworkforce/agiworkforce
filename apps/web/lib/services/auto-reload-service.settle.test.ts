@@ -2,18 +2,22 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { DatabaseAdapter } from '@agiworkforce/data-layer';
 import { TOP_UP_CONVERSION, quoteTopUp, type TopUpQuote } from '@agiworkforce/types';
 import type { NormalizedPayment } from '@/lib/server/payments/domain';
+type CreditPurchaseServiceModule = typeof import('@/lib/services/credit-purchase-service');
 type ScanModule0 = typeof import('@/app/api/stripe-webhook/lib/db');
 
 const mocks = vi.hoisted(() => ({
   grantCreditTopUp: vi.fn(),
-  isCreditTopUpApplied: vi.fn(),
+  isCreditPurchaseApplied: vi.fn(),
 }));
 
 vi.mock('server-only', () => ({}));
 vi.mock('@/app/api/stripe-webhook/lib/db', async (importOriginal) => ({
   ...(await importOriginal<ScanModule0>()),
   grantCreditTopUp: mocks.grantCreditTopUp,
-  isCreditTopUpApplied: mocks.isCreditTopUpApplied,
+}));
+vi.mock('@/lib/services/credit-purchase-service', async (importOriginal) => ({
+  ...(await importOriginal<CreditPurchaseServiceModule>()),
+  isCreditPurchaseApplied: mocks.isCreditPurchaseApplied,
 }));
 
 import { settleAutoReloadPayment } from './auto-reload-service';
@@ -54,8 +58,9 @@ const db = { query: vi.fn(), execute } as unknown as DatabaseAdapter;
 
 beforeEach(() => {
   vi.clearAllMocks();
+  vi.mocked(db.query).mockResolvedValue([]);
   mocks.grantCreditTopUp.mockResolvedValue(undefined);
-  mocks.isCreditTopUpApplied.mockResolvedValue(false);
+  mocks.isCreditPurchaseApplied.mockResolvedValue(false);
   execute.mockResolvedValue(1);
 });
 
@@ -65,7 +70,7 @@ describe('settleAutoReloadPayment', () => {
 
     await settleAutoReloadPayment(db, payment(quote));
 
-    expect(quote).toMatchObject({ discountPercent: 10, priceCents: 4_500, credits: 2_500 });
+    expect(quote).toMatchObject({ discountPercent: 10, priceCents: 4_500, credits: 4_000 });
     expect(mocks.grantCreditTopUp).toHaveBeenCalledWith(db, {
       userId: 'user_reload',
       creditAmountCents: quote.budgetCents,
@@ -73,6 +78,9 @@ describe('settleAutoReloadPayment', () => {
       chargedCurrency: 'USD',
       receiptId: 'pi_reload_1',
       purchaseCountry: 'US',
+      chargeId: null,
+      cardHash: null,
+      settledBuyer: false,
     });
     expect(execute).toHaveBeenCalledWith(
       expect.stringContaining('update public.auto_reload_settings'),
@@ -81,7 +89,7 @@ describe('settleAutoReloadPayment', () => {
   });
 
   it('closes the attempt without granting a reload twice', async () => {
-    mocks.isCreditTopUpApplied.mockResolvedValueOnce(true);
+    mocks.isCreditPurchaseApplied.mockResolvedValueOnce(true);
 
     await settleAutoReloadPayment(db, payment(reloadQuote(50)));
 

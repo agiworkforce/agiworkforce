@@ -224,12 +224,14 @@
     "unreachable": "Der Server ist nicht erreichbar."
   },
   "http": {
+    "signInAgain": "Erneut anmelden",
     "sessionExpired": "Ihre Sitzung ist abgelaufen. Melden Sie sich erneut an, um fortzufahren.",
     "forbidden": "Sie haben keinen Zugriff darauf.",
     "notFound": "Das ist nicht mehr verfügbar.",
     "timeout": "Der Server hat zu lange für die Antwort gebraucht. Versuchen Sie es erneut.",
     "rateLimited": "Das ging etwas zu schnell. Warten Sie kurz und versuchen Sie es erneut.",
-    "server": "Bei uns ist etwas schiefgelaufen. Versuchen Sie es gleich noch einmal."
+    "server": "Bei uns ist etwas schiefgelaufen. Versuchen Sie es gleich noch einmal.",
+    "notSent": "Es wurde nichts gesendet. Laden Sie die Seite neu und versuchen Sie es erneut."
   },
   "boundary": {
     "title": "Etwas ist schiefgelaufen",

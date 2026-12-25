@@ -5,7 +5,7 @@ import { PressableBox } from '@/components/ui/PressableBox';
 import { useRouter } from 'expo-router';
 import { Bot } from 'lucide-react-native';
 import type { CloudAgentRun } from '@agiworkforce/cloud-contracts';
-import { canUseBillingPlanCapability, PRODUCT_NAMES } from '@agiworkforce/types';
+import { canUseBillingPlanCapability } from '@agiworkforce/types';
 import { Text } from '@/components/ui/Text';
 import { useThemeColors } from '@/src/ui/theme';
 import { useTierStore } from '@/src/features/billing/store';
@@ -61,7 +61,7 @@ export function ProjectWorkTab({ projectId, projectName }: ProjectWorkTabProps) 
         setState({
           runs: [],
           status: 'error',
-          error: describeCloudRunError(error, 'Could not load this project’s work'),
+          error: describeCloudRunError(error, 'Could not load this project’s tasks'),
         });
       });
     return () => controller.abort();
@@ -88,7 +88,7 @@ export function ProjectWorkTab({ projectId, projectName }: ProjectWorkTabProps) 
           style={{ color: colors.textPrimary }}
           testID="project-work-not-included"
         >
-          {`${PRODUCT_NAMES.work} isn’t included in your plan.`}
+          Multi-step tasks aren’t included in your plan.
         </Text>
       </View>
     );
@@ -96,7 +96,7 @@ export function ProjectWorkTab({ projectId, projectName }: ProjectWorkTabProps) 
 
   if (state.status === 'loading') {
     return (
-      <View className="items-center justify-center py-16" accessibilityLabel="Loading work">
+      <View className="items-center justify-center py-16" accessibilityLabel="Loading tasks">
         <LoadingIndicator size="small" />
       </View>
     );
@@ -144,13 +144,13 @@ export function ProjectWorkTab({ projectId, projectName }: ProjectWorkTabProps) 
           className="text-[15px] font-semibold text-center mb-2"
           style={{ color: colors.textPrimary }}
         >
-          No work yet
+          No tasks yet
         </Text>
         <Text
           className="text-sm text-center leading-[19px]"
           style={{ color: colors.textSecondary }}
         >
-          {`Switch a chat in ${projectName} to ${PRODUCT_NAMES.work} and its runs will be listed here.`}
+          {`Ask for a task in a chat in ${projectName} and it will be listed here.`}
         </Text>
       </View>
     );

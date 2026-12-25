@@ -87,6 +87,7 @@ import { useAuthStore } from '@/src/features/auth/store';
 import { useChatAppModeStore } from '@/src/features/chat/store/appModeStore';
 import { useCloudSettingsStore } from '@/stores/settings/cloudSettingsStore';
 import { colors as darkColors, lightColors } from '@/src/ui/theme/tokens';
+import SkillDetailRoute from '@/app/(app)/skills/[name]';
 import { SkillDetailScreen } from '../SkillDetailScreen';
 
 const { importSkillFile, isTextSkillFile, skillFilePath } = jest.requireActual('../service');
@@ -122,6 +123,19 @@ describe('mobile skill detail', () => {
       { path: 'scripts/extract.py', size: 2048 },
       { path: 'assets/logo.png', size: 4096 },
     ]);
+  });
+
+  it('shows nothing of the last skill while the next one opened is still loading', async () => {
+    mockParams.name = 'pdf-reader';
+    const screen = render(<SkillDetailRoute />);
+    expect(await screen.findByText('Read PDFs')).toBeTruthy();
+
+    mockCatalog.mockReturnValue(new Promise(() => undefined));
+    mockParams.name = 'weekly-report';
+    screen.rerender(<SkillDetailRoute />);
+    expect(screen.getByText('weekly-report')).toBeTruthy();
+    expect(screen.queryByText('Read PDFs')).toBeNull();
+    expect(screen.queryByLabelText('Turned on')).toBeNull();
   });
 
   it('shows the bundle, what it needs, and turns a catalog skill on', async () => {

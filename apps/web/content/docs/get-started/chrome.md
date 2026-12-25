@@ -27,5 +27,5 @@ Driving a page is never treated as a read. On the default setting the extension 
 
 ## Related
 
-- [Chrome extension](/help/chrome-extension) in the help centre.
+- [Chrome extension](/help/chrome-extension) in the help center.
 - [Get started on the web](/docs/get-started/web) for everything that does not need the side panel.

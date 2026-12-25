@@ -1,0 +1,260 @@
+/* The Enterprise enquiry dialog. It opens in a portal under <body>, outside every page, so it carries
+   data-design="agi" for its tokens. */
+
+[data-design='agi'] .agi-ds-h3 {
+  margin: 0;
+  max-width: none;
+  font-family: var(--agi-font);
+  font-size: var(--agi-text-lg);
+  font-optical-sizing: auto;
+  font-weight: 600;
+  letter-spacing: -0.015em;
+  line-height: 1.35;
+  color: var(--agi-ink);
+  text-wrap: balance;
+}
+
+[data-design='agi'] .agi-ds-prose {
+  margin: 0;
+  max-width: 68ch;
+  font-size: var(--agi-text-md);
+  line-height: 1.6;
+  color: var(--agi-ink-2);
+  text-wrap: pretty;
+  overflow-wrap: break-word;
+}
+
+[data-design='agi'] .agi-ds-link {
+  color: var(--agi-ink);
+  text-decoration: underline;
+  text-decoration-color: var(--agi-rule-strong);
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.25em;
+  transition: text-decoration-color var(--agi-dur-hover) var(--agi-ease-out);
+}
+
+[data-design='agi'] .agi-ds-link:hover {
+  text-decoration-color: currentColor;
+}
+
+[data-design='agi'] .agi-ds-link:focus-visible {
+  outline: 2px solid var(--agi-choice);
+  outline-offset: 2px;
+}
+
+[data-design='agi'] .agi-ds-form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--agi-space-4);
+  max-width: 40rem;
+}
+
+[data-design='agi'] .agi-ds-hint {
+  margin: 0;
+  font-size: var(--agi-text-sm);
+  line-height: 1.55;
+  color: var(--agi-ink-2);
+}
+
+[data-design='agi'] .agi-ds-form-error {
+  margin: 0;
+  font-size: var(--agi-text-sm);
+  color: var(--agi-error);
+}
+
+[data-design='agi'] .agi-ds-field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--agi-space-1);
+}
+
+[data-design='agi'] .agi-ds-field-label {
+  font-family: var(--agi-font);
+  font-size: var(--agi-text-label);
+  font-weight: 500;
+  color: var(--agi-ink);
+}
+
+[data-design='agi'] .agi-ds-input {
+  width: 100%;
+  min-height: 48px;
+  padding: var(--space-3) var(--space-4);
+  font-family: inherit;
+  font-size: var(--agi-text-md);
+  color: var(--agi-ink);
+  background: var(--agi-ground);
+  border: 1px solid var(--agi-ink-3);
+  border-radius: var(--agi-radius-control);
+  outline: none;
+  transition: border-color var(--agi-dur-fast) var(--agi-ease-out);
+}
+
+[data-design='agi'] .agi-ds-input:hover:not(:focus-visible, :disabled) {
+  border-color: var(--agi-ink);
+}
+
+[data-design='agi'] .agi-ds-input::placeholder {
+  color: var(--agi-ink-2);
+}
+
+[data-design='agi'] .agi-ds-input:focus-visible {
+  border-color: var(--agi-ink);
+  outline: 2px solid var(--agi-choice);
+  outline-offset: 2px;
+}
+
+[data-design='agi'] .agi-ds-checkbox {
+  flex: 0 0 auto;
+  width: 18px;
+  height: 18px;
+  margin-top: 2px;
+  accent-color: var(--agi-ink);
+  cursor: pointer;
+}
+
+[data-design='agi'] .agi-ds-checkbox:disabled {
+  cursor: not-allowed;
+}
+
+[data-design='agi'] .agi-ds-fieldset {
+  min-inline-size: 0;
+  flex-basis: 100%;
+  margin: var(--agi-space-1) 0 0;
+  padding: var(--agi-space-3);
+  border: 1px solid var(--agi-rule);
+  border-radius: var(--agi-radius-frame);
+  background: var(--agi-ground-2);
+  text-align: left;
+}
+
+[data-design='agi'] .agi-ds-fieldset-legend {
+  padding: 0 var(--agi-space-1);
+  font-family: var(--agi-font);
+  font-size: var(--agi-text-label);
+  font-weight: 500;
+  color: var(--agi-ink-2);
+}
+
+[data-design='agi'] .agi-ds-consent-item + .agi-ds-consent-item {
+  margin-top: var(--agi-space-2);
+}
+
+[data-design='agi'] .agi-ds-consent-item-label {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--agi-space-2);
+  font-size: var(--agi-text-sm);
+  line-height: 1.5;
+  color: var(--agi-ink);
+  cursor: pointer;
+  min-height: 32px;
+  padding-block: 4px;
+}
+
+[data-design='agi'] .agi-ds-consent-item-label > span:last-child {
+  text-wrap: wrap;
+}
+
+[data-design='agi'] .agi-ds-consent-optionality {
+  color: var(--agi-ink-2);
+  font-size: var(--agi-text-sm);
+}
+
+[data-design='agi'] .agi-ds-consent-item-description {
+  text-wrap: wrap;
+  margin: 0 0 0 calc(18px + var(--agi-space-2));
+  font-size: var(--agi-text-sm);
+  line-height: 1.55;
+  color: var(--agi-ink-2);
+}
+
+[data-design='agi'] .agi-ds-consent-notice {
+  margin: var(--agi-space-3) 0 0;
+  padding-top: var(--agi-space-2);
+  border-top: 1px solid var(--agi-rule);
+  font-size: var(--agi-text-sm);
+  line-height: 1.6;
+  color: var(--agi-ink-2);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-design='agi'] .agi-ds-link {
+    transition: none;
+  }
+}
+
+[data-design='agi'].agi-ds-waitlist-modal {
+  display: flex;
+  flex-direction: column;
+  width: min(94vw, 30rem);
+  gap: 0;
+  padding: 0;
+  overflow: hidden;
+  border: 1px solid var(--agi-rule-strong);
+  border-radius: var(--corner-panel);
+  background: var(--agi-ground-2);
+  color: var(--agi-ink);
+  box-shadow: 0 40px 120px var(--agi-shadow);
+}
+
+[data-design='agi'].agi-ds-waitlist-modal .agi-ds-waitlist-head {
+  flex: none;
+  padding-block: var(--agi-space-4) var(--agi-space-2);
+  padding-inline: var(--agi-space-4) calc(var(--agi-space-4) + var(--agi-space-3));
+}
+
+[data-design='agi'].agi-ds-waitlist-modal .agi-ds-waitlist-body {
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 0 var(--agi-space-4) var(--agi-space-3);
+}
+
+@media (max-width: 480px) {
+  [data-design='agi'].agi-ds-waitlist-modal .agi-ds-waitlist-head {
+    padding-inline-start: var(--agi-space-3);
+  }
+
+  [data-design='agi'].agi-ds-waitlist-modal .agi-ds-waitlist-body {
+    padding-inline: var(--agi-space-3);
+  }
+}
+
+[data-design='agi'].agi-ds-waitlist-modal .agi-ds-form {
+  margin-top: var(--agi-space-3);
+  gap: var(--agi-space-3);
+}
+
+[data-design='agi'].agi-ds-waitlist-modal .agi-ds-fieldset {
+  flex: 0 0 auto;
+}
+
+[data-design='agi'].agi-ds-waitlist-modal .agi-ds-form > .agi-ds-btn {
+  align-self: flex-start;
+}
+
+[data-design='agi'].agi-ds-waitlist-modal .agi-ds-waitlist-success {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+
+[data-design='agi'].agi-ds-waitlist-modal .agi-ds-waitlist-success .agi-ds-waitlist-head {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--agi-space-1);
+}
+
+[data-design='agi'].agi-ds-waitlist-modal .agi-ds-waitlist-success-mark {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  border-radius: var(--corner-pill);
+  font-size: 18px;
+  font-weight: 700;
+  color: var(--agi-ground);
+  background: var(--agi-ink);
+}

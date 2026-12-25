@@ -13,6 +13,7 @@ basis: "code inspection"
 second_reader: "not sampled: statements are code readings that nobody has re-checked"
 last_reviewed: "2026-11-24"
 revision: "f51d16e747"
+corrected_on: "2026-12-25"
 ---
 # F085-07 Archived and deleted chats
 
@@ -62,7 +63,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 **Where to find it**
 
 - Web (and Desktop, which shows the hosted web app): Settings > Privacy has rows 'Archived chats' (Manage), 'Recently deleted' (Manage) and the bulk rows 'Archive all chats in this workspace' and 'Delete all chats in this workspace' (apps/web/features/settings/sections/PrivacySection.tsx:641, :671-678; apps/web/features/settings/components/BulkConversationControls.tsx:94-101). The Archived chats page has a 'Delete all archived' button (apps/web/features/settings/sections/ArchivedChatsSection.tsx:226).
-- Mobile: in Cloud mode only, Settings Data controls has a 'Chat history' block with a row 'Archived chats' that opens the screen titled 'Archived Chats', an 'Archive all cloud chats' button and a 'Delete all cloud chats' button; in Local mode the block is not drawn and there is a 'Delete all local chats' button under 'Local chats' (apps/mobile/src/features/settings/data-controls/index.tsx; apps/mobile/app/(app)/settings/archived-chats.tsx:397).
+- Mobile: Settings data controls has a row 'Archived chats' that opens the screen titled 'Archived Chats', a 'Delete all cloud chats' button, and in Local mode a 'Delete all local chats' button under 'Local chats' (apps/mobile/src/features/settings/data-controls/index.tsx:485, :460, :524; apps/mobile/app/(app)/settings/archived-chats.tsx:397).
 - CLI: `agi session list --archived`, `agi session archive <id>`, `agi session unarchive <id>`, `agi session delete <id>` act on local session files (apps/cli/src/lib.rs:1936-1938, :5588-5625, :5760-5790).
 - VS Code: command 'Code: Archived Sessions' opens a picker with Restore, Delete and Restore all buttons (apps/extension-vscode/package.json:267-268; apps/extension-vscode/src/features/trees/sessionPickers.ts:145-185).
 - Chrome extension: not available (no code found in apps/extension/src for archive or bulk delete; the brief says missing).
@@ -116,6 +117,7 @@ From reading the code. Not a test result.
 - Mobile Local mode: Delete all local chats removes each local conversation and its draft (apps/mobile/src/features/settings/data-controls/deleteLocalChats.ts:11-24).
 - CLI lists archived local sessions and can archive, unarchive and delete them (apps/cli/src/lib.rs:5588-5625, :5760-5790).
 - VS Code: archived session picker with Restore, Delete and Restore all (apps/extension-vscode/src/features/trees/sessionPickers.ts:145-185).
+- The delete questions say that share links stop working and that pages published from the chat are deleted for good; a restored chat comes back without both (apps/web/features/settings/sections/DeletedChatsSection.tsx; ArchivedChatsSection.tsx; apps/mobile delete all archived chats).
 
 **Incomplete**
 

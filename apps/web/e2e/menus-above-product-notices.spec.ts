@@ -32,7 +32,7 @@ const VIEWPORTS = [
 
 const NARROW_SHELL_MAX_WIDTH = 768;
 const UPGRADE_DIALOG = 'Upgrade your plan';
-const WAITLIST_DIALOG = /Basic (upgrade )?waitlist/;
+const WAITLIST_DIALOG = /Premium (upgrade )?waitlist/;
 
 const THEMES = ['light', 'dark'] as const;
 const THEME_STORAGE_KEY = 'theme';
@@ -363,7 +363,7 @@ test.describe('dialogs stay above the product notice band', () => {
         outside.push(...upgrade.outside.map((entry) => `upgrade dialog at ${label}: ${entry}`));
         overlapping += upgrade.overlapsBand;
 
-        await page.getByRole('button', { name: 'Join the Basic waitlist' }).click();
+        await page.getByRole('button', { name: 'Join the Premium waitlist' }).click();
         const waitlistDialog = page.getByRole('dialog', { name: WAITLIST_DIALOG });
         await expect(waitlistDialog).toBeVisible();
         await page.waitForTimeout(SETTLE_MS / 2);

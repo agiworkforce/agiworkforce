@@ -3,7 +3,7 @@ import path from 'node:path';
 
 import { describe, expect, it } from 'vitest';
 
-import { policySectionId } from '@shared/components/legal/PolicyContents';
+import { policySectionId } from '@/features/site/reading/sections';
 import { CANONICAL_POLICY_ROUTES, CONTACT_SUBJECTS } from '@/lib/legal-constants';
 
 const DPA_PATH = path.join(__dirname, '..', 'dpa', 'page.tsx');

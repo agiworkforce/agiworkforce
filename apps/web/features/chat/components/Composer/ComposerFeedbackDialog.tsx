@@ -14,7 +14,7 @@ import { Camera, ImagePlus, MessageSquareText, X } from '@agiworkforce/icons';
 import { getCsrfToken } from '@/lib/client/csrf';
 import { collectDiagnostics } from '@/lib/support/diagnostics/collect';
 import { toUserMessage } from '@/lib/user-error-message';
-import { AGI_WORK_FEEDBACK_LABEL, AGI_WORK_LABEL } from '../../lib/agi-work';
+import { AGI_WORK_FEEDBACK_LABEL, TASK_LABEL } from '../../lib/agi-work';
 
 type FeedbackKind = 'bug' | 'feature' | 'general';
 type SubmitState = 'idle' | 'submitting' | 'success' | 'error';
@@ -168,7 +168,7 @@ export function ComposerFeedbackDialog({
       const selectedKind = isSafetyAppeal
         ? 'Incorrect safety refusal'
         : isTaskFeedback
-          ? `${AGI_WORK_LABEL} task`
+          ? TASK_LABEL
           : (FEEDBACK_KINDS.find((option) => option.value === kind)?.label ?? 'Feedback');
       const response = await fetch('/api/feedback', {
         method: 'POST',
@@ -268,7 +268,7 @@ export function ComposerFeedbackDialog({
               {isSafetyAppeal
                 ? 'Tell us why this request should have been allowed. Your report helps us improve safety decisions.'
                 : isTaskFeedback
-                  ? `Tell us how this ${AGI_WORK_LABEL} task went, what it got right, and where it went wrong.`
+                  ? 'Tell us how this task went, what it got right, and where it went wrong.'
                   : 'Tell us what worked, what did not, or what you would like AGI to do next.'}
             </DialogDescription>
           </DialogHeader>

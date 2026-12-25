@@ -71,6 +71,13 @@ export function clerkSessionSubject(): string | null {
   return typeof subject === 'string' && subject !== '' ? subject : null;
 }
 
+/** The session the cookie belongs to: the `sid` claim of `__session`. */
+export function clerkSessionId(): string | null {
+  const { claims } = sessionTokenClaims();
+  const sessionId = (claims as { sid?: unknown } | null)?.sid;
+  return typeof sessionId === 'string' && sessionId !== '' ? sessionId : null;
+}
+
 /**
  * Changes when the session is renewed, becomes usable, names another account,
  * or reaches the signed-out state. Null only in that state.

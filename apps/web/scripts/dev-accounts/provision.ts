@@ -29,6 +29,7 @@ import { getManagedUsageSummary } from '@/lib/services/managed-usage-summary-ser
 import { SubscriptionService } from '@/lib/services/subscription-service';
 import {
   beginFreeTrialRequest,
+  getFreeTrialPublicUsage,
   FREE_TRIAL_INTERNAL_USAGE_POLICY,
   settleFreeTrialRequest,
   type FreeTrialReservation,
@@ -41,7 +42,14 @@ import {
 import { DEV_ACCOUNT_RECEIPT_PREFIX, devAccountEmail, type DevAccountSpec } from './catalog';
 import { assertLocalServerAddress } from './environment';
 import { dropDeadStripeCustomerLink, type StripeCustomerLinkStore } from './stripe-customer-link';
-import { fillFreeWindow } from './free-window';
+import {
+  ageFreeAccount,
+  beginFreeMonthNow,
+  fillFreeLongWindow,
+  fillFreeWindow,
+  type FreeLongWindow,
+  type FreeWindowFill,
+} from './free-window';
 
 const USD = 'usd';
 const MONTHLY = 'monthly';
@@ -75,6 +83,7 @@ export interface DevAccountState {
   status: string;
   billingSource: string;
   fiveHourPercent: number;
+  weeklyPercent: number;
   monthlyPercent: number;
   extraUsage: boolean;
   usageCreditsCents: number | null;
@@ -420,6 +429,7 @@ async function grantExtraUsage(userId: string, account: DevAccountSpec, seedRun:
     chargedCents: quote.priceCents,
     chargedCurrency: USD,
     receiptId: `${DEV_ACCOUNT_RECEIPT_PREFIX}:${account.name}:${seedRun}`,
+    settledBuyer: true,
   });
 }
 
@@ -454,56 +464,114 @@ async function fillFiveHourWindow(userId: string, account: DevAccountSpec, seedR
 }
 
 const FREE_FILL_LEASE_SECONDS = 60;
+const MINUTES_PER_HOUR = 60;
+
+/** Spends a Free account's short window through the Free-trial meter's own hold and settle. */
+async function spendFreeWindow(
+  userId: string,
+  account: DevAccountSpec,
+  percent: number,
+  requestIdPrefix: string,
+): Promise<FreeWindowFill & { refusal: string | null }> {
+  const model = getDefaultModelFor(account.plan, 'chat');
+  const provider = getModelMetadataById(model)?.provider;
+  if (!provider) throw new Error(`No provider is known for the Free default model ${model}`);
+  let refusal: string | null = null;
+  const fill = await fillFreeWindow<FreeTrialReservation>(percent, requestIdPrefix, {
+    budgetMicrousd: FREE_TRIAL_INTERNAL_USAGE_POLICY.fiveHourBudgetMicrousd,
+    async begin(requestId, estimatedMicrousd) {
+      const hold = await beginFreeTrialRequest({
+        userId,
+        requestId,
+        estimatedMicrousd,
+        minimumMicrousd: 1,
+        leaseSeconds: FREE_FILL_LEASE_SECONDS,
+        provider,
+        model,
+        feature: 'chat',
+      });
+      if (!hold.ok) {
+        refusal = hold.code === 'program_refused' ? hold.reason : hold.code;
+        return { ok: false };
+      }
+      return {
+        ok: true,
+        reservation: hold.reservation,
+        reservedMicrousd: hold.reservation.reservedMicrousd,
+      };
+    },
+    async settleInFull(reservation) {
+      await settleFreeTrialRequest({
+        reservation,
+        outcome: 'completed',
+        provider,
+        model,
+        cost: { tokenMicrousd: reservation.reservedMicrousd, toolMicrousd: 0 },
+      });
+    },
+  });
+  return { ...fill, refusal };
+}
 
 /**
- * Leaves a Free account's usage window as full as its spec says, through the Free-trial meter's
- * own hold and settle, so the panel and the server meet the cap exactly as a real account does.
+ * Leaves a Free account's usage window as full as its spec says, so the panel and the server meet
+ * the cap exactly as a real account does.
  */
 async function fillFreeUsageWindow(
   userId: string,
   account: DevAccountSpec,
   seedRun: string,
 ): Promise<void> {
-  const model = getDefaultModelFor(account.plan, 'chat');
-  const provider = getModelMetadataById(model)?.provider;
-  if (!provider) throw new Error(`No provider is known for the Free default model ${model}`);
-  const fill = await fillFreeWindow<FreeTrialReservation>(
-    account.freeWindowPercent as number,
+  const percent = account.freeWindowPercent as number;
+  const fill = await spendFreeWindow(
+    userId,
+    account,
+    percent,
     `${DEV_ACCOUNT_RECEIPT_PREFIX}:${account.name}:free-window:${seedRun}`,
-    {
-      budgetMicrousd: FREE_TRIAL_INTERNAL_USAGE_POLICY.fiveHourBudgetMicrousd,
-      async begin(requestId, estimatedMicrousd) {
-        const hold = await beginFreeTrialRequest({
-          userId,
-          requestId,
-          estimatedMicrousd,
-          minimumMicrousd: 1,
-          leaseSeconds: FREE_FILL_LEASE_SECONDS,
-          provider,
-          model,
-          feature: 'chat',
-        });
-        return hold.ok
-          ? {
-              ok: true,
-              reservation: hold.reservation,
-              reservedMicrousd: hold.reservation.reservedMicrousd,
-            }
-          : { ok: false };
-      },
-      async settleInFull(reservation) {
-        await settleFreeTrialRequest({
-          reservation,
-          outcome: 'completed',
-          provider,
-          model,
-          cost: { tokenMicrousd: reservation.reservedMicrousd, toolMicrousd: 0 },
-        });
-      },
-    },
   );
-  if ((account.freeWindowPercent as number) >= PERCENT && !fill.atCap) {
+  if (percent >= PERCENT && !fill.atCap) {
     throw new Error(`The Free window for ${account.name} did not reach its cap`);
+  }
+}
+
+/** Uses up a Free account's week or month over the days it takes, all of them already past. */
+async function fillFreeAccountDays(
+  userId: string,
+  account: DevAccountSpec,
+  window: FreeLongWindow,
+  seedRun: string,
+): Promise<void> {
+  const db = serviceDb();
+  let refusal: string | null = null;
+  await beginFreeMonthNow(db, userId);
+  try {
+    await fillFreeLongWindow({
+      async spendToday(day) {
+        const fill = await spendFreeWindow(
+          userId,
+          account,
+          PERCENT,
+          `${DEV_ACCOUNT_RECEIPT_PREFIX}:${account.name}:free-${window}:${seedRun}:${day}`,
+        );
+        refusal = fill.refusal;
+      },
+      async isFull() {
+        const usage = await getFreeTrialPublicUsage(userDb(userId), userId);
+        const percent = window === 'week' ? usage.weeklyUsagePercentage : usage.usagePercentage;
+        return percent >= PERCENT;
+      },
+      passOneDay: () =>
+        ageFreeAccount(
+          db,
+          userId,
+          FREE_TRIAL_INTERNAL_USAGE_POLICY.fiveHourWindowHours * MINUTES_PER_HOUR + 1,
+        ),
+    });
+  } catch (error) {
+    throw new Error(
+      `The Free ${window} of ${account.name} was not used up; the meter last answered ${refusal ?? 'nothing'}`,
+      { cause: error },
+    );
   }
 }
 
@@ -541,6 +609,9 @@ export async function provisionDevAccount(
   if (account.freeWindowPercent !== undefined) {
     await fillFreeUsageWindow(userId, account, seedRun);
   }
+  if (account.freeLongWindowFull !== undefined) {
+    await fillFreeAccountDays(userId, account, account.freeLongWindowFull, seedRun);
+  }
 }
 
 export async function readDevAccountState(userId: string): Promise<DevAccountState> {
@@ -566,6 +637,7 @@ export async function readDevAccountState(userId: string): Promise<DevAccountSta
     status: summary.subscription_status,
     billingSource,
     fiveHourPercent: summary.session_usage_percentage,
+    weeklyPercent: summary.weekly_usage_percentage,
     monthlyPercent: summary.usage_percentage,
     extraUsage: summary.overage_enabled === true,
     usageCreditsCents: summary.credit_balance_cents ?? null,

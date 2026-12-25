@@ -14,7 +14,8 @@ import {
   accountDecisionCoversCookieNotice,
   applyAnalyticsConsentLocally,
 } from '@shared/lib/cookie-consent';
-import { Ledger, Prose, Stack, type LedgerRow } from '@/features/marketing/components/system';
+import { Terms, type LedgerRow } from '@/features/site/reading/Paper';
+import form from '@/features/site/reading/form.module.css';
 
 interface ConsentRecord {
   purpose: string;
@@ -135,7 +136,7 @@ export function ConsentCentre({ optedOutBySignal: signalledByRequest }: ConsentC
 
   if (state.kind === 'loading') {
     return (
-      <p className="agi-ds-prose" data-size="sm" role="status">
+      <p className="s-small" role="status">
         Reading your consent record…
       </p>
     );
@@ -143,20 +144,20 @@ export function ConsentCentre({ optedOutBySignal: signalledByRequest }: ConsentC
 
   if (state.kind === 'signed-out') {
     return (
-      <Stack gap="tight">
-        <h3 className="agi-ds-h3">Sign in to manage consent held against an account.</h3>
-        <Prose size="sm">
+      <div className={form['answer']}>
+        <h3>Sign in to manage consent held against an account.</h3>
+        <p className="s-small">
           Consent recorded against an email address rather than an account, for example an
           early-access signup made without signing in, cannot be shown here, because we cannot prove
           the address is yours from this page. Use the request form below and we will act on it.
-        </Prose>
-      </Stack>
+        </p>
+      </div>
     );
   }
 
   if (state.kind === 'error') {
     return (
-      <p className="agi-ds-prose" data-size="sm" role="alert">
+      <p className="s-small" role="alert">
         {state.message} Nothing was changed. If this persists, use the request form below.
       </p>
     );
@@ -181,16 +182,16 @@ export function ConsentCentre({ optedOutBySignal: signalledByRequest }: ConsentC
           {purpose.description}
           <br />
           {record === undefined ? (
-            <span className="agi-ds-muted">
+            <span className="s-soft">
               Never asked. No decision is on record, which is not the same as a refusal.
             </span>
           ) : predatesNotice ? (
-            <span className="agi-ds-muted">
+            <span className="s-soft">
               Not given; confirm to turn on. The grant on {formatInstant(record.recordedAt)},
               against notice revision {record.noticeVersion}, predates the current analytics notice.
             </span>
           ) : (
-            <span className="agi-ds-muted">
+            <span className="s-soft">
               {record.granted ? 'Consent given' : 'Withdrawn'} on {formatInstant(record.recordedAt)}
               , against notice revision {record.noticeVersion}.
             </span>
@@ -198,7 +199,7 @@ export function ConsentCentre({ optedOutBySignal: signalledByRequest }: ConsentC
           {overriddenBySignal ? (
             <>
               <br />
-              <span className="agi-ds-muted">
+              <span className="s-soft">
                 This browser is sending Global Privacy Control, so this purpose is treated as
                 refused here whatever is on record, and cannot be granted from this browser.
               </span>
@@ -207,9 +208,9 @@ export function ConsentCentre({ optedOutBySignal: signalledByRequest }: ConsentC
           <br />
           <button
             type="button"
-            className="agi-ds-btn"
-            data-variant="secondary"
-            style={{ marginTop: 'var(--space-2)' }}
+            className="s-btn"
+            data-kind="line"
+            data-size="small"
             disabled={isPending || (overriddenBySignal && !granted)}
             onClick={() => void decide(purpose.id, !granted, data.noticeVersion)}
           >
@@ -225,13 +226,13 @@ export function ConsentCentre({ optedOutBySignal: signalledByRequest }: ConsentC
       <h3 id={headingId} className="sr-only">
         Consent recorded against your account
       </h3>
-      <Ledger caption="Consent recorded against your account" rows={rows} />
+      <Terms caption="Consent recorded against your account" rows={rows} />
       {notice ? (
-        <p className="agi-ds-prose" data-size="sm" role="status" aria-live="polite">
+        <p className="s-small" role="status" aria-live="polite">
           {notice}
         </p>
       ) : null}
-      <p className="agi-ds-prose" data-size="sm">
+      <p className="s-small">
         Withdrawal stops the future processing that depended on that consent. It does not undo
         processing that already happened lawfully, and it does not delete your account: that is a
         separate request below. Every change here, in both directions, is appended to your consent

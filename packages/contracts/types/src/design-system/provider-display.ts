@@ -27,6 +27,8 @@ export type ProviderId =
   | 'minimax'
   | 'zhipu'
   | 'openrouter'
+  | 'nvidia'
+  | 'ollama-cloud'
   | 'ollama'
   | 'lmstudio'
   | 'custom-openai-compatible'
@@ -129,6 +131,21 @@ export const PROVIDER_DISPLAY: Readonly<Record<ProviderId, ProviderDisplay>> = O
     isLocal: false,
     supportsEffort: false,
   },
+  nvidia: {
+    id: 'nvidia',
+    label: 'NVIDIA NIM',
+    brandColor: '#76B900',
+    isLocal: false,
+    supportsEffort: false,
+  },
+  'ollama-cloud': {
+    id: 'ollama-cloud',
+    label: 'Ollama Cloud',
+    icon: 'providers/ollama.svg',
+    brandColor: '#000000',
+    isLocal: false,
+    supportsEffort: false,
+  },
   ollama: {
     id: 'ollama',
     label: 'Ollama',
@@ -166,12 +183,12 @@ export const PROVIDER_DISPLAY: Readonly<Record<ProviderId, ProviderDisplay>> = O
 /**
  * Display identities the registry cannot express. Every other wire provider key
  * reaches its {@link ProviderId} through the aliases the registry already
- * declares; these two name surfaces rather than suppliers, so nothing in
- * `models.json` can carry them.
+ * declares; `models.json` has no provider these could be aliases of.
  */
 export const PROVIDER_DISPLAY_ALIASES: Readonly<Record<string, ProviderId>> = Object.freeze({
   managed_cloud: 'agi-cloud',
-  ollama_cloud: 'ollama',
+  ollama_cloud: 'ollama-cloud',
+  nvidia_nim: 'nvidia',
 });
 
 export type CapabilityTier = 'fastest' | 'balanced' | 'most-capable';

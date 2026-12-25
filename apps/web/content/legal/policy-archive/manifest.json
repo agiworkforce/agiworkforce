@@ -20,19 +20,26 @@
     "2026-12-06",
     "2026-12-13",
     "2026-12-19",
-    "2026-12-24"
+    "2026-12-24",
+    "2026-12-25"
   ],
   "policies": {
     "terms": {
       "route": "/terms",
       "slug": "terms",
-      "current": "2026-12-21",
+      "current": "2026-12-25",
       "versions": [
+        {
+          "date": "2026-12-25",
+          "summary": "Cloud now runs on a server we operate ourselves. Section 06 says that it is one server, that it can be unavailable for hours or longer, that up to a day of recent data can be lost if it fails, and that we give no uptime figure; the uptime targets it used to mention are withdrawn. Section 19 says we run the database ourselves.",
+          "status": "current",
+          "published": null
+        },
         {
           "date": "2026-12-21",
           "summary": "We correct where your data is processed. The terms said in the United States. Our primary database and sign-in service are there; the other providers that receive your data, and their regions, are listed at /subprocessors, several of them Global edge. We still do not offer data residency in India or in the EU or UK, so your data is transferred to and processed in the United States and by those providers.",
-          "status": "current",
-          "published": null
+          "status": "archived",
+          "published": true
         },
         {
           "date": "2026-12-04",
@@ -87,13 +94,19 @@
     "privacy": {
       "route": "/privacy",
       "slug": "privacy",
-      "current": "2026-12-24",
+      "current": "2026-12-25",
       "versions": [
+        {
+          "date": "2026-12-25",
+          "summary": "Our database, app and logs moved from outside hosts to a server we run ourselves in the United States. Backups are now ours: an encrypted copy every night, kept for up to 35 days, so deleted data can stay in one for that long. Server logs are limited by size, not by days. A new row says that one person, the founder, runs the server and could open the database directly. Cloudflare carries all traffic. We say plainly when the Chrome extension sends the page you are on: with each message you send on a site you have allowed, unless you take the page off or turn this off. We also say what stays after an account is deleted: its internal number, without a name, an email address or content, and for up to about 60 days a scrambled code of it beside the backups.",
+          "status": "current",
+          "published": null
+        },
         {
           "date": "2026-12-24",
           "summary": "A Qwen or Zhipu model whose weights are closed now goes to its developer's own service first: Qwen Cloud in the United States, or Z.ai, the service of a Chinese company that generally processes data in Singapore. We said before that Zhipu's own service received nothing.",
-          "status": "current",
-          "published": null
+          "status": "archived",
+          "published": false
         },
         {
           "date": "2026-12-21",
@@ -233,13 +246,19 @@
     "dpa": {
       "route": "/dpa",
       "slug": "dpa",
-      "current": "2026-12-21",
+      "current": "2026-12-25",
       "versions": [
+        {
+          "date": "2026-12-25",
+          "summary": "AGI now runs the application, the database and their logs on one server that it operates itself in the United States. Annex II describes that server and its limits: an encrypted disk, no second server, no commercial data centre, up to one day of possible data loss, no uptime figure and no certificate that covers it. It says Cloudflare can technically see traffic as it passes, and that the founder administers the server and can open the database directly. Backups are encrypted and kept for up to 35 days. The file storage row is corrected: new uploads and generated files go to a private bucket.",
+          "status": "current",
+          "published": null
+        },
         {
           "date": "2026-12-21",
           "summary": "We correct where personal data is processed. Section 06 said AGI hosts data in the United States, and the DPDP annex said personal data is processed and stored there. AGI's primary database and sign-in service are in the United States; the other vendors in Annex III give their own regions, several of them Global edge. Personal data of EU, UK and Swiss data subjects is transferred to and processed in the United States and by those vendors in the regions they give. The transfer mechanisms are unchanged, and AGI still offers no European, United Kingdom or Indian data residency. Annex I also said the HealthEx connector, like every connector, is coming soon and cannot be connected yet, which does not hold wherever a connector is offered. It now says an individual may connect HealthEx where it is offered, and that it is offered only in the United States and not inside an organisation workspace, so it stays outside the DPA.",
-          "status": "current",
-          "published": null
+          "status": "archived",
+          "published": true
         },
         {
           "date": "2026-11-21",
@@ -276,13 +295,19 @@
     "cookies": {
       "route": "/cookies",
       "slug": "cookies",
-      "current": "2026-12-04",
+      "current": "2026-12-25",
       "versions": [
+        {
+          "date": "2026-12-25",
+          "summary": "The table of what your browser stores is complete now. It names your unsent messages, text on its way between screens, settings that have not reached your account, and what is kept for up to seven days when your session runs out, so that your words come back to you and to nobody else. It no longer says that everything else holds no personal data.",
+          "status": "current",
+          "published": null
+        },
         {
           "date": "2026-12-04",
           "summary": "We remove two device-storage entries for Free plan notices that no longer exist and whose keys the app no longer writes.",
-          "status": "current",
-          "published": null
+          "status": "archived",
+          "published": true
         },
         {
           "date": "2026-11-21",
@@ -313,13 +338,19 @@
     "subprocessors": {
       "route": "/subprocessors",
       "slug": "subprocessors",
-      "current": "2026-12-24",
+      "current": "2026-12-25",
       "versions": [
+        {
+          "date": "2026-12-25",
+          "summary": "Upstash and Fly.io are removed, because the request-limit store and the signaling server run on our own server. The Neon, Vercel and Cloudflare entries say what each does after the move, and a new section says what runs on our own server. No company is added. The list now also says who receives a request for an image or a video, OpenAI or Google, and that Runway receives nothing today.",
+          "status": "current",
+          "published": null
+        },
         {
           "date": "2026-12-24",
           "summary": "Qwen (Alibaba) and Zhipu now receive Cloud content directly. A model whose weights are closed goes to its developer's own service: Qwen Cloud in the United States, or Z.ai, the service of a Chinese company that generally processes data in Singapore. Models whose weights are public still go through OpenRouter, and DigitalOcean no longer serves any of them. No subprocessor is added or removed.",
-          "status": "current",
-          "published": null
+          "status": "archived",
+          "published": false
         },
         {
           "date": "2026-12-21",
@@ -404,13 +435,19 @@
     "security": {
       "route": "/security",
       "slug": "security",
-      "current": "2026-12-08",
+      "current": "2026-12-25",
       "versions": [
+        {
+          "date": "2026-12-25",
+          "summary": "Cloud now runs on a server we operate ourselves in the United States. The page says what protects it (an encrypted disk, no port open to the internet, backups encrypted before they leave) and what does not: it is one server, not in a commercial data centre, with no second one to take over; up to one day of data can be lost; Cloudflare can technically see traffic as it passes; and the founder, who runs the server, could open the database directly. No certificate covers this server. The file storage row is corrected: new uploads and generated files go to a private bucket.",
+          "status": "current",
+          "published": null
+        },
         {
           "date": "2026-12-08",
           "summary": "Describes who can reach our staff console. Besides the founder, a person needs a staff role the founder granted, a verified company email address and two-factor sign-in, all checked on every request; consequential changes need a fresh re-verification and are logged with who made them, what changed and when. A new row says staff dashboards show an account's details, plan, usage and billing, never the text of your conversations. The page used to say admin access came from an admin or owner role on the sign-in identity, which now applies only to your organisation's directory sync and workspace deletion pages.",
-          "status": "current",
-          "published": null
+          "status": "archived",
+          "published": true
         },
         {
           "date": "2026-12-04",
@@ -453,13 +490,19 @@
     "sla": {
       "route": "/sla",
       "slug": "sla",
-      "current": "2026-12-21",
+      "current": "2026-12-25",
       "versions": [
+        {
+          "date": "2026-12-25",
+          "summary": "We withdraw the 99.9% uptime target and the service credit formula, which were plans and never commitments. Cloud runs on one server, so the page now gives no uptime figure and says how an outage can happen, that it can last hours or longer, and that up to one day of data can be lost. The support response commitments are unchanged.",
+          "status": "current",
+          "published": null
+        },
         {
           "date": "2026-12-21",
           "summary": "Individual plans gain a support target: the support assistant at any time and a person on request, with a target first response of 24 to 48 business hours (Monday to Friday, Central Time). Support requests now open cases in one queue with plan-derived priority and calendar-based deadlines, and first response is measured internally. Team and Enterprise commitments are unchanged.",
-          "status": "current",
-          "published": null
+          "status": "archived",
+          "published": true
         },
         {
           "date": "2026-10-08",
@@ -577,13 +620,19 @@
     "trust": {
       "route": "/trust",
       "slug": "trust",
-      "current": "2026-12-21",
+      "current": "2026-12-25",
       "versions": [
+        {
+          "date": "2026-12-25",
+          "summary": "Six rows change because Cloud now runs on a server we operate ourselves: business continuity and the two documents behind it, production access, DPDP data residency and Cloud maturity. They say it is one server with no second one, that up to one day of data can be lost, that the founder can open the database directly, and that no certificate covers the server.",
+          "status": "current",
+          "published": null
+        },
         {
           "date": "2026-12-21",
           "summary": "Records the review of thirty-one rows and corrects eight; the other eight rows were not re-checked and keep their earlier review dates. Incident handling says the severity ladder is on /status and that no postmortem has been published. Security mechanisms names the five subjects docs/security/security.md covers. DPDP consent says one-click withdrawal is for consent held against an account, and consent given without one is withdrawn by a request; DPDP data principal rights says the same. DPDP data residency says the primary database and sign-in service are in the United States and points to /subprocessors for the regions of the other providers, several of them Global edge. Database row-level isolation says the count reads only the four connection helpers a route file names, so a route that reaches the database through a shared helper or another helper is missed. Rate limiting says about half of all limits fail open and an operator setting can open the rest. Release signing says the app in each disk image is signed and each image is notarized, and that /download offers no Windows installer.",
-          "status": "current",
-          "published": null
+          "status": "archived",
+          "published": true
         },
         {
           "date": "2026-11-21",
@@ -651,13 +700,19 @@
     "mobile": {
       "route": "/mobile/legal",
       "slug": "mobile-legal",
-      "current": "2026-11-21",
+      "current": "2026-12-25",
       "versions": [
+        {
+          "date": "2026-12-25",
+          "summary": "The Account data row says your account data is held by our sign-in provider and in a database we run ourselves on an encrypted disk, both in the United States. It used to say a managed database.",
+          "status": "current",
+          "published": null
+        },
         {
           "date": "2026-11-21",
           "summary": "Mobile is now for adults: you must be at least 18. The app checks before anything else, Local mode included, using the phone's age range where the operating system offers one and a typed age otherwise, keeps only the outcome and the operating system's answer, never a typed age, and refuses a phone found to be used by someone under 18 except for sign-out, export and erasure. The earlier page allowed accounts from 13 with a parent or guardian's permission.",
-          "status": "current",
-          "published": null
+          "status": "archived",
+          "published": true
         },
         {
           "date": "2026-10-08",
@@ -732,13 +787,19 @@
     "indiaPrivacy": {
       "route": "/privacy/india",
       "slug": "privacy-india",
-      "current": "2026-12-21",
+      "current": "2026-12-25",
       "versions": [
+        {
+          "date": "2026-12-25",
+          "summary": "What you store in Cloud is now in a database on a server we run ourselves in the United States. Cloudflare carries all traffic to it and stores your files and our encrypted backups. Backups are kept for up to 35 days, so deleted data can stay in one for that long. Server logs are limited by size, not by days.",
+          "status": "current",
+          "published": null
+        },
         {
           "date": "2026-12-21",
           "summary": "We correct five statements. Sections 00 and 06 said your data is hosted, processed and stored in the United States. Our primary database and sign-in service are there; the other providers that receive your data are listed on /subprocessors with their regions, several of them Global edge and some outside the United States. We still do not offer data residency in India. Section 10 said the breach procedure has been rehearsed; it is written down and runs against a 72-hour clock, but it has not yet been rehearsed. Sections 03 and 07 said consent is withdrawn at /privacy/requests without contacting anyone; that is so for consent held against your account, while consent you gave without an account, as on an early-access form, is withdrawn by a request on the form there. Section 10 now says, as the privacy policy does, that a breach notice could also reach you by email where we hold your address and a person sends it by hand, and that neither the in-product notice nor the public page exists as a built feature today.",
-          "status": "current",
-          "published": null
+          "status": "archived",
+          "published": true
         },
         {
           "date": "2026-12-04",
@@ -824,13 +885,19 @@
     "dataUse": {
       "route": "/data-use",
       "slug": "data-use",
-      "current": "2026-12-21",
+      "current": "2026-12-25",
       "versions": [
+        {
+          "date": "2026-12-25",
+          "summary": "The answers on where your data is and on who can read your chats say that we run the database ourselves, on one server in the United States that is not in a commercial data centre, that Cloudflare carries all traffic and stores your files and our encrypted backups, and that the founder runs the server and could open the database directly.",
+          "status": "current",
+          "published": null
+        },
         {
           "date": "2026-12-21",
           "summary": "We correct where your data is. The page said AGI stores it in the United States. Our primary database and sign-in service are there; the other providers that receive your data are listed on /subprocessors with their regions, several of them Global edge. We still do not offer data residency in the EU, the UK or India. Using Cloud means your data is transferred to and processed in the United States and by those providers.",
-          "status": "current",
-          "published": null
+          "status": "archived",
+          "published": true
         },
         {
           "date": "2026-12-04",
@@ -959,13 +1026,19 @@
     "supportedCountries": {
       "route": "/supported-countries",
       "slug": "supported-countries",
-      "current": "2026-12-21",
+      "current": "2026-12-25",
       "versions": [
+        {
+          "date": "2026-12-25",
+          "summary": "The Where your data is kept row says we run the database ourselves. Where AGI is offered does not change.",
+          "status": "current",
+          "published": null
+        },
         {
           "date": "2026-12-21",
           "summary": "We correct where your data is kept. The page said our hosting is in the United States. Our primary database and sign-in service are there; the model providers and other companies that handle data for us are listed at /subprocessors with their regions, several of them Global edge. We still do not offer data residency in the EU, the UK or India. The Connectors row also changes. It said connectors are coming soon and cannot be connected yet in any country, which does not hold wherever a connector is offered. It now says which connectors you can connect depends on what is offered to your account, and that HealthEx and Bank accounts are limited to the United States wherever they are offered.",
-          "status": "current",
-          "published": null
+          "status": "archived",
+          "published": true
         },
         {
           "date": "2026-10-08",

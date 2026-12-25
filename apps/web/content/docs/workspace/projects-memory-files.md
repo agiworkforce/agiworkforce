@@ -1,7 +1,7 @@
 ---
 title: Projects, memory and files
 description: How projects, memory and files feed context into a reply, how they relate to each other, and where each one is stored.
-updated: 2026-12-01
+updated: 2026-12-25
 ---
 
 A model only knows what is in the request it receives. Projects, memory and files are the three ways {{NAME.company}} adds the right context to that request for you, so you do not have to paste it every time.
@@ -33,9 +33,9 @@ A project also sets a memory scope. With "Use memories from outside this project
 
 ## Memory
 
-Memory keeps short facts across chats, such as your role or how you like answers formatted. In Settings, Memory, you can turn it off, turn off **Search past chats** separately, and decide whether sensitive topics may be remembered. It is off for sensitive topics by default.
+Memory keeps short facts across chats, such as your role or how you like answers formatted. In Settings, Personalization, you can turn it off, turn off **Search past chats** separately, and decide whether sensitive topics may be remembered. It is off for sensitive topics by default.
 
-Memory is designed not to keep secrets and identifiers, such as passwords, keys, card numbers and government ID numbers, even when asked. You can clear what is remembered from Settings, Memory. [Memory](/help/memory) has every switch.
+Memory is designed not to keep secrets and identifiers, such as passwords, keys, card numbers and government ID numbers, even when asked. You can clear what is remembered from Settings, Personalization. [Memory](/help/memory) has every switch.
 
 Through the API, a request made with an API key reads no memory unless it sets `memory_enabled: true`, and it never saves new memories.
 
@@ -47,4 +47,4 @@ If a file cannot go with a message, the composer says why instead of sending the
 
 ## Where it is stored
 
-Projects, memory and files on Cloud are stored in your account, in the United States, and follow you between apps. In the CLI, a Local session keeps its context on your machine. [Local, your own key and Cloud](/docs/data/where-work-runs) explains the difference.
+Projects, memory and files on Cloud are stored in your account and follow you between apps. The database is on a server {{NAME.company}} runs itself in the United States, and files are stored with Cloudflare. In the CLI, a Local session keeps its context on your machine. [Local, your own key and Cloud](/docs/data/where-work-runs) explains the difference.

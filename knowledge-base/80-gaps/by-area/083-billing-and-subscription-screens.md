@@ -164,7 +164,7 @@ revision: "f51d16e747"
 
 ## GAP-CAP-subscriptions-and-plans-03
 
-**Annual billing for individual plans: No yearly price for Basic, Premium, Max or Ultra.**
+**Annual billing for individual plans: No yearly price for Premium, Max or Ultra.**
 
 - Kind: behind a competitor (competitor evidence; source: competitor trace)
 - Features: [F081-06](../../20-features/081-free-basic-pro-max-5x-max-20x-planning-structure/F081-06-pricing-billing-cadence-upgrades-and-downgrades.md), [F083-01](../../20-features/083-billing-and-subscription-screens/F083-01-compare-plans-and-pick-monthly-or-yearly.md)
@@ -173,7 +173,7 @@ revision: "f51d16e747"
 
 ## GAP-CAP-subscriptions-and-plans-04
 
-**Plan comparison and plan-gated feature explanations: Seen defect: Basic plan card 'What changes' omits scheduled tasks (W-16). Mobile list partial (MP9). Chrome unverified.**
+**Plan comparison and plan-gated feature explanations: Mobile list partial (MP9). Chrome unverified.**
 
 - Kind: behind a competitor (competitor evidence; source: competitor trace)
 - Features: [F081-01](../../20-features/081-free-basic-pro-max-5x-max-20x-planning-structure/F081-01-plan-catalog-and-plan-lineup.md), [F081-04](../../20-features/081-free-basic-pro-max-5x-max-20x-planning-structure/F081-04-feature-access-by-plan.md), [F083-01](../../20-features/083-billing-and-subscription-screens/F083-01-compare-plans-and-pick-monthly-or-yearly.md)

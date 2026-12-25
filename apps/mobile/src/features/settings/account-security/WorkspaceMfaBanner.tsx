@@ -11,7 +11,7 @@ import { useChatAppModeStore } from '@/src/features/chat/store/appModeStore';
 import { useThemeColors } from '@/src/ui/theme';
 import { typeScale } from '@/src/ui/theme/tokens';
 import { usePinnedSidebarWidth } from '@/src/shared/layout/pinnedSidebar';
-import { WEB_SECURITY_URL, fetchWorkspaceMfaRequirement } from './service';
+import { WEB_SECURITY_PATH, fetchWorkspaceMfaRequirement } from './service';
 
 const ACCOUNT_SECURITY_ROUTE = '/(app)/settings/account-security';
 const OVERLAY_INSET = 12;
@@ -58,7 +58,7 @@ export function WorkspaceMfaBanner() {
   const setUpInApp = Platform.OS === 'ios';
   const turnOn = setUpInApp
     ? () => router.push(ACCOUNT_SECURITY_ROUTE)
-    : () => void openWebAccountPage(WEB_SECURITY_URL);
+    : () => void openWebAccountPage(WEB_SECURITY_PATH);
   const offerTurnOn = !setUpInApp || pathname !== ACCOUNT_SECURITY_PATH;
 
   return (

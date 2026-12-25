@@ -76,7 +76,6 @@
     },
     "modes": {
       "chat": "Chat",
-      "work": "Work",
       "code": "Código"
     },
     "nav": {
@@ -84,7 +83,7 @@
       "artifacts": "Artefactos",
       "code": "Código",
       "library": "Biblioteca",
-      "tasks": "Trabajo",
+      "tasks": "Tareas",
       "customize": "Personalizar",
       "scheduled": "Programado",
       "liveArtifacts": "Artefactos en vivo",
@@ -193,7 +192,7 @@
     "language": "Idioma",
     "privacySecurity": "Privacidad y seguridad",
     "viewAllPlans": "Ver todos los planes",
-    "byokLocal": "BYOK y modelos locales",
+    "byokLocal": "Tu clave y modelos locales",
     "appsExtensions": "Apps y extensiones",
     "giftAGI": "Regalar AGI",
     "helpSupport": "Ayuda y soporte",
@@ -312,24 +311,8 @@
   },
   "agiWork": {
     "home": {
-      "headline": "Vamos a tachar algo de tu lista",
-      "learnLink": "Aprende a usar Work con seguridad.",
-      "placeholder": "¿En qué puedo ayudarte hoy?",
-      "startTask": "Iniciar tarea",
-      "kbdHint": "para iniciar una tarea y seguir",
       "active": "Activo",
-      "clearActive": "Limpiar activo",
-      "onboardingTitle": "Conoce Work",
-      "onboarding": {
-        "startTitle": "Inicia tu primera tarea",
-        "startDesc": "Describe un trabajo recurrente arriba y deja que tu equipo de IA lo gestione.",
-        "connectTitle": "Conecta un proyecto",
-        "connectDesc": "Vincula un proyecto para dar contexto a las tareas, correos, docs, CRM, repo.",
-        "scheduleTitle": "Programa una tarea recurrente",
-        "scheduleDesc": "Ejecuta tareas automáticamente en un horario cron, incluso mientras duermes.",
-        "phoneTitle": "Envía una tarea desde tu teléfono",
-        "phoneDesc": "Instala la app móvil y despacha trabajo desde cualquier lugar vía Dispatch."
-      }
+      "clearActive": "Limpiar activo"
     },
     "dispatch": {
       "title": "Despacho",
@@ -401,26 +384,13 @@
       "ranLate": "Su última ejecución se retrasó: debía ejecutarse el {{when}}."
     },
     "compose": {
-      "scopeAdd": "Añadir alcance (opcional)",
-      "scopeHide": "Ocultar alcance",
       "constraintsLabel": "Restricciones",
       "constraintsPlaceholder": "Límites, cosas a evitar, fuentes preferidas…",
       "deliverableLabel": "Entregable",
       "deliverablePlaceholder": "El resultado concreto que esperas (un archivo, una tabla, un resumen…)",
       "toolsLabel": "Herramientas que puede usar esta tarea",
       "toolWebSearch": "Búsqueda web y navegación",
-      "toolCodeExecution": "Ejecución de código",
-      "palette": {
-        "label": "Herramientas de AGI Work",
-        "searchPlaceholder": "Buscar complementos, carpetas y habilidades",
-        "searchLabel": "Buscar en la paleta de AGI Work",
-        "connectorsHeading": "Aplicaciones conectadas",
-        "connectorsLoading": "Cargando aplicaciones conectadas",
-        "skillsHeading": "Habilidades",
-        "foldersHeading": "Carpetas",
-        "pluginsHeading": "Complementos",
-        "noMatches": "Sin coincidencias"
-      }
+      "toolCodeExecution": "Ejecución de código"
     }
   },
   "time": {

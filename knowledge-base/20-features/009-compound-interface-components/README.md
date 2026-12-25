@@ -6,6 +6,7 @@ features: ["F009-01", "F009-02", "F009-03", "F009-04", "F009-05", "F009-06", "F0
 basis: "code inspection"
 last_reviewed: "2026-11-24"
 revision: "f51d16e747"
+corrected_on: "2026-12-25"
 ---
 # 9. Compound interface components
 
@@ -33,8 +34,8 @@ Requirement items for this area: [10-requirements/capabilities/009-compound-inte
 
 ## How this area works in the code
 
-1. **The person touches a control.** The control lives in a shared component. Chat-box pieces sit in the web Composer folder; library, tasks, tool cards and tables are in shared packages used by web and desktop. (`apps/web/features/chat/components/Composer/ComposerFooter.tsx:1043`, `apps/web/features/chat/components/Composer/ComposerFilesMenu.tsx:203`, `packages/ui/unified-chat/src/components/library/LibraryView.tsx:79`)
-2. **Typing is narrowed locally or after a short wait.** The model list filters in the footer; the file menu waits for the typed text to settle, cancels the old request, and asks the library list. (`apps/web/features/chat/components/Composer/ComposerFilesMenu.tsx:203`, `apps/web/features/chat/components/Composer/ComposerFilesMenu.tsx:80`, `packages/ui/unified-chat/src/components/library/LibraryView.tsx:445`)
+1. **The person touches a control.** The control lives in a shared component. Chat-box pieces sit in the web Composer folder; library, tasks, tool cards and tables are in shared packages used by web and desktop. (`apps/web/features/chat/components/Composer/ComposerFooter.tsx:1043`, `apps/web/features/chat/components/Composer/ComposerPlusMenu.tsx:979`, `packages/ui/unified-chat/src/components/library/LibraryView.tsx:79`)
+2. **Typing is narrowed locally or after a short wait.** The model list filters in the footer; the @ menu waits for the typed text to settle, cancels the old request, and asks the library list. (`apps/web/features/chat/components/Composer/ComposerPlusMenu.tsx:979`, `apps/web/features/chat/components/Composer/library-files.ts:181`, `packages/ui/unified-chat/src/components/library/LibraryView.tsx:445`)
 3. **Plan and capability checks decide what is allowed.** The footer reads the plan from the billing store and treats an unknown plan as unknown. Before a model switch it runs the compatibility check using the model catalogue. (`apps/web/features/chat/components/Composer/ComposerFooter.tsx:660`, `apps/web/features/chat/components/Composer/ComposerFooter.tsx:1108`, `apps/web/features/chat/components/Composer/model-compatibility.ts:90`)
 4. **A warning notice is drawn.** Findings are shown in a status region under the chat box, in warning colour. (`apps/web/features/chat/components/Composer/ModelCompatibilityNotice.tsx:15`, `apps/web/features/chat/components/Composer/ComposerFooter.tsx:1756`)
 5. **The screen asks the server.** Lists call web API routes. The library list is rate-limited, takes the signed-in user and workspace, checks the query shape, and returns one page plus storage and download meters. Usage comes from /api/usage through a shared hook; notifications through a feed client. (`apps/web/app/api/library/route.ts:146`, `apps/web/app/api/library/route.ts:170`, `apps/web/lib/hooks/useManagedUsageSummary.ts:67`, `apps/web/features/notifications/hooks/use-notification-feed.ts:42`)
@@ -49,7 +50,7 @@ Requirement items for this area: [10-requirements/capabilities/009-compound-inte
 |---|---|
 | `apps/web/features/chat/components/Composer/ComposerFooter.tsx` | Model picker, plan lock labels, and the compatibility check before a switch. |
 | `apps/web/features/chat/components/Composer/model-compatibility.ts` | Works out context, vision, tool and attachment warnings from the model catalogue. |
-| `apps/web/features/chat/components/Composer/ComposerFilesMenu.tsx` | Searchable file picker in the chat box using the library list. |
+| `apps/web/features/chat/components/Composer/library-files.ts` | Reads the library for the plus menu and the @ menu. |
 | `apps/web/app/api/library/route.ts` | Library list endpoint: filters, paging, storage and download meters. |
 | `packages/ui/unified-chat/src/components/library/LibraryView.tsx` | Shared library screen: grid or list, search, gallery, deleted items, viewer. |
 | `apps/web/features/workspaces/components/WorkspaceMenuItems.tsx` | Workspace switcher with confirmation of interrupted work. |

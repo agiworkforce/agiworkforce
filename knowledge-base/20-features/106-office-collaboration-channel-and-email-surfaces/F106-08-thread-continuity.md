@@ -190,7 +190,7 @@ From reading the code. Not a test result.
 |---|---|
 | Account | Linked AGI account (slack-assistant.ts:320-338). |
 | Permissions | Lookup is limited to the same user and organization (slack-tasks.ts:105-109). |
-| Subscription | Task mode needs the Slack and AGI Work capabilities: pro, max, max_15x, team, team_premium, enterprise (billing-catalog.ts:354,360; slack-assistant-turn.ts:415-428). Free and other non-Pro plans are refused for every Slack run (slack_app uses PRO_TIERS), so no thread continuity or even answers exist for them (packages/contracts/types/src/billing-catalog.ts:341,360; apps/web/lib/slack/slack-assistant-turn.ts:415-421). |
+| Subscription | Task mode needs the Slack and multi-step tasks capabilities: pro, max, max_15x, team, team_premium, enterprise (billing-catalog.ts:354,360; slack-assistant-turn.ts:415-428). Free and other non-Pro plans are refused for every Slack run (slack_app uses PRO_TIERS), so no thread continuity or even answers exist for them (packages/contracts/types/src/billing-catalog.ts:341,360; apps/web/lib/slack/slack-assistant-turn.ts:415-421). |
 | Limits and metering | Team and user rate limits per message (slack-assistant.ts:284-293); compute access check per turn (slack-assistant-turn.ts:429-437). Values unknown. |
 | Feature flags | WORK capability kill switch (slack-tasks.ts:45-65). |
 | Model compatibility | none found in the code that is specific to continuity. |

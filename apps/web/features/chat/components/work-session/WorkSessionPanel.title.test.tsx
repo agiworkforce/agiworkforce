@@ -4,13 +4,13 @@ import { useChatStore, type Message } from '@shared/stores/web-chat-store';
 import { WorkSessionPanel } from './WorkSessionPanel';
 import { buildTaskDockSummary } from './taskDockSummary';
 import {
-  AGI_WORK_LABEL,
   CHAT_DOCK_FALLBACK_TITLE,
   TASK_DOCK_CONTEXT_LABEL,
   TASK_DOCK_FALLBACK_TITLE,
   TASK_DOCK_OUTPUTS_LABEL,
   TASK_DOCK_PROGRESS_LABEL,
   TASK_DOCK_SOURCES_LABEL,
+  TASK_LABEL,
 } from '../../lib/agi-work';
 
 vi.mock('../../utils/downloadArtifacts', () => ({
@@ -87,10 +87,10 @@ describe('WorkSessionPanel header (agentic-modes-gap-04)', () => {
     expect(screen.getByRole('heading', { level: 2 }).textContent).toBe(TASK_DOCK_FALLBACK_TITLE);
   });
 
-  it('shows no Work caption, keeps Progress and Used in this session, and hides empty Outputs and Sources', () => {
+  it('shows no task caption, keeps Progress and Used in this session, and hides empty Outputs and Sources', () => {
     render(<WorkSessionPanel messages={messages(true)} open onClose={vi.fn()} agiWork />);
 
-    expect(screen.queryByText(AGI_WORK_LABEL)).toBeNull();
+    expect(screen.queryByText(TASK_LABEL)).toBeNull();
     expect(screen.getByText(TASK_DOCK_PROGRESS_LABEL)).toBeTruthy();
     expect(screen.queryByText(TASK_DOCK_SOURCES_LABEL)).toBeNull();
     expect(screen.queryByText(TASK_DOCK_OUTPUTS_LABEL)).toBeNull();
@@ -98,7 +98,7 @@ describe('WorkSessionPanel header (agentic-modes-gap-04)', () => {
   });
 });
 
-describe('WorkSessionPanel header title in Work mode', () => {
+describe('WorkSessionPanel header title while a task runs', () => {
   const LONG_GOAL =
     'Make a CSV file listing three fruits with their prices: apple 1.20, banana 0.90, cherry 2.10.';
 
@@ -163,7 +163,7 @@ describe('WorkSessionPanel header in a plain chat', () => {
 
     expect(screen.getByRole('heading', { level: 2 }).textContent).toBe(CHAT_DOCK_FALLBACK_TITLE);
     expect(screen.queryByText(TASK_DOCK_FALLBACK_TITLE)).toBeNull();
-    expect(screen.queryByText(AGI_WORK_LABEL)).toBeNull();
+    expect(screen.queryByText(TASK_LABEL)).toBeNull();
     expect(screen.getByText(TASK_DOCK_PROGRESS_LABEL)).toBeTruthy();
     expect(screen.queryByText(TASK_DOCK_SOURCES_LABEL)).toBeNull();
     expect(screen.queryByText(TASK_DOCK_OUTPUTS_LABEL)).toBeNull();

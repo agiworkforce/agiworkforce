@@ -4,6 +4,7 @@ import type {
   DispatchTaskStepReply,
 } from '@agiworkforce/types';
 import type { BrowserPairingState } from './browser-bridge';
+import type { AgiCodeState } from './agi-code';
 import type { BrowserPaneState } from './browser-pane';
 import type { ComputerUseStatus } from './computer-use';
 import type {
@@ -144,6 +145,7 @@ export type DesktopRuntimeEvent =
   | { kind: 'computer-use-handed-back' }
   | { kind: 'browser-sign-in-expired' }
   | { kind: 'browser-pane'; state: BrowserPaneState }
+  | { kind: 'agi-code'; state: AgiCodeState }
   | { kind: 'simulator-changed'; status: SimulatorStatus }
   | {
       kind: 'developer-terminal';

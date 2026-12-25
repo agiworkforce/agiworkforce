@@ -3,6 +3,7 @@
 import { useId, useRef, useState, type FormEvent } from 'react';
 
 import { addCsrfHeaders } from '@/lib/client/csrf';
+import form from '@/features/site/reading/form.module.css';
 
 const REQUEST_TYPES = [
   {
@@ -121,9 +122,9 @@ export function RightsRequestForm({ onSubmitted }: { onSubmitted?: () => void } 
 
   if (reference) {
     return (
-      <div className="agi-ds-stack" data-gap="tight" role="status">
-        <h3 className="agi-ds-h3">Request recorded, reference {reference}</h3>
-        <p className="agi-ds-prose" data-size="sm">
+      <div className={form['answer']} role="status">
+        <h3>Request recorded, reference {reference}</h3>
+        <p className="s-small">
           Keep that reference; quoting it saves you describing the request again.{' '}
           {operatorNotified ? (
             <>
@@ -144,9 +145,9 @@ export function RightsRequestForm({ onSubmitted }: { onSubmitted?: () => void } 
   }
 
   return (
-    <form onSubmit={handleSubmit} noValidate className="agi-ds-form">
-      <div className="agi-ds-field">
-        <label htmlFor={typeId} className="agi-ds-field-label">
+    <form onSubmit={handleSubmit} noValidate className={form['form']}>
+      <div className="s-field">
+        <label htmlFor={typeId} className="s-label">
           Which right are you exercising?
         </label>
         <select
@@ -155,7 +156,7 @@ export function RightsRequestForm({ onSubmitted }: { onSubmitted?: () => void } 
           required
           value={requestType}
           disabled={state === 'submitting'}
-          className="agi-ds-input"
+          className="s-input"
           onChange={(event) => {
             setRequestType(event.target.value);
             if (state === 'error') {
@@ -171,11 +172,11 @@ export function RightsRequestForm({ onSubmitted }: { onSubmitted?: () => void } 
             </option>
           ))}
         </select>
-        {selected ? <p className="agi-ds-hint">{selected.hint}</p> : null}
+        {selected ? <p className={form['hint']}>{selected.hint}</p> : null}
       </div>
 
-      <div className="agi-ds-field">
-        <label htmlFor={emailId} className="agi-ds-field-label">
+      <div className="s-field">
+        <label htmlFor={emailId} className="s-label">
           Email address we should reply to
         </label>
         <input
@@ -188,7 +189,7 @@ export function RightsRequestForm({ onSubmitted }: { onSubmitted?: () => void } 
           spellCheck={false}
           value={email}
           disabled={state === 'submitting'}
-          className="agi-ds-input"
+          className="s-input"
           onChange={(event) => {
             setEmail(event.target.value);
             if (state === 'error') {
@@ -197,15 +198,15 @@ export function RightsRequestForm({ onSubmitted }: { onSubmitted?: () => void } 
             }
           }}
         />
-        <p className="agi-ds-hint">
+        <p className={form['hint']}>
           Stored in plain text, because a request we cannot reply to is not a request we can honour.
           It is used to answer you and for nothing else, and it is erased with your account if you
           have one.
         </p>
       </div>
 
-      <div className="agi-ds-field">
-        <label htmlFor={detailsId} className="agi-ds-field-label">
+      <div className="s-field">
+        <label htmlFor={detailsId} className="s-label">
           Details (optional)
         </label>
         <textarea
@@ -215,28 +216,23 @@ export function RightsRequestForm({ onSubmitted }: { onSubmitted?: () => void } 
           maxLength={4000}
           value={details}
           disabled={state === 'submitting'}
-          className="agi-ds-input"
+          className="s-input"
           onChange={(event) => setDetails(event.target.value)}
         />
-        <p className="agi-ds-hint">
+        <p className={form['hint']}>
           Do not paste passwords, API keys, or anything you would not want stored. This box is saved
           verbatim.
         </p>
       </div>
 
       {state === 'error' && errorMsg ? (
-        <p id={errorId} role="alert" aria-live="polite" className="agi-ds-form-error">
+        <p id={errorId} role="alert" aria-live="polite" className="s-error">
           {errorMsg}
         </p>
       ) : null}
 
-      <div className="agi-ds-btn-row">
-        <button
-          type="submit"
-          className="agi-ds-btn"
-          data-variant="primary"
-          disabled={state === 'submitting'}
-        >
+      <div className="s-actions">
+        <button type="submit" className="s-btn" disabled={state === 'submitting'}>
           {state === 'submitting' ? 'Recording…' : 'Record my request'}
         </button>
       </div>

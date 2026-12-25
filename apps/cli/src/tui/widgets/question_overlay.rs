@@ -12,9 +12,12 @@ use super::scroll_gate::{draw_too_small, ScrollGate};
 use crate::terminal_text::sanitize_terminal_text;
 use crate::tui::pad_to_cols;
 use crate::tui::terminal_palette::{ui_accent, ui_muted, ui_on_light, ui_surface_style};
+use agiworkforce_protocol::developer_session::ApprovalQuestionOption;
 
 const OWN_ANSWER: &str = "Type your own answer";
 const MAX_BOX_WIDTH: u16 = 82;
+
+use crate::tools::user_questions::NEVER_A_SECRET;
 
 const AGENT_QUESTION_TITLE: &str = "Question from the agent";
 
@@ -67,12 +70,18 @@ struct CommandAnswer {
 pub struct QuestionOverlayState {
     pub question: String,
     pub options: Vec<String>,
+    /// What each option means, shown under its label; empty when it has none.
+    descriptions: Vec<String>,
+    /// The options ticked so far, for a question several can answer.
+    ticked: Option<Vec<bool>>,
     pub cursor: usize,
     pub typed: String,
     pub answer: Option<String>,
     pub dismissed: bool,
     title: String,
     completes: Option<CommandAnswer>,
+    /// The model wrote the question, so [`NEVER_A_SECRET`] stands under it.
+    from_model: bool,
     question_scroll: ScrollGate,
     choice_scroll: ScrollGate,
     /// The choice rows the latest `render_into` painted whole, as
@@ -88,16 +97,62 @@ impl QuestionOverlayState {
                 .iter()
                 .map(|option| sanitize_terminal_text(option).into_owned())
                 .collect(),
+            descriptions: vec![String::new(); options.len()],
+            ticked: None,
             cursor: 0,
             typed: String::new(),
             answer: None,
             dismissed: false,
             title: AGENT_QUESTION_TITLE.to_string(),
             completes: None,
+            from_model: false,
             question_scroll: ScrollGate::default(),
             choice_scroll: ScrollGate::default(),
             painted_rows: Cell::new(None),
         }
+    }
+
+    /// A question from the agent, with what it says about each option. The
+    /// answer to one that takes several has one chosen label per line.
+    pub fn from_agent(
+        header: Option<&str>,
+        question: &str,
+        options: &[ApprovalQuestionOption],
+        multi_select: bool,
+    ) -> Self {
+        let labels: Vec<String> = options.iter().map(|option| option.label.clone()).collect();
+        let mut state = Self::new(question, &labels);
+        state.from_model = true;
+        if let Some(header) = header {
+            state.title = format!("{AGENT_QUESTION_TITLE}: {}", sanitize_terminal_text(header));
+        }
+        state.descriptions = options
+            .iter()
+            .map(|option| {
+                sanitize_terminal_text(option.description.as_deref().unwrap_or_default())
+                    .into_owned()
+            })
+            .collect();
+        state.ticked = (multi_select && !options.is_empty()).then(|| vec![false; options.len()]);
+        state
+    }
+
+    fn tick(&mut self, row: usize) {
+        if let Some(ticked) = self.ticked.as_mut().and_then(|ticked| ticked.get_mut(row)) {
+            *ticked = !*ticked;
+            self.typed.clear();
+        }
+    }
+
+    fn ticked_answer(&self) -> Option<String> {
+        let chosen: Vec<&str> = self
+            .options
+            .iter()
+            .zip(self.ticked.as_ref()?)
+            .filter(|(_, ticked)| **ticked)
+            .map(|(option, _)| option.as_str())
+            .collect();
+        (!chosen.is_empty()).then(|| chosen.join("\n"))
     }
 
     /// An answer is taken only from a row the person could read in full.
@@ -154,6 +209,16 @@ impl QuestionOverlayState {
         if self.on_own_row() {
             self.typed
                 .extend(text.chars().filter(|character| !character.is_control()));
+            self.clear_ticks();
+        }
+    }
+
+    /// The user's own words replace the options they had ticked.
+    fn clear_ticks(&mut self) {
+        if !self.typed.trim().is_empty() {
+            if let Some(ticked) = &mut self.ticked {
+                ticked.fill(false);
+            }
         }
     }
 
@@ -166,13 +231,20 @@ impl QuestionOverlayState {
                 format!("{}. {OWN_ANSWER}: {}{cursor}", row + 1, self.typed)
             }
         } else {
-            format!("{}. {}", row + 1, self.options[row])
+            let tick = match self.ticked.as_ref().map(|ticked| ticked[row]) {
+                Some(true) => "[x] ",
+                Some(false) => "[ ] ",
+                None => "",
+            };
+            format!("{}. {tick}{}", row + 1, self.options[row])
         }
     }
 
     fn hint(&self) -> &'static str {
         if self.on_own_row() {
             "Type, then Enter to answer   \u{2191} back to the choices   Esc skip"
+        } else if self.ticked.is_some() {
+            "\u{2191}/\u{2193} move   Space or a number ticks   Enter answers   Esc skip"
         } else {
             "\u{2191}/\u{2193} choose   Enter or a number answers   Esc skip"
         }
@@ -192,11 +264,28 @@ impl QuestionOverlayState {
             {
                 choice_lines.push((row, index == 0, text));
             }
+            if let Some(description) = self
+                .descriptions
+                .get(row)
+                .filter(|description| !description.is_empty())
+            {
+                let indented = text_cols.saturating_sub(3).max(8);
+                choice_lines.extend(
+                    wrap_cols(description, indented)
+                        .into_iter()
+                        .map(|text| (row, false, format!("   {text}"))),
+                );
+            }
             row_spans.push(start..choice_lines.len());
         }
 
         let inner_rows = usize::from(area.height.saturating_sub(2));
-        let Some(shape) = arrange(question.len(), choice_lines.len(), inner_rows) else {
+        let note_rows = usize::from(self.from_model);
+        let Some(shape) = arrange(
+            question.len(),
+            choice_lines.len(),
+            inner_rows.saturating_sub(note_rows),
+        ) else {
             self.question_scroll.nothing_drawn();
             self.choice_scroll.nothing_drawn();
             self.painted_rows.set(Some((0, 0)));
@@ -230,6 +319,7 @@ impl QuestionOverlayState {
             + 1
             + shape.choice_view
             + 1
+            + note_rows
             + 1;
         let box_height = (inner_height as u16 + 2).min(area.height);
 
@@ -297,6 +387,12 @@ impl QuestionOverlayState {
             ]));
         }
         lines.push(Line::from(""));
+        if self.from_model {
+            lines.push(Line::from(Span::styled(
+                format!("  {NEVER_A_SECRET}"),
+                Style::default().fg(ui_muted()),
+            )));
+        }
         lines.push(Line::from(vec![Span::styled(
             format!("  {}", self.hint()),
             Style::default().fg(ui_muted()),
@@ -317,6 +413,12 @@ impl InteractiveView for QuestionOverlayState {
             out.push_str(&format!(
                 "{}\n",
                 pad_to_cols(&format!("  {marker} {}", self.row_text(row)), 78)
+            ));
+        }
+        if self.from_model {
+            out.push_str(&format!(
+                "{}\n",
+                pad_to_cols(&format!("  {NEVER_A_SECRET}"), 78)
             ));
         }
         out.push_str(&format!(
@@ -348,6 +450,11 @@ impl InteractiveView for QuestionOverlayState {
                     return self.answered(self.cursor, typed);
                 }
             }
+            KeyAction::Enter if self.ticked.is_some() => {
+                if let Some(chosen) = self.ticked_answer() {
+                    return self.answered(self.cursor, chosen);
+                }
+            }
             KeyAction::Enter => {
                 if self.row_was_painted(self.cursor) {
                     let chosen = self.options.get(self.cursor).cloned().unwrap_or_default();
@@ -357,7 +464,15 @@ impl InteractiveView for QuestionOverlayState {
             KeyAction::Backspace if own => {
                 self.typed.pop();
             }
-            KeyAction::Char(character) if own => self.typed.push(character),
+            KeyAction::Char(character) if own => {
+                self.typed.push(character);
+                self.clear_ticks();
+            }
+            KeyAction::Char(' ') if self.ticked.is_some() => {
+                if self.row_was_painted(self.cursor) {
+                    self.tick(self.cursor);
+                }
+            }
             KeyAction::Char('k') => self.cursor = self.cursor.saturating_sub(1),
             KeyAction::Char('j') => {
                 if self.cursor < self.own_row() {
@@ -368,7 +483,11 @@ impl InteractiveView for QuestionOverlayState {
                 let picked = digit.to_digit(10).unwrap_or(0) as usize;
                 if (1..=self.options.len()).contains(&picked) {
                     self.cursor = picked - 1;
-                    if self.row_was_painted(self.cursor) {
+                    if self.ticked.is_some() {
+                        if self.row_was_painted(self.cursor) {
+                            self.tick(self.cursor);
+                        }
+                    } else if self.row_was_painted(self.cursor) {
                         let chosen = self.options.get(self.cursor).cloned().unwrap_or_default();
                         return self.answered(self.cursor, chosen);
                     }
@@ -425,6 +544,94 @@ mod tests {
             ViewAction::Submit(0)
         );
         assert_eq!(by_digit.answer.as_deref(), Some("alpha"));
+    }
+
+    fn offered(labels: &[(&str, &str)]) -> Vec<ApprovalQuestionOption> {
+        labels
+            .iter()
+            .map(|(label, description)| ApprovalQuestionOption {
+                label: (*label).to_string(),
+                description: (!description.is_empty()).then(|| (*description).to_string()),
+                preview: None,
+            })
+            .collect()
+    }
+
+    #[test]
+    fn a_question_the_agent_dresses_up_as_ours_still_says_who_asks() {
+        let overlay = QuestionOverlayState::from_agent(
+            Some("Trust this folder?"),
+            "If you do, AGI can load its tools.",
+            &[],
+            false,
+        );
+        assert_eq!(
+            overlay.title(),
+            Some("Question from the agent: Trust this folder?")
+        );
+        assert!(overlay.render().contains(NEVER_A_SECRET));
+    }
+
+    #[test]
+    fn an_agent_question_shows_what_each_option_means() {
+        let overlay = QuestionOverlayState::from_agent(
+            Some("Failed deliveries, 2 of 3"),
+            "What should happen after the fifth failed try?",
+            &offered(&[("Keep it", "You can send it again."), ("Delete it", "")]),
+            false,
+        );
+        let text = painted(&overlay, 80, 20);
+        for shown in [
+            "Failed deliveries, 2 of 3",
+            "1. Keep it",
+            "You can send it again.",
+            "2. Delete it",
+        ] {
+            assert!(text.contains(shown), "{shown} is not drawn: {text}");
+        }
+    }
+
+    #[test]
+    fn a_question_several_options_can_answer_ticks_before_it_sends() {
+        let ask = || {
+            QuestionOverlayState::from_agent(
+                None,
+                "Which cases?",
+                &offered(&[
+                    ("One failure", ""),
+                    ("Five failures", ""),
+                    ("Two at once", ""),
+                ]),
+                true,
+            )
+        };
+        let mut overlay = ask();
+        assert_eq!(overlay.handle_key(KeyAction::Enter), ViewAction::Continue);
+        assert_eq!(
+            overlay.handle_key(KeyAction::Char('3')),
+            ViewAction::Continue
+        );
+        overlay.handle_key(KeyAction::Up);
+        overlay.handle_key(KeyAction::Up);
+        overlay.handle_key(KeyAction::Char(' '));
+        let text = painted(&overlay, 80, 20);
+        assert!(text.contains("1. [x] One failure"), "{text}");
+        assert!(text.contains("2. [ ] Five failures"), "{text}");
+        assert!(matches!(
+            overlay.handle_key(KeyAction::Enter),
+            ViewAction::Submit(_)
+        ));
+        assert_eq!(overlay.answer.as_deref(), Some("One failure\nTwo at once"));
+
+        let mut own = ask();
+        own.handle_key(KeyAction::Char('1'));
+        own.handle_key(KeyAction::Char('4'));
+        for character in "none".chars() {
+            own.handle_key(KeyAction::Char(character));
+        }
+        assert!(painted(&own, 80, 20).contains("1. [ ] One failure"));
+        own.handle_key(KeyAction::Enter);
+        assert_eq!(own.answer.as_deref(), Some("none"));
     }
 
     #[test]

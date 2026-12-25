@@ -63,7 +63,7 @@ jest.mock('@/src/features/integrations/services/deviceIntegrations', () => ({
 
 import { WorkIntroCard } from '../components/WorkIntroCard';
 
-const READ_LINE = 'AGI Work can read your email and calendar when you connect them';
+const READ_LINE = 'A task can read your email and calendar when you connect them';
 
 function listing(id: string, name: string, personalSources: string[]) {
   return { id, name, connectable: 'connect', personalSources };
@@ -82,15 +82,15 @@ const GMAIL = listing('gmail', 'Gmail', ['email']);
 const GOOGLE_CALENDAR = listing('google-calendar', 'Google Calendar', ['calendar']);
 
 function renderCard() {
-  const onNewTask = jest.fn();
+  const onNewChat = jest.fn();
   const onConnectSources = jest.fn();
   const screen = render(
-    <WorkIntroCard onNewTask={onNewTask} onConnectSources={onConnectSources} />,
+    <WorkIntroCard onNewChat={onNewChat} onConnectSources={onConnectSources} />,
   );
-  return { ...screen, onNewTask, onConnectSources };
+  return { ...screen, onNewChat, onConnectSources };
 }
 
-describe('AGI Work intro card', () => {
+describe('tasks intro card', () => {
   beforeEach(() => {
     jest.clearAllMocks();
     mockAppMode = 'cloud';
@@ -103,10 +103,10 @@ describe('AGI Work intro card', () => {
     serve({ email: [GMAIL], calendar: [GOOGLE_CALENDAR] });
     const screen = renderCard();
 
-    expect(screen.getByText('Hand off a task')).toBeTruthy();
+    expect(screen.getByText('Ask for a task in a chat')).toBeTruthy();
     expect(await screen.findByText(READ_LINE)).toBeTruthy();
-    fireEvent.press(screen.getByLabelText('New task'));
-    expect(screen.onNewTask).toHaveBeenCalledTimes(1);
+    fireEvent.press(screen.getByLabelText('New chat'));
+    expect(screen.onNewChat).toHaveBeenCalledTimes(1);
     fireEvent.press(screen.getByLabelText('Connect email and calendar'));
     expect(screen.onConnectSources).toHaveBeenCalledTimes(1);
   });
@@ -127,10 +127,10 @@ describe('AGI Work intro card', () => {
 
     expect(await screen.findByText(READ_LINE)).toBeTruthy();
     expect(screen.queryByLabelText('Connect email and calendar')).toBeNull();
-    expect(screen.getByLabelText('New task')).toBeTruthy();
+    expect(screen.getByLabelText('New chat')).toBeTruthy();
   });
 
-  it('keeps offering the connection when only the calendar on the phone is allowed, because AGI Work cannot read it', async () => {
+  it('keeps offering the connection when only the calendar on the phone is allowed, because a task cannot read it', async () => {
     mockCalendarStatus.mockResolvedValue('granted');
     serve({ email: [GMAIL], calendar: [GOOGLE_CALENDAR] }, [connection('gmail')]);
     const screen = renderCard();
@@ -159,13 +159,13 @@ describe('AGI Work intro card', () => {
     expect(await screen.findByLabelText('Connect email and calendar')).toBeTruthy();
   });
 
-  it('shows only the heading and New task until the sources are known', async () => {
+  it('shows only the heading and New chat until the sources are known', async () => {
     serve({ email: [GMAIL], calendar: [GOOGLE_CALENDAR] });
     const screen = renderCard();
 
     expect(screen.queryByText(READ_LINE)).toBeNull();
     expect(screen.queryByLabelText('Connect email and calendar')).toBeNull();
-    expect(screen.getByLabelText('New task')).toBeTruthy();
+    expect(screen.getByLabelText('New chat')).toBeTruthy();
     await screen.findByText(READ_LINE);
   });
 
@@ -178,7 +178,7 @@ describe('AGI Work intro card', () => {
     await new Promise((resolve) => setTimeout(resolve, 0));
     expect(screen.queryByText(READ_LINE)).toBeNull();
     expect(screen.queryByLabelText('Connect email and calendar')).toBeNull();
-    expect(screen.getByLabelText('New task')).toBeTruthy();
+    expect(screen.getByLabelText('New chat')).toBeTruthy();
   });
 
   it('claims nothing when the server offers no email or calendar source', async () => {
@@ -205,6 +205,6 @@ describe('AGI Work intro card', () => {
     expect(mockBrowse).not.toHaveBeenCalled();
     expect(screen.queryByText(READ_LINE)).toBeNull();
     expect(screen.queryByLabelText('Connect email and calendar')).toBeNull();
-    expect(screen.getByText('Hand off a task')).toBeTruthy();
+    expect(screen.getByText('Ask for a task in a chat')).toBeTruthy();
   });
 });

@@ -2,7 +2,7 @@
 id: "F014-07"
 type: "feature"
 title: "Attach from the Library, a repository or a folder"
-aliases: ["Add from library", "Attach from Library", "Files menu (AGI Work bar)", "Select repository", "Attach from local folder", "@folder mention", "S14.10", "S14.11", "S14.12"]
+aliases: ["Add from library", "Attach from Library", "Select repository", "Attach from local folder", "@folder mention", "S14.10", "S14.11", "S14.12"]
 area: "14 Attachment intake components"
 available_on: ["web", "desktop", "mobile", "cli", "vscode"]
 implementation: {web: "built", desktop: "built", mobile: "partial", cli: "partial", vscode: "partial", chrome: "missing"}
@@ -13,6 +13,7 @@ basis: "code inspection"
 second_reader: "not sampled: statements are code readings that nobody has re-checked"
 last_reviewed: "2026-11-24"
 revision: "f51d16e747"
+corrected_on: "2026-12-25"
 ---
 # F014-07 Attach from the Library, a repository or a folder
 
@@ -60,8 +61,8 @@ The first column was derived from this page's text by a second, cheaper pass and
 
 **Where to find it**
 
-- Web and desktop (desktop shows the hosted web app, doc: AGENTS.md section 5): composer plus menu, row 'Add from library' (apps/web/features/chat/components/Composer/ComposerPlusMenu.tsx:159, :1011). The submenu lists up to 6 recent files and a 'Browse all' link to /library (apps/web/features/chat/components/Composer/ComposerFilesMenu.tsx:41).
-- Web and desktop, AGI Work bar: a 'Files' button opens a popover with a search field 'Search library files', 'Browse all' and 'Upload from device' (apps/web/features/chat/components/Composer/ChatComposerNew.tsx:369, :7094; apps/web/features/chat/components/Composer/ComposerFilesMenu.tsx:231). It is shown only when the AGI Work bar is visible (ChatComposerNew.tsx:2768, :7090).
+- Web and desktop (desktop shows the hosted web app, doc: AGENTS.md section 5): composer plus menu, row 'Add from library' (apps/web/features/chat/components/Composer/ComposerPlusMenu.tsx:159, :1011). The submenu lists up to 6 recent files and a 'Browse all' link to /library (apps/web/features/chat/components/Composer/library-files.ts:41).
+- Web and desktop: type @ in the message box and part of a file name; the menu searches the library (ChatComposerNew.tsx:3280,3414).
 - Desktop only: plus menu row 'Attach from local folder' (shown when a desktop host is present) opens a dialog titled 'Attach from a local folder' where one file is picked (apps/web/features/chat/components/Composer/ComposerPlusMenu.tsx:163, :1105; apps/web/features/desktop-host/components/LocalFolderAttachDialog.tsx:25, :240).
 - Phone: Add to Chat sheet, section 'Attach from Library' (apps/mobile/src/features/chat/components/AddToChatSheet.tsx:760).
 - Web code surface: repository chip 'Select repository' with a 'Search repositories' field (apps/web/features/code/code-surface.ts:143, :280; apps/web/features/code/components/CodeComposer.tsx:802).
@@ -77,7 +78,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 
 **Screens and controls**
 
-- Web plus menu submenu: loading row 'Loading files', empty row 'No files in your library yet.', error row 'The library could not be loaded.', attach failure row 'That file could not be added. Try again.' (ComposerFilesMenu.tsx:34-37; ComposerPlusMenu.tsx:1059-1066).
+- Web plus menu submenu: loading row 'Loading files', empty row 'No files in your library yet.', error row 'The library could not be loaded.', attach failure row 'That file could not be added. Try again.' (library-files.ts:34-37; ComposerPlusMenu.tsx:1059-1066).
 - Phone sheet: horizontal row of Library picks; image picks show a picture, others show a file card; 'Loading your Library'; 'Your Library could not load.' with a 'Try again' button (AddToChatSheet.tsx:760-830).
 - Web code: repository list rows show the full name and a private marker, with 'Manage repository access on GitHub' (code-surface.ts:295; CodeComposer.tsx:672-740).
 - CLI: listing block '<directory path=...>' sent to the model, capped at 200 entries (mentions.rs:30, :347).
@@ -86,7 +87,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 
 1. Web: open the plus menu, tap 'Add from library'.
 2. The list loads from the Library (GET /api/library, 6 items).
-3. Tap a file. The app downloads its bytes, wraps them in a File with the saved name and type, and sends it through the same intake as a device file (ComposerFilesMenu.tsx:164-176; ChatComposerNew.tsx:6011).
+3. Tap a file. The app downloads its bytes, wraps them in a File with the saved name and type, and sends it through the same intake as a device file (library-files.ts:164-176; ChatComposerNew.tsx:6011).
 4. The chip appears; the menu closes. If the file is refused, a notice names it and the reason.
 5. Phone Cloud mode: open the sheet, tap a pick, the sheet closes and the item is added through the composer's normal add path with the same duplicate and limit checks (AddToChatSheet.tsx:520-528; apps/mobile/app/(app)/(tabs)/chat.tsx:1052).
 6. CLI: type @folder/ and send; the model receives the entry names.
@@ -94,7 +95,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 **What the person sees and gets**
 
 - A chip for the attached file; a refusal notice naming the file and reason.
-- Web 429 on a Library download: 'You are going a little fast. Try again in N seconds.' or the plan cap and reset time (ComposerFilesMenu.tsx:123-141).
+- Web 429 on a Library download: 'You are going a little fast. Try again in N seconds.' or the plan cap and reset time (library-files.ts:123-141).
 - CLI: skipped mentions list a reason such as 'larger than 256 KB', 'holds credentials, only the path was sent', 'workspace is not trusted, only the path was sent' (mentions.rs:340, :388-392).
 
 **Settings**
@@ -108,8 +109,8 @@ From reading the code. Not a test result.
 
 **Working in the code**
 
-- Web/desktop plus-menu Library picker: fetch recent files, download the chosen file, add it through addChatAttachments so size, type and duplicate checks apply (apps/web/features/chat/components/Composer/ComposerFilesMenu.tsx:91-176; apps/web/features/chat/components/Composer/ChatComposerNew.tsx:6011, :2223).
-- Web AGI Work bar 'Files' popover with search, Browse all and Upload from device (ComposerFilesMenu.tsx:231-354; ChatComposerNew.tsx:7094).
+- Web/desktop plus-menu Library picker: fetch recent files, download the chosen file, add it through addChatAttachments so size, type and duplicate checks apply (apps/web/features/chat/components/Composer/library-files.ts:91-176; apps/web/features/chat/components/Composer/ChatComposerNew.tsx:6011, :2223).
+- Web @ menu searches the library by name and attaches the chosen file (ChatComposerNew.tsx:3280,3414).
 - Phone Cloud Library section: loads 12 image and file assets, skips videos, shows loading and error-with-retry states, and adds the pick through the composer (AddToChatSheet.tsx:395-436, :760-830).
 - Phone Library items carry an asset id, so a send does not upload them again: only attachments without an asset id are uploaded (apps/mobile/stores/chat/chatExecutionStore.ts:2478-2483).
 - Phone Local mode lists recent non-image files from local conversations (AddToChatSheet.tsx:368-385).
@@ -121,12 +122,12 @@ From reading the code. Not a test result.
 
 - Folder attach gives names only, never contents, in the CLI (apps/cli/src/mentions.rs:468-488); '/files' refuses a directory with 'not a file' (apps/cli/src/agent/mod.rs:3013-3020).
 - Desktop 'Attach from local folder' attaches one file at a time, not a folder (LocalFolderAttachDialog.tsx:240).
-- The plus-menu Library list is capped at 6 recent files and has no search; only the AGI Work bar popover has search (ComposerFilesMenu.tsx:41; ComposerPlusMenu.tsx:1016).
+- The plus-menu Library list is capped at 6 recent files and has no search; the @ menu has it (library-files.ts:34; ComposerPlusMenu.tsx:984).
 - Whether the selected repository is passed to the code task as context was not traced end to end; the draft holds repository and repositoryUrl (CodeComposer.tsx:175-177) [inferred].
 
 **Present but disconnected or switched off**
 
-- The Files popover exists only inside the AGI Work bar (ChatComposerNew.tsx:7090 inside the workScopeBarVisible branch), so it is not reachable when that bar is hidden.
+- nothing found
 
 **Not available**
 
@@ -158,11 +159,11 @@ From reading the code. Not a test result.
 **Inferred requirements** (not stated anywhere; reasoned from the code or from competitor parity)
 
 - A Library attach on web re-uploads the bytes at send because the draft holds a File, not an asset id [inferred from libraryItemToFile building a File and the upload happening at send in apps/web/features/chat/pages/WebChatPage.tsx:2684].
-- Library downloads may count against a plan download allowance, since the file route calls assertDownloadAllowance for large files and the menu has code for a 429 with a cap and reset time (apps/web/app/api/files/[id]/route.ts:173; ComposerFilesMenu.tsx:106-141).
+- Library downloads may count against a plan download allowance, since the file route calls assertDownloadAllowance for large files and the menu has code for a 429 with a cap and reset time (apps/web/app/api/files/[id]/route.ts:173; library-files.ts:106-141).
 
 **Proposed improvements** (suggestions, not requirements)
 
-- [proposed] Let the plus-menu Library submenu search, as the AGI Work popover does.
+- [proposed] Let the plus-menu Library submenu search, as the @ menu does.
 - [proposed] Reuse the Library asset id on web so a Library file is not downloaded and uploaded again.
 - [proposed] Decide whether VS Code should show repository or folder context at all; the brief says done but the code shows none.
 
@@ -171,8 +172,8 @@ From reading the code. Not a test result.
 | Kind | Name | Path | Role |
 |---|---|---|---|
 | component | ComposerPlusMenu LibraryRows | `apps/web/features/chat/components/Composer/ComposerPlusMenu.tsx` | Row 'Add from library' and its submenu with loading, empty, error and attach states (line 1011). |
-| component | ComposerFilesMenu | `apps/web/features/chat/components/Composer/ComposerFilesMenu.tsx` | 'Files' popover; also exports fetchRecentLibraryFiles, libraryItemToFile and useLibraryFiles used by the plus menu. |
-| component | ChatComposerNew | `apps/web/features/chat/components/Composer/ChatComposerNew.tsx` | Wires onAttachLibraryFile to addChatAttachments (line 6011) and mounts the Files popover (7094) and the local folder dialog (7024). |
+| component | library files | `apps/web/features/chat/components/Composer/library-files.ts` | fetchRecentLibraryFiles, libraryItemToFile and useLibraryFiles, used by the plus menu and the @ menu; it renders nothing. |
+| component | ChatComposerNew | `apps/web/features/chat/components/Composer/ChatComposerNew.tsx` | Wires onAttachLibraryFile to addChatAttachments (line 6011) and mounts the local folder dialog. |
 | hook | useAttachments | `apps/web/features/chat/hooks/use-attachments.ts` | Runs size, type, count, total and duplicate checks for every incoming file, including Library files (admitFiles at line 332). |
 | endpoint | GET /api/library | `apps/web/app/api/library/route.ts` | Lists the account's Library assets; each item's uri is /api/files/{id} (line 75). |
 | endpoint | GET /api/files/{id} | `apps/web/app/api/files/[id]/route.ts` | Serves the file bytes; checks a download allowance for large files (line 173). |
@@ -187,15 +188,15 @@ From reading the code. Not a test result.
 | service | expand_mentions | `apps/cli/src/mentions.rs` | Turns @path tokens into file or directory context; directory_listing builds the name list (lines 315, 468). |
 | command | handle_add_dir / handle_files | `apps/cli/src/claude_parity.rs` | CLI commands /add-dir, /remove-dir and /files (lines 332, 389). |
 | config | --repo and --add-dir flags | `apps/cli/src/lib.rs` | Launch flags that set the repository and extra directories (lines 411, 422). |
-| test | ComposerFilesMenu tests | `apps/web/features/chat/components/Composer/ComposerFilesMenu.test.tsx` | Covers the Library menu behaviour. |
+| test | library files tests | `apps/web/features/chat/components/Composer/LibraryFiles.test.tsx` | Covers the Library menu behaviour. |
 
 ## 6. Execution and data flow
 
 | Step | Runs on | Source |
 |---|---|---|
-| The web composer opens the Library submenu and requests the recent list. | device and our servers | apps/web/features/chat/components/Composer/ComposerFilesMenu.tsx:91-98 (GET /api/library?limit=6) |
+| The web composer opens the Library submenu and requests the recent list. | device and our servers | apps/web/features/chat/components/Composer/library-files.ts:91-98 (GET /api/library?limit=6) |
 | The server returns Library items read from the media_assets table with a file uri. | our servers | apps/web/app/api/library/route.ts:75, :130 |
-| The chosen file's bytes are fetched from the file route and wrapped in a File on the device. | device and our servers | ComposerFilesMenu.tsx:164-176; apps/web/app/api/files/[id]/route.ts:194 |
+| The chosen file's bytes are fetched from the file route and wrapped in a File on the device. | device and our servers | library-files.ts:164-176; apps/web/app/api/files/[id]/route.ts:194 |
 | The File goes through the same on-device intake checks as a device file. | device | apps/web/features/chat/components/Composer/ChatComposerNew.tsx:6011; apps/web/features/chat/hooks/use-attachments.ts:332 |
 | On send the file is uploaded again like any other attachment (see F014-10). | device and our servers | apps/web/features/chat/pages/WebChatPage.tsx:2684 |
 | Phone Cloud: the sheet lists assets from the Library; a pick keeps its asset id and skips upload on send. | device and our servers | apps/mobile/src/features/chat/components/AddToChatSheet.tsx:399; apps/mobile/stores/chat/chatExecutionStore.ts:2478 |
@@ -217,9 +218,9 @@ From reading the code. Not a test result.
 | Rule | What the code does |
 |---|---|
 | Account | Library and repository lists need a signed-in cloud account [inferred]. CLI folder mention needs none. |
-| Permissions | Web file downloads use the signed-in session cookie (credentials: include, ComposerFilesMenu.tsx:166). Desktop asks permission before reading an approved folder (LocalFolderAttachDialog.tsx:26). CLI paths are validated to stay in the workspace (apps/cli/src/mentions.rs:325). |
+| Permissions | Web file downloads use the signed-in session cookie (credentials: include, library-files.ts:166). Desktop asks permission before reading an approved folder (LocalFolderAttachDialog.tsx:26). CLI paths are validated to stay in the workspace (apps/cli/src/mentions.rs:325). |
 | Subscription | Attachment size and count limits come from the plan (apps/web/features/chat/lib/composer-attachment-limits.ts:12-29). No plan gate on the Library picker itself was found. |
-| Limits and metering | Menu shows 6 files (ComposerFilesMenu.tsx:41); phone shows 12 (AddToChatSheet.tsx:127). A Library file download may be refused with a 429 and a cap and reset time (ComposerFilesMenu.tsx:106-141). CLI listing capped at 200 entries (mentions.rs:30). |
+| Limits and metering | Menu shows 6 files (library-files.ts:41); phone shows 12 (AddToChatSheet.tsx:127). A Library file download may be refused with a 429 and a cap and reset time (library-files.ts:106-141). CLI listing capped at 200 entries (mentions.rs:30). |
 | Feature flags | The web project Google Drive entry is gated by connectorsReleased (not part of this feature). No flag found for the Library picker. |
 | Model compatibility | Attached Library images and PDFs need a model that can read them; the same conflict banner applies (apps/web/features/chat/components/Composer/ChatComposerNew.tsx:1554). |
 | Provider restrictions | none found in the code |
@@ -230,13 +231,13 @@ From reading the code. Not a test result.
 | State | Behaviour | Source |
 |---|---|---|
 | Library loading | Spinner row 'Loading files'. | apps/web/features/chat/components/Composer/ComposerPlusMenu.tsx:1059-1065 |
-| Library empty | 'No files in your library yet.'; with a search, 'No library file matches that search.' | ComposerFilesMenu.tsx:34, :56 |
-| Library list fails | Error row 'The library could not be loaded.' | ComposerFilesMenu.tsx:36, :202-229 |
-| File fetch fails or is rate limited | Error row; menu stays open; 429 shows wait or cap text. | ComposerFilesMenu.tsx:117-141; ComposerFilesMenu.test.tsx |
+| Library empty | 'No files in your library yet.'; with a search, 'No library file matches that search.' | library-files.ts:34, :56 |
+| Library list fails | Error row 'The library could not be loaded.' | library-files.ts:36, :202-229 |
+| File fetch fails or is rate limited | Error row; menu stays open; 429 shows wait or cap text. | library-files.ts:117-141; LibraryFiles.test.tsx |
 | Phone Library fails | 'Your Library could not load.' and 'Try again'. | AddToChatSheet.tsx:793-815 |
 | Account changes while the phone list loads | Stale results are dropped by a request counter and scope check. | AddToChatSheet.tsx:395-436 |
 | Library file already on the draft (phone) | Alert 'Already attached'. | apps/mobile/src/features/chat/components/ChatInput.tsx:657 |
-| Offline | not handled in the code for the Library menu specifically; the fetch fails and shows the load error. | ComposerFilesMenu.tsx:202-229 |
+| Offline | not handled in the code for the Library menu specifically; the fetch fails and shows the load error. | library-files.ts:202-229 |
 | Attachments unavailable (image or video generation mode) | The Add from library row is disabled with a reason. | ComposerPlusMenu.tsx:1034-1040 |
 | CLI untrusted workspace | Only the path is sent. | apps/cli/src/mentions.rs:336-342 |
 
@@ -246,7 +247,7 @@ What has actually been seen by a person is in the Status table above. This secti
 
 **Existing tests**
 
-- `apps/web/features/chat/components/Composer/ComposerFilesMenu.test.tsx`: Asks for six recent files, search through q, wraps fetched bytes in a File, rate-limit copy with Retry-After and cap, empty state, Upload from device, no fetch until open.
+- `apps/web/features/chat/components/Composer/LibraryFiles.test.tsx`: Asks for six recent files, search through q, wraps fetched bytes in a File, rate-limit copy with Retry-After and cap, no fetch until enabled.
 - `apps/web/features/chat/components/Composer/ComposerPlusMenu.test.tsx`: Plus menu rows (file lists titles not read in full).
 - `apps/web/features/desktop-host/__tests__/LocalFolderAttachDialog.test.tsx`: Folder dialog: reread on folder drop, open, reveal, refusal shown, row attaches, stale listing dropped.
 - `apps/mobile/src/features/chat/components/__tests__/ChatInput.attachmentIdentity.test.tsx`: Same Library asset refused by asset id; different assets kept.
@@ -297,9 +298,9 @@ What has actually been seen by a person is in the Status table above. This secti
 
 - **VS Code is marked done for repository and folder attach in the brief, but no such control or message exists in the code found.** Affects: VS Code. Evidence: apps/extension-vscode/src/features/sidebar-webview/ChatStateManager.ts:3985; apps/extension-vscode/src/protocol/webviewMessages.ts:145. Work needed: Decide the requirement; correct the brief or build it.
 - **Folder attach in the CLI gives names only; the brief's 'use the files inside it' is met only by the model opening files itself.** Affects: CLI. Evidence: apps/cli/src/mentions.rs:468-488. Work needed: Confirm with the owner that name-only is the intended behaviour and say so in the product copy.
-- **Library submenu in the plus menu cannot search; only the AGI Work popover can.** Affects: Web, desktop. Evidence: apps/web/features/chat/components/Composer/ComposerPlusMenu.tsx:1016. Work needed: Add a search field or move users to the popover.
+- **Library submenu in the plus menu cannot search; only the @ menu can.** Affects: Web, desktop. Evidence: apps/web/features/chat/components/Composer/ComposerPlusMenu.tsx:1016. Work needed: Add a search field or move users to the popover.
 - **Repository attach is missing on the phone and Chrome and not found in the desktop-specific code.** Affects: Phone, Chrome. Evidence: brief S14.11; no code found. Work needed: Decide whether required; a decision record says features the leaders lack are not built.
-- **A Library file on web is downloaded then uploaded again, with possible download-allowance cost.** Affects: Web, desktop. Evidence: ComposerFilesMenu.tsx:164; WebChatPage.tsx:2684. Work needed: Send the existing asset id instead of the bytes.
+- **A Library file on web is downloaded then uploaded again, with possible download-allowance cost.** Affects: Web, desktop. Evidence: library-files.ts:164; WebChatPage.tsx:2684. Work needed: Send the existing asset id instead of the bytes.
 - Not built on: Chrome (from the capability ledger).
 
 **Depends on**

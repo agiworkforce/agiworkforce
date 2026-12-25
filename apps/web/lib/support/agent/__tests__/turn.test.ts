@@ -526,7 +526,7 @@ describe('a confirmable action', () => {
     const invoker = tools({
       'billing.subscription': {
         status: 'succeeded',
-        summary: 'Read the subscription: Basic, active.',
+        summary: 'Read the subscription: Premium, active.',
         findings: {
           status: 'active',
           subscription_source: 'manual',
@@ -538,7 +538,7 @@ describe('a confirmable action', () => {
     modelReplies((userMessage) => ({
       kind: 'answer',
       answer:
-        'I checked: your Basic plan is active and is not one you can change here, so the support team will help.',
+        'I checked: your Premium plan is active and is not one you can change here, so the support team will help.',
       citedChunkIds: [],
       citedRunIds: [runIdFor(userMessage, 'billing.subscription')],
     }));
@@ -626,7 +626,7 @@ describe('a paid plan the account never received', () => {
           {
             ref: 'charge_aaaaaaaaaaaa',
             kind: 'plan',
-            amount: '$8.00',
+            amount: '$20.00',
             status: 'paid',
             refunded: null,
           },
@@ -641,11 +641,11 @@ describe('a paid plan the account never received', () => {
         ...freeButPaid,
         'billing.resync_subscription': {
           status: 'succeeded',
-          summary: 'Applied the paid Basic plan and read it back.',
+          summary: 'Applied the paid Premium plan and read it back.',
           findings: {
             result: 'applied',
             plan_before: 'Free',
-            plan_after: 'Basic',
+            plan_after: 'Premium',
             verified_after_apply: true,
           },
         },
@@ -655,12 +655,14 @@ describe('a paid plan the account never received', () => {
     modelReplies((userMessage) => ({
       kind: 'answer',
       answer:
-        'I checked: your $8.00 payment went through but the plan had not been applied. I applied it and checked again: your plan is now Basic.',
+        'I checked: your $20.00 payment went through but the plan had not been applied. I applied it and checked again: your plan is now Premium.',
       citedChunkIds: [],
       citedRunIds: [runIdFor(userMessage, 'billing.resync_subscription')],
     }));
     const result = await runSupportAssistantTurn(
-      context([message('user', 'I paid for Basic but my account still shows Free.')], { invoker }),
+      context([message('user', 'I paid for Premium but my account still shows Free.')], {
+        invoker,
+      }),
     );
     expect(result.trace.intent).toBe('billing_plan_state');
     expect(invoker.calls.map((call) => call.name)).toContain('billing.resync_subscription');
@@ -685,7 +687,9 @@ describe('a paid plan the account never received', () => {
       citedRunIds: [runIdFor(userMessage, 'billing.transactions')],
     }));
     const result = await runSupportAssistantTurn(
-      context([message('user', 'I paid for Basic but my account still shows Free.')], { invoker }),
+      context([message('user', 'I paid for Premium but my account still shows Free.')], {
+        invoker,
+      }),
     );
     expect(result.payload.humanOffered).toBe(true);
   });

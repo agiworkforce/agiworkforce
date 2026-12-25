@@ -2,12 +2,12 @@
 id: "DOC-70-qa-test-plans-readme"
 type: "test-plan"
 title: "Test plans"
-last_reviewed: "2026-11-24"
+last_reviewed: "2026-12-25"
 revision: "f51d16e747"
 ---
 # Test plans
 
-What to test in each app. Two layers:
+What to test in each app. These files are the checklist: what should happen and where to find it. The steps, for people and for computer-use agents, are in [docs/qa](../../../docs/qa/README.md), one file per screen ([index](../../../docs/qa/INDEX.md)). Two layers:
 
 1. **Basics** (70 across the six apps): the short script each app must pass first. They are in `../results/basics/scripts/` with their scorecards beside them.
 2. **Full plans** (7,200 items): every capability the code says the app has, one file per area, in the folders here.
@@ -32,12 +32,11 @@ Each app folder has a `README.md` listing its areas, how many items each holds, 
 - Known to be unfinished: what the audit said is still missing (partial items)
 - Earlier check in the running app: a past result, if any
 - Where to find it: the path a person takes to reach it
-- Steps: what to do
 ```
 
 - The ID (`S13.10`) is the line's ID in the project's capability ledger. Results are recorded under the same ID.
 - **Code** is what reading the code found. It is never proof that the feature works.
-- **Where to find it** and **Steps** are written from the code. Where they are wrong, trust the screen, and write the real path in your result.
+- **Where to find it** is written from the code. Where it is wrong, trust the screen, and write the real path in your result.
 - An item whose code line says "evidence moved" or "gone" may no longer exist in the app. If you cannot find it, record `not built` and say where you looked.
 
 ## Suggested order inside an app

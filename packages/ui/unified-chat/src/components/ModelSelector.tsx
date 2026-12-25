@@ -22,6 +22,7 @@ import {
   getMinimumRequiredTier,
   isModelNew,
   PLAN_LABEL,
+  PRIVACY_MODE_DISPLAY,
   billingPlanTierOfUITier,
   canAccessAutoRoutingProfileForTier,
   getAutoRoutingProfiles,
@@ -642,7 +643,7 @@ export function ModelSelector({
               {executionMode === 'local_only'
                 ? t('selector.local', 'Local')
                 : executionMode === 'byok'
-                  ? 'BYOK'
+                  ? t('selector.yourKey', PRIVACY_MODE_DISPLAY.byok.label)
                   : sortedGroups.length === 1
                     ? t('selector.providerCountOne', '{{count}} Provider', {
                         count: sortedGroups.length,
@@ -728,7 +729,7 @@ export function ModelSelector({
                     {executionMode === 'local_only'
                       ? t('selector.noLocalModels', 'No local models detected')
                       : executionMode === 'byok'
-                        ? t('selector.noByokModels', 'No BYOK models configured')
+                        ? t('selector.noByokModels', 'No models configured on your key')
                         : t('selector.noManagedModels', 'No Cloud models available')}
                   </div>
                   <p className="mt-1 text-xs leading-relaxed text-[var(--chat-text-muted)]">
@@ -968,7 +969,7 @@ export function ModelSelector({
                   <span className="text-xs text-[var(--chat-text-muted)]">
                     {t(
                       'selector.useYourApiKeyHint',
-                      'Opens a separate BYOK chat. This Local chat stays on this device.',
+                      'Opens a separate chat on your key. This Local chat stays on this device.',
                     )}
                   </span>
                 </button>

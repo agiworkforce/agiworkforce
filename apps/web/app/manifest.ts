@@ -6,7 +6,7 @@ export default function manifest(): MetadataRoute.Manifest {
     name: PRODUCT_BRAND,
     short_name: PRODUCT_BRAND,
     description:
-      'AI workspace for chat, code, research, files, projects, artifacts, tools, connectors, memory, and automation with explicit Local, BYOK, and cloud modes.',
+      'AI workspace for chat, code, research, files, projects, artifacts, tools, connectors, memory, and automation with explicit Local, Your key and Cloud modes.',
     start_url: '/',
     display: 'standalone',
     background_color: '#0a0a0a',

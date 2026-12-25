@@ -783,11 +783,16 @@ pub fn trust_for_display(arg: &str) -> CommandOutcome {
             Err(error) => CommandOutcome::Error(format!("{error:#}")),
         },
         "revoke" | "untrust" => match crate::trust::revoke(&cwd) {
-            Ok(0) => CommandOutcome::Info("No trust grant to revoke for this workspace.".to_string()),
-            Ok(count) => CommandOutcome::Block(format!(
-                "Revoked {count} grant(s) for this repository. The next tool call is restricted.\n{}",
-                sanitize_terminal_text(&crate::trust::status_for(&cwd).render())
-            )),
+            Ok(0) => {
+                CommandOutcome::Info("No trust grant to revoke for this workspace.".to_string())
+            }
+            Ok(count) => {
+                crate::trust::open_restricted();
+                CommandOutcome::Block(format!(
+                    "Revoked {count} grant(s) for this repository. The next tool call is restricted.\n{}",
+                    sanitize_terminal_text(&crate::trust::status_for(&cwd).render())
+                ))
+            }
             Err(error) => CommandOutcome::Error(format!("{error:#}")),
         },
         other => CommandOutcome::Warn(format!(
@@ -1418,7 +1423,7 @@ fn branch_session_in(
                 );
             }
             CommandOutcome::Info(format!(
-                "Branched conversation '{}' as managed session {}. Resume with: agiworkforce --session {}",
+                "Branched conversation '{}' as managed session {}. Resume with: agi --resume {}",
                 branch_name, forked_session.summary.session_id, forked_session.summary.session_id
             ))
         }

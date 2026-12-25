@@ -13,7 +13,7 @@ function makeProps(freeCapacity: Partial<FreeCapacityRecovery> = {}) {
   return {
     feature: 'rolling_capacity' as const,
     currentTier: 'free' as UserTier,
-    requiredTier: 'basic' as RequiredTier,
+    requiredTier: 'premium' as RequiredTier,
     reason: SERVER_MESSAGE,
     freeCapacity: { retryAt: RETRY_AT, byokHref: '/byok', onRetry: vi.fn(), ...freeCapacity },
     onUpgrade: vi.fn(),

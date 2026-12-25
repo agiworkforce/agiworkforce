@@ -79,6 +79,17 @@ function BrowserChrome({ url }: { url: string }) {
   );
 }
 
+/** In a window that holds working controls, the parts that are only drawn stay out of reading. */
+function Drawn({ when, children }: { when: boolean; children: ReactNode }) {
+  return when ? (
+    <div aria-hidden="true" style={{ display: 'contents' }}>
+      {children}
+    </div>
+  ) : (
+    children
+  );
+}
+
 function SceneShell({
   scene,
   label,
@@ -87,6 +98,7 @@ function SceneShell({
   chats,
   activeId,
   overlay,
+  operable = false,
   children,
 }: {
   scene: string;
@@ -96,14 +108,19 @@ function SceneShell({
   chats: readonly string[];
   activeId?: string;
   overlay?: ReactNode;
+  operable?: boolean;
   children: ReactNode;
 }) {
   return (
-    <PreviewRoot kind="web" scene={scene} label={label} className={className}>
-      <BrowserChrome url={url} />
+    <PreviewRoot kind="web" scene={scene} label={label} className={className} operable={operable}>
+      <Drawn when={operable}>
+        <BrowserChrome url={url} />
+      </Drawn>
       <div className="agi-scene-stage">
         <div className="agi-app-shell">
-          <AppSidebar chats={chats} activeId={activeId} />
+          <Drawn when={operable}>
+            <AppSidebar chats={chats} activeId={activeId} />
+          </Drawn>
           {children}
         </div>
         {overlay}
@@ -137,18 +154,18 @@ function Picker({ value, wide = false }: { value: string; wide?: boolean }) {
   );
 }
 
-interface ArtifactSection {
+export interface ArtifactSection {
   heading: string;
   items: readonly string[];
 }
 
-interface ArtifactPage {
+export interface ArtifactPage {
   title: string;
   body: string;
   sections?: readonly ArtifactSection[];
 }
 
-interface ArtifactExample {
+export interface ArtifactExample {
   request: string;
   reply: string;
   pages: readonly [ArtifactPage, ...ArtifactPage[]];
@@ -156,7 +173,7 @@ interface ArtifactExample {
 
 export type ArtifactSceneExample = 'notes' | 'checklist';
 
-const ARTIFACT_EXAMPLES: Record<ArtifactSceneExample, ArtifactExample> = {
+export const ARTIFACT_EXAMPLES: Record<ArtifactSceneExample, ArtifactExample> = {
   notes: {
     request: 'Make a page for my project notes.',
     reply: 'Here are two pages: the notes, and the next steps on their own.',
@@ -384,7 +401,7 @@ export const PROJECT_SCENE_DRAFT = {
 } as const;
 const PROJECT = PROJECT_SCENE_DRAFT;
 const PROJECT_SIDEBAR_CHATS = ['Deck outline', 'Market size notes', 'Speaker notes'];
-const PROJECT_TABS = ['Chats', 'Artifacts', 'Work', 'Sources', 'Scheduled'];
+const PROJECT_TABS = ['Chats', 'Artifacts', 'Tasks', 'Sources', 'Scheduled'];
 const PROJECT_CHATS = [
   ['Deck outline', '1 day ago'],
   ['Market size notes', '3 days ago'],
@@ -927,12 +944,33 @@ const APPROVAL_ACTIONS = [
   TOOL_APPROVAL_ACTION_LABELS.deny,
 ];
 
-export function ApprovalScenePreview({ className }: { className?: string }) {
+export function ApprovalScenePreview({
+  children,
+}: {
+  /** A page's own working thread, in place of the drawn one. */
+  children?: ReactNode;
+}) {
+  if (children !== undefined) {
+    return (
+      <SceneShell
+        scene="approval"
+        label="Authored example of a tool waiting for approval in a chat"
+        chats={APPROVAL_SIDEBAR_CHATS}
+        operable
+      >
+        <div className="agi-app-main">
+          <div className="agi-app-thread">{children}</div>
+          <Drawn when>
+            <AppComposer turnActive />
+          </Drawn>
+        </div>
+      </SceneShell>
+    );
+  }
   return (
     <SceneShell
       scene="approval"
       label="Authored example of a tool waiting for approval in a chat"
-      className={className}
       chats={APPROVAL_SIDEBAR_CHATS}
     >
       <div className="agi-app-main">
@@ -1047,7 +1085,7 @@ const CONSOLE_PAGES: Record<
     path: '/workspace/audit',
     active: 'Audit',
     title: 'Audit',
-    lede: 'Administrative, policy, and access events for this workspace. Writes go through a security-definer function, so this record cannot be edited from the application.',
+    lede: 'Administrative, policy, and access events for this workspace. This record cannot be edited or deleted from the app.',
   },
 };
 
@@ -1243,21 +1281,28 @@ function ConsoleAudit() {
 export function ConsoleScenePreview({
   className,
   view = 'members',
+  children,
 }: {
   className?: string;
   view?: ConsoleSceneView;
+  /** A page's own working body for this view, in place of the drawn one. */
+  children?: ReactNode;
 }) {
   const page = CONSOLE_PAGES[view];
+  const operable = children !== undefined;
   return (
     <PreviewRoot
       kind="web"
       scene={`console-${view}`}
       label="Authored example of the AGI workspace console"
       className={className}
+      operable={operable}
     >
-      <BrowserChrome url={`agiworkforce.com${page.path}`} />
+      <Drawn when={operable}>
+        <BrowserChrome url={`agiworkforce.com${page.path}`} />
+      </Drawn>
       <div className="agi-scene-console">
-        <aside className="agi-scene-console-side">
+        <aside className="agi-scene-console-side" aria-hidden={operable || undefined}>
           <span className="agi-scene-console-name">Workspace</span>
           <nav className="agi-scene-console-nav">
             {CONSOLE_NAV.map((section) => (
@@ -1285,9 +1330,10 @@ export function ConsoleScenePreview({
             <span className="agi-scene-console-title">{page.title}</span>
             <span className="agi-scene-pane-lede">{page.lede}</span>
           </div>
-          {view === 'members' ? <ConsoleMembers /> : null}
-          {view === 'policy' ? <ConsolePolicy /> : null}
-          {view === 'audit' ? <ConsoleAudit /> : null}
+          {children}
+          {!operable && view === 'members' ? <ConsoleMembers /> : null}
+          {!operable && view === 'policy' ? <ConsolePolicy /> : null}
+          {!operable && view === 'audit' ? <ConsoleAudit /> : null}
         </div>
       </div>
     </PreviewRoot>

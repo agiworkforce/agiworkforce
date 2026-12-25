@@ -719,7 +719,7 @@
     "placeholders": {
       "plan": {
         "content": "$1",
-        "example": "Basic"
+        "example": "Premium"
       }
     }
   },
@@ -1915,24 +1915,6 @@
       }
     }
   },
-  "spAgiWork": {
-    "message": "AGI Work",
-    "description": "Name of the mode in which the assistant plans and runs multi-step tasks with tools"
-  },
-  "spModelMenuAriaWork": {
-    "message": "Model $MODEL$, effort $EFFORT$, AGI Work on",
-    "description": "Accessible name of the model menu button while AGI Work is on",
-    "placeholders": {
-      "model": {
-        "content": "$1",
-        "example": "Auto"
-      },
-      "effort": {
-        "content": "$2",
-        "example": "Medium"
-      }
-    }
-  },
   "spModelMenuAriaNoEffort": {
     "message": "Model $MODEL$",
     "description": "Accessible name of the composer button that opens the model menu when the chosen model has no effort setting yet",
@@ -1987,12 +1969,7 @@
   "spBrowserTaskRowQueued": {
     "message": "Task queued, $POSITION$ in line",
     "description": "Status on a Recents row whose browser task waits for a free task slot",
-    "placeholders": {
-      "position": {
-        "content": "$1",
-        "example": "2"
-      }
-    }
+    "placeholders": { "position": { "content": "$1", "example": "2" } }
   },
   "spBrowserTaskRowNeedsYou": {
     "message": "Task needs you",
@@ -2044,16 +2021,6 @@
     "description": "Accessible name of the composer model button while Deep Research is on; LABEL is the model and effort",
     "placeholders": {
       "label": { "content": "$1", "example": "Model name, effort medium" }
-    }
-  },
-  "spModelMenuAriaWorkNoEffort": {
-    "message": "Model $MODEL$, AGI Work on",
-    "description": "Accessible name of the model menu button while AGI Work is on and the chosen model has no effort setting yet",
-    "placeholders": {
-      "model": {
-        "content": "$1",
-        "example": "Auto"
-      }
     }
   },
   "spShortcutDelete": {
@@ -3054,15 +3021,15 @@
   },
   "spPlanReviewHeading": {
     "message": "Plan",
-    "description": "Heading of the AGI Work plan a person reviews before the work starts"
+    "description": "Heading of the task plan a person reviews before the task starts"
   },
   "spPlanReviewHelp": {
-    "message": "Edit any step before the work starts. The agent follows the plan you start here.",
-    "description": "Explanation under the AGI Work plan review heading"
+    "message": "Edit any step before the task starts. The agent follows the plan you start here.",
+    "description": "Explanation under the task plan review heading"
   },
   "spPlanReviewStep": {
     "message": "Step $NUMBER$",
-    "description": "Accessible name of one editable step in the AGI Work plan review",
+    "description": "Accessible name of one editable step in the task plan review",
     "placeholders": {
       "number": {
         "content": "$1",
@@ -3072,7 +3039,7 @@
   },
   "spPlanReviewRemoveStep": {
     "message": "Remove step $NUMBER$",
-    "description": "Accessible name of the button that removes one step from the AGI Work plan",
+    "description": "Accessible name of the button that removes one step from the task plan",
     "placeholders": {
       "number": {
         "content": "$1",
@@ -3082,23 +3049,23 @@
   },
   "spPlanReviewAddStep": {
     "message": "Add a step",
-    "description": "Button that adds an empty step to the AGI Work plan review"
+    "description": "Button that adds an empty step to the task plan review"
   },
   "spPlanReviewStart": {
-    "message": "Start work",
-    "description": "Button that approves the reviewed AGI Work plan and starts the work"
+    "message": "Start task",
+    "description": "Button that approves the reviewed task plan and starts the task"
   },
   "spPlanReviewCancel": {
     "message": "Cancel",
-    "description": "Button that rejects the proposed AGI Work plan"
+    "description": "Button that rejects the proposed task plan"
   },
   "spPlanReviewEmpty": {
     "message": "Add at least one step, or cancel.",
-    "description": "Hint shown when every step of the AGI Work plan review is empty"
+    "description": "Hint shown when every step of the task plan review is empty"
   },
   "spPlanReviewDeclined": {
     "message": "You cancelled this plan. Nothing was run.",
-    "description": "Note left on an AGI Work turn whose plan the person cancelled"
+    "description": "Note left on a task whose plan the person cancelled"
   },
   "spHelpLinkTemporary": {
     "message": "How temporary chats work",
@@ -3117,8 +3084,8 @@
     "description": "Error when the requested project binding has not been acknowledged; the turn is not sent without its intended project context"
   },
   "spWorkChatNotSaved": {
-    "message": "This work couldn't start. Check your connection and try again.",
-    "description": "AGI Work was not sent because its account conversation could not be acknowledged"
+    "message": "This task couldn't start. Check your connection and try again.",
+    "description": "A task was not sent because its account conversation could not be acknowledged"
   },
   "spAnswerMoved": {
     "message": "Moved to $MODEL$",
@@ -4814,7 +4781,7 @@
     "placeholders": {
       "plan": {
         "content": "$1",
-        "example": "Basic"
+        "example": "Premium"
       }
     }
   },
@@ -4824,11 +4791,11 @@
     "placeholders": {
       "plan": {
         "content": "$1",
-        "example": "Basic"
+        "example": "Premium"
       },
       "price": {
         "content": "$2",
-        "example": "$8"
+        "example": "$20"
       }
     }
   },
@@ -5740,11 +5707,11 @@
     "description": "Title of the card that asks for the one approval to work on websites"
   },
   "spAllSitesBody": {
-    "message": "Chrome will ask once. After that AGI does not ask about routine steps.",
+    "message": "Chrome will ask once. After that the page you are on goes with each message you send, and AGI does not ask about routine steps.",
     "description": "Body of the onboarding and upgrade card"
   },
   "spAllSitesHeldBody": {
-    "message": "AGI can read the page you are on and act when you ask.",
+    "message": "The page you are on goes with each message you send, and AGI acts when you ask. You can take a page off above the message box.",
     "description": "The one sentence of the onboarding card when Chrome already gives AGI site access; its button only records the approval"
   },
   "spAllSitesContinue": {

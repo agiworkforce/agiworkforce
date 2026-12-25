@@ -90,7 +90,7 @@ describe('plan capability copy follows the release state', () => {
   });
 
   it('keeps unreleased capabilities and connector limits out of every plan feature list', () => {
-    for (const plan of ['free', 'basic', 'premium', 'max', 'ultra', 'team'] as const) {
+    for (const plan of ['free', 'premium', 'max', 'ultra', 'team'] as const) {
       const features = getBillingPlanDisplay(plan).features.join('\n');
       expect(features, plan).not.toMatch(/custom MCP server|connector/i);
       expect(features, plan).not.toContain(BILLING_PLAN_CAPABILITY_LABELS.managed_chat);
@@ -108,43 +108,43 @@ describe('plan capability copy follows the release state', () => {
   });
 
   it('does not list losing what the account could never use on a downgrade', () => {
-    const summary = summarizePlanChange('max', 'basic');
+    const summary = summarizePlanChange('max', 'free');
     expect(summary.lostCapabilities).toContain(BILLING_PLAN_CAPABILITY_LABELS.developer_surfaces);
     expect(summary.limits.map((row) => row.label)).not.toContain('Custom MCP servers');
     expect(summary.limits.map((row) => row.label)).not.toContain('Connector tools');
 
-    const released = summarizePlanChange('max', 'basic', EVERYTHING_RELEASED);
+    const released = summarizePlanChange('max', 'free', EVERYTHING_RELEASED);
     expect(released.lostCapabilities).toContain(BILLING_PLAN_CAPABILITY_LABELS.developer_surfaces);
     expect(released.limits.map((row) => row.label)).toContain('Custom MCP servers');
   });
 
   it('keeps Remote Control off every plan card while it is coming soon', () => {
-    for (const plan of ['free', 'basic', 'premium', 'max', 'ultra', 'team'] as const) {
+    for (const plan of ['free', 'premium', 'max', 'ultra', 'team'] as const) {
       expect(getBillingPlanDisplay(plan).features, plan).not.toContain('Remote Control');
     }
-    expect(summarizePlanChange('basic', 'free').lostCapabilities).not.toContain('Remote Control');
-    expect(summarizePlanChange('basic', 'free').lostCapabilities).not.toContain('Connectors');
+    expect(summarizePlanChange('premium', 'free').lostCapabilities).not.toContain('Remote Control');
+    expect(summarizePlanChange('premium', 'free').lostCapabilities).not.toContain('Connectors');
   });
 
   it('lists Remote Control on every paid plan card and as lost on a move to Free once released', () => {
     expect(getBillingPlanDisplay('free', EVERYTHING_RELEASED).features).not.toContain(
       'Remote Control',
     );
-    for (const plan of ['basic', 'premium', 'max', 'ultra', 'team'] as const) {
+    for (const plan of ['premium', 'max', 'ultra', 'team'] as const) {
       expect(getBillingPlanDisplay(plan, EVERYTHING_RELEASED).features, plan).toContain(
         'Remote Control',
       );
     }
-    expect(summarizePlanChange('basic', 'free', EVERYTHING_RELEASED).lostCapabilities).toContain(
+    expect(summarizePlanChange('premium', 'free', EVERYTHING_RELEASED).lostCapabilities).toContain(
       'Remote Control',
     );
     expect(
-      summarizePlanChange('basic', 'free', EVERYTHING_RELEASED).lostCapabilities,
+      summarizePlanChange('premium', 'free', EVERYTHING_RELEASED).lostCapabilities,
     ).not.toContain('Connectors');
   });
 
   it('never states a limit as unlimited', () => {
-    for (const plan of ['free', 'basic', 'premium', 'max', 'ultra', 'team'] as const) {
+    for (const plan of ['free', 'premium', 'max', 'ultra', 'team'] as const) {
       const display = getBillingPlanDisplay(plan, EVERYTHING_RELEASED);
       expect(display.features.join('\n'), plan).not.toMatch(/unlimited/i);
     }

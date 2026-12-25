@@ -180,7 +180,7 @@ async function handleCheckout(request: NextRequest): Promise<NextResponse> {
 
   if (!(await checkoutChargesEnabled())) {
     throw createError.validation(
-      'Paid-plan checkout is not available yet. Local and BYOK are free.',
+      'Paid-plan checkout is not available yet. AGI charges nothing for local models or your own key.',
     );
   }
 

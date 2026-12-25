@@ -34,7 +34,7 @@ function bodyShowsCurrentCapabilityReason(bodyText: string): boolean {
 }
 
 describe('AGI Desktop Local capability honesty and MCP approval', () => {
-  it('withholds unsupported AGI Work and keeps a custom MCP server disconnected until approval', async function () {
+  it('explains when a model cannot run tasks and keeps a custom MCP server disconnected until approval', async function () {
     this.timeout(180_000);
 
     const expectedModel = process.env['AGI_WDIO_OLLAMA_MODEL_ID'];
@@ -92,7 +92,6 @@ describe('AGI Desktop Local capability honesty and MCP approval', () => {
         },
       );
 
-      expect(await $('button=AGI Work').isExisting()).toBe(false);
       expect(bodyShowsCurrentCapabilityReason(await $('body').getText())).toBe(false);
       await clickElement(await $('button=Project'));
       await browser.waitUntil(
@@ -106,7 +105,7 @@ describe('AGI Desktop Local capability honesty and MCP approval', () => {
         {
           timeout: 10_000,
           interval: 100,
-          timeoutMsg: 'The project menu did not explain why AGI Work is unavailable for this model',
+          timeoutMsg: 'The project menu did not explain why tasks are unavailable for this model',
         },
       );
       await browser.saveScreenshot(`${SCREEN_DIR}/01-local-agentic-capability-honest.png`);

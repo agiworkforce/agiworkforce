@@ -396,7 +396,7 @@ test.describe('chat run recovery', () => {
     await expect(page.getByRole('complementary', { name: CHAT_DOCK_LABEL })).toBeVisible();
     await expect(dock.getByText('Progress', { exact: true })).toBeVisible();
     await expect(dock.getByText('Sources', { exact: true })).toBeVisible();
-    await expect(page.getByText('AGI Work session')).toHaveCount(0);
+    await expect(page.getByText('Task details')).toHaveCount(0);
     await expect(dock.getByText('Outputs', { exact: true })).toHaveCount(0);
     await expect(dock.getByText('Context', { exact: true })).toHaveCount(0);
 

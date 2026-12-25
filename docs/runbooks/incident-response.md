@@ -2,7 +2,7 @@
 
 Status: Current
 Owner: Platform lead
-Last updated: 2026-12-19
+Last updated: 2026-12-25
 
 Until 2026-08-09 nothing in this repository could reach a human when production
 broke. `/api/health` was correct and public, and no scheduled job, uptime
@@ -74,8 +74,8 @@ and it does three things with them, then a fourth when none of them lands.
 Delivery of the email requires **both** `RESEND_API_KEY` and a valid
 `AGI_SUPPORT_FROM_EMAIL`. When none of the channels, the out-of-band fallback
 included, reached anyone the dispatcher logs `no human has been told` and the
-probe returns **HTTP 500**, so the failed invocation is visible in the Vercel cron log, the last signal left
-once email is gone. Check that log after any deployment that changes
+probe returns **HTTP 500**, so the failed run is visible in the scheduler's log
+(`live.sh logs scheduler`), the last signal left once email is gone. Check that log after any deployment that changes
 environment variables.
 
 ## External monitoring
@@ -88,7 +88,7 @@ engineering once the variables exist.
 
 | Piece                 | What it notices                                                                                            | Data that leaves the deployment                                                                      |
 | --------------------- | ---------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------- |
-| Page monitor          | DNS, TLS, the Vercel edge or the web functions not answering                                               | none; the vendor fetches a public page                                                               |
+| Page monitor          | DNS, TLS, Cloudflare, the tunnel, the Mac or the app not answering                                         | none; the vendor fetches a public page                                                               |
 | Heartbeat             | the probe going silent (deployment, cron or secret broken), a critical outage, or a probe alert nobody got | none; a GET with no body, to the vendor's URL                                                        |
 | Sentry error tracking | unhandled server and browser errors, with release and environment                                          | scrubbed error events (`apps/web/lib/sentry-shared.ts`); browser events only after telemetry consent |
 
@@ -120,10 +120,8 @@ Resend variables.
 
 `/api/health` serves a 60 second cache and treats a result older than 120
 seconds as stale, so any poll slower than that runs the full checks: a
-database query and the Stripe catalog calls. A poll every few minutes keeps
-Neon compute from ever suspending, which defeats `AGI_DB_LOW_POWER` and the
-compute budget in `docs/runbooks/capacity-and-load-testing.md`. The heartbeat
-already carries what `/api/health` would say, at the probe's own cadence.
+database query and the Stripe catalog calls. The heartbeat already carries what
+`/api/health` would say, at the probe's own cadence.
 
 The page monitor therefore polls `https://agiworkforce.com/privacy`. That page
 renders on every request (the root layout reads the CSP nonce), so a check
@@ -133,8 +131,9 @@ database (static read of `apps/web/app/privacy/page.tsx` and
 `apps/web/lib/region-access.ts`, so a check from a European location gets the
 page and not the 451 that the homepage answers there when the EU block is on.
 
-Polling `/api/health` from outside is worth adding only once the database
-plan pays for always-on compute; it is a founder cost decision, not a gap.
+On our own machine the database is always awake, so polling `/api/health` from
+outside is allowed there. Back on Neon it would keep the compute from ever
+suspending, which costs money.
 
 ### Setup (founder)
 
@@ -143,20 +142,19 @@ Accounts are created with the company login, never a personal one.
 1. **Sentry.** Create the organization with data stored in the **United
    States** (the subprocessor page says so), then a project of platform
    Next.js. Choose "Alert me on every new issue", which emails the account
-   owner. In Vercel, Production scope only (a preview would spend the same
-   error quota), set `NEXT_PUBLIC_SENTRY_DSN` to the project's DSN. Optional,
+   owner. In the app's settings (`docs/MAC_STUDIO_SETUP.md`, step 6), set `NEXT_PUBLIC_SENTRY_DSN` to the project's DSN. Optional,
    for readable stack traces: `SENTRY_AUTH_TOKEN` (an organization token),
    `SENTRY_ORG` and `SENTRY_PROJECT`; without all three the build skips the
    source map upload and runs exactly as before. The DSN is inlined at build
    time, so it takes effect on the next production deployment.
 2. **Better Stack heartbeat.** In Better Stack Uptime, create a heartbeat
-   named `health-probe`. Expect a heartbeat every **1 hour** with a grace
-   period of **15 minutes**: with `AGI_DB_LOW_POWER=1` the probe runs only at
-   :00 and :10 of each hour, so any shorter period pages for 45 minutes of
-   every hour. When low-power mode is off, 10 minutes with 15 minutes of grace
-   is safe (a held first miss sends nothing, so two runs can pass without a
-   ping) and detects a silent probe sooner. Copy the heartbeat URL into
-   Vercel Production as `AGI_UPTIME_HEARTBEAT_URL`, marked sensitive.
+   named `health-probe`. Expect a heartbeat every **10 minutes** with a grace
+   period of **15 minutes**: a held first miss sends nothing, so two runs can
+   pass without a ping. (On Neon with `AGI_DB_LOW_POWER=1` the probe runs only at
+   :00 and :10 of each hour; use 1 hour there.) Copy the heartbeat URL into the
+   app's settings as `AGI_UPTIME_HEARTBEAT_URL`. Create a second heartbeat,
+   `backup`, every 1 day with 6 hours of grace; its URL goes into
+   `~/.agi-live/live.env` as `AGI_BACKUP_HEARTBEAT_URL`. Then `live.sh prepare`.
 3. **Better Stack page monitor.** Create a monitor of type "URL becomes
    unavailable" on `https://agiworkforce.com/privacy`, at the shortest
    interval the free plan offers, from any regions.
@@ -167,11 +165,10 @@ Accounts are created with the company login, never a personal one.
    sends from, so one mail provider's outage cannot take both paths.
 5. **The in-deployment alerts.** Confirm `RESEND_API_KEY`,
    `AGI_SUPPORT_FROM_EMAIL` (on a Resend-verified domain) and
-   `AGI_SUPPORT_FALLBACK_EMAIL` exist in Production (`vercel env ls production`
-   shows names only). Leave `PAGER_WEBHOOK_URL` unset: its body carries account
+   `AGI_SUPPORT_FALLBACK_EMAIL` are in the app's settings. Leave `PAGER_WEBHOOK_URL` unset: its body carries account
    IDs and support ticket summaries, and Better Stack is not in the subprocessor
    record.
-6. Deploy production (founder-ordered), then run the drill below.
+6. `live.sh update` with the running commit takes the settings over. Then run the drill below.
 
 Vendor facts read on 2026-12-04 at betterstack.com/pricing and
 sentry.io/pricing: Better Stack's free tier lists 10 monitors and heartbeats
@@ -199,7 +196,7 @@ it touches production data.
    how the code expects the vendor to behave, not something seen yet; if it
    stays open, record that here, because the probe relies on it.
 2. **Probe to heartbeat.** Wait for the next scheduled probe run (:00 or :10
-   with low-power mode). The heartbeat's page in Better Stack shows the ping
+   with low-power mode; every ten minutes on our own machine). The heartbeat's page in Better Stack shows the ping
    arriving. No ping within the period means the probe is not running or
    `AGI_UPTIME_HEARTBEAT_URL` did not reach the deployment.
 3. **Page monitor to founder.** Add a second monitor on
@@ -303,13 +300,13 @@ Publish nothing until the impact can be described accurately, then:
 
 ## Severity
 
-| Probe severity | Overall status | What is broken                                                | Response                                                                        |
-| -------------- | -------------- | ------------------------------------------------------------- | ------------------------------------------------------------------------------- |
-| `CRITICAL`     | `unhealthy`    | database unreachable, or no Neon connection string configured | Page now. The platform cannot serve requests.                                   |
-| `CRITICAL`     | `unhealthy`    | the key-value store did not answer one read                   | Page now. Rate limiting and cached reads fail closed, so turns refuse.          |
-| `CRITICAL`     | `probe_failed` | the harness threw, or a dependency hung past the 8s budget    | Page now. Health is unknown, which is not the same as healthy.                  |
-| `WARNING`      | `degraded`     | Stripe unreachable; chat keeps working                        | Billing only. Handle in business hours unless a launch or renewal is in flight. |
-| `WARNING`      | `degraded`     | retrieval index or embedding index absent                     | Search over your own content is blind. Conversations are unaffected.            |
+| Probe severity | Overall status | What is broken                                             | Response                                                                        |
+| -------------- | -------------- | ---------------------------------------------------------- | ------------------------------------------------------------------------------- |
+| `CRITICAL`     | `unhealthy`    | database unreachable, or no database address configured    | Page now. The platform cannot serve requests.                                   |
+| `CRITICAL`     | `unhealthy`    | the key-value store did not answer one read                | Page now. Rate limiting and cached reads fail closed, so turns refuse.          |
+| `CRITICAL`     | `probe_failed` | the harness threw, or a dependency hung past the 8s budget | Page now. Health is unknown, which is not the same as healthy.                  |
+| `WARNING`      | `degraded`     | Stripe unreachable; chat keeps working                     | Billing only. Handle in business hours unless a launch or renewal is in flight. |
+| `WARNING`      | `degraded`     | retrieval index or embedding index absent                  | Search over your own content is blind. Conversations are unaffected.            |
 
 The `degraded` split is deliberate and is asserted by a test: a Stripe outage
 must not page as a whole-platform outage, and a retrieval outage must not
@@ -320,8 +317,11 @@ without it.
 ## When the bad thing is the release itself
 
 If production broke because of what was deployed rather than a dependency,
-revert first and diagnose after. The path does not live inside the run that
-deployed: dispatch **Deploy Production Surfaces** with `rollback` set (the
+revert first and diagnose after. On the Mac Studio, `live.sh update` with the
+commit that ran before; it keeps the last three versions, so this takes about a
+minute, and it goes back by itself when a new version is not well at the start.
+
+Back on Vercel the path does not live inside the run that deployed: dispatch **Deploy Production Surfaces** with `rollback` set (the
 workflow is disabled in GitHub Actions as of 2026-11-11, so enable it first), or
 run `node scripts/release/rollback.mjs --reason "..."` from a laptop when Actions
 is itself unavailable or the workflow is disabled. `/admin/releases` shows what production is serving, what it
@@ -335,15 +335,20 @@ the build, go to `docs/runbooks/database-backup-restore.md` instead.
 
 ### `database: unhealthy`
 
-`select 1` against Neon failed. In order:
+`select 1` against the database failed. In order, on the Mac:
 
-1. Open the Neon dashboard for the project, check for a suspended compute,
-   an exhausted connection pool, or a region incident.
-2. Confirm `DATABASE_URL` / `AGI_DATABASE_URL` are still set on the Vercel
-   project. A rotated or dropped variable presents identically to a dead
-   database.
-3. `/status` renders the same checks with a timeout, and is the fastest
-   confirmation that the failure is real and not the probe's own network.
+1. `live.sh check`. It names a stopped program, a full disk, a tunnel that is
+   off, and a restore that is not finished ("SHUT").
+2. `live.sh logs postgres`. A full disk and a killed process both say so there.
+   Docker starts it again by itself; `live.sh start` does it at once.
+3. When the data itself is damaged, do not repair it by hand:
+   `docs/runbooks/database-backup-restore.md`, "On the Mac Studio".
+
+Back on Neon: check its dashboard for a suspended compute, a used-up allowance
+or a region incident, and that `AGI_DATABASE_URL` is still set in Vercel.
+
+`/status` renders the same checks with a timeout, and is the fastest
+confirmation that the failure is real and not the probe's own network.
 
 ### `cache: unhealthy`
 
@@ -355,12 +360,12 @@ line, under `Cache health check failed`.
 Read that line first, because the two causes need opposite responses:
 
 - A quota or rate-limit refusal. The store accepted the connection and rejected
-  the command. Check the Upstash dashboard for the request limit before assuming
-  the network; this account has exhausted that quota before, and when it does,
-  chat fails closed with it.
-- A connection or timeout failure. Confirm `UPSTASH_REDIS_REST_URL` and
-  `UPSTASH_REDIS_REST_TOKEN` (or the `KV_REST_API_*` pair) are still set on the
-  Vercel project, then check the vendor's status.
+  the command. Our own Redis has no such limit; back on Upstash check its
+  dashboard first, because that account has run out before, and chat fails
+  closed with it.
+- A connection or timeout failure. `live.sh logs redis`, then `live.sh start`.
+  Back on Upstash, confirm `UPSTASH_REDIS_REST_URL` and
+  `UPSTASH_REDIS_REST_TOKEN` in Vercel, then check the vendor's status.
 
 An absent key is not a fault. The probe asks whether the store answers, so an
 empty read is a pass and nothing writes the key.
@@ -421,7 +426,7 @@ The probe could not measure the platform, so the `database` / `stripe` /
 `environment` lines in that alert read `not measured` and mean nothing. The
 `Failing checks:` line says which one it was: `checks threw` (the harness itself
 is broken) or `timed out after 8000ms` (a dependency accepted the connection and
-never answered, the usual Neon or Stripe stall). Treat a timeout as an outage
+never answered, the usual database or Stripe stall). Treat a timeout as an outage
 until `/status`, which races the same checks, says otherwise. The probe pages on
 this path whether or not the mail is delivered, and always returns HTTP 500.
 
@@ -446,14 +451,14 @@ select id, user_id, amount_cents, last_error_code, last_error, completed_at
 ```
 
 `last_error_code` says which failure it was: `RETRY_EXHAUSTED` (12 attempts of a
-retryable fault, look for a Neon incident in that window), `SQLSTATE_*` (a
+retryable fault, look for a database fault in that window), `SQLSTATE_*` (a
 non-retryable database error, usually a schema or constraint change), or a
 `deduct_credits()` rejection code (the ledger refused the debit; the account
 state is the thing to inspect, not the queue). The mail carries counts only.
 user ids and amounts stay in the database.
 
 Like the health probe, an undelivered alert returns **HTTP 500** so the failed
-invocation is visible in the Vercel cron log. The settlement work itself has
+run is visible in `live.sh logs scheduler`. The settlement work itself has
 already committed and is idempotent, so that 500 never double-charges anyone.
 
 ## Data integrity: reconcile before calling it resolved

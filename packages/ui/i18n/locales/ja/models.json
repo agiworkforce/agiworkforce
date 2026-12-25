@@ -60,11 +60,12 @@
     "enableThinking": "思考モードを有効にする",
     "functionToolsCapability": "関数ツール",
     "local": "ローカル",
+    "yourKey": "自分のキー",
     "localCatalogFailed": "ローカルモデルを更新できませんでした",
     "manageApiKeys": "APIキーを管理",
     "manageLocalModels": "ローカルモデルを管理",
     "model": "モデル",
-    "noByokModels": "BYOKモデルが設定されていません",
+    "noByokModels": "自分のキーで使うモデルが設定されていません",
     "noByokModelsHint": "「モデルとキー」でプロバイダーのAPIキーを追加してください。",
     "noLocalModels": "ローカルモデルが検出されません",
     "noLocalModelsHint": "ローカルランタイムを起動してモデルをダウンロードしてください。",
@@ -84,7 +85,7 @@
     "thinkingState": "思考: {{state}}",
     "unavailable": "利用不可",
     "useYourApiKey": "自分の API キーでモデルを使う",
-    "useYourApiKeyHint": "別の BYOK チャットを開きます。このローカルチャットはこのデバイスに残ります。",
+    "useYourApiKeyHint": "自分のキーを使う別のチャットを開きます。このローカルチャットはこのデバイスに残ります。",
     "visionCapability": "ビジョン"
   },
   "counts": {

@@ -13,6 +13,7 @@ basis: "code inspection"
 second_reader: "not sampled: statements are code readings that nobody has re-checked"
 last_reviewed: "2026-11-24"
 revision: "f51d16e747"
+corrected_on: "2026-12-25"
 ---
 # F013-11 Context chips, selected sources and tools
 
@@ -253,7 +254,6 @@ What has actually been seen by a person is in the Status table above. This secti
 - **Two different tool lists on Web: pill and queued label can disagree.** Affects: Web, Desktop. Evidence: ChatComposerNew.tsx:3406 versus 4850. Work needed: Share one derived list.
 - **Tool indicators have no per-chip remove control.** Affects: Web, Mobile. Evidence: ChatComposerNew.tsx:6230; ChatInput.tsx:1817. Work needed: Add x or decide against.
 - **CLI shows no skill, source or tool chips; Chrome shows no tool chips.** Affects: CLI, Chrome. Evidence: tui_app.rs:3122-3135; brief S13.33. Work needed: Add compact status text.
-- **Web Work mode and web search appear in the queued label but not in the pill.** Affects: Web. Evidence: ChatComposerNew.tsx:3408-3411. Work needed: Align.
 
 **Depends on**
 

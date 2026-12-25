@@ -16,7 +16,6 @@ export type MobileIapPlatform = 'ios' | 'android';
 export type MobileIapProductKind = 'subscription' | 'top_up';
 
 export const MOBILE_IAP_SUBSCRIPTION_PRODUCT_KEYS = [
-  'subscription_basic_monthly',
   'subscription_premium_monthly',
   'subscription_max_monthly',
   'subscription_ultra_monthly',
@@ -69,13 +68,6 @@ function requireTopUpUnits(amountUsd: (typeof MOBILE_IAP_TOP_UP_AMOUNTS_USD)[num
 }
 
 export const MOBILE_IAP_PRODUCT_DEFINITIONS = [
-  {
-    key: 'subscription_basic_monthly',
-    kind: 'subscription',
-    planTier: 'basic',
-    interval: 'monthly',
-    intendedPriceUsd: requireMonthlyPlanPriceUsd('basic'),
-  },
   {
     key: 'subscription_premium_monthly',
     kind: 'subscription',

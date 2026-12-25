@@ -1,0 +1,151 @@
+.transcript {
+  display: flex;
+  max-width: 768px;
+  flex-direction: column;
+  gap: 14px;
+  margin: 0 auto;
+  padding: 20px 0 8px;
+}
+
+.taskRow {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 2px;
+}
+
+.task {
+  max-width: 75%;
+  margin: 0;
+  padding: 10px 16px;
+  border-radius: var(--corner-panel);
+  background: var(--chat-user-bubble-bg);
+  color: var(--chat-text-primary);
+  font-size: 15px;
+  line-height: 24px;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+
+.taskActions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 2px;
+}
+
+.taskAction {
+  min-height: 28px;
+  padding: 0 8px;
+  border: 0;
+  border-radius: var(--chat-radius-sm);
+  background: transparent;
+  color: var(--chat-text-muted);
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.taskAction:hover {
+  background: var(--chat-surface-hover);
+  color: var(--chat-text-primary);
+}
+
+.taskMode,
+.note {
+  margin: 0;
+  color: var(--chat-text-muted);
+  font-size: 13px;
+  line-height: 20px;
+}
+
+.taskMode {
+  align-self: flex-end;
+  margin-bottom: -8px;
+}
+
+.failure {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  color: var(--chat-destructive-text);
+  font-size: 14px;
+  line-height: 20px;
+}
+
+.foldFailed {
+  color: var(--chat-destructive-text);
+}
+
+.replyBlock {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.retryButton {
+  align-self: flex-start;
+}
+
+.reply {
+  min-width: 0;
+  color: var(--chat-text-primary);
+  font-size: 15px;
+  line-height: 24px;
+}
+
+.actionRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px;
+  margin: -6px 0 0 -8px;
+  color: var(--chat-text-muted);
+  font-size: 13px;
+}
+
+.actionRow:dir(rtl) {
+  margin: -6px -8px 0 0;
+}
+
+.actionButton {
+  display: inline-flex;
+  min-height: 32px;
+  align-items: center;
+  gap: 6px;
+  padding: 0 8px;
+  border: 0;
+  border-radius: var(--chat-radius-md);
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+.actionButton:hover:where(:not(:disabled)) {
+  background: var(--chat-surface-hover);
+  color: var(--chat-text-primary);
+}
+
+.actionButton:disabled {
+  cursor: not-allowed;
+}
+
+.actionButton:focus-visible,
+.taskAction:focus-visible {
+  outline: 2px solid var(--chat-focus-ring);
+  outline-offset: -2px;
+}
+
+.actionTime {
+  padding: 0 8px;
+}
+
+@media (pointer: coarse) {
+  .taskAction,
+  .actionButton {
+    min-height: 44px;
+  }
+}

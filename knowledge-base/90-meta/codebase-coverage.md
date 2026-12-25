@@ -7,7 +7,7 @@ revision: "f51d16e747"
 ---
 # Codebase coverage
 
-Every app, package, service and crate in the project (78 folders), with how many features cite code in it and which overview, app, system or engineering pages describe it. A folder with neither is not documented here yet.
+Every app, package, service and crate in the project (79 folders), with how many features cite code in it and which overview, app, system or engineering pages describe it. A folder with neither is not documented here yet.
 
 **Every folder is cited by at least one feature or page.**
 
@@ -35,7 +35,7 @@ Every app, package, service and crate in the project (78 folders), with how many
 | `packages/contracts/licensing` | 0 | 2 | [system-architecture](../00-start/system-architecture.md), [subscriptions-entitlements-and-usage](../40-systems/subscriptions-entitlements-and-usage.md) |
 | `packages/contracts/local-runtime` | 51 | 9 | [system-architecture](../00-start/system-architecture.md), [desktop](../30-surfaces/desktop.md), [vscode](../30-surfaces/vscode.md), [web](../30-surfaces/web.md) |
 | `packages/contracts/trust-boundaries` | 1 | 4 | [system-architecture](../00-start/system-architecture.md), [api-and-contracts](../40-systems/api-and-contracts.md), [execution-boundaries](../40-systems/execution-boundaries.md), [security-and-privacy](../40-systems/security-and-privacy.md) |
-| `packages/contracts/types` | 303 | 30 | [glossary](../00-start/glossary.md), [system-architecture](../00-start/system-architecture.md), [chrome](../30-surfaces/chrome.md), [cli](../30-surfaces/cli.md) |
+| `packages/contracts/types` | 304 | 30 | [glossary](../00-start/glossary.md), [system-architecture](../00-start/system-architecture.md), [chrome](../30-surfaces/chrome.md), [cli](../30-surfaces/cli.md) |
 | `packages/guardian/core` | 0 | 1 | [system-architecture](../00-start/system-architecture.md) |
 | `packages/guardian/github` | 0 | 1 | [system-architecture](../00-start/system-architecture.md) |
 | `packages/platform/artifacts` | 16 | 3 | [system-architecture](../00-start/system-architecture.md), [data-model-and-migrations](../40-systems/data-model-and-migrations.md), [files-artifacts-and-storage](../40-systems/files-artifacts-and-storage.md) |
@@ -78,6 +78,7 @@ Every app, package, service and crate in the project (78 folders), with how many
 | `services/signaling-server` | 7 | 4 | [system-architecture](../00-start/system-architecture.md), [sync-and-continuity](../40-systems/sync-and-continuity.md), [configuration](../60-engineering/configuration.md), [deployment](../60-engineering/deployment.md) |
 | `services/upload-scanner` | 1 | 4 | [system-architecture](../00-start/system-architecture.md), [files-artifacts-and-storage](../40-systems/files-artifacts-and-storage.md), [security-and-privacy](../40-systems/security-and-privacy.md), [configuration](../60-engineering/configuration.md) |
 | `infrastructure/sandbox` | 10 | 6 | [glossary](../00-start/glossary.md), [system-architecture](../00-start/system-architecture.md), [agents-tools-and-automation](../40-systems/agents-tools-and-automation.md), [files-artifacts-and-storage](../40-systems/files-artifacts-and-storage.md) |
+| `infrastructure/self-host` | 0 | 1 | [recovery](../60-engineering/recovery.md) |
 | `crates/agiworkforce-agent-core` | 11 | 3 | [glossary](../00-start/glossary.md), [system-architecture](../00-start/system-architecture.md), [agents-tools-and-automation](../40-systems/agents-tools-and-automation.md) |
 | `crates/agiworkforce-app-server` | 1 | 2 | [glossary](../00-start/glossary.md), [system-architecture](../00-start/system-architecture.md) |
 | `crates/agiworkforce-command-registry` | 3 | 1 | [system-architecture](../00-start/system-architecture.md) |

@@ -11,7 +11,6 @@ vi.mock('next/navigation', async (importOriginal) => ({
   useRouter: () => ({ push: vi.fn(), replace: vi.fn(), back: vi.fn(), refresh: vi.fn() }),
 }));
 vi.mock('@shared/components/layout/Header', () => ({ Header: () => null }));
-vi.mock('@/features/marketing/components/MarketingFooter', () => ({ MarketingFooter: () => null }));
 
 import AuthErrorPage from '../page';
 import { GET as retiredCallback } from '../../callback/route';

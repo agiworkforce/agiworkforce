@@ -25,20 +25,20 @@ import {
   type DispatchTaskReport,
   type HostBridge,
 } from '@agiworkforce/local-runtime-contract';
-import { ManagedCloudCreateConversationResponseSchema } from '@agiworkforce/cloud-contracts';
 import { QUICK_ASK_PATH } from '@/features/chat/lib/new-chat-entry';
-import { addCsrfHeaders } from '@/lib/client/csrf';
 import { useCurrentUser } from '@/lib/identity/client';
-import { toWebConversation } from '@/lib/hooks/useConversations';
 import type { UseChatStreamReturn } from '@/lib/hooks/useChatStream';
 import { toUserMessage } from '@/lib/user-error-message';
-import {
-  selectConversationMessages,
-  useChatStore,
-  type Message,
-} from '@shared/stores/web-chat-store';
+import { useChatStore, type Message } from '@shared/stores/web-chat-store';
 import { useSettingsStore } from '@shared/stores/web-settings-store';
 import { desktopChatModelId } from '../lib/desktop-chat-model';
+import {
+  createDesktopConversation,
+  finalAnswer,
+  inFlight,
+  turnFailure,
+  waitsOnAnswer,
+} from '../lib/desktop-chat-turn';
 import { reportDispatchTask, setDispatchTaskRunnerReady } from '../lib/runtime-client';
 
 export type DesktopChatRuntime = Pick<
@@ -61,7 +61,6 @@ export interface DispatchRun {
 const CREATE_FAILED = 'Desktop could not open a chat for this task.';
 const NOT_SENT = 'Desktop could not send this task to the model.';
 const NO_ANSWER = 'The chat ended without an answer.';
-const TURN_FAILED = 'The chat stopped with an error.';
 const PLAN_LIMIT = `This account's plan stopped the task. Open ${PRODUCT_NAMES.desktop} on the computer to see why.`;
 const WAITING_ON_ANSWER = 'Waiting for your answer in Desktop on the computer.';
 const WAITING_ON_PERMISSION = 'Waiting for a permission prompt in Desktop on the computer.';
@@ -79,42 +78,6 @@ let listeningTo: HostBridge | null = null;
 function isQuickAskWindow(): boolean {
   const path = window.location.pathname;
   return path === QUICK_ASK_PATH || path.startsWith(`${QUICK_ASK_PATH}/`);
-}
-
-async function openConversation(task: DispatchTaskAssignment, model: string): Promise<string> {
-  const title = task.title?.trim();
-  const response = await fetch('/api/chat/conversations', {
-    method: 'POST',
-    credentials: 'include',
-    headers: await addCsrfHeaders({ 'Content-Type': 'application/json' }),
-    body: JSON.stringify({
-      ...(title ? { title } : {}),
-      model,
-      ...(useSettingsStore.getState().newChatsTemporary ? { isTemporary: true } : {}),
-    }),
-  });
-  if (!response.ok) throw new Error(CREATE_FAILED);
-  const created = ManagedCloudCreateConversationResponseSchema.parse(await response.json());
-  const conversation = toWebConversation(created.conversation);
-  useChatStore.getState().addConversation(conversation);
-  return conversation.id;
-}
-
-function finalAnswer(conversationId: string): Message | undefined {
-  const rows = selectConversationMessages(conversationId)(useChatStore.getState());
-  for (let index = rows.length - 1; index >= 0; index -= 1) {
-    const row = rows[index];
-    if (row?.role === 'assistant') return row;
-  }
-  return undefined;
-}
-
-function waitsOnAnswer(answer: Message | undefined): boolean {
-  return (
-    answer?.metadata?.tools?.some(
-      (tool) => tool.status === 'awaiting_approval' || tool.status === 'awaiting_input',
-    ) === true
-  );
 }
 
 function phoneField(field: ConnectorInputField): DispatchTaskPendingField | null {
@@ -188,25 +151,6 @@ function waitsOnPermission(answer: Message | undefined): boolean {
   );
 }
 
-function inFlight(conversationId: string, answer: Message | undefined): boolean {
-  const state = useChatStore.getState();
-  return (
-    state.streamingConversationIds.includes(conversationId) ||
-    state.loadingConversationIds.includes(conversationId) ||
-    answer?.isStreaming === true
-  );
-}
-
-function failureOf(answer: Message): string {
-  if (answer.metadata?.paywall) return answer.metadata.paywall.reason ?? PLAN_LIMIT;
-  const entries = answer.metadata?.agentActivity?.entries ?? [];
-  for (let index = entries.length - 1; index >= 0; index -= 1) {
-    const entry = entries[index];
-    if (entry?.kind === 'error' && entry.message.trim()) return entry.message;
-  }
-  return TURN_FAILED;
-}
-
 function updateFor(run: DispatchRun): DispatchUpdate {
   const conversationId = run.conversationId;
   if (conversationId === null) return { status: 'running' };
@@ -229,7 +173,7 @@ function updateFor(run: DispatchRun): DispatchUpdate {
   }
   if (!answer) return { status: 'failed', error: NO_ANSWER };
   if (answer.error || answer.metadata?.paywall) {
-    return { status: 'failed', error: failureOf(answer) };
+    return { status: 'failed', error: turnFailure(answer, PLAN_LIMIT) };
   }
   return answer.content.trim()
     ? { status: 'completed', result: answer.content }
@@ -280,7 +224,11 @@ async function startRun(task: DispatchTaskAssignment, runtime: DesktopChatRuntim
   runs.set(task.requestId, run);
   const model = desktopChatModelId();
   try {
-    run.conversationId = await openConversation(task, model);
+    run.conversationId = await createDesktopConversation({
+      model,
+      temporary: useSettingsStore.getState().newChatsTemporary,
+      title: task.title,
+    });
   } catch (cause) {
     send(run, { status: 'failed', error: toUserMessage(cause, CREATE_FAILED) });
     return;

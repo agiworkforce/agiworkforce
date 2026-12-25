@@ -27,7 +27,7 @@ a command, and review its output before applying a change.
 
 **Set API Key** and **Clear API Key** manage the AGI account API key.
 For model-provider key setup and storage, see
-[BYOK](https://agiworkforce.com/help/byok-provider-keys). Keep account sign-in
+[Add your own provider API key](https://agiworkforce.com/help/byok-provider-keys). Keep account sign-in
 separate from provider-key setup.
 
 ## Checking the local runtime
@@ -41,4 +41,4 @@ the extension's CLI runtime connections.
 With an installed CLI, open the integrated terminal and inspect the command help.
 `agi review` sends a Git diff to the selected model for review. `agi apply` applies
 a diff from a file or saved session. Review the proposed patch before applying it.
-For provider-key login, follow the BYOK guide after checking availability.
+For provider-key login, follow the provider-key guide after checking availability.

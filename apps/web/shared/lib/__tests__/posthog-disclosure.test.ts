@@ -3,20 +3,16 @@ import path from 'node:path';
 
 import { describe, expect, it } from 'vitest';
 
-import { POLICY_LAST_UPDATED } from '@/lib/legal-constants';
-import {
-  LAST_COOKIE_NOTICE_WITHOUT_POSTHOG,
-  isPostHogInCookieNotice,
-} from '@shared/lib/posthog-analytics';
+import { FIRST_COOKIE_NOTICE_WITH_POSTHOG, POLICY_LAST_UPDATED } from '@/lib/legal-constants';
+import { isPostHogInCookieNotice } from '@shared/lib/posthog-analytics';
 
-// The PostHog row is held off /subprocessors until the founder re-dates the
-// cookie notice, and the turn-on gate reads only the cookies date. This keeps
-// that re-date from switching PostHog on while the list still omits it.
-const SUBPROCESSORS_PAGE = path.resolve(__dirname, '../../../app/subprocessors/page.tsx');
+// PostHog may run only under a cookie notice that names it and a recipient list
+// that names it too. This holds the switch to what the two pages say.
+const APP = path.resolve(__dirname, '../../../app');
+const page = (route: string) => readFileSync(path.join(APP, route, 'page.tsx'), 'utf8');
 
 function listedRecipients(): string[] {
-  const source = readFileSync(SUBPROCESSORS_PAGE, 'utf8');
-  return [...source.matchAll(/\n\s*name:\s*'([^']+)'/g)].map((match) => match[1]!);
+  return [...page('subprocessors').matchAll(/\n\s*name:\s*'([^']+)'/g)].map((match) => match[1]!);
 }
 
 describe('PostHog disclosure before turn-on', () => {
@@ -24,15 +20,14 @@ describe('PostHog disclosure before turn-on', () => {
     expect(listedRecipients()).toEqual(expect.arrayContaining(['Vercel', 'Google Analytics']));
   });
 
-  it('cannot turn on before /subprocessors names PostHog under a date after the last notice without it', () => {
-    const canTurnOn = isPostHogInCookieNotice();
-    const listed = listedRecipients().includes('PostHog');
-    const subprocessorsMoved =
-      POLICY_LAST_UPDATED.subprocessors > LAST_COOKIE_NOTICE_WITHOUT_POSTHOG;
+  it('names a first notice exactly when /cookies and /subprocessors both name PostHog', () => {
+    const disclosed = /PostHog/u.test(page('cookies')) && listedRecipients().includes('PostHog');
+    expect(FIRST_COOKIE_NOTICE_WITH_POSTHOG !== null).toBe(disclosed);
+  });
 
-    expect(
-      !canTurnOn || (listed && subprocessorsMoved),
-      `POLICY_LAST_UPDATED.cookies is ${POLICY_LAST_UPDATED.cookies}, so PostHog can turn on; /subprocessors must list PostHog (listed: ${listed}) under POLICY_LAST_UPDATED.subprocessors after ${LAST_COOKIE_NOTICE_WITHOUT_POSTHOG} (now ${POLICY_LAST_UPDATED.subprocessors})`,
-    ).toBe(true);
+  it('stays off when the cookie notice moves its date for another reason', () => {
+    expect(isPostHogInCookieNotice(null)).toBe(false);
+    expect(isPostHogInCookieNotice('9999-01-01')).toBe(false);
+    expect(isPostHogInCookieNotice(POLICY_LAST_UPDATED.cookies)).toBe(true);
   });
 });

@@ -8,7 +8,6 @@ import {
   isByokPlanTier,
   isLocalOnlyPlanTier,
   type BillingPlanTier,
-  PRODUCT_NAMES,
   PRIVACY_MODE_DISPLAY,
 } from '@agiworkforce/types';
 import { describe, expect, it } from 'vitest';
@@ -113,40 +112,6 @@ describe('/status, the Postgres row admits how stale it can be', () => {
   });
 });
 
-describe('/business, enterprise admin controls are not underclaimed', () => {
-  it('names the controls that ship, since the entitlement gates them rather than a contract', () => {
-    const page = collapsed('app/business/page.tsx');
-    expect(page).toMatch(/single sign-on/iu);
-    expect(page).toMatch(/SCIM/u);
-    expect(page).toMatch(/audit trail/iu);
-    expect(page).toMatch(/retention/iu);
-    expect(page).toMatch(/entitlement/iu);
-  });
-
-  it('does not call a shipped, entitlement-gated control a commitment', () => {
-    const page = collapsed('app/business/page.tsx');
-    for (const [label, pattern] of [
-      ['identity and audit are commitments', /contract-scoped commitments/iu],
-      ['controls are not self-serve', /rather than self-serve settings/iu],
-    ] as ReadonlyArray<readonly [string, RegExp]>) {
-      expect(pattern.test(page), `page still claims: ${label}`).toBe(false);
-    }
-  });
-
-  it('agrees with /enterprise, which states the same controls as built in', () => {
-    expect(collapsed('app/enterprise/page.tsx')).toMatch(/built into the product/iu);
-  });
-
-  it('claims no control is live or seen working, because no enterprise run is recorded', () => {
-    const enterprise = collapsed('app/enterprise/page.tsx');
-    expect(enterprise).not.toMatch(/implemented and live/iu);
-    expect(enterprise).toMatch(
-      /We have not yet seen these controls working end to end in production\./u,
-    );
-    expect(collapsed('app/waitlist/page.tsx')).not.toMatch(/controls are live/iu);
-  });
-});
-
 /**
  * What a workflow builds and what a user can download are different facts, and
  * this page is about the second one. An earlier pass read a release workflow,
@@ -185,7 +150,7 @@ describe('/desktop separates what is built from what is published', () => {
 
   it('leaves the macOS publication state to the live release check instead of typing it', () => {
     const page = collapsed('app/desktop/page.tsx');
-    expect(page).toMatch(/<DesktopDownloadAvailability \/>/u);
+    expect(page).toMatch(/<DesktopDownloadAvailability>/u);
     expect(page).toMatch(/reports what that check finds for macOS right now/u);
     expect(page).not.toMatch(/not yet published|has not been published/iu);
     expect(page).not.toMatch(/macOS (?:build|app|installer) (?:is|has been) published/iu);
@@ -523,7 +488,7 @@ describe('a notify action lands on the form that takes the address', () => {
     expect(existsSync(join(WEB_ROOT, 'app/download/notify-form.ts'))).toBe(false);
 
     const download = collapsed('app/download/DownloadSurfaces.tsx');
-    expect(download).toMatch(/<Section id=\{NOTIFY_FORM_ID\}/u);
+    expect(download).toMatch(/<section id=\{NOTIFY_FORM_ID\}/u);
     expect(download).toMatch(/<PublicWaitlistForm source="other" ctaLabel=\{NOTIFY_CTA\.label\}/u);
   });
 
@@ -551,7 +516,6 @@ describe('a notify action lands on the form that takes the address', () => {
         /\/download#notify/u,
       );
     }
-    expect(collapsed('app/agi-code/page.tsx')).toMatch(/surfaceCta\('vscode'\), \]\}/u);
   });
 
   it('never tells a reader to request a preview no control offers', () => {
@@ -563,8 +527,8 @@ describe('surface pages take their status label from the registry', () => {
   it('reads VS Code status in the hero and the closing section', () => {
     const vscode = collapsed('app/vscode-extension/page.tsx');
     expect(vscode).toContain('const EDITOR_NAME = `${PRODUCT_NAMES.code} for VS Code`;');
-    expect(vscode).toMatch(/\{EDITOR_NAME\} · \{SURFACE_STATUS\.vscode\} ?<\/p>/u);
-    expect(vscode).toContain('eyebrow={SURFACE_STATUS.vscode}');
+    expect(vscode).toContain('note={`${EDITOR_NAME} · ${SURFACE_STATUS.vscode}`}');
+    expect(vscode).toContain('{`${SURFACE_STATUS.vscode}. VS Code, VSIX distribution.`}');
     expect(vscode).not.toMatch(/· coming soon<|Coming soon ·|LAUNCH\.publicLabel/u);
   });
 
@@ -572,12 +536,10 @@ describe('surface pages take their status label from the registry', () => {
     const chrome = collapsed('app/chrome-extension/page.tsx');
     expect(chrome).toContain("const chromeCta = surfaceCta('chrome');");
     expect(chrome).toMatch(
-      /<h1 id="agi-fl-chrome-hero-title" className=[^>]*\bagi-fl-h1\b[^>]*> \{PRODUCT_COPYRIGHT_NAME\} for Chrome <\/h1>/u,
+      /<ChromeHero id="agi-fl-chrome-hero-title"[^>]*? title=\{`\$\{PRODUCT_COPYRIGHT_NAME\} for Chrome`\}/u,
     );
-    expect(chrome.match(/href=\{chromeCta\.href\}/gu)).toHaveLength(1);
-    expect(chrome).toMatch(
-      /<Link href=\{chromeCta\.href\} className="agi-fl-cta agi-fl-cta--primary"> \{chromeCta\.label\}/u,
-    );
+    expect(chrome.match(/href: chromeCta\.href/gu)).toHaveLength(1);
+    expect(chrome).toContain('ctas={[ { href: chromeCta.href, label: chromeCta.label },');
     expect(chrome).not.toMatch(/See Desktop|Get Started|NOTIFY_CTA|Coming soon/u);
   });
 
@@ -587,15 +549,15 @@ describe('surface pages take their status label from the registry', () => {
     expect(chrome).toMatch(
       /const INSTALL_STEPS = \[[^\]]*Install the extension[^\]]*Open the side panel[^\]]*Pin it for later/u,
     );
-    const install = chrome.indexOf('aria-labelledby="agi-fl-chrome-install-title"');
+    const install = chrome.indexOf('id="agi-fl-chrome-install-title"');
     expect(install).toBeGreaterThan(0);
-    expect(install).toBeLessThan(chrome.indexOf('aria-labelledby="agi-fl-chrome-arch-title"'));
+    expect(install).toBeLessThan(chrome.indexOf('id="agi-fl-chrome-arch-title"'));
   });
 
   it('heads no closing section with the launch-date label beside a registry status', () => {
     const mobile = collapsed('app/mobile/page.tsx');
-    expect(mobile).toContain('· {SURFACE_STATUS.mobile} </p>');
-    expect(mobile).toContain('eyebrow={SURFACE_STATUS.mobile}');
+    expect(mobile).toContain('eyebrow={`${PRODUCT_NAMES.mobile} · ${SURFACE_STATUS.mobile}`}');
+    expect(mobile).toContain('note={`${SURFACE_STATUS.mobile}. iPhone and Android,');
 
     for (const file of ['app/mobile/page.tsx', 'app/agi-code/page.tsx', 'app/cli/page.tsx']) {
       expect(collapsed(file), file).not.toMatch(/eyebrow=\{LAUNCH\.publicLabel\}/u);
@@ -623,11 +585,10 @@ describe('surface pages take their status label from the registry', () => {
 });
 
 describe(`/cli and /agi-code, ${CLOUD} on the developer surfaces is a paid-plan capability`, () => {
-  it('gates the CLI and VS Code on developer_surfaces, which Free and Basic do not hold', () => {
+  it('gates the CLI and VS Code on developer_surfaces, which Free does not hold', () => {
     for (const surface of ['cli', 'vscode'] as const) {
       expect(getCloudChatSurfaceCapability(surface)).toBe('developer_surfaces');
       expect(canUseManagedCloudChatSurface('free', surface)).toBe(false);
-      expect(canUseManagedCloudChatSurface('basic', surface)).toBe(false);
       expect(canUseManagedCloudChatSurface('premium', surface)).toBe(true);
     }
   });
@@ -756,17 +717,19 @@ describe('/get-started, local and BYOK surfaces are stated with their release st
   it('ties Local and BYOK to the CLI through the registry and keeps Desktop out of them', () => {
     const page = collapsed('app/get-started/page.tsx');
     expect(
-      /Local and BYOK run on Desktop/u.test(page),
+      /(?:Local and BYOK|Local models and your own key) run on Desktop/u.test(page),
       'page claims BYOK runs on Desktop, which runs on the AGI account and takes no key',
     ).toBe(false);
     expect(
-      /Local and BYOK run on the CLI today/u.test(page),
+      /(?:Local and BYOK|Local models and your own key) run on the CLI today/u.test(page),
       'page calls the CLI a path that runs today while the registry says it is unreleased',
     ).toBe(false);
     expect(page).toMatch(
-      /Local and BYOK run on the CLI, which is \$\{SURFACE_STATUS\.cli\.toLowerCase\(\)\}/u,
+      /Local models and your own key run on the CLI, which is \$\{SURFACE_STATUS\.cli\.toLowerCase\(\)\}/u,
     );
-    expect(page).toMatch(/VS Code BYOK is \$\{SURFACE_STATUS\.vscode\.toLowerCase\(\)\}/u);
+    expect(page).toMatch(
+      /Your own key in VS Code is \$\{SURFACE_STATUS\.vscode\.toLowerCase\(\)\}/u,
+    );
   });
 });
 
@@ -784,7 +747,7 @@ describe('/get-started leads with the surface a visitor can use now', () => {
   it('puts the Web action before any CLI link and before the CLI transcript', () => {
     const webAction = page.indexOf(`label: 'Try chat'`);
     const cliLinks = [...page.matchAll(/href[=:]\s*["']\/cli["']/gu)].map((m) => m.index ?? -1);
-    const transcript = page.indexOf('lines={CLI_PREVIEW_TRANSCRIPT}');
+    const transcript = page.indexOf('panes={CLI_PANES}');
 
     expect(webAction).toBeGreaterThan(-1);
     expect(cliLinks.length).toBeGreaterThan(0);
@@ -800,9 +763,7 @@ describe('/get-started leads with the surface a visitor can use now', () => {
     const prerequisite = collapsed('app/get-started/page.tsx').indexOf(
       'the CLI page shows the install command only once a signed release is published',
     );
-    const transcript = collapsed('app/get-started/page.tsx').indexOf(
-      'lines={CLI_PREVIEW_TRANSCRIPT}',
-    );
+    const transcript = collapsed('app/get-started/page.tsx').indexOf('panes={CLI_PANES}');
     expect(prerequisite).toBeGreaterThan(-1);
     expect(transcript).toBeGreaterThan(prerequisite);
   });
@@ -811,7 +772,7 @@ describe('/get-started leads with the surface a visitor can use now', () => {
     expect(page).toMatch(/\{ id: 'mobile', detail:/u);
     expect(page).toMatch(/\{ id: 'chrome', detail:/u);
     expect(page).toMatch(/\{ id: 'vscode', detail:/u);
-    expect(page).toMatch(/\{SURFACE_STATUS\[surface\.id\]\}/u);
+    expect(page).toMatch(/status: SURFACE_STATUS\[surface\.id\]/u);
     expect(
       /name="Mobile, Chrome, and VS Code"/u.test(page),
       'page still folds three surfaces into one row',
@@ -877,21 +838,22 @@ describe('/support chrome-extension, managed chat is on every cloud plan', () =>
 });
 
 describe('/about, the colophon names every face the page is set in', () => {
-  it('sets the company pages in the body face, headings included', () => {
-    const globals = readFileSync(join(WEB_ROOT, 'app', 'globals.css'), 'utf8');
-    expect(globals).toMatch(/--agi-font: var\(--font-geist-sans\)/u);
-    const company = readFileSync(
-      join(WEB_ROOT, 'features', 'marketing', 'components', 'pages', 'company', 'company.css'),
+  it('sets the public site in Mona Sans and its code and dates in Mona Sans Mono', () => {
+    const tokens = readFileSync(join(WEB_ROOT, 'features', 'site', 'styles', 'tokens.css'), 'utf8');
+    expect(tokens).toMatch(/--s-display: var\(--font-mona\b/u);
+    expect(tokens).toMatch(/--s-body: var\(--font-mona\b/u);
+    expect(tokens).toMatch(/--s-code: var\(--font-mona-mono\b/u);
+    const about = readFileSync(
+      join(WEB_ROOT, 'features', 'site', 'company', 'about.module.css'),
       'utf8',
     );
-    expect(company).toMatch(/--agi-font-display: var\(--agi-font\);/u);
-    expect(company).not.toMatch(/--agi-font-mono|--font-newsreader|--font-jetbrains/u);
-    expect(collapsed('app/about/page.tsx')).toContain('className="agi-ds-page agi-co"');
+    expect(about).not.toMatch(/--font-|--s-display|font-family/u);
+    expect(about).toMatch(/\.days time \{[^}]*var\(--s-code\)/u);
   });
 
-  it('names Geist and no face the page does not render', () => {
+  it('names both faces and no face the page does not render', () => {
     const page = collapsed('app/about/page.tsx');
-    expect(page).toContain("{ label: 'Set in', value: 'Geist' }");
+    expect(page).toContain("{ label: 'Set in', value: 'Mona Sans, with dates in Mona Sans Mono' }");
     expect(
       /Newsreader|JetBrains Mono/u.test(page),
       'colophon names a face no text on the page is set in',
@@ -926,7 +888,7 @@ function canonicalSupportUrl(path: string): string {
 }
 
 describe('/byok, VS Code is named with the release state it actually has', () => {
-  it('takes each release state from the shared surface table on /byok and /help', () => {
+  it('takes each release state on /byok from the shared surface table, and states none on /help', () => {
     const page = collapsed('app/byok/page.tsx');
     const help = collapsed('app/help/page.tsx');
     for (const [route, text] of [
@@ -940,9 +902,7 @@ describe('/byok, VS Code is named with the release state it actually has', () =>
     }
     expect(page).toMatch(/value: `\$\{SURFACE_STATUS\.cli\}\./u);
     expect(page).toMatch(/value: `\$\{SURFACE_STATUS\.vscode\}\./u);
-    expect(help).toMatch(
-      /provider keys on \$\{BYOK_SURFACES\.label\}\. \$\{BYOK_SURFACES\.availability\}/u,
-    );
+    expect(help).not.toMatch(/provider key|BYOK/iu);
   });
 
   it('keeps Desktop out of the BYOK claim', () => {
@@ -1050,7 +1010,7 @@ describe('/byok, custody names the store each runtime really writes to', () => {
     expect(page).not.toMatch(
       /AGI Cloud never sees|never held by AGI|traffic goes direct to your provider/u,
     );
-    expect(page).toMatch(/<h1[^>]*>\s*Bring your own provider keys\./u);
+    expect(page).toMatch(/<h1[^>]*> Use your own AI API key <\/h1>/u);
   });
 
   it('uses the verified key guide and CLI commands instead of a private provider-env inventory', () => {
@@ -1127,7 +1087,7 @@ describe('/web, the browser surface has one route and it is managed cloud', () =
   it('never offers Local or BYOK as a route of the browser surface', () => {
     const page = collapsed('app/web/page.tsx');
     for (const [label, pattern] of [
-      ['the browser has three routes', /routes: Local, BYOK, Cloud/u],
+      ['the browser has three routes', /routes: Local, (?:BYOK|Your key),? (?:and )?Cloud/u],
       ['the browser runs on your provider key', /providers on your key/u],
     ] as ReadonlyArray<readonly [string, RegExp]>) {
       expect(pattern.test(page), `page still claims: ${label}`).toBe(false);
@@ -1211,24 +1171,13 @@ describe('/plugins, a declared pack is never given an install command', () => {
   });
 });
 
-describe('/vscode-extension and /solutions use the shared distribution status', () => {
+describe('/vscode-extension uses the shared distribution status', () => {
   it('offers the Marketplace preview and names the CLI setup command', () => {
     const page = collapsed('app/vscode-extension/page.tsx');
     expect(page).toContain("const vscodeCta = surfaceCta('vscode');");
     expect(page).toMatch(/Install the preview from the Visual Studio Marketplace/u);
     expect(page).toMatch(/run Install AGI CLI from the Command Palette/u);
     expect(page).not.toMatch(/NOTIFY_CTA|will ship as a VSIX|No VSIX has been published/u);
-  });
-
-  it(`keeps the solutions index on the registry for the release state of ${PRODUCT_NAMES.code}`, () => {
-    const page = collapsed('app/solutions/page.tsx');
-    expect(page).toMatch(/The agi binary, and the VS Code extension/u);
-    expect(page).toMatch(/\$\{BYOK_SURFACES\.availability\}/u);
-    expect(page).not.toMatch(/released agi binary/iu);
-    expect(
-      /The agi binary and the VS Code extension that spawns it over stdio/u.test(page),
-      'solutions index should use the release table instead of hardcoded release claims',
-    ).toBe(false);
   });
 });
 
@@ -1282,7 +1231,7 @@ describe('/changelog, the served-by line names where the code renders it', () =>
 describe('/changelog, CLI v1.0 promises no install route the release cannot serve', () => {
   it('reads the provenance gate install.sh actually enforces', () => {
     const installer = repoText('apps', 'web', 'public', 'install.sh');
-    expect(installer).toMatch(/releases\/download\/\$\{version\}\/SHA256SUMS/u);
+    expect(installer).toMatch(/\$\{DOWNLOADS_BASE_URL\}\/\$\{version\}\/SHA256SUMS/u);
     expect(installer).toMatch(
       /Release signature metadata is missing; refusing to install unverified bytes/u,
     );

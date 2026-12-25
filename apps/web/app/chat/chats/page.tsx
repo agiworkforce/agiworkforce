@@ -1,11 +1,10 @@
 import type { Metadata } from 'next';
-import { PRODUCT_NAMES } from '@agiworkforce/types';
 import { WebAppShell } from '@shared/components/layout/WebAppShell';
 import { ChatsAndTasksList } from '@/features/chat/components/ChatsAndTasksList';
 
 export const metadata: Metadata = {
   title: 'Chats and tasks',
-  description: `Every chat and ${PRODUCT_NAMES.work} task in this account.`,
+  description: 'Every chat and task in this account.',
   robots: { index: false, follow: false },
 };
 

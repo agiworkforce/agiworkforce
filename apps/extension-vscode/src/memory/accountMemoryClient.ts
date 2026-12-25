@@ -17,6 +17,7 @@ import {
 import { accountRequestHeaders } from '../platform/accountHeaders';
 import { t } from '../l10n';
 import type { RejectedAccountTokenReview } from '../utils/api';
+import { connectionFailureMessage } from '../utils/accountRefusal';
 
 export const MEMORY_SYNC_PATH = '/api/memory/sync';
 export const MEMORY_PATH = '/api/memory';
@@ -115,7 +116,8 @@ export function createAccountMemoryClient(config: AccountMemoryClientConfig): Ac
       });
     } catch (error) {
       throw new AccountMemoryHttpError(
-        `Could not reach your AGI Cloud account: ${error instanceof Error ? error.message : String(error)}`,
+        connectionFailureMessage(error) ??
+          `Could not reach your AGI Cloud account: ${error instanceof Error ? error.message : String(error)}`,
         0,
       );
     }

@@ -68,7 +68,7 @@ beforeEach(() => {
   mocks.getUserScopedDb.mockResolvedValue(scoped);
   mocks.withRateLimit.mockResolvedValue(null);
   mocks.requireCsrfToken.mockResolvedValue(null);
-  mocks.plan.mockResolvedValue({ plan: 'basic' });
+  mocks.plan.mockResolvedValue({ plan: 'premium' });
   mocks.recordAdEvent.mockResolvedValue('recorded');
 });
 

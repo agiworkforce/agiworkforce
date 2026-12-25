@@ -3,6 +3,12 @@
   "lastUpdated": "2026-12-22",
   "verificationLog": [
     {
+      "date": "2026-12-25",
+      "verifiedBy": "official-vision-guides-of-openai-anthropic-google-deepseek-and-qwen-no-live-call",
+      "status": "ADDITION",
+      "notes": "Adds imageInput.tokenRule and documentInput.tokensPerPageImage, what a picture or a page is expected to bill, beside maxInputTokensPerImage, the most it can. The hold of a paid or credit-funded call is sized by the expected figure (apps/web/app/api/llm/v1/chat/completions/lib/step-hold.ts); the Free allowance keeps the maximum. Read on 2026-12-25. OpenAI (https://developers.openai.com/api/docs/guides/images-vision): 32 px patches, ceil(width/32) x ceil(height/32), times 1.2 for the gpt-6-astra and gpt-5.6 rows; low detail fits 512 x 512 px, high detail takes at most 2,500 patches, and an omitted detail is auto, which keeps the original size. gpt-6.3, gpt-6.2 and gpt-6.1 models and gpt-6-luna are not in the table and take the figures of their family (inferred). Anthropic (https://platform.claude.com/docs/en/build-with-claude/vision): 28 px patches, at most 4,784 visual tokens and a long edge of 2,576 px on Claude 4.7 and later; a PDF page's image takes at most 1,568 visual tokens on every model, because the API fits it to the standard tier, and a letter page fills that (https://platform.claude.com/docs/en/build-with-claude/pdf-support). Google (https://aistudio.google.com/docs/media-resolution): Gemini 3 and 4 bill up to 1,120 tokens per image and 560 per PDF page at the default resolution. DeepSeek (https://api-docs.deepseek.com/guides/vision): images are scaled to about 1300 x 1300 px and billed at about 1,024 tokens at most, so one token covers about 41 x 41 px (inferred). Qwen 3.7 and 3.8 (https://www.alibabacloud.com/help/en/model-studio/vision, read 2026-12-01 for the maximum): 32 px per token, 2,560 tokens by default plus 2 markers. xAI, Moonshot (Kimi K3.1 Pro names only an endpoint that counts a request before it is sent) and Z.ai (GLM-5.4, GLM-5.3 Flash) publish no rule; models without one take the default documented in step-hold.ts. No live provider call or token count was made."
+    },
+    {
       "date": "2026-11-29",
       "verifiedBy": "owner-decision-2026-11-29-astra-promotion",
       "status": "VERIFICATION",
@@ -1354,7 +1360,15 @@
           "budgetPath": null
         }
       },
-      "imageInput": { "detailValues": ["low", "high", "original", "auto"] },
+      "imageInput": {
+        "tokenRule": {
+          "patchPixels": 32,
+          "tokensPerPatch": 1.2,
+          "lowDetailMaxEdge": 512,
+          "highDetailMaxTokens": 3000
+        },
+        "detailValues": ["low", "high", "original", "auto"]
+      },
       "endpoints": ["v1/chat/completions", "v1/responses", "v1/batch"],
       "cachePolicy": {
         "writeMultiplier": 1.25,
@@ -1440,7 +1454,15 @@
           "budgetPath": null
         }
       },
-      "imageInput": { "detailValues": ["low", "high", "original", "auto"] },
+      "imageInput": {
+        "tokenRule": {
+          "patchPixels": 32,
+          "tokensPerPatch": 1.2,
+          "lowDetailMaxEdge": 512,
+          "highDetailMaxTokens": 3000
+        },
+        "detailValues": ["low", "high", "original", "auto"]
+      },
       "endpoints": ["v1/chat/completions", "v1/responses", "v1/batch"],
       "cachePolicy": {
         "writeMultiplier": 1.25,
@@ -1525,6 +1547,12 @@
         }
       },
       "imageInput": {
+        "tokenRule": {
+          "patchPixels": 32,
+          "tokensPerPatch": 1.2,
+          "lowDetailMaxEdge": 512,
+          "highDetailMaxTokens": 3000
+        },
         "detailValues": ["low", "high", "original", "auto"],
         "maxInputTokensPerImage": 73800
       },
@@ -1619,6 +1647,12 @@
         }
       },
       "imageInput": {
+        "tokenRule": {
+          "patchPixels": 32,
+          "tokensPerPatch": 1.2,
+          "lowDetailMaxEdge": 512,
+          "highDetailMaxTokens": 3000
+        },
         "detailValues": ["low", "high", "original", "auto"],
         "maxInputTokensPerImage": 73800
       },
@@ -1685,6 +1719,8 @@
       "maxInputTokens": 1000000,
       "maxOutputTokens": 128000,
       "knowledgeCutoff": "2026-06",
+      "imageInput": { "tokenRule": { "patchPixels": 28, "maxTokens": 4784, "maxEdge": 2576 } },
+      "documentInput": { "tokensPerPageImage": 1568 },
       "reasoning": {
         "capable": true,
         "control": "effort_levels",
@@ -1762,6 +1798,8 @@
       "maxInputTokens": 1000000,
       "maxOutputTokens": 128000,
       "knowledgeCutoff": "2026-10",
+      "imageInput": { "tokenRule": { "patchPixels": 28, "maxTokens": 4784, "maxEdge": 2576 } },
+      "documentInput": { "tokensPerPageImage": 1568 },
       "reasoning": {
         "capable": true,
         "control": "effort_levels",
@@ -1841,6 +1879,8 @@
       "maxInputTokens": 1000000,
       "maxOutputTokens": 128000,
       "knowledgeCutoff": "2026-10",
+      "imageInput": { "tokenRule": { "patchPixels": 28, "maxTokens": 4784, "maxEdge": 2576 } },
+      "documentInput": { "tokensPerPageImage": 1568 },
       "reasoning": {
         "capable": true,
         "control": "effort_levels",
@@ -1930,8 +1970,11 @@
       "maxInputTokens": 1000000,
       "maxOutputTokens": 128000,
       "knowledgeCutoff": "2026-06",
-      "imageInput": { "maxInputTokensPerImage": 4784 },
-      "documentInput": { "maxPagesPerRequest": 600 },
+      "imageInput": {
+        "tokenRule": { "patchPixels": 28, "maxTokens": 4784, "maxEdge": 2576 },
+        "maxInputTokensPerImage": 4784
+      },
+      "documentInput": { "tokensPerPageImage": 1568, "maxPagesPerRequest": 600 },
       "reasoning": {
         "capable": true,
         "control": "effort_levels",
@@ -2048,6 +2091,8 @@
       "deprecation_date": null,
       "openWeight": false,
       "license": "proprietary",
+      "imageInput": { "tokenRule": { "tokensPerImage": 1120 } },
+      "documentInput": { "tokensPerPageImage": 560 },
       "maxOutputTokens": 65536,
       "reasoning": {
         "capable": true,
@@ -2062,7 +2107,7 @@
           "budgetPath": "thinkingConfig.thinkingBudget"
         }
       },
-      "tierPolicy": { "minTier": "basic" },
+      "tierPolicy": { "minTier": "premium" },
       "lifecycle": {
         "stage": "promoted",
         "stagedOn": "2026-09-05",
@@ -2309,7 +2354,7 @@
       "maxOutputTokens": 4096,
       "knowledgeCutoff": "2025-01",
       "reasoning": { "capable": false, "control": "none" },
-      "tierPolicy": { "minTier": "basic" },
+      "tierPolicy": { "minTier": "premium" },
       "lifecycle": {
         "stage": "registered",
         "stagedOn": "2026-09-05",
@@ -2370,8 +2415,9 @@
           "budgetPath": null
         }
       },
-      "tierPolicy": { "minTier": "basic" },
+      "tierPolicy": { "minTier": "premium" },
       "providerCompatibility": { "forcedToolChoice": false },
+      "imageInput": { "tokenRule": { "patchPixels": 41, "maxTokens": 1024 } },
       "lifecycle": {
         "stage": "promoted",
         "stagedOn": "2026-10-07",
@@ -2416,7 +2462,10 @@
       "deprecation_date": null,
       "pricingNote": "Singapore/International list price per 1M tokens, matching the dashscope-intl.aliyuncs.com endpoint the Qwen adapter defaults to: a single band of $0.15 input/$0.47 output for any request up to the full 1M window, with no input-length tiers. A cache hit, implicit or explicit, is $0.016 and an explicit cache write $0.20, which the model page publishes. Beijing and Global deployment scopes price the same model at $0.113/$0.382 with a 50% batch discount. Verified against alibabacloud.com/help/en/model-studio/qwen3-8-flash and the Model Studio pricing page, retrieved 2026-12-22.",
       "openWeight": true,
-      "imageInput": { "maxInputTokensPerImage": 16386 },
+      "imageInput": {
+        "tokenRule": { "patchPixels": 32, "maxTokens": 2562 },
+        "maxInputTokensPerImage": 16386
+      },
       "maxInputTokens": 991808,
       "maxOutputTokens": 131072,
       "reasoning": {
@@ -3097,6 +3146,8 @@
       "pricingNote": "Google lists Gemini Helium as stable since 2026-12-18 and as the upgrade from Gemini 4 Hydrogen at the same price: $1.50 input, $7.50 output including thinking and $0.075 cached input per million tokens, with a free tier. From 2027-01-12 a cache write on a Gemini 4 model bills at 1.25x the input rate (derived; Google prints the multiplier), carried now as on the Hydrogen row and not reported by the adapter yet (GOOGLE-CACHE-WRITE-METERING-2027-01-12). The id carries no version, so its family slot names its generation. 1,048,576-token window shared by input, thinking and output; 65,536 output by default. Text, image, video, audio and document input, text output. Thinking levels minimal, low, medium, high (default) and xhigh, with no published way to turn thinking off. Implicit caching only, from 4,096 tokens. An in-range temperature or top_p is ignored and one out of range returns 400. No thinking budget is documented for it, so budgetPath is null. Sources: https://aistudio.google.com/docs/models/gemini-helium.md, /whats-new-gemini-helium.md, /pricing.md and /caching.md. Read twice from the official pages on 2026-12-22; no provider call was made.",
       "openWeight": false,
       "license": "proprietary",
+      "imageInput": { "tokenRule": { "tokensPerImage": 1120 } },
+      "documentInput": { "tokensPerPageImage": 560 },
       "maxOutputTokens": 65536,
       "reasoning": {
         "capable": true,
@@ -3159,6 +3210,8 @@
       "pricingNote": "Google lists Gemini Carbon (gemini-4-carbon) as stable, on the paid tier only, at $4 input, $20 output including thinking and $0.20 cached input per million tokens; the introductory $2/$10 ended 2026-11-30. From 2027-01-12 a cache write on a Gemini 4 model bills at 1.25x the input rate (derived; Google prints the multiplier), carried now as on the Hydrogen row and not reported by the adapter yet (GOOGLE-CACHE-WRITE-METERING-2027-01-12). It is Google's named successor of gemini-4-argon, retired here on 2026-12-09. 1,048,576-token window shared by input, thinking and output; 65,536 output by default. Text, image, video, audio and document input, text output. Thinking levels low, medium (default) and high; minimal and xhigh are not offered and nothing turns thinking off. Implicit caching only, from 4,096 tokens. Google advises an output limit of at least 32,768 tokens and a client timeout of at least 15 minutes. tierPolicy.minTier max follows the owner's placement rule of 2026-12-01 (20 long answers of 6,720 input and 4,342 output tokens at list price against Premium's 250 credits a window): 20 answers cost $2.27, 455 credits. Its OpenRouter google-ai-studio endpoint caps output at 32,768 tokens, under this row's 65,536, so no marketplace route is declared. Sources: https://aistudio.google.com/docs/models/gemini-4-carbon.md, /whats-new-gemini-4-carbon.md, /deprecations.md, /pricing.md and /caching.md. Read twice from the official pages on 2026-12-22; no provider call was made.",
       "openWeight": false,
       "license": "proprietary",
+      "imageInput": { "tokenRule": { "tokensPerImage": 1120 } },
+      "documentInput": { "tokensPerPageImage": 560 },
       "knowledgeCutoff": "2026-03",
       "maxOutputTokens": 65536,
       "reasoning": {
@@ -3221,6 +3274,8 @@
       "pricingNote": "Google lists Gemini Neon (gemini-4-neon) as stable, on the paid tier only, between Helium and Carbon: $3 input, $15 output including thinking and $0.15 cached input per million tokens. From 2027-01-12 a cache write on a Gemini 4 model bills at 1.25x the input rate (derived; Google prints the multiplier), carried now as on the Hydrogen row and not reported by the adapter yet (GOOGLE-CACHE-WRITE-METERING-2027-01-12). 1,048,576-token window shared by input, thinking and output; 65,536 output by default. Text, image, video, audio and document input, text output. Thinking levels low, medium, high (default) and xhigh; minimal is refused with an error and nothing turns thinking off. Implicit caching only, from 4,096 tokens. An in-range temperature or top_p is ignored and one out of range returns 400. It follows no current row and fills no family slot, so where it sits in the picker and in Auto is an owner decision. tierPolicy.minTier max follows the owner's placement rule of 2026-12-01 (20 long answers of 6,720 input and 4,342 output tokens at list price against Premium's 250 credits a window): 20 answers cost $1.71, 341 credits. Sources: https://aistudio.google.com/docs/models/gemini-4-neon.md, /whats-new-gemini-4-neon.md, /choosing-a-model.md, /pricing.md and /caching.md. Read twice from the official pages on 2026-12-22; no provider call was made.",
       "openWeight": false,
       "license": "proprietary",
+      "imageInput": { "tokenRule": { "tokensPerImage": 1120 } },
+      "documentInput": { "tokensPerPageImage": 560 },
       "knowledgeCutoff": "2026-03",
       "maxOutputTokens": 65536,
       "reasoning": {
@@ -3367,7 +3422,7 @@
           "budgetPath": null
         }
       },
-      "tierPolicy": { "minTier": "basic" },
+      "tierPolicy": { "minTier": "premium" },
       "lifecycle": {
         "stage": "registered",
         "stagedOn": "2026-09-05",
@@ -3427,6 +3482,7 @@
       ],
       "pricingNote": "Singapore/International list price per 1M tokens, matching the dashscope-intl.aliyuncs.com endpoint the Qwen adapter has defaulted to since 2026-08-30: $0.40 input/$1.60 output through 256K input and $1.20/$4.80 above 256K through 1M. Output is the same for thinking and non-thinking mode. The recorded cache-read price is the automatic implicit-cache rate of 20% of input; explicit five-minute cache hits cost 10% and writes cost 125%. Limited-time discounts are intentionally excluded. Verified against alibabacloud.com/help/en/model-studio/model-pricing, retrieved 2026-12-22.",
       "openWeight": false,
+      "imageInput": { "tokenRule": { "patchPixels": 32, "maxTokens": 2562 } },
       "maxInputTokens": 991808,
       "maxOutputTokens": 131072,
       "reasoning": {
@@ -3441,7 +3497,7 @@
           "budgetPath": null
         }
       },
-      "tierPolicy": { "minTier": "basic" },
+      "tierPolicy": { "minTier": "premium" },
       "lifecycle": {
         "stage": "promoted",
         "stagedOn": "2026-09-05",
@@ -5159,7 +5215,7 @@
       "speed": "medium",
       "quality": "fair",
       "qualityTier": "fast",
-      "bestFor": ["OpenRouter Catalog", "Free Tier (BYOK Only)"],
+      "bestFor": ["OpenRouter Catalog", "Free Tier (Your Key Only)"],
       "released": "2026-04-02",
       "deprecation_date": null,
       "pricingNote": "Synced mechanically from https://openrouter.ai/api/v1/models, fetched 2026-12-22, by scripts/sync-openrouter-catalog.mjs. Not individually hand-verified beyond the endpoint's own published fields. Zero-rated by OpenRouter (\"0\"/\"0\"). This route is BYOK-only: it is intentionally absent from apps/web/config/free-pools.json because the company-funded free lane excludes OpenRouter free variants per docs/research/free-inference-tos-workbook-2026-09-01.md (Pool 5, terms excluded).",
@@ -6124,7 +6180,7 @@
       "speed": "medium",
       "quality": "fair",
       "qualityTier": "fast",
-      "bestFor": ["OpenRouter Catalog", "Free Tier (BYOK Only)"],
+      "bestFor": ["OpenRouter Catalog", "Free Tier (Your Key Only)"],
       "released": "2026-04-28",
       "deprecation_date": null,
       "pricingNote": "Synced mechanically from https://openrouter.ai/api/v1/models, fetched 2026-12-22, by scripts/sync-openrouter-catalog.mjs. Not individually hand-verified beyond the endpoint's own published fields. Zero-rated by OpenRouter (\"0\"/\"0\"). This route is BYOK-only: it is intentionally absent from apps/web/config/free-pools.json because the company-funded free lane excludes OpenRouter free variants per docs/research/free-inference-tos-workbook-2026-09-01.md (Pool 5, terms excluded).",

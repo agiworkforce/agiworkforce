@@ -13,27 +13,21 @@ function request(headers: Record<string, string> = {}) {
 }
 
 describe('managed cloud chat surface policy', () => {
-  it.each(['web', 'mobile', 'desktop', 'chrome'] as const)(
-    'admits Free and Basic chat on %s',
-    (surface) => {
-      expect(canUseManagedCloudChatSurface('free', surface)).toBe(true);
-      expect(canUseManagedCloudChatSurface('basic', surface)).toBe(true);
-      expect(getCloudChatSurfaceCapability(surface)).toBe('managed_chat');
-    },
-  );
+  it.each(['web', 'mobile', 'desktop', 'chrome'] as const)('admits Free chat on %s', (surface) => {
+    expect(canUseManagedCloudChatSurface('free', surface)).toBe(true);
+    expect(getCloudChatSurfaceCapability(surface)).toBe('managed_chat');
+  });
 
   it.each(['vscode', 'cli'] as const)(
     'requires the developer-surface capability on %s',
     (surface) => {
       expect(getCloudChatSurfaceCapability(surface)).toBe('developer_surfaces');
-      expect(canUseManagedCloudChatSurface('basic', surface)).toBe(false);
       expect(canUseManagedCloudChatSurface('premium', surface)).toBe(true);
     },
   );
 
   it('requires the managed API capability for API clients', () => {
     expect(getCloudChatSurfaceCapability('api')).toBe('managed_api');
-    expect(canUseManagedCloudChatSurface('basic', 'api')).toBe(false);
     expect(canUseManagedCloudChatSurface('premium', 'api')).toBe(true);
   });
 
@@ -142,7 +136,6 @@ describe('resolving the surface a request runs as', () => {
 
         expect(getCloudChatSurfaceCapability(surface)).toBe('developer_surfaces');
         expect(canUseManagedCloudChatSurface('free', surface)).toBe(false);
-        expect(canUseManagedCloudChatSurface('basic', surface)).toBe(false);
         expect(canUseManagedCloudChatSurface('premium', surface)).toBe(true);
       },
     );

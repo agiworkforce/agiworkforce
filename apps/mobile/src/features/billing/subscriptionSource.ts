@@ -1,6 +1,7 @@
 import type { MeSubscriptionSource } from '@agiworkforce/cloud-contracts';
 import { isEntitledSubscriptionStatus } from '@agiworkforce/types';
 import { storeDisplayName, storeSubscriptionManagementUrl } from '@/src/features/release-state';
+import { webPageUrl } from '@/src/platform/webContentPage';
 
 export type MobileBillingSource = MeSubscriptionSource | 'unknown';
 
@@ -46,7 +47,7 @@ export function subscriptionManagementUrl(source: MobileBillingSource): string |
   switch (source) {
     case 'stripe':
     case 'manual':
-      return 'https://agiworkforce.com/settings/billing';
+      return webPageUrl('/settings/billing');
     case 'apple':
       return storeSubscriptionManagementUrl('apple');
     case 'google':

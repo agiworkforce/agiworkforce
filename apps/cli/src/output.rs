@@ -1007,7 +1007,11 @@ fn banner_route_text(model: &str, provider: &str, plan_without_cloud: Option<&st
 /// caller has no plan argument to leave out: a plan without Cloud in the CLI
 /// is named in both, never the cloud route it cannot run.
 fn launch_text(model: &str, provider: &crate::models::Provider) -> (String, String) {
-    let provider_name = crate::models::provider_name(provider);
+    let provider_name = match crate::models::endpoint::launch_host(provider) {
+        Some(host) => format!("{} via {host}", crate::models::provider_name(provider)),
+        None => crate::models::provider_name(provider).to_string(),
+    };
+    let provider_name = provider_name.as_str();
     let plan_without_cloud =
         crate::models::provider_dispatch::plan_without_cloud_for_labels(provider);
     (

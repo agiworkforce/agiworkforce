@@ -9,7 +9,7 @@ revision: "f51d16e747"
 ---
 # Monitoring
 
-Monitoring covers the web app only in depth. Production emits structured pino logs with trace and request ids, OpenTelemetry metrics and spans, and optional Sentry errors. Vercel crons probe health every 10 minutes and burn-rate alerts every 30. Alerts go through one dispatcher by email, pager and channel. Read a request by its x-request-id. Desktop, mobile, CLI and extension have only crash or error reporting.
+Monitoring covers the web app only in depth. Production emits structured pino logs with trace and request ids, OpenTelemetry metrics and spans, and optional Sentry errors. Vercel crons (on the Mac Studio, its own scheduler) probe health every 10 minutes and burn-rate alerts every 30. Alerts go through one dispatcher by email, pager and channel. Read a request by its x-request-id. Desktop, mobile, CLI and extension have only crash or error reporting.
 
 ## Purpose
 

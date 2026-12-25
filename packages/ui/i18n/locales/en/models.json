@@ -60,11 +60,12 @@
     "enableThinking": "Enable thinking mode",
     "functionToolsCapability": "Function tools",
     "local": "Local",
+    "yourKey": "Your key",
     "localCatalogFailed": "Local models could not be refreshed",
     "manageApiKeys": "Manage API Keys",
     "manageLocalModels": "Manage local models",
     "model": "Model",
-    "noByokModels": "No BYOK models configured",
+    "noByokModels": "No models configured on your key",
     "noByokModelsHint": "Add a provider API key in Models & Keys.",
     "noLocalModels": "No local models detected",
     "noLocalModelsHint": "Start a local runtime and download a model.",
@@ -84,7 +85,7 @@
     "thinkingState": "Thinking: {{state}}",
     "unavailable": "Unavailable",
     "useYourApiKey": "Use a model with your API key",
-    "useYourApiKeyHint": "Opens a separate BYOK chat. This Local chat stays on this device.",
+    "useYourApiKeyHint": "Opens a separate chat on your key. This Local chat stays on this device.",
     "visionCapability": "Vision"
   },
   "counts": {

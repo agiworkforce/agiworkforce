@@ -23,7 +23,7 @@ const { buildCatalogueEntries } = await import('@/lib/server/model-catalogue');
 const { buildWebCloudAutoRoutingRequest } =
   await import('@/lib/server/managed-cloud-routing/routing-request');
 
-const PLAN_TIERS = ['free', 'basic', 'premium', 'max'] as const;
+const PLAN_TIERS = ['free', 'premium', 'max'] as const;
 
 function serverServes(modelId: string, tier: string): boolean {
   const decision = resolveAutoRoute(

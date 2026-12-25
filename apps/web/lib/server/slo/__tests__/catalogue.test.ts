@@ -7,7 +7,6 @@ import {
   alertableSlos,
   declaredOnlySlos,
   findSlo,
-  formatObjective,
   measuredSlos,
   publishedSlos,
   segmentableSlos,
@@ -172,11 +171,5 @@ describe('SLO catalogue', () => {
   it('finds a definition by id', () => {
     expect(findSlo('chat')?.domain).toBe('Chat');
     expect(findSlo('nothing-here')).toBeUndefined();
-  });
-
-  it('formats an objective without trailing zeroes', () => {
-    expect(formatObjective(0.999)).toBe('99.9%');
-    expect(formatObjective(0.99)).toBe('99%');
-    expect(formatObjective(0.95)).toBe('95%');
   });
 });

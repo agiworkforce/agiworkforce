@@ -5,12 +5,16 @@ vi.mock('server-only', () => ({}));
 
 vi.mock('@agiworkforce/types', async (importOriginal) => {
   const actual = await importOriginal<ScanModule0>();
+  const renamed = new Map([
+    ['max', 'Renamed Max'],
+    ['premium', 'Renamed Premium'],
+  ]);
   return {
     ...actual,
-    BILLING_PLAN_PRICING: {
-      ...actual.BILLING_PLAN_PRICING,
-      max: { ...actual.BILLING_PLAN_PRICING.max, label: 'Renamed Max' },
-      premium: { ...actual.BILLING_PLAN_PRICING.premium, label: 'Renamed Premium' },
+    getBillingPlanPricing: (tier: Parameters<typeof actual.getBillingPlanPricing>[0]) => {
+      const pricing = actual.getBillingPlanPricing(tier);
+      const label = renamed.get(String(tier));
+      return label ? { ...pricing, label } : pricing;
     },
   };
 });

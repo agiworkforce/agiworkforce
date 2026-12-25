@@ -165,8 +165,10 @@ jest.mock('../src/features/auth/services/cloudAccountSession', () => ({
   invalidateCloudAccount: () => mockInvalidateCloudAccount(),
   recordedCloudAccountOwnerId: jest.fn(() => null),
 }));
+const mockClearUnsentCloudWork = jest.fn();
 jest.mock('../src/features/auth/services/cloudAccountTeardown', () => ({
   clearLocalCloudAccountState: jest.fn(),
+  clearUnsentCloudWork: () => mockClearUnsentCloudWork(),
 }));
 jest.mock('../src/features/auth/services/endedSession', () => ({
   isSignInOwedForEndedSession: jest.fn(() => false),
@@ -519,6 +521,7 @@ describe('RootLayout app lock reset', () => {
     await pressAlertButton(alert, 'Reset app lock and sign out?', 'Reset and sign out');
 
     expect(mockClearAuthSession).toHaveBeenCalledTimes(1);
+    expect(mockClearUnsentCloudWork).toHaveBeenCalledTimes(1);
     expect(mockClearBiometricFlag).toHaveBeenCalledTimes(1);
     expect(mockWipeAllLocalData).not.toHaveBeenCalled();
   });

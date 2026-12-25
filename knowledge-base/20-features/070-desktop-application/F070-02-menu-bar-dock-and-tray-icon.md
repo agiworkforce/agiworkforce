@@ -13,6 +13,7 @@ basis: "code inspection"
 second_reader: "not sampled: statements are code readings that nobody has re-checked"
 last_reviewed: "2026-11-24"
 revision: "f51d16e747"
+corrected_on: "2026-12-25"
 ---
 # F070-02 Menu bar, Dock and tray icon
 
@@ -71,11 +72,11 @@ The first column was derived from this page's text by a second, cheaper pass and
 
 - File: New Chat, New Temporary Chat, New Project, Open Folder, Close, Close All, Quick Ask, Screenshot to Chat, Stop Computer Use, Take Over Screen Control, Hand Back Screen Control; on Windows/Linux also Settings, Launch at Login, Quit (appMenu.ts:159-232).
 - Edit: Undo, Redo, Cut, Copy, Paste, Select All, Find submenu, Focus Follow-up (appMenu.ts:261-281).
-- View: Toggle Sidebar, Search, Show/Hide Terminal, Show/Hide Side Chat, tab items, Copy URL, Show Changes, Show Files, zoom items, full screen, Reload (appMenu.ts:283-415).
+- View: Toggle Sidebar, Search, Show/Hide Terminal, Show/Hide Side Chat, tab items, Copy URL, Show/Hide Changes, Show/Hide Files, zoom items, full screen, Reload (apps/desktop/electron/appMenu.ts).
 - History: Back, Forward, Previous Chat, Next Chat (appMenu.ts:417-436).
 - Window: see F070-04.
 - Help: Help, What's New, Support, Keyboard Shortcuts, Send Feedback, Start Performance Trace, Troubleshooting (Open Logs, Copy Diagnostics, Clear Cache and Restart...), Open-Source Licenses, Check for Updates on Windows/Linux (appMenu.ts:545-577).
-- Tray: Open <app name>, New Chat, 'Waiting for Approval' and 'Running' session lists, 'Stop All Agents...', 'Hand Back Screen Control', 'Stop Computer Use and Revoke Access...', Quick Ask, Screenshot to Chat, Window to Chat, Dictation (each with its chord), Shortcuts submenu, 'Check for Updates...', Quit (tray.ts:141-207).
+- Tray: Open <app name>, New Chat, 'Waiting for Approval' and 'Running' lists, 'Stop All Agents...', 'Hand Back Screen Control', 'Stop Computer Use and Revoke Access...', Quick Ask, Screenshot to Chat, Window to Chat, Dictation (each with its chord), Shortcuts submenu, 'Check for Updates...', Quit. AGI Code's running turns stand under 'Running' as one line that opens the Code tab (apps/desktop/electron/tray.ts; agiCodeWorkLine in quitGuard.ts).
 
 **Journey**
 
@@ -109,6 +110,9 @@ From reading the code. Not a test result.
 - Tray stays while an agent turn runs or computer use is granted (main.ts:1858-1864).
 - Tray falls back to a text-only tray if icon assets are missing (tray.ts:67-70).
 - Developer Tools item appears only in non-packaged builds (appMenu.ts:411-413).
+- Side chat (New side chat, View > Show Side Chat): a chat of its own beside the one the window shows. It sends, shows the answer, can stop it and opens as a full chat; beside a temporary chat it is temporary too, and it is not offered on a new chat (apps/web/features/desktop-host/components/SideChatPane.tsx).
+- Chat tabs carry the name of their chat, follow a new name and mark the one shown; a chat without a name reads 'Untitled chat' (apps/web/features/desktop-host/components/DesktopChatTabs.tsx).
+- A setting the app does not take answers with the reason in words, and Settings shows it: a setting that could not be saved on this computer, a shortcut that is taken, a CLI path that does not exist (apps/desktop/electron/settingRefused.ts; DesktopSettingsSection.tsx).
 
 **Incomplete**
 
@@ -117,7 +121,7 @@ From reading the code. Not a test result.
 
 **Present but disconnected or switched off**
 
-- View > Show Terminal and Show Side Chat are disabled until the page reports the pane (main.ts:1531-1556).
+- View > Show Terminal, Show Side Chat, Show Changes and Show Files are disabled until the page says it has that pane, and they read Hide while it is open (apps/desktop/electron/appMenu.ts; apps/web/features/code/use-show-pane.ts). Changes and Files belong to a coding session.
 
 **Not available**
 
@@ -211,7 +215,7 @@ From reading the code. Not a test result.
 | Empty (no tray) | With the switch off and no activity the tray is destroyed. | main.ts:1866-1869 |
 | Tray assets missing | Falls back to an empty icon and warns in the console. | tray.ts:67-70 |
 | Shortcut change refused | Native notification 'Shortcut not changed' with the reason. | tray.ts:86-88 |
-| No running agents | Stop All Agents is disabled and no session list shows. | tray.ts:146-150 |
+| No running agents | Stop All Agents is disabled and no 'Running' list shows; a turn in AGI Code counts as running. | tray.ts:146-150 |
 | No conversation | Copy URL, Open in New Window and Move Conversation items are disabled. | appMenu.ts:352, :455-461 |
 | Launch at login fails to save | Checkbox reverts and a warning is logged. | appMenu.ts:28-35 |
 | Linux without tray support | not handled in the code | tray.ts has no platform check beyond click handler |
@@ -226,6 +230,8 @@ What has actually been seen by a person is in the Status table above. This secti
 - `apps/desktop/electron/__tests__/tray.test.ts`: Tray shortcut changes, dictation chord, agent activity list.
 - `apps/web/features/desktop-host/__tests__/DesktopSettingsSection.test.tsx`: Settings rows on the page side.
 - `apps/web/features/desktop-host/__tests__/HostCommands.test.tsx`: Host commands reaching the page.
+- `apps/web/features/desktop-host/__tests__/SideChatPane.test.tsx`: Side chat: sends into a chat of its own, stops an answer, gives the words back when nothing was sent, temporary beside a temporary chat.
+- `apps/web/features/desktop-host/__tests__/DesktopChatTabs.test.tsx`: Tab names, the tab shown, closing and reopening.
 
 **Test scenarios**
 

@@ -57,7 +57,7 @@ describe('per-plan download and storage caps', () => {
     },
   );
 
-  it.each(['basic', 'premium', 'max', 'ultra'] as const)(
+  it.each(['premium', 'max', 'ultra'] as const)(
     'gives %s a whole-GiB download allowance funded within the cost share ceiling',
     (plan) => {
       const cap = getBillingPlanProductLimits(plan)?.monthlyDownloadBytes;

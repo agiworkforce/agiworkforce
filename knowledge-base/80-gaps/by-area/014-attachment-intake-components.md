@@ -216,7 +216,7 @@ revision: "f51d16e747"
 - Kind: partly there compared with Claude or ChatGPT (competitor evidence; source: comparison of 2026-11-22)
 - Apps: Web
 - Features: [F014-11](../../20-features/014-attachment-intake-components/F014-11-limits-duplicates-and-refusals.md), [F026-10](../../20-features/026-artifact-container-and-panel/F026-10-connected-data-status-refresh-and-artifact-usage-n.md), [F033-08](../../20-features/033-generated-sites-and-published-applications/F033-08-ai-calls-from-inside-an-app.md), [F096-09](../../20-features/096-artifact-and-generated-application-components/F096-09-publishing-to-a-hosted-link.md)
-- Detail: Paid plans take 500 MiB; Free and Basic take 25 MiB Paid plans take 500 MiB; Free and Basic take 25 MiB.
+- Detail: Paid plans take 500 MiB; Free takes 25 MiB Paid plans take 500 MiB; Free takes 25 MiB.
 - Evidence: packages/contracts/cloud-contracts/src/chat-attachment-policy.json:2,66-67; types/src/billing-catalog.ts:548-577,617
 
 ## CMP-XP1
@@ -685,7 +685,7 @@ revision: "f51d16e747"
 
 ## GAP-F014-07-03
 
-**Library submenu in the plus menu cannot search; only the AGI Work popover can.**
+**Library submenu in the plus menu cannot search; only the @ menu can.**
 
 - Kind: current behaviour differs from required (read in the code; source: feature page (code reading))
 - Features: [F014-07](../../20-features/014-attachment-intake-components/F014-07-attach-from-the-library-a-repository-or-a-folder.md)
@@ -708,7 +708,7 @@ revision: "f51d16e747"
 - Kind: current behaviour differs from required (read in the code; source: feature page (code reading))
 - Features: [F014-07](../../20-features/014-attachment-intake-components/F014-07-attach-from-the-library-a-repository-or-a-folder.md)
 - Detail: Affects: Web, desktop. Work needed: Send the existing asset id instead of the bytes.
-- Evidence: ComposerFilesMenu.tsx:164; WebChatPage.tsx:2684
+- Evidence: library-files.ts:164; WebChatPage.tsx:2684
 
 ## GAP-F014-07-NOTBUILT
 

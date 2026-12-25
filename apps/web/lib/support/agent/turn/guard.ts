@@ -366,7 +366,7 @@ export function stateValues(findings: readonly SupportToolFindings[]): ReadonlyS
 const PLAN_STATUS_VERBS: ReadonlySet<string> = new Set(['applied', 'activated']);
 
 /**
- * "Your Basic plan is applied" or "is activated" restates a subscription the
+ * "Your Premium plan is applied" or "is activated" restates a subscription the
  * checks show as active; an upgrade, downgrade or switch is never the fact of a
  * status. A plan the sentence names must be the plan a check shows.
  */

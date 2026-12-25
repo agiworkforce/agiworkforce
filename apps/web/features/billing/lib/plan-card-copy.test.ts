@@ -40,7 +40,7 @@ describe('plan card projects and storage line', () => {
   });
 
   it('states no set limit and the storage for a plan whose projects are unlimited', () => {
-    for (const plan of ['basic', 'premium'] as const) {
+    for (const plan of ['premium'] as const) {
       expect(getBillingPlanProductLimits(plan)?.projects, plan).toBe('unlimited');
       expect(individualPlanFeatures(plan, t), `${plan} card`).toContain(
         `Projects with no set limit and ${storageOf(plan)} of storage`,
@@ -51,7 +51,7 @@ describe('plan card projects and storage line', () => {
 
 describe('plan card Code line', () => {
   it('lists Code on every plan card whose plan includes it, from the plan display source', () => {
-    for (const plan of ['basic', 'premium', 'max', 'ultra'] as const) {
+    for (const plan of ['premium', 'max', 'ultra'] as const) {
       const label = planCodeFeatureLabel(plan);
       expect(label, plan).not.toBeNull();
       expect(individualPlanFeatures(plan, t), `${plan} card`).toContain(label);
@@ -81,7 +81,7 @@ describe('the Free card summary', () => {
   });
 
   it('keeps numbers off every plan card, which the pricing page leaves to the comparison', () => {
-    for (const plan of ['free', 'basic', 'premium', 'max', 'ultra'] as const) {
+    for (const plan of ['free', 'premium', 'max', 'ultra'] as const) {
       for (const line of individualPlanFeatures(plan, t, 'summary')) {
         expect(line, `${plan} card`).not.toMatch(/\d/);
       }

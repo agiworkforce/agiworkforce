@@ -49,7 +49,6 @@ describe('TIER_POLICIES, Free chat tier', () => {
     const free = getModelMetadataById(getVoiceLiveBackendModel('free'));
     const paid = getModelMetadataById(getVoiceLiveBackendModel('premium'));
     expect(getVoiceLiveBackendModel('free')).toBe(getRoutingSlotModel('voice_live_backend_free'));
-    expect(getVoiceLiveBackendModel('basic')).toBe(getRoutingSlotModel('voice_live_backend'));
     expect(getVoiceLiveBackendModel('premium')).toBe(getRoutingSlotModel('voice_live_backend'));
     expect(getVoiceLiveBackendModel('max')).toBe(getRoutingSlotModel('voice_live_backend'));
     expect(getVoiceLiveBackendModel('enterprise')).toBe(getRoutingSlotModel('voice_live_backend'));
@@ -280,14 +279,13 @@ describe('Task #26, TierPolicy declaration consolidation', () => {
     expect(getTierPolicy('premium').allowManualSelection).toBe(true);
   });
 
-  it('keeps Free Auto-only while basic gets the pro policy (2026-07-16 ladder)', () => {
+  it('keeps Free Auto-only, the removed Basic plan with it, and lets Premium pick', () => {
     expect(getTierPolicy('free').manualModelSelection).toBe(false);
     expect(getTierPolicy('free').allowManualSelection).toBe(false);
-    for (const alias of ['basic']) {
-      expect(getTierPolicy(alias).tier).toBe('premium');
-      expect(getTierPolicy(alias).manualModelSelection).toBe(true);
-      expect(getTierPolicy(alias).allowManualSelection).toBe(true);
-    }
+    expect(getTierPolicy('basic').tier).toBe('free');
+    expect(getTierPolicy('basic').manualModelSelection).toBe(false);
+    expect(getTierPolicy('premium').manualModelSelection).toBe(true);
+    expect(getTierPolicy('premium').allowManualSelection).toBe(true);
   });
 });
 

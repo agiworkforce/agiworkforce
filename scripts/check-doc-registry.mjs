@@ -19,6 +19,7 @@ const DOC_TIERS = new Set([
   'generated',
   'marketing',
   'product',
+  'qa',
   'research',
   'runbooks',
   'security',
@@ -39,6 +40,10 @@ const ROOT_DOCS = new Set([
   'SECURITY.md',
   'THIRD_PARTY_LICENSES.md',
 ]);
+
+// The two documents that sit above the tiers: the index, and the setup of the production machine,
+// which spans them all (D-2026-12-25-02).
+const DOCS_ROOT = new Set(['docs/README.md', 'docs/MAC_STUDIO_SETUP.md']);
 
 // Markdown that is not documentation: shipped content, tool-owned output,
 // byte-sensitive fixtures, and files a packaging step addresses by exact path.
@@ -118,7 +123,7 @@ function classify(file) {
   if (NON_DOC_FILES.has(file)) return null;
 
   if (file.startsWith('docs/')) {
-    if (file === 'docs/README.md') return null;
+    if (DOCS_ROOT.has(file)) return null;
     const tier = file.split('/')[1];
     return DOC_TIERS.has(tier)
       ? null
@@ -156,6 +161,8 @@ function checkStatusDocuments(files) {
     if (STATUS_EXEMPT.has(path.basename(file))) continue;
     if (STATUS_BASELINE.has(file)) continue;
     if (file.startsWith('docs/specs/')) continue;
+    // Test steps, named after the screen they test: the status page, the Tasks page.
+    if (file.startsWith('docs/qa/')) continue;
     if (NON_DOC_MARKDOWN.some((prefix) => file.startsWith(prefix))) continue;
     errors.push(
       `${file} is a status document. Status goes stale silently: put executable work in a docs/specs/<feature>/tasks.md, machine-readable state in a registry, and history in git.`,

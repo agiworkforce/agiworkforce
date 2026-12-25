@@ -238,7 +238,7 @@ revision: "f51d16e747"
 
 ## `docs/architecture/trust-boundaries.md`
 
-- **Outdated:** The policy table (lines 36-45) presents Local, own key and Cloud as uniform capabilities per app. **The code says:** Mobile and desktop Local and CLI Local are partial. The Electron shell refuses local inference outright, and CLI and VS Code Cloud chat need developer_surfaces (PREMIUM_AND_ABOVE_TIERS) while other apps need only managed_chat. The policy's VS Code Local and own-key entries match the code. (apps/desktop/electron/runtime/dispatcher.ts:3235-3244; apps/web/lib/free-chat-surface-policy.ts:96-113; apps/extension-vscode/README.md:~35-38; found by SYS-execution-boundaries)
+- **Outdated:** The policy table (lines 36-45) presents Local, own key and Cloud as uniform capabilities per app. **The code says:** Mobile and desktop Local and CLI Local are partial. The Electron shell refuses local inference outright, and CLI and VS Code Cloud chat need developer_surfaces (PAID_TIERS) while other apps need only managed_chat. The policy's VS Code Local and own-key entries match the code. (apps/desktop/electron/runtime/dispatcher.ts:3235-3244; apps/web/lib/free-chat-surface-policy.ts:96-113; apps/extension-vscode/README.md:~35-38; found by SYS-execution-boundaries)
 
 ## `docs/decisions/2026-09-15-founder-decisions.md D-2026-09-15-04 (Tauri not a public product, Electron sole public Desktop)`
 

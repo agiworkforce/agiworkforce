@@ -16,6 +16,7 @@ import { RELEASE_NOTES, releaseStateLine } from './release-notes-data';
 export const ATOM_MEDIA_TYPE = 'application/atom+xml';
 
 const CHANGELOG_PATH = '/changelog';
+const RELEASE_NOTES_PATH = '/release-notes';
 
 export const CHANGELOG_FEED_PATH = `${CHANGELOG_PATH}/feed.xml`;
 
@@ -140,7 +141,7 @@ export function renderAtomFeed(entries: readonly FeedEntry[]): string {
     `  <title>${escapeXml(CHANGELOG_FEED_TITLE)}</title>`,
     '  <subtitle>Dated releases and policy changes, newest first.</subtitle>',
     `  <link rel="self" type="${ATOM_MEDIA_TYPE}" href="${escapeXml(self)}"/>`,
-    `  <link rel="alternate" type="text/html" href="${escapeXml(absoluteUrl(CHANGELOG_PATH))}"/>`,
+    `  <link rel="alternate" type="text/html" href="${escapeXml(absoluteUrl(RELEASE_NOTES_PATH))}"/>`,
     `  <updated>${escapeXml(newest.updated)}</updated>`,
     '  <author>',
     `    <name>${escapeXml(LEGAL_ENTITY)}</name>`,

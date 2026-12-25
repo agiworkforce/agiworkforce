@@ -1,0 +1,32 @@
+.related {
+  display: grid;
+  gap: 2rem 4rem;
+  padding-block: var(--s-beat) var(--s-chapter);
+  border-block-start: 1px solid var(--s-line);
+}
+
+.related li {
+  border-block-end: 1px solid var(--s-line);
+}
+
+.related li:first-child {
+  border-block-start: 1px solid var(--s-line);
+}
+
+.related a {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-block-size: 3.5rem;
+  color: var(--s-ink);
+  font-size: var(--s-t-3);
+  font-weight: 540;
+  letter-spacing: -0.014em;
+  text-decoration: none;
+}
+
+@media (min-width: 60rem) {
+  .related {
+    grid-template-columns: minmax(0, 5fr) minmax(0, 6fr);
+  }
+}

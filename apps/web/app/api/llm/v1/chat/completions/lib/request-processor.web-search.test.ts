@@ -1,8 +1,4 @@
-import {
-  BILLING_PLAN_PRICING,
-  BILLING_PLAN_UNRECOGNIZED_CODE,
-  PRODUCT_NAMES,
-} from '@agiworkforce/types';
+import { BILLING_PLAN_PRICING, BILLING_PLAN_UNRECOGNIZED_CODE } from '@agiworkforce/types';
 import { afterAll, beforeAll, describe, it, expect, vi } from 'vitest';
 import { NextRequest } from 'next/server';
 import {
@@ -190,10 +186,10 @@ describe('getWorkModeEntitlementError', () => {
     );
   });
 
-  it.each(['free', 'basic', 'local-only', 'byok'])('rejects AGI Work for %s', (planTier) => {
+  it.each(['free', 'local-only', 'byok'])('rejects AGI Work for %s', (planTier) => {
     expect(getWorkModeEntitlementError('agiwork', planTier)).toEqual({
       code: 'agi_work_plan_required',
-      message: `${PRODUCT_NAMES.work} requires ${BILLING_PLAN_PRICING.premium.label} or higher.`,
+      message: `Multi-step tasks require ${BILLING_PLAN_PRICING.premium.label} or higher.`,
       requiredTier: 'premium',
     });
   });
@@ -206,16 +202,16 @@ describe('getWorkModeEntitlementError', () => {
   );
 
   it('does not gate ordinary chat through the AGI Work capability', () => {
-    expect(getWorkModeEntitlementError('chat', 'basic')).toBeNull();
+    expect(getWorkModeEntitlementError('chat', 'premium')).toBeNull();
     expect(getWorkModeEntitlementError(undefined, 'free')).toBeNull();
   });
 
-  it('returns a structured 403 before any Managed Cloud work starts for Basic', async () => {
+  it('returns a structured 403 before any Managed Cloud work starts for Free', async () => {
     const request = new NextRequest('https://agiworkforce.com/api/llm/v1/chat/completions', {
       method: 'POST',
       headers: {
         'content-type': 'application/json',
-        'idempotency-key': 'work-mode-basic-1',
+        'idempotency-key': 'work-mode-free-1',
         'x-agi-surface': 'web',
       },
       body: JSON.stringify({
@@ -227,17 +223,17 @@ describe('getWorkModeEntitlementError', () => {
 
     const result = await processRequest(request, {
       ok: true,
-      userId: 'user-basic',
+      userId: 'user-gated',
       token: 'session-token',
       subscription: {
-        id: 'sub-basic',
-        user_id: 'user-basic',
-        plan_tier: 'basic',
+        id: 'sub-gated',
+        user_id: 'user-gated',
+        plan_tier: 'free',
         status: 'active',
         current_period_start: new Date('2026-07-01T00:00:00Z'),
         current_period_end: new Date('2026-08-01T00:00:00Z'),
-        stripe_subscription_id: 'stripe-sub-basic',
-        stripe_price_id: 'stripe-price-basic',
+        stripe_subscription_id: 'stripe-sub-gated',
+        stripe_price_id: 'stripe-price-gated',
       },
     });
 

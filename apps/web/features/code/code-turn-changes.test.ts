@@ -27,8 +27,8 @@ describe('codeTurnFileChanges', () => {
     ]);
 
     expect(files).toEqual([
-      { path: 'a.py', kind: 'created', added: 12, removed: 1, undoable: false },
-      { path: 'b.py', kind: 'wrote', added: null, removed: null, undoable: false },
+      { path: 'a.py', kind: 'created', added: 12, removed: 1, undoable: false, diff: '' },
+      { path: 'b.py', kind: 'wrote', added: null, removed: null, undoable: false, diff: '' },
     ]);
   });
 

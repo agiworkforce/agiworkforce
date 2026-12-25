@@ -12284,7 +12284,7 @@
                   "WP209"
                 ],
                 "evidence": [
-                  "apps/web/features/chat/components/Composer/StyleSelector.tsx:29",
+                  "apps/web/features/chat/components/Composer/StyleMenu.tsx:29",
                   "apps/web/features/settings/sections/PersonalizationSection.tsx:39",
                   "packages/contracts/types/src/response-style-preferences.ts:104",
                   "apps/mobile/src/features/settings/personalization/index.tsx:400"
@@ -12352,7 +12352,7 @@
                   "W284"
                 ],
                 "evidence": [
-                  "apps/web/features/chat/components/Composer/StyleSelector.tsx:370",
+                  "apps/web/features/chat/components/Composer/StyleMenu.tsx:366",
                   "apps/web/features/chat/stores/style-store.ts:202"
                 ]
               },
@@ -14969,7 +14969,7 @@
               },
               "current": {
                 "status": "partly built",
-                "by_app": "Web enforces from the catalogue; mobile file limit missing. The doc table says Free 1, Basic 5, Premium 25, but the catalogue says Free 5 and the rest unlimited.",
+                "by_app": "Web enforces from the catalogue; mobile file limit missing. The catalogue says Free 5 and the rest unlimited.",
                 "ledger_ids": [],
                 "comparison_ids": [
                   "web row: Free plan project limit",
@@ -15246,8 +15246,7 @@
             }
           ],
           "unresolved_product_choices": [
-            "Paid plan project count: docs/product/definition.md says 5 on Basic and 25 on Premium; the billing catalogue sets no project limit on any paid plan. Free has 5 in both (lead decision 2026-12-04, record pending). Which is intended for the paid plans?",
-            "Should a chat started inside a project open as an ordinary chat (as both leaders do) or keep landing in AGI Work (decision D-2026-09-10-03, revisit trigger is the owner's answer; a web tester flagged it again)?",
+            "Paid plan project count: docs/product/definition.md and the billing catalogue should name the same number for Premium; the catalogue sets no project limit on any paid plan. Free has 5 (lead decision 2026-12-04, record pending).",
             "Match Claude Code Projects (one coordinator with parallel threads, beta, selected paid users only), or wait? Only one competitor documents it.",
             "Allow share-by-link to anyone signed in, outside a workspace, on individual plans (ChatGPT does; Claude does not).",
             "Allow sharing on Free, or keep sharing to workspaces only.",
@@ -15587,7 +15586,7 @@
               },
               "current": {
                 "status": "partly built",
-                "by_app": "Web: 20 files, 500 MiB paid, 25 MiB Free and Basic, images 20 MiB and 8000 px. Mobile: 25 MB each and per message, 20 files.",
+                "by_app": "Web: 20 files, 500 MiB paid, 25 MiB Free, images 20 MiB and 8000 px. Mobile: 25 MB each and per message, 20 files.",
                 "ledger_ids": [
                   "S14.23"
                 ],
@@ -20394,7 +20393,7 @@
               },
               "current": {
                 "status": "partly built",
-                "by_app": "Web has an outputs panel and Work mode; Desktop has the same sidebar equivalent.",
+                "by_app": "Web has an outputs panel for tasks; Desktop has the same sidebar equivalent.",
                 "ledger_ids": [],
                 "comparison_ids": [
                   "W-15 in scorecard"
@@ -30976,7 +30975,7 @@
                 ]
               },
               "requirement": {
-                "statement": "Users on any cloud plan add a remote MCP server by URL with optional credentials; the count is capped by plan (Free one, Basic five); discovered tools are reviewed before use; a failing server shows its reason.",
+                "statement": "Users on any cloud plan add a remote MCP server by URL with optional credentials; the count is capped by plan (Free one, Premium 25); discovered tools are reviewed before use; a failing server shows its reason.",
                 "basis": "requirement",
                 "source": "docs/product/definition.md, Entitlements (D-2026-12-07-04: custom MCP servers on every cloud plan, with Free's lower count) and requirements.md 16.7 MCP servers",
                 "fit_with_models_providers_subscription": "Plan caps in billing-catalog customMcpServers. Tool calls are routed per model through one MCP client, so any provider with tool calling works. Custom remote servers are Cloud-boundary; Local mode cannot call them without an explicit fork."
@@ -33649,7 +33648,7 @@
                 ]
               },
               "requirement": {
-                "statement": "A Work mode on every app that has a cloud account lets the user start an agent run from an outcome and receive deliverables.",
+                "statement": "On every app with a cloud account, a message that states an outcome can run as a multi-step task and return deliverables; no switch is needed.",
                 "basis": "inferred",
                 "source": "competitor parity; docs/product/definition.md says AGI keeps the one-home Chat and Work escalation",
                 "fit_with_models_providers_subscription": "The run uses any catalog model that passes the tool-use check, and the run records the model. Runs draw on the one AGI Subscription allowance, and the plan gate comes from packages/contracts/types/src/billing-catalog.ts. In Local mode on mobile and desktop there is no cloud Work; the screen must say so and offer sign-in or Upgrade, never route silently to a server."
@@ -33710,7 +33709,7 @@
                 "as_of": "2026-12-12",
                 "basis": "re-traced against main on 2026-12-12",
                 "surfaces": {
-                  "web": "Work mode in composer for Premium and up; locked press now shows an upgrade or notice (handleLockedWorkPress); Free gate follows D-2026-12-01 plan limits",
+                  "web": "The server runs a message as a multi-step task on Premium and up; on Free the reply is a single answer with a notice that names the plans (D-2026-12-24-01)",
                   "mobile": "WorkModeSwitch",
                   "desktop": "shows hosted web",
                   "cli": "not checked",
@@ -39884,7 +39883,7 @@
               "gap": "A person saw the Settings > Usage Voice row say 'No voice left until a limit above resets' while limits were not used (defect W-19, Basic and Premium accounts). Per-minute rate was not read from a catalog value in the comparison note.",
               "acceptance_criteria": [
                 "A Free account that has used its voice minutes sees a limit notice in voice and is offered Upgrade.",
-                "The Usage page shows a correct voice row for Basic, Premium and Free.",
+                "The Usage page shows a correct voice row for Premium and Free.",
                 "One call reduces the same quota on web and desktop."
               ],
               "verification": {
@@ -46166,7 +46165,7 @@
                   "apps/web/lib/e2b/gate.ts:16-30"
                 ]
               },
-              "gap": "A person saw a usage meter on the Free Upgrade page, against the Free-usage rule (W-18 minor defect). The Basic card omits Code while Code says it is included from Basic.",
+              "gap": "A person saw a usage meter on the Free Upgrade page, against the Free-usage rule (W-18 minor defect).",
               "acceptance_criteria": [
                 "Free: Code shows Upgrade, no meter.",
                 "Paid: a coding turn changes the shared usage figure used in chat.",
@@ -46293,7 +46292,6 @@
             "Whether to start coding work from Slack, and whether to support GitLab, which ChatGPT lists in beta and Claude does not for cloud.",
             "Whether to ship an official CI action, or leave CI to the CLI non-interactive mode.",
             "Which severity words the review uses: Claude uses Important, Nit, Pre-existing; Codex uses P0 and P1; AGI uses blocker, major, minor, nit.",
-            "How the Free plan describes Code: the page says included from Basic; the Basic upgrade card omits Code.",
             "Whether an unattended coding routine needs a per-user cost cap by default."
           ],
           "could_not_establish": [
@@ -48077,7 +48075,7 @@
                   "apps/web/db/neon/0301_routine_credit_cap.sql"
                 ]
               },
-              "gap": "Mobile does not show or enforce the cap; Free's Basic card does not list scheduled tasks.",
+              "gap": "Mobile does not show or enforce the cap.",
               "acceptance_criteria": [
                 "Create tasks until the cap; the next attempt names the limit.",
                 "Free sees Upgrade and no meter.",
@@ -52736,7 +52734,7 @@
                   "apps/web/lib/services/schedule-share-service.ts:75"
                 ]
               },
-              "gap": "Audit web-D P1: deleting a shared schedule leaves its link working and the owner cannot revoke it. Mobile cannot share.",
+              "gap": "Mobile cannot share.",
               "acceptance_criteria": [
                 "Open a schedule link signed in; a copy with no credentials is offered.",
                 "Delete the schedule; its link stops."
@@ -60952,7 +60950,7 @@
                   "apps/mobile/src/features/settings/cloud-billing/index.tsx:51"
                 ]
               },
-              "gap": "Two seen defects: Free upgrade page shows a usage meter against the owner decision (W-16, W-18). Known flaw: Free allowance is above Basic in some windows (audit/registers/known-flaws.md PLAN-PAID-ALLOWANCES-BELOW-FREE-01).",
+              "gap": "Two seen defects: Free upgrade page shows a usage meter against the owner decision (W-16, W-18).",
               "acceptance_criteria": [
                 "Sign in as Free on each app: the plan shows as Free and no meter appears on the upgrade screen.",
                 "Send until the Free limit: the message names the reset time and offers Upgrade only.",
@@ -61034,7 +61032,7 @@
               },
               "current": {
                 "status": "built",
-                "by_app": "Basic $7, Premium $20, Max $100, Ultra $200 defined once; shown on web pricing, desktop and mobile plan lists. Purchase is closed by the waitlist gate.",
+                "by_app": "Premium $20, Max $100, Ultra $200 defined once; shown on web pricing, desktop and mobile plan lists. Purchase is closed by the waitlist gate.",
                 "ledger_ids": [
                   "S81.03",
                   "S81.04",
@@ -61151,7 +61149,7 @@
                   "apps/web/app/pricing/page.tsx:1046"
                 ]
               },
-              "gap": "No yearly price for Basic, Premium, Max or Ultra.",
+              "gap": "No yearly price for Premium, Max or Ultra.",
               "acceptance_criteria": [
                 "Open pricing, switch to yearly: each individual plan shows its yearly price and saving.",
                 "Switch a monthly subscriber to yearly: the preview shows credit for unused time and the new renewal date."
@@ -61238,7 +61236,7 @@
                   "apps/mobile/src/features/settings/plans/index.tsx:59"
                 ]
               },
-              "gap": "Seen defect: Basic plan card 'What changes' omits scheduled tasks (W-16). Mobile list partial (MP9). Chrome unverified.",
+              "gap": "Mobile list partial (MP9). Chrome unverified.",
               "acceptance_criteria": [
                 "As Free, open a paid-only feature: the message names the plan that unlocks it.",
                 "Compare the plan card text with the catalog for every plan; no feature is missing.",
@@ -70961,7 +70959,7 @@
                   "apps/extension/src/features/cloud-bridge/clerkAuth.ts"
                 ]
               },
-              "gap": "Free and Basic accounts cannot use the CLI Cloud (CP5), matching Claude Code and not Codex.",
+              "gap": "Free accounts cannot use the CLI Cloud (CP5), matching Claude Code and not Codex.",
               "acceptance_criteria": [
                 "agi login prints a link and device code; approving in the browser signs in.",
                 "In an SSH or container session the same flow works.",

@@ -29,6 +29,14 @@ export const RETIRED_PLAN_KEYS = Object.freeze([
   'max_15x',
 ]);
 
+// Plans removed from the product whose key is an ordinary word (an auth scheme,
+// a notification type, a quality level). A literal counts only where it is used
+// as a plan: its line names a plan or tier, or it sits among other plan keys.
+export const REMOVED_PLAN_WORDS = Object.freeze(['basic']);
+
+const PLAN_KEYS_IN_LISTS = 'free|premium|max|ultra|team|team_premium|enterprise|byok';
+const PLAN_CONTEXT = /plan|tier|subscri/i;
+
 export const SCAN_ROOTS = Object.freeze(['apps', 'packages', 'crates', 'scripts']);
 
 const SOURCE_EXTENSIONS = new Set([
@@ -62,6 +70,22 @@ export const EXEMPT_PATHS = Object.freeze([
     why: 'this guard and its test name the retired keys',
   },
   {
+    prefix: 'scripts/billing/stripe-catalog-plan.mjs',
+    why: 'names the Stripe prices of the removed Basic plan so the sync can archive them',
+  },
+  {
+    prefix: 'scripts/check-plan-tier-predicates.mjs',
+    why: 'catches a raw comparison with the removed plan',
+  },
+  {
+    prefix: 'scripts/lib/client-trusted-authz.mjs',
+    why: 'a client that sends the removed plan is refused like one that sends a plan on sale',
+  },
+  {
+    prefix: 'scripts/research/',
+    why: 'dated research inputs, computed over the plans of their date',
+  },
+  {
     prefix: 'apps/desktop/src-tauri/src/core/llm/llm_router.rs',
     why: 'the unshipped Tauri build reads plan names from its own local sqlite rows, which no server migration reaches',
   },
@@ -87,14 +111,34 @@ function isCommentOrAssertion(line) {
   return /^(\/\/|\/\*|\*|#)/.test(trimmed) || /\bassert(_eq|_ne)?!?\(|\bexpect\(/.test(trimmed);
 }
 
+const REMOVED_WORD = new RegExp(
+  `(['"\`])(${REMOVED_PLAN_WORDS.join('|')})\\1|(?<![\\w.$'"\`-])(${REMOVED_PLAN_WORDS.join('|')}):(?!:)`,
+  'g',
+);
+const OTHER_PLAN_KEY = new RegExp(
+  `(['"\`])(?:${PLAN_KEYS_IN_LISTS})\\1|(?<![\\w.$-])(?:${PLAN_KEYS_IN_LISTS}):(?!:)`,
+);
+
+function removedPlanWords(lines, index) {
+  const line = lines[index];
+  const words = [...line.matchAll(REMOVED_WORD)].map((match) => match[2] ?? match[3]);
+  if (words.length === 0) return [];
+  const amongPlans = [lines[index - 1], line, lines[index + 1]].some(
+    (near) => near !== undefined && OTHER_PLAN_KEY.test(near),
+  );
+  return amongPlans || PLAN_CONTEXT.test(line) ? words : [];
+}
+
 export function findRetiredPlanKeys(text) {
   const pattern = literalPattern();
   const hits = [];
-  text.split('\n').forEach((line, index) => {
+  const lines = text.split('\n');
+  lines.forEach((line, index) => {
     if (isCommentOrAssertion(line)) return;
     pattern.lastIndex = 0;
     let match;
     while ((match = pattern.exec(line)) !== null) hits.push({ line: index + 1, key: match[2] });
+    for (const key of removedPlanWords(lines, index)) hits.push({ line: index + 1, key });
   });
   return hits;
 }

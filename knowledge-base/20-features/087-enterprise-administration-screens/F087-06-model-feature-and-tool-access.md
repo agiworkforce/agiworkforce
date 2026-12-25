@@ -13,6 +13,7 @@ basis: "code inspection"
 second_reader: "not sampled: statements are code readings that nobody has re-checked"
 last_reviewed: "2026-11-24"
 revision: "f51d16e747"
+corrected_on: "2026-12-25"
 ---
 # F087-06 Model, feature and tool access
 
@@ -235,6 +236,7 @@ From reading the code. Not a test result.
 | CLI cache too old or tampered | Ignored until a fresh read. | workspace_policy.rs:15-22,299-310 |
 | Existing sessions | Stopped on the next request. | WorkspaceFeatureControls.tsx:189 |
 | Offline | CLI: unread policy keeps MCP servers off with a message. Web: not handled beyond errors. | workspace_policy.rs:386-390 (unread_mcp_policy_refusal); web components searched, no offline handling found |
+| Controls or exceptions cannot be read | Web says so with 'Try again', and says that no exceptions are listed because they could not be loaded. Unpublishing a server for everyone, or hiding a plugin from everyone, asks first. | apps/web/features/workspace-console/components (WorkspaceFeatureControls and the MCP server and plugin panels) |
 
 ## 9. Verification
 

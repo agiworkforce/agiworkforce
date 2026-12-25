@@ -15,6 +15,26 @@ const projects = [
 ];
 
 describe('ConversationTitleMenu', () => {
+  it('stops a new name at the saved limit and says what it is', async () => {
+    const user = userEvent.setup();
+    render(
+      <ConversationTitleMenu
+        title="Domain strategy"
+        projects={projects}
+        onRename={vi.fn()}
+        onDelete={vi.fn()}
+      />,
+    );
+    await user.click(screen.getByRole('button', { name: /conversation options/i }));
+    await user.click(await screen.findByRole('menuitem', { name: /rename/i }));
+    const field = screen.getByRole('textbox', { name: 'Rename conversation' });
+
+    expect(field).toHaveAttribute('maxlength', '500');
+    fireEvent.change(field, { target: { value: 'n'.repeat(500) } });
+
+    expect(screen.getByText('A name can hold 500 characters.')).toBeInTheDocument();
+  });
+
   it('renders the title as a dropdown trigger', () => {
     render(
       <ConversationTitleMenu

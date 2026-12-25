@@ -8,13 +8,13 @@ import { useModelStore } from '../stores/modelStore';
 
 const FIXTURE_MODEL_ID = 'fixture-model';
 const SECOND_FIXTURE_MODEL_ID = 'fixture-model-secondary';
-const BASIC_MODEL_IDS = new Set(getAllowedModelsForTier('basic'));
+const PREMIUM_MODEL_IDS = new Set(getAllowedModelsForTier('premium'));
 const OPENAI_MAX_ONLY_MODEL_ID = getAllowedModelsForTier('max').find(
   (candidate) =>
-    getModelMetadata(candidate)?.provider === 'openai' && !BASIC_MODEL_IDS.has(candidate),
+    getModelMetadata(candidate)?.provider === 'openai' && !PREMIUM_MODEL_IDS.has(candidate),
 );
 if (!OPENAI_MAX_ONLY_MODEL_ID) {
-  throw new Error('Desktop model tests require a catalog OpenAI model above the Basic tier');
+  throw new Error('Desktop model tests require a catalog OpenAI model above the Premium tier');
 }
 const ANTHROPIC_MAX_MODEL_ID = getAllowedModelsForTier('max').find(
   (candidate) => getModelMetadata(candidate)?.provider === 'anthropic',
@@ -124,11 +124,11 @@ describe('modelStore', () => {
       expect(state.selectedProvider).toBe('managed_cloud');
     });
 
-    it('should block non-allowed model selection for basic plans and fall back to economy Auto', async () => {
+    it('should block non-allowed model selection on Premium and fall back to Auto', async () => {
       const { useModelStore } = await import('../stores/modelStore');
       const { useUnifiedAuthStore } = await import('../stores/auth');
 
-      useUnifiedAuthStore.setState({ plan: 'basic' });
+      useUnifiedAuthStore.setState({ plan: 'premium' });
 
       const store = useModelStore.getState();
       await store.selectModel(OPENAI_MAX_ONLY_MODEL_ID, 'openai');
@@ -142,9 +142,9 @@ describe('modelStore', () => {
   describe('tier restrictions', () => {
     it('should allow Premium additions on Team and every higher individual tier', async () => {
       const { getAllowedModelsForTier, isModelAllowedForTier } = await import('../constants/llm');
-      const basicModels = new Set(getAllowedModelsForTier('basic'));
+      const freeModels = new Set(getAllowedModelsForTier('free'));
       const premiumModel = getAllowedModelsForTier('premium').find(
-        (modelId) => !basicModels.has(modelId),
+        (modelId) => !freeModels.has(modelId),
       );
       expect(premiumModel).toBeDefined();
 
@@ -171,13 +171,13 @@ describe('modelStore', () => {
     it('should deny unknown phantom model ids on every managed-cloud tier', async () => {
       const { isModelAllowedForTier } = await import('../constants/llm');
 
-      expect(isModelAllowedForTier('unknown-codex-phantom-model', 'basic')).toBe(false);
+      expect(isModelAllowedForTier('unknown-codex-phantom-model', 'free')).toBe(false);
       expect(isModelAllowedForTier('unknown-codex-phantom-model', 'premium')).toBe(false);
       expect(isModelAllowedForTier('unknown-codex-phantom-model', 'max')).toBe(false);
       expect(isModelAllowedForTier('unknown-codex-phantom-model', 'enterprise')).toBe(false);
     });
 
-    it('should downgrade stale manual selections when plan tier is basic', async () => {
+    it('should downgrade stale manual selections when the plan does not include them', async () => {
       const { useModelStore, enforceModelTierRestriction } = await import('../stores/modelStore');
 
       useModelStore.setState({
@@ -185,7 +185,7 @@ describe('modelStore', () => {
         selectedProvider: 'openai',
       });
 
-      enforceModelTierRestriction('basic');
+      enforceModelTierRestriction('premium');
       await new Promise((resolve) => setTimeout(resolve, 0));
 
       const state = useModelStore.getState();

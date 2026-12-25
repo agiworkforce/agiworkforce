@@ -270,6 +270,7 @@
       "./sonner": "universal",
       "./switch": "universal",
       "./network-error": "universal",
+      "./platform-keys": "universal",
       "./search-shortcut": "universal",
       "./settings-nav": "universal",
       "./translate": "universal",

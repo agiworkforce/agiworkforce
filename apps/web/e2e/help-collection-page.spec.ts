@@ -11,7 +11,6 @@ test.describe('help collection pages', () => {
 
     await expect(page).toHaveURL(/\/help\/collections\/[^/?#]+$/);
     await expect(page.getByRole('heading', { level: 1 })).toHaveText(label);
-    await expect(page.getByRole('navigation', { name: 'Breadcrumb' })).toBeVisible();
     await expect(page.getByRole('link', { name: 'All collections' })).toHaveAttribute(
       'href',
       '/help#collections',

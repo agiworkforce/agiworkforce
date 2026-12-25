@@ -53,10 +53,12 @@ type CodeFactor = 'first' | 'second';
 
 export function MobileSignIn({
   addingAccount = false,
+  initialEmail,
   onNativeFallback,
   onSignUp,
 }: {
   addingAccount?: boolean;
+  initialEmail?: string;
   onNativeFallback: () => void;
   onSignUp: (email?: string) => void;
 }) {
@@ -75,7 +77,7 @@ export function MobileSignIn({
     appleSignInBuilt && appleAvailable,
   );
   const [step, setStep] = useState<SignInStep>('email');
-  const [email, setEmail] = useState('');
+  const [email, setEmail] = useState(initialEmail ?? '');
   const [admittedEmail, setAdmittedEmail] = useState('');
   const [password, setPassword] = useState('');
   const [code, setCode] = useState('');

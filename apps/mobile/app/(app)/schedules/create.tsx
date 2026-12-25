@@ -2,8 +2,9 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { View } from 'react-native';
 import { PressableBox } from '@/components/ui/PressableBox';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { useRouter, useLocalSearchParams } from 'expo-router';
+import { useFocusEffect, useRouter, useLocalSearchParams } from 'expo-router';
 import { ArrowLeft } from 'lucide-react-native';
+import { LoadingIndicator } from '@/components/ui/LoadingIndicator';
 import { Text } from '@/components/ui/Text';
 import { HEADER_TEXT_SCALE_LIMIT } from '@/src/ui/theme/tokens';
 import { Button } from '@/components/ui/Button';
@@ -80,8 +81,9 @@ export default function CreateScheduleScreen() {
   }, [fromConversation, params.agentId, selectedTemplate]);
 
   const isEditing = Boolean(existingSchedule);
-  const attemptedScheduleFetch = useRef(false);
+  const attemptedScheduleId = useRef<string | undefined>(undefined);
   const [formGeneration, setFormGeneration] = useState(0);
+  const [deleting, setDeleting] = useState(false);
   const formKey = [
     params.id,
     params.template,
@@ -92,11 +94,32 @@ export default function CreateScheduleScreen() {
     formGeneration,
   ].join('|');
 
-  const leaveScreen = useCallback(() => {
+  const focusedRef = useRef(true);
+  useFocusEffect(
+    useCallback(() => {
+      focusedRef.current = true;
+      return () => {
+        focusedRef.current = false;
+      };
+    }, []),
+  );
+
+  const clearForm = useCallback(() => {
     setFormGeneration((generation) => generation + 1);
+  }, []);
+
+  const leaveScreen = useCallback(() => {
+    clearForm();
     if (router.canGoBack()) router.back();
     else router.replace('/(app)/(tabs)/chat' as Parameters<typeof router.replace>[0]);
-  }, [router]);
+  }, [clearForm, router]);
+
+  // The request can end after the person went Back, when a second Back would
+  // leave the screen they are on now.
+  const leaveWhenDone = useCallback(() => {
+    if (focusedRef.current) leaveScreen();
+    else clearForm();
+  }, [clearForm, leaveScreen]);
 
   useEffect(() => {
     clearError();
@@ -108,20 +131,20 @@ export default function CreateScheduleScreen() {
       appMode === 'cloud' &&
       cloudUnlocked &&
       !existingSchedule &&
-      !attemptedScheduleFetch.current
+      attemptedScheduleId.current !== params.id
     ) {
-      attemptedScheduleFetch.current = true;
+      attemptedScheduleId.current = params.id;
       void fetchSchedules();
     }
   }, [appMode, cloudUnlocked, existingSchedule, fetchSchedules, params.id]);
 
   const handleSubmit = useCallback(
-    async (data: Partial<CreateScheduleInput>) => {
+    async (data: Partial<CreateScheduleInput>): Promise<boolean> => {
       if (!isEditing && !canCreateSchedule) {
         if (NATIVE_PURCHASES_AVAILABLE) {
           router.push('/(app)/settings/cloud-billing' as Parameters<typeof router.push>[0]);
         }
-        return;
+        return false;
       }
       try {
         if (isEditing && existingSchedule) {
@@ -131,11 +154,12 @@ export default function CreateScheduleScreen() {
             ...data,
             ...(params.projectId ? { projectId: params.projectId } : {}),
           } as Parameters<typeof createSchedule>[0]);
-          if (!created) return;
+          if (!created) return false;
         }
-        leaveScreen();
+        leaveWhenDone();
+        return true;
       } catch {
-        // Error is handled in the store and shown via the error banner on the list screen
+        return false;
       }
     },
     [
@@ -145,7 +169,7 @@ export default function CreateScheduleScreen() {
       createSchedule,
       updateSchedule,
       router,
-      leaveScreen,
+      leaveWhenDone,
       params.projectId,
     ],
   );
@@ -162,15 +186,18 @@ export default function CreateScheduleScreen() {
     if (!existingSchedule) return;
 
     confirmScheduleDeletion(existingSchedule.name, async () => {
-      if (await deleteSchedule(existingSchedule.id)) leaveScreen();
+      setDeleting(true);
+      const deleted = await deleteSchedule(existingSchedule.id);
+      if (deleted) leaveWhenDone();
+      setDeleting(false);
     });
-  }, [existingSchedule, deleteSchedule, leaveScreen]);
+  }, [existingSchedule, deleteSchedule, leaveWhenDone]);
 
   const handleRetryLoad = useCallback(() => {
-    attemptedScheduleFetch.current = true;
+    attemptedScheduleId.current = params.id;
     clearError();
     void fetchSchedules();
-  }, [clearError, fetchSchedules]);
+  }, [clearError, fetchSchedules, params.id]);
 
   if (!FEATURES.schedules) return <FeatureUnavailable feature="Scheduled tasks" />;
   if (appMode !== 'cloud' || !cloudUnlocked) {
@@ -201,7 +228,7 @@ export default function CreateScheduleScreen() {
           </Text>
           <Text className="mt-2 text-center text-sm leading-5 text-white/50">
             {NATIVE_PURCHASES_AVAILABLE
-              ? 'Upgrade to create unattended tasks in the daily AGI Cloud scheduling window.'
+              ? 'Upgrade to create tasks that AGI Cloud runs at the times you choose.'
               : 'Free Cloud chat remains available.'}
           </Text>
           {NATIVE_PURCHASES_AVAILABLE ? (
@@ -220,7 +247,18 @@ export default function CreateScheduleScreen() {
     );
   }
 
-  if (params.id && !existingSchedule && (!attemptedScheduleFetch.current || loading)) {
+  if (params.id && !existingSchedule && deleting) {
+    return (
+      <SafeAreaView
+        className="flex-1 items-center justify-center"
+        style={{ backgroundColor: colors.surfaceBase }}
+      >
+        <LoadingIndicator accessibilityLabel="Deleting schedule" />
+      </SafeAreaView>
+    );
+  }
+
+  if (params.id && !existingSchedule && (attemptedScheduleId.current !== params.id || loading)) {
     return (
       <SafeAreaView
         className="flex-1 items-center justify-center"
@@ -286,7 +324,7 @@ function ScheduleEditor({
 }: {
   existingSchedule: Schedule | undefined;
   initialData: Partial<Schedule> | undefined;
-  onSubmit: (data: Partial<CreateScheduleInput>) => void;
+  onSubmit: (data: Partial<CreateScheduleInput>) => Promise<boolean>;
   onLeave: () => void;
   onDelete: (() => void) | undefined;
   isLoading: boolean;

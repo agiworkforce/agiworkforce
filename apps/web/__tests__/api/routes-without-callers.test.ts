@@ -10,7 +10,7 @@ const API_ROOT = join(WEB_ROOT, 'app', 'api');
 
 const SKIP = /^(?:\.|node_modules$|\.next$|dist$|build$|out$|coverage$|target$|__mocks__$)/;
 const SOURCE = /\.(?:tsx?|mts|mjs|jsx?|rs|swift|kt|json|html|ya?ml)$/;
-const TEST_FILE = /\.(?:test|spec)\.[tj]sx?$/;
+const TEST_FILE = /\.(?:test|spec)\.[cm]?[tj]sx?$/;
 // A registry names a route by its file path, which is never a call to it.
 const ROUTE_FILE_PATH = /app\/api\/[^\s'"`]*route\.tsx?/g;
 const CODE_FILE = /\.(?:tsx?|mts|mjs|jsx?|rs|swift|kt)$/;
@@ -75,7 +75,7 @@ const CALLERLESS: ReadonlyArray<{ url: string; why: string }> = [
   },
   {
     url: '/api/pair/standing',
-    why: 'the Remote Control relay in services/signaling-server calls this at the URL configured as SIGNALING_STANDING_URL',
+    why: 'the relay AGI Code and Remote Control pair through asks this about each pairing (services/signaling-server/src/standing.ts), at the address in SIGNALING_STANDING_URL',
   },
 
   // Another surface or the browser reaches these without naming the path in
@@ -85,10 +85,6 @@ const CALLERLESS: ReadonlyArray<{ url: string; why: string }> = [
     why: 'the browser PUTs to the signed url this issues',
   },
   { url: '/api/uploads/knowledge-file/put', why: 'the browser PUTs to the signed url this issues' },
-  {
-    url: '/api/pair/standing',
-    why: 'the Remote Control relay calls this at the address in its SIGNALING_STANDING_URL setting',
-  },
   {
     url: '/api/download-beta',
     why: 'subscriber beta installer, reached by a link sent outside the product',

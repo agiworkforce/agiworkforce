@@ -11,6 +11,7 @@ import {
 import { PressableBox as Pressable } from '@/components/ui/PressableBox';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
+import { useTranslation } from 'react-i18next';
 import { Check, ChevronsUpDown } from 'lucide-react-native';
 import { Text } from '@/components/ui/Text';
 import { Card } from '@/components/ui/Card';
@@ -24,6 +25,7 @@ import type {
   TechnicalLevel,
 } from '@agiworkforce/types';
 import {
+  PERSONALIZATION_LIMITS,
   PRODUCT_COPYRIGHT_NAME,
   RESPONSE_LANGUAGE_AUTO,
   RESPONSE_STYLE_TRAITS,
@@ -41,10 +43,6 @@ import {
   PERSONALIZATION_STYLES,
   PERSONALIZATION_TECHNICAL_LEVELS,
 } from './constants';
-import {
-  PERSONALIZATION_NICKNAME_MAX_LENGTH,
-  PERSONALIZATION_OCCUPATION_MAX_LENGTH,
-} from './personalizationFieldLimits';
 import { TraitLevelSheet } from './TraitLevelSheet';
 import {
   FIELD_BORDER_WIDTH,
@@ -61,8 +59,6 @@ import { ScreenHeader } from '@/src/shared/components/cloud-screen';
 import { openWebContentPage } from '@/src/platform/webContentPage';
 import { contentColumn } from '@/src/shared/layout/contentColumn';
 import { keyboardAvoidingBehavior } from '@/src/features/chat/chrome/keyboardSafeComposer';
-
-const MAX_ABOUT_YOU_CHARS = 1500;
 
 const ACCEPTABLE_USE_PATH = '/acceptable-use';
 
@@ -251,6 +247,7 @@ function TraitRow({
 }
 
 export default function PersonalizationScreen() {
+  const { t } = useTranslation(['settings']);
   const router = useRouter();
   const c = useThemeColors();
   const { fontScale } = useWindowDimensions();
@@ -412,18 +409,41 @@ export default function PersonalizationScreen() {
     }
   }, [hasChanges, goBack]);
 
+  const tooLong = (value: string, limit: number, stored: string): string | null => {
+    if (value === stored) return null;
+    const over = value.trim().length - limit;
+    return over > 0 ? t('settings:fieldTooLong', { over, limit }) : null;
+  };
   const fullNameError =
     personalization.fullName.trim() !== '' && fullName.trim() === ''
       ? 'Enter your full name.'
-      : null;
-  const canSave = hasChanges && fullNameError === null;
+      : tooLong(fullName, PERSONALIZATION_LIMITS.fullName, personalization.fullName);
+  const aboutYouError = tooLong(
+    aboutYou,
+    PERSONALIZATION_LIMITS.aboutYou,
+    personalization.aboutYou ?? '',
+  );
+  const instructionsError = tooLong(
+    instructions,
+    PERSONALIZATION_LIMITS.instructions,
+    personalization.instructions,
+  );
+  const canSave =
+    hasChanges && fullNameError === null && aboutYouError === null && instructionsError === null;
 
   const handleSave = useCallback(() => {
     if (!canSave) return;
     draftDirtyRef.current = false;
     const trimmedName = fullName.trim();
     if (isCloud && trimmedName && trimmedName !== personalization.fullName.trim()) {
+      const owner = clerkUserId;
+      const savedName = personalization.fullName;
       api.patch('/api/me', { display_name: trimmedName }).catch((error: unknown) => {
+        if (useAuthStore.getState().clerkUserId !== owner) return;
+        const cloud = useCloudSettingsStore.getState();
+        if (cloud.personalization.fullName === trimmedName) {
+          cloud.setPersonalization({ fullName: savedName });
+        }
         Alert.alert(
           'Name not saved to your account',
           toUserMessage(error, 'Try again from Personalization.'),
@@ -469,6 +489,7 @@ export default function PersonalizationScreen() {
     emoji,
     setPersonalization,
     isCloud,
+    clerkUserId,
     personalization.fullName,
     goBack,
   ]);
@@ -534,7 +555,7 @@ export default function PersonalizationScreen() {
                 setNickname(value);
               }}
               placeholder="What should AGI call you?"
-              maxLength={PERSONALIZATION_NICKNAME_MAX_LENGTH}
+              maxLength={PERSONALIZATION_LIMITS.nickname}
               helper={`${PRODUCT_COPYRIGHT_NAME} uses your nickname in chat.`}
             />
             <LabeledInput
@@ -547,7 +568,7 @@ export default function PersonalizationScreen() {
               }}
               placeholder="e.g. Founder & Engineer"
               showExampleAtLargeSize
-              maxLength={PERSONALIZATION_OCCUPATION_MAX_LENGTH}
+              maxLength={PERSONALIZATION_LIMITS.occupation}
             />
             <LabeledInput
               reveal={reveal}
@@ -555,9 +576,10 @@ export default function PersonalizationScreen() {
               value={aboutYou}
               onChangeText={(value) => {
                 draftDirtyRef.current = true;
-                setAboutYou(value.slice(0, MAX_ABOUT_YOU_CHARS));
+                setAboutYou(value);
               }}
               placeholder="Interests, values or background to keep in mind"
+              error={aboutYouError}
               showExampleAtLargeSize
               multiline
             />
@@ -570,6 +592,7 @@ export default function PersonalizationScreen() {
                 setInstructions(value);
               }}
               placeholder="e.g. I prefer direct, technical answers..."
+              error={instructionsError}
               showExampleAtLargeSize
               multiline
               helper={

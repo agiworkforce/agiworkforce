@@ -135,6 +135,11 @@ export default function DirectorySyncAdminPage({
   const [scimBaseUrl, setScimBaseUrl] = useState<string>('');
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [readFailed, setReadFailed] = useState({
+    connections: false,
+    tokens: false,
+    groups: false,
+  });
   const [busy, setBusy] = useState(false);
   const [removalReceipt, setRemovalReceipt] = useState<RemovalReceipt | null>(null);
 
@@ -156,6 +161,11 @@ export default function DirectorySyncAdminPage({
         fetch(`/api/admin/directory-sync/groups${orgQuery}`, { credentials: 'include' }),
       ]);
 
+      setReadFailed({
+        connections: !connectionsResponse.ok,
+        tokens: !connectionsResponse.ok || !tokensResponse.ok,
+        groups: !connectionsResponse.ok || !groupsResponse.ok,
+      });
       if (!connectionsResponse.ok) {
         setError(await responseErrorMessage(connectionsResponse));
         setConnections([]);
@@ -180,6 +190,7 @@ export default function DirectorySyncAdminPage({
         setTokens(tokenBody.tokens ?? []);
       } else {
         setTokens([]);
+        setError(await responseErrorMessage(tokensResponse));
       }
 
       if (groupsResponse.ok) {
@@ -196,8 +207,10 @@ export default function DirectorySyncAdminPage({
       } else {
         setGroups([]);
         setCanManageRoles(false);
+        setError(await responseErrorMessage(groupsResponse));
       }
     } catch {
+      setReadFailed({ connections: true, tokens: true, groups: true });
       setError('Could not reach the directory sync API.');
     } finally {
       setLoading(false);
@@ -232,6 +245,8 @@ export default function DirectorySyncAdminPage({
       setDirectoryId('');
       setDisplayName('');
       await load();
+    } catch {
+      setError('Could not reach the directory sync API.');
     } finally {
       setBusy(false);
     }
@@ -258,6 +273,8 @@ export default function DirectorySyncAdminPage({
       const receipt = parseRemovalReceipt(await response.json().catch(() => null), orgQuery);
       setRemovalReceipt(receipt);
       await load();
+    } catch {
+      setError('Could not reach the directory sync API.');
     } finally {
       setBusy(false);
     }
@@ -338,6 +355,23 @@ export default function DirectorySyncAdminPage({
     }
   };
 
+  const askGroupRole = (group: GroupSummary, mappedRole: MappedRole | null) => {
+    if (group.member_count === 0) {
+      void updateGroupRole(group.id, mappedRole);
+      return;
+    }
+    const members = plural('counts.members', group.member_count, {
+      one: '{{count}} member',
+      other: '{{count}} members',
+    });
+    confirm({
+      title: `Map ${group.display_name} to ${mappedRole ?? 'member'}?`,
+      description: `This group has ${members}. Their workspace role follows the strongest mapping among their groups, so this can give them administration or take access away.`,
+      confirmLabel: 'Change mapping',
+      onConfirm: () => updateGroupRole(group.id, mappedRole),
+    });
+  };
+
   const revokeToken = async (tokenId: string) => {
     setBusy(true);
     setError(null);
@@ -352,6 +386,8 @@ export default function DirectorySyncAdminPage({
         return;
       }
       await load();
+    } catch {
+      setError('Could not reach the directory sync API.');
     } finally {
       setBusy(false);
     }
@@ -436,7 +472,9 @@ export default function DirectorySyncAdminPage({
 
         <section className="rounded-md border border-border bg-card p-5">
           <h2 className="text-h4 text-foreground">Connections</h2>
-          {connections.length === 0 && !loading ? (
+          {readFailed.connections ? (
+            <p className="mt-2 text-sm text-muted-foreground">The connections could not be read.</p>
+          ) : connections.length === 0 && !loading ? (
             <p className="mt-2 text-sm text-muted-foreground">No directory sync connection yet.</p>
           ) : (
             <ul className="mt-4 flex flex-col gap-3">
@@ -536,6 +574,10 @@ export default function DirectorySyncAdminPage({
             </div>
           ) : null}
 
+          {readFailed.tokens ? (
+            <p className="mt-4 text-sm text-muted-foreground">The tokens could not be read.</p>
+          ) : null}
+
           {tokens.length > 0 ? (
             <ul className="mt-4 flex flex-col gap-3">
               {tokens.map((token) => (
@@ -628,7 +670,9 @@ export default function DirectorySyncAdminPage({
             </p>
           ) : null}
 
-          {groups.length === 0 ? (
+          {readFailed.groups ? (
+            <p className="mt-4 text-sm text-muted-foreground">The groups could not be read.</p>
+          ) : groups.length === 0 ? (
             <p className="mt-4 text-sm text-muted-foreground">
               No groups have been pushed by your identity provider yet.
             </p>
@@ -654,8 +698,8 @@ export default function DirectorySyncAdminPage({
                       value={group.mapped_role ?? ''}
                       disabled={busy || !canManageRoles}
                       onChange={(event) =>
-                        void updateGroupRole(
-                          group.id,
+                        askGroupRole(
+                          group,
                           event.target.value === '' ? null : (event.target.value as MappedRole),
                         )
                       }
@@ -677,7 +721,9 @@ export default function DirectorySyncAdminPage({
 
         <section className="rounded-md border border-border bg-card p-5">
           <h2 className="text-h4 text-foreground">Recent IdP activity</h2>
-          {events.length === 0 ? (
+          {readFailed.connections ? (
+            <p className="mt-2 text-sm text-muted-foreground">The activity could not be read.</p>
+          ) : events.length === 0 ? (
             <p className="mt-2 text-sm text-muted-foreground">
               Nothing yet. If your IdP is configured and this stays empty, it is not reaching this
               deployment.

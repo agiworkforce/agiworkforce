@@ -35,7 +35,7 @@ feature here is promised to anyone, and the owners it cites win on detail.
   Enterprise SSO on a paid identity tier) say Coming soon and are refused by the server
   (D-2026-12-01-12). Decided. Implemented for Remote Control
   (`packages/contracts/types/src/remote-control-release.ts`); for Enterprise SSO it is a Coming
-  soon label on `/enterprise` and `/business` and a server refusal in
+  soon label on `/enterprise` and a server refusal in
   `apps/web/lib/server/sso/sso-route-guard.ts` (`packages/contracts/types/src/sso-release.ts`).
 - Uploads ship with basic checks and no malware scan (D-2026-12-01-10). Decided.
 
@@ -63,10 +63,10 @@ are owned by `audit/blockers/`, `scripts/check-audit-progress.mjs` and `audit/pl
   (D-2026-12-02-05). Decided.
 - Build the subscriber price-change email before any repricing (D-2026-12-02-21). Decided.
 - Downgrades revoke paid services only (D-2026-11-28-28, CAP-093). Decided.
-- Open founder questions that touch paid plans: open questions 1, 2, 5, 8 and 16 to 18 in
-  `audit/decisions/open-questions.md` (organization policy over a personal plan, partial output
-  billing, Enterprise promotions, two unmapped plan keys, paid project limits, Chrome on Basic,
-  Cloud in the CLI and VS Code on Free). Open.
+- Open founder questions that touch paid plans: open questions 1, 2, 5, 8, 16 and 18
+  in `audit/decisions/open-questions.md` (organization policy over a personal plan, partial output
+  billing, Enterprise promotions, two unmapped plan keys, paid project limits, Cloud in the CLI and
+  VS Code on Free). Open.
 
 ### Trust, safety and privacy hardening (register Phase 1)
 

@@ -741,7 +741,7 @@
       },
       {
         "command": "agi-workforce.showWork",
-        "title": "AGI Code: Show Work",
+        "title": "AGI Code: Show Tasks",
         "icon": "$(cloud)"
       },
       {

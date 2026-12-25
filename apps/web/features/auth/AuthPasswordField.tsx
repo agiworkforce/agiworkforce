@@ -9,7 +9,7 @@ import { useAuthCopy } from './authCopy';
 import { AuthField } from './AuthField';
 
 const TOGGLE_CLASS =
-  'auth-inline absolute end-0 bottom-1 flex size-11 items-center justify-center rounded-compact text-text-secondary transition-colors hover:text-text-primary';
+  'auth-inline absolute end-1 bottom-1.5 flex size-11 items-center justify-center rounded-compact text-text-secondary transition-colors hover:text-text-primary';
 const TOGGLE_ICON_SIZE = 20;
 const ACTIVATION_KEYS = new Set(['Enter', ' ']);
 

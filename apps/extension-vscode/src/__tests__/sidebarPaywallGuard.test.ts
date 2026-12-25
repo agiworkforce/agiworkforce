@@ -67,7 +67,7 @@ describe('resolveTier account-owned entitlement', () => {
   it('uses the cached account tier', async () => {
     stubConfiguration();
 
-    await expect(resolveTier(fresh('basic'), neverLoads)).resolves.toBe('basic');
+    await expect(resolveTier(fresh('premium'), neverLoads)).resolves.toBe('premium');
   });
 
   it.each(['free', 'ultra', 'team', 'enterprise'] as const)(
@@ -89,7 +89,7 @@ describe('resolveTier account-owned entitlement', () => {
   });
 
   it('replaces a stale cached tier immediately after account sign-in', async () => {
-    const context = makeContext('basic');
+    const context = makeContext('premium');
     const configUpdate = vi.fn();
     vi.mocked(vscode.workspace.getConfiguration).mockReturnValue({
       get: vi.fn(),

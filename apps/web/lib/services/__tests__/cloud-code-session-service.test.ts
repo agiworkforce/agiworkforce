@@ -128,7 +128,7 @@ type EgressHostResolutionModule = typeof import('@/lib/e2b/egress-host-resolutio
 type SessionStoreModule = typeof import('@/lib/e2b/session-store');
 type UserConnectorToolsModule = typeof import('@/lib/user-connector-tools');
 
-const PLAN_TIER = 'basic';
+const PLAN_TIER = 'premium';
 const MAX_SESSIONS = getPlanMaxSandboxes(PLAN_TIER);
 const ACTIVE_STATES = ['provisioning', 'ready', 'running'];
 
@@ -685,7 +685,12 @@ function createFakeDb(): FakeDb {
       return [{ count }] as unknown as T[];
     }
     if (sql.includes('select *') && sql.includes('from cloud_code_sessions')) {
-      const matched = rows.filter((row) => matchesWhere(sql, row, params, now));
+      // The approval lookup has its own WHERE and its own tables; its live test runs it.
+      const sessionSql = sql.replace(
+        /exists \([\s\S]*?\) as awaiting_approval/,
+        'awaiting_approval',
+      );
+      const matched = rows.filter((row) => matchesWhere(sessionSql, row, params, now));
       return applyLimit(sql, matched) as unknown as T[];
     }
     if (sql.includes('update cloud_code_sessions')) {

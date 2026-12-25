@@ -838,6 +838,8 @@ async fn execute(active: Arc<Active>, surface: &str) -> Result<(), DeveloperSess
         } else {
             body["agi_work_plan_approval"] = serde_json::json!(true);
         }
+    } else {
+        body["work_mode"] = serde_json::json!("auto");
     }
     if let Some(target) = &attachment_target {
         super::attachment_recovery::begin_send(

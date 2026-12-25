@@ -282,7 +282,6 @@ vi.mock('@shared/stores/thinking-store', () => ({
     }),
 }));
 
-vi.mock('../StyleSelector', () => ({ StyleSelector: () => <div /> }));
 const CATALOGUE_ENTRIES = vi.hoisted(() => [
   {
     id: 'future-preview-model',

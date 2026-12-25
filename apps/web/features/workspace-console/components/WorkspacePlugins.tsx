@@ -386,6 +386,18 @@ export function WorkspacePlugins() {
     );
   };
 
+  const askToHide = (name: string, who: string, apply: () => void) => {
+    confirm({
+      title: `Hide ${name} from ${who}?`,
+      description:
+        'They lose this plugin and its skills at once. Choose another setting to give it back.',
+      confirmLabel: 'Hide it',
+      cancelLabel: 'Keep it',
+      destructive: true,
+      onConfirm: apply,
+    });
+  };
+
   const askToRetire = (plugin: OrganizationPluginSummary) => {
     confirm({
       title: `Retire ${plugin.name}?`,
@@ -516,9 +528,13 @@ export function WorkspacePlugins() {
                         label={`Setting for ${plugin.name}`}
                         value={plugin.installPreference}
                         disabled={change.isPending}
-                        onChange={(value) =>
-                          change.mutate({ pluginId: plugin.id, installPreference: value })
-                        }
+                        onChange={(value) => {
+                          const apply = () =>
+                            change.mutate({ pluginId: plugin.id, installPreference: value });
+                          if (value === 'not_available') {
+                            askToHide(plugin.name, 'everyone', apply);
+                          } else apply();
+                        }}
                       />
                       {hint ? (
                         <span className="text-xs" style={{ color: 'var(--text-3)' }}>
@@ -533,9 +549,21 @@ export function WorkspacePlugins() {
                       plugin={plugin}
                       groups={data.groups}
                       disabled={change.isPending}
-                      onSave={(groupSettings) =>
-                        change.mutate({ pluginId: plugin.id, groupSettings })
-                      }
+                      onSave={(groupSettings) => {
+                        const apply = () => change.mutate({ pluginId: plugin.id, groupSettings });
+                        const hidden = groupSettings.find(
+                          (setting) =>
+                            setting.installPreference === 'not_available' &&
+                            !plugin.groupSettings.some(
+                              (before) =>
+                                before.groupId === setting.groupId &&
+                                before.installPreference === 'not_available',
+                            ),
+                        );
+                        if (!hidden) return apply();
+                        const group = data.groups.find((entry) => entry.id === hidden.groupId);
+                        askToHide(plugin.name, group?.name ?? 'that group', apply);
+                      }}
                     />
                   </div>
                 ) : null}

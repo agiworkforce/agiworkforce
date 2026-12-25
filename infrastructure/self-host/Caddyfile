@@ -1,0 +1,74 @@
+# The only way in. cloudflared hands every visitor's request to this gateway, which does what the
+# hosting platform did in front of the app: it decides who the visitor is, and what is not public.
+#
+# Nothing the visitor wrote about themselves survives. Cloudflare sets CF-Connecting-IP and
+# CF-IPCountry itself; the cf-region and position headers need the "Add visitor location headers"
+# switch, and `live.sh check` proves from outside that a forged value never arrives.
+{
+	auto_https off
+	admin off
+	persist_config off
+	log {
+		level WARN
+	}
+}
+
+:8080 {
+	map {header.CF-IPCountry} {country} {
+		"" ""
+		XX ""
+		T1 ""
+		default {header.CF-IPCountry}
+	}
+
+	@relay host {$AGI_RELAY_HOST}
+	handle @relay {
+		request_header -X-Forwarded-*
+		reverse_proxy relay:4000 {
+			header_up X-Forwarded-For {header.CF-Connecting-IP}
+			header_up X-Forwarded-Proto https
+			# An open pairing is closed gently when the gateway itself is replaced.
+			stream_close_delay 30s
+		}
+	}
+
+	@wrong_host not host {$AGI_HOSTS} {$AGI_RELAY_HOST}
+	respond @wrong_host "unknown host" 421
+
+	# The scheduler reaches these on the inner network. The workflow queue has no password of its own
+	# off the hosting platform, so a stranger who could post to it could run its steps.
+	@inner path /api/cron /api/cron/* /.well-known/workflow /.well-known/workflow/*
+	respond @inner 404
+
+	@probe path /.well-known/agi-gateway
+	respond @probe "address={header.CF-Connecting-IP} country={country} region={header.CF-Region-Code}" 200 {
+		close
+	}
+
+	# The app reads at most this much of a body and would cut a longer one off without saying so.
+	request_body {
+		max_size {$AGI_MAX_BODY}
+	}
+
+	request_header -X-Vercel-*
+	request_header -X-Real-IP
+	request_header -X-Forwarded-*
+	request_header -Forwarded
+	request_header -X-Middleware-*
+
+	reverse_proxy {$AGI_WEB} {
+		# Answers stream word by word, and an update holds new requests until the app is back.
+		flush_interval -1
+		lb_try_duration 90s
+		lb_try_interval 500ms
+		# Compressing here would hold a streamed answer back; Cloudflare compresses on the way out.
+		header_up Accept-Encoding identity
+		header_up X-Real-IP {header.CF-Connecting-IP}
+		header_up X-Forwarded-For {header.CF-Connecting-IP}
+		header_up X-Forwarded-Proto https
+		header_up X-Vercel-IP-Country {country}
+		header_up X-Vercel-IP-Country-Region {header.CF-Region-Code}
+		header_up X-Vercel-IP-Latitude {header.CF-IPLatitude}
+		header_up X-Vercel-IP-Longitude {header.CF-IPLongitude}
+	}
+}

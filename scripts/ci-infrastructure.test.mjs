@@ -198,7 +198,10 @@ test('every affected small-runner job prepares memory after checkout and before 
     const prepare = steps.findIndex((step) => step.uses === `./${ACTION}`);
     const install = steps.findIndex((step) => step.run === 'pnpm install --frozen-lockfile');
     assert.ok(prepare > checkout && prepare < install, `${name}:${id}`);
-    assert.equal(steps[prepare].if, 'github.event.repository.private == true');
+    assert.equal(
+      steps[prepare].if,
+      "github.event.repository.private == true && runner.environment == 'github-hosted'",
+    );
   }
 });
 
@@ -436,27 +439,25 @@ test('the public matrix consumes one complete proof and the exact built images w
   }
 });
 
-test('footer measurements survive standard assertion failure but exclude setup failure and cancellation', () => {
+test('the first-view baseline survives standard assertion failure but excludes setup failure and cancellation', () => {
   const steps = workflow('web-public-matrix.yml').jobs['public-matrix'].steps;
   const standard = steps.find(
     (step) => step.name === 'Run the public acceptance matrix at this width',
   );
-  const footer = steps.find(
-    (step) => step.name === 'Measure the shared footer and public frontend baseline',
-  );
+  const baseline = steps.find((step) => step.name === 'Capture the public frontend baseline');
   assert.equal(standard.id, 'public_standard');
   assert.equal(standard['continue-on-error'], undefined);
   assert.equal(
-    footer.if,
-    "${{ !cancelled() && (steps.public_standard.outcome == 'success' || steps.public_standard.outcome == 'failure') }}",
+    baseline.if,
+    "${{ !cancelled() && matrix.width == 390 && (steps.public_standard.outcome == 'success' || steps.public_standard.outcome == 'failure') }}",
   );
-  const outcomes = [...footer.if.matchAll(/steps\.public_standard\.outcome == '([^']+)'/g)].map(
+  const outcomes = [...baseline.if.matchAll(/steps\.public_standard\.outcome == '([^']+)'/g)].map(
     (match) => match[1],
   );
   assert.deepEqual(outcomes.sort(), ['failure', 'success']);
   for (const unavailable of ['skipped', 'cancelled', ''])
     assert.ok(!outcomes.includes(unavailable));
-  assert.ok(steps.indexOf(standard) < steps.indexOf(footer));
+  assert.ok(steps.indexOf(standard) < steps.indexOf(baseline));
 });
 
 test('Rust auditing has one cache owner and reports without issue-writing permissions', () => {

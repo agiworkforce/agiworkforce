@@ -106,7 +106,7 @@ vi.mock('@/lib/services/managed-usage-request-service', async (importOriginal) =
   fingerprintManagedUsageRequest: vi.fn(() => 'request-hash'),
   reserveManagedUsageRequest: vi.fn(),
   markManagedUsageProviderStarted: vi.fn(),
-  reserveManagedUsageProviderStep: vi.fn(async () => ({
+  coverManagedUsageStep: vi.fn(async () => ({
     operationResult: 'covered',
     estimatedCostCents: 2,
   })),

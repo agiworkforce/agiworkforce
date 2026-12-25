@@ -14,9 +14,13 @@ export const SITE_URL = (process.env['NEXT_PUBLIC_APP_URL'] ?? CANONICAL_SITE_UR
   '',
 );
 
+/** The wordmark. Authenticator entries and passkey prompts store it, so it does not change with search copy. */
 export const SITE_NAME = PRODUCT_BRAND;
 
-export const SITE_ALTERNATE_NAME = COMPANY_SITE_NAME;
+/** The name search results, share cards and structured data use: the one people write and search for. */
+export const SITE_DISPLAY_NAME = COMPANY_SITE_NAME;
+
+export const SITE_ALTERNATE_NAMES = [PRODUCT_BRAND, new URL(CANONICAL_SITE_URL).hostname] as const;
 
 export const SITE_LEGAL_NAME = LEGAL_ENTITY;
 
@@ -26,7 +30,7 @@ export const OG_IMAGE = {
   url: `${OG_IMAGE_PATH}?v=2`,
   width: 1200,
   height: 630,
-  alt: `${PRODUCT_BRAND}: ChatGPT, Claude, Gemini and more in one app, beside a preview of the chat workspace`,
+  alt: `${COMPANY_SITE_NAME}: models from OpenAI, Anthropic, Google and more in one AI workspace, beside a preview of the chat`,
 } as const;
 
 export const OG_IMAGE_URL = `${SITE_URL}${OG_IMAGE.url}`;

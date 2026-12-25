@@ -108,7 +108,7 @@ export function agiWorkPlanningDirective(goal: AgiWorkGoal): string {
     'file creation',
   ];
   const lines = [
-    `You are about to start an AGI Work run with tools (${tools.join(', ')}).`,
+    `You are about to start a multi-step task with tools (${tools.join(', ')}).`,
     `Objective: ${goal.goal}`,
   ];
   if (goal.constraints) lines.push(`Constraints: ${goal.constraints}`);

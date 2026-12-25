@@ -175,6 +175,8 @@ function humanizeStatus(status: string): string {
 interface OverageBody {
   enabled?: boolean;
   available_microusd?: number;
+  self_serve?: boolean;
+  on_hold?: boolean;
 }
 
 function overageAvailableCreditsOf(body: OverageBody): number {
@@ -289,7 +291,10 @@ export function BillingSection() {
   const [billingDetailsRefresh, setBillingDetailsRefresh] = useState(0);
   const [overageEnabled, setOverageEnabled] = useState(false);
   const [overageAvailableCredits, setOverageAvailableCredits] = useState(0);
+  const [overageRead, setOverageRead] = useState<'loading' | 'ready' | 'failed'>('loading');
   const [overagePending, setOveragePending] = useState(false);
+  const [creditsSoldOnFree, setCreditsSoldOnFree] = useState(false);
+  const [creditsOnHold, setCreditsOnHold] = useState(false);
   const [overageError, setOverageError] = useState<string | null>(null);
   const [planState, setPlanState] = useState<PlanChangeState | null>(null);
   const [dispute, setDispute] = useState<OpenDispute | null>(null);
@@ -460,8 +465,10 @@ export function BillingSection() {
   );
   const hasStripeBilling = billingInitialized && billingSource === 'stripe';
   const canBuyTopUps =
-    isManagedPaid &&
-    (billingSource === 'stripe' || billingSource === 'apple' || billingSource === 'google');
+    (isFreeTier && creditsSoldOnFree) ||
+    (isManagedPaid &&
+      (billingSource === 'stripe' || billingSource === 'apple' || billingSource === 'google'));
+  const holdsCredits = overageAvailableCredits > 0 || creditsOnHold;
   const readsPlanState = hasStripeBilling && isManagedPaid;
   const endingSoon = planState
     ? planState.cancelAt !== null
@@ -493,6 +500,23 @@ export function BillingSection() {
       setInvoices({ status: 'idle', items: [] });
       return;
     }
+    setOverageRead('loading');
+    void fetch('/api/billing/overage', { credentials: 'include' })
+      .then((response) => {
+        if (!response.ok) throw new Error(`HTTP ${response.status}`);
+        return response.json() as Promise<OverageBody>;
+      })
+      .then((body) => {
+        if (cancelled) return;
+        setOverageEnabled(body.enabled === true);
+        setOverageAvailableCredits(overageAvailableCreditsOf(body));
+        setCreditsSoldOnFree(body.self_serve === true);
+        setCreditsOnHold(body.on_hold === true);
+        setOverageRead('ready');
+      })
+      .catch(() => {
+        if (!cancelled) setOverageRead('failed');
+      });
     if (!hasStripeBilling) {
       setPaymentMethods({ status: 'ready', items: [] });
       setInvoices({ status: 'ready', items: [] });
@@ -500,16 +524,6 @@ export function BillingSection() {
     }
     setPaymentMethods({ status: 'loading', items: [] });
     setInvoices({ status: 'loading', items: [] });
-    void fetch('/api/billing/overage', { credentials: 'include' })
-      .then((response) => (response.ok ? (response.json() as Promise<OverageBody>) : null))
-      .then((body) => {
-        if (cancelled || !body) return;
-        setOverageEnabled(body.enabled === true);
-        setOverageAvailableCredits(overageAvailableCreditsOf(body));
-      })
-      .catch(() => {
-        if (!cancelled) setOverageError('Your overage setting could not be read.');
-      });
     void (async () => {
       const [paymentResult, invoiceResult] = await Promise.allSettled([
         fetch('/api/billing/payment-methods', { credentials: 'include' }).then(async (response) => {
@@ -1228,7 +1242,19 @@ export function BillingSection() {
         />
       ) : null}
 
-      {canBuyTopUps && (
+      {overageRead === 'failed' ? (
+        <p
+          role="alert"
+          style={{ margin: 0, color: 'var(--settings-destructive-text)', fontSize: 14 }}
+        >
+          Your credit balance could not be read. What you bought has not changed.{' '}
+          <button type="button" onClick={() => setBillingDetailsRefresh((value) => value + 1)}>
+            Try again
+          </button>
+        </p>
+      ) : null}
+
+      {overageRead !== 'failed' && (canBuyTopUps || holdsCredits) && (
         <div
           style={{
             display: 'flex',
@@ -1245,12 +1271,18 @@ export function BillingSection() {
               id="overage-toggle-label"
               style={{ margin: 0, fontSize: 14, fontWeight: 600, color: 'var(--text-1)' }}
             >
-              Keep going after a usage limit
+              {isFreeTier ? 'Use credits on Free' : 'Keep going after a usage limit'}
             </p>
             <p style={{ margin: 'var(--space-1) 0 0', fontSize: 12, color: 'var(--text-3)' }}>
-              {overageAvailableCredits > 0
-                ? `Spend your credits when a usage limit stops you. ${formatCreditAmount(overageAvailableCredits)} available.`
-                : 'Spend your credits when a usage limit stops you. Buy credits above to use this.'}
+              {creditsOnHold
+                ? 'Your credits are on hold while we check a purchase. Contact support if this looks wrong.'
+                : isFreeTier && !creditsSoldOnFree
+                  ? `Free cannot spend credits right now. They stay on your account until they expire, and a paid plan can use them. ${formatCreditAmount(overageAvailableCredits)} available.`
+                  : isFreeTier
+                    ? `Credits pay for what Free does not include, and when your Free usage is used up. ${formatCreditAmount(overageAvailableCredits)} available.`
+                    : overageAvailableCredits > 0
+                      ? `Spend your credits when a usage limit stops you. ${formatCreditAmount(overageAvailableCredits)} available.`
+                      : 'Spend your credits when a usage limit stops you. Buy credits above to use this.'}
             </p>
             {overageError && (
               <p
@@ -1377,7 +1409,10 @@ export function BillingSection() {
         )}
       </section>
 
-      {hasStripeBilling ? <BillingPaymentHistory refreshKey={billingDetailsRefresh} /> : null}
+      <BillingPaymentHistory
+        refreshKey={billingDetailsRefresh}
+        onlyWithPurchases={!hasStripeBilling}
+      />
 
       <DowngradeReviewDialog
         open={downgradeOpen}

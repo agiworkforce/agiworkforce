@@ -99,14 +99,14 @@ export function StartWorkSheet({
             <PressableBox
               onPress={handleClose}
               accessibilityRole="button"
-              accessibilityLabel="Close new task"
+              accessibilityLabel="Close"
               hitSlop={8}
               style={{ width: 40, height: 40, alignItems: 'center', justifyContent: 'center' }}
             >
               <X size={20} color={colors.textSecondary} />
             </PressableBox>
             <Text variant="subheading" style={{ flex: 1, color: colors.textPrimary }}>
-              New task
+              Run this task again
             </Text>
           </View>
 
@@ -244,7 +244,7 @@ export function StartWorkSheet({
               onPress={handleSubmit}
               disabled={submitting || !goal.trim()}
               accessibilityRole="button"
-              accessibilityLabel="Start task"
+              accessibilityLabel="Run again"
               accessibilityState={{ disabled: submitting || !goal.trim() }}
               style={{
                 minHeight: 50,
@@ -262,7 +262,7 @@ export function StartWorkSheet({
               <Text
                 style={{ color: colors.accentText, fontWeight: '700', fontSize: typeScale.body }}
               >
-                {submitting ? 'Starting…' : 'Start task'}
+                {submitting ? 'Starting…' : 'Run again'}
               </Text>
             </PressableBox>
           </View>

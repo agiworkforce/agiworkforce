@@ -154,7 +154,7 @@ describe('shared LibraryView', () => {
     });
 
     it('takes the plan from the shared tier store when the host does not pass it', async () => {
-      useTierStore.setState({ tier: 'basic' });
+      useTierStore.setState({ tier: 'premium' });
       const { unmount } = render(
         <LibraryView transport={makeTransport({ listPage: meterPage() })} />,
       );
@@ -956,31 +956,25 @@ describe('shared LibraryView', () => {
     });
   });
 
-  describe('handing a file to chat, AGI Work and projects', () => {
+  describe('handing a file to chat and projects', () => {
     it('offers no hand-off actions for a host that supplies none', async () => {
       render(<LibraryView transport={makeTransport()} />);
       await screen.findByText('quarterly-report.pdf');
       openRowMenu('quarterly-report.pdf');
 
       expect(screen.queryByRole('menuitem', { name: 'Add to chat' })).toBeNull();
-      expect(screen.queryByRole('menuitem', { name: 'Add to Work' })).toBeNull();
       expect(screen.queryByRole('menuitem', { name: 'Add to project' })).toBeNull();
       expect(screen.queryByRole('menuitem', { name: 'Share link' })).toBeNull();
     });
 
-    it('hands the item itself to the host for chat and for AGI Work', async () => {
+    it('hands the item itself to the host for chat', async () => {
       const addToChat = vi.fn(async () => {});
-      const addToWork = vi.fn(async () => {});
-      render(<LibraryView transport={makeTransport({ addToChat, addToWork })} />);
+      render(<LibraryView transport={makeTransport({ addToChat })} />);
       await screen.findByText('quarterly-report.pdf');
 
       openRowMenu('quarterly-report.pdf');
       fireEvent.click(screen.getByRole('menuitem', { name: 'Add to chat' }));
       await waitFor(() => expect(addToChat).toHaveBeenCalledWith(ITEM));
-
-      openRowMenu('quarterly-report.pdf');
-      fireEvent.click(screen.getByRole('menuitem', { name: 'Add to Work' }));
-      await waitFor(() => expect(addToWork).toHaveBeenCalledWith(ITEM));
     });
 
     it('shows a failed hand-off on the row instead of dropping it', async () => {
@@ -999,7 +993,6 @@ describe('shared LibraryView', () => {
     it('never offers hand-off actions from Recently deleted', async () => {
       const transport = makeTransport({
         addToChat: vi.fn(async () => {}),
-        addToWork: vi.fn(async () => {}),
       });
       render(<LibraryView transport={transport} />);
       await screen.findByText('quarterly-report.pdf');
@@ -1011,7 +1004,6 @@ describe('shared LibraryView', () => {
 
       expect(screen.getByRole('menuitem', { name: 'Restore' })).toBeTruthy();
       expect(screen.queryByRole('menuitem', { name: 'Add to chat' })).toBeNull();
-      expect(screen.queryByRole('menuitem', { name: 'Add to Work' })).toBeNull();
     });
 
     it('adds the file to the project picked from the host folder list', async () => {
@@ -1201,6 +1193,47 @@ describe('shared LibraryView', () => {
   });
 
   describe('empty states', () => {
+    it('uploads a pick one file at a time, and keeps the rest when one is refused', async () => {
+      const uploadFiles = vi.fn(async ([file]: File[]) => {
+        if (file!.name === 'empty.txt') {
+          throw new Error('"empty.txt" is empty. Add content to the file and try again.');
+        }
+      });
+      const transport = makeTransport({ uploadFiles });
+      render(<LibraryView transport={transport} />);
+      await screen.findByText('quarterly-report.pdf');
+      const input = document.querySelector('input[type="file"]') as HTMLInputElement;
+      const pick = ['empty.txt', ...Array.from({ length: 21 }, (_, index) => `f${index}.txt`)].map(
+        (name) => new File([name], name, { type: 'text/plain' }),
+      );
+      Object.defineProperty(input, 'files', { value: pick });
+      fireEvent.change(input);
+
+      expect((await screen.findByRole('alert')).textContent).toBe(
+        '21 of 22 files were added. "empty.txt" is empty. Add content to the file and try again.',
+      );
+      expect(uploadFiles.mock.calls.map(([files]) => files)).toEqual(pick.map((file) => [file]));
+      expect(transport.listPage).toHaveBeenCalledTimes(2);
+    });
+
+    it('stops at the upload rate limit and says how many files were added', async () => {
+      const uploadFiles = vi.fn(async ([file]: File[]) => {
+        if (file!.name !== 'f0.txt') {
+          throw Object.assign(new Error('Too many requests'), { status: 429 });
+        }
+      });
+      render(<LibraryView transport={makeTransport({ uploadFiles })} />);
+      await screen.findByText('quarterly-report.pdf');
+      const input = document.querySelector('input[type="file"]') as HTMLInputElement;
+      Object.defineProperty(input, 'files', {
+        value: Array.from({ length: 5 }, (_, index) => new File(['x'], `f${index}.txt`)),
+      });
+      fireEvent.change(input);
+
+      expect((await screen.findByRole('alert')).textContent).toContain('1 of 5 files were added.');
+      expect(uploadFiles).toHaveBeenCalledTimes(2);
+    });
+
     it('offers an upload from an empty library that a host can upload to', async () => {
       render(
         <LibraryView
@@ -1480,7 +1513,7 @@ describe('shared LibraryView', () => {
     });
 
     it('hands the typed question and the file to askAboutFile, then clears the composer', async () => {
-      const askAboutFile = vi.fn();
+      const askAboutFile = vi.fn(async () => {});
       const transport = makeTransport({
         listPage: pageOf([DOC_ITEM]),
         askAboutFile,
@@ -1494,7 +1527,70 @@ describe('shared LibraryView', () => {
       fireEvent.click(screen.getByRole('button', { name: 'Ask' }));
 
       expect(askAboutFile).toHaveBeenCalledWith(DOC_ITEM, 'What is the Q3 revenue?');
-      expect((input as HTMLInputElement).value).toBe('');
+      await waitFor(() => expect((input as HTMLInputElement).value).toBe(''));
+    });
+
+    it('keeps the question and says why when the file could not be attached', async () => {
+      const transport = makeTransport({
+        listPage: pageOf([DOC_ITEM]),
+        askAboutFile: vi.fn(async () => {
+          throw new Error('HTTP 500');
+        }),
+      });
+      render(<LibraryView transport={transport} />);
+
+      fireEvent.click(await screen.findByRole('button', { name: 'Open quarterly-report.pdf' }));
+      const input = await screen.findByLabelText('Ask about this file');
+      fireEvent.change(input, { target: { value: 'What is the Q3 revenue?' } });
+      fireEvent.click(screen.getByRole('button', { name: 'Ask' }));
+
+      expect(await screen.findByRole('alert')).toBeTruthy();
+      expect((input as HTMLInputElement).value).toBe('What is the Q3 revenue?');
+    });
+
+    it('shows a failed download in the viewer it was asked for in', async () => {
+      const transport = makeTransport({
+        listPage: pageOf([DOC_ITEM]),
+        fetchAsset: vi.fn(async () => jsonResponse({}, false)),
+      });
+      render(<LibraryView transport={transport} />);
+
+      fireEvent.click(await screen.findByRole('button', { name: 'Open quarterly-report.pdf' }));
+      const viewer = await screen.findByTestId('library-file-viewer');
+      fireEvent.click(
+        within(viewer).getByRole('button', { name: 'Download quarterly-report.pdf' }),
+      );
+
+      expect((await within(viewer).findByRole('alert')).textContent).toContain('on our side');
+    });
+
+    it('says a text preview failed, and loads it on another try', async () => {
+      const note = { ...DOC_ITEM, file_name: 'notes.txt', mime_type: 'text/plain' };
+      const fetchAsset = vi
+        .fn()
+        .mockResolvedValueOnce(jsonResponse({}, false))
+        .mockResolvedValue(
+          jsonResponse({
+            kind: 'text',
+            text: 'The code word is VELA-74.',
+            truncated: false,
+            fileName: 'notes.txt',
+          }),
+        );
+      const transport = makeTransport({
+        listPage: pageOf([note]),
+        fetchAsset,
+        textPreviewUri: (uri) => `${uri}/text`,
+      });
+      render(<LibraryView transport={transport} />);
+
+      fireEvent.click(await screen.findByRole('button', { name: 'Open notes.txt' }));
+      const viewer = await screen.findByTestId('library-file-viewer');
+
+      expect((await within(viewer).findByRole('alert')).textContent).toContain('on our side');
+      expect(within(viewer).queryByText(/available for this file inline/)).toBeNull();
+      fireEvent.click(within(viewer).getByRole('button', { name: 'Try again' }));
+      expect(await within(viewer).findByText('The code word is VELA-74.')).toBeTruthy();
     });
 
     it('omits the ask composer entirely when the host offers no askAboutFile', async () => {

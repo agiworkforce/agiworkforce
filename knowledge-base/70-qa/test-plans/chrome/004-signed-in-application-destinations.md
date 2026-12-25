@@ -9,7 +9,7 @@ area: "4"
 ---
 # Chrome · 4. Signed-in application destinations
 
-17 items. For each one: find it in the app, do it like a person, compare what you see with **Expected**, then record the result in `results/chrome/results.csv` under the same ID.
+17 items. Expected behaviour and where to find it; the test steps are in [docs/qa](../../../../docs/qa/INDEX.md). Compare what you see with **Expected**, then record the result in `results/chrome/results.csv` under the same ID.
 
 The line **Code** says what the code audit found and whether the code it pointed to is still there today. It is not proof that the feature works.
 
@@ -19,10 +19,6 @@ The line **Code** says what the code audit found and whether the code it pointed
 - **Code:** done. Evidence present: apps/extension/src/side_panel.ts:13656; apps/extension/src/side_panel.ts:11533; apps/extension/src/side_panel.ts:8968
 - **Where to find it:** Side panel header > New chat (pen icon) (labels found in the code)
 - **Needs:** a signed-in account
-- **Steps:**
-  1. Open the AGI side panel while signed in.
-  2. Click the pen icon in the header whose tooltip and accessible name is New chat.
-  3. Look for an empty chat with the composer ready to type in.
 
 ## S4.02 Existing conversation.
 
@@ -30,10 +26,6 @@ The line **Code** says what the code audit found and whether the code it pointed
 - **Code:** done. Evidence moved: apps/extension/src/side_panel.ts:6728 (quoted code not found in the file now); apps/extension/src/side_panel.ts:12901
 - **Where to find it:** Side panel header > Recent chats (clock icon) (labels found in the code)
 - **Needs:** a signed-in account with at least one saved chat
-- **Steps:**
-  1. Click the clock icon in the header to open Recent chats.
-  2. Click a chat title in the list.
-  3. Look for that chat's transcript and check that the composer lets you send a new message to continue it.
 
 ## S4.03 Conversation search.
 
@@ -41,11 +33,6 @@ The line **Code** says what the code audit found and whether the code it pointed
 - **Code:** done. Evidence moved: apps/extension/src/side_panel.ts:6700 (quoted code not found in the file now); apps/extension/src/features/background/conversation-history.ts:1597
 - **Where to find it:** Side panel header > Recent chats (clock icon) > Search recent chats (labels found in the code)
 - **Needs:** a signed-in account with several saved chats
-- **Steps:**
-  1. Click the clock icon in the header to open Recent chats.
-  2. Click the Search recent chats field and type a word from a past chat title or message.
-  3. Check that only matching past chats are listed.
-  4. Click one of them and check that its transcript opens.
 
 ## S4.06 Projects index.
 
@@ -81,15 +68,10 @@ The line **Code** says what the code audit found and whether the code it pointed
 
 ## S4.13 Work-task home.
 
-- **Expected:** A home for agentic work where the user states a goal for an autonomous multi-step (AGI Work) run and can reach their recent work.
+- **Expected:** A home for tasks where the user states a goal for an autonomous multi-step run and can reach their recent work.
 - **Code:** done. Evidence present: apps/extension/src/side_panel.ts:11163; apps/extension/src/features/cloud-bridge/managedChatHandler.ts:776
-- **Where to find it:** AI Assistant button above the composer > AGI Work switch; recent work under More (...) > Tasks (labels found in the code)
-- **Needs:** a paid account with the AGI Work capability (a Free account sees a gated note instead)
-- **Steps:**
-  1. Click the AI Assistant button above the composer to open the model menu.
-  2. Turn on the AGI Work switch.
-  3. Type a goal in the composer and send it. Check that a multi-step AGI Work run starts.
-  4. Click More (...) > Tasks and check that the run appears in the list of recent work.
+- **Where to find it:** New chat > write a goal that needs several steps > Send (no switch: the server decides); recent tasks under More (...) > Tasks (labels found in the code)
+- **Needs:** a paid account with the multi-step task capability (a Free account sees a gated note instead)
 
 ## S4.14 Active-task dashboard.
 
@@ -98,11 +80,6 @@ The line **Code** says what the code audit found and whether the code it pointed
 - **Needs:** live-web
 - **Where to find it:** More (...) > Tasks (labels found in the code)
 - **Needs:** a signed-in account with at least one running or finished task
-- **Steps:**
-  1. Click More (...) in the header, then click Tasks.
-  2. Look at the list: each row shows a title, a state label and a time.
-  3. Check whether any finished tasks can be hidden or filtered out.
-  4. Click All tasks on the web at the bottom to compare the full list.
 
 ## S4.15 Task details and transcript.
 
@@ -111,10 +88,6 @@ The line **Code** says what the code audit found and whether the code it pointed
 - **Needs:** live-web
 - **Where to find it:** More (...) > Tasks > Open on a task row (labels found in the code)
 - **Needs:** a signed-in account with a task that has a conversation
-- **Steps:**
-  1. Click More (...) in the header, then click Tasks.
-  2. Click Open on a task row.
-  3. Look for a new browser tab on the AGI web app at that task's chat.
 
 ## S4.16 Approvals inbox.
 
@@ -130,11 +103,6 @@ The line **Code** says what the code audit found and whether the code it pointed
 - **Code:** done. Evidence moved: apps/extension/src/side_panel.ts:9190 (quoted code not found in the file now); apps/extension/src/side_panel.ts:9283 (quoted code not found in the file now); apps/extension/src/features/side-panel/schedulesSection.ts:916; apps/extension/src/features/side-panel/schedulesSection.ts:1195
 - **Where to find it:** More (...) > Shortcuts > Schedules (labels found in the code)
 - **Needs:** a signed-in account
-- **Steps:**
-  1. Click More (...) in the header, then click Shortcuts. This opens the settings page on Shortcuts.
-  2. Scroll to the Schedules heading.
-  3. Click New schedule, fill in Name, Instructions and Repeat, then click Create schedule.
-  4. In the list, use Pause or Resume, Run now, Edit and Delete on a row, and check each result against Expected.
 
 ## S4.18 Routine details.
 
@@ -142,10 +110,6 @@ The line **Code** says what the code audit found and whether the code it pointed
 - **Code:** done. Evidence present: apps/extension/src/features/side-panel/schedulesSection.ts:1090; apps/extension/src/features/side-panel/schedulesSection.ts:1118; apps/extension/src/features/side-panel/schedulesSection.ts:876; apps/extension/src/features/side-panel/schedulesSection.ts:893
 - **Where to find it:** More (...) > Shortcuts > Schedules > a schedule row > Runs (labels found in the code)
 - **Needs:** a schedule that has at least one run
-- **Steps:**
-  1. Open the Schedules section as in S4.17.
-  2. Click Runs on a schedule row.
-  3. Look for the Instructions text (shown under Prompt), the Next and Last times on the row, and the list of past runs under Runs.
 
 ## S4.25 Artifact gallery.
 
@@ -161,21 +125,12 @@ The line **Code** says what the code audit found and whether the code it pointed
 - **Code:** done. Evidence moved: apps/extension/src/side_panel.ts:678 (quoted code not found in the file now); apps/extension/src/side_panel.ts:11238 (quoted code not found in the file now); apps/extension/src/side_panel.ts:13377
 - **Where to find it:** More (...) > Usage, or Options > Account > Plan and usage > Open (labels found in the code)
 - **Needs:** a seeded Free account and a seeded paid account; on Free the Usage row is hidden and only Upgrade may show
-- **Steps:**
-  1. Click More (...) in the header and read the Usage row, which shows a percent meter.
-  2. Click Usage. A new tab opens the AGI web usage page.
-  3. Compare the page with Expected for this account's plan: percent used and reset time per window and recent history, never plan usage in credits.
 
 ## S4.41 Personal settings.
 
 - **Expected:** A personal settings destination lets the signed-in user view and change their own preferences (profile, appearance, personalization, notifications) and saves them.
 - **Code:** done. Evidence moved: apps/extension/src/side_panel.ts:6590 (quoted code not found in the file now); apps/extension/src/side_panel.ts:7392 (quoted code not found in the file now)
 - **Where to find it:** More (...) > Extension settings > Options (left menu); Account for the autofill profile (labels found in the code)
-- **Steps:**
-  1. Click More (...) in the header, then click Extension settings. This opens the Permissions page.
-  2. Click Options in the left menu. Change a notification setting or the Theme under Appearance.
-  3. Click Account in the left menu and open Autofill profile (optional). Change a field and save it.
-  4. Reopen the page and check that the changes were kept.
 
 ## S4.44 Help and feedback.
 
@@ -183,7 +138,3 @@ The line **Code** says what the code audit found and whether the code it pointed
 - **Code:** unverified. Evidence none: the ledger gives no code location
 - **Needs:** live-web
 - **Where to find it:** More (...) > Help (labels found in the code)
-- **Steps:**
-  1. Click More (...) in the header, then click Help. This opens the settings page on Help.
-  2. Check the Help center, Documentation and Contact support rows. Each has an Open link that opens the AGI web app in a new tab.
-  3. Look for a way to send product feedback or a bug report inside the product.

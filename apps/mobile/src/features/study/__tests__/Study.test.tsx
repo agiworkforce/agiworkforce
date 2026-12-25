@@ -42,10 +42,18 @@ jest.mock('expo-router', () => {
 });
 
 const mockCreateConversation = jest.fn();
+const mockDiscardUnsentConversation = jest.fn(async () => undefined);
 jest.mock('@/stores/chatStore', () => ({
   useChatStore: (
-    selector: (state: { createConversation: typeof mockCreateConversation }) => unknown,
-  ) => selector({ createConversation: mockCreateConversation }),
+    selector: (state: {
+      createConversation: typeof mockCreateConversation;
+      discardUnsentConversation: typeof mockDiscardUnsentConversation;
+    }) => unknown,
+  ) =>
+    selector({
+      createConversation: mockCreateConversation,
+      discardUnsentConversation: mockDiscardUnsentConversation,
+    }),
 }));
 
 import React from 'react';
@@ -182,6 +190,20 @@ describe('StudyScreen', () => {
     expect(screen.getByTestId('study-topic').props.value).toBe('');
   });
 
+  it('puts away the chat it made when the study session cannot start, and keeps the topic', async () => {
+    mockCreateConversation.mockResolvedValue(CONVERSATION_ID);
+    (api.post as jest.Mock).mockRejectedValue(new Error('down'));
+    render(<StudyScreen />);
+
+    fireEvent.changeText(screen.getByTestId('study-topic'), 'Photosynthesis');
+    fireEvent.press(screen.getByTestId('study-start'));
+
+    expect(await screen.findByText('The study session could not be started.')).toBeTruthy();
+    expect(mockDiscardUnsentConversation).toHaveBeenCalledWith(CONVERSATION_ID);
+    expect(screen.getByTestId('study-topic').props.value).toBe('Photosynthesis');
+    expect(useRouter().replace).not.toHaveBeenCalled();
+  });
+
   it('keeps Start off until there is a topic', () => {
     render(<StudyScreen />);
     fireEvent.press(screen.getByTestId('study-start'));
@@ -260,6 +282,18 @@ describe('StudyModeBanner', () => {
 
     expect(await screen.findByText(STUDY_MODE_OFF_NOTE)).toBeTruthy();
     expect(screen.getByLabelText('Turn study mode back on')).toBeTruthy();
+  });
+
+  it('still offers study mode back in a chat it was left in before a restart', async () => {
+    (api.get as jest.Mock).mockResolvedValue({
+      sessions: [session({ endedAt: '2026-10-19T09:00:00.000Z' })],
+    });
+    (api.post as jest.Mock).mockResolvedValue({ session: session() });
+    render(<StudyModeBanner conversationId={CONVERSATION_ID} />);
+
+    expect(await screen.findByText(STUDY_MODE_OFF_NOTE)).toBeTruthy();
+    fireEvent.press(screen.getByLabelText('Turn study mode back on'));
+    expect(await screen.findByText('Studying: Spanish past tense · Practise it')).toBeTruthy();
   });
 
   it('stays hidden in a chat that is not a study session', async () => {

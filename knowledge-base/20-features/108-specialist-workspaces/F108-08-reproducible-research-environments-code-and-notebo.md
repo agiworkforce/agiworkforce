@@ -13,6 +13,7 @@ basis: "code inspection"
 second_reader: "not sampled: statements are code readings that nobody has re-checked"
 last_reviewed: "2026-11-24"
 revision: "f51d16e747"
+corrected_on: "2026-12-25"
 ---
 # F108-08 Reproducible research environments (code and notebooks)
 
@@ -68,7 +69,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 
 - Signed in on web.
 - Managed Code enabled on the deployment and priceable: AGI_E2B_EXECUTION on, a sandbox provider key set and a compute rate present (apps/web/lib/e2b/gate.ts:20-27).
-- Managed compute private beta not switched off (apps/web/lib/managed-compute-gate.ts:40-58; error 'Managed compute is temporarily unavailable. Use Local or BYOK in the meantime, or try again shortly.' execute/route.ts:52-56).
+- Managed compute private beta not switched off (apps/web/lib/managed-compute-gate.ts:40-58; error 'Managed compute is temporarily unavailable. Use a local model or your own key in the meantime, or try again shortly.' execute/route.ts:52-56).
 - A Code session created on the notebook template and in state ready (cloud-code-session-service.ts:1781-1800).
 
 **Screens and controls**
@@ -220,7 +221,7 @@ From reading the code. Not a test result.
 | State | Behaviour | Source |
 |---|---|---|
 | Deployment not provisioned | capabilityUnavailable 'Managed Code is not enabled for this deployment'. | execute/route.ts:49-51 |
-| Beta gate off | capabilityUnavailable with Use Local or BYOK message. | execute/route.ts:52-56 |
+| Beta gate off | capabilityUnavailable with the same message. | execute/route.ts:52-56 |
 | Session provisioning, closed or failed | Conflict errors; cannot run. | cloud-code-session-service.ts:1781-1800 |
 | Session busy | 'Code session is busy; wait and try again'. | cloud-code-session-service.ts:1597 |
 | Cell fails in Run all | Stops, completed false, later cells not run. | run-all/route.ts:216-225 |

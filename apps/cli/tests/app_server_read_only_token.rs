@@ -1,3 +1,5 @@
+mod support;
+
 use std::io::Read;
 use std::process::{Child, Command, Output, Stdio};
 use std::time::{Duration, Instant};
@@ -58,7 +60,7 @@ fn run_to_exit(command: &mut Command, limit: Duration) -> Output {
 
 fn trust_workspace(workspace: &std::path::Path, home: &std::path::Path) {
     let output = run_to_exit(
-        Command::new(env!("CARGO_BIN_EXE_agi"))
+        support::agi()
             .arg("init")
             .current_dir(workspace)
             .env("HOME", home)
@@ -82,7 +84,7 @@ fn start_with_query_tokens(read_only_token: Option<&str>) -> Output {
     let workspace = tempdir().expect("workspace");
     let home = tempdir().expect("home");
     trust_workspace(workspace.path(), home.path());
-    let mut command = Command::new(env!("CARGO_BIN_EXE_agi"));
+    let mut command = support::agi();
     command
         .arg("app-server")
         .arg("--listen")

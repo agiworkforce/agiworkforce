@@ -1525,10 +1525,10 @@ describe('getE2BExecutor, per-user sandbox quota', () => {
   it('scales the sandbox ceiling with the plan', async () => {
     const { getE2BExecutor } = await import('../runtime');
 
-    listedSandboxes = liveSandboxesFor('user-basic', getPlanMaxSandboxes('basic'));
-    expect(await getE2BExecutor(scope('conv-b', 'user-basic', 'basic'))).toBeNull();
+    listedSandboxes = liveSandboxesFor('user-premium', getPlanMaxSandboxes('premium'));
+    expect(await getE2BExecutor(scope('conv-b', 'user-premium', 'premium'))).toBeNull();
 
-    listedSandboxes = liveSandboxesFor('user-max15', getPlanMaxSandboxes('basic'));
+    listedSandboxes = liveSandboxesFor('user-max15', getPlanMaxSandboxes('premium'));
     expect(await getE2BExecutor(scope('conv-m', 'user-max15', 'ultra'))).not.toBeNull();
   });
 

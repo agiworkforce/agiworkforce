@@ -17,6 +17,7 @@ type ComposerOnSend = (
 ) => unknown;
 
 const mocks = vi.hoisted(() => ({
+  projects: [] as Array<Record<string, unknown>>,
   composerOnSend: null as ComposerOnSend | null,
   sendMessage: vi.fn(
     async (_content: string, options?: { ensureConversationId?: () => Promise<unknown> }) => {
@@ -208,7 +209,11 @@ vi.mock('@features/projects', async (importOriginal) => {
   };
   return {
     ...(await importOriginal()),
-    useManagedCloudProjects: () => ({ projects: [], isReady: true, retry: vi.fn() }),
+    useManagedCloudProjects: () => ({
+      projects: mocks.projects,
+      isReady: true,
+      retry: vi.fn(),
+    }),
     useProjectStore: (selector: (value: typeof projectState) => unknown) => selector(projectState),
     ProjectSettingsDialog: () => null,
   };
@@ -328,6 +333,25 @@ describe('the usage widget props WebChatPage hands the sidebar', () => {
       initialized: false,
       isLoading: true,
     });
+  });
+
+  it('tells the sidebar how each project is shared, so it offers only what the person may do', async () => {
+    mocks.projects.push(
+      { id: 'own', name: 'Mine' },
+      { id: 'edit', name: 'Shared to edit', isOrgShared: true, sharedAccess: 'write' },
+      { id: 'read', name: 'Shared to read', isOrgShared: true, sharedAccess: 'read' },
+    );
+    try {
+      render(<WebChatPage />, { wrapper: workspaceFixture.wrapper });
+      await waitFor(() => expect(mocks.sidebarProps?.['projects']).toHaveLength(3));
+      expect(mocks.sidebarProps?.['projects']).toEqual([
+        expect.objectContaining({ id: 'own', access: 'owner' }),
+        expect.objectContaining({ id: 'edit', access: 'editor' }),
+        expect.objectContaining({ id: 'read', access: 'viewer' }),
+      ]);
+    } finally {
+      mocks.projects.length = 0;
+    }
   });
 
   it('passes the window bucket and the reset as parts, so the sidebar words both in the reader language', async () => {

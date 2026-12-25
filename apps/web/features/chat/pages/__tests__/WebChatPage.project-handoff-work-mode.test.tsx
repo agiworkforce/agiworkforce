@@ -308,7 +308,6 @@ import { FREE_TRIAL_MODEL } from '@/lib/free-trial-config';
 import { useBillingStore } from '@shared/stores/web-auth-store';
 import { PENDING_CONVERSATION_KEY, useChatStore } from '@shared/stores/web-chat-store';
 import { AVAILABLE_MODELS, useModelStore } from '@shared/stores/model-store';
-import { startWork } from '@/features/work/launch';
 
 const FREE_TIER = normalizeBillingPlanTier(null);
 const WORK_TIER = BILLING_PLAN_CAPABILITY_TIERS.agi_work[0]!;
@@ -414,7 +413,7 @@ describe('the first message sent from a project page', () => {
     });
   });
 
-  it('is sent as ordinary chat for a Free account, never as AGI Work', async () => {
+  it('is sent as ordinary chat for a Free account, never as a task', async () => {
     expect(canUseBillingPlanCapability(FREE_TIER, 'agi_work')).toBe(false);
     signInOnPlan(FREE_TIER);
     sendFromProjectPage('chat');
@@ -423,30 +422,21 @@ describe('the first message sent from a project page', () => {
     expect(mocks.toastError).not.toHaveBeenCalled();
   });
 
-  it('stays AGI Work for an eligible account that chose Work', async () => {
+  it('drops the choice of a task an older page stored, and lets the server decide', async () => {
     expect(canUseBillingPlanCapability(WORK_TIER, 'agi_work')).toBe(true);
     signInOnPlan(WORK_TIER);
     sendFromProjectPage('agiwork');
 
-    expect(await modeOfTheProjectTurn()).toBe('agiwork');
+    expect(await modeOfTheProjectTurn()).toBe('auto');
     expect(mocks.toastError).not.toHaveBeenCalled();
   });
 
-  it('lets the server decide a plain project message for an eligible account, never forcing Work', async () => {
+  it('lets the server decide a plain project message for an eligible account, never forcing a task', async () => {
     signInOnPlan(WORK_TIER);
     sendFromProjectPage('auto');
 
     expect(await modeOfTheProjectTurn()).toBe('auto');
-    expect(useChatStore.getState().getComposerToggles(null).workMode).toBe('chat');
     expect(useChatStore.getState().workModeByConversation).toEqual({});
-  });
-
-  it('stays ordinary chat for an eligible account that left the composer in Chat', async () => {
-    signInOnPlan(WORK_TIER);
-    sendFromProjectPage('chat');
-
-    expect(await modeOfTheProjectTurn()).toBe('chat');
-    expect(useChatStore.getState().getComposerToggles(null).workMode).toBe('chat');
   });
 
   it('sends the promoted free model a Free account chose, after the promotion is read', async () => {
@@ -686,19 +676,11 @@ describe('choices made for the next new chat while a project is chosen (WEB-PROJ
     },
   );
 
-  const isWork = (conversationId: string) =>
-    expect(useChatStore.getState().workModeByConversation[conversationId]).toBe('agiwork');
-  const showsWork = (key: string) =>
-    expect(useChatStore.getState().getComposerToggles(key).workMode).toBe('agiwork');
-  const primeWork = () =>
-    useChatStore.getState().setComposerToggles({ workMode: 'agiwork' }, PENDING_CONVERSATION_KEY);
   const hasSkill = (name: string) => (key: string) =>
     expect(useChatStore.getState().getComposerToggles(key).selectedSkillName).toBe(name);
 
   // Each primer is the exact write its entry point makes before it opens /chat.
   const primers: Array<[string, () => void, (key: string) => void, (chatId: string) => void]> = [
-    ['command palette New Work', primeWork, showsWork, isWork],
-    ['tasks page start Work', primeWork, showsWork, isWork],
     [
       'tasks page run again',
       () => {
@@ -706,24 +688,17 @@ describe('choices made for the next new chat while a project is chosen (WEB-PROJ
         store.setDraftContent('Ship the launch notes', PENDING_CONVERSATION_KEY);
         store.setComposerToggles(
           {
-            workMode: 'agiwork',
-            agiWorkScope: { constraints: 'Two pages', deliverable: 'Notes', excludedTools: [] },
+            taskRerun: { constraints: 'Two pages', deliverable: 'Notes', excludedTools: [] },
           },
           PENDING_CONVERSATION_KEY,
         );
       },
       (key) =>
         expect(useChatStore.getState().getComposerToggles(key)).toMatchObject({
-          workMode: 'agiwork',
-          agiWorkScope: { constraints: 'Two pages', deliverable: 'Notes' },
+          taskRerun: { constraints: 'Two pages', deliverable: 'Notes' },
         }),
-      (chatId) => {
-        isWork(chatId);
-        expect(useChatStore.getState().getComposerToggles(chatId).agiWorkScope).toMatchObject({
-          constraints: 'Two pages',
-          deliverable: 'Notes',
-        });
-      },
+      // It belongs to the one send that ran the task again.
+      (chatId) => expect(useChatStore.getState().getComposerToggles(chatId).taskRerun).toBeNull(),
     ],
     [
       'directory create skill',
@@ -738,29 +713,17 @@ describe('choices made for the next new chat while a project is chosen (WEB-PROJ
       hasSkill('brand-voice'),
       hasSkill('brand-voice'),
     ],
-    ['new chat link in Work', primeWork, showsWork, isWork],
-    ['library start Work from an item', primeWork, showsWork, isWork],
     [
       'library image remix',
       () =>
         useChatStore
           .getState()
           .setComposerToggles(
-            { workMode: 'chat', imageMode: true, videoMode: false },
+            { taskRerun: null, imageMode: true, videoMode: false },
             PENDING_CONVERSATION_KEY,
           ),
       (key) => expect(useChatStore.getState().getComposerToggles(key).imageMode).toBe(true),
       (chatId) => expect(useChatStore.getState().getComposerToggles(chatId).imageMode).toBe(true),
-    ],
-    [
-      'Start Work for a new chat',
-      () =>
-        startWork({
-          conversationId: null,
-          source: { entryPoint: 'file', title: 'launch-plan.pdf' },
-        }),
-      showsWork,
-      isWork,
     ],
   ];
 

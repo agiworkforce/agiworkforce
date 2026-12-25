@@ -37,6 +37,29 @@ export function configureSandboxParent(html, configuration, extensionId) {
   return { html: configuredHtml, configuration: configured, origin };
 }
 
+/**
+ * Lets the web app of this machine frame the renderer. Only dev.mjs calls it: the deployed files
+ * must never admit a parent on a visitor's own localhost, as their own check in index.html says.
+ */
+export function admitLocalParents(html, configuration) {
+  const declared = /const DEVELOPER_PARENT_ORIGINS = \[([^\]]*)\];/u.exec(html)?.[1] ?? '';
+  const origins = [...declared.matchAll(/'(http:\/\/(?:localhost|127\.0\.0\.1):\d+)'/gu)].map(
+    ([, origin]) => origin,
+  );
+  if (origins.length === 0) {
+    throw new Error('The artifact renderer names no developer parent origins.');
+  }
+  const local = globalThis.structuredClone(configuration);
+  for (const header of local.headers.flatMap((rule) => rule.headers)) {
+    if (header.key.toLowerCase() !== 'content-security-policy') continue;
+    header.value = header.value.replace(
+      /frame-ancestors [^;]+/u,
+      (directive) => `${directive} ${origins.join(' ')}`,
+    );
+  }
+  return local;
+}
+
 export async function readConfiguredSandbox(directory, extensionId) {
   const html = await readFile(resolve(directory, 'index.html'), 'utf8');
   const configuration = JSON.parse(await readFile(resolve(directory, 'vercel.json'), 'utf8'));

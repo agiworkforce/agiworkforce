@@ -217,7 +217,7 @@ From reading the code. Not a test result.
 |---|---|
 | Account | Signed in (getUserScopedDb) (mcp/route.ts:40). |
 | Permissions | Per-tool deny/ask/allow, critical-risk always asks, workspace connector policy, outbound content screening (mcp/route.ts:49-59; user-connector-tools.ts:2780-2795). |
-| Subscription | 'connectors' capability is on every cloud plan, Free included; own-key and local-only plans get no connector tools (connector-capability.ts:23-31; billing-catalog.ts:351). Free carries up to 25 connector tools a turn and Basic 50 (billing-catalog.ts:860, 878). Artifact use of connectors needs Premium or above (billing-catalog.ts:361). |
+| Subscription | 'connectors' capability is on every cloud plan, Free included; own-key and local-only plans get no connector tools (connector-capability.ts:23-31; billing-catalog.ts:351). Free carries up to 25 connector tools a turn and Premium 150 (billing-catalog.ts:860, 878). Artifact use of connectors needs Premium or above (billing-catalog.ts:361). |
 | Limits and metering | 60 calls per minute per connector, circuit after 3 failures, payload size cap CONNECTOR_MCP_OPERATION_MAX_BYTES, route rate limit bucket chat-conversation (mcp/route.ts:31-38; health.ts:33-38). Calls recorded as infrastructure cost (health.ts:290). |
 | Feature flags | CONNECTOR_RELEASE_STATE, selective ids, canUseConnectors kill switch, GitHub and Plaid availability checks (user-connector-tools.ts:2456, 2484-2486). |
 | Model compatibility | Tools are passed as normal tool definitions; model-specific support is not checked in the files read. |

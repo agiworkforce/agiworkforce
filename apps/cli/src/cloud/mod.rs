@@ -212,7 +212,7 @@ fn account_conversation(session: &crate::agent::AgentSession) -> Result<(String,
     if session.privacy_mode != PrivacyMode::Managed {
         return Err(format!(
             "This conversation runs in {} mode, so it stays on this device. Switch it to your account with /continue-with-cloud, then continue it on another device.",
-            session.privacy_mode.label()
+            session.privacy_mode.trust_word()
         ));
     }
     let Some(snapshot) = session.cloud_snapshot() else {

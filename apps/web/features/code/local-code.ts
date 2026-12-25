@@ -2,14 +2,17 @@ import { translateUiPlural } from '@agiworkforce/ui';
 import {
   approvedRootId,
   DesktopRuntimeError,
+  DEVELOPER_AGENT_MODE_LABELS,
   DEVELOPER_AGENT_MODES,
   isSshEnvironmentId,
   DEVELOPER_FILE_CHANGE_LABELS,
   DEVELOPER_SESSION_ORIGIN_LABELS,
   DEVELOPER_SESSION_TRUST_LABELS,
   type DeveloperAgentMode,
+  type DeveloperApprovalAskReason,
   type DeveloperApprovalDecision,
   type DeveloperApprovalRequest,
+  type DeveloperUserInputAnswers,
   type DeveloperUserInputRequest,
   type DeveloperFileChange,
   type DeveloperMcpServerAwaitingApproval,
@@ -23,7 +26,7 @@ import {
   type LocalDeveloperSession,
   type PreviewConsoleReport,
 } from '@agiworkforce/local-runtime-contract';
-import type { DeveloperMessage, ThreadStatus } from '@agiworkforce/types/protocol';
+import type { DeveloperMessage } from '@agiworkforce/types/protocol';
 import {
   canAccessModelForSubscriptionTier,
   canUseBillingPlanCapability,
@@ -40,7 +43,9 @@ import {
   SELF_SERVE_INDIVIDUAL_UPGRADE_LADDER,
   type CloudCodeAgentStep,
   type CloudCodeAgentStopReason,
+  type CloudCodeChangeKind,
   type CloudCodeGoalCommand,
+  type CloudCodeStepChange,
 } from '@agiworkforce/types';
 import {
   formatShortcutKeys,
@@ -50,6 +55,7 @@ import {
 import { getModelMetadata } from '@shared/config/llm';
 import { toUserMessage } from '@/lib/user-error-message';
 import type { CodeTranscriptItem } from '@agiworkforce/cloud-contracts';
+import { diffLineCounts, turnDiffByPath } from './code-diff';
 
 export const LOCAL_REVIEW_COMMAND: CloudCodeGoalCommand = '/review';
 
@@ -74,7 +80,6 @@ export const LOCAL_CODE_COPY = {
   openInEditor: 'Open in VS Code',
   editorFailed: 'VS Code could not be opened.',
   newSessionPrefix: 'New session in',
-  empty: 'No coding sessions on this device yet.',
   emptyNoFolders: 'No folder on this device is open to AGI yet.',
   sessionsWithheld: 'To see a folder’s sessions, allow running commands for that folder.',
   allowSessions: 'Allow running commands',
@@ -211,8 +216,9 @@ export const LOCAL_CODE_COPY = {
   renameSession: 'Rename',
   restoreSession: 'Restore',
   sessionName: 'Session name',
+  sessionListOptions: 'Session list options',
+  addSource: 'Add a folder or a repository',
   showArchived: 'Show archived',
-  hideArchived: 'Hide archived',
   archivedLabel: 'Archived',
   archivedSessionReadOnly: 'Restore this session before sending another message.',
   pinnedLabel: 'Pinned',
@@ -274,6 +280,8 @@ export const LOCAL_CODE_COPY = {
   steerShortcutHint: (keys: string): string => `Press ${keys} to send to the running turn.`,
   steer: 'Send to the running turn',
   queue: 'Queue',
+  steerHint: 'The agent reads it between two steps.',
+  queueHint: 'Waits until this turn ends.',
   queued: (count: number): string => (count === 1 ? '1 queued' : `${count} queued`),
   queuedMessage: 'Queued message',
   editQueued: 'Edit',
@@ -302,6 +310,11 @@ export const LOCAL_CODE_COPY = {
   reasoningDefault: 'Default',
   approvalFolder: 'Folder',
   approvalIrreversible: 'Cannot be undone',
+  approvalArrived: (title: string): string => `The agent needs your approval. ${title}`,
+  approvalRunsIn: (folder: string): string => `Runs in ${folder}.`,
+  approvalSessionFolder: (folder: string): string => `The session works in ${folder}.`,
+  approvalModeNow: (mode: string): string => `Permissions are set to ${mode}.`,
+  approvalMoreAnswers: 'More answers',
   approvalConfirmHere: `Confirm this in the ${PRODUCT_NAMES.desktop} dialog. The agent waits until you answer it there.`,
   approvalMore: (count: number): string =>
     count === 1 ? '1 more approval is waiting.' : `${count} more approvals are waiting.`,
@@ -334,10 +347,22 @@ export const LOCAL_CODE_COPY = {
   sessionRunning: 'Running',
   sessionNeedsApproval: 'Needs approval',
   sessionFailed: 'Failed',
-  sessionNeedsInput: 'Waiting for your answer',
+  sessionNeedsInput: 'Asked you',
   questionHeading: 'The agent has a question',
+  questionArrived: (question: string): string => `The agent has a question. ${question}`,
+  questionPosition: (position: number, count: number): string => `${position} of ${count}`,
+  questionFold: 'Fold the question',
+  questionUnfold: 'Show the question',
+  questionPrevious: 'Previous',
+  questionNext: 'Next',
+  questionStop: 'Stop',
+  questionStopping: 'Stopping',
+  questionMany: 'More than one can apply.',
   answerLabel: 'Your answer',
+  answerInstead: 'Or type your own answer',
+  answerPlaceholder: 'Type your answer',
   sendAnswer: 'Send answer',
+  sendAnswers: 'Send answers',
   skipQuestion: 'Skip',
   questionMore: (count: number): string =>
     count === 1 ? '1 more question is waiting.' : `${count} more questions are waiting.`,
@@ -370,7 +395,10 @@ export const LOCAL_CODE_COPY = {
   keptArchivesList: 'Kept archives',
   cleanupFailuresList: 'Worktrees left in place',
   dismiss: 'Dismiss',
-  agentModeShortcut: 'Switch between Ask, Auto and Plan (Ctrl+Shift+M, or Cmd+Shift+M on a Mac)',
+  agentModeShortcut:
+    'Switch between Ask first, Edit and run and Plan (Ctrl+Shift+M, or Cmd+Shift+M on a Mac)',
+  agentModeShortcutHint: 'Switches without this menu, and never to Bypass.',
+  bypassConfirmedFirst: 'You confirm it first.',
   agentModeNow: (label: string): string => `Permissions: ${label}`,
   forkHere: 'Branch from here',
   forkHereLabel: 'Start a new session with the conversation up to the end of this turn',
@@ -390,10 +418,6 @@ export const LOCAL_CODE_COPY = {
   compacted: (before: number, after: number): string =>
     `Summarized the conversation, from about ${Math.max(1, Math.round(before / 1000))}K to ${Math.max(1, Math.round(after / 1000))}K tokens.`,
 } as const;
-
-const LOCAL_SESSION_STATUS_LABELS: Partial<Record<ThreadStatus, string>> = {
-  archived: 'Archived',
-};
 
 const LOCAL_PULL_REQUEST_STATE_LABELS = {
   open: 'open',
@@ -421,10 +445,6 @@ export function localPullRequestLabel(pullRequest: {
   ]
     .filter(Boolean)
     .join(' · ');
-}
-
-export function localSessionStatusLabel(status: ThreadStatus): string | null {
-  return LOCAL_SESSION_STATUS_LABELS[status] ?? null;
 }
 
 export const LOCAL_AGENT_MODE_HINTS: Record<DeveloperAgentMode, string> = {
@@ -468,15 +488,146 @@ export type LocalApproval = DeveloperApprovalRequest & { turnId: string };
 
 export type LocalQuestion = DeveloperUserInputRequest & { turnId: string };
 
+/** What the reader sends back: their own words, or the answers by question id. */
+export type LocalQuestionAnswer = string | DeveloperUserInputAnswers;
+
 /** The decisions one request offers, allowing first. */
 export function localApprovalDecisions(approval: LocalApproval): DeveloperApprovalDecision[] {
   return [
     'approve_once',
-    'approve_for_session',
+    ...(approval.sessionAllowSaved === false ? [] : (['approve_for_session'] as const)),
     ...(approval.proposedCommandPrefix?.length ? (['always_allow_command'] as const) : []),
     'deny',
     'deny_and_stop',
   ];
+}
+
+const FILE_APPROVAL_KINDS: ReadonlySet<string> = new Set(['FileWrite', 'FileEdit', 'Patch']);
+
+export const COMMAND_APPROVAL_TITLE = 'Run this command?';
+
+const APPROVAL_TITLES: Readonly<Record<string, string>> = {
+  Exec: COMMAND_APPROVAL_TITLE,
+  FileWrite: 'Write this file?',
+  FileEdit: 'Edit this file?',
+  Patch: 'Change these files?',
+  LoopDetection: 'Let the agent keep going?',
+  AskUser: 'Do you approve this?',
+  McpElicitation: 'A tool server asks for your input',
+  McpTool: 'Use this connected tool?',
+  Network: 'Allow network access?',
+  Git: 'Run this Git operation?',
+  GitPush: 'Push these commits?',
+  Hook: 'Run this hook?',
+  Subagent: 'Start another agent?',
+  WorkspacePolicy: 'Allow this step?',
+  TrustDirectory: 'Trust this folder?',
+  ComputerUse: 'Let the agent use your screen or browser?',
+};
+
+const SHELL_SYNTAX = /[;&|<>`$(){}\n\r]/u;
+
+const PLAIN_COMMAND_TITLES: readonly (readonly [RegExp, string])[] = [
+  [/^git push\b/u, 'Push to the remote repository?'],
+  [/^git commit\b/u, 'Commit these changes?'],
+];
+
+/** The request in plain words. A command is named only when it is one plain command. */
+export function localApprovalTitle(approval: LocalApproval): string {
+  const command = approval.command?.trim() ?? '';
+  if (approval.kind === 'Exec' && command !== '' && !SHELL_SYNTAX.test(command)) {
+    const named = PLAIN_COMMAND_TITLES.find(([pattern]) => pattern.test(command));
+    if (named) return named[1];
+  }
+  return APPROVAL_TITLES[approval.kind] ?? 'Allow this step?';
+}
+
+const ASKS_NOTHING_MORE = /^(?:Allow this|Allow these|Apply this)[^?]*\?$/u;
+
+/** The CLI's own sentence, when it says more than the title already does. */
+export function localApprovalSummary(approval: LocalApproval): string | null {
+  const summary = approval.summary.trim();
+  if (summary === '' || summary === approval.command?.trim()) return null;
+  return ASKS_NOTHING_MORE.test(summary) ? null : summary;
+}
+
+const APPROVAL_ASK_REASONS: Readonly<
+  Record<Exclude<DeveloperApprovalAskReason, 'permission_mode'>, string>
+> = {
+  policy_rule: 'Asks because a policy rule says to.',
+  saved_rule: 'Asks because a permission you saved says to.',
+  untrusted_folder: 'Asks because you have not trusted this folder yet.',
+  protected_path: 'Asks because it changes files that decide what runs on this computer.',
+  outside_folder: "Asks because it reaches files outside the session's folder.",
+  sensitive_file: 'Asks because it names a file that may hold a secret.',
+  repeated_action: 'Asks because the agent repeated the same step several times.',
+  agent_request: 'The agent asked for your approval itself.',
+  always_asks: 'Asks because this kind of step always needs an answer.',
+};
+
+function folderName(folder: string): string {
+  return folder.split(/[\\/]/u).filter(Boolean).at(-1) ?? folder;
+}
+
+/**
+ * Why the request is on screen, from what the CLI said and nothing else. A
+ * reason is given only when the CLI named the check that stopped it; without
+ * one the permission mode is a fact beside the folder and the risk.
+ */
+export function localApprovalFacts(approval: LocalApproval, folder: string): string[] {
+  const mode = approval.agentMode ? DEVELOPER_AGENT_MODE_LABELS[approval.agentMode] : null;
+  const facts: string[] = [];
+  if (approval.askReason === 'permission_mode') {
+    if (mode) facts.push(`Asks because permissions are set to ${mode}.`);
+  } else if (approval.askReason) {
+    facts.push(APPROVAL_ASK_REASONS[approval.askReason]);
+  } else if (mode) {
+    facts.push(LOCAL_CODE_COPY.approvalModeNow(mode));
+  }
+  const name = folderName(folder);
+  if (name !== '') {
+    facts.push(
+      approval.kind === 'Exec'
+        ? LOCAL_CODE_COPY.approvalRunsIn(name)
+        : LOCAL_CODE_COPY.approvalSessionFolder(name),
+    );
+  }
+  if (approval.riskLevel) facts.push(`${LOCAL_APPROVAL_RISK_LABELS[approval.riskLevel]}.`);
+  if (approval.reversible === false) facts.push(`${LOCAL_CODE_COPY.approvalIrreversible}.`);
+  return facts;
+}
+
+function sessionAllowance(approval: LocalApproval): string {
+  if (approval.kind === 'Exec') {
+    return 'Runs this command, and any that starts with it, without asking until the agent for this folder stops.';
+  }
+  if (FILE_APPROVAL_KINDS.has(approval.kind)) {
+    return 'Makes this kind of change to the same files without asking until the agent for this folder stops.';
+  }
+  return 'Allows the same request again without asking until the agent for this folder stops.';
+}
+
+/** One sentence on what a less common answer does. */
+export function localApprovalDecisionHint(
+  approval: LocalApproval,
+  decision: DeveloperApprovalDecision,
+): string {
+  switch (decision) {
+    case 'approve_once':
+      return 'Allows this one time.';
+    case 'approve_for_session':
+      return sessionAllowance(approval);
+    case 'always_allow_command':
+      return `Any command that starts with "${(approval.proposedCommandPrefix ?? []).join(' ')}" runs without asking, in every folder.`;
+    case 'deny':
+      return 'Refuses this. The agent goes on without it.';
+    case 'deny_and_stop':
+      return approval.kind === 'Exec'
+        ? 'Refuses this command and ends the turn.'
+        : 'Refuses this and ends the turn.';
+    default:
+      return '';
+  }
 }
 
 export const LOCAL_SESSION_MARKERS = [
@@ -1357,7 +1508,19 @@ export interface LocalTurn {
   diff: LocalTurnDiff | null;
   outcome: DeveloperTurnOutcome | null;
   failure: DeveloperTurnFailure | null;
+  /** When the shell heard the turn begin and end, as ISO times; absent from a shell that does not say. */
+  startedAt?: string | null;
+  endedAt?: string | null;
 }
+
+/**
+ * What an ended turn did, kept for as long as the page is open. The CLI stores
+ * what was said and not the steps, so this is where its folded line comes from.
+ */
+export type LocalFinishedTurn = Pick<
+  LocalTurn,
+  'reply' | 'tools' | 'diff' | 'startedAt' | 'endedAt'
+> & { turnId: string };
 
 export const EMPTY_LOCAL_TURN: LocalTurn = {
   turnId: null,
@@ -1370,13 +1533,8 @@ export const EMPTY_LOCAL_TURN: LocalTurn = {
   failure: null,
 };
 
-/**
- * What a step row says it is doing. A queued call has not started, so it must
- * not read as work in flight; a command names itself, because the command line
- * is the only thing that says what it will do.
- */
+/** What a step row names: a command line, because only that says what a command does, else the CLI's summary. */
 export function localToolLabel(tool: LocalToolRun): string {
-  if (tool.state === 'queued') return `Queued · ${tool.summary}`;
   return tool.command ?? tool.summary;
 }
 
@@ -1399,14 +1557,143 @@ export function localTurnIsRunning(turn: LocalTurn): boolean {
   return turn.turnId !== null && turn.outcome === null;
 }
 
-function toSteps(tools: LocalToolRun[]): CloudCodeAgentStep[] {
-  return tools.map((tool, index) => ({
-    index,
-    toolName: tool.name,
-    label: localToolLabel(tool),
-    output: [tool.output, ...localToolFileLines(tool)].filter(Boolean).join('\n'),
-    isError: tool.isError,
-  }));
+const CHANGE_KINDS: Record<DeveloperFileChange, CloudCodeChangeKind> = {
+  created: 'created',
+  modified: 'edited',
+  deleted: 'deleted',
+};
+
+/** What the turn's diff says of each file, by path. */
+function localFileChanges(
+  turn: Pick<LocalTurn, 'tools' | 'diff'>,
+  workspace: string,
+): Map<string, CloudCodeStepChange> {
+  const { diff } = turn;
+  if (diff === null) return new Map();
+  const bodies = turnDiffByPath(diff.unifiedDiff, diff.paths);
+  const paths = diff.paths.length > 0 ? [...new Set(diff.paths)] : [...bodies.keys()];
+  const { changes } = localTurnChanges(diff, turn.tools);
+  return new Map(
+    paths.map((path) => {
+      const body = bodies.get(path) ?? '';
+      const counts = diffLineCounts(body);
+      return [
+        path,
+        {
+          path: localWorkspaceRelativePath(path, workspace),
+          kind: CHANGE_KINDS[changes[path] ?? 'modified'],
+          added: counts?.added ?? null,
+          removed: counts?.removed ?? null,
+          diff: body,
+        },
+      ];
+    }),
+  );
+}
+
+/**
+ * One step per call, and one per file for a call that wrote several. The CLI
+ * diffs the turn and not the call, so a file's lines are given to a step only
+ * when no other call wrote that file.
+ */
+function localSteps(
+  tools: readonly LocalToolRun[],
+  changes: ReadonlyMap<string, CloudCodeStepChange>,
+  workspace: string,
+): { steps: CloudCodeAgentStep[]; runningStep: number | null } {
+  const writes = new Map<string, number>();
+  for (const { path } of tools.flatMap((tool) => tool.files)) {
+    writes.set(path, (writes.get(path) ?? 0) + 1);
+  }
+  const steps: CloudCodeAgentStep[] = [];
+  let runningStep: number | null = null;
+  for (const tool of tools) {
+    if (tool.state === 'queued') continue;
+    const step = {
+      toolName: tool.name,
+      label: localToolLabel(tool),
+      output: [tool.output, ...localToolFileLines(tool)].filter(Boolean).join('\n'),
+      isError: tool.isError,
+    };
+    if (tool.state === 'running') runningStep = steps.length;
+    if (tool.command !== null || tool.isError || tool.files.length === 0) {
+      steps.push({ index: steps.length, ...step });
+      continue;
+    }
+    for (const file of tool.files) {
+      const whole = writes.get(file.path) === 1 ? changes.get(file.path) : undefined;
+      steps.push({
+        index: steps.length,
+        ...step,
+        change: {
+          path: localWorkspaceRelativePath(file.path, workspace),
+          kind: CHANGE_KINDS[file.change],
+          added: whole?.added ?? null,
+          removed: whole?.removed ?? null,
+          diff: whole?.diff ?? '',
+        },
+      });
+    }
+  }
+  return { steps, runningStep };
+}
+
+function localStepsItem(
+  id: string,
+  turn: Pick<LocalTurn, 'tools' | 'diff' | 'startedAt' | 'endedAt'>,
+  workspace: string,
+  running: boolean,
+): CodeTranscriptItem | null {
+  const changes = localFileChanges(turn, workspace);
+  const { steps, runningStep } = localSteps(turn.tools, changes, workspace);
+  if (steps.length === 0 && changes.size === 0) return null;
+  return {
+    kind: 'steps',
+    id,
+    at: '',
+    steps,
+    ...(turn.startedAt ? { startedAt: turn.startedAt } : {}),
+    ...(turn.endedAt ? { endedAt: turn.endedAt } : {}),
+    ...(running && runningStep !== null ? { runningStep } : {}),
+    ...(turn.diff === null ? {} : { files: [...changes.values()] }),
+  };
+}
+
+/**
+ * Where each kept turn's steps belong: before the first thing it said. The
+ * newest turn is also known by its words, for a conversation whose stored
+ * messages carry no turn.
+ */
+function finishedTurnPlaces(
+  messages: readonly DeveloperMessage[],
+  finished: readonly LocalFinishedTurn[],
+): Map<number, LocalFinishedTurn> {
+  const places = new Map<number, LocalFinishedTurn>();
+  const said = messages
+    .map((message, index) => ({ ...message, index }))
+    .filter((message) => message.role === 'assistant' && message.text.trim() !== '');
+  for (const turn of finished) {
+    const first = said.find((message) => message.turnId === turn.turnId);
+    if (first) places.set(first.index, turn);
+  }
+  const newest = finished.at(-1);
+  const last = said.at(-1);
+  if (
+    newest &&
+    last &&
+    last.index === messages.length - 1 &&
+    last.turnId === undefined &&
+    last.text.trim() === newest.reply.trim()
+  ) {
+    places.set(last.index, newest);
+  }
+  return places;
+}
+
+export interface LocalTranscriptRecord {
+  /** The session's folder, which paths are shown relative to. */
+  workspace?: string;
+  finished?: readonly LocalFinishedTurn[];
 }
 
 /**
@@ -1414,14 +1701,20 @@ function toSteps(tools: LocalToolRun[]): CloudCodeAgentStep[] {
  *
  * A stored message carries no stop reason and no timestamp, so its reply block
  * shows neither: the CLI records what was said, not how each past turn ended,
- * and printing "Finished" under every one of them would be an invention.
+ * and printing "Finished" under every one of them would be an invention. The
+ * turns that ended while the page was open have their steps back.
  */
 export function localTranscriptItems(
   messages: readonly DeveloperMessage[],
   turn: LocalTurn,
   program = LOCAL_CLI_PROGRAM,
+  { workspace = '', finished = [] }: LocalTranscriptRecord = {},
 ): CodeTranscriptItem[] {
   const items: CodeTranscriptItem[] = [];
+  const places = finishedTurnPlaces(
+    messages,
+    finished.filter((entry) => entry.turnId !== turn.turnId),
+  );
 
   messages.forEach((message, index) => {
     if (message.text.trim() === '') return;
@@ -1438,6 +1731,9 @@ export function localTranscriptItems(
       });
       return;
     }
+    const kept = places.get(index);
+    const steps = kept && localStepsItem(`stored-${index}-steps`, kept, workspace, false);
+    if (steps) items.push(steps);
     items.push({
       kind: 'reply',
       id: `stored-${index}`,
@@ -1458,10 +1754,6 @@ export function localTranscriptItems(
       mode: CLOUD_CODE_DEFAULT_TURN_MODE,
     });
   }
-  const steps = toSteps(turn.tools);
-  if (steps.length > 0) {
-    items.push({ kind: 'steps', id: 'live-steps', at: '', steps });
-  }
   turn.steered.forEach((text, index) => {
     if (text.trim() === '') return;
     items.push({
@@ -1472,9 +1764,12 @@ export function localTranscriptItems(
       mode: CLOUD_CODE_DEFAULT_TURN_MODE,
     });
   });
+  const steps = localStepsItem('live-steps', turn, workspace, turn.outcome === null);
+  if (steps) items.push(steps);
   const said = turn.failure === null ? null : localTurnFailureSentence(turn.failure, program);
   const reply = [turn.reply, said].filter(Boolean).join('\n\n');
-  if (reply !== '') {
+  const stoppedInSilence = turn.outcome === 'interrupted' || turn.outcome === 'failed';
+  if (reply !== '' || (steps && stoppedInSilence)) {
     items.push({
       kind: 'reply',
       id: 'live-reply',

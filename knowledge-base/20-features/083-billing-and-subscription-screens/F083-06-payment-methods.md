@@ -13,6 +13,7 @@ basis: "code inspection"
 second_reader: "not sampled: statements are code readings that nobody has re-checked"
 last_reviewed: "2026-11-24"
 revision: "f51d16e747"
+corrected_on: "2026-12-25"
 ---
 # F083-06 Payment methods
 
@@ -111,6 +112,7 @@ From reading the code. Not a test result.
 - Portal needs CSRF and a rate limit bucket 'portal' (portal/route.ts:109-117).
 - UI loads cards with invoices in parallel and handles loading, error, empty and ready states (BillingSection.tsx:481-545).
 - Desktop opens the portal in the user's browser and rereads the plan on return (apps/web/features/billing/services/stripe-payments.ts:35-46,162-190).
+- The billing portal leads back to the page it was opened from, and a second press while it opens does nothing (apps/web/app/api/portal/route.ts; apps/web/features/billing/services/stripe-payments.ts; UpgradeOrderPanel.tsx).
 
 **Incomplete**
 

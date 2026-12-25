@@ -10,7 +10,7 @@ import {
 import { toast } from 'sonner';
 import { translateUi } from '@agiworkforce/ui/translate';
 import { clerkSessionSubject } from '@/lib/clerk-session';
-import { toUserMessage } from '@/lib/user-error-message';
+import { offlineErrorMessage, toUserMessage } from '@/lib/user-error-message';
 import { logger } from '@shared/lib/logger';
 
 const ENABLE_REACT_QUERY_DEVTOOLS =
@@ -18,6 +18,12 @@ const ENABLE_REACT_QUERY_DEVTOOLS =
 
 function getErrorMessage(error: unknown): string {
   return toUserMessage(error, 'Something went wrong. Try again.');
+}
+
+const OFFLINE_TOAST_ID = 'offline';
+
+function isOffline(): boolean {
+  return typeof navigator !== 'undefined' && navigator.onLine === false;
 }
 
 const queryCache = new QueryCache({
@@ -34,6 +40,11 @@ const queryCache = new QueryCache({
     }
 
     if (query.meta?.['silent']) return;
+
+    if (isOffline()) {
+      toast.error(offlineErrorMessage(), { id: OFFLINE_TOAST_ID });
+      return;
+    }
 
     toast.error(errorMessage);
   },
@@ -112,6 +123,19 @@ function fenceMutationOptions<T extends MutationOptions<any, any, any, any>>(opt
 }
 
 class AccountFencedQueryClient extends QueryClient {
+  /**
+   * Offline, a read with nothing cached fails at once. Left to the library it
+   * pauses, which is neither loading nor an error, so a screen would present
+   * the missing answer as an empty one. A read with cached data still pauses
+   * and keeps showing it.
+   */
+  override defaultQueryOptions(options: any): any {
+    const defaulted = super.defaultQueryOptions(options);
+    if (defaulted === options || defaulted.networkMode) return defaulted;
+    const cached = this.getQueryCache().get(defaulted.queryHash)?.state.data;
+    return cached === undefined ? { ...defaulted, networkMode: 'always' } : defaulted;
+  }
+
   override defaultMutationOptions<T extends MutationOptions<any, any, any, any>>(options?: T): T {
     const defaulted = super.defaultMutationOptions(options);
     return defaulted === options ? defaulted : fenceMutationOptions(defaulted);
@@ -152,6 +176,7 @@ export const queryClient: QueryClient = new AccountFencedQueryClient({
       gcTime: 10 * 60 * 1000,
 
       retry: (failureCount, error: unknown) => {
+        if (isOffline()) return false;
         if (error && typeof error === 'object' && 'status' in error) {
           const status = (error as { status: number }).status;
           if (status >= 400 && status < 500) {
@@ -172,8 +197,10 @@ export const queryClient: QueryClient = new AccountFencedQueryClient({
       throwOnError: false,
     },
     mutations: {
-      retry: 1,
-      retryDelay: 1000,
+      // A change goes out once, when the person asks for it. Sent again after a lost
+      // answer it could happen twice, and held while offline it would happen later.
+      networkMode: 'always',
+      retry: false,
 
       throwOnError: false,
     },

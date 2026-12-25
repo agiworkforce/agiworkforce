@@ -2,6 +2,7 @@ import { Menu, Notification, Tray, app, nativeImage } from 'electron';
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { PRODUCT_NAMES } from '@agiworkforce/types';
+import { agiCodeWorkLine } from './quitGuard';
 import { getShortcuts } from './settingsStore';
 import { createNativeNotification } from './runtime/nativeSurface';
 import { changeGarnishShortcuts, shortcutRegistrations, shortcutStatusDetail } from './shortcuts';
@@ -21,6 +22,8 @@ export interface TraySession {
 
 export interface TrayActivity {
   runningTurns: TraySession[];
+  /** Null when AGI Code did not say, which counts as work in progress. */
+  agiCodeTurns: number | null;
   pendingApprovals: TraySession[];
   screenTakenOver: boolean;
   computerUseGranted: boolean;
@@ -39,6 +42,7 @@ export interface TrayHandlers {
   onHandBackScreen: () => void;
   onRevokeComputerUse: () => void;
   onOpenSession: (rootId: string, threadId: string) => void;
+  onOpenAgiCode: () => void;
   onCheckForUpdates: () => void;
   activity: () => TrayActivity;
 }
@@ -124,28 +128,35 @@ function menuLabel(text: string): string {
 }
 
 function sessionItems(
-  heading: string,
   sessions: readonly TraySession[],
   handlers: TrayHandlers,
 ): Electron.MenuItemConstructorOptions[] {
-  if (sessions.length === 0) return [];
-  return [
-    { label: heading, enabled: false },
-    ...sessions.map((session) => ({
-      label: menuLabel(session.label),
-      click: () => handlers.onOpenSession(session.rootId, session.threadId),
-    })),
-  ];
+  return sessions.map((session) => ({
+    label: menuLabel(session.label),
+    click: () => handlers.onOpenSession(session.rootId, session.threadId),
+  }));
+}
+
+function underHeading(
+  heading: string,
+  items: Electron.MenuItemConstructorOptions[],
+): Electron.MenuItemConstructorOptions[] {
+  return items.length === 0 ? [] : [{ label: heading, enabled: false }, ...items];
 }
 
 function activityItems(handlers: TrayHandlers): Electron.MenuItemConstructorOptions[] {
   const activity = handlers.activity();
+  const agiCode = agiCodeWorkLine(activity.agiCodeTurns);
+  const running = [
+    ...sessionItems(activity.runningTurns, handlers),
+    ...(agiCode === null ? [] : [{ label: agiCode, click: handlers.onOpenAgiCode }]),
+  ];
   return [
-    ...sessionItems('Waiting for Approval', activity.pendingApprovals, handlers),
-    ...sessionItems('Running', activity.runningTurns, handlers),
+    ...underHeading('Waiting for Approval', sessionItems(activity.pendingApprovals, handlers)),
+    ...underHeading('Running', running),
     {
       label: 'Stop All Agents…',
-      enabled: activity.runningTurns.length > 0,
+      enabled: running.length > 0,
       click: handlers.onStopAll,
     },
     ...(activity.screenTakenOver

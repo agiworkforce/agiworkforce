@@ -10,15 +10,11 @@
        through next/font.
 
        The literal name after each var() is load-bearing, not belt-and-braces.
-       next/font attaches its --font-* variables to <body>, and a var() inside a
-       custom property is substituted on the element that DECLARES it, here
-       :root, one level above <body>, where those variables do not exist. A
-       bare var(--font-newsreader) would therefore make this token
-       invalid-at-computed-value-time and every font-family reading it would
-       inherit rather than fall through to Georgia. The literal resolves instead,
-       and next/font registers these faces under their real unhashed names.
-       apps/desktop loads this same stylesheet with no next/font at all, so it
-       needs the literal for the same reason.
+       apps/web attaches next/font's --font-* variables to <html>, where these
+       tokens are declared, so they resolve there; apps/desktop loads this same
+       stylesheet with no next/font at all. A bare var(--font-newsreader) would
+       make the token invalid at computed-value time there, and every
+       font-family reading it would inherit rather than fall through to Georgia.
 
        The emoji faces close every stack, after the generic family, so they are
        reached only for a codepoint no text face covers: a conversation title
@@ -252,6 +248,123 @@
     --chat-accent-primary-text: #0961bb;
     --chat-accent-secondary: #0a6ed1;
     --chat-accent-secondary-soft: rgba(11, 132, 255, 0.12);
+  }
+}
+
+/* AGI Code's own look, scoped to the pages that render [data-code-look].
+ *
+ * The values sit on <html> rather than on the marked element because menus,
+ * popovers and dialogs are portalled under <body>, outside it. The default
+ * accent swatch is retuned instead of --chat-accent-primary, so an accent the
+ * reader picked still wins. Only --chat-surface-selected is new: the row that is
+ * chosen, one step past the row under the pointer. */
+@layer base {
+  :root:has([data-code-look]) {
+    --chat-font-sans:
+      var(--font-mona, 'Mona Sans'), -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui,
+      sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol', 'Noto Color Emoji';
+    --chat-font-greeting: var(--chat-font-sans);
+    --chat-font-mono:
+      var(--font-mona-mono, 'Mona Sans Mono'), 'SF Mono', 'Menlo', 'Monaco', 'Consolas', monospace,
+      'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol', 'Noto Color Emoji';
+    --font-mono: var(--chat-font-mono);
+
+    --background: 0 0% 100%;
+    --foreground: 221 39% 11%;
+    --card: 0 0% 100%;
+    --card-foreground: 221 39% 11%;
+    --popover: 0 0% 100%;
+    --popover-foreground: 221 39% 11%;
+    --border: 220 13% 91%;
+    --input: 216 12% 84%;
+    --muted: 220 12% 95%;
+    --muted-foreground: 218 12% 41%;
+    --accent: 220 12% 95%;
+    --accent-foreground: 221 39% 11%;
+
+    --chat-fg: #111827;
+    --chat-sidebar-bg: #f8fafc;
+    --chat-surface-elevated: #ffffff;
+    --chat-surface-hover: #f1f2f4;
+    --chat-surface-selected: #e9ebef;
+    --chat-user-bubble-bg: #f1f2f4;
+    --chat-text-primary: #111827;
+    --chat-text-secondary: #374151;
+    --chat-text-muted: #5d6675;
+    --chat-text-placeholder: #5d6675;
+    --chat-badge-neutral: #5d6675;
+    --chat-thinking-text: #374151;
+    --chat-border: #e5e7eb;
+    --chat-border-subtle: #e5e7eb;
+    --chat-border-strong: #d2d6dc;
+    --chat-code-bg: #f3f4f6;
+    --chat-code-header-bg: #e9ebef;
+    --chat-code-border: #e5e7eb;
+    --chat-code-text: #111827;
+    --chat-code-lang-label: #5d6675;
+    --chat-code-copy-hover-fg: #111827;
+
+    --accent-swatch-default: #2563eb;
+    --accent-swatch-default-on: #ffffff;
+    --accent-swatch-default-text: #2563eb;
+    --chat-accent-secondary: var(--chat-accent-primary);
+    --chat-accent-on-secondary: var(--chat-accent-on-primary);
+    --chat-accent-secondary-soft: color-mix(in srgb, var(--chat-accent-primary) 12%, transparent);
+  }
+
+  html.dark:has([data-code-look]) {
+    --background: 0 0% 0%;
+    --foreground: 210 40% 98%;
+    --card: 0 0% 6%;
+    --card-foreground: 210 40% 98%;
+    --popover: 0 0% 6%;
+    --popover-foreground: 210 40% 98%;
+    --border: 0 0% 14%;
+    --input: 0 0% 23%;
+    --muted: 0 0% 10%;
+    --muted-foreground: 218 11% 65%;
+    --accent: 0 0% 10%;
+    --accent-foreground: 210 40% 98%;
+
+    --chat-fg: #f8fafc;
+    --chat-sidebar-bg: #000000;
+    --chat-surface-elevated: #0f0f0f;
+    --chat-surface-overlay: #0f0f0f;
+    --chat-input-bg: #0f0f0f;
+    --chat-surface-hover: #1a1a1a;
+    --chat-surface-selected: #212121;
+    --chat-user-bubble-bg: #1a1a1a;
+    --chat-text-primary: #f8fafc;
+    --chat-text-secondary: #cfd3d9;
+    --chat-text-muted: #9ca3af;
+    --chat-text-placeholder: #9ca3af;
+    --chat-badge-neutral: #9ca3af;
+    --chat-thinking-text: #cfd3d9;
+    --chat-border: #242424;
+    --chat-border-subtle: #242424;
+    --chat-border-strong: #3a3a3a;
+    --chat-code-bg: #161616;
+    --chat-code-header-bg: #212121;
+    --chat-code-border: #242424;
+    --chat-code-text: #f8fafc;
+    --chat-code-lang-label: #9ca3af;
+    --chat-code-copy-hover-bg: #212121;
+    --chat-code-copy-hover-fg: #f8fafc;
+    --chat-success-text: #5ec292;
+    --chat-destructive-text: #f8919a;
+
+    --accent-swatch-default: #2563eb;
+    --accent-swatch-default-on: #ffffff;
+    --accent-swatch-default-text: #96b4f5;
+  }
+
+  /* A file name in a sentence and an answer both hold "->" and "!=", so the
+     joined forms stay off for the whole page, not only inside code. */
+  :root:has([data-code-look]) body {
+    font-feature-settings:
+      'rlig' 1,
+      'calt' 0,
+      'liga' 0;
   }
 }
 

@@ -1,22 +1,14 @@
+import { PRODUCT_NAMES } from '@agiworkforce/types';
 import { buildMetadata } from '@/lib/seo/metadata';
-import {
-  Button,
-  ButtonRow,
-  Eyebrow,
-  Ledger,
-  Prose,
-  Section,
-  Stack,
-  webEntryHref,
-} from '@/features/marketing/components/system';
-import { Header } from '@shared/components/layout/Header';
-import { ArtifactsWindow } from '@/features/marketing/components/FeatureScenes';
-import { MarketingFooter } from '@/features/marketing/components/MarketingFooter';
+import { webEntryHref } from '@/features/marketing/components/system/nav';
+import { SitePage } from '@/features/site/components/SitePage';
+import { Artifacts } from '@/features/site/features/Artifacts';
+import { SURFACE_STATUS } from '@/lib/marketing-constants';
 
 export const metadata = buildMetadata({
-  title: 'Artifacts: previews, source, versions, and downloads',
+  title: 'AI artifacts: documents, code and previews',
   description:
-    'Preview supported artifacts beside the chat, inspect their source, browse saved versions, and copy or download supported formats.',
+    'Open documents, web pages, charts and code beside the chat. Preview the result, read its source, return to an earlier version, download or share it.',
   path: '/features/artifacts',
 });
 
@@ -52,197 +44,104 @@ const EXPORT_CONTROLS = [
     body: 'Published pages request no indexing. Public links open for anyone with the link; workspace-only pages require workspace membership. Manage and unpublish them in Settings, Shared links. Publication can be refused or detected secrets redacted.',
   },
   {
-    meta: 'Local and BYOK',
+    meta: 'Local and Your key',
     title: 'Cloud publication is refused',
-    body: 'The Web panel refuses cloud publication for Local, BYOK or unknown origins and points to Download instead.',
+    body: 'The Web panel refuses cloud publication for work made locally, on your own key or from an unknown origin, and points to Download instead.',
   },
 ] as const;
 
 export default function ArtifactsFeaturePage() {
   return (
-    <div data-design="agi" className="agi-ds-page">
-      <Header />
-      <main id="main-content">
-        <section className="agi-lp-hero" aria-labelledby={IDS.hero}>
-          <div className="agi-ds-container agi-lp-hero-grid">
-            <div className="agi-lp-hero-copy">
-              <p className="agi-lp-eyebrow">Features &middot; Artifacts</p>
-              <h1 className="sr-only" id={IDS.hero}>
-                Artifacts: preview the result and read its source beside the chat.
-              </h1>
-              <ButtonRow>
-                <Button href="/gallery">Browse the gallery</Button>
-                <Button href="/features/ai-chat" variant="secondary">
-                  How a reply becomes one
-                </Button>
-              </ButtonRow>
-            </div>
-            <div className="agi-lp-hero-stage">
-              <ArtifactsWindow />
-            </div>
-          </div>
-        </section>
-
-        <Section id="renderers" labelledBy={IDS.renderers} rule>
-          <Stack gap="loose">
-            <Stack gap="tight">
-              <h2 className="agi-ds-h2" id={IDS.renderers}>
-                Preview or inspect the source.
-              </h2>
-              <Prose>
-                HTML, React and SVG have framed previews. Mermaid diagrams render as sanitized SVG.
-                Code, tables, slide decks, documents and images use the appropriate source view or
-                reader.
-              </Prose>
-            </Stack>
-            <Ledger
-              caption="How each artifact type renders"
-              rows={[
-                {
-                  label: 'HTML',
-                  value:
-                    'Rendered in a frame with the artifact content policy. Source remains available when the preview cannot start.',
-                },
-                {
-                  label: 'React',
-                  value:
-                    'React source is compiled inside its framed preview. Interactive scripts depend on the sandbox renderer.',
-                },
-                {
-                  label: 'SVG',
-                  value:
-                    'Sanitized before previewing. Detected unsafe patterns can trigger a notice.',
-                },
-                {
-                  label: 'Mermaid',
-                  value:
-                    'Rendered as sanitized SVG in the panel. If it cannot be drawn, its source stays available.',
-                },
-              ]}
-            />
-          </Stack>
-        </Section>
-
-        <div className="agi-lp-factline">
-          <div className="agi-ds-container">
-            <Stack gap="loose">
-              <h2 className="agi-ds-h3" id={IDS.isolation}>
-                Some previews run code in an isolated frame.
-              </h2>
-              <Prose>
-                Framed previews apply a separate content policy. Interactive script previews need
-                the sandbox renderer. If Web falls back to a layout-only preview, it displays a
-                notice and the Source tab remains available.
-              </Prose>
-            </Stack>
-          </div>
-        </div>
-
-        <Section id="versions" labelledBy={IDS.versions} rule ground="2">
-          <Stack gap="loose">
-            <Stack gap="tight">
-              <h2 className="agi-ds-h2" id={IDS.versions}>
-                Versions are keyed to the content.
-              </h2>
-              <Prose>
-                The history adds a version only when the content changes, so an earlier draft stays
-                available.
-              </Prose>
-            </Stack>
-            <Ledger
-              caption="How artifact versions behave"
-              rows={[
-                {
-                  label: 'New content',
-                  value:
-                    'Updating the same artifact ID with different content adds a version. The header shows the selected version and the history length.',
-                },
-                {
-                  label: 'Same content',
-                  value:
-                    'Updating the same artifact ID with identical content does not add a version.',
-                },
-                {
-                  label: 'Browse',
-                  value: 'Previous and Next move between version entries.',
-                },
-                {
-                  label: 'Restore',
-                  value:
-                    'When its content differs from the latest, Restore adds the selected content as a new latest version and keeps the intervening versions.',
-                },
-                {
-                  label: 'Edit',
-                  value:
-                    'The latest stored text version can be edited. Saving changed source adds a version; saving unchanged source leaves the history intact.',
-                },
-              ]}
-            />
-          </Stack>
-        </Section>
-
-        <Section id="exports" labelledBy={IDS.exports} rule>
-          <Stack gap="loose">
-            <Stack gap="tight">
-              <h2 className="agi-ds-h2" id={IDS.exports}>
-                Copy, download or publish from the panel.
-              </h2>
-              <Prose>
-                Copy and text-file downloads use the selected saved version. Available downloads
-                depend on the artifact type.
-              </Prose>
-            </Stack>
-            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-              {EXPORT_CONTROLS.map((item) => (
-                <div key={item.meta} className="agi-ds-card">
-                  <Eyebrow>{item.meta}</Eyebrow>
-                  <h3 className="agi-ds-h3">{item.title}</h3>
-                  <Prose size="sm">{item.body}</Prose>
-                </div>
-              ))}
-            </div>
-          </Stack>
-        </Section>
-
-        <Section id="gallery" labelledBy={IDS.gallery} rule ground="2">
-          <Stack gap="loose">
-            <div>
-              <h2 className="agi-ds-h2" id={IDS.gallery}>
-                The gallery collects your artifacts.
-              </h2>
-            </div>
-            <Prose>
-              The panel belongs to one conversation, and Ctrl or Cmd with Shift and A opens and
-              closes it. The gallery is the account-wide view: your own artifacts on one tab and a
-              set of worked examples on the other, with a search box and a type filter over both,
-              plus a date window over your own.
-            </Prose>
-            <Prose>
-              Outside temporary chats, Web saves artifact records in browser storage when space is
-              available. Signed-in Web attempts account sync for eligible conversations. Gallery
-              entries without local content open their source conversation.
-            </Prose>
-          </Stack>
-        </Section>
-
-        <section className="agi-lp-close" aria-labelledby={IDS.close}>
-          <div className="agi-ds-container">
-            <div className="agi-lp-close-inner">
-              <h2 className="agi-lp-h2" id={IDS.close}>
-                Ask for something you can open.
-              </h2>
-              <p className="agi-lp-lede">
-                When a reply produces a supported artifact, open it in the panel to preview it or
-                read its source. Copy the selected text version or download a supported format.
-              </p>
-              <ButtonRow>
-                <Button href={webEntryHref('/chat')}>Open a chat</Button>
-              </ButtonRow>
-            </div>
-          </div>
-        </section>
-      </main>
-      <MarketingFooter />
-    </div>
+    <SitePage>
+      <Artifacts
+        ids={IDS}
+        title="Artifacts open your work beside the chat"
+        lead="When a reply is a document, a page, a chart or code, it opens in its own panel. Preview it, read the source, go back a version or download it."
+        slate={`${PRODUCT_NAMES.chat} on the web. ${SURFACE_STATUS.web}. The request and the pages are an example.`}
+        actions={[
+          { href: '/gallery', label: 'Browse the gallery' },
+          { href: '/features/ai-chat', label: 'How a reply becomes one' },
+        ]}
+        renderers={{
+          title: 'Preview or inspect the source.',
+          body: 'HTML, React and SVG have framed previews. Mermaid diagrams render as sanitized SVG. Code, tables, slide decks, documents and images use the appropriate source view or reader.',
+          slider: 'Move between the preview and the source',
+          types: [
+            {
+              label: 'HTML',
+              body: 'Rendered in a frame with the artifact content policy. Source remains available when the preview cannot start.',
+            },
+            {
+              label: 'React',
+              body: 'React source is compiled inside its framed preview. Interactive scripts depend on the sandbox renderer.',
+            },
+            {
+              label: 'SVG',
+              body: 'Sanitized before previewing. Detected unsafe patterns can trigger a notice.',
+            },
+            {
+              label: 'Mermaid',
+              body: 'Rendered as sanitized SVG in the panel. If it cannot be drawn, its source stays available.',
+            },
+          ],
+        }}
+        isolation={{
+          title: 'Some previews run code in an isolated frame.',
+          body: 'Framed previews apply a separate content policy. Interactive script previews need the sandbox renderer. If Web falls back to a layout-only preview, it displays a notice and the Source tab remains available.',
+        }}
+        versions={{
+          title: 'Versions are keyed to the content.',
+          body: 'The history adds a version only when the content changes, so an earlier draft stays available.',
+          rules: [
+            {
+              id: 'new',
+              label: 'New content',
+              body: 'Updating the same artifact ID with different content adds a version. The header shows the selected version and the history length.',
+              action: 'Change the text',
+            },
+            {
+              id: 'same',
+              label: 'Same content',
+              body: 'Updating the same artifact ID with identical content does not add a version.',
+              action: 'Send the same text',
+            },
+            {
+              id: 'browse',
+              label: 'Browse',
+              body: 'Previous and Next move between version entries.',
+            },
+            {
+              id: 'restore',
+              label: 'Restore',
+              body: 'When its content differs from the latest, Restore adds the selected content as a new latest version and keeps the intervening versions.',
+              action: 'Restore',
+            },
+            {
+              id: 'edit',
+              label: 'Edit',
+              body: 'The latest stored text version can be edited. Saving changed source adds a version; saving unchanged source leaves the history intact.',
+            },
+          ],
+        }}
+        exports={{
+          title: 'Copy, download or publish from the panel.',
+          body: 'Copy and text-file downloads use the selected saved version. Available downloads depend on the artifact type.',
+          items: EXPORT_CONTROLS,
+        }}
+        gallery={{
+          title: 'The gallery collects your artifacts.',
+          body: [
+            'The panel belongs to one conversation, and Ctrl or Cmd with Shift and A opens and closes it. The gallery is the account-wide view: your own artifacts on one tab and a set of worked examples on the other, with a search box and a type filter over both, plus a date window over your own.',
+            'Outside temporary chats, Web saves artifact records in browser storage when space is available. Signed-in Web attempts account sync for eligible conversations. Gallery entries without local content open their source conversation.',
+          ],
+        }}
+        close={{
+          title: 'Ask for something you can open.',
+          body: 'When a reply produces a supported artifact, open it in the panel to preview it or read its source. Copy the selected text version or download a supported format.',
+          field: 'What to make',
+          open: { href: webEntryHref('/chat'), label: 'Open a chat' },
+        }}
+      />
+    </SitePage>
   );
 }

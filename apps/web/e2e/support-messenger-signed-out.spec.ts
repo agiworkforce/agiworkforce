@@ -73,14 +73,14 @@ test('a signed-out visitor keeps one conversation across close, navigation and a
 
   await dialog.getByRole('button', { name: 'Close support', exact: true }).click();
   await expect(dialog).toBeHidden();
-  await page.goto('/pricing', { waitUntil: 'domcontentloaded' });
+  await page.goto('/contact', { waitUntil: 'domcontentloaded' });
   await expect(page.getByRole('dialog', { name: 'Product support' })).toHaveCount(0);
   dialog = await openMessenger(page);
   await expect(dialog.locator('[data-author="user"]').filter({ hasText: QUESTION })).toBeVisible({
     timeout: 30_000,
   });
   await expect(dialog.getByText(answerText, { exact: false })).toBeVisible();
-  await page.screenshot({ path: `${OUT}/2-reopened-on-pricing.png` });
+  await page.screenshot({ path: `${OUT}/2-reopened-on-contact.png` });
 
   const saved = await first.storageState();
   await first.close();

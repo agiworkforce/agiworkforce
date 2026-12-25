@@ -235,21 +235,18 @@ describe('taskDockSummary outputs and run identity', () => {
     expect(taskDockRunKey(null, [activityMessage([])])).toBeNull();
   });
 
-  it('recognises a work session from a persisted turn and from the composer mode', () => {
-    expect(hasWorkSession([], 'agiwork')).toBe(true);
-    expect(hasWorkSession([activityMessage([])], 'chat')).toBe(true);
+  it('recognises a work session from a persisted turn', () => {
+    expect(hasWorkSession([])).toBe(false);
+    expect(hasWorkSession([activityMessage([])])).toBe(true);
     expect(
-      hasWorkSession(
-        [
-          {
-            id: 'plain',
-            role: 'user',
-            content: 'Hello',
-            createdAt: '2026-09-05T12:00:00.000Z',
-          } as unknown as Message,
-        ],
-        'chat',
-      ),
+      hasWorkSession([
+        {
+          id: 'plain',
+          role: 'user',
+          content: 'Hello',
+          createdAt: '2026-09-05T12:00:00.000Z',
+        } as unknown as Message,
+      ]),
     ).toBe(false);
   });
 });

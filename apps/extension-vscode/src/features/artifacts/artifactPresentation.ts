@@ -3,7 +3,11 @@ import type {
   ManagedCloudPublishedArtifact,
   ManagedCloudPublishedArtifactVisibility,
 } from '@agiworkforce/cloud-contracts';
-import { accountRefusalMessage, UNEXPLAINED_REFUSAL_SENTENCE } from '../../utils/accountRefusal';
+import {
+  accountRefusalMessage,
+  connectionFailureMessage,
+  UNEXPLAINED_REFUSAL_SENTENCE,
+} from '../../utils/accountRefusal';
 import { formatPast } from '../../utils/format';
 
 const ARTIFACT_FAILURE_REASON_MAX_LENGTH = 240;
@@ -148,12 +152,14 @@ export function artifactContextValue(published: boolean): string {
 export function describeArtifactFailure(error: unknown): string {
   const refusal = accountRefusalMessage(error);
   if (refusal) return refusal;
+  const offline = connectionFailureMessage(error);
+  if (offline) return offline;
   const status = (error as { status?: unknown } | null)?.status;
   if (status === 401) return 'your AGI Cloud session expired, sign in again';
   if (status === 403) return UNEXPLAINED_REFUSAL_SENTENCE;
   if (status === 404) return 'the conversation that produced it no longer exists';
   if (status === 429) return 'AGI Cloud is rate limiting this account, try again shortly';
-  if (status === 503) return 'artifact publishing is not configured in this environment';
+  if (status === 503) return 'AGI Cloud is not available right now, try again shortly';
   const raw = error instanceof Error ? error.message.trim() : String(error).trim();
   if (raw === '') return 'AGI Cloud gave no reason';
   return raw.length <= ARTIFACT_FAILURE_REASON_MAX_LENGTH

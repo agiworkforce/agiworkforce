@@ -21,7 +21,7 @@ These are the rules the code enforces. A rule the founder has not decided is a s
 value in code.
 
 1. **Who.** Managed Cloud accounts with a current 18+ decision, on a plan the master switch
-   targets. The code allows only the Free and Basic tiers as candidates (`ADS_CANDIDATE_PLAN_TIERS`
+   targets. The code allows only the Free tier as a candidate (`ADS_CANDIDATE_PLAN_TIERS`
    in `packages/contracts/cloud-contracts/src/ads.ts`); the switch picks which, because that is
    the founder's open decision. Never a higher plan, a workspace, Local, BYOK or a signed-out
    visitor.

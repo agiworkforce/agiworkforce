@@ -304,7 +304,7 @@ impl ConfigSync {
         if !secret_bearing_included.is_empty() {
             eprintln!(
                 "  [sync] WARNING: this export is UNENCRYPTED and includes {}, which may contain \
-                 provider API keys or BYOK secrets. Do not share the bundle over an insecure \
+                 your own provider keys and other secrets. Do not share the bundle over an insecure \
                  channel (cloud drive, chat, email); treat it like a credential file.",
                 secret_bearing_included.join(", ")
             );

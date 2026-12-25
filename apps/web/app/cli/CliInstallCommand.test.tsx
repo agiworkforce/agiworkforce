@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { SURFACE_STATUS } from '@/lib/surface-status';
 import { CliInstallCommand, CliReleaseProvider, CliReleaseStatus } from './CliInstallCommand';
 
+const INSTALL_COMMAND = /curl -fsSL \S+\/install\.sh \| bash/;
 const fetchMock = vi.fn<typeof fetch>();
 
 function pendingResponse() {
@@ -42,13 +43,13 @@ describe('CLI release availability', () => {
     expect(
       screen.getByRole('status', { name: 'Checking for a signed CLI release' }),
     ).toHaveAttribute('aria-busy', 'true');
-    expect(screen.queryByText(/curl -fsSL/)).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: INSTALL_COMMAND })).not.toBeInTheDocument();
     expect(screen.getByTestId('cli-status')).toHaveTextContent(SURFACE_STATUS.cli);
     await act(async () => pending.complete(Response.json({}, { status: 404 })));
 
     expect(screen.getByRole('status')).toHaveTextContent('No signed release is published yet');
     expect(screen.queryByLabelText('Checking for a signed CLI release')).not.toBeInTheDocument();
-    expect(screen.queryByText(/curl -fsSL/)).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: INSTALL_COMMAND })).not.toBeInTheDocument();
     expect(screen.getByTestId('cli-status')).toHaveTextContent(SURFACE_STATUS.cli);
   });
 
@@ -57,7 +58,7 @@ describe('CLI release availability', () => {
     renderInstallSection();
 
     expect(await screen.findByText(/agi 1\.2\.3/)).toBeInTheDocument();
-    expect(screen.getByText(/curl -fsSL/)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: INSTALL_COMMAND })).toBeInTheDocument();
     expect(fetchMock).toHaveBeenCalledTimes(1);
     expect(screen.getByTestId('cli-status')).toHaveTextContent('Signed release published');
     expect(screen.getByTestId('cli-status')).not.toHaveTextContent(SURFACE_STATUS.cli);
@@ -75,7 +76,7 @@ describe('CLI release availability', () => {
     expect(screen.getByRole('status')).toHaveTextContent(
       'We could not check the CLI release channel.',
     );
-    expect(screen.queryByText(/curl -fsSL/)).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: INSTALL_COMMAND })).not.toBeInTheDocument();
     fireEvent.click(button);
     expect(
       screen.getByRole('status', { name: 'Checking for a signed CLI release' }),

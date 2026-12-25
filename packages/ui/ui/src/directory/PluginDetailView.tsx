@@ -10,6 +10,8 @@ import { Switch } from '../primitives/Switch';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '../primitives/Tabs';
 import {
   CONNECT_LABEL,
+  DELETE_PLUGIN_HINT,
+  DELETE_PLUGIN_LABEL,
   INSTALLED_LABEL,
   INSTALL_LABEL,
   PLUGIN_CONNECTORS_TAB_COPY,
@@ -807,6 +809,7 @@ export function PluginDetailView({
   onCustomize,
   onSubmit,
   onWithdrawSubmission,
+  onDelete,
   busy,
 }: {
   detail: DirectoryPluginDetail;
@@ -827,6 +830,7 @@ export function PluginDetailView({
   onCustomize?: () => void;
   onSubmit?: () => void;
   onWithdrawSubmission?: () => void;
+  onDelete?: () => void;
   busy?: boolean;
 }) {
   const rootRef = useRef<HTMLDivElement | null>(null);
@@ -1167,6 +1171,20 @@ export function PluginDetailView({
             </DetailRow>
           ) : null}
         </dl>
+      ) : null}
+
+      {onDelete ? (
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border bg-card p-4">
+          <p className="text-xs text-muted-foreground">{DELETE_PLUGIN_HINT}</p>
+          <button
+            type="button"
+            onClick={onDelete}
+            disabled={busy}
+            className={cn(DIRECTORY_CREATE_BUTTON, 'shrink-0 text-danger disabled:opacity-50')}
+          >
+            {DELETE_PLUGIN_LABEL}
+          </button>
+        </div>
       ) : null}
     </div>
   );

@@ -7,7 +7,7 @@ revision: "f51d16e747"
 ---
 # Gaps: 84. General and appearance settings
 
-95 open gaps that touch this area. Area page: [20-features/084-general-and-appearance-settings](../../20-features/084-general-and-appearance-settings/README.md).
+94 open gaps that touch this area. Area page: [20-features/084-general-and-appearance-settings](../../20-features/084-general-and-appearance-settings/README.md).
 
 ## CMP-C533
 
@@ -319,15 +319,6 @@ revision: "f51d16e747"
 - Features: [F084-01](../../20-features/084-general-and-appearance-settings/F084-01-theme-light-dark-or-system.md)
 - Detail: Affects: Web, Chrome. Work needed: Pick one fallback for both (product decision).
 - Evidence: ThemeConstants.ts:5-9 vs themePreference.ts:11-13
-
-## GAP-F084-01-05
-
-**No retry queue when offline; only manual Retry.**
-
-- Kind: current behaviour differs from required (read in the code; source: feature page (code reading))
-- Features: [F084-01](../../20-features/084-general-and-appearance-settings/F084-01-theme-light-dark-or-system.md)
-- Detail: Affects: Web. Work needed: Retry on reconnect.
-- Evidence: CloudSettingsSync.tsx:182-186
 
 ## GAP-F084-02-01
 

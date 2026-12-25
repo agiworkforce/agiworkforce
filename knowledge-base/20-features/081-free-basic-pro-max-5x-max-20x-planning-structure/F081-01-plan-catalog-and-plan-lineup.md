@@ -2,7 +2,7 @@
 id: "F081-01"
 type: "feature"
 title: "Plan catalog and plan lineup"
-aliases: ["Plan catalog", "Billing catalog", "BILLING_PLAN_PRICING", "Plan lineup", "Versioned plan catalog (S81.01)", "Free/Basic/Pro/Max 5x/Max 20x planning structure (area name)", "Stored ids: free, basic, pro (shown as Premium), max (shown as Max), max_15x (shown as Ultra), team, team_premium, enterprise", "Brief names 'Pro', 'Max 5x', 'Max 15x', 'Max 20x' for the stored ids pro, max, max_15x"]
+aliases: ["Plan catalog", "Billing catalog", "BILLING_PLAN_PRICING", "Plan lineup", "Versioned plan catalog (S81.01)", "Free/Basic/Pro/Max 5x/Max 20x planning structure (area name)", "Stored ids: free, pro (shown as Premium), max (shown as Max), max_15x (shown as Ultra), team, team_premium, enterprise", "Brief names 'Pro', 'Max 5x', 'Max 15x', 'Max 20x' for the stored ids pro, max, max_15x"]
 area: "81 Free / Basic / Pro / Max 5x / Max 20x planning structure"
 available_on: ["web", "desktop", "mobile", "cli", "vscode", "chrome"]
 implementation: {web: "built", desktop: "built", mobile: "built", cli: "built", vscode: "built", chrome: "partial"}
@@ -37,7 +37,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 
 ## 1. Purpose and user value
 
-**What it does.** Defines the plan lineup (Free, Basic, Premium, Max, Ultra, Team, Team Premium, Enterprise, plus the no-charge Local and own-key tiers) with label, monthly price in USD and INR, yearly price for seat plans, and whether a plan is per seat or contract priced (packages/contracts/types/src/billing-catalog.ts:166). A second file adds a catalog version number, a sellability class and withdrawal rules (packages/contracts/types/src/billing-plan-catalog.ts:18,39,69). Checkout, the Stripe webhook and entitlement resolution use it.
+**What it does.** Defines the plan lineup (Free, Premium, Max, Ultra, Team, Team Premium, Enterprise, plus the no-charge Local and own-key tiers) with label, monthly price in USD and INR, yearly price for seat plans, and whether a plan is per seat or contract priced (packages/contracts/types/src/billing-catalog.ts:166). A second file adds a catalog version number, a sellability class and withdrawal rules (packages/contracts/types/src/billing-plan-catalog.ts:18,39,69). Checkout, the Stripe webhook and entitlement resolution use it.
 
 **Why it exists.** So that price, label and plan rules are written once and every app and server check agrees. The version number lets a later price or allowance change reach new buyers while existing buyers keep what they bought (doc: docs/product/commercial.md, section 'Grandfathered Plans And Catalog Versions').
 
@@ -55,7 +55,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 - A visitor compares plan columns on the web pricing page and sees each price and label
 - A buyer starts checkout for Premium; the session metadata carries the current catalog version and the webhook stores it on the subscription
 - A CLI user runs the plans command and sees every plan label with its credits and added features
-- An old row with the tier spelling 'hobby' is read as Basic
+- An old row with the tier spelling 'basic' is read as Free
 
 ## 2. User experience
 
@@ -78,7 +78,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 
 **Screens and controls**
 
-- Web: plan cards for Free, Basic, Premium, Max, Ultra with price, one-line body and feature list; Business tab shows Team (seat count box, Standard and Premium seats, Monthly/Annual toggle) and Enterprise ('Contact sales') (apps/web/app/pricing/page.tsx:716,1070)
+- Web: plan cards for Free, Premium, Max, Ultra with price, one-line body and feature list; Business tab shows Team (seat count box, Standard and Premium seats, Monthly/Annual toggle) and Enterprise ('Contact sales') (apps/web/app/pricing/page.tsx:716,1070)
 - Web comparison table groups: usage, models, research, projects, tools, admin (apps/web/app/pricing/page.tsx:793)
 - Mobile plans screen: one card per plan with usage line, context line and 'Includes' or 'Adds over <current plan>' list; no prices (apps/mobile/src/features/settings/plans/index.tsx:77,150)
 - CLI: text rows 'Plan (your plan): credits ...' and 'Includes:' or 'Adds over <plan>:' (apps/cli/src/plans.rs:198)
@@ -110,10 +110,10 @@ From reading the code. Not a test result.
 
 **Working in the code**
 
-- Catalog defines 10 tiers with labels and prices: Free $0; Basic $8; Premium $20; Max $100; Ultra $200 (INR 399/1999/9999/19999); Team $25 per seat monthly or $240 yearly; Team Premium $125 monthly or $1200 yearly; Enterprise contract-priced (packages/contracts/types/src/billing-catalog.ts:166-232)
+- Catalog defines 9 tiers with labels and prices: Free $0; Premium $20; Max $100; Ultra $200 (INR 1999/9999/19999); Team $25 per seat monthly or $240 yearly; Team Premium $125 monthly or $1200 yearly; Enterprise contract-priced (packages/contracts/types/src/billing-catalog.ts:166-232)
 - Individual plans have a monthly price only; only seat plans have a yearly price (billing-catalog.ts:166-232; doc: docs/decisions/2026-09-27-founder-decisions.md D-2026-09-27-01)
 - Catalog version is 4 (packages/contracts/types/src/billing-plan-catalog.ts:18). Checkout puts it in session metadata (apps/web/app/api/checkout/route.ts:463); the webhook stores it at purchase and keeps it on renewal while the price is unchanged (apps/web/app/api/stripe-webhook/lib/db.ts:811,1117,1348); column added by migration 0300 (apps/web/db/neon/0300_plan_catalog_version.sql:26)
-- Unknown or old tier spellings: hobby reads as Basic, pro_plus as Max, anything else as Free for display and entitlement (billing-catalog.ts:1029-1043)
+- Unknown or old tier spellings: basic reads as Free, any other unknown key is refused (billing-catalog.ts:1029-1043)
 - A buyer asking for a withdrawn plan is sent to its successor; a contract-only plan is refused self-serve (billing-plan-catalog.ts:94; apps/web/app/api/checkout/route.ts:220-226)
 - Yearly Premium was withdrawn on 2026-09-27 and is grandfathered with a notice (billing-plan-catalog.ts:43,56)
 - Web pricing, upgrade chooser, mobile plans, CLI plans and VS Code compare all read the shared catalog (apps/web/features/billing/lib/plan-card-copy.ts:37; apps/mobile/src/features/settings/plans/index.tsx:3; apps/cli/src/plans.rs:15; apps/extension-vscode/src/features/account-auth/planComparison.ts:2)
@@ -142,7 +142,7 @@ From reading the code. Not a test result.
 **Established requirements**
 
 - One plan catalog with a version number drives pricing and checkout, and each subscription records the version it was sold under. (source: S81.01 (brief))
-- Free, Basic, Pro, Max 5x and Max 15x each have a defined, priced bundle shown on pricing and in-app and enforced from the catalog. (source: S81.02 to S81.06 (brief))
+- Free, Pro, Max 5x and Max 15x each have a defined, priced bundle shown on pricing and in-app and enforced from the catalog. (source: S81.02 to S81.06 (brief))
 - Subscribers on a retired plan or price keep what they bought; new buyers are sent to the successor. (source: S81.22 (brief); doc: docs/product/commercial.md 'Grandfathered Plans And Catalog Versions')
 - Each plan explains what it adds over the current plan and why a blocked feature needs a given plan. (source: S81.28 (brief))
 - Individual plans are billed monthly only; Team keeps monthly and yearly; yearly Premium is withdrawn but existing yearly subscribers keep their price. (source: doc: docs/decisions/2026-09-27-founder-decisions.md D-2026-09-27-01)
@@ -154,7 +154,7 @@ From reading the code. Not a test result.
 1. Every price and label on web pricing, the upgrade chooser, mobile plans, CLI plans and VS Code compare equals the catalog value for that plan id
 2. A new Premium purchase writes subscriptions.plan_catalog_version equal to the catalog version at checkout
 3. A renewal on the same Stripe price keeps the stored version; a renewal on a different price writes the current version
-4. A subscription row with tier spelling 'hobby' is shown and gated as Basic; an unknown spelling is shown as Free
+4. A subscription row with tier spelling 'basic' is shown and gated as Free; an unknown spelling is refused
 5. A checkout request for Enterprise is refused with the message that it is no longer sold self-serve
 6. Individual plan cards show no yearly price or Annual toggle; only Team shows one
 
@@ -226,7 +226,7 @@ From reading the code. Not a test result.
 |---|---|
 | Account | Viewing the web pricing page needs no account. A current-plan marker and any purchase need a signed-in account. Mobile, CLI, VS Code and Chrome show the held plan only after sign-in. |
 | Permissions | Buying a plan changes the account's own subscription. Team seat purchase needs the buyer to become the workspace owner. Admin-only pricing edits: none found in the code; the catalog is a source file. |
-| Subscription | Not applicable to reading the catalog. Self-serve paid tiers: Basic, Premium, Max, Ultra, Team (billing-catalog.ts:23). Enterprise is contract only. |
+| Subscription | Not applicable to reading the catalog. Self-serve paid tiers: Premium, Max, Ultra, Team (billing-catalog.ts:23). Enterprise is contract only. |
 | Limits and metering | The catalog holds no metering itself; allowances are in managed-usage-limits.ts (see F081-02) and product limits in billing-catalog.ts (see F081-03). Seat count must be between 2 and 999,999 (billing-catalog.ts:157-158). |
 | Feature flags | STRIPE_CHECKOUT_ENABLED and NEXT_PUBLIC_CHECKOUT_ENABLED (checkout on/off); AGI_BILLING_WAITLIST_OPEN (forces paid upgrades open); MOBILE_IAP_ENABLED (server side of mobile store sales); mobile FEATURES.billing and storePurchases.json nativePurchases. Production values unknown. |
 | Model compatibility | None found in the code for the catalog itself; the catalog is model agnostic. |
@@ -271,7 +271,7 @@ What has actually been seen by a person is in the Status table above. This secti
   1. Open /pricing as a signed-out visitor
   2. Read each individual card price and label
   3. Compare with run of the CLI plans command and VS Code Compare Plans
-  - Expected: Labels read Free, Basic, Premium, Max, Ultra; web prices equal the catalog ($8, $20, $100, $200); CLI and VS Code list the same labels in the same order
+  - Expected: Labels read Free, Premium, Max, Ultra; web prices equal the catalog ($20, $100, $200); CLI and VS Code list the same labels in the same order
 - **Catalog version stamped**
   1. Complete a test-mode Premium checkout on a non-production deployment
   2. Read subscriptions.plan_catalog_version for the user
@@ -279,7 +279,7 @@ What has actually been seen by a person is in the Status table above. This secti
 - **Old tier spelling**
   1. Set a test subscription plan_tier to hobby
   2. Open the account endpoint and the pricing page
-  - Expected: Plan shows as Basic with Basic limits
+  - Expected: Plan shows as Free with Free limits
 - **Mobile with store purchases off**
   1. Sign in to a build with nativePurchases false
   2. Open Settings > Subscription > What your plan includes

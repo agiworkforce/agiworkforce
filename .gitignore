@@ -138,8 +138,11 @@ $RECYCLE.BIN/
 # None of the patterns above match a suffix AFTER `.local`, so these were
 # committable, a backup of a secret file is still a secret file.
 .env*.bak*
+.env.*
+*.env
 !.env.example
 !.env.local.example
+!host.env.example
 
 # --- Temporary files ---
 *.tmp
@@ -179,6 +182,21 @@ yarn.lock
 *.crt
 *.p12
 *.pfx
+# Apple's notarization and store keys, signing profiles, Android upload keys, cloud accounts.
+*.p8
+*.cer
+*.mobileprovision
+*.provisionprofile
+*.jks
+*.keystore
+*service-account*.json
+google-services.json
+GoogleService-Info.plist
+# Database copies and secret scan reports hold what they were made from.
+*.dump
+*.dump.manifest
+gitleaks-report*.json
+agi-secret-report*.json
 # Test fixtures, these are self-signed certs used only by unit
 # tests for the custom-CA loader. Safe to commit; do not contain
 # any production secrets.

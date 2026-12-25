@@ -12,6 +12,7 @@ import {
 } from './ConsentCheckboxes';
 import { ENTERPRISE_ENQUIRY_SUBMIT_LABEL, WAITLIST_SUBMITTING_LABEL } from './PublicWaitlistForm';
 import type { WaitlistModalSource } from './WaitlistModal';
+import './waitlist-dialog.css';
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const CLOSE_LABEL = 'Close Enterprise enquiry dialog';
@@ -99,8 +100,9 @@ export function WaitlistDialog({
             <div className="agi-ds-waitlist-body">
               <DialogDescription className="agi-ds-prose">
                 A person will contact you to discuss contract-scoped Enterprise access for your
-                requirements. Cloud is already open by default, and current availability for Local
-                and BYOK is listed on each surface page. Changed your mind? Record a withdrawal at{' '}
+                requirements. Cloud is already open by default, and current availability for local
+                models and your own key is listed on each surface page. Changed your mind? Record a
+                withdrawal at{' '}
                 <a href="/privacy/requests" className="agi-ds-link">
                   /privacy/requests
                 </a>{' '}

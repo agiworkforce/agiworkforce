@@ -127,7 +127,7 @@ export function readOwnedPreferences(owner: PreferenceOwner): Promise<OwnedPrefe
         version?: unknown;
       } | null;
       authority.assertCurrent();
-      if (!response.ok) throw new Error(apiErrorMessage(data, 'Failed to load settings'));
+      if (!response.ok) throw refusal(response, data, 'Failed to load settings');
       return {
         settings:
           data?.settings && typeof data.settings === 'object' && !Array.isArray(data.settings)
@@ -179,6 +179,18 @@ export async function saveOwnedPreferenceNamespace<T extends object>(
   }
 }
 
+/** An HTTP refusal keeps its status, so a caller can tell an ended session from a bad value. */
+export type PreferenceRequestError = Error & { status: number; code?: string };
+
+function refusal(response: Response, body: unknown, fallback: string): PreferenceRequestError {
+  const answer = body as { code?: unknown; error?: { code?: unknown } } | null;
+  const code = answer?.code ?? answer?.error?.code;
+  return Object.assign(new Error(apiErrorMessage(body, fallback)), {
+    status: response.status,
+    ...(typeof code === 'string' ? { code } : {}),
+  });
+}
+
 export class PreferenceVersionConflictError extends Error {
   readonly namespace: string;
   readonly settings: unknown;
@@ -207,9 +219,7 @@ async function requestPreferencesSnapshot(): Promise<PreferencesSnapshot> {
     credentials: 'include',
   });
   if (!response.ok) {
-    throw new Error(
-      apiErrorMessage(await response.json().catch(() => null), 'Failed to load settings'),
-    );
+    throw refusal(response, await response.json().catch(() => null), 'Failed to load settings');
   }
   const data = (await response.json()) as {
     settings?: unknown;
@@ -312,9 +322,7 @@ export async function saveDisplayName(displayName: string): Promise<void> {
     body: JSON.stringify({ display_name: displayName }),
   });
   if (!response.ok) {
-    throw new Error(
-      apiErrorMessage(await response.json().catch(() => null), 'Failed to save your name'),
-    );
+    throw refusal(response, await response.json().catch(() => null), 'Failed to save your name');
   }
 }
 
@@ -380,7 +388,7 @@ export async function savePreferenceNamespace<T extends object>(
         version: readVersion(data.version),
       });
     }
-    throw new Error(message);
+    throw refusal(response, data, 'Failed to save settings');
   }
 
   const data = (await response.json().catch(() => ({}))) as { version?: unknown };

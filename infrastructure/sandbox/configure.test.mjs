@@ -1,11 +1,15 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import process from 'node:process';
+import { spawn } from 'node:child_process';
+import { once } from 'node:events';
 import { mkdtemp, readFile, readdir, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { URL, fileURLToPath } from 'node:url';
 import vm from 'node:vm';
 import {
+  admitLocalParents,
   chromeArtifactParentOrigin,
   assertWorkerObservabilityOff,
   cloudflareHeadersFile,
@@ -61,6 +65,41 @@ test('the deployed header admits no developer machine as a parent', () => {
   const ancestors = /frame-ancestors ([^;]+)/u.exec(policy)?.[1] ?? '';
   assert.doesNotMatch(ancestors, /localhost|127\.0\.0\.1|\[::1\]/u);
   assert.match(ancestors, /https:\/\/agiworkforce\.com/u);
+});
+
+test('only the development server admits the local web app, by the origins the page itself accepts', () => {
+  const policyOf = (config) =>
+    config.headers
+      .flatMap((rule) => rule.headers)
+      .find((header) => header.key === 'Content-Security-Policy').value;
+  const shipped = configureSandboxParent(html, configuration, extensionId);
+  const local = admitLocalParents(shipped.html, shipped.configuration);
+  const ancestors = /frame-ancestors ([^;]+)/u.exec(policyOf(local))[1].split(' ');
+  assert(ancestors.includes('http://localhost:3000'));
+  assert(ancestors.includes(shipped.origin));
+  assert(ancestors.every((source) => !source.includes('*')));
+  assert.doesNotMatch(policyOf(shipped.configuration), /localhost/u);
+  assert.throws(() => admitLocalParents('<html></html>', configuration));
+});
+
+test('the development server serves the local web app a frame it may show', async () => {
+  const port = 20_000 + Math.floor(Math.random() * 20_000);
+  const child = spawn(process.execPath, [
+    fileURLToPath(new URL('./dev.mjs', import.meta.url)),
+    '--port',
+    String(port),
+  ]);
+  try {
+    await once(child.stdout, 'data');
+    const response = await globalThis.fetch(`http://127.0.0.1:${port}/`);
+    assert.equal(response.status, 200);
+    assert.match(
+      response.headers.get('content-security-policy'),
+      /frame-ancestors [^;]*http:\/\/localhost:3000/u,
+    );
+  } finally {
+    child.kill();
+  }
 });
 
 test('refuses wildcard, URL, missing and malformed extension identities', () => {

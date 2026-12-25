@@ -218,7 +218,7 @@ function TabBar({
 }) {
   const tabs: { id: TabId; label: string }[] = [
     { id: 'chats', label: 'Chats' },
-    ...(showWork ? [{ id: 'work' as const, label: 'Work' }] : []),
+    ...(showWork ? [{ id: 'work' as const, label: 'Tasks' }] : []),
     { id: 'sources', label: 'Sources' },
     ...(showWork
       ? [

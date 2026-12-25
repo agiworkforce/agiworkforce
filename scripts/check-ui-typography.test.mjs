@@ -61,9 +61,17 @@ test('the repository declares a reading measure, a distinct mono family and a co
 test('dropping the reading measure is reported', () => {
   const root = fixture({
     [GLOBALS_PATH]: (source) =>
-      source.replace(/max-width:\s*(?:\d+(?:\.\d+)?ch|var\(--measure-prose\))/g, 'max-width: 100%'),
+      source.replace(/(\.message-inner\s*\{[^}]*)max-w-3xl/, '$1max-w-none'),
   });
-  assert.ok(readingSystemFailures(root).some((line) => line.includes('measure in ch')));
+  assert.ok(readingSystemFailures(root).some((line) => line.includes('.message-inner')));
+});
+
+test('a measure on another rule does not stand in for the chat column', () => {
+  const root = fixture({
+    [GLOBALS_PATH]: (source) =>
+      `${source.replace(/(\.message-inner\s*\{[^}]*)max-w-3xl/, '$1max-w-full')}\n.demo { max-width: 68ch; }\n`,
+  });
+  assert.ok(readingSystemFailures(root).some((line) => line.includes('.message-inner')));
 });
 
 test('a reading-measure token must resolve to a ch value', () => {

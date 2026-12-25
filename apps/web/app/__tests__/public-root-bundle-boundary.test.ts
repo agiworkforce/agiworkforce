@@ -36,7 +36,7 @@ describe('the public root stays separate from product-only bundles', () => {
       'apps/web/app/Providers.tsx',
       'apps/web/app/error.tsx',
       'apps/web/shared/components/CookieConsent.tsx',
-      'apps/web/features/marketing/components/system/MarketingMobileNav.tsx',
+      'apps/web/features/site/components/SiteMenu.tsx',
     ]
       .map(source)
       .join('\n');

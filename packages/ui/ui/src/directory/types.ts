@@ -56,11 +56,15 @@ export interface DirectorySourceChip {
   removable?: boolean;
   /** A source the server can re-fetch. False for one the account supplied. */
   refreshable?: boolean;
+  /** The plugins that leave the directory when this source is removed. */
+  pluginNames?: readonly string[];
 }
 
 export interface DirectoryEntry {
   id: string;
   name: string;
+  /** The account's own, so it can be removed for good. */
+  deletable?: boolean;
   slashName?: boolean;
   publisher?: string;
   description: string;
@@ -317,6 +321,7 @@ export interface DirectoryPluginDetail {
   kind: 'plugin';
   id: string;
   name: string;
+  deletable?: boolean;
   publisher?: string;
   publisherProfile?: DirectoryPluginPublisher;
   description: string;

@@ -64,6 +64,13 @@ export function directoryRecordPath(id: string): string {
   return `${BASE_PATH}/${id.split('/').map(encodeURIComponent).join('/')}`;
 }
 
+/** A listing's icon through our own address, so opening the directory asks no other company for it. */
+export function directoryIconHref(record: DirectoryRecord): string | null {
+  return record.iconUrl
+    ? `/api/connectors/directory/icon?id=${encodeURIComponent(record.id)}`
+    : null;
+}
+
 export function directoryRecordIdCandidates(segments: readonly string[]): string[] {
   const raw = segments.join('/');
   try {

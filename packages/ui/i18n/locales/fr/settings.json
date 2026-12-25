@@ -217,5 +217,55 @@
     "memoriesSelected_other": "Importer {{count}} souvenirs"
   },
   "autoCorrectSpelling": "Correction orthographique automatique",
-  "defaultEffort": "Effort par défaut"
+  "defaultEffort": "Effort par défaut",
+  "providerSharingOff": {
+    "title": "Arrêter le partage avec les fournisseurs d’IA ?",
+    "body": "Les planifications actives et les tâches en cours de votre compte sont mises en pause sur tous les appareils. Sur ce téléphone, les réponses en cours s’arrêtent et l’app passe en mode local. Rien n’est supprimé. Pour tout rétablir, réactivez cet interrupteur, puis reprenez chaque planification et chaque tâche.",
+    "siri": "Ask from Siri est aussi désactivé. Réactivez-le dans Security and login.",
+    "confirm": "Arrêter le partage"
+  },
+  "timeNotValid": "Ce n’est pas une heure. Saisissez les heures et les minutes, de 00:00 à 23:59.",
+  "fieldTooLong": "Trop long de {{over}}. Ce champ peut contenir {{limit}} caractères. Raccourcissez-le pour l’enregistrer.",
+  "agiCode": {
+    "settingHint": "Travaillez sur des projets de cet ordinateur dans l’onglet Code de {{desktop}}. Une demande s’affiche avant de faire confiance à un dossier, de modifier un fichier ou d’exécuter une commande.",
+    "earlier": "Sessions précédentes",
+    "back": "Retour à {{code}}",
+    "switchHint": "Appuyez sur {{key}} pour passer de {{code}} au reste de l’application.",
+    "tryAgain": "Réessayer",
+    "copyDetails": "Copier les détails",
+    "copied": "Copié",
+    "openApp": "Ouvrir {{code}}",
+    "starting": {
+      "title": "Démarrage de {{code}}",
+      "body": "Cela peut prendre une minute la première fois."
+    },
+    "tooSmall": {
+      "title": "Pas assez de place",
+      "body": "Agrandissez cette fenêtre pour utiliser {{code}}."
+    },
+    "elsewhere": {
+      "title": "{{code}} est déjà ouvert",
+      "body": "Son application utilise vos fils sur cet ordinateur. Continuez dans celle-ci, ou quittez-la pour utiliser {{code}} ici."
+    },
+    "missing": {
+      "title": "{{code}} n’est pas installé",
+      "body": "Cette copie de {{desktop}} ne l’inclut pas. Mettez {{desktop}} à jour, puis réessayez."
+    },
+    "startFailed": {
+      "title": "{{code}} n’a pas démarré",
+      "body": "Vos fils sont en sécurité. Réessayez, ou copiez les détails pour l’assistance."
+    },
+    "startTimeout": {
+      "title": "{{code}} met trop de temps",
+      "body": "Aucune réponse en une minute, il a donc été arrêté. Un logiciel de sécurité qui bloque des programmes sur cet ordinateur peut en être la cause."
+    },
+    "stopped": {
+      "title": "{{code}} s’est arrêté",
+      "body": "Vos fils sont enregistrés. Un tour en cours s’est arrêté là où il en était."
+    },
+    "notAccepted": {
+      "title": "{{code}} ne s’est pas ouvert",
+      "body": "Il fonctionne mais n’a pas accepté cette fenêtre. Réessayez."
+    }
+  }
 }

@@ -147,7 +147,7 @@ export interface HostModelVerdict {
 /**
  * Models the CLI says it can run on this machine without AGI Cloud: through
  * the user's own provider key or a local runtime. The AGI plan does not gate
- * these, so a Free or Basic account keeps its own key after signing in.
+ * these, so a Free account keeps its own key after signing in.
  */
 export function hostRunnableOffPlan(
   hostModels: readonly HostModelVerdict[] | undefined,

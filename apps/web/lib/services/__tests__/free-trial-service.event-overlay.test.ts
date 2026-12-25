@@ -26,7 +26,7 @@ const EVENT_MODEL = listCanonicalModels()
 const UNPROMOTED_MODEL = listCanonicalModels()
   .map((model) => model.id)
   .find((id) => id !== EVENT_MODEL && !canAccessModelForSubscriptionTier(id, 'free'))!;
-const PAID_TIERS = ['basic', 'premium', 'max', 'ultra', 'team', 'enterprise'] as const;
+const PAID_TIERS = ['premium', 'max', 'ultra', 'team', 'enterprise'] as const;
 
 const EVENT_KEYS = [
   EVENT_ENABLED_ENV,

@@ -1,3 +1,4 @@
+import type { FreeLongWindow } from './free-window';
 import {
   BILLING_PLAN_PRICING,
   DEFAULT_TEAM_SEAT_TYPE,
@@ -6,6 +7,7 @@ import {
   SELF_SERVE_INDIVIDUAL_UPGRADE_LADDER,
   isFreeBillingPlanTier,
   isFreeOfChargePlanTier,
+  isEnterprisePlanTier,
   isPremiumPlanTier,
   teamSeatPlanTier,
   type BillingPlanTier,
@@ -27,10 +29,20 @@ export interface DevAccountSpec {
    * the Free-trial meter itself. At 100 the next Free turn is refused at the cap.
    */
   freeWindowPercent?: number;
+  /** A Free account whose week, or whose month, is used up while today's window is open. */
+  freeLongWindowFull?: FreeLongWindow;
   /** Seats the owner's workspace licenses; the owner holds one of them. */
   teamSeats?: number;
+  /** Whether the workspace owner holds a Premium seat, which is what Team Premium is. */
+  premiumSeat?: boolean;
   /** The account whose workspace this one holds a seat in. */
   seatIn?: string;
+  /** Signs in with a password too. `list` prints it. */
+  password?: boolean;
+  /** Needs an authenticator code after the first step. `list` prints the code of the moment. */
+  secondFactor?: boolean;
+  /** Suspended by staff, so it can sign in and use nothing. */
+  suspended?: boolean;
 }
 
 export const DEV_ACCOUNT_EMAIL_DOMAIN = 'example.com';
@@ -58,6 +70,10 @@ const ENTRY_METERED_PLAN = SELF_SERVE_INDIVIDUAL_UPGRADE_LADDER.find(
 ) as BillingPlanTier;
 const TEAM_PLAN = teamSeatPlanTier(DEFAULT_TEAM_SEAT_TYPE);
 const TEAM_OWNER = slugOfPlan(TEAM_PLAN);
+const TEAM_PREMIUM_PLAN = teamSeatPlanTier('premium');
+const ENTERPRISE_PLAN = (Object.keys(BILLING_PLAN_PRICING) as BillingPlanTier[]).find(
+  isEnterprisePlanTier,
+) as BillingPlanTier;
 
 const ISOLATED_LANES = ['chrome', 'vscode', 'desktop', 'cli', 'mobile'] as const;
 
@@ -128,6 +144,43 @@ export const DEV_ACCOUNTS: readonly DevAccountSpec[] = Object.freeze([
     seatIn: TEAM_OWNER,
   },
   {
+    name: slugOfPlan(TEAM_PREMIUM_PLAN),
+    purpose: `${BILLING_PLAN_PRICING[TEAM_PREMIUM_PLAN].label}: a ${BILLING_PLAN_PRICING[TEAM_PLAN].label} workspace owner on a Premium seat, ${MIN_PURCHASABLE_SEATS} seats`,
+    plan: TEAM_PLAN,
+    billing: 'manual',
+    teamSeats: MIN_PURCHASABLE_SEATS,
+    premiumSeat: true,
+  },
+  {
+    name: slugOfPlan(ENTERPRISE_PLAN),
+    purpose: `${BILLING_PLAN_PRICING[ENTERPRISE_PLAN].label} workspace owner, ${MIN_PURCHASABLE_SEATS} seats`,
+    plan: ENTERPRISE_PLAN,
+    billing: 'manual',
+    teamSeats: MIN_PURCHASABLE_SEATS,
+  },
+  {
+    name: 'with-password',
+    purpose: `${BILLING_PLAN_PRICING[FREE_PLAN].label}, signs in with a password or a code`,
+    plan: FREE_PLAN,
+    billing: 'none',
+    password: true,
+  },
+  {
+    name: 'with-second-factor',
+    purpose: `${BILLING_PLAN_PRICING[FREE_PLAN].label}, signs in with a password and an authenticator code`,
+    plan: FREE_PLAN,
+    billing: 'none',
+    password: true,
+    secondFactor: true,
+  },
+  {
+    name: 'suspended',
+    purpose: `${BILLING_PLAN_PRICING[FREE_PLAN].label}, suspended by staff`,
+    plan: FREE_PLAN,
+    billing: 'none',
+    suspended: true,
+  },
+  {
     name: 'extra-usage',
     purpose: `${BILLING_PLAN_PRICING[ENTRY_METERED_PLAN].label} with extra usage on and $${MIN_TOP_UP_AMOUNT_USD} of usage credits as its cap, auto-reload off`,
     plan: ENTRY_METERED_PLAN,
@@ -141,6 +194,22 @@ export const DEV_ACCOUNTS: readonly DevAccountSpec[] = Object.freeze([
     billing: 'manual',
     extraUsageTopUpUsd: MIN_TOP_UP_AMOUNT_USD,
     fiveHourWindowPercent: FULL_WINDOW_PERCENT,
+  },
+  // Before free-at-cap: what these two spend is aged out of today, and its spend is not, so the
+  // shared daily Free budget still has room for all three in one seed run.
+  {
+    name: 'free-week-full',
+    purpose: `${BILLING_PLAN_PRICING[FREE_PLAN].label} with its week used up and today's window open, so the next turn meets the weekly limit`,
+    plan: FREE_PLAN,
+    billing: 'none',
+    freeLongWindowFull: 'week',
+  },
+  {
+    name: 'free-month-full',
+    purpose: `${BILLING_PLAN_PRICING[FREE_PLAN].label} with its month used up, so the next turn meets the monthly limit`,
+    plan: FREE_PLAN,
+    billing: 'none',
+    freeLongWindowFull: 'month',
   },
   {
     name: 'free-at-cap',

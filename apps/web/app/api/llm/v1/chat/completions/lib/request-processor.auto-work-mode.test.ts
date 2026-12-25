@@ -87,17 +87,17 @@ async function errorCode(result: Awaited<ReturnType<typeof processRequest>>) {
 }
 
 describe('a turn that asks the server to decide', () => {
-  it('passes the Work plan gate on Basic, where an explicit Work turn is refused', async () => {
+  it('passes the Work plan gate on Free, where an explicit Work turn is refused', async () => {
     const auth = {
       ok: true as const,
-      userId: 'user-basic',
+      userId: 'user-gated',
       token: 'session-token',
-      subscription: subscription('user-basic', 'basic'),
+      subscription: subscription('user-gated', 'free'),
     };
     const ask = (workMode: string) =>
       processRequest(
-        turn('user-basic', {
-          model: 'auto',
+        turn('user-gated', {
+          model: FREE_CHAT_MODEL,
           messages: [{ role: 'user', content: TASK }],
           stream: true,
           work_mode: workMode,

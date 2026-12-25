@@ -233,7 +233,7 @@ From reading the code. Not a test result.
 |---|---|
 | Account | Cloud capability needs a signed-in account. CLI usage and plan need an AGI credential, otherwise the session runs local or BYOK (apps/cli/src/usage_summary.rs:343-356). Mobile refresh needs an account epoch (Capabilities.tsx:39-45). |
 | Permissions | Owner or admin changes workspace policy; others read only (WorkspacePolicySection.tsx:314-319). Server refuses non-admin team changes (team/route.ts:139). |
-| Subscription | Plan tier decides model roster and gated features. CLI maps Free, Basic and own-key to the 'free' bucket, Pro and Team to 'pro', Max tiers to 'max' (tier_cache.rs:244-251). US-only needs an eligible plan (UsOnlyRoutingPanel.tsx:24-33). |
+| Subscription | Plan tier decides model roster and gated features. CLI maps Free and own-key to the 'free' bucket, Pro and Team to 'pro', Max tiers to 'max' (tier_cache.rs:244-251). US-only needs an eligible plan (UsOnlyRoutingPanel.tsx:24-33). |
 | Limits and metering | none found in the code for the gate itself; allowance is covered in F078-04. |
 | Feature flags | Server feature_flags in /api/me; remote capability switches are named 'capability.<snake_case>' and read by mobile (apps/mobile/src/lib/Capabilities.tsx:36, 47-49, 81-86). Rollout rings also appear in feature_flags (apps/web/app/api/me/route.ts:278-283). |
 | Model compatibility | Model entitlement uses the registry minimum tier per model (request-processor.ts:5335). Auto aliases are admitted by plan (model-plan-admission.ts:25-31). |

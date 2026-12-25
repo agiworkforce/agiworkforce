@@ -92,6 +92,9 @@ export const SESSION_HEARTBEAT_INTERVAL_MS = 60_000;
 export const SessionHeartbeatResponseSchema = z.object({ recorded: z.boolean() });
 export type SessionHeartbeatResponse = z.infer<typeof SessionHeartbeatResponseSchema>;
 
+/** How long unsent work waits on a device after its account's session ended by itself. */
+export const UNSENT_WORK_KEPT_DAYS = 7;
+
 export function formatSessionTimeout(minutes: number): string {
   if (minutes === SESSION_TIMEOUT_OFF) return 'Never';
   const hours = Math.floor(minutes / 60);

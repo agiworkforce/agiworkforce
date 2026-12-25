@@ -2,7 +2,7 @@
 id: 'META-maintenance-guide'
 type: 'meta'
 title: 'Maintenance guide'
-last_reviewed: '2026-12-12'
+last_reviewed: '2026-12-25'
 ---
 
 # Maintenance guide
@@ -53,6 +53,7 @@ The settlement of the catalog-versus-ledger existence disagreements is `data/exi
 | A feature was removed                               | Remove its items from the ledger through the project's process. Keep its identifier retired in `registry.json`; never reuse it                                                                    |
 | A requirement or owner decision                     | Record it in its project document first (`docs/product`, `docs/decisions`), then re-run the page `10-requirements/established-requirements.md` and correct `principles.md` if a principle changed |
 | A capability's status in the code                   | Change the ledger cell through the project's process, then run steps 1 to 6                                                                                                                       |
+| Test steps                                          | Never here. They live in `docs/qa/`; `70-qa/test-plans/` holds what should happen and where to find it                                                                                          |
 | A hands-on test result                              | Fill the line in `70-qa/results/<app>/results.csv`; copy passing and failing results into the ledger's live result; run step 6                                                                    |
 | A defect was fixed                                  | Remove its line from the source list (`70-qa/defects/*.csv`, or the project's `audit/registers/known-flaws.md`) only after a person has seen the fix work; run step 6                             |
 | Competitor products changed                         | Save the current official pages again, rebuild the feature catalogue of the leaders, re-run the competitor trace (or the study merge above), and write the new review date                           |
@@ -66,6 +67,7 @@ Each feature shows two readings of the code per app: the page's own (from `data/
 ## Finding stale pages
 
 - Each page header has `last_reviewed` and `revision`: the date and project commit its content was read against. They come from `data/authored.json` and do **not** change on a rebuild. Change that file only after the data behind the pages has been re-read against a newer commit; the index and coverage files carry `built_on` for the date of the last rebuild.
+- `corrected_on` in a header is the day single statements of the page were corrected against the code. The rest of the page still dates from `last_reviewed`. For a built page it comes from the `corrected_on` field of the feature or area in `data/raw/`.
 - So: `git diff --name-only <revision>..HEAD` lists files changed since. A page whose cited files are in that list needs a re-read.
 - `90-meta/checks.json` lists links that do not resolve and cited project files that no longer exist. Fix those first.
 - `70-qa/code-status/summary.md` shows, per app, how many requirement items cite code that is no longer where the ledger says.

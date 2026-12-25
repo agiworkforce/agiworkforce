@@ -259,12 +259,17 @@ export function siteRouteResolver(file, { webRoot = WEB_ROOT, docsDir } = {}) {
       : false;
 }
 
+/** Drops a code span that holds a whole link: it is shown as typed and links nowhere. */
+export function withoutQuotedLinks(text) {
+  return text.replace(/`[^`]*`/g, (span) => (span.includes('](') ? '' : span));
+}
+
 function scanMarkdown(file, source, index, findings) {
   const resolvesOnSite = siteRouteResolver(file);
   for (const { line, text } of markdownProseLines(source)) {
     if (PROVENANCE_VERBS.test(text)) continue;
 
-    for (const match of text.matchAll(MD_LINK_PATTERN)) {
+    for (const match of withoutQuotedLinks(text).matchAll(MD_LINK_PATTERN)) {
       let target = match[1];
       if (/^(?:https?:|mailto:|#)/.test(target)) continue;
       target = target.split('#')[0].split('?')[0];

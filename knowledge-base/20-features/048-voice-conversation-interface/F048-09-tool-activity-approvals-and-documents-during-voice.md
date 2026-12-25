@@ -13,6 +13,7 @@ basis: "code inspection"
 second_reader: "not sampled: statements are code readings that nobody has re-checked"
 last_reviewed: "2026-11-24"
 revision: "f51d16e747"
+corrected_on: "2026-12-25"
 ---
 # F048-09 Tool activity, approvals and documents during voice
 
@@ -37,7 +38,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 
 ## 1. Purpose and user value
 
-**What it does.** Lets the live voice assistant run tools (web fetch, code, Office files, connector tools, AGI Work tasks) and keeps the person informed and in control through on-screen status, results, approvals and a Stop the task button.
+**What it does.** Lets the live voice assistant run tools (web fetch, code, Office files, connector tools, multi-step tasks) and keeps the person informed and in control through on-screen status, results, approvals and a Stop the task button.
 
 **Why it exists.** Spoken conversation hides what the assistant is doing. Sensitive actions need explicit consent that a spoken 'yes' cannot give safely, so the prompt tells the model a spoken yes does not approve (apps/web/lib/voice/live-voice-tools.ts:437-445).
 
@@ -221,7 +222,7 @@ From reading the code. Not a test result.
 | Tool failed | Shown as failed; iPhone adds 'Did not complete'. | VoiceModeSurface.tsx:220-221; LiveVoiceBar.tsx:490 |
 | Approval pending | Delegation timers are held so the wait is not counted as slow. | apps/web/features/chat/lib/live-voice-session.ts:413 |
 | Deny | Call resolves as rejected; the voice model is told it did not run. | apps/web/lib/voice/live-voice-tool-runner.ts:70-72 |
-| Work task could not start | Tool returns an error text telling the assistant to ask the person to type it with Work mode on. | apps/web/features/chat/lib/live-voice-session.ts:157-158, 769 |
+| Work task could not start | Tool returns an error text telling the assistant to ask the person to type it. | apps/web/features/chat/lib/live-voice-session.ts:157-158, 769 |
 | Stopped task | The model is told not to report its result. | apps/web/features/chat/lib/live-voice-session.ts:58-59 |
 | File link not under /api/files | Not shown. | VoiceModeSurface.tsx:67-72, 475 |
 | Account changes mid-call | iPhone clears results and ends the call. | apps/mobile/src/features/voice/hooks/useLiveVoiceSession.ts:464-474 |

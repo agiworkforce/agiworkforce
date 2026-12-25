@@ -691,7 +691,7 @@ describe('chat participant approval lifecycle', () => {
     [threadSummary({ status: 'archived' }), 'non-runnable status "archived"'],
     [
       threadSummary({ trustMode: 'unknown', provider: undefined }),
-      'did not establish a verified Local, BYOK, or Managed boundary',
+      'did not establish a verified Local, Your key, or Managed boundary',
     ],
   ] as const)(
     'rejects invalid thread/start metadata before native-chat prompt egress',
@@ -951,7 +951,7 @@ describe('chat participant approval lifecycle', () => {
     await response;
   });
 
-  it('interrupts and settles when the runtime rejects an approval response', async () => {
+  it('asks again when the approval answer could not be sent, and ends the turn if the question is closed', async () => {
     contextFixture = await workspaceFileFixture(['src/context.ts']);
     const contextFile = path.join(contextFixture.root, 'src/context.ts');
     setContextPanelInstance({
@@ -982,7 +982,10 @@ describe('chat participant approval lifecycle', () => {
       isCancellationRequested: false,
       onCancellationRequested: vi.fn(() => ({ dispose: vi.fn() })),
     } as unknown as vscode.CancellationToken;
-    vi.mocked(vscode.window.showWarningMessage).mockResolvedValueOnce('Approve once');
+    vi.mocked(vscode.window.showWarningMessage)
+      .mockReset()
+      .mockResolvedValueOnce('Approve once')
+      .mockResolvedValue(undefined);
     let settled = false;
     const response = handler(
       request(undefined, 'Run tests'),
@@ -1019,8 +1022,13 @@ describe('chat participant approval lifecycle', () => {
       threadId: 'thread-1',
       turnId: 'turn-1',
     });
-    expect(vi.mocked(stream.markdown)).toHaveBeenCalledWith(
-      expect.stringContaining('approval channel closed'),
+    const questions = vi.mocked(vscode.window.showWarningMessage).mock.calls.map(([text]) => text);
+    expect(questions).toEqual([
+      'Run tests\n\npnpm test',
+      'Your answer was not sent, and AGI is still waiting. Try again.\n\nRun tests\n\npnpm test',
+    ]);
+    expect(runtime.respondToApproval).toHaveBeenLastCalledWith(
+      expect.objectContaining({ decision: 'denied' }),
     );
     await response;
   });

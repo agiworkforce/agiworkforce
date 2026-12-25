@@ -13,6 +13,7 @@ basis: "code inspection"
 second_reader: "not sampled: statements are code readings that nobody has re-checked"
 last_reviewed: "2026-11-24"
 revision: "f51d16e747"
+corrected_on: "2026-12-25"
 ---
 # F004-13 Models, usage, billing and settings
 
@@ -115,7 +116,7 @@ From reading the code. Not a test result.
 - Server builds the catalogue from the model registry, the managed route list, route health, plan, event promotion and free promotion, and returns it at GET /api/models/catalogue (apps/web/lib/server/model-catalogue.ts buildCatalogueEntries; apps/web/app/api/models/catalogue/route.ts).
 - A model with no configured executable route is dropped; a model whose routes are all degraded is returned with temporarilyUnavailable; an announced model is a non-selectable 'Coming soon' row (model-catalogue.ts toCatalogueEntry).
 - The wire entry removes route, provider and provider label so the client never sees suppliers (route.ts toWireEntry).
-- Free web usage shows only an Upgrade prompt and no meters (UsageSection.tsx:1224,1279-1328,1441-1451); test holds it (apps/web/features/settings/sections/__tests__/UsageSection.test.tsx:249).
+- Free web usage shows only an Upgrade prompt and no meters, plus the credit balance when the account holds bought credits (apps/web/features/settings/sections/UsageSection.tsx); test holds it (apps/web/features/settings/sections/__tests__/UsageSection.test.tsx).
 - Overage switch updates at once, is blocked while saving, and rolls back on failure (BillingSection.tsx:301-325).
 - Top-up result toast after checkout return (SettingsModalRedirect.tsx; test SettingsModalRedirect.test.tsx:61,74).
 - Default model row saves through the preference client and toasts on failure (GeneralSection.tsx:401-406).

@@ -63,6 +63,10 @@
   "openPanels": "面板",
   "artifactPublish": {
     "untitled": "已发布的工件",
+    "publishing": "正在发布…",
+    "checkFoundNoLink": "上次检查没有找到已发布的链接。请重新发布，或稍后再检查一次。",
+    "checkFoundEarlierVersion": "上次检查找到的是之前发布的内容，而不是新版本。请重新发布，或稍后再检查一次。",
+    "checkFailed": "无法检查发布状态。请检查网络连接后重试。",
     "publishedOn": "发布于 {{date}}",
     "sharedFrom": "来自 AGI 的分享",
     "sharedWithWorkspace": "已与您的工作区共享",
@@ -86,8 +90,9 @@
     "saveCopyFailed": "无法复制此工件。"
   },
   "sidebar": {
+    "nameLimit": "名称最多 {{limit}} 个字符。",
     "activeConversation": "当前对话",
-    "agiWork": "Work",
+    "agiWork": "任务",
     "archive": "归档",
     "archivedCount": "已归档（{{count}}）",
     "budgetResetDays_other": "{{count}} 天后重置",
@@ -108,7 +113,6 @@
     "collapseProjects": "折叠项目",
     "collapseSidebar": "收起侧边栏",
     "conversationActions": "对话操作",
-    "customInstructions": "自定义指令",
     "delete": "删除",
     "deleteProject": "删除项目",
     "expandProject": "展开项目 {{name}}",
@@ -149,6 +153,8 @@
     "restore": "恢复",
     "running": "运行中",
     "unread": "未读",
+    "noPinnedChats": "还没有置顶的聊天",
+    "noUnreadChats": "没有未读的聊天",
     "needsYou": "需要你处理",
     "searchConversations": "搜索对话",
     "searchConversationsDescription": "搜索你的对话历史，并打开匹配的对话。",
@@ -170,7 +176,6 @@
   },
   "composer": {
     "addAttachment": "添加附件",
-    "agiWorkUnavailable": "Work 当前不可用。项目对话仍可正常使用。",
     "analyzeAttachedFile": "请分析所附文件。",
     "analyzeAttachedFiles": "请分析所附文件。",
     "chooseDifferentFolder": "选择其他文件夹",
@@ -180,8 +185,6 @@
     "connectToChat": "连接以开始聊天",
     "findingModels": "正在查找可用模型…",
     "messageInput": "聊天消息输入框",
-    "mode": "输入模式",
-    "modeChat": "Chat",
     "noProjectsYet": "暂无项目",
     "project": "项目",
     "projectOrFolder": "项目或文件夹",
@@ -205,9 +208,6 @@
     "voiceStopping": "正在停止语音操作",
     "voiceTranscribing": "正在转录语音",
     "voiceUnsupported": "语音输入不可用",
-    "modeAgiWork": "Work",
-    "modeChatTitle": "聊天：快速提问与对话",
-    "modeAgiWorkTitle": "Work：使用工具、文件和可审阅成果的多步骤任务",
     "style": "风格",
     "styleCustom": "自定义",
     "responseStyle": "回复风格",
@@ -231,7 +231,9 @@
     "voiceUnsupportedBrowser": "此浏览器不支持语音输入",
     "voiceUnsupportedHint": "此浏览器不支持语音输入。请尝试 Chrome 或 Edge。",
     "expandInput": "展开消息输入框",
-    "collapseInput": "收起消息输入框"
+    "collapseInput": "收起消息输入框",
+    "taskRerunTitle": "再次运行过去的任务",
+    "taskRerunCancel": "取消"
   },
   "bubble": {
     "assistantSaid": "AGI 说：",
@@ -248,11 +250,6 @@
     "saveEdit": "保存",
     "toolResult": "结果",
     "userSaid": "你说："
-  },
-  "goalHandoff": {
-    "action": "作为任务运行",
-    "offer": "这看起来像一个目标。要作为智能体任务运行吗？",
-    "submitted": "已发送到智能体任务。可在智能体任务面板中跟踪进度。"
   },
   "header": {
     "cancelRename": "取消重命名",
@@ -292,6 +289,7 @@
     "scrollToLatestUnread": "滚动到最新（{{count}} 条新消息）"
   },
   "projects": {
+    "deleteConsequence": "其说明和文件将被删除，与之共享的人将失去访问权限。其中的聊天会移至“所有聊天”。此操作无法撤销。",
     "none": "未找到项目",
     "searchPlaceholder": "搜索项目..."
   },
@@ -576,7 +574,7 @@
   "streaming": {
     "reconnecting": "正在重新连接…",
     "stopping": "正在停止…",
-    "stoppingTask": "正在停止 {{product}} 任务…"
+    "stoppingTask": "正在停止任务…"
   },
   "toolSummary": {
     "list": "{{items}}和{{last}}",
@@ -665,6 +663,16 @@
     "publicLinksOff": "你的工作区已关闭公开链接。你仍然可以将此聊天与工作区共享。",
     "createWorkspaceFailed": "无法将此聊天与你的工作区共享。"
   },
+  "followUps": {
+    "sendNow": "立即发送",
+    "editing": "正在编辑",
+    "attachAgain": "请重新附加：{{files}}",
+    "leftWaiting": "你离开的聊天中仍有一条排队的消息。重新打开该聊天之前不会发送。"
+  },
+  "question": {
+    "sendFailed": "你的回答未发送。请重试。"
+  },
+  "editMessageTooLong": "超出 {{over}} 个字符。一条消息最多 {{limit}} 个字符。请缩短后再保存。",
   "reportResponse": {
     "menuItem": "举报此回复",
     "reported": "已举报",
@@ -704,6 +712,8 @@
     "keptAsTextWithReason": "{{reason}} 粘贴的内容已作为文本保留在消息中。"
   },
   "library": {
+    "askFailed": "无法附加该文件。请先下载，再手动附加。",
+    "previewFailed": "无法加载预览。",
     "unsafeFileAddress": "此文件保存在资料库无法打开的地址。"
   }
 }

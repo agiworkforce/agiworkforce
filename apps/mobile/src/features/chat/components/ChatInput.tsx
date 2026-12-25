@@ -40,7 +40,6 @@ import {
   Pencil,
   Telescope,
   Terminal,
-  ListChecks,
   Sparkles,
   Clock,
 } from 'lucide-react-native';
@@ -123,6 +122,7 @@ import { useCloudLatestMessageMaxChars } from '@/src/features/chat/upload/messag
 import { MAX_INPUT_LINES } from '@/lib/constants';
 import { FEATURES } from '@/lib/v1FeatureFlags';
 import {
+  addToDraft,
   getDraft,
   getDraftAttachments,
   setDraft,
@@ -563,9 +563,6 @@ export function ChatInput({
     attachments.some((attachment) => attachment.mimeType.startsWith('image/'));
   const mediaMode = useChatViewStore((s) => s.mediaMode);
   const composerEffort = useComposerEffort(selectedModel, conversationId);
-  const runAsTaskOn = useChatViewStore(
-    (s) => s.runAsTaskByConversation[s.styleConversationId ?? NEW_CHAT_STYLE_KEY] === true,
-  );
   const runCodeOn = useChatViewStore(
     (s) => s.runCodeByConversation[s.styleConversationId ?? NEW_CHAT_STYLE_KEY] === true,
   );
@@ -577,11 +574,8 @@ export function ChatInput({
     exitMediaMode();
   }, []);
   const isSignedInCloudChat = appMode === 'cloud' && isClerkSignedIn;
-  const agiWorkActive =
-    appMode === 'cloud' && runAsTaskOn && canUseBillingPlanCapability(subscriptionTier, 'agi_work');
-  const usageBlocked = agiWorkActive && exhaustedUsageRecovery !== null;
   const workUsageRecovery =
-    agiWorkActive || (failedTurnRanAsWork && appMode === 'cloud')
+    failedTurnRanAsWork && appMode === 'cloud'
       ? (resolveWorkUsageRecovery(failureCode, subscriptionTier) ?? exhaustedUsageRecovery)
       : null;
   const researchActive =
@@ -617,16 +611,6 @@ export function ChatInput({
             label: 'Run code',
             accessibilityLabel: 'Run code on',
             Icon: Terminal,
-          },
-        ]
-      : []),
-    ...(agiWorkActive && mediaMode === 'text'
-      ? [
-          {
-            key: 'work',
-            label: 'Work',
-            accessibilityLabel: 'Run as task on',
-            Icon: ListChecks,
           },
         ]
       : []),
@@ -887,7 +871,7 @@ export function ChatInput({
 
   const sendComposerMessage = useCallback(
     (sourceText: string) => {
-      if (sendPendingRef.current || usageBlocked) return;
+      if (sendPendingRef.current) return;
       const trimmed = sourceText.trim();
       if (!trimmed && attachments.length === 0) return;
       const missing = attachments.filter((a) => a.unavailable);
@@ -1006,14 +990,7 @@ export function ChatInput({
           updateText((current) => (current.trim() ? `${sentText}\n\n${current}` : sentText));
           return;
         }
-        if (!draftKey || !draftProvenance) return;
-        const kept = getDraft(draftKey, draftProvenance);
-        setDraft(
-          draftKey,
-          kept.trim() ? `${sentText}\n\n${kept}` : sentText,
-          draftProvenance,
-          draftAttachmentsFor(draftKey, draftProvenance),
-        );
+        addToDraft(draftKey, sentText, draftProvenance);
       };
       const releaseHandOver = () => {
         const target = handOverTargetRef.current;
@@ -1152,7 +1129,6 @@ export function ChatInput({
       draftProvenance,
       isStreaming,
       selectedModel,
-      usageBlocked,
       updateText,
     ],
   );
@@ -1736,7 +1712,7 @@ ${current}`
     handleSendSlotPress();
   }, [actionableSlotFace, handleSendSlotPress, slotAction]);
 
-  const sendSlotDisabled = (!hasContent || usageBlocked) && !slotStreaming;
+  const sendSlotDisabled = !hasContent && !slotStreaming;
 
   // Return on a hardware keyboard presses the send button, or the queue button
   // while a reply streams. It never stops a reply (Escape does) and never opens
@@ -1857,11 +1833,9 @@ ${current}`
         ? 'Describe the video to create'
         : isThreadActive || isStreaming
           ? 'Reply to AGI'
-          : agiWorkActive
-            ? 'Work with AGI'
-            : holdToTalkReady
-              ? 'Type or hold to talk'
-              : "What's on your mind?";
+          : holdToTalkReady
+            ? 'Type or hold to talk'
+            : "What's on your mind?";
 
   const attachmentStrip = (
     <AttachmentPreview
@@ -2473,7 +2447,6 @@ ${current}`
                 onRecordingStart={handleRecordingStart}
                 onRecordingStop={handleRecordingStop}
                 onMetering={handleMetering}
-                onLongPress={onOpenVoiceMode}
                 onError={handleVoiceError}
                 onFailure={handleDictationFailure}
                 resetSignal={voiceResetSignal}
@@ -2594,7 +2567,7 @@ ${current}`
         onChangeText={handleChangeText}
         placeholder={placeholder}
         sendState={canQueueFollowUp ? 'queued' : sendButtonState}
-        canSend={(hasContent && !usageBlocked) || isStreaming === true}
+        canSend={hasContent || isStreaming === true}
         onClose={() => setExpandedEditorVisible(false)}
         onSend={handleExpandedSend}
       />

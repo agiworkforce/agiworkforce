@@ -682,6 +682,8 @@ export interface ChatChunkMessage {
   errorRequestId?: string;
   errorQuota?: ManagedQuotaBlock;
   quotaWarning?: ManagedQuotaWarningSignal;
+  /** The plan has no multi-step tasks, so the server answered this one in chat. */
+  workWithheld?: true;
   agentEvent?: AgentEventEnvelope;
   durableReplay?: true;
   /**

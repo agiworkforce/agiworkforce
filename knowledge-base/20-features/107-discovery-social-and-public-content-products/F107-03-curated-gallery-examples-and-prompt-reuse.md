@@ -168,7 +168,7 @@ From reading the code. Not a test result.
 | store | INSPIRATION registry | `apps/web/app/gallery/inspiration.ts` | Six static example cards plus findInspiration and inspirationPath. |
 | screen | GalleryTemplatePage | `apps/web/app/gallery/[templateId]/page.tsx` | Example page, static params, not-found, Build one like it link. |
 | component | TemplatePreview | `apps/web/app/gallery/[templateId]/TemplatePreview.tsx` | Renders the example with ArtifactPreview. |
-| screen | Example loading | `apps/web/app/gallery/[templateId]/loading.tsx` | Loading label 'Loading the example'. |
+| screen | Example loading | `apps/web/app/gallery/[templateId]/loading.tsx` (not found) | Loading label 'Loading the example'. |
 | hook | useSharedWithYou | `apps/web/app/gallery/use-shared-with-you.ts` | Pages artifacts shared with the viewer; abort, retry, load more. |
 | endpoint | GET /api/artifacts/shared-with-me | `apps/web/app/api/artifacts/shared-with-me/route.ts` | Returns token, title, kind, updatedAt for artifacts invited to the verified email; keyset paging; rate limited. |
 | hook | useArtifactIndex | `apps/web/features/chat/hooks/use-artifact-index.ts` | Reads the account artifact index for the signed-in user. |

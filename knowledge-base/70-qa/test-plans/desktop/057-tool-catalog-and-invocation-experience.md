@@ -9,7 +9,7 @@ area: "57"
 ---
 # Desktop · 57. Tool catalog and invocation experience
 
-31 items. For each one: find it in the app, do it like a person, compare what you see with **Expected**, then record the result in `results/desktop/results.csv` under the same ID.
+31 items. Expected behaviour and where to find it; the test steps are in [docs/qa](../../../../docs/qa/INDEX.md). Compare what you see with **Expected**, then record the result in `results/desktop/results.csv` under the same ID.
 
 The line **Code** says what the code audit found and whether the code it pointed to is still there today. It is not proof that the feature works.
 
@@ -19,11 +19,6 @@ The line **Code** says what the code audit found and whether the code it pointed
 - **Code:** done. Evidence present: apps/web/features/chat/components/Composer/ChatComposerNew.tsx:3409; apps/web/app/api/llm/v1/chat/completions/lib/tool-loop.ts:2767
 - **Where to find it:** New chat > composer attach menu > Search the web, or the composer's Web search option; ask a question that needs current facts (labels found in the code)
 - **Needs:** a signed-in account where web search is available on the plan; the tester should confirm the plan first
-- **Steps:**
-  1. Sign in and open a new chat.
-  2. Open the attach menu in the composer and choose Search the web (or turn on Web search if the composer shows it).
-  3. Type a question that needs current facts, such as today's news, and send.
-  4. Look for a row or card that starts with 'Web search:' followed by the query and a result count, with sources listed under the answer. Compare with Expected: the search and its sources are shown.
 
 ## S57.02 Fetch-page tool.
 
@@ -31,11 +26,6 @@ The line **Code** says what the code audit found and whether the code it pointed
 - **Code:** done. Evidence present: apps/web/features/chat/components/messages/ToolTimeline.tsx:490; apps/web/app/api/llm/v1/chat/completions/lib/tool-loop.ts:2734
 - **Where to find it:** no screen of its own. The model decides when to fetch, so there is no button for this tool; the tester can only prompt for it.
 - **Needs:** a signed-in account
-- **Steps:**
-  1. Open a new chat.
-  2. Type: Read https://example.com and tell me what the page says. Send.
-  3. Look for a tool row in the reply; expand it with the 'Expand tool details' control if it is collapsed.
-  4. Compare with Expected: a fetch of the page is shown in the transcript.
 
 ## S57.03 Source-reader tool.
 
@@ -71,11 +61,6 @@ The line **Code** says what the code audit found and whether the code it pointed
 - **Code:** done. Evidence moved: apps/web/features/chat/components/Composer/ChatComposerNew.tsx:2639 (quoted code not found in the file now); apps/web/app/api/llm/v1/chat/completions/lib/tool-loop.ts:1875 (quoted code not found in the file now)
 - **Where to find it:** Chat composer > attach or output menu > 'Office files' option (the chosen format label), then ask for a spreadsheet (labels found in the code)
 - **Needs:** a signed-in account where office creation is enabled
-- **Steps:**
-  1. Open a new chat.
-  2. Turn on the Office files option in the composer and choose the spreadsheet format.
-  3. Ask: Make a spreadsheet of monthly expenses for 3 months.
-  4. Look for a file card the user can open or download. Compare with Expected: an xlsx file is offered.
 
 ## S57.08 Document tool.
 
@@ -83,11 +68,6 @@ The line **Code** says what the code audit found and whether the code it pointed
 - **Code:** done. Evidence moved: apps/web/features/chat/components/Composer/ChatComposerNew.tsx:2639 (quoted code not found in the file now); apps/web/app/api/llm/v1/chat/completions/lib/tool-loop.ts:1875 (quoted code not found in the file now)
 - **Where to find it:** Chat composer > attach or output menu > 'Office files' option (the chosen format label), then ask for a document (labels found in the code)
 - **Needs:** a signed-in account where office creation is enabled
-- **Steps:**
-  1. Open a new chat.
-  2. Turn on the Office files option and choose the document format.
-  3. Ask: Write a one-page memo about a trip plan as a Word file.
-  4. Look for a file card the user can open or download. Compare with Expected: a docx file is offered.
 
 ## S57.09 Presentation tool.
 
@@ -95,11 +75,6 @@ The line **Code** says what the code audit found and whether the code it pointed
 - **Code:** done. Evidence moved: apps/web/features/chat/components/Composer/ChatComposerNew.tsx:2639 (quoted code not found in the file now); apps/web/app/api/llm/v1/chat/completions/lib/tool-loop.ts:1875 (quoted code not found in the file now)
 - **Where to find it:** Chat composer > attach or output menu > 'Office files' option (the chosen format label), then ask for a presentation (labels found in the code)
 - **Needs:** a signed-in account where office creation is enabled
-- **Steps:**
-  1. Open a new chat.
-  2. Turn on the Office files option and choose the presentation format.
-  3. Ask: Make a 3-slide deck about a product launch.
-  4. Look for a file card the user can open or download. Compare with Expected: a pptx file is offered.
 
 ## S57.10 Code-execution tool.
 
@@ -107,11 +82,6 @@ The line **Code** says what the code audit found and whether the code it pointed
 - **Code:** done. Evidence present: apps/web/features/chat/components/Composer/ChatComposerNew.tsx:3411; apps/web/app/api/llm/v1/chat/completions/lib/request-processor.ts:6419
 - **Where to find it:** Chat composer > tools menu > Run code, then send a request that needs computing (labels found in the code)
 - **Needs:** a signed-in account on a model that can run code
-- **Steps:**
-  1. Open a new chat.
-  2. Open the composer's tools menu and choose Run code.
-  3. Ask: Compute the first 20 prime numbers with code and show the output.
-  4. Look for the code run and its output in the transcript. Compare with Expected: the output appears in the transcript.
 
 ## S57.11 Shell tool.
 
@@ -225,11 +195,6 @@ The line **Code** says what the code audit found and whether the code it pointed
 - **Code:** done. Evidence present: packages/ui/unified-chat/src/components/ToolCallCard.tsx:461; apps/web/app/api/llm/v1/chat/completions/lib/tool-loop.ts:3833
 - **Where to find it:** Chat reply > the row "Tool run complete" (click to open) > click a tool call row > "Request" block (labels found in the code)
 - **Needs:** an account that can run a tool in chat (a web search is enough)
-- **Steps:**
-  1. Start a chat and send a message that makes the assistant use a tool, for example a web search.
-  2. When the reply shows the tool row, click the row that reads "Tool run complete" to open the list.
-  3. Click one tool call row to open it.
-  4. Look for the "Request" heading; the block under it should show the command, file, query or JSON the tool was called with, and compare it with Expected.
 
 ## S57.32 Tool-call progress.
 
@@ -237,11 +202,6 @@ The line **Code** says what the code audit found and whether the code it pointed
 - **Code:** done. Evidence present: apps/web/features/chat/components/messages/ToolTimeline.tsx:560; apps/web/app/api/llm/v1/chat/completions/lib/tool-loop.ts:5846
 - **Where to find it:** Chat: send a message that makes the assistant use a tool, then watch the tool row above the reply while it runs (labels found in the code)
 - **Needs:** an account that can run a tool in chat (a web search is enough)
-- **Steps:**
-  1. Send a message that makes the assistant run a tool, for example a web search or a file read.
-  2. While the reply is still coming, look at the tool row; it should show a running phrase such as "Working..." in blue, and the tool card shows a live elapsed time.
-  3. Wait for the run to finish.
-  4. Look at the row again: it should read "Tool run complete" with no running phrase, and a finished tool card shows its duration; compare with Expected.
 
 ## S57.33 Tool result preview.
 
@@ -249,11 +209,6 @@ The line **Code** says what the code audit found and whether the code it pointed
 - **Code:** done. Evidence present: packages/ui/unified-chat/src/components/ToolCallCard.tsx:482; apps/web/app/api/llm/v1/chat/completions/lib/tool-loop.ts:3833
 - **Where to find it:** Chat reply > the row "Tool run complete" (click to open) > click a finished tool call row > "Response" block (labels found in the code)
 - **Needs:** an account that can run a tool in chat (a web search is enough)
-- **Steps:**
-  1. Send a message that makes the assistant use a tool that returns a result, for example a web search.
-  2. When the run finishes, click the row that reads "Tool run complete".
-  3. Click a finished tool call row.
-  4. Look at the "Response" block; it should show a short preview of the result in a box that scrolls, and compare with Expected.
 
 ## S57.34 Tool result expansion.
 
@@ -261,11 +216,6 @@ The line **Code** says what the code audit found and whether the code it pointed
 - **Code:** done. Evidence present: apps/web/features/chat/components/messages/ToolTimeline.tsx:597; apps/web/app/api/llm/v1/chat/completions/lib/tool-loop.ts:3833
 - **Where to find it:** Chat reply > the row "Tool run complete" (click to open and close) > click a tool call row to open or close its "Request" and "Response" blocks (labels found in the code)
 - **Needs:** an account that can run a tool in chat (a web search is enough)
-- **Steps:**
-  1. Send a message that makes the assistant use a tool.
-  2. Click the row "Tool run complete" to open the list of tool calls.
-  3. Click a tool call row; its "Request" and "Response" blocks should appear.
-  4. Click the same row again; the blocks should close. Compare with Expected.
 
 ## S57.36 Large-result references.
 
@@ -279,8 +229,3 @@ The line **Code** says what the code audit found and whether the code it pointed
 - **Code:** done. Evidence present: apps/web/features/connectors/components/ToolPermissionsPanel.tsx:377; apps/web/app/api/connectors/calls/route.ts:34
 - **Where to find it:** Settings > Plugins > Connectors > [a connected connector] > "Tool permissions" > "Recent calls" (labels found in the code)
 - **Needs:** a connected connector that has been called before, for example from a chat
-- **Steps:**
-  1. Open Settings and click Plugins, then the Connectors filter.
-  2. Open a connector that is already connected and has been used in a chat.
-  3. Click "Tool permissions" in its details.
-  4. Scroll to "Recent calls" and look at each entry's status ("Worked", "Failed" or "Blocked here") and its time; compare with Expected.

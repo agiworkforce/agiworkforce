@@ -142,10 +142,6 @@ vi.mock('@/lib/free-trial-config', () => ({
   FREE_TRIAL_MODEL: 'fixture-free-router',
 }));
 
-vi.mock('../StyleSelector', () => ({
-  StyleSelector: () => <div data-testid="style-selector" />,
-}));
-
 vi.mock('@shared/stores/thinking-store', () => ({
   useThinkingStore: (selector: (s: Record<string, unknown>) => unknown) =>
     selector({

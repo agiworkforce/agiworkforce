@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
 import {
   BILLING_PLAN_CAPABILITY_TIERS,
@@ -7,6 +7,7 @@ import {
   ENTITLED_SUBSCRIPTION_STATUSES,
   FEATURE_RATE_CARD,
   MANAGED_USAGE_LIMITS,
+  FREE_ALLOWANCE_CHANGES_AT,
   PLAN_CREDIT_ALLOWANCES,
   RATE_CARD_FEATURES,
   creditLedgerRemainingMicroUsd,
@@ -31,7 +32,6 @@ import { getPlanUsageBudgetCents } from '../server/managed-usage-policy';
  */
 const UPGRADE_LADDER = [
   'free',
-  'basic',
   'premium',
   'max',
   'ultra',
@@ -46,7 +46,7 @@ const ADJACENT_PAIRS: ReadonlyArray<readonly [BillingPlanTier, BillingPlanTier]>
 /**
  * PLAN-PAID-ALLOWANCES-BELOW-FREE-01: Free was raised a hundredfold on
  * 2026-11-16 while no plan is on sale, and the paid allowances have not been
- * set against it yet. The usage promise is held from Basic upward until they
+ * set against it yet. The usage promise is held from Premium upward until they
  * are, and the open step is pinned below so it cannot outlive that change.
  */
 const USAGE_PAIRS = ADJACENT_PAIRS.filter(([lower]) => lower !== 'free');
@@ -99,18 +99,18 @@ describe('moving up the ladder never takes something away', () => {
     }
   });
 
-  it('leaves the free to basic usage step open only while Free is above Basic in every window', () => {
-    for (const window of USAGE_WINDOWS) {
-      expect(MANAGED_USAGE_LIMITS.free[window], `free ${window}`).toBeGreaterThan(
-        MANAGED_USAGE_LIMITS.basic[window] ?? Number.POSITIVE_INFINITY,
-      );
+  it('raises every usage window from Free to Premium once the testing allowance ends', () => {
+    vi.useFakeTimers();
+    try {
+      vi.setSystemTime(new Date(FREE_ALLOWANCE_CHANGES_AT));
+      for (const window of USAGE_WINDOWS) {
+        expect(MANAGED_USAGE_LIMITS.premium[window]!, window).toBeGreaterThan(
+          MANAGED_USAGE_LIMITS.free[window]!,
+        );
+      }
+    } finally {
+      vi.useRealTimers();
     }
-    expect(MANAGED_USAGE_LIMITS.free.weeklyCredits).toBeGreaterThan(
-      MANAGED_USAGE_LIMITS.premium.weeklyCredits,
-    );
-    expect(MANAGED_USAGE_LIMITS.free.fiveHourCredits).toBeGreaterThan(
-      MANAGED_USAGE_LIMITS.premium.fiveHourCredits ?? Number.POSITIVE_INFINITY,
-    );
   });
 
   it.each(ADJACENT_PAIRS)('%s to %s costs more than the step below', (lower, higher) => {

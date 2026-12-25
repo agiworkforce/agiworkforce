@@ -9,6 +9,7 @@ import {
 } from '@agiworkforce/types';
 import { isAppError } from '@/lib/errors';
 import { logger } from '@/lib/logger';
+import { MANAGED_COMPUTE_UNAVAILABLE_MESSAGE } from '@/lib/managed-compute-unavailable';
 import { recordAuditEvent } from '@/lib/security-audit';
 import {
   evaluateProviderEgress,
@@ -79,8 +80,7 @@ export function buildManagedComputeGateResponse(
     return NextResponse.json(
       {
         error: {
-          message:
-            'Managed compute is temporarily unavailable. Use Local or BYOK in the meantime, or try again shortly.',
+          message: MANAGED_COMPUTE_UNAVAILABLE_MESSAGE,
           type: 'managed_compute_private_beta',
           code: 'public_launch_blocked',
         },

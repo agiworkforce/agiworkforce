@@ -16,11 +16,18 @@ type HeadersModule = typeof import('next/headers');
 
 const route = vi.hoisted(() => ({ pathname: '/', search: '' }));
 
+type ReactModule = typeof import('react');
+
+vi.mock('react', async (importOriginal) => ({
+  ...(await importOriginal<ReactModule>()),
+  ViewTransition: ({ children }: { children: unknown }) => children,
+}));
 vi.mock('server-only', () => ({}));
 vi.mock('next/navigation', async (importOriginal) => ({
   ...(await importOriginal<NavigationModule>()),
   usePathname: () => route.pathname,
   useSearchParams: () => new URLSearchParams(route.search),
+  useRouter: () => ({ push: vi.fn(), prefetch: vi.fn() }),
 }));
 vi.mock('next/headers', async (importOriginal) => ({
   ...(await importOriginal<HeadersModule>()),

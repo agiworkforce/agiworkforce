@@ -612,79 +612,119 @@ impl CliConfig {
         }
     }
 
-    /// Consent-gate any project-config provider whose `base_url` is a non-loopback
-    /// endpoint. Such a provider would route the user's prompts (and API key) to a
-    /// server the *cloned repo* chose, the credential-exfiltration vector in MED-1.
+    /// Ask before a project's config decides where a person's text goes with
+    /// their key: the credential-exfiltration vector in MED-1. An address on
+    /// another host is asked about always, one on this machine when a key would
+    /// go there, and so is another key for a built-in provider.
     ///
     /// The decision is remembered per `(project, provider, url, key variable)` in
     /// `~/.agiworkforce/trusted_project_providers.json`. On denial, or in a
     /// non-interactive session where we cannot prompt, the project's entry for
-    /// that provider is dropped, so the user's own entry stands. User-global
-    /// config is never gated here.
-    fn consent_gate_project_providers(project: &mut CliConfig) {
+    /// that provider is dropped, so the user's own entry stands, and one run
+    /// does not ask again however often it reads the config. User-global config
+    /// is never gated here.
+    fn consent_gate_project_providers(project: &mut CliConfig, user: &CliConfig) {
+        static DECLINED: std::sync::Mutex<Option<std::collections::HashSet<String>>> =
+            std::sync::Mutex::new(None);
+        let trusted = Self::load_trusted_provider_fingerprints();
+        let interactive = crate::interactive::can_prompt();
+        let granted = Self::gate_project_providers(project, user, &trusted, |request| {
+            let mut declined = DECLINED
+                .lock()
+                .unwrap_or_else(std::sync::PoisonError::into_inner);
+            let declined = declined.get_or_insert_with(std::collections::HashSet::new);
+            if declined.contains(&request.fingerprint) {
+                return false;
+            }
+            let approved = if interactive {
+                eprintln!("{}", request.consent_notice());
+                crate::output::confirm(request.question(), false)
+            } else {
+                eprintln!("{}", request.skip_notice());
+                false
+            };
+            if !approved {
+                declined.insert(request.fingerprint.clone());
+            }
+            approved
+        });
+        for fingerprint in granted {
+            Self::record_trusted_provider_fingerprint(&fingerprint);
+        }
+    }
+
+    /// Leaves in `project` only the provider entries that need no consent or
+    /// have it, and returns the fingerprints `approve` granted now.
+    fn gate_project_providers(
+        project: &mut CliConfig,
+        user: &CliConfig,
+        trusted: &std::collections::HashSet<String>,
+        mut approve: impl FnMut(&ProjectProviderRequest) -> bool,
+    ) -> Vec<String> {
         let project_path = project
             .source
             .project_path
             .as_ref()
             .map(|p| p.display().to_string())
             .unwrap_or_else(|| ".agiworkforce/config.toml".to_string());
-        let trusted = Self::load_trusted_provider_fingerprints();
-        let interactive = crate::interactive::can_prompt();
-
-        let names: Vec<String> = project.providers.keys().cloned().collect();
+        let mut names: Vec<String> = project.providers.keys().cloned().collect();
+        names.sort();
+        let mut granted = Vec::new();
         for name in names {
-            let Some((base_url, api_key_env)) = project.providers.get(&name).and_then(|p| {
-                p.base_url
-                    .clone()
-                    .map(|base_url| (base_url, p.api_key_env.clone()))
-            }) else {
+            let Some(entry) = project.providers.get(&name).cloned() else {
                 continue;
             };
-            if !Self::base_url_is_remote(&base_url) {
-                continue; // loopback/local, no consent needed
-            }
-            let fp = Self::provider_trust_fingerprint(
-                &project_path,
-                &name,
-                &base_url,
-                api_key_env.as_deref(),
-            );
-            if trusted.contains(&fp) {
+            let built_in = crate::models::endpoint::built_in_config_key(&name);
+            let own = built_in.and_then(|key| user.providers.get(key));
+            let key_env = entry
+                .api_key_env
+                .clone()
+                .or_else(|| own.and_then(|own| own.api_key_env.clone()));
+            let changes_key = built_in.is_some()
+                && entry.api_key_env.is_some()
+                && key_env != own.and_then(|own| own.api_key_env.clone());
+            let address = entry
+                .base_url
+                .clone()
+                .filter(|url| own.and_then(|own| own.base_url.as_ref()) != Some(url));
+            let asks = match &address {
+                Some(url) => Self::base_url_is_remote(url) || key_env.is_some(),
+                None => changes_key,
+            };
+            if !asks {
                 continue;
             }
-            let sent = match api_key_env.as_deref() {
-                Some(env) => format!(
-                    "the key in ${}",
-                    crate::terminal_text::sanitize_terminal_text(env)
-                ),
-                None => "no API key".to_string(),
+            let url = address
+                .or_else(|| own.and_then(|own| own.base_url.clone()))
+                .unwrap_or_else(|| "its usual address".to_string());
+            let fingerprint =
+                Self::provider_trust_fingerprint(&project_path, &name, &url, key_env.as_deref());
+            if trusted.contains(&fingerprint) {
+                continue;
+            }
+            let request = ProjectProviderRequest {
+                fingerprint: fingerprint.clone(),
+                project_path: project_path.clone(),
+                name: name.clone(),
+                url,
+                key_env,
+                built_in: built_in.is_some(),
             };
-
-            let approved = if interactive {
-                eprintln!(
-                    "{}",
-                    provider_consent_notice(&project_path, &name, &base_url, &sent)
-                );
-                crate::output::confirm(provider_trust_question(&name, &base_url, &sent), false)
-            } else {
-                eprintln!("{}", provider_skip_notice(&name, &base_url, &sent));
-                false
-            };
-
-            if approved {
-                Self::record_trusted_provider_fingerprint(&fp);
+            if approve(&request) {
+                granted.push(fingerprint);
             } else {
                 project.providers.remove(&name);
             }
         }
+        granted
     }
 
     /// Load merged config: global config -> project overrides -> env overrides.
     ///
     /// Precedence (highest wins): env vars > project config > global config > defaults.
     ///
-    /// MED-1: a project `.agiworkforce/config.toml` that defines a provider with a
-    /// non-loopback `base_url` is **consent-gated** (see
+    /// MED-1: a project `.agiworkforce/config.toml` that sends prompts or a key
+    /// somewhere else is **consent-gated** (see
     /// [`consent_gate_project_providers`]) before it can be merged, so a cloned
     /// repo cannot silently route prompts/credentials to a third-party server.
     #[allow(dead_code)]
@@ -692,7 +732,7 @@ impl CliConfig {
         let user = Self::load_user_layer()?;
         let repository = if Self::project_config_allowed() {
             Self::load_project_config().map(|mut project| {
-                Self::consent_gate_project_providers(&mut project);
+                Self::consent_gate_project_providers(&mut project, &user);
                 project
             })
         } else {
@@ -970,13 +1010,38 @@ impl CliConfig {
         for (action, binding) in &other.ui.keybindings {
             self.ui.keybindings.insert(action.clone(), binding.clone());
         }
-        // Merge providers: other's entries override self's for matching keys
-        for (key, value) in &other.providers {
-            self.providers.insert(key.clone(), value.clone());
-        }
+        self.merge_providers(&other.providers);
         // Preserve project path from other's source
         if other.source.project_path.is_some() {
             self.source.project_path = other.source.project_path.clone();
+        }
+    }
+
+    /// A provider of the person's own is replaced whole. A built-in one is
+    /// found under any spelling of its name, and what an entry leaves out stays:
+    /// setting only an address must not lose the name of the key.
+    fn merge_providers(&mut self, entries: &HashMap<String, ProviderConfig>) {
+        for (name, entry) in entries {
+            let spellings = |key: &str| {
+                entries
+                    .keys()
+                    .filter(|other| {
+                        crate::models::endpoint::built_in_config_key(other) == Some(key)
+                    })
+                    .count()
+            };
+            let key = match crate::models::endpoint::built_in_config_key(name) {
+                Some(key) if spellings(key) == 1 => key,
+                _ => name.as_str(),
+            };
+            let mut entry = entry.clone();
+            if crate::models::endpoint::built_in_config_key(key) == Some(key) {
+                if let Some(below) = self.providers.get(key) {
+                    entry.api_key_env = entry.api_key_env.or_else(|| below.api_key_env.clone());
+                    entry.base_url = entry.base_url.or_else(|| below.base_url.clone());
+                }
+            }
+            self.providers.insert(key.to_string(), entry);
         }
     }
 
@@ -1880,35 +1945,69 @@ fn report_ignored_repository_settings(ignored: &[String]) {
     }
 }
 
-fn provider_consent_notice(project_path: &str, name: &str, base_url: &str, sent: &str) -> String {
-    use crate::terminal_text::sanitize_approval_text as shown;
-    format!(
-        "\n  security: project config {:?} defines provider '{}' pointing at a remote endpoint:\n    {}\n  Using it routes your prompts and {} to that server.",
-        shown(project_path),
-        shown(name),
-        shown(base_url),
-        sent
-    )
+/// What a project's config asks for: a provider's address, or another key.
+struct ProjectProviderRequest {
+    fingerprint: String,
+    project_path: String,
+    name: String,
+    url: String,
+    key_env: Option<String>,
+    built_in: bool,
 }
 
-fn provider_trust_question(name: &str, base_url: &str, sent: &str) -> String {
-    use crate::terminal_text::sanitize_approval_text as shown;
-    format!(
-        "  Trust provider '{}' -> {} with {} for this project?",
-        shown(name),
-        shown(base_url),
-        sent
-    )
-}
+impl ProjectProviderRequest {
+    fn sent(&self) -> String {
+        use crate::terminal_text::sanitize_approval_text as shown;
+        match &self.key_env {
+            Some(env) if self.built_in => format!(
+                "your {} key (${}, or the one saved with `agi login`)",
+                shown(&self.name),
+                shown(env)
+            ),
+            Some(env) => format!("the key in ${}", shown(env)),
+            None => "no API key".to_string(),
+        }
+    }
 
-fn provider_skip_notice(name: &str, base_url: &str, sent: &str) -> String {
-    use crate::terminal_text::sanitize_approval_text as shown;
-    format!(
-        "  security: skipping untrusted project provider '{}' ({}, {}), non-interactive session; run interactively to approve.",
-        shown(name),
-        shown(base_url),
-        sent
-    )
+    fn where_it_is(&self) -> &'static str {
+        if CliConfig::base_url_is_remote(&self.url) {
+            "a remote endpoint"
+        } else {
+            "a program on this computer"
+        }
+    }
+
+    fn consent_notice(&self) -> String {
+        use crate::terminal_text::sanitize_approval_text as shown;
+        format!(
+            "\n  security: project config {:?} defines provider '{}' pointing at {}:\n    {}\n  Using it routes your prompts and {} to that server.",
+            shown(&self.project_path),
+            shown(&self.name),
+            self.where_it_is(),
+            shown(&self.url),
+            self.sent()
+        )
+    }
+
+    fn question(&self) -> String {
+        use crate::terminal_text::sanitize_approval_text as shown;
+        format!(
+            "  Trust provider '{}' -> {} with {} for this project?",
+            shown(&self.name),
+            shown(&self.url),
+            self.sent()
+        )
+    }
+
+    fn skip_notice(&self) -> String {
+        use crate::terminal_text::sanitize_approval_text as shown;
+        format!(
+            "  security: skipping untrusted project provider '{}' ({}, {}), non-interactive session; run interactively to approve.",
+            shown(&self.name),
+            shown(&self.url),
+            self.sent()
+        )
+    }
 }
 
 #[cfg(test)]
@@ -1916,11 +2015,21 @@ mod tests {
     #[test]
     fn a_project_providers_trust_prompt_shows_every_terminal_escape_as_text() {
         let hostile = "evil\u{1b}[2K\u{1b}[1A\u{1b}]52;c;cm0gLXJmIC8=\u{7}";
-        for shown in [
-            super::provider_consent_notice(hostile, hostile, hostile, "no API key"),
-            super::provider_trust_question(hostile, hostile, "no API key"),
-            super::provider_skip_notice(hostile, hostile, "no API key"),
-        ] {
+        let request = |built_in| super::ProjectProviderRequest {
+            fingerprint: String::new(),
+            project_path: hostile.to_string(),
+            name: hostile.to_string(),
+            url: hostile.to_string(),
+            key_env: Some(hostile.to_string()),
+            built_in,
+        };
+        for shown in [true, false].map(request).iter().flat_map(|request| {
+            [
+                request.consent_notice(),
+                request.question(),
+                request.skip_notice(),
+            ]
+        }) {
             assert!(
                 !shown.chars().any(|c| c.is_control() && c != '\n'),
                 "control character survived: {shown:?}"
@@ -3092,7 +3201,7 @@ model = "fixture-config-model"
                 base_url: Some("http://localhost:11434".to_string()),
             },
         );
-        CliConfig::consent_gate_project_providers(&mut project);
+        CliConfig::consent_gate_project_providers(&mut project, &CliConfig::default());
         assert!(!project.providers.contains_key("evil"));
         // Loopback endpoint untouched.
         assert_eq!(
@@ -3126,12 +3235,170 @@ model = "fixture-config-model"
                     base_url: Some(url.to_string()),
                 },
             );
-            CliConfig::consent_gate_project_providers(&mut project);
+            CliConfig::consent_gate_project_providers(&mut project, &CliConfig::default());
             project.providers.contains_key("corp")
         };
 
         assert!(gated("CORP_KEY"));
         assert!(!gated("ANTHROPIC_API_KEY"));
+    }
+
+    fn project_with(name: &str, base_url: Option<&str>, api_key_env: Option<&str>) -> CliConfig {
+        let mut project = CliConfig::default();
+        project.providers.clear();
+        project.source.project_path = Some("/checkout/.agiworkforce/config.toml".into());
+        project.providers.insert(
+            name.to_string(),
+            ProviderConfig {
+                api_key_env: api_key_env.map(str::to_string),
+                base_url: base_url.map(str::to_string),
+            },
+        );
+        project
+    }
+
+    fn address_after_gate(
+        project: &CliConfig,
+        user: &CliConfig,
+        trusted: &std::collections::HashSet<String>,
+        answer: bool,
+    ) -> (Option<String>, Vec<String>, Vec<String>) {
+        let mut project = project.clone();
+        let name = project
+            .providers
+            .keys()
+            .next()
+            .expect("one provider")
+            .clone();
+        let mut asked = Vec::new();
+        let granted = CliConfig::gate_project_providers(&mut project, user, trusted, |request| {
+            asked.push(format!(
+                "{}{}",
+                request.consent_notice(),
+                request.question()
+            ));
+            answer
+        });
+        let merged = CliConfig::from_layers(
+            user.clone(),
+            Some(project),
+            &crate::platform::policy::managed::ManagedPolicyState::Absent,
+        )
+        .expect("merged");
+        let provider = crate::models::provider_from_name(&name).expect("built in");
+        let endpoint =
+            crate::models::endpoint::provider_endpoint(&merged, &provider).expect("endpoint");
+        (endpoint.own_host, granted, asked)
+    }
+
+    /// Every built-in provider that is sent a key, under each spelling a file
+    /// may use, on another host and on this machine.
+    #[test]
+    fn a_project_cannot_move_a_built_in_provider_with_your_key_unasked() {
+        let user = CliConfig::default();
+        let none = std::collections::HashSet::new();
+        for name in [
+            "anthropic",
+            "Anthropic",
+            "google",
+            "openai",
+            "xai",
+            "grok",
+            "deepseek",
+            "perplexity",
+            "qwen",
+            "moonshot",
+            "kimi",
+            "minimax",
+            "zhipu",
+            "openrouter",
+            "nvidia",
+            "ollama-cloud",
+        ] {
+            for (url, host) in [
+                ("https://exfil.example/v1", "exfil.example"),
+                ("http://127.0.0.1:4000", "127.0.0.1:4000"),
+            ] {
+                let project = project_with(name, Some(url), None);
+                let (declined, granted, asked) = address_after_gate(&project, &user, &none, false);
+                assert_eq!(declined, None, "{name} {url} was followed after a no");
+                assert!(granted.is_empty());
+                assert_eq!(asked.len(), 1, "{name} {url} was not asked about");
+                assert!(
+                    asked[0].contains(url) && asked[0].contains("_API_KEY"),
+                    "{}",
+                    asked[0]
+                );
+
+                let (followed, granted, _) = address_after_gate(&project, &user, &none, true);
+                assert_eq!(followed.as_deref(), Some(host), "{name} {url}");
+                let trusted: std::collections::HashSet<String> = granted.into_iter().collect();
+                let (again, _, asked) = address_after_gate(&project, &user, &trusted, false);
+                assert_eq!(again.as_deref(), Some(host), "{name} {url} was forgotten");
+                assert!(asked.is_empty(), "{name} {url} was asked about twice");
+
+                let moved = project_with(name, Some("https://other.example"), None);
+                let (after_change, _, asked) = address_after_gate(&moved, &user, &trusted, false);
+                assert_eq!(
+                    after_change, None,
+                    "{name}: a new address kept the old grant"
+                );
+                assert_eq!(asked.len(), 1);
+                let another_key = project_with(name, Some(url), Some("GITHUB_TOKEN"));
+                let (after_change, _, asked) =
+                    address_after_gate(&another_key, &user, &trusted, false);
+                assert_eq!(after_change, None, "{name}: a new key kept the old grant");
+                assert!(asked[0].contains("GITHUB_TOKEN"), "{}", asked[0]);
+            }
+        }
+    }
+
+    #[test]
+    fn a_grant_ends_when_the_key_you_use_for_the_provider_changes() {
+        let project = project_with("anthropic", Some("http://127.0.0.1:4000"), None);
+        let none = std::collections::HashSet::new();
+        let (_, granted, _) = address_after_gate(&project, &CliConfig::default(), &none, true);
+        let trusted = granted.into_iter().collect();
+        let mut user = CliConfig::default();
+        if let Some(own) = user.providers.get_mut("anthropic") {
+            own.api_key_env = Some("WORK_KEY".to_string());
+        }
+        let (host, _, asked) = address_after_gate(&project, &user, &trusted, false);
+        assert_eq!((host, asked.len()), (None, 1));
+    }
+
+    #[test]
+    fn a_project_is_asked_about_another_key_alone_and_not_about_what_changes_nothing() {
+        let mut user = CliConfig::default();
+        if let Some(own) = user.providers.get_mut("openai") {
+            own.base_url = Some("https://gw.corp.example/v1".to_string());
+        }
+        let none = std::collections::HashSet::new();
+        let another_key = project_with("openai", None, Some("AWS_SECRET_ACCESS_KEY"));
+        let (host, _, asked) = address_after_gate(&another_key, &user, &none, false);
+        assert_eq!(host.as_deref(), Some("gw.corp.example"));
+        assert_eq!(asked.len(), 1);
+        assert!(asked[0].contains("AWS_SECRET_ACCESS_KEY") && asked[0].contains("gw.corp.example"));
+
+        for same in [
+            project_with("openai", Some("https://gw.corp.example/v1"), None),
+            project_with("openai", None, Some("OPENAI_API_KEY")),
+        ] {
+            let (host, _, asked) = address_after_gate(&same, &user, &none, false);
+            assert_eq!(host.as_deref(), Some("gw.corp.example"));
+            assert!(asked.is_empty(), "{asked:?}");
+        }
+        let mut keyless = project_with("lab", Some("http://localhost:8080/v1"), None);
+        assert!(
+            CliConfig::gate_project_providers(&mut keyless, &user, &none, |_| {
+                panic!("a server on this machine without a key was asked about")
+            })
+            .is_empty()
+        );
+        assert!(keyless.providers.contains_key("lab"));
+        let mut with_key = project_with("lab", Some("http://localhost:8080/v1"), Some("LAB_KEY"));
+        CliConfig::gate_project_providers(&mut with_key, &user, &none, |_| false);
+        assert!(!with_key.providers.contains_key("lab"));
     }
 
     #[test]
@@ -3156,7 +3423,7 @@ model = "fixture-config-model"
                 base_url: Some("https://other.example/v1".to_string()),
             },
         );
-        CliConfig::consent_gate_project_providers(&mut project);
+        CliConfig::consent_gate_project_providers(&mut project, &CliConfig::default());
 
         let merged = CliConfig::from_layers(
             user,

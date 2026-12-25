@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { cleanup, render, screen, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
@@ -24,15 +26,19 @@ const signedInMock = vi.hoisted(() => vi.fn());
 
 type MemoryCacheModule = typeof import('@/lib/connectors/directory/memory-cache');
 
+type ReactModule = typeof import('react');
+
+vi.mock('react', async (importOriginal) => ({
+  ...(await importOriginal<ReactModule>()),
+  ViewTransition: ({ children }: { children: unknown }) => children,
+}));
 vi.mock('@/lib/connectors/directory/memory-cache', async (importOriginal) => ({
   ...(await importOriginal<MemoryCacheModule>()),
   getSnapshotView: getSnapshotViewMock,
 }));
 vi.mock('../directory-visitor', () => ({ isDirectoryVisitorSignedIn: signedInMock }));
 vi.mock('@shared/components/layout/Header', () => ({ Header: () => null }));
-vi.mock('@/features/marketing/components/system/MarketingFooter', () => ({
-  MarketingFooter: () => null,
-}));
+vi.mock('@/features/site/components/SiteFooter', () => ({ SiteFooter: () => null }));
 
 import McpDirectoryPage, { metadata } from '../page';
 
@@ -138,8 +144,13 @@ describe('McpDirectoryPage', () => {
     expect(pills.every((pill) => pill.getAttribute('href')?.includes('q=git'))).toBe(true);
     const selectedPill = pills.find((pill) => pill.getAttribute('aria-current') === 'page');
     expect(selectedPill).toHaveTextContent('Code');
-    expect(selectedPill?.className).toContain('aria-[current=page]:border-foreground');
-    expect(selectedPill?.className).toContain('aria-[current=page]:font-medium');
+    const css = readFileSync(
+      join(process.cwd(), 'features/site/organisations/directory.module.css'),
+      'utf8',
+    );
+    expect(css).toMatch(
+      /\.category:global\(\.s-chip\)\[aria-current='page'\] \{[^}]*background: var\(--s-solid\);[^}]*font-weight: 560;/u,
+    );
   });
 
   it('shows the active filters and a clear link only when filtered', async () => {
@@ -270,9 +281,7 @@ describe('McpDirectoryPage', () => {
     expect(document.body.textContent).toContain(CLI_AVAILABILITY_NOTE);
     expect(document.body.textContent).not.toMatch(/released CLI/i);
     expect(document.body.textContent).not.toMatch(/public Desktop/i);
-    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent(
-      'Find a connector for your work.',
-    );
+    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('MCP server directory');
   });
 
   it('offers to connect only once connectors are released, and says so until then', async () => {

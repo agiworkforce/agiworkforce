@@ -84,7 +84,7 @@ export const STATIC_DATA_CITATION_PATHS: readonly string[] = Object.freeze([
 
 const HELP_CENTRE_LINK: AuthoritativeLink = Object.freeze({
   path: '/help',
-  title: 'Help centre',
+  title: 'Help center',
   description: 'Every help article, searchable, with no assistant involved.',
 });
 

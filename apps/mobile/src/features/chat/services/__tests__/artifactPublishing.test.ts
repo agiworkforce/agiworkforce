@@ -136,6 +136,7 @@ describe('audience change acknowledgement', () => {
       await expect(setPublishedArtifactAudience(shareUrl, visibility)).resolves.toEqual({
         shareUrl,
         visibility,
+        updatedAt: receipt.updatedAt,
       });
       expect(api.patch).toHaveBeenCalledWith(
         `/api/artifacts/publish/${receipt.token}`,
@@ -336,7 +337,11 @@ describe('exact artifact publication lookup', () => {
       workspace: { memberCount: 7 },
     });
     await expect(fetchArtifactPublication(artifactId)).resolves.toEqual({
-      publication: { shareUrl: publication().shareUrl, visibility: 'organization' },
+      publication: {
+        shareUrl: publication().shareUrl,
+        visibility: 'organization',
+        updatedAt: publication().updatedAt,
+      },
       workspaceMemberCount: 7,
     });
     expect(api.get).toHaveBeenCalledTimes(1);

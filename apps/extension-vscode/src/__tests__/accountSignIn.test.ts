@@ -17,7 +17,10 @@ import {
 } from '../features/account-auth/deviceCodeActions';
 import { revokeDeviceAuthorization, signInToAgiCloud } from '../features/account-auth/deviceAuth';
 import { resolveConfiguredCli } from '../platform/config';
-import { CLI_NOT_FOUND_MARKER } from '../integrations/localRuntimeClient';
+import {
+  CLI_NOT_FOUND_MARKER,
+  LocalRuntimeProtocolError,
+} from '../integrations/localRuntimeClient';
 import {
   fetchAccountIdentity,
   getCloudWebOrigin,
@@ -123,6 +126,44 @@ describe('sign-in through the CLI', () => {
     const messages = vi.mocked(vscode.window.showInformationMessage).mock.calls.map(([m]) => m);
     expect(messages).toEqual(['Signed in.']);
     expect(vscode.window.showWarningMessage).not.toHaveBeenCalled();
+  });
+
+  it('joins a second start to the sign-in that waits instead of making a second code', async () => {
+    const secrets = emptySecrets();
+    let approve!: () => void;
+    const approved = new Promise<void>((resolve) => {
+      approve = resolve;
+    });
+    const startAccountLogin = vi.fn(async () => ({
+      loginId: 'login-1',
+      verificationUrl: `${getCloudWebOrigin()}/auth/device`,
+      userCode: 'AB12-CD34',
+    }));
+    const adapter = new CliCapabilityAdapter(
+      poolWith({
+        startAccountLogin,
+        waitForAccountLogin: async () => {
+          await approved;
+          await setAccountToken(secrets, 'fixture-confirmed-token');
+          return { outcome: 'completed', account: { signedIn: true } };
+        },
+      }),
+    );
+
+    const first = signIn(secrets, adapter);
+    const doubleClick = signIn(secrets, adapter);
+    await vi.waitFor(() => expect(reported).toHaveLength(1));
+    const later = signIn(secrets, adapter);
+    expect(vscode.window.showInformationMessage).toHaveBeenCalledWith(
+      'A sign-in is already waiting for approval in your browser.',
+      'Open sign-in page',
+      'Cancel',
+    );
+    approve();
+
+    await expect(Promise.all([first, doubleClick, later])).resolves.toEqual([true, true, true]);
+    expect(startAccountLogin).toHaveBeenCalledOnce();
+    expect(reported).toHaveLength(1);
   });
 
   it('ends the code prompt once the sign-in finished, so copying it says it ended', async () => {
@@ -233,6 +274,23 @@ describe('sign-in in the editor alone', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     vi.mocked(signInToAgiCloud).mockResolvedValue(true);
+  });
+
+  it('shows what the CLI says when the account service is down, and does not ask it again', async () => {
+    const reason =
+      'Sign-in is not available right now. Try again later, or use a model on this computer with Ollama or LM Studio. For support: 500, req-7';
+    const adapter = new CliCapabilityAdapter(
+      poolWith({
+        startAccountLogin: async () => {
+          throw new LocalRuntimeProtocolError(reason, -32010, { reason: 'sign_in_unavailable' });
+        },
+      }),
+    );
+
+    await expect(signIn(emptySecrets(), adapter)).resolves.toBe(false);
+
+    expect(vscode.window.showErrorMessage).toHaveBeenCalledWith(reason);
+    expect(signInToAgiCloud).not.toHaveBeenCalled();
   });
 
   it('says the CLI is not installed and offers the install, instead of "could not be reached"', async () => {
@@ -509,7 +567,10 @@ describe('the editor and the agent on different accounts', () => {
 
   function cliAs(email: string, extra: Record<string, unknown> = {}): CliCapabilityAdapter {
     return new CliCapabilityAdapter(
-      poolWith({ accountStatus: async () => ({ signedIn: true, email, tier: 'basic' }), ...extra }),
+      poolWith({
+        accountStatus: async () => ({ signedIn: true, email, tier: 'premium' }),
+        ...extra,
+      }),
     );
   }
 

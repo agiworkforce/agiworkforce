@@ -187,7 +187,7 @@ From reading the code. Not a test result.
 |---|---|---|
 | Audio or video dropped on web | Notice naming the file and type; no chip. | apps/web/features/chat/hooks/use-attachments.ts:185-190 |
 | Mixed batch | Supported files are attached and the notice lists refused names ('Attached N of M files. Not attached: ...'). | use-attachments.ts:222-245 |
-| Video item in the Library | Shown with a video glyph on web; the phone picker hides videos. | ComposerFilesMenu.tsx:73-75; apps/mobile/src/features/chat/components/AddToChatSheet.tsx:407 |
+| Video item in the Library | Shown with a video glyph on web; the phone picker hides videos. | library-files.ts:73-75; apps/mobile/src/features/chat/components/AddToChatSheet.tsx:407 |
 | Drive not configured (project panel) | Error 'Adding files from Google Drive is not available yet.' | SourcesPanel.tsx:245-247 |
 | Drive not connected (project panel) | Returns to a connect step. | SourcesPanel.tsx:248, :267-270 |
 

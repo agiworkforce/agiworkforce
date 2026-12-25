@@ -62,11 +62,11 @@ const DB = { query: vi.fn(), execute: vi.fn() };
 const STRIPE = { id: 'stripe-client' };
 const MANAGED = { subscriptionId: 'sub_live123', customerId: 'cus_123' };
 const REFRESHED = { subscriptionId: 'sub_live123', customerId: 'cus_123', refreshed: true };
-const STATE = { plan: 'premium', options: ['basic'], scheduledChange: null };
+const STATE = { plan: 'max', options: ['premium'], scheduledChange: null };
 const SCHEDULED = {
-  plan: 'premium',
-  options: ['basic'],
-  scheduledChange: { plan: 'basic', effectiveAt: '2026-10-27T00:00:00.000Z' },
+  plan: 'max',
+  options: ['premium'],
+  scheduledChange: { plan: 'premium', effectiveAt: '2026-10-27T00:00:00.000Z' },
 };
 
 function get() {
@@ -93,7 +93,7 @@ beforeEach(() => {
   mocks.getStripeClientOrNull.mockReturnValue(STRIPE);
   mocks.requireManagedStripeSubscription.mockResolvedValue(MANAGED);
   mocks.refreshManagedStripeSubscription.mockResolvedValue(REFRESHED);
-  mocks.currentPlanOf.mockReturnValue('premium');
+  mocks.currentPlanOf.mockReturnValue('max');
   mocks.readPlanChangeState.mockImplementation(async (_stripe, managed) =>
     managed === REFRESHED ? SCHEDULED : STATE,
   );
@@ -157,15 +157,15 @@ describe('GET /api/billing/downgrade-preview', () => {
 
 describe('POST /api/billing/downgrade-preview', () => {
   it('schedules the switch under a caller-bound idempotency key, audits it and returns the new state', async () => {
-    const response = await POST(post({ plan: 'basic' }));
+    const response = await POST(post({ plan: 'premium' }));
 
     expect(response.status).toBe(200);
     expect(await response.json()).toEqual(SCHEDULED);
     expect(mocks.scheduleDowngrade).toHaveBeenCalledWith(
       STRIPE,
       MANAGED,
-      'basic',
-      `downgrade:${USER_ID}:basic:downgrade-key-1`,
+      'premium',
+      `downgrade:${USER_ID}:premium:downgrade-key-1`,
     );
     expect(mocks.recordAuditEvent).toHaveBeenCalledWith(
       expect.objectContaining({
@@ -173,8 +173,8 @@ describe('POST /api/billing/downgrade-preview', () => {
         eventType: 'plan_changed',
         detail: expect.objectContaining({
           resourceId: 'sub_live123',
-          previousPlanTier: 'premium',
-          planTier: 'basic',
+          previousPlanTier: 'max',
+          planTier: 'premium',
           status: 'scheduled',
         }),
       }),
@@ -186,7 +186,7 @@ describe('POST /api/billing/downgrade-preview', () => {
     ['a plan off the individual ladder', { plan: 'team' }],
     ['the free plan', { plan: 'free' }],
     ['no plan', {}],
-    ['an unexpected field', { plan: 'basic', effectiveAt: 'now' }],
+    ['an unexpected field', { plan: 'premium', effectiveAt: 'now' }],
   ])('rejects %s before touching Stripe', async (_label, body) => {
     const response = await POST(post(body));
 
@@ -196,7 +196,7 @@ describe('POST /api/billing/downgrade-preview', () => {
   });
 
   it('requires an idempotency key so a retry cannot schedule twice', async () => {
-    const response = await POST(post({ plan: 'basic' }, null));
+    const response = await POST(post({ plan: 'premium' }, null));
 
     expect(response.status).toBe(400);
     expect(mocks.scheduleDowngrade).not.toHaveBeenCalled();
@@ -207,7 +207,7 @@ describe('POST /api/billing/downgrade-preview', () => {
       NextResponse.json({ error: { code: 'CSRF_REQUIRED' } }, { status: 403 }),
     );
 
-    const response = await POST(post({ plan: 'basic' }));
+    const response = await POST(post({ plan: 'premium' }));
 
     expect(response.status).toBe(403);
     expect(mocks.scheduleDowngrade).not.toHaveBeenCalled();
@@ -215,10 +215,10 @@ describe('POST /api/billing/downgrade-preview', () => {
 
   it('relays a refusal the plan change raises itself', async () => {
     mocks.scheduleDowngrade.mockRejectedValueOnce(
-      createError.conflict('Your plan is already switching to Basic.'),
+      createError.conflict('Your plan is already switching to Premium.'),
     );
 
-    const response = await POST(post({ plan: 'basic' }));
+    const response = await POST(post({ plan: 'premium' }));
 
     expect(response.status).toBe(409);
     expect(mocks.recordAuditEvent).not.toHaveBeenCalled();
@@ -227,7 +227,7 @@ describe('POST /api/billing/downgrade-preview', () => {
   it('says nothing changed when Stripe fails to schedule the switch', async () => {
     mocks.scheduleDowngrade.mockRejectedValueOnce(new Error('stripe 500'));
 
-    const response = await POST(post({ plan: 'basic' }));
+    const response = await POST(post({ plan: 'premium' }));
 
     expect(response.status).toBe(503);
     expect(await response.json()).toMatchObject({
@@ -241,7 +241,7 @@ describe('POST /api/billing/downgrade-preview', () => {
   it('keeps the audit and says the switch is scheduled when only the refresh fails', async () => {
     mocks.refreshManagedStripeSubscription.mockRejectedValueOnce(new Error('stripe timeout'));
 
-    const response = await POST(post({ plan: 'basic' }));
+    const response = await POST(post({ plan: 'premium' }));
 
     expect(response.status).toBe(503);
     expect(await response.json()).toMatchObject({

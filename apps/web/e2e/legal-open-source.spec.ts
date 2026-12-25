@@ -42,5 +42,5 @@ test('lists the packages of a license group once it is opened', async ({ page })
   const notices = page.waitForResponse('**/legal/third-party-notices.json');
   await groups.first().locator('summary').click();
   expect((await notices).status()).toBe(200);
-  await expect(groups.first().locator('.agi-oss-package').first()).toBeVisible();
+  await expect(groups.first().getByRole('listitem').first()).toBeVisible();
 });

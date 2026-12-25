@@ -64,8 +64,8 @@ export const contracts = {
     requiredGroups: {
       production: [
         ['DATABASE_URL', 'AGI_DATABASE_URL'],
-        ['UPSTASH_REDIS_REST_URL', 'KV_REST_API_URL'],
-        ['UPSTASH_REDIS_REST_TOKEN', 'KV_REST_API_TOKEN'],
+        ['UPSTASH_REDIS_REST_URL', 'KV_REST_API_URL', 'AGI_KV_REDIS_URL'],
+        ['UPSTASH_REDIS_REST_TOKEN', 'KV_REST_API_TOKEN', 'AGI_KV_REDIS_URL'],
       ],
       development: [['DATABASE_URL', 'AGI_DATABASE_URL']],
     },
@@ -218,6 +218,8 @@ export const contracts = {
 };
 
 const platformProvidedKeys = new Set([
+  // Set by `apps/web/next.config.ts` when the app is built.
+  'AGI_NEWEST_MIGRATION',
   'CARGO_HOME',
   'CARGO_PKG_NAME',
   'CARGO_PKG_VERSION',
@@ -509,6 +511,35 @@ function parseExampleKeys(contents) {
   return { keys, duplicates };
 }
 
+/** Keys whose own block of lines says nothing about them. */
+export function unexplainedExampleKeys(contents) {
+  let explained = false;
+  const missing = [];
+  for (const line of contents.split(/\r?\n/)) {
+    const key = line.match(/^\s*#?\s*([A-Z][A-Z0-9_]*)\s*=/)?.[1];
+    if (key) {
+      if (!explained) missing.push(key);
+    } else if (/^\s*#\s*[A-Za-z0-9`]/.test(line)) explained = true;
+    else if (line.trim() === '') explained = false;
+  }
+  return missing;
+}
+
+/** Keys a line without `#` sets, which is how an example says production needs or decides them. */
+export function activeExampleKeys(contents) {
+  return new Set([...contents.matchAll(/^([A-Z][A-Z0-9_]*)\s*=/gm)].map((match) => match[1]));
+}
+
+/** A banner section that does not say which account its values come from. */
+export function sectionsWithoutSource(contents) {
+  return contents
+    .split(/^# =+\n/m)
+    .map((text, index, parts) => ({ title: text, body: parts[index + 1] }))
+    .filter(({ title, body }) => body !== undefined && /^(?:#.*\n)+$/.test(title))
+    .filter(({ title }) => !/^# Where from: \S/m.test(title))
+    .map(({ title }) => title.split('\n')[0].replace(/^# /, ''));
+}
+
 function scanSourceEnvKeys(scan, paths) {
   const readers = new Map();
   for (const path of paths) {
@@ -557,7 +588,27 @@ function checkExampleContracts() {
 
       let result = parsed.get(relativePath);
       if (!result) {
-        result = parseExampleKeys(readFileSync(absolutePath, 'utf8'));
+        const contents = readFileSync(absolutePath, 'utf8');
+        result = parseExampleKeys(contents);
+        for (const name of unexplainedExampleKeys(contents)) {
+          errors.push(`${relativePath}: ${name} has no line above it that says what it does`);
+        }
+        if (!/^# Where from: \S/m.test(contents)) {
+          errors.push(`${relativePath}: no "# Where from:" line says where its values come from`);
+        }
+        for (const title of sectionsWithoutSource(contents)) {
+          errors.push(`${relativePath}: section "${title}" has no "# Where from:" line`);
+        }
+        if (mode === 'production') {
+          const active = activeExampleKeys(contents);
+          for (const name of contract.required.production ?? []) {
+            if (!active.has(name)) {
+              errors.push(
+                `${relativePath}: production needs ${name}, so its line must not start with #`,
+              );
+            }
+          }
+        }
         parsed.set(relativePath, result);
         for (const duplicate of result.duplicates) {
           errors.push(`${relativePath}: duplicate key ${duplicate}`);

@@ -13,6 +13,7 @@ basis: "code inspection"
 second_reader: "not sampled: statements are code readings that nobody has re-checked"
 last_reviewed: "2026-11-24"
 revision: "f51d16e747"
+corrected_on: "2026-12-25"
 ---
 # F059-01 Approve or deny one action
 
@@ -61,7 +62,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 **Where to find it**
 
 - Web, and Desktop (the public Desktop shows the hosted web app, per AGENTS.md section 5): a card inside the assistant message. Plain tool card buttons: 'Allow' and 'Deny' (packages/ui/unified-chat/src/components/ToolCallCard.tsx:419 via TOOL_APPROVAL_ACTION_LABELS). Reviewed connector tool card buttons: 'Allow once', 'Allow for this chat', 'Always allow', 'Deny' (packages/contracts/cloud-contracts/src/tool-approval-presentation.ts:25, apps/web/features/chat/components/approvals/ToolApprovalCard.tsx:43).
-- Web: 'Approvals (N pending)' button in the chat header opens an inbox with 'Approve' and 'Deny' per request (apps/web/features/chat/components/approvals/ApprovalInbox.tsx:156, :249, :264).
+- Web: 'Approvals (N pending)' button in the chat header opens an inbox with 'Approve', 'Deny' and 'Show in conversation' per request (apps/web/features/chat/components/approvals/ApprovalInbox.tsx:156, :249, :264).
 - Web, Desktop, Mobile Tasks list: 'Waiting for your approval' card with 'Approve' and 'Deny' (packages/ui/unified-chat/src/components/tasks/TasksPage.tsx:891).
 - Mobile chat: the tool row shows 'Allow once', 'Allow for this chat', 'Always allow' (when offered) and 'Deny' (apps/mobile/src/features/chat/components/CloudToolApprovalControls.tsx:109).
 - CLI: 'Tool Approval' overlay with buttons y Yes, n No, s Allow Session, a Always allow, d Deny All, t Allow All; Tab adds a note (apps/cli/src/tui/widgets/approval_overlay.rs:5-21, :51, :100).
@@ -232,7 +233,7 @@ From reading the code. Not a test result.
 | Session expired while deciding | Web restores controls and shows 'Your session has expired. Please sign in again.' | useChatStream.ts:5494 region |
 | Cancel / abort | If the request is aborted before send, controls are restored; CLI Esc means No; VS Code has Abort turn. | useChatStream.ts:5494 region, approval_overlay.rs:21, webviewContent.ts:7037 |
 | Headless CLI | Without a terminal an unanswered approval is denied. | apps/cli/src/features/exec/tools/mod.rs:985 |
-| Offline | not handled in the code I read for the card; a failed post restores the web controls. | useChatStream.ts:5494 region |
+| Offline, or the answer never reaches the server | Web keeps the request open with its buttons and says 'Your answer was not sent. Try again.' in the message and in the Approvals window. When the server did receive the answer and only the reply was lost, the retry waits for the run instead of failing. | apps/web/lib/hooks/useChatStream.ts (isPausedAnswerUnsent, answerUnconfirmed); apps/web/features/chat/components/approvals/ApprovalInbox.tsx; useChatStream tests |
 | Accessibility | Web inbox buttons have aria-labels; Mobile buttons have accessibilityLabel with the summary and selected state; VS Code first button is focused. | ApprovalInbox.tsx:249, CloudToolApprovalControls.tsx:109-285, webviewContent.ts:7290 region |
 
 ## 9. Verification

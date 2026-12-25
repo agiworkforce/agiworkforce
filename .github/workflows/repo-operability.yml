@@ -15,7 +15,7 @@ permissions:
 
 jobs:
   llm-operability:
-    runs-on: ubuntu-24.04
+    runs-on: &linux ${{ github.event.repository.private == true && vars.AGI_RUNNERS == 'own' && 'agi-linux' || 'ubuntu-24.04' }}
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -52,7 +52,7 @@ jobs:
           requireText(desktop, "- 'v-desktop-*'", 'desktop releases must use v-desktop-* tags');
           rejectText(desktop, "- 'v*'", 'desktop releases must not consume CLI tags');
           requireText(desktop, 'TAG="v-desktop-${VERSION}"', 'manual desktop releases must create canonical tags');
-          requireText(desktop, 'releases/download/${TAG}', 'desktop download URLs must use the canonical tag');
+          requireText(desktop, 'BASE_URL="$(node scripts/release/downloads-base.mjs show)/${TAG}"', 'desktop download URLs must use the published address and the canonical tag');
           rejectText(windows, '/releases/latest', 'Windows uploads must not select a cross-product latest release');
           requireText(windows, '^v-desktop-', 'Windows uploads must filter desktop releases');
           requireText(desktop, 'PACKAGE_VERSION=', 'desktop release tags must match source versions');
@@ -202,7 +202,7 @@ jobs:
   # the known-malicious fixture, then applies it to every skill package
   # actually vendored in this repo.
   skill-supply-chain:
-    runs-on: ubuntu-24.04
+    runs-on: *linux
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1

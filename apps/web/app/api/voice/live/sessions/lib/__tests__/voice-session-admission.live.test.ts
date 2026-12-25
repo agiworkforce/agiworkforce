@@ -109,7 +109,7 @@ describe.skipIf(!voiceLiveDatabaseEnabled)('live voice starts across devices at 
     await Promise.all([control, ...devices].map((db) => db?.dispose()));
   });
 
-  it.each(['basic', 'premium'])(
+  it.each(['free', 'premium'])(
     'admits exactly the %s plan concurrency ceiling from a parallel burst',
     async (planTier) => {
       const limit = getPlanMaxConcurrentTurns(planTier);
@@ -129,7 +129,9 @@ describe.skipIf(!voiceLiveDatabaseEnabled)('live voice starts across devices at 
   );
 
   it('lets a start in the conversation already talking supersede it, and frees a failed start', async () => {
-    const { userId, conversationIds } = await openAccount(2);
+    const limit = getPlanMaxConcurrentTurns('premium')!;
+    const { userId, conversationIds } = await openAccount(limit + 1);
+    const beyondLimit = conversationIds[limit]!;
     const db = createClaimedUserScopedDb(control, { userId, organizationId: null });
     const first = randomUUID();
     const admit = (voiceSessionId: string, conversationId: string) =>
@@ -138,7 +140,7 @@ describe.skipIf(!voiceLiveDatabaseEnabled)('live voice starts across devices at 
         userId,
         voiceSessionId,
         conversationId,
-        planTier: 'basic',
+        planTier: 'premium',
         startWindowSeconds: START_WINDOW_SECONDS,
       });
 
@@ -151,7 +153,10 @@ describe.skipIf(!voiceLiveDatabaseEnabled)('live voice starts across devices at 
       [first, userId, conversationIds[0], `sess_${randomUUID()}`, LIVE_MODEL],
     );
 
-    expect((await admit(randomUUID(), conversationIds[1]!)).admitted).toBe(false);
+    for (const conversationId of conversationIds.slice(1, limit)) {
+      expect((await admit(randomUUID(), conversationId)).admitted).toBe(true);
+    }
+    expect((await admit(randomUUID(), beyondLimit)).admitted).toBe(false);
     expect((await admit(randomUUID(), conversationIds[0]!)).admitted).toBe(true);
 
     const pending = randomUUID();
@@ -164,9 +169,12 @@ describe.skipIf(!voiceLiveDatabaseEnabled)('live voice starts across devices at 
       [userId],
     );
     expect((await admit(pending, conversationIds[0]!)).admitted).toBe(true);
-    expect((await admit(randomUUID(), conversationIds[1]!)).admitted).toBe(false);
+    for (const conversationId of conversationIds.slice(1, limit)) {
+      expect((await admit(randomUUID(), conversationId)).admitted).toBe(true);
+    }
+    expect((await admit(randomUUID(), beyondLimit)).admitted).toBe(false);
     await releaseLiveVoiceAdmission({ db, userId, voiceSessionId: pending });
-    expect((await admit(randomUUID(), conversationIds[1]!)).admitted).toBe(true);
+    expect((await admit(randomUUID(), beyondLimit)).admitted).toBe(true);
   });
 
   it('erases every admission of an account, held or released, with the erasure statement', async () => {

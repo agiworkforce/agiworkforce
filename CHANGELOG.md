@@ -20,6 +20,51 @@ All notable changes to AGI Workforce. The format follows [Keep a Changelog](http
 - Blocking a site now takes its pages and selected text off a message you have not sent yet.
 - The question about a site on a private network now also says that the page's text is sent to AGI Cloud.
 
+## [Unreleased, public website], 2026-12-24
+
+### Added
+
+- A list of every AI model with its context window, API price and the plans that include it, and a calculator for the monthly API cost of your own workload.
+- Side-by-side comparisons with ChatGPT, Claude, TypingMind and Open WebUI, each with sources and the date they were read.
+- The home page opens with a model switcher, so you can compare models before you sign up.
+
+### Changed
+
+- The whole public website has a new black and white design, with larger type, simpler navigation, and layouts that fit phones, tablets and wide screens.
+- Business, Solutions, AI skills, Changelog and Community moved into Teams, Use cases, Skills, Release notes and Contact. The old addresses still work.
+
+### Fixed
+
+- An address that does not exist in the documentation or release notes now says so, instead of showing an empty page.
+
+## [Unreleased, one chat for questions and tasks], 2026-12-24
+
+### Changed
+
+- There is one chat. Ask for something with several steps, or say "run this as a task", and it runs in the background. English, Spanish, Arabic, Chinese, French, German, Hindi, Italian, Japanese, Korean, Portuguese and Russian all work.
+- On a plan without multi-step tasks, a request for one is answered in the chat and says which plans include it, in the Chrome side panel too.
+- Runs are called tasks everywhere: in the chat list, in Tasks, in usage and in notifications.
+
+### Removed
+
+- The AGI Work choice in the composer, the + menu, the command palette, the Library, artifacts and Tasks. Tasks you already ran, and running one again, stay as they were.
+
+## [Unreleased, AGI CLI in editors and AGI Code], 2026-12-24
+
+### Added
+
+- In an editor that speaks the Agent Client Protocol you can choose the model, its reasoning level and the permission mode, and each model says whether it runs in the Cloud, on your key or on your computer.
+- The agent can ask up to four questions at once, with choices, several answers or your own words, in the terminal, in AGI Code and in such an editor.
+- `agi acp` opens in a folder you have not trusted yet, reads nothing the folder supplies, and asks you once before the first task.
+
+### Changed
+
+- "Open restricted" now leaves out the folder's own instructions and rules as well.
+
+### Fixed
+
+- A new session no longer leaves an extra copy of itself behind, and closing an editor no longer leaves empty sessions in the history.
+
 ## [Unreleased, model catalog], 2026-12-24
 
 ### Added

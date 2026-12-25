@@ -1,15 +1,17 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   FileTextPreviewSchema,
   type FileTextPreview as FileTextPreviewData,
 } from '@agiworkforce/cloud-contracts';
+import { useUiTranslation } from '@agiworkforce/ui';
+import { toUserMessageWithStatus } from '../../lib/network-error';
 import { parseTabular } from '../../lib/tabular';
 
 export type FileTextPreviewState =
   | { status: 'idle' }
   | { status: 'loading' }
   | { status: 'ready'; preview: FileTextPreviewData }
-  | { status: 'failed' };
+  | { status: 'failed'; message: string; retry: () => void };
 
 const TEXT_PREVIEW_ROW_CAP = 500;
 
@@ -17,7 +19,11 @@ export function useFileTextPreview(
   uri: string | null,
   load: ((uri: string) => Promise<Response>) | undefined,
 ): FileTextPreviewState {
+  const { t } = useUiTranslation('chat');
   const [state, setState] = useState<FileTextPreviewState>({ status: 'idle' });
+  const [attempt, setAttempt] = useState(0);
+  const retry = useCallback(() => setAttempt((current) => current + 1), []);
+  const failure = t('library.previewFailed', 'The preview could not be loaded.');
   useEffect(() => {
     if (!uri || !load) {
       setState({ status: 'idle' });
@@ -27,18 +33,26 @@ export function useFileTextPreview(
     setState({ status: 'loading' });
     void load(uri)
       .then(async (response) => {
-        if (!response.ok) throw new Error(`HTTP ${response.status}`);
+        if (!response.ok) {
+          const refusal = (await response.json().catch(() => null)) as {
+            error?: { message?: string };
+          } | null;
+          throw Object.assign(new Error(refusal?.error?.message ?? `HTTP ${response.status}`), {
+            status: response.status,
+          });
+        }
         const parsed = FileTextPreviewSchema.safeParse(await response.json());
-        if (!parsed.success) throw new Error('Unexpected preview');
+        if (!parsed.success) throw new Error(failure);
         if (!cancelled) setState({ status: 'ready', preview: parsed.data });
       })
-      .catch(() => {
-        if (!cancelled) setState({ status: 'failed' });
+      .catch((error: unknown) => {
+        if (cancelled) return;
+        setState({ status: 'failed', message: toUserMessageWithStatus(error, failure), retry });
       });
     return () => {
       cancelled = true;
     };
-  }, [uri, load]);
+  }, [uri, load, attempt, retry, failure]);
   return state;
 }
 

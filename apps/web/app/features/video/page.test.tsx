@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 
+import type { ReactNode } from 'react';
 import { render, screen, within } from '@testing-library/react';
 import { beforeAll, describe, expect, it, vi } from 'vitest';
 import {
@@ -14,9 +15,13 @@ import {
   PRIVACY_MODE_DISPLAY,
 } from '@agiworkforce/types';
 
+type ReactModule = typeof import('react');
+
 vi.mock('@shared/components/layout/Header', () => ({ Header: () => <div /> }));
-vi.mock('@/features/marketing/components/MarketingFooter', () => ({
-  MarketingFooter: () => <div />,
+vi.mock('@/features/site/components/SiteFooter', () => ({ SiteFooter: () => <div /> }));
+vi.mock('react', async (load) => ({
+  ...(await load<ReactModule>()),
+  ViewTransition: ({ children }: { children?: ReactNode }) => <>{children}</>,
 }));
 
 import VideoFeaturePage from './page';
@@ -69,11 +74,14 @@ beforeAll(() => {
 });
 
 describe('VideoFeaturePage', () => {
-  it('renders the hero heading for assistive technology and every section heading', () => {
+  it('renders a visible page heading and every section heading', () => {
     render(<VideoFeaturePage />);
 
-    const hero = screen.getByRole('heading', { level: 1, name: 'Video generation' });
-    expect(hero).toHaveClass('sr-only');
+    const hero = screen.getByRole('heading', {
+      level: 1,
+      name: 'Make a short video from a prompt',
+    });
+    expect(hero).not.toHaveClass('sr-only');
     for (const heading of SECTION_HEADINGS) {
       expect(
         screen.getByRole('heading', { level: 2, name: (name) => spaced(name) === heading }),
@@ -107,11 +115,11 @@ describe('VideoFeaturePage', () => {
           ];
     });
     const bounds = Array.from(
-      container.querySelectorAll('.agi-lp-factline-list li'),
+      container.querySelectorAll('ul[aria-labelledby="agi-features-video-bounds-title"] li'),
       (item) => item.textContent ?? '',
     );
     expect(bounds.filter((fact) => fact.includes('per calendar month'))).toEqual(allowances);
-    expect(bounds).toHaveLength(4 + allowances.length);
+    expect(bounds).toHaveLength(5 + allowances.length);
     expect(PAGE_SOURCE).not.toMatch(TYPED_SECONDS);
   });
 
@@ -145,13 +153,14 @@ describe('VideoFeaturePage', () => {
 });
 
 describe('VideoFeaturePage coded previews', () => {
-  it('shows the generating state in the hero and the finished state beside the copy', () => {
+  it('shows the chat that is left generating and the same chat with its finished video', () => {
     const { container } = render(<VideoFeaturePage />);
 
     const generating = container.querySelector('figure[data-scene="video-generating"]');
     const ready = container.querySelector('figure[data-scene="video-ready"]');
-    expect(generating?.closest('.agi-lp-hero-stage')).not.toBeNull();
-    expect(ready?.closest('.agi-lp-moment')).not.toBeNull();
+    const left = 'section[aria-labelledby="agi-features-video-wait-title"]';
+    expect(generating?.closest(left)).not.toBeNull();
+    expect(ready?.closest(left)).not.toBeNull();
     expect(generating?.textContent ?? '').toContain('Creating your video');
     expect(generating?.textContent ?? '').toContain('Stop generating');
     expect(ready?.textContent ?? '').toContain('Your video is ready.');
@@ -166,17 +175,19 @@ describe('VideoFeaturePage coded previews', () => {
     expect(chips?.querySelector('.agi-video-choice.agi-app-end')).not.toBeNull();
   });
 
-  it('names a video model from the catalog, never a literal', () => {
+  it('names the routed video model, and none where the person picks one', () => {
     const { container } = render(<VideoFeaturePage />);
 
     const scene = container.querySelector('figure[data-scene="video-generating"]')?.textContent;
     const routed = findRoutingSlotModel('video_generation');
-    const model = getModels({ modelTypes: ['video'] }).find(
-      ({ id, name }) => (routed === null || id === routed) && scene?.includes(name),
+    const models = getModels({ modelTypes: ['video'] });
+    expect(models.filter(({ name }) => scene?.includes(name)).map(({ id }) => id)).toEqual(
+      routed === null ? [] : [routed],
     );
-    expect(model?.modelType).toBe('video');
-    expect(SCENE_SOURCE).not.toContain(`'${model?.name}'`);
-    expect(SCENE_SOURCE).not.toContain(`'${model?.id}'`);
+    for (const { id, name } of models) {
+      expect(SCENE_SOURCE).not.toContain(`'${name}'`);
+      expect(SCENE_SOURCE).not.toContain(`'${id}'`);
+    }
   });
 
   it('quotes strings that exist in the product source', () => {

@@ -1,13 +1,12 @@
 import { MAX_ATTACHMENT_BYTES } from './chat';
 import { MICROUSD_PER_USD } from './credits';
 import { FEATURE_RATE_CARD } from './rate-card';
-import { currentPlanKey } from './renamed-plan-keys';
+import { currentPlanKey, isRemovedPlanKey } from './renamed-plan-keys';
 
 export type BillingPlanTier =
   | 'local-only'
   | 'byok'
   | 'free'
-  | 'basic'
   | 'premium'
   | 'max'
   | 'ultra'
@@ -22,7 +21,6 @@ export const BILLING_INTERVALS = [
 ] as const satisfies readonly BillingInterval[];
 
 export const SELF_SERVE_PAID_PLAN_TIERS = [
-  'basic',
   'premium',
   'max',
   'ultra',
@@ -31,12 +29,14 @@ export const SELF_SERVE_PAID_PLAN_TIERS = [
 export type SelfServePaidPlanTier = (typeof SELF_SERVE_PAID_PLAN_TIERS)[number];
 
 export const SELF_SERVE_INDIVIDUAL_UPGRADE_LADDER = [
-  'basic',
   'premium',
   'max',
   'ultra',
 ] as const satisfies readonly SelfServePaidPlanTier[];
 export type SelfServeIndividualPlanTier = (typeof SELF_SERVE_INDIVIDUAL_UPGRADE_LADDER)[number];
+
+/** The lowest plan a person can buy: what a refusal names when nothing says which plan clears it. */
+export const LOWEST_PAID_PLAN_TIER = SELF_SERVE_INDIVIDUAL_UPGRADE_LADDER[0];
 
 export function isSelfServePaidPlanTier(
   value: string | null | undefined,
@@ -171,7 +171,7 @@ export const BILLING_PLAN_PRICING = {
   },
   byok: {
     id: 'byok',
-    label: 'Local Mode + BYOK',
+    label: 'Local Mode + your key',
     monthlyPriceUsd: 0,
     yearlyPriceUsd: 0,
   },
@@ -180,11 +180,6 @@ export const BILLING_PLAN_PRICING = {
     label: 'Free',
     monthlyPriceUsd: 0,
     yearlyPriceUsd: 0,
-  },
-  basic: {
-    id: 'basic',
-    label: 'Basic',
-    monthlyPriceUsd: 8,
   },
   premium: {
     id: 'premium',
@@ -229,7 +224,6 @@ export const PLAN_SURFACE_VISIBILITY: Record<BillingPlanTier, readonly BillingSu
   'local-only': ['web', 'desktop', 'mobile'],
   byok: ['web', 'desktop', 'mobile'],
   free: ['web', 'desktop', 'mobile'],
-  basic: ['web', 'desktop', 'mobile'],
   premium: ['web', 'desktop', 'mobile'],
   max: ['web', 'desktop', 'mobile'],
   ultra: ['web', 'desktop', 'mobile'],
@@ -250,12 +244,12 @@ export function isBillingPlanTier(value: string | null | undefined): value is Bi
   return Object.prototype.hasOwnProperty.call(BILLING_PLAN_PRICING, value);
 }
 
+/**
+ * True for Free and for a key whose removed plan is read as Free, so a caller
+ * holding a raw stored row cannot take the removed Basic plan for a paid one.
+ */
 export function isFreeBillingPlanTier(value: string | null | undefined): value is 'free' {
-  return value === 'free';
-}
-
-export function isBasicPlanTier(value: string | null | undefined): value is 'basic' {
-  return value === 'basic';
+  return typeof value === 'string' && currentPlanKey(value) === 'free';
 }
 
 export function isTeamPlanTier(value: string | null | undefined): value is TeamSeatPlanTier {
@@ -314,7 +308,6 @@ export type BillingPlanCapability =
 
 const CLOUD_CHAT_TIERS = [
   'free',
-  'basic',
   'premium',
   'max',
   'ultra',
@@ -322,23 +315,7 @@ const CLOUD_CHAT_TIERS = [
   'team_premium',
   'enterprise',
 ] as const;
-const PAID_TIERS = [
-  'basic',
-  'premium',
-  'max',
-  'ultra',
-  'team',
-  'team_premium',
-  'enterprise',
-] as const;
-const PREMIUM_AND_ABOVE_TIERS = [
-  'premium',
-  'max',
-  'ultra',
-  'team',
-  'team_premium',
-  'enterprise',
-] as const;
+const PAID_TIERS = ['premium', 'max', 'ultra', 'team', 'team_premium', 'enterprise'] as const;
 
 export const BILLING_PLAN_CAPABILITY_TIERS: Readonly<
   Record<BillingPlanCapability, readonly BillingPlanTier[]>
@@ -351,24 +328,59 @@ export const BILLING_PLAN_CAPABILITY_TIERS: Readonly<
   connectors: CLOUD_CHAT_TIERS,
   remote_control: PAID_TIERS,
   cloud_sync: CLOUD_CHAT_TIERS,
-  agi_work: PREMIUM_AND_ABOVE_TIERS,
+  agi_work: PAID_TIERS,
   deep_research: PAID_TIERS,
   image_generation: PAID_TIERS,
   video_generation: ['ultra', 'enterprise'],
-  managed_api: PREMIUM_AND_ABOVE_TIERS,
-  developer_surfaces: PREMIUM_AND_ABOVE_TIERS,
-  slack_app: PREMIUM_AND_ABOVE_TIERS,
-  artifact_connectors: PREMIUM_AND_ABOVE_TIERS,
+  managed_api: PAID_TIERS,
+  developer_surfaces: PAID_TIERS,
+  slack_app: PAID_TIERS,
+  artifact_connectors: PAID_TIERS,
   team_admin: ['team', 'team_premium', 'enterprise'],
   enterprise_controls: ['enterprise'],
 });
+
+/**
+ * The catalog plan an exact key names, or null when it names none. A removed
+ * plan's key gives the plan it is read as now; no other spelling is admitted,
+ * because these helpers grant what the plan includes.
+ */
+function catalogPlanTier(plan: string | null | undefined): BillingPlanTier | null {
+  if (typeof plan !== 'string') return null;
+  const key = isRemovedPlanKey(plan) ? currentPlanKey(plan) : plan;
+  return isBillingPlanTier(key) ? key : null;
+}
 
 export function canUseBillingPlanCapability(
   plan: string | null | undefined,
   capability: BillingPlanCapability,
 ): boolean {
-  if (!isBillingPlanTier(plan)) return false;
-  return BILLING_PLAN_CAPABILITY_TIERS[capability].includes(plan);
+  const tier = catalogPlanTier(plan);
+  return tier !== null && BILLING_PLAN_CAPABILITY_TIERS[capability].includes(tier);
+}
+
+/**
+ * What credits bought on Free open while a balance is left (D-2026-12-24-06):
+ * uses that are paid for one at a time. Never a plan's own things: AGI Code,
+ * video, scheduled tasks, storage, longer context, the API.
+ */
+export const CREDIT_OPEN_CAPABILITIES: readonly BillingPlanCapability[] = Object.freeze([
+  'deep_research',
+  'image_generation',
+  'agi_work',
+]);
+
+/** Credits open every model a person can pick, so a named model is checked against the widest plan. */
+export const CREDIT_MODEL_TIER: BillingPlanTier = 'max';
+
+/** Whether an account may use a capability: its plan has it, or its bought credits pay for it. */
+export function canUseCapabilityWithCredits(
+  plan: string | null | undefined,
+  capability: BillingPlanCapability,
+  creditsPay: boolean,
+): boolean {
+  if (canUseBillingPlanCapability(plan, capability)) return true;
+  return creditsPay && isFreeBillingPlanTier(plan) && CREDIT_OPEN_CAPABILITIES.includes(capability);
 }
 
 /**
@@ -382,7 +394,8 @@ export const CLOUD_COMPUTER_PLAN_TIERS: readonly BillingPlanTier[] = Object.free
 ]);
 
 export function canUseCloudComputer(plan: string | null | undefined): boolean {
-  return isBillingPlanTier(plan) && CLOUD_COMPUTER_PLAN_TIERS.includes(plan);
+  const tier = catalogPlanTier(plan);
+  return tier !== null && CLOUD_COMPUTER_PLAN_TIERS.includes(tier);
 }
 
 export function billingPlanCapabilityWireTiers(
@@ -423,7 +436,7 @@ export const BILLING_PLAN_CAPABILITY_LABELS: Readonly<Record<BillingPlanCapabili
     connectors: 'Connectors',
     remote_control: 'Remote Control',
     cloud_sync: 'Sync across devices',
-    agi_work: 'AGI Work',
+    agi_work: 'Multi-step tasks',
     deep_research: 'Deep Research',
     image_generation: 'Image generation',
     video_generation: 'Video generation',
@@ -448,7 +461,7 @@ export function lowestSelfServePlanWith(
 
 /**
  * One line naming where a capability starts, such as "Image generation is part
- * of Basic and higher plans." Said in the chat and on the Upgrade dialog when a
+ * of Premium and higher plans." Said in the chat and on the Upgrade dialog when a
  * plan leaves the capability out.
  */
 export function billingPlanCapabilityPartOfLine(capability: BillingPlanCapability): string {
@@ -520,7 +533,7 @@ function getPlanMaxProjects(plan: string | null | undefined): number | null {
 
 export const USAGE_WORKLOAD_LABELS: Readonly<Record<string, string>> = Object.freeze({
   chat: 'Chat',
-  work: 'AGI Work',
+  work: 'Tasks',
   research: 'Deep Research',
   code: 'AGI Code',
   browser: 'Browser',
@@ -654,23 +667,17 @@ export interface BillingPlanProductLimits {
 
 const ATTACHMENTS_PER_MESSAGE = 20;
 
-const BASIC_CHAT_CONTEXT_MAX_INPUT_TOKENS = 128_000;
-
-const BASIC_CHAT_CONTEXT: BillingPlanChatContext = {
-  maxInputTokens: BASIC_CHAT_CONTEXT_MAX_INPUT_TOKENS,
-  longContextPricing: 'stay-below',
-  whenFull: 'compact',
-};
+const FREE_PRICE_STEP_MAX_INPUT_TOKENS = 128_000;
 
 // E38 and D-2026-12-07-01 (docs/decisions/) and docs/specs/plan-context-window/spec.md R1.
 // On a model with a long-context price step a Free chat follows the step, held
-// to Basic's cap so Free never holds a longer chat than a paid plan; a model
-// with no step keeps the flat 32,000, which is provisional until the spec's
-// fixed-overhead measurement passes. From 80% of the budget the chat offers a
-// new chat while it still takes messages.
+// to half of Premium's cap so Free never holds a longer chat than a paid plan;
+// a model with no step keeps the flat 32,000, which is provisional until the
+// spec's fixed-overhead measurement passes. From 80% of the budget the chat
+// offers a new chat while it still takes messages.
 const FREE_CHAT_CONTEXT: BillingPlanChatContext = {
   maxInputTokens: 32_000,
-  priceStepMaxInputTokens: BASIC_CHAT_CONTEXT_MAX_INPUT_TOKENS,
+  priceStepMaxInputTokens: FREE_PRICE_STEP_MAX_INPUT_TOKENS,
   longContextPricing: 'stay-below',
   whenFull: 'new-chat',
   offerNewChatAtShare: 0.8,
@@ -743,17 +750,6 @@ const FREE_PLAN_FEATURE_COUNTS: PlanFeatureCountFields = {
   weeklyWebSearches: 250,
   weeklyDeepResearch: 0,
   monthlyDeepResearch: 0,
-};
-
-const BASIC_PLAN_FEATURE_COUNTS: PlanFeatureCountFields = {
-  dailyAttachmentUploads: 25,
-  weeklyAttachmentUploads: 125,
-  dailyImages: 10,
-  weeklyImages: 50,
-  dailyWebSearches: 100,
-  weeklyWebSearches: 500,
-  weeklyDeepResearch: 5,
-  monthlyDeepResearch: 10,
 };
 
 const PREMIUM_PLAN_FEATURE_COUNTS: PlanFeatureCountFields = {
@@ -851,7 +847,7 @@ export const BILLING_PLAN_PRODUCT_LIMITS: Readonly<
     projects: 5,
     knowledgeStorageBytes: 500 * BYTES_PER_MIB,
     monthlyDownloadBytes: FREE_DAILY_CAPS.egressBytes * DAYS_IN_LONGEST_MONTH,
-    // D-2026-12-07-04: connectors on every plan, with Free's counts below Basic's.
+    // D-2026-12-07-04: connectors on every plan, with Free's counts below every paid plan's.
     customMcpServers: 1,
     maxConcurrentTurns: 1,
     maxArtifactAiCallsPerApp: 50,
@@ -865,26 +861,6 @@ export const BILLING_PLAN_PRODUCT_LIMITS: Readonly<
     ...FREE_PLAN_FEATURE_COUNTS,
     ...NO_LARGE_CHAT_FILES,
     chatContext: FREE_CHAT_CONTEXT,
-  },
-  basic: {
-    projects: 'unlimited',
-    knowledgeStorageBytes: 5 * BYTES_PER_GIB,
-    monthlyDownloadBytes: BYTES_PER_GIB,
-    customMcpServers: 5,
-    maxConcurrentTurns: 1,
-    maxArtifactAiCallsPerApp: 100,
-    maxSandboxes: 5,
-    sandboxTtlMs: MANAGED_SANDBOX_LONGEST_RUN_MS,
-    maxConnectorTools: 50,
-    maxScheduledTasks: 0,
-    codeHarnessDailyCeilingCents: 100,
-    maxAttachmentBytes: MAX_ATTACHMENT_BYTES,
-    maxAttachmentsPerMessage: ATTACHMENTS_PER_MESSAGE,
-    ...BASIC_PLAN_FEATURE_COUNTS,
-    ...PAID_LARGE_CHAT_FILES,
-    dailyChatFileUploadBytes: 2 * BYTES_PER_GIB,
-    maxConcurrentChatFileIntakes: 3,
-    chatContext: BASIC_CHAT_CONTEXT,
   },
   premium: {
     projects: 'unlimited',
@@ -983,8 +959,8 @@ export function getFreeDailyCap(plan: string | null | undefined, cap: FreeDailyC
 export function getBillingPlanProductLimits(
   plan: string | null | undefined,
 ): BillingPlanProductLimits | null {
-  if (!isBillingPlanTier(plan)) return null;
-  return BILLING_PLAN_PRODUCT_LIMITS[plan];
+  const tier = catalogPlanTier(plan);
+  return tier === null ? null : BILLING_PLAN_PRODUCT_LIMITS[tier];
 }
 
 export const MAX_PLAN_ATTACHMENT_BYTES = Math.max(
@@ -1348,6 +1324,9 @@ export const MODEL_EXCEEDS_REMAINING_USAGE_CODE = 'model_exceeds_remaining_usage
  */
 export const FREE_ACCOUNT_CAP_REFUSAL_REASON = 'account_cap';
 
+/** Bought credits were to pay and do not cover it: before a turn starts, or between two of its steps. */
+export const USAGE_CREDITS_SPENT_CODE = 'usage_credits_spent';
+
 const MANAGED_QUOTA_BLOCKS: Readonly<Record<string, ManagedQuotaBlockPresentation>> = Object.freeze(
   {
     free_trial_token_budget_reached: {
@@ -1425,6 +1404,15 @@ const MANAGED_QUOTA_BLOCKS: Readonly<Record<string, ManagedQuotaBlockPresentatio
       suggestStandardModel: false,
       clearedByCredits: true,
       reason: 'Your plan usage for this billing period is used up. Upgrade or wait for the reset.',
+    },
+    [USAGE_CREDITS_SPENT_CODE]: {
+      kind: 'billing_period',
+      feature: 'token_cap',
+      showUpgradeCta: true,
+      showResetTime: false,
+      suggestStandardModel: true,
+      clearedByCredits: true,
+      reason: 'Your credits do not cover this. Buy more, or choose a model your plan includes.',
     },
     monthly_limit_exceeded: {
       kind: 'billing_period',
@@ -1557,9 +1545,9 @@ export type BillingPlanParse =
 
 /**
  * The one reading of a stored or wire plan key, on every surface. Only the
- * catalog's own keys are plans, plus the pre-rename keys that
- * `renamed-plan-keys.ts` reads as the plan they became. Nothing else is folded
- * into a plan: retired spellings (`hobby`, `pro_plus`, `max_20x`) were rewritten
+ * catalog's own keys are plans, plus the keys `renamed-plan-keys.ts` reads: a
+ * renamed key as the plan it became, and the removed Basic plan as Free. Nothing
+ * else is folded into a plan: retired spellings (`hobby`, `pro_plus`, `max_20x`) were rewritten
  * in every stored row by migration 0442.
  */
 export function parseBillingPlanTier(value: unknown): BillingPlanParse {

@@ -50,6 +50,7 @@ jest.mock('@/lib/mmkv', () => ({
 }));
 
 jest.mock('@/src/features/chat/draftStore', () => ({
+  addToDraft: jest.fn(() => true),
   getDraft: jest.fn(() => ''),
   getDraftAttachments: jest.fn(() => []),
   setDraft: jest.fn(),
@@ -136,20 +137,20 @@ jest.mock('@/services/docParser', () => ({
 import { ChatInput } from '@/src/features/chat/components/ChatInput';
 import { WORK_USAGE_COPY } from '@agiworkforce/types';
 import { WorkUsageCard } from '@/src/features/chat/components/WorkUsageCard';
-import { NEW_CHAT_STYLE_KEY, useChatViewStore } from '@/stores/chat/chatViewStore';
+import { useChatViewStore } from '@/stores/chat/chatViewStore';
 
 beforeEach(() => {
   mockPush.mockReset();
   mockTier = 'premium';
   mockFailureCode = null;
   mockFailedTurnRanAsWork = false;
-  useChatViewStore.setState({ styleConversationId: null, runAsTaskByConversation: {} });
+  useChatViewStore.setState({ styleConversationId: null });
 });
 
 describe('DEF-2332 work usage card', () => {
-  it('shows the card with Add credits in AGI Work mode and opens billing', () => {
+  it('shows the card with Add credits after a task ran out of usage, and opens billing', () => {
     mockFailureCode = 'insufficient_credits';
-    useChatViewStore.getState().setRunAsTask(NEW_CHAT_STYLE_KEY, true);
+    mockFailedTurnRanAsWork = true;
 
     render(<ChatInput onSend={jest.fn()} />);
 
@@ -159,16 +160,7 @@ describe('DEF-2332 work usage card', () => {
     expect(mockPush).toHaveBeenCalledWith('/(app)/settings/cloud-billing');
   });
 
-  it('shows the card for a turn that ran as Work after Run as task was used up', () => {
-    mockFailureCode = 'insufficient_credits';
-    mockFailedTurnRanAsWork = true;
-
-    render(<ChatInput onSend={jest.fn()} />);
-
-    expect(screen.getByTestId('chat.composer.work-usage')).toBeTruthy();
-  });
-
-  it('stays out of Chat mode', () => {
+  it('stays out of a chat that ran no task', () => {
     mockFailureCode = 'insufficient_credits';
 
     render(<ChatInput onSend={jest.fn()} />);

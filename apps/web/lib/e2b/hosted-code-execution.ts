@@ -155,10 +155,21 @@ function isHostedCodeExecutionTool(tool: unknown): boolean {
   );
 }
 
-export function hostedCodeExecutionReserveMicrousd(input: TurnCodeExecutionInput): number {
-  const provider = input.provider.trim().toLowerCase();
+/** One session of the provider's own code container, when the request offers it. */
+export function hostedCodeSessionReserveMicrousd(
+  providerId: string,
+  tools: readonly unknown[] | undefined,
+): number {
+  const provider = providerId.trim().toLowerCase();
   if (provider !== 'openai' && provider !== 'anthropic') return 0;
-  if (!resolveTurnCodeExecutionTools(input).tools.some(isHostedCodeExecutionTool)) return 0;
+  if (!(tools ?? []).some(isHostedCodeExecutionTool)) return 0;
   const { sessions, containerMs } = billedContainerMs(provider, 1, 0);
   return chargeMicrousdForProviderCost(providerCostMicrousd(provider, sessions, containerMs));
+}
+
+export function hostedCodeExecutionReserveMicrousd(input: TurnCodeExecutionInput): number {
+  return hostedCodeSessionReserveMicrousd(
+    input.provider,
+    resolveTurnCodeExecutionTools(input).tools,
+  );
 }

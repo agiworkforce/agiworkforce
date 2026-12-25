@@ -93,10 +93,7 @@ export function DesktopSignInHandoff({ challenge }: { challenge: string | null }
   return (
     <AuthStepFrame heading={HEADING} detail={<p>{DETAIL}</p>}>
       {state.kind === 'preparing' ? (
-        <div
-          role="status"
-          className="flex items-center justify-center gap-2 text-base text-text-muted"
-        >
+        <div role="status" className="flex items-center gap-2 text-base text-text-muted">
           <Spinner size="sm" />
           <span>{PREPARING}</span>
         </div>

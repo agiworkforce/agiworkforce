@@ -327,10 +327,35 @@ fn install_resolved(
     Ok(())
 }
 
+/// The folder name of the plugin a person calls `name` among the ones
+/// installed for them. A plugin folder whose manifest cannot be read still
+/// answers to its folder name, so it can be removed.
+fn installed_folder(manager: &mut plugins::PluginsManager, name: &str) -> Result<String> {
+    let recorded = crate::marketplace::InstalledPlugins::load(manager.global_dir())
+        .plugins
+        .contains_key(name);
+    if recorded
+        || (plugins::validate_plugin_name(name).is_ok()
+            && std::fs::symlink_metadata(manager.global_dir().join(name)).is_ok())
+    {
+        return Ok(name.to_string());
+    }
+    manager.load_all(std::env::current_dir().ok().as_deref())?;
+    let plugin = manager.find(name)?;
+    anyhow::ensure!(
+        !plugin.from_project_dir,
+        "'{name}' belongs to this project, not to your installed plugins: change it in {}",
+        plugin.root.display()
+    );
+    Ok(plugin.config_name.clone())
+}
+
 pub(crate) fn remove_plugin(name: &str) -> Result<PathBuf> {
-    plugins::validate_plugin_name(name).map_err(anyhow::Error::msg)?;
     let home = crate::config::CliConfig::config_dir()?;
-    let manager = plugins::PluginsManager::new();
+    let mut manager = plugins::PluginsManager::new();
+    let folder = installed_folder(&mut manager, name)?;
+    let name = folder.as_str();
+    plugins::validate_plugin_name(name).map_err(anyhow::Error::msg)?;
     let target = manager.global_dir().join(name);
     if crate::marketplace::InstalledPlugins::load(manager.global_dir())
         .plugins
@@ -356,8 +381,10 @@ pub(crate) struct UpdatedPlugin {
 }
 
 pub(crate) fn update_plugin(name: &str) -> Result<UpdatedPlugin> {
+    let mut manager = plugins::PluginsManager::new();
+    let folder = installed_folder(&mut manager, name)?;
+    let name = folder.as_str();
     plugins::validate_plugin_name(name).map_err(anyhow::Error::msg)?;
-    let manager = plugins::PluginsManager::new();
     let mut registry = crate::marketplace::InstalledPlugins::load(manager.global_dir());
     let recorded = registry.plugins.get(name).cloned();
     let install_path = recorded
@@ -464,11 +491,7 @@ pub(crate) fn remove_skill(project_root: &Path, name: &str) -> Result<PathBuf> {
 pub(crate) fn set_plugin_enabled(name: &str, enabled: bool) -> Result<String> {
     let mut manager = plugins::PluginsManager::new();
     manager.load_all(std::env::current_dir().ok().as_deref())?;
-    let plugin = manager
-        .plugins()
-        .iter()
-        .find(|plugin| plugin.config_name == name)
-        .with_context(|| format!("no plugin named '{name}' is installed"))?;
+    let plugin = manager.find(name)?;
     plugins::set_plugin_enabled(&plugin.config_name, enabled)
         .with_context(|| format!("saving whether '{name}' is enabled"))?;
     Ok(format!(
@@ -482,11 +505,7 @@ pub(crate) fn set_plugin_enabled(name: &str, enabled: bool) -> Result<String> {
 pub(crate) fn plugin_settings(name: &str) -> Result<(String, String, PluginSettings)> {
     let mut manager = plugins::PluginsManager::new();
     manager.load_all(std::env::current_dir().ok().as_deref())?;
-    let plugin = manager
-        .plugins()
-        .iter()
-        .find(|plugin| plugin.config_name == name || plugin.manifest_name.as_deref() == Some(name))
-        .with_context(|| format!("no plugin named '{name}' is installed"))?;
+    let plugin = manager.find(name)?;
     let settings = plugins::load_manifest_for(&plugin.root)
         .map(|(manifest, _)| manifest.user_config)
         .unwrap_or_default();

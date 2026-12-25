@@ -13,6 +13,7 @@ basis: "code inspection"
 second_reader: "not sampled: statements are code readings that nobody has re-checked"
 last_reviewed: "2026-11-24"
 revision: "f51d16e747"
+corrected_on: "2026-12-25"
 ---
 # F027-07 Version history
 
@@ -225,7 +226,7 @@ From reading the code. Not a test result.
 | Versions too different for per-change review | Review shows a notice to use Show changes or restore. | review/ArtifactChangesReview.tsx:29-35 |
 | Browser storage full | Saved payload is shrunk; if still failing persistence is disabled and an error is logged. | artifacts-store.ts:564-583 |
 | Accessibility | List is an ordered list, current row has aria-current, focus moves to the opened row, Escape closes; mobile sheet is modal with named buttons. | ArtifactVersionHistory.tsx:98-118; ArtifactVersionHistorySheet.tsx |
-| Offline / retry for sync | Cloud push state shows 'Syncing…', 'Sync retrying' or 'Synced' in the panel header; offline handling of restore itself not found. | apps/web/features/chat/components/artifacts/ArtifactsPanel.tsx:716-724 |
+| Offline / retry for sync | Cloud push state shows 'Saving…', 'Couldn’t save, retrying' or 'Saved' in the panel header; offline handling of restore itself not found. | apps/web/features/chat/components/artifacts/ArtifactsPanel.tsx:716-724 |
 
 ## 9. Verification
 

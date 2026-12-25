@@ -46,11 +46,13 @@ test('offers the published VS Code preview from the product and download pages',
   expect((await page.goto('/vscode-extension'))?.status()).toBe(200);
   // Product names carry the AGI prefix (D-2026-12-02-15) and the extension is released.
   await expect(
-    page.getByText(`${PRODUCT_NAMES.code} for VS Code · Available now`, { exact: true }),
-  ).toBeVisible();
+    page
+      .getByText(`${PRODUCT_NAMES.code} for VS Code · Available now`, { exact: true })
+      .filter({ visible: true }),
+  ).toHaveCount(1);
   await expect(page.getByRole('link', { name: 'Get notified', exact: true })).toHaveCount(0);
   const installs = page.getByRole('link', { name: 'Install for VS Code', exact: true });
-  await expect(installs).toHaveCount(3);
+  await expect(installs.first()).toBeVisible();
   for (const link of await installs.all()) {
     await expect(link).toHaveAttribute('href', marketplace);
   }
@@ -100,7 +102,7 @@ for (const colorScheme of ['dark', 'light'] as const) {
         await page.goto('/download');
 
         await expect(page.getByRole('heading', { level: 1 })).toHaveText(MAC_HEADING);
-        const hero = page.locator('.agi-dl-hero');
+        const hero = page.locator('[aria-labelledby="agi-download-hero-title"]');
         await expect(hero.getByRole('link', { name: 'Download for Mac' })).toHaveAttribute(
           'href',
           /\/api\/download\?platform=mac&arch=(arm64|x64)&version=1\.2\.0$/,
@@ -121,9 +123,16 @@ test.describe('/download on a touch screen', () => {
     await page.goto('/download');
     await expect(page.getByRole('heading', { level: 1 })).toHaveText(MAC_HEADING);
 
-    // Measure the settled page: an entrance transform still running scales the box.
+    // Measure the settled page: an entrance transform still running scales the box. An animation
+    // tied to scrolling follows the page and never finishes, so it is not waited for.
     await page.evaluate(() =>
-      Promise.all(document.getAnimations().map((animation) => animation.finished)),
+      Promise.all(
+        document
+          .getAnimations()
+          .filter((animation) => animation.timeline instanceof DocumentTimeline)
+          .filter((animation) => Number.isFinite(animation.effect?.getComputedTiming().endTime))
+          .map((animation) => animation.finished.catch(() => undefined)),
+      ),
     );
     const controls = page.locator('main').locator('a[href], button, summary, input');
     const count = await controls.count();

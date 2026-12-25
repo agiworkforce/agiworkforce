@@ -5,7 +5,7 @@ items are marked `done` in `audit/ledger/ecosystem-capability-ledger.jsonl`.
 
 Open now: 688 missing items, 1366 partial items and
 240 cells that need a live check, out of 3468 audited items
-(1286 done, 80 declined by decision, 43 not applicable).
+(1284 done, 82 declined by decision, 43 not applicable).
 
 Waves run in order. Within a wave, work section by section: each link opens the file
 that lists every open item with what is left per surface.

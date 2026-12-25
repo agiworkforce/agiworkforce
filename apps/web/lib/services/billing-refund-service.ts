@@ -1936,6 +1936,11 @@ export async function lookupAccountBilling(
     [profile.id],
   );
 
+  const [credits] = await db.query<{ held_charges: string[] | null }>(
+    'select usage_credits_hold_references as held_charges from public.profiles where id = $1',
+    [profile.id],
+  );
+
   return {
     userId: profile.id,
     email: profile.email,
@@ -1945,6 +1950,7 @@ export async function lookupAccountBilling(
     charges,
     requests: requests.map(toOperatorRequestView),
     disputes: disputes.map(toDisputeView),
+    creditHoldChargeIds: credits?.held_charges ?? [],
   };
 }
 

@@ -63,6 +63,10 @@
   "openPanels": "パネル",
   "artifactPublish": {
     "untitled": "公開されたアーティファクト",
+    "publishing": "公開しています…",
+    "checkFoundNoLink": "直前の確認では公開済みのリンクが見つかりませんでした。もう一度公開するか、少し待ってから再度確認してください。",
+    "checkFoundEarlierVersion": "直前の確認では以前の公開内容が見つかり、新しいバージョンはまだ公開されていません。もう一度公開するか、少し待ってから再度確認してください。",
+    "checkFailed": "公開状況を確認できませんでした。接続を確認して、もう一度お試しください。",
     "publishedOn": "{{date}} に公開",
     "sharedFrom": "AGI から共有",
     "sharedWithWorkspace": "ワークスペースと共有",
@@ -86,8 +90,9 @@
     "saveCopyFailed": "このアーティファクトをコピーできませんでした。"
   },
   "sidebar": {
+    "nameLimit": "名前は{{limit}}文字までです。",
     "activeConversation": "アクティブな会話",
-    "agiWork": "Work",
+    "agiWork": "タスク",
     "archive": "アーカイブ",
     "archivedCount": "アーカイブ済み（{{count}}）",
     "budgetResetDays_other": "{{count}}日後にリセット",
@@ -108,7 +113,6 @@
     "collapseProjects": "プロジェクトを折りたたむ",
     "collapseSidebar": "サイドバーを折りたたむ",
     "conversationActions": "会話の操作",
-    "customInstructions": "カスタム指示",
     "delete": "削除",
     "deleteProject": "プロジェクトを削除",
     "expandProject": "プロジェクト {{name}} を展開",
@@ -149,6 +153,8 @@
     "restore": "復元",
     "running": "実行中",
     "unread": "未読",
+    "noPinnedChats": "ピン留めされたチャットはまだありません",
+    "noUnreadChats": "未読のチャットはありません",
     "needsYou": "対応が必要",
     "searchConversations": "会話を検索",
     "searchConversationsDescription": "会話履歴を検索して、該当する会話を開きます。",
@@ -170,7 +176,6 @@
   },
   "composer": {
     "addAttachment": "添付ファイルを追加",
-    "agiWorkUnavailable": "Work は現在利用できません。プロジェクトチャットは引き続き使用できます。",
     "analyzeAttachedFile": "添付されたファイルを分析してください。",
     "analyzeAttachedFiles": "添付されたファイルを分析してください。",
     "chooseDifferentFolder": "別のフォルダを選択",
@@ -180,8 +185,6 @@
     "connectToChat": "接続してチャットを開始",
     "findingModels": "利用可能なモデルを検索中…",
     "messageInput": "チャットメッセージ入力欄",
-    "mode": "コンポーザーモード",
-    "modeChat": "Chat",
     "noProjectsYet": "まだプロジェクトがありません",
     "project": "プロジェクト",
     "projectOrFolder": "プロジェクトまたはフォルダ",
@@ -205,9 +208,6 @@
     "voiceStopping": "音声アクションを停止中",
     "voiceTranscribing": "音声を文字起こし中",
     "voiceUnsupported": "音声入力は利用できません",
-    "modeAgiWork": "Work",
-    "modeChatTitle": "チャット: 簡単な質問と会話",
-    "modeAgiWorkTitle": "Work: ツール、ファイル、確認できる成果物を使う複数ステップのタスク",
     "style": "スタイル",
     "styleCustom": "カスタム",
     "responseStyle": "応答スタイル",
@@ -231,7 +231,9 @@
     "voiceUnsupportedBrowser": "このブラウザでは音声入力に対応していません",
     "voiceUnsupportedHint": "このブラウザでは音声入力に対応していません。Chrome または Edge をお試しください。",
     "expandInput": "メッセージ入力欄を広げる",
-    "collapseInput": "メッセージ入力欄を元に戻す"
+    "collapseInput": "メッセージ入力欄を元に戻す",
+    "taskRerunTitle": "過去のタスクを再実行",
+    "taskRerunCancel": "キャンセル"
   },
   "bubble": {
     "assistantSaid": "AGIの発言:",
@@ -248,11 +250,6 @@
     "saveEdit": "保存",
     "toolResult": "結果",
     "userSaid": "あなたの発言:"
-  },
-  "goalHandoff": {
-    "action": "タスクとして実行",
-    "offer": "これは目標のようです。代わりにエージェントタスクとして実行しますか？",
-    "submitted": "エージェントタスクに送信しました。エージェントタスクパネルで進捗を確認できます。"
   },
   "header": {
     "cancelRename": "名前の変更をキャンセル",
@@ -292,6 +289,7 @@
     "scrollToLatestUnread": "最新までスクロール（{{count}}件の新着）"
   },
   "projects": {
+    "deleteConsequence": "指示とファイルは削除され、共有相手はアクセスできなくなります。チャットは「すべてのチャット」に移ります。この操作は取り消せません。",
     "none": "プロジェクトが見つかりません",
     "searchPlaceholder": "プロジェクトを検索..."
   },
@@ -576,7 +574,7 @@
   "streaming": {
     "reconnecting": "再接続中…",
     "stopping": "停止しています…",
-    "stoppingTask": "{{product}}タスクを停止しています…"
+    "stoppingTask": "タスクを停止しています…"
   },
   "toolSummary": {
     "list": "{{items}}、および{{last}}",
@@ -665,6 +663,16 @@
     "publicLinksOff": "ワークスペースで公開リンクがオフになっています。このチャットはワークスペースと共有できます。",
     "createWorkspaceFailed": "このチャットをワークスペースと共有できませんでした。"
   },
+  "followUps": {
+    "sendNow": "今すぐ送信",
+    "editing": "編集中",
+    "attachAgain": "もう一度添付: {{files}}",
+    "leftWaiting": "離れたチャットに、送信待ちのメッセージが残っています。そのチャットをもう一度開くまで送信されません。"
+  },
+  "question": {
+    "sendFailed": "回答は送信されませんでした。もう一度お試しください。"
+  },
+  "editMessageTooLong": "{{over}} 文字超えています。1 件のメッセージは {{limit}} 文字までです。保存するには短くしてください。",
   "reportResponse": {
     "menuItem": "この回答を報告",
     "reported": "報告済み",
@@ -704,6 +712,8 @@
     "keptAsTextWithReason": "{{reason}} 貼り付けた内容はテキストとしてメッセージに残しています。"
   },
   "library": {
+    "askFailed": "そのファイルを添付できませんでした。ダウンロードしてから添付してください。",
+    "previewFailed": "プレビューを読み込めませんでした。",
     "unsafeFileAddress": "このファイルは、ライブラリで開けないアドレスに保存されています。"
   }
 }

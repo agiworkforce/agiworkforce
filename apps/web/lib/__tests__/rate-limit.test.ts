@@ -234,7 +234,7 @@ describe('tier-aware ceilings', () => {
     for (const key of ['llm-completion', 'chat-message'] as const) {
       expect(resolveTierRateLimit(key, 'ultra')).toBeGreaterThan(resolveTierRateLimit(key, 'free'));
       expect(resolveTierRateLimit(key, 'premium')).toBeGreaterThan(
-        resolveTierRateLimit(key, 'basic'),
+        resolveTierRateLimit(key, 'free'),
       );
     }
   });
@@ -242,7 +242,7 @@ describe('tier-aware ceilings', () => {
   it('scales every metered ceiling with the concurrency the plan advertises', async () => {
     const { resolveTierRateLimit, rateLimitConfigs } = await import('../rate-limit');
 
-    for (const tier of ['free', 'basic', 'premium', 'max', 'ultra', 'team'] as const) {
+    for (const tier of ['free', 'premium', 'max', 'ultra', 'team'] as const) {
       const advertised = getPlanMaxConcurrentTurns(tier);
       expect(advertised).not.toBeNull();
 
@@ -355,9 +355,9 @@ describe('the plan of the authenticated caller sets the ceiling', () => {
   it('keeps a plan the caller names and does not look one up', async () => {
     const { checkRateLimit, resolveTierRateLimit } = await import('../rate-limit');
 
-    const result = await checkRateLimit(req, 'chat-message', 'user:plan-named', 'basic');
+    const result = await checkRateLimit(req, 'chat-message', 'user:plan-named', 'premium');
 
-    expect(result.limit).toBe(resolveTierRateLimit('chat-message', 'basic'));
+    expect(result.limit).toBe(resolveTierRateLimit('chat-message', 'premium'));
     expect(planLookup.entitledPlanTier).not.toHaveBeenCalled();
   });
 
@@ -1070,6 +1070,15 @@ describe('non-production rate-limit scale', () => {
     expect(scaled.resolveTierRateLimit('me')).toBe(flat * SCALE);
   });
 
+  it('leaves a guest’s daily count at the number the page states', async () => {
+    process.env[SCALE_ENV] = String(SCALE);
+    const { resolveTierRateLimit, rateLimitConfigs } = await import('../rate-limit');
+
+    expect(resolveTierRateLimit('guest-chat-device')).toBe(
+      rateLimitConfigs['guest-chat-device'].limit,
+    );
+  });
+
   it('lets a scaled ceiling absorb a burst the configured one refuses', async () => {
     process.env[SCALE_ENV] = String(SCALE);
     const { checkRateLimit, rateLimitConfigs } = await import('../rate-limit');
@@ -1139,6 +1148,29 @@ describe('a production runtime refuses per-process rate limiting (A-F301)', () =
     vi.stubEnv(KEY_VALUE_PROVIDER_ENV, 'upstash');
 
     await expect(import('../rate-limit')).resolves.toHaveProperty('checkRateLimit');
+  });
+
+  describe('on a server of our own', () => {
+    beforeEach(() => {
+      vi.stubEnv('VERCEL_ENV', '');
+      vi.stubEnv('AGI_DEPLOY_ENV', 'production');
+      vi.stubEnv('UPSTASH_REDIS_REST_URL', '');
+      vi.stubEnv('UPSTASH_REDIS_REST_TOKEN', '');
+      vi.stubEnv(KEY_VALUE_PROVIDER_ENV, 'redis');
+    });
+
+    it('loads with its own Redis server and stays fail-closed', async () => {
+      vi.stubEnv('AGI_KV_REDIS_URL', 'redis://redis.invalid:6379');
+
+      const limiter = await import('../rate-limit');
+      expect(limiter.resolveRedisOutagePolicy()).toBe('fail-closed');
+    });
+
+    it('refuses to load when the Redis address is missing', async () => {
+      vi.stubEnv('AGI_KV_REDIS_URL', '');
+
+      await expect(import('../rate-limit')).rejects.toThrow(/SEV-WEB-13[\s\S]*AGI_KV_REDIS_URL/);
+    });
   });
 
   it('loads with the memory provider outside production', async () => {

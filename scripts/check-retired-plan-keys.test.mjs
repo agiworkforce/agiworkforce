@@ -21,6 +21,35 @@ test('ignores a canonical key, a longer identifier, a comment and an assertion',
   assert.deepEqual(findRetiredPlanKeys("expect(parse('pro_plus')).toBeNull();\n"), []);
 });
 
+test('finds the removed Basic plan wherever it is used as a plan', () => {
+  for (const text of [
+    "if (planTier === 'basic') return 8;\n",
+    "const plan = 'basic';\n",
+    "const PAID = ['basic', 'premium'];\n",
+    '  "basic" | "premium" => Tier::Paid,\n',
+    "  basic: 'low',\n  premium: 'normal',\n",
+    "  'free',\n  'basic',\n  'max',\n",
+  ]) {
+    assert.deepEqual(
+      findRetiredPlanKeys(text).map((hit) => hit.key),
+      ['basic'],
+      text,
+    );
+  }
+});
+
+test('leaves the ordinary word alone', () => {
+  for (const text of [
+    "chrome.notifications.create({ type: 'basic', title });\n",
+    '    "search_depth": "basic",\n',
+    "export type PostProcessingMode = 'ai' | 'basic' | 'none';\n",
+    'use crate::basic::list_worktree_entries;\n',
+    "// The 'basic' plan ended on 2026-12-24.\n",
+  ]) {
+    assert.deepEqual(findRetiredPlanKeys(text), [], text);
+  }
+});
+
 test('scans product code and skips tests and the migration chain', () => {
   const root = mkdtempSync(path.join(tmpdir(), 'retired-plan-keys-'));
   const write = (relative, text) => {

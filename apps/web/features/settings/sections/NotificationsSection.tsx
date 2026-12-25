@@ -437,13 +437,17 @@ function OwnedNotificationsSection({
 }
 
 function AgentRunRow({ browserStatusId }: { browserStatusId: string }) {
-  const { checked, disabled, unavailable, description, onCheckedChange } = useWebPushToggle();
+  const { checked, disabled, unavailable, failed, description, onCheckedChange } =
+    useWebPushToggle();
+  const helperId = `${browserStatusId}-agent-run`;
 
   return (
     <section aria-label={AGENT_RUN_HEADING} className={styles['row']}>
       <div className={styles['description']}>
         <div className={styles['heading']}>{AGENT_RUN_HEADING}</div>
-        <div className={styles['helper']}>{unavailable ? description : AGENT_RUN_SCOPE_NOTE}</div>
+        <div id={helperId} aria-live="polite" className={styles['helper']}>
+          {unavailable || failed ? description : AGENT_RUN_SCOPE_NOTE}
+        </div>
         <details className={styles['details']}>
           <summary className={styles['summary']}>Delivery details</summary>
           <p style={{ margin: 'var(--space-1) 0 0' }}>
@@ -457,7 +461,7 @@ function AgentRunRow({ browserStatusId }: { browserStatusId: string }) {
           disabled={disabled}
           onCheckedChange={onCheckedChange}
           aria-label={AGENT_RUN_HEADING}
-          aria-describedby={browserStatusId}
+          aria-describedby={`${helperId} ${browserStatusId}`}
         />
       </div>
     </section>

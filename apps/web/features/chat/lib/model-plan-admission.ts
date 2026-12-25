@@ -1,5 +1,7 @@
 import {
+  CREDIT_MODEL_TIER,
   evaluateModelEnvironment,
+  isFreeBillingPlanTier,
   type EnvironmentAvailability,
   type ModelEnvironment,
 } from '@agiworkforce/types';
@@ -13,6 +15,8 @@ export interface ModelLock {
   locked: boolean;
   kind: ModelLockKind;
   reason?: string;
+  /** Not on the plan, and open because bought credits pay for it. */
+  usesCredits?: true;
 }
 
 const COMING_SOON_REASON = 'Coming soon, not yet available';
@@ -36,6 +40,7 @@ export function modelLock(
   model: AIModel,
   tier: string | null,
   promotedModelId: string | null = null,
+  creditsPay = false,
 ): ModelLock {
   if (freeQuotaSelection(model.id)) return { locked: false, kind: 'tier' };
   if (promotedModelId !== null && model.id === promotedModelId) {
@@ -44,11 +49,18 @@ export function modelLock(
   if (model.availability && model.availability !== 'live') {
     return { locked: true, kind: 'coming_soon', reason: COMING_SOON_REASON };
   }
-  if (!isModelSelectableForTier(model, tier)) return { locked: true, kind: 'tier' };
+  // Credits open a model a person picks. Auto on Free stays on Free's models.
+  const usesCredits =
+    creditsPay &&
+    isFreeBillingPlanTier(tier) &&
+    model.providerKey !== 'managed_cloud' &&
+    !isModelSelectableForTier(model, tier) &&
+    isModelSelectableForTier(model, CREDIT_MODEL_TIER);
+  if (!usesCredits && !isModelSelectableForTier(model, tier)) return { locked: true, kind: 'tier' };
   const environment = evaluateModelEnvironment(
     model.requiresEnvironment,
     model.requiresEnvironment ? environmentAvailability(model.requiresEnvironment) : undefined,
   );
   if (!environment.selectable) return { locked: true, kind: 'env', reason: environment.reason };
-  return { locked: false, kind: 'tier' };
+  return { locked: false, kind: 'tier', ...(usesCredits ? { usesCredits: true as const } : {}) };
 }

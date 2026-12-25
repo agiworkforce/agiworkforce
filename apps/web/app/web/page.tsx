@@ -2,17 +2,22 @@ import { buildMetadata } from '@/lib/seo/metadata';
 import Link from 'next/link';
 import type { ReactNode } from 'react';
 import { PRODUCT_NAMES, billingPlanCapabilityPlanLabels } from '@agiworkforce/types';
-import { Header } from '@shared/components/layout/Header';
-import { MarketingFooter } from '@/features/marketing/components/MarketingFooter';
-import { Bento, Prose, Section, Stack } from '@/features/marketing/components/system';
-import { FinalCta } from '@/features/marketing/components/SurfaceSections';
+import { SitePage } from '@/features/site/components/SitePage';
+import {
+  WebElsewhere,
+  WebHero,
+  WebParts,
+  WebReply,
+  WebResearch,
+} from '@/features/site/apps/web/WebSections';
+import type { BrowserTab } from '@/features/site/apps/web/BrowserTabs';
 import {
   AgentRunWindow,
-  ArtifactsWindow,
   MemoryWindow,
   ProjectWindow,
   ResearchWindow,
 } from '@/features/marketing/components/FeatureScenes';
+import { WebAppPreview } from '@/features/marketing/components/app-preview/AppPreviews';
 import {
   ArtifactScenePreview,
   ResearchAskPreview,
@@ -26,9 +31,9 @@ import { WEB_ENTRY_HREF } from '@/features/marketing/components/system/nav';
 import { SUBSCRIPTION_GUIDE } from '@/lib/blog-posts';
 
 export const metadata = buildMetadata({
-  title: `${PRODUCT_NAMES.chat}: multi-model chat, projects and research`,
+  title: `${PRODUCT_NAMES.chat}: multi-model AI chat in your browser`,
   description:
-    'Use eligible AI models, projects, editable memory and artifacts in your browser. Check research plans, usage limits and current application availability.',
+    'Chat with models from OpenAI, Anthropic, Google and more in one browser tab, with projects, memory, files, research and artifacts. Free to start.',
   path: '/web',
 });
 
@@ -36,7 +41,7 @@ const DESKTOP_CTA = surfaceCta('desktop');
 const RESEARCH_PLANS = billingPlanCapabilityPlanLabels('deep_research');
 const FINAL_CTA_BODY = [
   `Free to try in the browser. ${PRODUCT_NAMES.chat} uses cloud (${MANAGED_CLOUD_STATUS}).`,
-  `${PRODUCT_NAMES.desktop} adds approved folders, computer use and scheduled work on the same cloud account; Local and BYOK run in the ${PRODUCT_NAMES.cli}.`,
+  `${PRODUCT_NAMES.desktop} adds approved folders, computer use and scheduled work on the same cloud account; local models and your own key run in the ${PRODUCT_NAMES.cli}.`,
   CLI_AVAILABILITY_NOTE,
 ]
   .filter(Boolean)
@@ -66,6 +71,73 @@ const RESEARCH_STEPS: ReadonlyArray<{ title: string; body: string; visual: React
   },
 ];
 
+const WINDOWS: readonly BrowserTab[] = [
+  { id: 'chat', label: 'Chat', address: 'agiworkforce.com/chat', window: <WebAppPreview /> },
+  {
+    id: 'artifacts',
+    label: 'Artifacts',
+    address: 'agiworkforce.com/chat',
+    window: <ArtifactScenePreview example="checklist" />,
+  },
+  {
+    id: 'projects',
+    label: 'Projects',
+    address: 'agiworkforce.com/chat/projects',
+    window: <ProjectWindow />,
+  },
+  {
+    id: 'research',
+    label: 'Deep research',
+    address: 'agiworkforce.com/chat',
+    window: <ResearchWindow />,
+  },
+  {
+    id: 'agents',
+    label: 'Agents',
+    address: 'agiworkforce.com/chat',
+    window: <AgentRunWindow />,
+  },
+  {
+    id: 'memory',
+    label: 'Memory',
+    address: 'agiworkforce.com/chat',
+    window: <MemoryWindow />,
+  },
+];
+
+const PARTS = [
+  {
+    name: 'Artifacts',
+    title: 'Substantial output leaves the message stream',
+    body: 'Documents, code and diagrams in a versioned panel beside the chat.',
+    href: '/features/artifacts',
+  },
+  {
+    name: 'Projects',
+    title: 'Project instructions and selected references',
+    body: 'Keep instructions and reference material with a project.',
+    href: '/features/projects',
+  },
+  {
+    name: 'Deep research',
+    title: 'Reports with numbered sources',
+    body: 'Searches you approve, then a report with numbered citations.',
+    href: '/features/deep-research',
+  },
+  {
+    name: 'Agents',
+    title: 'Delegated work that stops to ask',
+    body: 'Risky steps stop for you inside a permission list you set.',
+    href: '/features/agents',
+  },
+  {
+    name: 'Memory',
+    title: 'Facts you can read and delete',
+    body: 'Plain sentences with their source beside each one.',
+    href: '/features/memory',
+  },
+] as const;
+
 const IDS = {
   hero: 'agi-web-title',
   proof: 'agi-web-proof-title',
@@ -75,165 +147,56 @@ const IDS = {
 
 export default function WebSurfacePage() {
   return (
-    <div data-design="agi" data-public-reference="web">
-      <Header />
-      <main id="main-content" tabIndex={-1} className="agi-shell agi-surface">
-        <section className="agi-fl-hero" aria-labelledby={IDS.hero}>
-          <div className="agi-fl-hero-split">
-            <div className="agi-fl-hero-copy">
-              <div className="agi-fl-web-bar">
-                <h1 id={IDS.hero} className="agi-fl-web-title">
-                  {PRODUCT_NAMES.chat}
-                </h1>
-                <span className="agi-fl-web-status">
-                  <span className="agi-fl-web-status-dot" aria-hidden="true" />
-                  {SURFACE_STATUS.web}
-                </span>
-              </div>
-              <p className="agi-fl-lede">
-                Chat with eligible models from OpenAI, Anthropic, Google and more in one browser
-                workspace. Keep project instructions, editable memories and artifacts alongside your
-                conversations. Model access and research tools depend on your plan and available
-                routes.
-              </p>
-              <p className="agi-fl-web-caption">
-                Cloud · {MANAGED_CLOUD_STATUS}.{' '}
-                <Link href="/pricing" className="agi-ds-link">
-                  Compare plans and usage limits
-                </Link>
-                .
-              </p>
-              <div className="agi-fl-cta-row">
-                <Link href={WEB_ENTRY_HREF} className="agi-fl-cta agi-fl-cta--primary">
-                  Try chat
-                </Link>
-                <Link href="/features" className="agi-fl-cta agi-fl-cta--secondary">
-                  See every feature
-                </Link>
-              </div>
-            </div>
-            <div className="agi-fl-hero-visual agi-fl-hero-frame--main">
-              <ArtifactScenePreview example="checklist" />
-            </div>
-          </div>
-        </section>
+    <SitePage>
+      <WebHero
+        id={IDS.hero}
+        status={`${PRODUCT_NAMES.chat} · ${SURFACE_STATUS.web}`}
+        title="Multi-model AI chat in your browser"
+        lead="Chat with models from OpenAI, Anthropic, Google and more in one tab. Your projects, saved facts, files and artifacts stay with you when you change model."
+        start={{ href: WEB_ENTRY_HREF, label: 'Try it free' }}
+        plans={{ href: '/pricing', label: 'See plans' }}
+        tabsLabel={`Parts of ${PRODUCT_NAMES.chat}`}
+        tabs={WINDOWS}
+        newTab={{ href: WEB_ENTRY_HREF, label: `Open ${PRODUCT_NAMES.chat}` }}
+      />
 
-        <section className="agi-fl-web-section" aria-labelledby={IDS.proof}>
-          <div className="agi-fl-web-proof">
-            <div className="agi-fl-web-proof-notes">
-              <h2 id={IDS.proof} className="agi-fl-web-h2">
-                From a request to a page you can share
-              </h2>
-              <ol className="agi-fl-web-notes">
-                {PROOF_NOTES.map((note, index) => (
-                  <li key={note}>
-                    <span className="agi-fl-web-num" aria-hidden="true">
-                      {index + 1}
-                    </span>
-                    <span>{note}</span>
-                  </li>
-                ))}
-              </ol>
-            </div>
-            <div className="agi-fl-web-proof-visual">
-              <WebProofPreview />
-              <p className="agi-fl-web-caption">Illustrative example</p>
-            </div>
-          </div>
-        </section>
+      <WebParts
+        id={IDS.inside}
+        anchor="inside"
+        title="Everything a chat opens into."
+        parts={PARTS}
+      />
 
-        <section className="agi-fl-web-section" aria-labelledby={IDS.steps}>
-          <h2 id={IDS.steps} className="agi-fl-web-h2">
-            Ask, approve the plan, read the report
-          </h2>
-          <ol className="agi-fl-web-steps">
-            {RESEARCH_STEPS.map((step, index) => (
-              <li key={step.title} className="agi-fl-web-step">
-                <span className="agi-fl-web-step-title">
-                  <span className="agi-fl-web-num" aria-hidden="true">
-                    {index + 1}
-                  </span>
-                  {step.title}
-                </span>
-                {step.visual}
-                <p className="agi-fl-web-step-body">{step.body}</p>
-              </li>
-            ))}
-          </ol>
-          <p className="agi-fl-web-caption">
-            Illustrative example. Deep Research is included on {RESEARCH_PLANS} plans.
-          </p>
-        </section>
+      <WebReply
+        id={IDS.proof}
+        title="From a request to a page you can share"
+        notes={PROOF_NOTES}
+        window={<WebProofPreview />}
+        caption="Illustrative example"
+      />
 
-        <Section id="inside" labelledBy={IDS.inside} rule ground="2">
-          <Stack gap="loose">
-            <div>
-              <h2 className="agi-ds-h2" id={IDS.inside}>
-                Everything a chat opens into.
-              </h2>
-            </div>
-            <Bento
-              label="What Chat includes"
-              tiles={[
-                {
-                  eyebrow: 'Artifacts',
-                  title: 'Substantial output leaves the message stream',
-                  body: 'Documents, code and diagrams in a versioned panel beside the chat.',
-                  href: '/features/artifacts',
-                  visual: <ArtifactsWindow />,
-                },
-                {
-                  eyebrow: 'Projects',
-                  title: 'Project instructions and selected references',
-                  body: 'Keep instructions and reference material with a project.',
-                  href: '/features/projects',
-                  visual: <ProjectWindow />,
-                },
-                {
-                  eyebrow: 'Deep research',
-                  title: 'Reports with numbered sources',
-                  body: 'Searches you approve, then a report with numbered citations.',
-                  href: '/features/deep-research',
-                  visual: <ResearchWindow />,
-                },
-                {
-                  eyebrow: 'Agents',
-                  title: 'Delegated work that stops to ask',
-                  body: 'Risky steps stop for you inside a permission list you set.',
-                  href: '/features/agents',
-                  visual: <AgentRunWindow />,
-                },
-                {
-                  eyebrow: 'Memory',
-                  title: 'Facts you can read and delete',
-                  body: 'Plain sentences with their source beside each one.',
-                  href: '/features/memory',
-                  visual: <MemoryWindow />,
-                  span: 2,
-                },
-              ]}
-            />
-            <Prose>
-              Comparing this with your current subscriptions? Read{' '}
-              <Link href={SUBSCRIPTION_GUIDE.path}>{SUBSCRIPTION_GUIDE.title}</Link> for a cost
-              calculation, a practical test and the difference between model access and official app
-              subscriptions.
-            </Prose>
-          </Stack>
-        </Section>
+      <WebResearch
+        id={IDS.steps}
+        title="Ask, approve the plan, read the report"
+        steps={RESEARCH_STEPS}
+        note={`Illustrative example. Deep Research is included on ${RESEARCH_PLANS} plans.`}
+      />
 
-        <FinalCta
-          title="Open it in a tab, or take it with you."
-          body={FINAL_CTA_BODY}
-          ctas={[
-            { href: WEB_ENTRY_HREF, label: 'Try chat' },
-            { href: DESKTOP_CTA.href, label: DESKTOP_CTA.label },
-            { href: '/pricing', label: 'See pricing' },
-          ]}
-          stamp={SURFACE_STATUS.web}
-        />
-      </main>
-      <MarketingFooter />
-    </div>
+      <WebElsewhere
+        title="Open it in a tab, or take it with you."
+        body={FINAL_CTA_BODY}
+        links={[
+          { href: DESKTOP_CTA.href, label: DESKTOP_CTA.label },
+          { href: '/pricing', label: 'See pricing' },
+        ]}
+      >
+        Comparing this with your current subscriptions? Read{' '}
+        <Link href={SUBSCRIPTION_GUIDE.path} className="s-link">
+          {SUBSCRIPTION_GUIDE.title}
+        </Link>{' '}
+        for a cost calculation, a practical test and the difference between model access and
+        official app subscriptions.
+      </WebElsewhere>
+    </SitePage>
   );
 }

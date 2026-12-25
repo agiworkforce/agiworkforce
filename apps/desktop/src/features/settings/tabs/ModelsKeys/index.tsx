@@ -182,7 +182,7 @@ export function BYOKApiKeysSection() {
             ...e,
             [providerId]:
               result.error ||
-              'Key saved locally. Live availability was not confirmed yet; test again or start a BYOK chat.',
+              'Key saved locally. Live availability was not confirmed yet; test again or start a chat on your key.',
           }));
         }
         if (savedTimersRef.current[providerId]) {
@@ -204,7 +204,7 @@ export function BYOKApiKeysSection() {
     (providerId: Provider, name: string) => {
       confirm({
         title: `Remove the ${name} key?`,
-        description: `The ${name} key is deleted from this device and ${PRODUCT_NAMES.desktop} stops sending requests to ${name} straight away. BYOK chats that use ${name} keep their history but cannot send until you save a key again. The key cannot be recovered from ${PRODUCT_NAMES.desktop}; you would paste it again from your ${name} account.`,
+        description: `The ${name} key is deleted from this device and ${PRODUCT_NAMES.desktop} stops sending requests to ${name} straight away. Chats on your ${name} key keep their history but cannot send until you save a key again. The key cannot be recovered from ${PRODUCT_NAMES.desktop}; you would paste it again from your ${name} account.`,
         confirmLabel: 'Remove key',
         onConfirm: async () => {
           try {
@@ -230,10 +230,10 @@ export function BYOKApiKeysSection() {
   return (
     <div>
       {confirmDialog}
-      <h3 className="text-h3 mb-1">API Keys (BYOK)</h3>
+      <h3 className="text-h3 mb-1">Your API keys</h3>
       <p className="text-sm text-muted-foreground mb-4">
         Enter your own API keys for each AI provider. Keys are encrypted and stored on this device.
-        A BYOK chat sends your messages directly to the provider you pick.
+        A chat on your key sends your messages directly to the provider you pick.
       </p>
       {savedKeysError && (
         <p role="alert" className="mb-3 text-xs text-danger">

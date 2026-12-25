@@ -192,6 +192,10 @@ pub fn instruction_sources(cwd: &Path) -> (Vec<InstructionSource>, bool) {
         });
     }
 
+    if crate::trust::withholds_folder_content(cwd) {
+        return (sources, truncated);
+    }
+
     let default_user_file = default_config_home().map(|home| home.join(USER_INSTRUCTIONS_FILE));
     for dir in dirs.iter().rev() {
         for name in INSTRUCTION_FILES {
@@ -348,6 +352,9 @@ pub fn load_instructions(cwd: &Path) -> Option<String> {
 /// budget. A `file` outside `root`, or under a dependency, build or
 /// git-ignored folder, gets nothing.
 pub fn subtree_instruction_sources(root: &Path, file: &Path) -> Vec<InstructionSource> {
+    if crate::trust::withholds_folder_content(root) {
+        return Vec::new();
+    }
     let Ok(root) = root.canonicalize() else {
         return Vec::new();
     };

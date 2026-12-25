@@ -1,0 +1,53 @@
+.hero {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 2rem 4rem;
+  padding-block: clamp(3rem, 2rem + 3.6vw, 5.5rem) var(--s-beat);
+}
+
+.words {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1.5rem;
+  align-content: start;
+}
+
+.field {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.75rem;
+}
+
+.routes {
+  align-self: end;
+}
+
+.routes h2 {
+  margin-block-end: 0.75rem;
+}
+
+.include {
+  display: grid;
+  gap: var(--s-beat);
+  padding-block: 1.5rem var(--s-chapter);
+}
+
+.reach {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1.5rem 3rem;
+  padding-block: clamp(3rem, 2rem + 3vw, 5rem);
+  border-block-start: 1px solid var(--s-line);
+}
+
+.reach h2 {
+  max-inline-size: 13em;
+}
+
+@media (min-width: 60rem) {
+  .hero {
+    grid-template-columns: minmax(0, 6fr) minmax(0, 6fr);
+  }
+}

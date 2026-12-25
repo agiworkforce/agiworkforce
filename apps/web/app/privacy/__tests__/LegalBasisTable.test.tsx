@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { render, within } from '@testing-library/react';
@@ -6,11 +7,9 @@ import { describe, expect, it, vi } from 'vitest';
 import PrivacyPage from '../page';
 import { sectionWords } from './legal-section-text';
 
-vi.mock('@shared/components/layout/Header', () => ({ Header: () => null }));
-vi.mock('@/features/marketing/components/MarketingFooter', () => ({
-  MarketingFooter: () => null,
+vi.mock('@/features/site/components/SitePage', () => ({
+  SitePage: ({ children }: { children: ReactNode }) => <main>{children}</main>,
 }));
-vi.mock('@shared/components/legal/PolicyContents', () => ({ PolicyContents: () => null }));
 vi.mock('@shared/components/legal/PolicyVersionsLink', () => ({
   PolicyVersionsLink: () => null,
 }));

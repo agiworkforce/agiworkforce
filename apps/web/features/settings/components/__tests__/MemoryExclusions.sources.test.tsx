@@ -136,3 +136,56 @@ describe('memory source suppression control', () => {
 
 type ImportedModule0 = typeof import('@/lib/identity/useSessionSnapshot');
 type ImportedModule1 = typeof import('@/app/settings/_lib/preferences-client');
+
+describe('adding a term that does not save', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    replaceAccount();
+  });
+
+  it('keeps the typed words in the box', async () => {
+    savePreferenceNamespace.mockRejectedValueOnce(new Error('The save failed.'));
+    const user = userEvent.setup();
+    render(<MemoryExclusions />);
+    const box = screen.getByRole('textbox', { name: 'Term to never remember' });
+    await waitFor(() => expect(box).toBeEnabled());
+
+    await user.type(box, 'Purple Kite{Enter}');
+
+    expect(await screen.findByRole('alert')).toBeVisible();
+    expect(box).toHaveValue('Purple Kite');
+  });
+});
+
+describe('exclusions that could not be read, or were refused for an ended session', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    replaceAccount();
+  });
+
+  it('reads them again on Try again', async () => {
+    fetchStoredPreferenceNamespace.mockRejectedValueOnce(new Error('The read failed.'));
+    const user = userEvent.setup();
+    render(<MemoryExclusions />);
+
+    await user.click(await screen.findByRole('button', { name: 'Try again' }));
+
+    expect(await screen.findByText('salary')).toBeVisible();
+    expect(screen.queryByRole('alert')).toBeNull();
+  });
+
+  it('says the session ended and offers the way to sign in', async () => {
+    savePreferenceNamespace.mockRejectedValueOnce(
+      Object.assign(new Error('Unauthorized'), { status: 401 }),
+    );
+    const user = userEvent.setup();
+    render(<MemoryExclusions />);
+    const box = screen.getByRole('textbox', { name: 'Term to never remember' });
+    await waitFor(() => expect(box).toBeEnabled());
+
+    await user.type(box, 'Purple Kite{Enter}');
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('Your session has expired.');
+    expect(screen.getByRole('link', { name: 'Sign in again' })).toBeVisible();
+  });
+});

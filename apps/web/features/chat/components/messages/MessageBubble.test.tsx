@@ -22,6 +22,7 @@ import {
 } from './MessageBubble';
 import { useResearchPanelStore } from '../../stores/research-panel-store';
 import { useArtifactsStore } from '../../stores/artifacts-store';
+import { useReportedResponsesStore } from '../../stores/reported-responses-store';
 import { useChatStore } from '@shared/stores/web-chat-store';
 import { EXPLICIT_ARTIFACT_DERIVATION_POLICY } from '@agiworkforce/artifacts';
 import { DECLINED_WEB_SEARCH_ANSWER } from '@agiworkforce/cloud-contracts';
@@ -1103,7 +1104,7 @@ describe('MessageBubble', () => {
       const fetchMock = vi.fn().mockResolvedValue(Response.json({ success: true }));
       vi.stubGlobal('fetch', fetchMock);
       try {
-        render(<MessageBubble message={assistantMsg()} />);
+        const { unmount } = render(<MessageBubble message={assistantMsg()} />);
         await user.click(screen.getByLabelText('More message actions'));
         await user.click(screen.getByRole('menuitem', { name: 'Report this response' }));
         const dialog = await screen.findByTestId('report-response-dialog');
@@ -1123,7 +1124,23 @@ describe('MessageBubble', () => {
           'aria-disabled',
           'true',
         );
+        await user.keyboard('{Escape}');
+
+        // A reload mounts a fresh bubble over what the browser kept.
+        const kept = localStorage.getItem('agi-reported-responses');
+        expect(kept).toContain(assistantMsg().id);
+        useReportedResponsesStore.setState({ messageIds: [] });
+        localStorage.setItem('agi-reported-responses', kept!);
+        await useReportedResponsesStore.persist.rehydrate();
+        unmount();
+        render(<MessageBubble message={assistantMsg()} />);
+        await user.click(screen.getByLabelText('More message actions'));
+        expect(screen.getByRole('menuitem', { name: 'Reported' })).toHaveAttribute(
+          'aria-disabled',
+          'true',
+        );
       } finally {
+        useReportedResponsesStore.setState({ messageIds: [] });
         vi.unstubAllGlobals();
       }
     });

@@ -17,6 +17,7 @@ concurrency:
 
 permissions:
   contents: write
+  actions: read
 
 env:
   RUST_VERSION: '1.100.1'
@@ -122,6 +123,12 @@ jobs:
               exit 1
             fi
           done
+
+      - name: Require the Windows checks a private repository runs by hand
+        shell: bash
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: GITHUB_SHA="$(git rev-parse HEAD)" node scripts/production-deploy-scope.mjs --release-lanes-ready
 
       - name: Require Windows release credentials
         shell: bash
@@ -307,6 +314,17 @@ jobs:
             "${updater_signatures[0]}" \
             --clobber
 
+      - name: Offer the installer from the downloads address
+        shell: bash
+        env:
+          RELEASE_TAG: ${{ steps.resolve-tag.outputs.tag }}
+          GITHUB_TOKEN: ${{ github.token }}
+          AGI_DOWNLOADS_ENDPOINT: ${{ vars.AGI_DOWNLOADS_ENDPOINT }}
+          AGI_DOWNLOADS_BUCKET: ${{ vars.AGI_DOWNLOADS_BUCKET }}
+          AGI_DOWNLOADS_ACCESS_KEY_ID: ${{ secrets.AGI_DOWNLOADS_ACCESS_KEY_ID }}
+          AGI_DOWNLOADS_SECRET_ACCESS_KEY: ${{ secrets.AGI_DOWNLOADS_SECRET_ACCESS_KEY }}
+        run: node scripts/release/publish-downloads.mjs --tag "$RELEASE_TAG"
+
       - name: Install Neon database driver
         shell: bash
         run: npm install --no-save @neondatabase/serverless@1.1.0
@@ -318,7 +336,6 @@ jobs:
           VERSION: ${{ steps.resolve-tag.outputs.version }}
           TAG: ${{ steps.resolve-tag.outputs.tag }}
           PRERELEASE: ${{ steps.get-release.outputs.prerelease }}
-          GITHUB_REPO: ${{ github.repository }}
         run: |
           shopt -s nullglob
           installers=(target/release/bundle/nsis/*.exe)
@@ -345,7 +362,7 @@ jobs:
           file_name=$(basename "$archive_path")
           file_size=$(stat -c%s "$archive_path")
           pub_date=$(date -u +"%Y-%m-%dT%H:%M:%SZ")
-          download_url="https://github.com/${GITHUB_REPO}/releases/download/${TAG}/${file_name}"
+          download_url="$(node scripts/release/downloads-base.mjs show)/${TAG}/${file_name}"
 
           node - "$download_url" "$signature" "$file_size" "$pub_date" "$CHANNEL" <<'NODE'
           (async () => {

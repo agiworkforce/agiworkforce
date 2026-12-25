@@ -1,0 +1,208 @@
+.lanes {
+  position: relative;
+}
+
+.head {
+  position: sticky;
+  z-index: var(--z-control);
+  inset-block-start: var(--s-header);
+}
+
+.bar {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  border-block-end: 1px solid var(--s-ink);
+  background: var(--s-paper);
+}
+
+.bar::before {
+  content: '';
+  position: absolute;
+  z-index: var(--z-behind);
+  inset: calc(-1 * var(--s-header)) 0 0;
+  background: var(--s-paper);
+}
+
+@supports (container-type: scroll-state) {
+  .head {
+    container-type: scroll-state;
+  }
+
+  .bar {
+    background: none;
+  }
+
+  .bar::before {
+    display: none;
+  }
+
+  @container scroll-state(stuck: top) {
+    .bar::before {
+      display: block;
+    }
+  }
+}
+
+.bar button {
+  position: relative;
+  min-block-size: 3.25rem;
+  padding: 0 0.75rem;
+  border: 0;
+  background: none;
+  color: var(--s-soft);
+  font: 560 var(--s-t-body) / 1.2 var(--s-body);
+  letter-spacing: -0.012em;
+  text-align: start;
+  cursor: pointer;
+}
+
+.bar button::after {
+  content: '';
+  position: absolute;
+  inset: auto 0 -1px;
+  block-size: 3px;
+  background: var(--s-mark);
+  transform: scaleX(0);
+  transition: transform var(--s-move) var(--s-out);
+}
+
+.bar button[aria-pressed='true'] {
+  color: var(--s-ink);
+}
+
+.bar button[aria-pressed='true']::after {
+  transform: none;
+}
+
+.lanes :is(section) {
+  scroll-margin-block-start: calc(var(--s-header) + 4rem);
+}
+
+.cell {
+  padding: 1.125rem 0.75rem;
+  font-size: var(--s-t-small);
+  line-height: 1.55;
+  text-align: start;
+  vertical-align: top;
+  text-wrap: pretty;
+  overflow-wrap: anywhere;
+  transition: background-color var(--s-move) linear;
+}
+
+.modes .cell {
+  display: grid;
+  gap: 0.75rem;
+  align-content: start;
+  padding-block: 1.75rem;
+}
+
+.cell[data-on] {
+  background: var(--s-blue-wash);
+}
+
+.modes .side {
+  display: grid;
+  gap: 1rem;
+  align-content: start;
+  padding-block: 1.75rem 1rem;
+}
+
+.dataHead {
+  display: grid;
+  gap: 0.75rem 4rem;
+  padding-block: 2.5rem 1.5rem;
+}
+
+.matrix {
+  inline-size: 100%;
+  border-collapse: collapse;
+  table-layout: fixed;
+}
+
+.matrix tr {
+  border-block-start: 1px solid var(--s-line);
+}
+
+.matrix tbody tr:last-child {
+  border-block-end: 1px solid var(--s-line);
+}
+
+.matrix th.side {
+  color: var(--s-ink);
+  font-size: var(--s-t-small);
+  font-weight: 600;
+  line-height: 1.45;
+  text-align: start;
+  vertical-align: top;
+}
+
+@media (min-width: 64rem) {
+  .bar {
+    padding-inline-start: 25%;
+  }
+
+  .modes {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+
+  .cell {
+    padding-inline: 1.25rem;
+  }
+
+  .bar button {
+    padding-inline: 1.25rem;
+  }
+
+  .side {
+    padding-inline-end: 2rem;
+  }
+
+  .matrix th.side {
+    padding-block: 1.125rem;
+  }
+
+  .dataHead {
+    grid-template-columns: minmax(0, 6fr) minmax(0, 6fr);
+    align-items: end;
+  }
+}
+
+@media (max-width: 63.99rem) {
+  .matrix,
+  .matrix :is(tbody, tr, th.side, td) {
+    display: block;
+  }
+
+  .matrix th.side {
+    padding-block: 1.125rem 0;
+    padding-inline: 0.75rem;
+  }
+
+  .matrix td.cell {
+    padding-block: 0.375rem 0.75rem;
+  }
+
+  .matrix td.cell::before {
+    content: attr(data-lane) '. ';
+    color: var(--s-ink);
+    font-weight: 540;
+  }
+
+  .lanes[data-live] .cell:not([data-on]) {
+    display: none;
+  }
+
+  .lanes[data-live] .cell[data-on] {
+    background: none;
+  }
+
+  .lanes[data-live] .modes .cell {
+    padding-block-start: 0;
+  }
+
+  .lanes[data-live] .matrix td.cell::before {
+    content: none;
+  }
+}

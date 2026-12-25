@@ -13,6 +13,7 @@ basis: "code inspection"
 second_reader: "not sampled: statements are code readings that nobody has re-checked"
 last_reviewed: "2026-11-24"
 revision: "f51d16e747"
+corrected_on: "2026-12-25"
 ---
 # F062-08 Advisor consultation
 
@@ -82,7 +83,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 
 - Answer text plus '[advisor model: <model>]' (apps/cli/src/repl/mod.rs:1033-1043; apps/cli/src/tui/tui_app.rs:6841-6851).
 - Failure: 'Advisor failed: <reason>' (apps/cli/src/repl/mod.rs:529; apps/cli/src/tui/tui_app.rs:7858-7859).
-- Local mode: 'advisor is unavailable in Local privacy mode: context must not leave this device. Switch to BYOK or Managed mode to use the advisor tool.' (apps/cli/src/features/exec/tools/task_registry/mod.rs:443-458).
+- Local mode: 'advisor is unavailable in Local privacy mode: context must not leave this device. Switch to Your key or Managed mode to use the advisor tool.' (apps/cli/src/features/exec/tools/task_registry/mod.rs:443-458).
 
 **Settings**
 

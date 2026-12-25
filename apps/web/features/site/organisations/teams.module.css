@@ -1,0 +1,106 @@
+.hero {
+  display: grid;
+  gap: 2.5rem 5rem;
+  align-items: center;
+  padding-block: clamp(2.5rem, 1.5rem + 3vw, 4.5rem);
+}
+
+.heroWords {
+  display: grid;
+  gap: 1.5rem;
+}
+
+.membership {
+  display: grid;
+  gap: var(--s-beat);
+  padding-block: 1rem var(--s-chapter);
+}
+
+.notes > div {
+  padding: var(--s-box-inset);
+}
+
+.notes dt,
+.legend dt {
+  color: var(--s-ink);
+  font-weight: 600;
+  letter-spacing: -0.012em;
+}
+
+.notes dd {
+  margin-block-start: 0.5rem;
+  font-size: var(--s-t-small);
+  text-wrap: pretty;
+}
+
+.basicsTitle {
+  margin-block-end: var(--s-beat);
+}
+
+.governs {
+  display: grid;
+  gap: 3rem 5rem;
+  align-items: start;
+}
+
+.legend {
+  display: grid;
+  gap: 1.25rem;
+}
+
+.legend dl {
+  display: grid;
+  gap: 1rem;
+  margin: 0.5rem 0 0;
+}
+
+.legend dd {
+  font-size: var(--s-t-small);
+  line-height: 1.5;
+}
+
+.close {
+  display: grid;
+  gap: 1.5rem 5rem;
+  padding-block: var(--s-chapter);
+  border-block-end: 1px solid var(--s-line);
+}
+
+.close > div {
+  display: grid;
+  gap: 1rem;
+}
+
+.close :global(.s-actions) {
+  margin-block-start: 0.75rem;
+}
+
+@media (min-width: 48rem) {
+  .boxes {
+    grid-template-columns: repeat(12, minmax(0, 1fr));
+  }
+}
+
+@media (min-width: 60rem) {
+  .hero {
+    grid-template-columns: minmax(0, 15fr) minmax(0, 10fr);
+    column-gap: 3rem;
+  }
+
+  .notes {
+    grid-template-columns: 4fr 5fr 6fr;
+  }
+
+  .governs {
+    grid-template-columns: minmax(0, 4fr) minmax(0, 8fr);
+  }
+
+  .legend {
+    position: sticky;
+    inset-block-start: calc(var(--s-header) + 2rem);
+  }
+
+  .close {
+    grid-template-columns: 1fr 1fr;
+  }
+}

@@ -252,7 +252,7 @@ function deriveBestFor(model, { isFree, dynamic }) {
   if (outputModalities.has('audio')) tags.push('Audio Output');
   if (outputModalities.has('video')) tags.push('Video Generation');
   if (dynamic) tags.push('Dynamic Routing');
-  if (isFree) tags.push('Free Tier (BYOK Only)');
+  if (isFree) tags.push('Free Tier (Your Key Only)');
   return tags;
 }
 

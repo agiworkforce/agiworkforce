@@ -13,6 +13,7 @@ basis: "code inspection"
 second_reader: "not sampled: statements are code readings that nobody has re-checked"
 last_reviewed: "2026-11-24"
 revision: "f51d16e747"
+corrected_on: "2026-12-25"
 ---
 # F110-06 Projects: saved sources and answers
 
@@ -60,7 +61,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 
 **Where to find it**
 
-- Web: composer chip 'Project or folder' (or 'Project' when AGI Work is not allowed) opens the picker (ChatComposerNew.tsx:2765-2766, 7161); message menu item 'Save to project' (MessageBubble.tsx:4026-4034); Project pages under Projects with knowledge files panel (apps/web/features/projects/components/KnowledgeFilesPanel*)
+- Web: 'Project' button in the message box opens the picker (ChatComposerNew.tsx:7034-7090); message menu item 'Save to project' (MessageBubble.tsx:4026-4034); Project pages under Projects with knowledge files panel (apps/web/features/projects/components/KnowledgeFilesPanel*)
 - Desktop: hosted web app [inferred from AGENTS.md section 5]
 - Mobile: Project notebook screen titled 'Notebook' with sections 'Create from your sources' and 'Sources' with 'Search sources' and 'Read again' (apps/mobile/src/features/notebook/ProjectNotebookScreen.tsx:154-273); new chat in a Project
 - VS Code: command 'Code: Use Project in This Chat' (apps/extension-vscode/package.json:679-680)

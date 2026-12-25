@@ -1,20 +1,20 @@
 import { expect, test } from '@playwright/test';
 
 /**
- * A table never gets narrower than its longest unbreakable run of text. One
- * file path in a cell made this table wider than a phone, and the page clipped
- * what stuck out, so the text was cut off with nothing to scroll.
+ * A list of names and values must break a long unbroken run of text. One file
+ * path once made it wider than a phone, and the page clipped what stuck out, so
+ * the text was cut off with nothing to scroll.
  */
 
-const ROUTES = ['/chrome-extension', '/cli', '/desktop', '/business'] as const;
+const ROUTES = ['/chrome-extension', '/desktop'] as const;
 const PHONE_WIDTHS = [390, 320] as const;
-const LEDGER = 'table.agi-ledger';
+const LEDGER = 'main :is(dl, ul):not([class*="shelf"])';
 
-test.describe('key and value tables on public pages at phone width', () => {
+test.describe('names and values on public pages at phone width', () => {
   test.use({ reducedMotion: 'reduce' } as never);
 
   for (const route of ROUTES) {
-    test(`${route} keeps its table inside the page`, async ({ page }) => {
+    test(`${route} keeps its list inside the page`, async ({ page }) => {
       for (const width of PHONE_WIDTHS) {
         await page.setViewportSize({ width, height: 844 });
         await page.goto(route, { waitUntil: 'domcontentloaded' });

@@ -9,7 +9,7 @@ area: "27"
 ---
 # Chrome · 27. Document and writing editor
 
-18 items. For each one: find it in the app, do it like a person, compare what you see with **Expected**, then record the result in `results/chrome/results.csv` under the same ID.
+18 items. Expected behaviour and where to find it; the test steps are in [docs/qa](../../../../docs/qa/INDEX.md). Compare what you see with **Expected**, then record the result in `results/chrome/results.csv` under the same ID.
 
 The line **Code** says what the code audit found and whether the code it pointed to is still there today. It is not proof that the feature works.
 
@@ -40,11 +40,6 @@ The line **Code** says what the code audit found and whether the code it pointed
 - **Code:** unverified. Evidence none: the ledger gives no code location
 - **Needs:** live-web
 - **Where to find it:** Side panel chat box > ask the assistant for a checklist (path not confirmed in the code; trust the screen)
-- **Steps:**
-  1. Open the side panel and click in the chat box.
-  2. Type a request such as: make a checklist for packing a suitcase, then send it.
-  3. In the reply, find the checklist items shown with checkboxes.
-  4. Tick one box and check that the item is marked done, compared with the Expected line.
 
 ## S27.08 Tables.
 
@@ -60,11 +55,6 @@ The line **Code** says what the code audit found and whether the code it pointed
 - **Needs:** live-web
 - **Where to find it:** Side panel chat box > Add attachment button > Upload from device > choose a PNG, JPEG, WebP or GIF image (labels found in the code)
 - **Needs:** a file to upload
-- **Steps:**
-  1. Open the side panel and click the Add attachment button beside the chat box.
-  2. Click Upload from device and pick a PNG, JPEG, WebP or GIF image.
-  3. Check the image appears as an attachment in the chat box before sending.
-  4. Send, and check the image is rendered in the sent message, compared with the Expected line.
 
 ## S27.11 Code and equation blocks.
 
@@ -72,11 +62,6 @@ The line **Code** says what the code audit found and whether the code it pointed
 - **Code:** unverified. Evidence none: the ledger gives no code location
 - **Needs:** live-web
 - **Where to find it:** Side panel chat box > ask the assistant for a code sample and a math formula (labels found in the code)
-- **Steps:**
-  1. Open the side panel and click in the chat box.
-  2. Type a request such as: show a short Python function and the quadratic formula in LaTeX, then send it.
-  3. In the reply, check the code block has a Copy code button.
-  4. Check the formula is shown as typeset math and not as raw LaTeX, compared with the Expected line.
 
 ## S27.12 Outline panel.
 
@@ -90,11 +75,6 @@ The line **Code** says what the code audit found and whether the code it pointed
 - **Expected:** The user can translate a selected passage into another language.
 - **Code:** done. Evidence moved: apps/extension/src/side_panel.ts:16289; apps/extension/src/side_panel.ts:14725 (quoted code not found in the file now)
 - **Where to find it:** Web page > select some text > right-click the selection > Translate this (labels found in the code)
-- **Steps:**
-  1. Open any web page with readable text and select a sentence or two.
-  2. Right-click the selection and choose Translate this.
-  3. Check that the side panel opens and the chat box is filled with a prompt to translate the selected text into your browser language.
-  4. Send the prompt and check the reply is the translation, compared with the Expected line.
 
 ## S27.27 Autosave indicator.
 
@@ -151,11 +131,6 @@ The line **Code** says what the code audit found and whether the code it pointed
 - **Code:** unverified. Evidence none: the ledger gives no code location
 - **Needs:** live-web
 - **Where to find it:** Side panel chat box > ask the assistant to draft an email (labels found in the code)
-- **Steps:**
-  1. Open the side panel and click in the chat box.
-  2. Type a request such as: draft an email to a colleague about Thursday's review, then send it.
-  3. In the reply, find the section headed Email with a Copy email button.
-  4. Check that To and Subject lines are shown with the body, compared with the Expected line.
 
 ## S27.40 Recipient, subject, and attachment fields.
 

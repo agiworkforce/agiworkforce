@@ -4,7 +4,7 @@ import {
   selectDraftContent,
   useChatStore,
 } from '@shared/stores/web-chat-store';
-import { LIBRARY_FILE_TOO_LARGE_MESSAGE } from '@features/chat/components/Composer/ComposerFilesMenu';
+import { LIBRARY_FILE_TOO_LARGE_MESSAGE } from '@features/chat/components/Composer/library-files';
 import {
   stageLibraryItemForImageRemix,
   stageLibraryItemForNewChat,
@@ -35,16 +35,16 @@ afterEach(() => {
 });
 
 describe('library chat handoff', () => {
-  it('stages the stored bytes once, with the draft and mode for the new chat', async () => {
+  it('stages the stored bytes once, with the draft for the new chat', async () => {
     vi.stubGlobal(
       'fetch',
       vi.fn(async () => new Response('%PDF')),
     );
 
-    await stageLibraryItemForNewChat(ITEM, { workMode: 'agiwork', draft: 'Summarise this' });
+    await stageLibraryItemForNewChat(ITEM, { draft: 'Summarise this' });
 
     const state = useChatStore.getState();
-    expect(state.getComposerToggles(PENDING_CONVERSATION_KEY).workMode).toBe('agiwork');
+    expect(state.getComposerToggles(PENDING_CONVERSATION_KEY).taskRerun).toBeNull();
     expect(selectDraftContent(null)(state)).toBe('Summarise this');
 
     const staged = takeStagedLibraryAttachments();
@@ -124,7 +124,7 @@ describe('library chat handoff', () => {
       vi.fn(async () => new Response(null, { status: 404 })),
     );
 
-    await expect(stageLibraryItemForNewChat(ITEM, { workMode: 'chat' })).rejects.toThrow();
+    await expect(stageLibraryItemForNewChat(ITEM)).rejects.toThrow();
     expect(takeStagedLibraryAttachments()).toBeNull();
   });
 
@@ -134,9 +134,7 @@ describe('library chat handoff', () => {
       vi.fn(async () => new Response(null, { status: 413 })),
     );
 
-    await expect(stageLibraryItemForNewChat(ITEM, { workMode: 'chat' })).rejects.toThrow(
-      LIBRARY_FILE_TOO_LARGE_MESSAGE,
-    );
+    await expect(stageLibraryItemForNewChat(ITEM)).rejects.toThrow(LIBRARY_FILE_TOO_LARGE_MESSAGE);
     expect(takeStagedLibraryAttachments()).toBeNull();
   });
 });

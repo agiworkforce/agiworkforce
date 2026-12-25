@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import { useSignOut } from '@/lib/identity/client';
 import { useAuthStore } from '@shared/stores/authentication-store';
+import { LogoutConfirmation, confirmLogout } from '@shared/components/layout/LogoutConfirmation';
 import { useEmbeddedSignInPath } from '@shared/components/layout/EmbeddedPage';
 import { clearSignupAttemptMarkers } from '@/app/signup/signupAttemptMarkers';
 import { AUTH_FOOTER_LINK_CLASS } from '@/features/auth/authStyles';
@@ -29,10 +30,11 @@ export function TermsReviewSignOut() {
 
   return (
     <>
+      <LogoutConfirmation />
       <button
         type="button"
-        className={`${AUTH_FOOTER_LINK_CLASS} min-h-11 px-4 text-sm underline disabled:opacity-50`}
-        onClick={() => void leave()}
+        className={`${AUTH_FOOTER_LINK_CLASS} min-h-11 text-sm underline disabled:opacity-50`}
+        onClick={() => void confirmLogout(leave)}
         disabled={pending}
       >
         {pending ? 'Signing out…' : 'Sign out'}

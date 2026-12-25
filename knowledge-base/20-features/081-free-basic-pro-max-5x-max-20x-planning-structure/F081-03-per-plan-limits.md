@@ -54,7 +54,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 
 - Add knowledge files to a project until the storage limit message appears
 - Attach a file bigger than 25 MiB to a chat message
-- Start a second answer while the first runs on Free or Basic
+- Start a second answer while the first runs on Free
 - Open the model picker on Free and see manual choice and higher effort locked
 
 ## 2. User experience
@@ -107,14 +107,14 @@ From reading the code. Not a test result.
 
 **Working in the code**
 
-- Limits table (billing-catalog.ts:580-740): projects Free 5, all paid unlimited; knowledge storage Free 500 MiB, Basic 4 GiB, Premium 20 GiB, Max 50 GiB, Ultra 100 GiB, Team 25 GiB, Team Premium computed from price, Enterprise custom; answers at once Free 1, Basic 1, Premium 3, Max 5, Ultra 10, Team 3, Team Premium 5; daily uploads Free 5, others unlimited
+- Limits table (billing-catalog.ts:580-740): projects Free 5, all paid unlimited; knowledge storage Free 500 MiB, Premium 20 GiB, Max 50 GiB, Ultra 100 GiB, Team 25 GiB, Team Premium computed from price, Enterprise custom; answers at once Free 1, Premium 3, Max 5, Ultra 10, Team 3, Team Premium 5; daily uploads Free 5, others unlimited
 - Inline attachment limit is 25 MiB and 20 files per message on every plan (packages/contracts/types/src/attachment-policy.json:2; billing-catalog.ts:545-546)
-- Large chat file limit 500 MiB per file for paid plans only; daily large-file bytes Basic 2 GiB, Premium 10 GiB, Max 25 GiB, Ultra 50 GiB (billing-catalog.ts:550-570,625-680)
+- Large chat file limit 500 MiB per file for paid plans only; daily large-file bytes Premium 10 GiB, Max 25 GiB, Ultra 50 GiB (billing-catalog.ts:550-570,625-680)
 - Storage enforced on chat attachment completion, project knowledge files and large-file seal (apps/web/lib/server/chat-attachment-completion.ts:388; apps/web/lib/server/project-knowledge-files.ts:268; apps/web/lib/server/chat-file-intake/seal.ts:342)
 - Project count enforced on create (apps/web/app/api/projects/route.ts:163)
 - Concurrency enforced with a Redis sorted set, a 360 second age-out and release when the stream ends (apps/web/lib/rate-limit.ts:1306,1366-1440; apps/web/app/api/llm/v1/chat/completions/lib/turn-slot.ts:109-163)
 - Server publishes plan-specific attachment limits in the account response (apps/web/lib/server/attachment-allowance.ts:88-100; apps/web/app/api/me/route.ts:345); mobile stores them (apps/mobile/src/features/billing/store.ts:105)
-- Manual model choice is off for Free only; Basic, Premium and Team share the paid policy; Max, Ultra and Team Premium map to the Max policy (model-catalog.ts:1693-1714,1245-1247)
+- Manual model choice is off for Free only; Premium and Team share the paid policy; Max, Ultra and Team Premium map to the Max policy (model-catalog.ts:1693-1714,1245-1247)
 - Reasoning effort above a model's default is cut off for plans without manual selection, in the UI chips and again on the server (model-catalog.ts:2618-2650; apps/web/app/api/llm/v1/chat/completions/lib/request-processor.ts:1826-1840)
 - Chrome applies the same effort split (apps/extension/src/features/cloud-bridge/managedModelPicker.ts:337)
 
@@ -148,13 +148,13 @@ From reading the code. Not a test result.
 
 **Acceptance criteria**
 
-1. Free: creating a sixth project is refused with the project-limit message; Basic and above are not refused
+1. Free: creating a sixth project is refused with the project-limit message; Premium and above are not refused
 2. Free: adding files past 500 MiB total is refused with the storage message naming the plan
 3. A 26 MiB file on a plan without large-file readiness is refused with 413 and code attachment_over_plan_limit or chat_attachment_needs_project
 4. A sixth upload in a UTC day on Free is refused with daily_upload_limit_reached
-5. On Free and Basic, a second simultaneous Cloud answer returns 429 concurrent_turn_limit_reached; on Premium the fourth does
+5. On Free, a second simultaneous Cloud answer returns 429 concurrent_turn_limit_reached; on Premium the fourth does
 6. On Free, manual model choice is locked and effort chips above default are marked gated; sending a higher effort is clamped by the server
-7. Pricing row 'Chats at once' shows 1, 1, 3, 5, 10 for Free, Basic, Premium, Max, Ultra
+7. Pricing row 'Chats at once' shows 1, 1, 3, 5, 10 for Free, Premium, Max, Ultra
 
 **Inferred requirements** (not stated anywhere; reasoned from the code or from competitor parity)
 
@@ -264,7 +264,7 @@ What has actually been seen by a person is in the Status table above. This secti
 - **Project limit**
   1. On a Free test account create five projects
   2. Create a sixth
-  - Expected: Sixth is refused with 'Your Free plan includes 5 project folders...'; on Basic it succeeds
+  - Expected: Sixth is refused with 'Your Free plan includes 5 project folders...'; on Premium it succeeds
 - **Storage limit**
   1. On Free add knowledge files totalling over 500 MiB
   - Expected: The file that crosses the limit is refused with the storage message; meter in the list shows used and limit
@@ -275,7 +275,7 @@ What has actually been seen by a person is in the Status table above. This secti
 - **Upload size and daily count**
   1. On Free upload one file of 30 MiB
   2. Upload six small files in one UTC day
-  - Expected: First is refused (size or needs project); sixth small file refused with daily_upload_limit_reached; Basic has no daily count
+  - Expected: First is refused (size or needs project); sixth small file refused with daily_upload_limit_reached; Premium has a daily count of 100
 - **Effort gating on Free**
   1. On Free open the composer effort control on a reasoning model
   2. Send a request with a higher effort through the API
@@ -304,7 +304,7 @@ What has actually been seen by a person is in the Status table above. This secti
 
 - **Brief says upload-size limits are missing on web and desktop; the code has them: the inline limit is 25 MiB for every plan and a 500 MiB large path for paid plans. The real gaps are that the inline limit does not differ by plan and that the large path needs a server flag** Affects: Web and Electron desktop users; testers using the brief. Evidence: packages/contracts/types/src/billing-catalog.ts:545-570; apps/web/lib/server/attachment-allowance.ts:78-100,235-260; apps/web/lib/server/chat-file-intake/readiness.ts:41. Work needed: Correct the brief; owner decision on whether the 25 MiB inline limit should differ per plan; confirm production value of the flag
 - **Context size is not a plan limit and is not enforced per plan, only shown** Affects: Pricing comparison readers; all apps. Evidence: packages/contracts/types/src/model-catalog.ts:3077-3090. Work needed: Relabel as the largest model window or add a real plan clamp
-- **Draft expectation that Basic gets 3 answers at once is wrong: Basic is 1; Premium 3; Max 5; Ultra 10** Affects: Docs and testers. Evidence: packages/contracts/types/src/billing-catalog.ts:590-680. Work needed: Use the catalog values in docs
+- **Answers at once by plan: Free is 1; Premium 3; Max 5; Ultra 10** Affects: Docs and testers. Evidence: packages/contracts/types/src/billing-catalog.ts:590-680. Work needed: Use the catalog values in docs
 - **Storage enforcement line in the brief (knowledge-files route line 227) does not exist; the route is 113 lines and enforcement lives in project-knowledge-files.ts** Affects: Engineers following the brief. Evidence: apps/web/app/api/projects/[id]/knowledge-files/route.ts; apps/web/lib/server/project-knowledge-files.ts:268. Work needed: Fix the brief reference
 - **Effort and manual model gating on mobile, CLI and VS Code is not established; only web and Chrome effort splits were found** Affects: Mobile, CLI and VS Code Free users. Evidence: apps/mobile/src/features/model-picker/components/ModelPickerSheet.tsx:313; apps/cli/src/tui/widgets/model_picker.rs:210. Work needed: Trace each app and add tests
 - **Desktop upload and storage limits for the Tauri build are not traced; the public desktop uses web** Affects: Internal Tauri desktop. Evidence: apps/desktop/electron/config.ts:17,64. Work needed: Confirm Tauri build is not shipped or trace its limits

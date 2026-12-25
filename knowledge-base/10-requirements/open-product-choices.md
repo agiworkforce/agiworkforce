@@ -98,8 +98,7 @@ Decisions the product needs that nobody has made. Nothing on this page is decide
 
 ### [Projects](../50-competitors/projects.md)
 
-- Paid plan project count: docs/product/definition.md says 5 on Basic and 25 on Premium; the billing catalogue sets no project limit on any paid plan. Free has 5 in both (lead decision 2026-12-04, record pending). Which is intended for the paid plans?
-- Should a chat started inside a project open as an ordinary chat (as both leaders do) or keep landing in AGI Work (decision D-2026-09-10-03, revisit trigger is the owner's answer; a web tester flagged it again)?
+- Paid plan project count: docs/product/definition.md and the billing catalogue should name the same number for Premium; the catalogue sets no project limit on any paid plan. Free has 5 (lead decision 2026-12-04, record pending).
 - Match Claude Code Projects (one coordinator with parallel threads, beta, selected paid users only), or wait? Only one competitor documents it.
 - Allow share-by-link to anyone signed in, outside a workspace, on individual plans (ChatGPT does; Claude does not).
 - Allow sharing on Free, or keep sharing to workspaces only.
@@ -239,7 +238,6 @@ Decisions the product needs that nobody has made. Nothing on this page is decide
 - Whether to start coding work from Slack, and whether to support GitLab, which ChatGPT lists in beta and Claude does not for cloud.
 - Whether to ship an official CI action, or leave CI to the CLI non-interactive mode.
 - Which severity words the review uses: Claude uses Important, Nit, Pre-existing; Codex uses P0 and P1; AGI uses blocker, major, minor, nit.
-- How the Free plan describes Code: the page says included from Basic; the Basic upgrade card omits Code.
 - Whether an unattended coding routine needs a per-user cost cap by default.
 
 ### [Tasks and schedules](../50-competitors/scheduled-tasks.md)
@@ -438,7 +436,7 @@ Decisions the product needs that nobody has made. Nothing on this page is decide
 ### [Execution boundaries: Local, own key, Cloud](../40-systems/execution-boundaries.md)
 
 - Challenge: 'evaluateProviderEgress is called by three routes'. Right in substance and corrected. The grep shows one direct product caller (apps/web/lib/managed-compute-gate.ts, import line 14, call line 325). The three product files (artifact completion, experiential-free completions route, free-quota turn) call the wrapper buildProviderEgressGateResponse. Whether the main chat completions route reaches it is still not traced.
-- Challenge: plan labels such as Premium are not code tiers. Right and corrected. The page now gives the code tiers and the sets PAID_TIERS and PREMIUM_AND_ABOVE_TIERS (billing-catalog.ts:315-342), with labels mapped once. Since the 2026-12-12 rename each plan id is its label; old keys pro and max_15x are read as premium and ultra (renamed-plan-keys.ts:8-11).
+- Challenge: plan labels such as Premium are not code tiers. Right and corrected. The page now gives the code tiers and the sets PAID_TIERS (billing-catalog.ts:315-342), with labels mapped once. Since the 2026-12-12 rename each plan id is its label; old keys pro and max_15x are read as premium and ultra (renamed-plan-keys.ts:8-11).
 - Challenge: desktop renderer guard fails open on an unparseable host. Confirmed in apps/desktop/src/lib/egressGuard.ts:23-45 and 56-67 and added as Gap 16. Whether any renderer code can issue a relative-URL request that reaches our servers in private mode was not traced.
 - Challenge: Electron Desktop is Cloud-only by recorded decision D-2026-09-15-04. Confirmed at dispatcher.ts:3235-3244; the page now names the decision in the app table and Gap 7. The decision document itself was not opened.
 - Challenge: mobile v1LocalOnly flag. Confirmed at remoteChatGate.ts:3-8 and added as Gap 18. No released build sets it, per the code comment; build configuration was not checked.
@@ -452,7 +450,6 @@ Decisions the product needs that nobody has made. Nothing on this page is decide
 - Which tool or admin route writes a hand-granted plan (the manual billing source, used for the mobile review account)? Not found in apps/web/app/api/admin or lib/services.
 - Is it intended that any beta_redemptions row (not only billing-upgrade invites) opens the paid checkout gate? Code counts any row for the user.
 - When will paid sales open? The gate flag billing.upgrades_open and the owner date for subscription sales are not stated in a repository document read here.
-- Is the 50-credits-per-dollar top-up rate against the 200-credits-per-dollar credit definition a deliberate markup or a defect? The code keeps both constants and does not say.
 - Is the up-to-5-minute CLI and VS Code cache lag after a cancellation accepted by the owner?
 - What do the Chrome free-trial client and free-plan notices check, and do they match web wording and numbers? Not read.
 - Do apps/web/features/billing components add any plan checks of their own beyond the shared helpers? Not read.
@@ -460,10 +457,10 @@ Decisions the product needs that nobody has made. Nothing on this page is decide
 - How the Free usage screen rule (Upgrade only, no meters) is enforced on mobile, desktop and Chrome; only a web test is named in project memory.
 - Exact Stripe price ids and the full list of STRIPE_PRICE_* names beyond the first rows in apps/web/lib/pricing.ts were not enumerated.
 - Challenge 'local-only and byok listed as available on web, desktop and mobile' was accepted in substance. The catalog does list them for web, desktop and mobile (billing-catalog.ts:235-247), but the page now states this is plan visibility only and adds the per-app mode table from trust-boundaries.md:45-60. The page never claimed Local ran on web; the mismatch between catalog visibility and mode support is now listed as a gap, and the page states that Local is offered only on Mobile, CLI, VS Code and the retained Tauri build.
-- Challenge on Tauri desktop logic was accepted in part. The page already marked the Tauri code as retained, but rows 8 and 9 now say plainly they are not the public Desktop, and row 9 is described as a routing hint (free, basic, hobby), not an entitlement check. The findings stay listed because the code is still in the repository.
+- Challenge on Tauri desktop logic was accepted in part. The page already marked the Tauri code as retained, but rows 8 and 9 now say plainly they are not the public Desktop, and row 9 is described as a routing hint (free, hobby), not an entitlement check. The findings stay listed because the code is still in the repository.
 - Challenge on the manual billing source was accepted and corrected: a valid Stripe customer id with no subscription id reads as stripe (subscription-billing-owner.ts:56-66), and a free tier reads none. Manual needs a paid tier with no store id, no Stripe subscription id and no Stripe customer id.
-- Challenge that the top-up rate is not reconciled with the credit definition was checked: the code has two separate constants (50 credits per $1 paid; a credit is $0.005 of provider cost) and neither the code nor credits.md establishes a markup or a defect, so the page no longer says there is no conflict.
-- Challenge that Basic has no flagship cap was checked against managed-usage-limits.ts:250-258 and is right. The page table already showed none for Basic, and it now says why.
+- Challenge that the top-up rate is not reconciled with the credit definition was checked: the code has two separate constants (80 credits per $1 paid; a credit is $0.005 of provider cost), and D-2026-12-24-06 makes the difference deliberate.
+- Challenge that Free has no flagship cap was checked against managed-usage-limits.ts:250-258 and is right. The page table shows none for Free, and says why.
 - Challenge on the webhook 503 was checked at stripe-webhook/route.ts:60-66 and is right. The page already mentioned it in prose; it now has its own failure-handling row and key fact.
 - The Enterprise unlimited point was checked and is right (managed-usage-limits.ts:82-84; managed-usage-policy.ts:95-102). The page had Enterprise as 'contract (unlimited flag)'. It now states the Infinity allowance and the uncapped ledger constant.
 
@@ -565,7 +562,7 @@ Decisions the product needs that nobody has made. Nothing on this page is decide
 - What exactly does the internal Tauri desktop build do for memory and projects (apps/desktop/src-tauri/src/core/agi/project_memory.rs, memory_manager.rs, sys/commands/memory.rs)? I did not read these.
 - Which surfaces are in AMBIENT_TOOL_SURFACES (the set that gets memory tools and file-search)? Only inferred as the apps plus Chrome.
 - Should the engine's token budget be passed on the web turn? The code leaves it unset; the product choice is undecided.
-- How do plan tiers max and team_premium limit projects and knowledge storage? Only free, basic, pro, max_15x and team were read.
+- How do plan tiers max and team_premium limit projects and knowledge storage? Only free, pro, max_15x and team were read.
 - What do mobile's cloud memory mirror and VS Code's account memory store persist on the device, and how long?
 - Does any test lock the order of blocks inside a single layer (for example account memory versus past chats)?
 - Is there a user-facing view of the context manifest ('why did this reach the turn')? I found the data and explanation strings but no viewer.
@@ -579,7 +576,7 @@ Decisions the product needs that nobody has made. Nothing on this page is decide
 - Do mobile on-device dictation and device read-aloud require sign-in? Not established.
 - Can any app use own-key (BYOK) for live voice, image or video? The managed routes use server keys only; the CLI can use its own OpenAI key for transcription.
 - Where does audio go in the Chrome extension's browser speech recognition and in the desktop Web Speech path? Browser-vendor behavior was inferred, not read.
-- Whether free-plan and Basic-plan users can reach video through the free-quota offer was not traced to a test.
+- Whether free-plan users can reach video through the free-quota offer was not traced to a test.
 - Does the public Electron desktop have any local (on-device) speech path beyond the global dictation shortcut? Only the internal Tauri code shows local Whisper.cpp and Piper.
 - Which image and video models are live right now? This lives in the generated catalog (packages/ai/model-registry/catalog/models.curation.json and model-families.json) and was deliberately not read into this page.
 
@@ -591,7 +588,7 @@ Decisions the product needs that nobody has made. Nothing on this page is decide
 - Does mobile read the server notification feed (api:GET /api/notifications) or only its local store of 50 items? Only the web client of the feed was found.
 - How does the Electron desktop chat sync? It shows the hosted web app, and the conversation routes it uses were not traced.
 - Is sync allowed in mode:own-key? Code does not say; AGENTS.md section 6 requires an explicit consent fork between Local and BYOK.
-- Which plan should gate Remote Control: developer_surfaces (Pro and above, per the feature registry) or remote_control (Basic and above, per the code)?
+- Which plan should gate Remote Control: developer_surfaces (Pro and above, per the feature registry) or remote_control (Premium and above, per the code)?
 - Production values of SIGNALING_HTTP_URL, SIGNALING_STANDING_URL, ALLOWED_ORIGINS, Resend and VAPID configuration are not visible in the repository.
 - When will the relay host be deployed and the mobile companion and dispatch switches flipped? This is an owner decision.
 - Should browsers also get push for local code-session activity? The code sends phones only.
@@ -684,7 +681,7 @@ Decisions the product needs that nobody has made. Nothing on this page is decide
 - Has any signed CLI release ever been published? The tree does not say; the installer reports none and the surface status is Coming soon.
 - Can Local mode start with no AGI account at all? README says Local and own key need no plan, but I did not find the single code check for the no-account case.
 - May a fallback chain cross from Local to own key or Managed without a consent step? AGENTS.md requires explicit consent for such moves; apps/cli/src/routing/fallback.rs was not read.
-- Product choice: should Free and Basic users get any managed model in the CLI? Code excludes them; billing-catalog sets developer_surfaces to PRO_TIERS.
+- Product choice: should Free users get any managed model in the CLI? Code excludes them; billing-catalog sets developer_surfaces to PRO_TIERS.
 - Are the hook events really 35, and are all three MCP transports connected? Only the README states this.
 - Do the packages ai/providers folders map to CLI providers? The CLI uses the Rust crate agiworkforce-llm, so provider:<package folder> edges are only approximate.
 - What real verification (manual run, CI results) exists for Managed mode on production? None is recorded in the documents read.
@@ -696,7 +693,7 @@ Decisions the product needs that nobody has made. Nothing on this page is decide
 - Is the AGI CLI sign-in or account required for Local mode inside the CLI itself? Only the extension side was read.
 - Which of the audit defects from 2026-09 (six built-in slash commands, dropped unsaved edits, memory switch not stopping the runtime, IME Enter) are fixed in current code? Not re-checked.
 - Are the declared dependencies i18n, observability and utils actually used? No direct import was found in src.
-- Product choice: should Basic and Free get any Cloud model access in the editor, or only Local and own-key? Code gates on developer_surfaces (Pro and up).
+- Product choice: should Free get any Cloud model access in the editor, or only Local and own-key? Code gates on developer_surfaces (Pro and up).
 - Product choice: should VS Code become available before the CLI has a signed release, for example by bundling a runtime?
 - The identity provider behind the device-approval page (for example Clerk) is not visible from this folder.
 - Whether the 0.0.2 manifest version and the only tag v-vscode-0.0.1 indicate an intended release is undecided.
@@ -783,7 +780,7 @@ Decisions the product needs that nobody has made. Nothing on this page is decide
 - How do the Chrome extension and the Electron Desktop show sign-in, limit and local-model failures? Only web, mobile, VS Code (partly), CLI (partly) and retained Tauri code were read.
 - Which of the register rows marked 'source-corrected' have since been checked live? None were run by me.
 - Do the 'closed-lane' completion failures really occur when the key-value provider is down? Only the document says so.
-- Product choice left open: Free allowances above Basic (PLAN-PAID-ALLOWANCES-BELOW-FREE-01), and billing upgrade rule differences between web and store paths (BILLING-UPGRADE-RULE-DIVERGES-01).
+- Product choice left open: Free allowances above Premium (PLAN-PAID-ALLOWANCES-BELOW-FREE-01).
 - Product choice left open: whether a quota 429 on CLI should stop retrying (CLI-QUOTA-429-AS-RATE-LIMIT-01).
 - Which workspace commands in docs/agent-context/commands.json cover each troubleshooting check? I did not read that file.
 
@@ -805,14 +802,13 @@ Decisions the product needs that nobody has made. Nothing on this page is decide
 
 - Local inference on Desktop: the requirement says local inference on desktop needs no paid subscription, but supportsLocalAppMode is true only for the Tauri shell or a dev flag, and the Electron build coerces app mode to cloud. Whether the public Desktop is meant to gain Local mode is a product choice the code leaves undecided.
 - Local mode and sign-in: the pricing copy says Local needs no account (pricing.json localFeature3), but I did not trace whether the mobile or desktop apps still require sign-in to open. Account requirements for Local are unknown.
-- Credits: credits.ts gives 200 credits per USD while billing-topups.ts gives 50 credits per USD for top-ups. I did not establish whether this is a deliberate markup or a defect; both constants are in code.
-- Free versus Basic: managed-usage-limits.ts gives Free 2000 monthly credits and Basic 400. I did not establish whether the Free allowance is meant to be spent on cheaper models only.
+- Free versus Premium: managed-usage-limits.ts gives both 2000 monthly credits. I did not establish whether the Free allowance is meant to be spent on cheaper models only.
 - Sales dates: a project memory note mentions a date before which no subscriptions are sold on any app. I found no such date in code; the code only shows a waitlist/access-code note and a mobile nativePurchases=false flag.
 - Which name wins: PRODUCT_NAMES says Code and Extension, but the VS Code manifest says AGI Code and the Chrome manifest says AGI Extension; Desktop is Desktop in Electron and AGI in Tauri. No document resolves this.
 - Work label: app labels say Work while billing labels (BILLING_PLAN_CAPABILITY_LABELS, USAGE_WORKLOAD_LABELS) still say AGI Work. Whether the billing copy should drop the prefix is undecided.
 - Scheduled label: web says Scheduled, desktop and mobile say Schedules, and the desktop agent task panel hard-codes Scheduled outside i18n.
 - Routines and Operator: the Routines nav label and the /operator page exist; I did not trace what they do or whether they are wired.
-- Mobile store top-up amounts (10, 20, 50, 100) differ from web presets (20, 50, 100, 250, 1000); I did not check whether that is intended.
+- Mobile store top-up amounts (10, 20, 50, 100) differ from web presets (10, 20, 50, 100, 250); I did not check whether that is intended.
 - Cloud availability on Desktop strings: v3.json says Cloud is available on Desktop and Local runs in the CLI; whether this copy matches shipped behaviour was not tested.
 - Two AGI Code tests: planIncludesAgiCode (sandboxes plus coding budget, basic and up) and the developer_surfaces capability (premium and up) can disagree for a plan; not traced which one each screen uses.
 - Verification status of every row is unknown; no run records were found.

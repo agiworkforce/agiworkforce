@@ -50,8 +50,10 @@ vi.mock('../services/stripe-payments', () => {
       this.currency = currency;
     }
   }
+  class UpgradeQuoteStaleError extends Error {}
   return {
     CheckoutRequiredError,
+    UpgradeQuoteStaleError,
     previewUpgrade: paymentMocks.previewUpgrade,
     startPlanCheckout: paymentMocks.startPlanCheckout,
     upgradePlanMidCycle: paymentMocks.upgradePlanMidCycle,

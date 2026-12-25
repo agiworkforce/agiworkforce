@@ -125,7 +125,7 @@ describe('the support page opened from the phone app', () => {
     const text = container.textContent ?? '';
 
     expect(screen.getByRole('heading', { level: 1 }).textContent).toBe(
-      'Support channels and plan commitments.',
+      'Get help now, or ask for a person.',
     );
     expect(screen.getByRole('heading', { name: 'What you can count on, by tier.' })).toBeVisible();
     expect(screen.getByRole('list', { name: 'Support by tier' })).toBeInTheDocument();

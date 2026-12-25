@@ -15,16 +15,16 @@ const FREE_ECONOMY_MODELS = ECONOMY_MODELS.filter(
   (modelId) => getModelMetadataById(modelId)?.tierPolicy?.minTier === 'free',
 );
 
-describe('isModelAllowedForTier, Free is not Basic', () => {
+describe('isModelAllowedForTier, Free is not a paid plan', () => {
   it('has Economy models that Free must not reach (otherwise this suite proves nothing)', () => {
     expect(PAID_ONLY_ECONOMY_MODELS.length).toBeGreaterThan(0);
     expect(FREE_ECONOMY_MODELS.length).toBeGreaterThan(0);
   });
 
-  it('refuses Free the Economy models sold from Basic up', () => {
+  it('refuses Free the Economy models sold from Premium up', () => {
     for (const modelId of PAID_ONLY_ECONOMY_MODELS) {
       expect(isModelAllowedForTier(modelId, 'free')).toBe(false);
-      expect(isModelAllowedForTier(modelId, 'basic')).toBe(true);
+      expect(isModelAllowedForTier(modelId, 'premium')).toBe(true);
     }
   });
 
@@ -39,7 +39,6 @@ describe('isModelAllowedForTier, Free is not Basic', () => {
       'local-only',
       'byok',
       'free',
-      'basic',
       'premium',
       'max',
       'ultra',

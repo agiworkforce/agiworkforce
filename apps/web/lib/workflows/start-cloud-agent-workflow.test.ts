@@ -330,7 +330,7 @@ describe('the Work kill switch', () => {
 
     const [subject, capability, label] = workflowMocks.assertCapabilityAvailable.mock.calls[0]!;
     expect(capability).toBe('canUseAgiWork');
-    expect(label).toBe('Work');
+    expect(label).toBe('Multi-step tasks');
     expect(subject).toMatchObject({ userId: 'user-1', workspaceId: null });
   });
 

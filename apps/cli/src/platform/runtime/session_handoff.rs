@@ -459,10 +459,15 @@ mod tests {
             risk_level: Some(AgentEventApprovalRiskLevel::High),
             reversible: Some(false),
             proposed_content: None,
+            command: None,
+            file_changes: None,
             always_allow_saved: false,
             requires_explicit_decision: false,
             proposed_execpolicy_amendment: None,
             question: None,
+            ask_reason: None,
+            agent_mode: None,
+            session_allow_saved: None,
         }];
 
         let admitted = developer_session_handoff(&session, context)

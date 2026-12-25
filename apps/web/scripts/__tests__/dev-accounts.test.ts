@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
   BILLING_PLAN_PRICING,
   SELF_SERVE_INDIVIDUAL_UPGRADE_LADDER,
@@ -12,8 +12,19 @@ import {
   type DevAccountsRefusalCode,
 } from '../dev-accounts/environment';
 import { DEV_ACCOUNTS, findDevAccount, inSeedOrder, slugOfPlan } from '../dev-accounts/catalog';
+import { setSignInMethods } from '../dev-accounts/clerk';
+import {
+  devAccountPassword,
+  devAccountTotpSecret,
+  totpCode,
+} from '../dev-accounts/sign-in-secrets';
 import { dropDeadStripeCustomerLink } from '../dev-accounts/stripe-customer-link';
-import { fillFreeWindow } from '../dev-accounts/free-window';
+import {
+  ageFreeAccount,
+  fillFreeLongWindow,
+  fillFreeWindow,
+  type FreeLongWindow,
+} from '../dev-accounts/free-window';
 
 const LOCAL_ENV = {
   AGI_DATABASE_URL: 'postgresql://owner@127.0.0.1:5432/agiworkforce_dev',
@@ -247,9 +258,51 @@ describe('dev accounts catalog', () => {
     expect(DEV_ACCOUNTS.some((account) => account.billing === 'stripe')).toBe(true);
   });
 
+  it('covers both kinds of team seat, Enterprise, a password, a second factor and a suspension', () => {
+    expect(findDevAccount('team-premium')).toMatchObject({ plan: 'team', premiumSeat: true });
+    expect(findDevAccount('enterprise')).toMatchObject({ plan: 'enterprise', teamSeats: 2 });
+    expect(findDevAccount('with-password')).toMatchObject({ password: true });
+    expect(findDevAccount('with-second-factor')).toMatchObject({
+      password: true,
+      secondFactor: true,
+    });
+    expect(findDevAccount('suspended')).toMatchObject({ suspended: true });
+  });
+
   it('uses unique names', () => {
     const names = DEV_ACCOUNTS.map((account) => account.name);
     expect(new Set(names).size).toBe(names.length);
+  });
+});
+
+describe('dev accounts sign-in methods', () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  it('gives the RFC 6238 code for the RFC 6238 secret', () => {
+    expect(totpCode('GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ', 59_000)).toBe('287082');
+  });
+
+  it('works out the same secrets again, and others for another account or key', () => {
+    const secret = devAccountTotpSecret('sk_test_a', 'one');
+    expect(secret).toMatch(/^[A-Z2-7]{32}$/);
+    expect(devAccountTotpSecret('sk_test_a', 'one')).toBe(secret);
+    expect(devAccountTotpSecret('sk_test_a', 'two')).not.toBe(secret);
+    expect(devAccountPassword('sk_test_a', 'one')).not.toBe(devAccountPassword('sk_test_b', 'one'));
+  });
+
+  it('tells Clerk about the password and the authenticator, and nothing for other accounts', async () => {
+    const request = vi.fn(async () => new Response('{}', { status: 200 }));
+    vi.stubGlobal('fetch', request);
+    await setSignInMethods('sk_test_a', findDevAccount('with-second-factor')!, 'user_1');
+    await setSignInMethods('sk_test_a', findDevAccount('free')!, 'user_2');
+    expect(request).toHaveBeenCalledTimes(1);
+    const [address, init] = request.mock.calls[0] as unknown as [string, RequestInit];
+    expect(address).toBe('https://api.clerk.com/v1/users/user_1');
+    expect(JSON.parse(init.body as string)).toEqual({
+      password: devAccountPassword('sk_test_a', 'with-second-factor'),
+      skip_password_checks: true,
+      totp_secret: devAccountTotpSecret('sk_test_a', 'with-second-factor'),
+    });
   });
 });
 
@@ -368,5 +421,109 @@ describe('dev accounts Free window', () => {
     expect(account?.billing).toBe('none');
     expect(account?.freeWindowPercent).toBe(100);
     expect(account?.plan).toBe(DEV_ACCOUNTS.find((candidate) => candidate.name === 'free')?.plan);
+  });
+});
+
+describe('dev accounts with a used up Free week or month', () => {
+  const DAY = 24;
+  const WEEK = 7 * DAY;
+  const SHORTEST_MONTH = 28 * DAY;
+
+  // The Free meter's three windows over the hours an account has lived.
+  function freeAccount(limits: { day: number; week: number; month: number }) {
+    const spends: { hoursAgo: number; amount: number }[] = [];
+    let livedHours = 0;
+    const usedWithin = (hours: number) =>
+      spends
+        .filter((spend) => spend.hoursAgo <= hours)
+        .reduce((sum, { amount }) => sum + amount, 0);
+    const room = () =>
+      Math.min(
+        limits.day - usedWithin(DAY),
+        limits.week - usedWithin(WEEK),
+        limits.month - usedWithin(SHORTEST_MONTH),
+      );
+    return {
+      usedWithin,
+      room,
+      lived: () => livedHours,
+      days: (window: FreeLongWindow) => ({
+        spendToday: async () => {
+          const amount = room();
+          if (amount > 0) spends.push({ hoursAgo: 0, amount });
+        },
+        isFull: async () =>
+          window === 'week'
+            ? usedWithin(WEEK) >= limits.week
+            : usedWithin(SHORTEST_MONTH) >= limits.month,
+        passOneDay: async () => {
+          livedHours += DAY + 1 / 60;
+          for (const spend of spends) spend.hoursAgo += DAY + 1 / 60;
+        },
+      }),
+    };
+  }
+
+  const WHILE_TESTING = { day: 1_500, week: 1_800, month: 2_000 };
+  const AFTER = { day: 50, week: 100, month: 400 };
+
+  it.each([
+    ['the allowance while testing', WHILE_TESTING],
+    ['the smaller allowance after it', AFTER],
+  ])('fills the week under %s and leaves today open', async (_which, limits) => {
+    const account = freeAccount(limits);
+    await fillFreeLongWindow(account.days('week'));
+
+    expect(account.usedWithin(WEEK)).toBe(limits.week);
+    expect(account.usedWithin(DAY)).toBe(0);
+    expect(account.usedWithin(SHORTEST_MONTH)).toBeLessThan(limits.month);
+    expect(account.room()).toBe(0);
+  });
+
+  it.each([
+    ['the allowance while testing', WHILE_TESTING],
+    ['the smaller allowance after it', AFTER],
+  ])('fills the month under %s inside the shortest month', async (_which, limits) => {
+    const account = freeAccount(limits);
+    await fillFreeLongWindow(account.days('month'));
+
+    expect(account.usedWithin(SHORTEST_MONTH)).toBe(limits.month);
+    expect(account.usedWithin(DAY)).toBe(0);
+    expect(account.room()).toBe(0);
+    expect(account.lived()).toBeLessThan(SHORTEST_MONTH);
+  });
+
+  it('gives up loudly when the meter never lets the window fill', async () => {
+    const account = freeAccount({ day: 0, week: 100, month: 400 });
+    await expect(fillFreeLongWindow(account.days('week'))).rejects.toThrow(/was not filled/);
+  });
+
+  it('ages the spends and the account together, and only that account', async () => {
+    const execute = vi.fn(async (_sql: string, _params: unknown[]) => 1);
+    const db = { transaction: async (run: (tx: unknown) => unknown) => run({ execute }) };
+    await ageFreeAccount(db as never, 'user_1', 1_441);
+
+    expect(execute.mock.calls.map(([sql]) => /update public\.(\w+)/.exec(sql)?.[1])).toEqual([
+      'free_daily_usage_reservations',
+      'profiles',
+    ]);
+    for (const [sql, params] of execute.mock.calls) {
+      expect(sql).toMatch(/where (user_)?id = \$1/);
+      expect(params).toEqual(['user_1', 1_441]);
+    }
+  });
+
+  it('seeds one Free account for each, before the one whose spend stays on today', () => {
+    const names = DEV_ACCOUNTS.map((account) => account.name);
+    for (const [name, window] of [
+      ['free-week-full', 'week'],
+      ['free-month-full', 'month'],
+    ] as const) {
+      const account = findDevAccount(name);
+      expect(account?.freeLongWindowFull).toBe(window);
+      expect(account?.billing).toBe('none');
+      expect(account?.plan).toBe(findDevAccount('free')?.plan);
+      expect(names.indexOf(name)).toBeLessThan(names.indexOf('free-at-cap'));
+    }
   });
 });

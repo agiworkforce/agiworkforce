@@ -208,15 +208,22 @@ describe.skipIf(!connectionString)(
         }),
       );
       const readByA = await version();
-      const results = await Promise.allSettled([
-        send(id, owner, 'Any news?', 'race-customer-1'),
+      const reassignToB = (expectedVersion: number) =>
         db.transaction((tx) =>
           cases.updateCase(tx, {
             ticketId,
             staffUserId: STAFF_B,
-            patch: { expectedVersion: readByA, assigneeUserId: STAFF_B },
+            patch: { expectedVersion, assigneeUserId: STAFF_B },
           }),
-        ),
+        );
+      const assignments = async () => {
+        const rows = await store.listMessageRows(db, id, { after: 0, limit: 500 });
+        return rows.filter((row) => row.event_type === 'case_assigned').length;
+      };
+      const assignedBefore = await assignments();
+      const [firstReply, reassignment, staffReply, secondReply] = await Promise.allSettled([
+        send(id, owner, 'Any news?', 'race-customer-1'),
+        reassignToB(readByA),
         db.transaction((tx) =>
           cases.replyToCase(tx, {
             ticketId,
@@ -228,7 +235,23 @@ describe.skipIf(!connectionString)(
         ),
         send(id, owner, 'Hello?', 'race-customer-2'),
       ]);
-      expect(results.filter((r) => r.status === 'rejected')).toEqual([]);
+      expect([firstReply, staffReply, secondReply].filter((r) => r.status === 'rejected')).toEqual(
+        [],
+      );
+
+      // The reassignment names the version B read. A reply committed before it makes that
+      // version stale: B is told so, nothing of it is written, and it goes through once re-read.
+      if (reassignment.status === 'rejected') {
+        expect(reassignment.reason).toBeInstanceOf(cases.StaleCaseVersionError);
+        expect(await assignments()).toBe(assignedBefore);
+        await reassignToB(await version());
+      }
+      expect(await assignments()).toBe(assignedBefore + 1);
+      const [assigned] = await db.query<{ assigned_to_user_id: string | null }>(
+        `select assigned_to_user_id from public.support_tickets where id = $1`,
+        [ticketId],
+      );
+      expect(assigned?.assigned_to_user_id).toBe(STAFF_B);
 
       // A's later status change, made from the version A read, is refused as stale.
       await expect(

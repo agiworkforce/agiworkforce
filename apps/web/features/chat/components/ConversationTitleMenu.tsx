@@ -1,6 +1,7 @@
 'use client';
 
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useId, useState } from 'react';
+import { CONVERSATION_TITLE_MAX_LENGTH } from '@agiworkforce/cloud-contracts';
 import { isImeComposingKey } from '@agiworkforce/ui/ime-composition';
 import {
   Archive,
@@ -26,6 +27,7 @@ import {
   DropdownMenuSubTrigger,
   DropdownMenuTrigger,
   Skeleton,
+  useUiTranslation,
 } from '@agiworkforce/ui';
 import { AGI_WORK_TITLE_SUFFIX } from '../lib/agi-work';
 
@@ -111,14 +113,30 @@ export function ConversationTitleMenu({
   }, [draft, pendingTitle, title, onRename]);
 
   const displayedTitle = pendingTitle ?? title;
+  const { t } = useUiTranslation('chat');
+  const titleLimitId = useId();
+  const atTitleLimit = isRenaming && draft.length >= CONVERSATION_TITLE_MAX_LENGTH;
 
   return (
     <div className="flex min-w-0 flex-1 items-center justify-start">
+      {atTitleLimit ? (
+        <span
+          id={titleLimitId}
+          role="status"
+          className="order-last ms-2 text-xs text-muted-foreground"
+        >
+          {t('sidebar.nameLimit', 'A name can hold {{limit}} characters.', {
+            limit: CONVERSATION_TITLE_MAX_LENGTH,
+          })}
+        </span>
+      ) : null}
       {isRenaming ? (
         <input
           autoFocus
           aria-label="Rename conversation"
           value={draft}
+          maxLength={CONVERSATION_TITLE_MAX_LENGTH}
+          aria-describedby={atTitleLimit ? titleLimitId : undefined}
           onChange={(e) => setDraft(e.target.value)}
           onBlur={commitRename}
           onKeyDown={(e) => {

@@ -211,7 +211,7 @@ import {
   type AgentActivityState,
 } from '@agiworkforce/client-runtime';
 import type { AgentEventEnvelope } from '@agiworkforce/types/protocol';
-import { PRODUCT_NAMES, billingPlanCapabilityPlanLabels } from '@agiworkforce/types';
+import { singleAnswerPlanNotice } from '@agiworkforce/types';
 import {
   AGENT_EVENT_SCHEMA_VERSION,
   SHARED_ATTACHMENTS_NOT_COPIED,
@@ -1648,19 +1648,17 @@ describe('the notices web shows under a finished answer', () => {
     expect(screen.getByTestId('model-escalation-receipt')).toHaveTextContent(expected!);
   });
 
-  it('says a turn ran as chat because the plan leaves out Work, with no purchase control', () => {
+  it('says what the plan left out of a reply, with no purchase control', () => {
     const metadata = { workWithheld: 'plan_required' };
     const view = render(<MessageBubble message={answer({ isStreaming: true, metadata })} />);
     expect(screen.queryByTestId('work-withheld-notice')).toBeNull();
 
     view.rerender(<MessageBubble message={answer({ metadata })} />);
-    expect(screen.getByTestId('work-withheld-notice')).toHaveTextContent(
-      `This reply ran as chat. ${PRODUCT_NAMES.work} is included in ${billingPlanCapabilityPlanLabels('agi_work')}.`,
-    );
+    expect(screen.getByTestId('work-withheld-notice')).toHaveTextContent(singleAnswerPlanNotice());
     expect(screen.queryByText(/upgrade/i)).toBeNull();
   });
 
-  it('shows no Work notice for an unknown withheld reason', () => {
+  it('shows no plan notice for an unknown withheld reason', () => {
     render(<MessageBubble message={answer({ metadata: { workWithheld: 'quota' } })} />);
     expect(screen.queryByTestId('work-withheld-notice')).toBeNull();
   });

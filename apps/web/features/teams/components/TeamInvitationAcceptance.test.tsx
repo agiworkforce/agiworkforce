@@ -19,9 +19,6 @@ vi.mock('next/link', () => ({
   ),
 }));
 vi.mock('@shared/components/layout/Header', () => ({ Header: () => null }));
-vi.mock('@/features/marketing/components/MarketingFooter', () => ({
-  MarketingFooter: () => null,
-}));
 vi.mock('@shared/lib/get-auth-token', () => ({ getAuthToken }));
 vi.mock('@/lib/client/csrf', () => ({ getCsrfToken }));
 

@@ -193,10 +193,10 @@ never the only home of a rule, decision or state. Git carries history; the live 
 | Product requirements                                           | `docs/product/`                                                                              |
 | Decision record                                                | `docs/decisions/`                                                                            |
 | Standards, path-scoped rules                                   | `docs/standards/`                                                                            |
-| Setup, commands, testing, CI                                   | `docs/development/`                                                                          |
+| Setup, commands, testing, CI                                   | `docs/development/`; test steps for people and computer-use agents in `docs/qa/`             |
 | Security                                                       | `docs/security/security.md`                                                                  |
 | Platform and legal policy                                      | `docs/compliance/`                                                                           |
-| Operational procedure                                          | `docs/runbooks/`                                                                             |
+| Operational procedure                                          | `docs/runbooks/`; production on the Mac Studio in `docs/MAC_STUDIO_SETUP.md`                 |
 | Marketing, content, search and AI visibility                   | `docs/marketing/`                                                                            |
 | Feature under development                                      | a directory under `docs/specs/`                                                              |
 | Dated external research                                        | `docs/research/`                                                                             |

@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { toast } from 'sonner';
 import { DEFAULT_LANGUAGE } from '@agiworkforce/i18n/languages';
 
 import { useSession } from '@/lib/identity/client';
@@ -16,6 +17,7 @@ import { useSettingsStore, type CustomCommand } from '@shared/stores/web-setting
 import {
   fetchStoredPreferenceNamespace,
   forgetPreferencesAccount,
+  invalidatePreferencesSnapshot,
   savePreferenceNamespace,
 } from '@/app/settings/_lib/preferences-client';
 import { toUserMessage } from '@/lib/user-error-message';
@@ -40,6 +42,15 @@ import {
   sameCustomCommands,
   type CustomCommandsNamespace,
 } from '@/features/settings/lib/custom-commands-namespace';
+import {
+  acknowledgeUnsent,
+  forgetUnsent,
+  isRefusedSetting,
+  markUnsent,
+  readUnsent,
+  sameSetting,
+  settleUnsent,
+} from '@/features/settings/lib/unsent-settings';
 
 const SAVE_DEBOUNCE_MS = 400;
 
@@ -51,6 +62,39 @@ function baseLocale(language: string): string {
 
 function isSyncedTheme(value: string | undefined): value is SyncedTheme {
   return value === 'light' || value === 'dark' || value === 'system';
+}
+
+const APPEARANCE_MARK = 'appearance.';
+const COMMAND_MARK = 'command:';
+const LOCALE_MARK = 'language.locale';
+
+const SETTING_NAMES: Readonly<Record<string, string>> = {
+  theme: 'Theme',
+  accentColor: 'Accent colour',
+  font: 'Chat font',
+  textSize: 'Chat text size',
+  motion: 'Motion',
+  highContrast: 'Contrast',
+  codeBlockWrap: 'Wrap long code lines',
+  codeTheme: 'Code theme',
+  sendWithEnter: 'Send with Enter',
+  followUpSuggestions: 'Suggest follow-ups after web searches',
+  showModelName: 'Show model name under responses',
+  followUpBehavior: 'Follow-up behavior',
+  dictationEnabled: 'Dictation',
+  voiceSpeed: 'Read-aloud speed',
+  hiddenNavIds: 'Sidebar items',
+};
+
+function withCommand(
+  commands: readonly CustomCommand[],
+  id: string,
+  command: CustomCommand | null,
+): CustomCommand[] {
+  if (!command) return commands.filter((entry) => entry.id !== id);
+  return commands.some((entry) => entry.id === id)
+    ? commands.map((entry) => (entry.id === id ? command : entry))
+    : [...commands, command];
 }
 
 type SettingsState = ReturnType<typeof useSettingsStore.getState>;
@@ -130,6 +174,7 @@ export function CloudSettingsSync() {
   const hiddenNavIds = useSettingsStore((state) => state.hiddenNavIds);
   const customCommands = useSettingsStore((state) => state.customCommands);
   const appearanceOwner = useSettingsStore((state) => state.appearanceOwner);
+  const customCommandsOwner = useSettingsStore((state) => state.customCommandsOwner);
 
   const [hydrateKey, setHydrateKey] = useState(0);
   const [hydrations, setHydrations] = useState(0);
@@ -150,6 +195,38 @@ export function CloudSettingsSync() {
 
   const i18nRef = useRef(i18n);
   i18nRef.current = i18n;
+
+  // What this component itself puts on screen from the account is not a choice to send.
+  const fromAccount = useRef<Record<string, unknown>>({});
+  const commandsFromAccount = useRef<CustomCommand[] | null>(null);
+  const languageFromAccount = useRef<string | null>(null);
+  const startupSettled = useRef(false);
+
+  const showAccountAppearance = useCallback(
+    (fields: Partial<AppearanceSettings>) => {
+      const before = localAppearance.current;
+      const { theme: accountTheme, ...storeFields } = fields;
+      const after: Record<string, unknown> = toAppearanceNamespace(
+        appearanceOf({ ...useSettingsStore.getState(), ...storeFields }, before.theme),
+      );
+      if (accountTheme) after['theme'] = accountTheme;
+      for (const [key, value] of Object.entries(after)) {
+        if (!sameSetting((before as Record<string, unknown>)[key], value)) {
+          fromAccount.current[key] = value;
+        }
+      }
+      useSettingsStore.setState(storeFields);
+      if (accountTheme) setTheme(accountTheme);
+    },
+    [setTheme],
+  );
+
+  const showAccountLanguage = useCallback((locale: string): Promise<unknown> => {
+    languageFromAccount.current = locale;
+    const changing = i18nRef.current.changeLanguage(locale);
+    languageFromAccount.current = null;
+    return changing;
+  }, []);
 
   const projectedAppearance = toAppearanceNamespace(
     appearanceOf(
@@ -176,6 +253,54 @@ export function CloudSettingsSync() {
   localAppearance.current = projectedAppearance;
 
   const currentLocale = baseLocale(i18n.language);
+
+  const shownForMarks = useRef<{
+    appearance: Record<string, unknown>;
+    theme: string | undefined;
+    owner: string | null;
+    commands: CustomCommand[];
+    commandsOwner: string | null;
+  } | null>(null);
+  useLayoutEffect(() => {
+    const previous = shownForMarks.current;
+    const appearance = projectedAppearance as Record<string, unknown>;
+    shownForMarks.current = {
+      appearance,
+      theme,
+      owner: appearanceOwner,
+      commands: customCommands,
+      commandsOwner: customCommandsOwner,
+    };
+    const account = sessionAccount.current;
+    if (!previous || !account) return;
+    const ownedHere = (owner: string | null) => owner === null || owner === account;
+
+    if (previous.owner === appearanceOwner && ownedHere(appearanceOwner)) {
+      for (const [key, value] of Object.entries(appearance)) {
+        if (sameSetting(previous.appearance[key], value)) continue;
+        const applied = key in fromAccount.current && sameSetting(fromAccount.current[key], value);
+        delete fromAccount.current[key];
+        // The theme resolving on this device is not a person choosing one.
+        if (applied || (key === 'theme' && !isSyncedTheme(previous.theme))) continue;
+        const held = (acknowledged.current as Record<string, unknown> | null)?.[key];
+        markUnsent(account, APPEARANCE_MARK + key, value, held ?? previous.appearance[key]);
+      }
+    }
+
+    if (
+      previous.commands !== customCommands &&
+      customCommands !== commandsFromAccount.current &&
+      previous.commandsOwner === customCommandsOwner &&
+      ownedHere(customCommandsOwner)
+    ) {
+      const ids = new Set([...previous.commands, ...customCommands].map((command) => command.id));
+      for (const id of ids) {
+        const before = previous.commands.find((command) => command.id === id) ?? null;
+        const after = customCommands.find((command) => command.id === id) ?? null;
+        if (!sameSetting(before, after)) markUnsent(account, COMMAND_MARK + id, after, before);
+      }
+    }
+  });
 
   const appearanceRevisions = useRef<AppearanceRevisions>({});
   const renderedAppearance = useRef<Record<AppearanceField, unknown> | null>(null);
@@ -234,6 +359,44 @@ export function CloudSettingsSync() {
     }
   }, []);
 
+  /** A value the server refuses would be refused again, so it gives way to the account's. */
+  const takeBack = useCallback(
+    (namespace: string, patch: Record<string, unknown>, account: string) => {
+      if (namespace === APPEARANCE_NAMESPACE) {
+        const defaults: Record<string, unknown> = toAppearanceNamespace(
+          appearanceOf(useSettingsStore.getInitialState(), 'system'),
+        );
+        const held = (acknowledged.current ?? {}) as Record<string, unknown>;
+        const back = Object.fromEntries(
+          Object.keys(patch).map((key) => {
+            forgetUnsent(account, APPEARANCE_MARK + key);
+            return [key, held[key] ?? defaults[key]];
+          }),
+        );
+        showAccountAppearance(fromAppearanceNamespace(back));
+        return;
+      }
+      if (namespace === CUSTOM_COMMANDS_NAMESPACE) {
+        let commands = useSettingsStore.getState().customCommands;
+        for (const key of Object.keys(readUnsent(account))) {
+          if (!key.startsWith(COMMAND_MARK)) continue;
+          const id = key.slice(COMMAND_MARK.length);
+          const held = acknowledgedCommands.current?.find((command) => command.id === id);
+          commands = withCommand(commands, id, held ?? null);
+          forgetUnsent(account, key);
+        }
+        commandsFromAccount.current = commands;
+        useSettingsStore.setState({ customCommands: commands });
+        return;
+      }
+      forgetUnsent(account, LOCALE_MARK);
+      if (acknowledgedLocale.current) {
+        void showAccountLanguage(selectableLanguageOrDefault(acknowledgedLocale.current));
+      }
+    },
+    [showAccountAppearance, showAccountLanguage],
+  );
+
   const write = useCallback<
     (namespace: string, patch: Record<string, unknown>, account: string) => void
   >(
@@ -246,6 +409,20 @@ export function CloudSettingsSync() {
             merge: true,
             keepalive: namespace !== CUSTOM_COMMANDS_NAMESPACE,
           });
+          if (namespace === APPEARANCE_NAMESPACE) {
+            for (const [key, value] of Object.entries(patch)) {
+              acknowledgeUnsent(account, APPEARANCE_MARK + key, value);
+            }
+          } else if (namespace === CUSTOM_COMMANDS_NAMESPACE) {
+            const sent = readAccountCustomCommands(patch) ?? [];
+            for (const key of Object.keys(readUnsent(account))) {
+              if (!key.startsWith(COMMAND_MARK)) continue;
+              const id = key.slice(COMMAND_MARK.length);
+              acknowledgeUnsent(account, key, sent.find((command) => command.id === id) ?? null);
+            }
+          } else {
+            acknowledgeUnsent(account, LOCALE_MARK, patch['locale']);
+          }
           if (hydratedFor.current !== account) return;
           if (namespace === APPEARANCE_NAMESPACE) {
             acknowledged.current = { ...(acknowledged.current ?? {}), ...patch };
@@ -258,13 +435,20 @@ export function CloudSettingsSync() {
           setStatus(null, null);
         } catch (error) {
           if (sessionAccount.current !== account) return;
-          setStatus(toUserMessage(error, 'Your settings did not reach your account.'), () =>
-            write(namespace, patch, account),
-          );
+          if (isRefusedSetting(error)) {
+            takeBack(namespace, patch, account);
+            const why = toUserMessage(error, 'Your account did not accept that change.');
+            setStatus(`${why} What your account holds is shown again.`, null);
+            return;
+          }
+          // Loading again compares with the account first, then sends what is still marked.
+          setStatus(toUserMessage(error, 'Your settings did not reach your account.'), () => {
+            if (sessionAccount.current === account) setHydrateKey((value) => value + 1);
+          });
         }
       });
     },
-    [setStatus],
+    [setStatus, takeBack],
   );
 
   useLayoutEffect(() => {
@@ -278,10 +462,32 @@ export function CloudSettingsSync() {
         language,
         account: languageRequests.signedIn,
       };
+      const account = languageRequests.signedIn;
+      const chosen = baseLocale(language);
+      if (!account || !startupSettled.current || languageFromAccount.current === language) return;
+      const held = acknowledgedLocale.current ?? baseLocale(i18nRef.current.language);
+      markUnsent(account, LOCALE_MARK, chosen, held);
     };
     i18n.on('languageChanging', noteRequest);
     return () => i18n.off('languageChanging', noteRequest);
   }, [i18n]);
+
+  useEffect(() => {
+    void startupLanguageSettled.then(() => {
+      startupSettled.current = true;
+    });
+  }, []);
+
+  useEffect(() => {
+    const sendAgain = () => {
+      const account = sessionAccount.current;
+      if (account && Object.keys(readUnsent(account)).length > 0) {
+        setHydrateKey((value) => value + 1);
+      }
+    };
+    window.addEventListener('online', sendAgain);
+    return () => window.removeEventListener('online', sendAgain);
+  }, []);
 
   const ownerSeen = useRef(appearanceOwner);
   useLayoutEffect(() => {
@@ -308,6 +514,9 @@ export function CloudSettingsSync() {
     lastAccount.current = userId;
 
     let cancelled = false;
+    const marksAtRead = readUnsent(userId);
+    // A change waiting to be sent is compared with what the account holds now, not a cached read.
+    if (Object.keys(marksAtRead).length > 0) invalidatePreferencesSnapshot();
     const revisionsAtRead = { ...appearanceRevisions.current };
     const appearanceAtRead = localAppearance.current;
     const languageBeforeAnswer = startupLanguageSettled.then(() => ({
@@ -324,33 +533,66 @@ export function CloudSettingsSync() {
         if (cancelled) return;
         const owner = useSettingsStore.getState().appearanceOwner;
         const chosenHere = owner === null || owner === userId;
+        const notSent: string[] = [];
+        const stillToSend = (key: string, theirs: unknown, name: string): boolean => {
+          const verdict = settleUnsent(userId, key, theirs, marksAtRead[key]);
+          if (verdict === 'conflict') notSent.push(name);
+          return verdict === 'send';
+        };
+        const chosen: Record<string, unknown> = {};
+        for (const [key, mark] of Object.entries(readUnsent(userId))) {
+          if (!key.startsWith(APPEARANCE_MARK)) continue;
+          const field = key.slice(APPEARANCE_MARK.length);
+          const theirs = (storedAppearance as Record<string, unknown>)[field];
+          if (stillToSend(key, theirs, SETTING_NAMES[field] ?? field)) chosen[field] = mark.value;
+        }
+        const chosenFields = fromAppearanceNamespace(chosen);
+
         const account = fromAppearanceNamespace(storedAppearance);
         const accountOverDefaults = chosenHere
           ? null
           : { ...appearanceOf(useSettingsStore.getInitialState(), 'system'), ...account };
-        const { theme: storedTheme, ...storeFields } = fieldsUnchangedSince(
-          accountOverDefaults ?? account,
-          revisionsAtRead,
-          appearanceRevisions.current,
+        showAccountAppearance(
+          fieldsUnchangedSince(
+            { ...(accountOverDefaults ?? account), ...chosenFields },
+            revisionsAtRead,
+            appearanceRevisions.current,
+          ),
         );
-        useSettingsStore.setState({ ...storeFields, appearanceOwner: userId });
-        if (storedTheme) setTheme(storedTheme);
+        useSettingsStore.setState({ appearanceOwner: userId });
 
         const accountCommands = readAccountCustomCommands(storedCommands);
-        useSettingsStore.setState({
-          customCommands: hydratedCustomCommands({
-            account: accountCommands,
-            local: useSettingsStore.getState().customCommands,
-            localOwner: useSettingsStore.getState().customCommandsOwner,
-            userId,
-          }),
-          customCommandsOwner: userId,
+        let commands = hydratedCustomCommands({
+          account: accountCommands,
+          local: useSettingsStore.getState().customCommands,
+          localOwner: useSettingsStore.getState().customCommandsOwner,
+          userId,
         });
+        for (const [key, mark] of Object.entries(readUnsent(userId))) {
+          if (!key.startsWith(COMMAND_MARK)) continue;
+          const id = key.slice(COMMAND_MARK.length);
+          const theirs =
+            accountCommands === null
+              ? undefined
+              : (accountCommands.find((command) => command.id === id) ?? null);
+          const value = mark.value as CustomCommand | null;
+          const name = (value ?? (mark.base as CustomCommand | null))?.name ?? '';
+          if (stillToSend(key, theirs, `/${name}`)) commands = withCommand(commands, id, value);
+          else if (accountCommands !== null) {
+            commands = withCommand(commands, id, theirs ?? null);
+          }
+        }
+        commandsFromAccount.current = commands;
+        useSettingsStore.setState({ customCommands: commands, customCommandsOwner: userId });
         acknowledgedCommands.current = accountCommands;
 
-        const accountLocale =
-          readStoredLocale(storedLanguage, SUPPORTED_LOCALES) ??
-          (chosenHere ? null : DEFAULT_LANGUAGE);
+        const storedLocale = readStoredLocale(storedLanguage, SUPPORTED_LOCALES);
+        const localeMark = readUnsent(userId)[LOCALE_MARK];
+        const sendLocale =
+          localeMark !== undefined &&
+          stillToSend(LOCALE_MARK, storedLocale ?? undefined, 'Display language');
+        const accountLocale = storedLocale ?? (chosenHere ? null : DEFAULT_LANGUAGE);
+        const wantedLocale = sendLocale ? String(localeMark.value) : accountLocale;
         const before = await languageBeforeAnswer;
         if (cancelled) return;
         const shownLocale = baseLocale(i18nRef.current.language);
@@ -364,13 +606,13 @@ export function CloudSettingsSync() {
           latest !== null && !askedByThisAccount && baseLocale(latest.language) !== shownLocale;
         const target = pickedDuringRead
           ? null
-          : accountLocale
-            ? selectableLanguageOrDefault(accountLocale)
+          : wantedLocale
+            ? selectableLanguageOrDefault(wantedLocale)
             : latest !== null && !askedByThisAccount
               ? before.locale
               : null;
         if (target && (target !== shownLocale || foreignStillLoading)) {
-          await i18nRef.current.changeLanguage(target);
+          await showAccountLanguage(target);
         }
         if (cancelled) return;
         acknowledgedLocale.current = accountLocale;
@@ -381,6 +623,11 @@ export function CloudSettingsSync() {
         hydratedFor.current = userId;
         setHydrations((count) => count + 1);
         setStatus(null, null);
+        if (notSent.length > 0) {
+          toast.info(
+            `Changed more recently on your account, so the change made on this device was not sent: ${notSent.join(', ')}.`,
+          );
+        }
       })
       .catch((error) => {
         if (cancelled) return;
@@ -398,7 +645,16 @@ export function CloudSettingsSync() {
     return () => {
       cancelled = true;
     };
-  }, [dropPendingWork, hydrateKey, isLoaded, isSignedIn, setStatus, setTheme, userId]);
+  }, [
+    dropPendingWork,
+    hydrateKey,
+    isLoaded,
+    isSignedIn,
+    setStatus,
+    showAccountAppearance,
+    showAccountLanguage,
+    userId,
+  ]);
 
   useEffect(() => {
     const account = hydratedFor.current;

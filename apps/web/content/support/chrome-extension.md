@@ -36,8 +36,8 @@ still asks, because driving a browser is not a read.
 
 Managed chat in the Chrome side panel works on every cloud plan, {{PLAN.free}}
 included, and is metered the same way as the web app. The extension does not
-accept provider keys, and neither do web, mobile or desktop; BYOK is a CLI and
-VS Code capability.
+accept provider keys, and neither do web, mobile or desktop; using your
+own key is a CLI and VS Code capability.
 
 ## Without the extension
 

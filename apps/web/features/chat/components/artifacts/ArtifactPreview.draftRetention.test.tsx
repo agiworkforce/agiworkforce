@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { ArtifactPreview, type ArtifactData } from './ArtifactPreview';
 import { useArtifactsStore } from '../../stores/artifacts-store';
+import { readArtifactDraft } from '../../lib/artifact-drafts';
 import type { ArtifactCodeEditorProps } from './ArtifactCodeEditor';
 import type { ArtifactDocumentEditorProps } from './ArtifactDocumentEditor';
 
@@ -60,6 +61,7 @@ vi.mock('@agiworkforce/unified-chat', async (importOriginal) => {
 const A = 'draft-retention-a';
 const B = 'draft-retention-b';
 const key = (id = A) => `agi.artifact-draft:${id}`;
+const keptText = (id = A) => readArtifactDraft(id);
 const stored = (id = A) => useArtifactsStore.getState().artifacts.find((a) => a.id === id)!;
 const versions = (id = A) => useArtifactsStore.getState().getArtifactVersions(id);
 
@@ -135,11 +137,11 @@ describe('ArtifactPreview recovery ownership', () => {
       const editor = await editSource();
       vi.useFakeTimers();
       change(editor, 'older draft');
-      expect(localStorage.getItem(key())).toBe('older draft');
+      expect(keptText()).toBe('older draft');
       change(editor, 'newest draft\nincluding trailing whitespace  ');
       if (exit === 'close') fireEvent.click(screen.getByLabelText('Close artifact viewer'));
       else panel.unmount();
-      expect(localStorage.getItem(key())).toBe('newest draft\nincluding trailing whitespace  ');
+      expect(keptText()).toBe('newest draft\nincluding trailing whitespace  ');
       advanceAfterUnmount();
       expect(versions()).toHaveLength(1);
       expect(stored().content).toBe('original');
@@ -160,8 +162,8 @@ describe('ArtifactPreview recovery ownership', () => {
     const stale = boundaries.source!;
     panel.rerender(<ReactivePanel id={B} />);
     act(() => stale('A stale callback'));
-    expect(localStorage.getItem(key())).toBe('A newest');
-    expect(localStorage.getItem(key(B))).toBeNull();
+    expect(keptText()).toBe('A newest');
+    expect(keptText(B)).toBeNull();
     expect(stored(B).content).toBe('B original');
     expect(versions()).toHaveLength(1);
     panel.rerender(<ReactivePanel />);
@@ -177,7 +179,7 @@ describe('ArtifactPreview recovery ownership', () => {
       useArtifactsStore.getState().upsertArtifact({ ...stored(), content: 'external revision' }),
     );
     act(() => stale('stale revision callback'));
-    expect(localStorage.getItem(key())).toBe('pending edit');
+    expect(keptText()).toBe('pending edit');
     panel.unmount();
     expect(stored().content).toBe('external revision');
     expect(versions().map((v) => v.content)).toEqual(['original', 'external revision']);
@@ -199,9 +201,37 @@ describe('ArtifactPreview recovery ownership', () => {
       act(() => stale('late editor event'));
       panel.unmount();
       advanceAfterUnmount();
-      expect(localStorage.getItem(key())).toBeNull();
+      expect(keptText()).toBeNull();
       expect(stored().content).toBe(action === 'save' ? 'edited' : 'original');
       expect(versions()).toHaveLength(action === 'save' ? 2 : 1);
+    },
+  );
+
+  it.each([false, true])(
+    'asks before a draft goes over a text saved after it was started (confirm=%s)',
+    async (confirm) => {
+      seed();
+      render(<ReactivePanel />);
+      change(await editSource(), 'started from the old text');
+      act(() => void useArtifactsStore.getState().saveArtifactEdit(A, 'saved in another tab'));
+      expect(await screen.findByLabelText('Modeled source editor')).toHaveValue(
+        'started from the old text',
+      );
+
+      fireEvent.click(screen.getByTestId('artifact-save-source'));
+      expect(screen.getByRole('alertdialog')).toHaveTextContent(
+        /changed after you started editing/i,
+      );
+      expect(stored().content).toBe('saved in another tab');
+      fireEvent.click(screen.getByRole('button', { name: confirm ? 'Save my text' : 'Cancel' }));
+
+      await vi.waitFor(() =>
+        expect(stored().content).toBe(
+          confirm ? 'started from the old text' : 'saved in another tab',
+        ),
+      );
+      expect(keptText()).toBe(confirm ? null : 'started from the old text');
+      expect(versions().map((version) => version.content)).toContain('saved in another tab');
     },
   );
 
@@ -220,7 +250,7 @@ describe('ArtifactPreview recovery ownership', () => {
       vi.useFakeTimers();
       panel.unmount();
       advanceAfterUnmount();
-      expect(localStorage.getItem(key())).toBe(confirm ? null : 'unsaved work');
+      expect(keptText()).toBe(confirm ? null : 'unsaved work');
       expect(stored().content).toBe(confirm ? 'original' : 'second version');
       expect(versions()).toHaveLength(confirm ? 3 : 2);
     },
@@ -258,7 +288,7 @@ describe('ArtifactPreview recovery ownership', () => {
     vi.useFakeTimers();
     panel.unmount();
     advanceAfterUnmount();
-    expect(localStorage.getItem(key())).toBe('foreign newer recovery');
+    expect(keptText()).toBe('foreign newer recovery');
     expect(writes.mock.calls.filter(([name]) => name.startsWith('agi.artifact-draft:'))).toEqual(
       [],
     );
@@ -276,7 +306,7 @@ describe('ArtifactPreview recovery ownership', () => {
     expect(versions()).toHaveLength(1);
     act(() => stale('stale same-count callback'));
     panel.unmount();
-    expect(localStorage.getItem(key())).toBe('pending edit');
+    expect(keptText()).toBe('pending edit');
     expect(stored().content).toBe('replacement with one version');
   });
 
@@ -302,7 +332,7 @@ describe('ArtifactPreview recovery ownership', () => {
       'newest text not retained',
     );
     expect(screen.getByText('Draft not kept')).toBeInTheDocument();
-    expect(localStorage.getItem(key())).toBe('retained older text');
+    expect(keptText()).toBe('retained older text');
     expect(stored().content).toBe('second version');
   });
 
@@ -324,7 +354,7 @@ describe('ArtifactPreview recovery ownership', () => {
     change(editor, 'latest text that failed');
     expect(screen.getByText('Draft not kept')).toBeInTheDocument();
     expect(screen.queryByText('Draft kept on this device')).not.toBeInTheDocument();
-    expect(localStorage.getItem(key())).toBe('retained older text');
+    expect(keptText()).toBe('retained older text');
   });
 
   it('persists the modeled rich-document editor callback before unmount', async () => {
@@ -333,7 +363,7 @@ describe('ArtifactPreview recovery ownership', () => {
     fireEvent.click(screen.getByTestId('artifact-edit-document'));
     change(await screen.findByLabelText('Modeled document editor'), '# Notes\n\nNewest paragraph');
     panel.unmount();
-    expect(localStorage.getItem(key())).toBe('# Notes\n\nNewest paragraph');
+    expect(keptText()).toBe('# Notes\n\nNewest paragraph');
     expect(versions()).toHaveLength(1);
   });
 
@@ -342,7 +372,7 @@ describe('ArtifactPreview recovery ownership', () => {
     const panel = render(<ReactivePanel />);
     change(await editSource(), '# Notes\n\n$x+y$');
     panel.unmount();
-    expect(localStorage.getItem(key())).toBe('# Notes\n\n$x+y$');
+    expect(keptText()).toBe('# Notes\n\n$x+y$');
     expect(versions()).toHaveLength(1);
   });
 
@@ -362,18 +392,18 @@ describe('ArtifactPreview recovery ownership', () => {
       toggle(1);
     });
     const latest = '- [x] first\n- [x] second';
-    expect(localStorage.getItem(key())).toBe(latest);
+    expect(keptText()).toBe(latest);
     expect(writes.mock.calls.filter(([name]) => name === key())).toHaveLength(2);
     expect(versions()).toHaveLength(1);
     act(() => vi.advanceTimersByTime(3999));
     expect(versions()).toHaveLength(1);
     act(() => vi.advanceTimersByTime(1));
     expect(versions().map((v) => v.content)).toEqual(['- [ ] first\n- [ ] second', latest]);
-    expect(localStorage.getItem(key())).toBeNull();
+    expect(keptText()).toBeNull();
     panel.unmount();
     advanceAfterUnmount();
     expect(versions()).toHaveLength(2);
-    expect(localStorage.getItem(key())).toBeNull();
+    expect(keptText()).toBeNull();
   });
 
   it('keeps rapid checklist changes on immediate close without running the canonical commit', () => {
@@ -387,7 +417,7 @@ describe('ArtifactPreview recovery ownership', () => {
     });
     fireEvent.click(screen.getByLabelText('Close artifact viewer'));
     advanceAfterUnmount();
-    expect(localStorage.getItem(key())).toBe('- [x] first\n- [x] second');
+    expect(keptText()).toBe('- [x] first\n- [x] second');
     expect(versions()).toHaveLength(1);
   });
 });

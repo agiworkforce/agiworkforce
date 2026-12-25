@@ -19,6 +19,8 @@ export function LockdownModePanel() {
   const [saveError, setSaveError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const [savedAt, setSavedAt] = useState<number | null>(null);
+  const [loaded, setLoaded] = useState(false);
+  const [reload, setReload] = useState(0);
 
   useEffect(() => {
     let cancelled = false;
@@ -29,6 +31,7 @@ export function LockdownModePanel() {
       .then((value) => {
         if (cancelled) return;
         setEnabled(value.enabled);
+        setLoaded(true);
         setLoadError(null);
       })
       .catch((error) => {
@@ -37,7 +40,7 @@ export function LockdownModePanel() {
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [reload]);
 
   const persist = useCallback(
     async (next: boolean) => {
@@ -84,15 +87,27 @@ export function LockdownModePanel() {
         <Switch
           aria-label="Lockdown mode"
           checked={enabled}
-          disabled={saving || loadError !== null}
+          disabled={!loaded || saving}
           onCheckedChange={(value) => void persist(value)}
         />
       </div>
 
       {loadError ? (
-        <p role="alert" className="text-xs text-danger">
-          {loadError}
-        </p>
+        <div className="flex flex-wrap items-center gap-2">
+          <p role="alert" className="text-xs text-danger">
+            {loadError}
+          </p>
+          <button
+            type="button"
+            onClick={() => {
+              setLoadError(null);
+              setReload((value) => value + 1);
+            }}
+            className="rounded-md border border-border/60 px-2 py-1 text-xs text-foreground transition-colors hover:bg-muted/60"
+          >
+            Try again
+          </button>
+        </div>
       ) : null}
       {saveError ? (
         <p role="alert" className="text-xs text-danger">

@@ -293,10 +293,11 @@ export function chatAttachmentSizeRefusal(
   byteCount: number,
   limits: ChatAttachmentLimits = CHAT_ATTACHMENT_LIMITS,
 ): string | null {
+  if (byteCount === 0) return `"${fileName}" is empty. Add content to the file and try again.`;
   if (byteCount <= chatAttachmentMaxBytes(mimeType, limits)) return null;
   return isImageMimeType(mimeType)
     ? `"${fileName}" is too large. ${chatImageTooLargeMessage(limits)}`
-    : `"${fileName}" is larger than the ${megabytes(limits.maxFileBytes)} MB chat attachment limit.`;
+    : `"${fileName}" is larger than the ${megabytes(limits.maxFileBytes)} MB limit for one file.`;
 }
 
 export const CHAT_ATTACHMENT_MIME_TYPES: readonly string[] = attachmentPolicy.mimeTypes;

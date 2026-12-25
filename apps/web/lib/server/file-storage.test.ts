@@ -12,7 +12,7 @@ const {
 } = await import('./file-storage');
 const { getFileStorageLimitErrorMessage } = await import('@/lib/services/free-plan-entitlements');
 
-const ALLOWANCE = { planTier: 'basic' as const, limitBytes: 10_000 };
+const ALLOWANCE = { planTier: 'premium' as const, limitBytes: 10_000 };
 const SCOPE = { userId: 'user-1', organizationId: null };
 
 function fakeTx(sourceBytes: number, usedBytes: number) {
@@ -60,7 +60,7 @@ describe('assertProjectCopyFitsFileStorage', () => {
       assertProjectCopyFitsFileStorage(tx, SCOPE, 'proj-1', ALLOWANCE),
     ).rejects.toMatchObject({
       code: ErrorCode.VALIDATION_ERROR,
-      message: getFileStorageLimitErrorMessage('basic', 10_000),
+      message: getFileStorageLimitErrorMessage('premium', 10_000),
     });
   });
 
@@ -127,7 +127,7 @@ describe('assertFileStorageFitsUnderLock', () => {
     await expect(assertFileStorageFitsUnderLock(tx, SCOPE, 1_001, ALLOWANCE)).rejects.toMatchObject(
       {
         code: ErrorCode.VALIDATION_ERROR,
-        message: getFileStorageLimitErrorMessage('basic', 10_000),
+        message: getFileStorageLimitErrorMessage('premium', 10_000),
       },
     );
   });
@@ -222,7 +222,7 @@ describe('admitUnderFileStorageLock', () => {
       admitUnderFileStorageLock(tx, SCOPE, 1_001, ALLOWANCE, async () => null),
     ).rejects.toMatchObject({
       code: ErrorCode.VALIDATION_ERROR,
-      message: getFileStorageLimitErrorMessage('basic', 10_000),
+      message: getFileStorageLimitErrorMessage('premium', 10_000),
     });
   });
 

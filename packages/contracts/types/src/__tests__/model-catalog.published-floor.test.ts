@@ -12,24 +12,23 @@ import {
  * the 403 body and `/api/llm/v1/models` all report; `canAccessModelForSubscriptionTier`
  * is what actually admits or refuses the turn.
  *
- * They did not agree. Every economy model reported `'basic'`, while the gate
+ * They did not agree. Every economy model reported a paid plan, while the gate
  * admits an economy model to Free when it is named `minTier: 'free'`. So each of
- * the three models a free account can actually run told that user "Basic and
- * above" about a model they could run right then.
+ * the three models a free account can actually run told that user to upgrade
+ * for a model they could run right then.
  *
  * These assert the relationship rather than a list of model ids, so the guard
  * survives catalogue edits instead of being a second copy of the catalogue.
  */
-const PLANS = ['free', 'basic', 'premium', 'max', 'ultra', 'team', 'enterprise'] as const;
+const PLANS = ['free', 'premium', 'max', 'ultra', 'team', 'enterprise'] as const;
 
 const FLOOR_RANK: Readonly<Record<string, number>> = {
   free: 0,
-  basic: 1,
-  premium: 2,
-  max: 3,
-  ultra: 3,
-  team: 2,
-  enterprise: 4,
+  premium: 1,
+  max: 2,
+  ultra: 2,
+  team: 1,
+  enterprise: 3,
 };
 
 function lowestAdmittingPlan(modelId: string): (typeof PLANS)[number] | null {

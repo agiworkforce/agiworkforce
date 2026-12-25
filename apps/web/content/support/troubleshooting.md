@@ -52,7 +52,7 @@ lost its connection: reconnect and try again.
 ## A usage limit stopped my message
 
 The notice names the limit and, where it has a reset time, says when use resumes.
-Read it before changing anything. Local mode and BYOK are unaffected by a managed
+Read it before changing anything. Local mode and your own key are unaffected by a managed
 limit.
 
 ## A file was not attached
@@ -113,7 +113,7 @@ Searching your own conversations with Shift+Ctrl+F (Shift+Cmd+F on macOS) report
 the search window itself cannot open, it shows "Search unavailable" instead, so
 close it and open it again.
 
-The help centre's search tells an index that could not be loaded apart from a
+The help center's search tells an index that could not be loaded apart from a
 query that matched nothing, so "nothing matched" really means nothing matched.
 
 ## An app I want is not released yet

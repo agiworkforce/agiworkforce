@@ -2,7 +2,7 @@
 id: 'KB-README'
 type: 'readme'
 title: 'AGI Workforce knowledge base'
-last_reviewed: '2026-12-12'
+last_reviewed: '2026-12-25'
 ---
 
 # AGI Workforce knowledge base
@@ -26,7 +26,8 @@ It answers, for any feature: what it is, why it exists, how a person uses it, ho
 | A subsystem (models, providers, local inference, subscription, sign-in, data, ...) | [40-systems/](40-systems/)                                              |
 | How Claude, ChatGPT and Gemini do something, what that requires of us, and what to build now | [50-competitors/README.md](50-competitors/README.md), [build-now.md](50-competitors/build-now.md) |
 | Setup, configuration, build, deploy, release, recovery                             | [60-engineering/](60-engineering/)                                      |
-| How to test by hand, the test plans, results and defects                           | [70-qa/README.md](70-qa/README.md)                                      |
+| The steps of a test                                                                | [../docs/qa/README.md](../docs/qa/README.md)                            |
+| What each app must do, results and defects                                         | [70-qa/README.md](70-qa/README.md)                                      |
 | Whether Free is ready to launch on each app, and what a Free user can hit today    | [70-qa/start-here/free-launch-readiness.md](70-qa/start-here/free-launch-readiness.md) |
 | What is missing or broken                                                          | [80-gaps/README.md](80-gaps/README.md)                                  |
 | What has been documented, read and tested so far                                   | [90-meta/coverage.md](90-meta/coverage.md)                              |
@@ -43,7 +44,7 @@ It answers, for any feature: what it is, why it exists, how a person uses it, ho
 | `40-systems`             | Cross-cutting subsystems                                                                                     | `SYS-local-inference`               |
 | `50-competitors`         | Claude, ChatGPT and Gemini evidence traced to requirements, the capabilities all three have that AGI lacks, plus the comparison data | `CAP-memory-and-personalization-03` |
 | `60-engineering`         | Setup, configuration, build and test, deployment, release, migrations, monitoring, troubleshooting, recovery | `ENG-deployment`                    |
-| `70-qa`                  | Hands-on test method, setup per app, test plans, result sheets, defects                                      | `PLAN-web-013`                      |
+| `70-qa`                  | What each app must do, setup per app, result sheets, defects; steps are in `docs/qa/`                                    | `PLAN-web-013`                      |
 | `80-gaps`                | The gap register                                                                                             | `GAP-F013-02-01`                    |
 | `90-meta`                | Coverage, checks, maintenance guide, outdated documents, retrieval proposal                                  |                                     |
 | `graph`                  | The relationship map: nodes and edges                                                                        |                                     |
@@ -65,7 +66,7 @@ Trust a statement by its label ([evidence-and-status.md](00-start/evidence-and-s
 
 ## State
 
-The pages were written from the code as it stood at commit `f51d16e747` on 2026-11-24. The competitor pages were extended on 2026-12-12 with Gemini evidence (official pages read 2026-12-07), AGI status as of its trace date, and the capabilities all three leaders have re-traced against main on 2026-12-12. The lists of requirement items, gaps and test items were rebuilt the same day from the capability ledger after 27 items were added to it; the nine features that hold those new items have a list page only, not a ten-section page.
+The pages were written from the code as it stood at commit `f51d16e747` on 2026-11-24. The competitor pages were extended on 2026-12-12 with Gemini evidence (official pages read 2026-12-07), AGI status as of its trace date, and the capabilities all three leaders have re-traced against main on 2026-12-12. The lists of requirement items, gaps and test items were rebuilt the same day from the capability ledger after 27 items were added to it; the nine features that hold those new items have a list page only, not a ten-section page. On 2026-12-25 the statements that the fixes of that day made wrong were corrected; those pages carry `corrected_on` in their header, and the rest of their text still dates from `last_reviewed`.
 
 | | Count |
 |---|---:|
@@ -77,10 +78,10 @@ The pages were written from the code as it stood at commit `f51d16e747` on 2026-
 | Capabilities all three leaders have that AGI lacks or has in part (build now, as of 2026-12-12) | 77 |
 | System, app and engineering pages | 37 |
 | Hands-on test items (item and app) | 7200 |
-| Open gaps | 10607 |
-| Relationship map | 24994 nodes, 87851 edges |
-| Links checked / broken | 28103 / 0 |
-| References to project files checked / not found | 37184 / 82 |
+| Open gaps | 10644 |
+| Relationship map | 25176 nodes, 88189 edges |
+| Links checked / broken | 28358 / 0 |
+| References to project files checked / not found | 37794 / 213 |
 
 **How far to trust it.** Almost everything here was written by reading code; very little has been run. A second reader of the same model checked 535 statements on 48 sampled feature pages: 356 fully correct, 153 partly wrong, 16 wrong. Those pages were corrected. The other feature pages have not been re-read, so expect about one statement in three to be imprecise and about one in thirty to be wrong until they are. Details: [90-meta/review.md](90-meta/review.md).
 

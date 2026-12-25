@@ -39,7 +39,7 @@ import {
 } from '@agiworkforce/types';
 
 const PLAN_LABEL = {
-  basic: getBillingPlanPricing('basic').label,
+  premium: getBillingPlanPricing('premium').label,
   ultra: getBillingPlanPricing('ultra').label,
 } as const;
 
@@ -102,14 +102,14 @@ describe('UpgradeWelcome', () => {
   it('shows one heading, a loading status and no price or dates while activating', () => {
     billingState.subscription = { tier: 'free', status: 'active' };
     const { unmount } = render(
-      <UpgradeWelcome checkoutState="confirmed" expectedPlan="basic" sessionId={SESSION} />,
+      <UpgradeWelcome checkoutState="confirmed" expectedPlan="premium" sessionId={SESSION} />,
     );
 
     expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1);
     expect(screen.getByRole('heading', { level: 1, name: 'Checkout confirmed' })).toBeVisible();
     expect(screen.getByRole('status')).toBeInTheDocument();
     expect(screen.queryByText(/confirming/i)).toBeNull();
-    expect(receiptValue('Plan')).toBe(PLAN_LABEL.basic);
+    expect(receiptValue('Plan')).toBe(PLAN_LABEL.premium);
     expect(screen.queryByText(/\/month/)).toBeNull();
     expect(screen.getByRole('link', { name: 'Start chatting' })).toHaveAttribute('href', '/chat');
     expect(screen.getByRole('link', { name: `Try ${PRODUCT_NAMES.code}` })).toHaveAttribute(
@@ -123,7 +123,7 @@ describe('UpgradeWelcome', () => {
     vi.useFakeTimers();
     billingState.subscription = { tier: 'free', status: 'active' };
     const { unmount } = render(
-      <UpgradeWelcome checkoutState="paid" expectedPlan="basic" sessionId={SESSION} />,
+      <UpgradeWelcome checkoutState="paid" expectedPlan="premium" sessionId={SESSION} />,
     );
 
     act(() => {
@@ -132,7 +132,7 @@ describe('UpgradeWelcome', () => {
 
     expect(
       screen.getByText(
-        `Your ${PLAN_LABEL.basic} plan has not activated yet. Check its status in billing before you buy again.`,
+        `Your ${PLAN_LABEL.premium} plan has not activated yet. Check its status in billing before you buy again.`,
       ),
     ).toBeInTheDocument();
     expect(screen.queryByText(/charged/i)).toBeNull();
@@ -151,7 +151,7 @@ describe('UpgradeWelcome', () => {
     billingState.subscription = null;
     billingState.initialized = false;
     const { unmount } = render(
-      <UpgradeWelcome checkoutState="paid" expectedPlan="basic" sessionId={SESSION} />,
+      <UpgradeWelcome checkoutState="paid" expectedPlan="premium" sessionId={SESSION} />,
     );
 
     expect(welcomeRoot()).toHaveAttribute('data-phase', 'loading');
@@ -166,24 +166,26 @@ describe('UpgradeWelcome', () => {
     payments.fetchSavedPaymentMethods.mockReturnValue(new Promise(() => {}));
     billingState.subscription = { tier: 'free', status: 'active' };
     const view = render(
-      <UpgradeWelcome checkoutState="paid" expectedPlan="basic" sessionId={SESSION} />,
+      <UpgradeWelcome checkoutState="paid" expectedPlan="premium" sessionId={SESSION} />,
     );
     expect(welcomeRoot()).toHaveAttribute('data-entry', 'promote');
 
-    billingState.subscription = { tier: 'basic', status: 'active' };
-    view.rerender(<UpgradeWelcome checkoutState="paid" expectedPlan="basic" sessionId={SESSION} />);
+    billingState.subscription = { tier: 'premium', status: 'active' };
+    view.rerender(
+      <UpgradeWelcome checkoutState="paid" expectedPlan="premium" sessionId={SESSION} />,
+    );
 
     expect(welcomeRoot()).toHaveAttribute('data-phase', 'active');
     expect(welcomeRoot()).toHaveAttribute('data-reveal', 'pre');
     expect(screen.getByRole('heading', { level: 1, name: 'Payment received' })).toBeInTheDocument();
-    expect(screen.getByText(`Activating your ${PLAN_LABEL.basic} plan…`)).toBeInTheDocument();
+    expect(screen.getByText(`Activating your ${PLAN_LABEL.premium} plan…`)).toBeInTheDocument();
     expect(screen.getByRole('status')).toBeInTheDocument();
-    expect(receiptValue('Plan')).toBe(PLAN_LABEL.basic);
+    expect(receiptValue('Plan')).toBe(PLAN_LABEL.premium);
 
     await waitFor(
       () =>
         expect(
-          screen.getByRole('heading', { level: 1, name: `Welcome to ${PLAN_LABEL.basic}` }),
+          screen.getByRole('heading', { level: 1, name: `Welcome to ${PLAN_LABEL.premium}` }),
         ).toBeInTheDocument(),
       { timeout: 3_000 },
     );
@@ -194,7 +196,7 @@ describe('UpgradeWelcome', () => {
     });
     expect(document.querySelector('.uw-mark-spinner')).toBeNull();
     expect(screen.queryByText(/Activating your/)).toBeNull();
-    expect(receiptValue('Plan')).toMatch(new RegExp(`^${PLAN_LABEL.basic}, \\$\\d+/month$`));
+    expect(receiptValue('Plan')).toMatch(new RegExp(`^${PLAN_LABEL.premium}, \\$\\d+/month$`));
     view.unmount();
   });
 
@@ -215,13 +217,13 @@ describe('UpgradeWelcome', () => {
 
   it('says a period that will not renew "ends" rather than "renews"', () => {
     billingState.subscription = {
-      tier: 'basic',
+      tier: 'premium',
       status: 'active',
       current_period_end: PERIOD_END_UNIX,
       cancel_at_period_end: true,
     };
     const { unmount } = render(
-      <UpgradeWelcome checkoutState="paid" expectedPlan="basic" sessionId={SESSION} />,
+      <UpgradeWelcome checkoutState="paid" expectedPlan="premium" sessionId={SESSION} />,
     );
 
     expect(receiptValue('Ends')).toMatch(/2026/);
@@ -230,9 +232,9 @@ describe('UpgradeWelcome', () => {
   });
 
   it('omits the renewal line entirely when no period end is known', () => {
-    billingState.subscription = { tier: 'basic', status: 'active', current_period_end: null };
+    billingState.subscription = { tier: 'premium', status: 'active', current_period_end: null };
     const { unmount } = render(
-      <UpgradeWelcome checkoutState="paid" expectedPlan="basic" sessionId={SESSION} />,
+      <UpgradeWelcome checkoutState="paid" expectedPlan="premium" sessionId={SESSION} />,
     );
 
     expect(screen.getByRole('heading', { level: 1, name: /welcome to/i })).toBeInTheDocument();
@@ -242,14 +244,14 @@ describe('UpgradeWelcome', () => {
 
   it('says a card-billed plan renews on its period end', () => {
     billingState.subscription = {
-      tier: 'basic',
+      tier: 'premium',
       status: 'active',
       current_period_end: PERIOD_END_UNIX,
       cancel_at_period_end: false,
       subscription_source: 'stripe',
     };
     const { unmount } = render(
-      <UpgradeWelcome checkoutState="paid" expectedPlan="basic" sessionId={SESSION} />,
+      <UpgradeWelcome checkoutState="paid" expectedPlan="premium" sessionId={SESSION} />,
     );
 
     expect(receiptValue('Renews')).toMatch(/2026/);
@@ -258,14 +260,14 @@ describe('UpgradeWelcome', () => {
 
   it('prints no renewal wording and no date for a plan given without a purchase', () => {
     billingState.subscription = {
-      tier: 'basic',
+      tier: 'premium',
       status: 'active',
       current_period_end: PERIOD_END_UNIX,
       cancel_at_period_end: false,
       subscription_source: 'manual',
     };
     const { unmount } = render(
-      <UpgradeWelcome checkoutState="confirmed" expectedPlan="basic" sessionId={SESSION} />,
+      <UpgradeWelcome checkoutState="confirmed" expectedPlan="premium" sessionId={SESSION} />,
     );
 
     expect(screen.getByRole('heading', { level: 1, name: /welcome to/i })).toBeInTheDocument();
@@ -300,20 +302,20 @@ describe('UpgradeWelcome', () => {
   });
 
   it('names the card Stripe charges, and leaves the line out when it cannot be read', async () => {
-    billingState.subscription = { tier: 'basic', status: 'active' };
+    billingState.subscription = { tier: 'premium', status: 'active' };
     payments.fetchSavedPaymentMethods.mockResolvedValue([
       { id: 'pm_1', type: 'card', isDefault: false, card: { brand: 'mastercard', last4: '4444' } },
       { id: 'pm_2', type: 'card', isDefault: true, card: { brand: 'visa', last4: '4242' } },
     ]);
     const first = render(
-      <UpgradeWelcome checkoutState="paid" expectedPlan="basic" sessionId={SESSION} />,
+      <UpgradeWelcome checkoutState="paid" expectedPlan="premium" sessionId={SESSION} />,
     );
     await waitFor(() => expect(receiptValue('Paid with')).toBe('Visa ending in 4242'));
     first.unmount();
 
     payments.fetchSavedPaymentMethods.mockRejectedValue(new Error('unavailable'));
     const second = render(
-      <UpgradeWelcome checkoutState="paid" expectedPlan="basic" sessionId={SESSION} />,
+      <UpgradeWelcome checkoutState="paid" expectedPlan="premium" sessionId={SESSION} />,
     );
     await waitFor(() => expect(payments.fetchSavedPaymentMethods).toHaveBeenCalledTimes(2));
     expect(receiptValue('Paid with')).toBeNull();
@@ -321,20 +323,23 @@ describe('UpgradeWelcome', () => {
   });
 
   it('lists what the plan adds from the catalog, with "Try it" only where a page opens it', () => {
-    billingState.subscription = { tier: 'basic', status: 'active' };
+    billingState.subscription = { tier: 'premium', status: 'active' };
     const { unmount } = render(
-      <UpgradeWelcome checkoutState="paid" expectedPlan="basic" sessionId={SESSION} />,
+      <UpgradeWelcome checkoutState="paid" expectedPlan="premium" sessionId={SESSION} />,
     );
 
     const panel = screen.getByRole('region', { name: 'What your plan adds' });
     expect(
       within(panel).getByText(
-        `Up to ${BILLING_PLAN_PRODUCT_LIMITS.basic.monthlyDeepResearch} reports a month.`,
+        `Up to ${BILLING_PLAN_PRODUCT_LIMITS.premium.monthlyDeepResearch} reports a month.`,
       ),
     ).toBeInTheDocument();
     expect(within(panel).queryByText(/Connectors|Remote Control/)).toBeNull();
     const tryLinks = within(panel).getAllByRole('link', { name: /^Try / });
-    expect(tryLinks.map((link) => link.getAttribute('href'))).toEqual([CLOUD_CODE_PAGE_ROUTE]);
+    expect(tryLinks.map((link) => link.getAttribute('href'))).toEqual([
+      CLOUD_CODE_PAGE_ROUTE,
+      '/chat/schedules',
+    ]);
     expect(within(panel).getByRole('link', { name: 'View billing' })).toHaveAttribute(
       'href',
       '/settings/billing',
@@ -343,26 +348,21 @@ describe('UpgradeWelcome', () => {
     unmount();
   });
 
-  it('leaves out an "Also included" line that would name a single item', () => {
-    billingState.subscription = { tier: 'basic', status: 'active' };
-    const basic = render(
-      <UpgradeWelcome checkoutState="paid" expectedPlan="basic" sessionId={SESSION} />,
-    );
-    expect(screen.queryByText(/Also included/)).toBeNull();
-    basic.unmount();
-
-    billingState.subscription = { tier: 'ultra', status: 'active' };
-    const ultra = render(
-      <UpgradeWelcome checkoutState="paid" expectedPlan="ultra" sessionId={SESSION} />,
-    );
-    expect(screen.getByText(/Also included/)).toBeInTheDocument();
-    ultra.unmount();
+  it('says what else each plan includes after the tiles', () => {
+    for (const tier of ['premium', 'ultra'] as const) {
+      billingState.subscription = { tier, status: 'active' };
+      const welcome = render(
+        <UpgradeWelcome checkoutState="paid" expectedPlan={tier} sessionId={SESSION} />,
+      );
+      expect(screen.getByText(/Also included/)).toBeInTheDocument();
+      welcome.unmount();
+    }
   });
 
   it('shows the final state at once under reduced motion', () => {
-    billingState.subscription = { tier: 'basic', status: 'active' };
+    billingState.subscription = { tier: 'premium', status: 'active' };
     const { unmount } = render(
-      <UpgradeWelcome checkoutState="paid" expectedPlan="basic" sessionId={SESSION} />,
+      <UpgradeWelcome checkoutState="paid" expectedPlan="premium" sessionId={SESSION} />,
     );
 
     expect(welcomeRoot()).not.toHaveAttribute('data-reveal');
@@ -372,9 +372,9 @@ describe('UpgradeWelcome', () => {
   it('plays the welcome once per checkout session and never again on reload', async () => {
     motion.reduced = false;
     const getContext = vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(null);
-    billingState.subscription = { tier: 'basic', status: 'active' };
+    billingState.subscription = { tier: 'premium', status: 'active' };
     const first = render(
-      <UpgradeWelcome checkoutState="paid" expectedPlan="basic" sessionId={SESSION} />,
+      <UpgradeWelcome checkoutState="paid" expectedPlan="premium" sessionId={SESSION} />,
     );
 
     await waitFor(() => expect(welcomeRoot()).toHaveAttribute('data-reveal', 'play'));
@@ -386,7 +386,7 @@ describe('UpgradeWelcome', () => {
     first.unmount();
 
     const reload = render(
-      <UpgradeWelcome checkoutState="paid" expectedPlan="basic" sessionId={SESSION} />,
+      <UpgradeWelcome checkoutState="paid" expectedPlan="premium" sessionId={SESSION} />,
     );
     await waitFor(() => expect(welcomeRoot()).not.toHaveAttribute('data-reveal'));
     reload.unmount();
@@ -394,9 +394,9 @@ describe('UpgradeWelcome', () => {
 
   it('keeps the welcome hidden until it knows whether to play it', () => {
     motion.reduced = null;
-    billingState.subscription = { tier: 'basic', status: 'active' };
+    billingState.subscription = { tier: 'premium', status: 'active' };
     const { unmount } = render(
-      <UpgradeWelcome checkoutState="paid" expectedPlan="basic" sessionId={SESSION} />,
+      <UpgradeWelcome checkoutState="paid" expectedPlan="premium" sessionId={SESSION} />,
     );
 
     expect(welcomeRoot()).toHaveAttribute('data-reveal', 'pre');

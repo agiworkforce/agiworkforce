@@ -81,7 +81,8 @@ pub(crate) fn registry_from_builtins_skills_and_prompts(
     let mut reserved_names: std::collections::HashSet<String> = registry
         .commands()
         .iter()
-        .map(|command| command.name.clone())
+        .flat_map(|command| std::iter::once(&command.name).chain(&command.aliases))
+        .cloned()
         .collect();
 
     let mut prompt_commands: Vec<RegistryCommand> = prompts
@@ -243,11 +244,31 @@ fn push_plugin_command(
     ));
 }
 
-pub(crate) fn format_command_help(registry: &CommandRegistry, shortcuts: ShortcutHelp) -> String {
+/// A command one shell runs that the shared registry does not list.
+pub(crate) struct ShellCommand {
+    pub(crate) name: &'static str,
+    pub(crate) aliases: &'static [&'static str],
+    pub(crate) description: &'static str,
+}
+
+impl ShellCommand {
+    pub(crate) fn is_called(&self, name: &str) -> bool {
+        self.name == name || self.aliases.contains(&name)
+    }
+}
+
+pub(crate) fn format_command_help(
+    registry: &CommandRegistry,
+    shell_commands: &[ShellCommand],
+    shortcuts: ShortcutHelp,
+) -> String {
     use std::fmt::Write as _;
 
     let mut help = String::from("Commands:\n");
-    for cmd in registry.commands().iter().filter(|cmd| cmd.user_invocable) {
+    let shown = |cmd: &&RegistryCommand| {
+        cmd.user_invocable && !shell_commands.iter().any(|own| own.is_called(&cmd.name))
+    };
+    for cmd in registry.commands().iter().filter(shown) {
         let aliases = cmd.slash_aliases();
         let aliases = if aliases.is_empty() {
             String::new()
@@ -266,6 +287,20 @@ pub(crate) fn format_command_help(registry: &CommandRegistry, shortcuts: Shortcu
             format!("{}{}", cmd.slash_name(), argument_hint),
             cmd.description,
             aliases
+        );
+    }
+
+    for cmd in shell_commands {
+        let aliases: String = cmd
+            .aliases
+            .iter()
+            .map(|alias| format!(" (/{alias})"))
+            .collect();
+        let _ = writeln!(
+            help,
+            "  {:<22} {}{aliases}",
+            format!("/{}", cmd.name),
+            cmd.description
         );
     }
 
@@ -320,8 +355,13 @@ fn append_tui_shortcuts(help: &mut String) {
     let _ = writeln!(help, "  {:<14} Open command palette", "/");
     let _ = writeln!(
         help,
-        "  {:<14} Close the open panel, then clear the composer, then quit (twice)",
+        "  {:<14} Close the open panel, then clear the composer; twice on an empty one rewinds",
         "Esc"
+    );
+    let _ = writeln!(
+        help,
+        "  {:<14} Clear the composer, then quit when pressed twice on an empty one",
+        "Ctrl-D"
     );
     let _ = writeln!(
         help,
@@ -411,7 +451,7 @@ mod tests {
     fn cli_uses_shared_builtin_registry() {
         let commands = builtin_slash_registry_commands();
 
-        assert_eq!(commands.len(), 104);
+        assert_eq!(commands.len(), 103);
         assert_eq!(commands[0].name, "model");
         assert_eq!(
             commands
@@ -487,7 +527,7 @@ mod tests {
             Some("plugin"),
         ));
 
-        let repl_help = format_command_help(&registry, ShortcutHelp::Repl);
+        let repl_help = format_command_help(&registry, &[], ShortcutHelp::Repl);
         assert!(repl_help.contains("/model"));
         assert!(repl_help.contains("(/m)"));
         assert!(repl_help.contains("/doctor"));
@@ -496,7 +536,7 @@ mod tests {
         assert!(repl_help.contains("Run plugin lint workflow"));
         assert!(repl_help.contains("Shortcuts:"));
 
-        let tui_help = format_command_help(&registry, ShortcutHelp::Tui);
+        let tui_help = format_command_help(&registry, &[], ShortcutHelp::Tui);
         assert!(tui_help.contains("Keyboard shortcuts:"));
         assert!(tui_help.contains("Modes (cycle with Shift+Tab):"));
     }
@@ -636,6 +676,7 @@ mod tests {
             "pr-comments",
             "privacy-settings",
             "privacy-mode",
+            "continue-with-your-key",
             "continue-with-byok",
             "continue-with-cloud",
             "rate-limit-options",
@@ -647,7 +688,6 @@ mod tests {
             "think-back",
             "ultrareview",
             "upgrade",
-            "vim",
         ] {
             assert!(registry.find(name).is_some(), "/{name} must be registered");
         }

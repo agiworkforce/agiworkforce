@@ -21,6 +21,7 @@ use ratatui::Terminal;
 use crate::agent::AgentSession;
 use crate::command_registry::{
     registry_from_builtins_skills_and_prompts, CommandRegistry, CommandSource, RegistryCommand,
+    ShellCommand,
 };
 use crate::config::CliConfig;
 use crate::context::SystemContext;
@@ -1148,13 +1149,28 @@ impl TuiApp {
         }
     }
 
-    fn command_applies_here(&self, name: &str) -> bool {
-        let managed = self.session.privacy_mode == crate::agent::PrivacyMode::Managed;
+    /// Why the command called `name` does nothing in this chat, worded to
+    /// follow that name, and `None` for a command that works here.
+    fn unavailable_here(&self, name: &str) -> Option<String> {
+        use crate::agent::PrivacyMode;
         match name {
-            "effort" => self.model_reasons(),
-            "image" | "imagine" | "artifacts" | "personalize" | "route" => managed,
-            "team" | "teams" => self.session.team_manager.is_some(),
-            _ => true,
+            "effort" if !self.model_reasons() => Some(format!(
+                "has nothing to set: {} takes no effort level. /model changes the model.",
+                crate::model_catalog::display_name(&self.session.model)
+            )),
+            "image" | "artifacts" | "personalize" | "route" => {
+                let mode = self.session.privacy_mode;
+                (mode != PrivacyMode::Managed).then(|| {
+                    format!(
+                        "works in a Cloud chat, and this chat is {}. Choose a Cloud model in /model to start one.",
+                        mode.trust_word()
+                    )
+                })
+            }
+            "team" if self.session.team_manager.is_none() => {
+                Some(crate::teams::TEAMS_OFF.to_string())
+            }
+            _ => None,
         }
     }
 
@@ -1814,13 +1830,10 @@ fn approval_modal_key(
 fn run_tui_question_modal(
     terminal: &mut Terminal<CrosstermBackend<Stdout>>,
     ctx: &FrameCtx,
-    question: &str,
-    options: &[String],
+    mut overlay: crate::tui::widgets::question_overlay::QuestionOverlayState,
 ) -> Result<Option<String>> {
     use crate::tui::widgets::interactive::{InteractiveView, ViewAction};
 
-    let mut overlay =
-        crate::tui::widgets::question_overlay::QuestionOverlayState::new(question, options);
     loop {
         terminal.draw(|frame| {
             let chat_area = draw_turn_chrome(frame, ctx);
@@ -2592,7 +2605,14 @@ impl TuiApp {
         {
             return String::new();
         }
-        crate::output::format_session_credits(self.session.cost_ledger.total_usd)
+        let ledger = &self.session.cost_ledger;
+        if ledger.total_usd == 0.0
+            && self.session.total_input_tokens > 0
+            && crate::models::named::facts_unknown(&self.session.provider, &self.session.model)
+        {
+            return "price not known".to_string();
+        }
+        crate::output::format_session_credits(ledger.total_usd)
     }
 
     /// The status-line notice while it is still within its TTL.
@@ -3311,6 +3331,13 @@ fn parse_inline_md(text: &str, base_style: Style) -> Vec<Span<'static>> {
     while !remaining.is_empty() {
         if let Some(start) = remaining.find("**") {
             if let Some(end) = remaining[start + 2..].find("**") {
+                let run = start..start + 2 + end + 2;
+                let strong = pulldown_cmark::Tag::Strong;
+                if crate::markdown::literal_delimiter(&remaining, &run, &strong).is_some() {
+                    spans.push(Span::styled(remaining[..run.end].to_string(), base_style));
+                    remaining = remaining[run.end..].to_string();
+                    continue;
+                }
                 if start > 0 {
                     spans.push(Span::styled(remaining[..start].to_string(), base_style));
                 }
@@ -3607,10 +3634,11 @@ static DISCOVERED_LOCAL_MODELS: std::sync::OnceLock<
 
 /// Compose every live picker source in one place so opening, searching, and
 /// keyboard navigation cannot silently drop a dynamic source.
-fn available_picker_models() -> Vec<crate::model_catalog::Model> {
+fn available_picker_models(config: &crate::config::CliConfig) -> Vec<crate::model_catalog::Model> {
     let mut models = crate::model_catalog::catalog().all().to_vec();
     crate::models::openrouter_models::refresh_cache_if_stale();
     models.extend(crate::models::openrouter_models::load_cached_models());
+    models.extend(crate::models::named::picker_models(config));
     models.extend(crate::models::gateway_models::cached_picker_models());
     if let Some(cache) = DISCOVERED_LOCAL_MODELS.get() {
         if let Ok(local) = cache.lock() {
@@ -4764,43 +4792,97 @@ fn open_command_popup(app: &mut TuiApp) {
         .command_registry
         .commands()
         .iter()
-        .map(|rc| {
-            PopupCmd::new(
-                rc.slash_name().trim_start_matches('/'),
-                rc.description.clone(),
-            )
+        .filter(|command| {
+            !TUI_ONLY_COMMANDS
+                .iter()
+                .any(|own| own.is_called(&command.name))
+        })
+        .map(|command| {
+            PopupCmd::new(&command.name, &command.description).with_aliases(&command.aliases)
         })
         .collect();
-
-    // TUI-only interactive overlays. These open ratatui overlays that the
-    // line-based REPL can't render, so they are intentionally kept out of the
-    // shared `builtin_slash_registry_commands()` (whose REPL-coverage contract
-    // would reject them). They are still dispatched by `handle_slash_command`
-    // below, so surface them here so `/` makes them discoverable in the TUI.
-    for (name, desc) in [
-        (
-            "attach",
-            "Attach an image, PDF or Office file to the next message",
-        ),
-        ("memories", "Configure auto-memory settings"),
-        ("skills-toggle", "Enable or disable individual skills"),
-        ("title", "Configure the terminal window title"),
-        ("diff-review", "Review changed files hunk by hunk"),
-        ("dictate", "Dictate into the composer without sending"),
-        ("find", "Search this conversation's messages"),
-        (
-            "workflow",
-            "Plan a goal into steps and run them as subagents",
-        ),
-    ] {
-        if !cmds.iter().any(|c| c.name == name) {
-            cmds.push(PopupCmd::new(name, desc));
-        }
+    cmds.extend(
+        TUI_ONLY_COMMANDS
+            .iter()
+            .map(|own| PopupCmd::new(own.name, own.description).with_aliases(own.aliases)),
+    );
+    for command in &mut cmds {
+        command.unavailable = app.unavailable_here(&command.name);
     }
-
-    cmds.retain(|command| app.command_applies_here(&command.name));
     app.open_overlay(Box::new(CommandPopup::new(cmds)));
 }
+
+/// Commands `handle_slash` runs that the shared registry does not list: the
+/// line-based REPL cannot draw their overlays or keeps its own form of them.
+/// The palette and `/help` list these beside the registry, so none can be typed
+/// and miss.
+const TUI_ONLY_COMMANDS: &[ShellCommand] = &[
+    ShellCommand {
+        name: "attach",
+        aliases: &[],
+        description: "Attach an image, PDF or Office file to the next message",
+    },
+    ShellCommand {
+        name: "memories",
+        aliases: &[],
+        description: "Configure auto-memory settings",
+    },
+    ShellCommand {
+        name: "skills-toggle",
+        aliases: &[],
+        description: "Enable or disable individual skills",
+    },
+    ShellCommand {
+        name: "title",
+        aliases: &[],
+        description: "Configure the terminal window title",
+    },
+    ShellCommand {
+        name: "diff-review",
+        aliases: &[],
+        description: "Review changed files hunk by hunk",
+    },
+    ShellCommand {
+        name: "dictate",
+        aliases: &[],
+        description: "Dictate into the composer without sending",
+    },
+    ShellCommand {
+        name: "find",
+        aliases: &[],
+        description: "Search this conversation's messages",
+    },
+    ShellCommand {
+        name: "workflow",
+        aliases: &["workflows"],
+        description: "Plan a goal into steps and run them as subagents",
+    },
+    ShellCommand {
+        name: "artifacts",
+        aliases: &[],
+        description: "Browse and read your account's artifacts",
+    },
+    ShellCommand {
+        name: "connectors",
+        aliases: &[],
+        description: "Show your account's connectors and what they may do here",
+    },
+    ShellCommand {
+        name: "worktree",
+        aliases: &["wt"],
+        description: "List this repository's worktrees, or create one",
+    },
+    ShellCommand {
+        name: "trust",
+        aliases: &[],
+        description: "Show or change whether this folder is trusted",
+    },
+    ShellCommand {
+        name: "untrust",
+        aliases: &[],
+        description: "Stop trusting this folder",
+    },
+];
 
 /// Turn the `@path` tokens in a submitted message into the prompt the model
 /// receives, staging any image a mention named and reporting what was skipped.
@@ -5311,7 +5393,7 @@ fn handle_agent_picker_key(app: &mut TuiApp, key: KeyEvent) -> InputAction {
 fn handle_model_picker_key(app: &mut TuiApp, key: KeyEvent) -> InputAction {
     use super::widgets::model_picker::{handle_key, PickerAction};
 
-    let all_models = available_picker_models();
+    let all_models = available_picker_models(&app.config);
     let action = handle_key(&mut app.model_picker, key, &all_models);
 
     match action {
@@ -5432,7 +5514,7 @@ fn cycle_model(app: &mut TuiApp) {
 
     let boundary = provider_access_mode(&app.session.provider);
     let mut picker = ModelPickerState::default();
-    picker.rebuild_rows(&available_picker_models());
+    picker.rebuild_rows(&available_picker_models(&app.config));
     let candidates: Vec<(String, crate::design_system::ProviderId)> = picker
         .rows
         .iter()
@@ -5898,14 +5980,15 @@ fn streaming_markdown_tail(buffer: &str) -> Vec<Line<'static>> {
 
 fn resolve_tui_slash_command(input_command: &str, registry: &CommandRegistry) -> String {
     let normalized = input_command.to_lowercase();
-    // `/sessions` is an exact TUI/REPL runtime command; keep it from being
-    // rewritten through the registry's `/resume` compatibility alias.
-    if matches!(normalized.as_str(), "/sessions") {
-        return normalized;
+    if let Some(command) = TUI_ONLY_COMMANDS
+        .iter()
+        .find(|command| command.is_called(normalized.trim_start_matches('/')))
+    {
+        return format!("/{}", command.name);
     }
-
     registry
         .find(input_command)
+        .or_else(|| registry.find(&normalized))
         .map(RegistryCommand::slash_name)
         .unwrap_or(normalized)
 }
@@ -5923,9 +6006,17 @@ fn handle_slash(input: &str, app: &mut TuiApp) -> SlashResult {
         return SlashResult::NotSlash;
     }
 
-    let parts: Vec<&str> = input.splitn(2, ' ').collect();
-    let cmd = resolve_tui_slash_command(parts[0], &app.command_registry);
-    let arg = parts.get(1).map(|s| s.trim()).unwrap_or_default();
+    let (typed, rest) = input.split_once(char::is_whitespace).unwrap_or((input, ""));
+    let cmd = resolve_tui_slash_command(typed, &app.command_registry);
+    let arg = rest.trim();
+
+    let about_past_images = cmd == "/image" && matches!(arg, "last" | "clear" | "open");
+    if let Some(reason) = app
+        .unavailable_here(cmd.trim_start_matches('/'))
+        .filter(|_| !about_past_images)
+    {
+        return SlashResult::SystemMessage(format!("{cmd} {reason}"));
+    }
 
     match cmd.as_str() {
         "/exit" | "/quit" | "/q" => SlashResult::Quit,
@@ -5938,7 +6029,7 @@ fn handle_slash(input: &str, app: &mut TuiApp) -> SlashResult {
         "/model" | "/m" => {
             if arg.is_empty() {
                 // Open the interactive model picker overlay.
-                let all = available_picker_models();
+                let all = available_picker_models(&app.config);
                 let current = app.model_name.clone();
                 app.model_picker.open_in_mode(
                     &all,
@@ -6218,7 +6309,14 @@ fn handle_slash(input: &str, app: &mut TuiApp) -> SlashResult {
         ),
 
         "/fast" => {
-            match app.session.toggle_fast_mode(None) {
+            let toggled = match arg {
+                "on" if app.session.fast_mode => Ok(()),
+                "off" if !app.session.fast_mode => Ok(()),
+                _ => app
+                    .session
+                    .toggle_fast_mode(app.config.default.fast_model.as_deref()),
+            };
+            match toggled {
                 Ok(()) => {
                     app.sync_stats();
                     let status = fast_mode_status(
@@ -6228,7 +6326,7 @@ fn handle_slash(input: &str, app: &mut TuiApp) -> SlashResult {
                     );
                     SlashResult::SystemMessage(format!("Fast mode {status}"))
                 }
-                Err(err) => SlashResult::SystemMessage(format!("Fast mode failed: {err}")),
+                Err(err) => SlashResult::SystemMessage(format!("Fast mode unchanged: {err}")),
             }
         }
 
@@ -6238,8 +6336,7 @@ fn handle_slash(input: &str, app: &mut TuiApp) -> SlashResult {
         )),
 
         "/models" if !arg.is_empty() => SlashResult::SystemMessage(
-            crate::provider::find_model(arg)
-                .map(|model| crate::provider::format_model_detail(&model))
+            crate::provider::model_detail(arg)
                 .unwrap_or_else(|| format!("No model named {arg} in the catalog.")),
         ),
 
@@ -6381,6 +6478,7 @@ fn handle_slash(input: &str, app: &mut TuiApp) -> SlashResult {
             "{}{}",
             crate::command_registry::format_command_help(
                 &app.command_registry,
+                TUI_ONLY_COMMANDS,
                 crate::command_registry::ShortcutHelp::Tui,
             ),
             super::widgets::approval_overlay::approval_key_help()
@@ -7117,8 +7215,14 @@ fn handle_slash(input: &str, app: &mut TuiApp) -> SlashResult {
                 return SlashResult::SendMcpPrompt(input.to_string());
             }
 
+            // `/bug` is `/feedback` that is filed as a bug report.
+            let shared_name = if typed.eq_ignore_ascii_case("/bug") {
+                "/bug"
+            } else {
+                cmd.as_str()
+            };
             let shared =
-                crate::claude_parity::handle_shared_command(cmd.as_str(), arg, &mut app.session);
+                crate::claude_parity::handle_shared_command(shared_name, arg, &mut app.session);
             persist_tui_shared_ui_config(cmd.as_str(), arg, app);
 
             match shared {
@@ -7148,12 +7252,11 @@ fn handle_slash(input: &str, app: &mut TuiApp) -> SlashResult {
                     SlashResult::RunFeedback(kind, message)
                 }
                 crate::claude_parity::ParityCommandResult::NotHandled
-                    if is_command_token(parts[0]) =>
+                    if is_command_token(typed) =>
                 {
                     put_back_in_composer(app, input);
                     SlashResult::SystemMessage(format!(
-                        "Unknown command {}. /help lists the commands.",
-                        parts[0]
+                        "Unknown command {typed}. /help lists the commands."
                     ))
                 }
                 crate::claude_parity::ParityCommandResult::NotHandled => SlashResult::SendAsPrompt,
@@ -7261,7 +7364,7 @@ fn persist_tui_shared_ui_config(cmd: &str, arg: &str, app: &mut TuiApp) {
                     role: ChatRole::System,
                     text: format!(
                         "Privacy mode set to {} for this session; it could not be saved for this project: {}",
-                        app.session.privacy_mode.label(),
+                        app.session.privacy_mode.trust_word(),
                         sanitize_terminal_text(&format!("{error:#}"))
                     ),
                 });
@@ -7682,8 +7785,9 @@ async fn run_event_loop(
             sent?;
             continue;
         }
-        let queued = (!app.is_loading && !app.queued_prompts.is_empty())
-            .then(|| std::mem::take(&mut app.queued_prompts).join("\n\n"));
+        let queued = (!app.is_loading)
+            .then(|| next_queued_message(&mut app.queued_prompts))
+            .flatten();
         if queued.is_some() || event::poll(super::motion::FRAME_INTERVAL)? {
             let before = (app.input.clone(), app.cursor);
             let overlay_scope = app
@@ -8727,14 +8831,20 @@ async fn send_message_with_prompt(
                             keybindings: &app.keybindings,
                         };
                         if let crate::tui::approval_broker::ApprovalRequestKind::Question {
+                            header,
                             question,
                             options,
+                            multi_select,
                         } = &req.kind
                         {
-                            let labels: Vec<_> =
-                                options.iter().map(|option| option.label.clone()).collect();
-                            let answer =
-                                run_tui_question_modal(terminal, &approval_ctx, question, &labels)?;
+                            let overlay =
+                                crate::tui::widgets::question_overlay::QuestionOverlayState::from_agent(
+                                    header.as_deref(),
+                                    question,
+                                    options,
+                                    *multi_select,
+                                );
+                            let answer = run_tui_question_modal(terminal, &approval_ctx, overlay)?;
                             terminal.clear()?;
                             let decision = if answer.is_some() {
                                 crate::tui::approval_broker::ApprovalDecision::AllowOnce
@@ -9183,6 +9293,19 @@ fn return_queued_prompts_to_composer(app: &mut TuiApp) {
     if !queued.is_empty() {
         put_back_in_composer(app, &queued.join("\n\n"));
     }
+}
+
+/// The next message to send out of what was queued during a turn. Prompts go
+/// together; a command goes alone, because joined to a prompt it would reach
+/// the model as text.
+fn next_queued_message(queued: &mut Vec<String>) -> Option<String> {
+    let is_command = |text: &String| text.trim_start().starts_with(['/', '!']);
+    let together = match queued.first() {
+        None => return None,
+        Some(first) if is_command(first) => 1,
+        Some(_) => queued.iter().position(is_command).unwrap_or(queued.len()),
+    };
+    Some(queued.drain(..together).collect::<Vec<_>>().join("\n\n"))
 }
 
 fn put_back_in_composer(app: &mut TuiApp, text: &str) {
@@ -11154,6 +11277,7 @@ mod tests {
     #[test]
     fn slash_image_with_a_prompt_runs_a_generation() {
         let mut app = minimal_app();
+        app.session.privacy_mode = crate::agent::PrivacyMode::Managed;
         let result = handle_slash("/image a red bicycle", &mut app);
         assert!(
             matches!(result, SlashResult::RunImage(ref prompt) if prompt == "a red bicycle"),
@@ -11164,6 +11288,7 @@ mod tests {
     #[test]
     fn slash_image_without_a_prompt_explains_itself_instead_of_generating() {
         let mut app = minimal_app();
+        app.session.privacy_mode = crate::agent::PrivacyMode::Managed;
         let result = handle_slash("/image", &mut app);
         match result {
             SlashResult::SystemMessage(message) => {
@@ -11957,13 +12082,203 @@ mod tests {
     }
 
     #[test]
-    fn slash_resolution_keeps_exact_sessions_runtime_command() {
+    fn sessions_lists_the_saved_conversations_and_never_resumes_one() {
         let registry = builtin_registry();
 
         assert_eq!(
             resolve_tui_slash_command("/sessions", &registry),
-            "/sessions"
+            "/history"
         );
+    }
+
+    fn app_in(mode: crate::agent::PrivacyMode) -> TuiApp {
+        let mut app = minimal_app();
+        app.command_registry = builtin_registry();
+        app.session.privacy_mode = mode;
+        app
+    }
+
+    /// Every word a person can type as a command, with the command it names.
+    fn every_command_word() -> Vec<(String, String)> {
+        let mut words = Vec::new();
+        for command in builtin_slash_registry_commands() {
+            for word in std::iter::once(&command.name).chain(&command.aliases) {
+                words.push((word.clone(), command.name.clone()));
+            }
+        }
+        for command in TUI_ONLY_COMMANDS {
+            for word in std::iter::once(&command.name).chain(command.aliases) {
+                words.push((word.to_string(), command.name.to_string()));
+            }
+        }
+        words
+    }
+
+    fn type_and_enter(app: &mut TuiApp, text: &str) -> InputAction {
+        use crossterm::event::KeyCode;
+        for c in text.chars() {
+            handle_key_event(app, make_key(KeyCode::Char(c)));
+        }
+        handle_key_event(app, make_key(KeyCode::Enter))
+    }
+
+    // CLI-HELP-COMMAND-DISCOVERY-01
+    #[test]
+    fn help_names_every_command_word_this_window_runs_once() {
+        let app = app_in(crate::agent::PrivacyMode::Local);
+        let help = crate::command_registry::format_command_help(
+            &app.command_registry,
+            TUI_ONLY_COMMANDS,
+            crate::command_registry::ShortcutHelp::Tui,
+        );
+        let commands = help
+            .split("\nKeyboard shortcuts:")
+            .next()
+            .unwrap_or_default();
+        for command in TUI_ONLY_COMMANDS {
+            let name = format!("/{}", command.name);
+            let rows = commands
+                .lines()
+                .filter(|line| line.split_whitespace().next() == Some(name.as_str()))
+                .count();
+            assert_eq!(rows, 1, "{name}");
+            for alias in command.aliases {
+                assert!(commands.contains(&format!("(/{alias})")), "{alias}");
+            }
+        }
+    }
+
+    #[test]
+    fn return_runs_every_command_and_alias_exactly_as_typed_in_every_mode() {
+        use crate::agent::PrivacyMode;
+        let words = every_command_word();
+        assert!(words.len() > 140, "only {} words", words.len());
+        for mode in [PrivacyMode::Local, PrivacyMode::Byok, PrivacyMode::Managed] {
+            let mut app = app_in(mode);
+            for (word, command) in &words {
+                for text in [
+                    format!("/{word}"),
+                    format!("/{word} QA short"),
+                    format!("/{}", word.to_uppercase()),
+                ] {
+                    let action = type_and_enter(&mut app, &text);
+                    assert!(
+                        matches!(action, InputAction::SendMessage(ref sent) if *sent == text),
+                        "{mode:?}: {text} gave {action:?}"
+                    );
+                    assert!(app.active_overlay.is_none(), "{text} left the list open");
+                }
+                assert_eq!(
+                    resolve_tui_slash_command(
+                        &format!("/{}", word.to_uppercase()),
+                        &app.command_registry
+                    ),
+                    format!("/{command}")
+                );
+            }
+        }
+    }
+
+    #[test]
+    fn a_command_hidden_in_this_mode_says_where_it_works_and_runs_nothing() {
+        use crate::agent::PrivacyMode;
+        for mode in [PrivacyMode::Local, PrivacyMode::Byok] {
+            for (word, command) in every_command_word() {
+                let mut app = app_in(mode);
+                if app.unavailable_here(&command).is_none() {
+                    continue;
+                }
+                let SlashResult::SystemMessage(answer) =
+                    handle_slash(&format!("/{word} x"), &mut app)
+                else {
+                    panic!("{mode:?}: /{word} ran something");
+                };
+                assert!(answer.starts_with(&format!("/{command} ")), "/{word}");
+            }
+        }
+        let hidden = |mode| -> Vec<String> {
+            let app = app_in(mode);
+            builtin_slash_registry_commands()
+                .into_iter()
+                .map(|command| command.name)
+                .filter(|name| app.unavailable_here(name).is_some())
+                .collect()
+        };
+        assert_eq!(hidden(PrivacyMode::Managed), ["team"]);
+        assert_eq!(
+            hidden(PrivacyMode::Local),
+            ["route", "team", "personalize", "image"]
+        );
+    }
+
+    /// The list and the handler are written apart, so a command could run when
+    /// pasted and miss when typed.
+    #[test]
+    fn every_command_the_handler_knows_can_be_typed_in_the_list() {
+        let source = include_str!("tui_app.rs");
+        let handler = &source[source.find("fn handle_slash(").expect("handler")
+            ..source
+                .find("fn diff_review_files(")
+                .expect("end of handler")];
+        let known: std::collections::HashSet<String> = every_command_word()
+            .into_iter()
+            .map(|(word, _)| word)
+            .collect();
+        let mut seen = 0;
+        for line in handler
+            .lines()
+            .filter(|line| line.starts_with("        \"/"))
+        {
+            let names = line.split(" => ").next().unwrap_or(line);
+            for name in names.split('"').skip(1).step_by(2) {
+                if let Some(word) = name.strip_prefix('/') {
+                    assert!(known.contains(word), "/{word} cannot be typed");
+                    seen += 1;
+                }
+            }
+        }
+        assert!(seen > 90, "only {seen} names were read");
+    }
+
+    #[test]
+    fn an_unknown_command_reaches_no_model() {
+        let mut app = app_in(crate::agent::PrivacyMode::Local);
+        for text in ["/zzzz", "/zzzz do it", "/plam\nmore"] {
+            assert!(
+                matches!(handle_slash(text, &mut app), SlashResult::SystemMessage(ref m) if m.starts_with("Unknown command /")),
+                "{text}"
+            );
+        }
+        assert!(matches!(
+            handle_slash("/etc/hosts is wrong", &mut app),
+            SlashResult::SendAsPrompt
+        ));
+    }
+
+    #[test]
+    fn bug_is_filed_as_a_bug_and_feedback_as_feedback() {
+        use crate::cloud::feedback::FeedbackKind;
+        let mut app = app_in(crate::agent::PrivacyMode::Local);
+        assert!(matches!(
+            handle_slash("/bug it hangs", &mut app),
+            SlashResult::RunFeedback(FeedbackKind::Bug, ref text) if text == "it hangs"
+        ));
+        assert!(matches!(
+            handle_slash("/feedback nice", &mut app),
+            SlashResult::RunFeedback(FeedbackKind::Feedback, _)
+        ));
+    }
+
+    #[test]
+    fn a_queued_command_is_never_joined_to_a_prompt() {
+        let mut queued: Vec<String> = ["one", "two", "/cost", "!ls", "three"]
+            .map(str::to_string)
+            .to_vec();
+        let mut sent = Vec::new();
+        while let Some(text) = next_queued_message(&mut queued) {
+            sent.push(text);
+        }
+        assert_eq!(sent, ["one\n\ntwo", "/cost", "!ls", "three"]);
     }
 
     #[test]
@@ -13059,7 +13374,7 @@ mod tests {
     #[test]
     fn wrapped_body_text_keeps_a_left_gutter() {
         let line = Line::from(Span::raw(
-            "  unavailable: no credential, so this session runs local or BYOK, run login to see usage",
+            "  unavailable: no credential, so this session runs a local model or uses your key. Run login to see usage",
         ));
         let rows = crate::tui::wrap_styled_line(line, 40, 2);
         assert!(rows.len() > 1, "the fixture must actually wrap");

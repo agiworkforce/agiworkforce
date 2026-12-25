@@ -29,7 +29,7 @@ revision: "f51d16e747"
 
 ## GAP-F097-99-03
 
-**No hand-off from a voice request to a durable AGI Work task**
+**No hand-off from a voice request to a durable multi-step task**
 
 - Kind: current behaviour differs from required (read in the code; source: feature page (code reading))
 - Features: [F097-99](../../20-features/097-media-and-realtime-components/F097-99-other-items.md)
@@ -56,12 +56,12 @@ revision: "f51d16e747"
 
 ## GAP-F097-99-06
 
-**Speech output is not marked as AI-generated and the compliance table says no audio route exists**
+**Speech output (read aloud and voice mode) carries no mark that it is made with AI; the product says so in its AI Act page.**
 
 - Kind: current behaviour differs from required (read in the code; source: feature page (code reading))
 - Features: [F097-99](../../20-features/097-media-and-realtime-components/F097-99-other-items.md)
 - Detail: Affects: Read-aloud users on web and mobile. Work needed: Mark audio and correct the table.
-- Evidence: apps/web/lib/compliance/ai-act.ts:50-56; apps/web/app/api/voice/speech/route.ts:196
+- Evidence: apps/web/lib/compliance/ai-act.ts:48-56; apps/web/app/api/voice/speech/route.ts; packages/contracts/compliance/src/article50-disclosure.ts; apps/mobile/app/legal/article-50.tsx
 
 ## GAP-F097-99-07
 

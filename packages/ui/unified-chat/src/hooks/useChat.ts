@@ -42,12 +42,12 @@ import { useAgentQuestionStore } from '../components/AgentQuestionCard';
 import { useTurnNoticeStore } from '../components/TurnNotices';
 import { CONTINUE_GENERATION_INSTRUCTION, isMessageContinuable } from '../lib/continue-generation';
 import {
-  PRODUCT_NAMES,
+  LOWEST_PAID_PLAN_TIER,
   classifyManagedQuotaErrorCode,
   getModelMetadataById,
   quotaUpgradeTier,
   type ChatExecutionMode,
-  type CloudWorkMode,
+  type CloudWorkModeRequest,
 } from '@agiworkforce/types';
 import { resolveThinkingSendPolicy } from '../lib/thinkingPolicy';
 import {
@@ -829,7 +829,7 @@ export function useChat(runtime: ChatRuntime | null, options?: UseChatOptions) {
                 finishReason: 'error',
                 paywall: {
                   feature: quotaBlock.feature,
-                  requiredTier: nextTier ?? 'basic',
+                  requiredTier: nextTier ?? LOWEST_PAID_PLAN_TIER,
                   reason: event.error || quotaBlock.reason,
                   showUpgradeCta: quotaBlock.showUpgradeCta && nextTier !== null,
                   showResetTime: quotaBlock.showResetTime,
@@ -914,7 +914,7 @@ export function useChat(runtime: ChatRuntime | null, options?: UseChatOptions) {
       attachments?: File[],
       researchEnabled?: boolean,
       writingStyle?: WritingStyle,
-      workMode?: CloudWorkMode,
+      workMode?: CloudWorkModeRequest,
       projectId?: string | null,
       replacement?: SendReplacement,
       skillName?: string,
@@ -1169,7 +1169,7 @@ export function useChat(runtime: ChatRuntime | null, options?: UseChatOptions) {
                   agentActivity: startAgentActivityLocally({
                     sessionId: convId,
                     turnId: assistantMessageId,
-                    summary: `Starting ${PRODUCT_NAMES.work}`,
+                    summary: 'Starting the task',
                     startedAtMs,
                   }),
                 },

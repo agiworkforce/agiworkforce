@@ -9,7 +9,7 @@ area: "23"
 ---
 # Chrome · 23. Project workspace
 
-6 items. For each one: find it in the app, do it like a person, compare what you see with **Expected**, then record the result in `results/chrome/results.csv` under the same ID.
+6 items. Expected behaviour and where to find it; the test steps are in [docs/qa](../../../../docs/qa/INDEX.md). Compare what you see with **Expected**, then record the result in `results/chrome/results.csv` under the same ID.
 
 The line **Code** says what the code audit found and whether the code it pointed to is still there today. It is not proof that the feature works.
 
@@ -44,13 +44,6 @@ The line **Code** says what the code audit found and whether the code it pointed
 - **Needs:** live-web
 - **Where to find it:** Composer: type @ > Projects > project name (starts the chat in that project). Recent chats > More actions for a chat > Move to project (files an existing chat under a project). (labels found in the code)
 - **Needs:** a signed-in account with at least one project
-- **Steps:**
-  1. Sign in to the side panel with an account that already has at least one project.
-  2. Click the message box and type @. The menu titled Tabs and projects opens.
-  3. Under the Projects heading, click a project name. The chat is started in that project.
-  4. Look for the header chip that reads Project · followed by the project name. Type a message to start the chat, then check it appears under that project.
-  5. Click the Recent chats button, then More actions for a chat, then Move to project. Choose a project in the menu Project for this chat.
-  6. Look for the confirmation Moved to <project name>. and check the chat is now filed under that project.
 
 ## S23.09 Project instructions.
 

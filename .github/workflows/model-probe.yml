@@ -42,7 +42,7 @@ concurrency:
 jobs:
   probe-logic:
     name: Self-test the probe against a fake adapter
-    runs-on: ubuntu-24.04
+    runs-on: &linux ${{ github.event.repository.private == true && vars.AGI_RUNNERS == 'own' && 'agi-linux' || 'ubuntu-24.04' }}
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -57,7 +57,7 @@ jobs:
     name: Probe every registered model with the credentials CI holds
     needs: probe-logic
     if: github.event_name != 'pull_request'
-    runs-on: ubuntu-24.04
+    runs-on: *linux
     timeout-minutes: 30
     env:
       OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
@@ -105,7 +105,7 @@ jobs:
   shutdown-window:
     name: No reachable model shuts down within two months
     if: github.event_name != 'pull_request'
-    runs-on: ubuntu-24.04
+    runs-on: *linux
     timeout-minutes: 5
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -118,7 +118,7 @@ jobs:
 
   release-contract:
     name: The staged-release ledger matches what serves
-    runs-on: ubuntu-24.04
+    runs-on: *linux
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -151,7 +151,7 @@ jobs:
     name: Publish internal (every staged model answered in this run)
     needs: [probe-logic, probe-providers, release-contract]
     if: github.event_name != 'pull_request'
-    runs-on: ubuntu-24.04
+    runs-on: *linux
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -183,7 +183,7 @@ jobs:
     name: Canary (gated on the eval quality signal for this commit)
     needs: publish-internal
     if: github.event_name != 'pull_request'
-    runs-on: ubuntu-24.04
+    runs-on: *linux
     timeout-minutes: 15
     outputs:
       quality_state: ${{ steps.signal.outputs.state }}
@@ -233,7 +233,7 @@ jobs:
     name: Stable (every release rolls back in one command)
     needs: canary
     if: github.event_name != 'pull_request'
-    runs-on: ubuntu-24.04
+    runs-on: *linux
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1

@@ -6,6 +6,7 @@ const stripeMocks = vi.hoisted(() => ({
   retrieveSubscription: vi.fn(),
   listSubscriptions: vi.fn(),
   updateSubscription: vi.fn(),
+  createPreview: vi.fn(),
 }));
 
 const pricingMocks = vi.hoisted(() => ({
@@ -74,6 +75,7 @@ vi.mock('stripe', () => ({
       list: stripeMocks.listSubscriptions,
       update: stripeMocks.updateSubscription,
     };
+    invoices = { createPreview: stripeMocks.createPreview };
   },
 }));
 
@@ -82,6 +84,16 @@ import { createUpgradePreviewToken } from '@/lib/server/stripe-upgrade-preview-t
 
 const SECRET = 'sk_test_dummy';
 const PRORATION_DATE = Math.floor(Date.parse('2026-08-04T00:00:00.000Z') / 1000);
+
+const MAX_QUOTE = {
+  priceId: 'price_max_usd',
+  currency: 'usd',
+  dueTodayCents: 9_000,
+  taxCents: 0,
+  recurringAmountCents: 10_000,
+  recurringCurrency: 'usd',
+  recurringTaxBehavior: 'exclusive' as const,
+};
 
 function request(body: Record<string, unknown>) {
   return new NextRequest('https://agiworkforce.com/api/upgrade', {
@@ -96,15 +108,15 @@ describe('POST /api/upgrade, stale plan_tier vs the live Stripe price', () => {
     vi.clearAllMocks();
     // The window this test exists for. /api/upgrade does not write plan_tier.
     // the webhook does, so the column lags Stripe. Here the DB still says
-    // `basic` while Stripe is already on ultra. `basic -> premium` passes the
+    // `premium` while Stripe is already on ultra. `premium -> max` passes the
     // early DB check as a genuine upgrade, which is exactly why the live price
-    // has to be re-checked: against it this is ultra -> premium, a downgrade.
+    // has to be re-checked: against it this is ultra -> max, a downgrade.
     dbMocks.query.mockImplementation(async (sql: string) => {
       if (sql.includes('from subscriptions')) {
         return [
           {
             status: 'active',
-            plan_tier: 'basic',
+            plan_tier: 'premium',
             stripe_subscription_id: 'sub_live123',
             stripe_customer_id: 'cus_123',
           },
@@ -132,29 +144,30 @@ describe('POST /api/upgrade, stale plan_tier vs the live Stripe price', () => {
       },
     });
     pricingMocks.getPriceSelectionForCurrency.mockResolvedValue({
-      priceId: 'price_premium_usd',
+      priceId: 'price_max_usd',
       currency: 'usd',
-      amountMinor: 2_000,
+      amountMinor: 10_000,
     });
   });
 
   it('refuses a downgrade that the stale DB tier would have read as an upgrade', async () => {
     // always_invoice would return the difference as customer balance rather than
     // a refund, leaving someone who had just paid the full jump to Ultra
-    // sitting on Premium with the money stuck as credit.
+    // sitting on Max with the money stuck as credit.
     const response = await POST(
       request({
-        plan: 'premium',
+        plan: 'max',
         billingInterval: 'monthly',
         previewToken: createUpgradePreviewToken(
           {
             userId: 'user_123',
-            plan: 'premium',
+            plan: 'max',
             billingInterval: 'monthly',
             stripeSubscriptionId: 'sub_live123',
             seats: 1,
             promotionCodeId: null,
             prorationDate: PRORATION_DATE,
+            quote: MAX_QUOTE,
           },
           SECRET,
         ),
@@ -162,7 +175,7 @@ describe('POST /api/upgrade, stale plan_tier vs the live Stripe price', () => {
     );
 
     expect(response.status).toBe(400);
-    expect(JSON.stringify(await response.json())).toMatch(/cannot upgrade from ultra to premium/i);
+    expect(JSON.stringify(await response.json())).toMatch(/cannot upgrade from ultra to max/i);
     expect(stripeMocks.updateSubscription).not.toHaveBeenCalled();
   });
 });
@@ -207,6 +220,11 @@ describe('POST /api/upgrade, a yearly Premium subscription moving to a plan sold
       currency: 'usd',
       amountMinor: 10_000,
     });
+    stripeMocks.createPreview.mockResolvedValue({
+      currency: 'usd',
+      starting_balance: 0,
+      lines: { data: [{ amount: -1_000 }, { amount: 10_000 }] },
+    });
     stripeMocks.updateSubscription.mockResolvedValue({
       pending_update: null,
       items: { data: [{ price: { id: 'price_max_usd' }, quantity: 1 }] },
@@ -227,6 +245,7 @@ describe('POST /api/upgrade, a yearly Premium subscription moving to a plan sold
             seats: 1,
             promotionCodeId: null,
             prorationDate: PRORATION_DATE,
+            quote: MAX_QUOTE,
           },
           SECRET,
         ),

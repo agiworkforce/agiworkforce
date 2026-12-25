@@ -1,0 +1,54 @@
+.head {
+  display: grid;
+  gap: 1.5rem 4rem;
+  padding-block: clamp(3rem, 2rem + 3vw, 5.5rem) clamp(2rem, 1.5rem + 1.6vw, 3.25rem);
+}
+
+.head > h1 {
+  max-inline-size: 9.5em;
+}
+
+.lead {
+  display: grid;
+  gap: 1.5rem;
+  align-content: end;
+}
+
+[data-site] .developers {
+  max-inline-size: 28rem;
+}
+
+.reading {
+  display: grid;
+  gap: 2rem 3rem;
+  padding-block: 4.5rem;
+}
+
+.reading p {
+  font-size: var(--s-t-small);
+  line-height: 1.6;
+  text-wrap: pretty;
+}
+
+@media (min-width: 860px) {
+  .head {
+    grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+  }
+
+  .developers {
+    grid-area: 2 / 1;
+    align-self: end;
+  }
+
+  .lead {
+    grid-area: 1 / 2 / span 2;
+  }
+
+  .reading {
+    grid-template-columns: 15rem repeat(2, minmax(0, 1fr));
+  }
+
+  .reading > h2 {
+    grid-row: span 2;
+  }
+}

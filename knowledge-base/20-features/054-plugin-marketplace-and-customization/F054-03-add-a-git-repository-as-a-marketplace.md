@@ -13,6 +13,7 @@ basis: "code inspection"
 second_reader: "not sampled: statements are code readings that nobody has re-checked"
 last_reviewed: "2026-11-24"
 revision: "f51d16e747"
+corrected_on: "2026-12-25"
 ---
 # F054-03 Add a git repository as a marketplace
 
@@ -85,7 +86,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 2. The surface sends it to the server, which checks it is a public GitHub address, fetches the manifest, validates and scans it.
 3. On success the source appears with its plugin count and the plugins show in the list under that source.
 4. Pick a plugin and install it (F054-06 shows what it includes).
-5. Later use refresh to re-read the repository, or remove to forget it.
+5. Later use refresh to re-read the repository, or Remove marketplace to forget it. On Web, Remove marketplace is in the plugin list of that marketplace and in Add marketplace; it asks first and names the plugins that leave.
 
 **What the person sees and gets**
 
@@ -106,7 +107,7 @@ From reading the code. Not a test result.
 - POST /api/plugins/marketplaces: CSRF check, rate limit 20 per minute per user (fail-closed), strict body (repositoryUrl up to 2000 characters, ref and name up to 200), audit event 'plugin_marketplace_changed' (apps/web/app/api/plugins/marketplaces/route.ts:39-76; apps/web/lib/rate-limit.ts:519-523; packages/contracts/cloud-contracts/src/plugin-marketplaces.ts:172-178).
 - Service: only public github.com URLs (else 'Only public github.com repository URLs are supported.' as a 422), fetch manifest, check connectors against the known connector catalogue, scan, refuse if the scan blocks, upsert the source by canonical URL, replace entries, write dependency declarations, review permission changes in one transaction (apps/web/lib/services/plugin-marketplace-service.ts:839-897, 598-611).
 - Refresh and remove endpoints exist (apps/web/app/api/plugins/marketplaces/[id]/route.ts; apps/web/app/api/plugins/marketplaces/[id]/refresh) with route tests (apps/web/app/api/plugins/marketplaces/__tests__/route.test.ts:198-250).
-- Web adapter addMarketplace, refreshMarketplace, removeMarketplace (apps/web/features/directory/hooks/useDirectoryAdapter.ts:1544, 1906, 1922).
+- Web adds, refreshes and removes a marketplace from the plugin directory (packages/ui/ui/src/directory/DirectoryPanel.tsx:852-870; AddMarketplaceDialog.tsx; apps/web/features/directory/hooks/useDirectoryAdapter.ts).
 - CLI add, sources, remove, browse, show, get (apps/cli/src/lib.rs:7499-7617); owner/repo shorthand is converted to a URL by marketplace_repository_url (apps/cli/src/lib.rs:2765-2766).
 - VS Code add, refresh and remove source (apps/extension-vscode/src/features/surfaces/accountMarketplaceSources.ts:55-105).
 

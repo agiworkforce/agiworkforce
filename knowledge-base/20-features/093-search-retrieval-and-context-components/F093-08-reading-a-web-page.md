@@ -103,7 +103,7 @@ From reading the code. Not a test result.
 - Only http and https; embedded user name or password is refused; cookie and authorization headers are never sent [apps/web/lib/url-fetch/guarded-fetch.ts:67, 91-95].
 - Each hop is resolved and checked as public before the request; redirects are followed manually up to 5, each re-checked [guarded-fetch.ts:107-205].
 - Private and internal addresses refused by the egress policy, which also pins the checked addresses for the request [apps/web/lib/egress-policy.ts:271-300].
-- Limits: 10 s, 1.5 MB (10 MB for documents), 20,000 characters returned, 5 redirects; 5 reads per chat turn, 15 per AGI Work turn [url-fetch-tool.ts:30-46; tool-loop.ts:4673-4677].
+- Limits: 10 s, 1.5 MB (10 MB for documents), 20,000 characters returned, 5 redirects; 5 reads per chat turn, 15 per multi-step task turn [url-fetch-tool.ts:30-46; tool-loop.ts:4673-4677].
 - Content types: HTML, XHTML, plain text, Markdown, JSON; PDF and Word, Excel or PowerPoint files go through a document reader [url-fetch-tool.ts:46-55, 499-512, 601-628].
 - Title, description and publication date are read from the page's own metadata for HTML [url-fetch-tool.ts:684-700].
 - Domain policy: a URL outside allowed sites is refused, and a redirect that leaves the allowed sites is refused with a clear message [url-fetch-tool.ts:560-570, 588-600].
@@ -195,7 +195,7 @@ From reading the code. Not a test result.
 | Account | Signed-in Cloud account. |
 | Permissions | Same gate as web search (canUseWebSearch clears web_fetch) and the tool-approval policy [request-processor.ts:5249-5252; doc: docs/decisions/2026-09-10-managed-gateway-routes.md:44-51]. |
 | Subscription | none found in the code for fetch itself; the voice tools offer url_fetch only when the tier policy allows search [apps/web/lib/voice/live-voice-tools.ts:398]. |
-| Limits and metering | 5 per chat turn, 15 per AGI Work turn; 10 s; 1.5 MB or 10 MB for documents; 20,000 characters; 5 redirects [url-fetch-tool.ts:30-46]. No metering found. |
+| Limits and metering | 5 per chat turn, 15 per multi-step task turn; 10 s; 1.5 MB or 10 MB for documents; 20,000 characters; 5 redirects [url-fetch-tool.ts:30-46]. No metering found. |
 | Feature flags | web_fetch request flag, kill switch shared with web search [request-processor.ts:710, 5249-5252]. |
 | Model compatibility | Needs a tools-capable model and a streaming request [request-processor.ts:2625-2634]. |
 | Provider restrictions | none found in the code besides the native-fetch substitution above. |

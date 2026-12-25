@@ -116,3 +116,41 @@ describe('ScheduleTriggersPanel signing secret', () => {
     expect(example).toHaveTextContent('x-agi-signature: sha256=$sig');
   });
 });
+
+describe('ScheduleTriggersPanel when the list cannot be read', () => {
+  it('stops the reading spinner and offers a retry that reads again', async () => {
+    fetchMock.mockImplementationOnce(async () => json({ error: 'unexpected' }, 503));
+    const { container } = render(
+      <ScheduleTriggersPanel scheduleId="task-1" scheduleName="Billing" />,
+    );
+    const details = container.querySelector('details');
+    details!.open = true;
+    fireEvent(details!, new Event('toggle'));
+
+    const retry = await screen.findByRole('button', { name: 'Retry' });
+    expect(screen.queryByText('Reading triggers…')).not.toBeInTheDocument();
+
+    fireEvent.click(retry);
+    expect(await screen.findByText('Invoices')).toBeInTheDocument();
+  });
+});
+
+describe('ScheduleTriggersPanel after the session ended', () => {
+  it('says so and offers the way to sign in', async () => {
+    fetchMock.mockImplementation(async () => json({ error: { message: 'Unauthorized' } }, 401));
+    const { container } = render(
+      <ScheduleTriggersPanel scheduleId="task-1" scheduleName="Billing" />,
+    );
+    const details = container.querySelector('details');
+    details!.open = true;
+    fireEvent(details!, new Event('toggle'));
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'Your session has expired. Sign in again to continue.',
+    );
+    expect(screen.getByRole('link', { name: 'Sign in again' })).toHaveAttribute(
+      'href',
+      expect.stringContaining('/login?redirectTo='),
+    );
+  });
+});

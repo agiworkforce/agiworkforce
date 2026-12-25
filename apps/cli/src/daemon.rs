@@ -166,7 +166,7 @@ async fn resolve_trigger_model(
     };
     if trust_mode != agiworkforce_model_registry::TrustMode::ManagedCloud {
         bail!(
-            "Auto trigger profile '{}' requires the managed_cloud provider until credential-aware BYOK fallback admission is implemented. Configure a concrete BYOK model for this trigger.",
+            "Auto trigger profile '{}' needs the managed_cloud provider, because Auto cannot yet choose among the models your own key can use. Configure one of them for this trigger.",
             requested
         );
     }
@@ -1886,7 +1886,9 @@ mod tests {
             .await
             .expect_err("BYOK Auto must not guess which provider credential is available");
 
-        assert!(error.to_string().contains("credential-aware BYOK"));
+        assert!(error
+            .to_string()
+            .contains("Configure one of them for this trigger"));
     }
 
     #[tokio::test]

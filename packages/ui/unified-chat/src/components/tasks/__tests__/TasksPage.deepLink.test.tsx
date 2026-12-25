@@ -42,7 +42,7 @@ describe('TasksPage deep link', () => {
           openConversation: vi.fn(),
           conversationTitle: () => undefined,
           notifyError: vi.fn(),
-          startWork: vi.fn(),
+          newChat: vi.fn(),
           rerunWork: vi.fn(),
         }}
         initialRunId={LINKED_RUN_ID}
@@ -63,7 +63,7 @@ describe('TasksPage deep link', () => {
           openConversation: vi.fn(),
           conversationTitle: () => undefined,
           notifyError: vi.fn(),
-          startWork: vi.fn(),
+          newChat: vi.fn(),
           rerunWork: vi.fn(),
         }}
       />,

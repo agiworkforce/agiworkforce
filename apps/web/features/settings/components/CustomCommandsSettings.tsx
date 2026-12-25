@@ -176,7 +176,7 @@ function CommandFormModal({ open, onClose, initial, commands }: CommandFormModal
               )}
               aria-describedby={errors.description ? 'cmd-description-error' : undefined}
               aria-invalid={!!errors.description}
-              maxLength={110}
+              maxLength={100}
             />
             <p className="text-xs text-muted-foreground text-end">{description.length}/100</p>
             {errors.description && (

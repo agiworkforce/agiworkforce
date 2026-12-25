@@ -289,7 +289,7 @@ vi.mock('../../components/research/ResearchPanel', async (importOriginal) => ({
 vi.mock('@shared/components/agi/SidebarWordmark', () => ({ SidebarWordmark: () => null }));
 
 import WebChatPage from '../WebChatPage';
-import { AGI_WORK_MODE, useChatStore } from '@shared/stores/web-chat-store';
+import { useChatStore } from '@shared/stores/web-chat-store';
 
 const workspaceFixture = createWebChatWorkspaceFixture();
 const PHONE = { width: 390, height: 844 };
@@ -416,8 +416,13 @@ describe('WebChatPage empty state on a new account', () => {
     expect(screen.getByTestId('home-starters')).toBeInTheDocument();
   });
 
-  it('hides the starters in Work mode', async () => {
-    useChatStore.getState().setComposerToggles({ workMode: AGI_WORK_MODE }, null);
+  it('hides the starters while a past task is loaded to run again', async () => {
+    useChatStore
+      .getState()
+      .setComposerToggles(
+        { taskRerun: { constraints: '', deliverable: '', excludedTools: [] } },
+        null,
+      );
     await renderAt(DESKTOP);
 
     await screen.findByTestId('chat-composer');

@@ -16,7 +16,7 @@ import {
   savePreferenceNamespace,
 } from '@/services/preferences';
 
-export const WEB_SECURITY_URL = 'https://agiworkforce.com/settings/security';
+export const WEB_SECURITY_PATH = '/settings/security';
 
 export type SessionTimeoutMinutes = number;
 

@@ -7,7 +7,7 @@ revision: "f51d16e747"
 ---
 # Gaps: 81. Free / Basic / Pro / Max 5x / Max 20x planning structure
 
-89 open gaps that touch this area. Area page: [20-features/081-free-basic-pro-max-5x-max-20x-planning-structure](../../20-features/081-free-basic-pro-max-5x-max-20x-planning-structure/README.md).
+88 open gaps that touch this area. Area page: [20-features/081-free-basic-pro-max-5x-max-20x-planning-structure](../../20-features/081-free-basic-pro-max-5x-max-20x-planning-structure/README.md).
 
 ## CMP-C14
 
@@ -248,7 +248,7 @@ revision: "f51d16e747"
 
 ## GAP-CAP-subscriptions-and-plans-01
 
-**Free plan with limited usage: Two seen defects: Free upgrade page shows a usage meter against the owner decision (W-16, W-18). Known flaw: Free allowance is above Basic in some windows (audit/registers/known-flaws.md PLAN-PAID-ALLOWANCES-BELOW-FREE-01).**
+**Free plan with limited usage: Two seen defects: Free upgrade page shows a usage meter against the owner decision (W-16, W-18).**
 
 - Kind: behind a competitor (competitor evidence; source: competitor trace)
 - Features: [F081-01](../../20-features/081-free-basic-pro-max-5x-max-20x-planning-structure/F081-01-plan-catalog-and-plan-lineup.md), [F081-04](../../20-features/081-free-basic-pro-max-5x-max-20x-planning-structure/F081-04-feature-access-by-plan.md)
@@ -266,7 +266,7 @@ revision: "f51d16e747"
 
 ## GAP-CAP-subscriptions-and-plans-03
 
-**Annual billing for individual plans: No yearly price for Basic, Premium, Max or Ultra.**
+**Annual billing for individual plans: No yearly price for Premium, Max or Ultra.**
 
 - Kind: behind a competitor (competitor evidence; source: competitor trace)
 - Features: [F081-06](../../20-features/081-free-basic-pro-max-5x-max-20x-planning-structure/F081-06-pricing-billing-cadence-upgrades-and-downgrades.md), [F083-01](../../20-features/083-billing-and-subscription-screens/F083-01-compare-plans-and-pick-monthly-or-yearly.md)
@@ -275,7 +275,7 @@ revision: "f51d16e747"
 
 ## GAP-CAP-subscriptions-and-plans-04
 
-**Plan comparison and plan-gated feature explanations: Seen defect: Basic plan card 'What changes' omits scheduled tasks (W-16). Mobile list partial (MP9). Chrome unverified.**
+**Plan comparison and plan-gated feature explanations: Mobile list partial (MP9). Chrome unverified.**
 
 - Kind: behind a competitor (competitor evidence; source: competitor trace)
 - Features: [F081-01](../../20-features/081-free-basic-pro-max-5x-max-20x-planning-structure/F081-01-plan-catalog-and-plan-lineup.md), [F081-04](../../20-features/081-free-basic-pro-max-5x-max-20x-planning-structure/F081-04-feature-access-by-plan.md), [F083-01](../../20-features/083-billing-and-subscription-screens/F083-01-compare-plans-and-pick-monthly-or-yearly.md)
@@ -486,7 +486,7 @@ revision: "f51d16e747"
 
 - Kind: current behaviour differs from required (read in the code; source: feature page (code reading))
 - Features: [F081-02](../../20-features/081-free-basic-pro-max-5x-max-20x-planning-structure/F081-02-usage-allowance-and-the-multiplier-baseline-5x-15x.md)
-- Detail: Affects: Free and Basic users if they can reach a flagship-class route; Premium users. Work needed: Establish whether Free and Basic can ever route to flagship-class models; align code and display
+- Detail: Affects: Free users if they can reach a flagship-class route; Premium users. Work needed: Establish whether Free can ever route to flagship-class models; align code and display
 - Evidence: apps/web/lib/server/managed-usage-policy.ts:117-119; packages/contracts/types/src/managed-usage-limits.ts:254-262
 
 ## GAP-F081-02-04
@@ -500,7 +500,7 @@ revision: "f51d16e747"
 
 ## GAP-F081-02-05
 
-**Free credit numbers are larger than Basic in every window by design, so there is no multiplier from Free to Basic**
+**Free credit numbers are not below Premium in any window until the paid allowances are set, so there is no multiplier from Free to Premium**
 
 - Kind: current behaviour differs from required (read in the code; source: feature page (code reading))
 - Features: [F081-02](../../20-features/081-free-basic-pro-max-5x-max-20x-planning-structure/F081-02-usage-allowance-and-the-multiplier-baseline-5x-15x.md)
@@ -545,7 +545,7 @@ revision: "f51d16e747"
 
 ## GAP-F081-03-03
 
-**Draft expectation that Basic gets 3 answers at once is wrong: Basic is 1; Premium 3; Max 5; Ultra 10**
+**Answers at once by plan: Free is 1; Premium 3; Max 5; Ultra 10**
 
 - Kind: current behaviour differs from required (read in the code; source: feature page (code reading))
 - Features: [F081-03](../../20-features/081-free-basic-pro-max-5x-max-20x-planning-structure/F081-03-per-plan-limits.md)
@@ -781,15 +781,6 @@ revision: "f51d16e747"
 
 ## GAP-F081-07-04
 
-**The web Usage page still says purchased credits don't expire, while web packs expire after 12 months**
-
-- Kind: current behaviour differs from required (read in the code; source: feature page (code reading))
-- Features: [F081-07](../../20-features/081-free-basic-pro-max-5x-max-20x-planning-structure/F081-07-trials-promotions-credits-and-overage.md)
-- Detail: Affects: Web Usage page. Work needed: Use purchasedCreditLifetimeLine in UsageSection, as TopUpPanel and the mobile Usage page do.
-- Evidence: apps/web/features/settings/sections/UsageSection.tsx:410-411 vs packages/contracts/types/src/billing-topups.ts WEB_PURCHASED_CREDIT_EXPIRY_RULE
-
-## GAP-F081-07-05
-
 **Tauri desktop has no overage switch or promotion box**
 
 - Kind: current behaviour differs from required (read in the code; source: feature page (code reading))
@@ -797,7 +788,7 @@ revision: "f51d16e747"
 - Detail: Affects: Tauri desktop (internal). Work needed: Wire it or record that the public Electron Desktop shows the web app instead.
 - Evidence: only CreditTopUp.tsx and status labels found
 
-## GAP-F081-07-06
+## GAP-F081-07-05
 
 **Mobile trial and top-up UI is switched off**
 
@@ -806,7 +797,7 @@ revision: "f51d16e747"
 - Detail: Affects: Mobile. Work needed: Owner switch-on and store products (brief S81.23).
 - Evidence: apps/mobile/lib/v1FeatureFlags.ts:6
 
-## GAP-F081-07-07
+## GAP-F081-07-06
 
 **No overage, promotion or trial control on CLI, VS Code or Chrome**
 
@@ -815,7 +806,7 @@ revision: "f51d16e747"
 - Detail: Affects: CLI, VS Code, Chrome. Work needed: Decide whether these surfaces link to web Billing and add that link.
 - Evidence: no matches in apps/cli, apps/extension-vscode, apps/extension beyond status text
 
-## GAP-F081-07-08
+## GAP-F081-07-07
 
 **No file records a run of the tests or a live check of this feature**
 

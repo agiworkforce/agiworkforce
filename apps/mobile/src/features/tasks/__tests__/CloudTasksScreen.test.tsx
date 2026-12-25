@@ -296,7 +296,7 @@ describe('Cloud tasks screen', () => {
     expect(objective.props.value).toBe(FULL_GOAL.trim());
     expect(mockStartCloudWorkRun).not.toHaveBeenCalled();
 
-    fireEvent.press(await findByLabelText('Start task'));
+    fireEvent.press(await findByLabelText('Run again'));
     await waitFor(() =>
       expect(mockStartCloudWorkRun).toHaveBeenCalledWith(
         expect.objectContaining({ goal: FULL_GOAL.trim() }),

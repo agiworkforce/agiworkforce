@@ -96,13 +96,15 @@ function quoted(label: string | null | undefined, fallback: string): string {
  * - The same transaction revokes the chat's share links
  *   (revokeSharesOfDeletedConversations) and a restore does not reissue them,
  *   so the copy says they stay off.
+ * - It also deletes the rows of pages published from the chat
+ *   (unpublishArtifactsForConversations), which a restore cannot bring back.
  * - Schedules are deliberately NOT named: `scheduled_tasks` has no conversation
  *   column, so no schedule can be bound to a conversation in the first place.
  */
 export function conversationDeleteConfirm(title: string | null | undefined) {
   return {
     title: 'Delete chat?',
-    description: `${quoted(title, 'This chat')} and its messages move to Recently deleted in Settings, where you can restore them for 30 days. Its share links stop working and stay off if you restore it. Images and videos made here stay in your library.`,
+    description: `${quoted(title, 'This chat')} and its messages move to Recently deleted in Settings, where you can restore them for 30 days. Its share links stop working and stay off if you restore it. Pages published from it are deleted for good. Images and videos made here stay in your library.`,
     confirmLabel: 'Delete chat',
   } satisfies DestructiveConfirmCopy;
 }

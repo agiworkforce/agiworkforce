@@ -1,6 +1,10 @@
+import { Plus } from 'lucide-react';
 import { PageAnchor, PageLink } from '@shared/components/layout/EmbeddedPage';
 
-import { Header } from '@shared/components/layout/Header';
+import { SitePage } from '@/features/site/components/SitePage';
+import { ReleaseLog } from '@/features/site/company/ReleaseLog';
+import { byMonth } from '@/features/site/company/release-lines';
+import styles from '@/features/site/company/release-notes.module.css';
 import { releasePath } from '@/lib/changelog-entries';
 import {
   POLICY_PUBLICATION_FLOOR,
@@ -8,15 +12,6 @@ import {
   policyChangeTitle,
   policyChanges,
 } from '@/lib/legal/policy-archive';
-import { MarketingFooter } from '@/features/marketing/components/MarketingFooter';
-import {
-  Ledger,
-  Prose,
-  Section,
-  Stack,
-  type LedgerRow,
-} from '@/features/marketing/components/system';
-import { FactLine, PageHero } from '@/features/marketing/components/pages/surfaces/Shared';
 import { DOC_MATURITIES, type DocMaturity } from '@/lib/support/doc-metadata';
 
 import { ATOM_MEDIA_TYPE, CHANGELOG_FEED_PATH } from './changelog-feed';
@@ -63,148 +58,167 @@ const LEDE = [
     : []),
 ].join(' ');
 
-const POLICY_CHANGES = policyChanges();
+const POLICY_MONTHS = byMonth(policyChanges());
 
-function releaseRows(notes: Notes): LedgerRow[] {
-  return notes.map((note) => ({
-    label: (
-      <Stack gap="tight">
-        <RelativeDate date={note.date} />
-        <span>{releaseStateLine(note)}</span>
-      </Stack>
-    ),
-    value: (
-      <Stack gap="tight">
-        <PageLink href={releasePath(note)} className="agi-ds-link">
-          <strong>{note.headline}</strong>
-        </PageLink>
-        {note.body.map((line) => (
-          <span key={line}>{line}</span>
-        ))}
-      </Stack>
-    ),
-  }));
+function LogOf({ notes, name }: { notes: Notes; name: string }) {
+  return (
+    <ReleaseLog
+      name={name}
+      entries={notes.map((note) => ({
+        ...note,
+        href: releasePath(note),
+        state: releaseStateLine(note),
+      }))}
+    />
+  );
+}
+
+function Facts({ facts }: { facts: readonly string[] }) {
+  return (
+    <ul className="s-chips" aria-label="In this record">
+      {facts.map((fact) => (
+        <li key={fact} className="s-chip" data-raised="">
+          {fact}
+        </li>
+      ))}
+    </ul>
+  );
 }
 
 export function ReleaseNotesPage({ titleId }: { titleId: string }) {
   return (
-    <div data-design="agi" className="agi-ds-page">
-      <Header />
-      <main id="main-content">
-        <PageHero
-          id={titleId}
-          eyebrow="Release notes"
-          title="What shipped, and when."
-          lede={
-            <>
-              {LEDE}{' '}
-              <PageAnchor
-                href={CHANGELOG_FEED_PATH}
-                rel="alternate"
-                type={ATOM_MEDIA_TYPE}
-                className="agi-ds-link"
-              >
-                Subscribe with the Atom feed
-              </PageAnchor>
-              .
-            </>
-          }
-          ctas={[]}
-        />
+    <SitePage>
+      <section className={`s-wrap ${styles['hero']}`} aria-labelledby={titleId}>
+        <h1 className="s-hero" id={titleId}>
+          What shipped, and when.
+        </h1>
+        <div className={styles['lead']}>
+          <p className="s-lead">
+            {LEDE}{' '}
+            <PageAnchor
+              href={CHANGELOG_FEED_PATH}
+              rel="alternate"
+              type={ATOM_MEDIA_TYPE}
+              className="s-link"
+            >
+              Subscribe with the Atom feed
+            </PageAnchor>
+            .
+          </p>
+          <EmbeddedVariant
+            standard={<Facts facts={heroFacts(RELEASE_NOTES)} />}
+            embedded={<Facts facts={heroFacts(SHOWN_IN_APP)} />}
+          />
+        </div>
+      </section>
 
+      <section
+        id="releases"
+        className={`s-wrap ${styles['releases']}`}
+        aria-labelledby="agi-release-notes-releases-title"
+      >
+        <h2 className="s-h1" id="agi-release-notes-releases-title">
+          Releases, newest first.
+        </h2>
         <EmbeddedVariant
-          standard={<FactLine facts={heroFacts(RELEASE_NOTES)} />}
-          embedded={<FactLine facts={heroFacts(SHOWN_IN_APP)} />}
+          standard={<LogOf notes={RELEASE_NOTES} name="log" />}
+          embedded={<LogOf notes={SHOWN_IN_APP} name="log" />}
         />
+      </section>
 
-        <Section id="releases" labelledBy="agi-release-notes-releases-title" rule>
-          <Stack gap="loose">
-            <h2 className="agi-ds-h2" id="agi-release-notes-releases-title">
-              Releases, newest first.
+      {HAS_FORTHCOMING ? (
+        <section
+          id="forthcoming"
+          className="s-mist"
+          aria-labelledby="agi-release-notes-forthcoming-title"
+        >
+          <div className={`s-wrap ${styles['forthcoming']}`}>
+            <h2 className="s-h1" id="agi-release-notes-forthcoming-title">
+              Forthcoming.
             </h2>
-            <EmbeddedVariant
-              standard={<Ledger caption="Releases" rows={releaseRows(RELEASE_NOTES)} />}
-              embedded={<Ledger caption="Releases" rows={releaseRows(SHOWN_IN_APP)} />}
-            />
-          </Stack>
-        </Section>
+            <ul aria-label="Forthcoming" className="s-plain">
+              {FORTHCOMING.map((row) => (
+                <li key={row.item}>
+                  <strong>{row.item}</strong>
+                  <span>{`${row.detail} Target: ${row.target}.`}</span>
+                </li>
+              ))}
+            </ul>
+          </div>
+        </section>
+      ) : null}
 
-        <Section id="policy-changes" labelledBy="agi-release-notes-policy-title" rule ground="2">
-          <Stack gap="loose">
-            <Stack gap="tight">
-              <h2 className="agi-ds-h2" id="agi-release-notes-policy-title">
-                Policy changes, newest first.
-              </h2>
-              <Prose>
-                We began keeping dated version histories for our policies on 21 September 2026.
-                Every revision after that day that moves a policy&rsquo;s date is listed here with
-                the date and what changed, and so is the first version of every policy introduced
-                after that day, and so are that day&rsquo;s revisions of the privacy policy, the
-                mobile app&rsquo;s terms and privacy policy, the subprocessor list and the trust
-                posture. A correction that leaves a policy&rsquo;s date unchanged is not listed. The
-                subprocessor list is one of these policies, so a subprocessor added or replaced
-                since 21 September 2026 is listed here with the date the list changed. The Atom feed
-                carries these and the releases above.
-              </Prose>
-              <Prose>
-                A policy&rsquo;s date is the day its text was settled, not the day it was published
-                on this site, which can be later. On {POLICY_PUBLICATION_FLOOR.label} this site was
-                still serving versions dated before 21 September 2026, so no version listed here
-                with a date before {POLICY_PUBLICATION_FLOOR.label} had been published on this site
-                before that day. The window to object to a new subprocessor, set in{' '}
-                <PageLink href="/dpa#s-05" className="agi-ds-link">
-                  section 05 of our data processing addendum
-                </PageLink>
-                , runs from the day the change is first published on{' '}
-                <PageLink href="/subprocessors" className="agi-ds-link">
-                  /subprocessors
-                </PageLink>
-                , not from the date listed here.
-              </Prose>
-            </Stack>
-            <Ledger
-              caption="Policy changes"
-              rows={POLICY_CHANGES.map((change) => {
-                const standing = changeStanding(change);
-                return {
-                  label: <RelativeDate date={change.date} />,
-                  value: (
-                    <Stack gap="tight">
-                      <PageLink
-                        href={change.href}
-                        className="agi-ds-link"
-                        aria-label={`${policyChangeTitle(change)} ${change.date}`}
-                      >
-                        <strong>{policyChangeTitle(change)}</strong>
-                      </PageLink>
-                      <span>{change.summary}</span>
-                      {standing ? <span>{standing}</span> : null}
-                    </Stack>
-                  ),
-                };
-              })}
-            />
-          </Stack>
-        </Section>
-
-        {HAS_FORTHCOMING ? (
-          <Section id="forthcoming" labelledBy="agi-release-notes-forthcoming-title" rule>
-            <Stack gap="loose">
-              <h2 className="agi-ds-h2" id="agi-release-notes-forthcoming-title">
-                Forthcoming.
-              </h2>
-              <Ledger
-                caption="Forthcoming"
-                rows={FORTHCOMING.map((row) => ({
-                  label: row.item,
-                  value: `${row.detail} Target: ${row.target}.`,
-                }))}
-              />
-            </Stack>
-          </Section>
-        ) : null}
-      </main>
-      <MarketingFooter />
-    </div>
+      <section
+        id="policy-changes"
+        className={`s-wrap ${styles['policies']}`}
+        aria-labelledby="agi-release-notes-policy-title"
+      >
+        <div className={styles['policyWords']}>
+          <h2 className="s-h2" id="agi-release-notes-policy-title">
+            Policy changes, newest first.
+          </h2>
+          <p>
+            We began keeping dated version histories for our policies on 21 September 2026. Every
+            revision after that day that moves a policy&rsquo;s date is listed here with the date
+            and what changed, and so is the first version of every policy introduced after that day,
+            and so are that day&rsquo;s revisions of the privacy policy, the mobile app&rsquo;s
+            terms and privacy policy, the subprocessor list and the trust posture. A correction that
+            leaves a policy&rsquo;s date unchanged is not listed. The subprocessor list is one of
+            these policies, so a subprocessor added or replaced since 21 September 2026 is listed
+            here with the date the list changed. The Atom feed carries these and the releases above.
+          </p>
+          <p>
+            A policy&rsquo;s date is the day its text was settled, not the day it was published on
+            this site, which can be later. On {POLICY_PUBLICATION_FLOOR.label} this site was still
+            serving versions dated before 21 September 2026, so no version listed here with a date
+            before {POLICY_PUBLICATION_FLOOR.label} had been published on this site before that day.
+            The window to object to a new subprocessor, set in{' '}
+            <PageLink href="/dpa#s-05" className="s-link">
+              section 05 of our data processing addendum
+            </PageLink>
+            , runs from the day the change is first published on{' '}
+            <PageLink href="/subprocessors" className="s-link">
+              /subprocessors
+            </PageLink>
+            , not from the date listed here.
+          </p>
+        </div>
+        <div>
+          {POLICY_MONTHS.map((month, index) => (
+            <details key={month.key} className={styles['policyMonth']} open={index === 0}>
+              <summary>
+                <h3 id={`policy-${month.key}`}>{month.name}</h3>
+                <span>
+                  {month.entries.length} {month.entries.length === 1 ? 'change' : 'changes'}
+                </span>
+                <Plus aria-hidden="true" strokeWidth={1.5} />
+              </summary>
+              <ul className={styles['policyList']} aria-labelledby={`policy-${month.key}`}>
+                {month.entries.map((change) => {
+                  const standing = changeStanding(change);
+                  return (
+                    <li key={`${change.date} ${change.href} ${change.summary}`}>
+                      <span className={styles['date']}>
+                        <RelativeDate date={change.date} />
+                      </span>
+                      <div>
+                        <PageLink
+                          href={change.href}
+                          aria-label={`${policyChangeTitle(change)} ${change.date}`}
+                        >
+                          <strong>{policyChangeTitle(change)}</strong>
+                        </PageLink>
+                        <p>{change.summary}</p>
+                        {standing ? <p className={styles['standing']}>{standing}</p> : null}
+                      </div>
+                    </li>
+                  );
+                })}
+              </ul>
+            </details>
+          ))}
+        </div>
+      </section>
+    </SitePage>
   );
 }

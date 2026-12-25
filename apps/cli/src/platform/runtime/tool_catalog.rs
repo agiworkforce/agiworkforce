@@ -234,6 +234,111 @@ pub fn tool_status_line(
     }
 }
 
+/// What a tool is doing, in words a person reads and in the present progressive
+/// the shared step labels change the tense of ("Running" to "Ran"). For the
+/// calls [`tool_status_line`] has no line for, and for naming a tool in a
+/// question. A connector's tool, whose name is its server's own, is named as such.
+pub fn tool_activity(tool_name: &str) -> String {
+    let words = |name: &str| name.replace(['_', '-'], " ");
+    let activity = match canonical_tool_name(tool_name) {
+        "ask_user" => "Asking you a question",
+        "read_file" => "Reading a file",
+        "read_many_files" => "Reading files",
+        "write_file" => "Writing a file",
+        "edit_file" | "multiedit" => "Editing a file",
+        "apply_patch" => "Editing files",
+        "notebook_edit" => "Editing a notebook",
+        "list_directory" => "Listing a folder",
+        "glob" => "Looking for files",
+        "search_files" | "grep_files" => "Searching files",
+        "run_command" | "powershell" => "Running a command",
+        "command_output" => "Reading a background command",
+        "command_stop" => "Stopping a background command",
+        "batch" => "Running several steps",
+        "web_search" => "Searching the web",
+        "web_fetch" => "Reading a web page",
+        "generate_image" => "Creating an image",
+        "todo_read" => "Reading the to-do list",
+        "todo_write" => "Updating the to-do list",
+        "update_plan" => "Updating the plan",
+        "memory" => "Using memory",
+        "skill" => "Using a skill",
+        "tool_search" => "Looking for a tool",
+        "advisor" => "Asking another model for advice",
+        "task" | "agent" => "Using a helper agent",
+        "spawn_teammate" => "Starting a helper agent",
+        "list_teammates" => "Listing the helper agents",
+        "send_message" => "Writing to a helper agent",
+        "read_messages" => "Reading messages from helper agents",
+        "team_task" => "Updating the shared task list",
+        "cron_create" => "Creating a scheduled task",
+        "cron_delete" => "Deleting a scheduled task",
+        "cron_list" => "Listing scheduled tasks",
+        "enter_worktree" => "Creating a worktree",
+        "exit_worktree" => "Removing a worktree",
+        "list_worktrees" | "git_worktrees" => "Listing worktrees",
+        "lsp_definition" => "Looking up a definition",
+        "lsp_hover" => "Looking up a symbol",
+        "lsp_completion" => "Looking up completions",
+        "lsp_document_symbols" => "Listing the symbols in a file",
+        "lsp_format" => "Formatting a file",
+        "resolve_conflict" => "Resolving a merge conflict",
+        "git_status" => "Checking what changed",
+        "git_diff" => "Reading the changes",
+        "git_show" => "Reading a commit",
+        "git_log" => "Reading the commit history",
+        "git_branches" => "Listing branches",
+        "git_stash_list" => "Listing stashed changes",
+        "git_stage" => "Staging changes",
+        "git_unstage" => "Unstaging changes",
+        "git_commit" => "Committing changes",
+        "git_branch_create" => "Creating a branch",
+        "git_branch_delete" => "Deleting a branch",
+        "git_merge" => "Merging a branch",
+        "git_rebase" => "Rebasing the branch",
+        "git_cherry_pick" => "Applying a commit from another branch",
+        "git_revert" => "Reverting a commit",
+        "git_stash" => "Stashing or restoring changes",
+        "git_stash_drop" => "Deleting stashed changes",
+        "git_fetch" => "Fetching from the remote",
+        "git_pull" => "Pulling from the remote",
+        "git_push" => "Pushing to the remote",
+        "git_reset" => "Moving the branch to another commit",
+        "git_clean" => "Deleting files git does not track",
+        "browser_read_page" => "Reading the active tab",
+        "browser_screenshot" => "Taking a screenshot of the active tab",
+        "browser_click" => "Clicking on the page",
+        "browser_type" => "Typing on the page",
+        "browser_navigate" => "Opening a page",
+        "browser_find" => "Looking for something on the page",
+        "browser_fill_form" => "Filling in a form",
+        "browser_history" => "Going to another page in the history",
+        "browser_console" => "Reading the console",
+        "browser_network" => "Reading network requests",
+        other => {
+            return match other
+                .strip_prefix("mcp__")
+                .and_then(|rest| rest.split_once("__"))
+            {
+                Some((server, tool)) => {
+                    format!("Using {} from {}", words(tool), words(server))
+                }
+                None => format!("Running {}", words(other)),
+            }
+        }
+    };
+    activity.to_string()
+}
+
+/// [`tool_activity`] inside a sentence: "Allow staging changes?".
+pub fn tool_activity_phrase(tool_name: &str) -> String {
+    let activity = tool_activity(tool_name);
+    let mut letters = activity.chars();
+    letters.next().map_or_else(String::new, |first| {
+        first.to_lowercase().chain(letters).collect()
+    })
+}
+
 /// Canonicalize reference-compatible and AGI compatibility aliases to executor names.
 pub fn canonical_tool_name(tool_name: &str) -> &str {
     match tool_name {
@@ -414,6 +519,64 @@ fn tool_spec_matches_schema(spec: &str, tool_name: &str) -> bool {
     alias.eq_ignore_ascii_case(tool_name) || canonical_tool_name(alias) == tool_name
 }
 
+/// Room for the longest answer to every question one `ask_user` call may put,
+/// so what the user wrote always reaches the agent whole.
+const ASK_USER_RESULT_CHARS: usize = 200_000;
+
+fn ask_user_schema() -> serde_json::Value {
+    let limits = crate::tools::user_questions::question_limits();
+    let options = serde_json::json!({
+        "type": "array",
+        "maxItems": limits.options,
+        "description": "Short answers the user can choose. Give an option a description or a text preview when it helps explain the choice.",
+        "items": {
+            "anyOf": [
+                {"type": "string"},
+                {
+                    "type": "object",
+                    "properties": {
+                        "label": {"type": "string", "maxLength": limits.label_chars},
+                        "description": {"type": "string", "maxLength": limits.description_chars},
+                        "preview": {"type": "string", "maxLength": limits.preview_chars, "description": "Plain text, such as a code snippet or sample output"},
+                    },
+                    "required": ["label"],
+                    "additionalProperties": false,
+                },
+            ],
+        },
+    });
+    let header = serde_json::json!({"type": "string", "maxLength": limits.header_chars, "description": "A few words naming what the question is about, such as \"Failed deliveries\""});
+    let multi_select = serde_json::json!({"type": "boolean", "description": "true when several options can apply at once; default false"});
+    serde_json::json!({
+        "type": "object",
+        "properties": {
+            "question": {"type": "string", "maxLength": limits.question_chars, "description": "The question to ask or the decision to approve. Leave it out when you send questions."},
+            "header": header,
+            "options": options,
+            "multi_select": multi_select,
+            "questions": {
+                "type": "array",
+                "minItems": 1,
+                "maxItems": limits.questions,
+                "description": "Several related questions, asked together and answered one after another",
+                "items": {
+                    "type": "object",
+                    "properties": {
+                        "header": header,
+                        "question": {"type": "string", "maxLength": limits.question_chars},
+                        "options": options,
+                        "multi_select": multi_select,
+                    },
+                    "required": ["question"],
+                    "additionalProperties": false,
+                },
+            },
+            "kind": {"type": "string", "enum": ["question", "approval"], "description": "question for an answer (default); approval for an approve or decline decision, which takes question alone"},
+        },
+        "required": [],
+    })
+}
+
 pub fn tool_result_size_cap(tool_name: &str) -> Option<usize> {
     let canonical_name = canonical_tool_name(tool_name);
     built_in_tool_definitions()
@@ -468,7 +631,8 @@ pub fn reads_a_private_surface(tool_name: &str) -> bool {
 }
 
 pub fn is_plan_mode_mutating_tool_definition(tool_definition: &ToolDefinition) -> bool {
-    tool_definition.name != "update_plan"
+    // A question changes nothing, and a plan is when most of them come up.
+    !matches!(tool_definition.name.as_str(), "update_plan" | "ask_user")
         && !tool_definition.is_read_only
         && tool_definition.permission_class != "read_only"
 }
@@ -792,36 +956,9 @@ fn core_tool_definitions() -> Vec<ToolDefinition> {
         ).control().with_size_cap(2_000).deferred(),
         def(
             "ask_user",
-            "Ask the user a clarifying question and wait for their response. Offer options when the answer is one of a few choices; the user can always type their own answer instead. With kind \"approval\", ask the user to approve or decline a plan or decision and wait for the answer.",
-            serde_json::json!({
-                "type": "object",
-                "properties": {
-                    "question": {"type": "string", "description": "The question to ask or the decision to approve"},
-                    "options": {
-                        "type": "array",
-                        "maxItems": 6,
-                        "description": "Short answers the user can choose. Give an option a description or a text preview when it helps explain the choice.",
-                        "items": {
-                            "anyOf": [
-                                {"type": "string"},
-                                {
-                                    "type": "object",
-                                    "properties": {
-                                        "label": {"type": "string", "maxLength": 1000},
-                                        "description": {"type": "string", "maxLength": 2000},
-                                        "preview": {"type": "string", "maxLength": 4000, "description": "Plain text, such as a code snippet or sample output"},
-                                    },
-                                    "required": ["label"],
-                                    "additionalProperties": false,
-                                },
-                            ],
-                        },
-                    },
-                    "kind": {"type": "string", "enum": ["question", "approval"], "description": "question for an answer (default); approval for an approve or decline decision"},
-                },
-                "required": ["question"],
-            }),
-        ).interactive().with_size_cap(2_000).deferred(),
+            "Ask the user and wait for their answer. Ask one thing with question and options, or up to a few related things at once with questions. Offer options when the answer is one of a few choices; the user can always type their own answer instead, or skip. With kind \"approval\", ask the user to approve or decline a plan or decision and wait for the answer.",
+            ask_user_schema(),
+        ).interactive().with_size_cap(ASK_USER_RESULT_CHARS).deferred(),
         def(
             "memory",
             "Remember a durable fact or preference the user wants kept across sessions, recall what is remembered, or forget a remembered line. Saves ask the user first unless approvals are skipped.",
@@ -1408,6 +1545,25 @@ pub fn deferred_executable_tool_definitions(
     deferred
 }
 
+/// `ask_user` as a tool the model sees from the start, for a surface that puts
+/// its questions to the user. Elsewhere it stays deferred.
+pub fn offered_ask_user_definition(allowed_tools: Option<&[String]>) -> Option<ToolDefinition> {
+    let allowed = |name: &str| {
+        allowed_tools.is_none_or(|specs| {
+            specs
+                .iter()
+                .any(|spec| tool_spec_matches_schema(spec, name))
+        })
+    };
+    built_in_tool_definitions()
+        .into_iter()
+        .find(|definition| definition.name == "ask_user" && allowed(&definition.name))
+        .map(|definition| ToolDefinition {
+            should_defer: false,
+            ..definition
+        })
+}
+
 /// Name the deferred MCP tools on `tool_search` itself.
 ///
 /// The system prompt's deferred-tool line is written in `AgentSession::new`,
@@ -1505,6 +1661,33 @@ mod tests {
             .iter()
             .map(|tool_definition| tool_definition.name.as_str())
             .collect()
+    }
+
+    #[test]
+    fn every_built_in_tool_is_described_and_never_shown_by_its_internal_name() {
+        let offered = all_builtin_tool_definitions()
+            .into_iter()
+            .chain(browser_tool_definitions())
+            .chain(team_tool_definitions())
+            .chain(image_tool_definitions(None))
+            .map(|tool| tool.name)
+            .chain(["ask_user".to_string()]);
+        for name in offered {
+            let activity = tool_activity(&name);
+            assert_ne!(
+                activity,
+                format!("Running {}", name.replace('_', " ")),
+                "{name} needs a description in tool_activity"
+            );
+            assert!(!activity.contains('_'), "{activity}");
+        }
+        assert_eq!(tool_activity("ask_user"), "Asking you a question");
+        assert_eq!(tool_activity("AskUserQuestion"), "Asking you a question");
+        assert_eq!(
+            tool_activity("mcp__issue_tracker__create_issue"),
+            "Using create issue from issue tracker"
+        );
+        assert_eq!(tool_activity_phrase("git_stage"), "staging changes");
     }
 
     #[test]

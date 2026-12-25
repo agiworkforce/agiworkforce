@@ -1,0 +1,26 @@
+{
+  "$comment": "What the public download store keeps. scripts/release/publish-downloads.mjs reads it. The byte limits add up to 9 GB, under the 10 GB a month Cloudflare R2 includes at no charge. An AGI Desktop version is two installers and two update archives, about 550 to 650 MB; a CLI version is about 130 MB.",
+  "products": [
+    {
+      "tagPrefix": "v-cloud-desktop-",
+      "keep": 8,
+      "maxBytes": 6500000000,
+      "alwaysKeep": [],
+      "checksums": "required"
+    },
+    {
+      "tagPrefix": "v-cli-",
+      "keep": 8,
+      "maxBytes": 1300000000,
+      "alwaysKeep": ["v-cli-0.0.1"],
+      "checksums": "signed"
+    },
+    {
+      "tagPrefix": "v-desktop-",
+      "keep": 3,
+      "maxBytes": 1200000000,
+      "alwaysKeep": [],
+      "checksums": "updater-signature"
+    }
+  ]
+}

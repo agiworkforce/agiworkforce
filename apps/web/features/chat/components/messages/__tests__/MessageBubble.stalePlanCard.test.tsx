@@ -53,16 +53,16 @@ beforeEach(() => {
 describe('a plan that is waiting for approval', () => {
   const waiting = () => planTurn({ awaitingApproval: true, statuses: ['pending', 'pending'] });
 
-  it('offers Start work, Add a step and Cancel on the latest turn', () => {
+  it('offers Start task, Add a step and Cancel on the latest turn', () => {
     const onDecision = vi.fn();
     render(<MessageBubble message={waiting()} isLatestTurn onAgiWorkPlanDecision={onDecision} />);
 
     expect(screen.getByTestId('agiwork-plan-review')).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Start work' })).toBeEnabled();
+    expect(screen.getByRole('button', { name: 'Start task' })).toBeEnabled();
     expect(screen.getByRole('button', { name: 'Add a step' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Cancel' })).toBeInTheDocument();
 
-    fireEvent.click(screen.getByRole('button', { name: 'Start work' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Start task' }));
     expect(onDecision).toHaveBeenCalledWith('plan-msg', {
       kind: 'start',
       steps: ['Step number 1', 'Step number 2'],
@@ -76,7 +76,7 @@ describe('a plan that is waiting for approval', () => {
     );
 
     expect(screen.queryByTestId('agiwork-plan-review')).toBeNull();
-    expect(screen.queryByRole('button', { name: 'Start work' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Start task' })).toBeNull();
     expect(screen.queryByRole('button', { name: 'Add a step' })).toBeNull();
     expect(screen.queryByRole('button', { name: 'Cancel' })).toBeNull();
     expect(screen.queryByRole('textbox', { name: 'Step 1' })).toBeNull();
@@ -86,7 +86,7 @@ describe('a plan that is waiting for approval', () => {
   it('is history when no turn is marked latest at all', () => {
     render(<MessageBubble message={waiting()} onAgiWorkPlanDecision={vi.fn()} />);
 
-    expect(screen.queryByRole('button', { name: 'Start work' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Start task' })).toBeNull();
   });
 
   it('loses its buttons when a newer turn arrives and the same bubble re-renders', () => {
@@ -95,13 +95,13 @@ describe('a plan that is waiting for approval', () => {
     const { rerender } = render(
       <MessageBubble message={message} isLatestTurn onAgiWorkPlanDecision={onDecision} />,
     );
-    expect(screen.getByRole('button', { name: 'Start work' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Start task' })).toBeInTheDocument();
 
     rerender(
       <MessageBubble message={message} isLatestTurn={false} onAgiWorkPlanDecision={onDecision} />,
     );
 
-    expect(screen.queryByRole('button', { name: 'Start work' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Start task' })).toBeNull();
     expect(screen.queryByRole('button', { name: 'Cancel' })).toBeNull();
   });
 });
@@ -122,7 +122,7 @@ describe('a plan that already ran', () => {
         />,
       );
 
-      expect(screen.queryByRole('button', { name: 'Start work' })).toBeNull();
+      expect(screen.queryByRole('button', { name: 'Start task' })).toBeNull();
       fireEvent.click(screen.getByRole('button', { name: 'Retry from this step' }));
       expect(onDecision).toHaveBeenCalledWith('plan-msg', { kind: 'retry', fromIndex: 1 });
     },

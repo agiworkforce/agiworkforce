@@ -1,4 +1,5 @@
 import { addCsrfHeaders } from '@/lib/client/csrf';
+import { apiErrorMessage } from '@shared/utils/api-error';
 import type { StudyLevel, StudyMode, StudySession } from '../lib/study-session';
 
 export interface StudyApi {
@@ -18,11 +19,7 @@ const ENDPOINT = '/api/study/sessions';
 async function readJson<T>(response: Response): Promise<T> {
   const body: unknown = await response.json().catch(() => null);
   if (!response.ok) {
-    const message =
-      body && typeof body === 'object' && typeof (body as { error?: unknown }).error === 'string'
-        ? (body as { error: string }).error
-        : 'Study mode is unavailable right now.';
-    throw new Error(message);
+    throw new Error(apiErrorMessage(body, 'Study mode is unavailable right now.'));
   }
   return body as T;
 }

@@ -82,9 +82,7 @@ function database(
       async (sql: string, params: unknown[] = []): Promise<Array<Record<string, unknown>>> => {
         if (sql.includes('from credit_transactions')) return [];
         if (sql.includes('from subscriptions')) return [plan.subscription];
-        if (sql.includes('from token_credits') && sql.includes('period_end > now()')) {
-          return [{ id: plan.open.id, subscription_id: plan.open.subscription_id }];
-        }
+        if (sql.includes('open_prepaid_credit_period')) return [{ account_id: plan.open.id }];
         if (sql.includes('from token_credits') && sql.includes('period_start = $3')) {
           const [, , start, end] = params;
           return start === plan.open.period_start && end === plan.open.period_end
@@ -129,7 +127,9 @@ describe('credit top-up settlement', () => {
       topUpSession(),
     );
 
-    expect(provider.paymentIntents.retrieve).toHaveBeenCalledWith('pi_123');
+    expect(provider.paymentIntents.retrieve).toHaveBeenCalledWith('pi_123', {
+      expand: ['latest_charge'],
+    });
     expect(db.execute).toHaveBeenCalledWith('select add_credits_microusd($1, $2, $3, $4, $5, $6)', [
       'user_123',
       'credits_123',
@@ -221,22 +221,31 @@ describe('credit top-up settlement', () => {
     );
 
     expect(provider.paymentIntents.retrieve).not.toHaveBeenCalled();
-    expect(db.execute).not.toHaveBeenCalled();
+    expect(db.execute).not.toHaveBeenCalledWith(
+      expect.stringContaining('add_credits_microusd'),
+      expect.anything(),
+    );
   });
 
-  it('does not mark a subscription past due when an async top-up payment fails', async () => {
+  it.each([
+    ['an async top-up payment fails', 'checkout.session.async_payment_failed'],
+    ['a top-up checkout is abandoned', 'checkout.session.expired'],
+  ])('frees the checkout slot and touches no subscription when %s', async (_what, type) => {
     const db = database();
     await dispatchStripeEvent(
       db as unknown as DatabaseAdapter,
       stripe() as unknown as Stripe,
       {
         id: 'evt_123',
-        type: 'checkout.session.async_payment_failed',
+        type,
         data: { object: topUpSession({ customer: 'cus_123' }) },
       } as unknown as Stripe.Event,
     );
 
-    expect(db.execute).not.toHaveBeenCalled();
+    const writes = (db.execute.mock.calls as unknown as Array<[string, unknown[]]>).map(
+      ([sql, params]) => [sql.includes('credit_checkout_session_id = null'), params],
+    );
+    expect(writes).toEqual([[true, ['user_123', 'cs_topup_123', null, 20]]]);
   });
 
   it('revokes purchased balance but not sales tax on a full top-up refund', async () => {
@@ -244,6 +253,7 @@ describe('credit top-up settlement', () => {
     db.query.mockImplementation(async (sql: string): Promise<Array<Record<string, unknown>>> => {
       if (sql.includes('from profiles')) return [{ id: 'user_123' }];
       if (sql.includes('sum(-amount_microusd)')) return [{ revoked: 0 }];
+      if (sql.includes('open_prepaid_credit_period')) return [{ account_id: 'credits_123' }];
       return [];
     });
 
@@ -287,6 +297,7 @@ describe('credit top-up settlement', () => {
       const tx = {
         query: vi.fn(async (sql: string): Promise<Array<Record<string, unknown>>> => {
           if (sql.includes('from profiles')) return [{ id: 'user_123' }];
+          if (sql.includes('open_prepaid_credit_period')) return [{ account_id: 'credits_123' }];
           if (sql.includes('sum(-amount_microusd)')) {
             const revoked = committedRevoked;
             await new Promise((resolve) => setTimeout(resolve, 0));

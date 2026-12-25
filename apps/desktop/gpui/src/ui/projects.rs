@@ -481,7 +481,7 @@ impl Desktop {
     pub(super) fn project_chats(
         &mut self,
         expected_id: String,
-        new: Option<bool>,
+        new: bool,
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
@@ -497,8 +497,8 @@ impl Desktop {
         self.cloud.projects.active_id = Some(project.id.clone());
         self.cloud.projects.visible = false;
         self.cloud.detail = None;
-        if let Some(work) = new {
-            self.new_cloud(work, window, cx);
+        if new {
+            self.new_cloud(window, cx);
         } else {
             self.load_cloud(false, cx);
         }
@@ -596,26 +596,18 @@ impl Desktop {
                 let mut actions = div().flex().flex_wrap().gap_2().child(self.button(
                     "project-chats",
                     "Conversations",
-                    UiAction::ProjectChats(project.id.clone(), None),
+                    UiAction::ProjectChats(project.id.clone(), false),
                     palette,
                     cx,
                 ));
                 if project.can_start_chat {
-                    actions = actions
-                        .child(self.button(
-                            "new-project-chat",
-                            "New chat",
-                            UiAction::ProjectChats(project.id.clone(), Some(false)),
-                            palette,
-                            cx,
-                        ))
-                        .child(self.button(
-                            "new-project-work",
-                            format!("New {}", self.contracts.work_name),
-                            UiAction::ProjectChats(project.id.clone(), Some(true)),
-                            palette,
-                            cx,
-                        ));
+                    actions = actions.child(self.button(
+                        "new-project-chat",
+                        "New chat",
+                        UiAction::ProjectChats(project.id.clone(), true),
+                        palette,
+                        cx,
+                    ));
                 } else {
                     panel = panel.child(gpui::text!("New conversations are unavailable here for this project's sharing access, archived state or saved tool settings. Existing conversations remain available."));
                 }

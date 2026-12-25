@@ -20,10 +20,29 @@ function declarationsIn(css: string, start: number, end: number): Map<string, st
   return declarations;
 }
 
+const siteCss = readFileSync(path.resolve(here, '../../site/styles/tokens.css'), 'utf8');
+const authCss = readFileSync(path.resolve(here, '../auth.css'), 'utf8');
+
 const rootStart = foundationCss.indexOf(':root {');
 const darkStart = foundationCss.indexOf('.dark {');
-const light = declarationsIn(foundationCss, rootStart, darkStart);
-const dark = new Map([...light, ...declarationsIn(foundationCss, darkStart, foundationCss.length)]);
+const siteDarkStart = siteCss.indexOf("[data-theme='dark']");
+const columnStart = authCss.indexOf('[data-auth-column] {');
+const siteLight = declarationsIn(siteCss, 0, siteDarkStart);
+const column = declarationsIn(authCss, columnStart, authCss.indexOf('}', columnStart));
+
+/** The app's colours, with the site's laid over them and the column's own mapping over both. */
+const light = new Map([
+  ...declarationsIn(foundationCss, rootStart, darkStart),
+  ...siteLight,
+  ...column,
+]);
+const dark = new Map([
+  ...light,
+  ...declarationsIn(foundationCss, darkStart, foundationCss.length),
+  ...siteLight,
+  ...declarationsIn(siteCss, siteDarkStart, siteCss.length),
+  ...column,
+]);
 
 /** Tailwind colour names this app exposes, and the token each one reads. */
 const COLOUR_TOKENS = new Map<string, string>(
@@ -34,8 +53,30 @@ const COLOUR_TOKENS = new Map<string, string>(
 );
 
 function resolve(token: string, scope: Map<string, string>, depth = 0): string | null {
-  const value = scope.get(token);
+  return resolveValue(scope.get(token), scope, depth);
+}
+
+function channels(hex: string): number[] {
+  return [1, 3, 5].map((offset) => parseInt(hex.slice(offset, offset + 2), 16));
+}
+
+function resolveValue(
+  value: string | undefined,
+  scope: Map<string, string>,
+  depth: number,
+): string | null {
   if (value === undefined || depth > 8) return null;
+  const mix = /^color-mix\(in srgb,\s*(\S+)\s+(\d+)%,\s*(\S+)\)$/.exec(value);
+  if (mix) {
+    const [first, second] = [mix[1], mix[3]].map((part) => resolveValue(part, scope, depth + 1));
+    if (!first || !second) return null;
+    const share = Number(mix[2]) / 100;
+    const other = channels(second);
+    return `#${channels(first)
+      .map((part, index) => Math.round(part * share + other[index]! * (1 - share)))
+      .map((part) => part.toString(16).padStart(2, '0'))
+      .join('')}`;
+  }
   const reference = /^var\((--[a-z0-9-]+)\)$/.exec(value);
   if (reference) return resolve(reference[1]!, scope, depth + 1);
   return /^#[0-9a-f]{3,8}$/i.test(value) ? value : null;
@@ -71,10 +112,11 @@ interface Usage {
 
 /**
  * Pairs each colour with the background of the element that carries it: a fill
- * declared in the same class string, and otherwise the page behind it.
+ * declared in the same class string, and otherwise the card behind it.
  */
 function usages(): Usage[] {
-  const pageFill = /bg-([a-z0-9-]+)/.exec(authStyles.AUTH_PAGE_CLASS)?.[1] ?? 'surface-elevated';
+  const cardFill = /bg-([a-z0-9-]+)/.exec(authStyles.AUTH_COLUMN_CLASS)?.[1];
+  if (!cardFill) throw new Error('the card names no fill of its own');
   const found: Usage[] = [];
 
   for (const [constant, value] of Object.entries(authStyles)) {
@@ -86,7 +128,7 @@ function usages(): Usage[] {
 
     for (const match of matches) {
       if (match[1] === 'bg') continue;
-      found.push({ constant, colour: match[2]!, on: ownFill ?? pageFill });
+      found.push({ constant, colour: match[2]!, on: ownFill ?? cardFill });
     }
   }
   return found;
@@ -124,7 +166,9 @@ describe('the colours the sign-in screens actually draw', () => {
       for (const usage of measured) {
         const foreground = resolve(COLOUR_TOKENS.get(usage.colour)!, scope);
         const background = resolve(COLOUR_TOKENS.get(usage.on)!, scope);
-        if (foreground === null || background === null) continue;
+        if (foreground === null || background === null) {
+          throw new Error(`${usage.constant}: ${usage.colour} on ${usage.on} has no colour`);
+        }
 
         const ratio = contrast(foreground, background);
         const minimum = usage.colour === 'rule' ? BOUNDARY_MINIMUM : TEXT_MINIMUM;

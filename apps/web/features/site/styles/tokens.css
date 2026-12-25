@@ -1,0 +1,301 @@
+/*
+ * The public site's foundation. Seven colours, by their exact values: white, off-white, light grey,
+ * medium grey, dark grey, near-black and blue. Everything else is a mix of two of them.
+ * Medium grey is too light for small text on white, so there it is for icons and large figures;
+ * on black it carries secondary text. Words use these colours and no others, with blue kept
+ * for links. Full colour belongs to logos, product windows and pictures.
+ */
+[data-site] {
+  --c-white: #ffffff;
+  --c-off-white: #f8fafc;
+  --c-light-grey: #e5e7eb;
+  --c-medium-grey: #9ca3af;
+  --c-dark-grey: #374151;
+  --c-near-black: #111827;
+  --c-blue: #2563eb;
+
+  /* The dark ground is pure black, and what lies on it is a neutral step lighter. */
+  --c-black: #000000;
+  --c-black-mist: #070707;
+  --c-black-card: #0f0f0f;
+  --c-black-chip: #212121;
+  --c-black-line: #242424;
+  --c-black-line-strong: #3a3a3a;
+
+  /* Halfway between black and white: the ground of a control that lies on a picture. */
+  --c-middle: #7f7f7f;
+
+  --s-paper: var(--c-white);
+  --s-mist: var(--c-off-white);
+  --s-cloud: color-mix(in srgb, var(--c-light-grey) 55%, var(--c-white));
+  --s-line: var(--c-light-grey);
+  --s-line-strong: color-mix(in srgb, var(--c-medium-grey) 55%, var(--c-light-grey));
+  --s-field: color-mix(in srgb, var(--c-dark-grey) 35%, var(--c-medium-grey));
+  --s-ink: var(--c-near-black);
+  --s-text: var(--c-dark-grey);
+  --s-diff-in: rgb(40 200 64 / 0.13);
+  --s-diff-out: rgb(255 95 87 / 0.13);
+  /* Squared paper: its lines, its lighter and darker blocks, and the square under the pointer. */
+  --s-square-line: rgb(17 24 39 / 0.055);
+  --s-square-lit: rgb(255 255 255 / 0.62);
+  --s-square-dim: rgb(17 24 39 / 0.018);
+  --s-square-here: rgb(37 99 235 / 0.16);
+  --s-great: #262626;
+  --s-sheet-from: #fbf8f0;
+  --s-sheet-to: #f4e7c6;
+  --s-card: var(--c-white);
+  --s-chip: color-mix(in srgb, var(--c-light-grey) 62%, var(--c-white));
+  --s-tone: color-mix(in srgb, var(--c-medium-grey) 45%, var(--c-dark-grey));
+  --s-soft: var(--c-dark-grey);
+  --s-quiet: var(--c-medium-grey);
+
+  --s-blue: var(--c-blue);
+  --s-blue-press: color-mix(in srgb, var(--c-blue) 82%, var(--c-near-black));
+  --s-link: var(--c-blue);
+  --s-mark: var(--c-blue);
+  --s-blue-wash: color-mix(in srgb, var(--c-blue) 7%, var(--c-white));
+  --s-blue-line: color-mix(in srgb, var(--c-blue) 30%, var(--c-white));
+  --s-on-blue: var(--c-white);
+
+  --s-danger: #b91c1c;
+
+  --s-solid: var(--c-near-black);
+  --s-solid-press: var(--c-dark-grey);
+  --s-on-solid: var(--c-white);
+
+  --s-coal: var(--c-black);
+  --s-coal-raised: var(--c-black-card);
+  --s-coal-line: var(--c-black-line);
+  --s-on-coal: var(--c-off-white);
+  --s-on-coal-soft: color-mix(in srgb, var(--c-medium-grey) 60%, var(--c-light-grey));
+
+  /* A lit top edge and a short shadow: enough for a button to feel like one. */
+  --s-press-edge: inset 0 1px 0 rgb(255 255 255 / 0.2), 0 1px 2px rgb(17 24 39 / 0.22);
+  --s-lift-window:
+    0 1px 2px rgb(17 24 39 / 0.05), 0 16px 32px -16px rgb(17 24 39 / 0.14),
+    0 56px 112px -56px rgb(17 24 39 / 0.34);
+  --s-lift-panel: 0 1px 2px rgb(17 24 39 / 0.05), 0 24px 48px -24px rgb(17 24 39 / 0.22);
+  /* A white card: a hairline ring and a wide, soft shadow far beneath it. */
+  --s-lift-card:
+    0 0 0 1px rgb(17 24 39 / 0.055), 0 1px 1px rgb(17 24 39 / 0.03),
+    0 22px 36px -14px rgb(17 24 39 / 0.09);
+  --s-lift-card-near:
+    0 0 0 1px rgb(17 24 39 / 0.09), 0 2px 3px rgb(17 24 39 / 0.04),
+    0 30px 48px -16px rgb(17 24 39 / 0.16);
+  --s-lift-key: 0 0 0 1px rgb(17 24 39 / 0.05), 0 1px 3px rgb(17 24 39 / 0.12);
+  --s-lift-chip: 0 1px 2px rgb(17 24 39 / 0.06);
+  /* The edge of a sheet of coloured paper. */
+  --s-ring-sheet: 0 0 0 1px rgb(17 24 39 / 0.05);
+
+  /* The drawn pictures. Their colours are what they show, so no other part of a page takes them. */
+  --art-day-sky: #dcebf7;
+  --art-day-glow: #f3e3bf;
+  --art-day-far: #a9c3cf;
+  --art-day-near: #6f9a92;
+  --art-day-water: #7fb0c8;
+  --art-day-band: #a3cadb;
+  --art-day-deep: #5b93b0;
+  --art-day-boat: #ffffff;
+  --art-day-fold: #cfdbe4;
+  --art-day-sail: #eef4f8;
+  --art-day-reed: #2f5d57;
+  --art-day-sun: #f2b84b;
+  --art-dusk-sky: #fcd9bd;
+  --art-dusk-glow: #fbbf8f;
+  --art-dusk-far: #c98b8b;
+  --art-dusk-near: #8c5a73;
+  --art-dusk-water: #5b6fa0;
+  --art-dusk-band: #7587b5;
+  --art-dusk-deep: #43568a;
+  --art-dusk-boat: #e4572e;
+  --art-dusk-fold: #b93c1a;
+  --art-dusk-sail: #ff7f51;
+  --art-dusk-reed: #3b2f4a;
+  --art-dusk-sun: #f25f3a;
+  --art-moon: #f8f5e6;
+  --art-film-wall: #24324a;
+  --art-film-brick: #2d3d59;
+  --art-film-lamp: #f3c969;
+  --art-film-rain: #8fb3d9;
+  --art-film-ledge: #7d8ea6;
+  --art-film-stream: #3f78b5;
+  --art-film-sail: #e3ebf3;
+  --art-film-sail-shade: #b9c8d8;
+  --art-film-boat: #ffffff;
+  --art-film-boat-shade: #cbd8e5;
+  --art-film-wave: #5c97d1;
+  --art-film-kerb: #5f6f86;
+  --art-film-kerb-edge: #a9b7c9;
+  --art-photo-sky: #dbeafe;
+  --art-photo-sun: #f59e0b;
+  --art-photo-hill: var(--c-blue);
+  --art-photo-hill-far: #1e3a8a;
+
+  /* The three window lights, in the colours a Mac gives them. */
+  --s-light-close: #ff5f57;
+  --s-light-minimise: #febc2e;
+  --s-light-zoom: #28c840;
+
+  --s-display: var(--font-mona, 'Mona Sans'), system-ui, sans-serif;
+  --s-body: var(--font-mona, 'Mona Sans'), system-ui, sans-serif;
+  --s-code: var(--font-mona-mono, ui-monospace), ui-monospace, monospace;
+
+  --s-t-hero: clamp(2.375rem, 1.5rem + 3.1vw, 4.125rem);
+  --s-t-1: clamp(1.875rem, 1.35rem + 1.75vw, 2.875rem);
+  --s-t-2: clamp(1.5rem, 1.2rem + 1vw, 2.125rem);
+  --s-t-3: clamp(1.0625rem, 1rem + 0.25vw, 1.1875rem);
+  --s-t-lead: clamp(1.0625rem, 1rem + 0.25vw, 1.1875rem);
+  --s-t-body: 1rem;
+  --s-t-small: 0.9375rem;
+  --s-t-tiny: 0.8125rem;
+  --s-t-micro: 0.75rem;
+  --s-t-note: 0.875rem;
+
+  /* The steps between body text and a section heading, by their size in pixels. */
+  --s-t-17: 1.0625rem;
+  --s-t-18: 1.125rem;
+  --s-t-19: 1.1875rem;
+  --s-t-20: 1.25rem;
+  --s-t-22: 1.375rem;
+  --s-t-24: 1.5rem;
+  --s-t-28: 1.75rem;
+  --s-t-34: 2.125rem;
+  --s-t-40: 2.5rem;
+  --s-t-48: 3rem;
+
+  /* Headings that grow with the window, by the size they stop at. */
+  --s-t-to-100: clamp(2.75rem, 1.35rem + 5.9vw, 6.25rem);
+  --s-t-to-100-2: clamp(3rem, 1.6rem + 5.6vw, 6.25rem);
+  --s-t-to-104: clamp(3.25rem, 1.9rem + 5.6vw, 6.5rem);
+  --s-t-to-15: clamp(0.8125rem, 0.56rem + 0.5cqi, 0.9375rem);
+  --s-t-to-15-2: clamp(0.8125rem, 0.7rem + 0.4vw, 0.9375rem);
+  --s-t-to-17: clamp(0.875rem, 0.8rem + 0.3vw, 1.0625rem);
+  --s-t-to-21: clamp(0.875rem, 0.7rem + 0.62vw, 1.3125rem);
+  --s-t-to-22: clamp(0.9375rem, 0.7rem + 0.9vw, 1.375rem);
+  --s-t-to-23: clamp(1.1875rem, 1.05rem + 0.5vw, 1.4375rem);
+  --s-t-to-23-2: clamp(1.125rem, 1rem + 0.5vw, 1.4375rem);
+  --s-t-to-26: clamp(1.25rem, 1.1rem + 0.7vw, 1.625rem);
+  --s-t-to-26-2: clamp(1.125rem, 0.9rem + 0.9vw, 1.625rem);
+  --s-t-to-26-3: clamp(1.125rem, 0.9rem + 1vw, 1.625rem);
+  --s-t-to-28: clamp(1.5rem, 1.35rem + 0.6vw, 1.75rem);
+  --s-t-to-28-2: clamp(1.375rem, 1.2rem + 0.6vw, 1.75rem);
+  --s-t-to-32: clamp(1.5rem, 1.25rem + 0.9vw, 2rem);
+  --s-t-to-32-2: clamp(1.5rem, 1.1rem + 1.4vw, 2rem);
+  --s-t-to-32-3: clamp(1.125rem, 0.9rem + 1.2vw, 2rem);
+  --s-t-to-38: clamp(2rem, 1.3rem + 1vw, 2.375rem);
+  --s-t-to-42: clamp(1.25rem, 0.7rem + 2.3vw, 2.625rem);
+  --s-t-to-48: clamp(1.5rem, 1rem + 2.1vw, 3rem);
+  --s-t-to-52: clamp(2.375rem, 1.6rem + 2vw, 3.25rem);
+  --s-t-to-52-2: clamp(2rem, 1.2rem + 2.6vw, 3.25rem);
+  --s-t-to-52-3: clamp(2.25rem, 1.6rem + 1.8vw, 3.25rem);
+  --s-t-to-56: clamp(2.25rem, 1.6rem + 2.4vw, 3.5rem);
+  --s-t-to-56-2: clamp(2rem, 1.2rem + 2.6vw, 3.5rem);
+  --s-t-to-58: clamp(2.25rem, 1.4rem + 2.7vw, 3.625rem);
+  --s-t-to-hero: clamp(2rem, 0.9rem + 5vw, var(--s-t-hero));
+
+  /* Parts of the text around them, sizes on paper, and a word that fills its box. */
+  --s-t-box-11-85: 11.85cqi;
+  --s-t-of-46: 0.46em;
+  --s-t-of-5: 0.5em;
+  --s-t-of-56: 0.56em;
+  --s-t-of-6: 0.6em;
+  --s-t-of-8: 0.8em;
+  --s-t-of-86: 0.86em;
+  --s-t-of-875: 0.875em;
+  --s-t-of-9: 0.9em;
+  --s-t-of-1: 1em;
+  --s-t-of-at-least-body: max(1em, 1rem);
+  --s-t-of-at-most-small: min(1em, 0.9375rem);
+  --s-t-print-10-5: 10.5pt;
+  --s-t-print-13: 13pt;
+  --s-t-print-24: 24pt;
+
+  --s-gutter: clamp(1.25rem, 0.5rem + 3.4vw, 3.5rem);
+  --s-measure: 38rem;
+  --s-wide: 74rem;
+  --s-full: 84rem;
+  --s-chapter: clamp(4.5rem, 3.2rem + 4.6vw, 8rem);
+  --s-beat: clamp(2rem, 1.6rem + 1.6vw, 3.25rem);
+
+  --s-r-small: 6px;
+  --s-r-control: 10px;
+  --s-r-window: 14px;
+  --s-r-box: 18px;
+
+  --s-quick: 140ms;
+  --s-move: 280ms;
+  --s-enter: 720ms;
+  --s-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --s-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+
+  /* The bar floats: a gap, the bar, and the same gap again before anything may stick beneath it. */
+  --s-bar-gap: 0.75rem;
+  --s-bar: 3.5rem;
+  --s-header: calc(var(--s-bar) + 2 * var(--s-bar-gap));
+}
+
+[data-theme='dark'] [data-site],
+[data-theme='dark'][data-site] {
+  --s-paper: var(--c-black);
+  --s-mist: var(--c-black-mist);
+  --s-cloud: var(--c-black-chip);
+  --s-line: var(--c-black-line);
+  --s-line-strong: var(--c-black-line-strong);
+  --s-field: color-mix(in srgb, var(--c-medium-grey) 62%, var(--c-dark-grey));
+  --s-ink: var(--c-off-white);
+  --s-text: color-mix(in srgb, var(--c-medium-grey) 30%, var(--c-light-grey));
+  --s-sheet-from: #151514;
+  --s-sheet-to: #29261f;
+  --s-square-line: rgb(255 255 255 / 0.07);
+  --s-square-lit: rgb(255 255 255 / 0.022);
+  --s-square-dim: rgb(255 255 255 / 0.012);
+  --s-square-here: rgb(255 255 255 / 0.13);
+  --s-card: var(--c-black-card);
+  --s-chip: var(--c-black-chip);
+  --s-tone: var(--c-medium-grey);
+  --s-soft: color-mix(in srgb, var(--c-medium-grey) 78%, var(--c-light-grey));
+
+  --s-blue-wash: color-mix(in srgb, var(--c-blue) 20%, var(--c-black));
+  --s-blue-line: color-mix(in srgb, var(--c-blue) 60%, var(--c-black));
+
+  --s-solid: var(--c-off-white);
+  --s-solid-press: var(--c-light-grey);
+  --s-on-solid: var(--c-black);
+
+  --s-lift-window: 0 0 0 1px rgb(255 255 255 / 0.13), 0 56px 112px -48px rgb(0 0 0 / 0.85);
+  --s-lift-panel: 0 0 0 1px rgb(255 255 255 / 0.06), 0 24px 48px -20px rgb(0 0 0 / 0.7);
+}
+
+/* A band that stays dark in both themes. Tokens are remapped, so parts inside need no second set. */
+[data-site] .s-coal {
+  --s-paper: var(--s-coal);
+  --s-mist: var(--s-coal-raised);
+  --s-cloud: var(--s-coal-raised);
+  --s-line: var(--s-coal-line);
+  --s-line-strong: var(--s-coal-line);
+  --s-ink: var(--s-on-coal);
+  --s-text: var(--s-on-coal-soft);
+  --s-soft: var(--s-on-coal-soft);
+  --s-card: var(--c-black-card);
+  --s-chip: var(--c-black-chip);
+  --s-tone: var(--c-medium-grey);
+  --s-solid: var(--c-white);
+  --s-solid-press: var(--c-light-grey);
+  --s-on-solid: var(--c-black);
+}
+
+/* What both share. */
+[data-theme='dark'] [data-site],
+[data-theme='dark'][data-site],
+[data-site] .s-coal {
+  --s-link: color-mix(in srgb, var(--c-blue) 48%, var(--c-white));
+  --s-mark: color-mix(in srgb, var(--c-blue) 72%, var(--c-white));
+  --s-danger: #fca5a5;
+  --s-lift-card:
+    inset 0 0 0 1px rgb(255 255 255 / 0.07), inset 0 1px 0 rgb(255 255 255 / 0.06),
+    0 24px 40px -18px rgb(0 0 0 / 0.6);
+  --s-lift-card-near:
+    inset 0 0 0 1px rgb(255 255 255 / 0.13), inset 0 1px 0 rgb(255 255 255 / 0.1),
+    0 32px 52px -18px rgb(0 0 0 / 0.75);
+  --s-lift-key: inset 0 0 0 1px rgb(255 255 255 / 0.08), 0 1px 3px rgb(0 0 0 / 0.5);
+}

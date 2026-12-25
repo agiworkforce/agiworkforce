@@ -1,20 +1,5 @@
 import { buildMetadata } from '@/lib/seo/metadata';
 import { PageLink } from '@shared/components/layout/EmbeddedPage';
-import { Header } from '@shared/components/layout/Header';
-import { MarketingFooter } from '@/features/marketing/components/MarketingFooter';
-import {
-  Button,
-  ButtonRow,
-  Container,
-  Ledger,
-  Prose,
-  Section,
-  Stack,
-  type LedgerRow,
-} from '@/features/marketing/components/system';
-import { PageHero } from '@/features/marketing/components/pages/surfaces/Shared';
-import { NoteList } from '@/features/marketing/components/pages/company/Shared';
-import { PolicyContents } from '@shared/components/legal/PolicyContents';
 import {
   CONTACT_EMAIL,
   CONTACT_SUBJECTS,
@@ -27,6 +12,18 @@ import {
 import { PolicyVersionsLink } from '@shared/components/legal/PolicyVersionsLink';
 import { AI_GENERATED_HEADER } from '@/lib/compliance/ai-act';
 import { helpArticlePath } from '@/lib/support/help-paths';
+import {
+  Clause,
+  ClauseTitle,
+  DocAction,
+  DocActions,
+  Notes,
+  Paper,
+  PaperBody,
+  PaperHead,
+  type LedgerRow,
+  Terms,
+} from '@/features/site/reading/Paper';
 import { RelativeDate } from '@shared/components/RelativeDate';
 
 const CRISIS_RESOURCES_ARTICLE = 'crisis-resources';
@@ -220,7 +217,7 @@ const PROHIBITED = [
         writing about these subjects for prevention, education, research, journalism, or recovery.
         AGI is not a crisis service and cannot take the place of one. If you or someone you know may
         be in danger, the{' '}
-        <PageLink href={helpArticlePath(CRISIS_RESOURCES_ARTICLE)} className="agi-ds-link">
+        <PageLink href={helpArticlePath(CRISIS_RESOURCES_ARTICLE)}>
           crisis resources article
         </PageLink>{' '}
         lists who to call.
@@ -263,222 +260,158 @@ const PROHIBITED = [
 
 export default function AcceptableUsePage() {
   return (
-    <div data-design="agi" className="agi-ds-page">
-      <Header />
-      <main id="main-content">
-        <PageHero
-          id="agi-acceptable-use-title"
-          eyebrow="Legal"
-          title="Acceptable use."
-          lede={
-            <>
-              AGI ships an agent that can search and fetch the web, run code in a cloud sandbox,
-              drive a browser tab, and call tools on accounts you connect.{' '}
-              <strong>
-                That capability set needs rules that name the capability, not a generic template.
-                This page is those rules.
-              </strong>{' '}
-              It sits alongside the{' '}
-              <PageLink href="/terms" className="agi-ds-link">
-                terms of service
-              </PageLink>
-              ; where they overlap, both apply. Last updated:{' '}
-              <RelativeDate date={POLICY_LAST_UPDATED.acceptableUse} />.{' '}
-              <PolicyVersionsLink policy="acceptableUse" />
-            </>
-          }
-          ctas={[]}
-        />
+    <Paper>
+      <PaperHead
+        id="agi-acceptable-use-title"
+        eyebrow="Legal"
+        title="Acceptable use."
+        lede={
+          <>
+            AGI ships an agent that can search and fetch the web, run code in a cloud sandbox, drive
+            a browser tab, and call tools on accounts you connect.{' '}
+            <strong>
+              That capability set needs rules that name the capability, not a generic template. This
+              page is those rules.
+            </strong>{' '}
+            It sits alongside the <PageLink href="/terms">terms of service</PageLink>; where they
+            overlap, both apply. Last updated:{' '}
+            <RelativeDate date={POLICY_LAST_UPDATED.acceptableUse} />.{' '}
+            <PolicyVersionsLink policy="acceptableUse" />
+          </>
+        }
+      />
 
-        <Container>
-          <div className="agi-ds-sticky-scene">
-            <div className="agi-ds-sticky-pane">
-              <PolicyContents sections={SECTIONS} />
-            </div>
-            <div className="agi-ds-sticky-flow">
-              <Section id="summary" labelledBy="agi-acceptable-use-summary-title" rule>
-                <Stack gap="loose">
-                  <h2 className="agi-ds-h2" id="agi-acceptable-use-summary-title">
-                    The short version.
-                  </h2>
-                  <Ledger caption="Summary" rows={SUMMARY} />
-                  <Prose size="sm">
-                    The precise default authority for every tool (what asks, which settings let a
-                    tool run without asking, and how to revoke) is on{' '}
-                    <PageLink href="/agent-permissions" className="agi-ds-link">
-                      /agent-permissions
-                    </PageLink>
-                    .
-                  </Prose>
-                </Stack>
-              </Section>
+      <PaperBody sections={SECTIONS}>
+        <Clause id="summary" labelledBy="agi-acceptable-use-summary-title">
+          <ClauseTitle id="agi-acceptable-use-summary-title">The short version.</ClauseTitle>
+          <Terms caption="Summary" rows={SUMMARY} />
+          <p className="s-small">
+            The precise default authority for every tool (what asks, which settings let a tool run
+            without asking, and how to revoke) is on{' '}
+            <PageLink href="/agent-permissions">/agent-permissions</PageLink>.
+          </p>
+        </Clause>
 
-              <Section id="s-01" labelledBy="agi-acceptable-use-scope-title" rule ground="2">
-                <Stack gap="loose">
-                  <h2 className="agi-ds-h2" id="agi-acceptable-use-scope-title">
-                    01 &middot; What this covers.
-                  </h2>
-                  <Prose>
-                    These rules apply to every AGI surface (web, desktop, mobile, the Chrome
-                    extension, the VS Code extension, and the CLI) and to all three trust
-                    boundaries: Local on-device execution, BYOK using your own provider keys, and
-                    Cloud that AGI hosts and meters.
-                  </Prose>
-                  <Prose>
-                    <strong>Cloud is in {MANAGED_CLOUD_STATUS} and open by default.</strong> Read
-                    this page as the rules for an alpha service, not as a general-availability
-                    contract. Where you use BYOK, the provider whose key you supply also applies
-                    their own terms to your usage, and those govern that traffic. See
-                    &ldquo;Third-party services and connectors&rdquo; in the{' '}
-                    <PageLink href="/terms" className="agi-ds-link">
-                      terms
-                    </PageLink>
-                    .
-                  </Prose>
-                </Stack>
-              </Section>
+        <Clause id="s-01" labelledBy="agi-acceptable-use-scope-title">
+          <ClauseTitle id="agi-acceptable-use-scope-title">
+            01 &middot; What this covers.
+          </ClauseTitle>
+          <p>
+            These rules apply to every AGI surface (web, desktop, mobile, the Chrome extension, the
+            VS Code extension, and the CLI) and to all three trust boundaries: Local on-device
+            execution, BYOK using your own provider keys, and Cloud that AGI hosts and meters.
+          </p>
+          <p>
+            <strong>Cloud is in {MANAGED_CLOUD_STATUS} and open by default.</strong> Read this page
+            as the rules for an alpha service, not as a general-availability contract. Where you use
+            BYOK, the provider whose key you supply also applies their own terms to your usage, and
+            those govern that traffic. See &ldquo;Third-party services and connectors&rdquo; in the{' '}
+            <PageLink href="/terms">terms</PageLink>.
+          </p>
+        </Clause>
 
-              <Section id="s-02" labelledBy="agi-acceptable-use-prohibited-title" rule>
-                <Stack gap="loose">
-                  <div>
-                    <h2 className="agi-ds-h2" id="agi-acceptable-use-prohibited-title">
-                      02 &middot; Prohibited uses.
-                    </h2>
-                    <Prose>
-                      Rules (a) to (d) each name the capability they constrain, so you can tell
-                      whether one applies to what you are building. Rules (e) to (m) apply to
-                      everything you do with AGI, on every surface.
-                    </Prose>
-                  </div>
-                  <NoteList items={PROHIBITED} />
-                  <Prose size="sm">
-                    <strong>What the text filter checks, and what it does not.</strong> A rule-based
-                    filter reads chat messages, image prompts, and video prompts sent through Cloud
-                    before any model sees them. The same filter runs when you publish an artifact.
-                    It refuses clear requests in five areas: sexual content involving minors; making
-                    chemical, biological, radiological, or nuclear weapons; building explosive
-                    devices or untraceable or converted firearms; stated plans of violence against a
-                    specific person or place; and sexualised or impersonating depictions of real
-                    people. A refused request gets this message: &ldquo;
-                    {PLATFORM_FILTER_REFUSAL}&rdquo; The filter matches patterns of words. It is not
-                    a review of everything you write, and it will miss things. It does not look for
-                    the other rules on this page, including the election, self-harm, competition,
-                    and harvesting rules. Those rest on your agreement to this policy, on the model
-                    providers&rsquo; own safety rules, and on what we learn from abuse reports.
-                    Settings also has a Reduce sensitive content switch, off unless you turn it on,
-                    that refuses a short list of explicit or harmful how-to prompts in chat.
-                    Scheduled runs, code sessions, and live voice do not pass through the filter.
-                    Local and BYOK requests go from your device to the model or provider and never
-                    reach these checks.
-                  </Prose>
-                </Stack>
-              </Section>
+        <Clause id="s-02" labelledBy="agi-acceptable-use-prohibited-title">
+          <ClauseTitle id="agi-acceptable-use-prohibited-title">
+            02 &middot; Prohibited uses.
+          </ClauseTitle>
+          <p>
+            Rules (a) to (d) each name the capability they constrain, so you can tell whether one
+            applies to what you are building. Rules (e) to (m) apply to everything you do with AGI,
+            on every surface.
+          </p>
 
-              <Section id="s-03" labelledBy="agi-acceptable-use-limits-title" rule ground="2">
-                <Stack gap="loose">
-                  <div>
-                    <h2 className="agi-ds-h2" id="agi-acceptable-use-limits-title">
-                      03 &middot; Automated access and limits.
-                    </h2>
-                    <Prose>
-                      Programmatic use is expected and supported. These are the rules it operates
-                      under. The specific numbers below reflect the limits configured at the time of
-                      writing and may change; the enforced values are the ones in the product, and
-                      exceeding them returns an error rather than degrading quietly.
-                    </Prose>
-                  </div>
-                  <Ledger caption="Automated access limits" rows={LIMITS} />
-                  <Prose size="sm">
-                    Do not attempt to evade a limit by rotating accounts, addresses, or keys. Retry
-                    with backoff when you receive a rate-limit response rather than retrying
-                    immediately in a loop.
-                  </Prose>
-                </Stack>
-              </Section>
+          <Notes items={PROHIBITED} />
+          <p className="s-small">
+            <strong>What the text filter checks, and what it does not.</strong> A rule-based filter
+            reads chat messages, image prompts, and video prompts sent through Cloud before any
+            model sees them. The same filter runs when you publish an artifact. It refuses clear
+            requests in five areas: sexual content involving minors; making chemical, biological,
+            radiological, or nuclear weapons; building explosive devices or untraceable or converted
+            firearms; stated plans of violence against a specific person or place; and sexualised or
+            impersonating depictions of real people. A refused request gets this message: &ldquo;
+            {PLATFORM_FILTER_REFUSAL}&rdquo; The filter matches patterns of words. It is not a
+            review of everything you write, and it will miss things. It does not look for the other
+            rules on this page, including the election, self-harm, competition, and harvesting
+            rules. Those rest on your agreement to this policy, on the model providers&rsquo; own
+            safety rules, and on what we learn from abuse reports. Settings also has a Reduce
+            sensitive content switch, off unless you turn it on, that refuses a short list of
+            explicit or harmful how-to prompts in chat. Scheduled runs, code sessions, and live
+            voice do not pass through the filter. Local and BYOK requests go from your device to the
+            model or provider and never reach these checks.
+          </p>
+        </Clause>
 
-              <Section id="s-04" labelledBy="agi-acceptable-use-violation-title" rule>
-                <Stack gap="loose">
-                  <div>
-                    <h2 className="agi-ds-h2" id="agi-acceptable-use-violation-title">
-                      04 &middot; What happens on a violation.
-                    </h2>
-                    <Prose>
-                      Enforcement is a ladder, not a single switch. Which rung applies depends on
-                      severity and on whether the behaviour continues. Severe abuse (CSAM, credible
-                      threats, active attack traffic) goes straight to the top of the ladder.
-                    </Prose>
-                  </div>
-                  <Ledger caption="Enforcement ladder" rows={ENFORCEMENT} />
-                  <Prose size="sm">
-                    <strong>Appeals.</strong> If your account is suspended or banned and you believe
-                    it was wrong, sign in and appeal from the notice you see, or use the{' '}
-                    <PageLink href="/appeal" className="agi-ds-link">
-                      appeal form
-                    </PageLink>{' '}
-                    with the email address on the account if you cannot sign in. You can also email{' '}
-                    <a href={contactMailto(CONTACT_SUBJECTS.appeal)} className="agi-ds-link">
-                      {CONTACT_EMAIL}
-                    </a>{' '}
-                    with the subject &ldquo;{CONTACT_SUBJECTS.appeal}&rdquo;. Each appeal gets a
-                    reference and a person replies. A suspension can be reversed by reinstatement;
-                    we will tell you what triggered it unless doing so would compromise an
-                    investigation or another person&rsquo;s safety.
-                  </Prose>
-                </Stack>
-              </Section>
+        <Clause id="s-03" labelledBy="agi-acceptable-use-limits-title">
+          <ClauseTitle id="agi-acceptable-use-limits-title">
+            03 &middot; Automated access and limits.
+          </ClauseTitle>
+          <p>
+            Programmatic use is expected and supported. These are the rules it operates under. The
+            specific numbers below reflect the limits configured at the time of writing and may
+            change; the enforced values are the ones in the product, and exceeding them returns an
+            error rather than degrading quietly.
+          </p>
 
-              <Section id="s-05" labelledBy="agi-acceptable-use-report-title" rule ground="2">
-                <Stack gap="loose">
-                  <h2 className="agi-ds-h2" id="agi-acceptable-use-report-title">
-                    05 &middot; Reporting abuse.
-                  </h2>
-                  <Prose>
-                    <strong>If an AGI agent is acting against you or your systems</strong> (unwanted
-                    automated traffic, messages from a connected account, or activity you did not
-                    authorize), email{' '}
-                    <a href={contactMailto(CONTACT_SUBJECTS.abuse)} className="agi-ds-link">
-                      {CONTACT_EMAIL}
-                    </a>{' '}
-                    with the subject &ldquo;{CONTACT_SUBJECTS.abuse}&rdquo;. Include the affected
-                    domain or account, timestamps with timezone, and any request identifiers, log
-                    lines, or message headers you have. You do not need an AGI account to report
-                    abuse.
-                  </Prose>
-                  <Prose>
-                    <strong>If you found a security vulnerability</strong>, use the subject line
-                    &ldquo;
-                    {CONTACT_SUBJECTS.security}&rdquo; and follow the guidance on{' '}
-                    <PageLink href="/security" className="agi-ds-link">
-                      /security
-                    </PageLink>
-                    .
-                  </Prose>
-                  <Prose>
-                    {LEGAL_ENTITY}, {NOTICE_ADDRESS}. We may update this policy with notice posted
-                    on this page; material changes are recorded on{' '}
-                    <PageLink href="/changelog" className="agi-ds-link">
-                      /changelog
-                    </PageLink>
-                    .
-                  </Prose>
-                  <ButtonRow>
-                    <Button href="/agent-permissions" variant="secondary">
-                      Approvals
-                    </Button>
-                    <Button href="/terms" variant="secondary">
-                      Terms
-                    </Button>
-                    <Button href="/privacy" variant="secondary">
-                      Privacy
-                    </Button>
-                  </ButtonRow>
-                </Stack>
-              </Section>
-            </div>
-          </div>
-        </Container>
-      </main>
-      <MarketingFooter />
-    </div>
+          <Terms caption="Automated access limits" rows={LIMITS} />
+          <p className="s-small">
+            Do not attempt to evade a limit by rotating accounts, addresses, or keys. Retry with
+            backoff when you receive a rate-limit response rather than retrying immediately in a
+            loop.
+          </p>
+        </Clause>
+
+        <Clause id="s-04" labelledBy="agi-acceptable-use-violation-title">
+          <ClauseTitle id="agi-acceptable-use-violation-title">
+            04 &middot; What happens on a violation.
+          </ClauseTitle>
+          <p>
+            Enforcement is a ladder, not a single switch. Which rung applies depends on severity and
+            on whether the behaviour continues. Severe abuse (CSAM, credible threats, active attack
+            traffic) goes straight to the top of the ladder.
+          </p>
+
+          <Terms caption="Enforcement ladder" rows={ENFORCEMENT} />
+          <p className="s-small">
+            <strong>Appeals.</strong> If your account is suspended or banned and you believe it was
+            wrong, sign in and appeal from the notice you see, or use the{' '}
+            <PageLink href="/appeal">appeal form</PageLink> with the email address on the account if
+            you cannot sign in. You can also email{' '}
+            <a href={contactMailto(CONTACT_SUBJECTS.appeal)}>{CONTACT_EMAIL}</a> with the subject
+            &ldquo;{CONTACT_SUBJECTS.appeal}&rdquo;. Each appeal gets a reference and a person
+            replies. A suspension can be reversed by reinstatement; we will tell you what triggered
+            it unless doing so would compromise an investigation or another person&rsquo;s safety.
+          </p>
+        </Clause>
+
+        <Clause id="s-05" labelledBy="agi-acceptable-use-report-title">
+          <ClauseTitle id="agi-acceptable-use-report-title">
+            05 &middot; Reporting abuse.
+          </ClauseTitle>
+          <p>
+            <strong>If an AGI agent is acting against you or your systems</strong> (unwanted
+            automated traffic, messages from a connected account, or activity you did not
+            authorize), email <a href={contactMailto(CONTACT_SUBJECTS.abuse)}>{CONTACT_EMAIL}</a>{' '}
+            with the subject &ldquo;{CONTACT_SUBJECTS.abuse}&rdquo;. Include the affected domain or
+            account, timestamps with timezone, and any request identifiers, log lines, or message
+            headers you have. You do not need an AGI account to report abuse.
+          </p>
+          <p>
+            <strong>If you found a security vulnerability</strong>, use the subject line &ldquo;
+            {CONTACT_SUBJECTS.security}&rdquo; and follow the guidance on{' '}
+            <PageLink href="/security">/security</PageLink>.
+          </p>
+          <p>
+            {LEGAL_ENTITY}, {NOTICE_ADDRESS}. We may update this policy with notice posted on this
+            page; material changes are recorded on{' '}
+            <PageLink href="/release-notes">/changelog</PageLink>.
+          </p>
+          <DocActions>
+            <DocAction href="/agent-permissions">Approvals</DocAction>
+            <DocAction href="/terms">Terms</DocAction>
+            <DocAction href="/privacy">Privacy</DocAction>
+          </DocActions>
+        </Clause>
+      </PaperBody>
+    </Paper>
   );
 }

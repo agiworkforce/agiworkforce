@@ -149,8 +149,6 @@ import { ProviderConsentBanner } from '@/src/features/chat/components/ProviderCo
 import { MessageSkeleton } from '@/src/features/chat/components/MessageSkeleton';
 import { PendingSendBubble } from '@/src/features/chat/components/PendingSendBubble';
 import {
-  AGI_WORK_MODE,
-  canUseBillingPlanCapability,
   classifyManagedQuotaErrorCode,
   formatUsageResetIn,
   managedQuotaResetAt,
@@ -376,9 +374,6 @@ export default function ChatScreen() {
   const isLoadingMessages = useChatStore((s) => s.isLoadingMessages);
   const conversations = useChatStore((s) => s.conversations);
   const loadMessages = useChatStore((s) => s.loadMessages);
-  const runAsTaskOn = useChatViewStore((s) =>
-    id ? s.runAsTaskByConversation[id] === true : false,
-  );
   const sendMessage = useChatStore((s) => s.sendMessage);
   const stopStreaming = useChatStore((s) => s.stopStreaming);
   const setCurrentConversationId = useChatStore((s) => s.setCurrentConversationId);
@@ -559,8 +554,7 @@ export default function ChatScreen() {
   const failedTurnRanAsWork = useChatStore((s) => s.failureCode?.work === true);
   const workUsageCardShown =
     conversationExecutionMode === 'cloud' &&
-    ((runAsTaskOn && canUseBillingPlanCapability(subscriptionTier, 'agi_work')) ||
-      failedTurnRanAsWork) &&
+    failedTurnRanAsWork &&
     usageLimit.exhaustedRecovery !== null;
   const paywallPresentation = classifyManagedQuotaErrorCode(paywallError?.code);
   const paywallResetAt =
@@ -947,9 +941,6 @@ export default function ChatScreen() {
       // The ordinary send, declared here so the media branches above stay ahead of it in
       // the source and the free image offer can still end in it.
       function sendChatTurn(plan?: { planNotLoaded: true }): boolean | Promise<boolean> {
-        const runAsTask =
-          conversationExecutionMode === 'cloud' &&
-          useChatViewStore.getState().runAsTaskByConversation[id] === true;
         const skillNameForTurn =
           conversationExecutionMode === 'cloud' &&
           clerkUserId &&
@@ -986,7 +977,6 @@ export default function ChatScreen() {
               content: finalText,
               model: selectedModel,
               ...(skillNameForTurn ? { skillName: skillNameForTurn } : {}),
-              ...(runAsTask ? { workMode: AGI_WORK_MODE } : {}),
               provenance: { scope: 'cloud', ownerId: clerkUserId },
             });
           } catch (error) {
@@ -1023,11 +1013,7 @@ export default function ChatScreen() {
           ...(dispatchOptions?.onConsentDeclined
             ? { onConsentDeclined: dispatchOptions.onConsentDeclined }
             : {}),
-          ...(runAsTask ? { workMode: AGI_WORK_MODE } : {}),
           ...plan,
-        };
-        const settleRunAsTask = (accepted: boolean) => {
-          if (accepted && runAsTask) useChatViewStore.getState().setRunAsTask(id, false);
         };
 
         if (dispatchOptions?.awaitCompletion) {
@@ -1040,7 +1026,6 @@ export default function ChatScreen() {
           })
             .then((accepted) => {
               if (accepted) clearSentQuote();
-              settleRunAsTask(accepted);
               if (accepted && skillNameForTurn) clearSelectedSkill();
               return accepted;
             })
@@ -1062,7 +1047,6 @@ export default function ChatScreen() {
           },
         ).then((accepted) => {
           if (accepted) clearSentQuote();
-          settleRunAsTask(accepted);
           if (accepted && skillNameForTurn) clearSelectedSkill();
           return accepted;
         });

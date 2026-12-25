@@ -204,7 +204,7 @@ enum UiAction {
     CancelProjectEdit(uuid::Uuid),
     SaveProject(uuid::Uuid),
     ArchiveProject(agiworkforce_protocol::account_cloud::CloudProjectUpdateParams),
-    ProjectChats(String, Option<bool>),
+    ProjectChats(String, bool),
     ReloadCloudWorkspaces,
 
     ToggleArchivedCloud,
@@ -226,7 +226,6 @@ enum UiAction {
     ReadCloud(String),
     MoreCloudMessages,
     NewCloud,
-    NewWork,
     RunWorkPlan(agiworkforce_protocol::account_cloud::CloudWorkPlanReview),
     UpdateWorkPlan(
         agiworkforce_protocol::account_cloud::CloudWorkPlanReview,
@@ -735,7 +734,6 @@ impl Desktop {
                 | UiAction::Files
                 | UiAction::Terminal
                 | UiAction::NewCloud
-                | UiAction::NewWork
                 | UiAction::NewSession
         ) {
             self.navigation_open = false;
@@ -752,11 +750,10 @@ impl Desktop {
                 | UiAction::NewSession
                 | UiAction::Changes
                 | UiAction::NewCloud
-                | UiAction::NewWork
                 | UiAction::ReadCloud(_)
                 | UiAction::OpenWork(_)
         ) {
-            self.cloud.workspaces.pending_new = None;
+            self.cloud.workspaces.pending_new = false;
             self.terminal.visible = false;
             self.terminal.epoch = uuid::Uuid::new_v4();
             self.terminal_poll_task = None;
@@ -772,7 +769,6 @@ impl Desktop {
                 | UiAction::NewSession
                 | UiAction::Changes
                 | UiAction::NewCloud
-                | UiAction::NewWork
                 | UiAction::ReadCloud(_)
                 | UiAction::OpenWork(_)
         ) {
@@ -1150,8 +1146,7 @@ impl Desktop {
                     cx.write_to_clipboard(gpui::ClipboardItem::new_string(reviewed.text));
                 }
             }
-            UiAction::NewCloud => self.new_cloud(false, window, cx),
-            UiAction::NewWork => self.new_cloud(true, window, cx),
+            UiAction::NewCloud => self.new_cloud(window, cx),
             UiAction::RunWorkPlan(plan) => self.run_work_plan(plan, window, cx),
             UiAction::UpdateWorkPlan(plan, decline) => {
                 self.update_work_plan(plan, decline, window, cx)

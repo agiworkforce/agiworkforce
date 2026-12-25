@@ -6,6 +6,7 @@ features: ["F062-01", "F062-02", "F062-03", "F062-04", "F062-05", "F062-06", "F0
 basis: "code inspection"
 last_reviewed: "2026-11-24"
 revision: "f51d16e747"
+corrected_on: "2026-12-25"
 ---
 # 62. Multi-agent and multi-model interfaces
 
@@ -40,7 +41,7 @@ Requirement items for this area: [10-requirements/capabilities/062-multi-agent-a
 5. **5. Advisor side query.** The /advisor command returns a request. The REPL or full-screen view runs the advisor tool, which returns JSON with the answer and the model used. The output is shown with the model label and is not added to the conversation. (`apps/cli/src/repl/slash_commands.rs:360-368`, `apps/cli/src/repl/mod.rs:1004-1031`, `apps/cli/src/repl/mod.rs:1033-1043`, `apps/cli/src/tui/tui_app.rs:6671-6677`, `apps/cli/src/tui/tui_app.rs:7831-7856`)
 6. **6. Web comparison start.** The user sends a prompt. The page uses up to three models, starts workers limited by the plan concurrency number, and each worker streams one answer into its own panel. (`apps/web/features/models/components/CompareAnswersPage.tsx:111-186`, `apps/web/features/models/lib/use-compare-answers.ts:87-152`, `apps/web/features/models/lib/compare-answer-stream.ts:140`)
 7. **7. Mobile comparison start.** Two streaming requests run from the compare screen. If the plan allows one answer at a time, the second waits for the first. Local mode is refused before any request is sent. (`apps/mobile/src/features/compare/index.tsx:200-337`, `apps/mobile/src/features/compare/index.tsx:215-224`, `apps/mobile/src/features/compare/index.tsx:256-259`)
-8. **8. Cloud task list and needs-you grouping.** The cloud runs endpoint lists runs for the AGI Work mode. The shared overview groups runs into filters, and runs in awaiting-input, awaiting-approval or paused states count as needing the user. (`apps/web/app/api/llm/v1/chat/completions/runs/route.ts:110-130`, `packages/ui/unified-chat/src/components/tasks/TasksPage.tsx:59-80`, `apps/mobile/src/features/tasks/runPresentation.ts:17-24`, `apps/extension-vscode/src/features/cloud-tasks/cloudTasksTree.ts:27`)
+8. **8. Cloud task list and needs-you grouping.** The cloud runs endpoint lists runs for multi-step tasks (work_mode agiwork). The shared overview groups runs into filters, and runs in awaiting-input, awaiting-approval or paused states count as needing the user. (`apps/web/app/api/llm/v1/chat/completions/runs/route.ts:110-130`, `packages/ui/unified-chat/src/components/tasks/TasksPage.tsx:59-80`, `apps/mobile/src/features/tasks/runPresentation.ts:17-24`, `apps/extension-vscode/src/features/cloud-tasks/cloudTasksTree.ts:27`)
 9. **9. Inline reply to a waiting run.** The run detail sends a steer answer through the cloud transport. The page replaces the run with the server copy. The resume route releases and checks the pause lease before continuing. (`packages/ui/unified-chat/src/components/tasks/TasksPage.tsx:390-400`, `apps/web/app/api/llm/v1/chat/completions/runs/[runId]/resume/route.ts:112-130`)
 10. **10. Conversation branch on web.** A branch request posts to the managed conversation branches route for one message. The hook blocks a second branch while one is being made. (`apps/web/features/chat/hooks/use-conversation-branches.ts:100-112`)
 
@@ -56,7 +57,7 @@ Requirement items for this area: [10-requirements/capabilities/062-multi-agent-a
 | `apps/web/features/models/lib/compare-answers.ts` | Limits (two to three models), default model choice, and the comparison link format. |
 | `apps/mobile/src/features/compare/index.tsx` | Mobile comparison screen: two model slots, streaming per panel, Faster badge, Local-mode refusal. |
 | `packages/ui/unified-chat/src/components/tasks/TasksPage.tsx` | Shared cloud task overview: filters, needs-you grouping, run cards, inline reply. |
-| `apps/web/app/api/llm/v1/chat/completions/runs/route.ts` | Server route that lists cloud agent runs for the AGI Work mode. |
+| `apps/web/app/api/llm/v1/chat/completions/runs/route.ts` | Server route that lists cloud agent runs for multi-step tasks (work_mode agiwork). |
 | `apps/extension-vscode/src/features/cloud-tasks/cloudTasksTree.ts` | VS Code cloud task tree and its stage mapping (needs-you, working, review, done, stopped). |
 
 ## What is stored

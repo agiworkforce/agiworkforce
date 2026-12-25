@@ -4,14 +4,12 @@ import { PressableBox as Pressable } from '@/components/ui/PressableBox';
 import { useRouter } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Clock3, Globe2, ListChecks, X, type LucideIcon } from 'lucide-react-native';
-import { canUseBillingPlanCapability, PRODUCT_NAMES } from '@agiworkforce/types';
+import { canUseBillingPlanCapability } from '@agiworkforce/types';
 import { Text } from '@/components/ui/Text';
-import { NEW_CHAT_STYLE_KEY, useChatViewStore } from '@/stores/chat/chatViewStore';
 import { useAuthStore } from '@/src/features/auth/store';
 import { beginCloudPostAuthIntent } from '@/src/features/auth/services/postAuthIntent';
 import { useTierStore } from '@/src/features/billing/store';
-import { enterCloudMode } from '@/src/features/chat/store/cloudModeDoor';
-import { useWaitlistStore } from '@/src/features/waitlist/store';
+import { useChatAppModeStore } from '@/src/features/chat/store/appModeStore';
 import { cardRadius, useThemeColors } from '@/src/ui/theme';
 import { typeScale } from '@/src/ui/theme/tokens';
 import { contentColumn } from '@/src/shared/layout/contentColumn';
@@ -26,8 +24,8 @@ interface ContinuityBenefit {
 const BENEFITS: ContinuityBenefit[] = [
   {
     icon: ListChecks,
-    title: 'Start and steer tasks from your device',
-    description: 'Send work, answer follow-ups and review results.',
+    title: 'Ask for a task in any chat',
+    description: 'Say what you want done, answer follow-ups and review results.',
   },
   {
     icon: Globe2,
@@ -48,7 +46,6 @@ export default function ContinuityOnboardingScreen() {
   const clerkUserId = useAuthStore((state) => state.clerkUserId);
   const subscriptionTier = useTierStore((state) => state.tier);
   const planKnown = useTierStore((state) => state.lastRefreshedAt !== null);
-  const cloudUnlocked = useWaitlistStore((state) => state.cloudUnlocked);
   const notInPlan =
     isClerkSignedIn && planKnown && !canUseBillingPlanCapability(subscriptionTier, 'agi_work');
 
@@ -67,20 +64,16 @@ export default function ContinuityOnboardingScreen() {
     }
   }, [rememberDecision, router]);
 
-  const startTask = useCallback(() => {
+  const startChat = useCallback(() => {
     if (!isClerkSignedIn || !clerkUserId) {
       router.push(beginCloudPostAuthIntent());
       return;
     }
 
     rememberDecision();
-    enterCloudMode(() => {
-      if (cloudUnlocked && canUseBillingPlanCapability(subscriptionTier, 'agi_work')) {
-        useChatViewStore.getState().setRunAsTask(NEW_CHAT_STYLE_KEY, true);
-      }
-    });
+    useChatAppModeStore.getState().setAppMode('cloud');
     router.replace('/(app)/(tabs)/chat');
-  }, [clerkUserId, cloudUnlocked, isClerkSignedIn, rememberDecision, router, subscriptionTier]);
+  }, [clerkUserId, isClerkSignedIn, rememberDecision, router]);
 
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: colors.surfaceBase }}>
@@ -116,7 +109,7 @@ export default function ContinuityOnboardingScreen() {
               fontWeight: '600',
             }}
           >
-            {PRODUCT_NAMES.work}
+            Tasks
           </Text>
           <Pressable
             onPress={leave}
@@ -196,13 +189,13 @@ export default function ContinuityOnboardingScreen() {
                 textAlign: 'center',
               }}
             >
-              {`${PRODUCT_NAMES.work} isn’t included in your plan.`}
+              Multi-step tasks aren’t included in your plan.
             </Text>
           ) : (
             <Pressable
-              onPress={startTask}
+              onPress={startChat}
               accessibilityRole="button"
-              accessibilityLabel="Start a Managed Cloud task"
+              accessibilityLabel="Start a chat in AGI Cloud"
               style={({ pressed }) => ({
                 minHeight: 52,
                 borderRadius: 14,
@@ -216,7 +209,7 @@ export default function ContinuityOnboardingScreen() {
               <Text
                 style={{ color: colors.accentText, fontSize: typeScale.callout, fontWeight: '700' }}
               >
-                Start a task
+                Start a chat
               </Text>
             </Pressable>
           )}

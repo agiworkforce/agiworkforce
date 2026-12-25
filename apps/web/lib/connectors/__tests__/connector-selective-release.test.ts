@@ -168,7 +168,7 @@ describe('selected connector eligibility', () => {
   );
 
   it('keeps every paid plan included', () => {
-    for (const plan of ['basic', 'premium', 'max', 'ultra', 'team', 'team_premium', 'enterprise']) {
+    for (const plan of ['premium', 'max', 'ultra', 'team', 'team_premium', 'enterprise']) {
       expect(planIncludesConnectors(plan), plan).toBe(true);
     }
   });

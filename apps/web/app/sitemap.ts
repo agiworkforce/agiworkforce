@@ -1,173 +1,53 @@
 import { MetadataRoute } from 'next';
 
-import { SITE_URL } from '@/lib/seo/site';
+import { absoluteUrl } from '@/lib/seo/site';
+import { PUBLIC_PAGES } from '@/lib/seo/public-pages';
 import { BLOG_POSTS } from '@/lib/blog-posts';
 import { blogArticlePath, publishedBlogArticles } from '@/lib/blog/articles';
 import { RELEASES, releasePath } from '@/lib/changelog-entries';
-import { INSPIRATION, inspirationPath } from './gallery/inspiration';
+import { COMPARISONS, COMPARISONS_REVIEWED, comparisonPath } from '@/lib/comparisons/comparisons';
+import { CATALOG_AS_OF } from '@/lib/marketing-constants';
 import { docsPages } from '@/features/docs/site/docs-site';
 import { documentationIndex } from './docs/doc-index';
 import { supportCollectionIndex } from './help/collections';
 import { USE_CASE_SLUGS } from '@/features/marketing/components/pages/business/use-cases-content';
 
-type ChangeFrequency = 'always' | 'hourly' | 'daily' | 'weekly' | 'monthly' | 'yearly' | 'never';
+/**
+ * `lastModified` appears only where a date is owned by the content itself. A
+ * date stamped at build time teaches a crawler to ignore every date in the file.
+ * `priority` and `changeFrequency` are left out because neither Google nor Bing
+ * reads them.
+ */
+const OWNED_DATES: Readonly<Record<string, string>> = {
+  '/release-notes': RELEASES[0]?.date.slice(0, 10) ?? '',
+  '/ai-models': CATALOG_AS_OF,
+  '/ai-models/cost-calculator': CATALOG_AS_OF,
+  '/compare': COMPARISONS_REVIEWED,
+};
 
-interface RouteConfig {
-  path: string;
-  priority: number;
-  changeFrequency: ChangeFrequency;
+const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/u;
+
+function entry(path: string, updated?: string | null): MetadataRoute.Sitemap[number] {
+  return {
+    url: absoluteUrl(path),
+    ...(updated && ISO_DATE.test(updated) ? { lastModified: updated } : {}),
+  };
 }
 
-const routes: RouteConfig[] = [
-  { path: '', priority: 1.0, changeFrequency: 'weekly' },
-
-  { path: '/pricing', priority: 0.9, changeFrequency: 'monthly' },
-  { path: '/get-started', priority: 0.9, changeFrequency: 'weekly' },
-  { path: '/download', priority: 0.9, changeFrequency: 'weekly' },
-  { path: '/business', priority: 0.9, changeFrequency: 'weekly' },
-  { path: '/teams', priority: 0.85, changeFrequency: 'weekly' },
-  { path: '/solutions', priority: 0.85, changeFrequency: 'weekly' },
-  { path: '/enterprise', priority: 0.8, changeFrequency: 'monthly' },
-  { path: '/contact', priority: 0.5, changeFrequency: 'monthly' },
-  { path: '/contact-sales', priority: 0.6, changeFrequency: 'monthly' },
-
-  { path: '/providers', priority: 0.9, changeFrequency: 'weekly' },
-  { path: '/byok', priority: 0.9, changeFrequency: 'monthly' },
-  { path: '/local', priority: 0.9, changeFrequency: 'monthly' },
-
-  { path: '/web', priority: 0.8, changeFrequency: 'weekly' },
-  { path: '/desktop', priority: 0.8, changeFrequency: 'weekly' },
-  { path: '/mobile', priority: 0.8, changeFrequency: 'weekly' },
-  { path: '/mobile/legal', priority: 0.45, changeFrequency: 'monthly' },
-  { path: '/cli', priority: 0.8, changeFrequency: 'weekly' },
-  { path: '/chrome-extension', priority: 0.8, changeFrequency: 'weekly' },
-  { path: '/vscode-extension', priority: 0.8, changeFrequency: 'weekly' },
-  { path: '/agi-code', priority: 0.9, changeFrequency: 'weekly' },
-  { path: '/agi-work', priority: 0.8, changeFrequency: 'weekly' },
-
-  { path: '/features', priority: 0.85, changeFrequency: 'weekly' },
-  { path: '/features/agents', priority: 0.8, changeFrequency: 'weekly' },
-  { path: '/features/ai-chat', priority: 0.8, changeFrequency: 'weekly' },
-  { path: '/features/artifacts', priority: 0.85, changeFrequency: 'weekly' },
-  { path: '/features/deep-research', priority: 0.85, changeFrequency: 'weekly' },
-  { path: '/features/memory', priority: 0.8, changeFrequency: 'weekly' },
-  { path: '/features/plugins', priority: 0.8, changeFrequency: 'weekly' },
-  { path: '/features/projects', priority: 0.85, changeFrequency: 'weekly' },
-  { path: '/features/tools', priority: 0.8, changeFrequency: 'weekly' },
-  { path: '/features/images', priority: 0.8, changeFrequency: 'weekly' },
-  { path: '/features/video', priority: 0.8, changeFrequency: 'weekly' },
-  { path: '/features/voice', priority: 0.8, changeFrequency: 'weekly' },
-
-  { path: '/apps', priority: 0.9, changeFrequency: 'weekly' },
-  { path: '/skills', priority: 0.8, changeFrequency: 'weekly' },
-  { path: '/connectors', priority: 0.8, changeFrequency: 'weekly' },
-  { path: '/connectors/mcp-directory', priority: 0.6, changeFrequency: 'weekly' },
-  { path: '/plugins', priority: 0.7, changeFrequency: 'weekly' },
-  { path: '/integrations', priority: 0.8, changeFrequency: 'weekly' },
-  { path: '/gallery', priority: 0.7, changeFrequency: 'weekly' },
-
-  { path: '/docs', priority: 0.8, changeFrequency: 'weekly' },
-  { path: '/docs/byok-env', priority: 0.6, changeFrequency: 'monthly' },
-  { path: '/api-docs', priority: 0.7, changeFrequency: 'weekly' },
-
-  { path: '/waitlist', priority: 0.8, changeFrequency: 'weekly' },
-
-  { path: '/about', priority: 0.7, changeFrequency: 'monthly' },
-  { path: '/founder', priority: 0.5, changeFrequency: 'monthly' },
-  { path: '/release-notes', priority: 0.6, changeFrequency: 'weekly' },
-  { path: '/careers', priority: 0.6, changeFrequency: 'weekly' },
-  { path: '/partners', priority: 0.6, changeFrequency: 'monthly' },
-  { path: '/press', priority: 0.5, changeFrequency: 'monthly' },
-  { path: '/community', priority: 0.6, changeFrequency: 'weekly' },
-  { path: '/beta', priority: 0.5, changeFrequency: 'monthly' },
-
-  { path: '/use-cases', priority: 0.75, changeFrequency: 'weekly' },
-
-  { path: '/help', priority: 0.7, changeFrequency: 'weekly' },
-  { path: '/support', priority: 0.6, changeFrequency: 'monthly' },
-  { path: '/faq', priority: 0.7, changeFrequency: 'monthly' },
-  { path: '/recover', priority: 0.4, changeFrequency: 'yearly' },
-  { path: '/appeal', priority: 0.4, changeFrequency: 'yearly' },
-  { path: '/status', priority: 0.7, changeFrequency: 'daily' },
-
-  { path: '/trust', priority: 0.7, changeFrequency: 'monthly' },
-  { path: '/security', priority: 0.7, changeFrequency: 'monthly' },
-  { path: '/privacy', priority: 0.7, changeFrequency: 'yearly' },
-  { path: '/terms', priority: 0.7, changeFrequency: 'yearly' },
-  { path: '/acceptable-use', priority: 0.7, changeFrequency: 'yearly' },
-  { path: '/disclaimer', priority: 0.7, changeFrequency: 'monthly' },
-  { path: '/agent-permissions', priority: 0.7, changeFrequency: 'monthly' },
-  { path: '/dpa', priority: 0.6, changeFrequency: 'yearly' },
-  { path: '/sla', priority: 0.6, changeFrequency: 'yearly' },
-  { path: '/subprocessors', priority: 0.6, changeFrequency: 'monthly' },
-  { path: '/accessibility', priority: 0.6, changeFrequency: 'yearly' },
-  { path: '/refund-policy', priority: 0.6, changeFrequency: 'yearly' },
-  { path: '/referral-terms', priority: 0.5, changeFrequency: 'yearly' },
-  { path: '/cookies', priority: 0.5, changeFrequency: 'yearly' },
-  { path: '/copyright', priority: 0.5, changeFrequency: 'yearly' },
-  { path: '/copyright/report', priority: 0.4, changeFrequency: 'yearly' },
-  { path: '/model-licenses', priority: 0.5, changeFrequency: 'monthly' },
-  { path: '/legal', priority: 0.5, changeFrequency: 'yearly' },
-  { path: '/legal/eu-representative', priority: 0.4, changeFrequency: 'monthly' },
-  { path: '/legal/government-requests', priority: 0.4, changeFrequency: 'monthly' },
-  { path: '/legal/open-source', priority: 0.3, changeFrequency: 'monthly' },
-  { path: '/supported-countries', priority: 0.6, changeFrequency: 'monthly' },
-  { path: '/data-use', priority: 0.7, changeFrequency: 'yearly' },
-  { path: '/privacy/india', priority: 0.6, changeFrequency: 'yearly' },
-  { path: '/privacy/requests', priority: 0.6, changeFrequency: 'yearly' },
-
-  { path: '/sitemap-page', priority: 0.4, changeFrequency: 'monthly' },
-  { path: '/blog', priority: 0.6, changeFrequency: 'monthly' },
-];
-
 export default function sitemap(): MetadataRoute.Sitemap {
-  const templates: RouteConfig[] = INSPIRATION.map((template) => ({
-    path: inspirationPath(template.id),
-    priority: 0.5,
-    changeFrequency: 'monthly',
-  }));
-  const releases: RouteConfig[] = RELEASES.map((release) => ({
-    path: releasePath(release),
-    priority: 0.5,
-    changeFrequency: 'yearly',
-  }));
-  const useCases: RouteConfig[] = USE_CASE_SLUGS.map((slug) => ({
-    path: `/use-cases/${slug}`,
-    priority: 0.65,
-    changeFrequency: 'monthly',
-  }));
-  const pages = [...routes, ...useCases, ...templates, ...releases].map((route) => ({
-    url: `${SITE_URL}${route.path}`,
-    changeFrequency: route.changeFrequency,
-    priority: route.priority,
-  }));
-  const guides = documentationIndex().groups.flatMap((group) =>
-    group.entries.map((entry) => ({
-      url: `${SITE_URL}${entry.href}`,
-      lastModified: entry.updated,
-      changeFrequency: 'monthly' as const,
-      priority: 0.6,
-    })),
-  );
-  const docs = docsPages().map((page) => ({
-    url: `${SITE_URL}${page.path}`,
-    lastModified: page.updated,
-    changeFrequency: 'monthly' as const,
-    priority: 0.7,
-  }));
-  const posts = [
-    ...BLOG_POSTS,
-    ...publishedBlogArticles().map((article) => ({ ...article, path: blogArticlePath(article) })),
-  ].map((post) => ({
-    url: `${SITE_URL}${post.path}`,
-    lastModified: post.updated,
-    changeFrequency: 'monthly' as const,
-    priority: 0.6,
-  }));
-  const collections = supportCollectionIndex().collections.map((collection) => ({
-    url: `${SITE_URL}/help/collections/${collection.id}`,
-    changeFrequency: 'monthly' as const,
-    priority: 0.5,
-  }));
-  return [...pages, ...docs, ...guides, ...posts, ...collections];
+  return [
+    ...PUBLIC_PAGES.map((page) => entry(page.path, OWNED_DATES[page.path])),
+    ...COMPARISONS.map((comparison) => entry(comparisonPath(comparison), comparison.reviewed)),
+    ...USE_CASE_SLUGS.map((slug) => entry(`/use-cases/${slug}`)),
+    ...docsPages().map((page) => entry(page.path, page.updated)),
+    ...documentationIndex().groups.flatMap((group) =>
+      group.entries.map((article) => entry(article.href, article.updated)),
+    ),
+    ...supportCollectionIndex().collections.map((collection) =>
+      entry(`/help/collections/${collection.id}`),
+    ),
+    ...BLOG_POSTS.map((post) => entry(post.path, post.updated)),
+    ...publishedBlogArticles().map((article) => entry(blogArticlePath(article), article.updated)),
+    ...RELEASES.map((release) => entry(releasePath(release), release.date)),
+  ];
 }

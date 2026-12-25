@@ -16,22 +16,22 @@ lock-in.
 
 ## The seam, per dependency
 
-| Dependency                | Interface                                                         | Adapters that exist today          | Swappable by       |
-| ------------------------- | ----------------------------------------------------------------- | ---------------------------------- | ------------------ |
-| Database                  | `DatabaseAdapter` in `packages/platform/data-layer`               | Neon, plain Postgres               | configuration      |
-| Auth                      | `IdentityProvider` in `packages/platform/identity`                | Clerk                              | writing an adapter |
-| Key-value + rate limiting | `KeyValueStore` in `packages/platform/key-value`                  | Upstash, Redis, in-memory          | configuration      |
-| Object storage            | `ObjectStore` in `packages/platform/object-storage`               | S3-compatible, in-memory           | configuration      |
-| Search                    | `SearchProvider` in `packages/platform/data-layer`                | Postgres lexical plus pgvector     | writing an adapter |
-| Vector store              | `EmbeddingProvider` in `packages/platform/data-layer`             | pgvector, through the same adapter | writing an adapter |
-| Observability             | OpenTelemetry export, `apps/web/lib/observability/otel-config.ts` | any OTLP collector                 | configuration      |
-| Error reporting           | `packages/platform/observability`                                 | Sentry                             | writing an adapter |
-| Email                     | `apps/web/lib/support/handoff/resend-client.ts`                   | Resend                             | code change        |
-| Billing                   | `apps/web/app/api/stripe-webhook`                                 | Stripe                             | code change        |
-| Queue and durable runs    | Vercel Workflow                                                   | one                                | code change        |
-| Analytics                 | no server-side pipeline                                           | none                               | nothing to move    |
-| Hosting                   | the container in `apps/web/Dockerfile`                            | proven weekly off-platform         | see below          |
-| CDN                       | platform-managed                                                  | none in this repository            | see below          |
+| Dependency                | Interface                                                         | Adapters that exist today                                                   | Swappable by       |
+| ------------------------- | ----------------------------------------------------------------- | --------------------------------------------------------------------------- | ------------------ |
+| Database                  | `DatabaseAdapter` in `packages/platform/data-layer`               | Neon, plain Postgres                                                        | configuration      |
+| Auth                      | `IdentityProvider` in `packages/platform/identity`                | Clerk                                                                       | writing an adapter |
+| Key-value + rate limiting | `KeyValueStore` in `packages/platform/key-value`                  | Upstash, Redis, in-memory                                                   | configuration      |
+| Object storage            | `ObjectStore` in `packages/platform/object-storage`               | S3-compatible, in-memory                                                    | configuration      |
+| Search                    | `SearchProvider` in `packages/platform/data-layer`                | Postgres lexical plus pgvector                                              | writing an adapter |
+| Vector store              | `EmbeddingProvider` in `packages/platform/data-layer`             | pgvector, through the same adapter                                          | writing an adapter |
+| Observability             | OpenTelemetry export, `apps/web/lib/observability/otel-config.ts` | any OTLP collector                                                          | configuration      |
+| Error reporting           | `packages/platform/observability`                                 | Sentry                                                                      | writing an adapter |
+| Email                     | `apps/web/lib/support/handoff/resend-client.ts`                   | Resend                                                                      | code change        |
+| Billing                   | `apps/web/app/api/stripe-webhook`                                 | Stripe                                                                      | code change        |
+| Queue and durable runs    | Vercel Workflow                                                   | Vercel, or a local store on one machine                                     | configuration      |
+| Analytics                 | no server-side pipeline                                           | none                                                                        | nothing to move    |
+| Hosting                   | the container in `apps/web/Dockerfile`                            | proven weekly off-platform; the whole product: `docs/runbooks/self-host.md` | see below          |
+| CDN                       | platform-managed                                                  | none in this repository                                                     | see below          |
 
 ## The rows that are configuration today
 

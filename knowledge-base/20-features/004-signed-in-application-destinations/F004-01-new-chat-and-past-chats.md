@@ -13,10 +13,11 @@ basis: "code inspection"
 second_reader: "not sampled: statements are code readings that nobody has re-checked"
 last_reviewed: "2026-11-24"
 revision: "f51d16e747"
+corrected_on: "2026-12-25"
 ---
 # F004-01 New chat and past chats
 
-The place where a signed-in person starts a fresh chat with a ready composer, or reopens an earlier chat to read it and carry on. On web the same chat page serves /chat, /chat/<id> and, for signed-in people, /agi-work with Work mode on. Mobile, CLI, VS Code and Chrome have their own versions.
+The place where a signed-in person starts a fresh chat with a ready composer, or reopens an earlier chat to read it and carry on. On web the same chat page serves /chat, /chat/<id> and, for signed-in people, /agi-work. Mobile, CLI, VS Code and Chrome have their own versions.
 
 Area: [4. Signed-in application destinations](README.md). Requirement items: [S4.01](../../10-requirements/capabilities/004-signed-in-application-destinations.md#s401), [S4.02](../../10-requirements/capabilities/004-signed-in-application-destinations.md#s402).
 
@@ -47,7 +48,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 
 - No dead end after sign-in: the person always lands on a usable composer.
 - Past chats can be reopened from a list or from a link.
-- A deep link can pre-fill a draft or switch on Work mode (q, from, mode parameters).
+- A deep link can pre-fill a draft (q, from parameters).
 - The browser tab shows the chat title.
 
 **Use cases**
@@ -61,7 +62,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 
 **Where to find it**
 
-- Web: /chat for a new chat; /chat/<id> for an old one; clicking a chat in the sidebar goes to /chat/<id>; for a signed-in person /agi-work is rewritten to /chat with Work mode on (apps/web/proxy.ts:128-130, apps/web/proxy.ts:209).
+- Web: /chat for a new chat; /chat/<id> for an old one; clicking a chat in the sidebar goes to /chat/<id>; for a signed-in person /agi-work is rewritten to /chat (apps/web/proxy.ts:128-130, apps/web/proxy.ts:209).
 - Desktop: the Electron window shows the hosted web app, so it is the same /chat page (AGENTS.md section 5; apps/desktop/electron/config.ts:10-12).
 - Mobile: drawer row 'New chat' (packages/ui/i18n/locales/en/common.json drawer.newChat; apps/mobile/src/features/drawer/components/DrawerContent.tsx:655) and chats in the drawer list; a chat opens at apps/mobile/app/(app)/chat/[id].tsx.
 - CLI: 'agi' starts the terminal UI for a new session; '--session <id>' or '-r/--resume <id>' resumes one; '-c/--continue' continues the newest session in the project; 'agi session list' and 'agi session show <id>' (apps/cli/src/lib.rs:246-298, apps/cli/src/lib.rs:1931-1980).
@@ -85,7 +86,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 
 1. 1. Person signs in and opens /chat (web) or taps 'New chat' (mobile).
 2. 2. The page loads the chat shell; a loading skeleton shows first (ChatLoadingSkeleton, apps/web/features/chat/components/WebChatRoot.tsx:12-15).
-3. 3. If the link carries q, from or mode=agiwork, the draft and Work mode are applied once and the parameters are removed from the address (apps/web/features/chat/hooks/use-new-chat.ts:20-36).
+3. 3. If the link carries q or from, the draft is applied once and the parameters are removed from the address (apps/web/features/chat/hooks/use-new-chat.ts:20-46).
 4. 4. Person types in the composer and sends; the app creates the conversation and moves to /chat/<id> [inferred from WebChatPage.tsx:2615-2680 where a conversation id is created and set].
 5. 5. To reopen an old chat the person clicks it; the page loads the transcript; if loading fails a toast with the message appears and the app returns to /chat (apps/web/features/chat/pages/WebChatPage.tsx:2369-2384).
 6. 6. The person continues the chat with the composer.
@@ -99,7 +100,6 @@ The first column was derived from this page's text by a second, cheaper pass and
 **Settings**
 
 - Mobile: Local or Cloud mode switch in the drawer (DrawerContent.tsx:431-440).
-- Composer Chat or Work mode toggle (apps/web/features/chat/components/Composer/ChatComposerNew.tsx:314-341).
 
 ## 3. Current implementation
 
@@ -109,7 +109,7 @@ From reading the code. Not a test result.
 
 - Web /chat and /chat/<id> both render WebChatRoot, which loads WebChatPage with no server render and a skeleton (apps/web/features/chat/components/WebChatRoot.tsx:12-27).
 - Web page title for /chat/<id> is read server side from web_conversations for the signed-in owner, and returns null if the id is not a UUID or the row is deleted (apps/web/lib/server/conversation-title.ts:11-30).
-- Signed-in /agi-work is rewritten to /chat and /chat reads the x-agi-pathname header to start in Work mode (apps/web/proxy.ts:112-130, apps/web/app/chat/page.tsx:9-15).
+- Signed-in /agi-work is rewritten to /chat and opens an ordinary new chat (apps/web/proxy.ts; apps/web/app/chat/page.tsx).
 - New-chat deep link parameters q, from, mode are parsed and applied once; the draft is cut at 2000 characters (apps/web/features/chat/lib/new-chat-entry.ts:38,69-78; use-new-chat.ts:20-36).
 - Opening /chat/<id> loads the conversation unless it is already in memory; on failure the person is sent back to /chat with an error toast (WebChatPage.tsx:2357-2384).
 - Mobile has a 'New chat' row, a chat route, and separate lists for Local and Cloud chats (DrawerContent.tsx:442-457,655).
@@ -144,7 +144,7 @@ From reading the code. Not a test result.
 1. Signed in on web, visiting /chat shows an empty transcript and a focused, usable composer.
 2. Visiting /chat/<id> of an own chat shows its messages and a working composer; the tab title equals the chat title.
 3. Visiting /chat/<id> of a deleted or foreign id does not show the chat, shows an error message and returns the person to /chat.
-4. Signed in, visiting /agi-work shows the /chat page with the composer in Work mode; signed out it shows the marketing page.
+4. Signed in, visiting /agi-work shows the /chat page with an ordinary new chat; signed out it shows the marketing page.
 5. A link /chat?q=hello pre-fills the draft once and the q parameter is removed from the address.
 6. Mobile: tapping 'New chat' opens an empty chat; tapping a chat in the drawer opens its transcript.
 7. CLI: 'agi --session <id>' opens the saved session with its history.
@@ -163,11 +163,11 @@ From reading the code. Not a test result.
 
 | Kind | Name | Path | Role |
 |---|---|---|---|
-| screen | New chat route | `apps/web/app/chat/page.tsx` | Server page; reads x-agi-pathname to decide Work mode; renders WebChatRoot |
+| screen | New chat route | `apps/web/app/chat/page.tsx` | Server page; renders WebChatRoot |
 | screen | Existing chat route | `apps/web/app/chat/[sessionId]/page.tsx` | Renders WebChatRoot and sets title from conversationMetadata |
 | component | WebChatRoot | `apps/web/features/chat/components/WebChatRoot.tsx` | Shared root: finishChatHandoff, useNewChatEntry, dynamic WebChatPage |
-| screen | WebChatPage | `apps/web/features/chat/pages/WebChatPage.tsx` | Main chat page: URL id, conversation load, send, search dialog param, Work mode init |
-| hook | useNewChatEntry | `apps/web/features/chat/hooks/use-new-chat.ts` | Applies deep-link draft and Work mode once, then strips parameters |
+| screen | WebChatPage | `apps/web/features/chat/pages/WebChatPage.tsx` | Main chat page: URL id, conversation load, send, search dialog param |
+| hook | useNewChatEntry | `apps/web/features/chat/hooks/use-new-chat.ts` | Applies deep-link draft once, then strips parameters |
 | service | new-chat-entry | `apps/web/features/chat/lib/new-chat-entry.ts` | Builds and parses /chat?q=&from=&mode= links |
 | service | conversationMetadata | `apps/web/lib/server/conversation-title.ts` | Reads owner chat title for the tab title under row-level security |
 | config | Proxy rewrites | `apps/web/proxy.ts` | Rewrites signed-in / and /agi-work to /chat and sets x-agi-pathname |
@@ -191,7 +191,7 @@ From reading the code. Not a test result.
 |---|---|---|
 | Web request for /chat or /agi-work passes the proxy, which checks the identity session and, for signed-in /agi-work, rewrites to /chat. | our servers | apps/web/proxy.ts:112-130,209 |
 | For /chat/<id> the server reads the chat title for the owner under row-level security and sets the tab title. | our servers | apps/web/lib/server/conversation-title.ts:11-41 |
-| The browser loads WebChatPage (client only) and applies deep-link draft and Work mode. | device | apps/web/features/chat/components/WebChatRoot.tsx:12-27; use-new-chat.ts:20-36 |
+| The browser loads WebChatPage (client only) and applies deep-link draft. | device | apps/web/features/chat/components/WebChatRoot.tsx:12-27; use-new-chat.ts:20-36 |
 | The page loads the transcript of /chat/<id> from the account unless it is already in memory. | device and our servers | WebChatPage.tsx:2357-2384 (loadConversation); endpoint file apps/web/app/api/chat/conversations/[id]/route.ts:590 [inferred that loadConversation calls it] |
 | A sent message is processed by the chat turn pipeline and a model provider chosen by routing. | our servers | SYS-chat-turn-pipeline; apps/web/app/api/llm/v1/chat/completions/lib/request-processor.ts (not opened here) |
 | Mobile Local mode keeps chats in on-device stores and searches them on the device. | device | apps/mobile/stores/chat/chatViewStore.ts:279-330 |
@@ -214,7 +214,7 @@ From reading the code. Not a test result.
 |---|---|
 | Account | Web, Desktop and Mobile Cloud mode require a signed-in account (proxy identity session; mobile checks isClerkSignedIn). CLI chat can run without an account; cloud features need 'agi login'. Mobile Local sign-in rule: unknown. |
 | Permissions | A chat is only readable by its owner (user_id and organization scope in the title query, conversation-title.ts:19-25). Organization workspace chats are scoped by organization_id. |
-| Subscription | Opening and continuing chats is in the Free plan: managed_chat, projects and cloud_sync list 'free' (packages/contracts/types/src/billing-catalog.ts:322-352). Work mode needs the agi_work capability (pro and above, billing-catalog.ts:354). |
+| Subscription | Opening and continuing chats is in the Free plan: managed_chat, projects and cloud_sync list 'free' (packages/contracts/types/src/billing-catalog.ts:322-352). Multi-step tasks need the agi_work capability (pro and above, billing-catalog.ts:354). |
 | Limits and metering | Sending a message is metered by the chat pipeline (SYS-subscriptions-entitlements-and-usage). Opening a chat itself: none found in the code. |
 | Feature flags | Mobile FEATURES.cloudChat is true (apps/mobile/lib/v1FeatureFlags.ts:3). Web: none found for the route itself. |
 | Model compatibility | None found in the code for opening a chat; sending depends on the selected model's catalog entry (SYS-model-catalog-and-routing). |
@@ -262,10 +262,6 @@ What has actually been seen by a person is in the Status table above. This secti
 - **Unknown chat id**
   1. Open /chat/00000000-0000-0000-0000-000000000000
   - Expected: Error toast with the load message and return to /chat
-- **Work mode link**
-  1. Signed in, open /agi-work
-  2. Check the composer mode
-  - Expected: Chat page appears with Work selected; signed out shows marketing page
 - **Deep link draft**
   1. Open /chat?q=hello
   - Expected: Draft 'hello' in composer once; q removed from the address; reload does not refill it

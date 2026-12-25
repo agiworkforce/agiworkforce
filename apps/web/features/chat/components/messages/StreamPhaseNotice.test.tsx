@@ -1,6 +1,5 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { act, cleanup, render, screen } from '@testing-library/react';
-import { PRODUCT_NAMES } from '@agiworkforce/types';
 import { StreamPhaseNotice } from './StreamPhaseNotice';
 import { useStreamPhaseStore } from '../../stores/stream-phase-store';
 
@@ -23,11 +22,11 @@ describe('the notice shown while a stop request is in flight', () => {
     expect(container.querySelector('[role="status"]:not([aria-hidden="true"])')).toBeNull();
   });
 
-  it('names the Work task from the product names registry for a Work turn', () => {
+  it('says it is stopping the task for a turn that runs as one', () => {
     render(<StreamPhaseNotice messageId="m1" workTask />);
     setPhase('stopping');
 
-    expect(screen.getByText(`Stopping the ${PRODUCT_NAMES.work} task…`)).toBeTruthy();
+    expect(screen.getByText('Stopping the task…')).toBeTruthy();
   });
 
   it('still announces a reconnect', () => {

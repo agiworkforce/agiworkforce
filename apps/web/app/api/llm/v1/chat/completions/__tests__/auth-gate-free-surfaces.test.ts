@@ -114,7 +114,7 @@ describe('runAuthGate managed cloud surface entitlements', () => {
     mocks.getSubscription.mockResolvedValue(subscription('free'));
   });
 
-  it.each(['free', 'basic'])('admits %s chat on Web, Mobile, Desktop, and Chrome', async (plan) => {
+  it.each(['free'])('admits %s chat on Web, Mobile, Desktop, and Chrome', async (plan) => {
     mocks.getSubscription.mockResolvedValue(subscription(plan));
 
     for (const surface of ['web', 'mobile', 'desktop', 'chrome']) {
@@ -150,7 +150,7 @@ describe('runAuthGate managed cloud surface entitlements', () => {
 
   it.each(['vscode', 'cli'])('requires Premium for %s', async (surface) => {
     mocks.getClerkAuthUser.mockResolvedValue(credential(surface));
-    for (const plan of ['free', 'basic']) {
+    for (const plan of ['free']) {
       mocks.getSubscription.mockResolvedValue(subscription(plan));
       const result = await runAuthGate(request(surface));
 
@@ -171,7 +171,7 @@ describe('runAuthGate managed cloud surface entitlements', () => {
   });
 
   it('requires Premium for managed API access', async () => {
-    mocks.getSubscription.mockResolvedValue(subscription('basic'));
+    mocks.getSubscription.mockResolvedValue(subscription('free'));
     const blocked = await runAuthGate(request(undefined, 'sk_live_test-key'));
     expect(blocked.ok).toBe(false);
     if (!blocked.ok) {
@@ -200,7 +200,7 @@ describe('runAuthGate managed cloud surface entitlements', () => {
   });
 
   it('treats an API key as the paid API surface even if it claims to be web', async () => {
-    mocks.getSubscription.mockResolvedValue(subscription('basic'));
+    mocks.getSubscription.mockResolvedValue(subscription('free'));
     const result = await runAuthGate(request('web', 'sk_live_test-key'));
 
     expect(result.ok).toBe(false);

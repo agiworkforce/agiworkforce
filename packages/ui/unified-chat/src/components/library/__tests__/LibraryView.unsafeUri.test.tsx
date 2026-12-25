@@ -106,12 +106,11 @@ describe('shared LibraryView · file addresses that are not a host path or http(
   });
 
   it.each(
-    ['Add to chat', 'Add to Work', 'Add to project'].flatMap((action) =>
+    ['Add to chat', 'Add to project'].flatMap((action) =>
       UNSAFE_URIS.map(([label, uri]) => [action, label, uri] as const),
     ),
   )('runs no %s host action for a %s file', async (action, _, uri) => {
     const addToChat = vi.fn(async () => {});
-    const addToWork = vi.fn(async () => {});
     const addToProject = vi.fn(async () => {});
     const listFolders = vi.fn(async () => [
       { id: 'project-1', name: 'Research', updatedAt: '2026-12-01T00:00:00.000Z', itemCount: 1 },
@@ -119,7 +118,6 @@ describe('shared LibraryView · file addresses that are not a host path or http(
     const transport = {
       ...transportFor(itemWith(uri)),
       addToChat,
-      addToWork,
       addToProject,
       listFolders,
     };
@@ -133,7 +131,6 @@ describe('shared LibraryView · file addresses that are not a host path or http(
       await screen.findByText('This file is saved at an address the library cannot open.'),
     ).toBeTruthy();
     expect(addToChat).not.toHaveBeenCalled();
-    expect(addToWork).not.toHaveBeenCalled();
     expect(addToProject).not.toHaveBeenCalled();
     expect(screen.queryByRole('dialog')).toBeNull();
   });

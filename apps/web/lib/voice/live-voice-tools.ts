@@ -226,7 +226,7 @@ export const LIVE_VOICE_TOOL_REGISTRY: readonly LiveVoiceToolCapability[] = [
     risk: 'write',
     reachable: true,
     reason:
-      'the voice client hands the goal to the chat as an AGI Work turn, which starts the durable run, tracks it in Tasks and stops there for any approval its plan needs',
+      'the voice client hands the goal to the chat as a task, which starts the durable run, tracks it in Tasks and stops there for any approval its plan needs',
     timeoutMs: DEFAULT_TOOL_TIMEOUT_MS,
     requiresApproval: true,
     policyTool: LIVE_VOICE_WORK_TASK_TOOL,
@@ -345,7 +345,7 @@ function liveVoiceWorkTaskToolDef(): ChatFunctionTool {
     function: {
       name: LIVE_VOICE_WORK_TASK_TOOL,
       description:
-        'Start an AGI Work task: a longer piece of work that runs in the background with a plan, ' +
+        'Start a task: a longer piece of work that runs in the background with a plan, ' +
         'is tracked in Tasks and keeps going after this voice session ends. Use it when the user ' +
         'asks for work that takes many steps, such as research, a report or a multi-step job. ' +
         "Pass the goal in the user's words, with every detail they gave.",

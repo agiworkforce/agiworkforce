@@ -90,11 +90,11 @@ describe('resolveQuotaPaywallSlot', () => {
     const slot = resolveQuotaPaywallSlot({
       ...base,
       code: 'monthly_credit_limit_reached',
-      planTier: 'basic',
+      planTier: 'premium',
     });
 
     expect(slot?.recoveryAction).toBe('upgrade');
-    expect(slot?.requiredTier).toBe('premium');
+    expect(slot?.requiredTier).toBe('max');
   });
 });
 

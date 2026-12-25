@@ -2,10 +2,11 @@
 
 import { PAID_UPGRADE_ACCESS_NOTE } from '@/lib/billing/paid-upgrade-copy';
 import { SUBSCRIPTION_GUIDE } from '@/lib/blog-posts';
-import '@/features/marketing/components/pricing/pricing.css';
-import { PlanComparisonTable } from '@/features/marketing/components/pricing/PlanComparisonTable';
+import { Check } from 'lucide-react';
+import { PlanComparisonTable } from '@/features/site/pricing/PlanComparisonTable';
+import { Segmented } from '@/features/site/pricing/Segmented';
+import styles from '@/features/site/pricing/pricing.module.css';
 import {
-  CheckIcon,
   EXCLUDED_CELL,
   INCLUDED_CELL,
   textCell,
@@ -13,12 +14,13 @@ import {
   type PlanComparisonGroup,
   type PlanComparisonPlan,
   type PlanComparisonRow,
-} from '@/features/marketing/components/pricing/PlanComparisonValue';
+} from '@/features/site/pricing/plan-comparison-cell';
 import {
   pricingDeveloperSurfaceNote,
   pricingManagedChatSurfaceNote,
   pricingSurfaceStatus,
 } from '@/features/marketing/components/pricing/developer-surface-presentation';
+import { capabilityService } from '@/lib/served-capabilities';
 import { SURFACE_NAMES } from '@/lib/surface-status';
 import {
   connectorFeatureNote,
@@ -26,7 +28,7 @@ import {
   planCapabilityReleased,
 } from '@/features/billing/lib/plan-capability-release';
 import type { TFunction } from 'i18next';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useState, type CSSProperties } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { useTranslation } from 'react-i18next';
@@ -49,7 +51,6 @@ import {
   isPlanSelectableOnSurface,
   isPerSeatBillingPlan,
   isFreeBillingPlanTier,
-  isBasicPlanTier,
   isPremiumPlanTier,
   isEnterprisePlanTier,
   isMaxPlanTier,
@@ -74,7 +75,6 @@ import {
   AgeConfirmationRequiredError,
   UpgradeAccessRequiredError,
   ageConfirmationHref,
-  upgradeToBasicPlan,
   upgradeToPremiumPlan,
   upgradeToMaxPlan,
   upgradeToUltraPlan,
@@ -135,14 +135,14 @@ import {
   billingOwnerPlanActionLabel,
   billingOwnerPlanChangeMessage,
 } from '@features/billing/lib/subscription-owner-presentation';
-import { Header } from '@shared/components/layout/Header';
 import { ServiceNotices } from '@shared/components/ServiceNotices';
-import { MarketingFooter } from '@/features/marketing/components/MarketingFooter';
-import { Reveal } from '@/features/marketing/components/Reveal';
+import { SitePage } from '@/features/site/components/SitePage';
 import { WEB_ENTRY_HREF, webEntryHref } from '@/features/marketing/components/system/nav';
 import { toUserMessage } from '@/lib/user-error-message';
 
 type CheckoutPlan = SelfServePaidPlanTier;
+
+type Audience = 'individual' | 'business';
 
 const SERVER_RENDER_PRICE_LOCALE = 'en-US';
 
@@ -242,8 +242,12 @@ function voiceCell(plan: BillingPlanTier, t: TFunction<'pricing'>): PlanComparis
 function mediaCapabilityCell(
   plan: BillingPlanTier,
   category: FreeQuotaMediaCategory,
+  t: TFunction<'pricing'>,
 ): PlanComparisonCell {
-  return freeMediaPlanIncludes(plan, category) ? INCLUDED_CELL : EXCLUDED_CELL;
+  if (!freeMediaPlanIncludes(plan, category)) return EXCLUDED_CELL;
+  return capabilityService(category) === 'none'
+    ? textCell(t('compareNotAvailable'))
+    : INCLUDED_CELL;
 }
 
 const CONTEXT_WINDOW_FORMAT = new Intl.NumberFormat('en', {
@@ -260,7 +264,6 @@ function contextWindowCell(plan: BillingPlanTier, t: TFunction<'pricing'>): Plan
 
 const MODEL_TIER_LABEL_KEYS = {
   free: 'compareModelsFree',
-  basic: 'compareModelsFast',
   premium: 'compareModelsBalanced',
   max: 'compareModelsFlagship',
 } as const satisfies Record<NonNullable<ReturnType<typeof getMinimumRequiredTier>>, string>;
@@ -328,7 +331,8 @@ export default function PricingPage() {
   const [teamPremiumSeatsChoice, setTeamPremiumSeatsChoice] = useState<number>(0);
   const [teamAnnualChoice, setTeamAnnualChoice] = useState<boolean | null>(null);
   const [subscribedInterval, setSubscribedInterval] = useState<BillingInterval | null>(null);
-  const [audience, setAudience] = useState<'individual' | 'business'>('individual');
+  const [audience, setAudience] = useState<Audience>('individual');
+  const [pickedPlan, setPickedPlan] = useState<string | null>(null);
 
   useEffect(() => {
     const revealTeamPricing = () => {
@@ -360,7 +364,7 @@ export default function PricingPage() {
   }, [audience]);
 
   const localLabel = formatPrivacyModeLabel('local');
-  const byokLabel = formatPrivacyModeLabel('byok');
+  const byokLabel = t('byok');
 
   const pro = BILLING_PLAN_PRICING.premium;
   const team = BILLING_PLAN_PRICING.team;
@@ -368,7 +372,6 @@ export default function PricingPage() {
   const localizedPlans = localizedPricing?.plans;
   const premiumPrice = localizedPricePerMonth(localizedPlans, 'premium', 'monthly', priceLocale);
   const freePrice = localizedFreePrice(localizedPlans, priceLocale);
-  const basicPrice = localizedPricePerMonth(localizedPlans, 'basic', 'monthly', priceLocale);
   const maxPrice = localizedPricePerMonth(localizedPlans, 'max', 'monthly', priceLocale);
   const ultraPrice = localizedPricePerMonth(localizedPlans, 'ultra', 'monthly', priceLocale);
   const teamSeatPrice = localizedPricePerMonth(localizedPlans, 'team', 'monthly', priceLocale);
@@ -497,7 +500,7 @@ export default function PricingPage() {
     if (isPerSeatBillingPlan(billing.plan)) return 'lower';
 
     // Team has no rank on the individual ladder, but it IS reachable from any
-    // individual plan: the upgrade route accepts pro/basic/max -> team.
+    // individual plan: the upgrade route accepts premium/max/ultra -> team.
     if (isPerSeatBillingPlan(plan)) return 'upgrade';
 
     const currentIndex = SELF_SERVE_INDIVIDUAL_UPGRADE_LADDER.indexOf(
@@ -523,14 +526,14 @@ export default function PricingPage() {
   function renderPlanAction(plan: CheckoutPlan, upgradeLabel: string) {
     if (!authInitialized) {
       return (
-        <button type="button" className="agi-tier-cta" disabled>
+        <button type="button" className="s-btn" data-kind="dark" disabled>
           Checking account…
         </button>
       );
     }
     if (paymentOverdue) {
       return (
-        <Link href="/settings/billing" className="agi-tier-cta agi-tier-cta--ghost">
+        <Link href="/settings/billing" className="s-btn" data-kind="line">
           Update payment
         </Link>
       );
@@ -538,7 +541,7 @@ export default function PricingPage() {
     const relationship = planRelationship(plan);
     if (relationship === 'current') {
       return (
-        <button type="button" className="agi-tier-cta" disabled>
+        <button type="button" className="s-btn" data-kind="dark" disabled>
           Current plan
         </button>
       );
@@ -548,7 +551,8 @@ export default function PricingPage() {
         return (
           <Link
             href={billingOwnerPlanActionHref(accountSubscription)}
-            className="agi-tier-cta agi-tier-cta--ghost"
+            className="s-btn"
+            data-kind="line"
           >
             {billingOwnerPlanActionLabel(accountSubscription)}
           </Link>
@@ -562,7 +566,8 @@ export default function PricingPage() {
         return (
           <button
             type="button"
-            className="agi-tier-cta agi-tier-cta--ghost"
+            className="s-btn"
+            data-kind="line"
             disabled={!billingPolicyReady}
             onClick={() => setDowngradePlan(plan)}
           >
@@ -573,7 +578,8 @@ export default function PricingPage() {
       return (
         <button
           type="button"
-          className="agi-tier-cta agi-tier-cta--ghost"
+          className="s-btn"
+          data-kind="line"
           disabled={portalPending}
           onClick={() => void openPortalFromPricing()}
         >
@@ -589,7 +595,8 @@ export default function PricingPage() {
       return (
         <Link
           href={billingOwnerPlanActionHref(accountSubscription)}
-          className="agi-tier-cta agi-tier-cta--ghost"
+          className="s-btn"
+          data-kind="line"
         >
           {billingOwnerPlanActionLabel(accountSubscription)}
         </Link>
@@ -602,10 +609,11 @@ export default function PricingPage() {
     if (upgradesWaitlisted && upgradeAccess?.joinedPlans.includes(plan)) {
       return (
         <>
-          <p className="agi-tier-cta-note">{t('onPlanWaitlistNote')}</p>
+          <p>{t('onPlanWaitlistNote')}</p>
           <button
             type="button"
-            className="agi-tier-cta agi-tier-cta--ghost"
+            className="s-btn"
+            data-kind="line"
             aria-label={t('enterAccessCodeForPlan', { plan: planLabel })}
             disabled={selectionDisabled}
             onClick={() => void handleUpgrade(plan)}
@@ -618,7 +626,8 @@ export default function PricingPage() {
     return (
       <button
         type="button"
-        className="agi-tier-cta"
+        className="s-btn"
+        data-kind="dark"
         disabled={selectionDisabled}
         onClick={() => void handleUpgrade(plan, upgradesWaitlisted)}
       >
@@ -730,9 +739,7 @@ export default function PricingPage() {
     setPendingPlan(request.plan);
     const toastId = toast.loading(t('redirectingToCheckout'));
     try {
-      if (isBasicPlanTier(request.plan)) {
-        await upgradeToBasicPlan();
-      } else if (isPremiumPlanTier(request.plan)) {
+      if (isPremiumPlanTier(request.plan)) {
         await upgradeToPremiumPlan();
       } else if (isMaxPlanTier(request.plan)) {
         await upgradeToMaxPlan();
@@ -771,9 +778,9 @@ export default function PricingPage() {
   const individualCards = INDIVIDUAL_PLAN_CARDS.filter((plan) =>
     isPlanSelectableOnSurface(plan, 'web'),
   );
+  const shownPlan = individualCards.find((plan) => plan === pickedPlan) ?? individualCards[0];
   const individualPrices: Record<IndividualPlanCard, string> = {
     free: freePrice,
-    basic: basicPrice,
     premium: premiumPrice,
     max: maxPrice,
     ultra: ultraPrice,
@@ -789,7 +796,6 @@ export default function PricingPage() {
   const perMonthPrice = (price: string) => `${price}${t('perMonth')}`;
   const comparedPlanPrices: Record<ComparedPlan, Pick<PlanComparisonPlan, 'price' | 'billing'>> = {
     free: { price: perMonthPrice(freePrice) },
-    basic: { price: perMonthPrice(basicPrice) },
     premium: { price: perMonthPrice(premiumPrice) },
     max: { price: perMonthPrice(maxPrice) },
     ultra: { price: perMonthPrice(ultraPrice) },
@@ -840,7 +846,6 @@ export default function PricingPage() {
       question: t('faqBillingQuestion'),
       answers: [
         t('faqBillingAnswer', {
-          basic: BILLING_PLAN_PRICING.basic.label,
           premium: BILLING_PLAN_PRICING.premium.label,
           max: BILLING_PLAN_PRICING.max.label,
           ultra: BILLING_PLAN_PRICING.ultra.label,
@@ -879,8 +884,11 @@ export default function PricingPage() {
     capability: 'image_generation' | 'video_generation',
     category: FreeQuotaMediaCategory,
   ) =>
-    comparisonRow(capability, planCapabilityLabel(capability), (plan) =>
-      mediaCapabilityCell(plan, category),
+    comparisonRow(
+      capability,
+      planCapabilityLabel(capability),
+      (plan) => mediaCapabilityCell(plan, category, t),
+      capabilityService(category) === 'pick' ? t('comparePickModelNote') : undefined,
     );
   const usageCell = (plan: ComparedPlan): PlanComparisonCell => {
     if (isEnterprisePlanTier(plan)) return textCell(t('custom'));
@@ -1005,20 +1013,12 @@ export default function PricingPage() {
 
   function renderCheckoutError(plan: CheckoutPlan) {
     if (checkoutFailure?.plan !== plan) return null;
-    return (
-      <p role="alert" className="agi-tier-cta-note">
-        {checkoutFailure.message}
-      </p>
-    );
+    return <p role="alert">{checkoutFailure.message}</p>;
   }
 
   function renderRegionNotice(plan: CheckoutPlan) {
     if (!unavailableCheckoutPlans.includes(plan)) return null;
-    return (
-      <p role="status" className="agi-tier-cta-note">
-        {checkoutUnavailableNotice(plan)}
-      </p>
-    );
+    return <p role="status">{checkoutUnavailableNotice(plan)}</p>;
   }
 
   // A paying account does not "start" Free: it leaves a paid plan, which happens in billing
@@ -1041,45 +1041,48 @@ export default function PricingPage() {
     const link = freePlanLink();
     if (!link) {
       return (
-        <button type="button" className="agi-tier-cta" disabled>
+        <button type="button" className="s-btn" data-kind="dark" disabled>
           {t('currentPlan')}
         </button>
       );
     }
     return (
-      <Link href={link.href} className="agi-tier-cta agi-tier-cta--ghost">
+      <Link href={link.href} className="s-btn" data-kind="line">
         {link.label}
       </Link>
     );
   }
 
-  function renderIndividualCard(plan: IndividualPlanCard, index: number) {
+  function renderIndividualPlan(plan: IndividualPlanCard, index: number) {
     const lead = planFeatureLead(plan, t);
     const hasUsageFootnote = isUltraPlanTier(plan);
     const usageFootnote = hasUsageFootnote ? 'pricing-ultra-usage-note' : undefined;
     return (
-      <Reveal
+      <article
         key={plan}
-        as="article"
-        delay={index * 40}
-        className="agi-tier"
+        className={`${styles['plan']} s-arrive`}
+        style={{ '--s-i': index } as CSSProperties}
+        data-column={index}
+        data-picked={plan === shownPlan || undefined}
         aria-describedby={usageFootnote}
       >
-        <h2 className="agi-tier-name">{BILLING_PLAN_PRICING[plan].label}</h2>
-        <p className="agi-tier-body">
-          {planTierBody(plan, t)}
-          {hasUsageFootnote ? <span aria-hidden="true">*</span> : null}
-        </p>
-        <div className="agi-tier-price-block">
-          <p className="agi-tier-price">
-            <span className="agi-tier-price-num">{individualPrices[plan]}</span>
-            <span className="agi-tier-price-sub">{t('perMonth')}</span>
+        <h2 className={styles['name']} data-part="plan-name">
+          {BILLING_PLAN_PRICING[plan].label}
+        </h2>
+        <div className={styles['money']}>
+          <p className={styles['figure']}>
+            <span className={styles['amount']}>{individualPrices[plan]}</span>
+            <span>{t('perMonth')}</span>
           </p>
-          <p className="agi-tier-price-note">
+          <p className={styles['billed']}>
             {isFreeBillingPlanTier(plan) ? t('freeNote') : t('billedMonthlyNote')}
           </p>
         </div>
-        <div className="agi-tier-cta-group">
+        <p className={styles['body']} data-part="plan-body">
+          {planTierBody(plan, t)}
+          {hasUsageFootnote ? <span aria-hidden="true">*</span> : null}
+        </p>
+        <div className={styles['act']} data-part="plan-action">
           {isFreeBillingPlanTier(plan) ? (
             renderFreeAction()
           ) : (
@@ -1090,16 +1093,16 @@ export default function PricingPage() {
             </>
           )}
         </div>
-        <ul className="agi-tier-features">
+        <ul className={styles['features']} role="list" data-part="plan-features">
           {lead ? (
-            <li className="agi-tier-features-lead">
+            <li className={styles['lead']}>
               {lead}
               {hasUsageFootnote ? <span aria-hidden="true">*</span> : null}
             </li>
           ) : null}
           {individualPlanFeatures(plan, t, 'summary').map((feature) => (
             <li key={feature}>
-              <CheckIcon />
+              <Check aria-hidden="true" strokeWidth={2} />
               <span>
                 {feature}
                 {hasUsageFootnote ? <span aria-hidden="true">*</span> : null}
@@ -1107,358 +1110,365 @@ export default function PricingPage() {
             </li>
           ))}
           {hasUsageFootnote ? (
-            <li id={usageFootnote} className="agi-tier-usage-note">
+            <li id={usageFootnote} className={styles['footnote']}>
               * {t('ultraUsageFootnote')}
             </li>
           ) : null}
         </ul>
-      </Reveal>
+      </article>
     );
   }
 
   return (
-    <div data-design="agi" data-public-reference="pricing">
-      <Header />
-      <main id="main-content" tabIndex={-1} className="agi-shell">
-        <section className="agi-pricing-pagehead" aria-labelledby="pricing-hero-title">
-          <h1 id="pricing-hero-title" className="agi-pricing-title">
-            {t('pageTitle')}
-          </h1>
-          <p className="agi-fl-section-lede">{t('pageSubline')}</p>
-          {!CHECKOUT_ENABLED ? (
-            <p role="status" className="agi-fl-section-lede">
-              {CHECKOUT_DISABLED_NOTICE}
-            </p>
-          ) : null}
-          {planActionsReachBilling ? (
-            <div className="flex flex-col gap-2 empty:hidden">
-              <ServiceNotices scope="billing" />
-            </div>
-          ) : null}
-          {paymentOverdue ? (
-            <p role="alert" className="agi-fl-section-lede">
-              Your last payment didn&rsquo;t go through. Pay the open invoice or update your payment
-              method in{' '}
-              <Link href="/settings/billing" className="agi-ds-link">
-                Billing
-              </Link>{' '}
-              before you change plans.
-            </p>
-          ) : null}
-          {showsCheckoutAvailability && pricingStatus === 'loading' ? (
-            <p role="status" className="agi-fl-section-lede">
-              {CHECKOUT_AVAILABILITY_LOADING_NOTICE}
-            </p>
-          ) : null}
-          {showsCheckoutAvailability && pricingStatus === 'error' ? (
-            <p role="alert" className="agi-fl-section-lede">
-              {CHECKOUT_AVAILABILITY_ERROR_NOTICE}
-            </p>
-          ) : null}
-        </section>
-
-        <section className="agi-pricing-plans" aria-labelledby="pricing-hero-title">
-          <div
-            className="agi-tier-toggle agi-pricing-audience"
-            role="group"
-            aria-label={t('pageTitle')}
-          >
-            <button
-              type="button"
-              aria-pressed={audience === 'individual'}
-              aria-controls="pricing-individual-plans"
-              className={`agi-tier-toggle-btn${audience === 'individual' ? ' agi-tier-toggle-btn--active' : ''}`}
-              onClick={() => setAudience('individual')}
-            >
-              {t('individualEyebrow')}
-            </button>
-            <button
-              type="button"
-              aria-pressed={audience === 'business'}
-              aria-controls="pricing-business-plans"
-              className={`agi-tier-toggle-btn${audience === 'business' ? ' agi-tier-toggle-btn--active' : ''}`}
-              onClick={() => setAudience('business')}
-            >
-              {t('businessAudience', {
-                team: team.label,
-                enterprise: BILLING_PLAN_PRICING.enterprise.label,
-              })}
-            </button>
-          </div>
-          <div
-            id="pricing-individual-plans"
-            className="agi-tier-grid agi-tier-grid--plans agi-pricing-audience-panel"
-            hidden={audience !== 'individual'}
-          >
-            {individualCards.map(renderIndividualCard)}
-          </div>
-
-          <div
-            id="pricing-business-plans"
-            className="agi-pricing-audience-panel"
-            hidden={audience !== 'business'}
-          >
-            <Reveal as="article" className="agi-tier agi-tier--band">
-              <div className="agi-tier-band-offer">
-                <div className="agi-tier-head">
-                  <h2 id="pricing-team-title" className="agi-tier-name">
-                    {team.label}
-                  </h2>
-                  {teamYearlyAvailable ? (
-                    <div className="agi-tier-toggle" role="group" aria-label="Team billing cadence">
-                      <button
-                        type="button"
-                        aria-pressed={!teamAnnual}
-                        onClick={() => setTeamAnnualChoice(false)}
-                        className={
-                          teamAnnual
-                            ? 'agi-tier-toggle-btn'
-                            : 'agi-tier-toggle-btn agi-tier-toggle-btn--active'
-                        }
-                      >
-                        {t('monthly')}
-                      </button>
-                      <button
-                        type="button"
-                        aria-pressed={teamAnnual}
-                        onClick={() => setTeamAnnualChoice(true)}
-                        className={
-                          teamAnnual
-                            ? 'agi-tier-toggle-btn agi-tier-toggle-btn--active'
-                            : 'agi-tier-toggle-btn'
-                        }
-                      >
-                        {t('annual')}
-                      </button>
-                    </div>
-                  ) : null}
-                </div>
-                <p className="agi-tier-body">{planTierBody('team', t)}</p>
-                <ul className="agi-tier-seat-rows">
-                  {teamSeatTypeRows.map((row) => (
-                    <li key={row.type} className="agi-tier-seat-row">
-                      <h3 className="agi-tier-seat-name">{row.name}</h3>
-                      <p className="agi-tier-seat-price">
-                        <span className="agi-tier-seat-price-num">{row.price}</span>{' '}
-                        <span className="agi-tier-price-sub">{t('perSeatPricingSub')}</span>
-                      </p>
-                      <p className="agi-tier-seat-detail">{row.description}</p>
-                      {row.alternate ? (
-                        <p className="agi-tier-seat-detail agi-tier-seat-alternate">
-                          {row.alternate}
-                        </p>
-                      ) : null}
-                    </li>
-                  ))}
-                </ul>
-                <p className="agi-tier-price-sub agi-tier-seat-billing">
-                  {teamInterval === 'yearly' ? t('billedYearly') : t('billedMonthly')}
-                  {teamYearlyAvailable && teamSavingsPct > 0 ? (
-                    <>
-                      {' · '}
-                      <span>{t('annualSave', { pct: teamSavingsPct })}</span>
-                    </>
-                  ) : null}
+    <>
+      <SitePage>
+        <div className={styles['sheet']}>
+          <div className={`s-wrap ${styles['top']}`}>
+            <div className={styles['intro']}>
+              <div className={styles['title']}>
+                <h1 id="pricing-hero-title" className="s-hero">
+                  {t('pageTitle')}
+                </h1>
+                <p>{t('pageSubline')}</p>
+              </div>
+              <div className={styles['switch']}>
+                <Segmented
+                  label={t('pageTitle')}
+                  part="audience"
+                  value={audience}
+                  onChange={setAudience}
+                  segments={[
+                    {
+                      value: 'individual',
+                      label: t('individualEyebrow'),
+                      controls: 'pricing-individual-plans',
+                    },
+                    {
+                      value: 'business',
+                      label: t('businessAudience', {
+                        team: team.label,
+                        enterprise: BILLING_PLAN_PRICING.enterprise.label,
+                      }),
+                      controls: 'pricing-business-plans',
+                    },
+                  ]}
+                />
+              </div>
+              {!CHECKOUT_ENABLED ? (
+                <p role="status" className={styles['notice']}>
+                  {CHECKOUT_DISABLED_NOTICE}
                 </p>
-                <div className="agi-tier-seat-picker">
-                  <div className="agi-tier-seats">
-                    <label className="agi-tier-seats-label" htmlFor="team-seat-count">
-                      {t('seatCountLabel')}
-                    </label>
-                    <input
-                      id="team-seat-count"
-                      className="agi-tier-seats-input"
-                      type="number"
-                      inputMode="numeric"
-                      min={MIN_PURCHASABLE_SEATS}
-                      max={MAX_PURCHASABLE_SEATS}
-                      step={1}
-                      value={teamSeats}
-                      onChange={(event) => {
-                        const parsed = Number.parseInt(event.target.value, 10);
-                        if (!Number.isFinite(parsed)) {
-                          setTeamSeats(MIN_PURCHASABLE_SEATS);
-                          return;
-                        }
-                        setTeamSeats(
-                          Math.min(Math.max(parsed, MIN_PURCHASABLE_SEATS), MAX_PURCHASABLE_SEATS),
-                        );
-                      }}
-                    />
+              ) : null}
+              {planActionsReachBilling ? (
+                <div className={styles['serviceNotices']}>
+                  <ServiceNotices scope="billing" />
+                </div>
+              ) : null}
+              {paymentOverdue ? (
+                <p role="alert" className={styles['notice']}>
+                  Your last payment didn&rsquo;t go through. Pay the open invoice or update your
+                  payment method in <Link href="/settings/billing">Billing</Link> before you change
+                  plans.
+                </p>
+              ) : null}
+              {showsCheckoutAvailability && pricingStatus === 'loading' ? (
+                <p role="status" className={styles['notice']}>
+                  {CHECKOUT_AVAILABILITY_LOADING_NOTICE}
+                </p>
+              ) : null}
+              {showsCheckoutAvailability && pricingStatus === 'error' ? (
+                <p role="alert" className={styles['notice']}>
+                  {CHECKOUT_AVAILABILITY_ERROR_NOTICE}
+                </p>
+              ) : null}
+            </div>
+
+            <section className={styles['offers']} aria-labelledby="pricing-hero-title">
+              <div
+                className={styles['picker']}
+                role="group"
+                aria-label={t('compareColPlan')}
+                hidden={audience !== 'individual'}
+              >
+                {individualCards.map((plan) => (
+                  <button
+                    key={plan}
+                    type="button"
+                    aria-pressed={plan === shownPlan}
+                    onClick={() => setPickedPlan(plan)}
+                  >
+                    <span>{BILLING_PLAN_PRICING[plan].label}</span>{' '}
+                    <span>{individualPrices[plan]}</span>
+                  </button>
+                ))}
+              </div>
+              <div
+                id="pricing-individual-plans"
+                className={styles['plans']}
+                hidden={audience !== 'individual'}
+              >
+                {individualCards.map(renderIndividualPlan)}
+              </div>
+
+              <div
+                id="pricing-business-plans"
+                className={styles['business']}
+                hidden={audience !== 'business'}
+              >
+                <article className={styles['team']} data-part="team">
+                  <div className={styles['teamHead']}>
+                    <h2 id="pricing-team-title" className={styles['name']}>
+                      {team.label}
+                    </h2>
+                    {teamYearlyAvailable ? (
+                      <Segmented
+                        label="Team billing cadence"
+                        value={teamAnnual ? 'yearly' : 'monthly'}
+                        onChange={(interval) => setTeamAnnualChoice(interval === 'yearly')}
+                        segments={[
+                          { value: 'monthly', label: t('monthly') },
+                          { value: 'yearly', label: t('annual') },
+                        ]}
+                      />
+                    ) : null}
                   </div>
-                  {premiumSeatsOffered ? (
-                    <div className="agi-tier-seats">
-                      <label className="agi-tier-seats-label" htmlFor="team-premium-seat-count">
-                        {t('premiumSeatCountLabel')}
-                      </label>
+                  <p className={styles['body']}>{planTierBody('team', t)}</p>
+                  <ul className={styles['seats']} role="list">
+                    {teamSeatTypeRows.map((row) => (
+                      <li key={row.type} className={styles['seat']} data-part="seat-row">
+                        <h3 className={styles['seatName']}>{row.name}</h3>
+                        <p className={styles['seatPrice']} data-part="seat-price">
+                          <span key={row.price} className={styles['seatAmount']}>
+                            {row.price}
+                          </span>{' '}
+                          <span>{t('perSeatPricingSub')}</span>
+                        </p>
+                        <p className={styles['seatDetail']}>{row.description}</p>
+                        {row.alternate ? (
+                          <p className={styles['seatDetail']}>{row.alternate}</p>
+                        ) : null}
+                      </li>
+                    ))}
+                  </ul>
+                  <p className={styles['seatBilling']} data-part="seat-billing">
+                    {teamInterval === 'yearly' ? t('billedYearly') : t('billedMonthly')}
+                    {teamYearlyAvailable && teamSavingsPct > 0 ? (
+                      <>
+                        {' · '}
+                        <span>{t('annualSave', { pct: teamSavingsPct })}</span>
+                      </>
+                    ) : null}
+                  </p>
+                  <div className={styles['order']}>
+                    <div className={styles['count']}>
+                      <label htmlFor="team-seat-count">{t('seatCountLabel')}</label>
                       <input
-                        id="team-premium-seat-count"
-                        className="agi-tier-seats-input"
+                        id="team-seat-count"
+                        className="s-input"
                         type="number"
                         inputMode="numeric"
-                        min={0}
-                        max={teamSeats}
+                        min={MIN_PURCHASABLE_SEATS}
+                        max={MAX_PURCHASABLE_SEATS}
                         step={1}
-                        value={teamPremiumSeats}
+                        value={teamSeats}
                         onChange={(event) => {
                           const parsed = Number.parseInt(event.target.value, 10);
-                          setTeamPremiumSeatsChoice(
-                            Number.isFinite(parsed) ? Math.min(Math.max(parsed, 0), teamSeats) : 0,
+                          if (!Number.isFinite(parsed)) {
+                            setTeamSeats(MIN_PURCHASABLE_SEATS);
+                            return;
+                          }
+                          setTeamSeats(
+                            Math.min(
+                              Math.max(parsed, MIN_PURCHASABLE_SEATS),
+                              MAX_PURCHASABLE_SEATS,
+                            ),
                           );
                         }}
                       />
                     </div>
-                  ) : (
-                    <p className="agi-tier-seats-total">
-                      {hasActivePaidPlan
-                        ? t('premiumSeatsInSettings')
-                        : t('premiumSeatsUnavailable')}
-                    </p>
-                  )}
-                </div>
-                <p className="agi-tier-seats-total">
-                  {teamPremiumSeats > 0
-                    ? t(teamInterval === 'yearly' ? 'seatTotalMixedAnnual' : 'seatTotalMixed', {
-                        standard: teamStandardSeats,
-                        premium: teamPremiumSeats,
-                        total: teamMixedTotalPrice,
-                      })
-                    : teamInterval === 'yearly'
-                      ? t('seatTotalAnnual', { seats: teamSeats, total: teamYearlyTotalPrice })
-                      : t('seatTotal', { seats: teamSeats, total: teamTotalPrice })}
-                </p>
-                <div className="agi-tier-cta-group">
-                  {renderPlanAction(
-                    'team',
-                    isPerSeatBillingPlan(billing?.plan)
-                      ? t('changeSeatsCta')
-                      : planCtaLabel('team', t),
-                  )}
-                  <p className="agi-tier-cta-note">
-                    {t('teamMinimumSeats', { seats: MIN_PURCHASABLE_SEATS })}
+                    {premiumSeatsOffered ? (
+                      <div className={styles['count']}>
+                        <label htmlFor="team-premium-seat-count">
+                          {t('premiumSeatCountLabel')}
+                        </label>
+                        <input
+                          id="team-premium-seat-count"
+                          className="s-input"
+                          type="number"
+                          inputMode="numeric"
+                          min={0}
+                          max={teamSeats}
+                          step={1}
+                          value={teamPremiumSeats}
+                          onChange={(event) => {
+                            const parsed = Number.parseInt(event.target.value, 10);
+                            setTeamPremiumSeatsChoice(
+                              Number.isFinite(parsed)
+                                ? Math.min(Math.max(parsed, 0), teamSeats)
+                                : 0,
+                            );
+                          }}
+                        />
+                      </div>
+                    ) : (
+                      <p className={styles['orderNote']}>
+                        {hasActivePaidPlan
+                          ? t('premiumSeatsInSettings')
+                          : t('premiumSeatsUnavailable')}
+                      </p>
+                    )}
+                  </div>
+                  <p className={styles['total']}>
+                    {teamPremiumSeats > 0
+                      ? t(teamInterval === 'yearly' ? 'seatTotalMixedAnnual' : 'seatTotalMixed', {
+                          standard: teamStandardSeats,
+                          premium: teamPremiumSeats,
+                          total: teamMixedTotalPrice,
+                        })
+                      : teamInterval === 'yearly'
+                        ? t('seatTotalAnnual', { seats: teamSeats, total: teamYearlyTotalPrice })
+                        : t('seatTotal', { seats: teamSeats, total: teamTotalPrice })}
                   </p>
-                  {renderCheckoutError('team')}
-                  {renderRegionNotice('team')}
-                </div>
-              </div>
-              <div className="agi-tier-band-includes">
-                <ul className="agi-tier-features">
-                  <li className="agi-tier-features-lead">
-                    {t('everythingInPlan', { plan: pro.label })}
-                  </li>
-                  {teamFeatures.map((feature) => (
-                    <li key={feature}>
-                      <CheckIcon />
-                      {feature}
+                  <div className={styles['act']} data-part="plan-action">
+                    {renderPlanAction(
+                      'team',
+                      isPerSeatBillingPlan(billing?.plan)
+                        ? t('changeSeatsCta')
+                        : planCtaLabel('team', t),
+                    )}
+                    <p>{t('teamMinimumSeats', { seats: MIN_PURCHASABLE_SEATS })}</p>
+                    {renderCheckoutError('team')}
+                    {renderRegionNotice('team')}
+                  </div>
+                  <div className={styles['includes']}>
+                    <ul className={styles['features']} role="list">
+                      <li className={styles['lead']}>
+                        {t('everythingInPlan', { plan: pro.label })}
+                      </li>
+                      {teamFeatures.map((feature) => (
+                        <li key={feature}>
+                          <Check aria-hidden="true" strokeWidth={2} />
+                          <span>{feature}</span>
+                        </li>
+                      ))}
+                    </ul>
+                    <p className="s-small">
+                      <Link href="/contact-sales">{t('enterpriseContactLine')}</Link>
+                    </p>
+                  </div>
+                </article>
+                <article className={styles['enterprise']} data-part="enterprise">
+                  <h2 id="pricing-enterprise-title" className={styles['name']}>
+                    {BILLING_PLAN_PRICING.enterprise.label}
+                  </h2>
+                  <p className={styles['body']}>{t('enterpriseTagline')}</p>
+                  <p className={`${styles['figure']} ${styles['money']}`}>
+                    <span className={styles['amount']}>{t('custom')}</span>
+                    <span>{t('customPricingSub')}</span>
+                  </p>
+                  <div className={styles['act']}>
+                    <Link href="/contact-sales" className="s-btn" data-kind="dark">
+                      {t('contactSalesCta')}
+                    </Link>
+                  </div>
+                  <ul className={styles['features']} role="list">
+                    <li className={styles['lead']}>
+                      {t('everythingInPlan', { plan: team.label })}
                     </li>
-                  ))}
-                </ul>
-                <p className="agi-tier-band-enterprise">
-                  <Link href="/contact-sales" className="agi-ds-link">
-                    {t('enterpriseContactLine')}
+                    {enterpriseFeatures.map((feature) => (
+                      <li key={feature}>
+                        <Check aria-hidden="true" strokeWidth={2} />
+                        <span>{feature}</span>
+                      </li>
+                    ))}
+                  </ul>
+                </article>
+              </div>
+            </section>
+
+            <div className={styles['terms']}>
+              <div>
+                <p>{usageExplainer}</p>
+                <Link href="#pricing-compare-title">{t('compareHeading')}</Link>
+              </div>
+              <p>
+                {t('pricingFootnote')} <Link href="/refund-policy">{t('refundPolicyLink')}</Link>
+              </p>
+              <p>{PAID_UPGRADE_ACCESS_NOTE}</p>
+            </div>
+          </div>
+
+          <div className="s-wrap">
+            <section className={styles['compare']}>
+              <div className={styles['compareHead']}>
+                <h2 id="pricing-compare-title" className="s-h2">
+                  {t('compareHeading')}
+                </h2>
+                <p className="s-small">
+                  Follow one plan down. Answers in bold differ from the plan before it.
+                </p>
+                <p className={styles['routes']}>
+                  <Link href={SUBSCRIPTION_GUIDE.path}>
+                    Compare a multi-model plan with separate AI subscriptions
                   </Link>
+                  <Link href="/ai-models">See every model by plan</Link>
+                  <Link href="/compare">Compare with other AI apps</Link>
                 </p>
               </div>
-            </Reveal>
-            <Reveal as="article" className="agi-tier agi-pricing-enterprise">
-              <h2 id="pricing-enterprise-title" className="agi-tier-name">
-                {BILLING_PLAN_PRICING.enterprise.label}
+              <div
+                className={styles['scroller']}
+                role="region"
+                aria-labelledby="pricing-compare-title"
+                tabIndex={0}
+              >
+                <PlanComparisonTable
+                  labelledBy="pricing-compare-title"
+                  plans={comparisonPlans}
+                  groups={comparisonGroups}
+                  pickedPlanId={pickedPlan}
+                  onPick={setPickedPlan}
+                />
+              </div>
+              <div className={styles['compareNotes']}>
+                <p data-part="local-note">
+                  {t('compareLocalByokNote', {
+                    localLabel,
+                    byokLabel,
+                    surface: SURFACE_NAMES.cli,
+                    status: pricingSurfaceStatus('cli', t),
+                  })}
+                </p>
+                {premiumSeatUsage ? (
+                  <p>
+                    {t('seatPremiumName')}: {premiumSeatUsage}
+                  </p>
+                ) : null}
+              </div>
+            </section>
+
+            <section className={styles['questions']} aria-labelledby="pricing-faq-title">
+              <h2 id="pricing-faq-title" className="s-h2">
+                {t('faqHeading')}
               </h2>
-              <p className="agi-tier-body">{t('enterpriseTagline')}</p>
-              <p className="agi-tier-price">
-                <span className="agi-tier-price-num">{t('custom')}</span>
-                <span className="agi-tier-price-sub">{t('customPricingSub')}</span>
-              </p>
-              <div className="agi-tier-cta-group">
-                <Link href="/contact-sales" className="agi-tier-cta">
-                  {t('contactSalesCta')}
+              <div>
+                <dl className={styles['answers']}>
+                  {faqEntries.map((entry) => (
+                    <div key={entry.id}>
+                      <dt data-part="question">{entry.question}</dt>
+                      {entry.answers.map((answer) => (
+                        <dd key={answer}>{answer}</dd>
+                      ))}
+                    </div>
+                  ))}
+                </dl>
+                <Link href="/faq" className={`s-link ${styles['more']}`}>
+                  Read the FAQ
                 </Link>
               </div>
-              <ul className="agi-tier-features">
-                <li className="agi-tier-features-lead">
-                  {t('everythingInPlan', { plan: team.label })}
-                </li>
-                {enterpriseFeatures.map((feature) => (
-                  <li key={feature}>
-                    <CheckIcon />
-                    <span>{feature}</span>
-                  </li>
-                ))}
-              </ul>
-            </Reveal>
+            </section>
           </div>
-
-          <div className="agi-pricing-notes">
-            <p className="agi-pricing-note">{usageExplainer}</p>
-            <p>
-              {t('pricingFootnote')}{' '}
-              <Link href="/refund-policy" className="agi-ds-link">
-                {t('refundPolicyLink')}
-              </Link>
-            </p>
-            <p>{PAID_UPGRADE_ACCESS_NOTE}</p>
-            <p className="agi-pricing-notes-links">
-              <Link href="#pricing-compare-title" className="agi-ds-link">
-                {t('compareHeading')}
-              </Link>
-              <Link href={SUBSCRIPTION_GUIDE.path} className="agi-ds-link">
-                Compare a multi-model plan with separate AI subscriptions
-              </Link>
-            </p>
-          </div>
-        </section>
-
-        <section className="agi-fl-section" aria-labelledby="pricing-compare-title">
-          <h2 id="pricing-compare-title" className="agi-fl-h2">
-            {t('compareHeading')}
-          </h2>
-          <div
-            className="agi-compare-scroll"
-            role="region"
-            aria-labelledby="pricing-compare-title"
-            tabIndex={0}
-          >
-            <PlanComparisonTable
-              labelledBy="pricing-compare-title"
-              plans={comparisonPlans}
-              groups={comparisonGroups}
-            />
-          </div>
-          <p className="agi-compare-footnote">
-            {t('compareLocalByokNote', {
-              localLabel,
-              byokLabel,
-              surface: SURFACE_NAMES.cli,
-              status: pricingSurfaceStatus('cli', t),
-            })}
-          </p>
-          {premiumSeatUsage ? (
-            <p className="agi-compare-footnote">
-              {t('seatPremiumName')}: {premiumSeatUsage}
-            </p>
-          ) : null}
-        </section>
-
-        <section className="agi-fl-section" aria-labelledby="pricing-faq-title">
-          <h2 id="pricing-faq-title" className="agi-fl-h2">
-            {t('faqHeading')}
-          </h2>
-          <div className="agi-pricing-faq">
-            {faqEntries.map((entry) => (
-              <details key={entry.id} className="agi-pricing-faq-item">
-                <summary>{entry.question}</summary>
-                {entry.answers.map((answer) => (
-                  <p key={answer}>{answer}</p>
-                ))}
-              </details>
-            ))}
-          </div>
-          <Link href="/faq" className="agi-ds-link agi-pricing-faq-link">
-            Read the FAQ
-          </Link>
-        </section>
-      </main>
-      <MarketingFooter />
+        </div>
+      </SitePage>
       <UpgradeConfirmDialog
         request={upgradeConfirm}
         onCancel={() => setUpgradeConfirm(null)}
@@ -1490,6 +1500,6 @@ export default function PricingPage() {
           );
         }}
       />
-    </div>
+    </>
   );
 }

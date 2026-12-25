@@ -10,7 +10,7 @@
 # Install via tap: brew install siddharthanagula3/tap/agiworkforce
 
 class Agiworkforce < Formula
-  desc "Multi-model AI agent for your terminal, BYOK, 25 providers, MCP, computer-use"
+  desc "Multi-model AI agent for your terminal, your own keys, 25 providers, MCP, computer-use"
   homepage "https://agiworkforce.com"
   license "Proprietary"
   version "1.0.0"

@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test';
 import { routeIsServed } from './route-availability';
 
-const STUDIES = ['/dev/mockup-fidelity', '/dev/review', '/dev/review/web'] as const;
+const STUDIES = ['/dev/mockup-fidelity'] as const;
 
 test.describe('design study pages', () => {
   test.use({ viewport: { width: 1440, height: 900 }, reducedMotion: 'reduce' } as never);

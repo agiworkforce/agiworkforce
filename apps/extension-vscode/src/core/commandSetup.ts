@@ -1051,9 +1051,23 @@ export function setupCommands(context: vscode.ExtensionContext, deps: CommandDep
       vscode.window.showWarningMessage(`${PRODUCT_NAMES.code}: memory is not ready yet.`);
       return undefined;
     }
-    const facts = store.cachedFacts();
+    const { status, facts, detail } = await store.refresh();
+    if (status === 'signed-out') {
+      const choice = await vscode.window.showInformationMessage(
+        'Sign in to AGI Cloud to change the memory your account shares across clients.',
+        'Sign in',
+      );
+      if (choice === 'Sign in') await vscode.commands.executeCommand('agi-workforce.signIn');
+      return undefined;
+    }
     if (facts.length === 0) {
-      vscode.window.showInformationMessage(`${PRODUCT_NAMES.code}: no memories are saved yet.`);
+      if (status === 'unreachable') {
+        vscode.window.showWarningMessage(
+          `${PRODUCT_NAMES.code}: ${t('memory.notRead', { reason: detail ?? '' })}.`,
+        );
+      } else {
+        vscode.window.showInformationMessage(`${PRODUCT_NAMES.code}: no memories are saved yet.`);
+      }
       return undefined;
     }
     const picked = await vscode.window.showQuickPick(

@@ -13,6 +13,7 @@ basis: "code inspection"
 second_reader: "not sampled: statements are code readings that nobody has re-checked"
 last_reviewed: "2026-11-24"
 revision: "f51d16e747"
+corrected_on: "2026-12-25"
 ---
 # F100-06 Invoices, refunds and disputes
 
@@ -37,7 +38,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 
 ## 1. Purpose and user value
 
-**What it does.** Lists the account's latest 24 invoices with links to the receipt and PDF; accepts customer refund requests and decides them by rule or sends them to an operator; reverses credits for refunded charges; places a hold on the plan and revokes credits when a dispute opens and restores or finalizes them when it closes.
+**What it does.** Lists the account's latest 24 invoices with links to the receipt and PDF; accepts customer refund requests and decides them by rule or sends them to an operator; reverses credits for refunded charges; places a hold on the plan and on bought credits when a dispute opens and restores or finalizes them when it closes.
 
 **Why it exists.** Customers need receipts and a fair way to get money back, laws give statutory withdrawal rights in some countries, and card disputes must not leave credits spendable that the money no longer backs (S100.18, S100.19; apps/web/lib/services/billing-refund-service.ts:389-420).
 
@@ -55,7 +56,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 - A customer in the EEA or UK requests a refund within 14 days and is refunded in proportion to unused credits.
 - A customer who never used the plan asks within the unused-refund window (a governed setting, 7 days by default) and is refunded automatically, unless seat members on their Team plan have a seat this period, when a person decides.
 - A Team owner in the EEA or UK withdraws within 14 days: a person decides, and the operator page shows what is owed (the whole payment without recorded consent, otherwise the unused share of every licensed seat's plan usage, a seat nobody used counting as wholly unused) and the date 14 days after the request by which it must be refunded.
-- A bank dispute opens: the plan goes on hold and credits are revoked until it closes.
+- A bank dispute opens: the plan goes on hold, its allowance is taken, and bought credits are held until it closes.
 
 ## 2. User experience
 
@@ -109,7 +110,7 @@ From reading the code. Not a test result.
 - Operator tools: issue a refund, decline, record a store refund, look up an account (billing-refund-service.ts:890-1181; api/admin/billing-refunds/route.ts:228-229).
 - A 14-day withdrawal that waits for a person records what is owed when it is filed, and the operator queue shows it with a repayment date 14 days after the request and an overdue marker. Refunding less, or declining, needs an override reason written to the security audit log; when the records could not price it, the whole payment is the floor (billing-refund-service.ts `statutoryTermsOf`, `issueOperatorRefund`, `declineRefundRequest`). No alert fires when one goes overdue; the queue is the only signal.
 - On a refunded plan charge the current period's plan allowance is revoked in proportion and a full refund ends the entitlement; on a refunded top-up purchased credits are revoked (refund-events.ts:147-250, 251-342).
-- Dispute opened: plan moves to past_due with cancel at period end, collection is paused, credits are revoked and recorded; won disputes restore credits and lift the hold; lost disputes end the plan (dispute-events.ts:166-265, 379-451, 483-528).
+- Dispute opened: the plan moves to past_due with cancel at period end, collection is paused, the plan's allowance is taken and bought credits are held; a won dispute gives both back; a lost one ends the plan and takes what is left of the disputed pack, no other (apps/web/app/api/stripe-webhook/lib/dispute-events.ts, disputed-purchase.ts; doc: docs/architecture/credits.md).
 - Refund and dispute events arrive on the same webhook as checkout (handlers.ts:305-324).
 - Refunds also reverse referral rewards (handlers.ts:307, 316).
 

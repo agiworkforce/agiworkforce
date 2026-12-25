@@ -1,0 +1,313 @@
+.hero {
+  padding-block: clamp(2.5rem, 1.5rem + 3vw, 4rem) var(--s-chapter);
+}
+
+.lead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  justify-content: space-between;
+  gap: 1.25rem 3rem;
+  margin-block-start: 1.25rem;
+}
+
+.lead > p {
+  flex: 1 1 24rem;
+}
+
+/* The path: a line with three stops, wide where there is something to do. */
+.path {
+  display: grid;
+  margin: clamp(2.5rem, 2rem + 2vw, 4rem) 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.path > li {
+  position: relative;
+  padding: 0 0 2.25rem 2rem;
+}
+
+.path > li::before,
+.path > li::after {
+  content: '';
+  position: absolute;
+}
+
+.path > li::before {
+  inset: 0.5rem auto 0 0.3125rem;
+  inline-size: 1px;
+  background: var(--s-line-strong);
+}
+
+.path > li::after {
+  inset: 0.4375rem auto auto 0;
+  inline-size: 0.6875rem;
+  block-size: 0.6875rem;
+  border: 2px solid var(--s-ink);
+  border-radius: 50%;
+  background: var(--s-paper);
+}
+
+.path > li:last-child::before {
+  display: none;
+}
+
+.path > li:last-child::after {
+  border-color: var(--s-mark);
+  background: var(--s-mark);
+}
+
+.path strong {
+  display: block;
+  color: var(--s-ink);
+  font-size: var(--s-t-3);
+  font-weight: 600;
+  letter-spacing: -0.014em;
+}
+
+.path > li > p {
+  text-wrap: pretty;
+}
+
+.path form {
+  margin-block-start: 1.25rem;
+}
+
+@media (min-width: 900px) {
+  .path {
+    grid-template-columns: 3fr 3fr 6.4fr;
+  }
+
+  .path > li {
+    padding: 2rem 2.5rem 0 0;
+  }
+
+  .path > li:last-child {
+    padding-inline-end: 0;
+  }
+
+  .path > li::before {
+    inset: 0.3125rem 0 auto 0;
+    inline-size: auto;
+    block-size: 1px;
+  }
+
+  .path > li::after {
+    inset: 0 auto auto 0;
+  }
+}
+
+.answer {
+  margin-block-start: clamp(3rem, 2rem + 3vw, 5rem);
+}
+
+/* ---- where to use it ---- */
+
+.surfacesHead {
+  display: grid;
+  gap: 1rem 4rem;
+  margin-block-end: var(--s-beat);
+}
+
+.surfaces {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border-block-start: 1px solid var(--s-line-strong);
+}
+
+.surfaces li {
+  display: grid;
+  gap: 0.5rem 2rem;
+  align-items: baseline;
+  justify-items: start;
+  padding-block: 1.5rem;
+  border-block-end: 1px solid var(--s-line-strong);
+}
+
+.surfaces li > p:not(.state) {
+  max-inline-size: 40rem;
+  font-size: var(--s-t-small);
+  line-height: 1.55;
+}
+
+.state {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  color: var(--s-ink);
+  font-size: var(--s-t-small);
+}
+
+.state::before {
+  content: '';
+  inline-size: 0.5rem;
+  block-size: 0.5rem;
+  border-radius: 50%;
+  box-shadow: inset 0 0 0 1.5px var(--s-quiet);
+}
+
+.state[data-available]::before {
+  background: var(--s-light-zoom);
+  box-shadow: none;
+}
+
+@media (min-width: 900px) {
+  .surfacesHead,
+  .cliHead,
+  .next {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr);
+  }
+
+  .surfaces li {
+    grid-template-columns: 9rem 9rem minmax(0, 1fr) auto;
+  }
+}
+
+/* ---- the terminal, split ---- */
+
+.cliHead {
+  display: grid;
+  gap: 1rem 4rem;
+  margin-block-end: var(--s-beat);
+  scroll-margin-block-start: calc(var(--s-header) + 1rem);
+}
+
+.cliHead > div {
+  display: grid;
+  gap: 1.25rem;
+  justify-items: start;
+}
+
+.terminal {
+  overflow: clip;
+  border-radius: var(--s-r-window);
+  background: var(--s-card);
+  box-shadow: 0 0 0 1px var(--c-black-line-strong);
+}
+
+.lights {
+  display: flex;
+  gap: 0.5rem;
+  padding: 0.875rem 1rem;
+  border-block-end: 1px solid var(--s-line);
+}
+
+.lights i {
+  inline-size: 0.75rem;
+  block-size: 0.75rem;
+  border-radius: 50%;
+}
+
+.lights i:nth-child(1) {
+  background: var(--s-light-close);
+}
+
+.lights i:nth-child(2) {
+  background: var(--s-light-minimise);
+}
+
+.lights i:nth-child(3) {
+  background: var(--s-light-zoom);
+}
+
+.panes {
+  display: grid;
+}
+
+.panes > div {
+  display: grid;
+  align-content: start;
+  gap: 0.625rem;
+  min-inline-size: 0;
+  padding: 1.25rem 1.125rem 1.5rem;
+}
+
+.panes > div + div {
+  border-block-start: 1px solid var(--c-black-line-strong);
+}
+
+.panes p {
+  color: var(--s-soft);
+  font: 440 var(--s-t-tiny) / 1.5 var(--s-code);
+  font-variant-ligatures: none;
+}
+
+[data-site] .panes :global(.s-copyline) {
+  inline-size: 100%;
+  gap: 0.75rem;
+  background: var(--c-black);
+}
+
+[data-site] .panes :global(.s-copyline) code {
+  font-size: var(--s-t-tiny);
+}
+
+[data-site] .panes :global(.s-copyline-state) {
+  min-inline-size: 0;
+}
+
+.modes {
+  display: grid;
+  gap: 2rem;
+  margin-block-start: 3rem;
+  scroll-margin-block-start: calc(var(--s-header) + 1rem);
+}
+
+.mode {
+  display: grid;
+  align-content: start;
+  gap: 0.5rem;
+}
+
+.mode code {
+  color: var(--s-ink);
+  font: 460 var(--s-t-of-875) / 1.4 var(--s-code);
+  font-variant-ligatures: none;
+  overflow-wrap: anywhere;
+}
+
+@media (min-width: 900px) {
+  .panes,
+  .modes {
+    grid-template-columns: 1.25fr 1fr 1fr;
+  }
+
+  .panes > div {
+    padding: 1.5rem 1.25rem 2.5rem;
+  }
+
+  .panes > div + div {
+    border-block-start: 0;
+    border-inline-start: 1px solid var(--c-black-line-strong);
+  }
+
+  .modes {
+    gap: 1.5rem 0;
+  }
+
+  .modes > h2 {
+    grid-column: 1 / -1;
+  }
+
+  .mode {
+    padding-inline: 1.25rem;
+  }
+
+  .mode:nth-of-type(1) {
+    padding-inline-start: 0;
+  }
+}
+
+/* ---- after that ---- */
+
+.next {
+  display: grid;
+  gap: 1.5rem 4rem;
+}
+
+.next > div {
+  display: grid;
+  gap: 1.5rem;
+}

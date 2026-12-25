@@ -172,6 +172,16 @@ import {
   mergeObservedProviderUsage,
   type ObservedProviderUsage,
 } from '@/lib/services/managed-usage-accounting-service';
+import { ManagedUsageRequestError } from '@/lib/services/managed-usage-request-service';
+import { withHostedToolLimits } from './step-hold';
+import {
+  createRunHold,
+  fewerSearchesNotice,
+  isUsageLimitRefusal,
+  refusalForRun,
+  usageLimitStopFrames,
+  type ProviderCallToCover,
+} from './run-hold';
 import type { ProcessedRequest } from './request-processor';
 import {
   createAgentEventStreamEmitter,
@@ -284,6 +294,8 @@ export interface ResearchLoopOptions {
   now?: () => number;
   /** Canonical usage accumulated across every provider call in this run. */
   usage?: ObservedProviderUsage;
+  /** What the whole run spent, from the ledger of its operations; see `createRunHold`. */
+  recordedUsage?: () => Promise<ObservedProviderUsage>;
   /** Durable cancellation check evaluated before provider and fetch side effects. */
   isCancellationRequested?: () => Promise<boolean>;
   /**
@@ -2002,6 +2014,7 @@ export async function* runResearchLoop(
         provider: PERPLEXITY_SEARCH_PROVIDER_ID,
         chargeMicrousd: perplexitySearchChargeMicrousd(),
         attribution: processed.managedUsage?.attribution,
+        continuesAdmittedRun: !processed.creditFunded,
         db: researchScopedDb(),
       });
       if (reserved.outcome === 'refused') {
@@ -2028,7 +2041,13 @@ export async function* runResearchLoop(
   let iteration = resume?.iteration ?? 0;
   let gatherRound = resume?.round ?? 0;
   const observedUsage = options.usage ?? createObservedProviderUsage();
+  const runHold = createRunHold({
+    processed,
+    usage: observedUsage,
+    recordedUsage: options.recordedUsage,
+  });
   let cancellationEmitted = false;
+  let fewerSearchesAnnounced = false;
 
   // A retry carries the previous attempt's sources forward so
   // their citation numbers stay stable and the model is told not to redo the
@@ -2285,6 +2304,43 @@ export async function* runResearchLoop(
     yield encoder.encode(eventStream.emit({ type: 'stop', reason: 'cancelled' }));
     yield encoder.encode(sseDone());
     return true;
+  }
+
+  /** Ends the run at a usage limit: what it gathered stays, and the client is told the limit. */
+  async function* stopAtUsageLimit(
+    caught: ManagedUsageRequestError,
+    openStepIds: string[],
+  ): AsyncGenerator<Uint8Array> {
+    const refusal = await refusalForRun(caught, processed, _billing.userId);
+    if (openStepIds.length > 0) markPlanSteps(openStepIds, 'failed');
+    stopOpenSteps();
+    yield planEvent();
+    const partial = gatheredNotesReport();
+    if (partial) {
+      yield contentDelta(partial);
+      const cumulative = sources.toSearchResultsEvent(responseModel);
+      if (cumulative) yield encoder.encode(cumulative);
+    }
+    yield status(
+      'error',
+      partial ? 'Research stopped at a usage limit' : 'Research stopped before it began',
+    );
+    await persistRun('interrupted', partial, refusal.message);
+    if (partial && isUsageLimitRefusal(refusal)) {
+      for (const frame of usageLimitStopFrames(refusal, responseModel)) yield encoder.encode(frame);
+      yield encoder.encode(eventStream.emit({ type: 'stop', reason: 'max-tokens' }));
+    } else {
+      yield encoder.encode(
+        eventStream.emit({
+          type: 'error',
+          message: refusal.message,
+          code: refusal.code,
+          retryable: refusal.status === 429 || refusal.status === 503,
+        }),
+      );
+      yield encoder.encode(eventStream.emit({ type: 'stop', reason: 'error' }));
+    }
+    yield encoder.encode(sseDone());
   }
 
   async function creditCoversNextRound(): Promise<boolean> {
@@ -2598,6 +2654,33 @@ export async function* runResearchLoop(
         };
     const ownDeadline = kind === 'synthesis';
     const operationKey = nextOperationKey(kind);
+    const callToCover = {
+      step: operationOrdinal,
+      // A round is only worth running while the report after it can still be paid for.
+      ...(kind === 'synthesis'
+        ? {}
+        : { keepRoomFor: { ...baseRequest, tools: undefined, messages } }),
+      hostedSearches: Math.max(1, turnOptions.searchesLeft ?? 1),
+      // What admission allowed holds for the whole run on a plan.
+      hasToFinish: true,
+    };
+    await runHold.readRecordedSpend();
+    const hostedToolLimits = await runHold.cover({
+      ...callToCover,
+      serving: servingProcessed,
+      request: { ...stepRequest, model: servingProcessed.llmRequest.model },
+    });
+    if (hostedToolLimits && !fewerSearchesAnnounced) {
+      fewerSearchesAnnounced = true;
+      yield encoder.encode(
+        eventStream.emit({
+          type: 'progress-update',
+          progressId: `hosted-tools:${turnId}`,
+          ...fewerSearchesNotice(hostedToolLimits),
+          status: 'completed',
+        }),
+      );
+    }
     let executed = false;
     let record: ResearchTurnRecord;
     try {
@@ -2611,7 +2694,13 @@ export async function* runResearchLoop(
           },
           execute: async () => {
             executed = true;
-            return executeTurn(stepRequest, forwardContent, emit, ownDeadline);
+            return executeTurn(
+              withHostedToolLimits(stepRequest, hostedToolLimits),
+              forwardContent,
+              emit,
+              ownDeadline,
+              callToCover,
+            );
           },
         }),
       );
@@ -2624,6 +2713,11 @@ export async function* runResearchLoop(
       for (const added of record.sourceAdds) sources.add(added, true);
     }
     mergeObservedProviderUsage(observedUsage, record.usage);
+    runHold.noteAnswered(
+      servingProcessed,
+      { ...stepRequest, model: servingProcessed.llmRequest.model },
+      record.usage,
+    );
     if (record.searchEvents > 0) untrustedContentInContext = true;
     for (const call of record.toolCalls) runToolCallIds.add(call.id);
     const { sourceAdds: _sourceAdds, usage: _usage, ...turn } = record;
@@ -2635,10 +2729,18 @@ export async function* runResearchLoop(
     forwardContent: boolean,
     emit: (chunk: Uint8Array) => void,
     ownDeadline: boolean,
+    callToCover: Omit<ProviderCallToCover, 'serving' | 'request'>,
   ): Promise<ResearchTurnRecord> {
     const turnUsage = createObservedProviderUsage();
     try {
-      return await streamTurn(stepRequest, forwardContent, emit, turnUsage, ownDeadline);
+      return await streamTurn(
+        stepRequest,
+        forwardContent,
+        emit,
+        turnUsage,
+        ownDeadline,
+        callToCover,
+      );
     } catch (error) {
       if (typeof error === 'object' && error !== null) failedTurnUsage.set(error, turnUsage);
       throw error;
@@ -2651,6 +2753,7 @@ export async function* runResearchLoop(
     emit: (chunk: Uint8Array) => void,
     turnUsage: ObservedProviderUsage,
     ownDeadline: boolean,
+    callToCover: Omit<ProviderCallToCover, 'serving' | 'request'>,
   ): Promise<ResearchTurnRecord> {
     const sourceAdds: ResearchSourceEntry[] = [];
     const stepSink: ToolLoopStepSink = {
@@ -2727,6 +2830,12 @@ export async function* runResearchLoop(
           const nextAttempt = options.failover?.next(armed.expiry() ?? error);
           if (!nextAttempt) throw armed.expiry() ?? error;
           servingProcessed = nextAttempt.processed;
+          // The route it moves to may be dearer than the one that was held for.
+          await runHold.cover({
+            ...callToCover,
+            serving: servingProcessed,
+            request: { ...stepRequest, model: servingProcessed.llmRequest.model },
+          });
         }
       }
     } catch (error) {
@@ -3411,6 +3520,10 @@ export async function* runResearchLoop(
             );
           }
         } catch (err) {
+          if (err instanceof ManagedUsageRequestError) {
+            yield* stopAtUsageLimit(err, []);
+            return;
+          }
           logger.error(
             {
               provider: processed.provider,
@@ -3637,6 +3750,17 @@ export async function* runResearchLoop(
           roundSearchEvents += roundCounts.searches;
           roundExecutedQueries = roundCounts.queries;
         } catch (err) {
+          if (err instanceof ManagedUsageRequestError) {
+            yield encoder.encode(toolStatusEvent('failed', responseModel, round));
+            if (sources.size === 0) {
+              yield* stopAtUsageLimit(err, roundStepIds);
+              return;
+            }
+            markPlanSteps(roundStepIds, 'failed');
+            yield planEvent();
+            cutShortReason = 'the usage left would not cover another round of searching';
+            break;
+          }
           const msg = err instanceof Error ? err.message : String(err);
           const safeMessage = safeUpstreamErrorMessage(
             err,
@@ -3919,6 +4043,10 @@ export async function* runResearchLoop(
       }
       reportSaved = await persistRun('completed', synthesis.canonicalText);
     } catch (err) {
+      if (err instanceof ManagedUsageRequestError) {
+        yield* stopAtUsageLimit(err, [synthesisStepId]);
+        return;
+      }
       const msg = err instanceof Error ? err.message : String(err);
       const safeMessage = safeUpstreamErrorMessage(
         err,

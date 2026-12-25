@@ -327,7 +327,7 @@ describe('Cloud Usage screen, percentage-first (Claude-style), real endpoint', (
   });
 
   it('never exposes an exact-dollar Details section (the retired private leak)', async () => {
-    mockFetchUsageSnapshot.mockResolvedValue(snap({ planTier: 'basic', usagePercentage: 25 }));
+    mockFetchUsageSnapshot.mockResolvedValue(snap({ planTier: 'premium', usagePercentage: 25 }));
 
     const { getByText, queryByText, queryByLabelText } = render(<CloudUsageScreen />);
 

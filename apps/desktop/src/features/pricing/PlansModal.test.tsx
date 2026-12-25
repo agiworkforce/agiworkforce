@@ -122,7 +122,7 @@ describe('PlansModal account plan ownership', () => {
 
     expect(screen.getByRole('status')).toHaveTextContent(/checking your current cloud plan/i);
     expect(screen.getByTestId('plan-free')).toHaveTextContent(/not-current/);
-    expect(screen.getByTestId('plan-basic')).toHaveTextContent(/not-current/);
+    expect(screen.getByTestId('plan-premium')).toHaveTextContent(/not-current/);
     expect(screen.getByTestId('plan-max')).toHaveTextContent(/not-current/);
 
     fireEvent.click(screen.getByTestId('cta-premium'));
@@ -150,7 +150,7 @@ describe('PlansModal paid-plan CTA routing (public alpha, no waitlist)', () => {
     useAuthStore.setState({
       isAuthenticated: true,
       plan: 'byok',
-      planDisplayName: 'Local Mode + BYOK',
+      planDisplayName: 'Local Mode + your key',
       subscriptionStatus: 'none',
       subscriptionFetchStatus: 'succeeded',
       subscriptionSource: 'none',
@@ -161,10 +161,11 @@ describe('PlansModal paid-plan CTA routing (public alpha, no waitlist)', () => {
     cleanup();
   });
 
-  it('shows the Basic tier in the desktop plan list (Basic is cross-surface)', () => {
+  it('lists the plans on sale and none that was removed', () => {
     render(<PlansModal open onOpenChange={vi.fn()} />);
 
-    expect(screen.getByTestId('plan-basic')).toBeInTheDocument();
+    expect(screen.queryByTestId('plan-basic')).toBeNull();
+    expect(screen.getByTestId('plan-free')).toBeInTheDocument();
     expect(screen.getByTestId('plan-premium')).toBeInTheDocument();
     expect(screen.getByTestId('plan-max')).toBeInTheDocument();
   });
@@ -233,7 +234,7 @@ describe('PlansModal paid-plan CTA routing (public alpha, no waitlist)', () => {
     render(<PlansModal open onOpenChange={vi.fn()} />);
 
     expect(screen.getByText('Billing owner: Apple')).toBeInTheDocument();
-    expect(screen.getByTestId('cta-basic')).toBeDisabled();
+    expect(screen.getByTestId('cta-premium')).toBeDisabled();
     expect(screen.getByTestId('cta-max')).toBeDisabled();
     expect(screen.getByTestId('cta-max').getAttribute('title')).toMatch(/Apple/i);
     fireEvent.click(screen.getByTestId('cta-max'));
@@ -252,8 +253,8 @@ describe('PlansModal paid-plan CTA routing (public alpha, no waitlist)', () => {
 
     render(<PlansModal open onOpenChange={vi.fn()} />);
 
-    fireEvent.click(screen.getByTestId('cta-basic'));
-    expect(screen.getByTestId('upgrade-confirm')).toHaveTextContent('basic');
+    fireEvent.click(screen.getByTestId('cta-premium'));
+    expect(screen.getByTestId('upgrade-confirm')).toHaveTextContent('premium');
     expect(billingMocks.openBillingPortal).not.toHaveBeenCalled();
   });
 });

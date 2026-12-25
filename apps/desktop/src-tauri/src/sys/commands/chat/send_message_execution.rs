@@ -1131,7 +1131,7 @@ async fn run_nonstreaming_chat(
         // fallback.  Local stays local.  Return a clear user-facing error instead.
         if flags.is_local_mode {
             return Err(
-                "No local or BYOK providers are configured for this request. \
+                "No local model or provider key is configured for this request. \
                  Please add an API key in Settings > API Keys or select a local model."
                     .to_string(),
             );

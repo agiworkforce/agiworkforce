@@ -310,6 +310,9 @@ fn prefix_fingerprints(
 /// Its code-running settings are recorded then too, unless they were before.
 /// A failure to ask git at all is not remembered; an answer is.
 async fn pinned_workspace(dir: &Path) -> Result<Option<Workspace>, DeveloperSessionHostError> {
+    if crate::trust::repository_refusal(dir).is_some() {
+        return Ok(None);
+    }
     static PINNED: OnceLock<StdMutex<HashMap<PathBuf, Option<Workspace>>>> = OnceLock::new();
     let pins = PINNED.get_or_init(Default::default);
     if let Some(found) = pins

@@ -26,6 +26,7 @@ import { AuditLogPanel } from '@features/settings/components/AuditLogPanel';
 import { DeviceSignInToggle } from '@features/settings/components/DeviceSignInToggle';
 import { useMfaStatus } from '@features/settings/hooks/use-mfa-readers';
 import { useCurrentUser, useSignOut } from '@/lib/identity/client';
+import { artifactWorkLostOnLogOut } from '@/features/chat/lib/unsaved-artifact-work';
 import { useSessionSnapshot } from '@/lib/identity/useSessionSnapshot';
 import { createRequestAuthority } from '@/lib/identity/request-authority';
 import { HelpArticleLink } from '@/features/support/components/HelpArticleLink';
@@ -158,8 +159,12 @@ function SessionsPanel() {
           onClick={() =>
             confirm({
               title: 'Log out of all devices?',
-              description:
+              description: [
                 'Every signed-in session on every device ends immediately, including this one. You will need to sign in again.',
+                artifactWorkLostOnLogOut(),
+              ]
+                .filter(Boolean)
+                .join(' '),
               confirmLabel: 'Log out everywhere',
               onConfirm: () => handleLogOutAll(),
             })

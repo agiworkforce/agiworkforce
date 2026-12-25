@@ -161,7 +161,7 @@ function resumedTranscript(
     {
       role: 'system',
       content:
-        'AGI Work mode is active. Always call an appropriate available tool before responding.',
+        'This turn runs as a multi-step task. Always call an appropriate available tool before responding.',
     },
     {
       role: 'user',

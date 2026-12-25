@@ -90,11 +90,8 @@ const pendingStatus = {
   scheduledFor: '2026-11-06T12:00:00.000Z',
 };
 
-function productionRetryDelay(): number {
-  const delay = productionQueryClient.getDefaultOptions().mutations?.retryDelay;
-  if (typeof delay !== 'number') throw new Error('Update fixture for the production retry delay');
-  return delay;
-}
+/** Longer than the wait before a first retry, so one that came back would show. */
+const RETRY_WAIT_MS = 1000;
 
 function response(body: unknown, status = 200): Response {
   return new Response(JSON.stringify(body), {
@@ -188,14 +185,14 @@ async function renderCancellation() {
 
 async function terminalError() {
   await waitFor(() => expect(deletion.isError).toBe(true), {
-    timeout: productionRetryDelay() * 3 + 1000,
+    timeout: RETRY_WAIT_MS * 3 + 1000,
   });
 }
 
 async function beyondRetryWindow() {
   vi.useFakeTimers();
   await act(async () => {
-    await vi.advanceTimersByTimeAsync(productionRetryDelay() * 2 + 1);
+    await vi.advanceTimersByTimeAsync(RETRY_WAIT_MS * 2 + 1);
   });
   vi.useRealTimers();
 }
@@ -313,7 +310,7 @@ describe('useDeleteAccount retry admission', () => {
     expectNoSignOut();
   });
 
-  it('retains actual production retries for an ordinary mutation without the local override', async () => {
+  it('sends an ordinary mutation once too, by the shared rule for every change', async () => {
     const operation = vi
       .fn<() => Promise<string>>()
       .mockRejectedValueOnce(new Error('Transient failure'))
@@ -333,10 +330,10 @@ describe('useDeleteAccount retry admission', () => {
       </QueryClientProvider>,
     );
     fireEvent.click(screen.getByText('Run ordinary mutation'));
-    await waitFor(() => expect(screen.getByText('success')).toBeTruthy(), {
-      timeout: productionRetryDelay() * 3 + 1000,
+    await waitFor(() => expect(screen.getByText('error')).toBeTruthy(), {
+      timeout: RETRY_WAIT_MS * 3 + 1000,
     });
-    expect(operation).toHaveBeenCalledTimes(2);
+    expect(operation).toHaveBeenCalledTimes(1);
   });
 });
 
@@ -541,7 +538,7 @@ describe('account deletion mutation receipts with production retry defaults', ()
       await renderCancellation();
       fireEvent.click(screen.getByText('Cancel scheduled deletion'));
       await waitFor(() => expect(cancellation.isError).toBe(true), {
-        timeout: productionRetryDelay() * 3 + 1000,
+        timeout: RETRY_WAIT_MS * 3 + 1000,
       });
       await beyondRetryWindow();
       expect(cancellation.isSuccess).toBe(false);
@@ -562,7 +559,7 @@ describe('account deletion mutation receipts with production retry defaults', ()
     await renderCancellation();
     fireEvent.click(screen.getByText('Cancel scheduled deletion'));
     await waitFor(() => expect(cancellation.isError).toBe(true), {
-      timeout: productionRetryDelay() * 3 + 1000,
+      timeout: RETRY_WAIT_MS * 3 + 1000,
     });
     await beyondRetryWindow();
     expect(toUserMessage(cancellation.error, 'fallback')).toBe(message);

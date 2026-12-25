@@ -217,5 +217,55 @@
     "memoriesSelected_other": "Importar {{count}} recuerdos"
   },
   "autoCorrectSpelling": "Corrección ortográfica automática",
-  "defaultEffort": "Esfuerzo predeterminado"
+  "defaultEffort": "Esfuerzo predeterminado",
+  "providerSharingOff": {
+    "title": "¿Dejar de compartir con los proveedores de IA?",
+    "body": "Las programaciones activas y las tareas en curso de tu cuenta se pausan en todos los dispositivos. En este teléfono se detienen las respuestas en curso y la app pasa al modo local. No se elimina nada. Para recuperarlo, activa este interruptor y reanuda cada programación y cada tarea.",
+    "siri": "También se desactiva Ask from Siri. Vuelve a activarlo en Security and login.",
+    "confirm": "Dejar de compartir"
+  },
+  "timeNotValid": "Eso no es una hora. Escribe horas y minutos de 00:00 a 23:59.",
+  "fieldTooLong": "Sobran {{over}}. Este campo admite {{limit}} caracteres. Acórtalo para guardarlo.",
+  "agiCode": {
+    "settingHint": "Trabaja en proyectos de este ordenador en la pestaña Code de {{desktop}}. Pregunta antes de confiar en una carpeta, cambiar un archivo o ejecutar un comando.",
+    "earlier": "Sesiones anteriores",
+    "back": "Volver a {{code}}",
+    "switchHint": "Pulsa {{key}} para pasar de {{code}} al resto de la aplicación.",
+    "tryAgain": "Reintentar",
+    "copyDetails": "Copiar detalles",
+    "copied": "Copiado",
+    "openApp": "Abrir {{code}}",
+    "starting": {
+      "title": "Iniciando {{code}}",
+      "body": "La primera vez puede tardar un minuto."
+    },
+    "tooSmall": {
+      "title": "No hay espacio suficiente",
+      "body": "Amplía esta ventana para usar {{code}}."
+    },
+    "elsewhere": {
+      "title": "{{code}} ya está abierto",
+      "body": "Su propia aplicación está usando tus hilos en este ordenador. Continúa allí, o ciérrala y usa {{code}} aquí."
+    },
+    "missing": {
+      "title": "{{code}} no está instalado",
+      "body": "Esta copia de {{desktop}} no lo incluye. Actualiza {{desktop}} y vuelve a intentarlo."
+    },
+    "startFailed": {
+      "title": "{{code}} no se inició",
+      "body": "Tus hilos están a salvo. Vuelve a intentarlo o copia los detalles para soporte."
+    },
+    "startTimeout": {
+      "title": "{{code}} tarda demasiado",
+      "body": "No respondió en un minuto, así que se detuvo. Puede deberse a un software de seguridad que bloquea programas en este ordenador."
+    },
+    "stopped": {
+      "title": "{{code}} se detuvo",
+      "body": "Tus hilos están guardados. Un turno en curso se detuvo donde estaba."
+    },
+    "notAccepted": {
+      "title": "{{code}} no se abrió",
+      "body": "Está en marcha, pero no aceptó esta ventana. Vuelve a intentarlo."
+    }
+  }
 }

@@ -115,7 +115,7 @@ revision: "f51d16e747"
 
 ## S12.15
 
-**Agentic-work entry.** From the new-chat screen the user can start agentic (multi-step, tool-using) work rather than a plain chat.
+**Agentic-work entry.** From the new-chat screen the user starts agentic (multi-step, tool-using) work by writing a message that needs several steps or asks for a task; no separate switch is needed (D-2026-12-24-01).
 
 - Status in the code (capability ledger, audit of 2026-09-26 and later updates): Web done, Desktop done, Mobile done, CLI done, VS Code done, Chrome done
 - Feature: [F012-05 Search, research, agentic and coding entries](../../20-features/012-new-chat-experience/F012-05-search-research-agentic-and-coding-entries.md)

@@ -5,6 +5,7 @@ import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 
 import { PROVIDER_DISPLAY, type ProviderId } from '../design-system/provider-display';
+import { getProviderDisplay } from '../model-catalog';
 
 const REPO_ROOT = join(dirname(fileURLToPath(import.meta.url)), '../../../../..');
 const RUST_MIRROR_PATH = join(REPO_ROOT, 'apps/cli/src/design_system.rs');
@@ -21,6 +22,8 @@ const RUST_VARIANT_BY_ID: Readonly<Record<ProviderId, string>> = Object.freeze({
   minimax: 'MiniMax',
   zhipu: 'Zhipu',
   openrouter: 'OpenRouter',
+  nvidia: 'Nvidia',
+  'ollama-cloud': 'OllamaCloud',
   ollama: 'Ollama',
   lmstudio: 'LMStudio',
   'custom-openai-compatible': 'CustomOpenAICompatible',
@@ -79,5 +82,16 @@ describe('the CLI mirror of the provider display table', () => {
 
   it('carries no provider the table does not know', () => {
     expect([...rustTable.keys()].sort()).toEqual(Object.values(RUST_VARIANT_BY_ID).sort());
+  });
+});
+
+describe('a cloud service beside a local program of the same name', () => {
+  it.each(['ollama_cloud', 'ollama-cloud'])('names %s as a cloud service', (provider) => {
+    expect(getProviderDisplay(provider)).toMatchObject({ label: 'Ollama Cloud', isLocal: false });
+    expect(getProviderDisplay('ollama')).toMatchObject({ label: 'Ollama', isLocal: true });
+  });
+
+  it.each(['nvidia', 'nvidia_nim'])('knows %s', (provider) => {
+    expect(getProviderDisplay(provider)).toMatchObject({ label: 'NVIDIA NIM', isLocal: false });
   });
 });

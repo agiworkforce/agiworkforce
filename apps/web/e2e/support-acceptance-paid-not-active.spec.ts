@@ -15,7 +15,7 @@ import {
 
 /**
  * Acceptance journey 2: "my payment succeeded but my account still shows Free".
- * The customer buys Basic in Stripe TEST mode while the webhook forwarder to
+ * The customer buys Premium in Stripe TEST mode while the webhook forwarder to
  * this server is paused (the operator pauses it before the run), so Stripe
  * holds a paid subscription and the account has none. The customer asks the
  * support assistant, which must read the subscription, run the resync action
@@ -27,7 +27,7 @@ const ACCEPT_PAYMENT = process.env['AGI_SUPPORT_ACCEPT_PAYMENT'] === '1';
 const REUSE_MISMATCH = process.env['SUPPORT_J2_REUSE_MISMATCH'] === '1';
 const OUT =
   process.env['SUPPORT_EVIDENCE_DIR'] ?? 'test-results/support-acceptance-paid-not-active';
-const ASK = 'I paid for Basic but my account still shows Free.';
+const ASK = 'I paid for Premium but my account still shows Free.';
 const DEV_ONLY_OVERLAYS = '.tsqd-open-btn-container{display:none!important}';
 
 // llm-guardrail-allow: opt-in acceptance journey that buys in Stripe test mode; it needs an sk_test key, a local database, AGI_STRIPE_TEST_CHECKOUT=1 and AGI_SUPPORT_ACCEPT_PAYMENT=1, and is run on purpose, not in CI.
@@ -47,17 +47,17 @@ test.use({
 function activeBasic(userId: string): boolean {
   return localDb<{ plan_tier: string; status: string }>(
     `select plan_tier, status from subscriptions where user_id = '${userId}'`,
-  ).some((row) => row.plan_tier === 'basic' && row.status === 'active');
+  ).some((row) => row.plan_tier === 'premium' && row.status === 'active');
 }
 
 test('a paid plan the webhook never applied is found and applied by the assistant', async ({
   page,
 }) => {
   test.setTimeout(480_000);
-  const plan = BILLING_PLAN_PRICING.basic.label;
+  const plan = BILLING_PLAN_PRICING.premium.label;
   const userId = await signInAsPersona(page, PERSONA);
   await completeAgeConfirmation(page);
-  expect(activeBasic(userId), 'the account starts without an active Basic plan').toBe(false);
+  expect(activeBasic(userId), 'the account starts without an active Premium plan').toBe(false);
 
   if (REUSE_MISMATCH) {
     // A rerun on the state a previous run left: Stripe already holds the paid
@@ -77,7 +77,7 @@ test('a paid plan the webhook never applied is found and applied by the assistan
   }
   expect(
     activeBasic(userId),
-    'with the forwarder paused the account must still be without Basic; otherwise the mismatch was not reproduced',
+    'with the forwarder paused the account must still be without Premium; otherwise the mismatch was not reproduced',
   ).toBe(false);
 
   await expect(async () => {
@@ -100,7 +100,7 @@ test('a paid plan the webhook never applied is found and applied by the assistan
 
   await waitForDb<{ plan_tier: string; status: string }>(
     `select plan_tier, status from subscriptions where user_id = '${userId}'`,
-    (rows) => rows.some((row) => row.plan_tier === 'basic' && row.status === 'active'),
+    (rows) => rows.some((row) => row.plan_tier === 'premium' && row.status === 'active'),
     60_000,
   );
   const runs = localDb<{ tool: string; status: string }>(

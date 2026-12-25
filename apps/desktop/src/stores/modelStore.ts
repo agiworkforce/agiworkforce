@@ -11,6 +11,7 @@ import {
   PROVIDERS_IN_ORDER,
 } from '../constants/llm';
 import {
+  LOWEST_PAID_PLAN_TIER,
   getMinimumRequiredTier,
   getModelsForTierAndSurface,
   providerLabels,
@@ -37,7 +38,7 @@ export interface ManagedCloudModel {
   displayName: string;
   provider: Provider;
   providerDisplayName: string;
-  tier: 'free' | 'basic' | 'premium' | 'max';
+  tier: NonNullable<ReturnType<typeof getMinimumRequiredTier>>;
   category: 'instant' | 'latest' | 'thinking';
   contextWindow: number;
   maxOutput: number;
@@ -61,7 +62,7 @@ function buildManagedCloudModel(model: ChatPickerModel): ManagedCloudModel {
     displayName: model.name,
     provider: model.provider as Provider,
     providerDisplayName: providerLabels[model.provider] ?? model.provider,
-    tier: getMinimumRequiredTier(model.id) ?? 'basic',
+    tier: getMinimumRequiredTier(model.id) ?? LOWEST_PAID_PLAN_TIER,
     category,
     contextWindow: model.contextWindow,
     maxOutput: model.maxOutput,

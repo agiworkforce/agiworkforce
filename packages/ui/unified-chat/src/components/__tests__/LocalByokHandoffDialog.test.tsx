@@ -53,7 +53,7 @@ describe('LocalByokHandoffDialog target labelling', () => {
       />,
     );
 
-    expect(screen.getByText('Review BYOK fork')).toBeTruthy();
+    expect(screen.getByText('Review the chat on your key')).toBeTruthy();
   });
 
   it.each([
@@ -92,7 +92,7 @@ describe('LocalByokHandoffDialog target labelling', () => {
     );
 
     expect(screen.getByText('Review what leaves this device')).toBeTruthy();
-    expect(screen.queryByText('Review BYOK fork')).toBeNull();
+    expect(screen.queryByText('Review the chat on your key')).toBeNull();
     expect(screen.getByRole('button', { name: 'Attach these files' })).toBeTruthy();
   });
 

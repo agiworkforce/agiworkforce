@@ -65,6 +65,7 @@ vi.mock('@shared/components/ServiceNotices', () => ({
 import * as actualErrors from '../services/stripe-payments';
 import { useBillingStore, type SubscriptionPlan } from '@shared/stores/web-auth-store';
 import { getBillingPlanPricing } from '@agiworkforce/types';
+import { UNUSED_TIME_NOTE } from '../lib/upgrade-line-labels';
 import { UpgradeOrderPanel } from './UpgradeOrderPanel';
 
 const PREMIUM_SUBSCRIBER: SubscriptionPlan = {
@@ -94,7 +95,7 @@ function holdAccount(subscription: SubscriptionPlan) {
   });
 }
 
-function servePlanPrices(basicMonthly: { amountMinor: number; currency: string }) {
+function servePlanPrices(premiumMonthly: { amountMinor: number; currency: string }) {
   vi.spyOn(global, 'fetch').mockImplementation(async (input) => {
     if (!String(input).includes('/api/pricing/localized')) {
       return new Promise<Response>(() => undefined);
@@ -103,10 +104,9 @@ function servePlanPrices(basicMonthly: { amountMinor: number; currency: string }
       ok: true,
       json: async () => ({
         country: 'US',
-        requestedCurrency: basicMonthly.currency,
+        requestedCurrency: premiumMonthly.currency,
         plans: {
-          basic: { monthly: { ...basicMonthly, localized: true, checkoutReady: true } },
-          premium: {},
+          premium: { monthly: { ...premiumMonthly, localized: true, checkoutReady: true } },
           max: {},
           ultra: {},
           team: {},
@@ -204,6 +204,142 @@ describe('UpgradeOrderPanel', () => {
       expect(screen.getByRole('button', { name: /subscribe to/i })).toBeEnabled(),
     );
     expect(onUpgraded).not.toHaveBeenCalled();
+  });
+
+  it('says beside the price that the credit runs until the person confirms', async () => {
+    renderPanel();
+    const order = await screen.findByRole('region', { name: 'Order details' });
+
+    await waitFor(() => expect(order).toHaveTextContent('$92.56'));
+    expect(order).toHaveTextContent(UNUSED_TIME_NOTE);
+  });
+
+  describe('agreement to the terms shown', () => {
+    const ULTRA_PREVIEW = {
+      ...PRORATED_PREVIEW,
+      amountDueNowCents: 18_596,
+      previewToken: 'signed-ultra-token',
+      recurring: { amountCents: 20_000, currency: 'usd', taxBehavior: 'exclusive' as const },
+      charge: {
+        ...PRORATED_PREVIEW.charge,
+        subtotalCents: 18_596,
+        totalCents: 19_996,
+        taxCents: 1_400,
+        totalDueTodayCents: 19_996,
+      },
+    };
+
+    async function agreeToMax() {
+      const view = render(<UpgradeOrderPanel plan="max" returnPath="/upgrade/max" />);
+      await waitFor(() => expect(screen.getByText('$92.56')).toBeVisible());
+      fireEvent.click(screen.getByRole('checkbox'));
+      expect(screen.getByRole('checkbox')).toBeChecked();
+      return view;
+    }
+
+    it('drops the agreement when the person moves to another plan, and never charges on it', async () => {
+      const view = await agreeToMax();
+      paymentMocks.previewUpgrade.mockResolvedValue(ULTRA_PREVIEW);
+
+      view.rerender(<UpgradeOrderPanel plan="ultra" returnPath="/upgrade/ultra" />);
+      await waitFor(() => expect(screen.getByText('$199.96')).toBeVisible());
+
+      expect(screen.getByRole('checkbox')).not.toBeChecked();
+      const subscribe = screen.getByRole('button', { name: /subscribe to/i });
+      expect(subscribe).toBeDisabled();
+      fireEvent.click(subscribe);
+      expect(paymentMocks.upgradePlanMidCycle).not.toHaveBeenCalled();
+
+      fireEvent.click(screen.getByRole('checkbox'));
+      fireEvent.click(subscribe);
+      await waitFor(() =>
+        expect(paymentMocks.upgradePlanMidCycle).toHaveBeenCalledWith(
+          expect.objectContaining({ plan: 'ultra', previewToken: 'signed-ultra-token' }),
+        ),
+      );
+    });
+
+    it('never shows one plan’s price under another while the new one is read or fails', async () => {
+      const view = await agreeToMax();
+      paymentMocks.previewUpgrade.mockRejectedValue(new Error('No price for this plan.'));
+
+      view.rerender(<UpgradeOrderPanel plan="ultra" returnPath="/upgrade/ultra" />);
+      await waitFor(() => expect(screen.getByText('No price for this plan.')).toBeVisible());
+
+      expect(screen.queryByText('$92.56')).toBeNull();
+      expect(screen.getByRole('checkbox')).toBeDisabled();
+    });
+
+    it.each([
+      ['price', { recurring: { ...PRORATED_PREVIEW.recurring, amountCents: 12_000 } }],
+      ['tax line', { charge: { ...PRORATED_PREVIEW.charge, taxCents: 700 } }],
+      ['currency', { currency: 'eur' }],
+    ])('drops the agreement when a new quote changes the %s', async (_what, change) => {
+      await agreeToMax();
+      paymentMocks.previewUpgrade.mockResolvedValueOnce({
+        ...PRORATED_PREVIEW,
+        ...change,
+        previewToken: 'signed-promo-token',
+        promotion: {
+          code: 'SPRING',
+          percentOff: 25,
+          amountOffCents: null,
+          currency: null,
+          duration: 'once',
+          durationInMonths: null,
+        },
+      });
+
+      fireEvent.click(screen.getByRole('button', { name: 'Add a promotion code' }));
+      fireEvent.change(screen.getByRole('textbox', { name: 'Promotion code' }), {
+        target: { value: 'SPRING' },
+      });
+      fireEvent.click(screen.getByRole('button', { name: 'Apply' }));
+
+      await waitFor(() => expect(screen.getByRole('checkbox')).not.toBeChecked());
+      expect(screen.getByRole('button', { name: /subscribe to/i })).toBeDisabled();
+    });
+
+    it('asks again with the new price when the server finds the agreed one is gone', async () => {
+      await agreeToMax();
+      paymentMocks.upgradePlanMidCycle.mockRejectedValueOnce(
+        new actualErrors.UpgradeQuoteStaleError(
+          'The price of this upgrade changed after you agreed to it. Nothing was charged. Check the new price, then agree to it.',
+        ),
+      );
+      paymentMocks.previewUpgrade.mockResolvedValue(ULTRA_PREVIEW);
+
+      fireEvent.click(screen.getByRole('button', { name: /subscribe to/i }));
+
+      await waitFor(() => expect(screen.getByText('$199.96')).toBeVisible());
+      expect(screen.getByRole('alert')).toHaveTextContent(
+        'The price of this upgrade changed after you agreed to it. Nothing was charged. Check the new price, then agree to it.',
+      );
+      expect(screen.getByRole('checkbox')).not.toBeChecked();
+      expect(paymentMocks.upgradePlanMidCycle).toHaveBeenCalledTimes(1);
+    });
+  });
+
+  it('asks for one billing portal however fast Change is pressed, and says it is opening', async () => {
+    let settle: (outcome: 'handed-off') => void = () => {};
+    paymentMocks.openBillingPortal.mockReturnValue(
+      new Promise((resolve) => {
+        settle = resolve;
+      }) as never,
+    );
+    renderPanel();
+    const change = await screen.findByRole('button', { name: 'Change' });
+
+    fireEvent.click(change);
+    fireEvent.click(change);
+    fireEvent.click(change);
+
+    expect(paymentMocks.openBillingPortal).toHaveBeenCalledTimes(1);
+    expect(paymentMocks.openBillingPortal).toHaveBeenCalledWith('/upgrade/max');
+    expect(screen.getByRole('button', { name: 'Opening…' })).toBeDisabled();
+
+    settle('handed-off');
+    expect(await screen.findByRole('button', { name: 'Change' })).toBeEnabled();
   });
 
   it('says so, and offers no purchase, on the page of the plan already held', async () => {
@@ -388,7 +524,7 @@ describe('UpgradeOrderPanel', () => {
     });
 
     it('does not call the plan price a total, because tax is added at checkout', async () => {
-      render(<UpgradeOrderPanel plan="basic" returnPath="/upgrade/basic" />);
+      render(<UpgradeOrderPanel plan="premium" returnPath="/upgrade/premium" />);
 
       expect(await screen.findByText('$8.00')).toBeVisible();
       expect(screen.getByRole('definition')).toHaveTextContent('$8.00');
@@ -401,7 +537,7 @@ describe('UpgradeOrderPanel', () => {
     it('hides the payment method section instead of offering a dead Add button', async () => {
       // A free account has no Stripe customer, so opening the portal to add a
       // card errors. Checkout collects the card on its own page.
-      render(<UpgradeOrderPanel plan="basic" returnPath="/upgrade/basic" />);
+      render(<UpgradeOrderPanel plan="premium" returnPath="/upgrade/premium" />);
 
       await screen.findByText('$8.00');
       expect(screen.queryByRole('region', { name: 'Payment method' })).toBeNull();
@@ -409,16 +545,17 @@ describe('UpgradeOrderPanel', () => {
     });
 
     it('sends the user to checkout rather than trying to charge a card it has not got', async () => {
-      render(<UpgradeOrderPanel plan="basic" returnPath="/upgrade/basic" />);
+      render(<UpgradeOrderPanel plan="premium" returnPath="/upgrade/premium" />);
 
       const subscribe = await screen.findByRole('button', { name: /subscribe to/i });
+      await waitFor(() => expect(screen.getByRole('checkbox')).toBeEnabled());
       fireEvent.click(screen.getByRole('checkbox'));
       await waitFor(() => expect(subscribe).toBeEnabled());
       fireEvent.click(subscribe);
 
       await waitFor(() =>
         expect(paymentMocks.startPlanCheckout).toHaveBeenCalledWith({
-          plan: 'basic',
+          plan: 'premium',
           billingInterval: 'monthly',
         }),
       );
@@ -442,9 +579,9 @@ describe('UpgradeOrderPanel', () => {
     });
 
     it('offers the upgrade waitlist instead of a checkout the server would refuse', async () => {
-      render(<UpgradeOrderPanel plan="basic" returnPath="/upgrade/basic" />);
+      render(<UpgradeOrderPanel plan="premium" returnPath="/upgrade/premium" />);
 
-      expect(await screen.findByRole('region', { name: 'basic upgrade waitlist' })).toBeVisible();
+      expect(await screen.findByRole('region', { name: 'premium upgrade waitlist' })).toBeVisible();
       expect(await screen.findByText('$8/month + tax')).toBeVisible();
       expect(screen.queryByRole('button', { name: /subscribe to/i })).toBeNull();
       expect(screen.queryByRole('checkbox')).toBeNull();
@@ -452,7 +589,7 @@ describe('UpgradeOrderPanel', () => {
 
     it('prices the waitlisted plan in the currency the visitor would be charged', async () => {
       servePlanPrices({ amountMinor: 39_900, currency: 'inr' });
-      render(<UpgradeOrderPanel plan="basic" returnPath="/upgrade/basic" />);
+      render(<UpgradeOrderPanel plan="premium" returnPath="/upgrade/premium" />);
 
       const order = await screen.findByRole('region', { name: 'Order details' });
       expect(await within(order).findByText('₹399/month + tax')).toBeVisible();
@@ -461,9 +598,9 @@ describe('UpgradeOrderPanel', () => {
     });
 
     it('promises no subscription or checkout while the account can only join the waitlist', async () => {
-      render(<UpgradeOrderPanel plan="basic" returnPath="/upgrade/basic" />);
+      render(<UpgradeOrderPanel plan="premium" returnPath="/upgrade/premium" />);
 
-      await screen.findByRole('region', { name: 'basic upgrade waitlist' });
+      await screen.findByRole('region', { name: 'premium upgrade waitlist' });
       expect(screen.queryByText(/auto renew/i)).toBeNull();
       expect(screen.queryByText(/tax is calculated at checkout/i)).toBeNull();
       expect(screen.queryByText(/you will then be charged/i)).toBeNull();
@@ -478,7 +615,7 @@ describe('UpgradeOrderPanel', () => {
           { days: 14, convertsAt: '2026-10-16T12:00:00.000Z', amountCents: 800 },
         ),
       );
-      render(<UpgradeOrderPanel plan="basic" returnPath="/upgrade/basic" />);
+      render(<UpgradeOrderPanel plan="premium" returnPath="/upgrade/premium" />);
 
       const order = await screen.findByRole('region', { name: 'Order details' });
       expect(await within(order).findByText('$8/month + tax')).toBeVisible();
@@ -489,25 +626,25 @@ describe('UpgradeOrderPanel', () => {
     });
 
     it('keeps billing trouble off an order that only offers the waitlist', async () => {
-      render(<UpgradeOrderPanel plan="basic" returnPath="/upgrade/basic" />);
+      render(<UpgradeOrderPanel plan="premium" returnPath="/upgrade/premium" />);
 
-      expect(await screen.findByRole('region', { name: 'basic upgrade waitlist' })).toBeVisible();
+      expect(await screen.findByRole('region', { name: 'premium upgrade waitlist' })).toBeVisible();
       expect(screen.queryByTestId('service-notices')).toBeNull();
     });
 
     it('keeps the waitlist when upgrade access cannot be read', async () => {
       waitlistState.status = null;
-      render(<UpgradeOrderPanel plan="basic" returnPath="/upgrade/basic" />);
+      render(<UpgradeOrderPanel plan="premium" returnPath="/upgrade/premium" />);
 
-      expect(await screen.findByRole('region', { name: 'basic upgrade waitlist' })).toBeVisible();
+      expect(await screen.findByRole('region', { name: 'premium upgrade waitlist' })).toBeVisible();
       expect(screen.queryByRole('button', { name: /subscribe to/i })).toBeNull();
     });
 
     it('offers the waitlist and the catalog price while the Stripe preview is still pending', async () => {
       paymentMocks.previewUpgrade.mockReturnValue(new Promise(() => undefined));
-      render(<UpgradeOrderPanel plan="basic" returnPath="/upgrade/basic" />);
+      render(<UpgradeOrderPanel plan="premium" returnPath="/upgrade/premium" />);
 
-      expect(await screen.findByRole('region', { name: 'basic upgrade waitlist' })).toBeVisible();
+      expect(await screen.findByRole('region', { name: 'premium upgrade waitlist' })).toBeVisible();
       expect(await screen.findByText('$8/month + tax')).toBeVisible();
       expect(screen.queryByText(/You agree that AGI Workforce will charge/)).toBeNull();
       expect(screen.queryByRole('button', { name: /subscribe to/i })).toBeNull();
@@ -521,11 +658,11 @@ describe('UpgradeOrderPanel', () => {
 
     it('still offers the waitlist when Stripe pricing fails, with no billing trouble shown', async () => {
       paymentMocks.previewUpgrade.mockRejectedValue(
-        new Error('Checkout pricing is not configured for basic monthly.'),
+        new Error('Checkout pricing is not configured for premium monthly.'),
       );
-      render(<UpgradeOrderPanel plan="basic" returnPath="/upgrade/basic" />);
+      render(<UpgradeOrderPanel plan="premium" returnPath="/upgrade/premium" />);
 
-      expect(await screen.findByRole('region', { name: 'basic upgrade waitlist' })).toBeVisible();
+      expect(await screen.findByRole('region', { name: 'premium upgrade waitlist' })).toBeVisible();
       expect(screen.queryByText(/Checkout pricing is not configured/)).toBeNull();
       expect(screen.queryByText(/You agree that AGI Workforce will charge/)).toBeNull();
       expect(screen.queryByTestId('service-notices')).toBeNull();
@@ -536,11 +673,11 @@ describe('UpgradeOrderPanel', () => {
     it('holds every charge control back while upgrade access is being read', async () => {
       waitlistState.status = null;
       waitlistState.checking = true;
-      render(<UpgradeOrderPanel plan="basic" returnPath="/upgrade/basic" />);
+      render(<UpgradeOrderPanel plan="premium" returnPath="/upgrade/premium" />);
 
       const order = screen.getByRole('region', { name: 'Order details' });
       expect(order).toHaveAttribute('aria-busy', 'true');
-      expect(screen.queryByRole('region', { name: 'basic upgrade waitlist' })).toBeNull();
+      expect(screen.queryByRole('region', { name: 'premium upgrade waitlist' })).toBeNull();
       expect(screen.queryByText(/You agree that AGI Workforce will charge/)).toBeNull();
       expect(screen.queryByRole('button', { name: /subscribe to/i })).toBeNull();
       expect(screen.queryByRole('region', { name: 'Payment method' })).toBeNull();
@@ -557,7 +694,7 @@ describe('UpgradeOrderPanel', () => {
         unauthenticated: false,
         refreshUser,
       });
-      render(<UpgradeOrderPanel plan="basic" returnPath="/upgrade/basic" />);
+      render(<UpgradeOrderPanel plan="premium" returnPath="/upgrade/premium" />);
 
       const order = screen.getByRole('region', { name: 'Order details' });
       expect(within(order).getByRole('alert')).toHaveTextContent(
@@ -580,7 +717,7 @@ describe('UpgradeOrderPanel', () => {
         error: null,
         unauthenticated: true,
       });
-      render(<UpgradeOrderPanel plan="basic" returnPath="/upgrade/basic" />);
+      render(<UpgradeOrderPanel plan="premium" returnPath="/upgrade/premium" />);
 
       const order = screen.getByRole('region', { name: 'Order details' });
       expect(within(order).getByRole('alert')).toHaveTextContent(
@@ -588,23 +725,24 @@ describe('UpgradeOrderPanel', () => {
       );
       expect(within(order).getByRole('link', { name: 'Sign in again' })).toHaveAttribute(
         'href',
-        '/login?redirectTo=%2Fupgrade%2Fbasic',
+        '/login?redirectTo=%2Fupgrade%2Fpremium',
       );
       expect(screen.queryByText('Loading your account…')).toBeNull();
     });
 
     it('opens the order for checkout once an access code is redeemed', async () => {
-      render(<UpgradeOrderPanel plan="basic" returnPath="/upgrade/basic" />);
+      render(<UpgradeOrderPanel plan="premium" returnPath="/upgrade/premium" />);
 
       fireEvent.click(await screen.findByRole('button', { name: 'Redeem code' }));
       const subscribe = await screen.findByRole('button', { name: /subscribe to/i });
+      await waitFor(() => expect(screen.getByRole('checkbox')).toBeEnabled());
       fireEvent.click(screen.getByRole('checkbox'));
       await waitFor(() => expect(subscribe).toBeEnabled());
       fireEvent.click(subscribe);
 
       await waitFor(() =>
         expect(paymentMocks.startPlanCheckout).toHaveBeenCalledWith({
-          plan: 'basic',
+          plan: 'premium',
           billingInterval: 'monthly',
         }),
       );

@@ -29,6 +29,7 @@ import {
 } from '../shared/lib/cookie-consent';
 import {
   measurePublicFontProof,
+  PUBLIC_SITE_FONT,
   settlePublicPage,
   type PublicExpectedFont,
 } from './lib/public-page-readiness';
@@ -330,12 +331,12 @@ const controlsSources = [
   'apps/web/features/docs/components/DocsNavigation.tsx',
   'apps/web/features/docs/lib/docs-nav.ts',
   'apps/web/features/docs/docs.css',
-  'apps/web/features/marketing/components/system/MarketingHeader.tsx',
-  'apps/web/features/marketing/components/system/ActiveNavLink.tsx',
-  'apps/web/features/marketing/components/system/MarketingMobileNav.tsx',
-  'apps/web/features/marketing/components/system/NavGroup.tsx',
-  'apps/web/features/marketing/components/system/HeaderScrollState.tsx',
-  'apps/web/features/marketing/components/system/system.css',
+  'apps/web/features/site/components/SiteHeader.tsx',
+  'apps/web/features/site/components/SiteMenu.tsx',
+  'apps/web/features/site/components/SiteNav.tsx',
+  'apps/web/features/site/components/site-header.module.css',
+  'apps/web/features/site/styles/base.css',
+  'apps/web/features/site/styles/tokens.css',
   'packages/ui/design-tokens/src/tailwind.css',
   'apps/web/lib/support/help-articles.ts',
   'apps/web/lib/support/doc-topics.ts',
@@ -354,7 +355,7 @@ const controlsSources = [
   `apps/web/content/support/${controlsArticleId}.md`,
 ];
 const controlsRun = `${Date.now()}-${process.pid}`;
-const controlsFonts: PublicExpectedFont[] = [{ cssVariable: '--font-geist-sans' }];
+const controlsFonts: PublicExpectedFont[] = [PUBLIC_SITE_FONT];
 
 interface ControlsEvidence {
   successful: boolean;

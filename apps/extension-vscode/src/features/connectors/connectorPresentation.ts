@@ -3,7 +3,11 @@ import type {
   ConnectorHealthState,
   ConnectorSource,
 } from '@agiworkforce/cloud-contracts';
-import { accountRefusalMessage, UNEXPLAINED_REFUSAL_SENTENCE } from '../../utils/accountRefusal';
+import {
+  accountRefusalMessage,
+  connectionFailureMessage,
+  UNEXPLAINED_REFUSAL_SENTENCE,
+} from '../../utils/accountRefusal';
 import { formatPast } from '../../utils/format';
 
 const CONNECTOR_FAILURE_REASON_MAX_LENGTH = 240;
@@ -82,6 +86,8 @@ export function pendingConnectorDescription(): string {
 export function describeConnectorFailure(error: unknown): string {
   const refusal = accountRefusalMessage(error);
   if (refusal) return refusal;
+  const offline = connectionFailureMessage(error);
+  if (offline) return offline;
   const status = (error as { status?: unknown } | null)?.status;
   if (status === 401) return 'your AGI Cloud session expired, sign in again';
   if (status === 403) return UNEXPLAINED_REFUSAL_SENTENCE;

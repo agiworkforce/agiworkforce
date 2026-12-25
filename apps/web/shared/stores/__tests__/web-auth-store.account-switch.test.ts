@@ -149,8 +149,8 @@ describe('billing store across a direct account switch', () => {
 
     expect(store.getState().accountUnavailable).toBeNull();
     await vi.waitFor(() => expect(pendingMe).toHaveLength(2));
-    answer(1, meBody('user_b', 'basic', 'Account B'));
-    await vi.waitFor(() => expect(store.getState().subscription?.tier).toBe('basic'));
+    answer(1, meBody('user_b', 'premium', 'Account B'));
+    await vi.waitFor(() => expect(store.getState().subscription?.tier).toBe('premium'));
     await settle();
     expect(pendingMe).toHaveLength(2);
   });

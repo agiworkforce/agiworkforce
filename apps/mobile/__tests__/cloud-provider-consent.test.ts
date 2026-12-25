@@ -19,6 +19,11 @@ jest.mock('@/lib/mmkv', () => ({
   },
 }));
 
+jest.mock('@/lib/constants', () => ({
+  ...jest.requireActual('@/lib/constants'),
+  API_URL: 'https://staging.example.test',
+}));
+
 const mockOpenInAppBrowser = jest.fn().mockResolvedValue(true);
 jest.mock('@/lib/safeOpenURL', () => ({
   openInAppBrowser: (...args: unknown[]) => mockOpenInAppBrowser(...args),
@@ -42,7 +47,6 @@ import {
   CLOUD_PROVIDER_CONSENT_DECLINE_LABEL,
   CLOUD_PROVIDER_CONSENT_DETAILS_LABEL,
   CLOUD_PROVIDER_CONSENT_KEY,
-  CLOUD_PROVIDER_LIST_URL,
   cloudAiProviders,
   ensureCloudProviderConsent,
   hasCloudProviderConsentForCurrentAccount,
@@ -179,7 +183,9 @@ describe('Cloud AI provider consent', () => {
     pressAlertButton(CLOUD_PROVIDER_CONSENT_DETAILS_LABEL);
     await flush();
 
-    expect(mockOpenInAppBrowser).toHaveBeenCalledWith(`${CLOUD_PROVIDER_LIST_URL}?from=mobile`);
+    expect(mockOpenInAppBrowser).toHaveBeenCalledWith(
+      'https://staging.example.test/subprocessors?from=mobile',
+    );
     expect(alertSpy).toHaveBeenCalledTimes(2);
     expect(readCloudProviderConsent()).toBeNull();
 
@@ -287,7 +293,9 @@ describe('Cloud AI provider consent after leaving the app', () => {
       pressAlertButton(CLOUD_PROVIDER_CONSENT_DETAILS_LABEL);
       await flush();
 
-      expect(mockOpenInAppBrowser).toHaveBeenCalledWith(`${CLOUD_PROVIDER_LIST_URL}?from=mobile`);
+      expect(mockOpenInAppBrowser).toHaveBeenCalledWith(
+        'https://staging.example.test/subprocessors?from=mobile',
+      );
       expect(alertSpy).toHaveBeenCalledTimes(1);
 
       moveApp('background');

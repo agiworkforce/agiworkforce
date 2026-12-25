@@ -110,7 +110,7 @@ vi.mock('react-i18next', () => ({
         'accountMenu.language': 'Language',
         'accountMenu.privacySecurity': 'Privacy & security',
         'accountMenu.viewAllPlans': 'View all plans',
-        'accountMenu.byokLocal': 'BYOK & local models',
+        'accountMenu.byokLocal': 'Your key & local models',
         'accountMenu.appsExtensions': 'Apps & extensions',
         'accountMenu.giftAGI': 'Gift AGI',
         'accountMenu.helpSupport': 'Help & support',
@@ -720,7 +720,7 @@ describe('DesktopShellV3 duplication ownership', () => {
 
     expect(accountMenus).toHaveLength(1);
     expect(sidebar).toContainElement(accountMenus[0] as HTMLElement);
-    expect(screen.getByText('BYOK & local models')).toBeInTheDocument();
+    expect(screen.getByText('Your key & local models')).toBeInTheDocument();
     expect(screen.queryByText('Gift AGI')).not.toBeInTheDocument();
   });
 
@@ -964,11 +964,11 @@ describe('DesktopShellV3 duplication ownership', () => {
     expect(onNavigateView).toHaveBeenCalledWith('settings');
   });
 
-  it('projects Cloud AGI Work and image affordances from the hydrated account tier', () => {
+  it('projects Cloud task and image affordances from the hydrated account tier', () => {
     useAppModeStore.setState({ mode: 'cloud' });
     useUnifiedAuthStore.setState({
-      plan: 'basic',
-      planDisplayName: 'Basic',
+      plan: 'free',
+      planDisplayName: 'Free',
     });
 
     const view = render(<DesktopShellV3 runtime={null} hostBridge={null} />);

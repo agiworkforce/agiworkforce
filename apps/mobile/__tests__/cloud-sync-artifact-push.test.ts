@@ -1,3 +1,4 @@
+import { artifactFingerprint } from '@agiworkforce/artifacts';
 import {
   ChatSyncPushRequestSchema,
   type ArtifactSyncPushItem,
@@ -26,7 +27,7 @@ import { api } from '../services/api';
 import { useChatAppModeStore } from '../src/features/chat/store/appModeStore';
 import { useChatCloudMessageStore } from '../stores/chat/chatCloudMessageStore';
 import { useCloudSyncStateStore } from '../stores/chat/cloudSyncStateStore';
-import { useArtifactStore } from '../src/features/artifacts/store';
+import { useArtifactStore, type PendingCloudArtifactPush } from '../src/features/artifacts/store';
 import {
   ARTIFACT_PUSH_BATCH_MAX,
   __resetCloudSyncQuarantineForTests,
@@ -72,6 +73,15 @@ function pushItem(overrides: Partial<ArtifactSyncPushItem> = {}): ArtifactSyncPu
   };
 }
 
+function waitingEdit(item: ArtifactSyncPushItem, ownerId = OWNER): PendingCloudArtifactPush {
+  return {
+    ownerId,
+    item,
+    basis: artifactFingerprint({ title: '', type: 'document', content: ORIGINAL }),
+    sent: [],
+  };
+}
+
 function seedEditedArtifact(item: ArtifactSyncPushItem = pushItem(), ownerId = OWNER): void {
   const live = {
     id: item.id,
@@ -91,7 +101,7 @@ function seedEditedArtifact(item: ArtifactSyncPushItem = pushItem(), ownerId = O
       ...state.versionsById,
       [item.id]: [{ ...live, content: ORIGINAL } as never, live as never],
     },
-    pendingCloudPushes: { ...state.pendingCloudPushes, [item.id]: { ownerId, item } },
+    pendingCloudPushes: { ...state.pendingCloudPushes, [item.id]: waitingEdit(item, ownerId) },
   }));
 }
 
@@ -237,7 +247,7 @@ describe('pushing an edited Cloud artifact', () => {
       useArtifactStore.setState((state) => ({
         pendingCloudPushes: {
           [ARTIFACT_ID]: {
-            ownerId: OWNER,
+            ...state.pendingCloudPushes[ARTIFACT_ID]!,
             item: { ...state.pendingCloudPushes[ARTIFACT_ID]!.item, content: EDITED_AGAIN },
           },
         },
@@ -311,9 +321,7 @@ describe('pushing an edited Cloud artifact', () => {
       pushItem({ id: `66666666-6666-4666-8666-${String(index).padStart(12, '0')}` }),
     );
     useArtifactStore.setState({
-      pendingCloudPushes: Object.fromEntries(
-        items.map((item) => [item.id, { ownerId: OWNER, item }]),
-      ),
+      pendingCloudPushes: Object.fromEntries(items.map((item) => [item.id, waitingEdit(item)])),
     });
     mockPost.mockImplementation((async (_path: string, body: SyncPushBody) =>
       pushResponse(body)) as never);

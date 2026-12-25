@@ -209,6 +209,7 @@ impl SkillSources {
 }
 
 fn load_skill_sources(project_root: Option<&Path>) -> SkillSources {
+    let project_root = project_root.filter(|root| !crate::trust::withholds_folder_content(root));
     let mut sources = SkillSources {
         project: Vec::new(),
         user: Vec::new(),

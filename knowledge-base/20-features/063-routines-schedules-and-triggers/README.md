@@ -6,12 +6,13 @@ features: ["F063-01", "F063-02", "F063-03", "F063-04", "F063-05", "F063-06", "F0
 basis: "code inspection"
 last_reviewed: "2026-11-24"
 revision: "f51d16e747"
+corrected_on: "2026-12-25"
 ---
 # 63. Routines, schedules, and triggers
 
 A routine is a saved prompt that the Cloud runs for you without you being present. It can run once, on a repeating clock, when an outside event arrives (GitHub, Slack, Gmail, Calendar, a signed webhook), or when you press Run now. You get the result in a run history, and the run stops and asks you when it needs approval for a risky step. It saves repeat work (briefings, inbox triage, monitoring) and keeps cost bounded through run limits and credit caps.
 
-**Who uses it.** Signed-in users on a plan that includes scheduled tasks. The cap is read from the plan table: local-only, own-key (byok) and Free get 0 (so the create call is refused with an upgrade prompt), Basic 3, Pro 5, Max 15, a plan named max_15x 25, Team 10, Enterprise 'custom' (packages/contracts/types/src/billing-catalog.ts:593-723). Routines are Cloud-only: they run on the server, not on the device. Workspace members must still be active members of their workspace for runs to fire, and the access gate can block them (apps/web/app/api/schedules/route.ts:96-103). The only Local-mode path is the Desktop "local routines" panel on web (LocalRoutinesSection.tsx), which runs through the desktop host bridge.
+**Who uses it.** Signed-in users on a plan that includes scheduled tasks. The cap is read from the plan table: local-only, own-key (byok) and Free get 0 (so the create call is refused with an upgrade prompt), the paid plans get their own cap (maxScheduledTasks in packages/contracts/types/src/billing-catalog.ts). Routines are Cloud-only: they run on the server, not on the device. Workspace members must still be active members of their workspace for runs to fire, and the access gate can block them (apps/web/app/api/schedules/route.ts:96-103). The only Local-mode path is the Desktop "local routines" panel on web (LocalRoutinesSection.tsx), which runs through the desktop host bridge.
 
 ## Features in this area
 
@@ -75,7 +76,7 @@ Requirement items for this area: [10-requirements/capabilities/063-routines-sche
 
 Plan gates, flags and settings that turn parts of this area on or off.
 
-- **Plan limit maxScheduledTasks**: 0 for local-only, own-key and Free (create refused); 3, 5, 15, 25, 10, custom for others (packages/contracts/types/src/billing-catalog.ts:593-723; read in apps/web/lib/services/schedule-service.ts:877)
+- **Plan limit maxScheduledTasks**: 0 for local-only, own-key and Free (create refused); 3, 5, 15, 25, 10, custom for others (packages/contracts/types/src/billing-catalog.ts (maxScheduledTasks); read in apps/web/lib/services/schedule-service.ts:877)
 - **Workspace feature gate 'schedules' and access gate**: A workspace can block creating and listing routines (apps/web/app/api/schedules/route.ts:96-103,121)
 - **External sharing gate**: Workspace can block share links (apps/web/app/api/schedules/[id]/share/route.ts:46)
 - **Mobile FEATURES.schedules**: When false, every mobile schedule call throws 'not available in v1'; it is true (apps/mobile/lib/v1FeatureFlags.ts:14; apps/mobile/src/features/schedules/service.ts:27)

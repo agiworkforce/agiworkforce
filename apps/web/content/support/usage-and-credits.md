@@ -19,7 +19,7 @@ given.
 
 In the CLI on a paid plan, `agi usage` prints the plan, each window as a
 percentage used with its reset time, and any purchased credits; on {{PLAN.free}} it
-shows the plan and an Upgrade link. A Local or BYOK session is refused
+shows the plan and an Upgrade link. A session on a local model or your own key is refused
 there, because those sessions are not metered.
 
 Enterprise allowances and billing follow the workspace contract. Use **View
@@ -28,7 +28,7 @@ applicable allowance rather than a personal-plan percentage bar.
 
 ## When the allowance runs out
 
-Managed cloud requests stop until the allowance resets. Local mode and BYOK are
+Managed cloud requests stop until the allowance resets. Local mode and your own key are
 unaffected, because they do not run on AGI-operated provider access: neither one
 draws on a managed allowance.
 

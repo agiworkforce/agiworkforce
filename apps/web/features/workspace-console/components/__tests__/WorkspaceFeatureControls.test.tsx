@@ -277,3 +277,14 @@ describe('WorkspaceFeatureControls', () => {
     expect(mocks.deleteOverride).toHaveBeenCalledWith('override-1');
   });
 });
+
+describe('WorkspaceFeatureControls unread exceptions', () => {
+  it('says the exceptions could not be loaded instead of listing none', () => {
+    mocks.overrides.mockReturnValue({ data: undefined, isError: true, refetch: vi.fn() });
+    withPolicy();
+    render(<WorkspaceFeatureControls />);
+    expect(
+      screen.getByText('The exceptions could not be loaded, so none are listed here.'),
+    ).toBeInTheDocument();
+  });
+});

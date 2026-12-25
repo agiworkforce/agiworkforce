@@ -70,7 +70,7 @@ describe('the product capabilities the chat prompt describes', () => {
   it('describes selective ordinary-chat connectors on every cloud plan, Free included', () => {
     expect(connectorsReleased()).toBe(false);
     expect(hasReleasedConnectors()).toBe(true);
-    for (const tier of ['free', 'basic', 'premium', 'max']) {
+    for (const tier of ['free', 'premium', 'max']) {
       expect(facts(tier)).toContain('canUseConnectors');
     }
     expect(facts('byok')).not.toContain('canUseConnectors');
@@ -210,18 +210,18 @@ describe('the features a plan leaves out, for the chat prompt', () => {
   });
 
   it('lists nothing the plan already includes', () => {
-    for (const tier of ['free', 'basic', 'premium', 'max']) {
+    for (const tier of ['free', 'premium', 'max']) {
       const granted: readonly string[] = facts(tier);
       expect(planLocked(tier).filter((feature) => granted.includes(feature))).toEqual([]);
     }
     // Scheduled tasks start at Premium (owner decision 2026-12-01).
-    expect(planLocked('basic')).toContain(SCHEDULES_PLAN_FEATURE);
-    expect(planLocked('basic')).not.toContain('canUseConnectors');
+    expect(planLocked('free')).toContain(SCHEDULES_PLAN_FEATURE);
+    expect(planLocked('free')).not.toContain('canUseConnectors');
   });
 
   it('lists only what a self-serve paid plan grants on the same surface', () => {
     const paid = new Set<string>(
-      ['basic', 'premium', 'max', 'ultra', 'team'].flatMap((tier) => facts(tier)),
+      ['premium', 'max', 'ultra', 'team'].flatMap((tier) => facts(tier)),
     );
     for (const feature of planLocked('free')) {
       if (feature === SCHEDULES_PLAN_FEATURE) continue;

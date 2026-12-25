@@ -478,7 +478,10 @@ while True:
                     .await
                     .err()
                     .expect("Windows unavailable backend must refuse server startup");
-                assert_windows_backend_refusal(&error.to_string());
+                assert_windows_backend_refusal(
+                    &error.to_string(),
+                    "sandbox not available on this platform or host",
+                );
                 probe.assert_marker_absent();
             })
             .await;

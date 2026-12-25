@@ -29,8 +29,8 @@ vi.mock('@shared/components/layout/Header', () => ({
   ),
 }));
 
-vi.mock('@/features/marketing/components/MarketingFooter', () => ({
-  MarketingFooter: () => (
+vi.mock('@/features/site/components/SiteFooter', () => ({
+  SiteFooter: () => (
     <footer data-testid="site-footer">
       <a href="/pricing">Pricing</a>
     </footer>

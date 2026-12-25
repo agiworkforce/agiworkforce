@@ -188,7 +188,7 @@ From reading the code. Not a test result.
 |---|---|
 | Account | Signed-in account required; GitHub link needs a verified ownership step. |
 | Permissions | Limited by what the linking GitHub person can see, and by the Google scope ceiling. |
-| Subscription | Repository listing for Code needs a plan that includes managed Code sessions (apps/web/app/api/github/repositories/route.ts:37-38 message). Connectors capability: every cloud plan, Free included (CLOUD_CHAT_TIERS: free, basic, premium, max, ultra, team, team_premium and enterprise (packages/contracts/types/src/billing-catalog.ts:315-324, 351)); not own-key or local-only. |
+| Subscription | Repository listing for Code needs a plan that includes managed Code sessions (apps/web/app/api/github/repositories/route.ts:37-38 message). Connectors capability: every cloud plan, Free included (CLOUD_CHAT_TIERS: free, premium, max, ultra, team, team_premium and enterprise (packages/contracts/types/src/billing-catalog.ts:315-324, 351)); not own-key or local-only. |
 | Limits and metering | Catalogue capped at 500 repositories, 20 pages of 100; cached 60 seconds (repositories/route.ts:25-30). |
 | Feature flags | Connector release state coming_soon; GitHub install availability depends on deployment configuration (isGitHubInstallationLinkingAvailable). |
 | Model compatibility | none found in the code |

@@ -35,6 +35,10 @@ if (!STRIPE_SECRET_KEY || !STRIPE_WEBHOOK_SECRET) {
 
 const stripe = getStripeClientOrNull();
 
+function isLiveStripeKey(key: string | undefined): boolean {
+  return /^(sk|rk)_live_/.test(key ?? '');
+}
+
 export async function POST(request: NextRequest) {
   return withSpan('stripe.webhook', { kind: 'server', domain: 'billing' }, (span) =>
     handleStripeWebhook(request, span),
@@ -63,6 +67,15 @@ async function handleStripeWebhook(request: NextRequest, span: ActiveSpan) {
   }
   const { event } = verifyResult;
   span.setAttributes({ 'stripe.event.id': event.id, 'stripe.event.type': event.type });
+
+  if ((event.livemode === true) !== isLiveStripeKey(STRIPE_SECRET_KEY)) {
+    logger.error(
+      { eventId: event.id, eventType: event.type, livemode: event.livemode },
+      'SECURITY: Stripe event refused: its mode does not match the mode of our key',
+    );
+    span.setAttributes({ 'stripe.webhook.outcome': 'mode_mismatch' });
+    return NextResponse.json({ error: 'Event mode does not match' }, { status: 400 });
+  }
 
   const idempotencyResult = await checkIdempotency(db, event.id);
   if ('error' in idempotencyResult) {

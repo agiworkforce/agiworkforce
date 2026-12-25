@@ -27,7 +27,7 @@ const SOURCE_ROOTS = ['app', 'components', 'hooks', 'lib', 'services', 'src', 's
 const RAW_OPENER =
   /\b(openExternalUrl|openInAppBrowser|openUntrustedUrlInAppBrowser|Linking\.openURL)\(/g;
 const MARKER = `${EMBEDDED_PAGE_PARAM}=${EMBEDDED_PAGE_PARAM_VALUE}`;
-const WEB_BILLING_ONLY_LINKS: ReadonlySet<string> = new Set(['PURCHASE_HELP_URL']);
+const WEB_BILLING_ONLY_LINKS: ReadonlySet<string> = new Set(['webPageUrl(PURCHASE_HELP_PATH)']);
 
 function sourceFiles(dir: string): string[] {
   let entries: string[];
@@ -77,7 +77,9 @@ function contentPathsIn(argument: string, constants: Map<string, string>): strin
   for (const match of resolved.matchAll(/agiworkforce\.com(\/[A-Za-z0-9/_-]*)?/g)) {
     paths.push(match[1] ?? '/');
   }
-  for (const match of resolved.matchAll(/(?:new URL\(\s*|\}\s*)['`]?(\/[A-Za-z0-9/_-]*)/g)) {
+  for (const match of resolved.matchAll(
+    /(?:new URL\(\s*|webPageUrl\(\s*|\}\s*)['`]?(\/[A-Za-z0-9/_-]*)/g,
+  )) {
     paths.push(match[1] ?? '/');
   }
   return paths.filter(
@@ -143,16 +145,21 @@ describe('web content pages opened from the app', () => {
   });
 
   it('flags a raw opener of an account page, by literal or by constant', () => {
-    const constants = new Map([['WEB_SECURITY_URL', 'https://agiworkforce.com/settings/security']]);
+    const constants = new Map([
+      ['WEB_SECURITY_URL', 'https://agiworkforce.com/settings/security'],
+      ['WEB_ACCOUNT_PATH', '/settings/account'],
+    ]);
     const source = [
       "void openExternalUrl('https://agiworkforce.com/settings/account');",
       'void openInAppBrowser(WEB_SECURITY_URL);',
       "void openInAppBrowser(new URL('/settings/security', API_URL).toString());",
+      'void openExternalUrl(webPageUrl(WEB_ACCOUNT_PATH));',
     ].join('\n');
     expect(rawOpenerOffenders(source, constants, 'sample')).toEqual([
       'sample: /settings/account',
       'sample: /settings/security',
       'sample: /settings/security',
+      'sample: /settings/account',
     ]);
   });
 

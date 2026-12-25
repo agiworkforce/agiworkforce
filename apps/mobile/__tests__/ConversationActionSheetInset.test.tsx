@@ -95,3 +95,24 @@ describe('Chat action sheet position', () => {
     });
   });
 });
+
+describe('renaming a chat', () => {
+  const rename = {
+    visible: true,
+    conversationId: 'chat-1',
+    title: 'Launch checklist',
+    text: '',
+    setText: jest.fn(),
+    submit: jest.fn(),
+    cancel: jest.fn(),
+    menu: { ...menu, visible: false },
+  };
+
+  it('offers Rename only for a title with words in it', () => {
+    const view = render(<RenameConversationModal rename={{ ...rename, text: '  ' }} />);
+    expect(view.getByLabelText('Submit rename')).toBeDisabled();
+
+    view.rerender(<RenameConversationModal rename={{ ...rename, text: 'Launch' }} />);
+    expect(view.getByLabelText('Submit rename')).toBeEnabled();
+  });
+});

@@ -335,7 +335,7 @@ describe('browser gateway public failure presentation', () => {
         error: { type: 'auth_error', code: 'session_expired', message: 'Private token diagnostic' },
       }),
     );
-    expect(error.message).toBe('Sign in to AGI Cloud again from the extension drawer.');
+    expect(error.message).toBe('Sign in to AGI Cloud again from the side panel.');
     expect(error).toMatchObject({ status: 401, code: 'session_expired' });
   });
 

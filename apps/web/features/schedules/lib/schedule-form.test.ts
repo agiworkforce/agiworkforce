@@ -215,6 +215,17 @@ describe('schedule form contract', () => {
     });
   });
 
+  it('does not refuse an event task for retry fields its form does not show', () => {
+    const result = validateAndBuildScheduleRequest(
+      draft({ recurrence: 'event', retryMaxAttempts: '7', retryBackoffMinutes: '0' }),
+    );
+
+    expect(result).toMatchObject({
+      ok: true,
+      payload: { retryMaxAttempts: 0, retryBackoffSeconds: 300 },
+    });
+  });
+
   it('builds bounded interval input and rejects intervals outside server limits', () => {
     expect(
       validateAndBuildScheduleRequest(

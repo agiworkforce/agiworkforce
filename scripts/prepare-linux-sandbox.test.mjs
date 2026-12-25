@@ -175,7 +175,7 @@ test('linux setup reaches the prerequisite before unchanged native tests', () =>
   const native = job.steps.findIndex(
     (step) => step.name === 'Test (apps/desktop + apps/cli + shared crates, default features)',
   );
-  assert.equal(job['runs-on'], 'ubuntu-24.04');
+  assert.match(job['runs-on'], /'ubuntu-24\.04' \}\}$/);
   assert.ok(install >= 0 && setup > install && native > setup);
   assert.match(
     job.steps[install].run,

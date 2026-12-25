@@ -37,9 +37,6 @@ function runFor(job: string, step: string): string {
 const ON_DEMAND_MATRIX = [
   // Every public route x 8 widths x 2 themes, about 3,200 cases.
   'public-design-standard.spec.ts',
-  // Three footer callers x 8 widths x 2 themes with native strip capture: 48
-  // cases at about 42 seconds each, more than the push step's whole budget.
-  'public-footer-measured.spec.ts',
   // 12 first views captured against the same observed image as the public matrix.
   'public-frontend-baseline.spec.ts',
   // Cold image, process, database and V8 observations are produced once for all widths.

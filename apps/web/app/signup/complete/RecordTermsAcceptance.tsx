@@ -10,6 +10,7 @@ import { addCsrfHeaders } from '@/lib/client/csrf';
 import { SIGN_UP_AGREEMENT_NOT_APPLICABLE_STATUS } from '@/lib/auth/new-account';
 import { POLICY_LAST_UPDATED } from '@/lib/legal-constants';
 import { beginChatHandoff } from '@/features/auth/chatHandoff';
+import { WELCOME_PATH } from '@/features/auth/postAuthDestination';
 import { NEW_CHAT_PATH } from '@/features/chat/lib/new-chat-entry';
 import { AuthProgress } from '@/features/auth/AuthProgress';
 import { AuthStepFrame } from '@/features/auth/AuthStepFrame';
@@ -35,7 +36,8 @@ async function refusedForAge(response: Response): Promise<boolean> {
 function useWorkspaceHandoff(redirectTo: string) {
   const [returned, setReturned] = useState(false);
   const leave = useCallback(() => {
-    if (redirectTo === NEW_CHAT_PATH && !beginChatHandoff()) {
+    const entersProduct = redirectTo === NEW_CHAT_PATH || redirectTo === WELCOME_PATH;
+    if (entersProduct && !beginChatHandoff()) {
       setReturned(true);
       return;
     }
@@ -44,10 +46,10 @@ function useWorkspaceHandoff(redirectTo: string) {
   return { returned, leave };
 }
 
-function OpenWorkspace({ href }: { href: string }) {
+function OpenWorkspace() {
   return (
     <AuthStepFrame heading="Continue to your workspace">
-      <a className={AUTH_PRIMARY_BUTTON_CLASS} href={href}>
+      <a className={AUTH_PRIMARY_BUTTON_CLASS} href={NEW_CHAT_PATH}>
         Open chat
       </a>
     </AuthStepFrame>
@@ -65,7 +67,7 @@ export function ContinueWithCurrentTerms({ redirectTo }: { redirectTo: string })
     leave();
   }, [leave]);
 
-  if (returned) return <OpenWorkspace href={redirectTo} />;
+  if (returned) return <OpenWorkspace />;
   return (
     <AuthStepFrame heading="Finishing signing in">
       <AuthProgress label="Taking you to your workspace" />
@@ -147,7 +149,7 @@ export function RecordTermsAcceptance({
     void record();
   }, [isLoaded, isSignedIn, record, redirectTo, surface]);
 
-  if (returned) return <OpenWorkspace href={redirectTo} />;
+  if (returned) return <OpenWorkspace />;
 
   if (failure === 'outdated') {
     return (

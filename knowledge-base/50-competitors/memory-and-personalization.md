@@ -836,7 +836,7 @@ The person picks how replies sound (preset styles) and nudges traits such as war
 
 - Capability ledger items: S40.05, S40.06, S40.07, S40.08, S40.09, S40.10, S40.11, S40.12, S40.13, S40.14, S40.19, S40.23, S40.26
 - Comparison list ids: WP209
-- Code: `apps/web/features/chat/components/Composer/StyleSelector.tsx:29`; `apps/web/features/settings/sections/PersonalizationSection.tsx:39`; `packages/contracts/types/src/response-style-preferences.ts:104`; `apps/mobile/src/features/settings/personalization/index.tsx:400`
+- Code: `apps/web/features/chat/components/Composer/StyleMenu.tsx:29`; `apps/web/features/settings/sections/PersonalizationSection.tsx:39`; `packages/contracts/types/src/response-style-preferences.ts:104`; `apps/mobile/src/features/settings/personalization/index.tsx:400`
 
 **Gap.** Style reset missing on VS Code and Chrome. Goals and interests (S40.04) and units and formatting (S40.15) are missing on all six apps.
 
@@ -872,7 +872,7 @@ The assistant matches the person's own voice from samples or from connected writ
 
 - Capability ledger items: S40.20, S40.21, S40.22, S94.16
 - Comparison list ids: W284
-- Code: `apps/web/features/chat/components/Composer/StyleSelector.tsx:370`; `apps/web/features/chat/stores/style-store.ts:202`
+- Code: `apps/web/features/chat/components/Composer/StyleMenu.tsx:366`; `apps/web/features/chat/stores/style-store.ts:202`
 
 **Gap.** No connected-source learning, no summary, none on mobile, CLI, VS Code or Chrome.
 

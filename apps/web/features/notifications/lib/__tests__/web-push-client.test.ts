@@ -144,6 +144,21 @@ describe('enableWebPush', () => {
     expect(pushManager.subscribe).not.toHaveBeenCalled();
   });
 
+  it('tells a closed question from a refusal', async () => {
+    installBrowser({ permission: 'default' });
+    await expect(enableWebPush()).resolves.toBe('dismissed');
+  });
+
+  it('tells a server without push keys from one that did not answer', async () => {
+    installBrowser({ permission: 'granted' });
+    mocks.fetch.mockResolvedValue({ ok: true, json: async () => ({ publicKey: null }) });
+    await expect(enableWebPush()).resolves.toBe('not_offered');
+    mocks.fetch.mockResolvedValue({ ok: false, status: 503 });
+    await expect(enableWebPush()).resolves.toBe('failed');
+    mocks.fetch.mockRejectedValue(new TypeError('Failed to fetch'));
+    await expect(enableWebPush()).resolves.toBe('failed');
+  });
+
   it('reuses a subscription the browser already holds', async () => {
     const pushManager = installBrowser({ permission: 'granted', existing: subscription() });
 
@@ -177,7 +192,7 @@ describe('enableWebPush', () => {
         : { ok: true, json: async () => ({ publicKey: PUBLIC_KEY }) },
     );
 
-    await expect(enableWebPush()).resolves.toBe('unavailable');
+    await expect(enableWebPush()).resolves.toBe('failed');
     expect(stale.unsubscribe).not.toHaveBeenCalled();
     expect(pushManager.subscribe).not.toHaveBeenCalled();
   });

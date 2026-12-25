@@ -2,7 +2,7 @@
 id: "F085-03"
 type: "feature"
 title: "Writing-style sample"
-aliases: ["Writing-style personalization (S85.04)", "Custom style", "Create Custom Style", "Writing sample", "Response style selector", "StyleSelector"]
+aliases: ["Writing-style personalization (S85.04)", "Custom style", "Create Custom Style", "Writing sample", "Response style menu", "StyleMenu"]
 area: "85 Personalization and data settings"
 available_on: ["web", "desktop"]
 implementation: {web: "built", desktop: "built", mobile: "missing", cli: "n/a", vscode: "missing", chrome: "missing"}
@@ -13,6 +13,7 @@ basis: "code inspection"
 second_reader: "not sampled: statements are code readings that nobody has re-checked"
 last_reviewed: "2026-11-24"
 revision: "f51d16e747"
+corrected_on: "2026-12-25"
 ---
 # F085-03 Writing-style sample
 
@@ -58,7 +59,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 
 **Where to find it**
 
-- Web and Desktop: the chat composer's Response style control (apps/web/features/chat/components/Composer/StyleSelector.tsx:195,347).
+- Web and Desktop: in the message box, plus button, 'More', then 'Style' (apps/web/features/chat/components/Composer/ComposerPlusMenu.tsx:817-830,1409-1417; StyleMenu.tsx:197-409).
 - Settings > Personalization 'Reset response style' also clears it (PersonalizationSection.tsx:367-372).
 - Mobile has a chat style preset (not a sample); no writing-sample field was found (grep for sampleText in apps/mobile found none).
 
@@ -68,21 +69,21 @@ The first column was derived from this page's text by a second, cheaper pass and
 
 **Screens and controls**
 
-- Preset list with descriptions: Default 'Your style from Settings', Concise 'Short and direct', Explanatory 'Reasoning and context', Learning 'Step by step, with check-ins', Formal 'Formal register' (StyleSelector.tsx:30-36).
+- Preset list with descriptions: Default 'Your style from Settings', Concise 'Short and direct', Explanatory 'Reasoning and context', Learning 'Step by step, with check-ins', Formal 'Formal register' (StyleMenu.tsx:29-35).
 - Length options Brief 'Shortest answer that works', Default 'Your length from Settings', Thorough 'Full background and examples' (style-store.ts:337-346).
-- 'Create Custom Style' form: 'Style name', 'Paste a writing sample and we'll match its tone...', 'Style instruction (e.g. 'Write like a pirate')' (StyleSelector.tsx:347-395).
-- Edit and Delete per custom style; delete asks and says it is removed on every device and cannot be recovered (StyleSelector.tsx:121-135,319-329).
+- 'Create Custom Style' form: 'Style name', 'Paste a writing sample and we'll match its tone...', 'Style instruction (e.g. 'Write like a pirate')' (StyleMenu.tsx:337-388).
+- Edit and Delete per custom style; delete asks and says it is removed on every device and cannot be recovered (StyleMenu.tsx:128-144,300-320).
 
 **Journey**
 
-1. Open the style control in the composer.
+1. Press the plus button, open More and choose Style.
 2. Pick a preset and length, or press 'Create Custom Style', paste a sample, save.
 3. Send a message; the instruction text is attached to that request.
 4. Replies follow the style until the selection changes.
 
 **What the person sees and gets**
 
-- The active style is shown in the control with accent colour (StyleSelector.test.tsx:29-43).
+- The menu marks the active style; the Style row and the active-options chip name it when it is not Default (StyleMenu.tsx:55-68,232; ChatComposerNew.tsx:5336-5341).
 - No preview of the effect on a reply was found.
 
 **Settings**
@@ -147,7 +148,7 @@ From reading the code. Not a test result.
 | Kind | Name | Path | Role |
 |---|---|---|---|
 | store | useStyleStore | `apps/web/features/chat/stores/style-store.ts` | Selection, custom styles, instruction builder, account sync. |
-| component | StyleSelector | `apps/web/features/chat/components/Composer/StyleSelector.tsx` | Composer control and create form. |
+| component | StyleMenu | `apps/web/features/chat/components/Composer/StyleMenu.tsx` | Composer control and create form. |
 | component | ChatComposerNew | `apps/web/features/chat/components/Composer/ChatComposerNew.tsx` | Passes styleInstruction on send (lines 3923,4553). |
 | hook | useChatStream | `apps/web/lib/hooks/useChatStream.ts` | Adds the instruction as a system message (lines 4473-4534). |
 | service | preferences client | `apps/web/app/settings/_lib/preferences-client.ts` | Reads and saves the response-style group. |
@@ -196,7 +197,7 @@ From reading the code. Not a test result.
 | State | Behaviour | Source |
 |---|---|---|
 | Account copy unreadable | Edits stay local and are merged later. | style-store.ts:206-232 |
-| Edit cancelled | Stored style unchanged. | StyleSelector.test.tsx:109 |
+| Edit cancelled | Stored style unchanged. | StyleMenu.test.tsx, StyleMenu opened from the + menu |
 | Empty sample | No sample block is added. | style-store.ts:353-357 |
 | Style deleted while selected | Selection falls back to default. | style-store.ts:175-190 |
 | Retired preset names | Mapped to current presets. | style-store.ts:27-33 |
@@ -210,7 +211,7 @@ What has actually been seen by a person is in the Status table above. This secti
 
 - `apps/web/features/chat/stores/style-store.writing-sample.test.ts`: Sample sent, fenced as data, bounded, absent for presets, composition after edits.
 - `apps/web/features/chat/stores/style-store.account-sync.test.ts`: Keeping local changes while unread, merging held changes, saving.
-- `apps/web/features/chat/components/Composer/StyleSelector.test.tsx`: Active styling, editing, cancel and create flows.
+- `apps/web/features/chat/components/Composer/StyleMenu.test.tsx`: Active styling, editing, cancel and create flows.
 
 **Test scenarios**
 

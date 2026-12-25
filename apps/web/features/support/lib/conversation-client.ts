@@ -1,4 +1,5 @@
 import { addCsrfHeaders, clearCsrfToken } from '@/lib/client/csrf';
+import { isCsrfRejection } from '@/lib/client/csrf-rejection';
 import {
   SUPPORT_ACTIONS_ISSUE_PATH,
   SUPPORT_CLAIMABLE_CONVERSATIONS_PATH,
@@ -124,14 +125,12 @@ async function failureFor(response: Response): Promise<SupportRequestFailure> {
   }
 }
 
-const CSRF_REJECTED = 'CSRF_VALIDATION_FAILED';
-
-async function isCsrfRejection(response: Response): Promise<boolean> {
-  if (response.status !== 403) return false;
-  const body = await readJson(response.clone());
-  return (
-    typeof body === 'object' && body !== null && (body as { code?: unknown }).code === CSRF_REJECTED
-  );
+/** An error carrying a status is the server's answer, so the request was refused and not lost. */
+function failureBeforeSending(error: unknown): SupportRequestFailure {
+  const status =
+    typeof error === 'object' && error !== null ? (error as { status?: unknown }).status : null;
+  if (typeof status !== 'number') return { kind: 'offline' };
+  return status === 429 ? { kind: 'rate_limited', retryAfterMs: null } : { kind: 'server', status };
 }
 
 async function request<T>(
@@ -160,15 +159,13 @@ async function request<T>(
   let response: Response;
   try {
     response = await send();
-    // A token minted for an earlier session is refused before anything runs, so
-    // one retry with a fresh token is safe.
     if (method !== 'GET' && (await isCsrfRejection(response))) {
       clearCsrfToken();
       response = await send();
     }
   } catch (error) {
     if (init.signal?.aborted) throw error;
-    return { ok: false, failure: { kind: 'offline' } };
+    return { ok: false, failure: failureBeforeSending(error) };
   }
   if (!response.ok) return { ok: false, failure: await failureFor(response) };
   const data = await readJson(response);

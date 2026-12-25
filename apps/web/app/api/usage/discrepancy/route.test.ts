@@ -314,6 +314,23 @@ describe('POST /api/usage/discrepancy', () => {
     expect(mocks.openTicket).not.toHaveBeenCalled();
   });
 
+  it.each([
+    ['a request ID that is not whole', { requestId: 'req-123' }, /request ID is not complete/],
+    ['a reference that is too long', { reference: 'x'.repeat(201) }, /reference .* 200 characters/],
+    ['a description that is too long', { message: 'x'.repeat(4_001) }, /description .* 4,000/],
+    ['a missing description', { message: undefined }, /Describe what looks wrong/],
+    ['a period that is no date', { from: 'yesterday' }, /period of this report/],
+  ])('names the field when it refuses %s', async (_what, change, words) => {
+    const response = await POST(
+      report({ from: FROM, to: TO, message: 'Charged twice', ...change }),
+    );
+
+    expect(response.status).toBe(400);
+    const body = (await response.json()) as { error: { message: string } };
+    expect(body.error.message).toMatch(words);
+    expect(mocks.openTicket).not.toHaveBeenCalled();
+  });
+
   it('refuses a body that is not JSON', async () => {
     const response = await POST(report('{not json'));
 

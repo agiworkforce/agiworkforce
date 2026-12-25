@@ -740,7 +740,7 @@ describe('executeChromeManagedChat', () => {
     expect(options.model).toBe('auto');
     if (result.status === 'success') expect(result.routing.modelKey).not.toMatch(/^auto/);
     expect(options.extendedThinking).toBe(true);
-    expect(options.workMode).toBe('chat');
+    expect(options.workMode).toBe('auto');
     expect(options.idempotencyKey).toMatch(/^agi\.chrome\.send\.[a-f0-9]{64}$/);
     expect(deps.onText).toHaveBeenCalledWith('hello');
   });
@@ -771,10 +771,7 @@ describe('executeChromeManagedChat', () => {
     expect(deps.onText).toHaveBeenCalledWith('hello');
   });
 
-  // `agiwork` makes the server force web_search, web_fetch and code_execution on
-  // and prepend "always call a tool before responding", so a trivial prompt
-  // planned steps and paused on approvals. The panel offers a chat, not a run.
-  it('sends a side-panel turn as a plain chat, the way the web composer does', async () => {
+  it('lets the server decide a side-panel turn, the way the web composer does', async () => {
     const deps = dependencies();
 
     await executeChromeManagedChat(
@@ -782,12 +779,46 @@ describe('executeChromeManagedChat', () => {
       deps,
     );
 
-    const [, , options] = vi.mocked(deps.streamChat).mock.calls[0]!;
-    expect(options.workMode).toBe('chat');
-    expect(options.workMode).not.toBe('agiwork');
+    expect(vi.mocked(deps.streamChat).mock.calls[0]![2].workMode).toBe('auto');
   });
 
-  it('asks for Deep Research only on a chat turn, never alongside AGI Work', async () => {
+  it('keeps an unattended run as chat, since nobody is there to follow a task', async () => {
+    const deps = dependencies();
+
+    await executeChromeManagedChat(
+      {
+        id: 'stream-unattended',
+        text: 'Reply with exactly: ok',
+        modelSelection: 'auto',
+        completionMode: 'unattended',
+      },
+      deps,
+    );
+
+    expect(vi.mocked(deps.streamChat).mock.calls[0]![2].workMode).toBe('chat');
+  });
+
+  it('reports a reply that was a single answer because the plan has no tasks', async () => {
+    const onWorkWithheld = vi.fn();
+    const deps = dependencies({
+      onWorkWithheld,
+      streamChat: vi.fn(async function* () {
+        yield { type: 'work-withheld' as const };
+        yield { type: 'text' as const, text: 'hello' };
+        yield { type: 'done' as const };
+      }),
+    });
+
+    const result = await executeChromeManagedChat(
+      { id: 'stream-withheld', text: 'Run this as a task', modelSelection: 'auto' },
+      deps,
+    );
+
+    expect(result.status).toBe('success');
+    expect(onWorkWithheld).toHaveBeenCalledTimes(1);
+  });
+
+  it('asks for Deep Research only on a chat turn, never alongside a reviewed plan', async () => {
     const research = dependencies();
     await executeChromeManagedChat(
       {
@@ -1345,7 +1376,7 @@ describe('executeChromeManagedChat', () => {
 
   it.each([
     ['free', FREE_TRIAL_MODEL],
-    ['basic', PAID_ECONOMY_MODEL],
+    ['premium', PAID_ECONOMY_MODEL],
   ])(
     'admits the %s plan to the shared Managed Cloud chat capability',
     async (subscriptionTier, planModel) => {

@@ -96,7 +96,7 @@ export function buildTrustReviewItems(
 ): TrustReviewItem[] {
   const boundaryDescription = identity
     ? `Each chat labels whether ${identity.displayName}'s plan, a provider key, or a local model owns the request`
-    : 'Each chat labels Local, provider BYOK, or Managed Cloud before a request is sent';
+    : 'Each chat labels Local, Your key, or Managed Cloud before a request is sent';
 
   return [
     { label: 'Trust & review', kind: vscode.QuickPickItemKind.Separator },

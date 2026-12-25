@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('server-only', () => ({}));
 
@@ -68,6 +68,12 @@ const TEAM_INPUT = {
   stripeSubscriptionId: 'sub_team',
   stripeCustomerId: 'cus_team',
 };
+
+// The first load transforms the whole billing graph. That has its own limit, so the first
+// test is not charged for it.
+beforeAll(async () => {
+  await loadSeats();
+}, 60_000);
 
 beforeEach(() => {
   vi.clearAllMocks();

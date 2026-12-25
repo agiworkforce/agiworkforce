@@ -85,7 +85,7 @@ describe('isEntitledSubscriptionStatusForTier', () => {
   });
 
   it('leaves every non-enterprise tier on the ordinary ladder', () => {
-    for (const tier of ['free', 'basic', 'premium', 'max', 'ultra', 'team']) {
+    for (const tier of ['free', 'premium', 'max', 'ultra', 'team']) {
       expect(isEntitledSubscriptionStatusForTier(tier, 'past_due', false)).toBe(false);
       expect(isEntitledSubscriptionStatusForTier(tier, 'unpaid', false)).toBe(false);
       expect(isEntitledSubscriptionStatusForTier(tier, 'active', false)).toBe(true);

@@ -1,20 +1,11 @@
 'use client';
 
-import { create } from 'zustand';
+import { toast } from 'sonner';
 import { DesktopRuntimeError, type WorkspaceRoot } from '@agiworkforce/local-runtime-contract';
+import { toUserMessage } from '@/lib/user-error-message';
 import { pickWorkspaceRoot } from './runtime-client';
 
-interface OpenedFolderState {
-  folder: WorkspaceRoot | null;
-  error: string | null;
-  reset: () => void;
-}
-
-export const useOpenedFolderStore = create<OpenedFolderState>()((set) => ({
-  folder: null,
-  error: null,
-  reset: () => set({ folder: null, error: null }),
-}));
+const NOT_APPROVED = 'That folder was not approved.';
 
 /**
  * File > Open Folder. The shell already owns the directory dialog and the
@@ -24,12 +15,11 @@ export const useOpenedFolderStore = create<OpenedFolderState>()((set) => ({
 export async function openGrantedFolder(): Promise<WorkspaceRoot | null> {
   try {
     const root = await pickWorkspaceRoot('folder');
-    useOpenedFolderStore.setState({ folder: root, error: null });
+    toast(`Folder open: ${root.name}`);
     return root;
   } catch (error) {
     if (error instanceof DesktopRuntimeError && error.code === 'cancelled') return null;
-    const message = error instanceof Error ? error.message : 'That folder was not approved.';
-    useOpenedFolderStore.setState({ error: message });
+    toast.error(toUserMessage(error, NOT_APPROVED));
     return null;
   }
 }

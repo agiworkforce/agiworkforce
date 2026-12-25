@@ -18,14 +18,13 @@ allowance: each was removed on purpose, and the reasons are below.
 
 The catalog is code: `packages/contracts/types/src/billing-catalog.ts`
 (`BILLING_PLAN_PRICING`), versioned by `BILLING_PLAN_CATALOG_VERSION` in
-`billing-plan-catalog.ts` (version 5 since the $8 Basic price).
+`billing-plan-catalog.ts` (version 6 since the Basic plan was removed).
 
 | Plan          | Internal id    | Monthly       | Yearly          | Stripe lookup key                                     |
 | ------------- | -------------- | ------------- | --------------- | ----------------------------------------------------- |
 | Local Mode    | `local-only`   | $0            |                 | none                                                  |
 | BYOK          | `byok`         | $0            |                 | none                                                  |
 | Free          | `free`         | $0            |                 | none                                                  |
-| Basic         | `basic`        | $8            |                 | `agi_basic_monthly`                                   |
 | Premium       | `premium`      | $20           |                 | `agi_premium_monthly`                                 |
 | Max           | `max`          | $100          |                 | `agi_max_monthly`                                     |
 | Ultra         | `ultra`        | $200          |                 | `agi_ultra_monthly`                                   |
@@ -69,6 +68,15 @@ product map and device cache has moved. `team` kept its id: it is the workspace
 subscription that holds both seat types, and `team_premium` is its premium seat
 price point. Lookup keys did not change.
 
+`basic` was removed on 2026-12-24 (D-2026-12-24-05). The same two files read a
+stored or received `basic` as `free`, never as a paid plan, and
+`check:retired-plan-keys` fails on `basic` used as a plan in product code.
+Versions 1 to 5 of the catalog stay readable. A Stripe price stamped with the
+removed plan stays known to the webhook and resolves to `free`: the account's
+row goes to Free with its Stripe ids kept, and `billing-removed-plan-alert.ts`
+writes to the billing incident mailbox once for each subscription, because Stripe
+is charging for a plan that no longer exists.
+
 The Rust readers refuse the same way. The registry's Auto resolver maps a plan
 key through `routing_tier` and returns `RegistryError::UnrecognizedPlan`
 (`billing_plan_unrecognized`) for a key the catalog does not name. The CLI's
@@ -76,7 +84,7 @@ key through `routing_tier` and returns `RegistryError::UnrecognizedPlan`
 with "plan not recognised, contact support", nothing is cached, and the model
 listings and picker lock every Cloud model instead of showing the account as
 Free. An absent or blank key is Free in every reader. The CLI routes each plan
-on its own registry tier (Basic as Basic, never as Free), keeps BYOK and Local
+on its own registry tier, keeps BYOK and Local
 Mode distinct, and gates managed cloud in the CLI on the plan's own
 `developer_surfaces` capability. One exemption: the Tauri
 desktop router (`apps/desktop/src-tauri/src/core/llm/llm_router.rs`) still spells
@@ -88,14 +96,12 @@ candidate for it and logs the error.
 
 A customer's managed usage and features come from the plan and the catalog
 version it was sold at (`managed-usage-limits.ts`,
-`MANAGED_USAGE_LIMITS_BY_CATALOG_VERSION`), and from nothing else. A Basic
+`MANAGED_USAGE_LIMITS_BY_CATALOG_VERSION`), and from nothing else. A Premium
 subscriber has the same allowance whether they paid on the web, in iOS or in
 Google Play, in any country. The old `effectiveManagedUsageLimit` scaling, which
 gave India, iOS and Google Play buyers fewer credits for the same plan, is gone.
 
-Basic is 400 monthly, 100 weekly and 10 five-hour credits. The economics work
-on a larger Basic allowance (800/200/20) is open; changing it is a new catalog
-version, never an edit of an old one. Free allowances belong to the early-access
+A changed allowance is a new catalog version, never an edit of an old one. Free allowances belong to the early-access
 cohort configuration and are not part of this catalog.
 
 ## 3. Financial authorization: the payment-cost policy
@@ -139,7 +145,7 @@ There is no price id in configuration. The app reads the account's prices
   is logged with the reason.
 - **Any** AGI price, current or retired, resolves to its plan through the
   metadata `agi_plan` and `agi_interval` (`CATALOG_PRICE_METADATA_KEYS`). That is
-  how renewals, refunds and delayed webhooks on the $7 Basic, the rupee prices
+  how renewals, refunds and delayed webhooks on the rupee prices
   or the retired yearly Premium price still find their plan. A price without the
   metadata is not an AGI price: the webhook refuses to provision from it.
 - Test and live are separate by construction: a test key only sees test prices.
@@ -198,7 +204,7 @@ repository never represents a registration the account does not hold.
   formatted price, currency, period and offer (`apps/mobile/src/features/billing/storePricing.ts`).
   No Stripe price and no hardcoded regional table is shown.
 - Planned US store prices are data for the sellability check and the listing:
-  `MOBILE_STORE_PRICE_TARGETS_USD`: Basic $8, Premium $20, Max $124.99, Ultra
+  `MOBILE_STORE_PRICE_TARGETS_USD`: Premium $20, Max $124.99, Ultra
   $249.99. The stores set every other storefront's price from the base.
 - Native purchases are off (`apps/mobile/src/features/billing/storePurchases.json`)
   until pricing, entitlements, store compliance and the store price points are
@@ -211,12 +217,13 @@ repository never represents a registration the account does not hold.
 
 ## 6. Top-ups
 
-Top-ups are whole-dollar amounts from $20 to $1,000 (at most $2,000 a day), priced with inline
+Top-ups are whole-dollar amounts from $10 to $1,000 (at most $2,000 a day), priced with inline
 `price_data` (USD, tax-exclusive) rather than catalog prices, so they have no
 lookup key. They use the same Adaptive Pricing and Stripe Tax settings as
-subscriptions. Any Stripe-billed active paid plan can buy one; the refusal for a
-plan billed in rupees is gone. Purchased credits keep their value and never
-expire except where local law requires (`purchasedCreditExpiryRule`). Included,
+subscriptions. A paid plan billed by Stripe, Apple or Google can buy one, and a
+person on Free once credits without a plan are released (`docs/architecture/credits.md`).
+Credits bought on the web expire 12 months after purchase, 6 in Japan
+(`billing-topups.ts`). Included,
 purchased, promotional and early-access usage stay separate ledger kinds.
 
 ## 7. Refunds, cancellations and history

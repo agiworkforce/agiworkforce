@@ -1,8 +1,8 @@
 import { LoadingIndicator } from '@/components/ui/LoadingIndicator';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useState } from 'react';
 import { FlatList, RefreshControl, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { useRouter } from 'expo-router';
+import { useFocusEffect, useRouter } from 'expo-router';
 import {
   ArrowLeft,
   CheckCircle2,
@@ -91,9 +91,11 @@ export default function ScheduledRunsScreen() {
 
   const [refreshing, setRefreshing] = useState(false);
 
-  useEffect(() => {
-    if (cloudReady) void fetchRecentRuns();
-  }, [cloudReady, fetchRecentRuns]);
+  useFocusEffect(
+    useCallback(() => {
+      if (cloudReady) void fetchRecentRuns();
+    }, [cloudReady, fetchRecentRuns]),
+  );
 
   const handleRefresh = useCallback(async () => {
     setRefreshing(true);

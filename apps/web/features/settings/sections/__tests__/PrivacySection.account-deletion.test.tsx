@@ -115,6 +115,12 @@ describe('PrivacySection · account deletion is a cross-link, not a second imple
     expect(link).toHaveAttribute('href', '/settings/account');
   });
 
+  it('does not say deletion takes the billing records the law keeps', () => {
+    render(<PrivacySection />);
+
+    expect(screen.queryByText(/billing history/i)).toBeNull();
+  });
+
   it('still shows the danger zone heading, so the cross-link is discoverable', () => {
     render(<PrivacySection />);
 

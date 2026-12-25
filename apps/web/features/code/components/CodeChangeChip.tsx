@@ -1,18 +1,24 @@
 'use client';
 
-import { useState } from 'react';
+import { useId, useState } from 'react';
 import { useConfirmAction } from '@agiworkforce/ui';
-import type { CloudCodeAgentStep } from '@agiworkforce/types';
-import { codeTurnFileChanges, workspacePathKey } from '../code-turn-changes';
+import { CLOUD_CODE_CHANGE_VERBS, type CloudCodeAgentStep } from '@agiworkforce/types';
+import {
+  codeTurnFileChanges,
+  workspacePathKey,
+  type CodeTurnFileChange,
+} from '../code-turn-changes';
 import { CODE_TURN_COPY } from '../code-turn-copy';
+import { DiffBody } from './CodeDiffFile';
+import { FoldChevron, LineCounts } from './CodeTurnSteps';
 import styles from '../CodeTurn.module.css';
 
-const MAX_FILES_SHOWN = 4;
+const MAX_FILES_SHOWN = 8;
 
 type UndoState = 'idle' | 'working' | 'undone' | 'failed';
 
 export interface CodeChangeChipProps {
-  steps: readonly CloudCodeAgentStep[];
+  steps: readonly Pick<CloudCodeAgentStep, 'change'>[];
   /** Opens a file the turn wrote; absent where the surface has nothing to open it in. */
   onOpenFile?: ((path: string) => void) | undefined;
   /**
@@ -32,6 +38,65 @@ export interface CodeChangeChipProps {
   laterEdits?: readonly string[] | undefined;
 }
 
+/** One changed file. It opens in the page's file pane, or in place where there is none. */
+function FileRow({
+  file,
+  onOpenFile,
+}: {
+  file: CodeTurnFileChange;
+  onOpenFile?: ((path: string) => void) | undefined;
+}) {
+  const [open, setOpen] = useState(false);
+  const diffId = useId();
+  const opensPane = onOpenFile !== undefined && file.kind !== 'deleted';
+  const line = (
+    <>
+      <span className={styles['fileVerb']}>{CLOUD_CODE_CHANGE_VERBS[file.kind]}</span>
+      <span className={styles['object']} title={file.path}>
+        <bdi>{file.path}</bdi>
+      </span>
+      <span className={styles['result']}>
+        <LineCounts added={file.added ?? 0} removed={file.removed ?? 0} />
+      </span>
+    </>
+  );
+  if (opensPane) {
+    return (
+      <li>
+        <button type="button" className={styles['file']} onClick={() => onOpenFile(file.path)}>
+          {line}
+        </button>
+      </li>
+    );
+  }
+  if (file.diff === '') {
+    return (
+      <li>
+        <span className={styles['file']}>{line}</span>
+      </li>
+    );
+  }
+  return (
+    <li>
+      <button
+        type="button"
+        className={styles['file']}
+        aria-expanded={open}
+        aria-controls={open ? diffId : undefined}
+        onClick={() => setOpen((shown) => !shown)}
+      >
+        {line}
+        <FoldChevron open={open} />
+      </button>
+      {open && (
+        <div id={diffId} className={styles['fileDiff']}>
+          <DiffBody body={file.diff} />
+        </div>
+      )}
+    </li>
+  );
+}
+
 /** The end of a turn's work: each file it changed with its line counts, and Undo. */
 export function CodeChangeChip({
   steps,
@@ -42,6 +107,7 @@ export function CodeChangeChip({
   laterEdits = [],
 }: CodeChangeChipProps) {
   const [state, setState] = useState<UndoState>('idle');
+  const [showAll, setShowAll] = useState(false);
   const { confirm, dialog } = useConfirmAction();
   const files = codeTurnFileChanges(steps);
   if (files.length === 0) return null;
@@ -84,58 +150,45 @@ export function CodeChangeChip({
   const canUndo =
     onUndo !== undefined && (undoBasis === 'commit' || files.every((file) => file.undoable));
 
-  const shown = files.slice(0, MAX_FILES_SHOWN);
+  const shown = showAll ? files : files.slice(0, MAX_FILES_SHOWN);
   const hidden = files.length - shown.length;
+  const total = (count: (file: CodeTurnFileChange) => number | null) =>
+    files.reduce((sum, file) => sum + (count(file) ?? 0), 0);
   return (
-    <div className={styles['chip']} role="group" aria-label={CODE_TURN_COPY.changesLabel}>
-      <ul className={styles['chipFiles']}>
+    <div className={styles['card']} role="group" aria-label={CODE_TURN_COPY.changesLabel}>
+      <div className={styles['cardHead']}>
+        <span className={styles['cardTitle']}>{CODE_TURN_COPY.changedFiles(files.length)}</span>
+        {files.length > 1 && (
+          <LineCounts added={total((file) => file.added)} removed={total((file) => file.removed)} />
+        )}
+        {canUndo && state !== 'undone' && (
+          <button
+            type="button"
+            className={styles['cardAction']}
+            disabled={state === 'working'}
+            onClick={requestUndo}
+          >
+            {state === 'working'
+              ? CODE_TURN_COPY.undoing
+              : state === 'failed'
+                ? CODE_TURN_COPY.undoFailed
+                : CODE_TURN_COPY.undo}
+          </button>
+        )}
+        <span role="status" className={styles['cardNote']}>
+          {state === 'undone' ? CODE_TURN_COPY.undone : ''}
+        </span>
+      </div>
+      <ul className={styles['files']}>
         {shown.map((file) => (
-          <li key={file.path} className={styles['chipFile']}>
-            {onOpenFile && file.kind !== 'deleted' ? (
-              <button
-                type="button"
-                className={styles['chipName']}
-                title={file.path}
-                onClick={() => onOpenFile(file.path)}
-              >
-                {file.path}
-              </button>
-            ) : (
-              <span className={styles['chipName']} title={file.path}>
-                {file.path}
-              </span>
-            )}
-            {file.kind === 'deleted' ? (
-              <span className={styles['chipNote']}>{CODE_TURN_COPY.deleted}</span>
-            ) : (
-              <span className={styles['counts']}>
-                {file.added !== null && file.added > 0 && (
-                  <span className={styles['added']}>{`+${file.added}`}</span>
-                )}
-                {file.removed !== null && file.removed > 0 && (
-                  <span className={styles['removed']}>{`-${file.removed}`}</span>
-                )}
-              </span>
-            )}
-          </li>
+          <FileRow key={file.path} file={file} onOpenFile={onOpenFile} />
         ))}
-        {hidden > 0 && <li className={styles['chipNote']}>{CODE_TURN_COPY.moreFiles(hidden)}</li>}
       </ul>
-      {canUndo && state !== 'undone' && (
-        <button
-          type="button"
-          className={styles['chipAction']}
-          disabled={state === 'working'}
-          onClick={requestUndo}
-        >
-          {state === 'working'
-            ? CODE_TURN_COPY.undoing
-            : state === 'failed'
-              ? CODE_TURN_COPY.undoFailed
-              : CODE_TURN_COPY.undo}
+      {hidden > 0 && (
+        <button type="button" className={styles['moreButton']} onClick={() => setShowAll(true)}>
+          {CODE_TURN_COPY.moreFiles(hidden)}
         </button>
       )}
-      {state === 'undone' && <span className={styles['chipNote']}>{CODE_TURN_COPY.undone}</span>}
       {dialog}
     </div>
   );

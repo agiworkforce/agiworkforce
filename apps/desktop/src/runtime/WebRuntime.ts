@@ -30,6 +30,7 @@ import {
   type CloudConversation,
   type CloudMessage,
 } from '../api/cloudApi';
+import { CLOUD_WORK_MODE_AUTO } from '@agiworkforce/types';
 import { normalizeModelId } from '../constants/llm';
 import { uuidv7 } from '@agiworkforce/utils/uuidv7';
 import { createManagedChatIdempotencyKey } from '@agiworkforce/utils';
@@ -418,14 +419,12 @@ export class WebRuntime implements ChatRuntime {
           purpose: isContinuation ? 'continue' : 'send',
           operationId: userMessageId,
         }),
-        options?.research || options?.workMode || options?.skillName || options?.effort
-          ? {
-              ...(options.research ? { research: true } : {}),
-              ...(options.workMode ? { workMode: options.workMode } : {}),
-              ...(options.skillName ? { skillName: options.skillName } : {}),
-              ...(options.effort ? { effort: options.effort } : {}),
-            }
-          : undefined,
+        {
+          ...(options?.research ? { research: true } : {}),
+          workMode: options?.workMode ?? CLOUD_WORK_MODE_AUTO,
+          ...(options?.skillName ? { skillName: options.skillName } : {}),
+          ...(options?.effort ? { effort: options.effort } : {}),
+        },
         (handle) => {
           activeTurn.runReference = handle
             ? {

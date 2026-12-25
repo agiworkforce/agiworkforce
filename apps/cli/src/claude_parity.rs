@@ -73,6 +73,7 @@ pub(crate) fn shared_runtime_command_names() -> &'static [&'static str] {
         "privacy-settings",
         "privacy-mode",
         "trust-boundary",
+        "continue-with-your-key",
         "continue-with-byok",
         "fork-byok",
         "byok",
@@ -94,13 +95,13 @@ pub(crate) fn shared_runtime_command_names() -> &'static [&'static str] {
         "keybindings",
         "keys",
         "effort",
+        "e",
         "statusline",
         "mobile",
         "ios",
         "android",
         "install-github-app",
         "tag",
-        "vim",
         "recap",
         "save-skill",
         "create-skill",
@@ -225,7 +226,7 @@ pub fn handle_shared_command(
         "/privacy-mode" | "/trust-boundary" => {
             ParityCommandResult::SystemMessage(handle_privacy_mode(session, arg))
         }
-        "/continue-with-byok" | "/fork-byok" | "/byok" => {
+        "/continue-with-your-key" | "/continue-with-byok" | "/fork-byok" | "/byok" => {
             // Draft ONLY, this must NOT flip the session out of Local here. Flipping
             // at draft time leaked the trust boundary: an unrelated later message
             // would silently route to BYOK even if the user never sent the reviewed
@@ -240,7 +241,7 @@ pub fn handle_shared_command(
                     provider: crate::models::provider_persistence_name(&session.provider),
                 },
                 Err(error) => ParityCommandResult::SystemMessage(format!(
-                    "Unable to create a BYOK continuation draft: {error:#}"
+                    "Unable to draft a continuation with your key: {error:#}"
                 )),
             }
         }
@@ -275,7 +276,7 @@ pub fn handle_shared_command(
             ParityCommandResult::SystemMessage(render_release_notes())
         }
         "/keybindings" | "/keys" => ParityCommandResult::SystemMessage(render_keybindings()),
-        "/effort" => ParityCommandResult::SystemMessage(set_effort(session, arg)),
+        "/effort" | "/e" => ParityCommandResult::SystemMessage(set_effort(session, arg)),
         "/statusline" => ParityCommandResult::SystemMessage(render_statusline()),
         "/mobile" | "/ios" | "/android" => ParityCommandResult::SystemMessage(render_mobile()),
         "/connectors" => ParityCommandResult::SystemMessage(
@@ -295,7 +296,6 @@ pub fn handle_shared_command(
             ParityCommandResult::SystemMessage(render_install_app("GitHub"))
         }
         "/tag" => ParityCommandResult::SystemMessage(handle_tag(session, arg)),
-        "/vim" => ParityCommandResult::SystemMessage(render_vim(arg)),
         "/remote-control" | "/rc" => ParityCommandResult::SystemMessage(render_remote_control()),
         "/recap" => ParityCommandResult::Prompt(recap_prompt(arg)),
         "/security-review" => ParityCommandResult::Prompt(security_review_prompt(arg)),
@@ -445,22 +445,22 @@ pub fn render_privacy_settings(session: &AgentSession) -> String {
         "Privacy settings".to_string(),
         format!(
             "  Active mode: {} ({})",
-            session.privacy_mode.label(),
+            session.privacy_mode.trust_word(),
             session.privacy_mode.description()
         ),
         format!(
             "  Provider route: {} ({})",
-            session.provider_privacy_mode().label(),
+            session.provider_privacy_mode().trust_word(),
             session.provider_privacy_mode().description()
         ),
         "  Local file access: explicit workspace roots only".to_string(),
         "  Additional roots: opt-in with --add-dir or /add-dir".to_string(),
-        "  Local -> BYOK: explicit only with /continue-with-byok".to_string(),
+        "  Local -> Your key: explicit only with /continue-with-your-key".to_string(),
         "  Local -> Managed Cloud: explicit only with /continue-with-cloud".to_string(),
-        "  Attached files: never included in BYOK handoff drafts automatically".to_string(),
+        "  Attached files: never included in handoff drafts automatically".to_string(),
         "  Telemetry: CLI-local unless managed cloud features are enabled".to_string(),
         "  Sync: opt-in with agi sync".to_string(),
-        "  History: a Managed Cloud chat stays in your account history until you delete it; Local and BYOK sessions stay on this computer".to_string(),
+        "  History: a Managed Cloud chat stays in your account history until you delete it; Local and Your key sessions stay on this computer".to_string(),
         "  Model training: AGI Workforce does not train its own models on your prompts, responses or files, so there is no training opt-in; on the Free plan the providers' free models may train on what you send unless you turn on Only use models that do not train on your chats in Settings > Privacy".to_string(),
         "  Retention: a deleted chat stays in Recently deleted for 30 days, then is deleted for good; a temporary chat and its attachments are removed after 30 days".to_string(),
     ]
@@ -474,13 +474,13 @@ pub fn handle_privacy_mode(session: &mut AgentSession, arg: &str) -> String {
     }
 
     let Some(mode) = PrivacyMode::from_arg(trimmed) else {
-        return "Usage: /privacy-mode local | byok | managed".to_string();
+        return "Usage: /privacy-mode local | your-key | managed".to_string();
     };
 
     if mode != session.privacy_mode {
         if session.privacy_mode == PrivacyMode::Local && mode != PrivacyMode::Local {
             let (label, command) = match mode {
-                PrivacyMode::Byok => ("BYOK", "/continue-with-byok"),
+                PrivacyMode::Byok => ("Your key", "/continue-with-your-key"),
                 PrivacyMode::Managed => ("Managed Cloud", "/continue-with-cloud"),
                 PrivacyMode::Local => unreachable!("different mode was already checked"),
             };
@@ -495,22 +495,22 @@ pub fn handle_privacy_mode(session: &mut AgentSession, arg: &str) -> String {
             "Privacy mode was not changed.".to_string(),
             format!(
                 "This is an established {} session; start a new {} session instead of carrying its transcript across trust boundaries.",
-                session.privacy_mode.label(),
-                mode.label()
+                session.privacy_mode.trust_word(),
+                mode.trust_word()
             ),
         ]
         .join("\n");
     }
 
     [
-        format!("Privacy mode unchanged: {}", mode.label()),
+        format!("Privacy mode unchanged: {}", mode.trust_word()),
         format!("  {}", mode.description()),
     ]
     .join("\n")
 }
 
 pub fn continue_with_byok_draft(session: &AgentSession, arg: &str) -> String {
-    continue_with_handoff_draft(session, arg, "BYOK", "the user's configured provider")
+    continue_with_handoff_draft(session, arg, "Your key", "the user's configured provider")
 }
 
 pub fn continue_with_cloud_draft(session: &AgentSession, arg: &str) -> String {
@@ -539,13 +539,13 @@ fn continue_with_handoff_draft(
         format!("You are continuing an AGI Local chat in {destination_mode} mode."),
         String::new(),
         format!("Privacy boundary: the user explicitly selected this handoff to {destination}. Do not assume attached files, local-only tool outputs, or unlisted context are available."),
-        format!("Source privacy mode: {}", session.privacy_mode.label()),
+        format!("Source privacy mode: {}", session.privacy_mode.trust_word()),
         format!("Current model: {}", session.model),
         format!(
             "Destination provider: {}",
             crate::models::provider_persistence_name(&session.provider)
         ),
-        format!("Destination trust mode: {}", session.provider_privacy_mode().label()),
+        format!("Destination trust mode: {}", session.provider_privacy_mode().trust_word()),
         format!("Selected messages included: {}", selected.included_count),
         format!(
             "Trusted or unsupported-role messages excluded: {}",
@@ -806,18 +806,6 @@ pub fn open_upgrade_page() -> String {
         },
         &url,
     )
-}
-
-pub fn render_vim(arg: &str) -> String {
-    match arg.trim() {
-        "on" | "true" | "1" => {
-            "Vim mode: set `ui.edit_mode = \"vi\"` in config.toml and restart. AGIWORKFORCE_VI=1 remains an override.".to_string()
-        }
-        "off" | "false" | "0" => {
-            "Emacs mode: set `ui.edit_mode = \"emacs\"` in config.toml and unset AGIWORKFORCE_VI.".to_string()
-        }
-        _ => "REPL edit mode is configured with `ui.edit_mode = \"vi\" | \"emacs\"`; AGIWORKFORCE_VI=1 overrides it.".to_string(),
-    }
 }
 
 pub fn review_prompt(arg: &str) -> String {
@@ -1411,7 +1399,7 @@ fn output_style_overview(session: &AgentSession) -> String {
     } else {
         format!(
             "  Account        not applied: this session is {}, account preferences reach Managed Cloud turns only",
-            session.privacy_mode.label()
+            session.privacy_mode.trust_word()
         )
     });
     lines.push(String::new());
@@ -1877,7 +1865,7 @@ pub fn render_doctor(session: &AgentSession) -> String {
         "Session".to_string(),
         format!("  model: {}", session.model),
         format!("  provider: {:?}", session.provider),
-        format!("  privacy mode: {}", session.privacy_mode.label()),
+        format!("  privacy mode: {}", session.privacy_mode.trust_word()),
         format!("  permission mode: {:?}", session.permission_mode),
         format!("  skip permissions: {}", session.skip_permissions),
     ];
@@ -3845,9 +3833,12 @@ mod tests {
         };
         assert!(
             message.contains("Privacy mode was not changed"),
-            "{message}"
+            "the refusal does not say that nothing changed"
         );
-        assert!(message.contains("start a new local session"), "{message}");
+        assert!(
+            message.contains("start a new Local session"),
+            "the refusal does not name the way on"
+        );
         assert_eq!(session.privacy_mode, PrivacyMode::Byok);
     }
 
@@ -3861,7 +3852,7 @@ mod tests {
         };
         assert!(
             message.contains("Privacy mode was not changed"),
-            "{message}"
+            "the refusal does not say that nothing changed"
         );
         assert_eq!(session.privacy_mode, PrivacyMode::Managed);
 
@@ -3872,7 +3863,7 @@ mod tests {
         };
         assert!(
             message.contains("Privacy mode was not changed"),
-            "{message}"
+            "the refusal does not say that nothing changed"
         );
         assert_eq!(session.privacy_mode, PrivacyMode::Byok);
     }
@@ -3889,10 +3880,12 @@ mod tests {
             ParityCommandResult::SystemMessage(message) => {
                 assert!(
                     message.contains("Privacy mode was not changed"),
-                    "{message}"
+                    "the refusal does not say that nothing changed"
                 );
-                assert!(message.contains("/continue-with-byok"), "{message}");
-                assert!(message.contains("secret-scan"), "{message}");
+                assert!(
+                    message.contains("/continue-with-your-key") && message.contains("secret-scan"),
+                    "the refusal does not name the reviewed way on"
+                );
             }
             other => panic!("expected system message, got {other:?}"),
         }
@@ -3952,9 +3945,9 @@ mod tests {
             } => {
                 assert_eq!(destination, PrivacyMode::Byok);
                 assert_eq!(provider, "openai");
-                assert!(prompt.contains("Local chat in BYOK mode"));
+                assert!(prompt.contains("Local chat in Your key mode"));
                 assert!(prompt.contains("Destination provider: openai"));
-                assert!(prompt.contains("Destination trust mode: byok"));
+                assert!(prompt.contains("Destination trust mode: Your key"));
                 assert!(prompt.contains("[REDACTED_"));
                 for secret in raw_secrets {
                     assert!(
@@ -3992,7 +3985,7 @@ mod tests {
                 assert_eq!(provider, "managed_cloud");
                 assert!(prompt.contains("Local chat in Managed Cloud mode"));
                 assert!(prompt.contains("Destination provider: managed_cloud"));
-                assert!(prompt.contains("Destination trust mode: managed"));
+                assert!(prompt.contains("Destination trust mode: Managed"));
                 assert!(prompt.contains("[REDACTED]"));
                 assert!(!prompt.contains("sk-test-managed-secret"));
             }

@@ -13,6 +13,7 @@ basis: "code inspection"
 second_reader: "not sampled: statements are code readings that nobody has re-checked"
 last_reviewed: "2026-11-24"
 revision: "f51d16e747"
+corrected_on: "2026-12-25"
 ---
 # F083-03 Upgrade a live plan with proration and promotion code
 
@@ -41,7 +42,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 
 **Why it exists.** Upgrades must explain proration: credit for unused time, the charge today, and when renewal happens (S83.05), and users can enter a promotion code when buying (S83.07). Charging a saved card needs explicit assent.
 
-**Who uses it.** Paying web and Desktop users on Basic, Premium or Max moving up, and Team owners adding seats or moving from an individual plan to Team.
+**Who uses it.** Paying web and Desktop users on Premium or Max moving up, and Team owners adding seats or moving from an individual plan to Team.
 
 **Problems it solves**
 
@@ -119,6 +120,7 @@ From reading the code. Not a test result.
 - Promotion codes: checked on the server in preview and on confirm; failures leave the plan unchanged (preview/route.ts:465-503; upgrade/route.ts:259-275).
 - First-purchase coupons: the hosted Checkout page has allow_promotion_codes true (apps/web/app/api/checkout/route.ts:522).
 - Web client waits for plan_tier to settle after the call because the webhook writes it (apps/web/app/pricing/page.tsx:278-286).
+- The order page ties the agreement to the terms shown and drops it when one of them changes. When the agreed price is gone the server charges nothing, the new price is shown and the person agrees again. Beside a credit for unused time the page says that it runs until the person confirms (apps/web/features/billing/components/UpgradeOrderPanel.tsx; apps/web/app/api/upgrade/route.ts).
 
 **Incomplete**
 
@@ -255,8 +257,8 @@ What has actually been seen by a person is in the Status table above. This secti
 **Test scenarios**
 
 - **Prorated upgrade**
-  1. Sign in with an active Basic plan on a test Stripe account.
-  2. Open /upgrade/pro.
+  1. Sign in with an active Premium plan on a test Stripe account.
+  2. Open /upgrade/max.
   3. Read the order details, tick the agreement, click Subscribe.
   - Expected: Credit and charge lines match Stripe's invoice; plan becomes the higher tier after the webhook.
 - **Promotion code**

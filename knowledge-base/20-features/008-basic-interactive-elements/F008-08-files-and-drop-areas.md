@@ -2,7 +2,7 @@
 id: "F008-08"
 type: "feature"
 title: "Files and drop areas"
-aliases: ["File input", "Upload from device", "Attach files", "Drop zone", "Upload dropzone", "Drop files here", "File upload", "S8.29", "S8.30"]
+aliases: ["File input", "Add photos & files", "Attach files", "Drop zone", "Upload dropzone", "Drop files here", "File upload", "S8.29", "S8.30"]
 area: "8 Basic interactive elements"
 available_on: ["web", "desktop", "mobile", "cli", "vscode", "chrome"]
 implementation: {web: "built", desktop: "built", mobile: "built", cli: "built", vscode: "built", chrome: "built"}
@@ -13,6 +13,7 @@ basis: "code inspection"
 second_reader: "not sampled: statements are code readings that nobody has re-checked"
 last_reviewed: "2026-11-24"
 revision: "f51d16e747"
+corrected_on: "2026-12-25"
 ---
 # F008-08 Files and drop areas
 
@@ -60,7 +61,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 
 **Where to find it**
 
-- Web: composer plus menu item 'Upload from device' (apps/web/features/chat/components/Composer/ComposerFilesMenu.tsx:33), keyboard shortcut 'composer-add-files' (ChatComposerNew.tsx:4627), whole-window drop (DragDropOverlay.tsx).
+- Web: composer plus menu row 'Add photos & files' (apps/web/features/chat/components/Composer/ComposerPlusMenu.tsx:133), keyboard shortcut 'composer-add-files' (ChatComposerNew.tsx:4627), whole-window drop (DragDropOverlay.tsx).
 - Desktop: the public Electron window shows the hosted web app, so the web behaviour applies (doc: AGENTS.md section 5). Retained Tauri code has other drop handling in ProjectSettingsDialog.tsx and CodeWorkspace.tsx; a chat drop zone there: unknown.
 - Mobile: add-to-chat sheet with rows 'Camera', 'Photos', 'Paste image', 'File' (apps/mobile/src/features/chat/components/AddToChatSheet.tsx:696-760; document picker at apps/mobile/app/(app)/chat/[id].tsx:1606).
 - CLI: typing @ opens the file picker popup (apps/cli/src/tui/widgets/mention_popup.rs:1; opened at tui_app.rs:4591-4602).
@@ -137,7 +138,7 @@ From reading the code. Not a test result.
 
 1. On web, dragging a file over the window shows 'Drop files here' and moving it out hides the overlay.
 2. On web, dropping more files than the limit attaches up to the limit and names the refused ones.
-3. On web, the Upload from device item opens the system file chooser and the same file can be chosen twice in a row.
+3. On web, the 'Add photos & files' row opens the system file chooser and the same file can be chosen twice in a row.
 4. In VS Code, dropping a file over the composer adds the dragover class and a chip, dropping an oversized file shows '(too large)'.
 5. In Chrome, dropping a file with the upload capability off adds no chip.
 6. On mobile, File opens the document picker and the chosen file appears as an attachment.
@@ -160,7 +161,7 @@ From reading the code. Not a test result.
 | component | DragDropOverlay | `apps/web/features/chat/components/Composer/DragDropOverlay.tsx` | Window-level drag listeners and overlay |
 | component | ChatComposerNew file input | `apps/web/features/chat/components/Composer/ChatComposerNew.tsx` | Hidden input, handleFileDrop, shortcut |
 | hook | useAttachments | `apps/web/features/chat/hooks/use-attachments.ts` | Accept list, limits, refusals |
-| component | ComposerFilesMenu | `apps/web/features/chat/components/Composer/ComposerFilesMenu.tsx` | Menu item 'Upload from device' |
+| component | ComposerPlusMenu | `apps/web/features/chat/components/Composer/ComposerPlusMenu.tsx` | Row 'Add photos & files' |
 | config | chat-attachments contract | `packages/contracts/cloud-contracts/src/chat-attachments.ts` | Max count, bytes per file, bytes per message |
 | component | AddToChatSheet | `apps/mobile/src/features/chat/components/AddToChatSheet.tsx` | Camera, Photos, Paste image, File rows |
 | service | runComposerAttachmentPick | `apps/mobile/src/features/chat/utils/runComposerAttachmentPick.ts` | Runs a pick and converts documents to attachments |

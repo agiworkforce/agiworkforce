@@ -22,7 +22,7 @@
         "productKey": "top_up_20",
         "status": "granted",
         "success": true,
-        "unitsGranted": 1000
+        "unitsGranted": 1600
       },
       "step": "app verify GPA.ledger-replay-top-up"
     },
@@ -39,16 +39,16 @@
     "billing_disputes": [],
     "credit_transactions": [
       {
-        "amount_cents": -500,
-        "amount_microusd": -5000000,
+        "amount_cents": -800,
+        "amount_microusd": -8000000,
         "credit_account_id": "<id 1>",
         "description": "Mobile android refund GPA.ledger-replay-top-up",
         "id": "<id 2>",
         "metadata": {
-          "balance_revoked_cents": 500,
-          "balance_revoked_microusd": 5000000,
-          "purchase_retired_cents": 500,
-          "purchase_retired_microusd": 5000000,
+          "balance_revoked_cents": 800,
+          "balance_revoked_microusd": 8000000,
+          "purchase_retired_cents": 800,
+          "purchase_retired_microusd": 8000000,
           "top_up_refund": true
         },
         "transaction_type": "refund"
@@ -63,8 +63,8 @@
         "transaction_type": "allocation"
       },
       {
-        "amount_cents": 500,
-        "amount_microusd": 5000000,
+        "amount_cents": 800,
+        "amount_microusd": 8000000,
         "credit_account_id": "<id 1>",
         "description": "Mobile android refund reversed GPA.ledger-replay-top-up",
         "id": "<id 4>",
@@ -72,8 +72,8 @@
         "transaction_type": "purchase"
       },
       {
-        "amount_cents": 500,
-        "amount_microusd": 5000000,
+        "amount_cents": 800,
+        "amount_microusd": 8000000,
         "credit_account_id": "<id 1>",
         "description": "Mobile android top-up GPA.ledger-replay-top-up",
         "id": "<id 5>",
@@ -115,7 +115,14 @@
         "refunded_amount_cents": 0,
         "status": "granted",
         "store_transaction_id": "GPA.ledger-replay-top-up",
-        "units_granted": 1000
+        "units_granted": 1600
+      }
+    ],
+    "profiles": [
+      {
+        "usage_credits_enabled": false,
+        "usage_credits_held_at": null,
+        "usage_credits_hold_references": []
       }
     ],
     "subscriptions": [
@@ -128,7 +135,7 @@
         "google_purchase_token": "play-ledger-replay-token-1",
         "id": "<id 6>",
         "last_stripe_event_at": null,
-        "plan_catalog_version": 5,
+        "plan_catalog_version": 6,
         "plan_tier": "premium",
         "status": "active",
         "stripe_customer_id": null,
@@ -139,17 +146,17 @@
     "token_credits": [
       {
         "bonus_granted_cents": 0,
-        "credits_allocated_cents": 2000,
-        "credits_allocated_microusd": 20000000,
-        "credits_used_cents": 500,
-        "credits_used_microusd": 5000000,
+        "credits_allocated_cents": 2600,
+        "credits_allocated_microusd": 26000000,
+        "credits_used_cents": 800,
+        "credits_used_microusd": 8000000,
         "id": "<id 1>",
         "period_end": "T0+20d",
         "period_start": "T0-10d",
-        "plan_catalog_version": 5,
+        "plan_catalog_version": 6,
         "subscription_id": "<id 6>",
-        "top_up_allocated_cents": 500,
-        "top_up_allocated_microusd": 5000000
+        "top_up_allocated_cents": 800,
+        "top_up_allocated_microusd": 8000000
       }
     ]
   },
@@ -190,7 +197,7 @@
         "productKey": "top_up_20",
         "status": "granted",
         "success": true,
-        "unitsGranted": 1000
+        "unitsGranted": 1600
       },
       "step": "app verify GPA.ledger-replay-top-up"
     },
@@ -200,7 +207,7 @@
         "productKey": "top_up_20",
         "status": "already_processed",
         "success": true,
-        "unitsGranted": 1000
+        "unitsGranted": 1600
       },
       "step": "app verify GPA.ledger-replay-top-up"
     },

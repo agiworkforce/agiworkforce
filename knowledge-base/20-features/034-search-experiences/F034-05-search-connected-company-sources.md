@@ -68,7 +68,7 @@ Where the two disagree on whether the feature exists on an app, the case is list
 **Before you start**
 
 - Connectors released for that connector id (see current implementation).
-- A cloud plan with the connectors capability: every cloud tier, Free included (CLOUD_CHAT_TIERS: free, basic, premium, max, ultra, team, team_premium and enterprise (packages/contracts/types/src/billing-catalog.ts:315-324, 351)); not own-key or local-only.
+- A cloud plan with the connectors capability: every cloud tier, Free included (CLOUD_CHAT_TIERS: free, premium, max, ultra, team, team_premium and enterprise (packages/contracts/types/src/billing-catalog.ts:315-324, 351)); not own-key or local-only.
 - The connector is connected (OAuth grant) and not denied in the user's permissions.
 - A model that accepts tools (apps/web/app/api/llm/v1/chat/completions/route.ts:792).
 
@@ -198,7 +198,7 @@ From reading the code. Not a test result.
 |---|---|
 | Account | Signed-in Cloud account with the app connected. |
 | Permissions | Saved per tool allow, ask or deny; workspace connector policy; per-chat opt-out. |
-| Subscription | Every cloud tier, Free included (CLOUD_CHAT_TIERS: free, basic, premium, max, ultra, team, team_premium and enterprise (packages/contracts/types/src/billing-catalog.ts:315-324, 351)). Free is offered up to 25 connector tools a turn (billing-catalog.ts:860). Own-key and local-only plans have no connectors capability. |
+| Subscription | Every cloud tier, Free included (CLOUD_CHAT_TIERS: free, premium, max, ultra, team, team_premium and enterprise (packages/contracts/types/src/billing-catalog.ts:315-324, 351)). Free is offered up to 25 connector tools a turn (billing-catalog.ts:860). Own-key and local-only plans have no connectors capability. |
 | Limits and metering | Plan tool ceiling via resolveConnectorToolLimit and a custom connector limit (user-connector-tools.ts:2437-2450; route.ts:846-850). |
 | Feature flags | CONNECTOR_RELEASE_STATE coming_soon plus selective list; kill switch canUseConnectors (connector-capability.ts:31-42). |
 | Model compatibility | Models whose registry capability tools is false get no connector tools (route.ts:792-793). |

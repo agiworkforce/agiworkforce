@@ -1139,8 +1139,9 @@ const AGIWORKFORCE_AUTH_KEY: &str = "agiworkforce";
 // The device-grant endpoints live on the web origin (apps/web: POST
 // /api/auth/device/code, /token, /refresh), so this base MUST include `/api`:
 // `device_code_login` appends `/auth/device/code`. The /api/me tier lookup
-// uses the bare origin (tier_cache::DEFAULT_API_BASE). AGI_AUTH_BASE overrides
-// this base for a trusted host (see app_server::account::device_auth_base).
+// uses the bare origin (tier_cache::DEFAULT_API_BASE). AGI_AUTH_BASE, and
+// without it AGIWORKFORCE_API_BASE, overrides this base for a trusted host (see
+// app_server::account::sign_in_base).
 const AGIWORKFORCE_API_BASE: &str = "https://agiworkforce.com/api";
 
 /// Device-grant endpoint base, so every surface that starts a login targets
@@ -1166,7 +1167,7 @@ pub(crate) fn is_agiworkforce_login_provider(provider: Option<&str>) -> bool {
 }
 
 pub async fn login_agiworkforce() -> Result<()> {
-    let base = crate::app_server::account::device_auth_base();
+    let base = crate::app_server::account::sign_in_base()?;
     let entry = crate::oauth::device_code_login(&base).await?;
     crate::app_server::account::save_device_grant(entry)?;
     record_credential_use(AGIWORKFORCE_AUTH_KEY, "signed in and saved a credential");
@@ -1264,7 +1265,7 @@ const API_KEY_PROVIDERS: &[ApiKeyProvider] = &[
     },
 ];
 
-fn normalize_api_key_provider_id(provider: &str) -> Option<&'static str> {
+fn canonical_provider_id(provider: &str) -> Option<&'static str> {
     match provider.to_ascii_lowercase().as_str() {
         "anthropic" => Some("anthropic"),
         "openai" => Some("openai"),
@@ -1285,8 +1286,8 @@ fn normalize_api_key_provider_id(provider: &str) -> Option<&'static str> {
     }
 }
 
-fn api_key_provider(provider: &str) -> Option<ApiKeyProvider> {
-    let normalized = normalize_api_key_provider_id(provider)?;
+fn login_provider(provider: &str) -> Option<ApiKeyProvider> {
+    let normalized = canonical_provider_id(provider)?;
     API_KEY_PROVIDERS
         .iter()
         .copied()
@@ -1317,7 +1318,7 @@ pub fn api_key_providers() -> Result<Vec<ApiKeyProviderSummary>> {
 }
 
 pub fn save_api_key(provider: &str, key: &str) -> Result<()> {
-    let provider = api_key_provider(provider)
+    let provider = login_provider(provider)
         .ok_or_else(|| anyhow::anyhow!("Unknown API-key provider '{}'", provider))?;
     save_auth_entry(
         provider.id,
@@ -1340,7 +1341,7 @@ fn normalized_api_key(key: &str) -> Result<&str> {
 }
 
 pub fn remove_api_key(provider: &str) -> Result<bool> {
-    let provider = api_key_provider(provider)
+    let provider = login_provider(provider)
         .ok_or_else(|| anyhow::anyhow!("Unknown API-key provider '{}'", provider))?;
     let removed = AuthStore::transaction(|store| {
         if !matches!(
@@ -1360,11 +1361,11 @@ pub fn remove_api_key(provider: &str) -> Result<bool> {
 }
 
 pub(crate) fn is_api_key_provider(provider: &str) -> bool {
-    api_key_provider(provider).is_some()
+    login_provider(provider).is_some()
 }
 
 pub async fn interactive_api_key_login_for_provider(provider: &str) -> Result<()> {
-    let provider = api_key_provider(provider)
+    let provider = login_provider(provider)
         .ok_or_else(|| anyhow::anyhow!("Unknown API-key provider '{}'", provider))?;
 
     let key = dialoguer::Password::new()
@@ -1387,6 +1388,14 @@ pub async fn interactive_api_key_login_for_provider(provider: &str) -> Result<()
         provider.label,
         credential_storage_label(),
     );
+    if crate::models::provider_from_name(provider.id)
+        .is_some_and(|named| crate::models::named::runs_named_models(&named))
+    {
+        println!(
+            "  Name the model yourself: `agi --model {}/<model>`, with the name {} gives it.",
+            provider.id, provider.label
+        );
+    }
     Ok(())
 }
 
@@ -2667,7 +2676,7 @@ mod tests {
     fn every_listed_api_key_provider_reports_its_canonical_id() {
         for provider in API_KEY_PROVIDERS {
             assert_eq!(
-                api_key_provider(provider.id).map(|found| found.id),
+                login_provider(provider.id).map(|found| found.id),
                 Some(provider.id)
             );
         }

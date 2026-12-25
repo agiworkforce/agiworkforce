@@ -365,10 +365,10 @@ export interface SendMessageOptions {
    */
   branchParentId?: string | null;
   /**
-   * 'agiwork' runs this turn as a task (Run as task, a voice task, a plan
-   * approval). Absent, the server decides between chat and Work, as on web. An
-   * account whose plan lacks Work asks the server to decide instead, so the
-   * reply can say Work was withheld rather than failing the turn.
+   * 'agiwork' only for a task already asked for: a voice task, a plan approval,
+   * a past task run again. Absent, the server decides, as on web. An account
+   * whose plan lacks tasks asks the server to decide instead, so the reply can
+   * say the task was withheld rather than failing the turn.
    */
   workMode?: CloudWorkMode;
   agiWorkGoal?: AgiWorkGoalInput;
@@ -423,7 +423,7 @@ interface ExecutionState {
   streamingContent: string;
   streamingReasoning: string;
   error: string | null;
-  /** `work` marks a failure of a turn that ran, or was asked to run, as AGI Work. */
+  /** `work` marks a failure of a turn that ran, or was asked to run, as a task. */
   failureCode: { message: string; code: string; work?: true } | null;
   paywallError: PaywallErrorState | null;
   providerConsentError: ProviderConsentErrorState | null;

@@ -4,6 +4,7 @@ import {
   type CloudCodeAgentStep,
   type CloudCodeAgentStopReason,
   type CloudCodeAgentTurnRecord,
+  type CloudCodeStepChange,
   type CloudCodeTerminalEntry,
   type CloudCodeTurnMode,
 } from '@agiworkforce/types';
@@ -21,6 +22,8 @@ export interface CodeTurnRecord {
   /** The server's turn id once it is known, which is what a reload dedupes on. */
   turnId: string | null;
   at: string;
+  /** When the source recorded the turn as over; absent when it did not say. */
+  endedAt?: string | null;
   goal: string;
   mode: CloudCodeTurnMode;
   stopReason: CloudCodeAgentStopReason | null;
@@ -47,11 +50,25 @@ export function isCloudCodeTurnLive(
   return Number.isNaN(updatedAt) || now - updatedAt < CLOUD_CODE_AGENT_TURN_REQUEST_LIMIT_MS;
 }
 
+/**
+ * When a stored turn ended. A turn that was stopped ended when the reader
+ * stopped it. One that timed out was closed by a later sweep, so its row says
+ * when it was found, not when it ended.
+ */
+function turnEndedAt(record: CloudCodeAgentTurnRecord): string | null {
+  if (record.stopReason === null || record.stopReason === 'timeout') return null;
+  if (record.stopReason === 'cancelled' && record.cancelRequestedAt) {
+    return record.cancelRequestedAt;
+  }
+  return record.updatedAt ?? null;
+}
+
 export function toCodeTurnRecord(record: CloudCodeAgentTurnRecord): CodeTurnRecord {
   return {
     id: record.turnId,
     turnId: record.turnId,
     at: record.createdAt,
+    endedAt: turnEndedAt(record),
     goal: record.goal,
     mode: record.mode,
     stopReason: record.stopReason,
@@ -80,6 +97,13 @@ export type CodeTranscriptItem =
       steps: CloudCodeAgentStep[];
       /** The server's id of the turn that ran them, which an undo names; absent for a turn still being started. */
       turnId?: string;
+      /** When the turn began and ended, where the source recorded both. */
+      startedAt?: string;
+      endedAt?: string;
+      /** The step still running, by its `index`; absent when none is, or when the source cannot say. */
+      runningStep?: number;
+      /** What the whole turn did to each file, for a source that reports it for the turn and not per step. */
+      files?: CloudCodeStepChange[];
     }
   | {
       kind: 'reply';
@@ -130,6 +154,7 @@ export function buildCodeTranscript(
         at: turn.at,
         steps: turn.steps,
         ...(turn.turnId ? { turnId: turn.turnId } : {}),
+        ...(turn.endedAt ? { startedAt: turn.at, endedAt: turn.endedAt } : {}),
       });
     }
     if (!turn.stopReason) continue;

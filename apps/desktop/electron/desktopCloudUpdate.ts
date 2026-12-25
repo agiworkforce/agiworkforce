@@ -23,7 +23,8 @@ export function desktopCloudUpdateFeedUrl(
   return `${CLOUD_APP_ORIGIN}/api/releases/desktop-cloud/update/${architecture}/${encodeURIComponent(currentVersion)}`;
 }
 
-export type DesktopCloudUpdateAvailability = HostUpdateAvailability;
+/** What a check that completed found. One that did not throws the reason. */
+export type DesktopCloudUpdateAvailability = Omit<HostUpdateAvailability, 'failure'>;
 
 interface DesktopCloudReleasePayload {
   version: string;

@@ -111,31 +111,31 @@ revision: "f51d16e747"
 
 ## S4.13
 
-**Work-task home.** A home for agentic work where the user states a goal for an autonomous multi-step (AGI Work) run and can reach their recent work.
+**Work-task home.** A home for tasks where the user states a goal for an autonomous multi-step run and can reach their recent work.
 
 - Status in the code (capability ledger, audit of 2026-09-26 and later updates): Web done, Desktop done, Mobile done, CLI missing, Chrome done
-- Feature: [F004-05 AGI Work tasks, approvals and details](../../20-features/004-signed-in-application-destinations/F004-05-agi-work-tasks-approvals-and-details.md)
+- Feature: [F004-05 Tasks, approvals and details](../../20-features/004-signed-in-application-destinations/F004-05-tasks-approvals-and-details.md)
 
 ## S4.14
 
 **Active-task dashboard.** A dashboard lists the user's active/running work tasks with their live status, filterable from finished ones.
 
 - Status in the code (capability ledger, audit of 2026-09-26 and later updates): Web done, Desktop done, Mobile done, CLI missing, VS Code done, Chrome unverified
-- Feature: [F004-05 AGI Work tasks, approvals and details](../../20-features/004-signed-in-application-destinations/F004-05-agi-work-tasks-approvals-and-details.md)
+- Feature: [F004-05 Tasks, approvals and details](../../20-features/004-signed-in-application-destinations/F004-05-tasks-approvals-and-details.md)
 
 ## S4.15
 
 **Task details and transcript.** Opening one task shows its status, step-by-step activity/transcript, outputs, and any pending decision.
 
 - Status in the code (capability ledger, audit of 2026-09-26 and later updates): Web done, Desktop done, Mobile done, CLI missing, VS Code done, Chrome unverified
-- Feature: [F004-05 AGI Work tasks, approvals and details](../../20-features/004-signed-in-application-destinations/F004-05-agi-work-tasks-approvals-and-details.md)
+- Feature: [F004-05 Tasks, approvals and details](../../20-features/004-signed-in-application-destinations/F004-05-tasks-approvals-and-details.md)
 
 ## S4.16
 
 **Approvals inbox.** An approvals inbox gathers every pending approval across the user's tasks and lets them approve or reject each.
 
 - Status in the code (capability ledger, audit of 2026-09-26 and later updates): Web done, Desktop done, Mobile done, CLI missing, VS Code done, Chrome unverified
-- Feature: [F004-05 AGI Work tasks, approvals and details](../../20-features/004-signed-in-application-destinations/F004-05-agi-work-tasks-approvals-and-details.md)
+- Feature: [F004-05 Tasks, approvals and details](../../20-features/004-signed-in-application-destinations/F004-05-tasks-approvals-and-details.md)
 
 ## S4.17
 

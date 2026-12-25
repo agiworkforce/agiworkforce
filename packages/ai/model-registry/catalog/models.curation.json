@@ -3,6 +3,12 @@
   "lastUpdated": "2026-12-22",
   "verificationLog": [
     {
+      "date": "2026-12-25",
+      "verifiedBy": "official-vision-guides-of-openai-anthropic-google-deepseek-and-qwen-no-live-call",
+      "status": "ADDITION",
+      "notes": "Adds imageInput.tokenRule and documentInput.tokensPerPageImage, what a picture or a page is expected to bill, beside maxInputTokensPerImage, the most it can. The hold of a paid or credit-funded call is sized by the expected figure (apps/web/app/api/llm/v1/chat/completions/lib/step-hold.ts); the Free allowance keeps the maximum. Read on 2026-12-25. OpenAI (https://developers.openai.com/api/docs/guides/images-vision): 32 px patches, ceil(width/32) x ceil(height/32), times 1.2 for the gpt-6-astra and gpt-5.6 rows; low detail fits 512 x 512 px, high detail takes at most 2,500 patches, and an omitted detail is auto, which keeps the original size. gpt-6.3, gpt-6.2 and gpt-6.1 models and gpt-6-luna are not in the table and take the figures of their family (inferred). Anthropic (https://platform.claude.com/docs/en/build-with-claude/vision): 28 px patches, at most 4,784 visual tokens and a long edge of 2,576 px on Claude 4.7 and later; a PDF page's image takes at most 1,568 visual tokens on every model, because the API fits it to the standard tier, and a letter page fills that (https://platform.claude.com/docs/en/build-with-claude/pdf-support). Google (https://aistudio.google.com/docs/media-resolution): Gemini 3 and 4 bill up to 1,120 tokens per image and 560 per PDF page at the default resolution. DeepSeek (https://api-docs.deepseek.com/guides/vision): images are scaled to about 1300 x 1300 px and billed at about 1,024 tokens at most, so one token covers about 41 x 41 px (inferred). Qwen 3.7 and 3.8 (https://www.alibabacloud.com/help/en/model-studio/vision, read 2026-12-01 for the maximum): 32 px per token, 2,560 tokens by default plus 2 markers. xAI, Moonshot (Kimi K3.1 Pro names only an endpoint that counts a request before it is sent) and Z.ai (GLM-5.4, GLM-5.3 Flash) publish no rule; models without one take the default documented in step-hold.ts. No live provider call or token count was made."
+    },
+    {
       "date": "2026-11-29",
       "verifiedBy": "owner-decision-2026-11-29-astra-promotion",
       "status": "VERIFICATION",
@@ -1305,7 +1311,15 @@
           "budgetPath": null
         }
       },
-      "imageInput": { "detailValues": ["low", "high", "original", "auto"] },
+      "imageInput": {
+        "tokenRule": {
+          "patchPixels": 32,
+          "tokensPerPatch": 1.2,
+          "lowDetailMaxEdge": 512,
+          "highDetailMaxTokens": 3000
+        },
+        "detailValues": ["low", "high", "original", "auto"]
+      },
       "endpoints": ["v1/chat/completions", "v1/responses", "v1/batch"],
       "inputModalities": ["text", "image"],
       "deprecation_date": null,
@@ -1392,7 +1406,15 @@
           "budgetPath": null
         }
       },
-      "imageInput": { "detailValues": ["low", "high", "original", "auto"] },
+      "imageInput": {
+        "tokenRule": {
+          "patchPixels": 32,
+          "tokensPerPatch": 1.2,
+          "lowDetailMaxEdge": 512,
+          "highDetailMaxTokens": 3000
+        },
+        "detailValues": ["low", "high", "original", "auto"]
+      },
       "endpoints": ["v1/chat/completions", "v1/responses", "v1/batch"],
       "inputModalities": ["text", "image", "pdf"],
       "deprecation_date": null,
@@ -1479,6 +1501,12 @@
         }
       },
       "imageInput": {
+        "tokenRule": {
+          "patchPixels": 32,
+          "tokensPerPatch": 1.2,
+          "lowDetailMaxEdge": 512,
+          "highDetailMaxTokens": 3000
+        },
         "detailValues": ["low", "high", "original", "auto"],
         "maxInputTokensPerImage": 73800
       },
@@ -1572,6 +1600,12 @@
         }
       },
       "imageInput": {
+        "tokenRule": {
+          "patchPixels": 32,
+          "tokensPerPatch": 1.2,
+          "lowDetailMaxEdge": 512,
+          "highDetailMaxTokens": 3000
+        },
         "detailValues": ["low", "high", "original", "auto"],
         "maxInputTokensPerImage": 73800
       },
@@ -1639,6 +1673,8 @@
       "qualityTier": "best",
       "bestFor": ["Frontier Reasoning", "Complex Agentic Work", "Coding", "Long Documents"],
       "description": "Frontier reasoning for complex agent work.",
+      "imageInput": { "tokenRule": { "patchPixels": 28, "maxTokens": 4784, "maxEdge": 2576 } },
+      "documentInput": { "tokensPerPageImage": 1568 },
       "inputModalities": ["text", "image", "pdf"],
       "deprecation_date": null,
       "reasoning": {
@@ -1718,6 +1754,8 @@
       "bestFor": ["Frontier Coding", "Agentic Workflows", "Computer Use", "Long Documents"],
       "description": "Most capable for hard coding and agent work.",
       "newUntil": "2027-01-23",
+      "imageInput": { "tokenRule": { "patchPixels": 28, "maxTokens": 4784, "maxEdge": 2576 } },
+      "documentInput": { "tokensPerPageImage": 1568 },
       "inputModalities": ["text", "image", "pdf"],
       "deprecation_date": null,
       "reasoning": {
@@ -1798,6 +1836,8 @@
       "bestFor": ["Coding", "Tool Use", "Computer Use", "Agentic Tasks", "Long Documents"],
       "description": "Fast and capable for coding and tool use.",
       "newUntil": "2027-01-23",
+      "imageInput": { "tokenRule": { "patchPixels": 28, "maxTokens": 4784, "maxEdge": 2576 } },
+      "documentInput": { "tokensPerPageImage": 1568 },
       "inputModalities": ["text", "image", "pdf"],
       "deprecation_date": null,
       "reasoning": {
@@ -1879,8 +1919,11 @@
       "bestFor": ["Low Latency", "High Volume", "Tool Use"],
       "description": "Fastest replies for light, high-volume tasks.",
       "inputModalities": ["text", "image", "pdf"],
-      "imageInput": { "maxInputTokensPerImage": 4784 },
-      "documentInput": { "maxPagesPerRequest": 600 },
+      "imageInput": {
+        "tokenRule": { "patchPixels": 28, "maxTokens": 4784, "maxEdge": 2576 },
+        "maxInputTokensPerImage": 4784
+      },
+      "documentInput": { "tokensPerPageImage": 1568, "maxPagesPerRequest": 600 },
       "deprecation_date": null,
       "reasoning": {
         "capable": true,
@@ -2003,6 +2046,8 @@
       "modelType": "multimodal",
       "openWeight": false,
       "license": "proprietary",
+      "imageInput": { "tokenRule": { "tokensPerImage": 1120 } },
+      "documentInput": { "tokensPerPageImage": 560 },
       "inputModalities": ["text", "image", "audio", "video", "pdf"],
       "variantPartner": "gemini-helium",
       "quality": "good",
@@ -2024,7 +2069,7 @@
           "budgetPath": "thinkingConfig.thinkingBudget"
         }
       },
-      "tierPolicy": { "minTier": "basic" },
+      "tierPolicy": { "minTier": "premium" },
       "releasedOverride": "July 21, 2026",
       "lifecycle": {
         "stage": "promoted",
@@ -2245,7 +2290,7 @@
       "imagePerImageCost": 0.0336,
       "pricingNote": "Input $0.25/1M for text, image and video. Output $1.50/1M for text and thinking tokens and $30.00/1M for image tokens: a 1K (1024x1024) image is 1,120 tokens, so $0.0336 per image, half the per-image price of gemini-3.1-flash-image. Batch halves both. Optimised for 1K output across 14 aspect ratios, with no search grounding, caching, function calling or structured output. No free tier. Verified against ai.google.dev/gemini-api/docs/pricing, retrieved 2026-09-04.",
       "reasoning": { "capable": false, "control": "none" },
-      "tierPolicy": { "minTier": "basic" },
+      "tierPolicy": { "minTier": "premium" },
       "costOverride": { "inputCost": 0.25, "outputCost": 30 },
       "contextOverride": 65536,
       "capabilitiesOverride": {
@@ -2303,7 +2348,7 @@
         }
       },
       "costOverride": { "inputCost": 0.3, "outputCost": 1.2, "cached_input": 0.006 },
-      "tierPolicy": { "minTier": "basic" },
+      "tierPolicy": { "minTier": "premium" },
       "contextOverride": 1048576,
       "capabilitiesOverride": {
         "streaming": true,
@@ -2323,6 +2368,7 @@
       "speedOverride": "very-fast",
       "releasedOverride": "September 10, 2026",
       "providerCompatibility": { "forcedToolChoice": false },
+      "imageInput": { "tokenRule": { "patchPixels": 41, "maxTokens": 1024 } },
       "inputModalities": ["text", "image"],
       "lifecycle": {
         "stage": "promoted",
@@ -2339,7 +2385,10 @@
       "openWeight": true,
       "modelType": "multimodal",
       "inputModalities": ["text", "image", "video"],
-      "imageInput": { "maxInputTokensPerImage": 16386 },
+      "imageInput": {
+        "tokenRule": { "patchPixels": 32, "maxTokens": 2562 },
+        "maxInputTokensPerImage": 16386
+      },
       "maxInputTokens": 991808,
       "maxOutputTokens": 131072,
       "quality": "good",
@@ -3000,6 +3049,8 @@
       "modelType": "multimodal",
       "openWeight": false,
       "license": "proprietary",
+      "imageInput": { "tokenRule": { "tokensPerImage": 1120 } },
+      "documentInput": { "tokensPerPageImage": 560 },
       "inputModalities": ["text", "image", "audio", "video", "pdf"],
       "variantPartner": "gemini-3.5-flash-lite",
       "quality": "excellent",
@@ -3070,6 +3121,8 @@
       "modelType": "reasoning",
       "openWeight": false,
       "license": "proprietary",
+      "imageInput": { "tokenRule": { "tokensPerImage": 1120 } },
+      "documentInput": { "tokensPerPageImage": 560 },
       "inputModalities": ["text", "image", "audio", "video", "pdf"],
       "knowledgeCutoff": "2026-03",
       "quality": "excellent",
@@ -3128,6 +3181,8 @@
       "modelType": "multimodal",
       "openWeight": false,
       "license": "proprietary",
+      "imageInput": { "tokenRule": { "tokensPerImage": 1120 } },
+      "documentInput": { "tokensPerPageImage": 560 },
       "inputModalities": ["text", "image", "audio", "video", "pdf"],
       "knowledgeCutoff": "2026-03",
       "quality": "excellent",
@@ -3282,7 +3337,7 @@
           "budgetPath": null
         }
       },
-      "tierPolicy": { "minTier": "basic" },
+      "tierPolicy": { "minTier": "premium" },
       "lifecycle": {
         "stage": "registered",
         "stagedOn": "2026-09-05",
@@ -3297,6 +3352,7 @@
       "provider": "qwen",
       "openWeight": false,
       "modelType": "multimodal",
+      "imageInput": { "tokenRule": { "patchPixels": 32, "maxTokens": 2562 } },
       "inputModalities": ["text", "image", "video"],
       "maxInputTokens": 991808,
       "maxOutputTokens": 131072,
@@ -3323,7 +3379,7 @@
           "budgetPath": null
         }
       },
-      "tierPolicy": { "minTier": "basic" },
+      "tierPolicy": { "minTier": "premium" },
       "costOverride": {
         "inputCost": 0.4,
         "outputCost": 1.6,

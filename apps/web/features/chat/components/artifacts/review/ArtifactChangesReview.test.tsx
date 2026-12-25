@@ -1,6 +1,7 @@
-import { describe, it, expect, beforeEach } from 'vitest';
+import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { fireEvent, render, screen, within } from '@testing-library/react';
 import { ArtifactPreview } from '../ArtifactPreview';
+import { ArtifactChangesReview } from './ArtifactChangesReview';
 import { useArtifactsStore } from '../../../stores/artifacts-store';
 import { buildChangeReview, resolveReview } from '@agiworkforce/artifacts';
 
@@ -20,6 +21,22 @@ describe('reviewing changes one by one', () => {
     expect(resolveReview(review, null)).toBe(BEFORE);
     expect(resolveReview(review, new Set([1]))).toBe(
       '# Plan\n\nWe ship in April. The team is small.',
+    );
+  });
+
+  it('counts one change as one', () => {
+    render(
+      <ArtifactChangesReview
+        previous={BEFORE}
+        next={BEFORE.replace('March', 'April')}
+        fromVersion={1}
+        toVersion={2}
+        onApply={vi.fn()}
+        onClose={vi.fn()}
+      />,
+    );
+    expect(screen.getByRole('status')).toHaveTextContent(
+      'Version 2 against version 1: 1 change, keeping 1',
     );
   });
 

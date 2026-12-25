@@ -861,7 +861,7 @@ Entry point: Schedules page Size of the work: small.
 - Comparison list ids: M10, MP51, WP119, WP28
 - Code: `packages/contracts/types/src/billing-catalog.ts:593`; `apps/web/db/neon/0301_routine_credit_cap.sql`
 
-**Gap.** Mobile does not show or enforce the cap; Free's Basic card does not list scheduled tasks.
+**Gap.** Mobile does not show or enforce the cap.
 
 **Acceptance criteria**
 

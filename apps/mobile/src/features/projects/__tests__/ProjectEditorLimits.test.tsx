@@ -17,7 +17,7 @@ jest.mock('lucide-react-native', () => {
 
 import React from 'react';
 import { Dimensions } from 'react-native';
-import { render, screen, within } from '@testing-library/react-native';
+import { fireEvent, render, screen, within } from '@testing-library/react-native';
 import { TextScaleBoundary } from '@/src/shared/components/TextScaleBoundary';
 import { HEADER_TEXT_SCALE_LIMIT } from '@/src/ui/theme/tokens';
 import { LARGEST_IOS_TEXT_SCALE, setTextScale } from '@/test-utils/textScale';
@@ -26,6 +26,7 @@ import {
   PROJECT_INSTRUCTIONS_MAX_LENGTH,
   PROJECT_NAME_MAX_LENGTH,
 } from '@agiworkforce/cloud-contracts';
+import { PROJECT_TEMPLATES } from '@agiworkforce/types';
 import { ProjectEditorModal } from '../components/ProjectEditorModal';
 import type { ProjectEditor } from '../useProjectEditor';
 
@@ -101,5 +102,36 @@ describe('the New Project header at large text sizes', () => {
     } finally {
       setTextScale(startingScale);
     }
+  });
+});
+
+describe('the Start from chips', () => {
+  const [first, second] = PROJECT_TEMPLATES.filter((template) => template.id !== 'blank');
+
+  it('fill empty fields and fields that still hold another template', () => {
+    const editor = {
+      ...editorStub(),
+      formDescription: first!.description,
+      formInstructions: '',
+    };
+    render(<ProjectEditorModal editor={editor} />);
+    fireEvent.press(screen.getByLabelText(`Start from ${second!.label}`));
+
+    expect(editor.setFormDescription).toHaveBeenCalledWith(second!.description);
+    expect(editor.setFormInstructions).toHaveBeenCalledWith(second!.instructions);
+  });
+
+  it('never replace a description or instructions the person typed', () => {
+    const editor = {
+      ...editorStub(),
+      formDescription: 'My own description',
+      formInstructions: 'My own instructions',
+    };
+    render(<ProjectEditorModal editor={editor} />);
+    fireEvent.press(screen.getByLabelText(`Start from ${second!.label}`));
+
+    expect(editor.setSelectedTemplateId).toHaveBeenCalledWith(second!.id);
+    expect(editor.setFormDescription).not.toHaveBeenCalled();
+    expect(editor.setFormInstructions).not.toHaveBeenCalled();
   });
 });

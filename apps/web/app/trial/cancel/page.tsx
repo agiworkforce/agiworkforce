@@ -1,6 +1,6 @@
 import type { Metadata } from 'next';
-import type { CSSProperties } from 'react';
-import { Button, ButtonRow, Prose, Section } from '@/features/marketing/components/system';
+import { Action } from '@/features/site/components/Action';
+import { EntryCard, EntryPage } from '@/features/site/entry/EntryPage';
 import { buildMetadata } from '@/lib/seo/metadata';
 import { getNeonDb } from '@/lib/server/neon-db';
 import { TRIAL_CANCEL_PATH } from '@/lib/services/trial-cancel-link';
@@ -20,18 +20,6 @@ export const metadata: Metadata = {
   referrer: 'no-referrer',
 };
 
-const STATEMENT_MAX_WIDTH = '32rem';
-
-const statementStyle: CSSProperties = {
-  display: 'flex',
-  flexDirection: 'column',
-  alignItems: 'center',
-  textAlign: 'center',
-  gap: 'var(--agi-space-5)',
-  maxWidth: STATEMENT_MAX_WIDTH,
-  marginInline: 'auto',
-};
-
 function firstValue(value: string | string[] | undefined): string | null {
   return (Array.isArray(value) ? value[0] : value) ?? null;
 }
@@ -42,24 +30,20 @@ function TrialStatus({ trial }: { trial: Exclude<TrialCancellation, { state: 'tr
   const ended = trial.state === 'ended';
   return (
     <>
-      <div>
-        <h1 className="agi-ds-h1">
-          {ended ? 'This trial has already ended.' : 'This link has expired.'}
-        </h1>
-      </div>
-      <Prose>
+      <h1 className="s-h2">{ended ? 'This trial has already ended.' : 'This link has expired.'}</h1>
+      <p className="s-copy">
         {ended
           ? 'A trial can be cancelled from its reminder link only until it ends. To change or cancel your plan now, sign in and open Settings > Billing.'
           : 'Cancel links work until the trial ends. Sign in to see your plan and cancel it in Settings > Billing.'}
-      </Prose>
-      <ButtonRow>
-        <Button href="/settings/billing">Manage your plan</Button>
+      </p>
+      <div className="s-actions">
+        <Action href="/settings/billing">Manage your plan</Action>
         {ended ? (
-          <Button href="/refund-policy" variant="secondary">
+          <Action href="/refund-policy" kind="line">
             Refund policy
-          </Button>
+          </Action>
         ) : null}
-      </ButtonRow>
+      </div>
     </>
   );
 }
@@ -73,18 +57,14 @@ export default async function TrialCancelPage({
   const trial = await readTrialCancellation(getNeonDb, token);
 
   return (
-    <div data-design="agi" className="agi-ds-page">
-      <main id="main-content">
-        <Section size="sm">
-          <div style={statementStyle} aria-live="polite">
-            {trial.state === 'trialing' ? (
-              <TrialCancelControls token={trial.token} plan={trial.plan} endsOn={trial.endsOn} />
-            ) : (
-              <TrialStatus trial={trial} />
-            )}
-          </div>
-        </Section>
-      </main>
-    </div>
+    <EntryPage>
+      <EntryCard live>
+        {trial.state === 'trialing' ? (
+          <TrialCancelControls token={trial.token} plan={trial.plan} endsOn={trial.endsOn} />
+        ) : (
+          <TrialStatus trial={trial} />
+        )}
+      </EntryCard>
+    </EntryPage>
   );
 }

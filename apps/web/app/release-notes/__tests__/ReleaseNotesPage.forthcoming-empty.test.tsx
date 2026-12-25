@@ -4,9 +4,6 @@ import { describe, expect, it, vi } from 'vitest';
 type SurfaceStatusModule = typeof import('@/lib/surface-status');
 
 vi.mock('@shared/components/layout/Header', () => ({ Header: () => null }));
-vi.mock('@/features/marketing/components/MarketingFooter', () => ({
-  MarketingFooter: () => null,
-}));
 vi.mock('@/lib/surface-status', async (importOriginal) => ({
   ...(await importOriginal<SurfaceStatusModule>()),
   UNRELEASED_SURFACES: [],
@@ -23,7 +20,7 @@ describe('/release-notes once every surface is released', () => {
     expect(screen.queryByRole('heading', { name: 'Forthcoming.' })).toBeNull();
     expect(screen.queryByRole('list', { name: 'Forthcoming' })).toBeNull();
     expect(document.body.textContent).not.toMatch(/forthcoming/i);
-    expect(screen.getByRole('list', { name: 'Releases' })).toBeTruthy();
+    expect(screen.getByRole('region', { name: 'Releases, newest first.' })).toBeTruthy();
     expect(document.body.textContent).toContain(
       'Work on a surface with no published release is marked not yet released.',
     );

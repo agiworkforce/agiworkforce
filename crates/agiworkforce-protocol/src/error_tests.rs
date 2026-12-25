@@ -59,7 +59,7 @@ fn usage_limit_reached_error_formats_plus_plan() {
     };
     assert_eq!(
         err.to_string(),
-        "You've hit your usage limit. Switch to a local model or your own provider key (BYOK), or join the managed cloud waitlist or try again later."
+        "You've hit your usage limit. Switch to a local model or your own provider key, or join the managed cloud waitlist or try again later."
     );
 }
 
@@ -176,7 +176,7 @@ fn usage_limit_reached_error_formats_free_plan() {
     };
     assert_eq!(
         err.to_string(),
-        "You've hit your usage limit. Switch to a local model or your own provider key (BYOK), or join the managed cloud waitlist or try again later."
+        "You've hit your usage limit. Switch to a local model or your own provider key, or join the managed cloud waitlist or try again later."
     );
 }
 
@@ -190,7 +190,7 @@ fn usage_limit_reached_error_formats_go_plan() {
     };
     assert_eq!(
         err.to_string(),
-        "You've hit your usage limit. Switch to a local model or your own provider key (BYOK), or join the managed cloud waitlist or try again later."
+        "You've hit your usage limit. Switch to a local model or your own provider key, or join the managed cloud waitlist or try again later."
     );
 }
 
@@ -296,7 +296,7 @@ fn usage_limit_reached_error_formats_pro_plan_with_reset() {
             promo_message: None,
         };
         let expected = format!(
-            "You've hit your usage limit. Switch to a local model or your own provider key (BYOK), or join the managed cloud waitlist or try again at {expected_time}."
+            "You've hit your usage limit. Switch to a local model or your own provider key, or join the managed cloud waitlist or try again at {expected_time}."
         );
         assert_eq!(err.to_string(), expected);
     });
@@ -479,7 +479,7 @@ fn usage_limit_reached_includes_hours_and_minutes() {
             promo_message: None,
         };
         let expected = format!(
-            "You've hit your usage limit. Switch to a local model or your own provider key (BYOK), or join the managed cloud waitlist or try again at {expected_time}."
+            "You've hit your usage limit. Switch to a local model or your own provider key, or join the managed cloud waitlist or try again at {expected_time}."
         );
         assert_eq!(err.to_string(), expected);
     });

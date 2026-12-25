@@ -9,7 +9,7 @@ area: "110"
 ---
 # Chrome · 110. Cross-product experiences to include in the product map
 
-6 items. For each one: find it in the app, do it like a person, compare what you see with **Expected**, then record the result in `results/chrome/results.csv` under the same ID.
+6 items. Expected behaviour and where to find it; the test steps are in [docs/qa](../../../../docs/qa/INDEX.md). Compare what you see with **Expected**, then record the result in `results/chrome/results.csv` under the same ID.
 
 The line **Code** says what the code audit found and whether the code it pointed to is still there today. It is not proof that the feature works.
 
@@ -42,13 +42,6 @@ The line **Code** says what the code audit found and whether the code it pointed
 - **Code:** done. Evidence moved: apps/extension/src/side_panel.ts:7359 (quoted code not found in the file now); apps/extension/src/side_panel.ts:7365 (quoted code not found in the file now); apps/extension/src/features/cloud-bridge/conversationSync.ts:357
 - **Where to find it:** Chat composer > type @ > Projects heading > click the project row (the row says 'Start the chat in this project'); then check the header chip 'Project · <name>' (labels found in the code)
 - **Needs:** a signed-in account with at least one project
-- **Steps:**
-  1. Sign in and make sure the account has at least one project.
-  2. Click the chat box at the bottom of the side panel and type @.
-  3. Look for the menu labelled 'Tabs and projects' with a 'Projects' heading.
-  4. Click your project name (second line 'Start the chat in this project').
-  5. Look for the header chip 'Project · <name>' above the chat.
-  6. Ask a question that depends on the project's instructions or sources and compare the answer with Expected.
 
 ## S110.26 Usage exhaustion → alternative eligible path.
 
@@ -56,12 +49,6 @@ The line **Code** says what the code audit found and whether the code it pointed
 - **Code:** done. Evidence present: apps/extension/src/side_panel.ts:9751; apps/extension/src/features/side-panel/bubbles.ts:319
 - **Where to find it:** Chat, under the message 'Your Managed Cloud usage limit has been reached.' > click 'Add credits' (or the other recovery label shown), which opens the AGI web app in a new tab. A failed reply can also show 'Switch model', which opens the model picker. (labels found in the code)
 - **Needs:** an account whose usage is used up
-- **Steps:**
-  1. Use an account whose usage is used up, then send a message in the side panel chat.
-  2. Read the message that says 'Your Managed Cloud usage limit has been reached.' and the button beside it.
-  3. Click the button, for example 'Add credits', and note that a new tab opens to the AGI web page.
-  4. If a reply shows the 'Switch model' button, click it and check whether the model picker opens with a model you can pick.
-  5. Compare with Expected: one step to an eligible alternative, reset wait or purchase.
 
 ## S110.28 Published output → versioned update.
 

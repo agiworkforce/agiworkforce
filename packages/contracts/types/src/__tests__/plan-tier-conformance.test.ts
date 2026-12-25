@@ -108,6 +108,7 @@ const UNNAMED_SAMPLE_IDS = [
 ] as const;
 
 const ADDITIONAL_SPELLINGS: readonly { spelling: string; kind: string }[] = [
+  { spelling: 'basic', kind: 'removed' },
   { spelling: 'hobby', kind: 'retired' },
   { spelling: 'pro_plus', kind: 'retired' },
   { spelling: 'max_20x', kind: 'retired' },
@@ -237,7 +238,7 @@ function mediaOf(granted: Json): Json {
 }
 
 function sameDefaultsAs(spelling: string): Json {
-  const accessTiers = ['free', 'basic', 'premium', 'max', 'enterprise'];
+  const accessTiers = ['free', 'premium', 'max', 'enterprise'];
   return DEFAULT_MODEL_KINDS.map((kind) => {
     const defaultModel = getDefaultModelFor(spelling, kind);
     return {

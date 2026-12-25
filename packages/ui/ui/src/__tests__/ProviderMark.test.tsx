@@ -1,6 +1,6 @@
 import { cleanup, render } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
-import { siLmstudio, siZdotai } from 'simple-icons';
+import { siClaude, siLmstudio, siZdotai } from 'simple-icons';
 import { readFileSync, statSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -8,7 +8,7 @@ import { spawnSync } from 'node:child_process';
 import process from 'node:process';
 
 import { ProviderMark, hasProviderMark } from '../ProviderMark';
-import { providerMarkPath } from '../provider-mark-paths';
+import { providerMarkColor, providerMarkPath } from '../provider-mark-paths';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../../../../..');
 const PROVIDERS = [
@@ -19,6 +19,15 @@ const PROVIDERS = [
 afterEach(cleanup);
 
 describe('official provider marks', () => {
+  it('gives a mark its official colour, and leaves black marks to the ink around them', () => {
+    expect(providerMarkColor('anthropic')).toBe(`#${siClaude.hex}`);
+    expect(providerMarkColor('ANTHROPIC')).toBe(`#${siClaude.hex}`);
+    expect(providerMarkColor('zhipu')).toBeUndefined();
+    expect(providerMarkColor('moonshot')).toBeUndefined();
+    expect(providerMarkColor('openai')).toBeUndefined();
+    expect(providerMarkColor('not-a-provider')).toBeUndefined();
+  });
+
   it.each(PROVIDERS)('gives %s its official path to surfaces without React', (id, icon) => {
     expect(providerMarkPath(id)).toBe(icon.path);
     expect(providerMarkPath(id.toUpperCase())).toBe(icon.path);

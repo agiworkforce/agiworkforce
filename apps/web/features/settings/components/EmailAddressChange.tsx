@@ -48,6 +48,7 @@ const accountSchema = z.object({
   subject: z.string().trim().min(1).max(255),
   sessionId: z.string().trim().min(1).max(255),
 });
+const refusalSchema = z.object({ error: z.object({ code: z.literal('VALIDATION_ERROR') }) });
 const UNCERTAIN =
   'We could not confirm the complete email change outcome. An address may have been added, removed, or made primary. Check your account email and sign-in methods before starting another change.';
 
@@ -269,6 +270,19 @@ function OwnedEmailAddressChange({
     );
     intent.request.assertCurrent();
     if (!response.ok) {
+      // An add is refused with VALIDATION_ERROR only before anything on the account changes.
+      const refusal: unknown =
+        method === 'POST'
+          ? await response
+              .clone()
+              .json()
+              .catch(() => null)
+          : null;
+      intent.request.assertCurrent();
+      if (refusalSchema.safeParse(refusal).success) {
+        intent.dispatched = false;
+        owner.pendingWrite = false;
+      }
       const message = await readFailure(response, 'The email change could not be completed.');
       intent.request.assertCurrent();
       throw new Error(message);

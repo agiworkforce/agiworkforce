@@ -1,6 +1,7 @@
 import { PRODUCT_NAMES } from '@agiworkforce/types';
 import * as vscode from 'vscode';
 import { patchAccountPreferences, readAccountPreferences } from '../utils/accountPreferences';
+import { connectionFailureMessage } from '../utils/accountRefusal';
 
 const MEMORY_NAMESPACE = 'memory';
 const EXCLUDED_TERMS_KEY = 'excludedTerms';
@@ -16,7 +17,9 @@ function readTerms(namespace: Record<string, unknown>): string[] {
 }
 
 function failure(error: unknown): string {
-  return error instanceof Error ? error.message : String(error);
+  return (
+    connectionFailureMessage(error) ?? (error instanceof Error ? error.message : String(error))
+  );
 }
 
 export async function manageMemoryExclusions(secrets: vscode.SecretStorage): Promise<void> {

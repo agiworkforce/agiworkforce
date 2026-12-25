@@ -42,7 +42,6 @@ interface MockSubscription {
 }
 
 const PLAN_LABEL = {
-  basic: getBillingPlanPricing('basic').label,
   max: getBillingPlanPricing('max').label,
   premium: getBillingPlanPricing('premium').label,
 } as const;
@@ -145,12 +144,12 @@ describe('BillingSection', () => {
     expect(screen.getByTestId('service-notices')).toHaveAttribute('data-scope', 'billing');
   });
 
-  it('names no multiple of Basic and no private ledger values on Premium', async () => {
+  it('names no usage multiple and no private ledger values on Premium', async () => {
     global.fetch = vi.fn(async () => ({ ok: true, json: async () => ({}) }) as Response);
 
     render(<BillingSection />);
 
-    expect(screen.queryByText(/more usage than Basic/)).toBeNull();
+    expect(screen.queryByText(/more usage than/)).toBeNull();
     expect(screen.queryByText('Credit balance')).toBeNull();
     expect(screen.queryByText("Today's usage")).toBeNull();
     expect(screen.queryByText('$12.00')).toBeNull();
@@ -200,7 +199,6 @@ describe('BillingSection', () => {
     // Apple-billed account does make.
     expect(fetchMock).not.toHaveBeenCalledWith('/api/billing/payment-methods', expect.anything());
     expect(fetchMock).not.toHaveBeenCalledWith('/api/billing/invoices', expect.anything());
-    expect(fetchMock).not.toHaveBeenCalledWith('/api/billing/overage', expect.anything());
     expect(fetchMock).toHaveBeenCalledWith('/api/billing/credit-history', {
       credentials: 'include',
     });
@@ -410,7 +408,6 @@ describe('BillingSection', () => {
       expect.anything(),
     );
     expect(global.fetch).not.toHaveBeenCalledWith('/api/billing/invoices', expect.anything());
-    expect(global.fetch).not.toHaveBeenCalledWith('/api/billing/overage', expect.anything());
     expect(global.fetch).toHaveBeenCalledWith('/api/billing/credit-history', {
       credentials: 'include',
     });
@@ -468,16 +465,16 @@ describe('BillingSection', () => {
     render(<BillingSection />);
 
     const packs = within(screen.getByRole('group', { name: 'Credit pack' }));
-    expect(packs.getByRole('radio', { name: '1,000 credits $20' })).toBeChecked();
-    expect(packs.getByRole('radio', { name: '2,500 credits Save 5% $47.50' })).toBeTruthy();
-    expect(packs.getByRole('radio', { name: '5,000 credits Save 10% $90' })).toBeTruthy();
-    expect(packs.getByRole('radio', { name: '12,500 credits Save 20% $200' })).toBeTruthy();
-    expect(packs.getByRole('radio', { name: '50,000 credits Save 30% $700' })).toBeTruthy();
+    expect(packs.getByRole('radio', { name: '800 credits $10' })).toBeChecked();
+    expect(packs.getByRole('radio', { name: '1,600 credits $20' })).toBeTruthy();
+    expect(packs.getByRole('radio', { name: '4,000 credits Save 5% $47.50' })).toBeTruthy();
+    expect(packs.getByRole('radio', { name: '8,000 credits Save 10% $90' })).toBeTruthy();
+    expect(packs.getByRole('radio', { name: '20,000 credits Save 10% $225' })).toBeTruthy();
 
-    expect(screen.getByRole('button', { name: 'Buy 1,000 credits' })).toBeEnabled();
+    expect(screen.getByRole('button', { name: 'Buy 800 credits' })).toBeEnabled();
 
-    fireEvent.click(packs.getByRole('radio', { name: '12,500 credits Save 20% $200' }));
-    fireEvent.click(screen.getByRole('button', { name: 'Buy 12,500 credits' }));
+    fireEvent.click(packs.getByRole('radio', { name: '20,000 credits Save 10% $225' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Buy 20,000 credits' }));
     await waitFor(() => expect(billingMocks.startTopUpCheckout).toHaveBeenCalledWith(250));
     expect(billingMocks.startTopUpCheckout).toHaveBeenCalledTimes(1);
   });
@@ -492,7 +489,7 @@ describe('BillingSection', () => {
     expect(block.getAttribute('style')).toBeNull();
   });
 
-  it('prices an Other amount at its bracket and refuses one outside whole dollars from $20 to $1,000', async () => {
+  it('prices an Other amount at its bracket and refuses one outside whole dollars from $10 to $1,000', async () => {
     global.fetch = vi.fn(async () => ({ ok: true, json: async () => ({}) }) as Response);
     billingMocks.startTopUpCheckout.mockResolvedValue(undefined);
     render(<BillingSection />);
@@ -500,15 +497,15 @@ describe('BillingSection', () => {
     fireEvent.click(screen.getByRole('radio', { name: 'Other amount' }));
     const amount = screen.getByRole('spinbutton', { name: 'Amount in US dollars' });
 
-    for (const refused of ['19', '1001', '20.5']) {
+    for (const refused of ['9', '1001', '20.5']) {
       fireEvent.change(amount, { target: { value: refused } });
-      expect(screen.getByText('Whole dollars from $20 to $1,000')).toBeTruthy();
+      expect(screen.getByText('Whole dollars from $10 to $1,000')).toBeTruthy();
       expect(screen.getByRole('button', { name: 'Buy credits' })).toBeDisabled();
     }
 
     fireEvent.change(amount, { target: { value: '60' } });
-    expect(screen.getByText('3,000 credits for $57, save 5%')).toBeTruthy();
-    fireEvent.click(screen.getByRole('button', { name: 'Buy 3,000 credits' }));
+    expect(screen.getByText('4,800 credits for $57, save 5%')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Buy 4,800 credits' }));
     await waitFor(() => expect(billingMocks.startTopUpCheckout).toHaveBeenCalledWith(60));
   });
 
@@ -546,6 +543,128 @@ describe('BillingSection', () => {
     expect(block.getByRole('link', { name: 'Compare plans' })).toHaveAttribute('href', '/pricing');
   });
 
+  it('sells packs on Free once credits without a plan are released, and says what buying does', async () => {
+    mockSubscription = {
+      tier: 'free',
+      display_name: 'Free',
+      status: 'active',
+      current_period_end: null,
+    };
+    global.fetch = vi.fn(async (input: RequestInfo | URL) => {
+      const body = String(input).includes('/api/billing/overage')
+        ? { enabled: true, available_microusd: 1_000_000, self_serve: true, on_hold: true }
+        : {};
+      return { ok: true, json: async () => body } as Response;
+    });
+    render(<BillingSection />);
+
+    expect(await screen.findByRole('radio', { name: '800 credits $10' })).toBeChecked();
+    const block = within(screen.getByRole('region', { name: 'Buy credits' }));
+    expect(
+      block.getByText(/You stay on Free and nothing renews\. Buying turns credits on/),
+    ).toBeTruthy();
+    expect(screen.getByText('Use credits on Free')).toBeTruthy();
+    expect(screen.getByText(/on hold while we check a purchase/)).toBeTruthy();
+  });
+
+  describe('what a person has paid for, whatever is on sale', () => {
+    const RECEIPT = {
+      id: 'pi_1',
+      createdAt: '2026-12-20T10:00:00.000Z',
+      credits: 800,
+      amountCents: 1_000,
+      refundedCents: 0,
+      currency: 'usd',
+      status: 'paid',
+      receiptUrl: 'https://pay.example/receipt/1',
+      autoReload: false,
+    };
+
+    function onFree() {
+      mockSubscription = {
+        tier: 'free',
+        display_name: 'Free',
+        status: 'active',
+        current_period_end: null,
+      };
+    }
+
+    function serve(answers: Record<string, unknown>) {
+      global.fetch = vi.fn(async (input: RequestInfo | URL) => {
+        const path = Object.keys(answers).find((route) => String(input).includes(route));
+        const body = path ? answers[path] : { receipts: [], refunds: [] };
+        return {
+          ok: body !== null,
+          status: body === null ? 503 : 200,
+          json: async () => body,
+        } as Response;
+      });
+    }
+
+    it('keeps a Free buyer’s balance and its switch once credits are off sale again', async () => {
+      onFree();
+      serve({
+        '/api/billing/overage': { enabled: true, available_microusd: 1_000_000, self_serve: false },
+      });
+      render(<BillingSection />);
+
+      expect(
+        await screen.findByText(/Free cannot spend credits right now\..* available\./),
+      ).toBeTruthy();
+      expect(screen.getByRole('switch', { name: 'Use credits on Free' })).toBeChecked();
+      expect(screen.getByText('Credit packs are available on paid plans.')).toBeTruthy();
+    });
+
+    it('shows a Free buyer the receipts of the credits they bought', async () => {
+      onFree();
+      serve({
+        '/api/billing/receipts': { receipts: [RECEIPT] },
+        '/api/billing/refunds': { refunds: [] },
+      });
+      render(<BillingSection />);
+
+      const purchases = within(await screen.findByRole('region', { name: 'Credit purchases' }));
+      expect(purchases.getByRole('link', { name: 'View receipt' })).toHaveAttribute(
+        'href',
+        RECEIPT.receiptUrl,
+      );
+    });
+
+    it('keeps the credits of an account whose plan is paid through an app store', async () => {
+      mockSubscription.subscription_source = 'apple';
+      serve({
+        '/api/billing/overage': { enabled: true, available_microusd: 1_000_000, self_serve: true },
+        '/api/billing/receipts': { receipts: [RECEIPT] },
+        '/api/billing/refunds': { refunds: [] },
+      });
+      render(<BillingSection />);
+
+      expect(await screen.findByText(/when a usage limit stops you\. .* available\./)).toBeTruthy();
+      expect(await screen.findByRole('link', { name: 'View receipt' })).toBeTruthy();
+    });
+
+    it('says nothing of purchases or a balance to a Free account that never bought any', async () => {
+      onFree();
+      serve({
+        '/api/billing/overage': { enabled: false, available_microusd: 0, self_serve: false },
+      });
+      render(<BillingSection />);
+
+      await screen.findByText('No credit activity yet.');
+      expect(screen.queryByRole('region', { name: 'Credit purchases' })).toBeNull();
+      expect(screen.queryByRole('switch')).toBeNull();
+    });
+
+    it('admits a balance it could not read instead of leaving it out', async () => {
+      onFree();
+      serve({ '/api/billing/overage': null });
+      render(<BillingSection />);
+
+      expect(await screen.findByText(/Your credit balance could not be read\./)).toBeTruthy();
+      expect(screen.queryByRole('switch')).toBeNull();
+    });
+  });
+
   it('keeps failed billing detail requests distinct from honest empty states', async () => {
     global.fetch = vi.fn(async (input: RequestInfo | URL) => {
       const url = String(input);
@@ -562,8 +681,8 @@ describe('BillingSection', () => {
       await screen.findByText('Something went wrong on our side. Try again shortly.'),
     ).toBeTruthy();
     expect(
-      await screen.findByText('Your session has expired. Sign in again to continue.'),
-    ).toBeTruthy();
+      (await screen.findAllByText('Your session has expired. Sign in again to continue.')).length,
+    ).toBeGreaterThan(0);
     expect(screen.queryByText('No card on file')).toBeNull();
     expect(
       screen.queryByText(

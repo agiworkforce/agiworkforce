@@ -23,12 +23,6 @@ const OWNER_COUNTS = {
     file_upload: [5, 25],
     deep_research: [0, 0],
   },
-  basic: {
-    image_generation: [10, 50],
-    web_search: [100, 500],
-    file_upload: [25, 125],
-    deep_research: [5, 10],
-  },
   premium: {
     image_generation: [40, 200],
     web_search: [400, 2_000],
@@ -107,18 +101,10 @@ describe('per-plan feature counts', () => {
     }
   });
 
-  it('opens images and Deep Research from Basic up, and keeps Free out of both', () => {
+  it('opens images and Deep Research from Premium up, and keeps Free out of both', () => {
     for (const capability of ['image_generation', 'deep_research'] as const) {
       expect(canUseBillingPlanCapability('free', capability)).toBe(false);
-      for (const plan of [
-        'basic',
-        'premium',
-        'max',
-        'ultra',
-        'team',
-        'team_premium',
-        'enterprise',
-      ]) {
+      for (const plan of ['premium', 'max', 'ultra', 'team', 'team_premium', 'enterprise']) {
         expect(canUseBillingPlanCapability(plan, capability), `${plan} ${capability}`).toBe(true);
       }
     }
@@ -130,7 +116,6 @@ describe('per-plan feature counts', () => {
       return [limits.maxConcurrentTurns, limits.maxScheduledTasks, limits.knowledgeStorageBytes];
     };
     expect(row('free')).toEqual([1, 0, 500 * 1024 ** 2]);
-    expect(row('basic')).toEqual([1, 0, 5 * GIB]);
     expect(row('premium')).toEqual([4, 10, 20 * GIB]);
     // Storage stays at what STORAGE_COST_SHARE_OF_PRICE funds: 100 and 200 GB
     // would exceed the share Max and Ultra prices pay for.
@@ -174,36 +159,36 @@ describe('count windows', () => {
 
 describe('exhaustedPlanCount', () => {
   const now = new Date('2026-12-02T15:30:00.000Z');
-  const limits = getPlanFeatureCountLimits('basic', 'image_generation');
+  const limits = getPlanFeatureCountLimits('premium', 'image_generation');
 
   it('admits while every window has room', () => {
-    expect(exhaustedPlanCount(limits, () => 9, now)).toBeNull();
+    expect(exhaustedPlanCount(limits, () => 39, now)).toBeNull();
   });
 
   it('refuses the use that would pass a window, counting what it adds', () => {
-    expect(exhaustedPlanCount(limits, () => 8, now, 3)).toMatchObject({
+    expect(exhaustedPlanCount(limits, () => 38, now, 3)).toMatchObject({
       window: 'day',
-      limit: 10,
-      used: 8,
+      limit: 40,
+      used: 38,
     });
   });
 
   it('names the window that reopens last when several are full', () => {
-    const refusal = exhaustedPlanCount(limits, (window) => (window === 'day' ? 10 : 50), now);
-    expect(refusal).toMatchObject({ window: 'week', limit: 50 });
+    const refusal = exhaustedPlanCount(limits, (window) => (window === 'day' ? 40 : 200), now);
+    expect(refusal).toMatchObject({ window: 'week', limit: 200 });
     expect(refusal?.resetsAt.toISOString()).toBe('2026-12-07T00:00:00.000Z');
   });
 });
 
 describe('planCountLimitMessage', () => {
   it('says what the plan includes, that it is used, and when it starts again, without an upgrade', () => {
-    const message = planCountLimitMessage('basic', 'image_generation', {
+    const message = planCountLimitMessage('premium', 'image_generation', {
       window: 'day',
-      limit: 10,
+      limit: 40,
       resetsAt: new Date('2026-12-03T00:00:00.000Z'),
     });
     expect(message).toBe(
-      'Basic plans include 10 images a day, and today’s are used. More are available on Thursday, 3 December at 00:00 UTC.',
+      'Premium plans include 40 images a day, and today’s are used. More are available on Thursday, 3 December at 00:00 UTC.',
     );
     expect(message.toLowerCase()).not.toContain('upgrade');
   });

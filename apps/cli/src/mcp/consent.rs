@@ -1642,6 +1642,9 @@ pub(crate) fn grant_approval(
 /// name both use, as the loader reads them.
 pub(crate) fn project_servers(project: &Path) -> HashMap<String, McpServerConfig> {
     let mut servers = HashMap::new();
+    if crate::trust::withholds_folder_content(project) {
+        return servers;
+    }
     for filename in PROJECT_CONFIG_FILES {
         super::load_mcp_config_file_into(&project.join(filename), &mut servers, true);
     }

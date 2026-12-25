@@ -10,6 +10,7 @@ export const GUEST_CHAT_ENV_VARS = {
   globalSpendMicrousdPerDay: 'GUEST_CHAT_GLOBAL_SPEND_MICROUSD_PER_DAY',
   maxMessages: 'GUEST_CHAT_MAX_MESSAGES',
   maxMessageChars: 'GUEST_CHAT_MAX_MESSAGE_CHARS',
+  maxHistoryChars: 'GUEST_CHAT_MAX_HISTORY_CHARS',
   maxOutputTokens: 'GUEST_CHAT_MAX_OUTPUT_TOKENS',
   turnTimeoutMs: 'GUEST_CHAT_TURN_TIMEOUT_MS',
 } as const;
@@ -23,6 +24,7 @@ export const GuestChatConfigSchema = z
     globalSpendMicrousdPerDay: z.coerce.number().int().min(0).default(1_000_000),
     maxMessages: z.coerce.number().int().min(1).max(200).default(40),
     maxMessageChars: z.coerce.number().int().min(1).max(100_000).default(8_000),
+    maxHistoryChars: z.coerce.number().int().min(1).max(400_000).default(64_000),
     maxOutputTokens: z.coerce.number().int().min(64).max(32_000).default(2_048),
     turnTimeoutMs: z.coerce.number().int().min(5_000).max(600_000).default(120_000),
   })

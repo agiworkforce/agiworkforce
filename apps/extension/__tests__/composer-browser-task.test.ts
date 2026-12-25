@@ -154,6 +154,7 @@ interface HarnessAPI {
     owner: { accountId: string; authIncarnation: string } | null,
   ): boolean;
   adoptLiveComposerRunsAtBoot(expectedGeneration: number): Promise<void>;
+  startReviewedPlan(text: string): void;
 }
 
 function harness(activePersistenceEntry?: {
@@ -179,7 +180,6 @@ function harness(activePersistenceEntry?: {
     isStreaming: false,
     currentStreamId: null as string | null,
     quickMode: false,
-    workMode: 'chat' as 'chat' | 'agiwork',
     temporaryChat: false,
     pendingPageContext: null,
     needsMessageRebuild: false,
@@ -408,6 +408,15 @@ function harness(activePersistenceEntry?: {
        applyChatToolsResolved, detachOpenChatStream, recordBrowserActivity,
        detachedCount: () => detachedChatStreams.size, chatStreamIsLive,
        adoptLiveComposerRunsAtBoot,
+       startReviewedPlan: (text) => {
+         const userMsg = { id: 'plan-user', role: 'user', content: text, timestamp: 1 };
+         _ctx.messages.push(userMsg);
+         dispatchTurn(
+           userMsg,
+           { prompt: text, pageText: null, images: [], files: [], agiWorkPlan: ['Find it'] },
+           false,
+         );
+       },
        getRun: () => openComposerBrowserRun(),
        getRuns: () => [...composerBrowserRuns.values()]};`,
     { compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.None } },
@@ -447,12 +456,11 @@ describe('browser tasks from the real composer functions', () => {
     vi.unstubAllGlobals();
   });
 
-  it('waits for an account chat before sending the first AGI Work turn', async () => {
+  it('waits for an account chat before starting a reviewed plan', async () => {
     const h = harness();
-    h.context.workMode = 'agiwork';
     const pending = deferred<boolean>();
     h.dependencies.ensureChatInAccount.mockReturnValue(pending.promise);
-    h.api.sendMessage('Return the QA token.');
+    h.api.startReviewedPlan('Return the QA token.');
     await settle();
     expect(h.dependencies.ensureChatInAccount).toHaveBeenCalledOnce();
     expect(h.dependencies.pendingManagedAdmissions.has('chat-stream')).toBe(true);
@@ -467,11 +475,10 @@ describe('browser tasks from the real composer functions', () => {
     expect(h.admissionAtSend).toEqual([false]);
   });
 
-  it('does not send AGI Work when the account chat could not be acknowledged', async () => {
+  it('does not start a reviewed plan when the account chat could not be acknowledged', async () => {
     const h = harness();
-    h.context.workMode = 'agiwork';
     h.dependencies.ensureChatInAccount.mockResolvedValue(false);
-    h.api.sendMessage('Return the QA token.');
+    h.api.startReviewedPlan('Return the QA token.');
     await settle();
     expect(h.dependencies.handleStreamError).toHaveBeenCalled();
     expect(h.send.mock.calls.some(([m]) => m.type === 'CHAT_MESSAGE')).toBe(false);
@@ -481,10 +488,9 @@ describe('browser tasks from the real composer functions', () => {
     'rejects a delayed account acknowledgement after %s',
     async (change) => {
       const h = harness();
-      h.context.workMode = 'agiwork';
       const pending = deferred<boolean>();
       h.dependencies.ensureChatInAccount.mockReturnValue(pending.promise);
-      h.api.sendMessage('Return the QA token.');
+      h.api.startReviewedPlan('Return the QA token.');
       await settle();
       if (change === 'stop') h.context.currentStreamId = null;
       if (change === 'owner')
@@ -497,7 +503,7 @@ describe('browser tasks from the real composer functions', () => {
     },
   );
 
-  it('reuses an acknowledged AGI Work chat without another admission wait', async () => {
+  it('reuses an acknowledged account chat without another admission wait', async () => {
     const h = harness({
       id: 'conversation-a',
       owner: { accountId: 'user-a', authIncarnation: 'session-a' },
@@ -506,31 +512,38 @@ describe('browser tasks from the real composer functions', () => {
         conversationId: '90cba7de-526e-43d8-b448-82986d6707ec',
       },
     });
-    h.context.workMode = 'agiwork';
-    h.api.sendMessage('Return the QA token.');
+    h.api.startReviewedPlan('Return the QA token.');
     await settle();
     expect(h.dependencies.ensureChatInAccount).not.toHaveBeenCalled();
     expect(h.send.mock.calls.some(([m]) => m.type === 'CHAT_MESSAGE')).toBe(true);
   });
 
-  it('preserves disabled conversation mirroring for AGI Work', async () => {
+  it('preserves disabled conversation mirroring for a reviewed plan', async () => {
     const h = harness();
-    h.context.workMode = 'agiwork';
     h.dependencies.cloudMirroringEnabledSnapshot.mockReturnValue(false);
-    h.api.sendMessage('Return the QA token.');
+    h.api.startReviewedPlan('Return the QA token.');
     await settle();
     expect(h.dependencies.ensureChatInAccount).not.toHaveBeenCalled();
     expect(h.send.mock.calls.some(([m]) => m.type === 'CHAT_MESSAGE')).toBe(true);
   });
 
-  it('keeps temporary AGI Work on the temporary conversation path', async () => {
+  it("keeps a temporary chat's reviewed plan on the temporary conversation path", async () => {
     const h = harness();
-    h.context.workMode = 'agiwork';
     h.context.temporaryChat = true;
-    h.api.sendMessage('Return the QA token.');
+    h.api.startReviewedPlan('Return the QA token.');
     await settle();
     expect(h.dependencies.ensureTemporaryConversation).toHaveBeenCalledOnce();
     expect(h.dependencies.ensureChatInAccount).not.toHaveBeenCalled();
+  });
+
+  it('sends an ordinary message without a mode, so the server decides, and without waiting', async () => {
+    const h = harness();
+    h.api.sendMessage('Return the QA token.');
+    await settle();
+    expect(h.dependencies.ensureChatInAccount).not.toHaveBeenCalled();
+    const turn = h.send.mock.calls.find(([message]) => message.type === 'CHAT_MESSAGE')?.[0];
+    expect(turn).toBeDefined();
+    expect(turn).not.toHaveProperty('workMode');
   });
 
   it('accepts background lifecycle events and rejects content-script or foreign sender claims', () => {

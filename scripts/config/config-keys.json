@@ -2,6 +2,10 @@
   "$comment": "Environment keys apps/web reads that the config key registry in apps/web/lib/validate-env.ts does not declare, measured by scripts/check-config-keys.mjs on 2026-09-20. Each entry says where the decision lives instead. The guard refuses a new unclassified key and refuses an entry nothing reads any more.",
   "unregistered": [
     {
+      "key": "AGI_NEWEST_MIGRATION",
+      "reason": "set by the build or by the hosting platform rather than by an operator, so it has no owner to declare and no environment it can be restricted to"
+    },
+    {
       "key": "HOSTNAME",
       "reason": "set by the build or by the hosting platform rather than by an operator, so it has no owner to declare and no environment it can be restricted to"
     },

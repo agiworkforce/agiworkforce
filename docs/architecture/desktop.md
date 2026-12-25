@@ -2,7 +2,7 @@
 
 Status: Current
 Owner: Founder + desktop lead
-Last updated: 2026-11-24
+Last updated: 2026-12-25
 
 The public AGI Desktop product is the Electron application under
 `apps/desktop/electron`. The Rust/Tauri implementation in
@@ -123,6 +123,18 @@ conversation and a developer session requires a previewed, secret-scanned,
 provenance-preserving handoff and creates a destination record appropriate to
 the new trust boundary.
 
+When a running agent needs the person, the CLI sends a question or an approval
+and the turn waits. A question (`userInput/requested`) carries its text and,
+beside it, up to four questions with a header, options and whether several may be
+chosen; the page answers by question id, or in plain text when the CLI sent only
+text. An approval (`approval/requested`) may also say which check stopped it, the
+permission mode of the turn, and whether an answer for the session is remembered;
+the page states a reason only when the CLI gave one. The limits are in
+`packages/contracts/local-runtime/src/developer-session-limits.json`, which the
+CLI reads too. The shell drops oversized or malformed questions to their text, and
+the CLI refuses an answer that does not fit what it asked. Every added field is
+optional, so an older CLI, shell or page still completes the turn.
+
 The executable owners are:
 
 - `apps/desktop/electron/config.ts` for the hosted web origin, allowed origins,
@@ -163,6 +175,99 @@ permission handling so a hidden UI cannot leave the capability reachable.
 Filesystem operations resolve and contain paths under a user-approved root.
 High-risk operations use explicit approval and the platform's available
 sandbox; an unavailable sandbox must not silently become an unrestricted run.
+
+The hosted window checks spelling, which is Electron's default. macOS uses its own checker. On
+Windows and Linux Chromium fetches the word list for the system language from Google
+(`redirector.gvt1.com`), once per language; the words a person types stay on the computer. It is
+kept, because without it the message box there would underline nothing. Serving the lists from our
+own address (`setSpellCheckerDictionaryDownloadURL`) would end the request to Google. The AGI Code
+view fetches no list.
+
+## AGI Code view
+
+The Code tab of AGI Desktop can open AGI Code, our own app built from the T3 Code source (its
+repository holds `FORK.md`). It is off by default. The switch is `agiCode` in the shell's settings,
+shown under Settings, General desktop settings, and a native dialog confirms turning it on. An app
+that does not carry the server program leaves the preference out, and then nothing about Code
+changes. `apps/desktop/electron/agiCode` owns the shell's side;
+`packages/contracts/local-runtime/src/agi-code.ts` owns the contract, and the hosted page reads it
+through `apps/web/features/desktop-host/lib/agi-code.ts`.
+
+### Trust boundary
+
+- **Parties.** The hosted page may show, hide or act on AGI Code and open a thread by its id
+  (`agi_code_*` commands). It hears whether the view shows, a status and a reason. It never receives
+  the port, a token, a thread title or a path. "Copy details" goes from the shell to the clipboard,
+  with the port, the data folder and the home folder taken out.
+- **Server.** AGI Code's single-file server, started on first use on a free `127.0.0.1` port, never
+  4773, which belongs to the AGI Code app. Secrets reach it over an inherited pipe, not in arguments
+  or the environment. The shell sends nothing until the server proves it holds this launch's secret,
+  because another program could take the port first.
+- **Session.** The shell mints an exchange token that works once and expires in seconds, and spends
+  it in its own request, so no page ever holds it. The session cookie lives in the
+  `persist:agi-code` partition, which shares nothing with `persist:agi-cloud`.
+- **View.** A `WebContentsView` without a preload. The server keeps `frame-ancestors 'none'`, because
+  one press can approve an agent, so it is never a frame. It and its workers reach their own server and nothing else;
+  other links open in the browser. Camera, microphone, notifications, location, screen capture,
+  devices and downloads are refused; writing the clipboard is allowed for Copy. Presses in the first
+  half second after the page shows or moves the view are ignored, so a page cannot put an Approve
+  button under a press meant for itself.
+- **Port.** The hosted page, the browser pane and the preview window cannot reach the server's port.
+- **Program.** `runAsNode` stays off, so the server ships as its own signed program and never runs
+  through the Electron binary.
+- **Folders.** The folders allowed in AGI Desktop do not count in AGI Code. The agent asks for each
+  one again, and the dialog that turns AGI Code on says so.
+
+### Behaviour
+
+- **Account.** The bundled `agi` signs in through the existing device-code sync, over an account-only
+  connection when no folder is open. AGI Code never sees the credential. Local models and the
+  person's own keys work signed out; the agent and our servers decide what a plan may use, and the
+  page shows only what it is told.
+- **Data.** `~/.agi-code`, shared with the AGI Code app. One server owns it at a time. When the app
+  has it open, the tab says so and offers to open that app.
+- **Page.** While the view is not there, the page draws the progress, the reason and the buttons.
+  The view steps aside for the page's dialogs and for menus that open over it. F6 moves the keyboard
+  between the view and the page.
+- **Earlier sessions.** The hosted Code screens stay readable from the same tab. They are not
+  imported.
+- **Stop.** Quit, update and Stop All count the running turns; a server that does not answer counts
+  as working, so the question is asked. The shell asks for the number every five seconds while the
+  server runs (`agiCodeWork.ts`), and shows it in the menu bar icon's list; a turn also keeps that
+  icon there and the computer awake. Stop All ends the server itself, which the question says; the
+  threads and the changes already made are kept. The server stops when the shell's pipe closes, which
+  also covers a crash.
+- **Update.** The server changes only with AGI Desktop, and its own updater is off. Its database
+  moves forward only.
+
+### Size
+
+Measured on Linux x64, 2026-12-25, without source maps.
+
+| Part                                                             | On disk       | Compressed   |
+| ---------------------------------------------------------------- | ------------- | ------------ |
+| Server, one file with Node inside                                | 167 MB        | 52 MB        |
+| Screens; Office viewers and Asian fonts are most of it           | 161 MB        | 81 MB        |
+| Native parts for one system: terminal, dictation, images, search | 100 to 190 MB | not measured |
+
+The founder accepted about 130 MB more in the installer (2026-12-24), after two savings that are not
+made yet: compress the Office viewers and Asian fonts, and leave out the dictation parts, because
+Desktop has its own dictation.
+
+### Not done
+
+- Packaging: the server in the installer, signed and notarized, with its licence notices. Until then
+  no installed app carries AGI Code, and the setting does not appear.
+- macOS and Windows: size, start time and memory, and the acceptance run in the signed app.
+- A copy of the database before a newer version first opens it, and a plain refusal of a database
+  from a newer version.
+- Voice input inside the view, which may not use the microphone. AGI Code leaves its microphone
+  button out there and says in Settings, Voice that dictation works in a browser.
+- The browser version, on a server in the person's cloud sandbox, waits for a cost decision. It needs
+  its own origin, because the sandbox runs code we did not write, and our web server in front of it.
+
+`apps/desktop/electron/agiCode/__tests__/agi-code-acceptance.mjs` proves the boundary in the built
+app, against a stand-in server or a real one.
 
 ## Local state and credentials
 

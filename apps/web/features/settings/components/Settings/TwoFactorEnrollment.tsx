@@ -26,10 +26,12 @@ import {
 } from '@/lib/identity/request-authority';
 import { useSessionSnapshot } from '@/lib/identity/useSessionSnapshot';
 import { invalidateMfaReaders } from '@features/settings/hooks/use-mfa-readers';
+import { toUserMessage } from '@/lib/user-error-message';
 import {
   readTwoFactorStatus,
   sendTwoFactorMutation,
   readTwoFactorReceipt,
+  TwoFactorRefusedError,
   type TwoFactorAction,
 } from '../../services/two-factor-client';
 
@@ -350,7 +352,12 @@ function OwnedTwoFactorEnrollment({
         if (action !== 'setup') void refreshStatus();
       } catch (error) {
         if (!owns(intent)) return;
-        if (intent.dispatched) {
+        if (error instanceof TwoFactorRefusedError) {
+          owner.pending = false;
+          release(intent);
+          if (error.setupExpired) changeStage({ name: 'idle' });
+          setActionError(toUserMessage(error, 'The request could not be completed.'));
+        } else if (intent.dispatched) {
           intent.request.retire();
           replace(true);
         } else {

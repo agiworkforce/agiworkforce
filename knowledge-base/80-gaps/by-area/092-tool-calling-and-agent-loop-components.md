@@ -475,7 +475,7 @@ revision: "f51d16e747"
 
 - Kind: current behaviour differs from required (read in the code; source: feature page (code reading))
 - Features: [F092-07](../../20-features/092-tool-calling-and-agent-loop-components/F092-07-durable-runs-and-recovery.md)
-- Detail: Affects: Web Work mode; any app that would read the stored plan. Work needed: Write steps and status changes from the tool loop; add tests.
+- Detail: Affects: Web tasks; any app that would read the stored plan. Work needed: Write steps and status changes from the tool loop; add tests.
 - Evidence: apps/web/lib/workflows/steps/work-plan-steps.ts:29-36; apps/web/lib/services/work-plan-service.ts:365-370
 
 ## GAP-F092-07-02

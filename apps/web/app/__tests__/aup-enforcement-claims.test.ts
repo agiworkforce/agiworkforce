@@ -96,7 +96,7 @@ describe('Q-1 · "Your Tool Approvals setting decides, and it governs our own to
   });
 });
 
-describe('Q-2 · "A Block is absolute" and does not hide the tool', () => {
+describe('Q-2 · "A Deny is absolute" and does not hide the tool', () => {
   it('is published on both pages', () => {
     expect(AUP).toContain('A tool you block is refused on the server before it runs.');
     expect(AGENT_PERMISSIONS).toContain('it does not hide the tool from the');

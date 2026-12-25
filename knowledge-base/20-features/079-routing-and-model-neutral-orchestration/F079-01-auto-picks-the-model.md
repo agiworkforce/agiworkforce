@@ -335,7 +335,7 @@ What has actually been seen by a person is in the Status table above. This secti
 ## Unknown
 
 - Whether the Electron Desktop app adds any routing of its own beyond the hosted web app; only the web path and the Cloud-only dispatcher comment were read.
-- How public plan names (Premium, Max, Ultra in the owner's notes) map to the code tier names free, basic, pro, max, enterprise.
+- How public plan names (Premium, Max, Ultra in the owner's notes) map to the code tier names free, pro, max, enterprise.
 - Deployed values of the AGI_ROUTING_* switches.
 - What the user-facing notice says when Auto moves models; only the phrase table was read.
 - How VS Code's developer session host performs Auto on the server side; only the sending side was read.

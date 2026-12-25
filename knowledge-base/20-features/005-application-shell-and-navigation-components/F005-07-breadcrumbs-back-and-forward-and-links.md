@@ -13,6 +13,7 @@ basis: "code inspection"
 second_reader: "not sampled: statements are code readings that nobody has re-checked"
 last_reviewed: "2026-11-24"
 revision: "f51d16e747"
+corrected_on: "2026-12-25"
 ---
 # F005-07 Breadcrumbs, back and forward, and links
 
@@ -74,7 +75,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 
 **Screens and controls**
 
-- Link-unavailable screen: heading, explanation, and one button whose label depends on the target: 'Back to chats', 'Open Library', 'Open Work history', 'Open Scheduled' (apps/web/features/notifications/components/ProductLinkUnavailable.tsx:15-23).
+- Link-unavailable screen: heading, explanation, and one button whose label depends on the target: 'Back to chats', 'Open Library', 'Open Tasks', 'Open Scheduled' (apps/web/features/notifications/components/ProductLinkUnavailable.tsx:15-23).
 - Chat loading screen: 'Loading chat' (apps/web/app/chat/loading.tsx:3-4).
 - Chat not-found screen: 'Conversation not found', 'It may have been deleted, or you no longer have access.', link 'Start a new chat' (apps/web/app/chat/not-found.tsx).
 - Mobile 404 screen: '404', 'Page Not Found', 'The page you are looking for does not exist.', button 'Go Home' (apps/mobile/app/+not-found.tsx).

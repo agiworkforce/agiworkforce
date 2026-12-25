@@ -146,6 +146,7 @@ function createDbs(ledger: Ledger) {
           },
         ];
       }
+      if (sql.includes('usage_credits_hold_references')) return [{ held_charges: [] }];
       throw new Error(`Unexpected SQL on the filer connection: ${sql}`);
     },
     execute: async () => 0,

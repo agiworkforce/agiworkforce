@@ -758,6 +758,7 @@ export function TeamSection({
                   }
                   required
                   maxLength={120}
+                  pattern=".*\S.*"
                   style={controlStyle}
                 />
               </label>
@@ -864,6 +865,7 @@ export function TeamSection({
               readOnly={!canAdminister}
               required
               maxLength={120}
+              pattern=".*\S.*"
               style={controlStyle}
             />
           </label>

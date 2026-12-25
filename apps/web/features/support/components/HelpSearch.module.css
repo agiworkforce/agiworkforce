@@ -1,5 +1,5 @@
-/* See Messenger.module.css: keep the public wordmark rule off the spinner. */
-.status :global(.agi-mark-motion > .agi-mark-spin) {
-  display: block;
-  min-height: 0;
+.searching {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
 }

@@ -13,6 +13,7 @@ basis: "code inspection"
 second_reader: "not sampled: statements are code readings that nobody has re-checked"
 last_reviewed: "2026-11-24"
 revision: "f51d16e747"
+corrected_on: "2026-12-25"
 ---
 # F072-05 Context, usage and compaction
 
@@ -104,7 +105,7 @@ From reading the code. Not a test result.
 - `/usage` combines session totals from the local cost ledger with account data from `GET /api/usage` and `/api/usage/history` (apps/cli/src/usage_summary.rs:15-17, 358-366, 520-536).
 - Account usage is read only for Managed sessions; Local and own-key sessions get a boundary line instead (apps/cli/src/usage_summary.rs:497-503, test line 914).
 - A BYOK-tier account in Managed mode gets `this account runs in BYOK mode, so provider spend is billed by the provider` (apps/cli/src/usage_summary.rs:343-356).
-- No credential: `no AGI credential, so this session runs local or BYOK, run `agi login` to see account usage` (apps/cli/src/usage_summary.rs:343-356).
+- No credential: `no AGI credential, so this session runs a local model or uses your key. Run `agi login` to see account usage` (apps/cli/src/usage_summary.rs:426).
 - The plan shown is taken from the server answer, replacing a stale cached tier (apps/cli/src/usage_summary.rs:358-366, test line 1130).
 - `/compact` runs the shared compaction with a target of half the window and an optional focus phrase, using the session's own provider and model, and then refreshes the stats (apps/cli/src/agent/chat.rs:1018-1039, apps/cli/src/tui/tui_app.rs:7755-7768).
 - The receipt distinguishes nothing-to-compact, trimmed tool output and summarised messages (apps/cli/src/compaction.rs:112-133, tests 354-376).

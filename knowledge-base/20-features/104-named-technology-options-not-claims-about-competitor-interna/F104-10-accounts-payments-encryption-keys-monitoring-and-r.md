@@ -13,6 +13,7 @@ basis: "code inspection"
 second_reader: "not sampled: statements are code readings that nobody has re-checked"
 last_reviewed: "2026-11-24"
 revision: "f51d16e747"
+corrected_on: "2026-12-25"
 ---
 # F104-10 Accounts, payments, encryption keys, monitoring and release builds
 
@@ -90,7 +91,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 
 **What the person sees and gets**
 
-- Checkout refusals: 'Paid-plan checkout is not available yet. Local and BYOK are free.' (checkout/route.ts:178-181).
+- Checkout refusals: 'Paid-plan checkout is not available yet. AGI charges nothing for local models or your own key.' (checkout/route.ts:178-181).
 - Key errors: 'Managing your own encryption key requires an active Enterprise plan...' (keys-access.ts:31-37).
 - /api/me returns plan, flags, capability handshake (me/route.ts:197-340).
 

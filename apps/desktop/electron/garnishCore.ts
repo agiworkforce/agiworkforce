@@ -559,6 +559,7 @@ export interface GarnishPreferences {
   worktreeLocation: string;
   autoArchiveIdleDays: AutoArchiveIdleDays;
   terminal: HostTerminalPreferences;
+  agiCode: boolean;
 }
 
 export const DEFAULT_PREFERENCES: GarnishPreferences = {
@@ -578,6 +579,7 @@ export const DEFAULT_PREFERENCES: GarnishPreferences = {
   worktreeLocation: '',
   autoArchiveIdleDays: 0,
   terminal: DEFAULT_TERMINAL_PREFERENCES,
+  agiCode: false,
 };
 
 export const ZOOM_LEVEL_STEP = 1;
@@ -647,6 +649,7 @@ export function normalizePreferences(raw: unknown): GarnishPreferences {
       ? source['autoArchiveIdleDays']
       : DEFAULT_PREFERENCES.autoArchiveIdleDays,
     terminal: normalizeTerminalPreferences(source['terminal']),
+    agiCode: source['agiCode'] === true,
   };
 }
 

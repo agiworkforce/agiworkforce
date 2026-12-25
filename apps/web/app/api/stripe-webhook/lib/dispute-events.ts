@@ -4,10 +4,16 @@ import type { DatabaseAdapter } from '@agiworkforce/data-layer';
 import { lockStripeCustomer } from './stripe-customer-lock';
 
 import { logger } from '@/lib/logger';
+import {
+  holdUsageCredits,
+  lockCreditAccount,
+  releaseUsageCredits,
+} from '@/lib/services/prepaid-credit-service';
 import { recordAuditEvent } from '@/lib/security-audit';
 import { isStripeResourceMissing, isStripeSubscriptionId } from '@/lib/server/stripe-resource-ids';
 import { getSubscriptionPeriod, type Stripe } from '@/lib/stripe-types';
 import { recordNotification } from '@/lib/services/notification-service';
+import { retireDisputedPurchase } from './disputed-purchase';
 import { stripeIdOf } from './stripe-ref';
 import { storedCancelAtPeriodEnd } from '@/lib/billing/stored-cancel-at-period-end';
 import {
@@ -72,10 +78,26 @@ async function pauseCollectionForDispute(
   );
 }
 
+/** Billing goes on as before the dispute. Null when the subscription has ended or is gone. */
+async function resumeCollectionAfterDispute(
+  stripe: Stripe,
+  subscriptionId: string | null,
+  disputeId: string,
+): Promise<Stripe.Subscription | null> {
+  const live = await retrieveLiveSubscription(stripe, subscriptionId);
+  if (!live?.metadata?.[DISPUTE_HOLD_METADATA_KEY]) return live;
+  return stripe.subscriptions.update(
+    live.id,
+    { pause_collection: '', metadata: { [DISPUTE_HOLD_METADATA_KEY]: '' } },
+    { idempotencyKey: `dispute-release:${disputeId}` },
+  );
+}
+
 interface DisputeRow {
   id: string;
   user_id: string | null;
   stripe_customer_id: string | null;
+  charge_id: string | null;
   outcome: 'open' | 'won' | 'lost';
   revoked_account_id: string | null;
   revoked_credits_microusd: string | number;
@@ -83,7 +105,7 @@ interface DisputeRow {
   prior_subscription_status: string | null;
   prior_cancel_at_period_end: boolean | null;
   revoked_at: string | null;
-  restored_at: string | null;
+  restored_at: string | Date | null;
 }
 
 interface Revocation {
@@ -112,17 +134,85 @@ async function findAccountByCustomer(
   return profile?.id ?? null;
 }
 
+const DISPUTE_SQL = `
+  select id, user_id, stripe_customer_id, charge_id, outcome, revoked_account_id,
+         revoked_credits_microusd, revoked_top_up_microusd,
+         prior_subscription_status, prior_cancel_at_period_end, revoked_at, restored_at
+    from public.billing_disputes
+   where id = $1`;
+
 async function readDispute(db: DatabaseAdapter, disputeId: string): Promise<DisputeRow | null> {
-  const [row] = await db.query<DisputeRow>(
-    `select id, user_id, stripe_customer_id, outcome, revoked_account_id,
-            revoked_credits_microusd, revoked_top_up_microusd,
-            prior_subscription_status, prior_cancel_at_period_end, revoked_at, restored_at
-       from public.billing_disputes
-      where id = $1
-      for update`,
-    [disputeId],
-  );
+  const [row] = await db.query<DisputeRow>(`${DISPUTE_SQL} for update`, [disputeId]);
   return row ?? null;
+}
+
+interface DisputedSubscription {
+  stripe_subscription_id: string | null;
+  status: string | null;
+  cancel_at_period_end: boolean | null;
+}
+
+/**
+ * What decides what Stripe is asked about a dispute. It is read before the locks,
+ * because Stripe is only asked while none is held, and again under them: when it
+ * moved in between, the event fails and Stripe delivers it again.
+ */
+interface DisputeView {
+  dispute: DisputeRow | null;
+  subscription: DisputedSubscription | null;
+  otherOpenDisputeId: string | null;
+}
+
+async function viewDispute(
+  db: DatabaseAdapter,
+  disputeId: string,
+  stripeCustomerId: string | null,
+  locked: boolean,
+): Promise<DisputeView> {
+  const lock = locked ? ' for update' : '';
+  const [dispute] = await db.query<DisputeRow>(`${DISPUTE_SQL}${lock}`, [disputeId]);
+  const customer = dispute?.stripe_customer_id ?? stripeCustomerId;
+  if (!customer) {
+    return { dispute: dispute ?? null, subscription: null, otherOpenDisputeId: null };
+  }
+  const [subscription] = await db.query<DisputedSubscription>(
+    `select stripe_subscription_id, status, cancel_at_period_end from subscriptions
+      where stripe_customer_id = $1 limit 1${lock}`,
+    [customer],
+  );
+  const [other] = await db.query<{ id: string }>(
+    `select id from public.billing_disputes
+      where stripe_customer_id = $1 and outcome = 'open' and id <> $2
+      order by id limit 1`,
+    [customer, disputeId],
+  );
+  return {
+    dispute: dispute ?? null,
+    subscription: subscription ?? null,
+    otherOpenDisputeId: other?.id ?? null,
+  };
+}
+
+function assertDisputeUnmoved(disputeId: string, before: DisputeView, now: DisputeView): void {
+  if (
+    before.dispute?.outcome === now.dispute?.outcome &&
+    !before.dispute?.restored_at === !now.dispute?.restored_at &&
+    before.subscription?.stripe_subscription_id === now.subscription?.stripe_subscription_id &&
+    before.otherOpenDisputeId === now.otherOpenDisputeId
+  ) {
+    return;
+  }
+  throw new Error(
+    `The account of dispute ${disputeId} changed while Stripe was asked; the event has to come again`,
+  );
+}
+
+async function lockDisputedAccount(
+  db: DatabaseAdapter,
+  parties: { stripeCustomerId: string | null; userId: string | null },
+): Promise<void> {
+  await lockStripeCustomer(db, parties.stripeCustomerId);
+  if (parties.userId) await lockCreditAccount(db, parties.userId);
 }
 
 interface DisputeParties {
@@ -180,7 +270,22 @@ export async function handleDisputeCreated(
   );
 
   const parties = await resolveParties(db, charge);
-  await lockStripeCustomer(db, parties.stripeCustomerId);
+  const before = await viewDispute(db, dispute.id, parties.stripeCustomerId, false);
+  const subscriptionId = before.subscription?.stripe_subscription_id ?? null;
+  const holds =
+    !!parties.stripeCustomerId &&
+    !!parties.userId &&
+    (!before.dispute || (!before.dispute.revoked_at && before.dispute.outcome === 'open'));
+  if (holds) {
+    await pauseCollectionForDispute(stripe, subscriptionId, dispute.id);
+  } else if (before.dispute?.outcome === 'won' && !before.otherOpenDisputeId) {
+    // Its end was handled while an earlier delivery of this event paused the plan.
+    await resumeCollectionAfterDispute(stripe, subscriptionId, dispute.id);
+  }
+
+  await lockDisputedAccount(db, parties);
+  const now = await viewDispute(db, dispute.id, parties.stripeCustomerId, true);
+  assertDisputeUnmoved(dispute.id, before, now);
   const row = await recordDispute(db, dispute, parties);
   if (!row || row.revoked_at || row.outcome !== 'open') {
     logger.info(
@@ -197,21 +302,16 @@ export async function handleDisputeCreated(
     return;
   }
 
-  const [subscription] = await db.query<{
-    stripe_subscription_id: string | null;
-    status: string | null;
-    cancel_at_period_end: boolean | null;
-  }>(
-    `select stripe_subscription_id, status, cancel_at_period_end from subscriptions
-      where stripe_customer_id = $1 limit 1 for update`,
-    [parties.stripeCustomerId],
-  );
-  await pauseCollectionForDispute(stripe, subscription?.stripe_subscription_id ?? null, dispute.id);
+  const subscription = now.subscription;
   await db.execute(
     "update subscriptions set status = 'past_due', cancel_at_period_end = true where stripe_customer_id = $1",
     [parties.stripeCustomerId],
   );
 
+  // The plan's allowance goes now and comes back if the dispute is won. Bought
+  // credits are only held, every pack of them: a lost dispute takes what is left
+  // of the disputed one.
+  await holdUsageCredits(db, parties.userId, parties.chargeId);
   const [revocation] = await db.query<Revocation>(
     'select * from public.revoke_disputed_credits_microusd($1, $2)',
     [parties.userId, dispute.id],
@@ -267,10 +367,9 @@ export async function handleDisputeCreated(
 
 async function recordDisputeOpenedBeforeTracking(
   db: DatabaseAdapter,
-  stripe: Stripe,
   dispute: Stripe.Dispute,
+  parties: DisputeParties,
 ): Promise<DisputeRow | null> {
-  const parties = await resolveParties(db, await stripe.charges.retrieve(chargeIdOf(dispute)));
   await recordDispute(db, dispute, parties);
 
   const [deduction] = parties.userId
@@ -318,56 +417,34 @@ async function recordDisputeOpenedBeforeTracking(
   return readDispute(db, dispute.id);
 }
 
+/** Gives the plan back. `live` is its subscription as Stripe had it a moment ago. */
 async function liftDisputeHold(
   db: DatabaseAdapter,
-  stripe: Stripe,
   dispute: DisputeRow,
+  view: DisputeView,
+  live: Stripe.Subscription | null,
 ): Promise<boolean> {
   if (!dispute.stripe_customer_id) return false;
-
-  const [stillOpen] = await db.query<{ id: string }>(
-    `select id from public.billing_disputes
-      where stripe_customer_id = $1 and outcome = 'open' and id <> $2
-      limit 1`,
-    [dispute.stripe_customer_id, dispute.id],
-  );
-  if (stillOpen) {
+  if (view.otherOpenDisputeId) {
     logger.info(
-      { disputeId: dispute.id, openDisputeId: stillOpen.id },
+      { disputeId: dispute.id, openDisputeId: view.otherOpenDisputeId },
       'Plan hold stays while another dispute on the account is open',
     );
     return false;
   }
-
-  const [subscription] = await db.query<{
-    stripe_subscription_id: string | null;
-    status: string | null;
-    cancel_at_period_end: boolean | null;
-  }>(
-    `select stripe_subscription_id, status, cancel_at_period_end from subscriptions
-      where stripe_customer_id = $1 limit 1 for update`,
-    [dispute.stripe_customer_id],
-  );
-  let live = await retrieveLiveSubscription(stripe, subscription?.stripe_subscription_id ?? null);
-  if (live?.metadata?.[DISPUTE_HOLD_METADATA_KEY]) {
-    live = await stripe.subscriptions.update(
-      live.id,
-      { pause_collection: '', metadata: { [DISPUTE_HOLD_METADATA_KEY]: '' } },
-      { idempotencyKey: `dispute-release:${dispute.id}` },
-    );
-  }
+  const subscription = view.subscription;
   if (!subscription || subscription.status !== 'past_due' || !subscription.cancel_at_period_end) {
     return false;
   }
 
-  let status = dispute.prior_subscription_status;
-  let cancelAtPeriodEnd = dispute.prior_cancel_at_period_end ?? false;
-  if (isStripeSubscriptionId(subscription.stripe_subscription_id)) {
-    const current =
-      live ?? (await stripe.subscriptions.retrieve(subscription.stripe_subscription_id));
-    status = toStoredSubscriptionStatus(current.status);
-    cancelAtPeriodEnd = storedCancelAtPeriodEnd(current, getSubscriptionPeriod(current)?.end);
-  }
+  const status = live
+    ? toStoredSubscriptionStatus(live.status)
+    : isStripeSubscriptionId(subscription.stripe_subscription_id)
+      ? 'canceled'
+      : dispute.prior_subscription_status;
+  const cancelAtPeriodEnd = live
+    ? storedCancelAtPeriodEnd(live, getSubscriptionPeriod(live)?.end)
+    : (dispute.prior_cancel_at_period_end ?? false);
   if (!status) return false;
 
   await db.execute(
@@ -379,8 +456,9 @@ async function liftDisputeHold(
 
 async function restoreWonDispute(
   db: DatabaseAdapter,
-  stripe: Stripe,
   dispute: DisputeRow,
+  view: DisputeView,
+  live: Stripe.Subscription | null,
   stripeStatus: string,
   closedAtSeconds: number,
 ): Promise<void> {
@@ -419,7 +497,10 @@ async function restoreWonDispute(
     );
   }
 
-  const planRestored = await liftDisputeHold(db, stripe, dispute);
+  // The purchase stands, whether or not anything was left of it to take back.
+  if (dispute.charge_id) await releaseUsageCredits(db, dispute.user_id, dispute.charge_id);
+
+  const planRestored = await liftDisputeHold(db, dispute, view, live);
 
   await recordAuditEvent({
     userId: dispute.user_id,
@@ -453,25 +534,8 @@ async function restoreWonDispute(
   );
 }
 
-async function endHeldPlan(
-  db: DatabaseAdapter,
-  stripe: Stripe,
-  dispute: DisputeRow,
-): Promise<void> {
+async function endHeldPlan(db: DatabaseAdapter, dispute: DisputeRow): Promise<void> {
   if (!dispute.stripe_customer_id) return;
-  const [subscription] = await db.query<{ stripe_subscription_id: string | null }>(
-    `select stripe_subscription_id from subscriptions
-      where stripe_customer_id = $1 limit 1 for update`,
-    [dispute.stripe_customer_id],
-  );
-  const live = await retrieveLiveSubscription(stripe, subscription?.stripe_subscription_id ?? null);
-  if (live) {
-    await stripe.subscriptions.cancel(
-      live.id,
-      { prorate: false, invoice_now: false },
-      { idempotencyKey: `dispute-lost:${dispute.id}` },
-    );
-  }
   await db.execute(
     `update subscriptions
         set status = 'canceled', plan_tier = 'free', cancel_at_period_end = false,
@@ -483,7 +547,6 @@ async function endHeldPlan(
 
 async function closeLostDispute(
   db: DatabaseAdapter,
-  stripe: Stripe,
   dispute: DisputeRow,
   stripeStatus: string,
   closedAtSeconds: number,
@@ -505,8 +568,16 @@ async function closeLostDispute(
     [dispute.id, stripeStatus, closedAtSeconds],
   );
   if (closed.length === 0) return;
-  if (!dispute.restored_at) await endHeldPlan(db, stripe, dispute);
+  if (!dispute.restored_at) await endHeldPlan(db, dispute);
   if (!dispute.user_id) return;
+  if (dispute.charge_id) {
+    await holdUsageCredits(db, dispute.user_id, dispute.charge_id);
+    await retireDisputedPurchase(db, {
+      userId: dispute.user_id,
+      chargeId: dispute.charge_id,
+      disputeId: dispute.id,
+    });
+  }
 
   await recordAuditEvent({
     userId: dispute.user_id,
@@ -528,22 +599,61 @@ async function closeLostDispute(
   );
 }
 
+async function endSubscriptionOfLostDispute(
+  stripe: Stripe,
+  subscriptionId: string | null,
+  disputeId: string,
+): Promise<void> {
+  const live = await retrieveLiveSubscription(stripe, subscriptionId);
+  if (!live) return;
+  await stripe.subscriptions.cancel(
+    live.id,
+    { prorate: false, invoice_now: false },
+    { idempotencyKey: `dispute-lost:${disputeId}` },
+  );
+}
+
 export async function handleDisputeOutcome(
   db: DatabaseAdapter,
   stripe: Stripe,
   dispute: Stripe.Dispute,
   eventCreatedSeconds: number,
 ): Promise<void> {
-  const row =
-    (await readDispute(db, dispute.id)) ??
-    (await recordDisputeOpenedBeforeTracking(db, stripe, dispute));
-  if (!row) return;
-  await lockStripeCustomer(db, row.stripe_customer_id);
+  const won = MERCHANT_KEPT_FUNDS.has(dispute.status);
+  const lost = dispute.status === 'lost';
 
-  if (MERCHANT_KEPT_FUNDS.has(dispute.status)) {
-    await restoreWonDispute(db, stripe, row, dispute.status, eventCreatedSeconds);
-  } else if (dispute.status === 'lost') {
-    await closeLostDispute(db, stripe, row, dispute.status, eventCreatedSeconds);
+  const [known] = await db.query<DisputeRow>(DISPUTE_SQL, [dispute.id]);
+  const parties: DisputeParties = known
+    ? {
+        chargeId: known.charge_id ?? chargeIdOf(dispute),
+        stripeCustomerId: known.stripe_customer_id,
+        userId: known.user_id,
+      }
+    : await resolveParties(db, await stripe.charges.retrieve(chargeIdOf(dispute)));
+
+  const before = await viewDispute(db, dispute.id, parties.stripeCustomerId, false);
+  const subscriptionId = before.subscription?.stripe_subscription_id ?? null;
+  let live: Stripe.Subscription | null = null;
+  if (!before.dispute?.restored_at) {
+    if (won && before.otherOpenDisputeId) {
+      await pauseCollectionForDispute(stripe, subscriptionId, before.otherOpenDisputeId);
+    } else if (won && parties.userId) {
+      live = await resumeCollectionAfterDispute(stripe, subscriptionId, dispute.id);
+    } else if (lost && before.dispute?.outcome !== 'lost') {
+      await endSubscriptionOfLostDispute(stripe, subscriptionId, dispute.id);
+    }
+  }
+
+  await lockDisputedAccount(db, parties);
+  const now = await viewDispute(db, dispute.id, parties.stripeCustomerId, true);
+  assertDisputeUnmoved(dispute.id, before, now);
+  const row = now.dispute ?? (await recordDisputeOpenedBeforeTracking(db, dispute, parties));
+  if (!row) return;
+
+  if (won) {
+    await restoreWonDispute(db, row, now, live, dispute.status, eventCreatedSeconds);
+  } else if (lost) {
+    await closeLostDispute(db, row, dispute.status, eventCreatedSeconds);
   } else {
     await db.execute(
       'update public.billing_disputes set stripe_status = $2, updated_at = now() where id = $1',

@@ -121,6 +121,8 @@ export interface CloudCodeSession {
   /** The pull request opened from the working branch, once one exists. */
   pullRequestUrl: string | null;
   pullRequestNumber: number | null;
+  /** Whether a turn waits for the reader's approval. Absent when the source did not look. */
+  awaitingApproval?: boolean;
   /** Set while the session is archived: listed, reversible, refuses work. */
   archivedAt: string | null;
   /** Tokens every turn of this session has reported, for the context reading. */

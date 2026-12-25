@@ -8,7 +8,7 @@ const pool = vi.hoisted(() => ({
 
 vi.unmock('../src/db.js');
 
-vi.mock('@neondatabase/serverless', () => ({
+vi.mock('pg', () => ({
   Pool: class {
     constructor(options: Record<string, unknown>) {
       pool.options = options;

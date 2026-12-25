@@ -32,6 +32,7 @@ vi.mock('@/lib/cost-tracker', () => ({
   toOtelAttributes: vi.fn(() => ({})),
 }));
 vi.mock('@/lib/services/free-trial-service', () => ({
+  getFreeTrialPublicUsage: vi.fn(),
   estimateFreeTurnHoldMicrousd: () => 0,
   FREE_BUDGET_REACHED_ERROR_CLASS: 'free_trial_token_budget_reached',
   isEventPromotedRequest: () => false,

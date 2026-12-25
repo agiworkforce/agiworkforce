@@ -939,7 +939,7 @@ describe('POST /api/media/video/generate', () => {
     });
 
     it('should return 403 when plan tier is basic', async () => {
-      mockGetSubscription.mockResolvedValue({ ...VIDEO_SUBSCRIPTION, plan_tier: 'basic' });
+      mockGetSubscription.mockResolvedValue({ ...VIDEO_SUBSCRIPTION, plan_tier: 'premium' });
 
       const response = await POST(makeAuthedRequest({ prompt: 'a sunset' }));
       const data = await response.json();

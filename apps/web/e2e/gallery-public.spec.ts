@@ -1,5 +1,6 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
 
+import { mockAuthProvider } from './lib/mock-auth-provider';
 import { scanPublicTypography } from './lib/public-typography';
 import { evaluatePublicTextContrast } from './lib/public-text-contrast';
 
@@ -15,6 +16,24 @@ const EDGE_TOLERANCE_PX = 1;
 const HYDRATION_RETRY_MS = 2_000;
 const DIAGRAM_DRAW_MS = 15_000;
 const FRAMED_TYPES: ReadonlyArray<InspirationCard['type']> = ['html', 'react', 'svg'];
+const FRAMED = INSPIRATION.filter((template) => FRAMED_TYPES.includes(template.type));
+const ARTIFACT_RECORD_KEY = 'agi-artifacts-store';
+const SCRIPTED_ARTIFACTS = [
+  {
+    id: 'scripted-page',
+    title: 'Tip calculator',
+    type: 'html',
+    language: 'html',
+    content: '<h1>Tip</h1><output id="tip">0</output><script>tip.textContent = "12"</script>',
+  },
+  {
+    id: 'scripted-component',
+    title: 'Counter widget',
+    type: 'react',
+    language: 'jsx',
+    content: 'export default function App() { return <button>Count</button>; }',
+  },
+] as const;
 const SOURCE_ONLY = INSPIRATION.filter((template) => template.type === 'code');
 const DIAGRAMS = INSPIRATION.filter((template) => template.type === 'mermaid');
 
@@ -245,10 +264,16 @@ for (const viewport of VIEWPORTS) {
       test(`${template.id} shows a source excerpt in the thumbnail`, async ({ page }) => {
         const box = thumbnail(exampleCard(page, template));
 
-        await expect(box.locator('iframe')).toHaveCount(1);
-        await expect(box.frameLocator('iframe').locator('pre')).toContainText(
-          firstLine(template.content),
+        const excerpt = box.locator('code');
+        await expect(excerpt).toBeVisible();
+        await expect(excerpt).toContainText(firstLine(template.content));
+        expectInside(
+          await boxOf(excerpt, 'source excerpt'),
+          await boxOf(box, 'source thumbnail'),
+          'source excerpt',
         );
+        await expect(box.locator('iframe')).toHaveCount(0);
+        await expect(box.getByTestId('artifact-card-thumbnail-icon')).toHaveCount(0);
       });
     }
 
@@ -264,6 +289,16 @@ for (const viewport of VIEWPORTS) {
   });
 }
 
+test.describe('gallery examples that run no script', () => {
+  for (const template of FRAMED) {
+    test(`${template.id} shows no notice about scripts it does not have`, async ({ page }) => {
+      expect((await page.goto(inspirationPath(template.id)))?.status()).toBe(200);
+      await expect(previewSurface(viewer(page), template)).toBeVisible();
+      await expect(page.getByTestId('artifact-scripts-blocked')).toHaveCount(0);
+    });
+  }
+});
+
 for (const theme of ['light', 'dark'] as const) {
   for (const width of [320, 1440]) {
     test.describe(`script-blocked artifact notices at ${width}px in ${theme}`, () => {
@@ -273,11 +308,21 @@ for (const theme of ['light', 'dark'] as const) {
         storageState: { cookies: [], origins: [] },
       });
 
-      for (const template of INSPIRATION.filter((item) => FRAMED_TYPES.includes(item.type))) {
-        test(`${template.id} keeps host status readable over the artifact canvas`, async ({
+      for (const artifact of SCRIPTED_ARTIFACTS) {
+        test(`${artifact.id} keeps host status readable over the artifact canvas`, async ({
           page,
         }) => {
-          expect((await page.goto(inspirationPath(template.id)))?.status()).toBe(200);
+          await mockAuthProvider(page);
+          await page.addInitScript(([key, stored]) => window.localStorage.setItem(key, stored), [
+            ARTIFACT_RECORD_KEY,
+            JSON.stringify({
+              version: 2,
+              state: { artifacts: [{ ...artifact, createdAt: new Date().toISOString() }] },
+            }),
+          ] as const);
+          expect((await page.goto('/gallery'))?.status()).toBe(200);
+          await page.getByRole('button', { name: artifact.title }).click();
+          await expect(page.getByRole('dialog', { name: artifact.title })).toBeVisible();
           await page.evaluate(() => document.fonts.ready);
           await expect(page.locator('html')).toHaveAttribute('data-theme', theme);
           const notice = page.getByTestId('artifact-scripts-blocked');
@@ -298,7 +343,16 @@ for (const theme of ['light', 'dark'] as const) {
               .replace(/\s+/g, ' ')
               .trim(),
           ).toBe(expectedText);
-          expect(measured.findings).toEqual([]);
+          // The artifact viewer is a piece of the product, so its own words wear the product's
+          // typeface inside a page of the public site.
+          const firstFamily = (stack: string) => stack.split(',')[0]?.replace(/['"]/g, '').trim();
+          const productFont = await notice.evaluate((element) =>
+            getComputedStyle(element).getPropertyValue('--font-geist-sans'),
+          );
+          expect(firstFamily(productFont)).toBeTruthy();
+          for (const sample of measured.samples)
+            expect(firstFamily(sample.fontFamily)).toBe(firstFamily(productFont));
+          expect(measured.findings.filter((finding) => finding.kind !== 'font-family')).toEqual([]);
           expect(measured.unmeasured).toEqual([]);
           expect(measured.samples.every((sample) => sample.role === 'ui')).toBe(true);
           expect(measured.canvasColor).not.toBeNull();

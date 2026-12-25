@@ -288,7 +288,8 @@ const REVIEW_PHRASES: Partial<Record<DesktopCapability, string>> = {
 export function describePermissionDecision(decision: StoredDecision): string {
   const phrase = REVIEW_PHRASES[decision.capability];
   if (decision.capability === 'application.control' && decision.scope.kind === 'application') {
-    return `control ${decision.label ?? decision.scope.target ?? 'an application'}`;
+    const name = decision.label ?? decision.scope.target;
+    return `control ${name === undefined ? 'an application' : shownValue(name, NAME_SHOWN)}`;
   }
   if (decision.scope.kind === 'application' && decision.scope.target) {
     return `${phrase ?? CAPABILITY_LABELS[decision.capability]}, when ${decision.scope.target} asks`;

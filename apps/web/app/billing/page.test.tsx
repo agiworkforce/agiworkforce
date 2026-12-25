@@ -188,7 +188,7 @@ describe('BillingPage', () => {
     retrieveSessionMock.mockResolvedValueOnce({
       id: 'cs_test_checkout123',
       client_reference_id: 'user_123',
-      metadata: { user_id: 'user_123', plan_tier: 'basic' },
+      metadata: { user_id: 'user_123', plan_tier: 'premium' },
       payment_status: 'unpaid',
       status: 'expired',
     });

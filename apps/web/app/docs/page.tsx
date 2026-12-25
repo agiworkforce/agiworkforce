@@ -58,7 +58,7 @@ export default async function DocsPage({
           </li>
         ) : null}
         <li>
-          <Link href="/help">Account or billing problem? Go to the help centre</Link>
+          <Link href="/help">Account or billing problem? Go to the help center</Link>
         </li>
       </ul>
 
@@ -70,7 +70,7 @@ export default async function DocsPage({
           <p className="dx-section-note">
             Every page is listed below.{' '}
             <Link href={`/help?q=${encodeURIComponent(topic.replace(/-/g, ' '))}`}>
-              Search the help centre for it
+              Search the help center for it
             </Link>{' '}
             to find the closest answer.
           </p>

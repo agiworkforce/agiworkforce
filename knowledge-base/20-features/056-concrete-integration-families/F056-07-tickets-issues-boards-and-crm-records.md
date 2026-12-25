@@ -116,7 +116,7 @@ From reading the code. Not a test result.
 - A generic remote-MCP client builds a tool catalog per connected vendor and runs calls with the person's own token (apps/web/lib/user-connector-tools.ts:2638-2809).
 - Approval gating exists: tool metadata, per-tool allow/ask/deny, session grants and a lock-down mode (apps/web/app/api/llm/v1/chat/completions/lib/tool-metadata.ts, connector-tool-permissions.ts).
 - Hosted MCP endpoints are pinned for Linear, Jira, Asana, Monday, ClickUp, Airtable, Todoist, HubSpot, Intercom (apps/web/lib/connectors/mcp-endpoints.ts:11,41,47,78,90,115,145,151).
-- Per-plan tool count limits are enforced when the catalog is built (user-connector-tools.ts:188-192; billing-catalog.ts:860, 878, 898, 801, 919, 940 (maxConnectorTools: Free, Basic, Premium, Max, Ultra, Team)).
+- Per-plan tool count limits are enforced when the catalog is built (user-connector-tools.ts:188-192; billing-catalog.ts:860, 878, 898, 801, 919, 940 (maxConnectorTools: Free, Premium, Max, Ultra, Team)).
 - Released and connectable in principle today: Jira, Linear, Monday, ClickUp, Airtable, Todoist (connector-release.ts:22-40).
 - Jira directory entry names getJiraIssue, createJiraIssue, searchJiraIssuesUsingJql; Asana names search_tasks, get_task, create_tasks, update_tasks; HubSpot names search_crm_objects, manage_crm_objects, query_crm_data (apps/web/lib/connectors/directory/sources/first-party.json entries jira, asana, hubspot). Linear, Monday and ClickUp list no tool names, so their tools are known only after connecting (first-party.json).
 
@@ -234,7 +234,7 @@ From reading the code. Not a test result.
 |---|---|
 | Account | A signed-in AGI account. Mobile also needs Cloud mode (cloud-connectors/index.tsx:524). The CLI refuses connectors when the account tier lacks the capability (apps/cli/src/lib.rs:7377-7381). |
 | Permissions | Per-tool allow, ask or deny; critical tools ask every time; organization connector policy can block members (user-connector-tools.ts:2692-2701); lock-down mode denies tools (connector-tool-permissions.ts, readLockdown). |
-| Subscription | Connectors capability is for plans free, basic, premium, max, ultra, team, team_premium and enterprise (billing-catalog.ts:315-324, 351). Local-only and byok are not listed. |
+| Subscription | Connectors capability is for plans free, premium, max, ultra, team, team_premium and enterprise (billing-catalog.ts:315-324, 351). Local-only and byok are not listed. |
 | Limits and metering | Tool count per plan: free 25, basic 50, premium 150, max 300, ultra 500, team 150 (billing-catalog.ts:860, 878, 898, 801, 919, 940); a fallback of 32 when the plan has no product limits (user-connector-tools.ts:144, :188-192). Connector-specific usage metering: none found in the code read; the turn is metered as a normal Cloud turn [inferred]. |
 | Feature flags | CONNECTOR_RELEASE_STATE and SELECTIVELY_RELEASED_CONNECTOR_IDS (connector-release.ts:14-40); operator kill switch for canUseConnectors (connector-capability.ts:27-37); request field connector_tools_enabled can switch connectors off for a turn (route.ts:795). |
 | Model compatibility | Needs a model whose capability tools is true; otherwise no connector tools are offered (route.ts:788-791). |

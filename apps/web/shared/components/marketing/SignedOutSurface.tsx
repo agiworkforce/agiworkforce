@@ -1,9 +1,9 @@
 'use client';
 
 import type { ReactNode } from 'react';
-import { Header } from '@shared/components/layout/Header';
-import { MarketingFooter } from '@/features/marketing/components/MarketingFooter';
-import { PageHero, type PageCta } from '@/features/marketing/components/pages/surfaces/Shared';
+import { PageLink } from '@shared/components/layout/EmbeddedPage';
+import { SitePage } from '@/features/site/components/SitePage';
+import styles from '@/features/site/library/signed-out.module.css';
 import {
   CREATE_ACCOUNT_LABEL,
   webEntryHref,
@@ -35,28 +35,29 @@ export function SignedOutSurface({
   secondary,
   after,
 }: SignedOutSurfaceProps) {
-  const ctas: PageCta[] = [
-    { href: webSignInHref(redirectTo), label: signInLabel },
-    { href: webEntryHref(redirectTo), label: CREATE_ACCOUNT_LABEL, variant: 'secondary' },
-  ];
-  if (secondary) {
-    ctas.push({ href: secondary.href, label: secondary.label, variant: 'secondary' });
-  }
-
   return (
-    <div data-design="agi" className="agi-ds-page">
-      <Header />
-      <main id="main-content">
-        <PageHero
-          id="agi-signed-out-title"
-          eyebrow={eyebrow}
-          title={heading}
-          lede={children}
-          ctas={ctas}
-        />
-        {after}
-      </main>
-      <MarketingFooter />
-    </div>
+    <SitePage>
+      <section className={`s-wrap ${styles['head']}`} aria-labelledby="agi-signed-out-title">
+        {eyebrow ? <p className={styles['shelf']}>{eyebrow}</p> : null}
+        <h1 className="s-hero" id="agi-signed-out-title">
+          {heading}
+        </h1>
+        <p className="s-lead">{children}</p>
+        <div className="s-actions">
+          <PageLink href={webSignInHref(redirectTo)} className="s-btn">
+            {signInLabel}
+          </PageLink>
+          <PageLink href={webEntryHref(redirectTo)} className="s-btn" data-kind="line">
+            {CREATE_ACCOUNT_LABEL}
+          </PageLink>
+          {secondary ? (
+            <PageLink href={secondary.href} className="s-btn" data-kind="text">
+              {secondary.label}
+            </PageLink>
+          ) : null}
+        </div>
+      </section>
+      {after}
+    </SitePage>
   );
 }

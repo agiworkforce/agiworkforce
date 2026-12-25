@@ -12,6 +12,7 @@ import {
   registerNotificationWorker,
   syncExistingSubscription,
 } from '../lib/web-push-client';
+import { WEB_PUSH_REFUSAL_COPY } from '../lib/web-push-copy';
 
 const DISMISSED_STORAGE_KEY = 'agi.web-push.offer-dismissed';
 
@@ -43,6 +44,7 @@ export function WebPushOptIn() {
   const { isSignedIn } = useSession();
   const [offered, setOffered] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [failure, setFailure] = useState<string | null>(null);
 
   useEffect(() => {
     if (!isSignedIn || !isWebPushSupported()) return undefined;
@@ -74,11 +76,13 @@ export function WebPushOptIn() {
 
   const turnOn = useCallback(async () => {
     setBusy(true);
+    setFailure(null);
     try {
-      await enableWebPush();
+      const result = await enableWebPush();
+      if (result === 'enabled' || result === 'denied' || result === 'dismissed') setOffered(false);
+      else setFailure(WEB_PUSH_REFUSAL_COPY[result]);
     } finally {
       setBusy(false);
-      setOffered(false);
     }
   }, []);
 
@@ -107,6 +111,11 @@ export function WebPushOptIn() {
                 Get a notification when an agent run finishes, fails, or needs your approval. No run
                 output ever leaves the app.
               </p>
+              {failure ? (
+                <p role="alert" className="mt-2 text-sm text-danger-text">
+                  {failure}
+                </p>
+              ) : null}
             </div>
             <div className="flex gap-2">
               <Button size="sm" onClick={() => void turnOn()} disabled={busy}>

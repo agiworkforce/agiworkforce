@@ -1,18 +1,12 @@
 import { buildMetadata } from '@/lib/seo/metadata';
 import { PageLink } from '@shared/components/layout/EmbeddedPage';
-import { Header } from '@shared/components/layout/Header';
-import { MarketingFooter } from '@/features/marketing/components/MarketingFooter';
-import {
-  Button,
-  ButtonRow,
-  Container,
-  Ledger,
-  Prose,
-  Section,
-  Stack,
-} from '@/features/marketing/components/system';
-import { FactGrid, PageHero } from '@/features/marketing/components/pages/surfaces/Shared';
-import { PolicyContents } from '@shared/components/legal/PolicyContents';
+import { Action } from '@/features/site/components/Action';
+import { SitePage } from '@/features/site/components/SitePage';
+import { BoundaryLanes } from '@/features/site/organisations/BoundaryLanes';
+import { Facts } from '@/features/site/organisations/Facts';
+import { SecurityPart } from '@/features/site/organisations/SecurityPart';
+import { SideIndex } from '@/features/site/organisations/SideIndex';
+import styles from '@/features/site/organisations/security.module.css';
 import {
   CONTACT_EMAIL,
   CONTACT_SUBJECTS,
@@ -27,9 +21,9 @@ import { ARTIFACT_SCRIPT_CDN_HOSTS } from '@agiworkforce/types';
 import { RelativeDate } from '@shared/components/RelativeDate';
 
 export const metadata = buildMetadata({
-  title: 'Security: three boundaries, three different answers',
+  title: 'Security: where data lives and who can read it',
   description:
-    'Where your data lives, what is encrypted, who can access it, what is logged, and what happens on deletion, per trust boundary, with the gaps named.',
+    'Where your data is stored, what encrypts it, who can reach it, what is logged and what deletion does, for cloud, own-key and local use, with the gaps named.',
   path: '/security',
 });
 
@@ -73,21 +67,21 @@ const DATA_ROWS: { label: string; value: string }[] = [
   {
     label: 'Chats and messages',
     value:
-      'Local: CLI JSON and JSONL session files on your device. BYOK: those local files, plus your provider. Cloud: Neon Postgres (United States).',
+      'Local: CLI JSON and JSONL session files on your device. BYOK: those local files, plus your provider. Cloud: a database on our own server (United States).',
   },
   {
     label: 'Artifacts and generated files',
     value:
-      'Local: your device. BYOK: your device. Cloud: Neon Postgres; rendered on a separate sandbox origin.',
+      'Local: your device. BYOK: your device. Cloud: the database on our own server; rendered on a separate sandbox origin.',
   },
   {
     label: 'Uploaded and generated media',
     value:
-      'Local: your device. BYOK: your device. Cloud: Cloudflare R2, catalogued in Neon and served by an authenticated owner-and-workspace-scoped app route; videos use a private bucket, while images and non-video files remain in a public bucket whose raw URLs are not returned by normal product responses.',
+      'Local: your device. BYOK: your device. Cloud: Cloudflare R2, listed in our database and served by an authenticated owner-and-workspace-scoped app route. New uploads and generated files go to a private bucket. Profile pictures, and files stored before that change, can be in a public bucket, where anyone who has the storage address can open them.',
   },
   {
     label: 'Memories, projects, settings',
-    value: 'Local: your device. BYOK: your device. Cloud: Neon Postgres.',
+    value: 'Local: your device. BYOK: your device. Cloud: the database on our own server.',
   },
   {
     label: 'Provider API keys',
@@ -102,7 +96,12 @@ const DATA_ROWS: { label: string; value: string }[] = [
   {
     label: 'Security and error logs',
     value:
-      'Local: local audit log on your device. BYOK: local audit log on your device. Cloud: Neon (security events) and Sentry (errors, PII off).',
+      'Local: local audit log on your device. BYOK: local audit log on your device. Cloud: our own server (security events and program logs) and Sentry (errors, PII off).',
+  },
+  {
+    label: 'Backups',
+    value:
+      'Local: your own. BYOK: your own. Cloud: an encrypted copy of the database every night, stored in Cloudflare R2 and deleted within 35 days. Uploaded files are not in that copy.',
   },
   {
     label: 'Code execution',
@@ -116,6 +115,11 @@ const TRANSIT: { label: string; value: string }[] = [
     label: 'HSTS',
     value:
       'Every response carries Strict-Transport-Security with max-age=63072000 (two years), includeSubDomains, and preload. After the first visit a browser will not speak plaintext HTTP to us or any subdomain.',
+  },
+  {
+    label: 'The way to our server',
+    value:
+      'All traffic goes through Cloudflare. Your encrypted connection ends there, and Cloudflare sends the request on to our server through a second encrypted connection, a tunnel that our server opens outwards. So our server has no port open to the internet, and Cloudflare can technically see traffic as it passes.',
   },
   {
     label: 'Mixed content',
@@ -136,9 +140,19 @@ const TRANSIT: { label: string; value: string }[] = [
 
 const AT_REST: { label: string; value: string }[] = [
   {
+    label: 'Our server',
+    value:
+      'The disk of the server that holds the database is encrypted, and after a restart it opens only with a password. That protects a server that is switched off or stolen, not one that is running. We add no separate layer of encryption over stored chats.',
+  },
+  {
+    label: 'Backups and files',
+    value:
+      'Each nightly backup is encrypted before it leaves our server, and Cloudflare does not have the key that opens it. Files you upload are stored with Cloudflare, which encrypts them at rest under its own keys.',
+  },
+  {
     label: 'Desktop account data',
     value:
-      'Desktop chat conversations, projects, and account state use the same encrypted hosted stores as Web, and Desktop keeps no chat database of its own. For a local coding session, Desktop signs the CLI in to your account, and the CLI keeps that sign-in in the operating system credential store.',
+      'Desktop chat conversations, projects, and account state use the same hosted stores as Web, and Desktop keeps no chat database of its own. For a local coding session, Desktop signs the CLI in to your account, and the CLI keeps that sign-in in the operating system credential store.',
   },
   {
     label: 'CLI provider credentials',
@@ -191,12 +205,17 @@ const ACCESS: { label: string; value: string }[] = [
   {
     label: 'Rate limiting and abuse',
     value:
-      'Limits are enforced per endpoint through Upstash Redis, which is required at production runtime. The module throws on start if it is not configured. Security-sensitive endpoints are marked fail-closed and reject requests when the limiter is unreachable; a few business-critical paths such as checkout are deliberately fail-open, and are marked as such in the code.',
+      'Limits are enforced per endpoint through a Redis store on our own server, which is required at production runtime. The module throws on start if it is not configured. Security-sensitive endpoints are marked fail-closed and reject requests when the limiter is unreachable; a few business-critical paths such as checkout are deliberately fail-open, and are marked as such in the code.',
   },
   {
     label: 'Support access to your workspace',
     value:
-      'Holding our production credentials is not access. Reading a workspace as support requires a grant naming that workspace, the scopes, a ticket and a written reason, requested by one operator and approved by a different one, and it expires: one hour by default and never more than eight, enforced by a database constraint rather than by a code path. Every grant, every read taken under one, and every read refused for want of one is appended to a log your owners and admins can read for themselves.',
+      'Inside the product, being on our staff is not access. Reading a workspace as support requires a grant naming that workspace, the scopes, a ticket and a written reason, requested by one operator and approved by a different one, and it expires: one hour by default and never more than eight, enforced by a database constraint rather than by a code path. Every grant, every read taken under one, and every read refused for want of one is appended to a log your owners and admins can read for themselves.',
+  },
+  {
+    label: 'Who runs the server',
+    value:
+      'One person, the founder. That person holds the password of the server and could open the database directly, without a grant and without an entry in the log above. We name this because no control inside the product can prevent it.',
   },
   {
     label: 'Whether that log can be edited',
@@ -401,12 +420,17 @@ const NOT_DONE: { label: string; value: string }[] = [
   {
     label: 'Production access controls',
     value:
-      'The break-glass mechanism described under access is built and audited, and the offboarding steps are written down as a runbook. Two things remain: there is no periodic access review on a schedule, and the platform key is currently held in the deployment environment rather than in a key-management service, so unsealing it leaves a record only in our own trail and not in a vendor’s. Assume both until this row says otherwise.',
+      'The break-glass mechanism described under access is built and writes its own trail, and the offboarding steps are written down as a runbook. Three things remain. There is no periodic access review on a schedule. The platform key is kept in a settings file on our server and not in a key-management service, so unsealing it leaves a record only in our own trail. And no log that a customer can read shows when the person who runs the server signs in to it. Assume all three until this row says otherwise.',
+  },
+  {
+    label: 'A second server, or a data centre',
+    value:
+      'Cloud runs on one server that we operate ourselves, and it is not in a commercial data centre. No second server takes over. A power cut, a line fault or a broken part stops the service, and after a power cut it stays down until a person types the password that opens the disk. No certificate held by Cloudflare or any other company covers this server.',
   },
   {
     label: 'Availability commitments',
     value:
-      'No published recovery point or recovery time objective. A weekly host-neutral restore drill checks commands and schema against a disposable database, but there is no scheduled restore test against production data and no measured production recovery time. The planned targets on /sla are targets, not commitments.',
+      'We give no uptime figure, no recovery point objective and no recovery time objective. Backups are made once a night, so up to one day of data can be lost. Each night’s copy is restored on the same server before it is sent away, which shows that the copy opens. A full recovery onto another machine has not been measured. /sla lists what we do commit to.',
   },
   {
     label: 'On-call',
@@ -454,270 +478,257 @@ const NOT_DONE: { label: string; value: string }[] = [
   },
 ];
 
+const REPORT = [
+  {
+    label: 'Include',
+    value:
+      'The affected surface (web, desktop, mobile, extension, CLI), the version or URL, steps to reproduce, and what an attacker gains. A proof of concept helps. Please do not send video only.',
+  },
+  {
+    label: 'In scope',
+    value:
+      'agiworkforce.com and its subdomains, the hosted API, the artifact sandbox origin, the desktop application and its updater, the CLI, and the browser and editor extensions.',
+  },
+  {
+    label: 'Out of scope',
+    value:
+      'Findings in third-party services we consume, report those to the vendor. Denial of service, volumetric or brute-force testing, social engineering of our staff or users, physical attacks, spam or rate-limit exhaustion, and reports produced by a scanner with no demonstrated impact.',
+  },
+  {
+    label: 'Safe harbour',
+    value:
+      'If you research in good faith, stay within the scope above, avoid privacy violations and service degradation, use only accounts you own or have permission to test, and give us a reasonable chance to fix the issue before disclosing it, we will not pursue or support legal action against you, and we will say so in writing if you ask.',
+  },
+  {
+    label: 'Response',
+    value:
+      'We do not publish a fixed acknowledgement or remediation time. This is not a 24/7 reporting channel; reports are reviewed on a best-effort basis during working hours.',
+  },
+  {
+    label: 'Reward',
+    value:
+      'There is no paid bounty programme. We will credit you by name in the changelog if you want the credit, and decline to name you if you do not.',
+  },
+] as const;
+
 export default function SecurityPage() {
   return (
-    <div data-design="agi" className="agi-ds-page">
-      <Header />
-      <main id="main-content">
-        <PageHero
-          id="agi-security-title"
-          eyebrow="Security"
-          title="Three boundaries, three different answers."
-          lede="Written for someone doing a security review, not for a buyer. Where the data sits, what encrypts it, who can reach it, what gets logged, and what happens when you delete: answered per mode, in specifics you can check. We hold no SOC 2 report, no ISO 27001 certificate, and no third-party penetration test. The gaps are listed on this page rather than left for you to find."
-          ctas={[
-            { href: '#report', label: 'Report a vulnerability' },
-            { href: '#not-done', label: 'Read what we have not done', variant: 'secondary' },
-          ]}
-        />
-
-        <Section id="review" labelledBy="agi-security-review-title" rule>
-          <Stack gap="tight">
-            <h2 className="agi-ds-h2" id="agi-security-review-title">
-              Last updated <RelativeDate date={LAST_UPDATED} inline />.
-            </h2>
-            <Prose size="sm">
-              Cloud is in public alpha. No certifications are claimed.{' '}
-              <PolicyVersionsLink policy="security" />
-            </Prose>
-          </Stack>
-        </Section>
-
-        <Container>
-          <div className="agi-ds-sticky-scene">
-            <div className="agi-ds-sticky-pane">
-              <PolicyContents sections={SECTIONS} />
-            </div>
-            <div className="agi-ds-sticky-flow">
-              <Section id="boundaries" labelledBy="agi-security-boundaries-title" rule ground="2">
-                <Stack gap="loose">
-                  <div>
-                    <h2 className="agi-ds-h2" id="agi-security-boundaries-title">
-                      The mode decides the whole risk model.
-                    </h2>
-                    <Prose>
-                      Most of this page only applies to one of the three. In Local mode the answer
-                      to &ldquo;which of your subprocessors touches my data&rdquo; is none of them,
-                      because none of our infrastructure is in the path at all.
-                    </Prose>
-                  </div>
-                  <FactGrid items={BOUNDARIES} />
-                </Stack>
-              </Section>
-
-              <Section id="data" labelledBy="agi-security-data-title" rule>
-                <Stack gap="loose">
-                  <div>
-                    <h2 className="agi-ds-h2" id="agi-security-data-title">
-                      Where data lives, by category, by mode, by holder.
-                    </h2>
-                    <Prose>
-                      Named third parties and their regions are listed on{' '}
-                      <PageLink href="/subprocessors" className="agi-ds-link">
-                        /subprocessors
-                      </PageLink>
-                      . Processing terms are on{' '}
-                      <PageLink href="/dpa" className="agi-ds-link">
-                        /dpa
-                      </PageLink>
-                      .
-                    </Prose>
-                  </div>
-                  <Ledger caption="Where data lives" rows={DATA_ROWS} />
-                </Stack>
-              </Section>
-
-              <Section id="transit" labelledBy="agi-security-transit-title" rule ground="2">
-                <Stack gap="loose">
-                  <h2 className="agi-ds-h2" id="agi-security-transit-title">
-                    Encryption in transit: what the browser is told, and enforced with.
-                  </h2>
-                  <Ledger caption="Encryption in transit" rows={TRANSIT} />
-                </Stack>
-              </Section>
-
-              <Section id="rest" labelledBy="agi-security-rest-title" rule>
-                <Stack gap="loose">
-                  <h2 className="agi-ds-h2" id="agi-security-rest-title">
-                    Encryption at rest: named algorithms, named parameters.
-                  </h2>
-                  <Ledger caption="Encryption at rest" rows={AT_REST} />
-                </Stack>
-              </Section>
-
-              <Section id="access" labelledBy="agi-security-access-title" rule ground="2">
-                <Stack gap="loose">
-                  <h2 className="agi-ds-h2" id="agi-security-access-title">
-                    Access control: who gets in, and what stops them.
-                  </h2>
-                  <Ledger caption="Access control" rows={ACCESS} />
-                </Stack>
-              </Section>
-
-              <Section id="isolation" labelledBy="agi-security-isolation-title" rule>
-                <Stack gap="loose">
-                  <div>
-                    <h2 className="agi-ds-h2" id="agi-security-isolation-title">
-                      Execution isolation: untrusted code and untrusted URLs.
-                    </h2>
-                    <Prose>
-                      A model writes code and picks URLs. Both are untrusted input, and both are
-                      treated as such.
-                    </Prose>
-                  </div>
-                  <Ledger caption="Execution isolation" rows={ISOLATION} />
-                </Stack>
-              </Section>
-
-              <Section id="db" labelledBy="agi-security-db-title" rule ground="2">
-                <Stack gap="loose">
-                  <div>
-                    <h2 className="agi-ds-h2" id="agi-security-db-title">
-                      Tenant isolation: database isolation, including where it does not reach yet.
-                    </h2>
-                    <Prose>
-                      This is the section most vendors round up. We are not going to, because the
-                      number is checkable and rounding it up is exactly the failure a review is
-                      meant to catch.
-                    </Prose>
-                  </div>
-                  <Ledger caption="Database isolation" rows={DB_ROWS} />
-                </Stack>
-              </Section>
-
-              <Section id="logging" labelledBy="agi-security-logging-title" rule>
-                <Stack gap="loose">
-                  <h2 className="agi-ds-h2" id="agi-security-logging-title">
-                    Logging: what is captured, and what is deliberately not.
-                  </h2>
-                  <Ledger caption="Logging" rows={LOGGING} />
-                </Stack>
-              </Section>
-
-              <Section id="deletion" labelledBy="agi-security-deletion-title" rule ground="2">
-                <Stack gap="loose">
-                  <div>
-                    <h2 className="agi-ds-h2" id="agi-security-deletion-title">
-                      Deletion: what actually happens when you delete an account.
-                    </h2>
-                    <Prose>
-                      Deletion is the claim vendors are least often asked to demonstrate and most
-                      often fail. Here is the mechanism, in the order it runs.
-                    </Prose>
-                  </div>
-                  <Ledger caption="Deletion" rows={DELETION} />
-                </Stack>
-              </Section>
-
-              <Section id="release" labelledBy="agi-security-release-title" rule>
-                <Stack gap="loose">
-                  <h2 className="agi-ds-h2" id="agi-security-release-title">
-                    Release integrity: what runs before anything ships.
-                  </h2>
-                  <Ledger caption="Release integrity" rows={RELEASE} />
-                </Stack>
-              </Section>
-
-              <Section id="report" labelledBy="agi-security-report-title" rule ground="2">
-                <Stack gap="loose">
-                  <div>
-                    <h2 className="agi-ds-h2" id="agi-security-report-title">
-                      Reporting a vulnerability.
-                    </h2>
-                    <Prose>
-                      Email{' '}
-                      <PageLink
-                        href={contactMailto(CONTACT_SUBJECTS.security)}
-                        className="agi-ds-link"
-                      >
-                        {CONTACT_EMAIL}
-                      </PageLink>{' '}
-                      with <strong>{CONTACT_SUBJECTS.security}</strong> in the subject line. This is
-                      the monitored mailbox for security reports.
-                    </Prose>
-                  </div>
-                  <Ledger
-                    caption="Reporting a vulnerability"
-                    rows={[
-                      {
-                        label: 'Include',
-                        value:
-                          'The affected surface (web, desktop, mobile, extension, CLI), the version or URL, steps to reproduce, and what an attacker gains. A proof of concept helps. Please do not send video only.',
-                      },
-                      {
-                        label: 'In scope',
-                        value:
-                          'agiworkforce.com and its subdomains, the hosted API, the artifact sandbox origin, the desktop application and its updater, the CLI, and the browser and editor extensions.',
-                      },
-                      {
-                        label: 'Out of scope',
-                        value:
-                          'Findings in third-party services we consume, report those to the vendor. Denial of service, volumetric or brute-force testing, social engineering of our staff or users, physical attacks, spam or rate-limit exhaustion, and reports produced by a scanner with no demonstrated impact.',
-                      },
-                      {
-                        label: 'Safe harbour',
-                        value:
-                          'If you research in good faith, stay within the scope above, avoid privacy violations and service degradation, use only accounts you own or have permission to test, and give us a reasonable chance to fix the issue before disclosing it, we will not pursue or support legal action against you, and we will say so in writing if you ask.',
-                      },
-                      {
-                        label: 'Response',
-                        value:
-                          'We do not publish a fixed acknowledgement or remediation time. This is not a 24/7 reporting channel; reports are reviewed on a best-effort basis during working hours.',
-                      },
-                      {
-                        label: 'Reward',
-                        value:
-                          'There is no paid bounty programme. We will credit you by name in the changelog if you want the credit, and decline to name you if you do not.',
-                      },
-                    ]}
-                  />
-                </Stack>
-              </Section>
-
-              <Section id="not-done" labelledBy="agi-security-gaps-title" rule>
-                <Stack gap="loose">
-                  <div>
-                    <h2 className="agi-ds-h2" id="agi-security-gaps-title">
-                      What we have not done.
-                    </h2>
-                    <Prose>
-                      No dates are attached to any of these. A date we cannot keep is worse than an
-                      admission we can. The list as it stands:
-                    </Prose>
-                  </div>
-                  <Ledger caption="What we have not done" rows={NOT_DONE} />
-                </Stack>
-              </Section>
-
-              <Section id="related" labelledBy="agi-security-more-title" rule ground="2">
-                <Stack gap="loose">
-                  <h2 className="agi-ds-h2" id="agi-security-more-title">
-                    The rest of the trust surface.
-                  </h2>
-                  <ButtonRow>
-                    <Button href="/trust">Trust and compliance status</Button>
-                    <Button href="/status" variant="secondary">
-                      Live status
-                    </Button>
-                    <Button href="/privacy" variant="secondary">
-                      Privacy policy
-                    </Button>
-                    <Button href="/subprocessors" variant="secondary">
-                      Subprocessors
-                    </Button>
-                    <Button href="/dpa" variant="secondary">
-                      Data processing addendum
-                    </Button>
-                    <Button href="/sla" variant="secondary">
-                      Service levels
-                    </Button>
-                  </ButtonRow>
-                </Stack>
-              </Section>
-            </div>
+    <SitePage>
+      <section className={`s-wrap ${styles['hero']}`} aria-labelledby="agi-security-title">
+        <h1 className="s-hero" id="agi-security-title">
+          Three boundaries, three different answers.
+        </h1>
+        <div className={styles['heroWords']}>
+          <p>
+            Written for someone doing a security review, not for a buyer. Where the data sits, what
+            encrypts it, who can reach it, what gets logged, and what happens when you delete:
+            answered per mode, in specifics you can check. We hold no SOC 2 report, no ISO 27001
+            certificate, and no third-party penetration test. The gaps are listed on this page
+            rather than left for you to find.
+          </p>
+          <div className="s-actions">
+            <Action href="#report">Report a vulnerability</Action>
+            <Action href="#not-done" kind="line">
+              Read what we have not done
+            </Action>
           </div>
-        </Container>
-      </main>
-      <MarketingFooter />
-    </div>
+        </div>
+        <section
+          id="review"
+          className={styles['review']}
+          aria-labelledby="agi-security-review-title"
+        >
+          <h2 className="s-h3" id="agi-security-review-title">
+            Last updated <RelativeDate date={LAST_UPDATED} inline />.
+          </h2>
+          <p className="s-small">
+            Cloud is in public alpha. No certifications are claimed.{' '}
+            <PolicyVersionsLink policy="security" />
+          </p>
+        </section>
+      </section>
+
+      <div className="s-wrap">
+        <BoundaryLanes
+          lanes={BOUNDARIES}
+          rows={DATA_ROWS}
+          modes={
+            <>
+              <h2 className="s-h3" id="agi-security-boundaries-title">
+                The mode decides the whole risk model.
+              </h2>
+              <p className="s-small">
+                Most of this page only applies to one of the three. In Local mode the answer to
+                &ldquo;which of your subprocessors touches my data&rdquo; is none of them, because
+                none of our infrastructure is in the path at all.
+              </p>
+            </>
+          }
+          data={
+            <>
+              <h2 className="s-h2" id="agi-security-data-title">
+                Where data lives, by category, by mode, by holder.
+              </h2>
+              <p className="s-small">
+                Named third parties and their regions are listed on{' '}
+                <PageLink href="/subprocessors" className="s-link">
+                  /subprocessors
+                </PageLink>
+                . Processing terms are on{' '}
+                <PageLink href="/dpa" className="s-link">
+                  /dpa
+                </PageLink>
+                .
+              </p>
+            </>
+          }
+        />
+      </div>
+
+      <div className={`s-wrap ${styles['reference']}`}>
+        <SideIndex sections={SECTIONS} />
+        <div className={styles['parts']}>
+          <SecurityPart
+            id="transit"
+            titleId="agi-security-transit-title"
+            title="Encryption in transit"
+            tone="What the browser is told, and enforced with."
+          >
+            <Facts caption="Encryption in transit" rows={TRANSIT} />
+          </SecurityPart>
+          <SecurityPart
+            id="rest"
+            titleId="agi-security-rest-title"
+            title="Encryption at rest"
+            tone="Named algorithms, named parameters."
+          >
+            <Facts caption="Encryption at rest" rows={AT_REST} />
+          </SecurityPart>
+          <SecurityPart
+            id="access"
+            titleId="agi-security-access-title"
+            title="Access control"
+            tone="Who gets in, and what stops them."
+          >
+            <Facts caption="Access control" rows={ACCESS} />
+          </SecurityPart>
+          <SecurityPart
+            id="isolation"
+            titleId="agi-security-isolation-title"
+            title="Execution isolation"
+            tone="Untrusted code and untrusted URLs."
+          >
+            <p>
+              A model writes code and picks URLs. Both are untrusted input, and both are treated as
+              such.
+            </p>
+            <Facts caption="Execution isolation" rows={ISOLATION} />
+          </SecurityPart>
+          <SecurityPart
+            id="db"
+            titleId="agi-security-db-title"
+            title="Tenant isolation"
+            tone="Database isolation, including where it does not reach yet."
+          >
+            <p>
+              This is the section most vendors round up. We are not going to, because the number is
+              checkable and rounding it up is exactly the failure a review is meant to catch.
+            </p>
+            <Facts caption="Database isolation" rows={DB_ROWS} />
+          </SecurityPart>
+          <SecurityPart
+            id="logging"
+            titleId="agi-security-logging-title"
+            title="Logging"
+            tone="What is captured, and what is deliberately not."
+          >
+            <Facts caption="Logging" rows={LOGGING} />
+          </SecurityPart>
+          <SecurityPart
+            id="deletion"
+            titleId="agi-security-deletion-title"
+            title="Deletion"
+            tone="What actually happens when you delete an account."
+          >
+            <p>
+              Deletion is the claim vendors are least often asked to demonstrate and most often
+              fail. Here is the mechanism, in the order it runs.
+            </p>
+            <Facts caption="Deletion" rows={DELETION} />
+          </SecurityPart>
+          <SecurityPart
+            id="release"
+            titleId="agi-security-release-title"
+            title="Release integrity"
+            tone="What runs before anything ships."
+          >
+            <Facts caption="Release integrity" rows={RELEASE} />
+          </SecurityPart>
+          <SecurityPart
+            id="report"
+            titleId="agi-security-report-title"
+            title="Reporting a vulnerability"
+          >
+            <p>
+              Email{' '}
+              <PageLink href={contactMailto(CONTACT_SUBJECTS.security)} className="s-link">
+                {CONTACT_EMAIL}
+              </PageLink>{' '}
+              with <strong>{CONTACT_SUBJECTS.security}</strong> in the subject line. This is the
+              monitored mailbox for security reports.
+            </p>
+            <Facts caption="Reporting a vulnerability" rows={REPORT} />
+          </SecurityPart>
+        </div>
+      </div>
+
+      <section id="not-done" className="s-coal s-chapter" aria-labelledby="agi-security-gaps-title">
+        <div className="s-wrap">
+          <div className={styles['gapsHead']}>
+            <h2 className="s-h1" id="agi-security-gaps-title">
+              What we have not done.
+            </h2>
+            <p>
+              No dates are attached to any of these. A date we cannot keep is worse than an
+              admission we can. The list as it stands:
+            </p>
+          </div>
+          <dl className={styles['gaps']} aria-label="What we have not done">
+            {NOT_DONE.map((gap) => (
+              <div key={gap.label}>
+                <dt>{gap.label}</dt>
+                <dd>{gap.value}</dd>
+              </div>
+            ))}
+          </dl>
+        </div>
+      </section>
+
+      <section id="related" className={styles['next']} aria-labelledby="agi-security-more-title">
+        <div className="s-wrap">
+          <h2 className="s-h3" id="agi-security-more-title">
+            The rest of the trust surface.
+          </h2>
+          <PageLink href="/trust" className="s-link">
+            Trust and compliance status
+          </PageLink>
+          <PageLink href="/status" className="s-link">
+            Live status
+          </PageLink>
+          <PageLink href="/privacy" className="s-link">
+            Privacy policy
+          </PageLink>
+          <PageLink href="/subprocessors" className="s-link">
+            Subprocessors
+          </PageLink>
+          <PageLink href="/dpa" className="s-link">
+            Data processing addendum
+          </PageLink>
+          <PageLink href="/sla" className="s-link">
+            Service levels
+          </PageLink>
+        </div>
+      </section>
+    </SitePage>
   );
 }

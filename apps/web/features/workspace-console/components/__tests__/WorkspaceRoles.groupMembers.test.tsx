@@ -5,7 +5,11 @@ import {
   GRANTABLE_ORGANIZATION_PERMISSIONS,
 } from '@agiworkforce/types';
 
-const mocks = vi.hoisted(() => ({ members: vi.fn() }));
+const mocks = vi.hoisted(() => ({
+  members: vi.fn(),
+  setMembers: vi.fn(async () => undefined),
+  groupsError: null as Error | null,
+}));
 
 function mutation() {
   return { mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false, error: null };
@@ -31,19 +35,24 @@ vi.mock('../../hooks/use-workspace-roles', async (importOriginal) => ({
   }),
   useWorkspaceGroups: () => ({
     isPending: false,
-    data: {
-      canManageGroups: true,
-      groups: [
-        {
-          id: 'group-1',
-          displayName: 'Engineering',
-          memberCount: 0,
-          roleIds: [],
-          managerUserIds: [],
-          source: { kind: 'workspace' },
+    isError: mocks.groupsError !== null,
+    error: mocks.groupsError,
+    refetch: vi.fn(),
+    data: mocks.groupsError
+      ? undefined
+      : {
+          canManageGroups: true,
+          groups: [
+            {
+              id: 'group-1',
+              displayName: 'Engineering',
+              memberCount: 0,
+              roleIds: [],
+              managerUserIds: [],
+              source: { kind: 'workspace' },
+            },
+          ],
         },
-      ],
-    },
   }),
   useCreateWorkspaceRole: mutation,
   useUpdateWorkspaceRole: mutation,
@@ -54,7 +63,7 @@ vi.mock('../../hooks/use-workspace-roles', async (importOriginal) => ({
   useCreateWorkspaceGroup: mutation,
   useRenameWorkspaceGroup: mutation,
   useDeleteWorkspaceGroup: mutation,
-  useSetWorkspaceGroupMembers: mutation,
+  useSetWorkspaceGroupMembers: () => ({ ...mutation(), mutateAsync: mocks.setMembers }),
   useWorkspaceGroupMembers: () => mocks.members(),
 }));
 
@@ -92,6 +101,7 @@ function pick(userId: string) {
 
 beforeEach(() => {
   vi.clearAllMocks();
+  mocks.groupsError = null;
 });
 
 describe('WorkspaceRoles group members draft', () => {
@@ -116,6 +126,35 @@ describe('WorkspaceRoles group members draft', () => {
     rerender(<WorkspaceRoles />);
 
     expect(selectedIds()).toEqual(['user-2']);
+  });
+
+  it('asks before saving a selection that takes somebody out of the group', () => {
+    serverMembers(['user-1', 'user-2']);
+    render(<WorkspaceRoles />);
+
+    pick('user-1');
+    fireEvent.click(screen.getByRole('button', { name: 'Save group' }));
+
+    expect(mocks.setMembers).not.toHaveBeenCalled();
+    expect(screen.getByText('Remove Vera Viewer from Engineering?')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Remove and save' }));
+    expect(mocks.setMembers).toHaveBeenCalledWith({ groupId: 'group-1', userIds: ['user-1'] });
+  });
+
+  it('keeps the selection closed when the group membership could not be read', () => {
+    mocks.members.mockReturnValue({ data: undefined, isPending: false, error: new Error('no') });
+    render(<WorkspaceRoles />);
+
+    expect(screen.getByLabelText('Members')).toBeDisabled();
+  });
+
+  it('says the groups could not be loaded instead of dropping the section', () => {
+    serverMembers([]);
+    mocks.groupsError = new Error('Something went wrong on our side. Try again shortly.');
+    render(<WorkspaceRoles />);
+
+    expect(screen.getByRole('heading', { name: 'Groups' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Try again' })).toBeInTheDocument();
   });
 });
 

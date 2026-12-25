@@ -196,13 +196,13 @@ describe('ProjectWorkPanel', () => {
     expect(screen.getByText('Timed out')).toBeInTheDocument();
   });
 
-  it('says so when the work list cannot be read, rather than claiming there is none', async () => {
+  it('says so when the task list cannot be read, rather than claiming there is none', async () => {
     mocks.fetchImpl.mockResolvedValue({ ok: false, status: 500, json: async () => ({}) });
 
     render(<ProjectWorkPanel projectId={PROJECT} projectName="Launch" />);
 
     expect(await screen.findByRole('alert')).toBeInTheDocument();
-    expect(screen.queryByText('No work yet')).not.toBeInTheDocument();
+    expect(screen.queryByText('No tasks yet')).not.toBeInTheDocument();
   });
 
   it('names the project in its empty state', async () => {
@@ -210,12 +210,12 @@ describe('ProjectWorkPanel', () => {
 
     render(<ProjectWorkPanel projectId={PROJECT} projectName="Launch" />);
 
-    expect(await screen.findByText('No work yet')).toBeInTheDocument();
+    expect(await screen.findByText('No tasks yet')).toBeInTheDocument();
     expect(screen.getByText('Tasks in Launch show up here.')).toBeInTheDocument();
   });
 });
 
-describe('ProjectWorkPanel on a plan without Work', () => {
+describe('ProjectWorkPanel on a plan without tasks', () => {
   const planOf = (tier: SubscriptionPlan['tier']): SubscriptionPlan => ({
     tier,
     display_name: tier,
@@ -272,17 +272,17 @@ describe('ProjectWorkPanel on a plan without Work', () => {
     );
   }
 
-  it.each(['free', 'basic'] as const)(
-    'says Work is not on the %s plan, with Upgrade, instead of promising a switch',
+  it.each(['free'] as const)(
+    'says tasks are not on the %s plan, with Upgrade, instead of promising a switch',
     async (tier) => {
       mocks.fetchImpl.mockResolvedValue({ ok: true, json: async () => ({ runs: [] }) });
       const onUpgradeRequest = vi.fn();
 
       renderWithWorkGrant(tier, onUpgradeRequest);
 
-      expect(await screen.findByText('Work is not on your plan')).toBeInTheDocument();
+      expect(await screen.findByText('Tasks are not on your plan')).toBeInTheDocument();
       expect(screen.getByText(billingPlanCapabilityUpgradeMessage('agi_work'))).toBeInTheDocument();
-      expect(screen.queryByText('No work yet')).not.toBeInTheDocument();
+      expect(screen.queryByText('No tasks yet')).not.toBeInTheDocument();
       expect(screen.queryByText(/Switch a chat/i)).not.toBeInTheDocument();
       fireEvent.click(screen.getByRole('button', { name: 'Upgrade' }));
       expect(onUpgradeRequest).toHaveBeenCalledTimes(1);
@@ -292,7 +292,7 @@ describe('ProjectWorkPanel on a plan without Work', () => {
     },
   );
 
-  it('says Work is not on the plan for a Free account when no capability document has arrived', async () => {
+  it('says tasks are not on the plan for a Free account when no capability document has arrived', async () => {
     mocks.fetchImpl.mockResolvedValue({ ok: true, json: async () => ({ runs: [] }) });
     useBillingStore.setState({ subscription: planOf('free') });
 
@@ -300,7 +300,7 @@ describe('ProjectWorkPanel on a plan without Work', () => {
       <ProjectWorkPanel projectId={PROJECT} projectName="Launch" onUpgradeRequest={vi.fn()} />,
     );
 
-    expect(await screen.findByText('Work is not on your plan')).toBeInTheDocument();
+    expect(await screen.findByText('Tasks are not on your plan')).toBeInTheDocument();
     expect(screen.queryByText(/Switch a chat/i)).not.toBeInTheDocument();
   });
 
@@ -309,7 +309,7 @@ describe('ProjectWorkPanel on a plan without Work', () => {
 
     renderWithWorkGrant('free', vi.fn());
 
-    expect(await screen.findByText('Work is not on your plan')).toBeInTheDocument();
+    expect(await screen.findByText('Tasks are not on your plan')).toBeInTheDocument();
     expect(screen.queryByRole('alert')).not.toBeInTheDocument();
   });
 
@@ -318,7 +318,7 @@ describe('ProjectWorkPanel on a plan without Work', () => {
 
     renderWithWorkGrant('free');
 
-    await screen.findByText('Work is not on your plan');
+    await screen.findByText('Tasks are not on your plan');
     expect(screen.queryByRole('button', { name: 'Upgrade' })).not.toBeInTheDocument();
   });
 
@@ -328,26 +328,26 @@ describe('ProjectWorkPanel on a plan without Work', () => {
     renderWithWorkGrant('free', vi.fn());
 
     expect(await screen.findByRole('button', { name: /Earlier brief/ })).toBeInTheDocument();
-    expect(screen.queryByText('Work is not on your plan')).not.toBeInTheDocument();
+    expect(screen.queryByText('Tasks are not on your plan')).not.toBeInTheDocument();
   });
 
-  it('keeps the empty state for a plan that has Work', async () => {
+  it('keeps the empty state for a plan that has tasks', async () => {
     mocks.fetchImpl.mockResolvedValue({ ok: true, json: async () => ({ runs: [] }) });
 
     renderWithWorkGrant('premium', vi.fn(), true);
 
-    expect(await screen.findByText('No work yet')).toBeInTheDocument();
+    expect(await screen.findByText('No tasks yet')).toBeInTheDocument();
     expect(screen.getByText('Tasks in Launch show up here.')).toBeInTheDocument();
     expect(screen.queryByText(/Switch a chat/i)).not.toBeInTheDocument();
-    expect(screen.queryByText('Work is not on your plan')).not.toBeInTheDocument();
+    expect(screen.queryByText('Tasks are not on your plan')).not.toBeInTheDocument();
   });
 
-  it('shows no upgrade for a plan that has Work but is denied for another reason', async () => {
+  it('shows no upgrade for a plan that has tasks but is denied for another reason', async () => {
     mocks.fetchImpl.mockResolvedValue({ ok: true, json: async () => ({ runs: [] }) });
 
     renderWithWorkGrant('premium', vi.fn(), false);
 
-    expect(await screen.findByText('No work yet')).toBeInTheDocument();
+    expect(await screen.findByText('No tasks yet')).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Upgrade' })).not.toBeInTheDocument();
   });
 });

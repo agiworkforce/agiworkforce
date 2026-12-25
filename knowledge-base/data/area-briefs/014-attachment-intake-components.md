@@ -49,7 +49,7 @@
 ## S14.10 Library-file picker.
 - Should: The user can pick a file already in their product Library and attach it to a message.
 - Status: web done, desktop done, mobile done, cli missing, vscode missing, chrome missing
-- Code: apps/web/features/chat/components/Composer/ChatComposerNew.tsx:5312; apps/web/features/chat/components/Composer/ComposerFilesMenu.tsx:170; apps/web/features/library/components/LibraryView.tsx:195; apps/web/features/chat/pages/WebChatPage.tsx:1152; apps/mobile/src/features/chat/components/AddToChatSheet.tsx:212; apps/mobile/src/features/chat/components/AddToChatSheet.tsx:229; apps/mobile/src/features/chat/components/AttachmentPreview.tsx:111
+- Code: apps/web/features/chat/components/Composer/ChatComposerNew.tsx:5312; apps/web/features/chat/components/Composer/library-files.ts:170; apps/web/features/library/components/LibraryView.tsx:195; apps/web/features/chat/pages/WebChatPage.tsx:1152; apps/mobile/src/features/chat/components/AddToChatSheet.tsx:212; apps/mobile/src/features/chat/components/AddToChatSheet.tsx:229; apps/mobile/src/features/chat/components/AttachmentPreview.tsx:111
 
 ## S14.11 Repository attachment.
 - Should: The user can attach a code repository (e.g. a GitHub repo) as the context for a task.

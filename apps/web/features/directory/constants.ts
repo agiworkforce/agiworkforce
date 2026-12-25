@@ -251,6 +251,25 @@ export const SKILL_UNINSTALL_FAILED_COPY = 'Could not remove this skill. Try aga
 export const SKILL_DELETE_FAILED_COPY = 'Could not delete this skill. Try again.';
 export const PLUGIN_INSTALL_FAILED_COPY = 'Could not install this plugin. Try again.';
 export const PLUGIN_UNINSTALL_FAILED_COPY = 'Could not uninstall this plugin. Try again.';
+export const PLUGIN_DELETE_FAILED_COPY = 'Could not delete this plugin. Try again.';
+export const PLUGIN_DELETE_CONFIRM_LABEL = 'Delete';
+
+export function deletePluginConfirmTitle(name: string): string {
+  return `Delete ${name}?`;
+}
+
+export function deletePluginConfirmDescription(listed: boolean): string {
+  return [
+    'The plugin and its files are deleted from your account and cannot be restored.',
+    listed
+      ? 'It is withdrawn from the directory, and everyone who installed it from there loses it.'
+      : '',
+    'Chats, schedules, agents and projects that mention its skills keep the words, but the skill no longer runs.',
+  ]
+    .filter(Boolean)
+    .join(' ');
+}
+
 export const PLUGIN_REMOVE_TOGETHER_TITLE = 'Remove these plugins together?';
 export const PLUGIN_REMOVE_TOGETHER_LABEL = 'Remove together';
 export const PLUGIN_TURN_OFF_TOGETHER_TITLE = 'Turn these plugins off together?';

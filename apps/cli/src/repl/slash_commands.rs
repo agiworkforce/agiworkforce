@@ -265,8 +265,8 @@ pub(super) async fn handle_slash_command(
         "/raw" => {
             output::print_block(&registry::render_raw_last_response(session, arg));
         }
-        "/models" if !arg.is_empty() => match crate::provider::find_model(arg) {
-            Some(model) => output::print_block(&crate::provider::format_model_detail(&model)),
+        "/models" if !arg.is_empty() => match crate::provider::model_detail(arg) {
+            Some(detail) => output::print_block(&detail),
             None => output::print_warn(&format!("No model named {arg} in the catalog.")),
         },
         "/models" => {
@@ -876,7 +876,7 @@ fn persist_shared_ui_config(cmd: &str, arg: &str, session: &AgentSession, config
                 }
             }
         }
-        "/effort" => {
+        "/effort" | "/e" => {
             if let Some(effort) = session.effort.filter(|effort| {
                 crate::design_system::Effort::from_config_value(arg) == Some(*effort)
             }) {
@@ -904,6 +904,7 @@ pub(super) fn print_help() {
     let registry = crate::command_registry::registry_from_builtins_and_skills(&skills);
     output::print_block(&crate::command_registry::format_command_help(
         &registry,
+        &[],
         crate::command_registry::ShortcutHelp::Repl,
     ));
 }

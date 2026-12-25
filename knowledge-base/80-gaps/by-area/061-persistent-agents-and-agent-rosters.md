@@ -46,7 +46,7 @@ revision: "f51d16e747"
 - Kind: missing compared with Claude or ChatGPT (competitor evidence; source: comparison of 2026-11-22)
 - Apps: Mobile
 - Features: [F061-01](../../20-features/061-persistent-agents-and-agent-rosters/F061-01-agent-roster-and-identity.md), [F061-05](../../20-features/061-persistent-agents-and-agent-rosters/F061-05-agent-memory-workspace-routines-and-responsibiliti.md), [F061-07](../../20-features/061-persistent-agents-and-agent-rosters/F061-07-presence-indicator-and-pause-or-disable.md)
-- Detail: No always-on personal agent or rules for acting without asking; AGI Work runs only start when the user starts them.
+- Detail: No always-on personal agent or rules for acting without asking; multi-step tasks only start from a message the user sends.
 - Evidence: searched: dot, always-on, proactive in apps/mobile/src, apps/mobile/app
 
 ## CMP-MP51
@@ -56,7 +56,7 @@ revision: "f51d16e747"
 - Kind: partly there compared with Claude or ChatGPT (competitor evidence; source: comparison of 2026-11-22)
 - Apps: Mobile
 - Features: [F060-03](../../20-features/060-agentic-work-product/F060-03-spend-time-and-completion-limits.md), [F061-04](../../20-features/061-persistent-agents-and-agent-rosters/F061-04-shared-tools-skills-and-per-agent-limits.md), [F063-02](../../20-features/063-routines-schedules-and-triggers/F063-02-create-a-routine-from-a-prompt-from-a-chat-turn-fr.md), [F063-04](../../20-features/063-routines-schedules-and-triggers/F063-04-when-it-runs-one-time-repeating-time-zone-advanced.md), [F063-06](../../20-features/063-routines-schedules-and-triggers/F063-06-run-now-and-run-results.md), [F063-07](../../20-features/063-routines-schedules-and-triggers/F063-07-pause-resume-edit-delete-share.md), [F063-08](../../20-features/063-routines-schedules-and-triggers/F063-08-cost-and-safety-controls-caps-notifications-approv.md), [F063-09](../../20-features/063-routines-schedules-and-triggers/F063-09-missed-runs-retries-and-held-runs.md)
-- Detail: Free users cannot schedule at all Caps come from the plan catalog: Free 0, Basic 3, Pro 5, Max 25, Team 10. Free users cannot schedule at all.
+- Detail: Free users cannot schedule at all Caps come from the plan catalog (maxScheduledTasks): Free 0; every paid plan has its own cap. Free users cannot schedule at all.
 - Evidence: packages/contracts/types/src/billing-catalog.ts:617; :644; :663; :683; apps/mobile/app/(app)/schedules/index.tsx:62
 
 ## CMP-W139
@@ -126,7 +126,7 @@ revision: "f51d16e747"
 - Kind: partly there compared with Claude or ChatGPT (competitor evidence; source: comparison of 2026-11-22)
 - Apps: Web
 - Features: [F060-03](../../20-features/060-agentic-work-product/F060-03-spend-time-and-completion-limits.md), [F061-04](../../20-features/061-persistent-agents-and-agent-rosters/F061-04-shared-tools-skills-and-per-agent-limits.md), [F063-02](../../20-features/063-routines-schedules-and-triggers/F063-02-create-a-routine-from-a-prompt-from-a-chat-turn-fr.md), [F063-04](../../20-features/063-routines-schedules-and-triggers/F063-04-when-it-runs-one-time-repeating-time-zone-advanced.md), [F063-06](../../20-features/063-routines-schedules-and-triggers/F063-06-run-now-and-run-results.md), [F063-07](../../20-features/063-routines-schedules-and-triggers/F063-07-pause-resume-edit-delete-share.md), [F063-08](../../20-features/063-routines-schedules-and-triggers/F063-08-cost-and-safety-controls-caps-notifications-approv.md), [F063-09](../../20-features/063-routines-schedules-and-triggers/F063-09-missed-runs-retries-and-held-runs.md)
-- Detail: Limits are Free 0 (paid only), Basic 3, Pro 5, Max 15, Max 15x 25, Team 10 Limits are Free 0 (paid only), Basic 3, Pro 5, Max 15, Max 15x 25, Team 10.
+- Detail: Limits are Free 0 (paid only); each paid plan has its own cap (maxScheduledTasks) Limits are Free 0 (paid only); each paid plan has its own cap (maxScheduledTasks).
 - Evidence: packages/contracts/types/src/billing-catalog.ts:593; packages/contracts/types/src/billing-catalog.ts:683
 
 ## CMP-WP128

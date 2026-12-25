@@ -76,7 +76,7 @@ describe('POST /api/waitlist', () => {
     mocks.execute.mockResolvedValue(1);
   });
 
-  it.each(['basic', 'premium', 'max', 'ultra', 'team'])(
+  it.each(['premium', 'max', 'ultra', 'team'])(
     'records the %s paid-plan waitlist',
     async (plan) => {
       const response = await POST(request(plan));

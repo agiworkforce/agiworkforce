@@ -5,7 +5,7 @@ import { signInAsDevAccount } from './qa-capability-harness';
 
 test('chat reaches the published support email in two clicks', async ({ page }) => {
   await page.goto('/help', { waitUntil: 'domcontentloaded' });
-  await signInAsDevAccount(page, process.env['SUPPORT_DEV_ACCOUNT'] ?? 'basic');
+  await signInAsDevAccount(page, process.env['SUPPORT_DEV_ACCOUNT'] ?? 'premium');
   await expect(async () => {
     await page.goto('/chat', { waitUntil: 'domcontentloaded' });
   }).toPass({ timeout: 30_000 });

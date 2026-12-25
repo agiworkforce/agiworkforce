@@ -509,31 +509,39 @@ describe('POST /api/mobile/iap/verify', () => {
     vi.stubEnv(
       'MOBILE_IAP_GOOGLE_PRODUCT_IDS_JSON',
       JSON.stringify({
-        subscription_basic_monthly: { productId: 'agi_basic', basePlanId: 'monthly' },
         subscription_premium_monthly: { productId: SUBSCRIPTION_PRODUCT_ID, basePlanId: 'monthly' },
+        subscription_max_monthly: { productId: 'agi_max', basePlanId: 'monthly' },
       }),
     );
     mockVerifyStorePurchase.mockResolvedValue(
       verifiedSubscription({
+        product: {
+          key: 'subscription_max_monthly',
+          kind: 'subscription',
+          planTier: 'max',
+          interval: 'monthly',
+          intendedPriceUsd: 100,
+          productId: 'agi_max',
+        },
         storeAcknowledged: true,
         scheduledProduct: {
-          key: 'subscription_basic_monthly',
+          key: 'subscription_premium_monthly',
           kind: 'subscription',
-          planTier: 'basic',
+          planTier: 'premium',
           interval: 'monthly',
-          intendedPriceUsd: 8,
-          productId: 'agi_basic',
+          intendedPriceUsd: 20,
+          productId: SUBSCRIPTION_PRODUCT_ID,
         },
       }),
     );
 
     const response = await POST(
-      request({ platform: 'android', productId: 'agi_basic', purchaseToken: PURCHASE_TOKEN }),
+      request({ platform: 'android', productId: 'agi_max', purchaseToken: PURCHASE_TOKEN }),
     );
 
     await expect(response.json()).resolves.toMatchObject({
-      planTier: 'premium',
-      scheduledPlanTier: 'basic',
+      planTier: 'max',
+      scheduledPlanTier: 'premium',
     });
   });
 

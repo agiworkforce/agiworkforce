@@ -5,6 +5,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { toast } from 'sonner';
 import { Switch } from '@agiworkforce/ui';
 import {
+  PERSONALIZATION_LIMITS,
   RESPONSE_STYLE_TRAITS,
   RESPONSE_STYLE_TRAIT_LEVELS,
   responseStyleTraitLevel,
@@ -70,10 +71,6 @@ const PREFERRED_LENGTHS = [
 ] as const;
 
 type PreferredLength = (typeof PREFERRED_LENGTHS)[number]['value'];
-
-const MAX_ABOUT_YOU_CHARS = 1500;
-const MAX_INSTRUCTIONS_CHARS = 2000;
-const MAX_PREFERRED_NAME_CHARS = 60;
 
 // Separate from the display language on purpose: that picker says in its own
 // help text that conversations are unaffected, and someone reading the
@@ -509,9 +506,9 @@ export function PersonalizationSection() {
           value={instructions}
           onChange={(e) => {
             markDirty();
-            setInstructions(e.target.value.slice(0, MAX_INSTRUCTIONS_CHARS));
+            setInstructions(e.target.value.slice(0, PERSONALIZATION_LIMITS.instructions));
           }}
-          maxLength={MAX_INSTRUCTIONS_CHARS}
+          maxLength={PERSONALIZATION_LIMITS.instructions}
           rows={4}
           disabled={disabled}
           placeholder="e.g. when learning new concepts, I find analogies particularly helpful"
@@ -519,7 +516,7 @@ export function PersonalizationSection() {
           style={{ fontFamily: 'inherit' }}
         />
         <span className="text-end text-sm text-muted-foreground">
-          {instructions.length} / {MAX_INSTRUCTIONS_CHARS}
+          {instructions.length} / {PERSONALIZATION_LIMITS.instructions}
         </span>
       </section>
 
@@ -549,9 +546,9 @@ export function PersonalizationSection() {
             value={preferredName}
             onChange={(e) => {
               markDirty();
-              setPreferredName(e.target.value.slice(0, MAX_PREFERRED_NAME_CHARS));
+              setPreferredName(e.target.value.slice(0, PERSONALIZATION_LIMITS.nickname));
             }}
-            maxLength={MAX_PREFERRED_NAME_CHARS}
+            maxLength={PERSONALIZATION_LIMITS.nickname}
             disabled={disabled}
             placeholder="Nickname or first name"
             className="h-9 w-full rounded-md border border-border bg-background px-3 text-sm text-foreground placeholder:text-muted-foreground outline-none disabled:cursor-not-allowed disabled:opacity-60 focus:ring-1 focus:ring-ring sm:w-56"
@@ -587,9 +584,9 @@ export function PersonalizationSection() {
             value={aboutYou}
             onChange={(e) => {
               markDirty();
-              setAboutYou(e.target.value.slice(0, MAX_ABOUT_YOU_CHARS));
+              setAboutYou(e.target.value.slice(0, PERSONALIZATION_LIMITS.aboutYou));
             }}
-            maxLength={MAX_ABOUT_YOU_CHARS}
+            maxLength={PERSONALIZATION_LIMITS.aboutYou}
             rows={3}
             disabled={disabled}
             placeholder="e.g. I run a small bakery and I am learning to code in the evenings"
@@ -597,7 +594,7 @@ export function PersonalizationSection() {
             style={{ fontFamily: 'inherit' }}
           />
           <span className="text-end text-sm text-muted-foreground">
-            {aboutYou.length} / {MAX_ABOUT_YOU_CHARS}
+            {aboutYou.length} / {PERSONALIZATION_LIMITS.aboutYou}
           </span>
         </div>
       </section>

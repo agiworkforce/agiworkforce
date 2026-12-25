@@ -3,6 +3,7 @@ import { mkdtempSync, writeFileSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import type { BrowserWindow } from 'electron';
 import type { DeveloperSessionEvent } from '@agiworkforce/local-runtime-contract';
 import {
   DESKTOP_RUNTIME_CHANNEL,
@@ -10,6 +11,7 @@ import {
   localSessionPath,
 } from '@agiworkforce/local-runtime-contract';
 import { ELECTRON_IPC_CHANNELS } from '../../src/lib/tauri-electron/bridgeContract';
+import type { AgiCodeConfiguration } from '../agiCode';
 import { defineShellInkGlobals } from './shellTokenGlobals';
 
 type Listener = (...args: unknown[]) => void;
@@ -178,6 +180,22 @@ vi.mock('../settingsStore', async (importOriginal) => {
     settingsFilePath: () => path.join(userData, 'settings.json'),
   };
 });
+
+const agiCode = vi.hoisted(() => ({
+  running: false,
+  turns: 0 as number | null,
+  halt: vi.fn(),
+  configuration: null as AgiCodeConfiguration | null,
+}));
+vi.mock('../agiCode', async (importOriginal) => ({
+  ...(await importOriginal<object>()),
+  configureAgiCode: (next: AgiCodeConfiguration) => {
+    agiCode.configuration = next;
+  },
+  agiCodeIsRunning: () => agiCode.running,
+  agiCodeRunningTurns: async () => agiCode.turns,
+  haltAgiCode: agiCode.halt,
+}));
 
 let trayHandlers: Record<string, unknown> | null = null;
 let trayShown = false;
@@ -848,6 +866,7 @@ describe('tray activity and the dock badge', () => {
       pendingApprovals: [
         { rootId: 'root-1', threadId: 'thread-1', label: 'Run pnpm test (agiworkforce)' },
       ],
+      agiCodeTurns: 0,
       screenTakenOver: false,
       computerUseGranted: false,
     });
@@ -963,6 +982,52 @@ describe('keeping the computer awake while an agent works', () => {
   });
 });
 
+describe('the menu bar icon and sleep while only AGI Code works', () => {
+  it('keeps the icon and the computer awake, and Stop All says and does what it should', async () => {
+    if (!agiCode.configuration) throw new Error('AGI Code was never configured');
+    const { emit: report } = agiCode.configuration;
+    const window = {
+      webContents: { getURL: () => 'about:blank', isDestroyed: () => false },
+    } as unknown as BrowserWindow;
+    const blocker = vi.mocked(electron.powerSaveBlocker);
+    const activity = () =>
+      (trayHandlers?.['activity'] as () => { agiCodeTurns: number | null })().agiCodeTurns;
+    emit({ type: 'runtime-stopped', message: 'reset' });
+    computerUseGrant = 'prompt';
+    preferences = { showInMenuBar: false };
+    trayShown = false;
+    blocker.isStarted.mockReturnValue(true);
+    blocker.start.mockClear();
+    blocker.stop.mockClear();
+    try {
+      agiCode.running = true;
+      agiCode.turns = 1;
+      report(window, { visible: true, status: 'ready', failure: null });
+      await vi.waitFor(() => expect(trayShown).toBe(true));
+      expect(activity()).toBe(1);
+      expect(blocker.start).toHaveBeenCalledWith('prevent-app-suspension');
+
+      agiCode.halt.mockImplementationOnce(async () => {
+        agiCode.running = false;
+        agiCode.turns = 0;
+      });
+      showMessageBox.mockResolvedValueOnce({ response: 1, checkboxChecked: false });
+      (trayHandlers?.['onStopAll'] as () => void)();
+      await vi.waitFor(() => expect(trayShown).toBe(false));
+
+      const question = showMessageBox.mock.calls.at(-1)?.at(-1) as { detail: string };
+      expect(question.detail).toContain('AGI Code itself stops too');
+      expect(agiCode.halt).toHaveBeenCalledOnce();
+      expect(blocker.stop).toHaveBeenCalledOnce();
+    } finally {
+      agiCode.running = false;
+      agiCode.turns = 0;
+      preferences = { showInMenuBar: true };
+      blocker.isStarted.mockReturnValue(false);
+    }
+  });
+});
+
 describe('notifications the page asks for', () => {
   const caller = { senderFrame: { url: 'https://agiworkforce.com/chat' } } as {
     senderFrame: { url: string };
@@ -1054,6 +1119,26 @@ describe('the update buttons', () => {
       });
     } finally {
       downloadedVersion = null;
+      vi.unstubAllGlobals();
+    }
+  });
+
+  it('answers a check that failed with the reason, not with a rejection Electron would reword', async () => {
+    const check = ipcHandlers.get(ELECTRON_IPC_CHANNELS.checkUpdate);
+    if (!check) throw new Error('the update channel was never registered');
+    vi.spyOn(console, 'warn').mockImplementation(() => {});
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => {
+        throw new Error('getaddrinfo ENOTFOUND');
+      }),
+    );
+    try {
+      await expect(check(trustedCaller())).resolves.toMatchObject({
+        available: false,
+        failure: expect.stringContaining('could not reach the update service'),
+      });
+    } finally {
       vi.unstubAllGlobals();
     }
   });

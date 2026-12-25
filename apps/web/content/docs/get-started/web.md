@@ -37,4 +37,4 @@ Chat on the web always runs on Cloud: your messages go to {{NAME.company}} serve
 
 - [Prompting guide](/docs/playbooks/prompting) for getting better answers.
 - [Code in the cloud](/docs/code/cloud-sessions) if you want an agent to work on a repository.
-- [Help centre](/help) for account, billing and sign-in problems.
+- [Help center](/help) for account, billing and sign-in problems.

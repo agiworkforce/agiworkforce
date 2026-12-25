@@ -56,7 +56,7 @@ function context(thread: SupportTurnThreadMessage[]): SupportAssistantTurnContex
     conversationId: '00000000-0000-4000-8000-000000000000',
     ticketId: null,
     thread,
-    viewer: { isSignedIn: true, userId: 'user_basic', organizationId: null, planTier: 'basic' },
+    viewer: { isSignedIn: true, userId: 'user_premium', organizationId: null, planTier: 'premium' },
     surface: 'app',
     page: '/help',
     admitModelCall: async () => true,

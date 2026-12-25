@@ -24,7 +24,7 @@ concurrency:
 jobs:
   contract-logic:
     name: Self-test the drift comparison
-    runs-on: ubuntu-24.04
+    runs-on: &linux ${{ github.event.repository.private == true && vars.AGI_RUNNERS == 'own' && 'agi-linux' || 'ubuntu-24.04' }}
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -49,7 +49,7 @@ jobs:
     name: Reconcile production env against the declared contract
     needs: contract-logic
     if: github.event_name != 'pull_request'
-    runs-on: ubuntu-24.04
+    runs-on: *linux
     timeout-minutes: 10
     environment:
       name: production-web-readonly

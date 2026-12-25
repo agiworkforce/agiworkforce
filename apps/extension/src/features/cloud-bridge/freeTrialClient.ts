@@ -36,6 +36,8 @@ import {
   type ToolInputResumeRequest,
   type CallerToolResumeRequest,
   type ManagedCloudChatAttachmentContentPart,
+  WORK_WITHHELD_HEADER,
+  readWorkWithheldSignal,
 } from '@agiworkforce/cloud-contracts';
 import {
   classifyManagedQuotaErrorCode,
@@ -56,6 +58,7 @@ import {
   type ManagedQuotaBlockPresentation,
   type ManagedUsageSummaryResponse,
   type SelfServePaidPlanTier,
+  type CloudWorkModeRequest,
 } from '@agiworkforce/types';
 import type { AgentEventEnvelope } from '@agiworkforce/types/protocol';
 import {
@@ -811,6 +814,7 @@ export type FreeTrialChunk =
   | { type: 'interactive-card'; card: InteractiveCard }
   | { type: 'run'; run: ManagedCloudAgentRunReference }
   | { type: 'quota-warning'; warning: ManagedQuotaWarningSignal }
+  | { type: 'work-withheld' }
   | { type: 'answered-model'; model: string }
   | { type: 'tool-handoff'; calls: ToolCall[]; continuation?: CallerToolContinuation }
   | { type: 'done' }
@@ -863,7 +867,8 @@ export interface ManagedChatStreamOptions {
   skillName?: string;
   effort?: Effort;
   extendedThinking?: boolean;
-  workMode?: 'chat' | 'agiwork';
+  /** 'auto' lets the server decide; 'agiwork' only starts a reviewed plan. */
+  workMode?: CloudWorkModeRequest;
   agiWorkGoal?: string;
   agiWorkPlan?: readonly string[];
   research?: boolean;
@@ -1819,6 +1824,9 @@ export async function* streamFreeChat(
 
     const quotaWarning = parseQuotaWarningHeader(response.headers.get('x-quota-warning'));
     if (quotaWarning) yield { type: 'quota-warning', warning: quotaWarning };
+    if (readWorkWithheldSignal(response.headers.get(WORK_WITHHELD_HEADER))) {
+      yield { type: 'work-withheld' };
+    }
 
     const reader = response.body?.getReader();
     if (!reader) {

@@ -5,12 +5,9 @@ import type { DatabaseAdapter } from '@agiworkforce/data-layer';
 import {
   AUTO_RELOAD_CONSENT_VERSION,
   AUTO_RELOAD_DEFAULT_THRESHOLD_CREDITS,
-  DAILY_TOP_UP_LIMIT_USD,
   TOP_UP_CONVERSION,
   TOP_UP_PRESET_AMOUNTS_USD,
-  TOP_UP_UNITS_PER_USD,
   autoReloadConsentText,
-  creditsFromMicrousd,
   formatCredits,
   isFreeBillingPlanTier,
   quoteTopUp,
@@ -20,7 +17,8 @@ import {
   type AutoReloadSettingsUpdate,
   type TopUpQuote,
 } from '@agiworkforce/types';
-import { grantCreditTopUp, isCreditTopUpApplied } from '@/app/api/stripe-webhook/lib/db';
+import { grantCreditTopUp } from '@/app/api/stripe-webhook/lib/db';
+import { assertBuyerNotErased } from '@/app/api/stripe-webhook/lib/erased-buyer';
 import { createError } from '@/lib/errors';
 import { escapeHtml } from '@/lib/html-escape';
 import { checkoutChargesEnabled } from '@/lib/billing/checkout-switch';
@@ -44,6 +42,15 @@ import {
 } from '@/lib/server/payments/stripe-provider';
 import { isStripeCustomerId, isStripeSubscriptionId } from '@/lib/server/stripe-resource-ids';
 import { readAccountBillingHold } from '@/lib/services/billing-plan-change-gate';
+import {
+  creditCardHash,
+  creditPurchaseRoomUsd,
+  hasSettledPayment,
+  isCreditPurchaseApplied,
+  lockCreditPurchases,
+  readSettledPayment,
+} from '@/lib/services/credit-purchase-service';
+import { getStripeClient } from '@/lib/server/stripe-client';
 import { getPrepaidCreditBalances } from '@/lib/services/bonus-credit-service';
 import {
   isNotificationEmailConfigured,
@@ -85,7 +92,7 @@ export type AutoReloadOutcome =
   | 'in_flight'
   | 'unavailable'
   | 'above_threshold'
-  | 'daily_limit'
+  | 'purchase_limit'
   | 'held'
   | 'ineligible'
   | 'deferred'
@@ -458,23 +465,18 @@ async function readReloadBalanceCredits(db: DatabaseAdapter, userId: string): Pr
   return balances.bonusCredits + balances.purchasedCredits;
 }
 
-async function fitsDailyTopUpLimit(
+/** Both ways of buying share one limit: what the checkout would refuse is not charged here. */
+async function fitsPurchaseLimits(
   db: DatabaseAdapter,
   userId: string,
-  credits: number,
+  customerId: string,
+  amountUsd: number,
 ): Promise<boolean> {
-  const [purchasedToday] = await db.query<{ purchased_microusd: string | number | null }>(
-    `select coalesce(sum(amount_microusd), 0) as purchased_microusd
-       from public.credit_transactions
-      where user_id = $1
-        and transaction_type = 'purchase'
-        and created_at >= date_trunc('day', now() at time zone 'utc') at time zone 'utc'`,
-    [userId],
-  );
-  const purchasedTodayCredits = creditsFromMicrousd(
-    Number(purchasedToday?.purchased_microusd ?? 0),
-  );
-  return purchasedTodayCredits + credits <= DAILY_TOP_UP_LIMIT_USD * TOP_UP_UNITS_PER_USD;
+  const settled = await hasSettledPayment(getStripeClient(), customerId);
+  return db.transaction(async (tx) => {
+    await lockCreditPurchases(tx, userId);
+    return amountUsd <= (await creditPurchaseRoomUsd(tx, userId, { settled, excluding: 'reload' }));
+  });
 }
 
 async function planReload(
@@ -484,7 +486,7 @@ async function planReload(
 ): Promise<ReloadPlan | AutoReloadOutcome> {
   const balance = await readReloadBalanceCredits(db, userId);
   if (balance >= row.threshold_credits) return 'above_threshold';
-  const hold = await readAccountBillingHold(db, userId);
+  const hold = await readAccountBillingHold(db, userId, 'credits');
   if (hold) {
     logger.info({ userId, hold }, 'Auto-reload skipped: the account is on a billing hold');
     return 'held';
@@ -497,9 +499,12 @@ async function planReload(
     );
     return 'ineligible';
   }
-  if (!(await fitsDailyTopUpLimit(db, userId, quote.credits))) return 'daily_limit';
   const account = await readTopUpBillingAccount(db, userId);
-  return account ? { quote, account } : 'ineligible';
+  if (!account) return 'ineligible';
+  if (!(await fitsPurchaseLimits(db, userId, account.customerId, quote.amountUsd))) {
+    return 'purchase_limit';
+  }
+  return { quote, account };
 }
 
 async function acquireLease(db: DatabaseAdapter, userId: string): Promise<string | null> {
@@ -723,12 +728,22 @@ export async function settleAutoReloadPayment(
     throw new Error(`Auto-reload payment mismatch for PaymentIntent ${payment.reference}`);
   }
 
-  if (await isCreditTopUpApplied(db, purchase.userId, payment.reference)) {
+  await assertBuyerNotErased(db, {
+    userId: purchase.userId,
+    paymentReference: payment.reference,
+    amountCents: expectedCents,
+    currency: RELOAD_CURRENCY,
+  });
+  if (await isCreditPurchaseApplied(db, purchase.userId, payment.reference)) {
     logger.info(
       { paymentIntentId: payment.reference, userId: purchase.userId },
       'Auto-reload top-up was already applied',
     );
   } else {
+    const settledBuyer = await readSettledPayment(
+      getStripeClient(),
+      payment.customerReference ?? null,
+    );
     await grantCreditTopUp(db, {
       userId: purchase.userId,
       creditAmountCents: purchase.creditAmountCents,
@@ -736,6 +751,9 @@ export async function settleAutoReloadPayment(
       chargedCurrency: RELOAD_CURRENCY,
       receiptId: payment.reference,
       purchaseCountry: payment.metadata['billing_country'] ?? null,
+      chargeId: payment.chargeReference ?? null,
+      cardHash: payment.metadata['card_hash'] ?? null,
+      settledBuyer,
     });
   }
 
@@ -821,6 +839,7 @@ function reloadMetadata(
   attemptId: string,
   quote: TopUpQuote,
   charge: ReloadCharge,
+  cardHash: string | null,
 ): Record<string, string> {
   return {
     type: 'credit_topup',
@@ -834,6 +853,7 @@ function reloadMetadata(
     tax_cents: String(charge.taxCents),
     tax_calculation: charge.calculationId,
     ...(charge.country ? { billing_country: charge.country } : {}),
+    ...(cardHash ? { card_hash: cardHash } : {}),
     auto_reload: 'true',
     auto_reload_attempt_id: attemptId,
   };
@@ -901,7 +921,13 @@ async function chargeReload(
     paymentMethodReference: instrument.card.reference,
     amount: { currency: RELOAD_CURRENCY, minorUnits: charge.amountCents },
     description: `AGI auto-reload, ${formatCredits(plan.quote.credits)}`,
-    metadata: reloadMetadata(userId, attemptId, plan.quote, charge),
+    metadata: reloadMetadata(
+      userId,
+      attemptId,
+      plan.quote,
+      charge,
+      creditCardHash(instrument.card.fingerprint),
+    ),
     receiptEmail,
     taxCalculationReference: charge.calculationId,
     idempotencyKey: `auto-reload:${attemptId}`,

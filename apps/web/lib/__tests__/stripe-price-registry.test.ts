@@ -25,8 +25,8 @@ describe('Stripe price registry', () => {
 
   it('reads active and archived prices on a cold instance, expanding currency options', async () => {
     const { stripe, list } = lister(
-      [catalogStripePrice('agi_basic_monthly', 'price_fixture_basic8')],
-      [retiredStripePrice('price_fixture_basic7', 'basic', 'monthly')],
+      [catalogStripePrice('agi_premium_monthly', 'price_fixture_premium20')],
+      [retiredStripePrice('price_fixture_premium_old', 'premium', 'monthly')],
     );
 
     await loadStripePriceRegistry(stripe);
@@ -37,9 +37,9 @@ describe('Stripe price registry', () => {
       expand: ['data.currency_options'],
     });
     expect(list).toHaveBeenCalledWith({ limit: 100, active: false });
-    expect(catalogCheckoutPrice('basic', 'monthly')?.priceId).toBe('price_fixture_basic8');
-    expect(registeredStripePriceForId('price_fixture_basic7')).toMatchObject({
-      plan: 'basic',
+    expect(catalogCheckoutPrice('premium', 'monthly')?.priceId).toBe('price_fixture_premium20');
+    expect(registeredStripePriceForId('price_fixture_premium_old')).toMatchObject({
+      plan: 'premium',
       current: false,
     });
   });

@@ -56,7 +56,7 @@ revision: "f51d16e747"
 
 ## S110.07
 
-**Voice → durable work task.** A request made in voice mode becomes a durable AGI Work task (runs in background, tracked in Tasks) without the user retyping it.
+**Voice → durable work task.** A request made in voice mode becomes a durable multi-step task (runs in background, tracked in Tasks) without the user retyping it.
 
 - Status in the code (capability ledger, audit of 2026-09-26 and later updates): Web done, Desktop done, Mobile done, CLI done, VS Code missing, Chrome missing
 - Feature: [F110-05 Voice requests that start work or make documents](../../20-features/110-cross-product-experiences-to-include-in-the-product-map/F110-05-voice-requests-that-start-work-or-make-documents.md)

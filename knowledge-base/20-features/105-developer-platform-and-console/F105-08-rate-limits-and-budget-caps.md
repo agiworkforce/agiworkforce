@@ -130,7 +130,7 @@ From reading the code. Not a test result.
 
 **Not available**
 
-- Workspace cap on Free, Basic, Pro, Max (team_admin tiers are team, team_premium, enterprise, billing-catalog.ts:362).
+- Workspace cap on Free, Pro, Max (team_admin tiers are team, team_premium, enterprise, billing-catalog.ts:362).
 - Per-key rate limit settings: no match found.
 - Mobile, VS Code, Chrome: n/a per brief; no code found for spend-limit in apps/mobile, apps/extension, apps/extension-vscode.
 

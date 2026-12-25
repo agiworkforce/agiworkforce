@@ -49,11 +49,7 @@ export function TasksPage() {
       shareConversation: (conversationId) => router.push(`/chat/${conversationId}?share=true`),
       conversationTitle: (conversationId) => titleByConversationId.get(conversationId),
       notifyError: (message) => toast.error(message),
-      startWork: () => {
-        const store = useChatStore.getState();
-        store.setComposerToggles({ workMode: 'agiwork' }, PENDING_CONVERSATION_KEY);
-        router.push('/chat');
-      },
+      newChat: () => router.push('/chat'),
       setRunArchived: (runId, archived) => setWebCloudTaskArchived(runId, archived),
       sendAsNewMessage: (conversationId, text) => {
         handOffConversationSend(conversationId, text);
@@ -64,8 +60,7 @@ export function TasksPage() {
         store.setDraftContent(goal.goal, PENDING_CONVERSATION_KEY);
         store.setComposerToggles(
           {
-            workMode: 'agiwork',
-            agiWorkScope: {
+            taskRerun: {
               constraints: goal.constraints ?? '',
               deliverable: goal.deliverable ?? '',
               excludedTools: goal.excludedTools ?? [],
@@ -75,7 +70,7 @@ export function TasksPage() {
         );
         router.push('/chat');
         toast.success(
-          'Loaded this session’s goal, constraints and deliverable into a new Work chat. Edit them if you like, then send to run it again.',
+          'Loaded this task’s goal, constraints and deliverable into a new chat. Edit them if you like, then send to run it again.',
         );
       },
       saveAsRoutine: (goal) => {

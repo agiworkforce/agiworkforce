@@ -41,6 +41,22 @@ test('proves every required fragment and retains the pending initial state as pr
   expect(await page.evaluate(() => document.getElementById('frame')!.scrollLeft)).toBe(0);
 });
 
+test('a strip that snaps is read where it can come to rest', async ({ page }) => {
+  await fixture(
+    page,
+    '<div id="strip"><span>Route preview</span><span id="wide">Credit balance</span><span id="narrow">Estimate</span><span>Settled cost</span></div>',
+    `#strip { display:flex; width:217px; overflow-x:auto; scroll-snap-type:x proximity; }
+     #strip span { flex:none; width:135px; text-align:center; scroll-snap-align:center; }
+     #strip #wide { width:141px; } #strip #narrow { width:97px; }`,
+  );
+  const result = await measurePublicTypographyWithScroll(page, OPTIONS);
+  expect(result.findings).toEqual([]);
+  expect(result.unmeasured).toEqual([]);
+  expect(
+    result.scrollProof.sources.find((source) => source.sourceText === 'Credit balance')?.complete,
+  ).toBe(true);
+});
+
 test('unions partial UTF-16 ranges when a whole text node never fits at one position', async ({
   page,
 }) => {

@@ -276,7 +276,6 @@ export function Sidebar(props: SidebarProps) {
     onRestore,
     onShare,
     onMoveToProject,
-    onOpenCustomInstructions,
     onMarkUnread,
   } = props;
 
@@ -540,7 +539,6 @@ export function Sidebar(props: SidebarProps) {
         onRestore={onRestore}
         onShare={onShare}
         onMoveToProject={onMoveToProject}
-        onOpenCustomInstructions={onOpenCustomInstructions}
         onMarkUnread={onMarkUnread}
       />
     ),
@@ -558,7 +556,6 @@ export function Sidebar(props: SidebarProps) {
       onRestore,
       onShare,
       onMoveToProject,
-      onOpenCustomInstructions,
       onMarkUnread,
     ],
   );
@@ -1561,14 +1558,20 @@ function ProjectRow({
   setProjectShowAllChats,
   onOpen,
   onNewChat,
-  onRename,
+  onRename: onRenameProject,
   onShare,
-  onSettings,
-  onPin,
-  onDelete,
+  onSettings: onProjectSettings,
+  onPin: onPinProject,
+  onDelete: onDeleteProject,
   renderSession,
 }: ProjectRowProps) {
   const { t } = useUiTranslation('chat');
+  const isOwner = (project.access ?? 'owner') === 'owner';
+  const canEdit = project.access !== 'viewer';
+  const onRename = canEdit ? onRenameProject : undefined;
+  const onSettings = canEdit ? onProjectSettings : undefined;
+  const onPin = isOwner ? onPinProject : undefined;
+  const onDelete = isOwner ? onDeleteProject : undefined;
   const [menuOpen, setMenuOpen] = useState(false);
   const titleTruncation = useTitleTruncated<HTMLSpanElement>(project.name);
 

@@ -12,6 +12,7 @@ import { useTheme } from '@/src/ui/theme';
 import { typeScale } from '@/src/ui/theme/tokens';
 import { getBillingPlanPricing, isOrganizationAdminRole } from '@agiworkforce/types';
 import { openExternalUrl } from '@/lib/safeOpenURL';
+import { webPageUrl } from '@/src/platform/webContentPage';
 import { useWebBillingLinksAllowed } from '@/src/features/billing/webBillingLinks';
 import { NATIVE_PURCHASES_AVAILABLE } from '@/src/features/billing/nativePurchaseAvailability';
 import { useAuthStore } from '@/src/features/auth/store';
@@ -45,7 +46,7 @@ import {
 } from '@/src/features/auth/services/cloudAccountSession';
 import { contentColumn } from '@/src/shared/layout/contentColumn';
 
-const WEB_TEAM_URL = 'https://agiworkforce.com/settings/team';
+const WEB_TEAM_PATH = '/settings/team';
 
 type LoadState =
   | { kind: 'loading' }
@@ -540,7 +541,7 @@ export default function WorkspaceScreen() {
                   </Text>
                   {webLinksAllowed ? (
                     <Pressable
-                      onPress={() => void openExternalUrl(WEB_TEAM_URL)}
+                      onPress={() => void openExternalUrl(webPageUrl(WEB_TEAM_PATH))}
                       accessibilityRole="button"
                       accessibilityLabel="Create a workspace on the web"
                     >
@@ -672,7 +673,7 @@ export default function WorkspaceScreen() {
 
             {webLinksAllowed ? (
               <Pressable
-                onPress={() => void openExternalUrl(WEB_TEAM_URL)}
+                onPress={() => void openExternalUrl(webPageUrl(WEB_TEAM_PATH))}
                 accessibilityRole="button"
                 accessibilityLabel="Open workspace settings on the web"
                 style={{ alignSelf: 'center', paddingVertical: 16 }}

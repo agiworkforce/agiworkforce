@@ -16,7 +16,7 @@ describe('WebChatPage dormant local-to-BYOK handoff', () => {
   it('only reports that direct BYOK is unavailable, without creating or sending a fork', () => {
     const confirm = sourceBetween('const handleConfirmHandoff =', 'const handleNewChat =');
 
-    expect(confirm).toContain('Direct BYOK is not available on web. Nothing was sent.');
+    expect(confirm).toContain('Using your own key is not available on web. Nothing was sent.');
     expect(confirm.match(/\b[A-Za-z_$][\w$]*\s*\(/g)).toEqual(['useCallback(', 'setHandoffError(']);
     expect(source).not.toContain('async function saveSystemMessage(');
     expect(source).not.toContain('buildAcceptedHandoffSystemMessage');

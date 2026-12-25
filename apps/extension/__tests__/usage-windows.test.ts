@@ -309,7 +309,7 @@ describe('limit recovery by plan', () => {
 
 describe('the near-limit notice before sales open', () => {
   it('offers View usage where the exhausted state would offer a top-up', () => {
-    for (const plan of ['basic', 'premium', 'max', 'ultra']) {
+    for (const plan of ['premium', 'max', 'ultra']) {
       expect(planQuotaRecovery(plan), plan).toMatchObject({ action: 'top_up' });
       expect(nearLimitRecovery(plan), plan).toEqual({
         action: 'view_usage',

@@ -29,13 +29,13 @@ describe('privacy copy names the surface each trust boundary applies to', () => 
     expect(privacy).toContain('<BulkConversationControls />');
   });
   it('scopes Local Mode and BYOK to the surfaces that have them', () => {
-    expect(privacy).toMatch(/Local Mode and BYOK belong to the CLI\./);
+    expect(privacy).toMatch(/Local Mode and your own key belong to the CLI\./);
     expect(privacy).toMatch(/\{BYOK_SURFACES\.availability\}/);
   });
 
   it('says plainly that hosted web has neither', () => {
-    expect(privacy).toMatch(/Hosted Web and\s+Desktop have neither mode/);
-    expect(privacy).toMatch(new RegExp(`everything you send\\s+there is a ${CLOUD}\\s+request`));
+    expect(privacy).toMatch(/Hosted Web and\s+Desktop\s+have neither mode/);
+    expect(privacy).toMatch(new RegExp(`everything you send\\s+there is\\s+a ${CLOUD}\\s+request`));
   });
 
   it('says the same thing where a reader asks about their own provider keys', () => {

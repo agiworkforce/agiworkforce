@@ -184,21 +184,17 @@ IDs are rows in audit/registers/known-flaws.md; the register is the owner of sta
 |---|---|---|
 | EXT-FRAME-SUPPORT-REMAINDER-01: frame support leaves out nested out-of-process frames, drag in frames and frames in the first page read | Low | [code] |
 | EXT-CRX-KEY-MISSING-BLOCKS-CLERK-SYNC-01: production sign-in with the Store identity unverified | High | [unknown] |
-| EXT-UNATTENDED-FAILED-RUN-SUCCESS-01: a failed, timed-out, partial or cancelled unattended run is reported as success, so schedules finish instead of retrying (managedChatHandler.ts) | High | [code], second check confirmed |
 | EXT-PURCHASE-SUBMISSION-COVERAGE-01: the checkout guard tests English button labels and misses other submit paths (approvalPolicy.ts) | High | [code] |
-| EXT-SIGNOUT-DELETES-RECORDINGS-01: source fixed; live two-account run pending | High | [tested] |
 | EXT-TYPED-SECRET-IN-ACTIVITY-01: fixed locally; release validation pending | High | [seen working] in a Chromium smoke |
 | EXT-FIELD-VALUE-LEAKS-SECRET-01: fixed locally; released, signed-in validation pending | High | [tested] |
-| EXT-VIDEO-START-DROPPED-01: source fixed; live managed-provider acceptance pending | High | [tested] |
 | EXT-ARTIFACT-SANDBOX-PARENT-01: production artifact preview awaits exact release identity and sandbox deployment | High | [seen working] locally |
 | CLOUD-UPLOAD-RELAY-AUTH-01: Chrome fixed; Mobile and CLI equivalents await native-client validation | High | [tested] |
-| EXT-CONTENT-SCRIPT-ALL-SITES-01: all-sites reach (the store warning is accepted, D-2026-12-12-03) | Medium | [requirement] |
-| EXT-DOWNLOAD-CLICK-APPROVAL-01, EXT-FULL-ACCESS-NAVIGATION-PROMPTS-01, EXT-ACTIVE-TASK-APPROVAL-STALE-01, EXT-SESSION-READ-ERROR-CANCELS-TASK-01, EXT-RECORDING-START-SITE-POLICY-01: approval and recording behaviors that differ from what the modes promise | Medium | [code] |
+| EXT-DOWNLOAD-CLICK-APPROVAL-01, EXT-FULL-ACCESS-NAVIGATION-PROMPTS-01, EXT-SESSION-READ-ERROR-CANCELS-TASK-01: approval and recording behaviors that differ from what the modes promise | Medium | [code] |
 | EXT-ORG-SITE-RULES-DISTRIBUTION-01: organization site rules arrive only through Chrome enterprise policy (since 2026-12-13 they block reads as well as actions) | Medium | [code] |
 | EXT-APPLICATION-TARGET-RETRY-01, EXT-SCHEDULE-TERMINAL-ACTIONS-01, EXT-MIXED-HOSTED-TOOL-HANDOFF-01 | Medium | [code] |
 | EXT-HISTORY-FORK-MESSAGE-IDENTITY-01, EXT-HISTORY-BROWSER-SETTLEMENT-01, EXT-MEMORY-OWNER-RESULT-01: history branch identity, task-state settlement and memory lifetime fixes verified in Chrome per the register; other hosts' runtime checks pending | Medium | [seen working] in Chrome, per register |
 | CLIENT-MODEL-NOT-AVAILABLE-RECOVERY-01: Chrome drops the required plan on `model_not_available`; the owner wants a plan gate everywhere | Medium | [code] |
-| EXT-STREAM-TABLE-RETENTION-01, EXT-SHORTCUT-SCHEDULING-ENTRY-01, EXT-WEBMCP-DISCOVERY-WIRING-01, EXT-APPROVAL-HISTORY-SOURCE-01, EXT-SENSITIVE-SITE-READ-APPROVAL-01, EXT-HISTORY-OMITS-CARDS-01, EXT-UNINSTALL-LEAVES-DESKTOP-PAIRED-01 | Low | [code] |
+| EXT-STREAM-TABLE-RETENTION-01, EXT-SHORTCUT-SCHEDULING-ENTRY-01, EXT-WEBMCP-DISCOVERY-WIRING-01, EXT-APPROVAL-HISTORY-SOURCE-01, EXT-HISTORY-OMITS-CARDS-01, EXT-UNINSTALL-LEAVES-DESKTOP-PAIRED-01 | Low | [code] |
 | EXT-UI-HARDCODED-ENGLISH-01: about 160 visible strings skip the locale catalog; only `en` ships | Low | [code] |
 
 ## How to verify
@@ -216,7 +212,6 @@ IDs are rows in audit/registers/known-flaws.md; the register is the owner of sta
 - Does the Store raise the broad-host warning again for a version after the hand-uploaded 0.0.5, and is a 0.0.6 draft in the dashboard? Unknown (blocker 35).
 - Is the Dashboard homepage URL still the site root, now that `/chrome-extension` offers Add to Chrome? The listing source says to switch it after approval; whether it was switched is unknown.
 - Are the production Clerk allowed origins and `CLERK_AUTHORIZED_PARTIES` set for the Store extension ID? Neither was read (blocker 35, founder step 2).
-- Product choice, narrow the content script to approved origins (EXT-CONTENT-SCRIPT-ALL-SITES-01) or accept the store warning: decided jointly with security-privacy review; not yet decided.
 - Product choice: should Chrome ever offer own-key or Desktop-routed Local chat? Code and threat model say no; the requirement set does not decide it.
 - Which tests cover Free versus paid behavior in the extension? Not enumerated.
 - Whether `@agiworkforce/browser-tool` and `@agiworkforce/provider-runtime` are leftovers.

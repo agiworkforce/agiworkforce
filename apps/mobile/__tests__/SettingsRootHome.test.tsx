@@ -1,5 +1,6 @@
 import React from 'react';
 import { act, fireEvent, render, waitFor, within } from '@testing-library/react-native';
+import * as Linking from 'expo-linking';
 import type { AgeGateStatus } from '../src/features/auth/services/ageGate';
 
 const mockPush = jest.fn();
@@ -624,27 +625,29 @@ describe('Settings home Help Center', () => {
   });
 
   it.each([
-    ['help-center', '/help'],
-    ['terms-of-service', '/terms'],
-    ['privacy-policy', '/privacy'],
+    ['help-center', '/help', 'https://staging.agiworkforce.com'],
+    ['terms-of-service', '/terms', 'https://staging.agiworkforce.com'],
+    ['privacy-policy', '/privacy', 'https://staging.agiworkforce.com'],
+    ['help-center', '/help', 'http://localhost:3000'],
   ])(
-    'opens %s on the web origin the app is configured for, marked as the phone app',
-    async (key, path) => {
-      mockApiUrl = 'https://staging.agiworkforce.com';
+    'opens %s at %s on the web origin the app is configured for (%s), marked as the phone app',
+    async (key, path, origin) => {
+      mockApiUrl = origin;
       const screen = render(<SettingsTabScreen />);
 
       chooseInfoMenuItem(screen, key);
 
       await waitFor(() => expect(mockOpenBrowserAsync).toHaveBeenCalledTimes(1));
       const opened = new URL(String(mockOpenBrowserAsync.mock.calls[0]?.[0]));
-      expect(opened.origin).toBe('https://staging.agiworkforce.com');
+      expect(opened.origin).toBe(origin);
       expect(opened.pathname).toBe(path);
       expect(opened.searchParams.getAll(EMBEDDED_PAGE_PARAM)).toEqual([EMBEDDED_PAGE_PARAM_VALUE]);
     },
   );
 
-  it('says the link could not open when the origin is not one the app may open', async () => {
-    mockApiUrl = 'http://localhost:3000';
+  it('says the link could not open when no browser on the phone opens it', async () => {
+    mockOpenBrowserAsync.mockRejectedValue(new Error('No browser'));
+    const openURL = jest.spyOn(Linking, 'openURL').mockRejectedValue(new Error('No browser'));
     const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => undefined);
     const screen = render(<SettingsTabScreen />);
 
@@ -658,7 +661,9 @@ describe('Settings home Help Center', () => {
         { cancelable: true },
       ),
     );
-    expect(mockOpenBrowserAsync).not.toHaveBeenCalled();
+    expect(mockOpenBrowserAsync).toHaveBeenCalledTimes(1);
+    expect(openURL).toHaveBeenCalledTimes(1);
+    openURL.mockRestore();
     alert.mockRestore();
   });
 

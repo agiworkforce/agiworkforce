@@ -16,10 +16,7 @@ const THEMES = ['light', 'dark'] as const;
 const routes = [
   {
     path: '/',
-    primary: (main: Locator) =>
-      main
-        .locator('section[aria-labelledby="agi-fl-hero-title"]')
-        .getByRole('link', { name: 'Try chat', exact: true }),
+    primary: (main: Locator) => main.getByRole('link', { name: 'Try chat', exact: true }).first(),
   },
   {
     path: '/download',

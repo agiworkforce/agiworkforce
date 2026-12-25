@@ -8,11 +8,12 @@ available_on: ["web", "desktop", "vscode", "chrome"]
 implementation: {web: "built", desktop: "built", mobile: "n/a", cli: "n/a", vscode: "built", chrome: "built"}
 verification: {web: "not seen by a person", desktop: "not seen by a person", mobile: "n/a", cli: "n/a", vscode: "not seen by a person", chrome: "not seen by a person"}
 requirement_items: ["S11.10", "S11.11"]
-depends_on: ["surface:web", "surface:desktop", "surface:vscode", "surface:chrome", "file:apps/web/features/chat/components/SidePanelResizeHandle.tsx", "file:apps/web/features/chat/components/Composer/ComposerFilesMenu.tsx", "SYS-files-artifacts-and-storage", "SYS-shared-ui-and-design"]
+depends_on: ["surface:web", "surface:desktop", "surface:vscode", "surface:chrome", "file:apps/web/features/chat/components/SidePanelResizeHandle.tsx", "file:apps/web/features/chat/components/Composer/library-files.ts", "SYS-files-artifacts-and-storage", "SYS-shared-ui-and-design"]
 basis: "code inspection"
 second_reader: "not sampled: statements are code readings that nobody has re-checked"
 last_reviewed: "2026-11-24"
 revision: "f51d16e747"
+corrected_on: "2026-12-25"
 ---
 # F011-03 Touch and drag alternatives
 
@@ -60,7 +61,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 
 **Where to find it**
 
-- Web and Desktop (hosted web): message action row below each message; tool-card Cancel and Copy icons; composer files menu with an 'Attach' button per file (apps/web/features/chat/components/Composer/ComposerFilesMenu.tsx:38,326).
+- Web and Desktop (hosted web): message action row below each message; tool-card Cancel and Copy icons; 'Add from library' in the plus menu with an 'Attach' button per file (apps/web/features/chat/components/Composer/ComposerPlusMenu.tsx:1022-1052).
 - VS Code sidebar: plus menu 'Add context' with 'Attach workspace files', 'Selection' and more (webviewContent.ts:3198-3215).
 - Chrome side panel: Copy button always visible when hover is not available (apps/extension/src/side_panel.ts:2453-2455).
 - Resize: the separator handle between chat and side panel (apps/web/features/chat/components/SidePanelResizeHandle.tsx).
@@ -74,7 +75,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 
 - Message actions: labels 'Retry this message', 'Edit message', 'Copy message', 'Good response', 'Bad response' (apps/web/features/chat/components/messages/MessageBubble.tsx:3717-3806).
 - Tool card icon buttons grow to 44px on coarse pointers (pointer-coarse:h-11 pointer-coarse:w-11) (packages/ui/unified-chat/src/components/ToolCallCard.tsx:535-566).
-- Files menu 'Attach <file>' buttons (ComposerFilesMenu.tsx:326).
+- Library rows 'Attach <file>' (ComposerPlusMenu.tsx:1047).
 - Resize handle keyboard: Arrow Left, Arrow Right, Home, End.
 
 **Journey**
@@ -105,7 +106,7 @@ From reading the code. Not a test result.
 - Shared MessageBubble used by Desktop Tauri and others: same pattern (packages/ui/unified-chat/src/components/MessageBubble.tsx:624).
 - ToolCallCard hover actions revealed on group-hover, group-focus-within and hover:none (ToolCallCard.tsx:537-542).
 - Chrome Copy button visible when hover is unavailable and on focus (apps/extension/src/side_panel.ts:2451-2455); coarse pointer targets 44px (side_panel.ts:5493-5495).
-- Web files menu offers attach-by-button next to drop handling (ComposerFilesMenu.tsx:326; ChatComposerNew.tsx:472,818,2437 handles dropped files).
+- Web 'Add from library' offers attach-by-button next to drop handling (ComposerPlusMenu.tsx:1047; ChatComposerNew.tsx:472,818,2437 handles dropped files).
 - SidePanelResizeHandle supports keyboard resize with ARIA valuenow, min, max (SidePanelResizeHandle.tsx:44-70); Desktop sidebar resizes by keyboard (apps/desktop/src/features/v3/__tests__/Sidebar.layoutA11y.test.tsx:188).
 - VS Code composer accepts dropped files, and the plus menu gives a non-drag path (webviewContent.ts:7708-7724,3198-3200).
 
@@ -155,7 +156,7 @@ From reading the code. Not a test result.
 | component | Web MessageBubble | `apps/web/features/chat/components/messages/MessageBubble.tsx` | Message actions with hover, focus-within, hover:none reveal (lines 3461,3702,4124). |
 | component | Shared MessageBubble | `packages/ui/unified-chat/src/components/MessageBubble.tsx` | Same reveal pattern (line 624). |
 | component | ToolCallCard | `packages/ui/unified-chat/src/components/ToolCallCard.tsx` | Cancel and Copy actions revealed on touch; 44px targets (lines 535-566). |
-| component | ComposerFilesMenu | `apps/web/features/chat/components/Composer/ComposerFilesMenu.tsx` | Attach by choosing a file (lines 38,177-180,326). |
+| component | ComposerPlusMenu | `apps/web/features/chat/components/Composer/ComposerPlusMenu.tsx` | Attach by choosing a file (lines 38,177-180,326). |
 | component | ChatComposerNew | `apps/web/features/chat/components/Composer/ChatComposerNew.tsx` | Receives dropped files (lines 472,818,2437). |
 | component | SidePanelResizeHandle | `apps/web/features/chat/components/SidePanelResizeHandle.tsx` | Pointer and keyboard resize. |
 | component | ArtifactsPanel | `apps/web/features/chat/components/artifacts/ArtifactsPanel.tsx` | Artifacts panel cited by the brief for S11.11; alternative unverified. |
@@ -170,8 +171,8 @@ From reading the code. Not a test result.
 | Step | Runs on | Source |
 |---|---|---|
 | CSS media queries (hover: none, pointer: coarse) and focus-within reveal the controls. | device | apps/web/features/chat/components/messages/MessageBubble.tsx:3702; apps/extension/src/side_panel.ts:2453 |
-| A chosen file from the menu or a dropped file goes through the same composer attach handler. | device | apps/web/features/chat/components/Composer/ChatComposerNew.tsx:2437; ComposerFilesMenu.tsx:180 |
-| Where the file menu lists workspace files it fetches from our servers [inferred]; the attach step itself is local. | device and our servers | [inferred] ComposerFilesMenu has loading and error states (lines 241-242,308) |
+| A chosen file from the menu or a dropped file goes through the same composer attach handler. | device | apps/web/features/chat/components/Composer/ChatComposerNew.tsx:2437; library-files.ts:150-163 |
+| Where the file menu lists workspace files it fetches from our servers [inferred]; the attach step itself is local. | device and our servers | ComposerPlusMenu.tsx:1026-1035 |
 | Keyboard resize calls setWidth and the width is kept by the store. | device | SidePanelResizeHandle.tsx:44-55 |
 
 **Data**
@@ -199,8 +200,8 @@ From reading the code. Not a test result.
 
 | State | Behaviour | Source |
 |---|---|---|
-| Loading files menu | A spinner named by COMPOSER_FILES_LOADING_LABEL is shown. | ComposerFilesMenu.tsx:308 |
-| Attach error | An attachError state exists in the menu. | ComposerFilesMenu.tsx:241 |
+| Loading files menu | A spinner named by COMPOSER_FILES_LOADING_LABEL is shown. | ComposerPlusMenu.tsx:1027-1033 |
+| Attach error | An attachError state exists in the menu. | ComposerPlusMenu.tsx:1026 |
 | Hover device with keyboard | Actions appear on focus-within. | MessageBubble.tsx:3702 |
 | Resize beyond limits | Home and End jump to min and max; arrow steps are clamped through setWidth [inferred]. | SidePanelResizeHandle.tsx:46-48 |
 | Collapsed Desktop rail | No resize handle on the collapsed rail. | apps/desktop/src/features/v3/__tests__/Sidebar.layoutA11y.test.tsx:205 |
@@ -262,7 +263,7 @@ What has actually been seen by a person is in the Status table above. This secti
 - surface:vscode
 - surface:chrome
 - file:apps/web/features/chat/components/SidePanelResizeHandle.tsx
-- file:apps/web/features/chat/components/Composer/ComposerFilesMenu.tsx
+- file:apps/web/features/chat/components/Composer/library-files.ts
 - SYS-files-artifacts-and-storage
 - SYS-shared-ui-and-design
 

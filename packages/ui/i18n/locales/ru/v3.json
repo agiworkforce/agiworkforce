@@ -76,7 +76,6 @@
     },
     "modes": {
       "chat": "Chat",
-      "work": "Work",
       "code": "Code"
     },
     "nav": {
@@ -84,7 +83,7 @@
       "artifacts": "Artifacts",
       "code": "Code",
       "library": "Библиотека",
-      "tasks": "Работа",
+      "tasks": "Задачи",
       "customize": "Customize",
       "scheduled": "Scheduled",
       "liveArtifacts": "Live artifacts",
@@ -195,7 +194,7 @@
     "language": "Language",
     "privacySecurity": "Privacy & security",
     "viewAllPlans": "View all plans",
-    "byokLocal": "BYOK & local models",
+    "byokLocal": "Ваш ключ и локальные модели",
     "appsExtensions": "Apps & extensions",
     "giftAGI": "Gift AGI",
     "helpSupport": "Help & support",
@@ -314,24 +313,8 @@
   },
   "agiWork": {
     "home": {
-      "headline": "Let's knock something off your list",
-      "learnLink": "Learn how to use Work safely.",
-      "placeholder": "How can I help you today?",
-      "startTask": "Start task",
-      "kbdHint": "to start a task and keep going",
       "active": "Active",
-      "clearActive": "Clear active",
-      "onboardingTitle": "Get to know Work",
-      "onboarding": {
-        "startTitle": "Start your first task",
-        "startDesc": "Describe a recurring work job above and let your AI team handle it.",
-        "connectTitle": "Connect a project",
-        "connectDesc": "Link a project to give tasks context, emails, docs, CRM, repo.",
-        "scheduleTitle": "Schedule a recurring task",
-        "scheduleDesc": "Run tasks automatically on a cron schedule, even while you sleep.",
-        "phoneTitle": "Send a task from your phone",
-        "phoneDesc": "Install the mobile app and dispatch work from anywhere via Dispatch."
-      }
+      "clearActive": "Clear active"
     },
     "dispatch": {
       "title": "Dispatch",
@@ -403,26 +386,13 @@
       "ranLate": "Последний запуск опоздал: он был назначен на {{when}}."
     },
     "compose": {
-      "scopeAdd": "Добавить рамки (необязательно)",
-      "scopeHide": "Скрыть рамки",
       "constraintsLabel": "Ограничения",
       "constraintsPlaceholder": "Границы, чего избегать, предпочтительные источники…",
       "deliverableLabel": "Результат",
       "deliverablePlaceholder": "Конкретный ожидаемый результат (файл, таблица, сводка…)",
       "toolsLabel": "Инструменты для этой задачи",
       "toolWebSearch": "Веб-поиск и просмотр страниц",
-      "toolCodeExecution": "Выполнение кода",
-      "palette": {
-        "label": "Инструменты AGI Work",
-        "searchPlaceholder": "Поиск плагинов, папок и навыков",
-        "searchLabel": "Поиск по палитре AGI Work",
-        "connectorsHeading": "Подключённые приложения",
-        "connectorsLoading": "Загрузка подключённых приложений",
-        "skillsHeading": "Навыки",
-        "foldersHeading": "Папки",
-        "pluginsHeading": "Плагины",
-        "noMatches": "Совпадений нет"
-      }
+      "toolCodeExecution": "Выполнение кода"
     }
   },
   "time": {

@@ -8,6 +8,7 @@
 import { translateUiPlural } from '@agiworkforce/ui';
 import { useCallback, useEffect, useRef, type ReactElement } from 'react';
 import { useRouter } from 'next/navigation';
+import { confirmLogout } from '@shared/components/layout/LogoutConfirmation';
 import { signedOutRedirectUrl, useSignOut } from '@/lib/identity/client';
 import { isDesktopHost } from '@/features/desktop-host/lib/host';
 import { useEmbeddedSignInPath } from '@shared/components/layout/EmbeddedPage';
@@ -584,7 +585,7 @@ export function useDeleteAccount(): UseMutationResult<
     },
   });
 
-  const signOutAfterDeletion = useCallback(async (): Promise<void> => {
+  const signOutNow = useCallback(async (): Promise<void> => {
     const session = receiptSession.current;
     if (!session?.isCurrent()) return;
     // `signedOutRedirectUrl` is what decides where this lands: the marketing
@@ -610,6 +611,11 @@ export function useDeleteAccount(): UseMutationResult<
       }
     }
   }, [embeddedSignInPath, logout, identitySignOut, router]);
+
+  const signOutAfterDeletion = useCallback(
+    (): Promise<void> => confirmLogout(signOutNow),
+    [signOutNow],
+  );
 
   return { ...mutation, signOutAfterDeletion, stepUpDialog: dialog };
 }

@@ -212,7 +212,7 @@ From reading the code. Not a test result.
 | Account | Web search runs in Cloud chat, which needs a signed-in account [inferred]. Chips themselves need no account once the sources are in the message. |
 | Permissions | No extra person permission found. Mobile opens links only if they are valid external http(s) URLs (sourceDisplay.ts:20). |
 | Subscription | Free plan: 20 search calls per rolling 30 days (apps/web/lib/web-search/search-budget.ts:32-33). Paid plans: calls charged to managed credits (search-budget.ts:107-115). Result count is 5 for both (web-search-tool.ts:54-55). |
-| Limits and metering | 3 calls per turn, 10 for AGI Work turns, query length 400 (web-search-tool.ts:56-58). Calls are metered under rate card features web_search_perplexity and web_search_grounding (search-budget.ts:36-39). |
+| Limits and metering | 3 calls per turn, 10 for multi-step task turns, query length 400 (web-search-tool.ts:56-58). Calls are metered under rate card features web_search_perplexity and web_search_grounding (search-budget.ts:36-39). |
 | Feature flags | The search backend needs its provider key to be configured; without it the tool reports not_configured and the model is told not to retry (web-search-tool.ts:185-210). |
 | Model compatibility | Needs a tool-capable model for the search tool [inferred from the toolsCapable gating pattern in request-processor.ts:1357-1425]; provider-native grounding is a separate route. |
 | Provider restrictions | Single search provider entry in the repo (web-search-providers.json:4-8). |

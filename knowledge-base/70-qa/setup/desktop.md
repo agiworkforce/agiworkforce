@@ -85,7 +85,7 @@ The public AGI Desktop is an Electron shell. Its window loads the hosted web app
 
 ## Signing in
 
-Use a seeded local test account, one per plan and one per lane (docs/development/local-test-accounts.md:30-38). Names include free, basic, premium, max, ultra, team, team-member, and lane-desktop (the top individual plan for the Desktop lane). Get the exact address from pnpm dev:accounts list (local-test-accounts.md:18). Address format: agi-dev-<name>+clerk_test@example.com. Code: 424242. The Clerk development instance accepts that fixed code for +clerk_test addresses and sends no mail (local-test-accounts.md:61-64). The Playwright helper signInAsDevAccount in apps/web/e2e/qa-capability-harness.ts is for specs, not hand testing (local-test-accounts.md:56-58). Use one account per tester or lane and reset it afterwards (local-test-accounts.md:56-58).
+Use a seeded local test account, one per plan and one per lane (docs/development/local-test-accounts.md:30-38). Names include free, premium, max, ultra, team, team-member, and lane-desktop (the top individual plan for the Desktop lane). Get the exact address from pnpm dev:accounts list (local-test-accounts.md:18). Address format: agi-dev-<name>+clerk_test@example.com. Code: 424242. The Clerk development instance accepts that fixed code for +clerk_test addresses and sends no mail (local-test-accounts.md:61-64). The Playwright helper signInAsDevAccount in apps/web/e2e/qa-capability-harness.ts is for specs, not hand testing (local-test-accounts.md:56-58). Use one account per tester or lane and reset it afterwards (local-test-accounts.md:56-58).
 
 ## Modes
 

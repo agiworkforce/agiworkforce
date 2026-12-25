@@ -378,3 +378,38 @@ describe('WorkspacePolicySection with no saved policy', () => {
     );
   });
 });
+
+describe('WorkspacePolicySection retention and drafts', () => {
+  it('asks before saving a rule that starts deleting chats', async () => {
+    const user = userEvent.setup();
+    mockOverview.mockReturnValue(overview());
+    renderSection();
+
+    await user.click(screen.getByRole('switch', { name: 'Enforce the retention window' }));
+    await user.click(screen.getByRole('button', { name: /save policy/i }));
+
+    expect(mockUpdate).not.toHaveBeenCalled();
+    expect(screen.getByText('Permanently delete chats idle for 365 days?')).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Save and enforce' }));
+    expect(mockUpdate).toHaveBeenCalledWith(expect.objectContaining({ retentionEnforced: true }));
+  });
+
+  it('keeps an unsaved change when the stored policy is read again', async () => {
+    const user = userEvent.setup();
+    mockOverview.mockReturnValue(overview());
+    const view = renderSection();
+    await user.selectOptions(screen.getByLabelText('Secret handling'), 'block');
+
+    mockOverview.mockReturnValue(
+      overview({ policy: policy({ updatedAt: '2026-08-02T00:00:00.000Z', allowMemory: true }) }),
+    );
+    view.rerender(
+      <QueryClientProvider client={new QueryClient()}>
+        <WorkspacePolicySection />
+      </QueryClientProvider>,
+    );
+
+    expect(screen.getByLabelText('Secret handling')).toHaveValue('block');
+    expect(screen.getByRole('switch', { name: 'Allow memory' })).toBeChecked();
+  });
+});

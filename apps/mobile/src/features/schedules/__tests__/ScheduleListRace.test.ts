@@ -61,6 +61,20 @@ describe('Scheduled task list after a delete', () => {
     });
   });
 
+  it('gives the reason the server refused a task, and blames the connection only without one', async () => {
+    service.createSchedule.mockRejectedValueOnce(
+      new ApiHttpError('Prompt must be 10,000 characters or less', 400, 'validation_error'),
+    );
+    await expect(useScheduleStore.getState().createSchedule({} as never)).rejects.toThrow();
+    expect(useScheduleStore.getState().error).toBe('Prompt must be 10,000 characters or less');
+
+    service.createSchedule.mockRejectedValueOnce(new Error('Network request failed'));
+    await expect(useScheduleStore.getState().createSchedule({} as never)).rejects.toThrow();
+    expect(useScheduleStore.getState().error).toBe(
+      'Could not create this task. Check your connection and retry.',
+    );
+  });
+
   it('keeps a deleted task gone when a list read before the delete arrives afterwards', async () => {
     const staleList = deferred<unknown[]>();
     service.fetchSchedules.mockReturnValueOnce(staleList.promise);

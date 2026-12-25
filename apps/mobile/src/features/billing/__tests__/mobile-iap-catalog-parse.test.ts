@@ -13,6 +13,7 @@ jest.mock('expo-iap', () => ({
   getStorefront: () => mockGetStorefront(),
 }));
 
+import { topUpUnitsForUsd } from '@agiworkforce/types';
 import { Platform } from 'react-native';
 import {
   fetchMobileIapCatalog,
@@ -134,23 +135,37 @@ describe('native catalog parsing', () => {
     ).not.toHaveProperty('androidReplacementModes');
   });
 
-  it('reads top-ups the catalog sells', () => {
-    const catalog = parseMobileIapCatalogResponse(
-      sellingCatalog({
-        products: [
-          pro,
-          {
-            key: 'top_up_10',
-            kind: 'top_up',
-            amountUsd: 10,
-            units: 500,
-            productId: 'agi_topup_10',
-          },
-        ],
-      }),
-    );
+  it('reads top-ups the catalog sells, with the credits each one grants', () => {
+    const units = topUpUnitsForUsd(10)!;
+    const topUp = {
+      key: 'top_up_10',
+      kind: 'top_up',
+      amountUsd: 10,
+      units,
+      productId: 'agi_topup_10',
+    };
+    const catalog = parseMobileIapCatalogResponse(sellingCatalog({ products: [pro, topUp] }));
 
     expect(catalog.products.map((product) => product.kind)).toEqual(['subscription', 'top_up']);
+    expect(catalog.products[1]).toMatchObject({ amountUsd: 10, units });
+  });
+
+  it.each([
+    [
+      'credits',
+      { kind: 'top_up', key: 'top_up_10', amountUsd: 10, units: 1, productId: 'agi_topup_10' },
+    ],
+    ['a price', { ...pro, key: 'subscription_max_monthly', planTier: 'max', intendedPriceUsd: 1 }],
+    ['a product', { ...pro, key: 'subscription_other_monthly' }],
+  ])('does not sell %s this version knows differently, and keeps the rest', (_what, changed) => {
+    const { products } = parseMobileIapCatalogResponse(
+      sellingCatalog({ products: [changed, pro] }),
+    );
+
+    expect(products.map((product) => product.key)).toEqual([pro.key]);
+    expect(() => parseMobileIapCatalogResponse(sellingCatalog({ products: [changed] }))).toThrow(
+      'Native billing catalog contains no product this version can sell.',
+    );
   });
 
   it('reads why plans are withheld and which products the device must consume', () => {

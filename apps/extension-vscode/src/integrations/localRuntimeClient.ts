@@ -1480,6 +1480,9 @@ function parseRuntimeEvent(notification: AppServerNotification): LocalRuntimeEve
   return undefined;
 }
 
+/** The runtime no longer holds what a request names, such as an approval already settled. */
+export const RUNTIME_NOT_FOUND_CODE = -32004;
+
 export class LocalRuntimeProtocolError extends Error {
   constructor(
     message: string,

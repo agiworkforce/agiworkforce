@@ -51,16 +51,26 @@ test.describe('/legal/archive', () => {
   });
 });
 
+/** At this width the bar has no room for the theme switch, so it stands in the menu. */
+const THEME_IN_MENU_WIDTH = 320;
+
 for (const theme of ['light', 'dark'] as const) {
   for (const width of [1440, 1024, 390, 320]) {
     test(`connector disclosure fits ${width}px in ${theme} mode`, async ({ page }) => {
       await page.setViewportSize({ width, height: 900 });
       expect((await page.goto('/agent-permissions'))?.status()).toBe(200);
 
+      if (width === THEME_IN_MENU_WIDTH) {
+        await page.getByRole('button', { name: 'Menu', exact: true }).click();
+      }
       await expect(page.getByRole('button', { name: /Switch to (light|dark) mode/ })).toBeVisible();
       const switchTheme = page.getByRole('button', { name: `Switch to ${theme} mode` });
       if (await switchTheme.isVisible()) await switchTheme.click();
       await expect(page.locator('html')).toHaveAttribute('data-theme', theme);
+      if (width === THEME_IN_MENU_WIDTH) {
+        await page.keyboard.press('Escape');
+        await expect(page.getByRole('dialog', { name: 'Menu' })).toHaveCount(0);
+      }
 
       const connectors = page.locator('#connectors');
       await connectors.scrollIntoViewIfNeeded();

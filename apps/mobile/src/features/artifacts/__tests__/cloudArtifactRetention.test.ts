@@ -67,6 +67,7 @@ async function restart() {
     versionsById: {},
     cloudArtifacts: [],
     cloudArtifactsOwnerId: null,
+    cloudArtifactsCursor: '0',
     pendingCloudPushes: {},
   });
   if (persisted) mockMmkv.set('artifact-store', persisted);
@@ -80,24 +81,26 @@ beforeEach(() => {
     versionsById: {},
     cloudArtifacts: [],
     cloudArtifactsOwnerId: null,
+    cloudArtifactsCursor: '0',
     pendingCloudPushes: {},
   });
 });
 
 describe('cloud artifacts kept across a restart', () => {
-  it('keeps the newest 200 when the server sends more, oldest first', async () => {
+  const cursorOf = () => useArtifactStore.getState().cloudArtifactSyncCursor(OWNER);
+  const idsHeld = () => new Set(useArtifactStore.getState().cloudArtifacts.map((row) => row.id));
+
+  it('keeps every copy that fits, with the cursor it reaches', async () => {
     for (const page of ascendingPages(250)) {
-      useArtifactStore.getState().applyCloudArtifactDeltas(page, OWNER);
+      useArtifactStore
+        .getState()
+        .applyCloudArtifactDeltas(page, OWNER, page[page.length - 1]!.server_version);
     }
 
     await restart();
 
-    const ids = new Set(useArtifactStore.getState().cloudArtifacts.map((row) => row.id));
-    expect(ids.size).toBe(200);
-    expect(ids.has('artifact-249')).toBe(true);
-    expect(ids.has('artifact-50')).toBe(true);
-    expect(ids.has('artifact-49')).toBe(false);
-
+    expect(idsHeld().size).toBe(250);
+    expect(cursorOf()).toBe('250');
     const state = useArtifactStore.getState();
     const gallery = mergeMobileArtifactsForGallery(
       state.artifacts,
@@ -108,22 +111,53 @@ describe('cloud artifacts kept across a restart', () => {
     expect(gallery[0]?.id).toBe('artifact-249');
   });
 
-  it('ranks a row edited later by its new time, not its first sync position', async () => {
-    for (const page of ascendingPages(250)) {
-      useArtifactStore.getState().applyCloudArtifactDeltas(page, OWNER);
-    }
-    const editedAt = new Date(START + 1_000 * 60_000).toISOString();
-    useArtifactStore
-      .getState()
-      .applyCloudArtifactDeltas(
-        [delta(3, { content: 'Edited', updated_at: editedAt, server_version: '999' })],
-        OWNER,
-      );
+  it('asks again for the copies that did not fit instead of losing sight of them', async () => {
+    const rows = [0, 1, 2, 3].map((index) => delta(index, { content: 'x'.repeat(700_000) }));
+    useArtifactStore.getState().applyCloudArtifactDeltas(rows, OWNER, '9');
+    expect(cursorOf()).toBe('9');
 
     await restart();
 
-    const rows = useArtifactStore.getState().cloudArtifacts;
-    expect(rows.find((row) => row.id === 'artifact-3')?.content).toBe('Edited');
-    expect(rows.some((row) => row.id === 'artifact-50')).toBe(false);
+    expect(idsHeld()).toEqual(new Set(['artifact-0', 'artifact-1']));
+    expect(cursorOf()).toBe('2');
+    const pulledAgain = rows.filter((row) => Number(row.server_version) > Number(cursorOf()));
+    useArtifactStore.getState().applyCloudArtifactDeltas(pulledAgain, OWNER, '9');
+    expect(idsHeld().size).toBe(4);
+    expect(cursorOf()).toBe('9');
+  });
+
+  it('reads the record of an earlier build, and starts over when that build may have dropped copies', async () => {
+    const stored = (count: number) =>
+      JSON.stringify({
+        version: 4,
+        state: {
+          artifacts: [],
+          versionsById: {},
+          cloudArtifactsOwnerId: OWNER,
+          cloudArtifacts: Array.from({ length: count }, (_, index) => ({
+            id: `artifact-${index}`,
+            type: 'document',
+            title: 'Old',
+            content: 'Old',
+            version: 1,
+            metadata: { serverVersion: String(index + 1) },
+          })),
+        },
+      });
+    mockMmkv.set('artifact-store', stored(12));
+    await useArtifactStore.persist.rehydrate();
+    expect(cursorOf()).toBeNull();
+
+    mockMmkv.set('artifact-store', stored(200));
+    await useArtifactStore.persist.rehydrate();
+    expect(cursorOf()).toBe('0');
+  });
+
+  it('starts the next account from the beginning', () => {
+    useArtifactStore.getState().applyCloudArtifactDeltas([delta(1)], OWNER, '9');
+
+    expect(useArtifactStore.getState().cloudArtifactSyncCursor('user-2')).toBe('0');
+    useArtifactStore.getState().clearAccountScopedArtifacts();
+    expect(cursorOf()).toBe('0');
   });
 });

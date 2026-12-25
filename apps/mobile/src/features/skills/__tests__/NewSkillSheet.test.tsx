@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Pressable, Text } from 'react-native';
+import { Alert, Pressable, Text } from 'react-native';
 import { act, fireEvent, render } from '@testing-library/react-native';
 
 const mockCreate = jest.fn();
@@ -64,6 +64,29 @@ describe('NewSkillSheet save lifetime', () => {
     expect(api.getByLabelText('Skill name').props.value).toBe('second-skill');
     expect(api.getByLabelText('Skill instructions').props.value).toBe('second body');
     expect(api.getByLabelText('Create skill').props.accessibilityState.disabled).toBe(false);
+  });
+
+  it('asks before Cancel drops typed words, and closes an untouched sheet at once', () => {
+    const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => undefined);
+    const api = render(<Harness onCreated={jest.fn()} />);
+    fireEvent.press(api.getByLabelText('Open sheet'));
+    fireEvent.press(api.getByLabelText('Cancel'));
+    expect(alert).not.toHaveBeenCalled();
+
+    fireEvent.press(api.getByLabelText('Open sheet'));
+    fill(api, 'half-skill', 'half body');
+    fireEvent.press(api.getByLabelText('Cancel'));
+    expect(alert).toHaveBeenCalledWith(
+      'Discard changes?',
+      'You have unsaved changes.',
+      expect.any(Array),
+    );
+    expect(api.getByLabelText('Skill instructions').props.value).toBe('half body');
+
+    const buttons = alert.mock.lastCall?.[2];
+    act(() => buttons?.find((button) => button.text === 'Discard')?.onPress?.());
+    expect(api.queryByLabelText('Skill instructions')).toBeNull();
+    alert.mockRestore();
   });
 
   it('closes and clears when the current draft saves', async () => {

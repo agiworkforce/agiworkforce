@@ -13,6 +13,7 @@ basis: "code inspection"
 second_reader: "not sampled: statements are code readings that nobody has re-checked"
 last_reviewed: "2026-11-24"
 revision: "f51d16e747"
+corrected_on: "2026-12-25"
 ---
 # F040-01 About you (name, background, role)
 
@@ -76,7 +77,7 @@ Where the two disagree on whether the feature exists on an app, the case is list
 **Screens and controls**
 
 - Web: text input 'What should AGI call you?' with hint 'Leave empty to skip names.' (60 characters); select 'What best describes your work?' with a fixed list of roles (apps/web/features/settings/constants/work-descriptions.ts:1-15) and a placeholder 'Select a role...'; text area 'More about you' with counter 'n / 1500' (PersonalizationSection.tsx:531-600).
-- Mobile: text inputs with the same 60 and 120 limits (apps/mobile/src/features/settings/personalization/personalizationFieldLimits.ts:1,3), 'More about you' limited to 1500 (index.tsx:65), a Save button in the header with label 'Save personalization settings' (index.tsx:490).
+- Mobile: text inputs with the same 60 and 120 limits (packages/contracts/types/src/personalization-limits.ts:1,3), 'More about you' limited to 1500 (index.tsx:65), a Save button in the header with label 'Save personalization settings' (index.tsx:490).
 - CLI: /personalize show | set <field> <value> | clear <field>.
 - VS Code: quick pick list with input boxes that validate the length.
 
@@ -177,7 +178,7 @@ From reading the code. Not a test result.
 | endpoint | GET /api/memory/local-context | `apps/web/app/api/memory/local-context/route.ts` | Gives local-model turns the account instructions text. |
 | service | readLocalPersonalContext | `apps/web/features/chat/lib/local-personal-context.ts` | Caches the local-context answer for Web and Electron local turns. |
 | screen | Personalization screen | `apps/mobile/src/features/settings/personalization/index.tsx` | Mobile form: Full Name, Nickname, Occupation, More about you. |
-| config | personalizationFieldLimits | `apps/mobile/src/features/settings/personalization/personalizationFieldLimits.ts` | 60 and 120 character limits that match the server. |
+| config | personalizationFieldLimits | `packages/contracts/types/src/personalization-limits.ts` | 60 and 120 character limits that match the server. |
 | service | renderPersonalizationBlock | `apps/mobile/src/features/memory/services/personalization.ts` | Mobile Local mode profile text. |
 | service | buildPersonalContextBlocks | `apps/mobile/src/features/memory/services/personalContext.ts` | Wraps profile and memory into system messages. |
 | service | cloudSettingsMapping | `apps/mobile/services/cloudSettingsMapping.ts` | Maps Mobile personalization to the 'personalization' and 'general' namespaces. |

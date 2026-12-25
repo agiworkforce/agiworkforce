@@ -790,7 +790,7 @@ mod tests {
             true, // requires_vision
             100,
             CostPriority::Balanced,
-            "basic",
+            "free",
         );
         let suggestion = router.suggest_for_context(&context);
         assert_eq!(suggestion.provider, Provider::Google);
@@ -809,7 +809,7 @@ mod tests {
             false,
             100,
             CostPriority::Balanced,
-            "basic",
+            "free",
         );
         let suggestion = router.suggest_for_context(&context);
         assert_eq!(suggestion.provider, Provider::Google);
@@ -821,14 +821,14 @@ mod tests {
 
     #[test]
     fn test_routing_logic_low_cost() {
-        // CostPriority::Low with basic plan → OpenAI economy default
+        // CostPriority::Low with the Free plan → OpenAI economy default
         let router = LLMRouter::new();
         let context = legacy_context(
             vec!["chat".to_string()],
             false,
             100,
             CostPriority::Low,
-            "basic",
+            "free",
         );
         let suggestion = router.suggest_for_context(&context);
         assert_eq!(suggestion.provider, Provider::OpenAI);
@@ -882,7 +882,7 @@ mod tests {
     fn test_infer_provider_google_catalog_model() {
         let router = LLMRouter::new();
         let ctx = intelligent_context(
-            "basic",
+            "free",
             Some("multimodal"),
             Some("chat"),
             Some(provider_model(Provider::Google)),
@@ -895,7 +895,7 @@ mod tests {
     fn test_infer_provider_deepseek_catalog_model() {
         let router = LLMRouter::new();
         let ctx = intelligent_context(
-            "basic",
+            "free",
             Some("coding"),
             Some("chat"),
             Some(provider_model(Provider::DeepSeek)),
@@ -908,7 +908,7 @@ mod tests {
     fn test_infer_provider_xai_catalog_model() {
         let router = LLMRouter::new();
         let ctx = intelligent_context(
-            "basic",
+            "free",
             Some("reasoning"),
             Some("chat"),
             Some(provider_model(Provider::XAI)),
@@ -983,7 +983,7 @@ mod tests {
     fn intelligent_routing_refuses_an_unknown_selected_model() {
         let router = LLMRouter::new();
         let unknown = "fixture-retired-selected-model";
-        let context = intelligent_context("basic", Some("chat"), Some("chat"), Some(unknown));
+        let context = intelligent_context("free", Some("chat"), Some("chat"), Some(unknown));
         let suggestion = router.suggest_for_context(&context);
         assert_ne!(suggestion.model, unknown);
         assert!(
@@ -999,7 +999,7 @@ mod tests {
     // ------------------------------------------------------------------
 
     #[test]
-    fn test_routing_basic_simple_chat_routes_to_core_budget_model() {
+    fn test_routing_budget_simple_chat_routes_to_core_budget_model() {
         // Budget plans with no special intent default to the current core low-cost stack.
         let router = LLMRouter::new();
         let context = legacy_context(
@@ -1007,7 +1007,7 @@ mod tests {
             false,
             100,
             CostPriority::Balanced,
-            "basic",
+            "free",
         );
         let suggestion = router.suggest_for_context(&context);
         assert_eq!(suggestion.provider, Provider::OpenAI);
@@ -1059,14 +1059,14 @@ mod tests {
     }
 
     #[test]
-    fn test_routing_code_intent_basic_uses_openai_mini() {
+    fn test_routing_code_intent_free_uses_openai_mini() {
         let router = LLMRouter::new();
         let context = legacy_context(
             vec!["code".to_string()],
             false,
             100,
             CostPriority::Balanced,
-            "basic",
+            "free",
         );
         let suggestion = router.suggest_for_context(&context);
         assert_eq!(suggestion.provider, Provider::OpenAI);
@@ -1125,7 +1125,7 @@ mod tests {
     }
 
     #[test]
-    fn test_routing_all_code_intents_basic() {
+    fn test_routing_all_code_intents_free() {
         let router = LLMRouter::new();
         for intent in &[
             "code",
@@ -1141,13 +1141,13 @@ mod tests {
                 false,
                 100,
                 CostPriority::Balanced,
-                "basic",
+                "free",
             );
             let suggestion = router.suggest_for_context(&context);
             assert_eq!(
                 suggestion.provider,
                 Provider::OpenAI,
-                "Code intent '{}' + basic should route to the OpenAI economy model",
+                "Code intent '{}' on Free should route to the OpenAI economy model",
                 intent
             );
         }
@@ -1169,7 +1169,7 @@ mod tests {
             false,
             100,
             CostPriority::Balanced,
-            "basic",
+            "free",
         );
         let suggestion = router.suggest_for_context(&context);
         assert_eq!(suggestion.provider, Provider::OpenAI);
@@ -1184,7 +1184,7 @@ mod tests {
             false,
             100,
             CostPriority::Balanced,
-            "basic",
+            "free",
         );
         let suggestion = router.suggest_for_context(&context);
         assert_eq!(suggestion.provider, Provider::OpenAI);
@@ -1202,10 +1202,10 @@ mod tests {
             false,
             100,
             CostPriority::Balanced,
-            "basic",
+            "free",
         );
         let suggestion = router.suggest_for_context(&context);
-        // basic + writing/research -> Google catalog slot (Complex task)
+        // Free + writing/research -> Google catalog slot (Complex task)
         assert_eq!(suggestion.provider, Provider::Google);
         assert_eq!(
             suggestion.model,
@@ -1239,8 +1239,7 @@ mod tests {
     fn test_intelligent_routing_infer_google_provider() {
         let router = router_with_all_providers();
         let selected = provider_model(Provider::Google);
-        let context =
-            intelligent_context("basic", Some("multimodal"), Some("chat"), Some(selected));
+        let context = intelligent_context("free", Some("multimodal"), Some("chat"), Some(selected));
         let suggestion = router.suggest_for_context(&context);
         assert_eq!(suggestion.provider, Provider::Google);
         assert_eq!(suggestion.model, selected);
@@ -1250,7 +1249,7 @@ mod tests {
     fn test_intelligent_routing_infer_deepseek_provider() {
         let router = router_with_all_providers();
         let selected = provider_model(Provider::DeepSeek);
-        let context = intelligent_context("basic", Some("coding"), Some("chat"), Some(selected));
+        let context = intelligent_context("free", Some("coding"), Some("chat"), Some(selected));
         let suggestion = router.suggest_for_context(&context);
         assert_eq!(suggestion.provider, Provider::DeepSeek);
         assert_eq!(suggestion.model, selected);
@@ -1260,7 +1259,7 @@ mod tests {
     fn test_intelligent_routing_infer_xai_provider() {
         let router = router_with_all_providers();
         let selected = provider_model(Provider::XAI);
-        let context = intelligent_context("basic", Some("reasoning"), Some("chat"), Some(selected));
+        let context = intelligent_context("free", Some("reasoning"), Some("chat"), Some(selected));
         let suggestion = router.suggest_for_context(&context);
         assert_eq!(suggestion.provider, Provider::XAI);
         assert_eq!(suggestion.model, selected);
@@ -1269,9 +1268,9 @@ mod tests {
     // --- Intelligent routing: intent_type-based (no selected_model) ---
 
     #[test]
-    fn test_intelligent_routing_intent_type_coding_basic() {
+    fn test_intelligent_routing_intent_type_coding_free() {
         let router = router_with_all_providers();
-        let context = intelligent_context("basic", Some("coding"), Some("chat"), None);
+        let context = intelligent_context("free", Some("coding"), Some("chat"), None);
         let suggestion = router.suggest_for_context(&context);
         assert_eq!(suggestion.provider, Provider::OpenAI);
         assert_eq!(suggestion.model, openai_model(TaskType::FastCompletion));
@@ -1307,9 +1306,9 @@ mod tests {
     }
 
     #[test]
-    fn test_intelligent_routing_intent_type_reasoning_basic() {
+    fn test_intelligent_routing_intent_type_reasoning_free() {
         let router = router_with_all_providers();
-        let context = intelligent_context("basic", Some("reasoning"), Some("chat"), None);
+        let context = intelligent_context("free", Some("reasoning"), Some("chat"), None);
         let suggestion = router.suggest_for_context(&context);
         assert_eq!(suggestion.provider, Provider::Google);
         assert_eq!(
@@ -1328,9 +1327,9 @@ mod tests {
     }
 
     #[test]
-    fn test_intelligent_routing_intent_type_agentic_basic() {
+    fn test_intelligent_routing_intent_type_agentic_free() {
         let router = router_with_all_providers();
-        let context = intelligent_context("basic", Some("agentic"), Some("chat"), None);
+        let context = intelligent_context("free", Some("agentic"), Some("chat"), None);
         let suggestion = router.suggest_for_context(&context);
         assert_eq!(suggestion.provider, Provider::Google);
         assert_eq!(
@@ -1361,9 +1360,9 @@ mod tests {
     }
 
     #[test]
-    fn test_intelligent_routing_intent_type_chat_basic() {
+    fn test_intelligent_routing_intent_type_chat_free() {
         let router = router_with_all_providers();
-        let context = intelligent_context("basic", Some("chat"), Some("chat"), None);
+        let context = intelligent_context("free", Some("chat"), Some("chat"), None);
         let suggestion = router.suggest_for_context(&context);
         assert_eq!(suggestion.provider, Provider::Google);
         assert_eq!(
@@ -1373,10 +1372,10 @@ mod tests {
     }
 
     #[test]
-    fn test_intelligent_routing_intent_type_chat_legacy_hobby_alias_matches_basic() {
+    fn test_intelligent_routing_intent_type_chat_legacy_hobby_alias_matches_free() {
         // Subscription rows persisted before the 2026-07-02 hobby->basic rename may
         // still carry the literal string "hobby" in plan_tier; the router must keep
-        // routing them as budget-tier identically to "basic".
+        // routing them as budget-tier identically to "free".
         let router = router_with_all_providers();
         let context = intelligent_context("hobby", Some("chat"), Some("chat"), None);
         let suggestion = router.suggest_for_context(&context);
@@ -1409,10 +1408,10 @@ mod tests {
             false,
             15_000,
             CostPriority::Balanced,
-            "basic",
+            "free",
         );
         let suggestion = router.suggest_for_context(&context);
-        // basic + writing -> Google (Complex task), large context doesn't change basic routing
+        // Free + writing -> Google (Complex task), large context doesn't change basic routing
         assert_eq!(suggestion.provider, Provider::Google);
         assert_eq!(
             suggestion.model,

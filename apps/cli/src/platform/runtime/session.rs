@@ -284,7 +284,7 @@ impl PrivacyMode {
         match self {
             Self::Local => "no prompt, chat, or file context should leave this device",
             Self::Byok => {
-                "selected context may be sent directly to the user's configured provider key"
+                "selected context may be sent with your key to its provider, or to the address you set for that provider"
             }
             Self::Managed => "selected context may be sent through AGI managed cloud",
         }
@@ -293,7 +293,7 @@ impl PrivacyMode {
     pub fn from_arg(arg: &str) -> Option<Self> {
         match arg.trim().to_ascii_lowercase().as_str() {
             "local" | "offline" | "device" => Some(Self::Local),
-            "byok" | "cloud-byok" | "provider" => Some(Self::Byok),
+            "your-key" | "byok" | "cloud-byok" | "provider" => Some(Self::Byok),
             "managed" | "agi" | "agi-cloud" | "cloud" => Some(Self::Managed),
             _ => None,
         }

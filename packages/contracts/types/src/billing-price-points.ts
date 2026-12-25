@@ -4,13 +4,12 @@ import {
   getPublishedPlanPriceCents,
   isBillingPlanTier,
   type BillingInterval,
-  type BillingPlanTier,
   type PriceTaxBehavior,
   type SelfServePaidPlanTier,
   type TeamSeatUpgradeTier,
 } from './billing-catalog';
 import { BILLING_PLAN_CATALOG_VERSION } from './billing-plan-catalog';
-import { currentPlanKey } from './renamed-plan-keys';
+import { currentPlanKey, isRemovedPlanKey } from './renamed-plan-keys';
 
 export type CatalogPricePlan = SelfServePaidPlanTier | TeamSeatUpgradeTier;
 
@@ -29,7 +28,6 @@ export interface CatalogPricePoint {
 }
 
 export const CATALOG_PRICE_POINTS = [
-  { key: 'agi_basic_monthly', plan: 'basic', interval: 'monthly' },
   { key: 'agi_premium_monthly', plan: 'premium', interval: 'monthly' },
   { key: 'agi_max_monthly', plan: 'max', interval: 'monthly' },
   { key: 'agi_ultra_monthly', plan: 'ultra', interval: 'monthly' },
@@ -102,8 +100,15 @@ export function catalogPricePointFor(
 
 const PRICED_PLANS: ReadonlySet<string> = new Set(CATALOG_PRICE_POINTS.map((point) => point.plan));
 
+/**
+ * What a price in the payment provider's account stands for. A price of a plan
+ * removed from the product stays identified, as Free: an event on it must reach
+ * the account's row, and must never grant a paid plan.
+ */
+export type ProviderPricePlan = CatalogPricePlan | 'free';
+
 export interface PriceMetadataIdentity {
-  plan: CatalogPricePlan;
+  plan: ProviderPricePlan;
   interval: BillingInterval;
 }
 
@@ -119,7 +124,8 @@ export function priceMetadataIdentity(
   const stamped = metadata?.[CATALOG_PRICE_METADATA_KEYS.plan]?.trim().toLowerCase();
   const plan = stamped ? currentPlanKey(stamped) : undefined;
   const interval = metadata?.[CATALOG_PRICE_METADATA_KEYS.interval]?.trim().toLowerCase();
-  if (!plan || !PRICED_PLANS.has(plan) || !isBillingPlanTier(plan)) return null;
+  if (!stamped || !plan || !isBillingPlanTier(plan)) return null;
+  if (!PRICED_PLANS.has(plan) && !isRemovedPlanKey(stamped)) return null;
   if (interval !== 'monthly' && interval !== 'yearly') return null;
-  return { plan: plan as CatalogPricePlan & BillingPlanTier, interval };
+  return { plan: plan as ProviderPricePlan, interval };
 }

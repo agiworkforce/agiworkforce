@@ -289,11 +289,23 @@ function translateTool(tool: ToolDef, supportsStrictMode: boolean): ResponsesFun
   };
 }
 
+/**
+ * Our requests limit a hosted tool on the tool itself, as Anthropic's do. The
+ * Responses API takes one limit for all built-in tools of a response.
+ */
+function hostedToolCallLimit(tools: readonly unknown[] | undefined): number | undefined {
+  const limits = (tools ?? []).flatMap((tool) => {
+    const uses = (tool as { max_uses?: unknown } | null)?.max_uses;
+    return typeof uses === 'number' ? [uses] : [];
+  });
+  return limits.length > 0 ? limits.reduce((sum, uses) => sum + uses, 0) : undefined;
+}
+
 function translateNativeTool(tool: unknown): ResponsesNativeTool {
   if (!tool || typeof tool !== 'object' || Array.isArray(tool)) {
     throw new TypeError('OpenAI Responses native tools must be objects');
   }
-  const raw = tool as Record<string, unknown>;
+  const { max_uses: _maxUses, ...raw } = tool as Record<string, unknown>;
   const type = raw['type'];
   if (typeof type !== 'string' || type.trim().length === 0) {
     throw new TypeError('OpenAI Responses native tools require a non-empty type');
@@ -475,6 +487,7 @@ export function translateChatRequestToResponses(
     (tool) => tool.type === 'web_search' || tool.type === 'web_search_2025_08_26',
   );
   const toolChoice = translateToolChoice(req.toolChoice, tools);
+  const maxToolCalls = hostedToolCallLimit(req.rawVendorTools);
 
   const turnReasoning = resolveReasoningConfig(req, compat);
   // Only a conversation turn, whose prefix the next turn repeats, keeps the
@@ -497,6 +510,7 @@ export function translateChatRequestToResponses(
     ...(tools.length > 0 ? { tools } : {}),
     ...(usesNativeWebSearch ? { include: ['web_search_call.action.sources'] as const } : {}),
     ...(toolChoice !== undefined ? { tool_choice: toolChoice } : {}),
+    ...(maxToolCalls !== undefined ? { max_tool_calls: maxToolCalls } : {}),
     ...(req.maxOutputTokens !== undefined ? { max_output_tokens: req.maxOutputTokens } : {}),
     ...(sampling && req.temperature !== undefined ? { temperature: req.temperature } : {}),
     ...(sampling && req.topP !== undefined ? { top_p: req.topP } : {}),

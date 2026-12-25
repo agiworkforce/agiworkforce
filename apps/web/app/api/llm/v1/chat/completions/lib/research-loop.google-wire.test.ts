@@ -27,6 +27,7 @@ vi.mock('@/lib/services/llm-cost-calculator', () => ({
   },
   normalizeProviderId: (provider: string | null | undefined) =>
     typeof provider === 'string' ? provider.toLowerCase() : null,
+  isCacheTokensDisjointFromInput: (provider: string) => provider === 'anthropic',
 }));
 vi.mock('./tool-loop-anthropic', async (importOriginal) => {
   const actual = await importOriginal<ScanModule0>();

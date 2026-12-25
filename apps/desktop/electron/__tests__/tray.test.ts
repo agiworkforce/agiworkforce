@@ -80,6 +80,7 @@ type TrayActivity = import('../tray').TrayActivity;
 
 let activity: TrayActivity = {
   runningTurns: [],
+  agiCodeTurns: 0,
   pendingApprovals: [],
   screenTakenOver: false,
   computerUseGranted: false,
@@ -99,6 +100,7 @@ function makeHandlers() {
     onHandBackScreen: vi.fn(),
     onRevokeComputerUse: vi.fn(),
     onOpenSession: vi.fn(),
+    onOpenAgiCode: vi.fn(),
     onCheckForUpdates: vi.fn(),
     activity: () => activity,
   };
@@ -290,6 +292,7 @@ describe('tray agent activity', () => {
     contextMenus.length = 0;
     activity = {
       runningTurns: [],
+      agiCodeTurns: 0,
       pendingApprovals: [],
       screenTakenOver: false,
       computerUseGranted: false,
@@ -307,9 +310,28 @@ describe('tray agent activity', () => {
     expect(menu.map((entry) => entry.label)).not.toContain('Stop Computer Use and Revoke Access…');
   });
 
+  it('names AGI Code under Running, opens it, and offers Stop All while only it works', () => {
+    const handlers = makeHandlers();
+    activity = { ...activity, agiCodeTurns: 2 };
+    createTray(handlers);
+    const menu = latestMenu();
+    const labels = menu.map((entry) => entry.label);
+
+    expect(labels.indexOf('Running')).toBe(labels.indexOf('2 AGI Code turns still running') - 1);
+    click(itemLabelled(menu, '2 AGI Code turns still running'));
+    expect(handlers.onOpenAgiCode).toHaveBeenCalledOnce();
+    expect(itemLabelled(menu, 'Stop All Agents…').enabled).toBe(true);
+
+    activity = { ...activity, agiCodeTurns: null };
+    refreshTrayMenu(handlers);
+    expect(itemLabelled(latestMenu(), 'AGI Code may still be working')).toBeTruthy();
+    expect(itemLabelled(latestMenu(), 'Stop All Agents…').enabled).toBe(true);
+  });
+
   it('lists approvals and running sessions, each opening its session', () => {
     activity = {
       runningTurns: [{ rootId: 'r1', threadId: 't1', label: 'Coding in agiworkforce' }],
+      agiCodeTurns: 0,
       pendingApprovals: [{ rootId: 'r1', threadId: 't1', label: 'Run pnpm test (agiworkforce)' }],
       screenTakenOver: true,
       computerUseGranted: true,
@@ -342,6 +364,7 @@ describe('tray agent activity', () => {
     createTray(handlers);
     activity = {
       runningTurns: [{ rootId: 'r1', threadId: 't1', label: 'Coding in agiworkforce' }],
+      agiCodeTurns: 0,
       pendingApprovals: [],
       screenTakenOver: false,
       computerUseGranted: false,

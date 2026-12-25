@@ -466,7 +466,7 @@ fn gate_cloud_egress(
                      • Set `AGIWORKFORCE_VOICE_ALLOW_CLOUD=1` to explicitly allow cloud egress \
                        (this will leave Local mode for voice transcription only).\n\
                      \n\
-                     This matches the behaviour of `/continue-with-byok` for chat, audio \
+                     This matches the behaviour of `/continue-with-your-key` for chat, audio \
                      egress must always be intentional and visible."
                 );
             }
@@ -1082,6 +1082,11 @@ fn edit_transcript(text: &str) -> Option<String> {
 /// Transcribe using the OpenAI Whisper API.
 async fn transcribe_openai_api(wav_path: &std::path::Path, language: &str) -> Result<String> {
     let api_key = std::env::var("OPENAI_API_KEY").context("OPENAI_API_KEY not set")?;
+    let url = crate::models::endpoint::launch_sibling_url(
+        &crate::models::openai_provider(),
+        "/audio/transcriptions",
+        speech::OPENAI_TRANSCRIPTIONS_URL,
+    )?;
 
     let file_bytes = std::fs::read(wav_path).context("Failed to read WAV file for upload")?;
 
@@ -1104,7 +1109,7 @@ async fn transcribe_openai_api(wav_path: &std::path::Path, language: &str) -> Re
 
     let client = reqwest::Client::new();
     let response = client
-        .post(speech::OPENAI_TRANSCRIPTIONS_URL)
+        .post(url)
         .header("Authorization", format!("Bearer {}", api_key))
         .multipart(form)
         .timeout(Duration::from_secs(30))

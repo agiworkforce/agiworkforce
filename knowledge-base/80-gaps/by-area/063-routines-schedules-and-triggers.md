@@ -7,7 +7,7 @@ revision: "f51d16e747"
 ---
 # Gaps: 63. Routines, schedules, and triggers
 
-152 open gaps that touch this area. Area page: [20-features/063-routines-schedules-and-triggers](../../20-features/063-routines-schedules-and-triggers/README.md).
+151 open gaps that touch this area. Area page: [20-features/063-routines-schedules-and-triggers](../../20-features/063-routines-schedules-and-triggers/README.md).
 
 ## CMP-C113
 
@@ -106,7 +106,7 @@ revision: "f51d16e747"
 - Kind: partly there compared with Claude or ChatGPT (competitor evidence; source: comparison of 2026-11-22)
 - Apps: Mobile
 - Features: [F063-02](../../20-features/063-routines-schedules-and-triggers/F063-02-create-a-routine-from-a-prompt-from-a-chat-turn-fr.md), [F063-04](../../20-features/063-routines-schedules-and-triggers/F063-04-when-it-runs-one-time-repeating-time-zone-advanced.md), [F063-06](../../20-features/063-routines-schedules-and-triggers/F063-06-run-now-and-run-results.md), [F063-07](../../20-features/063-routines-schedules-and-triggers/F063-07-pause-resume-edit-delete-share.md), [F063-08](../../20-features/063-routines-schedules-and-triggers/F063-08-cost-and-safety-controls-caps-notifications-approv.md), [F063-09](../../20-features/063-routines-schedules-and-triggers/F063-09-missed-runs-retries-and-held-runs.md)
-- Detail: Only Basic and above can create them Schedules screen lists tasks with filters, templates, run history and event triggers, but only Basic and above can create them; Free gets 0.
+- Detail: Only Premium and above can create them Schedules screen lists tasks with filters, templates, run history and event triggers, but only Premium and above can create them; Free gets 0.
 - Evidence: apps/mobile/app/(app)/schedules/index.tsx:42; apps/mobile/src/features/drawer/components/DrawerContent.tsx:131; packages/contracts/types/src/billing-catalog.ts:617
 
 ## CMP-MP49
@@ -136,7 +136,7 @@ revision: "f51d16e747"
 - Kind: partly there compared with Claude or ChatGPT (competitor evidence; source: comparison of 2026-11-22)
 - Apps: Mobile
 - Features: [F060-03](../../20-features/060-agentic-work-product/F060-03-spend-time-and-completion-limits.md), [F061-04](../../20-features/061-persistent-agents-and-agent-rosters/F061-04-shared-tools-skills-and-per-agent-limits.md), [F063-02](../../20-features/063-routines-schedules-and-triggers/F063-02-create-a-routine-from-a-prompt-from-a-chat-turn-fr.md), [F063-04](../../20-features/063-routines-schedules-and-triggers/F063-04-when-it-runs-one-time-repeating-time-zone-advanced.md), [F063-06](../../20-features/063-routines-schedules-and-triggers/F063-06-run-now-and-run-results.md), [F063-07](../../20-features/063-routines-schedules-and-triggers/F063-07-pause-resume-edit-delete-share.md), [F063-08](../../20-features/063-routines-schedules-and-triggers/F063-08-cost-and-safety-controls-caps-notifications-approv.md), [F063-09](../../20-features/063-routines-schedules-and-triggers/F063-09-missed-runs-retries-and-held-runs.md)
-- Detail: Free users cannot schedule at all Caps come from the plan catalog: Free 0, Basic 3, Pro 5, Max 25, Team 10. Free users cannot schedule at all.
+- Detail: Free users cannot schedule at all Caps come from the plan catalog (maxScheduledTasks): Free 0; every paid plan has its own cap. Free users cannot schedule at all.
 - Evidence: packages/contracts/types/src/billing-catalog.ts:617; :644; :663; :683; apps/mobile/app/(app)/schedules/index.tsx:62
 
 ## CMP-MP52
@@ -256,7 +256,7 @@ revision: "f51d16e747"
 - Kind: partly there compared with Claude or ChatGPT (competitor evidence; source: comparison of 2026-11-22)
 - Apps: Web
 - Features: [F060-03](../../20-features/060-agentic-work-product/F060-03-spend-time-and-completion-limits.md), [F061-04](../../20-features/061-persistent-agents-and-agent-rosters/F061-04-shared-tools-skills-and-per-agent-limits.md), [F063-02](../../20-features/063-routines-schedules-and-triggers/F063-02-create-a-routine-from-a-prompt-from-a-chat-turn-fr.md), [F063-04](../../20-features/063-routines-schedules-and-triggers/F063-04-when-it-runs-one-time-repeating-time-zone-advanced.md), [F063-06](../../20-features/063-routines-schedules-and-triggers/F063-06-run-now-and-run-results.md), [F063-07](../../20-features/063-routines-schedules-and-triggers/F063-07-pause-resume-edit-delete-share.md), [F063-08](../../20-features/063-routines-schedules-and-triggers/F063-08-cost-and-safety-controls-caps-notifications-approv.md), [F063-09](../../20-features/063-routines-schedules-and-triggers/F063-09-missed-runs-retries-and-held-runs.md)
-- Detail: Limits are Free 0 (paid only), Basic 3, Pro 5, Max 15, Max 15x 25, Team 10 Limits are Free 0 (paid only), Basic 3, Pro 5, Max 15, Max 15x 25, Team 10.
+- Detail: Limits are Free 0 (paid only); each paid plan has its own cap (maxScheduledTasks) Limits are Free 0 (paid only); each paid plan has its own cap (maxScheduledTasks).
 - Evidence: packages/contracts/types/src/billing-catalog.ts:593; packages/contracts/types/src/billing-catalog.ts:683
 
 ## CMP-WP121
@@ -1195,15 +1195,6 @@ revision: "f51d16e747"
 
 ## GAP-F063-07-03
 
-**A share link cannot be revoked after its routine is deleted: delete sets the share's task_id to null and only keeps the share, while unshare matches on task_id, and no other revoke route was found.**
-
-- Kind: current behaviour differs from required (read in the code; source: feature page (code reading))
-- Features: [F063-07](../../20-features/063-routines-schedules-and-triggers/F063-07-pause-resume-edit-delete-share.md)
-- Detail: Affects: Web and Tauri desktop owners who delete a shared routine.. Work needed: Revoke shares on delete or add an owner-level share list with revoke; tell the person in the delete dialog.
-- Evidence: apps/web/db/neon/0311_scheduled_task_shares.sql:15-17, :31; apps/web/lib/services/schedule-share-service.ts:74-84; searched apps/web for other revoked_at writes: none [inferred]
-
-## GAP-F063-07-04
-
 **The delete dialog says the delete is permanent, but offers no recovery; AGENTS section 9 requires a user's data to go to a recoverable place unless the user explicitly names the loss. The dialog does name it.**
 
 - Kind: current behaviour differs from required (read in the code; source: feature page (code reading))
@@ -1211,7 +1202,7 @@ revision: "f51d16e747"
 - Detail: Affects: All apps.. Work needed: Decide whether routines count as user data that needs a trash step; if yes add Recently deleted.
 - Evidence: schedule-service.ts:1307-1311; SchedulesPage.tsx:1405-1408
 
-## GAP-F063-07-05
+## GAP-F063-07-04
 
 **The internal Tauri desktop delete uses window.confirm, not the shared confirm dialog, and does not mention event triggers.**
 
@@ -1220,7 +1211,7 @@ revision: "f51d16e747"
 - Detail: Affects: Tauri desktop.. Work needed: Use useConfirmAction (already used for Stop sharing in the same file, line 727).
 - Evidence: apps/desktop/src/features/schedules/DesktopCloudSchedules.tsx:747
 
-## GAP-F063-07-06
+## GAP-F063-07-05
 
 **Share is Web and Tauri desktop only; the Electron Local routines, Mobile, CLI, VS Code and Chrome have no share.**
 
@@ -1229,7 +1220,7 @@ revision: "f51d16e747"
 - Detail: Affects: Those apps.. Work needed: Add share to each or document web-only.
 - Evidence: Brief S63.29 statuses; code search of those apps.
 
-## GAP-F063-07-07
+## GAP-F063-07-06
 
 **Edit coverage is uneven: none on VS Code and Local routines; Chrome edits three fields; CLI cannot edit caps, notifications, retries or missed-run policy.**
 
@@ -1238,7 +1229,7 @@ revision: "f51d16e747"
 - Detail: Affects: VS Code, Chrome, CLI, Electron Local users.. Work needed: Add the fields or open the web editor from those apps.
 - Evidence: scheduleActions.ts:233; schedulesSection.ts:1221-1225; apps/cli/src/schedules.rs:460-482; localRoutineService.ts:190-206
 
-## GAP-F063-07-08
+## GAP-F063-07-07
 
 **The brief's S63.26 and S63.27 statuses disagree with the code for CLI edit and Chrome edit (code has them).**
 
@@ -1247,7 +1238,7 @@ revision: "f51d16e747"
 - Detail: Affects: Documentation accuracy.. Work needed: Update the brief rows.
 - Evidence: Brief says cli missing and chrome missing for edit; apps/cli/src/lib.rs:1552; schedulesSection.ts:940-953
 
-## GAP-F063-07-09
+## GAP-F063-07-08
 
 **Delete is allowed while a run waits for approval.**
 

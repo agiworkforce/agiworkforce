@@ -1,0 +1,127 @@
+/* ---- arrival: the words on graph paper, then the product at the page's full width ---- */
+
+.hero {
+  padding-block: clamp(3.25rem, 2rem + 4vw, 6rem) 0;
+}
+
+.heroHead {
+  display: grid;
+  justify-items: center;
+  text-align: center;
+}
+
+/* One sentence in two sizes: what it is, then what is in it. */
+[data-site] .title {
+  display: grid;
+  gap: 0.09em;
+  font-size: var(--s-t-to-100);
+  font-weight: 620;
+  line-height: 0.98;
+  letter-spacing: -0.052em;
+}
+
+.title > span + span {
+  font-size: var(--s-t-of-46);
+  font-weight: 560;
+  line-height: 1.12;
+  letter-spacing: -0.036em;
+}
+
+.heroLead {
+  max-inline-size: 35em;
+  margin-block: 1.5rem 1.75rem;
+}
+
+.heroNote {
+  margin-block-start: 1rem;
+  max-inline-size: 60ch;
+  color: var(--s-soft);
+  font-size: var(--s-t-tiny);
+  text-wrap: balance;
+}
+
+/* The product stands on a sheet of coloured paper. */
+.heroStage {
+  position: relative;
+  margin-block-start: clamp(2.25rem, 1.8rem + 1.8vw, 3.75rem);
+  padding: clamp(0.75rem, 3vw, 2.75rem) clamp(0.625rem, 4.6vw, 4.25rem) clamp(1rem, 3.6vw, 3.25rem);
+  border-radius: var(--s-r-box);
+  background:
+    url('/site/paper-grain.svg') 0 0 / 220px,
+    linear-gradient(108deg, var(--s-sheet-from), var(--s-sheet-to) 78%);
+  box-shadow:
+    var(--s-ring-sheet),
+    0 40px 90px -40px color-mix(in srgb, var(--c-near-black) 28%, transparent);
+  animation: window-in 1000ms var(--s-out) 260ms both;
+}
+
+@keyframes window-in {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 56px, 0);
+  }
+}
+
+@media (max-width: 699px) {
+  [data-site] .title > span {
+    animation: none;
+  }
+
+  .heroStage {
+    margin-inline: calc(-0.5 * var(--s-gutter));
+    border-radius: var(--corner-panel);
+  }
+
+  .title > span + span {
+    font-size: var(--s-t-of-56);
+    text-wrap: balance;
+  }
+}
+
+/* ---- models ---- */
+
+.modelsHead {
+  display: grid;
+  gap: 1.25rem 5rem;
+  padding-block-end: var(--s-beat);
+}
+
+.modelsHead h2 {
+  max-inline-size: 16em;
+}
+
+/* ---- apps ---- */
+
+.appsHead {
+  display: grid;
+  gap: 1.25rem 4rem;
+  padding-block-end: var(--s-beat);
+}
+
+.appsHead h2 {
+  max-inline-size: 13em;
+}
+
+/* ---- where it runs ---- */
+
+.routes {
+  display: grid;
+  gap: var(--s-beat);
+}
+
+.routesHead {
+  display: grid;
+  gap: 1.25rem;
+}
+
+@media (min-width: 1000px) {
+  .modelsHead {
+    grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+    align-items: end;
+  }
+
+  .appsHead {
+    grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
+    align-items: end;
+  }
+}

@@ -13,10 +13,11 @@ basis: "code inspection"
 second_reader: "not sampled: statements are code readings that nobody has re-checked"
 last_reviewed: "2026-11-24"
 revision: "f51d16e747"
+corrected_on: "2026-12-25"
 ---
 # F081-07 Trials, promotions, credits and overage
 
-Four linked billing features of AGI Cloud. A plan can be a trial that ends and reverts to Free. Promotion codes and bonus credits give extra value. Bought top-up credits form a separate balance. An opt-in switch lets bought credits pay for turns after a plan limit stops you. It is built on web, and on the Tauri desktop only partly.
+Four linked billing features of AGI Cloud. A plan can be a trial that ends and reverts to Free. Promotion codes and bonus credits give extra value. Bought credits form a separate balance. An opt-in switch lets bought credits pay for turns after a plan limit stops you. Credits without a plan (pay per use) are built and off behind one switch. It is built on web, and on the Tauri desktop only partly.
 
 Area: [81. Free / Basic / Pro / Max 5x / Max 20x planning structure](README.md). Requirement items: [S81.18](../../10-requirements/capabilities/081-free-basic-pro-max-5x-max-20x-planning-structure.md#s8118), [S81.19](../../10-requirements/capabilities/081-free-basic-pro-max-5x-max-20x-planning-structure.md#s8119), [S81.20](../../10-requirements/capabilities/081-free-basic-pro-max-5x-max-20x-planning-structure.md#s8120), [S81.21](../../10-requirements/capabilities/081-free-basic-pro-max-5x-max-20x-planning-structure.md#s8121).
 
@@ -42,7 +43,7 @@ Where the two disagree on whether the feature exists on an app, the case is list
 
 **Why it exists.** Heavy users of a capped plan need a way to keep working without moving to a bigger plan. New users need a low-risk way to try a paid plan. Operators need a way to give goodwill value. The commercial document says the plan allowance and the purchased balance are two different entitlements (doc: docs/product/commercial.md:229-246).
 
-**Who uses it.** Paying individual subscribers billed by Stripe, Apple or Google (buy credits, switch overage). New or referred users (trial). Anyone with a promotion code. Operators (grant bonus credits, configure usage-limit promotions). A person on an organization-managed plan cannot buy or switch; the refusal names the plan manager (doc: docs/product/commercial.md:260-264).
+**Who uses it.** Paying individual subscribers billed by Stripe, Apple or Google (buy credits, switch overage), and people on Free once credits without a plan are released. New or referred users (trial). Anyone with a promotion code. Operators (grant bonus credits, configure usage-limit promotions). A person on an organization-managed plan cannot buy or switch; the refusal names the plan manager (doc: docs/product/commercial.md).
 
 **Problems it solves**
 
@@ -73,13 +74,13 @@ Where the two disagree on whether the feature exists on an app, the case is list
 **Before you start**
 
 - Signed in to AGI Cloud (mode:cloud).
-- Buying credits and overage need an active or trialing paid plan billed by Stripe, Apple or Google (apps/web/features/settings/sections/BillingSection.tsx:424,454; apps/web/app/api/billing/top-up/route.ts:149-158).
+- Buying credits and overage need an active or trialing paid plan billed by Stripe, Apple or Google, or Free once platform.pay_per_use is on, which also asks for the staged access the plans ask for (apps/web/features/settings/sections/BillingSection.tsx; apps/web/app/api/billing/top-up/route.ts:149-158).
 - Top-up checkout must be enabled on the server (STRIPE_CHECKOUT_ENABLED not off and a Stripe secret configured) (apps/web/app/api/billing/top-up/route.ts:92-100).
-- Free-plan accounts see 'Credit packs are available on paid plans.' with an upgrade prompt (apps/web/features/billing/components/TopUpPanel.tsx:88-101).
+- Free-plan accounts see 'Credit packs are available on paid plans.' with an upgrade prompt while credits without a plan are off (apps/web/features/billing/components/TopUpPanel.tsx).
 
 **Screens and controls**
 
-- Top-up panel: preset packs of 20, 50, 100, 250 and 1000 dollars, an 'Other' amount, and a 'Buy <credits>' button (packages/contracts/types/src/billing-topups.ts:13; TopUpPanel.tsx:228).
+- Top-up panel: preset packs of 10, 20, 50, 100 and 250 dollars, an 'Other' amount, and a 'Buy <credits>' button (packages/contracts/types/src/billing-topups.ts TOP_UP_PRESET_AMOUNTS_USD; TopUpPanel.tsx).
 - Overage switch labelled 'Keep going after a usage limit' with the text 'Spend your credits when a usage limit stops you.' and the available credits, or 'Buy credits above to use this.' (BillingSection.tsx:1212-1214).
 - Promotion code box on the upgrade dialog, with Remove and an inline alert for errors (UpgradePromotionCode.tsx:105-111).
 - Credit history table (BillingSection.tsx:1239).
@@ -96,10 +97,10 @@ Where the two disagree on whether the feature exists on an app, the case is list
 **What the person sees and gets**
 
 - Trial period row reads 'Trial ends on' with the date; status badge 'Free trial' (BillingSection.tsx:68,150).
-- Switch error: 'Could not update the setting.' or 'Your overage setting could not be read.' (BillingSection.tsx:321,503).
-- Top-up errors: 'Choose a whole-dollar top-up from $20 to $1000.', 'Top-ups are available on active paid plans. Start or restore your plan first.', daily-cap message 'You can add up to ... a day.' (apps/web/app/api/billing/top-up/route.ts:121-124,155-158,206-211).
+- Switch error: 'Could not update the setting.'. When the balance could not be read: 'Your credit balance could not be read. What you bought has not changed.' with 'Try again' (apps/web/features/settings/sections/BillingSection.tsx).
+- Top-up errors: 'Choose a whole-dollar top-up from $10 to $1000.', 'Top-ups are available on active paid plans. Start or restore your plan first.', what may still be added today or before the first payment is 7 days old, and that another credit checkout is open or still being confirmed (apps/web/app/api/billing/top-up/route.ts).
 - Promotion errors: 'That promotion code is not valid.', 'has ended', 'has expired', 'has been fully redeemed', 'only for a first purchase' (stripe-upgrade-subscription.ts:179,206-217).
-- Usage > Credit balances shows balances and expiry text: 'Purchased credits don't expire.' or the lots that expire under local law (UsageSection.tsx:402-413).
+- Usage > Credit balances shows balances and when bought credits expire: 12 months after a purchase on the web, 6 in Japan; credits bought in the app do not (apps/web/features/settings/sections/UsageSection.tsx).
 
 **Settings**
 
@@ -113,8 +114,8 @@ From reading the code. Not a test result.
 
 **Working in the code**
 
-- Web top-up purchase: POST /api/billing/top-up validates amount 20 to 1000 whole dollars, daily cap 2000 dollars, paid plan and USD billing, then creates a Stripe payment session (apps/web/app/api/billing/top-up/route.ts:41-46,100-236; packages/contracts/types/src/billing-topups.ts:5-14).
-- Volume discounts of 5, 10, 20 and 30 percent at 50, 100, 250 and 1000 dollars (billing-topups.ts:17-23).
+- Web top-up purchase: POST /api/billing/top-up validates amount 10 to 1000 whole dollars, daily cap 2000 dollars, paid plan and USD billing, then creates a Stripe payment session (apps/web/app/api/billing/top-up/route.ts:41-46,100-236; packages/contracts/types/src/billing-topups.ts:5-14).
+- Volume discounts of 5 percent from 50 dollars and 10 percent from 100 dollars (packages/contracts/types/src/billing-topups.ts).
 - Webhook credits the purchase through add_credits_microusd with type 'purchase' (apps/web/app/api/stripe-webhook/lib/db.ts:407-415; handlers.ts:79).
 - Purchased balance is kept apart from plan allowance in token_credits.top_up_allocated_cents and carries across renewals (apps/web/db/neon/0111_credit_top_up_carry.sql:1-8; doc: docs/product/commercial.md:229-246).
 - Overage GET and PUT route, with CSRF, rate limit, strict body schema and an audit event (apps/web/app/api/billing/overage/route.ts:46-91).
@@ -127,6 +128,8 @@ From reading the code. Not a test result.
 - Bonus credits: grant, 90-day expiry, daily expiry job, shown in Usage (apps/web/lib/services/bonus-credit-service.ts:7,66-90; vercel.json /api/cron/expire-bonus-credits; UsageSection.tsx:421-431).
 - Purchased lots bought on the web expire 12 months after purchase (6 months in Japan), with a reminder 30 days ahead (7 in Japan); store packs never expire; a daily job expires due lots (packages/contracts/types/src/billing-topups.ts WEB_PURCHASED_CREDIT_EXPIRY_RULE, PURCHASED_CREDIT_EXPIRY_RULES; vercel.json /api/cron/expire-purchased-credits; purchased-credit-expiry-service.ts; migration 0298).
 - Operator goodwill grants (apps/web/app/api/operator/route.ts:173) and usage-limit promotions behind the flag billing.usage_promotions (apps/web/lib/feature-flags/usage-promotions.ts:4; migration 0390).
+- Credits without a plan (D-2026-12-24-06), off until the switch platform.pay_per_use is on: credits pay on Free for a model, an image, Deep Research or a multi-step task Free does not include, and for a turn once Free's own usage is spent. Auto keeps to Free's models. AGI Code, video, schedules, storage and longer context stay with the plans. Web, Desktop and Chrome take them; the phone apps, the developer apps and the API do not (apps/web/app/api/llm/v1/chat/completions/lib/credit-turn.ts; doc: docs/architecture/credits.md).
+- Settlement on every paid plan and on credits: a request runs when what is left covers its expected cost, is settled in full, and never takes a balance below zero. On credits without a plan two chat turns run at a time, and a crashed one gives its place back after three minutes. A plan's request takes no bought credits while extra usage is off (apps/web/app/api/llm/v1/chat/completions/lib/step-hold.ts; apps/web/lib/services/credit-call-life.ts; apps/web/db/neon/0488_usage_credits_without_a_plan.sql).
 
 **Incomplete**
 
@@ -140,6 +143,7 @@ From reading the code. Not a test result.
 - Mobile top-up and trial rows are built but the billing feature is off: FEATURES.billing is false (apps/mobile/lib/v1FeatureFlags.ts:6); also server MOBILE_IAP_ENABLED (doc: brief S81.23).
 - Usage-limit promotions are off until an operator enables the row and the flag billing.usage_promotions (migration 0390 header; apps/web/lib/feature-flags/usage-promotions.ts:4).
 - Migrations 0281, 0402 and 0414 state 'NOT YET APPLIED : draft only' in their own headers (apps/web/db/neon/0281_managed_usage_overage_classification.sql:3; 0402 header; 0414 header). The current production state is unknown; a project memory note says production is at 0425 but that is not a file in this repository.
+- Credits without a plan are off, and an unreadable switch counts as off; migration 0488 has to be applied before the code that uses it runs (platform.pay_per_use, apps/web/lib/feature-flags/platform-levers.ts).
 
 **Not available**
 
@@ -163,7 +167,7 @@ From reading the code. Not a test result.
 
 1. A new account has overage off; GET /api/billing/overage returns enabled=false.
 2. PUT /api/billing/overage { enabled: true } on a plan returns enabled=true and a refusal on a Free account with no subscription row says to start a plan.
-3. A top-up of 20 dollars completed in Stripe raises Purchased credits by 1000 credits and does not change the plan or renewal date.
+3. A top-up of 20 dollars completed in Stripe raises Purchased credits by 1600 credits and does not change the plan or renewal date.
 4. With overage off, a turn past a rolling limit is refused with text that says to turn on credits; with overage on and enough credits, the turn is admitted and the 5-hour and weekly meters do not rise.
 5. A trialing subscription with no store or Stripe id and a past end date becomes Free after the next job run; one with a Stripe id is not touched.
 6. An invalid or expired promotion code shows an error and leaves the plan and the price unchanged.
@@ -177,7 +181,6 @@ From reading the code. Not a test result.
 **Proposed improvements** (suggestions, not requirements)
 
 - [proposed] Add one place that grants a code-granted trial, with an audit event, so the expiry job has a producer in the repository.
-- [proposed] Change the web Usage page's credit balance copy, which still says purchased credits don't expire, to the 12-month web rule (UsageSection.tsx).
 - [proposed] Show the overage switch state in the CLI and VS Code usage summary.
 
 ## 5. Implementation map
@@ -240,11 +243,11 @@ From reading the code. Not a test result.
 
 | Rule | What the code does |
 |---|---|
-| Account | An AGI account signed in to Cloud is required. Only accounts billed by Stripe, Apple or Google can buy credits or switch overage (BillingSection.tsx:454-456; top-up/route.ts:149-158). |
+| Account | An AGI account signed in to Cloud is required. Accounts billed by Stripe, Apple or Google can buy credits and switch overage; an account on Free can once credits without a plan are on (apps/web/features/settings/sections/BillingSection.tsx; apps/web/app/api/billing/top-up/route.ts). |
 | Permissions | Overage PUT requires a user session and a CSRF token (overage/route.ts:56-59). Top-up passes an organization policy check with resource credit_topup (top-up/route.ts:112-127). Operators need the operator or platform-admin route for grants. |
-| Subscription | Top-up and overage need an active or trialing paid plan. Free accounts see only an upgrade prompt (TopUpPanel.tsx:88-101). Trial status counts as entitled (packages/contracts/types/src/subscription-entitlement.ts:3). |
-| Limits and metering | Top-up 20 to 1000 dollars per purchase, 2000 dollars per day, 50 credits per dollar (billing-topups.ts:5-8). Bonus credits expire after 90 days (bonus-credit-service.ts:7). Plan windows exclude overage-tagged spend (0281). A personal spend limit also bounds credit spend (doc: docs/product/commercial.md:251-253). |
-| Feature flags | STRIPE_CHECKOUT_ENABLED (top-up and checkout), billing.usage_promotions (usage-limit promotions), FEATURES.billing and MOBILE_IAP_ENABLED (mobile). Names and purposes only. |
+| Subscription | Top-up and overage need an active or trialing paid plan. Free accounts see only an upgrade prompt while platform.pay_per_use is off (TopUpPanel.tsx:88-101). Trial status counts as entitled (packages/contracts/types/src/subscription-entitlement.ts:3). |
+| Limits and metering | Top-up 10 to 1000 dollars per purchase, 2000 dollars per day, 80 credits per dollar; at most 50 dollars in all until a payment is 7 days old (packages/contracts/types/src/billing-topups.ts). Bonus credits expire after 90 days. Plan windows count what a call on the plan really cost and exclude what credits paid. A personal spend limit also bounds credit spend (doc: docs/product/commercial.md). |
+| Feature flags | STRIPE_CHECKOUT_ENABLED (top-up and checkout), platform.pay_per_use (credits without a plan), billing.usage_promotions (usage-limit promotions), FEATURES.billing and MOBILE_IAP_ENABLED (mobile). Names and purposes only. |
 | Model compatibility | None found in the code for credits or overage by model; flagship models have their own weekly cap which overage can pass (0281:224-237). |
 | Provider restrictions | Top-ups need USD billing on Stripe and refuse other currencies (top-up/route.ts:166-174). Store-billed accounts can buy through a Stripe customer made for them (top-up/route.ts:70-95). |
 | Local mode | Local inference is free of any paid subscription. No trial, promotion, credit or overage rule applies to Local mode: none found in the code. |
@@ -291,6 +294,7 @@ What has actually been seen by a person is in the Status table above. This secti
 - `apps/web/lib/services/managed-usage-request-service.test.ts`: Admission and refusal wording
 - `apps/web/lib/services/__tests__/usage-limit-promotion-service.test.ts`: Usage-limit promotions
 - `apps/web/app/api/admin/usage-promotions/__tests__/route.test.ts`: Admin usage-promotions route
+- `apps/web/app/api/llm/v1/chat/completions/lib/credit-turn.test.ts`: Who pays for a turn on Free: Free itself or bought credits.
 
 **Test scenarios**
 
@@ -341,7 +345,6 @@ What has actually been seen by a person is in the Status table above. This secti
 - **No plan sets trial days, so checkout trials exist only through referral** Affects: Web, Desktop; every new user expecting a plan trial. Evidence: packages/contracts/types/src/billing-catalog.ts:150,1047-1052 and no plan entry sets it. Work needed: Decide if a plan trial is wanted; if yes set trialDays in the catalog and test the checkout, reminder and end flow.
 - **No producer of code-granted trials found, only the expiry job** Affects: Operators, web. Evidence: apps/web/lib/services/code-trial-expiry.ts is the only match for the code-trial name. Work needed: Locate or build the grant path with audit and a visible end date.
 - **Migrations 0281, 0402, 0414 are marked not yet applied in their headers** Affects: Web overage accuracy and purchased-credit carry. Evidence: first lines of those files. Work needed: Confirm the applied state with the migration status command; update the headers.
-- **The web Usage page still says purchased credits don't expire, while web packs expire after 12 months** Affects: Web Usage page. Evidence: apps/web/features/settings/sections/UsageSection.tsx:410-411 vs packages/contracts/types/src/billing-topups.ts WEB_PURCHASED_CREDIT_EXPIRY_RULE. Work needed: Use purchasedCreditLifetimeLine in UsageSection, as TopUpPanel and the mobile Usage page do.
 - **Tauri desktop has no overage switch or promotion box** Affects: Tauri desktop (internal). Evidence: only CreditTopUp.tsx and status labels found. Work needed: Wire it or record that the public Electron Desktop shows the web app instead.
 - **Mobile trial and top-up UI is switched off** Affects: Mobile. Evidence: apps/mobile/lib/v1FeatureFlags.ts:6. Work needed: Owner switch-on and store products (brief S81.23).
 - **No overage, promotion or trial control on CLI, VS Code or Chrome** Affects: CLI, VS Code, Chrome. Evidence: no matches in apps/cli, apps/extension-vscode, apps/extension beyond status text. Work needed: Decide whether these surfaces link to web Billing and add that link.

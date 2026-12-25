@@ -52,7 +52,7 @@ describe('ArtifactPrivacyNotice', () => {
     expect(sentence?.textContent).toBe(ARTIFACT_STORAGE_NOTICE_TITLE);
     expect(sentence).toHaveClass('min-w-0', 'truncate');
     expect(notice.textContent).not.toContain('leaves this device');
-    expect(notice.textContent).not.toContain('BYOK');
+    expect(notice.textContent).not.toMatch(/BYOK|your (?:own )?key/iu);
   });
 
   it('dismisses on acknowledgement and remembers that choice', async () => {

@@ -5,6 +5,7 @@ import {
 
 import { toUserMessage } from '@agiworkforce/unified-chat/network-error';
 import { getAuthToken } from '@shared/lib/get-auth-token';
+import { apiErrorMessage } from '@shared/utils/api-error';
 import { getCsrfToken } from '@/lib/client/csrf';
 import type { ApiKeyScope } from '@/lib/api-key-scopes';
 import type { RequestAuthority } from '@/lib/identity/request-authority';
@@ -25,6 +26,14 @@ const TOTP_CONFIG = {
 } as const;
 
 const BASE32_ALPHABET = TOTP_CONFIG.SECRET_ALPHABET;
+
+const CHANGE_REFUSED = 'The change was not saved. Try again.';
+
+async function refusalMessage(response: Response): Promise<string> {
+  const body: unknown = await response.json().catch(() => null);
+  const refusal = Object.assign(new Error(apiErrorMessage(body, '')), { status: response.status });
+  return toUserMessage(refusal, CHANGE_REFUSED);
+}
 
 export interface TwoFactorStatus {
   enabled: boolean;
@@ -261,13 +270,7 @@ class SettingsService {
         });
 
         if (!res.ok) {
-          const err = (await res.json().catch(() => ({}))) as { error?: string };
-          return {
-            error: toUserMessage(
-              new Error(String(err.error ?? '')),
-              `Could not reach the server (HTTP ${res.status}).`,
-            ),
-          };
+          return { error: await refusalMessage(res) };
         }
       }
 
@@ -335,13 +338,7 @@ class SettingsService {
       invalidatePreferencesSnapshot();
 
       if (!res.ok) {
-        const err = (await res.json().catch(() => ({}))) as { error?: string };
-        return {
-          error: toUserMessage(
-            new Error(String(err.error ?? '')),
-            `Could not reach the server (HTTP ${res.status}).`,
-          ),
-        };
+        return { error: await refusalMessage(res) };
       }
 
       return {};
@@ -376,8 +373,7 @@ class SettingsService {
       });
 
       if (!presignRes.ok) {
-        const err = (await presignRes.json().catch(() => ({}))) as { message?: string };
-        return { data: '', error: err.message ?? `HTTP ${presignRes.status}` };
+        return { data: '', error: await refusalMessage(presignRes) };
       }
 
       const presign = (await presignRes.json()) as {
@@ -469,13 +465,7 @@ class SettingsService {
       });
 
       if (!res.ok) {
-        const err = (await res.json().catch(() => ({}))) as { error?: string };
-        return {
-          error: toUserMessage(
-            new Error(String(err.error ?? '')),
-            `Could not reach the server (HTTP ${res.status}).`,
-          ),
-        };
+        return { error: await refusalMessage(res) };
       }
 
       return {};

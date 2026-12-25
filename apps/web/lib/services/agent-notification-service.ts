@@ -1,12 +1,7 @@
 import 'server-only';
 
 import type { DatabaseAdapter } from '@agiworkforce/data-layer';
-import {
-  AGI_WORK_MODE,
-  PRODUCT_NAMES,
-  productLinkPath,
-  type CloudCodeAgentStopReason,
-} from '@agiworkforce/types';
+import { AGI_WORK_MODE, productLinkPath, type CloudCodeAgentStopReason } from '@agiworkforce/types';
 import {
   AGENT_THREAD_CARD_TITLE_MAX_CHARS,
   DEFAULT_AGENT_THREAD_SETTINGS,
@@ -115,8 +110,8 @@ export interface AgentRunNotice {
 function failedRunNotice(workMode: string | undefined): { title: string; body: string } {
   if (workMode === AGI_WORK_MODE) {
     return {
-      title: `${PRODUCT_NAMES.work} task failed`,
-      body: `Your ${PRODUCT_NAMES.work} task stopped before it finished.`,
+      title: 'Task failed',
+      body: 'Your task stopped before it finished.',
     };
   }
   if (workMode === RESEARCH_WORK_MODE) {

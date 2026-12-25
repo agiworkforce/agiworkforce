@@ -172,7 +172,7 @@ export default function SecurityOperationsPanel() {
           <div key={String(label)} className="rounded-md border border-border bg-card p-4">
             <p className="text-sm uppercase text-muted-foreground">{label}</p>
             <p className="mt-2 font-mono text-2xl text-foreground">
-              {loading ? '…' : (value ?? 0)}
+              {loading ? '…' : dashboard ? (value ?? 0) : 'Unknown'}
             </p>
           </div>
         ))}
@@ -220,7 +220,7 @@ export default function SecurityOperationsPanel() {
                     </td>
                   </tr>
                 ))}
-                {!loading && events.length === 0 ? (
+                {!loading && !loadError && events.length === 0 ? (
                   <tr>
                     <td colSpan={5} className="px-4 py-8 text-center text-muted-foreground">
                       No security events found.
@@ -247,7 +247,12 @@ export default function SecurityOperationsPanel() {
                   </p>
                 </div>
               ))}
-              {!loading && triggeredAlerts.length === 0 ? (
+              {!loading && !dashboard ? (
+                <p className="text-sm text-muted-foreground">
+                  Not known: the alerts could not be read.
+                </p>
+              ) : null}
+              {!loading && dashboard && triggeredAlerts.length === 0 ? (
                 <p className="text-sm text-muted-foreground">
                   No alert threshold is currently triggered.
                 </p>
@@ -264,7 +269,7 @@ export default function SecurityOperationsPanel() {
                   <span className="text-muted-foreground">{item.event_count} events</span>
                 </li>
               ))}
-              {!loading && (dashboard?.top_ips.length ?? 0) === 0 ? (
+              {!loading && dashboard && dashboard.top_ips.length === 0 ? (
                 <li className="text-sm text-muted-foreground">No source IP data in this window.</li>
               ) : null}
             </ol>

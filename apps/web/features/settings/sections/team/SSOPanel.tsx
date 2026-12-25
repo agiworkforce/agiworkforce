@@ -127,9 +127,16 @@ function ssoErrorMessage(
 
 async function readError(response: Response, fallback: string): Promise<SsoRequestError> {
   try {
-    const body = (await response.json()) as { error?: string; field?: string };
+    const body = (await response.json()) as {
+      error?: string;
+      field?: string;
+      details?: Record<string, unknown>;
+    };
     const raw = typeof body.error === 'string' && body.error.length > 0 ? body.error : fallback;
-    const field = typeof body.field === 'string' ? body.field : null;
+    const field =
+      typeof body.field === 'string'
+        ? body.field
+        : (Object.keys(body.details ?? {}).find((key) => key in FIELD_ELEMENT_IDS) ?? null);
     return { message: ssoErrorMessage(raw, field, response.status, fallback), field };
   } catch {
     return {

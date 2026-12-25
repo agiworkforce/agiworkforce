@@ -207,6 +207,9 @@ pub enum CliError {
     /// own, but a send the person makes again asks the server for the plan
     /// again, so a client that offers a retry offers one that can work.
     PlanUnreadable { message: String },
+    /// The session ended and the account service failed when asked to renew it.
+    /// The message is the whole of what a person is told.
+    SignInUnavailable { message: String },
     /// The account's plan was read, and it is one this build does not know, on
     /// a route that may not leave the machine until the plan is known to run
     /// it. Waiting on a connection changes nothing; a newer build does.
@@ -394,9 +397,9 @@ impl fmt::Display for CliError {
                     remote_text(message)
                 )
             }
-            CliError::PlanUnreadable { message } | CliError::PlanNotRecognised { message } => {
-                f.write_str(&remote_text(message))
-            }
+            CliError::PlanUnreadable { message }
+            | CliError::PlanNotRecognised { message }
+            | CliError::SignInUnavailable { message } => f.write_str(&remote_text(message)),
             CliError::ContextOverflow {
                 model,
                 token_count,
@@ -563,6 +566,7 @@ impl CliError {
             CliError::Network { .. } => "network",
             CliError::PlanUnreadable { .. } => "plan_unreadable",
             CliError::PlanNotRecognised { .. } => "plan_not_recognised",
+            CliError::SignInUnavailable { .. } => "sign_in_unavailable",
             CliError::ContextOverflow { .. } => "context_overflow",
             CliError::RateLimited { .. } => "api_rate_limit",
             CliError::StreamError { .. } => "stream_disconnect",
@@ -657,6 +661,9 @@ impl CliError {
             CliError::PlanUnreadable { .. } => {
                 "Check your network connection, then send the message again.".to_string()
             }
+            CliError::SignInUnavailable { .. } => {
+                "Run `agi models list` to see the models you can use now.".to_string()
+            }
             CliError::PlanNotRecognised { .. } => {
                 "Run `agi update --install` to install the latest build, then send the message again."
                     .to_string()
@@ -732,6 +739,11 @@ impl CliError {
                     .to_string()
             }
             CliError::UsageLimit {
+                code,
+                recovery_href,
+                ..
+            } if code == USAGE_CREDITS_SPENT_CODE => credits_spent_hint(recovery_href.as_deref()),
+            CliError::UsageLimit {
                 recovery_href,
                 resets_in,
                 alternative_model,
@@ -779,6 +791,18 @@ fn reset_sentence(resets_in: Option<&str>, usage_names_reset: bool) -> String {
         None if usage_names_reset => "Run `agi usage` to see when it resets.".to_string(),
         None => "It resets automatically.".to_string(),
     }
+}
+
+/// The code for bought credits that do not cover a turn. No wait restores
+/// them, so the hint names no reset.
+const USAGE_CREDITS_SPENT_CODE: &str = "usage_credits_spent";
+
+fn credits_spent_hint(recovery_href: Option<&str>) -> String {
+    let href = recovery_href.unwrap_or(crate::usage_summary::BILLING_PATH);
+    format!(
+        "Your credits are used up. Buy more in your browser at {}, or choose a model your plan includes with `/model` or `--model <model>`.",
+        crate::usage_summary::recovery_link(href)
+    )
 }
 
 fn usage_limit_hint(
@@ -993,7 +1017,9 @@ impl CliError {
                 }
             }
             CliError::Tool { .. } => ExitClass::Failure,
-            CliError::Network { .. } | CliError::PlanUnreadable { .. } => ExitClass::Unavailable,
+            CliError::Network { .. }
+            | CliError::PlanUnreadable { .. }
+            | CliError::SignInUnavailable { .. } => ExitClass::Unavailable,
             CliError::ContextOverflow { .. } => ExitClass::DataError,
             CliError::RateLimited { .. } => ExitClass::TemporaryFailure,
             CliError::StreamError { is_retryable, .. } => {
@@ -1041,7 +1067,9 @@ impl CliError {
             // window that only the billing period reopens.
             CliError::AccountSignedOut { .. } => (TurnFailureCode::AccountSignedOut, None),
             CliError::PlanExcludesModel { .. } => (TurnFailureCode::PlanExcludesModel, None),
-            CliError::ModelUnavailable { .. } => (TurnFailureCode::ProviderUnavailable, None),
+            CliError::ModelUnavailable { .. } | CliError::SignInUnavailable { .. } => {
+                (TurnFailureCode::ProviderUnavailable, None)
+            }
             // A plan without the capability is a plan question, not a spent
             // window: the reader's remedy is the plan, never a wait.
             CliError::Paywall { feature, .. } if feature == crate::plans::DEVELOPER_SURFACES => {
@@ -1984,6 +2012,37 @@ mod tests {
             "Run `agi usage` to see when it resets. More options at \
              https://agiworkforce.com/support."
         );
+    }
+
+    #[test]
+    fn spent_credits_say_where_to_buy_more_and_never_wait_for_a_reset() {
+        let spent = CliError::usage_limit(
+            USAGE_CREDITS_SPENT_CODE,
+            "Your credits do not cover this message, so nothing was sent or charged.",
+            Some("/settings/billing".to_string()),
+            None,
+        );
+        assert!(!spent.is_retryable());
+        assert_eq!(
+            spent.turn_failure().code,
+            TurnFailureCode::UsageLimitReached
+        );
+        assert_eq!(spent.turn_failure().retry_after_seconds, None);
+        for error in [
+            spent,
+            CliError::usage_limit(USAGE_CREDITS_SPENT_CODE, "Spent.", None, None),
+        ] {
+            let hint = error.hint();
+            assert!(
+                hint.contains("used up") && hint.contains("in your browser"),
+                "{hint}"
+            );
+            assert!(
+                hint.contains("https://agiworkforce.com/settings/billing"),
+                "{hint}"
+            );
+            assert!(!hint.contains("reset"), "{hint}");
+        }
     }
 
     #[test]

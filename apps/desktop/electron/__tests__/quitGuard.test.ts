@@ -11,10 +11,18 @@ import {
 const idle: LiveWork = {
   shellRuns: 0,
   agentTurns: 0,
+  agiCodeTurns: 0,
   remoteControl: { status: 'idle', phoneName: null },
 };
 
 describe('quit guard', () => {
+  it('names AGI Code turns, and asks when AGI Code does not say', () => {
+    expect(quitPrompt({ ...idle, agiCodeTurns: 1 })?.detail).toContain('1 AGI Code turn still');
+    expect(quitPrompt({ ...idle, agiCodeTurns: 2 })?.detail).toContain('2 AGI Code turns still');
+    expect(quitPrompt({ ...idle, agiCodeTurns: null })?.detail).toContain('may still be working');
+    expect(stopAgentsPrompt({ ...idle, agiCodeTurns: 1 })).not.toBeNull();
+  });
+
   it('asks nothing when no work would stop', () => {
     expect(quitPrompt(idle)).toBeNull();
     expect(quitPrompt({ ...idle, remoteControl: { status: 'error', phoneName: null } })).toBeNull();
@@ -56,7 +64,16 @@ describe('stop all agents', () => {
     const prompt = stopAgentsPrompt({ ...idle, agentTurns: 2 });
     expect(prompt?.detail).toContain('2 coding agent turns still running');
     expect(prompt?.detail).not.toContain('Remote Control');
+    expect(prompt?.detail).not.toContain('AGI Code');
     expect(prompt?.buttons[prompt.defaultId]).toBe('Cancel');
+  });
+
+  it('says that AGI Code itself stops when it is working, or may be', () => {
+    for (const agiCodeTurns of [1, null]) {
+      const detail = stopAgentsPrompt({ ...idle, agiCodeTurns })?.detail;
+      expect(detail).toContain('AGI Code itself stops too');
+      expect(detail).toContain('are kept');
+    }
   });
 });
 

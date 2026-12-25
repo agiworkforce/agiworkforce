@@ -234,7 +234,7 @@ What has actually been seen by a person is in the Status table above. This secti
 
 **Existing tests**
 
-- `apps/web/lib/services/__tests__/connector-policy-gate.test.ts`: Refuses blocked, unlisted and custom connectors; allows empty policy; refuses on unreadable policy, unconfirmed email and an own-key plan; lets Free, Basic, Team and Enterprise reach the connector decision (lines 182-215)
+- `apps/web/lib/services/__tests__/connector-policy-gate.test.ts`: Refuses blocked, unlisted and custom connectors; allows empty policy; refuses on unreadable policy, unconfirmed email and an own-key plan; lets Free, Premium, Team and Enterprise reach the connector decision (lines 182-215)
 - `apps/web/lib/services/__tests__/connector-policy-evaluator.test.ts`: Block beats allow, empty allowlist unrestricted, custom switch, MCP host matching
 - `apps/web/lib/services/__tests__/connector-policy-coverage.test.ts`: Shared tool loader applies policy before per-turn denial
 - `apps/web/app/api/settings/organization/connector-policy/__tests__/route.test.ts`: Member read, refusal of members and viewers, overlap rejection, audit, plan check

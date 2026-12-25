@@ -29,14 +29,12 @@ import {
   ALL_DOC_PLANS,
   DOC_MATURITY_LABELS,
   MANAGED_CLOUD_MATURITY,
-  planLabel,
+  describePlans,
   withinManagedCloudMaturity,
 } from '@/lib/support/doc-metadata';
 import { COMING_SOON_LABEL } from '@/lib/surface-status';
 
 import HelpArticlePage from '../[slug]/page';
-
-const PLAN_SEPARATOR = ', ';
 
 type TypesModule = typeof import('@agiworkforce/types');
 
@@ -116,11 +114,10 @@ describe('help article label row', () => {
   it('names for AGI Work exactly the plans the catalogue and the article body give it', async () => {
     const { labels, body } = await renderArticle('agi-work');
     const eligible = ALL_DOC_PLANS.filter((plan) => canUseBillingPlanCapability(plan, 'agi_work'));
-    const named = (labels.at(-1) ?? '').split(PLAN_SEPARATOR);
 
     expect(eligible.length).toBeGreaterThan(0);
     expect(eligible.length).toBeLessThan(ALL_DOC_PLANS.length);
-    expect([...named].sort()).toEqual(eligible.map(planLabel).sort());
+    expect(labels.at(-1)).toBe(describePlans(eligible));
     expect(body).toContain(billingPlanCapabilityPlanLabels('agi_work'));
   });
 });

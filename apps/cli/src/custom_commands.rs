@@ -143,7 +143,10 @@ fn expand_command_body(content: &str, args: &str) -> String {
 }
 
 fn default_roots() -> Vec<CustomCommandRoot> {
-    roots_for(std::env::current_dir().ok(), dirs::home_dir())
+    let project = std::env::current_dir()
+        .ok()
+        .filter(|cwd| !crate::trust::withholds_folder_content(cwd));
+    roots_for(project, dirs::home_dir())
 }
 
 fn roots_for(cwd: Option<PathBuf>, home: Option<PathBuf>) -> Vec<CustomCommandRoot> {

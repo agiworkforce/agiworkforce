@@ -239,8 +239,13 @@ export const ADD_MARKETPLACE_REMOVE_LABEL = 'Remove marketplace';
 export const ADD_MARKETPLACE_SYNCED_LABEL = 'Plugins in this marketplace';
 export const ADD_MARKETPLACE_EMPTY_LABEL = 'This marketplace lists no plugins yet.';
 export const ADD_MARKETPLACE_REMOVE_CONFIRM_TITLE = 'Remove marketplace?';
-export const ADD_MARKETPLACE_REMOVE_CONFIRM_BODY =
-  'Its plugins leave the directory. Plugins you already installed from it stay installed.';
+export function marketplaceRemovalDescription(pluginNames: readonly string[]): string {
+  const lost =
+    pluginNames.length === 0
+      ? 'It lists no plugins.'
+      : `These plugins leave the directory: ${pluginNames.join(', ')}.`;
+  return `${lost} Those you installed from it are uninstalled.`;
+}
 
 export const GENERIC_ERROR_COPY = 'Something went wrong. Try again.';
 export const MARKETPLACE_SYNC_FAILED_COPY = 'That marketplace could not be synced.';
@@ -360,6 +365,8 @@ export function deleteSkillConfirmTitle(name: string): string {
 export const DELETE_SKILL_CONFIRM_DESCRIPTION =
   'The skill and its files are deleted from your account and cannot be recovered. It stops appearing in chat and the / menu. Chats that already used it keep their replies.';
 export const DELETE_SKILL_CONFIRM_LABEL = 'Delete';
+export const DELETE_PLUGIN_LABEL = 'Delete plugin';
+export const DELETE_PLUGIN_HINT = 'Deleting removes this plugin and its files for good.';
 
 export const CONNECTOR_ADD_API_KEY_LABEL = 'Add API key';
 export const CONNECTOR_CARD_ACTION_LABELS: Record<DirectoryConnectableMode, string> = {

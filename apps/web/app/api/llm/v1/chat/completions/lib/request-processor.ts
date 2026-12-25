@@ -70,7 +70,6 @@ import {
   GENERATE_IMAGE_TOOL_NAME,
   IMAGE_CARD_KIND,
   MODEL_EXCEEDS_REMAINING_USAGE_CODE,
-  PRODUCT_NAMES,
   RESEARCH_GUIDANCE_MAX_CHARS,
   getPlanMaxAttachmentsPerMessage,
   getPlanMaxScheduledTasks,
@@ -489,10 +488,19 @@ import {
 } from '@/lib/services/aggregator-routing';
 import type { AuthGateSuccess } from './auth-gate';
 import { resolveAuthenticatedSurface } from './request-surface';
+import {
+  CREDIT_MODEL_TIER,
+  CREDIT_TURN_PLAN,
+  creditsPayForTurn,
+  type CreditTurnAsk,
+} from './credit-turn';
+import { withCreditsOffer, openPrepaidCreditPeriod } from '@/lib/services/prepaid-credit-service';
 import { resolveChatWorkload } from '@/lib/billing/usage-attribution';
 import { getUserScopedDb, type UserScopedDb } from '@/lib/server/rls-db';
 import { managedCloudDataRegion, readOrganizationRegion } from '@/lib/server/data-region';
 import {
+  TOP_UP_HREF,
+  usageCreditsSpentError,
   MANAGED_CHAT_CONTRACT_VERSION,
   ManagedUsageRequestError,
   createManagedUsageErrorBody,
@@ -516,6 +524,7 @@ import {
   type ManagedUsageRequestReservation,
   type PlanUsageRefusalSubject,
 } from '@/lib/services/managed-usage-request-service';
+import { keepCreditCallAlive } from '@/lib/services/credit-call-life';
 import {
   REFUSAL_RESET_SHOWN_SURFACES,
   refusalResetShown,
@@ -2196,7 +2205,7 @@ export function applyWorkMode(
   chatRequest.messages.unshift({
     role: 'system',
     content:
-      'AGI Work mode is active. Always call an appropriate available tool before ' +
+      'This turn runs as a multi-step task. Always call an appropriate available tool before ' +
       'responding. Complete requested actions and file creation with the tools; do not ' +
       'merely describe the work or claim that tools are unavailable.',
   });
@@ -2220,7 +2229,7 @@ export function getWorkModeEntitlementError(
   }
   return {
     code: 'agi_work_plan_required',
-    message: `${PRODUCT_NAMES.work} requires ${BILLING_PLAN_PRICING.premium.label} or higher.`,
+    message: `Multi-step tasks require ${BILLING_PLAN_PRICING.premium.label} or higher.`,
     requiredTier: 'premium',
   };
 }
@@ -2423,6 +2432,8 @@ export type ProcessedRequest = {
   decisionScope?: SemanticDecisionScope;
   secretRedactionCount?: number;
   subscriptionTier?: string;
+  /** The plan whose context room the turn has. Bought credits do not widen Free's. */
+  contextPlanTier?: string;
   /**
    * Set only when the free lane actually dispatched this request.
    *
@@ -2509,6 +2520,8 @@ export type ProcessedRequest = {
   };
   indicResult: ReturnType<typeof detectIndicScript>;
   freeTrial?: FreeTrialReservation;
+  /** Bought credits pay for this turn on Free; `subscriptionTier` is then the plan it runs under. */
+  creditFunded?: true;
   contextTrim?: ContextTrimResult | null;
   /** The chat fits and has passed the share of its plan budget at which a new chat is offered. */
   contextWindowNotice?: ContextWindowNotice;
@@ -3919,6 +3932,17 @@ function modelNotOnPlanResponse(model: string, routingRequest: AutoRoutingReques
   );
 }
 
+function creditsSpentResponse(): NextResponse {
+  const error = usageCreditsSpentError('before_start');
+  return NextResponse.json(
+    createManagedUsageErrorBody(error, 'insufficient_quota', {
+      action: 'top_up',
+      href: TOP_UP_HREF,
+    }),
+    { status: error.status },
+  );
+}
+
 function checkModelTierAccess(model: string, subscriptionTier: string): boolean {
   const allowed = canAccessModel(model, subscriptionTier);
   if (!allowed && !isFreeBillingPlanTier(subscriptionTier.toLowerCase())) {
@@ -4871,10 +4895,31 @@ async function processAdmittedRequest(
     ...(chatRequest.routing_profile ? { routingProfile: chatRequest.routing_profile } : {}),
     ...(chatRequest.model !== pickedModel ? { workspaceDefaultModelId: chatRequest.model } : {}),
   };
-  const workModeEntitlementError = getWorkModeEntitlementError(
-    chatRequest.work_mode,
-    subscription.plan_tier,
-  );
+  const creditsMayPay = (ask: CreditTurnAsk): Promise<boolean> =>
+    creditsPayForTurn({
+      db: async () =>
+        (
+          await (options.scopedDbPromise ??
+            getUserScopedDb(request, { apiKeyScope: 'inference:write' }))
+        ).db,
+      userId,
+      planTier: subscription.plan_tier,
+      surface: resolveAuthenticatedSurface(request, auth),
+      ask,
+    });
+  // On Free, bought credits pay for a turn that asks for what Free lacks. The
+  // features are asked here; a named model is asked once a free promotion has
+  // had its chance to serve it.
+  let creditFunded = await creditsMayPay({
+    workMode: chatRequest.work_mode,
+    research: chatRequest.research === true,
+    imageAsked:
+      chatRequest.x_interactive_cards?.supported.includes(IMAGE_CARD_KIND) === true &&
+      classifyImageToolIntent(requestedUserText, { conversationHasImage: false }) !== null,
+  });
+  const workModeEntitlementError = creditFunded
+    ? null
+    : getWorkModeEntitlementError(chatRequest.work_mode, subscription.plan_tier);
   if (workModeEntitlementError) {
     return {
       ok: false,
@@ -4882,6 +4927,11 @@ async function processAdmittedRequest(
         {
           error: {
             ...workModeEntitlementError,
+            message: await withCreditsOffer(
+              workModeEntitlementError.message,
+              subscription.plan_tier,
+              resolveAuthenticatedSurface(request, auth),
+            ),
             type: 'invalid_request_error',
           },
         },
@@ -4971,15 +5021,17 @@ async function processAdmittedRequest(
       ? autoAliasForRoutingProfile(chatRequest.routing_profile)
       : null;
   if (routingProfileAlias) chatRequest.model = routingProfileAlias;
-  promotion.turn = await timePhase(CHAT_TURN_PHASE.routeSelection, () =>
-    admitFreeModelPromotionTurn({
-      userId,
-      planTier: subscription.plan_tier,
-      surface: resolveAuthenticatedSurface(request, auth),
-      selection: chatRequest.model,
-      messages: chatRequest.messages,
-      trainingOptOut: () => trainingOptOutPromise,
-    }),
+  promotion.turn = await timePhase(CHAT_TURN_PHASE.routeSelection, async () =>
+    creditFunded
+      ? null
+      : admitFreeModelPromotionTurn({
+          userId,
+          planTier: subscription.plan_tier,
+          surface: resolveAuthenticatedSurface(request, auth),
+          selection: chatRequest.model,
+          messages: chatRequest.messages,
+          trainingOptOut: () => trainingOptOutPromise,
+        }),
   );
   const promotionTurn = promotion.turn;
   let selectedModel: string | undefined;
@@ -4993,6 +5045,13 @@ async function processAdmittedRequest(
     selectedModel = chatRequest.model;
     chatRequest.model = FREE_TRIAL_MODEL;
   }
+  if (!promotionTurn && !creditFunded) {
+    creditFunded = await creditsMayPay({ model: chatRequest.model });
+  }
+  // The plan whose tools and counts this turn runs under. Everything that is
+  // the account's own (context, chats at once, storage) stays the plan's.
+  const turnPlan = creditFunded ? CREDIT_TURN_PLAN : subscription.plan_tier;
+  const modelPlan = creditFunded ? CREDIT_MODEL_TIER : subscription.plan_tier;
   const freeAutoSelection =
     isFreePlanTier(subscription.plan_tier) && isAutoModeModelId(chatRequest.model);
   const freeRegionFallback = freeModelRefusedInRegion(chatRequest, subscription.plan_tier);
@@ -5014,17 +5073,23 @@ async function processAdmittedRequest(
       isAutoModeModelId(requestedModel) ||
       getModelRegistryFacts(requestedModel)?.isRouter === true);
   const freeTrialEnabled =
-    freeRegionFallback ||
-    promotionTurn !== null ||
-    isFreeTrialRequest({
-      requestedModel,
-      planTier: subscription.plan_tier,
-    });
+    !creditFunded &&
+    (freeRegionFallback ||
+      promotionTurn !== null ||
+      isFreeTrialRequest({
+        requestedModel,
+        planTier: subscription.plan_tier,
+      }));
 
   let creditBalancePromise: ReturnType<typeof CreditService.getBalance> | null =
-    freeTrialEnabled || isFreePlanTier(subscription.plan_tier)
+    freeTrialEnabled || (isFreePlanTier(subscription.plan_tier) && !creditFunded)
       ? null
-      : scopedDbPromise.then((scoped) => CreditService.getBalance(scoped.db, userId));
+      : scopedDbPromise.then(async (scoped) => {
+          // A turn credits pay for needs an open period to be charged to, and a
+          // person with no plan has one only from a purchase in the last month.
+          if (creditFunded) await openPrepaidCreditPeriod(scoped.db, userId);
+          return CreditService.getBalance(scoped.db, userId);
+        });
   creditBalancePromise?.catch(() => {});
 
   const chatSurface = resolveAuthenticatedSurface(request, auth);
@@ -5796,14 +5861,18 @@ async function processAdmittedRequest(
   }
   const memoryInContext = Boolean(turnContext?.memoryPrompt || turnContext?.pastChatPrompt);
 
-  if (isFreePlanTier(subscription.plan_tier) && !freeTrialEnabled) {
+  if (isFreePlanTier(subscription.plan_tier) && !freeTrialEnabled && !creditFunded) {
     const recovery = quotaRecoveryFor('free_trial_model_only', subscription);
     return {
       ok: false,
       response: NextResponse.json(
         {
           error: {
-            message: `The Free plan includes the everyday models. Select one in the model picker, or use your own provider key. ${PAID_UPGRADE_ACCESS_NOTE}`,
+            message: await withCreditsOffer(
+              `The Free plan includes the everyday models. Select one in the model picker, or use your own provider key. ${PAID_UPGRADE_ACCESS_NOTE}`,
+              subscription.plan_tier,
+              chatSurface,
+            ),
             type: 'invalid_request_error',
             code: 'free_trial_model_only',
             ...(recovery ? { recovery } : {}),
@@ -5861,7 +5930,7 @@ async function processAdmittedRequest(
           {
             error: {
               message:
-                'AGI Work, Deep Research, custom API tool definitions, and multiple completions require a paid plan. Free chat still includes web search, skills, files, code execution, and extended thinking.',
+                'Multi-step tasks, Deep Research, custom API tool definitions, and multiple completions require a paid plan. Free chat still includes web search, skills, files, code execution, and extended thinking.',
               type: 'invalid_request_error',
               code: 'free_trial_feature_unavailable',
             },
@@ -5986,7 +6055,7 @@ async function processAdmittedRequest(
   applyImplicitManagedToolIntent(chatRequest, {
     prompt: lastUserText,
     taskType: resolvedTaskType,
-    planTier: subscription.plan_tier,
+    planTier: turnPlan,
     surface: chatSurface,
     textFileLeftToSandbox: textFilesLeftToSandbox.length > 0,
   });
@@ -6266,7 +6335,7 @@ async function processAdmittedRequest(
       withProprietaryShareSpent(proprietaryShareSpent, {
         ...buildWebCloudAutoRoutingRequest(
           routeSelection,
-          subscription.plan_tier,
+          modelPlan,
           resolvedTaskType,
           routeUsage,
           chatRequest.routing_profile === 'speed' ? speedFirstSlots() : undefined,
@@ -6307,7 +6376,7 @@ async function processAdmittedRequest(
       ownership.selectedRouteId || freePoolRefusedInRegion || promotionTurn
         ? 'off'
         : resolveFreeLaneMode(),
-    isFreePlan: isFreePlanTier(subscription.plan_tier),
+    isFreePlan: isFreePlanTier(subscription.plan_tier) && !creditFunded,
     requestedModel: chatRequest.model,
   });
   const freeLaneMode = freeLane.mode;
@@ -6452,7 +6521,7 @@ async function processAdmittedRequest(
       !ownership.selectedRouteId &&
       !freeTrialEnabled &&
       selectionIsNamed &&
-      !checkModelTierAccess(chatRequest.model, subscription.plan_tier)
+      !checkModelTierAccess(chatRequest.model, modelPlan)
     ) {
       return {
         ok: false,
@@ -6679,7 +6748,7 @@ async function processAdmittedRequest(
     );
   }
 
-  const researchPlanRefusal = getResearchPlanRefusal(chatRequest.research, subscription.plan_tier);
+  const researchPlanRefusal = getResearchPlanRefusal(chatRequest.research, turnPlan);
   if (researchPlanRefusal) return researchPlanRefusal;
   let cloudExecutionSwitchedOff = false;
   let imagesSwitchedOff = false;
@@ -6704,7 +6773,7 @@ async function processAdmittedRequest(
     imageCardsAsked
   ) {
     if (chatRequest.work_mode === 'agiwork') {
-      await assertCapabilityAvailable(killSwitchSubject, WORK_CAPABILITY, 'AGI Work');
+      await assertCapabilityAvailable(killSwitchSubject, WORK_CAPABILITY, 'Multi-step tasks');
     }
     if (chatRequest.research === true) {
       await assertCapabilityAvailable(killSwitchSubject, 'canUseDeepResearch', 'Deep Research');
@@ -6825,7 +6894,7 @@ async function processAdmittedRequest(
   if (
     !freeTrialEnabled &&
     selectionIsNamed &&
-    !checkModelTierAccess(chatRequest.model, subscription.plan_tier)
+    !checkModelTierAccess(chatRequest.model, modelPlan)
   ) {
     return {
       ok: false,
@@ -6858,7 +6927,7 @@ async function processAdmittedRequest(
     ).filter((skill) => agentAllowsSkill(ownership.agentTurn?.config ?? null, skill.name));
   const webSearchToolOfferPolicy = webSearchToolOfferPolicyFor({
     model: chatRequest.model,
-    planTier: subscription.plan_tier,
+    planTier: turnPlan,
   });
   const ambientToolsAllowed = webSearchToolOfferPolicy !== 'required_only';
   if (chatRequest.skill_name) {
@@ -7521,8 +7590,7 @@ async function processAdmittedRequest(
     responseBudget?.outputTokenBudget ??
     requestedMaxOutputTokens ??
     resolveMaxOutputTokens(chatRequest.model);
-  const freeTurn =
-    freeTrialEnabled || freeLanePlan !== null || isFreePlanTier(subscription.plan_tier);
+  const freeTurn = freeTrialEnabled || freeLanePlan !== null || isFreePlanTier(turnPlan);
   const reasoningOutput = reasoningOutputRoomFor({
     callerSetOutputCap: requestedMaxOutputTokens !== undefined,
     freeTurn,
@@ -7687,7 +7755,11 @@ async function processAdmittedRequest(
       }
     }
 
-    if (!monthlyLedgerExempt && billingPeriodLapsed(subscription, existingBalance)) {
+    if (
+      !monthlyLedgerExempt &&
+      !creditFunded &&
+      billingPeriodLapsed(subscription, existingBalance)
+    ) {
       return { ok: false, response: handleBillingPeriodLapsed(subscription) };
     }
 
@@ -7711,6 +7783,10 @@ async function processAdmittedRequest(
       },
       'Credit availability check result',
     );
+
+    if (!hasCredits && creditFunded) {
+      return { ok: false, response: creditsSpentResponse() };
+    }
 
     if (!hasCredits) {
       const planBudgetMicrousd = getPlanUsageBudgetMicrousd({
@@ -7850,7 +7926,7 @@ async function processAdmittedRequest(
         researchRun = chatRequest.research_resume
           ? await admitDeepResearchContinuation({
               userId,
-              plan: subscription.plan_tier,
+              plan: turnPlan,
               runId: chatRequest.research_resume.run_id,
               approvedSteps: chatRequest.research_resume.approved_steps ?? [],
               priorSteps: chatRequest.research_resume.steps ?? [],
@@ -7858,7 +7934,7 @@ async function processAdmittedRequest(
             })
           : await admitDeepResearchRun({
               userId,
-              plan: subscription.plan_tier,
+              plan: turnPlan,
               question: lastUserMessageText(chatRequest),
             });
         researchRunId = researchRun.runId;
@@ -7906,9 +7982,10 @@ async function processAdmittedRequest(
           model: chatRequest.model,
           estimatedCostMicrousd: estimatedCostMicrousd + codeExecutionHoldMicrousd,
           leaseSeconds: resolveManagedUsageLeaseSeconds(chatRequest),
-          planTier: subscription.plan_tier,
+          planTier: turnPlan,
           isFlagship: isFlagshipRequest,
-          ...(fastTier ? { funding: 'extra_usage' as const } : {}),
+          ...(fastTier || creditFunded ? { funding: 'extra_usage' as const } : {}),
+          ...(creditFunded ? { countsAsCreditTurn: true } : {}),
           quotaFeature,
           attribution: {
             workload: resolveChatWorkload({
@@ -7924,6 +8001,7 @@ async function processAdmittedRequest(
         }),
       );
       held.reservation = managedUsage;
+      if (creditFunded) keepCreditCallAlive(managedUsage);
       // The share was read before routing; a turn that spent its last part
       // since then can leave an Auto turn on a proprietary model past it. Auto
       // never runs on usage credits for a model nobody picked, so the hold is
@@ -7950,6 +8028,9 @@ async function processAdmittedRequest(
     } catch (error) {
       await researchRun?.release();
       const managedError = managedUsageFailure(error, { phase: 'usage_reservation', userId });
+      if (creditFunded && managedError.code === 'extra_usage_required') {
+        return { ok: false, response: creditsSpentResponse() };
+      }
       return {
         ok: false,
         response: await managedUsageErrorResponse(
@@ -8167,7 +8248,7 @@ async function processAdmittedRequest(
           surface: chatSurface,
           toolsCapable: resolvedModelCaps?.tools ?? true,
           toolsConfirmed: imageToolsConfirmed,
-          planTier: subscription.plan_tier,
+          planTier: turnPlan,
           userMessage: lastUserText,
           hasSourceImage: imageSourceAvailable,
         });
@@ -8536,7 +8617,7 @@ async function processAdmittedRequest(
     stream: chatRequest.stream,
     model: chatRequest.model,
     tools: resolvedTools,
-    planTier: subscription.plan_tier,
+    planTier: turnPlan,
   });
   if (executionEnforcement.mode === 'nudge' || executionEnforcement.mode === 'plan-gated') {
     turnSystemNotices.push(
@@ -8564,7 +8645,7 @@ async function processAdmittedRequest(
   const withheldToolsNotice = resolvedTools ? withheldToolsTurnNotice(turnWithheldTools) : null;
   if (withheldToolsNotice) turnSystemNotices.push(withheldToolsNotice);
   const imagePlanNotice = planLockedImageRequestNotice({
-    planTier: subscription.plan_tier,
+    planTier: turnPlan,
     userMessage: lastUserText,
     turnOffersImageTool: hasGenericFunctionTool(resolvedTools, GENERATE_IMAGE_TOOL_NAME),
     clientOffersUpgrade: clientOffersPlanUpgrade(request.headers),
@@ -8974,7 +9055,9 @@ async function processAdmittedRequest(
     ...(trainingOptOut ? { noTrainingOnly: true } : {}),
     switchedOff,
     routingPolicy,
-    subscriptionTier: subscription.plan_tier,
+    subscriptionTier: turnPlan,
+    ...(creditFunded ? { contextPlanTier: subscription.plan_tier } : {}),
+    ...(creditFunded ? { creditFunded: true as const } : {}),
     routePlanId: buildInterimRoutePlanId(servedRoute),
     resolvedTaskType,
     searchRequirement,

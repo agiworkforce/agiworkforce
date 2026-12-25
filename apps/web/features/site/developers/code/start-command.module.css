@@ -1,0 +1,88 @@
+.start {
+  display: grid;
+  gap: clamp(2rem, 1.5rem + 2vw, 3rem);
+}
+
+[data-site] .start > button {
+  inline-size: 100%;
+  min-block-size: 5rem;
+  padding: 1rem clamp(1rem, 2vw, 1.75rem);
+  border: 0;
+  border-radius: var(--s-r-box);
+  background: var(--s-card);
+  box-shadow: var(--s-lift-card);
+}
+
+[data-site] .start > button code {
+  font-size: var(--s-t-to-22);
+}
+
+[data-site] .start > button[data-copied] {
+  box-shadow: 0 0 0 1.5px var(--s-mark);
+  background: var(--s-blue-wash);
+}
+
+.questions fieldset {
+  margin: 0;
+  padding: var(--s-box-inset) var(--s-box-inset) 0.75rem;
+  border: 0;
+}
+
+.questions legend {
+  float: inline-start;
+  padding: 0 0 0.75rem;
+  color: var(--s-ink);
+  font: 600 var(--s-t-body) / 1.35 var(--s-body);
+  letter-spacing: -0.014em;
+}
+
+.questions label {
+  display: grid;
+  grid-template-columns: 1.125rem minmax(0, 1fr);
+  gap: 0.75rem;
+  align-items: start;
+  padding-block: 0.8125rem;
+  border-block-start: 1px solid var(--s-line);
+  cursor: pointer;
+}
+
+.questions input {
+  appearance: none;
+  inline-size: 1.125rem;
+  block-size: 1.125rem;
+  margin: 0.125rem 0 0;
+  border: 1px solid var(--s-field);
+  border-radius: 50%;
+  background: var(--s-card);
+  cursor: pointer;
+  transition:
+    border-width var(--s-quick) var(--s-out),
+    border-color var(--s-quick) linear;
+}
+
+.questions input:checked {
+  border: 0.3125rem solid var(--s-mark);
+}
+
+[data-site] .questions input:focus-visible {
+  border-radius: 50%;
+}
+
+.questions strong {
+  display: block;
+  color: var(--s-ink);
+  font-weight: 560;
+  line-height: 1.4;
+}
+
+.questions label span span {
+  display: block;
+  font-size: var(--s-t-small);
+  line-height: 1.45;
+}
+
+@media (min-width: 860px) {
+  .questions {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}

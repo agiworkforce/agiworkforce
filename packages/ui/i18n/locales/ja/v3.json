@@ -76,7 +76,6 @@
     },
     "modes": {
       "chat": "Chat",
-      "work": "Work",
       "code": "Code"
     },
     "nav": {
@@ -84,7 +83,7 @@
       "artifacts": "Artifacts",
       "code": "Code",
       "library": "ライブラリ",
-      "tasks": "作業",
+      "tasks": "タスク",
       "customize": "Customize",
       "scheduled": "Scheduled",
       "liveArtifacts": "Live artifacts",
@@ -193,7 +192,7 @@
     "language": "Language",
     "privacySecurity": "Privacy & security",
     "viewAllPlans": "View all plans",
-    "byokLocal": "BYOK & local models",
+    "byokLocal": "自分のキーとローカルモデル",
     "appsExtensions": "Apps & extensions",
     "giftAGI": "Gift AGI",
     "helpSupport": "Help & support",
@@ -312,24 +311,8 @@
   },
   "agiWork": {
     "home": {
-      "headline": "Let's knock something off your list",
-      "learnLink": "Learn how to use Work safely.",
-      "placeholder": "How can I help you today?",
-      "startTask": "Start task",
-      "kbdHint": "to start a task and keep going",
       "active": "Active",
-      "clearActive": "Clear active",
-      "onboardingTitle": "Get to know Work",
-      "onboarding": {
-        "startTitle": "Start your first task",
-        "startDesc": "Describe a recurring work job above and let your AI team handle it.",
-        "connectTitle": "Connect a project",
-        "connectDesc": "Link a project to give tasks context, emails, docs, CRM, repo.",
-        "scheduleTitle": "Schedule a recurring task",
-        "scheduleDesc": "Run tasks automatically on a cron schedule, even while you sleep.",
-        "phoneTitle": "Send a task from your phone",
-        "phoneDesc": "Install the mobile app and dispatch work from anywhere via Dispatch."
-      }
+      "clearActive": "Clear active"
     },
     "dispatch": {
       "title": "Dispatch",
@@ -401,26 +384,13 @@
       "ranLate": "前回の実行は遅れました。予定は {{when}} でした。"
     },
     "compose": {
-      "scopeAdd": "スコープを追加（任意）",
-      "scopeHide": "スコープを隠す",
       "constraintsLabel": "制約",
       "constraintsPlaceholder": "範囲、避けるべきこと、優先する情報源…",
       "deliverableLabel": "成果物",
       "deliverablePlaceholder": "期待する具体的な成果物（ファイル、表、要約など）",
       "toolsLabel": "このタスクで使えるツール",
       "toolWebSearch": "ウェブ検索と閲覧",
-      "toolCodeExecution": "コード実行",
-      "palette": {
-        "label": "AGI Work ツール",
-        "searchPlaceholder": "プラグイン、フォルダー、スキルを検索",
-        "searchLabel": "AGI Work パレットを検索",
-        "connectorsHeading": "接続済みアプリ",
-        "connectorsLoading": "接続済みアプリを読み込み中",
-        "skillsHeading": "スキル",
-        "foldersHeading": "フォルダー",
-        "pluginsHeading": "プラグイン",
-        "noMatches": "一致なし"
-      }
+      "toolCodeExecution": "コード実行"
     }
   },
   "time": {

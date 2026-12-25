@@ -9,13 +9,11 @@ import { UpdatedLabel } from '@/features/docs/components/UpdatedLabel';
 import { PageLink } from '@shared/components/layout/EmbeddedPage';
 import {
   HELP_HOME_PATH,
-  docsGroupFor,
   docsNavGroups,
   docsNeighbours,
   docsRelated,
   type DocsNavGroup,
 } from '@/features/docs/lib/docs-nav';
-import { Breadcrumb } from '@/features/marketing/components/system';
 import { buildMetadata } from '@/lib/seo/metadata';
 import {
   DOC_AUDIENCE_LABELS,
@@ -28,6 +26,7 @@ import { headingAnchor } from '@/lib/support/doc-topics';
 import { getHelpArticle, helpArticlePath, purchaseHelpPaths } from '@/lib/support/help-articles';
 import {
   HELP_UNAVAILABLE_ON_PHONE_BODY,
+  HELP_UNAVAILABLE_ON_PHONE_LINK,
   HELP_UNAVAILABLE_ON_PHONE_TITLE,
   HelpArticleUnavailableOnPhone,
 } from '../HelpUnavailableOnPhone';
@@ -109,7 +108,6 @@ export default async function HelpArticlePage({ params, searchParams }: ArticleP
   const groups = fromPhone
     ? withoutPaths(docsNavGroups(), new Set(purchaseHelpPaths()))
     : docsNavGroups();
-  const group = docsGroupFor(groups, path);
   const { previous, next } = docsNeighbours(groups, path);
   const related = docsRelated(groups, path);
   const metadata = docMetadataFor(article.id);
@@ -123,13 +121,6 @@ export default async function HelpArticlePage({ params, searchParams }: ArticleP
   return (
     <DocsShell toc={toc}>
       <article className="break-words">
-        <Breadcrumb
-          items={[
-            { label: 'Help', href: HELP_HOME_PATH },
-            ...(group ? [{ label: group.label }] : []),
-            { label: article.title },
-          ]}
-        />
         <div className="dx-head">
           <h1 className="dx-title" id="help-article-title">
             {article.title}
@@ -152,10 +143,12 @@ export default async function HelpArticlePage({ params, searchParams }: ArticleP
             </>
           ) : null}
         </ul>
-        <hr className="dx-rule" />
         <DocsArticleBody sections={article.sections} />
         <ArticleFeedback articleId={article.id} articleTitle={article.title} path={path} />
         <ArticleSupportCards related={related} />
+        <p className="dx-back">
+          <PageLink href={HELP_HOME_PATH}>{HELP_UNAVAILABLE_ON_PHONE_LINK}</PageLink>
+        </p>
         <nav className="dx-pager" aria-label="More guides">
           {previous ? (
             <PageLink

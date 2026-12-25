@@ -272,7 +272,7 @@ export function buildManagedReflectRecap(input: {
     },
     summary: {
       headline: `${topTopic.label} was your most common topic`,
-      body: `You started ${input.totalConversations} ${input.totalConversations === 1 ? 'chat' : 'chats'} on ${dailyCounts.size} ${dailyCounts.size === 1 ? 'day' : 'days'} in the ${period.label.toLowerCase()}. Work runs and temporary chats are not counted.`,
+      body: `You started ${input.totalConversations} ${input.totalConversations === 1 ? 'chat' : 'chats'} on ${dailyCounts.size} ${dailyCounts.size === 1 ? 'day' : 'days'} in the ${period.label.toLowerCase()}. Tasks and temporary chats are not counted.`,
     },
     stats: {
       totalConversations: input.totalConversations,

@@ -151,12 +151,48 @@ fn stream_idle_timeout(provider_id: &str) -> std::time::Duration {
 fn provider_client() -> &'static Client {
     static CLIENT: std::sync::OnceLock<Client> = std::sync::OnceLock::new();
     CLIENT.get_or_init(|| {
-        Client::builder()
-            .connect_timeout(PROVIDER_CONNECT_TIMEOUT)
-            .read_timeout(STREAM_IDLE_TIMEOUT)
+        provider_client_builder()
             .build()
             .unwrap_or_else(|_| Client::new())
     })
+}
+
+fn provider_client_builder() -> reqwest::ClientBuilder {
+    let builder = Client::builder()
+        .connect_timeout(PROVIDER_CONNECT_TIMEOUT)
+        .read_timeout(STREAM_IDLE_TIMEOUT);
+    #[cfg(test)]
+    let builder = crate::native_process_test_fixture::refuse_outside(builder);
+    builder
+}
+
+/// The client for an address the person set. It stays there: a redirect to
+/// another host would carry the text and a key header with it.
+fn own_address_client() -> Result<&'static Client> {
+    static CLIENT: std::sync::OnceLock<std::result::Result<Client, reqwest::Error>> =
+        std::sync::OnceLock::new();
+    CLIENT
+        .get_or_init(|| {
+            provider_client_builder()
+                .redirect(reqwest::redirect::Policy::custom(|attempt| {
+                    let stays = attempt
+                        .previous()
+                        .last()
+                        .is_some_and(|from| from.origin() == attempt.url().origin());
+                    if !stays {
+                        attempt.error(
+                            "the address you set redirects to another one, which was not followed",
+                        )
+                    } else if attempt.previous().len() > 5 {
+                        attempt.error("too many redirects")
+                    } else {
+                        attempt.follow()
+                    }
+                }))
+                .build()
+        })
+        .as_ref()
+        .map_err(|error| anyhow::anyhow!("failed to build the client for your address: {error}"))
 }
 
 fn local_provider_client() -> Result<&'static Client> {
@@ -175,9 +211,18 @@ fn local_provider_client() -> Result<&'static Client> {
         })
 }
 
-fn client_for_provider(provider: &Provider) -> Result<&'static Client> {
-    if crate::agent::provider_privacy_mode(provider) == crate::agent::PrivacyMode::Local {
+/// An address on this machine is reached directly: a proxy from the
+/// environment would take the text and the key off it.
+pub(super) fn client_for_endpoint(
+    provider: &Provider,
+    endpoint: &super::endpoint::ProviderEndpoint,
+) -> Result<&'static Client> {
+    if crate::agent::provider_privacy_mode(provider) == crate::agent::PrivacyMode::Local
+        || endpoint.is_on_this_machine()
+    {
         local_provider_client()
+    } else if endpoint.own_host.is_some() {
+        own_address_client()
     } else {
         Ok(provider_client())
     }
@@ -208,7 +253,11 @@ fn cached_ollama_tool_support(model: &str) -> Option<bool> {
 /// when the full-screen UI owns the terminal, else to stderr (a raw `eprintln!`
 /// would corrupt the alternate screen, which is why the TUI path is separate).
 fn notify_tools_dropped(model: &str, reason: &str) {
-    let msg = format!("Local model '{model}': {reason}. Running this turn without tools.");
+    notify_without_tools(&format!("Local model '{model}': {reason}"));
+}
+
+fn notify_without_tools(reason: &str) {
+    let msg = format!("{reason}. Running this turn without tools.");
     if crate::tui::tui_active() {
         crate::tui::push_tui_notice(msg);
     } else {
@@ -318,7 +367,7 @@ async fn with_usage_limit_context(error: anyhow::Error, jwt: &str) -> anyhow::Er
 /// Attempt to parse a paywall JSON body returned by the AGI Workforce managed-cloud
 /// API (`/api/llm/v1/chat/completions`) when a user exceeds 150 % of their tier quota.
 ///
-/// Expected shape: `{"kind":"paywall","feature":"chat","requiredTier":"basic","reason":"..."}`
+/// Expected shape: `{"kind":"paywall","feature":"chat","requiredTier":"premium","reason":"..."}`
 ///
 /// Returns `Some(CliError::Paywall {...})` when the body matches, `None` otherwise so
 /// callers can fall back to the regular rate-limit error.
@@ -434,11 +483,11 @@ fn managed_request_id(spec: &ProviderSpec) -> Option<String> {
 // Provider -> ProviderSpec mapping
 // ---------------------------------------------------------------------------
 
-fn anthropic_spec(api_key: &str) -> ProviderSpec {
+fn anthropic_spec(url: &str, api_key: &str) -> ProviderSpec {
     ProviderSpec {
         id: "anthropic".to_string(),
         dialect: Dialect::Anthropic,
-        base_url: "https://api.anthropic.com/v1/messages".to_string(),
+        base_url: url.to_string(),
         auth: Auth::Header {
             name: "x-api-key".to_string(),
             value: api_key.to_string(),
@@ -448,11 +497,11 @@ fn anthropic_spec(api_key: &str) -> ProviderSpec {
     }
 }
 
-fn gemini_spec(api_key: &str) -> ProviderSpec {
+fn gemini_spec(url: &str, api_key: &str) -> ProviderSpec {
     ProviderSpec {
         id: "google".to_string(),
         dialect: Dialect::Gemini,
-        base_url: "https://generativelanguage.googleapis.com/v1beta".to_string(),
+        base_url: url.to_string(),
         auth: Auth::Header {
             name: "x-goog-api-key".to_string(),
             value: api_key.to_string(),
@@ -476,10 +525,18 @@ fn ollama_spec(base_url: &str) -> ProviderSpec {
 /// OpenAI-compatible spec. Note: the historical wire behavior sends an
 /// `Authorization: Bearer` header even for keyless local endpoints (empty
 /// token), so this always uses `Auth::Bearer`.
-fn openai_compat_spec(name: &str, base_url: &str, api_key: &str) -> ProviderSpec {
+///
+/// `protocol_url` is the provider's own address, which decides the fields its
+/// protocol wants when the request goes to an address the person set.
+fn openai_compat_spec(
+    name: &str,
+    base_url: &str,
+    protocol_url: Option<&str>,
+    api_key: &str,
+) -> ProviderSpec {
     ProviderSpec {
         id: name.to_string(),
-        dialect: Dialect::OpenAiCompat(OpenAiOpts::for_url(base_url)),
+        dialect: Dialect::OpenAiCompat(OpenAiOpts::for_url(protocol_url.unwrap_or(base_url))),
         base_url: base_url.to_string(),
         auth: Auth::Bearer(api_key.to_string()),
         extra_headers: Vec::new(),
@@ -784,8 +841,11 @@ async fn run_spec_observing(
     // catalog selection work even when its provider wire ID differs;
     // display/pricing/provider-inference keep the dotted id. Unknown ids
     // (local/Ollama/custom) fall through unchanged.
+    let named = super::named::wire_name(&spec.id, model);
     let wire_model = if spec.id == super::provider_name(&Provider::ManagedCloud) {
         crate::model_catalog::canonical_model_id(model)
+    } else if named != model {
+        named.to_string()
     } else {
         crate::model_catalog::api_wire_id(model)
     };
@@ -1110,20 +1170,6 @@ async fn run_managed_cloud(
     Ok(completed)
 }
 
-fn ollama_cloud_base_url(config: &CliConfig) -> Result<String> {
-    let base_url = config
-        .base_url("ollama-cloud")
-        .unwrap_or_else(|| "https://ollama.com/v1".to_string());
-    let trimmed = base_url.trim_end_matches('/');
-    if !super::provider_dispatch::is_safe_provider_base_url(trimmed) {
-        return Err(CliError::config(format!(
-            "ollama-cloud base_url must be https:// or a loopback http:// address without credentials: {base_url}"
-        ))
-        .into());
-    }
-    Ok(trimmed.to_string())
-}
-
 fn renews_session_before_turn(provider: &Provider) -> bool {
     matches!(provider, Provider::ManagedCloud)
 }
@@ -1141,6 +1187,7 @@ pub(crate) async fn renew_managed_session_before_turn(provider: &Provider) -> Re
     }
     match crate::app_server::account::renew_managed_session_if_expiring_checked().await {
         Some(RenewalStop::Account(refusal)) => Err(CliError::account_unavailable(refusal)),
+        Some(RenewalStop::ServiceFailed(message)) => Err(CliError::SignInUnavailable { message }),
         Some(RenewalStop::Other(reason)) => {
             tracing::debug!("[streaming] session renewal before the turn: {reason}");
             Ok(())
@@ -1152,6 +1199,67 @@ pub(crate) async fn renew_managed_session_before_turn(provider: &Provider) -> Re
 // ---------------------------------------------------------------------------
 // Streaming completion (main entry point)
 // ---------------------------------------------------------------------------
+
+/// Named models whose provider refused a request with tools in this process.
+static NAMED_WITHOUT_TOOLS: std::sync::Mutex<std::collections::BTreeSet<String>> =
+    std::sync::Mutex::new(std::collections::BTreeSet::new());
+
+/// Run a model that is only a name. Whether it takes tools is not known, so
+/// they are offered, and a refusal that names them is followed by the same
+/// turn without them. A refused request answered nothing, so nothing is
+/// shown twice.
+#[allow(clippy::too_many_arguments)]
+async fn run_named_model(
+    client: &Client,
+    spec: &ProviderSpec,
+    model: &str,
+    messages: &[Message],
+    max_tokens: u32,
+    temperature: Option<f32>,
+    tools: Option<&[ToolDefinition]>,
+    on_chunk: &mut StreamCallback,
+    effort: Option<crate::design_system::Effort>,
+) -> Result<CompletionResult> {
+    let refused_before = NAMED_WITHOUT_TOOLS
+        .lock()
+        .is_ok_and(|models| models.contains(model));
+    let tools = tools.filter(|tools| !tools.is_empty() && !refused_before);
+    let answered = run_spec(
+        client,
+        spec,
+        model,
+        messages,
+        max_tokens,
+        temperature,
+        tools,
+        on_chunk,
+        None,
+        effort,
+    )
+    .await;
+    match answered {
+        Err(error) if tools.is_some() && super::named::refuses_tools(&error) => {
+            if let Ok(mut models) = NAMED_WITHOUT_TOOLS.lock() {
+                models.insert(model.to_string());
+            }
+            notify_without_tools(&format!("{model} does not take tools"));
+            run_spec(
+                client,
+                spec,
+                model,
+                messages,
+                max_tokens,
+                temperature,
+                None,
+                on_chunk,
+                None,
+                effort,
+            )
+            .await
+        }
+        answered => answered,
+    }
+}
 
 /// Send a streaming chat completion request and invoke `on_chunk` for each text delta.
 /// Returns a `CompletionResult` with text, tool calls, and token usage.
@@ -1168,8 +1276,11 @@ pub async fn stream_completion(
     thinking_budget: Option<u32>,
     effort: Option<crate::design_system::Effort>,
 ) -> Result<CompletionResult> {
-    let client = client_for_provider(provider)?.clone();
+    let endpoint = super::endpoint::provider_endpoint(config, provider)?;
+    let client = client_for_endpoint(provider, &endpoint)?.clone();
     let temperature = config.default.temperature;
+    let model = super::named::session_name(provider, model);
+    let model = model.as_str();
 
     renew_managed_session_before_turn(provider).await?;
 
@@ -1217,7 +1328,7 @@ pub async fn stream_completion(
         Provider::Anthropic => {
             run_spec(
                 &client,
-                &anthropic_spec(key),
+                &anthropic_spec(&endpoint.url, key),
                 model,
                 messages,
                 max_tokens,
@@ -1232,7 +1343,7 @@ pub async fn stream_completion(
         Provider::Google => {
             run_spec(
                 &client,
-                &gemini_spec(key),
+                &gemini_spec(&endpoint.url, key),
                 model,
                 messages,
                 max_tokens,
@@ -1306,24 +1417,9 @@ pub async fn stream_completion(
             )
             .await
         }
-        Provider::Ollama(OllamaMode::Cloud) => {
-            let url = format!("{}/chat/completions", ollama_cloud_base_url(config)?);
-            run_spec(
-                &client,
-                &openai_compat_spec("ollama-cloud", &url, key),
-                model,
-                messages,
-                max_tokens,
-                temperature,
-                tools,
-                &mut on_chunk,
-                None,
-                effort,
-            )
-            .await
-        }
-        Provider::OpenAICompatible { name, base_url, .. } => {
-            let completion_url = if *name == "lmstudio" {
+        Provider::Ollama(OllamaMode::Cloud) | Provider::OpenAICompatible { .. } => {
+            let name = super::endpoint::config_key(provider);
+            let completion_url = if name == "lmstudio" {
                 let configured_base_url =
                     crate::local_models::configured_local_base_url(config, "lmstudio");
                 let verified_base_url = crate::local_models::ensure_local_model_available(
@@ -1335,26 +1431,47 @@ pub async fn stream_completion(
                 .await?;
                 crate::local_models::openai_chat_completions_url(&verified_base_url)?
             } else {
-                (*base_url).to_string()
+                endpoint.url.clone()
             };
-            run_spec(
-                &client,
-                &openai_compat_spec(name, &completion_url, key),
-                model,
-                messages,
-                max_tokens,
-                temperature,
-                tools,
-                &mut on_chunk,
-                None,
-                effort,
-            )
-            .await
+            let spec = openai_compat_spec(
+                name,
+                &completion_url,
+                super::endpoint::protocol_url(provider),
+                key,
+            );
+            if super::named::runs_named_models(provider) {
+                run_named_model(
+                    &client,
+                    &spec,
+                    model,
+                    messages,
+                    max_tokens,
+                    temperature,
+                    tools,
+                    &mut on_chunk,
+                    effort,
+                )
+                .await
+            } else {
+                run_spec(
+                    &client,
+                    &spec,
+                    model,
+                    messages,
+                    max_tokens,
+                    temperature,
+                    tools,
+                    &mut on_chunk,
+                    None,
+                    effort,
+                )
+                .await
+            }
         }
-        Provider::Custom { name, base_url, .. } => {
+        Provider::Custom { name, .. } => {
             run_spec(
                 &client,
-                &openai_compat_spec(name, base_url, key),
+                &openai_compat_spec(name, &endpoint.url, None, key),
                 model,
                 messages,
                 max_tokens,
@@ -1395,7 +1512,7 @@ mod tests {
     }
 
     #[test]
-    fn inference_client_selection_preserves_canonical_privacy_boundaries() {
+    fn a_request_to_this_machine_uses_the_isolated_client_whoever_holds_the_key() {
         let local = local_provider_client().expect("isolated Local client");
         let cases = [
             (Provider::Ollama(OllamaMode::Local), true),
@@ -1414,7 +1531,7 @@ mod tests {
                     base_url: "http://127.0.0.1:43123/v1/chat/completions",
                     api_key_env: Some("FIXTURE_KEY"),
                 },
-                false,
+                true,
             ),
             (
                 Provider::Custom {
@@ -1430,7 +1547,7 @@ mod tests {
                     base_url: "http://127.0.0.1:43123/v1/chat/completions".to_string(),
                     api_key_env: Some("FIXTURE_KEY".to_string()),
                 },
-                false,
+                true,
             ),
             (
                 Provider::Custom {
@@ -1444,10 +1561,18 @@ mod tests {
             (Provider::ManagedCloud, false),
         ];
         for (provider, is_local) in cases {
-            let selected = client_for_provider(&provider).expect("selected client");
+            let endpoint =
+                super::super::endpoint::provider_endpoint(&CliConfig::default(), &provider)
+                    .expect("endpoint");
+            let selected = client_for_endpoint(&provider, &endpoint).expect("selected client");
             assert_eq!(std::ptr::eq(selected, local), is_local, "{provider:?}");
             if !is_local {
-                assert!(std::ptr::eq(selected, provider_client()), "{provider:?}");
+                let expected = if endpoint.own_host.is_some() {
+                    own_address_client().expect("client for an address of the person's")
+                } else {
+                    provider_client()
+                };
+                assert!(std::ptr::eq(selected, expected), "{provider:?}");
             }
         }
     }
@@ -1494,11 +1619,13 @@ mod tests {
             base_url: url.clone(),
             api_key_env: None,
         };
-        let client = client_for_provider(&provider).expect("isolated Local client");
+        let endpoint = super::super::endpoint::provider_endpoint(&CliConfig::default(), &provider)
+            .expect("endpoint");
+        let client = client_for_endpoint(&provider, &endpoint).expect("isolated Local client");
         let mut on_chunk: StreamCallback = Box::new(|_| {});
         let result = run_spec(
             client,
-            &openai_compat_spec("fixture-custom", &url, ""),
+            &openai_compat_spec("fixture-custom", &url, None, ""),
             "fixture-local-model",
             &[Message::text("user", "keep this fixture prompt local")],
             64,
@@ -1514,49 +1641,6 @@ mod tests {
         assert!(result.is_err());
         assert_eq!(origin_hits.load(Ordering::SeqCst), 1);
         assert_eq!(target_hits.load(Ordering::SeqCst), 0);
-    }
-
-    #[test]
-    fn ollama_cloud_sends_only_to_an_https_or_loopback_endpoint_without_credentials() {
-        let with_base_url = |base_url: &str| {
-            let mut config = CliConfig::default();
-            config.providers.insert(
-                "ollama-cloud".to_string(),
-                crate::config::ProviderConfig {
-                    api_key_env: None,
-                    base_url: Some(base_url.to_string()),
-                },
-            );
-            config
-        };
-
-        assert_eq!(
-            ollama_cloud_base_url(&CliConfig::default()).expect("default endpoint"),
-            "https://ollama.com/v1"
-        );
-        assert_eq!(
-            ollama_cloud_base_url(&with_base_url("https://ollama.example/v1/"))
-                .expect("https endpoint"),
-            "https://ollama.example/v1"
-        );
-        assert_eq!(
-            ollama_cloud_base_url(&with_base_url("http://127.0.0.1:11434/v1"))
-                .expect("loopback endpoint"),
-            "http://127.0.0.1:11434/v1"
-        );
-        for refused in [
-            "http://ollama.example/v1",
-            "HTTP://ollama.example/v1",
-            "https://user:secret@ollama.example/v1",
-            "http://localhost@ollama.example/v1",
-            "ftp://ollama.example/v1",
-            "not a url",
-        ] {
-            assert!(
-                ollama_cloud_base_url(&with_base_url(refused)).is_err(),
-                "{refused} should be refused"
-            );
-        }
     }
 
     #[test]
@@ -2303,6 +2387,7 @@ mod tests {
     struct DeviceDeployment {
         me_answer: Arc<Mutex<MeAnswer>>,
         suspended: Arc<std::sync::atomic::AtomicBool>,
+        cannot_renew: Arc<std::sync::atomic::AtomicBool>,
         refresh_hits: Arc<AtomicUsize>,
         me_hits: Arc<AtomicUsize>,
         chat_hits: Arc<AtomicUsize>,
@@ -2319,6 +2404,7 @@ mod tests {
             let (stale, renewed) = (session_token("stale"), session_token("renewed"));
             let me_answer = Arc::new(Mutex::new(plan));
             let suspended = Arc::new(std::sync::atomic::AtomicBool::new(false));
+            let cannot_renew = Arc::new(std::sync::atomic::AtomicBool::new(false));
             let (refresh_hits, me_hits, chat_hits) = (
                 Arc::new(AtomicUsize::new(0)),
                 Arc::new(AtomicUsize::new(0)),
@@ -2328,6 +2414,7 @@ mod tests {
                 let (stale, renewed) = (stale.clone(), renewed.clone());
                 let answer = Arc::clone(&me_answer);
                 let suspended = Arc::clone(&suspended);
+                let cannot_renew = Arc::clone(&cannot_renew);
                 let (refresh, me, chat) = (
                     Arc::clone(&refresh_hits),
                     Arc::clone(&me_hits),
@@ -2338,6 +2425,7 @@ mod tests {
                         let (stale, renewed) = (stale.clone(), renewed.clone());
                         let answer = Arc::clone(&answer);
                         let suspended = Arc::clone(&suspended);
+                        let cannot_renew = Arc::clone(&cannot_renew);
                         let (refresh, me, chat) =
                             (Arc::clone(&refresh), Arc::clone(&me), Arc::clone(&chat));
                         async move {
@@ -2366,6 +2454,13 @@ mod tests {
                             match uri.path() {
                                 "/api/auth/device/refresh" => {
                                     refresh.fetch_add(1, Ordering::SeqCst);
+                                    if cannot_renew.load(Ordering::SeqCst) {
+                                        return (
+                                            axum::http::StatusCode::SERVICE_UNAVAILABLE,
+                                            Json(serde_json::json!({"requestId": "req-7"})),
+                                        )
+                                            .into_response();
+                                    }
                                     if standing {
                                         return (
                                             axum::http::StatusCode::FORBIDDEN,
@@ -2439,6 +2534,7 @@ mod tests {
             Self {
                 me_answer,
                 suspended,
+                cannot_renew,
                 refresh_hits,
                 me_hits,
                 chat_hits,
@@ -2659,6 +2755,44 @@ mod tests {
         notice(&refused, api_heading, api_action);
         assert_eq!(live.chat_requests(), 1, "the chat route said so once");
         live.server.abort();
+    }
+
+    /// An ended session that cannot be renewed because the account service is
+    /// down says so, whole, and keeps the credential for later. Sending on it
+    /// would be answered as a session that ended, which a new sign-in, down
+    /// too, cannot fix.
+    #[tokio::test]
+    async fn an_ended_session_says_when_the_service_cannot_renew_it() {
+        use crate::models::ManagedRouteOrigin::{Chosen, Resumed};
+
+        if crate::tier_cache::test_fixture::rerun_in_isolated_home(
+            "models::streaming::tests::an_ended_session_says_when_the_service_cannot_renew_it",
+        ) {
+            return;
+        }
+        let shown = "Sign-in is not available right now. Try again later, or use a model on this \
+                     computer with Ollama or LM Studio. For support: 503, req-7";
+
+        let deployment = DeviceDeployment::start(MeAnswer::Plan("pro"), 3600).await;
+        deployment.cannot_renew.store(true, Ordering::SeqCst);
+        let ended = can_start(Resumed).await.expect_err("the session ended");
+        assert_eq!(cli_error(&ended).turn_failure().message, shown);
+        let sent = managed_send_as(Chosen, &economy_model())
+            .await
+            .expect("a send on an ended session fails");
+        assert_eq!(cli_error(&sent).turn_failure().message, shown);
+        assert_eq!(deployment.chat_requests(), 0);
+        assert!(crate::tier_cache::load_jwt().is_some());
+
+        // Renewed for an hour, the session is inside the renewal window: an
+        // outage then does not stop a credential that still works.
+        deployment.cannot_renew.store(false, Ordering::SeqCst);
+        can_start(Resumed).await.expect("the service is back");
+        deployment.cannot_renew.store(true, Ordering::SeqCst);
+        can_start(Resumed)
+            .await
+            .expect("a live session starts through an outage");
+        deployment.server.abort();
     }
 
     /// A renewal changes the credential, not the account: the plan this
@@ -3295,7 +3429,7 @@ mod tests {
 
     #[test]
     fn parse_paywall_body_detects_paywall_json() {
-        let body = r#"{"kind":"paywall","feature":"chat","requiredTier":"basic","reason":"Monthly token quota exceeded (150%)"}"#;
+        let body = r#"{"kind":"paywall","feature":"chat","requiredTier":"premium","reason":"Monthly token quota exceeded (150%)"}"#;
         let result = parse_paywall_body(body);
         assert!(result.is_some(), "Should parse paywall body");
         let err = result.unwrap();
@@ -3303,7 +3437,7 @@ mod tests {
         // Verify the formatted message contains required tier and upgrade URL
         let msg = err.to_string();
         assert!(
-            msg.contains("basic"),
+            msg.contains("premium"),
             "Message should contain required tier: {msg}"
         );
         assert!(
@@ -3467,6 +3601,8 @@ mod tests {
             (402, "insufficient_credits"),
             (402, "monthly_credit_limit_reached"),
             (402, "model_exceeds_remaining_usage"),
+            (402, "usage_credits_spent"),
+            (429, "usage_credits_spent"),
         ] {
             let body = serde_json::json!({
                 "error": {
@@ -3635,12 +3771,18 @@ mod tests {
                 .is_some_and(|id| id.starts_with("agi.cli.chat.")),
             "{request_id:?}"
         );
-        assert_eq!(managed_request_id(&anthropic_spec("k")), None);
+        assert_eq!(
+            managed_request_id(&anthropic_spec(
+                "https://api.anthropic.com/v1/messages",
+                "k"
+            )),
+            None
+        );
     }
 
     #[test]
     fn paywall_exit_code_is_78() {
-        let err = crate::errors::CliError::paywall("chat", "basic", "quota exceeded");
+        let err = crate::errors::CliError::paywall("chat", "premium", "quota exceeded");
         assert_eq!(err.exit_code(), 78);
     }
 
@@ -3676,29 +3818,92 @@ mod tests {
     fn openai_compat_spec_sends_bearer_even_when_keyless() {
         // Historical wire behavior: LM Studio (keyless) still receives an
         // Authorization header with an empty Bearer token.
-        let spec = openai_compat_spec("lmstudio", "http://localhost:1234/v1/chat/completions", "");
+        let spec = openai_compat_spec(
+            "lmstudio",
+            "http://localhost:1234/v1/chat/completions",
+            None,
+            "",
+        );
         assert_eq!(spec.auth, Auth::Bearer(String::new()));
         assert!(matches!(&spec.dialect, Dialect::OpenAiCompat(o) if !o.use_max_completion_tokens));
     }
 
     #[test]
-    fn anthropic_and_gemini_specs_use_expected_endpoints() {
-        let a = anthropic_spec("k");
-        assert_eq!(a.base_url, "https://api.anthropic.com/v1/messages");
-        assert!(matches!(
-            &a.auth,
-            Auth::Header { name, .. } if name == "x-api-key"
-        ));
+    fn an_openai_request_keeps_openai_fields_at_an_address_of_yours() {
+        let own = super::super::endpoint::protocol_url(&super::super::openai_provider());
+        let spec = openai_compat_spec("openai", "https://gw.example/v1/chat/completions", own, "k");
+        assert!(matches!(&spec.dialect, Dialect::OpenAiCompat(o) if o.use_max_completion_tokens));
+        assert_eq!(spec.base_url, "https://gw.example/v1/chat/completions");
+    }
 
-        let g = gemini_spec("k");
-        assert_eq!(
-            g.base_url,
-            "https://generativelanguage.googleapis.com/v1beta"
-        );
-        assert!(matches!(
-            &g.auth,
-            Auth::Header { name, .. } if name == "x-goog-api-key"
-        ));
+    #[tokio::test]
+    async fn every_built_in_provider_with_a_key_sends_to_the_address_set_for_it() {
+        let paths = Arc::new(std::sync::Mutex::new(Vec::<String>::new()));
+        let noted = Arc::clone(&paths);
+        let router = Router::new().fallback(move |uri: axum::http::Uri| {
+            let noted = Arc::clone(&noted);
+            async move {
+                noted.lock().expect("paths").push(uri.path().to_string());
+                (axum::http::StatusCode::BAD_REQUEST, "{}")
+            }
+        });
+        let listener = tokio::net::TcpListener::bind("127.0.0.1:0")
+            .await
+            .expect("bind the gateway");
+        let address = format!("http://{}/team", listener.local_addr().expect("address"));
+        let server = tokio::spawn(async move {
+            axum::serve(listener, router).await.expect("serve");
+        });
+        std::env::set_var("AGI_TEST_ADDRESS_KEY", "made-up");
+        let mut sent = 0;
+        for name in crate::models::provider_dispatch::selectable_provider_names() {
+            let provider = crate::models::provider_from_name(&name).expect(&name);
+            if super::super::endpoint::protocol_url(&provider).is_none() {
+                continue;
+            }
+            let mut config = CliConfig::default();
+            config.providers.insert(
+                name.clone(),
+                crate::config::ProviderConfig {
+                    api_key_env: Some("AGI_TEST_ADDRESS_KEY".to_string()),
+                    base_url: Some(address.clone()),
+                },
+            );
+            let refused = stream_completion(
+                &config,
+                &provider,
+                crate::models::ManagedRouteOrigin::Chosen,
+                "fixture-model",
+                &[Message::text("user", "for the gateway")],
+                64,
+                None,
+                Box::new(|_| {}),
+                None,
+                None,
+            )
+            .await;
+            assert!(refused.is_err(), "{name}");
+            let paths = std::mem::take(&mut *paths.lock().expect("paths"));
+            assert!(!paths.is_empty(), "{name} did not go to the address");
+            assert!(
+                paths.iter().all(|path| path.starts_with("/team/")),
+                "{name}: {paths:?}"
+            );
+            sent += 1;
+        }
+        std::env::remove_var("AGI_TEST_ADDRESS_KEY");
+        server.abort();
+        assert_eq!(sent, 13);
+    }
+
+    #[tokio::test]
+    async fn a_test_cannot_reach_a_provider() {
+        let error = provider_client()
+            .get("https://api.anthropic.com/v1/models")
+            .send()
+            .await
+            .expect_err("a test build has no way out");
+        assert!(error.is_connect(), "{error:?}");
     }
 
     fn fixture_request<'a>(model: &'a str, messages: &'a [Message]) -> ChatRequest<'a> {
@@ -3747,7 +3952,10 @@ mod tests {
         let messages = [Message::text("user", "fixture prompt")];
         let models = catalog_models_with(EffortParameter::OutputConfigEffort);
         assert!(!models.is_empty());
-        let route = ReasoningRoute::of_spec(&anthropic_spec("k"));
+        let route = ReasoningRoute::of_spec(&anthropic_spec(
+            "https://api.anthropic.com/v1/messages",
+            "k",
+        ));
         for model in models {
             for effort in Effort::ALL.iter().copied() {
                 let wire = reasoning_wire(
@@ -3777,6 +3985,7 @@ mod tests {
         let spec = openai_compat_spec(
             "fixture-compatible",
             "https://provider.example/v1/chat/completions",
+            None,
             "k",
         );
         let route = ReasoningRoute::of_spec(&spec);
@@ -3829,7 +4038,10 @@ mod tests {
     #[test]
     fn a_gemini_turn_sends_a_thinking_budget_only_where_the_catalog_takes_one() {
         let messages = [Message::text("user", "fixture prompt")];
-        let route = ReasoningRoute::of_spec(&gemini_spec("k"));
+        let route = ReasoningRoute::of_spec(&gemini_spec(
+            "https://generativelanguage.googleapis.com/v1beta",
+            "k",
+        ));
         let models = catalog_models_with(EffortParameter::ThinkingLevel);
         assert!(!models.is_empty());
         for model in models {

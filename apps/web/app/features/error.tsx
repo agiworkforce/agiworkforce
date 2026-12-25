@@ -3,7 +3,7 @@
 import { useEffect } from 'react';
 import Link from 'next/link';
 import { logger } from '@shared/lib/logger';
-import { Button, ButtonRow, Prose, Section, Stack } from '@/features/marketing/components/system';
+import { Trouble } from '@/features/site/entry/Trouble';
 
 export default function FeaturesError({
   error,
@@ -20,29 +20,31 @@ export default function FeaturesError({
   }, [error]);
 
   return (
-    <div data-design="agi" className="agi-ds-page">
-      <Section id="features-error" size="lg">
-        <Stack gap="loose">
-          <h1 className="agi-ds-h2">Unable to load this page.</h1>
-          <Prose>This page didn't load. Try again.</Prose>
-          {error.digest ? <Prose size="sm">Error ID: {error.digest}</Prose> : null}
-          <ButtonRow>
-            <button type="button" onClick={reset} className="agi-ds-btn" data-variant="primary">
-              Try again
-            </button>
-            <Button href="/" variant="secondary">
-              Go home
-            </Button>
-          </ButtonRow>
-          <Prose size="sm">
-            If this problem persists,{' '}
-            <Link href="/contact" className="agi-ds-link">
-              contact support
-            </Link>
-            .
-          </Prose>
-        </Stack>
-      </Section>
-    </div>
+    <Trouble
+      main
+      title="Unable to load this page."
+      reference={error.digest ? `Error ID: ${error.digest}` : undefined}
+      actions={
+        <>
+          <button type="button" onClick={reset} className="s-btn">
+            Try again
+          </button>
+          <Link href="/" className="s-btn" data-kind="line">
+            Go home
+          </Link>
+        </>
+      }
+      foot={
+        <p>
+          If this problem persists,{' '}
+          <Link href="/contact" className="s-link">
+            contact support
+          </Link>
+          .
+        </p>
+      }
+    >
+      <p>This page didn&rsquo;t load. Try again.</p>
+    </Trouble>
   );
 }

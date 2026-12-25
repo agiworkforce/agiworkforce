@@ -25,3 +25,19 @@ export function describeUpgradeLine(
   }
   return line.description;
 }
+
+export const UNUSED_TIME_NOTE =
+  'Unused time is credited up to the second you confirm, so the charge can end a few cents higher.';
+
+/**
+ * Stripe cannot hold a plan change to the moment it was quoted (`planChangeProration`), so the
+ * credit shrinks a little until the person confirms. A seat change is held to it and has no note.
+ */
+export function unusedTimeNote(
+  charge: { lineItems: readonly { amountCents: number }[] },
+  seatChange = false,
+): string | null {
+  return !seatChange && charge.lineItems.some((line) => line.amountCents < 0)
+    ? UNUSED_TIME_NOTE
+    : null;
+}

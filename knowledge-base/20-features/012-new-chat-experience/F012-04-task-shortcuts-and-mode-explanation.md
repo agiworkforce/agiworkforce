@@ -2,7 +2,7 @@
 id: "F012-04"
 type: "feature"
 title: "Task shortcuts and mode explanation"
-aliases: ["Task shortcuts", "Mode explanation", "Chat | Work switch", "Slash commands", "Page actions", "Task chips"]
+aliases: ["Task shortcuts", "Mode explanation", "Slash commands", "Page actions", "Task chips"]
 area: "12 New-chat experience"
 available_on: ["web", "desktop", "mobile", "cli", "vscode", "chrome"]
 implementation: {web: "partial", desktop: "partial", mobile: "built", cli: "built", vscode: "built", chrome: "built"}
@@ -13,10 +13,11 @@ basis: "code inspection"
 second_reader: "not sampled: statements are code readings that nobody has re-checked"
 last_reviewed: "2026-11-24"
 revision: "f51d16e747"
+corrected_on: "2026-12-25"
 ---
 # F012-04 Task shortcuts and mode explanation
 
-One-step ways to set up the next message and explanations of the modes. Web and Desktop have no Chat | Work switch (the server decides chat or work per turn), a Work toggle in the + menu, and a slash menu with descriptions and examples. CLI explains each permission mode. Chrome has page action chips. Mobile has no task chips file; modes sit in the Add to chat sheet.
+One-step ways to set up the next message and explanations of the modes. Web and Desktop have a slash menu with descriptions and examples. CLI explains each permission mode. Chrome has page action chips. Mobile has no task chips file; modes sit in the Add to chat sheet.
 
 Area: [12. New-chat experience](README.md). Requirement items: [S12.05](../../10-requirements/capabilities/012-new-chat-experience.md#s1205), [S12.21](../../10-requirements/capabilities/012-new-chat-experience.md#s1221).
 
@@ -60,8 +61,8 @@ The first column was derived from this page's text by a second, cheaper pass and
 
 **Where to find it**
 
-- Web and Desktop (Electron): no mode switch on the composer; a Work toggle in the + menu; slash menu by typing / (ChatComposerNew.tsx; SlashCommandMenu.tsx).
-- Mobile: Add to chat sheet rows (Create image, Create video, Web search, Deep research, Study and learn) and the Work switch (AddToChatSheet.tsx:927-1260; chat.tsx:941).
+- Web and Desktop (Electron): slash menu by typing / (SlashCommandMenu.tsx).
+- Mobile: Add to chat sheet rows (Create image, Create video, Web search, Deep research, Study and learn) (AddToChatSheet.tsx).
 - CLI: key hint 'to change how much AGI does alone' and /plan; mode text shown on change (tui_app.rs:2721-2723,5429).
 - VS Code: Action sheet item 'Mode: <label>' with description 'Set agent operating mode' (core/commandSetup.ts, openActionSheet).
 - Chrome: in-page panel action chips (pageActions.ts:31-135; panel.ts:536).
@@ -73,7 +74,6 @@ The first column was derived from this page's text by a second, cheaper pass and
 
 **Screens and controls**
 
-- Web Work segment hover text: 'Work: multi-step tasks with tools, files, and reviewable deliverables'; Chat: 'Chat: quick questions and conversation' (ChatComposerNew.tsx:326-329).
 - Work placeholder 'Describe a multi-step task and what it should deliver' (ChatComposerNew.tsx:339-342).
 - Slash menu entries /search, /think, /image, /code, /browser, /terminal, /database with description and example (slashCommands.ts:30-80).
 - CLI mode text: Chat, Plan, AcceptEdits, BypassPermissions, FullAuto each with a sentence (tui_app.rs:5429-5441).
@@ -103,11 +103,9 @@ From reading the code. Not a test result.
 
 **Working in the code**
 
-- Web Work toggle in the + menu (ChatComposerNew.tsx handleToggleRunAsTask; ComposerPlusMenu.tsx).
 - Web slash commands with descriptions and examples (slashCommands.ts:30-80; SlashCommandMenu.tsx:194-206).
 - CLI mode descriptions (tui_app.rs:5429-5441) and start-screen hint (tui_app.rs:2714-2735).
 - Chrome page-aware chips run a prompt with the page text (panel.ts:536-546).
-- Mobile Work switch handler routes signed-out users to sign-in (chat.tsx:941-947).
 
 **Incomplete**
 
@@ -154,7 +152,7 @@ From reading the code. Not a test result.
 
 | Kind | Name | Path | Role |
 |---|---|---|---|
-| component | ChatComposerNew run-as-task toggle | `apps/web/features/chat/components/Composer/ChatComposerNew.tsx` | The composer has no Chat / Work switch; the server decides chat or work per turn, and the + menu carries a Work toggle. |
+| component | ChatComposerNew | `apps/web/features/chat/components/Composer/ChatComposerNew.tsx` | Message box and its placeholders. |
 | config | BUILT_IN_SLASH_COMMANDS | `packages/ui/unified-chat/src/lib/slashCommands.ts` | Slash command definitions with description and example. |
 | component | SlashCommandMenu | `apps/web/features/chat/components/Composer/SlashCommandMenu.tsx` | Renders command rows. |
 | hook | useNewChatEntry | `apps/web/features/chat/hooks/use-new-chat.ts` | Applies deep-link mode and draft once. |
@@ -203,7 +201,6 @@ From reading the code. Not a test result.
 | State | Behaviour | Source |
 |---|---|---|
 | Unavailable command | Notice text and nothing is sent. | ChatComposerNew.tsx:3195-3215 |
-| Not entitled for Work | Work segment hidden; mode forced to chat. | ChatComposerNew.tsx:6169; 3913 |
 | Turn active | Segment disabled. | ChatComposerNew.tsx:6182 |
 | Signed out (Mobile Work tap) | Starts sign-in flow. | chat.tsx:941-945 |
 | Page text over limit (Chrome) | Text truncated with a notice. | pageActions.ts:20-23,150 |
@@ -220,7 +217,7 @@ What has actually been seen by a person is in the Status table above. This secti
 - `apps/web/features/chat/components/Composer/ChatComposerNew.chatSlashCommands.test.tsx`: Composer slash handling (body not opened).
 - `apps/mobile/__tests__/ChatTabModeToggle.test.tsx`: Mobile mode toggle (body not opened).
 - `apps/extension/__tests__/inPagePanel.test.ts`: In-page panel; matched pageActions search; body not opened.
-- `apps/web/app/chat/__tests__/NewChatDeepLink.test.tsx`: /chat and /agi-work open a new chat, Work switched on for the Work path.
+- `apps/web/app/chat/__tests__/NewChatDeepLink.test.tsx`: /chat and /agi-work open a new chat.
 
 **Test scenarios**
 
@@ -232,9 +229,6 @@ What has actually been seen by a person is in the Status table above. This secti
   1. Select a model without search.
   2. Type /search news and Enter.
   - Expected: Notice appears, no message sent.
-- **Free-trial user**
-  1. Use the guest or free-trial chat.
-  - Expected: No Work segment.
 - **CLI mode text**
   1. Run the CLI.
   2. Press the mode key.

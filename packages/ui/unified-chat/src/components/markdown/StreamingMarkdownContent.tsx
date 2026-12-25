@@ -69,6 +69,7 @@ export interface StreamingMarkdownContentProps {
   announce?: boolean;
   onFollowUp?: (text: string) => void;
   footnoteScope?: string;
+  literalHtml?: boolean;
 }
 
 function StreamingMarkdownContentImpl({
@@ -80,6 +81,7 @@ function StreamingMarkdownContentImpl({
   announce = true,
   onFollowUp,
   footnoteScope,
+  literalHtml,
 }: StreamingMarkdownContentProps) {
   const splitterRef = useRef<MarkdownBlockSplitter | null>(null);
   const singleUnitFromRef = useRef<string | null>(null);
@@ -151,6 +153,7 @@ function StreamingMarkdownContentImpl({
             linkifyNumericCitations={linkifyNumericCitations}
             onFollowUp={onFollowUp}
             footnoteScope={footnoteScope}
+            literalHtml={literalHtml}
           />
           {UNIT_SEPARATOR}
         </React.Fragment>
@@ -165,6 +168,7 @@ function StreamingMarkdownContentImpl({
         linkifyNumericCitations={linkifyNumericCitations}
         onFollowUp={onFollowUp}
         footnoteScope={footnoteScope}
+        literalHtml={literalHtml}
       />
     </>
   );

@@ -35,13 +35,13 @@ beforeEach(() => {
 });
 
 describe('useNewChatEntry', () => {
-  it('prefills the pending composer and drops the parameters', () => {
+  it('prefills the pending composer and drops the parameters, an old mode included', () => {
     mocks.params = new URLSearchParams(`q=%3E+a+line&from=message%3A${MESSAGE_ID}&mode=agiwork`);
 
     renderHook(() => useNewChatEntry());
 
     expect(mocks.setComposerToggles).toHaveBeenCalledWith(
-      { workMode: 'agiwork' },
+      { taskRerun: null },
       '__new_conversation__',
     );
     expect(mocks.setDraftContent).toHaveBeenCalledWith('> a line', '__new_conversation__');

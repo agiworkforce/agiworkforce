@@ -10,7 +10,7 @@ import type {
   PostHogConfig,
 } from 'posthog-js/dist/module.slim.no-external';
 
-import { POLICY_LAST_UPDATED } from '@/lib/legal-constants';
+import { FIRST_COOKIE_NOTICE_WITH_POSTHOG, POLICY_LAST_UPDATED } from '@/lib/legal-constants';
 import { canonicalRoutePath } from '@shared/components/layout/analytics-route';
 import {
   COOKIE_CONSENT_STORAGE_KEY,
@@ -31,14 +31,10 @@ export interface PostHogSettings {
   readonly host: string;
 }
 
-// The last cookie notice that did not name PostHog. The banner re-asks only
-// when the cookies date moves, so a consent given under that notice would
-// otherwise carry over to a recipient it never named: PostHog stays off until
-// the notice that names it is dated after this day.
-export const LAST_COOKIE_NOTICE_WITHOUT_POSTHOG = '2026-12-04';
-
-export function isPostHogInCookieNotice(): boolean {
-  return POLICY_LAST_UPDATED.cookies > LAST_COOKIE_NOTICE_WITHOUT_POSTHOG;
+export function isPostHogInCookieNotice(
+  firstNotice: string | null = FIRST_COOKIE_NOTICE_WITH_POSTHOG,
+): boolean {
+  return firstNotice !== null && POLICY_LAST_UPDATED.cookies >= firstNotice;
 }
 
 export function readPostHogSettings(): PostHogSettings | null {

@@ -118,12 +118,12 @@ describe('plan access banner in the VS Code meter', () => {
   });
 
   it('names the first plan with editor access from the capability table', async () => {
-    const payload = await payloadFor('basic', 'active');
+    const payload = await payloadFor('free', 'active');
 
     expect(payload).toMatchObject({
       managedDeveloperEligible: false,
-      accountPlanTier: 'basic',
-      accountPlanLabel: BILLING_PLAN_PRICING.basic.label,
+      accountPlanTier: 'free',
+      accountPlanLabel: BILLING_PLAN_PRICING.free.label,
       accountPlanNeedsBilling: false,
       developerAccessPlanLabel: BILLING_PLAN_PRICING[FIRST_DEVELOPER_PLAN].label,
     });
@@ -140,7 +140,7 @@ describe('plan access banner in the VS Code meter', () => {
   });
 
   it('says what Cloud needs in one neutral line and takes the message to the empty state', async () => {
-    const payload = await payloadFor('basic', 'active');
+    const payload = await payloadFor('free', 'active');
 
     executeWebviewScript();
     postUsageMeter(payload);
@@ -157,7 +157,7 @@ describe('plan access banner in the VS Code meter', () => {
   });
 
   it('drops the Cloud gate headline once the user moves to a local model', async () => {
-    const payload = await payloadFor('basic', 'active');
+    const payload = await payloadFor('free', 'active');
     executeWebviewScript();
     postUsageMeter(payload);
     expect(document.getElementById('emptyStateHeadline')?.textContent).toContain(
@@ -181,9 +181,9 @@ describe('plan access banner in the VS Code meter', () => {
     );
   });
 
-  it('shows no Cloud gate for a Free or Basic account while an own-key model is active', async () => {
+  it('shows no Cloud gate for a Free or Premium account while an own-key model is active', async () => {
     vi.mocked(fetchTierInfo).mockResolvedValue(
-      parseTierInfoResponse(usageSummary('basic', 'active')),
+      parseTierInfoResponse(usageSummary('premium', 'active')),
     );
     const payload = buildUsageMeterPayload(
       await resolveUsageMeter(SECRETS, CLOUD_MODEL_CONTEXT),

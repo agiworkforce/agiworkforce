@@ -382,7 +382,7 @@ export function SandboxedIframe({
     if (!frame || !sandboxConnectedRef.current) return;
     postPickerModeToSandbox(frame, pickerActive);
   }, [pickerActive, usingFallback]);
-  const scriptsAreDead = usingFallback && !fallbackWillRunScripts(fallbackDocument);
+  const scriptsAreDead = usingFallback && !fallbackWillRunScripts(fallbackSrcDoc);
   useEffect(() => {
     if (!usingFallback || !onRenderError) return undefined;
     const onFallbackMessage = (event: MessageEvent) => {
@@ -453,7 +453,7 @@ export function SandboxedIframe({
         >
           <span>
             This artifact&rsquo;s scripts cannot run here, so what you see below is its layout only
-            - controls will not calculate or update. Open the Source tab to read what it does.
+            - controls will not calculate or update. Open its source to read what it does.
           </span>
         </div>
       ) : null}

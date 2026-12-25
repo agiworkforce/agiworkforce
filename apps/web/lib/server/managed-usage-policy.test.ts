@@ -23,7 +23,6 @@ import {
 
 const PLAN_TABLE = {
   free: { fiveHour: 1_500, weekly: 1_800, monthly: 2_000 },
-  basic: { fiveHour: 100, weekly: 200, monthly: 800 },
   premium: { fiveHour: 250, weekly: 500, monthly: 2_000 },
   max: { fiveHour: 1_250, weekly: 2_500, monthly: 10_000 },
   ultra: { fiveHour: 0, weekly: 5_000, monthly: 20_000 },
@@ -46,7 +45,7 @@ describe('managed usage policy', () => {
   });
 
   it('converts paid allowances to the cents ledger at two credits a cent', () => {
-    for (const tier of ['basic', 'premium', 'max', 'ultra', 'team'] as const) {
+    for (const tier of ['premium', 'max', 'ultra', 'team'] as const) {
       expect(getPlanUsageBudgetCents(tier), tier).toBe(PLAN_TABLE[tier].monthly / CREDITS_PER_CENT);
     }
     // No placeholder: an Enterprise member's ledger holds the finite seat allowance.

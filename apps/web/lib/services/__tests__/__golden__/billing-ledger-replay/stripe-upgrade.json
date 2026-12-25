@@ -40,6 +40,13 @@
     ],
     "expiring_credit_purchases": [],
     "mobile_iap_transactions": [],
+    "profiles": [
+      {
+        "usage_credits_enabled": false,
+        "usage_credits_held_at": null,
+        "usage_credits_hold_references": []
+      }
+    ],
     "subscriptions": [
       {
         "apple_original_transaction_id": null,
@@ -50,7 +57,7 @@
         "google_purchase_token": null,
         "id": "<id 4>",
         "last_stripe_event_at": "T0+60s",
-        "plan_catalog_version": 5,
+        "plan_catalog_version": 6,
         "plan_tier": "max",
         "status": "active",
         "stripe_customer_id": "cus_ledgerReplay",
@@ -68,7 +75,7 @@
         "id": "<id 1>",
         "period_end": "T0+30d",
         "period_start": "T0",
-        "plan_catalog_version": 5,
+        "plan_catalog_version": 6,
         "subscription_id": "<id 4>",
         "top_up_allocated_cents": 0,
         "top_up_allocated_microusd": 0

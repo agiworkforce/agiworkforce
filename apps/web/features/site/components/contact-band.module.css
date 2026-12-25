@@ -1,0 +1,272 @@
+.band {
+  position: relative;
+  overflow: clip;
+  border-block-end: 1px solid var(--s-line);
+}
+
+.inner {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  padding-block: clamp(4rem, 3rem + 4vw, 7rem);
+}
+
+.words {
+  position: relative;
+  z-index: var(--z-content);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  justify-items: start;
+  max-inline-size: 36rem;
+}
+
+[data-site] .words h2 {
+  max-inline-size: 12em;
+}
+
+.words > p {
+  margin-block: 1rem 2rem;
+}
+
+/* The mark, large and nearly dark, lit from its left edge. */
+.figure {
+  position: absolute;
+  inset-block: 0;
+  inset-inline-end: var(--s-gutter);
+  display: grid;
+  place-items: center;
+  pointer-events: none;
+}
+
+.figure :global(.agi-mark) {
+  inline-size: clamp(20rem, 32vw, 29rem);
+  max-inline-size: none;
+  block-size: auto;
+  filter: grayscale(1) brightness(0.9) contrast(1.35);
+  opacity: 0.5;
+  mask-image: linear-gradient(
+    105deg,
+    black 12%,
+    color-mix(in srgb, black 42%, transparent) 52%,
+    transparent 88%
+  );
+}
+
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .figure :global(.agi-mark) {
+      animation: mark-rise linear both;
+      animation-timeline: view();
+      animation-range: entry 0% cover 60%;
+    }
+  }
+}
+
+@keyframes mark-rise {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 22%, 0) scale(1.08);
+  }
+}
+
+/* ---- the field ---- */
+
+.form {
+  inline-size: min(100%, 28rem);
+}
+
+.pill {
+  display: flex;
+  align-items: center;
+  padding: 0.3125rem;
+  border-radius: var(--corner-pill);
+  background: var(--s-chip);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--c-white) 7%, transparent);
+  transition: box-shadow var(--s-quick) linear;
+}
+
+.pill:focus-within {
+  box-shadow: inset 0 0 0 1.5px var(--s-mark);
+}
+
+.pill[data-problem] {
+  box-shadow: inset 0 0 0 1.5px var(--s-danger);
+}
+
+[data-site] .pill input {
+  flex: 1;
+  min-inline-size: 0;
+  min-block-size: 2.75rem;
+  padding: 0 0.75rem 0 1.25rem;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  box-shadow: none;
+  color: var(--s-ink);
+  font: 440 var(--s-t-body)/1.4 var(--s-body);
+}
+
+.pill input::placeholder {
+  color: var(--s-soft);
+}
+
+[data-site] .pill button {
+  flex: none;
+  min-block-size: 2.75rem;
+  padding: 0 1.375rem;
+  border: 0;
+  border-radius: var(--corner-pill);
+  background: var(--s-blue);
+  box-shadow: var(--s-press-edge);
+  color: var(--s-on-blue);
+  font: 560 var(--s-t-small)/1 var(--s-body);
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    background-color var(--s-quick) linear,
+    transform var(--s-quick) var(--s-out);
+}
+
+[data-site] .pill button:active {
+  transform: scale(0.98);
+}
+
+[data-site] .pill button:disabled {
+  cursor: progress;
+  opacity: 0.7;
+}
+
+[data-site] .pill button:focus-visible {
+  outline: 2px solid var(--s-ink);
+  outline-offset: 2px;
+}
+
+.problem {
+  padding-inline: 1.25rem;
+  color: var(--s-danger);
+  font-size: var(--s-t-small);
+}
+
+.problem:not(:empty) {
+  padding-block-start: 0.75rem;
+}
+
+/* What is being agreed to opens beneath the field with the first letter typed. */
+.terms {
+  display: grid;
+  grid-template-rows: 0fr;
+  opacity: 0;
+  transition:
+    grid-template-rows 420ms var(--s-out),
+    opacity 240ms linear;
+}
+
+.terms[data-open] {
+  grid-template-rows: 1fr;
+  opacity: 1;
+}
+
+.terms input {
+  color-scheme: dark;
+}
+
+.terms fieldset {
+  min-inline-size: 0;
+  overflow: hidden;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.agree {
+  display: grid;
+  grid-template-columns: 1.125rem minmax(0, 1fr);
+  gap: 0.75rem;
+  padding: 0.5rem 0.25rem 0.5rem 1.25rem;
+  color: var(--s-text);
+  font-size: var(--s-t-tiny);
+  line-height: 1.5;
+  cursor: pointer;
+}
+
+.agree:first-of-type {
+  padding-block-start: 1.125rem;
+}
+
+.agree input {
+  inline-size: 1.125rem;
+  block-size: 1.125rem;
+  margin: 0;
+  accent-color: var(--c-blue);
+}
+
+.covers {
+  padding: 0.375rem 0.25rem 0.25rem 1.25rem;
+  color: var(--s-soft);
+  font-size: var(--s-t-tiny);
+  line-height: 1.55;
+}
+
+.covers summary {
+  inline-size: fit-content;
+  padding-block: 0.25rem;
+  color: var(--s-text);
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+  cursor: pointer;
+}
+
+.covers p {
+  padding-block: 0.25rem;
+}
+
+.covers a {
+  color: var(--s-link);
+}
+
+.sent {
+  max-inline-size: 28rem;
+  padding: 1.0625rem 1.375rem;
+  border-radius: var(--corner-overlay);
+  background: var(--s-chip);
+  color: var(--s-text);
+  overflow-wrap: anywhere;
+}
+
+.sent strong {
+  color: var(--s-ink);
+  font-weight: 560;
+}
+
+@media (hover: hover) {
+  [data-site] .pill button:hover:not(:disabled) {
+    background: var(--s-blue-press);
+  }
+}
+
+@media (max-width: 899px) {
+  .figure {
+    inset-block: auto -22%;
+    inset-inline-end: -30%;
+  }
+
+  .figure :global(.agi-mark) {
+    opacity: 0.2;
+  }
+}
+
+@media (max-width: 479px) {
+  [data-site] .pill input {
+    padding-inline-start: 1.0625rem;
+  }
+
+  [data-site] .pill button {
+    padding-inline: 1.0625rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .terms {
+    transition: none;
+  }
+}

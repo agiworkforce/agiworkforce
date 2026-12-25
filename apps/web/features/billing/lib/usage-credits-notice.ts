@@ -6,7 +6,7 @@ const USAGE_CREDITS_SCOPE = 'usage_credits';
 const USAGE_CREDITS_NOTICE_SEEN_KEY = 'agi.usage-credits-notice-seen';
 
 export const USAGE_CREDITS_NOTICE_MESSAGE =
-  'Now using usage credits. Your plan limit is reached, so messages are billed to your credits.';
+  'Now using your credits. They pay for what your plan does not include, and once a plan limit is reached.';
 
 export function isUsageCreditsNotice(header: string | null): boolean {
   if (!header) return false;

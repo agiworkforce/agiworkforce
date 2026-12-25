@@ -1,17 +1,10 @@
 import { cookies } from 'next/headers';
 import Link from 'next/link';
 import { getBillingPlanPricing } from '@agiworkforce/types';
-import { Header } from '@shared/components/layout/Header';
 import { AUTH_SIGNUP_PATH } from '@/features/auth/authRoutes';
-import { MarketingFooter } from '@/features/marketing/components/MarketingFooter';
-import {
-  Ledger,
-  Prose,
-  Section,
-  Stack,
-  type LedgerRow,
-} from '@/features/marketing/components/system';
-import { PageHero } from '@/features/marketing/components/pages/surfaces/Shared';
+import { Action } from '@/features/site/components/Action';
+import { EntryPage } from '@/features/site/entry/EntryPage';
+import styles from '@/features/site/entry/ticket.module.css';
 import { CANONICAL_POLICY_ROUTES } from '@/lib/legal-constants';
 import { buildMetadata } from '@/lib/seo/metadata';
 import {
@@ -32,7 +25,7 @@ export const metadata = buildMetadata({
 const PRO = getBillingPlanPricing('premium').label;
 const REWARD = `${REFERRAL_PROGRAM.rewardCredits.toLocaleString('en-US')} bonus credits`;
 
-const OFFER: readonly LedgerRow[] = [
+const OFFER = [
   {
     label: `${PRO} trial`,
     value: `${REFERRAL_PROGRAM.friendTrialDays} days of ${PRO} free, started at checkout with a payment card. Checkout shows the price and the date the trial converts before your card is taken.`,
@@ -49,57 +42,77 @@ const OFFER: readonly LedgerRow[] = [
     label: 'Your friend',
     value: `Can earn ${REWARD} ${REFERRAL_PROGRAM.holdDays} days after that invoice, unless it is refunded or disputed.`,
   },
-];
+] as const;
+
+/** The figures on the stub, each from the programme itself. */
+const STUB = [
+  { figure: REFERRAL_PROGRAM.friendTrialDays, unit: `days of ${PRO}` },
+  { figure: REFERRAL_PROGRAM.rewardCredits.toLocaleString('en-US'), unit: 'bonus credits' },
+] as const;
 
 export default async function ReferralWelcomePage() {
   const invited =
     normalizeReferralCode((await cookies()).get(REFERRAL_ATTRIBUTION_COOKIE)?.value) !== null;
-  const terms = {
-    href: CANONICAL_POLICY_ROUTES.referralTerms,
-    label: 'Referral terms',
-    variant: 'secondary' as const,
-  };
+  const terms = (
+    <Action href={CANONICAL_POLICY_ROUTES.referralTerms} kind="line">
+      Referral terms
+    </Action>
+  );
 
   return (
-    <div data-design="agi" className="agi-ds-page">
-      <Header />
-      <main id="main-content">
-        {invited ? (
-          <PageHero
-            id="agi-referral-welcome-title"
-            eyebrow="Invitation"
-            title="A friend invited you to AGI."
-            lede={`Create your account in this browser within ${REFERRAL_PROGRAM.attributionDays} days to accept. Your ${PRO} trial is ready as soon as paid upgrades are open to your account.`}
-            ctas={[{ href: AUTH_SIGNUP_PATH, label: 'Create your account' }, terms]}
-          />
-        ) : (
-          <PageHero
-            id="agi-referral-welcome-title"
-            eyebrow="Invitation"
-            title="Your invite did not reach this browser."
-            lede="Open the invite link again in this browser, with cookies allowed, then create your account here."
-            ctas={[terms]}
-          />
-        )}
+    <EntryPage>
+      <div className={styles['cast']}>
+        <section
+          className={styles['ticket']}
+          data-spent={!invited || undefined}
+          aria-labelledby="agi-referral-welcome-title"
+        >
+          <div className={styles['words']}>
+            <p className={styles['kind']}>Invitation</p>
+            <h1 className="s-h1" id="agi-referral-welcome-title">
+              {invited ? 'A friend invited you to AGI.' : 'Your invite did not reach this browser.'}
+            </h1>
+            <p className="s-lead">
+              {invited
+                ? `Create your account in this browser within ${REFERRAL_PROGRAM.attributionDays} days to accept. Your ${PRO} trial is ready as soon as paid upgrades are open to your account.`
+                : 'Open the invite link again in this browser, with cookies allowed, then create your account here.'}
+            </p>
+            <div className="s-actions">
+              {invited ? <Action href={AUTH_SIGNUP_PATH}>Create your account</Action> : null}
+              {terms}
+            </div>
+          </div>
+          <div className={styles['stub']} aria-hidden="true">
+            {STUB.map((part) => (
+              <p key={part.unit}>
+                <strong>{part.figure}</strong> {part.unit}
+              </p>
+            ))}
+          </div>
+        </section>
+      </div>
 
-        <Section id="offer" labelledBy="agi-referral-offer-title" rule>
-          <Stack gap="loose">
-            <h2 className="agi-ds-h2" id="agi-referral-offer-title">
-              What the invite includes.
-            </h2>
-            <Ledger caption="What the invite includes" rows={OFFER} />
-            <Prose size="sm">
-              The trial converts into a paid {PRO} subscription unless you cancel, and invites are
-              for new accounts only. The{' '}
-              <Link href={CANONICAL_POLICY_ROUTES.referralTerms} className="agi-ds-link">
-                referral program terms
-              </Link>{' '}
-              apply.
-            </Prose>
-          </Stack>
-        </Section>
-      </main>
-      <MarketingFooter />
-    </div>
+      <section className={styles['offer']} aria-labelledby="agi-referral-offer-title">
+        <h2 className="s-h2" id="agi-referral-offer-title">
+          What the invite includes.
+        </h2>
+        <dl>
+          {OFFER.map((row) => (
+            <div key={row.label}>
+              <dt>{row.label}</dt>
+              <dd>{row.value}</dd>
+            </div>
+          ))}
+        </dl>
+        <p className="s-small">
+          The trial converts into a paid {PRO} subscription unless you cancel, and invites are for
+          new accounts only. The{' '}
+          <Link href={CANONICAL_POLICY_ROUTES.referralTerms} className="s-link">
+            referral program terms
+          </Link>{' '}
+          apply.
+        </p>
+      </section>
+    </EntryPage>
   );
 }

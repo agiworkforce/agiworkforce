@@ -16,7 +16,7 @@ revision: "f51d16e747"
 ---
 # F092-07 Durable runs and recovery
 
-On our servers, each Cloud agent turn is saved as a run with its ordered events, tool and model results, approval checkpoints and (in Work mode) a plan. The turn runs in a durable workflow, so it can outlive the connection. A sweep every 15 minutes ends runs whose worker has gone, marking them failed or cancelled with a reason.
+On our servers, each Cloud agent turn is saved as a run with its ordered events, tool and model results, approval checkpoints and (for a multi-step task) a plan. The turn runs in a durable workflow, so it can outlive the connection. A sweep every 15 minutes ends runs whose worker has gone, marking them failed or cancelled with a reason.
 
 Area: [92. Tool-calling and agent-loop components](README.md). Requirement items: [S92.08](../../10-requirements/capabilities/092-tool-calling-and-agent-loop-components.md#s9208), [S92.22](../../10-requirements/capabilities/092-tool-calling-and-agent-loop-components.md#s9222), [S92.23](../../10-requirements/capabilities/092-tool-calling-and-agent-loop-components.md#s9223), [S92.25](../../10-requirements/capabilities/092-tool-calling-and-agent-loop-components.md#s9225), [S92.30](../../10-requirements/capabilities/092-tool-calling-and-agent-loop-components.md#s9230).
 
@@ -41,7 +41,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 
 **Why it exists.** A long agent task must not die when a tab closes, a phone loses signal or a server invocation ends. Events are stored by sequence number so Web, Desktop and Mobile can reconnect and replay the same activity. (apps/web/db/neon/0061_cloud_agent_runs.sql:1-7) Operation receipts stop a retried step from repeating a paid or changing action. (apps/web/db/neon/0063_cloud_agent_execution_operations.sql:1-7)
 
-**Who uses it.** A person using Cloud (managed) agent turns in chat or Work mode on the web app, and the other apps that follow a run through the shared run client. Engineers and support read the tables when a run looks stuck. (packages/contracts/cloud-contracts/src/managed-cloud-agent-runs-client.ts:528; apps/web/lib/hooks/useChatStream.ts:3095)
+**Who uses it.** A person using Cloud (managed) agent turns in chat or for a multi-step task on the web app, and the other apps that follow a run through the shared run client. Engineers and support read the tables when a run looks stuck. (packages/contracts/cloud-contracts/src/managed-cloud-agent-runs-client.ts:528; apps/web/lib/hooks/useChatStream.ts:3095)
 
 **Problems it solves**
 
@@ -79,7 +79,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 
 1. 1. The person sends an agent turn; the server creates the run row keyed by the request idempotency key (apps/web/app/api/llm/v1/chat/completions/route.ts:899-901; apps/web/db/neon/0061_cloud_agent_runs.sql:23-25).
 2. 2. The server starts the durable workflow and waits for its first event; if that fails it falls back to a request-scoped stream (route.ts:946-1018).
-3. 3. In Work mode a plan row is opened first (apps/web/lib/workflows/cloud-agent-workflow.ts:74-76).
+3. 3. For a multi-step task a plan row is opened first (apps/web/lib/workflows/cloud-agent-workflow.ts:74-76).
 4. 4. Each model call and tool call is claimed, run and stored as an operation receipt; events are appended in order (apps/web/lib/workflows/cloud-agent-operation-executor.ts:238-338).
 5. 5. If the connection drops, the client calls the run endpoint with the last event number and replays what it missed (apps/web/app/api/llm/v1/chat/completions/runs/[runId]/route.ts:50-58).
 6. 6. If the turn needs approval, a checkpoint is saved and the run waits; the workflow continues in a new invocation when a turn passes the invocation limit (apps/web/lib/workflows/cloud-agent-workflow.ts:81-85).
@@ -110,7 +110,7 @@ From reading the code. Not a test result.
 - Durable workflow loop that continues in new invocations until the turn settles (apps/web/lib/workflows/cloud-agent-workflow.ts:77-91).
 - Reaper: runs in states queued, planning, running, resuming idle for 1100 seconds (800 s invocation limit + 300 s lease) go to failed, or cancelled if a stop was requested; also cancels the workflow run; batches of 200, up to 25 batches, 240 s budget (apps/web/lib/services/cloud-agent-run-reaper.ts:13-18, 28, 110-125; apps/web/lib/deadline-policy.ts:16; apps/web/lib/services/cloud-agent-execution-service.ts:23).
 - Cron route with secret check, scheduled at minutes 10, 25, 40, 55 of each hour (apps/web/app/api/cron/reap-agent-runs/route.ts:13-31; vercel.json:70-71).
-- Work plan row opened for Work mode runs and settled at the end (apps/web/lib/workflows/steps/work-plan-steps.ts:18-65).
+- Work plan row opened for multi-step task runs and settled at the end (apps/web/lib/workflows/steps/work-plan-steps.ts:18-65).
 
 **Incomplete**
 
@@ -147,7 +147,7 @@ From reading the code. Not a test result.
 4. A completed operation replayed with the same key returns the stored result and does not run the tool again.
 5. A second approval checkpoint can be saved for the same run only after the first is resolved (one active per run).
 6. With AGI_DURABLE_INITIAL_TURNS set to off, a turn still answers but runs request-scoped.
-7. Work mode run ends with its plan row settled (completed, failed or cancelled).
+7. A multi-step task ends with its plan row settled (completed, failed or cancelled).
 
 **Inferred requirements** (not stated anywhere; reasoned from the code or from competitor parity)
 
@@ -298,7 +298,7 @@ What has actually been seen by a person is in the Status table above. This secti
 
 ## 10. Gaps and dependencies
 
-- **Plan steps are not stored or updated while a run proceeds; only an empty plan and its final status are written.** Affects: Web Work mode; any app that would read the stored plan. Evidence: apps/web/lib/workflows/steps/work-plan-steps.ts:29-36; apps/web/lib/services/work-plan-service.ts:365-370. Work needed: Write steps and status changes from the tool loop; add tests.
+- **Plan steps are not stored or updated while a run proceeds; only an empty plan and its final status are written.** Affects: Web tasks; any app that would read the stored plan. Evidence: apps/web/lib/workflows/steps/work-plan-steps.ts:29-36; apps/web/lib/services/work-plan-service.ts:365-370. Work needed: Write steps and status changes from the tool loop; add tests.
 - **Migration for plan tables is marked not yet applied in its header; applied state unknown.** Affects: Production Work runs. Evidence: apps/web/db/neon/0237_work_plans.sql:3. Work needed: Check migration status (pnpm db:migrate -- status) and update the header or apply.
 - **No run-level lease or 'abandoned' state; the brief wording does not match the schema.** Affects: Engineers and testers reading the brief. Evidence: apps/web/db/neon/0061_cloud_agent_runs.sql:17-22; cloud-agent-run-reaper.ts:112. Work needed: Correct the brief wording or add the field.
 - **Client reconnection is not shown to be complete on each app; only the presence of followRun is established.** Affects: Desktop, Mobile, Chrome, VS Code. Evidence: apps/desktop/src/runtime/CloudRuntime.ts:700; apps/mobile/services/streaming.ts:478. Work needed: Drive each app through a dropped connection and record results.

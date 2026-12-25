@@ -1,0 +1,125 @@
+.reader {
+  display: grid;
+  gap: 3rem;
+}
+
+.reader table {
+  inline-size: 100%;
+  border-collapse: collapse;
+  table-layout: fixed;
+  font-size: var(--s-t-small);
+  line-height: 1.5;
+}
+
+.reader caption {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+.reader :is(th, td) {
+  padding: 0.75rem 1.5rem 0.75rem 0;
+  border-block-end: 1px solid var(--s-line);
+  text-align: start;
+  vertical-align: top;
+  overflow-wrap: anywhere;
+}
+
+.reader tr:first-child > * {
+  border-block-start: 1px solid var(--s-line);
+}
+
+.reader th {
+  inline-size: 28%;
+  color: var(--s-soft);
+  font-weight: 460;
+}
+
+.reader td {
+  color: var(--s-ink);
+  font-family: var(--s-code);
+  font-variant-ligatures: none;
+}
+
+.reader td[data-empty] {
+  color: var(--s-soft);
+  font-family: var(--s-body);
+}
+
+@media (hover: hover) {
+  .reader tr {
+    transition: background-color var(--s-quick) linear;
+  }
+
+  .reader tr:hover {
+    background: var(--s-mist);
+  }
+}
+
+.name {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem 1.5rem;
+  color: var(--s-ink);
+  font: 460 var(--s-t-small) / 1.5 var(--s-code);
+  font-variant-ligatures: none;
+  overflow-wrap: anywhere;
+}
+
+.file ol {
+  display: grid;
+  gap: 1.25rem;
+  margin-block-start: 1rem;
+  padding: 1.5rem clamp(1rem, 0.5rem + 2vw, 1.75rem) 1.5rem clamp(2.75rem, 2rem + 2vw, 3.5rem);
+  border: 1px solid var(--s-line);
+  border-radius: var(--s-r-window);
+  background: var(--s-mist);
+  list-style: decimal;
+}
+
+.file li::marker {
+  color: var(--s-soft);
+  font: 460 var(--s-t-tiny) / 1.6 var(--s-code);
+  font-variant-ligatures: none;
+}
+
+.file code,
+.query pre {
+  font: 440 var(--s-t-tiny) / 1.7 var(--s-code);
+  font-variant-ligatures: none;
+  word-break: break-all;
+}
+
+.query {
+  display: grid;
+  gap: 1rem;
+  justify-items: start;
+}
+
+.query pre {
+  margin: 0;
+  color: var(--s-ink);
+  font-size: var(--s-t-small);
+  white-space: pre-wrap;
+}
+
+@media (max-width: 47.99rem) {
+  .reader :is(tr, th, td) {
+    display: block;
+    inline-size: auto;
+  }
+
+  .reader tr {
+    padding-block: 0.75rem;
+    border-block-end: 1px solid var(--s-line);
+  }
+
+  .reader tbody tr :is(th, td) {
+    padding: 0.125rem 0;
+    border: 0;
+  }
+}

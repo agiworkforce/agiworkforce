@@ -5,6 +5,7 @@ import {
   PLUGIN_MARKETPLACE_MAX_MANIFEST_BYTES,
   PLUGIN_MARKETPLACE_MAX_PLUGINS,
 } from '@agiworkforce/cloud-contracts';
+import { formatBytes } from '@agiworkforce/utils/format';
 import { parseMarketplaceAllowlist } from '@/lib/services/plugin-dependencies';
 import {
   AGI_CLI_PLUGIN_INSTALL_COMMAND,
@@ -260,13 +261,13 @@ export async function fetchClaudeMarketplace(
   const declaredLength = Number(response.headers.get('content-length'));
   if (Number.isFinite(declaredLength) && declaredLength > PLUGIN_MARKETPLACE_MAX_MANIFEST_BYTES) {
     throw new ClaudeMarketplaceFetchError(
-      `${marketplace.name} manifest is larger than ${PLUGIN_MARKETPLACE_MAX_MANIFEST_BYTES} bytes.`,
+      `${marketplace.name} manifest is larger than ${formatBytes(PLUGIN_MARKETPLACE_MAX_MANIFEST_BYTES, 0)}.`,
     );
   }
   const rawText = await response.text();
   if (rawText.length > PLUGIN_MARKETPLACE_MAX_MANIFEST_BYTES) {
     throw new ClaudeMarketplaceFetchError(
-      `${marketplace.name} manifest is larger than ${PLUGIN_MARKETPLACE_MAX_MANIFEST_BYTES} bytes.`,
+      `${marketplace.name} manifest is larger than ${formatBytes(PLUGIN_MARKETPLACE_MAX_MANIFEST_BYTES, 0)}.`,
     );
   }
   let json: unknown;

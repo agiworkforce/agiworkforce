@@ -174,6 +174,12 @@ export function PluginsList({
       ...(adapter.openSettings
         ? { onEdit: (row: PluginsRow) => void adapter.openSettings?.(row.section, row.id) }
         : {}),
+      ...(adapter.deleteEntry
+        ? {
+            onDelete: (row: PluginsRow) =>
+              void run(row, () => adapter.deleteEntry?.(row.section, row.id)),
+          }
+        : {}),
     }),
     [adapter, onOpenEntry, run],
   );

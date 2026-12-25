@@ -19,6 +19,8 @@ mod account_host;
 mod account_service;
 mod account_uploads;
 pub mod acp;
+mod acp_options;
+mod acp_trust;
 mod attachment_recovery;
 mod cloud_projects;
 mod cloud_threads;
@@ -41,6 +43,7 @@ mod workspace_terminal;
 mod worktree_apply;
 
 pub use account_host::CliAccountHost;
+pub use acp_trust::CliFolderTrust;
 pub use developer_host::CliDeveloperSessionHost;
 
 pub use agiworkforce_app_server::{run_developer_session_websocket, WebSocketSecurity};
@@ -73,9 +76,18 @@ pub async fn run_developer_session_stdio(
     tokio::select! {
         served = agiworkforce_app_server::run_developer_session_stdio(host, capabilities) => served,
         Ok(()) = termination_requested() => {
-            terminated_host.shutdown().await.map_err(anyhow::Error::new)
+            terminated_host.shutdown().await.map_err(anyhow::Error::new)?;
+            end_terminated_process()
         }
     }
+}
+
+/// End now that the host has shut down. Returning would wait for the read of
+/// stdin that is still open, which ends only when the client closes it, and a
+/// client that sent SIGTERM may be waiting for this process instead.
+fn end_terminated_process() -> ! {
+    crate::end_process_cleanly();
+    std::process::exit(0)
 }
 
 /// SIGTERM ends the server the way stdin closing does, through the host's
@@ -94,10 +106,34 @@ async fn termination_requested() -> std::io::Result<()> {
 
 /// Serve the Agent Client Protocol on stdio until the editor closes stdin.
 /// Stdout is the protocol channel for the life of the process, as for the
-/// stdio app-server.
-pub async fn run_acp_stdio(host: Arc<dyn DeveloperSessionHost>) -> Result<()> {
+/// stdio app-server. `offers_bypass` is whether this process was started
+/// allowed to skip permissions; only then may an editor choose that mode.
+/// SIGTERM ends it the same way: an editor stops an agent with that signal.
+pub async fn run_acp_stdio(
+    host: Arc<dyn DeveloperSessionHost>,
+    offers_bypass: bool,
+    folder: CliFolderTrust,
+) -> Result<()> {
     crate::output::claim_stdout_for_protocol();
-    acp::serve_acp(tokio::io::stdin(), tokio::io::stdout(), host).await
+    let terminated = std::sync::atomic::AtomicBool::new(false);
+    acp::serve_acp(
+        tokio::io::stdin(),
+        tokio::io::stdout(),
+        host,
+        offers_bypass,
+        Arc::new(folder),
+        async {
+            if termination_requested().await.is_err() {
+                std::future::pending::<()>().await;
+            }
+            terminated.store(true, std::sync::atomic::Ordering::SeqCst);
+        },
+    )
+    .await?;
+    if terminated.load(std::sync::atomic::Ordering::SeqCst) {
+        end_terminated_process();
+    }
+    Ok(())
 }
 
 const MCP_SERVER_CACHE_TTL_MS: u64 = 3_600_000;

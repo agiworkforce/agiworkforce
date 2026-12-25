@@ -31,7 +31,7 @@ For the long-form PRD, serial surface order, per-surface release bars, and decis
 
 ## Product Definition
 
-Product and company names come from `packages/contracts/types/src/product-names.ts`: `PRODUCT_NAMES` holds the app names (AGI Chat, AGI Code, AGI Desktop, AGI Mobile, AGI CLI, AGI Extension, AGI Work; D-2026-12-02-15), `PRODUCT_COPYRIGHT_NAME` is the family name AGI, `PRODUCT_BRAND` (AGIWORKFORCE) is the website wordmark, and `COMPANY_SITE_NAME` (the company and the site) is AGI Workforce. Prose here that says "AGI" means the product. The repo, packages and crates use `agiworkforce`.
+Product and company names come from `packages/contracts/types/src/product-names.ts`: `PRODUCT_NAMES` holds the app names (AGI Chat, AGI Code, AGI Desktop, AGI Mobile, AGI CLI, AGI Extension; D-2026-12-02-15), `PRODUCT_COPYRIGHT_NAME` is the family name AGI, `PRODUCT_BRAND` (AGIWORKFORCE) is the website wordmark, and `COMPANY_SITE_NAME` (the company and the site) is AGI Workforce. Prose here that says "AGI" means the product. The repo, packages and crates use `agiworkforce`.
 
 AGI is a leading AI application suite across six first-class surfaces:
 
@@ -147,7 +147,7 @@ is not recorded it is listed under "Open founder questions", not inferred.
 ### Free-first motion
 
 - Free is open to every signed-in account with no invitation and no end date, like ChatGPT Free
-  (D-2026-12-01-01). It stays more generous than Basic until 2027-01-01, because Free exists so
+  (D-2026-12-01-01). It stays at least as generous as Premium until 2027-01-01, because Free exists so
   people can test the product and stay (D-2026-12-02-05).
 - No subscription is sold before 2027-01-01 (R-07). Until the founder opens purchasing, paid
   plans are reached only through the upgrade waitlist or an access code (Paid Acquisition Gate
@@ -202,7 +202,7 @@ is not recorded it is listed under "Open founder questions", not inferred.
   advertised until infrastructure, agreements and code support it (D-2026-11-30-05).
 - Enterprise single sign-on needs paid always-on infrastructure, so D-2026-12-01-12 makes it Coming soon on every surface
   and refused by the server: implemented on Web (`packages/contracts/types/src/sso-release.ts`,
-  `apps/web/lib/server/sso/sso-route-guard.ts`, the `/enterprise` and `/business` pages; CX-012).
+  `apps/web/lib/server/sso/sso-route-guard.ts`, the `/enterprise` page; CX-012).
 - No public enterprise claim is made before organization policy, audit logs, support workflow,
   usage ledger, cost snapshots, managed-credit controls and release-fix traceability exist
   (`docs/decisions/README.md` decision 13). The full launch list is "Enterprise Path" in
@@ -444,22 +444,22 @@ Billing and Usage must include plan, adjust plan, Stripe/payment link, invoices,
 
 Billing plan lock (founder decision, 2026-07-18; plans renamed on 2026-11-08,
 Pro to Premium, Max 5x to Max and Max 20x to Ultra, and on 2026-12-12 the internal
-ids followed: `pro` to `premium` and `max_15x` to `ultra`):
+ids followed: `pro` to `premium` and `max_15x` to `ultra`; Basic removed on
+2026-12-24, D-2026-12-24-05):
 
 | Plan       | Public price                     | Public usage position              | Projects | Custom MCP | Managed developer surfaces | Image generation | Video generation | Shared controls |
 | ---------- | -------------------------------- | ---------------------------------- | -------- | ---------- | -------------------------- | ---------------- | ---------------- | --------------- |
-| Free       | Free                             | More than Basic until 2027-01-01   | 5        | 1          | Chrome (Cloud chat)        | No               | No               | No              |
-| Basic      | $8/month                         | Base paid usage                    | 5        | 5          | No                         | Yes              | No               | No              |
-| Premium    | $20/month                        | More usage than Basic              | 25       | 25         | CLI, Chrome, VS Code       | Yes              | No               | No              |
+| Free       | Free                             | Set high until 2027-01-01          | 5        | 1          | Chrome (Cloud chat)        | No               | No               | No              |
+| Premium    | $20/month                        | Base paid usage                    | 25       | 25         | CLI, Chrome, VS Code       | Yes              | No               | No              |
 | Max        | $100/month                       | 5x Premium                         | No limit | No limit   | CLI, Chrome, VS Code       | Yes              | No               | No              |
 | Ultra      | $200/month                       | No session cap, 10x Premium weekly | No limit | No limit   | CLI, Chrome, VS Code       | Yes              | Yes              | No              |
 | Team       | $25/seat/month or $240/seat/year | Same as Premium per seat           | 25       | 25         | CLI, Chrome, VS Code       | Yes              | No               | Yes             |
 | Enterprise | Contract                         | Contract                           | Contract | Contract   | Contract                   | Yes              | Yes              | Yes             |
 
-Free's usage position follows D-2026-12-02-05: Free stays more generous than
-Basic until the plan numbers are revised before checkout opens, and its short window is 24 hours instead of five (D-2026-12-01-02).
-Basic includes image generation, 10 images a day, and Free includes none
-(D-2026-12-01-05). The Free row's Projects and Managed developer surfaces cells
+Free's usage position follows D-2026-12-02-05: Free's allowance stays
+high until the plan numbers are revised before checkout opens, and its short window is 24 hours instead of five (D-2026-12-01-02).
+Images and Deep Research start at Premium, and Free includes none
+(D-2026-12-01-05, D-2026-12-24-05). The Free row's Projects and Managed developer surfaces cells
 supersede the 2026-07-18 lock (E34 and E35 in
 `docs/decisions/2026-12-04-engineering-decisions.md`): Free has 5 projects and
 Chrome Cloud chat, as the billing catalog enforces, because the leaders' Free
@@ -467,8 +467,8 @@ plans have projects and no surface is held back for paid plans. What Free gets
 on each surface is `docs/product/commercial.md`, "Free On Each Surface". The catalog counts Chrome as Cloud chat on every plan (`managed_chat`),
 with only the CLI and VS Code behind Premium (`developer_surfaces`). The other
 rows keep the 2026-07-18 lock in those two columns, although the catalog gives
-every paid plan no set project limit and Basic Chrome Cloud chat; which is
-intended is an open owner question (the project count is also asked in
+every paid plan no set project limit; which is intended is an open owner
+question (also asked in
 `knowledge-base/10-requirements/open-product-choices.md`, Projects).
 
 Entitlements (owner decision 2026-10-22, connectors superseded by D-2026-12-07-04):
@@ -482,7 +482,7 @@ The owner is `BILLING_PLAN_CAPABILITY_TIERS` in
 Connectors stay "coming soon" on every plan until `CONNECTOR_RELEASE_STATE` in
 `packages/contracts/types/src/connector-release.ts` is `released`.
 
-Basic, Premium, Max and Ultra are billed monthly only; Team is billed monthly
+Premium, Max and Ultra are billed monthly only; Team is billed monthly
 or yearly (founder decision 2026-09-27, D-2026-09-27-01 in
 `docs/decisions/2026-09-27-founder-decisions.md`).
 
@@ -548,11 +548,10 @@ on Web remain waitlist/access-code gated. Mobile v1 sells nothing in the app:
 turned on it carries no waitlist or access code (owner decision 2026-10-19,
 `audit/registers/mobile-store-feature-justification.md` O2). Existing paid
 entitlements resolve on Mobile and Desktop, although those clients are not
-publicly obtainable until their verified releases are published. Free and Basic do not include managed-cloud
-CLI or VS Code access, and Free includes Chrome Cloud chat (E35; Basic's Chrome
-access is an open owner question); Local/BYOK developer use remains available
+publicly obtainable until their verified releases are published. Free does not include managed-cloud
+CLI or VS Code access, and it includes Chrome Cloud chat (E35); Local/BYOK developer use remains available
 inside its separate trust boundary. Skills and chat tools remain available in
-Free chat, while AGI Work and managed developer surfaces need Premium or a higher plan.
+Free chat, while multi-step tasks and managed developer surfaces need Premium or a higher plan.
 
 The billing catalog supports global acquisition with configured localized
 amounts and USD fallback, but the catalog does not open purchasing. The Website
@@ -561,13 +560,14 @@ options; it never trusts a browser-supplied currency. The same
 waitlist/access-code policy gates every supported country until the founder
 opens self-serve paid acquisition.
 
-Paid usage is enforced as overlapping billing-period, rolling seven-day, rolling five-hour, and flagship rolling-week windows. Each paid plan's five-hour allowance is half its weekly allowance, Ultra (`max_15x`) has no five-hour cap (D-2026-12-01-02), and proprietary models may use at most half of each week on every paid plan (D-2026-12-01-08). Free has a rolling 24-hour window in place of five hours: it may use 75% of its month in any 24 hours and 90% in any week (D-2026-12-01-02). The owner of these numbers is `packages/contracts/types/src/managed-usage-limits.ts`. These are spend windows, not seven daily buckets: usage ages out from its original transaction timestamp. Rolling spend windows warn at 80% and hard-stop at 100%; there is no downgrade or 150% financial grace band. The server-owned reservation includes the estimated in-flight request before provider work and serializes concurrent reservations for one tenant.
+Paid usage is enforced as overlapping billing-period, rolling seven-day, rolling five-hour, and flagship rolling-week windows. Each paid plan's five-hour allowance is half its weekly allowance, Ultra (`max_15x`) has no five-hour cap (D-2026-12-01-02), and proprietary models may use at most half of each week on every paid plan (D-2026-12-01-08). Free has a rolling 24-hour window in place of five hours. Until 2027-01-01 it may use 75% of its month in any 24 hours and 90% in any week (D-2026-12-01-02); from then on every Free window is a fifth of Premium's (D-2026-12-24-06). The owner of these numbers is `packages/contracts/types/src/managed-usage-limits.ts`. These are spend windows, not seven daily buckets: usage ages out from its original transaction timestamp. Rolling spend windows warn at 80% and hard-stop at 100%; there is no downgrade or 150% financial grace band. The server-owned reservation includes the estimated in-flight request before provider work and serializes concurrent reservations for one tenant.
 
 An immediate tier upgrade starts a new billing period that day: Stripe charges the new plan's price less a credit for the unused time on the old one. A seat increase keeps the renewal date, and its preview and charge share one signed proration timestamp (`planChangeAnchor` in `apps/web/lib/server/stripe-plan-change.ts`). AGI carries already-consumed billing-period and rolling-window usage into the higher plan; usage never resets on upgrade, and purchased top-ups remain separate. If payment is incomplete or fails, the old plan and its counters remain active until the canonical paid webhook provisions the upgrade.
 
-Top-ups are available only to active Stripe-billed paid plans through the same
-gated commercial policy. They are whole-dollar purchases at 50 public top-up
-units per $1, with a $20 minimum, a $1,000 maximum per purchase and $2,000 a
+Top-ups are available to paid plans billed by Stripe, Apple or Google and, once
+released, to Free, through the same gated commercial policy
+(`docs/architecture/credits.md`). They are whole-dollar purchases at 80 credits
+per $1, with a $10 minimum, a $1,000 maximum per purchase and $2,000 a
 day (`packages/contracts/types/src/billing-topups.ts`). Stripe
 Checkout shows and collects tax separately; the managed-usage ledger receives
 only the pre-tax purchased balance. Unused purchased balance carries across

@@ -349,21 +349,15 @@ describe('resolveAutoRoute', () => {
     );
   });
 
-  it('gives basic the priced economy pool its subscription buys, not the free pool', () => {
-    const args = {
-      selection: 'auto-balanced',
-      taskType: 'reasoning',
-      trustMode: 'managed_cloud',
-    } as const;
-    const asBasic = resolveAutoRoute({ ...args, subscriptionTier: 'basic' });
-    const asFree = resolveAutoRoute({ ...args, subscriptionTier: 'free' });
-
-    expect(asBasic.status).toBe('selected');
-    expect(asFree.status).toBe('selected');
-    if (asBasic.status !== 'selected' || asFree.status !== 'selected') return;
-    expect(asBasic.modelKey).toBe(REASONING_ECONOMY_MODEL_ID);
-    expect(asFree.modelKey).toBe(FREE_MODEL_ID);
-  });
+  it.each(['reasoning', 'simple_chat', 'coding'] as const)(
+    'routes an account still on the removed Basic plan exactly as Free for %s',
+    (taskType) => {
+      const args = { selection: 'auto-balanced', taskType, trustMode: 'managed_cloud' } as const;
+      expect(resolveAutoRoute({ ...args, subscriptionTier: 'basic' })).toEqual(
+        resolveAutoRoute({ ...args, subscriptionTier: 'free' }),
+      );
+    },
+  );
 
   it('refuses a retired plan spelling instead of routing it as any tier', () => {
     const args = {
@@ -406,12 +400,12 @@ describe('resolveAutoRoute', () => {
     expect(FREE_MODEL_ID).not.toBe(REASONING_ECONOMY_MODEL_ID);
   });
 
-  it('never resolves a flagship model for pro or basic (flagship is max/enterprise only)', () => {
+  it('never resolves a flagship model for Premium or Team (flagship is max/enterprise only)', () => {
     const flagship = new Set(
       getAllowedModelsForTier('flagship_additions').map((id) => id.toLowerCase()),
     );
     expect(flagship.size).toBeGreaterThan(0);
-    for (const subscriptionTier of ['premium', 'basic'] as const) {
+    for (const subscriptionTier of ['premium', 'team'] as const) {
       for (const selection of ['auto', 'auto-balanced', 'auto-max'] as const) {
         for (const taskType of ['reasoning', 'coding', 'chat'] as const) {
           const result = resolveAutoRoute({
@@ -856,7 +850,7 @@ describe('resolveAutoRoute session capability admission (capability-handshake in
 
 describe('resolveAutoRoute tier slot admission', () => {
   it('refuses an explicit flagship selection on tiers whose allowed slots exclude it', () => {
-    for (const subscriptionTier of ['free', 'basic', 'premium'] as const) {
+    for (const subscriptionTier of ['free', 'premium'] as const) {
       const result = resolveAutoRoute({
         selection: FLAGSHIP_CODING_MODEL_ID,
         taskType: 'coding',
@@ -948,9 +942,9 @@ describe('resolveAutoRoute plan admission for models in no tier-gated slot', () 
       .flat()
       .map((slotId) => autoPolicy.slots[slotId]?.modelKey),
   );
-  const PLANS = ['free', 'basic', 'premium', 'max'] as const;
+  const PLANS = ['free', 'premium', 'max'] as const;
   const TABLE_FLOORS = [
-    { table: 'economy', floor: 'basic' },
+    { table: 'economy', floor: 'premium' },
     { table: 'premium_additions', floor: 'premium' },
     { table: 'flagship_additions', floor: 'max' },
   ] as const;

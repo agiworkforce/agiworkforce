@@ -181,7 +181,7 @@ updated from time to time consistent with the DPA's own change process.
    at `/sla`. As of this draft, the Enterprise target is a 4-hour first
    response by priority email.
 2. **What this is, and is not.** **Needs lawyer review.** As published on
-   `/sla`, these are targets AGI is building toward, not automated,
+   `/sla`, these are response commitments held as policy, not automated,
    credit-bearing service level commitments: there is no automated
    measurement of response time and no automated service-credit process
    today. This MSA does not create a service-credit obligation. If Customer
@@ -203,8 +203,10 @@ updated from time to time consistent with the DPA's own change process.
    correspondence; `/trust` carries the current, dated posture and is the
    source both Parties should rely on at signature.
 2. AGI's primary database and sign-in service for Managed Cloud are in the
-   United States, and Annex III to the DPA gives the region of each other
-   provider, several of them Global edge. AGI does not offer a regional or
+   United States. From the day of the move in D-2026-12-25-02, AGI runs the
+   database itself on one server, with the limits DPA Annex II states. Annex III
+   to the DPA gives the region of each other
+   provider, some of them Global edge. AGI does not offer a regional or
    in-country storage option, and does not commit to data residency outside
    the United States, as of this draft. Inference is a
    separate step. AGI's routing policy sends each request to a provider that

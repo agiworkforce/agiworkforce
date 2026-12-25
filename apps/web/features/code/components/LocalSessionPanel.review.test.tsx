@@ -1,4 +1,5 @@
 import { act, render, screen, waitFor, within } from '@testing-library/react';
+import { hostBridgeStub } from '@/test/host-bridge-stub';
 import { emitAppCommand } from '@shared/lib/app-commands';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -178,6 +179,39 @@ describe('LocalSessionPanel review pane', () => {
       expect(screen.queryByRole('complementary', { name: 'Files' })).not.toBeInTheDocument(),
     );
     expect(screen.getByRole('button', { name: 'Files' })).toHaveAttribute('aria-pressed', 'false');
+  });
+
+  it('shows and hides the changes of the session from the public window Show Changes command', async () => {
+    const setPaneState = vi.fn();
+    window.agiHost = hostBridgeStub({ setPaneState });
+    const view = render(
+      <LocalSessionPanel
+        session={session}
+        group={{ name: 'qa-project', branch: 'main', sessions: [session] }}
+        runtimeModels={runtime}
+        verbose={false}
+        onClose={vi.fn()}
+      />,
+    );
+    const button = screen.getByRole('button', { name: 'Changes' });
+    expect(button).toHaveAttribute('aria-pressed', 'false');
+    expect(setPaneState).toHaveBeenCalledWith('changes', { available: true, open: false });
+    expect(setPaneState).toHaveBeenCalledWith('files', { available: true, open: false });
+
+    act(() => {
+      emitAppCommand('toggle-changes');
+    });
+    await waitFor(() => expect(button).toHaveAttribute('aria-pressed', 'true'));
+    expect(setPaneState).toHaveBeenCalledWith('changes', { available: true, open: true });
+
+    act(() => {
+      emitAppCommand('toggle-changes');
+    });
+    await waitFor(() => expect(button).toHaveAttribute('aria-pressed', 'false'));
+
+    view.unmount();
+    expect(setPaneState).toHaveBeenCalledWith('changes', { available: false, open: false });
+    delete window.agiHost;
   });
 
   it('opens the files panel on Cmd+P with the cursor in the file search, and swaps it for the review pane', async () => {

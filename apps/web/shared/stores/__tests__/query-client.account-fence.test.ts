@@ -40,6 +40,9 @@ afterEach(() => {
   document.cookie = '__session=; Max-Age=0; path=/';
 });
 
+/** A change that asks to be repeated, which the fence must stop when the account changes. */
+const RETRIED = { retry: 1, retryDelay: 1000 };
+
 describe('mutations across an account change', () => {
   it('does not resend the previous account mutation with the next account session', async () => {
     const mutationFn = vi.fn(async () => {
@@ -49,6 +52,7 @@ describe('mutations across an account change', () => {
       queryClient.setQueryData(PREFERENCES_KEY, { owner: 'account a' });
     });
     const observer = new MutationObserver<void, Error, { theme: string }>(queryClient, {
+      ...RETRIED,
       mutationFn,
       onError,
     });
@@ -104,7 +108,7 @@ describe('mutations across an account change', () => {
       return { owner: 'account a' };
     });
     const onSuccess = vi.fn();
-    const observer = new MutationObserver(queryClient, { mutationFn, onSuccess });
+    const observer = new MutationObserver(queryClient, { ...RETRIED, mutationFn, onSuccess });
     const settled = observer.mutate({ theme: 'dark' });
 
     await vi.advanceTimersByTimeAsync(2000);
@@ -131,7 +135,7 @@ describe('mutations across an account change', () => {
       throw new Error('HTTP 503: try again');
     });
     const onError = vi.fn();
-    const observer = new MutationObserver(queryClient, { mutationFn, onError });
+    const observer = new MutationObserver(queryClient, { ...RETRIED, mutationFn, onError });
     const settled = observer.mutate({ theme: 'dark' }).catch(() => undefined);
     await vi.advanceTimersByTimeAsync(0);
     expect(mutationFn).toHaveBeenCalledTimes(1);
@@ -152,7 +156,7 @@ describe('mutations across an account change', () => {
       if (attempts === 1) throw new Error('HTTP 503: try again');
       return 'saved';
     });
-    const observer = new MutationObserver(queryClient, { mutationFn });
+    const observer = new MutationObserver(queryClient, { ...RETRIED, mutationFn });
     const settled = observer.mutate(undefined);
     await vi.advanceTimersByTimeAsync(0);
 

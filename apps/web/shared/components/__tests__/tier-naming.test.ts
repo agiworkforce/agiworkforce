@@ -19,7 +19,7 @@ const TEST_FILE = /\.(?:test|spec)\.tsx?$/;
  * or `isValidUpgrade` a retired value is exercising tolerance for rows stored
  * before the rename, which is the behaviour we want kept, not a leak.
  */
-const RETIRED_TIER_NAMES = ['hobby', 'pro_plus'] as const;
+const RETIRED_TIER_NAMES = ['hobby', 'pro_plus', 'basic'] as const;
 
 /**
  * Files allowed to name a retired tier, each because it maps that stored value
@@ -105,6 +105,6 @@ describe('web tier naming follows the billing catalogue', () => {
     for (const foreign of ['starter', 'professional', 'business']) {
       expect(catalogue).not.toContain(foreign);
     }
-    expect(catalogue).toContain('basic');
+    expect(catalogue).toContain('premium');
   });
 });

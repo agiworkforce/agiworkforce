@@ -20,12 +20,15 @@ import {
   type BillingPlanTier,
   PRIVACY_MODE_DISPLAY,
 } from '@agiworkforce/types';
+import { capabilityService } from '@/lib/served-capabilities';
 import { COMING_SOON_LABEL, SURFACE_NAMES, SURFACE_STATUS } from '@/lib/surface-status';
 import {
   connectorFeatureNote,
   planCapabilityLabel,
   planCapabilityReleased,
 } from '@/features/billing/lib/plan-capability-release';
+
+type ServedCapabilitiesModule = typeof import('@/lib/served-capabilities');
 
 const testState = vi.hoisted(() => ({
   auth: { user: null as null | { id: string; email: string }, initialized: true },
@@ -44,7 +47,6 @@ const testState = vi.hoisted(() => ({
 }));
 
 const stripeMocks = vi.hoisted(() => ({
-  upgradeToBasicPlan: vi.fn(),
   upgradeToPremiumPlan: vi.fn(),
   upgradeToMaxPlan: vi.fn(),
   upgradeToUltraPlan: vi.fn(),
@@ -84,6 +86,10 @@ const billingMocks = vi.hoisted(() => {
 type ReactI18nextModule = typeof import('react-i18next');
 
 vi.mock('next/navigation', () => ({ useRouter: () => routerMocks }));
+vi.mock('@/lib/served-capabilities', async (importOriginal) => {
+  const actual = await importOriginal<ServedCapabilitiesModule>();
+  return { ...actual, capabilityService: vi.fn(actual.capabilityService) };
+});
 vi.mock('react-i18next', async (importOriginal) => {
   const { createInstance } = await import('i18next');
   const { resources } = await import('@agiworkforce/i18n');
@@ -102,6 +108,7 @@ vi.mock('react-i18next', async (importOriginal) => {
     useTranslation: () => ({
       t: (key: string, values?: Record<string, unknown>) => {
         if (
+          key === 'byok' ||
           key === 'surfaceAvailableNow' ||
           key === 'models:selector.comingSoon' ||
           key === 'compareDeveloperSurfaceStatus' ||
@@ -179,17 +186,13 @@ vi.mock('@features/billing/hooks/use-billing-queries', () => ({
 vi.mock('@shared/stores/web-auth-store', () => ({
   useBillingStore: (selector: (state: unknown) => unknown) => selector(testState.account),
 }));
-vi.mock('@shared/components/layout/Header', () => ({ Header: () => <div /> }));
 vi.mock('@shared/components/ServiceNotices', () => ({
   ServiceNotices: ({ scope }: { scope: string }) => (
     <div data-testid="service-notices" data-scope={scope} />
   ),
 }));
-vi.mock('@/features/marketing/components/MarketingFooter', () => ({
-  MarketingFooter: () => <div />,
-}));
-vi.mock('@/features/marketing/components/Reveal', () => ({
-  Reveal: ({ children }: { children?: React.ReactNode }) => <article>{children}</article>,
+vi.mock('@/features/site/components/SitePage', () => ({
+  SitePage: ({ children }: { children?: React.ReactNode }) => <main>{children}</main>,
 }));
 vi.mock('@/features/marketing/components/WaitlistModal', () => ({
   WaitlistTrigger: ({ label }: { label: string }) => <button>{label}</button>,
@@ -258,7 +261,7 @@ function teamBillingLine(): string | null | undefined {
   return screen
     .getByRole('heading', { name: 'Team' })
     .closest('article')!
-    .querySelector('.agi-tier-seat-billing')?.textContent;
+    .querySelector('[data-part="seat-billing"]')?.textContent;
 }
 
 const INCLUDED = 'Included';
@@ -280,10 +283,10 @@ interface ComparisonRowView {
 }
 
 function comparisonValue(holder: Element | null | undefined): string {
-  const value = holder?.querySelector('.agi-compare-value');
+  const value = holder?.querySelector<HTMLElement>('[data-value]');
   if (!value) return '';
-  if (value.classList.contains('agi-compare-value--included')) return INCLUDED;
-  if (value.classList.contains('agi-compare-value--excluded')) return NOT_INCLUDED;
+  if (value.dataset['value'] === 'included') return INCLUDED;
+  if (value.dataset['value'] === 'excluded') return NOT_INCLUDED;
   return [...value.children].map((line) => line.textContent ?? '').join(' · ');
 }
 
@@ -302,7 +305,7 @@ function comparisonPlanHeaders(): HTMLElement[] {
 
 function comparisonPlans(): string[] {
   return comparisonPlanHeaders().map(
-    (header) => header.querySelector('.agi-compare-plan-name')?.textContent ?? '',
+    (header) => header.querySelector('[data-part="compare-plan-name"]')?.textContent ?? '',
   );
 }
 
@@ -321,8 +324,8 @@ function comparisonRows(): ComparisonRowView[] {
     expect(cells).toHaveLength(plans.length);
     return [
       {
-        label: header.querySelector('.agi-compare-row-label')?.textContent ?? '',
-        note: header.querySelector('.agi-compare-row-note')?.textContent ?? '',
+        label: header.querySelector('[data-part="row-label"]')?.textContent ?? '',
+        note: header.querySelector('[data-part="row-note"]')?.textContent ?? '',
         cells: Object.fromEntries(
           plans.map((plan, index) => [plan, comparisonValue(cells[index])]),
         ),
@@ -365,7 +368,7 @@ function mockPricingFetch(
         json: async () => ({
           country: 'US',
           requestedCurrency: 'usd',
-          plans: { basic: {}, premium: {}, max: {}, ultra: {}, team },
+          plans: { premium: {}, max: {}, ultra: {}, team },
         }),
       } as Response;
     }
@@ -424,17 +427,18 @@ describe('PricingPage', () => {
     render(<PricingPage />);
 
     expect(screen.getAllByRole('button', { name: 'Checking account…' }).length).toBeGreaterThan(0);
-    expect(screen.queryByRole('button', { name: 'basicCta' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'premiumCta' })).toBeNull();
   });
 
-  it('renders every public plan from the shared catalog, including Basic and both Max tiers', async () => {
+  it('renders every public plan from the shared catalog, and no plan that was removed', async () => {
     render(<PricingPage />);
 
-    await waitFor(() => expect(screen.getAllByText('Basic').length).toBeGreaterThan(0));
+    await waitFor(() => expect(screen.getAllByText('Premium').length).toBeGreaterThan(0));
+    expect(document.body.textContent).not.toMatch(/\bBasic\b/);
     expect(screen.getAllByText('Max').length).toBeGreaterThan(0);
     expect(screen.getAllByText('Ultra').length).toBeGreaterThan(0);
     expect(screen.getAllByText('Team').length).toBeGreaterThan(0);
-    expect(screen.getAllByText('$8').length).toBeGreaterThan(0);
+    expect(screen.getAllByText('$20').length).toBeGreaterThan(0);
     expect(within(planCard('Max')).getByText('$100')).toBeVisible();
     expect(within(planCard('Ultra')).getByText('$200')).toBeVisible();
     expect(screen.queryByRole('group', { name: /capacity/i })).toBeNull();
@@ -444,39 +448,35 @@ describe('PricingPage', () => {
     expect(comparisonPlanHeader('Team')).toHaveTextContent('$25 perSeatPricingSub');
   });
 
-  it('switches between five individual plans and Team plus Enterprise without badges or highlighted plans', () => {
+  it('switches between four individual plans and Team plus Enterprise without badges or highlighted plans', () => {
     render(<PricingPage />);
 
-    const cards = [...document.querySelectorAll('.agi-tier-grid--plans > article')];
-    expect(cards.map((card) => card.querySelector('.agi-tier-name')?.textContent)).toEqual([
-      'Free',
-      'Basic',
-      'Premium',
-      'Max',
-      'Ultra',
-    ]);
+    const cards = [...document.querySelectorAll('#pricing-individual-plans > article')];
+    expect(cards.map((card) => card.querySelector('[data-part="plan-name"]')?.textContent)).toEqual(
+      ['Free', 'Premium', 'Max', 'Ultra'],
+    );
     expect(screen.queryByRole('heading', { name: 'Team' })).toBeNull();
-    expect(within(planCard('Free')).getByRole('link', { name: 'freeCta' })).toHaveClass(
-      'agi-tier-cta',
-      'agi-tier-cta--ghost',
+    expect(within(planCard('Free')).getByRole('link', { name: 'freeCta' })).toHaveAttribute(
+      'data-kind',
+      'line',
     );
     showBusinessPlans();
     expect(screen.getByRole('heading', { name: 'Enterprise' })).toBeVisible();
     expect(screen.queryByRole('heading', { name: 'Ultra' })).toBeNull();
-    const grid = document.querySelector('.agi-tier-grid--plans');
+    const grid = document.querySelector('#pricing-individual-plans');
     expect(grid?.contains(planCard('Team'))).toBe(false);
     expect(grid!.compareDocumentPosition(planCard('Team'))).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
     expect(screen.queryByRole('group', { name: 'audienceLabel' })).toBeNull();
-    expect(document.querySelector('.agi-tier-badge, .agi-tier--featured')).toBeNull();
+    expect(document.querySelector('[data-badge], [data-featured]')).toBeNull();
     expect(screen.queryByText(/^(popular|bestValue)$/)).toBeNull();
 
     const planButtons = cards.map((card) =>
-      card.querySelector('.agi-tier-cta-group > .agi-tier-cta'),
+      card.querySelector('[data-part="plan-action"] > .s-btn'),
     );
     expect(planButtons.every(Boolean)).toBe(true);
-    const paidButtons = [...planButtons.slice(1), planCard('Team').querySelector('.agi-tier-cta')];
+    const paidButtons = [...planButtons.slice(1), planCard('Team').querySelector('.s-btn')];
     for (const button of paidButtons) {
-      expect(button?.className).toBe('agi-tier-cta');
+      expect(button).toHaveAttribute('data-kind', 'dark');
     }
     showIndividualPlans();
     expect(screen.getByRole('heading', { name: 'Ultra' })).toBeVisible();
@@ -566,7 +566,6 @@ describe('PricingPage', () => {
         country: 'US',
         requestedCurrency: 'usd',
         plans: {
-          basic: {},
           premium: {},
           max: {},
           ultra: {},
@@ -671,24 +670,24 @@ describe('PricingPage', () => {
   it('restores the button and says what happened when checkout answers with a server error', async () => {
     testState.auth.user = { id: 'user-1', email: 'user@example.com' };
     waitlistMocks.resolveStatus.mockResolvedValue({
-      joinedPlans: ['basic'],
+      joinedPlans: ['premium'],
       upgradeGateEnabled: true,
       accessGranted: true,
     });
-    stripeMocks.upgradeToBasicPlan.mockRejectedValueOnce(
-      new Error('Basic checkout could not be started. Nothing was charged. Please try again.'),
+    stripeMocks.upgradeToPremiumPlan.mockRejectedValueOnce(
+      new Error('Premium checkout could not be started. Nothing was charged. Please try again.'),
     );
-    serveBasicCheckoutPricing();
+    servePremiumCheckoutPricing();
 
     render(<PricingPage />);
 
-    const basicCta = await screen.findByRole('button', { name: 'basicCta' });
-    await waitFor(() => expect(basicCta).toBeEnabled());
-    fireEvent.click(basicCta);
+    const premiumCta = await screen.findByRole('button', { name: 'premiumCta' });
+    await waitFor(() => expect(premiumCta).toBeEnabled());
+    fireEvent.click(premiumCta);
 
     const alert = await screen.findByRole('alert');
     expect(alert).toHaveTextContent('Nothing was charged');
-    await waitFor(() => expect(screen.getByRole('button', { name: 'basicCta' })).toBeEnabled());
+    await waitFor(() => expect(screen.getByRole('button', { name: 'premiumCta' })).toBeEnabled());
   });
 
   it('restores the buttons when the access check itself fails, instead of leaving them dimmed', async () => {
@@ -698,36 +697,36 @@ describe('PricingPage', () => {
       upgradeGateEnabled: false,
       accessGranted: false,
     });
-    serveBasicCheckoutPricing();
+    servePremiumCheckoutPricing();
 
     render(<PricingPage />);
 
-    const basicCta = await screen.findByRole('button', { name: 'basicCta' });
-    await waitFor(() => expect(basicCta).toBeEnabled());
+    const premiumCta = await screen.findByRole('button', { name: 'premiumCta' });
+    await waitFor(() => expect(premiumCta).toBeEnabled());
     waitlistMocks.resolveStatus.mockRejectedValueOnce(new Error('Gateway Timeout'));
-    fireEvent.click(basicCta);
+    fireEvent.click(premiumCta);
 
     expect(await screen.findByRole('alert')).toBeVisible();
-    await waitFor(() => expect(screen.getByRole('button', { name: 'basicCta' })).toBeEnabled());
+    await waitFor(() => expect(screen.getByRole('button', { name: 'premiumCta' })).toBeEnabled());
   });
 
   it('sends an account that has not confirmed its age to /login/complete before Stripe, and back to /pricing', async () => {
     testState.auth.user = { id: 'user-1', email: 'user@example.com' };
     waitlistMocks.resolveStatus.mockResolvedValue({
-      joinedPlans: ['basic'],
+      joinedPlans: ['premium'],
       upgradeGateEnabled: true,
       accessGranted: true,
     });
-    stripeMocks.upgradeToBasicPlan.mockRejectedValueOnce(
+    stripeMocks.upgradeToPremiumPlan.mockRejectedValueOnce(
       new AgeConfirmationRequiredError('Confirm your age to continue.'),
     );
-    serveBasicCheckoutPricing();
+    servePremiumCheckoutPricing();
 
     render(<PricingPage />);
 
-    const basicCta = await screen.findByRole('button', { name: 'basicCta' });
-    await waitFor(() => expect(basicCta).toBeEnabled());
-    fireEvent.click(basicCta);
+    const premiumCta = await screen.findByRole('button', { name: 'premiumCta' });
+    await waitFor(() => expect(premiumCta).toBeEnabled());
+    fireEvent.click(premiumCta);
 
     await waitFor(() =>
       expect(routerMocks.push).toHaveBeenCalledWith('/login/complete?redirectTo=%2Fpricing'),
@@ -773,7 +772,7 @@ describe('PricingPage', () => {
     expect(screen.queryByRole('link', { name: 'freeCta' })).toBeNull();
   });
 
-  function serveBasicCheckoutPricing() {
+  function servePremiumCheckoutPricing() {
     vi.mocked(global.fetch).mockImplementation(async (input) => {
       if (String(input).includes('/api/pricing/localized')) {
         return {
@@ -782,15 +781,14 @@ describe('PricingPage', () => {
             country: 'US',
             requestedCurrency: 'usd',
             plans: {
-              basic: {
+              premium: {
                 monthly: {
-                  amountMinor: 800,
+                  amountMinor: 2_000,
                   currency: 'usd',
                   localized: false,
                   checkoutReady: true,
                 },
               },
-              premium: {},
               max: {},
               ultra: {},
               team: {},
@@ -805,20 +803,20 @@ describe('PricingPage', () => {
   it('sends an account that already holds upgrade access straight to checkout', async () => {
     testState.auth.user = { id: 'user-1', email: 'user@example.com' };
     waitlistMocks.resolveStatus.mockResolvedValue({
-      joinedPlans: ['basic'],
+      joinedPlans: ['premium'],
       upgradeGateEnabled: true,
       accessGranted: true,
     });
-    serveBasicCheckoutPricing();
+    servePremiumCheckoutPricing();
 
     render(<PricingPage />);
 
-    const basicCta = await screen.findByRole('button', { name: 'basicCta' });
-    await waitFor(() => expect(basicCta).toBeEnabled());
-    fireEvent.click(basicCta);
+    const premiumCta = await screen.findByRole('button', { name: 'premiumCta' });
+    await waitFor(() => expect(premiumCta).toBeEnabled());
+    fireEvent.click(premiumCta);
 
-    await waitFor(() => expect(stripeMocks.upgradeToBasicPlan).toHaveBeenCalledWith());
-    expect(screen.queryByText('Waitlist for basic')).toBeNull();
+    await waitFor(() => expect(stripeMocks.upgradeToPremiumPlan).toHaveBeenCalledWith());
+    expect(screen.queryByText('Waitlist for premium')).toBeNull();
   });
 
   it('opens the waitlist without joining when checkout says upgrade access is required', async () => {
@@ -828,20 +826,20 @@ describe('PricingPage', () => {
       upgradeGateEnabled: true,
       accessGranted: true,
     });
-    stripeMocks.upgradeToBasicPlan.mockRejectedValueOnce(
+    stripeMocks.upgradeToPremiumPlan.mockRejectedValueOnce(
       new UpgradeAccessRequiredError(
         'Paid upgrades are opening in stages. Join the waitlist or enter an access code to continue.',
       ),
     );
-    serveBasicCheckoutPricing();
+    servePremiumCheckoutPricing();
 
     render(<PricingPage />);
 
-    const basicCta = await screen.findByRole('button', { name: 'basicCta' });
-    await waitFor(() => expect(basicCta).toBeEnabled());
-    fireEvent.click(basicCta);
+    const premiumCta = await screen.findByRole('button', { name: 'premiumCta' });
+    await waitFor(() => expect(premiumCta).toBeEnabled());
+    fireEvent.click(premiumCta);
 
-    expect(await screen.findByText('Waitlist for basic')).toBeVisible();
+    expect(await screen.findByText('Waitlist for premium')).toBeVisible();
     expect(toast.error).not.toHaveBeenCalled();
   });
 
@@ -857,35 +855,35 @@ describe('PricingPage', () => {
         answerStatus = resolve;
       }),
     );
-    serveBasicCheckoutPricing();
+    servePremiumCheckoutPricing();
 
     render(<PricingPage />);
 
-    const basicCta = await screen.findByRole('button', { name: 'basicCta' });
-    await waitFor(() => expect(basicCta).toBeEnabled());
-    fireEvent.click(basicCta);
-    fireEvent.click(basicCta);
-    expect(basicCta).toBeDisabled();
+    const premiumCta = await screen.findByRole('button', { name: 'premiumCta' });
+    await waitFor(() => expect(premiumCta).toBeEnabled());
+    fireEvent.click(premiumCta);
+    fireEvent.click(premiumCta);
+    expect(premiumCta).toBeDisabled();
     answerStatus({ joinedPlans: [], upgradeGateEnabled: true, accessGranted: true });
 
-    await waitFor(() => expect(stripeMocks.upgradeToBasicPlan).toHaveBeenCalled());
-    expect(stripeMocks.upgradeToBasicPlan).toHaveBeenCalledTimes(1);
+    await waitFor(() => expect(stripeMocks.upgradeToPremiumPlan).toHaveBeenCalled());
+    expect(stripeMocks.upgradeToPremiumPlan).toHaveBeenCalledTimes(1);
     expect(waitlistMocks.resolveStatus).toHaveBeenCalledTimes(1);
   });
 
   it('hands the plan buttons back when the waitlist opens instead of checkout', async () => {
     testState.auth.user = { id: 'user-1', email: 'user@example.com' };
-    serveBasicCheckoutPricing();
+    servePremiumCheckoutPricing();
 
     render(<PricingPage />);
 
-    const basicCta = await screen.findByRole('button', { name: 'basicCta' });
-    await waitFor(() => expect(basicCta).toBeEnabled());
-    fireEvent.click(basicCta);
+    const premiumCta = await screen.findByRole('button', { name: 'premiumCta' });
+    await waitFor(() => expect(premiumCta).toBeEnabled());
+    fireEvent.click(premiumCta);
 
-    expect(await screen.findByText('Waitlist for basic')).toBeVisible();
-    expect(basicCta).toBeEnabled();
-    expect(stripeMocks.upgradeToBasicPlan).not.toHaveBeenCalled();
+    expect(await screen.findByText('Waitlist for premium')).toBeVisible();
+    expect(premiumCta).toBeEnabled();
+    expect(stripeMocks.upgradeToPremiumPlan).not.toHaveBeenCalled();
   });
 
   it('labels each paid plan as a waitlist join for an account that can only join, and joins on press', async () => {
@@ -893,13 +891,13 @@ describe('PricingPage', () => {
     const staged = { joinedPlans: [], upgradeGateEnabled: true, accessGranted: false };
     waitlistMocks.status = staged;
     waitlistMocks.resolveStatus.mockResolvedValue(staged);
-    serveBasicCheckoutPricing();
+    servePremiumCheckoutPricing();
 
     render(<PricingPage />);
 
-    const join = await screen.findByRole('button', { name: 'Join the Basic waitlist' });
-    expect(screen.getByRole('button', { name: 'Join the Premium waitlist' })).toBeVisible();
-    expect(screen.queryByRole('button', { name: 'basicCta' })).toBeNull();
+    const join = await screen.findByRole('button', { name: 'Join the Premium waitlist' });
+    expect(screen.getByRole('button', { name: 'Join the Max waitlist' })).toBeVisible();
+    expect(screen.queryByRole('button', { name: 'premiumCta' })).toBeNull();
     await waitFor(() => expect(join).toBeEnabled());
     fireEvent.click(join);
 
@@ -907,22 +905,22 @@ describe('PricingPage', () => {
       'data-join-on-open',
       'true',
     );
-    expect(screen.getByText('Waitlist for basic')).toBeVisible();
-    expect(stripeMocks.upgradeToBasicPlan).not.toHaveBeenCalled();
+    expect(screen.getByText('Waitlist for premium')).toBeVisible();
+    expect(stripeMocks.upgradeToPremiumPlan).not.toHaveBeenCalled();
   });
 
   it('shows a plan the account already joined as on the waitlist, with the access code reachable', async () => {
     testState.auth.user = { id: 'user-1', email: 'user@example.com' };
-    const joined = { joinedPlans: ['basic'], upgradeGateEnabled: true, accessGranted: false };
+    const joined = { joinedPlans: ['premium'], upgradeGateEnabled: true, accessGranted: false };
     waitlistMocks.status = joined;
     waitlistMocks.resolveStatus.mockResolvedValue(joined);
-    serveBasicCheckoutPricing();
+    servePremiumCheckoutPricing();
 
     render(<PricingPage />);
 
     expect(await screen.findByText('You’re on the waitlist')).toBeVisible();
-    expect(screen.queryByRole('button', { name: 'Join the Basic waitlist' })).toBeNull();
-    const enterCode = screen.getByRole('button', { name: 'Enter access code for Basic' });
+    expect(screen.queryByRole('button', { name: 'Join the Premium waitlist' })).toBeNull();
+    const enterCode = screen.getByRole('button', { name: 'Enter access code for Premium' });
     await waitFor(() => expect(enterCode).toBeEnabled());
     fireEvent.click(enterCode);
 
@@ -941,7 +939,7 @@ describe('PricingPage', () => {
 
     render(<PricingPage />);
 
-    const join = screen.getByRole('button', { name: 'Join the Basic waitlist' });
+    const join = screen.getByRole('button', { name: 'Join the Premium waitlist' });
     await waitFor(() => expect(join).toBeEnabled());
     fireEvent.click(join);
 
@@ -964,14 +962,6 @@ describe('PricingPage', () => {
         country: 'IN',
         requestedCurrency: 'usd',
         plans: {
-          basic: {
-            monthly: {
-              amountMinor: getPublishedMonthlyPriceCents('basic'),
-              currency: 'usd',
-              localized: false,
-              checkoutReady: false,
-            },
-          },
           premium: {
             monthly: {
               amountMinor: getPublishedMonthlyPriceCents('premium'),
@@ -980,7 +970,14 @@ describe('PricingPage', () => {
               checkoutReady: false,
             },
           },
-          max: {},
+          max: {
+            monthly: {
+              amountMinor: getPublishedMonthlyPriceCents('max'),
+              currency: 'usd',
+              localized: false,
+              checkoutReady: false,
+            },
+          },
           ultra: {},
           team: {},
         },
@@ -990,11 +987,11 @@ describe('PricingPage', () => {
     render(<PricingPage />);
 
     await waitFor(() =>
-      expect(screen.getAllByText(usd(getPublishedMonthlyPriceUsd('basic'))).length).toBeGreaterThan(
+      expect(screen.getAllByText(usd(getPublishedMonthlyPriceUsd('max'))).length).toBeGreaterThan(
         0,
       ),
     );
-    const join = screen.getByRole('button', { name: 'Join the Basic waitlist' });
+    const join = screen.getByRole('button', { name: 'Join the Max waitlist' });
     const enterCode = screen.getByRole('button', { name: 'Enter access code for Premium' });
     await waitFor(() => expect(join).toBeEnabled());
     expect(enterCode).toBeEnabled();
@@ -1005,7 +1002,7 @@ describe('PricingPage', () => {
       'data-join-on-open',
       'true',
     );
-    expect(screen.getByText('Waitlist for basic')).toBeVisible();
+    expect(screen.getByText('Waitlist for max')).toBeVisible();
     expect(toast.error).not.toHaveBeenCalled();
   });
 
@@ -1050,14 +1047,14 @@ describe('PricingPage', () => {
 
   it('keeps the purchase label for an account that holds upgrade access', async () => {
     testState.auth.user = { id: 'user-1', email: 'user@example.com' };
-    const granted = { joinedPlans: ['basic'], upgradeGateEnabled: true, accessGranted: true };
+    const granted = { joinedPlans: ['premium'], upgradeGateEnabled: true, accessGranted: true };
     waitlistMocks.status = granted;
     waitlistMocks.resolveStatus.mockResolvedValue(granted);
-    serveBasicCheckoutPricing();
+    servePremiumCheckoutPricing();
 
     render(<PricingPage />);
 
-    expect(await screen.findByRole('button', { name: 'basicCta' })).toBeVisible();
+    expect(await screen.findByRole('button', { name: 'premiumCta' })).toBeVisible();
     expect(screen.queryByRole('button', { name: /waitlist/ })).toBeNull();
     expect(screen.queryByText('You’re on the waitlist')).toBeNull();
   });
@@ -1211,7 +1208,6 @@ describe('PricingPage', () => {
         country: 'US',
         requestedCurrency: 'usd',
         plans: {
-          basic: {},
           premium: {},
           max: {},
           ultra: {},
@@ -1278,8 +1274,6 @@ describe('PricingPage', () => {
         sandboxes: string;
         training?: string;
         premiumFeatures?: boolean;
-        /** Deep Research and image generation, which start at Basic (owner decision 2026-12-01). */
-        researchAndImages?: boolean;
         video?: boolean;
         teamAdmin?: boolean;
         enterpriseControls?: boolean;
@@ -1318,8 +1312,8 @@ describe('PricingPage', () => {
         // Remote Control ships as Coming soon (decision E31) on every plan that would include it.
         [CAPABILITY.remote_control]: plan === 'free' ? NOT_INCLUDED : COMING_SOON_LABEL,
         [CAPABILITY.agi_work]: included(facts.premiumFeatures),
-        [CAPABILITY.deep_research]: included(facts.researchAndImages ?? facts.premiumFeatures),
-        [CAPABILITY.image_generation]: included(facts.researchAndImages ?? facts.premiumFeatures),
+        [CAPABILITY.deep_research]: included(facts.premiumFeatures),
+        [CAPABILITY.image_generation]: included(facts.premiumFeatures),
         [CAPABILITY.video_generation]: included(facts.video),
         [CAPABILITY.managed_api]: included(facts.premiumFeatures),
         [CAPABILITY.developer_surfaces]:
@@ -1342,18 +1336,6 @@ describe('PricingPage', () => {
       chats: '1',
       scheduledTasks: NOT_INCLUDED,
       sandboxes: '2 at once, 60 min each',
-    });
-    column('basic', {
-      usage: INCLUDED,
-      projects: 'noSetLimit',
-      storage: '5 GB',
-      downloads: '1 GB',
-      attachment: '25 MB',
-      customMcp: '5',
-      chats: '1',
-      scheduledTasks: NOT_INCLUDED,
-      sandboxes: '5 at once, 24 h each',
-      researchAndImages: true,
     });
     column('premium', {
       usage: INCLUDED,
@@ -1471,9 +1453,9 @@ describe('PricingPage', () => {
     render(<PricingPage />);
 
     const lockedKeys =
-      /\b(basicFeature5|premiumFeature2|maxFeature4|maxFeature5|ultraFeature4|ultraFeature5|teamFeature3)\b/;
+      /\b(premiumFeature2|maxFeature4|maxFeature5|ultraFeature4|ultraFeature5|teamFeature3)\b/;
     expect(document.body.textContent).not.toMatch(lockedKeys);
-    expect(within(planCard('Basic')).getByText('cardStandardChats')).toBeVisible();
+    expect(within(planCard('Premium')).getByText('cardMoreChats')).toBeVisible();
     expect(within(planCard('Max')).getByText('cardExtendedProjects')).toBeVisible();
     expect(within(planCard('Ultra')).getByText('cardLargestStorage')).toBeVisible();
     expect(document.body.textContent).not.toMatch(/unlimited/i);
@@ -1485,7 +1467,6 @@ describe('PricingPage', () => {
 
     expect(comparisonRow('Deep Research').cells).toEqual({
       Free: NOT_INCLUDED,
-      Basic: INCLUDED,
       Premium: INCLUDED,
       Max: INCLUDED,
       Ultra: INCLUDED,
@@ -1509,7 +1490,6 @@ describe('PricingPage', () => {
     expect([...table.querySelectorAll('tbody a')]).toHaveLength(0);
     expect(comparisonPlanHeader('Free').querySelector('a')).toHaveAttribute('href', WEB_ENTRY_HREF);
     for (const [plan, id] of [
-      ['Basic', 'basic'],
       ['Premium', 'premium'],
       ['Max', 'max'],
       ['Ultra', 'ultra'],
@@ -1520,20 +1500,21 @@ describe('PricingPage', () => {
       );
     }
 
-    expect(comparisonPlans()).toEqual(['Free', 'Basic', 'Premium', 'Max', 'Ultra']);
+    expect(comparisonPlans()).toEqual(['Free', 'Premium', 'Max', 'Ultra']);
     for (const header of comparisonPlanHeaders()) {
       expect(header).toHaveAttribute('scope', 'col');
-      expect(header.querySelector('.agi-compare-plan-price')?.textContent?.trim()).not.toBe('');
+      expect(
+        header.querySelector('[data-part="compare-plan-price"]')?.textContent?.trim(),
+      ).not.toBe('');
     }
     expect(comparisonPlanHeader('Free')).toHaveTextContent('$0perMonth');
-    expect(comparisonPlanHeader('Basic')).toHaveTextContent('$8perMonth');
     expect(comparisonPlanHeader('Premium')).toHaveTextContent('$20perMonth');
     expect(comparisonPlanHeader('Max')).toHaveTextContent('$100perMonth');
     expect(comparisonPlanHeader('Ultra')).toHaveTextContent('$200perMonth');
 
     const groups = [...table.querySelectorAll('tbody')].map((body) => ({
-      heading: body.querySelector('tr.agi-compare-group th'),
-      rows: [...body.querySelectorAll('th[scope="row"] .agi-compare-row-label')].map(
+      heading: body.querySelector('tr[data-part="compare-group"] th'),
+      rows: [...body.querySelectorAll('th[scope="row"] [data-part="row-label"]')].map(
         (label) => label.textContent,
       ),
     }));
@@ -1586,7 +1567,7 @@ describe('PricingPage', () => {
       CAPABILITY.enterprise_controls,
       'compareRowTrainsOnContent',
     ]);
-    for (const row of table.querySelectorAll('tbody tr:not(.agi-compare-group)')) {
+    for (const row of table.querySelectorAll('tbody tr:not([data-part="compare-group"])')) {
       expect(row.querySelectorAll('th')).toHaveLength(1);
       expect(row.firstElementChild).toHaveAttribute('scope', 'row');
     }
@@ -1605,7 +1586,6 @@ describe('PricingPage', () => {
     ];
     const tiers = [
       ['free', 'compareModelsFree'],
-      ['basic', 'compareModelsFast'],
       ['premium', 'compareModelsBalanced'],
       ['max', 'compareModelsFlagship'],
     ] as const;
@@ -1636,23 +1616,14 @@ describe('PricingPage', () => {
     };
 
     matchesCatalog();
-    expect(comparisonRow('compareModelsFast').cells).toEqual({
-      Free: NOT_INCLUDED,
-      Basic: INCLUDED,
-      Premium: INCLUDED,
-      Max: INCLUDED,
-      Ultra: INCLUDED,
-    });
     expect(comparisonRow('compareModelsBalanced').cells).toEqual({
       Free: NOT_INCLUDED,
-      Basic: NOT_INCLUDED,
       Premium: INCLUDED,
       Max: INCLUDED,
       Ultra: INCLUDED,
     });
     expect(comparisonRow('compareModelsFlagship').cells).toEqual({
       Free: NOT_INCLUDED,
-      Basic: NOT_INCLUDED,
       Premium: NOT_INCLUDED,
       Max: INCLUDED,
       Ultra: INCLUDED,
@@ -1664,7 +1635,7 @@ describe('PricingPage', () => {
 
     const local = formatPrivacyModeLabel('local');
     const byok = formatPrivacyModeLabel('byok');
-    const note = document.querySelector('.agi-compare-footnote');
+    const note = document.querySelector('[data-part="local-note"]');
     expect(note).toHaveTextContent(
       `${local} and ${byok} are always free and are not plans in this table.`,
     );
@@ -1685,17 +1656,42 @@ describe('PricingPage', () => {
       );
     }
 
-    it('marks Free as not including either kind, Basic as including images, and offers no preview', () => {
+    it('marks Free as not including either kind, Premium as including images, and offers no preview', () => {
       render(<PricingPage />);
 
       expect(mediaCells('Free')).toEqual([NOT_INCLUDED, NOT_INCLUDED]);
-      expect(mediaCells('Basic')).toEqual([INCLUDED, NOT_INCLUDED]);
       expect(mediaCells('Premium')).toEqual([INCLUDED, NOT_INCLUDED]);
       expect(mediaCells('Ultra')).toEqual([INCLUDED, INCLUDED]);
       showBusinessPlans();
       expect(mediaCells('Team')).toEqual([INCLUDED, NOT_INCLUDED]);
       expect(screen.queryByText(/^freeMedia/)).toBeNull();
       expect(screen.queryByText(/preview/iu)).toBeNull();
+    });
+
+    it('says under the row that the person picks the video model while the catalog routes none', () => {
+      render(<PricingPage />);
+
+      const note = screen.queryAllByText('comparePickModelNote');
+      expect(note.length > 0).toBe(capabilityService('video') === 'pick');
+      expect(screen.queryByText('compareNotAvailable')).toBeNull();
+    });
+
+    it('says not available in the card and the table when no video model is left', () => {
+      vi.mocked(capabilityService).mockImplementation((capability) =>
+        capability === 'video' ? 'none' : 'automatic',
+      );
+      try {
+        render(<PricingPage />);
+
+        expect(mediaCells('Ultra')).toEqual([INCLUDED, 'compareNotAvailable']);
+        expect(mediaCells('Free')).toEqual([NOT_INCLUDED, NOT_INCLUDED]);
+        expect(screen.queryByText('comparePickModelNote')).toBeNull();
+        const ultra = within(screen.getByRole('heading', { name: 'Ultra' }).closest('article')!);
+        expect(ultra.getByText('featureNotAvailable')).toBeVisible();
+        expect(ultra.queryByText('ultraFeature3')).toBeNull();
+      } finally {
+        vi.mocked(capabilityService).mockReset();
+      }
     });
 
     it('never asks for a free media offer', () => {
@@ -1711,8 +1707,8 @@ describe('PricingPage', () => {
 
     const cardOf = (name: string) =>
       within(screen.getByRole('heading', { name }).closest('article')!);
-    expect(cardOf('Basic').queryByText(/than Free/)).toBeNull();
-    expect(comparisonRow('compareRowManagedUsage').cells['Basic']).toBe(INCLUDED);
+    expect(cardOf('Premium').queryByText(/than Free/)).toBeNull();
+    expect(comparisonRow('compareRowManagedUsage').cells['Premium']).toBe(INCLUDED);
     expect(screen.queryByText(/more usage per session than Free/)).toBeNull();
     expect(cardOf('Premium').queryByText('cardExpandedUsage')).toBeNull();
     expect(cardOf('Max').getByText('cardExtendedUsage')).toBeVisible();
@@ -1729,7 +1725,7 @@ describe('PricingPage', () => {
   });
 
   it('shows a buyer in any country the USD base price, never a converted or tax-inclusive one', async () => {
-    const entry = (plan: 'basic' | 'premium' | 'max' | 'ultra') => ({
+    const entry = (plan: 'premium' | 'max' | 'ultra') => ({
       monthly: {
         amountMinor: getPublishedMonthlyPriceCents(plan),
         currency: 'usd',
@@ -1744,7 +1740,6 @@ describe('PricingPage', () => {
         country: 'IN',
         requestedCurrency: 'usd',
         plans: {
-          basic: entry('basic'),
           premium: entry('premium'),
           max: entry('max'),
           ultra: entry('ultra'),
@@ -1756,9 +1751,9 @@ describe('PricingPage', () => {
     render(<PricingPage />);
 
     await waitFor(() =>
-      expect(screen.getAllByText(usd(getPublishedMonthlyPriceUsd('basic'))).length).toBeGreaterThan(
-        0,
-      ),
+      expect(
+        screen.getAllByText(usd(getPublishedMonthlyPriceUsd('premium'))).length,
+      ).toBeGreaterThan(0),
     );
     expect(screen.getAllByText(usd(getPublishedMonthlyPriceUsd('premium'))).length).toBeGreaterThan(
       0,
@@ -1790,18 +1785,18 @@ describe('PricingPage', () => {
 
   it('sells individual plans monthly only, with no annual toggle beside them', async () => {
     testState.auth.user = { id: 'user-1', email: 'user@example.com' };
-    testState.billing = { plan: 'basic', status: 'active' };
+    testState.billing = { plan: 'premium', status: 'active' };
     testState.account.subscription = {
-      tier: 'basic',
+      tier: 'premium',
       status: 'active',
       subscription_source: 'stripe',
     };
 
     render(<PricingPage />);
     expect(screen.queryByRole('button', { name: /annual/i })).toBeNull();
-    fireEvent.click(screen.getByRole('button', { name: 'premiumCta' }));
+    fireEvent.click(screen.getByRole('button', { name: 'maxCta' }));
 
-    await waitFor(() => expect(routerMocks.push).toHaveBeenCalledWith('/upgrade/premium'));
+    await waitFor(() => expect(routerMocks.push).toHaveBeenCalledWith('/upgrade/max'));
   });
 
   it('keeps refetching after confirm until the webhook has actually moved the plan', async () => {
@@ -1884,9 +1879,9 @@ describe('PricingPage', () => {
 
   it('prevents active subscribers from purchasing their current or a lower plan', async () => {
     testState.auth.user = { id: 'user-1', email: 'user@example.com' };
-    testState.billing = { plan: 'premium', status: 'active' };
+    testState.billing = { plan: 'max', status: 'active' };
     testState.account.subscription = {
-      tier: 'premium',
+      tier: 'max',
       status: 'active',
       subscription_source: 'stripe',
     };
@@ -1896,12 +1891,12 @@ describe('PricingPage', () => {
     expect(screen.getByRole('button', { name: 'Current plan' })).toBeDisabled();
 
     fireEvent.click(screen.getByRole('button', { name: 'switchToPlanCta' }));
-    expect(await screen.findByText('Downgrade review for basic')).toBeVisible();
-    expect(stripeMocks.upgradeToBasicPlan).not.toHaveBeenCalled();
+    expect(await screen.findByText('Downgrade review for premium')).toBeVisible();
+    expect(stripeMocks.upgradeToPremiumPlan).not.toHaveBeenCalled();
     expect(stripeMocks.previewUpgrade).not.toHaveBeenCalled();
     expect(stripeMocks.openBillingPortal).not.toHaveBeenCalled();
-    expect(screen.queryByRole('button', { name: 'basicCta' })).toBeNull();
-    expect(screen.getByRole('button', { name: 'maxCta' })).toBeEnabled();
+    expect(screen.queryByRole('button', { name: 'premiumCta' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'maxCta' })).toBeNull();
     expect(screen.getByRole('button', { name: 'ultraCta' })).toBeEnabled();
     // Team is a different product, not a rung on the individual ladder: a Premium
     // subscriber can still buy it (as a seat-carrying org plan).
@@ -1948,7 +1943,7 @@ describe('PricingPage', () => {
     testState.auth.user = { id: 'user-1', email: 'user@example.com' };
     render(<PricingPage />);
 
-    expect(screen.getByRole('button', { name: 'basicCta' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'premiumCta' })).toBeDisabled();
     expect(screen.getByText('Loading checkout availability…')).toBeTruthy();
   });
 
@@ -1960,20 +1955,12 @@ describe('PricingPage', () => {
         country: 'US',
         requestedCurrency: 'usd',
         plans: {
-          basic: {
-            monthly: {
-              amountMinor: 800,
-              currency: 'usd',
-              localized: false,
-              checkoutReady: false,
-            },
-          },
           premium: {
             monthly: {
               amountMinor: 2_000,
               currency: 'usd',
               localized: false,
-              checkoutReady: true,
+              checkoutReady: false,
             },
           },
           max: {
@@ -2012,12 +1999,12 @@ describe('PricingPage', () => {
 
     render(<PricingPage />);
 
-    await waitFor(() => expect(screen.getByRole('button', { name: 'basicCta' })).toBeDisabled());
-    expect(screen.getByRole('button', { name: 'premiumCta' })).toBeEnabled();
-    const notice = screen.getByText('Basic checkout is not available yet.');
-    expect(planCard('Basic')).toContainElement(notice);
-    expect(notice.closest('.agi-tier-cta-group')).toContainElement(
-      screen.getByRole('button', { name: 'basicCta' }),
+    await waitFor(() => expect(screen.getByRole('button', { name: 'premiumCta' })).toBeDisabled());
+    expect(screen.getByRole('button', { name: 'maxCta' })).toBeEnabled();
+    const notice = screen.getByText('Premium checkout is not available yet.');
+    expect(planCard('Premium')).toContainElement(notice);
+    expect(notice.closest<HTMLElement>('[data-part="plan-action"]')).toContainElement(
+      screen.getByRole('button', { name: 'premiumCta' }),
     );
   });
 
@@ -2032,7 +2019,7 @@ describe('PricingPage', () => {
         'Checkout availability could not be verified. Refresh this page to try again.',
       ),
     ).toBeTruthy();
-    expect(screen.getByRole('button', { name: 'basicCta' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'premiumCta' })).toBeDisabled();
   });
 
   it('uses localized monthly Premium pricing while keeping Team per seat', async () => {
@@ -2042,7 +2029,6 @@ describe('PricingPage', () => {
         country: 'GB',
         requestedCurrency: 'gbp',
         plans: {
-          basic: {},
           premium: {
             monthly: {
               amountMinor: 1_700,
@@ -2094,7 +2080,6 @@ describe('PricingPage', () => {
             country: 'US',
             requestedCurrency: 'usd',
             plans: {
-              basic: {},
               premium: {},
               max: {},
               ultra: {},
@@ -2222,7 +2207,7 @@ describe('PricingPage', () => {
 
     render(<PricingPage />);
 
-    expect(comparisonPlanHeader('Basic').querySelector('a')).toBeNull();
+    expect(comparisonPlanHeader('Premium').querySelector('a')).toBeNull();
     expect(comparisonPlanHeader('Max').querySelector('a')).toBeNull();
     expect(comparisonPlanHeader('Ultra').querySelector('a')).toHaveAttribute(
       'href',
@@ -2233,8 +2218,8 @@ describe('PricingPage', () => {
   it('answers plan questions on the page and lists what Enterprise adds', () => {
     render(<PricingPage />);
 
-    const questions = [...document.querySelectorAll('details > summary')].map(
-      (summary) => summary.textContent,
+    const questions = [...document.querySelectorAll('[data-part="question"]')].map(
+      (question) => question.textContent,
     );
     expect(questions).toEqual([
       'faqFreeQuestion',

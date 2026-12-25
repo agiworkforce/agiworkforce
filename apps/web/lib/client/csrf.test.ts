@@ -8,6 +8,7 @@ import {
   isWellFormedRequestId,
 } from '@agiworkforce/cloud-contracts';
 
+import { toUserMessage } from '@/lib/user-error-message';
 import { addCsrfHeaders, clearCsrfToken, getCsrfToken } from './csrf';
 
 const TOKEN = 'csrf-token-1';
@@ -259,6 +260,36 @@ describe('csrf token fetching', () => {
 
     await expect(pending).resolves.toBe(TOKEN);
     expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('what a person reads when no token could be had', () => {
+  beforeEach(() => clearCsrfToken());
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    clearCsrfToken();
+  });
+
+  it.each([
+    [503, 'Service Unavailable', 'Something went wrong on our side. Try again shortly.'],
+    [429, 'Too Many Requests', 'You are going a little fast. Wait a moment and try again.'],
+    [403, 'Forbidden', 'Nothing was sent. Reload the page and try again.'],
+  ])('is a plain sentence that is true for a %i', async (status, statusText, sentence) => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => new Response('{}', { status, statusText })),
+    );
+    const refused = await getCsrfToken().catch((error: unknown) => error);
+    expect(refused).toMatchObject({ name: 'CsrfTokenError', status, message: sentence });
+    expect(toUserMessage(refused, 'fallback')).toBe(sentence);
+  });
+
+  it('is the same kind of sentence when the answer is a page and not a token', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => new Response('<html></html>', { status: 200 })),
+    );
+    await expect(getCsrfToken()).rejects.toThrow('Nothing was sent.');
   });
 });
 

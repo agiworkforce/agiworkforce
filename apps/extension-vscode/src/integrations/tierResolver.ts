@@ -23,7 +23,6 @@ const VALID_TIERS: ReadonlySet<string> = new Set<UIPlanTier>([
   'local',
   'byok',
   'free',
-  'basic',
   'premium',
   'max',
   'ultra',

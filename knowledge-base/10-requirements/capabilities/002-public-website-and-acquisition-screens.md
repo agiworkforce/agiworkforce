@@ -37,7 +37,7 @@ revision: "f51d16e747"
 
 ## S2.04
 
-**Agentic work product page.** A public page presents agentic work (AGI Work) and a way to start; signed-in visitors reach the product without error.
+**Agentic work product page.** A public page presents multi-step tasks and a way to start; signed-in visitors reach the product without error.
 
 - Status in the code (capability ledger, audit of 2026-09-26 and later updates): Web done
 - Seen in a real run: Web PASS

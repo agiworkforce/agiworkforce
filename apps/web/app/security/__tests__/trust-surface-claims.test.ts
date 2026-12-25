@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
-import { describe, expect, it } from 'vitest';
+import { beforeAll, describe, expect, it } from 'vitest';
 import { PRODUCT_ROUTE_PREFIXES } from '@agiworkforce/types/product-routes';
 import { PUBLISHED_RETENTION_CRON_TIMES } from '@/lib/legal/published-cron-schedules';
 
@@ -131,6 +131,9 @@ describe('trust surface, managed cloud maturity is stated', () => {
 });
 
 describe('trust surface, the erasure figure is derived, not remembered', () => {
+  // Loading the erasure list loads the modules that erase. That has its own limit.
+  beforeAll(() => import('@/lib/server/account-erasure'), 60_000);
+
   it('publishes the real USER_SCOPED_TABLES length on /security and /trust', async () => {
     const { USER_SCOPED_TABLES } = await import('@/lib/server/account-erasure');
     const { ERASED_TABLE_COUNT } = await import('@/lib/legal/published-counts');

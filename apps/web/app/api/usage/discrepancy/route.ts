@@ -1,7 +1,6 @@
 import 'server-only';
 
 import { NextResponse, type NextRequest } from 'next/server';
-import { z } from 'zod';
 import { formatCreditAmount, getBillingPlanPricing, isBillingPlanTier } from '@agiworkforce/types';
 
 import { getClerkAuthUser } from '@/lib/api-auth';
@@ -13,7 +12,11 @@ import { logger } from '@/lib/logger';
 import { withRateLimit } from '@/lib/rate-limit';
 import { readJsonBody } from '@/lib/read-json-body';
 import { getUserScopedDb } from '@/lib/server/rls-db';
-import { MAX_TICKET_MESSAGE_CHARS, openTicket } from '@/lib/support/tickets/service';
+import { openTicket } from '@/lib/support/tickets/service';
+import {
+  UsageDiscrepancyReportSchema,
+  discrepancyRefusalOf,
+} from '@/lib/validations/usage-discrepancy';
 import {
   readAccountUsageHistory,
   readAccountUsageRecords,
@@ -28,18 +31,8 @@ import { resolveUsageWindow } from '@/lib/services/usage-aggregation';
 
 export const runtime = 'nodejs';
 
-const NOTE_MAX_CHARS = MAX_TICKET_MESSAGE_CHARS / 2;
-const REFERENCE_MAX_CHARS = 200;
 const RECORD_ROW_LIMIT = 12;
 const EARLIEST_REQUEST_LOOKUP = new Date(0).toISOString();
-
-const ReportSchema = z.object({
-  from: z.string().datetime({ offset: true }),
-  to: z.string().datetime({ offset: true }),
-  requestId: z.string().uuid().optional(),
-  reference: z.string().trim().min(1).max(REFERENCE_MAX_CHARS).optional(),
-  message: z.string().trim().min(1).max(NOTE_MAX_CHARS),
-});
 
 function credits(value: number): string {
   return formatCreditAmount(value);
@@ -159,9 +152,9 @@ async function handleCreate(request: NextRequest) {
   const limited = await withRateLimit(request, 'support-tickets-write', `user:${userId}`);
   if (limited) return limited;
 
-  const parsed = ReportSchema.safeParse(await readJsonBody(request));
+  const parsed = UsageDiscrepancyReportSchema.safeParse(await readJsonBody(request));
   if (!parsed.success) {
-    throw createError.validation('Invalid discrepancy report', parsed.error);
+    throw createError.validation(discrepancyRefusalOf(parsed.error).message, parsed.error);
   }
   const email = await requireReplyEmail(userId, claimedEmail);
 

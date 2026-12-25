@@ -217,5 +217,55 @@
     "memoriesSelected_other": "{{count}} Erinnerungen importieren"
   },
   "autoCorrectSpelling": "Rechtschreibung automatisch korrigieren",
-  "defaultEffort": "Standardaufwand"
+  "defaultEffort": "Standardaufwand",
+  "providerSharingOff": {
+    "title": "Nicht mehr mit KI-Anbietern teilen?",
+    "body": "Aktive Zeitpläne und laufende Aufgaben deines Kontos werden auf allen Geräten pausiert. Auf diesem Telefon werden laufende Antworten gestoppt und die App wechselt in den lokalen Modus. Es wird nichts gelöscht. Schalte zum Wiederherstellen diesen Schalter ein und setze dann jeden Zeitplan und jede Aufgabe fort.",
+    "siri": "Ask from Siri wird ebenfalls ausgeschaltet. Schalte es unter Security and login wieder ein.",
+    "confirm": "Nicht mehr teilen"
+  },
+  "timeNotValid": "Das ist keine Uhrzeit. Gib Stunden und Minuten von 00:00 bis 23:59 ein.",
+  "fieldTooLong": "Um {{over}} zu lang. Dieses Feld fasst {{limit}} Zeichen. Kürze den Text, um ihn zu speichern.",
+  "agiCode": {
+    "settingHint": "Im Tab „Code“ von {{desktop}} an Projekten auf diesem Computer arbeiten. Es fragt, bevor es einem Ordner vertraut, eine Datei ändert oder einen Befehl ausführt.",
+    "earlier": "Frühere Sitzungen",
+    "back": "Zurück zu {{code}}",
+    "switchHint": "Mit {{key}} zwischen {{code}} und dem Rest der App wechseln.",
+    "tryAgain": "Erneut versuchen",
+    "copyDetails": "Details kopieren",
+    "copied": "Kopiert",
+    "openApp": "{{code}} öffnen",
+    "starting": {
+      "title": "{{code}} wird gestartet",
+      "body": "Beim ersten Mal kann das eine Minute dauern."
+    },
+    "tooSmall": {
+      "title": "Zu wenig Platz",
+      "body": "Vergrößere dieses Fenster, um {{code}} zu nutzen."
+    },
+    "elsewhere": {
+      "title": "{{code}} ist bereits geöffnet",
+      "body": "Die eigene App nutzt deine Threads auf diesem Computer. Arbeite dort weiter, oder beende sie und nutze {{code}} hier."
+    },
+    "missing": {
+      "title": "{{code}} ist nicht installiert",
+      "body": "Diese Version von {{desktop}} enthält es nicht. Aktualisiere {{desktop}} und versuche es dann erneut."
+    },
+    "startFailed": {
+      "title": "{{code}} ist nicht gestartet",
+      "body": "Deine Threads sind sicher. Versuche es erneut oder kopiere die Details für den Support."
+    },
+    "startTimeout": {
+      "title": "{{code}} braucht zu lange",
+      "body": "Es hat eine Minute lang nicht geantwortet und wurde daher beendet. Ursache kann Sicherheitssoftware sein, die Programme auf diesem Computer blockiert."
+    },
+    "stopped": {
+      "title": "{{code}} wurde beendet",
+      "body": "Deine Threads sind gespeichert. Ein laufender Schritt wurde an seiner Stelle angehalten."
+    },
+    "notAccepted": {
+      "title": "{{code}} wurde nicht geöffnet",
+      "body": "Es läuft, hat dieses Fenster aber nicht angenommen. Versuche es erneut."
+    }
+  }
 }

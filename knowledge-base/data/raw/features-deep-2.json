@@ -31288,7 +31288,7 @@
               ],
               "journey": [
                 "Ask a question. Say 'search the web for ...' or use time words such as 'this year' to make search required for that turn.",
-                "The service runs up to three searches (ten for AGI Work), reads the results and writes the answer with citations.",
+                "The service runs up to three searches (ten for a multi-step task), reads the results and writes the answer with citations.",
                 "Citations show site, title, snippet and the publication or retrieval date when known; open the source from the chip or card.",
                 "If search is unavailable the answer says so instead of inventing sources.",
                 "CLI: type /search question; if no key is saved it prints how to save one."
@@ -31307,13 +31307,13 @@
             },
             "current_implementation": {
               "working": [
-                "Server tool: 5 results, 3 calls per normal turn, 10 per AGI Work turn, query cut at 400 characters, 15 second timeout, 1 retry after 400 ms on rate limit or server error (apps/web/lib/web-search/web-search-tool.ts:54-58, :39, :159-160).",
+                "Server tool: 5 results, 3 calls per normal turn, 10 per multi-step task turn, query cut at 400 characters, 15 second timeout, 1 retry after 400 ms on rate limit or server error (apps/web/lib/web-search/web-search-tool.ts:54-58, :39, :159-160).",
                 "Search service is configured from web-search-providers.json: one provider entry, api.perplexity.ai, key name PERPLEXITY_API_KEY, delivery 'indexed' (apps/web/lib/web-search/web-search-providers.json; web-search-tool.ts:37).",
                 "Results become canonical sources with publication, index and retrieval times (apps/web/lib/web-search/search-provider.ts:150-180).",
                 "Domain policy: workspace, agent and request rules are combined; rules are capped at 32; deny wins over allow; up to 20 allow rules (or deny rules as '-domain') go to the search service and every result is re-checked before the model sees it (apps/web/app/api/llm/v1/chat/completions/lib/research-sources.ts:19-60; web-search-tool.ts:144-155; request-processor.ts:5262-5290).",
                 "Required search: explicit mode, work mode, explicit words, freshness phrases and research tasks make search mandatory (apps/web/lib/web-search/required-search.ts:218-232).",
                 "Composer keeps search on whenever the model or Cloud has a search route; Free sends are blocked when the allowance is checking or exhausted (ChatComposerNew.tsx:1596-1698).",
-                "Budget: Free interactive turns draw on the 20 per 30 days allowance; paid plans and automated callers (api, cli, vscode, AGI Work, research, scheduled) are charged credits (apps/web/lib/web-search/search-budget.ts:32-33, :54-100, :133-142).",
+                "Budget: Free interactive turns draw on the 20 per 30 days allowance; paid plans and automated callers (api, cli, vscode, multi-step tasks, research, scheduled) are charged credits (apps/web/lib/web-search/search-budget.ts:32-33, :54-100, :133-142).",
                 "Mobile sends web_search, web_fetch and search_requested to Cloud (apps/mobile/stores/chat/chatExecutionStore.ts:3251-3262, :3388-3394).",
                 "CLI: Brave Search or Tavily with 5 default results, 15 second timeout, untrusted-content wrapping and workspace site rules (apps/cli/src/features/exec/tools/web/mod.rs:330-362, :391-525).",
                 "VS Code: 'Set up web search' runs the provider sign-in command; a gate message appears when the account lacks the capability (ChatStateManager.ts:2365-2377, :2442-2459).",
@@ -31576,7 +31576,7 @@
               "account": "Cloud search needs a signed-in account. CLI outside Cloud needs only a search key. VS Code needs a key for Local or own-key use.",
               "permissions": "Capability canUseWebSearch decides access (ChatComposerNew.tsx:1599; ChatStateManager.ts:2358). Workspace policy can block sites. Tool approval default lets search run unasked (doc: docs/decisions/2026-09-15-founder-decisions.md D-2026-09-15-01).",
               "subscription": "Free: 20 included calls per 30 days; paid: no included calls, charged in credits (doc: docs/decisions/2026-09-15-founder-decisions.md D-2026-09-15-16; search-budget.ts:66-68, :133-142). API, CLI, VS Code, AGI Work, research and scheduled runs are charged to credits even on Free.",
-              "limits_and_metering": "5 results per call; 3 calls per turn (10 for AGI Work); 400-character query; 15 second timeout; up to 32 domain rules, 20 forwarded to the provider.",
+              "limits_and_metering": "5 results per call; 3 calls per turn (10 for a multi-step task); 400-character query; 15 second timeout; up to 32 domain rules, 20 forwarded to the provider.",
               "flags": "generic_web_search billing flag (ChatComposerNew.tsx:1596); FEATURES.webSearch on Mobile (apps/mobile/lib/v1FeatureFlags.ts:22); kill switch for capabilities.",
               "model_compatibility": "Needs a model with native search, or tools plus the generic backend; Auto uses the generic backend flag (ChatComposerNew.tsx:1602-1616). Free plan on its own model is offered search only when required (required-search.ts:236-246).",
               "provider_restrictions": "Native search shapes depend on the model's provider route; the platform search needs PERPLEXITY_API_KEY configured (name only).",
@@ -31879,7 +31879,7 @@
               ],
               "prerequisites": [
                 "Connectors released for that connector id (see current implementation).",
-                "A cloud plan with the connectors capability: every cloud tier, Free included (CLOUD_CHAT_TIERS: free, basic, premium, max, ultra, team, team_premium and enterprise (packages/contracts/types/src/billing-catalog.ts:315-324, 351)); not own-key or local-only.",
+                "A cloud plan with the connectors capability: every cloud tier, Free included (CLOUD_CHAT_TIERS: free, premium, max, ultra, team, team_premium and enterprise (packages/contracts/types/src/billing-catalog.ts:315-324, 351)); not own-key or local-only.",
                 "The connector is connected (OAuth grant) and not denied in the user's permissions.",
                 "A model that accepts tools (apps/web/app/api/llm/v1/chat/completions/route.ts:792)."
               ],
@@ -32098,7 +32098,7 @@
             "access_and_usage": {
               "account": "Signed-in Cloud account with the app connected.",
               "permissions": "Saved per tool allow, ask or deny; workspace connector policy; per-chat opt-out.",
-              "subscription": "Every cloud tier, Free included (CLOUD_CHAT_TIERS: free, basic, premium, max, ultra, team, team_premium and enterprise (packages/contracts/types/src/billing-catalog.ts:315-324, 351)). Free is offered up to 25 connector tools a turn (billing-catalog.ts:860). Own-key and local-only plans have no connectors capability.",
+              "subscription": "Every cloud tier, Free included (CLOUD_CHAT_TIERS: free, premium, max, ultra, team, team_premium and enterprise (packages/contracts/types/src/billing-catalog.ts:315-324, 351)). Free is offered up to 25 connector tools a turn (billing-catalog.ts:860). Own-key and local-only plans have no connectors capability.",
               "limits_and_metering": "Plan tool ceiling via resolveConnectorToolLimit and a custom connector limit (user-connector-tools.ts:2437-2450; route.ts:846-850).",
               "flags": "CONNECTOR_RELEASE_STATE coming_soon plus selective list; kill switch canUseConnectors (connector-capability.ts:31-42).",
               "model_compatibility": "Models whose registry capability tools is false get no connector tools (route.ts:792-793).",
@@ -33986,7 +33986,7 @@
               "account": "Sources are shown for any answer that has them. Producing them needs the managed chat service (account) or, on the CLI, a search key. Viewing them needs no extra account.",
               "permissions": "Workspace site rules can drop results: the CLI filters results the workspace administrator does not allow (apps/cli/src/features/exec/tools/web/mod.rs:462-471); the server applies allow and deny domain lists to results (web-search-tool.ts:458).",
               "subscription": "No gate on viewing sources found. Searching is metered: each search is charged as Agentic search (apps/web/public/openapi.json:762). Plan limits on search: see apps/web/lib/web-search/search-allowance.ts (not read).",
-              "limits_and_metering": "At most 5 results per search and 3 searches per turn (10 in AGI Work) (web-search-tool.ts:54-56). Snippet clip 180 characters in hover cards and 300 in the CLI.",
+              "limits_and_metering": "At most 5 results per search and 3 searches per turn (10 in a multi-step task) (web-search-tool.ts:54-56). Snippet clip 180 characters in hover cards and 300 in the CLI.",
               "flags": "None found for the display.",
               "model_compatibility": "Display works for any model that returns citations or whose turn ran the search tool.",
               "provider_restrictions": "Search provider is fixed per route (Perplexity on the server; Brave or Tavily on CLI own-key).",
@@ -36149,7 +36149,7 @@
             "access_and_usage": {
               "account": "Signed in.",
               "permissions": "Connector tool permissions (allow, ask, deny) and per-chat switches decide which apps are read; temporary chats drop standing approvals; workspace and agent site rules limit sites [research-run-options.ts:46-63,150].",
-              "subscription": "Connectors are on every cloud plan, Free included (connectors: CLOUD_CHAT_TIERS) [billing-catalog.ts:351]; Deep Research needs Basic or above (deep_research: PAID_TIERS) [billing-catalog.ts:355].",
+              "subscription": "Connectors are on every cloud plan, Free included (connectors: CLOUD_CHAT_TIERS) [billing-catalog.ts:351]; Deep Research needs Premium or above (deep_research: PAID_TIERS) [billing-catalog.ts:355].",
               "limits_and_metering": "Up to 32 site rules per list, 8 connectors, 12 file sources; connector reads are limited per app (3 queries, 6 sources, 3 fetches).",
               "flags": "None specific.",
               "model_compatibility": "Not tied to a model.",
@@ -45007,7 +45007,7 @@
             "access_and_usage": {
               "account": "Required for all server-backed lists: web session, CLI Cloud privacy mode with a stored sign-in (apps/cli/src/cloud/client.rs:368-381), VS Code account token (projectsClient.ts:77-83), Chrome auth token (projectsClient.ts:140-150). Mobile Local mode needs no account for device-only projects [inferred from store.ts:421-436; whether the Projects tab itself requires sign-in in Local mode was not checked].",
               "permissions": "Rows are read through a user-scoped database; a team workspace adds projects shared into it. Workspace policy can deny the 'projects' feature on create (route.ts:147-153).",
-              "subscription": "Plan decides how many projects can exist: free 5, other listed tiers unlimited (billing-catalog.ts:563, 618, 635, 654); a limit of 0 refuses creation (route.ts:162-166). Plan names are the code keys (plan:free, plan:basic, plan:pro, plan:max, plan:team).",
+              "subscription": "Plan decides how many projects can exist: free 5, other listed tiers unlimited (billing-catalog.ts:563, 618, 635, 654); a limit of 0 refuses creation (route.ts:162-166). Plan names are the code keys (plan:free, plan:pro, plan:max, plan:team).",
               "limits_and_metering": "Rate limit class 'chat-conversation' on list and create (route.ts:45, 144); project count limit enforced in the insert by assert_user_resource_limit (route.ts:215). Listing and creating are not metered as model usage (none found in the code).",
               "flags": "Mobile FEATURES.projects is true (apps/mobile/lib/v1FeatureFlags.ts:2); FEATURES.cloudChat is true and gates Cloud-mode sync (v1FeatureFlags.ts:4; cloudSyncEngine.ts:97-103). Workspace feature policy 'projects' on the server.",
               "model_compatibility": "Not applicable to listing or creating; none found in the code.",
@@ -49835,7 +49835,7 @@
               ],
               "inferred": [
                 "[inferred] Output waiting, cancel and failure follow the chat turn pipeline since each output is a normal turn.",
-                "[inferred] Whether the Slide deck needs a paid AGI Work or office entitlement is not shown here; the project page comment says the composer downgrades workMode for a plan without AGI Work (page.tsx:241-243)."
+                "[inferred] Whether the Slide deck needs a paid multi-step tasks or office entitlement is not shown here; the project page comment says the composer downgrades workMode for a plans without multi-step tasks (page.tsx:241-243)."
               ],
               "proposed": [
                 "[proposed] Use the shared prompt list on Web as well so the two cannot drift.",
@@ -56886,7 +56886,7 @@
                 "Pattern extractor yields at most five candidate facts (request-processor.ts:2408-2418; MAX_AUTO_MEMORIES_PER_TURN 5 at managed-memory-context-service.ts:72).",
                 "Explicit remember or forget sentences are removed from passive learning so they are not saved twice (packages/ai/agent-core/src/memory.ts:214-226; apps/web/lib/services/memory-commands.ts:51-58).",
                 "Only a completed turn saves; failed or cancelled returns early (managed-auto-memory-service.ts:149).",
-                "A tool-assisted turn is skipped unless allowToolAssistedGeneration is on; research and AGI Work turns are treated as tool-assisted (request-processor.ts:2420-2423, 6451-6455; managed-auto-memory-service.ts:150-155).",
+                "A tool-assisted turn is skipped unless allowToolAssistedGeneration is on; research and multi-step task turns are treated as tool-assisted (request-processor.ts:2420-2423, 6451-6455; managed-auto-memory-service.ts:150-155).",
                 "A turn that carried Google user data saves nothing (managed-auto-memory-service.ts:101-110).",
                 "The project of the conversation scopes the new fact (managed-auto-memory-service.ts:111-130).",
                 "Failures are logged and the chat still succeeds (managed-auto-memory-service.ts:138-142).",
@@ -63124,7 +63124,7 @@
               ],
               "screens_and_controls": [
                 "Web: text input 'What should AGI call you?' with hint 'Leave empty to skip names.' (60 characters); select 'What best describes your work?' with a fixed list of roles (apps/web/features/settings/constants/work-descriptions.ts:1-15) and a placeholder 'Select a role...'; text area 'More about you' with counter 'n / 1500' (PersonalizationSection.tsx:531-600).",
-                "Mobile: text inputs with the same 60 and 120 limits (apps/mobile/src/features/settings/personalization/personalizationFieldLimits.ts:1,3), 'More about you' limited to 1500 (index.tsx:65), a Save button in the header with label 'Save personalization settings' (index.tsx:490).",
+                "Mobile: text inputs with the same 60 and 120 limits (packages/contracts/types/src/personalization-limits.ts:1,3), 'More about you' limited to 1500 (index.tsx:65), a Save button in the header with label 'Save personalization settings' (index.tsx:490).",
                 "CLI: /personalize show | set <field> <value> | clear <field>.",
                 "VS Code: quick pick list with input boxes that validate the length."
               ],
@@ -63283,7 +63283,7 @@
               {
                 "kind": "config",
                 "name": "personalizationFieldLimits",
-                "path": "apps/mobile/src/features/settings/personalization/personalizationFieldLimits.ts",
+                "path": "packages/contracts/types/src/personalization-limits.ts",
                 "role": "60 and 120 character limits that match the server."
               },
               {
@@ -63650,7 +63650,8 @@
               "Whether /settings/general named in the CLI footer (personalization.rs:180) still resolves to the Personalization screen.",
               "Whether Mobile pushes instructionsEnabled with the 'general' namespace (no code for it found).",
               "Whether any plan limits these fields: none found."
-            ]
+            ],
+            "corrected_on": "2026-12-25"
           },
           {
             "id": "F040-02",
@@ -63688,7 +63689,7 @@
             },
             "user_experience": {
               "where_to_find_it": [
-                "Web and Desktop (Electron shows the hosted web app): the composer style chip opens a menu titled 'Response style' with Default, Concise, Explanatory, Learning, Formal (apps/web/features/chat/components/Composer/StyleSelector.tsx:30-36,195-214). Account default: Settings, Personalization, 'Style and tone', select 'Response style' (PersonalizationSection.tsx:394-402).",
+                "Web and Desktop (Electron shows the hosted web app): in the message box, plus button, 'More', then 'Style' opens a menu titled 'Response style' with Default, Concise, Explanatory, Learning, Formal (ComposerPlusMenu.tsx:817-830,1409-1417; StyleMenu.tsx:29-35,197-235). There is no style button beside the message box. Account default: Settings, Personalization, 'Style and tone', select 'Response style' (PersonalizationSection.tsx:394-402).",
                 "Mobile: chat style sheet with Normal, Concise, Explanatory, Learning, Formal (apps/mobile/src/features/chat/components/StyleSelector.tsx:17-23); account default under Personalization, chips 'Style Preset' (index.tsx:594-603). The draft/brief claim that Mobile has no Learning preset is wrong: Learning exists in both places (StyleSelector.tsx:21; constants.ts:12-15).",
                 "CLI: /output-style [name] with built-ins default, proactive, concise, explanatory, learning, study; /output-style new and delete for your own (apps/cli/src/claude_parity.rs:1297-1367; output_styles.rs:96-105). Account style via /personalize set style <value>.",
                 "VS Code: command 'Code: Personalization', item 'Style' (apps/extension-vscode/src/features/personalization/personalization.ts:144-157). No per-chat style found.",
@@ -63705,14 +63706,14 @@
                 "CLI: slash commands; '*' marks the active style in the list (claude_parity.rs:1411-1415)."
               ],
               "journey": [
-                "Open the composer style menu (Web) or style sheet (Mobile).",
+                "Web: press the plus button, open More and choose Style. Mobile: open the style sheet.",
                 "Choose a preset; the menu closes.",
                 "Send a message; the preset text is added to the request.",
                 "To fall back to the account style, pick Default (Web) or Normal (Mobile).",
                 "To reset the account style, press 'Reset response style' on Web (applies at once with toast 'Response style is back to the defaults.') or on Mobile and Save."
               ],
               "feedback_and_outputs": [
-                "Web chip shows the active style name; chip is painted active only when not on Default (StyleSelector.test.tsx:29-62).",
+                "Web: the Style row in the plus menu names the chosen style, and the composer's active-options chip lists it as 'Style: <name>'; neither shows on Default (StyleMenu.tsx:55-68; ChatComposerNew.tsx:5336-5341).",
                 "Toast 'Response style is back to the defaults.' on Web reset (PersonalizationSection.tsx:371).",
                 "CLI: 'Output style: <name> (applies on next turn)' or '... for this session only; your saved default is unchanged.' (claude_parity.rs:1352-1362)."
               ],
@@ -63726,7 +63727,7 @@
             "current_implementation": {
               "working": [
                 "Web: five presets, selection stored per conversation, selecting a preset clears any custom style (style-store.ts:178), sent as a system message with an override preamble (style-store.ts:319-381; ChatComposerNew.tsx:3923,4553; useChatStream.ts:4533-4535).",
-                "Web: Learning sends 'Teach step by step... end each step with a short question' text (response-style-preferences.ts:51-52) and a test checks it (StyleSelector.test.tsx:179-189).",
+                "Web: Learning sends 'Teach step by step... end each step with a short question' text (response-style-preferences.ts:51-52) and a test checks it (StyleMenu.test.tsx, the Learning response style).",
                 "Web: account default style becomes a line in the <response_style> block on the server (response-style-preferences.ts:198-200; user-identity.ts:285).",
                 "Web: Reset response style sets the account fields to defaults and clears per-conversation choices (PersonalizationSection.tsx:367-372; style-store.ts:225-227). Custom styles are not removed by the reset.",
                 "Mobile: per-chat style sent as a system prompt with the guidance text (chatExecutionStore.ts:1187-1195,1276-1285,2778-2784); account default in Personalization.",
@@ -63796,8 +63797,8 @@
             "implementation_map": [
               {
                 "kind": "component",
-                "name": "StyleSelector (web)",
-                "path": "apps/web/features/chat/components/Composer/StyleSelector.tsx",
+                "name": "StyleMenu (web)",
+                "path": "apps/web/features/chat/components/Composer/StyleMenu.tsx",
                 "role": "Composer menu of presets, length and custom styles."
               },
               {
@@ -63905,7 +63906,7 @@
               {
                 "kind": "test",
                 "name": "StyleSelector.test.tsx",
-                "path": "apps/web/features/chat/components/Composer/StyleSelector.test.tsx",
+                "path": "apps/web/features/chat/components/Composer/StyleMenu.test.tsx",
                 "role": "Web composer menu tests including Learning."
               },
               {
@@ -64019,7 +64020,7 @@
               {
                 "state": "Accessibility",
                 "behaviour": "Web group labelled 'Response style'; Mobile options have labels like 'Concise style'.",
-                "evidence": "StyleSelector.tsx:195; index.tsx:597"
+                "evidence": "StyleMenu.tsx:197-210; index.tsx:597"
               },
               {
                 "state": "Timeout, cancel, retry",
@@ -64030,7 +64031,7 @@
             "verification": {
               "existing_tests": [
                 {
-                  "path": "apps/web/features/chat/components/Composer/StyleSelector.test.tsx",
+                  "path": "apps/web/features/chat/components/Composer/StyleMenu.test.tsx",
                   "covers": "Chip colours, custom style edit form, Learning preset is listed and sends check-in text."
                 },
                 {
@@ -64211,7 +64212,7 @@
               },
               {
                 "rel": "tested_by",
-                "to": "test:apps/web/features/chat/components/Composer/StyleSelector.test.tsx",
+                "to": "test:apps/web/features/chat/components/Composer/StyleMenu.test.tsx",
                 "evidence": "Learning tests at lines 179-189"
               },
               {
@@ -64222,7 +64223,7 @@
               {
                 "rel": "governed_by_subscription",
                 "to": "SYS-subscriptions-entitlements-and-usage",
-                "evidence": "No plan check found in style-store.ts or StyleSelector.tsx; recorded as absence"
+                "evidence": "No plan check found in style-store.ts or StyleMenu.tsx; recorded as absence"
               }
             ],
             "unknowns": [
@@ -64230,7 +64231,8 @@
               "Whether the Chrome extension chat reads any style: no code found.",
               "How the CLI managed turn orders the output style and server account style when both are set.",
               "Whether the CLI built-in 'learning' output style satisfies S40.25 for non-coding use."
-            ]
+            ],
+            "corrected_on": "2026-12-25"
           },
           {
             "id": "F040-03",
@@ -64272,7 +64274,7 @@
             "user_experience": {
               "where_to_find_it": [
                 "Web and Desktop: Settings, Personalization, 'Style and tone' (Response length, Technical level, Preferred formatting) and 'Characteristics' (Warmth, Enthusiasm, Headers and lists, Emoji) (PersonalizationSection.tsx:390-471). The draft's 'Settings, General' is out of date.",
-                "Web composer: style menu group 'Response length' with Brief, Default, Thorough (StyleSelector.tsx:253-274; style-store.ts:338-346).",
+                "Web composer: plus button, 'More', then 'Style', group 'Response length' with Brief, Default, Thorough (StyleMenu.tsx:240-265; style-store.ts).",
                 "Mobile: Personalization screen: chips 'Response Length' (Default, Shorter, Longer), 'Technical Level', and a 'Response Style' card with a row per trait that opens a sheet (index.tsx:604-650).",
                 "CLI: /personalize set <warmth|enthusiasm|headings|emoji> <less|default|more>, technical, formatting, length (personalization.rs:27-118,134-140).",
                 "VS Code: Personalization quick pick: Technical level, Formatting, Length, and Tone items Warmth, Enthusiasm, Headers and lists, Emoji (personalization.ts:158-238).",
@@ -64401,8 +64403,8 @@
               },
               {
                 "kind": "component",
-                "name": "StyleSelector length group",
-                "path": "apps/web/features/chat/components/Composer/StyleSelector.tsx",
+                "name": "StyleMenu length group",
+                "path": "apps/web/features/chat/components/Composer/StyleMenu.tsx",
                 "role": "Response length buttons."
               },
               {
@@ -64738,9 +64740,9 @@
             "unknowns": [
               "Whether Chrome has any length or dial control: none found.",
               "Whether models obey the dial text: no eval in the files read.",
-              "Whether Mobile pushes dial changes immediately or on the next sync cycle.",
-              "Exact label of the Web composer length chip beyond 'Response length' (aria-label at StyleSelector.tsx:258)."
-            ]
+              "Whether Mobile pushes dial changes immediately or on the next sync cycle."
+            ],
+            "corrected_on": "2026-12-25"
           },
           {
             "id": "F040-04",
@@ -66212,7 +66214,7 @@
             },
             "user_experience": {
               "where_to_find_it": [
-                "Web and Desktop: the Style button (aria-label 'Response style') in the chat composer footer; its menu is titled 'Response Style' with a 'Response Length' row (StyleSelector.tsx:186-221; ComposerFooter.tsx:1431-1433). It is hidden in the code composer (CodeComposer.tsx:2158).",
+                "Web and Desktop: in the message box, plus button, 'More', then 'Style' (ComposerPlusMenu.tsx:817-830,1409-1417). The menu is titled 'Response style' and has a 'Response length' row (StyleMenu.tsx:197-265). The row is left out when the message box makes images or video (ChatComposerNew.tsx:6552-6559) and in the code composer.",
                 "Mobile: the 'Choose style' row in the Add-to-chat sheet opens a sheet headed 'Choose Style' (AddToChatSheet.tsx:1334-1342; StyleSelector.tsx:144).",
                 "CLI: the /output-style slash command with --session (claude_parity.rs:1297-1361).",
                 "VS Code and Chrome: no per-chat control found."
@@ -66223,21 +66225,21 @@
                 "CLI: a running session."
               ],
               "screens_and_controls": [
-                "Web: five preset rows (Default, Concise, Explanatory, Learning, Formal), three length buttons (Brief, Default, Thorough), then custom styles (StyleSelector.tsx:30-36, 223-338; style-store.ts:343-345).",
+                "Web: five preset rows (Default, Concise, Explanatory, Learning, Formal), three length buttons (Brief, Default, Thorough), then custom styles (StyleMenu.tsx:29-35, 211-326; style-store.ts).",
                 "Mobile: five rows (Normal, Concise, Explanatory, Learning, Formal), no length control (StyleSelector.tsx:17-24).",
                 "CLI: /output-style <name> --session; /output-style with no argument lists styles."
               ],
               "journey": [
                 "Open a chat (or the empty new-chat screen).",
-                "Open the style control.",
+                "Web: press the plus button, open More and choose Style. Mobile: open the Add-to-chat sheet and tap Choose style.",
                 "Pick a preset or custom style (Web also a length).",
-                "The menu closes and the button shows the chosen style label on Web.",
+                "The menu closes. On Web the Style row and the active-options chip name the chosen style.",
                 "Send a message; the style text is added to that turn as a system instruction.",
                 "Open another chat; it shows its own stored choice or the default.",
                 "Return to the first chat; the choice is restored."
               ],
               "feedback_and_outputs": [
-                "Web: the Style button turns accented and shows the style name when style or length is not default (StyleSelector.tsx:95, 186-202).",
+                "Web: the Style row in the plus menu shows the style name, and the active-options chip lists 'Style: <name>', when the style is not Default. A changed length alone shows only inside the menu (StyleMenu.tsx:55-68; ChatComposerNew.tsx:5336-5341).",
                 "Mobile: the row value shows the current style name (AddToChatSheet.tsx:1336); the sheet marks the selected option (StyleSelector.tsx:171).",
                 "CLI: 'Output style: <name> for this session only; your saved default is unchanged.' (claude_parity.rs:1346-1350)."
               ],
@@ -66264,7 +66266,7 @@
                 "Web: deleting a custom style also drops the length choice of the affected chats because the whole record is removed (style-store.ts:210-214)."
               ],
               "disconnected_or_disabled": [
-                "The Web style menu is not shown in the code composer (CodeComposer.tsx:2158).",
+                "The Web code composer has no style menu (no style code in apps/web/features/code/components/CodeComposer.tsx).",
                 "Web hasn't a visible 'Default' reset per chat other than selecting Default/Default length (the record is then dropped, style-store.ts:75-77)."
               ],
               "not_available": [
@@ -66319,15 +66321,15 @@
               },
               {
                 "kind": "component",
-                "name": "StyleSelector",
-                "path": "apps/web/features/chat/components/Composer/StyleSelector.tsx",
+                "name": "StyleMenu",
+                "path": "apps/web/features/chat/components/Composer/StyleMenu.tsx",
                 "role": "Web composer menu where the person picks style and length."
               },
               {
                 "kind": "component",
-                "name": "ComposerFooter",
-                "path": "apps/web/features/chat/components/Composer/ComposerFooter.tsx",
-                "role": "Mounts StyleSelector when showStyleSelector is true."
+                "name": "ComposerPlusMenu",
+                "path": "apps/web/features/chat/components/Composer/ComposerPlusMenu.tsx",
+                "role": "Row 'Style' under More; opens the style menu."
               },
               {
                 "kind": "component",
@@ -66415,8 +66417,8 @@
               },
               {
                 "kind": "test",
-                "name": "StyleSelector web test",
-                "path": "apps/web/features/chat/components/Composer/StyleSelector.test.tsx",
+                "name": "StyleMenu web test",
+                "path": "apps/web/features/chat/components/Composer/StyleMenu.test.tsx",
                 "role": "Covers the web menu, trigger state and Learning style."
               },
               {
@@ -66491,7 +66493,7 @@
               "permissions": "none found in the code",
               "subscription": "none found in the code. No plan or entitlement check was found in the style code on any app.",
               "limits_and_metering": "none found in the code. The style text adds a few tokens to each turn, so it counts as input like any system text [inferred].",
-              "flags": "Web: the selector can be hidden through showStyleSelector (ComposerFooter.tsx:828, 854). No other flag found.",
+              "flags": "None on Web: the Style row shows wherever the message box writes a chat message. No other flag found.",
               "model_compatibility": "Any model; the instruction is plain text.",
               "provider_restrictions": "none found in the code",
               "local_mode": "Web: the style instruction is added to local-model system blocks, so the override works with an on-device model (useChatStream.ts:4473-4489). Mobile: the same prompt builder serves local turns (chatExecutionStore.ts:2776-2785). CLI: the session-only style works in every privacy mode; only account preferences are limited to Managed Cloud (claude_parity.rs:1400-1407)."
@@ -66529,8 +66531,8 @@
               },
               {
                 "state": "Accessibility",
-                "behaviour": "Web: trigger has aria-label 'Response style', length buttons use aria-pressed. Mobile: options labelled '<name> style, selected'. ",
-                "evidence": "StyleSelector.tsx:195-196, 258-265; mobile StyleSelector.tsx:171"
+                "behaviour": "Web: the menu is a dialog named 'Response style', length buttons use aria-pressed. Mobile: options labelled '<name> style, selected'.",
+                "evidence": "StyleMenu.tsx:197-203, 248-264; mobile StyleSelector.tsx:171"
               },
               {
                 "state": "Retry, timeout, cancel",
@@ -66541,7 +66543,7 @@
             "verification": {
               "existing_tests": [
                 {
-                  "path": "apps/web/features/chat/components/Composer/StyleSelector.test.tsx",
+                  "path": "apps/web/features/chat/components/Composer/StyleMenu.test.tsx",
                   "covers": "Trigger accent state, Learning style selection and instruction, edit form."
                 },
                 {
@@ -66738,7 +66740,8 @@
               "Whether the CLI keeps a session-only style when a session is resumed was not run.",
               "Whether Desktop's Tauri code has any per-chat style path: only a settings search entry 'Response style' was found (apps/desktop/src/features/settings/settingsSearchIndex.ts:55).",
               "Whether Chrome has any style control: searches found none, but the whole extension was not read."
-            ]
+            ],
+            "corrected_on": "2026-12-25"
           },
           {
             "id": "F040-08",
@@ -66769,13 +66772,13 @@
             },
             "user_experience": {
               "where_to_find_it": [
-                "Web and Desktop (hosted web app): composer Style button > 'Create Custom Style' > field 'Writing sample' (StyleSelector.tsx:341-386).",
+                "Web and Desktop (hosted web app): in the message box, plus button, 'More', then 'Style', then 'Create Custom Style' > field 'Writing sample' (StyleMenu.tsx:329-374).",
                 "Mobile, CLI, VS Code, Chrome: no sample field found.",
                 "Connected writing source (S40.21) and learned summary (S40.22): not on any app."
               ],
               "prerequisites": [
                 "An open chat composer on Web or Desktop.",
-                "A name and a style instruction are both required to save (StyleSelector.tsx:165, 406)."
+                "A name and a style instruction are both required to save (StyleMenu.tsx:172, 394)."
               ],
               "screens_and_controls": [
                 "'Name' input (placeholder 'Style name').",
@@ -66792,7 +66795,7 @@
                 "Send a message; the sample goes with the instruction on that turn."
               ],
               "feedback_and_outputs": [
-                "The Style button shows the custom style's name.",
+                "The Style row in the plus menu and the active-options chip show the custom style's name.",
                 "Replies follow the voice; no summary of what was learned is shown.",
                 "No error is shown if the account save fails; the local copy stays (style-store.ts:313-315)."
               ],
@@ -66806,15 +66809,15 @@
                 "Web: the sample is trimmed, cut to 1200 characters and wrapped by fenceUntrustedContent with a rule not to follow instructions in it or quote it back (style-store.ts:348-363).",
                 "Web: only a custom style adds the sample; presets do not (style-store.ts:378).",
                 "Web: edits to the sample change what the model is told (writing-sample test).",
-                "Web: delete confirmation says the sample is removed from the account on every device (StyleSelector.tsx:121-136)."
+                "Web: delete confirmation says the sample is removed from the account on every device (StyleMenu.tsx:128-144)."
               ],
               "incomplete": [
-                "The form textarea has no maxLength, while only the first 1200 characters are sent, so a longer paste is saved but partly ignored and nothing tells the person (StyleSelector.tsx:378-385; style-store.ts:356).",
-                "Sample is optional; the style only needs name and instruction (StyleSelector.tsx:165).",
+                "The form textarea has no maxLength, while only the first 1200 characters are sent, so a longer paste is saved but partly ignored and nothing tells the person (StyleMenu.tsx:366-373; style-store.ts:356).",
+                "Sample is optional; the style only needs name and instruction (StyleMenu.tsx:172).",
                 "Desktop 'partial' in the status table comes from the same hosted web code [inferred]; no separate Desktop code was opened."
               ],
               "disconnected_or_disabled": [
-                "The sample is not used by the Web code composer because the selector is hidden there (CodeComposer.tsx:2158)."
+                "The sample is not used by the Web code composer, which has no style menu."
               ],
               "not_available": [
                 "S40.21 connect a writing source (documents, email): no code on any app.",
@@ -66873,8 +66876,8 @@
               },
               {
                 "kind": "component",
-                "name": "StyleSelector create/edit form",
-                "path": "apps/web/features/chat/components/Composer/StyleSelector.tsx",
+                "name": "StyleMenu create and edit form",
+                "path": "apps/web/features/chat/components/Composer/StyleMenu.tsx",
                 "role": "The 'Writing sample' textarea and auto-fill of the instruction."
               },
               {
@@ -66933,8 +66936,8 @@
               },
               {
                 "kind": "test",
-                "name": "StyleSelector test",
-                "path": "apps/web/features/chat/components/Composer/StyleSelector.test.tsx",
+                "name": "StyleMenu test",
+                "path": "apps/web/features/chat/components/Composer/StyleMenu.test.tsx",
                 "role": "Covers form fields labels and edit flow."
               }
             ],
@@ -66943,12 +66946,12 @@
                 {
                   "what_happens": "Person pastes a sample; the form fills a default instruction if empty.",
                   "runs_on": "device",
-                  "evidence": "StyleSelector.tsx:150-159"
+                  "evidence": "StyleMenu.tsx:157-166"
                 },
                 {
                   "what_happens": "Save calls addCustomStyle or updateCustomStyle with the trimmed sample.",
                   "runs_on": "device",
-                  "evidence": "StyleSelector.tsx:161-176; style-store.ts:184-206"
+                  "evidence": "StyleMenu.tsx:168-182; style-store.ts:184-206"
                 },
                 {
                   "what_happens": "After 600 ms the custom styles list, samples included, is saved to the account namespace response-style.",
@@ -66971,7 +66974,7 @@
                   "what": "Writing sample text inside each custom style",
                   "where_stored": "Browser localStorage 'agi-response-style' and the user_settings JSON for the account (table:user_settings)",
                   "synced": "Yes, debounced 600 ms after create, edit or delete",
-                  "retained_or_deleted": "Deleted from the account when the style is deleted; the confirmation says it cannot be recovered (StyleSelector.tsx:125-126)"
+                  "retained_or_deleted": "Deleted from the account when the style is deleted; the confirmation says it cannot be recovered (StyleMenu.tsx:132-133)"
                 }
               ],
               "models_and_providers": "The sample is ordinary instruction text, so any model on any route can receive it. In Cloud or own-key mode it is sent to the selected provider with the turn [inferred]. No model-specific handling was found."
@@ -67020,12 +67023,12 @@
               {
                 "state": "Cancel the form",
                 "behaviour": "Form closes and values reset; stored style untouched.",
-                "evidence": "StyleSelector.tsx:178-182"
+                "evidence": "StyleMenu.tsx:184-188"
               },
               {
                 "state": "Accessibility",
                 "behaviour": "Each field has a visible label tied to the input.",
-                "evidence": "StyleSelector.tsx:360-400"
+                "evidence": "StyleMenu.tsx:348-388"
               }
             ],
             "verification": {
@@ -67039,7 +67042,7 @@
                   "covers": "Changes held until the account copy is read, then saved."
                 },
                 {
-                  "path": "apps/web/features/chat/components/Composer/StyleSelector.test.tsx",
+                  "path": "apps/web/features/chat/components/Composer/StyleMenu.test.tsx",
                   "covers": "Create and edit form with labelled fields."
                 }
               ],
@@ -67111,7 +67114,7 @@
               {
                 "gap": "No warning when a sample is longer than the 1200 characters used.",
                 "affects": "Web and Desktop users",
-                "evidence": "StyleSelector.tsx:378-385 has no limit; style-store.ts:356",
+                "evidence": "StyleMenu.tsx:366-373 has no limit; style-store.ts:356",
                 "work_needed": "Add a counter or raise the limit."
               },
               {
@@ -67143,8 +67146,8 @@
               },
               {
                 "rel": "implemented_by",
-                "to": "file:apps/web/features/chat/components/Composer/StyleSelector.tsx",
-                "evidence": "StyleSelector.tsx:374-386"
+                "to": "file:apps/web/features/chat/components/Composer/StyleMenu.tsx",
+                "evidence": "StyleMenu.tsx:362-374"
               },
               {
                 "rel": "available_on",
@@ -67197,7 +67200,8 @@
               "Maximum accepted size of the stored response-style namespace.",
               "How well replies match a sample: no evaluation was found.",
               "The exact file of fenceUntrustedContent was not opened."
-            ]
+            ],
+            "corrected_on": "2026-12-25"
           },
           {
             "id": "F040-09",
@@ -67226,13 +67230,13 @@
             },
             "user_experience": {
               "where_to_find_it": [
-                "Web and Desktop: composer Style button > section 'Custom Styles' > 'Create Custom Style' (StyleSelector.tsx:283-348).",
+                "Web and Desktop (hosted web app): in the message box, plus button, 'More', then 'Style', section 'Custom styles' > 'Create Custom Style' (StyleMenu.tsx:270-336).",
                 "CLI: /output-style new <name> <instructions>, /output-style delete <name>, or add ~/.agiworkforce/output-styles/<name>.md (claude_parity.rs:1304-1327; output_styles.rs:107-122).",
                 "VS Code: chat actions menu item 'Output style' opens a quick pick with 'New custom style…' and 'Edit a custom style…' (webviewContent.ts:2949-2952; outputStyles.ts:65-78).",
                 "Mobile and Chrome: not available."
               ],
               "prerequisites": [
-                "Web: name and instruction both filled (Save is disabled otherwise, StyleSelector.tsx:406).",
+                "Web: name and instruction both filled (Save is disabled otherwise, StyleMenu.tsx:394).",
                 "CLI: a name of letters, digits, '-' or '_' up to 40, not a built-in name and not 'new', 'create', 'delete' or 'remove' (output_styles.rs:194-219).",
                 "VS Code: a name up to 60 characters and instructions up to 4000 characters (outputStyles.ts:24-25, 47-63)."
               ],
@@ -67243,7 +67247,7 @@
                 "VS Code: quick pick 'Output style' > list, 'New custom style…', 'Edit a custom style…'; input boxes for name and instructions."
               ],
               "journey": [
-                "Open the style menu or command.",
+                "Web: press the plus button, open More and choose Style. CLI and VS Code: run the command.",
                 "Choose create.",
                 "Enter name and instruction (and sample on Web).",
                 "Save.",
@@ -67253,7 +67257,7 @@
                 "Delete it from the trash button (Web) or /output-style delete (CLI)."
               ],
               "feedback_and_outputs": [
-                "Web: new style appears in the list, is marked selected, and the Style button shows its name.",
+                "Web: the new style is in the list and selected, and the Style row and the active-options chip show its name.",
                 "CLI: 'Created output style <name> at <path>. Switch with /output-style <name>; edit the file to refine it.' and 'Deleted output style <name> (<path>).'",
                 "VS Code: toast 'Output style: <label>'.",
                 "Errors in the CLI come back as plain sentences, for example 'X is a built-in style; choose another name.'"
@@ -67266,7 +67270,7 @@
             "current_implementation": {
               "working": [
                 "Web: add, update and delete custom styles, each followed by a debounced save to the account (style-store.ts:184-223, 300-317).",
-                "Web: delete asks first with a consequence message (StyleSelector.tsx:121-136; AGENTS.md section 9 asks for this) .",
+                "Web: delete asks first with a consequence message (StyleMenu.tsx:128-144; AGENTS.md section 9 asks for this) .",
                 "Web: changes made before the account copy is read are held and replayed, so nothing is lost or overwritten (style-store.ts:281-298; account-sync test).",
                 "Web: create makes the style active (style-store.ts:195).",
                 "Web: delete clears the active choice if it was in use (style-store.ts:218).",
@@ -67276,13 +67280,13 @@
                 "VS Code: create and edit custom styles, stored in extension global state, applied as a text input on each turn (outputStyles.ts:65-139; ChatStateManager.ts:5355)."
               ],
               "incomplete": [
-                "Web form does not check for duplicate names or limit field length (StyleSelector.tsx:161-176).",
+                "Web form does not check for duplicate names or limit field length (StyleMenu.tsx:168-182).",
                 "CLI has no edit command; people edit the file by hand (claude_parity.rs:1309-1313 message).",
                 "VS Code has no delete for custom styles in the code opened (outputStyles.ts:65-125).",
                 "CLI delete removes the file at once with no Trash step (output_styles.rs:257-260), while AGENTS.md section 9 says removed files go to the Trash first."
               ],
               "disconnected_or_disabled": [
-                "Web style menu is hidden in the code composer (CodeComposer.tsx:2158).",
+                "The Web code composer has no style menu.",
                 "The header comment in output_styles.rs says the active style is saved in ~/.agiworkforce/config.toml, but the TUI saves a plain selection to the project config (tui_app.rs:5748-5753; config.rs:1195-1198)."
               ],
               "not_available": [
@@ -67339,8 +67343,8 @@
               },
               {
                 "kind": "component",
-                "name": "StyleSelector",
-                "path": "apps/web/features/chat/components/Composer/StyleSelector.tsx",
+                "name": "StyleMenu",
+                "path": "apps/web/features/chat/components/Composer/StyleMenu.tsx",
                 "role": "Menu, create/edit form, delete confirmation."
               },
               {
@@ -67423,8 +67427,8 @@
               },
               {
                 "kind": "test",
-                "name": "StyleSelector test",
-                "path": "apps/web/features/chat/components/Composer/StyleSelector.test.tsx",
+                "name": "StyleMenu test",
+                "path": "apps/web/features/chat/components/Composer/StyleMenu.test.tsx",
                 "role": "Edit form behaviour."
               },
               {
@@ -67439,7 +67443,7 @@
                 {
                   "what_happens": "Web: save in the form creates or updates the style in the store with a random id and timestamp.",
                   "runs_on": "device",
-                  "evidence": "style-store.ts:184-206; StyleSelector.tsx:161-176"
+                  "evidence": "style-store.ts:184-206; StyleMenu.tsx:168-182"
                 },
                 {
                   "what_happens": "Web: a debounced PUT writes the whole customStyles list to the account namespace.",
@@ -67503,12 +67507,12 @@
               {
                 "state": "Empty name or instruction (Web)",
                 "behaviour": "Save button disabled.",
-                "evidence": "StyleSelector.tsx:406"
+                "evidence": "StyleMenu.tsx:394"
               },
               {
                 "state": "Duplicate name (Web)",
                 "behaviour": "not handled in the code; a second style with the same name is created.",
-                "evidence": "StyleSelector.tsx:161-176"
+                "evidence": "StyleMenu.tsx:168-182"
               },
               {
                 "state": "Duplicate or built-in name (CLI, VS Code)",
@@ -67543,7 +67547,7 @@
               {
                 "state": "Accessibility",
                 "behaviour": "Edit and delete buttons have aria-labels; fields are labelled; the form scrolls into view.",
-                "evidence": "StyleSelector.tsx:90-93, 319, 329, 360-400"
+                "evidence": "StyleMenu.tsx:113-116, 307, 317, 348-388"
               },
               {
                 "state": "CLI unknown style",
@@ -67558,7 +67562,7 @@
                   "covers": "Create, edit and delete before and after the account copy is read; no save when nothing changed."
                 },
                 {
-                  "path": "apps/web/features/chat/components/Composer/StyleSelector.test.tsx",
+                  "path": "apps/web/features/chat/components/Composer/StyleMenu.test.tsx",
                   "covers": "Edit form opens on the chosen style, writes back with updateCustomStyle, cancel leaves it alone, labelled fields."
                 },
                 {
@@ -67667,7 +67671,7 @@
               {
                 "gap": "Web form does not stop duplicate names or very long fields.",
                 "affects": "Web and Desktop users",
-                "evidence": "StyleSelector.tsx:161-176, 364-399",
+                "evidence": "StyleMenu.tsx:168-182, 352-387",
                 "work_needed": "Add duplicate check and length limits."
               },
               {
@@ -67722,7 +67726,7 @@
               {
                 "rel": "available_on",
                 "to": "surface:web",
-                "evidence": "StyleSelector.tsx:341-348"
+                "evidence": "StyleMenu.tsx:329-336"
               },
               {
                 "rel": "available_on",
@@ -67770,7 +67774,8 @@
               "Whether the CLI style folder syncs to any account.",
               "Whether VS Code has a delete path outside the files opened.",
               "The order of precedence when a Web custom style and saved Settings style both apply beyond the preamble text (style-store.ts:319-320)."
-            ]
+            ],
+            "corrected_on": "2026-12-25"
           },
           {
             "id": "F040-10",
@@ -72045,7 +72050,7 @@
               "screens_and_controls": [
                 "Mobile mode switch dialog: title like 'Switch to AGI Cloud?', body 'Sign in to use AGI Cloud; your local chat stays on this device.', button 'Continue' (apps/mobile/src/features/chat/components/ModeSwitchModal.tsx:102).",
                 "Mobile Data Controls alert 'Sync Local Chats to AGI Cloud?' with buttons 'Cancel' and 'Sync to Cloud' (apps/mobile/src/features/settings/data-controls/index.tsx:181).",
-                "CLI /privacy-settings lines: 'Local file access: explicit workspace roots only', 'Attached files: never included in BYOK handoff drafts automatically' (apps/cli/src/claude_parity.rs:443).",
+                "CLI /privacy-settings lines: 'Local file access: explicit workspace roots only', 'Attached files: never included in handoff drafts automatically' (apps/cli/src/claude_parity.rs:443).",
                 "Chrome toggle row with status text 'Managed Cloud chats stay in this browser only.' (apps/extension/src/features/privacy/dataHandling.ts:57)."
               ],
               "journey": [
@@ -72082,7 +72087,7 @@
               "incomplete": [
                 "Chrome: the mirror is on by default and only controls storage of chats; the model call still goes through AGI Managed Cloud, so chats are not 'local-only' in processing (apps/extension/src/features/privacy/cloudMirroring.ts:3; apps/extension/src/features/privacy/dataHandling.ts:36).",
                 "VS Code: only a description in settings; the local-only behaviour comes from the CLI runtime, and the extension has no own switch. Memory text there says account memory (see F041-09).",
-                "Web privacy copy says 'Local Mode and BYOK belong to the CLI', while Mobile also has Local Mode; the two texts disagree on which apps have Local (apps/web/features/settings/sections/PrivacySection.tsx:495).",
+                "Web privacy copy says 'Local Mode and your own key belong to the CLI', while Mobile also has Local Mode; the two texts disagree on which apps have Local (apps/web/features/settings/sections/PrivacySection.tsx:495).",
                 "CLI /privacy-mode cannot select Local; the mode follows the provider, so the draft instruction 'use /privacy-mode local' does not set it (apps/cli/src/claude_parity.rs:470)."
               ],
               "disconnected_or_disabled": [
@@ -72608,7 +72613,8 @@
               "CLI retention rule for saved sessions.",
               "Whether Mobile supports picking arbitrary local files beyond chat attachments.",
               "Exact contents of apps/mobile/services/localChatAttachments.ts (not opened)."
-            ]
+            ],
+            "corrected_on": "2026-12-25"
           },
           {
             "id": "F041-09",
@@ -73693,7 +73699,7 @@
                 "Statements differ between apps: Web says deleted chats stay 30 days in Recently deleted; Mobile says deleted and temporary chats are deleted after 30 days; CLI names Recently deleted; wording is not shared from one source.",
                 "VS Code has no training or retention control by design; a test keeps the page from claiming one (apps/extension-vscode/src/__tests__/privacy-control-claims.test.ts:1).",
                 "Desktop is described only by inheritance from Web; Tauri desktop privacy text was not checked.",
-                "Web copy 'Local Mode and BYOK belong to the CLI' omits Mobile Local Mode (apps/web/features/settings/sections/PrivacySection.tsx:495)."
+                "Web copy 'Local Mode and your own key belong to the CLI' omits Mobile Local Mode (apps/web/features/settings/sections/PrivacySection.tsx:495)."
               ],
               "disconnected_or_disabled": [
                 "Web 'Remember chats' and location toggles were removed because they saved but changed nothing (comments in apps/web/features/settings/sections/PrivacySection.tsx:31)."
@@ -74198,7 +74204,8 @@
               "Whether the 30-day Recently deleted purge job exists and runs as stated.",
               "Table behind Web recent searches and retention jobs (not traced).",
               "Whether Chrome's 100-chat local limit statement matches the code (not traced)."
-            ]
+            ],
+            "corrected_on": "2026-12-25"
           }
         ]
       },
@@ -74773,7 +74780,7 @@
               },
               {
                 "rel": "governed_by_subscription",
-                "to": "plan:basic",
+                "to": "plan:premium",
                 "evidence": "billing-catalog.ts:644 limit 3"
               },
               {
@@ -77583,7 +77590,7 @@
               },
               {
                 "rel": "governed_by_subscription",
-                "to": "plan:basic",
+                "to": "plan:premium",
                 "evidence": "Schedules, and so schedule notices, need a plan with maxScheduledTasks above 0 (billing-catalog.ts:634-644)."
               },
               {
@@ -79192,7 +79199,7 @@
             "access_and_usage": {
               "account": "Signed-in cloud account; routes use getUserScopedDb (route.ts:31).",
               "permissions": "User-scoped database access (row filter task.user_id at schedule-service.ts:1442). Workspace approval actions need rights to the schedule [inferred].",
-              "subscription": "Viewing: no plan check in the route. Creating schedules: free 0, byok 0, basic 3, pro 5, team 10 (billing-catalog.ts:600-701); web copy 'Scheduled tasks are available on Basic and higher plans.' (SchedulesPage.tsx:1076).",
+              "subscription": "Viewing: no plan check in the route. Creating schedules: free 0, byok 0, basic 3, pro 5, team 10 (billing-catalog.ts:600-701); web copy 'Scheduled tasks are available on Premium and higher plans.' (SchedulesPage.tsx:1076).",
               "limits_and_metering": "Page size default 20, max 100 (schedules.ts:9-10); rate limit bucket 'chat-conversation' per user (route.ts:32). Credits per run are displayed from usage rows.",
               "flags": "Mobile FEATURES.schedules (v1FeatureFlags.ts:14) and cloudUnlocked (runs.tsx:79).",
               "model_compatibility": "Not applicable to listing.",
@@ -79410,7 +79417,7 @@
               },
               {
                 "rel": "governed_by_subscription",
-                "to": "plan:basic",
+                "to": "plan:premium",
                 "evidence": "Schedule creation limit 3 (billing-catalog.ts:644)."
               },
               {
@@ -79505,7 +79512,7 @@
             },
             "user_experience": {
               "where_to_find_it": [
-                "Web and Desktop (Electron shows the hosted web app, AGENTS.md section 5): composer plus menu row 'Add photos & files' (apps/web/features/chat/components/Composer/ComposerPlusMenu.tsx:147), files menu entry 'Upload from device' (apps/web/features/chat/components/Composer/ComposerFilesMenu.tsx:33), clipboard attach from the plus menu (ChatComposerNew.tsx:6021).",
+                "Web and Desktop (Electron shows the hosted web app, AGENTS.md section 5): composer plus menu row 'Add photos & files' (apps/web/features/chat/components/Composer/ComposerPlusMenu.tsx:147), clipboard attach from the plus menu (ChatComposerNew.tsx:6021).",
                 "Mobile: add-to-chat sheet rows 'Camera', 'Photos', 'Paste image', 'File' (apps/mobile/src/features/chat/components/AddToChatSheet.tsx:697-722); a separate camera screen (apps/mobile/app/(app)/camera.tsx) and a scan screen (apps/mobile/app/(app)/scan.tsx).",
                 "CLI: launch option -f / --file (apps/cli/src/lib.rs:227), slash command /attach <file>, /attach --full <image>, /attach clipboard, and Ctrl+V (apps/cli/src/tui/tui_app.rs:6215-6275, 4095-4103).",
                 "VS Code: the + button labelled 'Attach or use tools' (apps/extension-vscode/src/features/sidebar-webview/webviewContent.ts:3356), drag and drop onto the composer (webviewContent.ts:7720) and paste (webviewContent.ts:7730).",
@@ -80154,7 +80161,8 @@
               "Own-key image handling on web and desktop, and Local handling on CLI and desktop.",
               "The string literal of the web not-supported badge.",
               "Whether the desktop Electron wrapper adds any image capture beyond the hosted web app."
-            ]
+            ],
+            "corrected_on": "2026-12-25"
           },
           {
             "id": "F043-02",
@@ -82233,9 +82241,9 @@
               },
               {
                 "kind": "component",
-                "name": "ComposerFilesMenu",
-                "path": "apps/web/features/chat/components/Composer/ComposerFilesMenu.tsx",
-                "role": "libraryItemToFile and the 'Upload from device' label."
+                "name": "library files",
+                "path": "apps/web/features/chat/components/Composer/library-files.ts",
+                "role": "libraryItemToFile."
               },
               {
                 "kind": "component",
@@ -82320,7 +82328,7 @@
                 {
                   "what_happens": "The web app downloads the stored bytes from the Library and turns them into a File; an over-limit file is refused with the Library message.",
                   "runs_on": "device and our servers",
-                  "evidence": "apps/web/features/library/lib/library-chat-handoff.ts:23-32; apps/web/features/chat/components/Composer/ComposerFilesMenu.tsx:164-175"
+                  "evidence": "apps/web/features/library/lib/library-chat-handoff.ts:23-32; apps/web/features/chat/components/Composer/library-files.ts:164-175"
                 },
                 {
                   "what_happens": "The File is parked in memory, the composer mode and draft are set, and the app navigates to a new chat which takes the staged file.",
@@ -82399,7 +82407,7 @@
               {
                 "state": "Rate limited Library read",
                 "behaviour": "A 429 carries a limit that the composer shows; details not read.",
-                "evidence": "apps/web/features/chat/components/Composer/ComposerFilesMenu.tsx:154-170"
+                "evidence": "apps/web/features/chat/components/Composer/library-files.ts:154-170"
               },
               {
                 "state": "Mobile picker loading and error",
@@ -82614,7 +82622,7 @@
               {
                 "rel": "stores_data_in",
                 "to": "SYS-files-artifacts-and-storage",
-                "evidence": "Library items are stored account files (ComposerFilesMenu.tsx:164-175)"
+                "evidence": "Library items are stored account files (library-files.ts:164-175)"
               },
               {
                 "rel": "configured_by",
@@ -82628,7 +82636,8 @@
               "Desktop-specific image handling beyond the hosted web app.",
               "Whether CLI Library download can be staged as an attachment today.",
               "The Library table name."
-            ]
+            ],
+            "corrected_on": "2026-12-25"
           }
         ]
       },
@@ -84427,7 +84436,7 @@
             "access_and_usage": {
               "account": "Signed-in AGI account required on every app; Web and Desktop add an adult-eligibility gate (apps/web/app/api/media/image/generate/route.ts:42-49).",
               "permissions": "Organization policy, workspace model policy and workspace spend cap can refuse the request (route.ts:70-99; managed-image-generation.ts:395-401). A training opt-out can refuse models that may train on inputs (managed-image-generation.ts:419-439).",
-              "subscription": "Needs an active subscription and a plan with capability image_generation: Premium, Max, Ultra, Team, Team Premium, Enterprise (packages/contracts/types/src/billing-catalog.ts:351-356). No subscription gives 403 subscription_required; Free or Basic gives 403 plan_upgrade_required (managed-image-generation.ts:159-170,196-211; apps/web/__tests__/api/media-image-generate.test.ts:756,786). Eligible Free accounts may use a limited free offer of up to 10 images per UTC day (doc: docs/product/definition.md:342-347).",
+              "subscription": "Needs an active subscription and a plan with capability image_generation: Premium, Max, Ultra, Team, Team Premium, Enterprise (packages/contracts/types/src/billing-catalog.ts:351-356). No subscription gives 403 subscription_required; Free gives 403 plan_upgrade_required (managed-image-generation.ts:159-170,196-211; apps/web/__tests__/api/media-image-generate.test.ts:756,786). Eligible Free accounts may use a limited free offer of up to 10 images per UTC day (doc: docs/product/definition.md:342-347).",
               "limits_and_metering": "Rate limit 10 per minute per user, fail closed (apps/web/lib/rate-limit.ts:384-388). Cost is estimated and reserved before the job and settled after (managed-image-generation.ts:703-756). Monthly image quota is null on every plan (packages/contracts/types/src/model-catalog.ts:1292,1338,1389). Prompt max 4000 characters; a job has 3 attempts (apps/web/lib/server/image-generation-jobs.ts:84).",
               "flags": "Server capability canUseImages (route.ts:100-111). Mobile FEATURES.imageGen (apps/mobile/lib/v1FeatureFlags.ts:26), per-account features.imageGen, and granted capability canUseImages (apps/mobile/src/features/chat/components/AddToChatSheet.tsx:331-336).",
               "model_compatibility": "A model must be an image model with image generation and a named image API, live and not deprecated (apps/web/features/chat/lib/imageGenerationOptions.ts:27-46). The Gemini-API entry needs a catalog output MIME type or the server returns 503 image_model_contract_unavailable (managed-image-generation.ts:463-481).",
@@ -106386,7 +106395,7 @@
             "user_experience": {
               "where_to_find_it": [
                 "Web and Desktop (the Desktop app shows the hosted web app): in the chat composer, when the text field is empty, a round button labelled 'Start voice mode' replaces Send (apps/web/features/chat/components/Composer/VoiceEntryButton.tsx:9; apps/web/features/chat/components/Composer/ChatComposerNew.tsx:6955). Both the new-chat landing view and an open chat render it (apps/web/features/chat/pages/WebChatPage.tsx:7672, 7800).",
-                "Mobile: the round composer button with accessibility label 'Start voice mode' and hint 'Opens hands-free voice conversation' (apps/mobile/src/features/chat/components/ChatInput.tsx:2278-2294); a long press on the dictation button also opens it (ChatInput.tsx:2255); the slash command '/voice' (ChatInput.tsx:1563, 1576); the setting 'Start with Voice' opens voice on launch (apps/mobile/src/features/settings/voice/index.tsx:399; apps/mobile/app/(app)/(tabs)/chat.tsx:1128). Settings > Voice has a row 'Open Voice Companion' (settings/voice/index.tsx:515) for the on-device companion screen.",
+                "Mobile: the round composer button with accessibility label 'Start voice mode' and hint 'Opens hands-free voice conversation' (apps/mobile/src/features/chat/components/ChatInput.tsx:2278-2294); the slash command '/voice' (ChatInput.tsx:1563, 1576); the setting 'Start with Voice' opens voice on launch (apps/mobile/src/features/settings/voice/index.tsx:399; apps/mobile/app/(app)/(tabs)/chat.tsx:1128). Settings > Voice has a row 'Open Voice Companion' (settings/voice/index.tsx:515) for the on-device companion screen.",
                 "CLI: the slash command /voice with an optional language, or the --voice-lang flag for the default language (apps/cli/src/repl/mod.rs:296-306; apps/cli/src/lib.rs:354).",
                 "VS Code and Chrome extension: no live voice entry found; both only have speech-to-text dictation files (apps/extension-vscode/src/webview/dictation.ts; apps/extension/src/features/side-panel/dictation-language.ts)."
               ],
@@ -106988,7 +106997,8 @@
               "Whether an earlier CLI conversation can be resumed by voice in any way beyond the agent session.",
               "Which plans besides Free and Pro have allowVoice true; only four tiers were seen at model-catalog.ts:1255-1391.",
               "Mobile VoiceInputButton.tsx and holdToTalk.ts were not opened."
-            ]
+            ],
+            "corrected_on": "2026-12-25"
           },
           {
             "id": "F048-02",
@@ -110707,7 +110717,7 @@
             ],
             "summary": "While a live voice call is running, the screen shows what tools the assistant is using and what they returned, asks for approval on screen before sensitive actions, and links to files a tool made. Approval is by tapping Allow or Deny, never by speaking. Tool text is cut to 32,000 characters before the voice model reads it.",
             "purpose": {
-              "what_it_does": "Lets the live voice assistant run tools (web fetch, code, Office files, connector tools, AGI Work tasks) and keeps the person informed and in control through on-screen status, results, approvals and a Stop the task button.",
+              "what_it_does": "Lets the live voice assistant run tools (web fetch, code, Office files, connector tools, multi-step tasks) and keeps the person informed and in control through on-screen status, results, approvals and a Stop the task button.",
               "why_it_exists": "Spoken conversation hides what the assistant is doing. Sensitive actions need explicit consent that a spoken 'yes' cannot give safely, so the prompt tells the model a spoken yes does not approve (apps/web/lib/voice/live-voice-tools.ts:437-445).",
               "who_uses_it": "Web and Desktop (via the hosted web app) and iPhone users in live voice; the CLI uses its own agent prompts [unknown details].",
               "problems_solved": [
@@ -111019,7 +111029,7 @@
               },
               {
                 "state": "Work task could not start",
-                "behaviour": "Tool returns an error text telling the assistant to ask the person to type it with Work mode on.",
+                "behaviour": "Tool returns an error text telling the assistant to ask the person to type it.",
                 "evidence": "apps/web/features/chat/lib/live-voice-session.ts:157-158, 769"
               },
               {
@@ -111250,7 +111260,8 @@
               "Retention and audit table for voice tool calls.",
               "Exact text of the deny label (taken from TOOL_APPROVAL_ACTION_LABELS.deny, not read).",
               "Whether Electron closes the detached file window correctly in practice; no run recorded."
-            ]
+            ],
+            "corrected_on": "2026-12-25"
           },
           {
             "id": "F048-10",
@@ -139998,7 +140009,8 @@
                 "Desktop (public Electron): loads the hosted web app, so it gets the same tabs (doc: AGENTS.md section 5; apps/desktop/electron/config.ts:17).",
                 "Mobile: Customize screen with Plugins, Skills, Connectors, Agents rows, a plugins count and search (apps/mobile/src/features/customize/CustomizeScreen.tsx:41-190); routes /(app)/plugins, /(app)/skills, /(app)/connectors exist (apps/mobile/app/(app)/plugins/index.tsx, apps/mobile/app/(app)/skills/index.tsx, apps/mobile/app/(app)/connectors/index.tsx).",
                 "CLI: plugin subcommands list, install, info, login, configure, remove, enable, disable, update, digest, sign (apps/cli/src/lib.rs:2017-2082); /plugin overlay lists installed plugins (apps/cli/src/tui/tui_app.rs:6292-6327).",
-                "VS Code: 'Show Plugins' lists installed plugins with on/off, options, update and remove actions; 'Show Skills' lists skills (apps/extension-vscode/src/features/surfaces/capabilityManagement.ts:220, 418-515)."
+                "VS Code: 'Show Plugins' lists installed plugins with on/off, options, update and remove actions; 'Show Skills' lists skills (apps/extension-vscode/src/features/surfaces/capabilityManagement.ts:220, 418-515).",
+                "Web: a plugin that the account wrote or uploaded can be deleted, from its row menu or its page ('Delete plugin'). The question says that the plugin and its files cannot be restored and that a version in the directory is withdrawn. A repository's plugin is not the account's to delete, and a plugin that another installed plugin needs is refused (apps/web/app/api/plugins/authored/[entryId]/route.ts; apps/web/lib/services/plugin-owned-source-service.ts; apps/web/features/directory/components/PluginRow.tsx)."
               ],
               "incomplete": [
                 "CLI has no single Customize destination; the /plugin overlay Discover and Marketplaces tabs only print command hints, they do not act (apps/cli/src/tui/widgets/screen_renderers.rs:519-526, 567-572).",
@@ -140514,7 +140526,8 @@
               "Whether any VS Code sidebar view groups skills, plugins and connectors.",
               "How the Skills and Connectors panels behave on empty and failed loads (only Plugins was traced).",
               "Contents of apps/web/app/settings/__tests__/settings-routes-reachable.test.ts and WebSettingsModal.test.tsx."
-            ]
+            ],
+            "corrected_on": "2026-12-25"
           },
           {
             "id": "F054-02",
@@ -141190,7 +141203,7 @@
                 "The surface sends it to the server, which checks it is a public GitHub address, fetches the manifest, validates and scans it.",
                 "On success the source appears with its plugin count and the plugins show in the list under that source.",
                 "Pick a plugin and install it (F054-06 shows what it includes).",
-                "Later use refresh to re-read the repository, or remove to forget it."
+                "Later use refresh to re-read the repository, or Remove marketplace to forget it. On Web, Remove marketplace is in the plugin list of that marketplace and in Add marketplace; it asks first and names the plugins that leave."
               ],
               "feedback_and_outputs": [
                 "Web failure copy: 'That marketplace could not be synced.' (apps/web/features/directory/constants.ts:244); validation issues are returned as a list.",
@@ -141206,7 +141219,7 @@
                 "POST /api/plugins/marketplaces: CSRF check, rate limit 20 per minute per user (fail-closed), strict body (repositoryUrl up to 2000 characters, ref and name up to 200), audit event 'plugin_marketplace_changed' (apps/web/app/api/plugins/marketplaces/route.ts:39-76; apps/web/lib/rate-limit.ts:519-523; packages/contracts/cloud-contracts/src/plugin-marketplaces.ts:172-178).",
                 "Service: only public github.com URLs (else 'Only public github.com repository URLs are supported.' as a 422), fetch manifest, check connectors against the known connector catalogue, scan, refuse if the scan blocks, upsert the source by canonical URL, replace entries, write dependency declarations, review permission changes in one transaction (apps/web/lib/services/plugin-marketplace-service.ts:839-897, 598-611).",
                 "Refresh and remove endpoints exist (apps/web/app/api/plugins/marketplaces/[id]/route.ts; apps/web/app/api/plugins/marketplaces/[id]/refresh) with route tests (apps/web/app/api/plugins/marketplaces/__tests__/route.test.ts:198-250).",
-                "Web adapter addMarketplace, refreshMarketplace, removeMarketplace (apps/web/features/directory/hooks/useDirectoryAdapter.ts:1544, 1906, 1922).",
+                "Web adds, refreshes and removes a marketplace from the plugin directory (packages/ui/ui/src/directory/DirectoryPanel.tsx:852-870; AddMarketplaceDialog.tsx; apps/web/features/directory/hooks/useDirectoryAdapter.ts).",
                 "CLI add, sources, remove, browse, show, get (apps/cli/src/lib.rs:7499-7617); owner/repo shorthand is converted to a URL by marketplace_repository_url (apps/cli/src/lib.rs:2765-2766).",
                 "VS Code add, refresh and remove source (apps/extension-vscode/src/features/surfaces/accountMarketplaceSources.ts:55-105)."
               ],
@@ -141726,7 +141739,8 @@
               "Audit-log retention.",
               "Whether a user can add unlimited sources.",
               "Whether 'name' is shown anywhere other than the tab label."
-            ]
+            ],
+            "corrected_on": "2026-12-25"
           },
           {
             "id": "F054-04",

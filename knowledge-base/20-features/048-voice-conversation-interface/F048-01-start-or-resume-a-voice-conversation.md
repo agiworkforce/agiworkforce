@@ -13,6 +13,7 @@ basis: "code inspection"
 second_reader: "not sampled: statements are code readings that nobody has re-checked"
 last_reviewed: "2026-11-24"
 revision: "f51d16e747"
+corrected_on: "2026-12-25"
 ---
 # F048-01 Start or resume a voice conversation
 
@@ -61,7 +62,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 **Where to find it**
 
 - Web and Desktop (the Desktop app shows the hosted web app): in the chat composer, when the text field is empty, a round button labelled 'Start voice mode' replaces Send (apps/web/features/chat/components/Composer/VoiceEntryButton.tsx:9; apps/web/features/chat/components/Composer/ChatComposerNew.tsx:6955). Both the new-chat landing view and an open chat render it (apps/web/features/chat/pages/WebChatPage.tsx:7672, 7800).
-- Mobile: the round composer button with accessibility label 'Start voice mode' and hint 'Opens hands-free voice conversation' (apps/mobile/src/features/chat/components/ChatInput.tsx:2278-2294); a long press on the dictation button also opens it (ChatInput.tsx:2255); the slash command '/voice' (ChatInput.tsx:1563, 1576); the setting 'Start with Voice' opens voice on launch (apps/mobile/src/features/settings/voice/index.tsx:399; apps/mobile/app/(app)/(tabs)/chat.tsx:1128). Settings > Voice has a row 'Open Voice Companion' (settings/voice/index.tsx:515) for the on-device companion screen.
+- Mobile: the round composer button with accessibility label 'Start voice mode' and hint 'Opens hands-free voice conversation' (apps/mobile/src/features/chat/components/ChatInput.tsx:2278-2294); the slash command '/voice' (ChatInput.tsx:1563, 1576); the setting 'Start with Voice' opens voice on launch (apps/mobile/src/features/settings/voice/index.tsx:399; apps/mobile/app/(app)/(tabs)/chat.tsx:1128). Settings > Voice has a row 'Open Voice Companion' (settings/voice/index.tsx:515) for the on-device companion screen.
 - CLI: the slash command /voice with an optional language, or the --voice-lang flag for the default language (apps/cli/src/repl/mod.rs:296-306; apps/cli/src/lib.rs:354).
 - VS Code and Chrome extension: no live voice entry found; both only have speech-to-text dictation files (apps/extension-vscode/src/webview/dictation.ts; apps/extension/src/features/side-panel/dictation-language.ts).
 

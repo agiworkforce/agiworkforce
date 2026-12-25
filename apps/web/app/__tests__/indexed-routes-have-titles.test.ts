@@ -30,9 +30,11 @@ describe('sitemap-indexed client routes carry their own title', () => {
   });
 
   it('names something more specific than the app default', () => {
-    for (const route of ['skills', 'connectors', 'apps']) {
+    // The signed-out /apps repeats the plugin catalogue, so it is canonical to that page.
+    const canonical = { skills: '/skills', connectors: '/connectors', apps: '/plugins' };
+    for (const [route, path] of Object.entries(canonical)) {
       const layout = readFileSync(join(APP_DIR, route, 'layout.tsx'), 'utf8');
-      expect(layout).toContain(`path: '/${route}'`);
+      expect(layout).toContain(`path: '${path}'`);
       expect(layout).not.toContain('One AI workspace across models and tools');
     }
   });
@@ -114,10 +116,20 @@ describe('the Code surface carries its own title', () => {
   });
 });
 
-describe('redirect aliases do not carry parameters nothing reads', () => {
-  it('/ai-skills sends visitors to /skills with no dead query string', () => {
-    const source = readFileSync(join(APP_DIR, 'ai-skills', 'page.tsx'), 'utf8');
-    expect(source).toContain("redirect('/skills')");
-    expect(source).not.toContain('tab=agents');
+describe('merged pages', () => {
+  it.each([
+    ['/ai-skills', '/skills'],
+    ['/changelog', '/release-notes'],
+    ['/solutions', '/use-cases'],
+    ['/business', '/teams'],
+    ['/features/plugins', '/plugins'],
+    ['/community', '/contact'],
+  ])('%s moved for good to %s', (source, destination) => {
+    const config = readFileSync(join(APP_DIR, '..', 'next.config.ts'), 'utf8');
+    expect(config).toContain(
+      `{ source: '${source}', destination: '${destination}', permanent: true }`,
+    );
+    expect(existsSync(join(APP_DIR, source.slice(1), 'page.tsx'))).toBe(false);
+    expect(existsSync(join(APP_DIR, destination.slice(1), 'page.tsx'))).toBe(true);
   });
 });

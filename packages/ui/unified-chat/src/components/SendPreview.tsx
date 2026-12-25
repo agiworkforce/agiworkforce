@@ -30,7 +30,9 @@ function DestinationIcon({
 function compactDestinationLabel(presentation: SendPreviewPresentation): string {
   if (presentation.staysLocal) return 'Local';
   if (presentation.providerMode === 'DirectByok') {
-    return presentation.destinationLabel.replace(/^Sent to\s+/i, '') || 'BYOK';
+    return (
+      presentation.destinationLabel.replace(/^Sent to\s+/i, '') || PRIVACY_MODE_DISPLAY.byok.label
+    );
   }
   return PRIVACY_MODE_DISPLAY[presentation.privacyMode].label;
 }

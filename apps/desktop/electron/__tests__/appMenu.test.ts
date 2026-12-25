@@ -1,6 +1,11 @@
 import { describe, expect, it, vi } from 'vitest';
 import type { MenuItemConstructorOptions } from 'electron';
-import { HOST_COMMANDS, HOST_MENU_SHORTCUTS } from '@agiworkforce/local-runtime-contract';
+import {
+  HOST_COMMANDS,
+  HOST_MENU_SHORTCUTS,
+  type HostPane,
+  type HostPaneState,
+} from '@agiworkforce/local-runtime-contract';
 import { COMPANY_SITE_NAME, PRODUCT_NAMES } from '@agiworkforce/types';
 
 vi.mock('electron', () => ({
@@ -84,6 +89,7 @@ function actions() {
     terminalOpen: vi.fn(() => false),
     sideChatAvailable: vi.fn(() => false),
     sideChatOpen: vi.fn(() => false),
+    codePane: vi.fn((_pane: HostPane): HostPaneState => ({ available: true, open: false })),
     goBack: vi.fn(),
     goForward: vi.fn(),
     setZoomLevel: vi.fn(),
@@ -402,6 +408,20 @@ describe('the application menu', () => {
     (item(menu, 'View', 'Show Changes').click as () => void)();
 
     expect(spies.sendHostCommand).toHaveBeenCalledWith('toggle-changes');
+  });
+
+  it('offers Changes, Files and Find in Files only where the page has them, and names what a press does', () => {
+    const spies = actions();
+    spies.codePane.mockImplementation((pane) => ({ available: false, open: pane === 'files' }));
+    const without = template(spies);
+    expect(item(without.menu, 'View', 'Show Changes').enabled).toBe(false);
+    const find = item(without.menu, 'Edit', 'Find').submenu as MenuItemConstructorOptions[];
+    expect(find.find((entry) => entry.label === 'Find in Files')?.enabled).toBe(false);
+
+    spies.codePane.mockImplementation((pane) => ({ available: true, open: pane === 'changes' }));
+    const within = template(spies);
+    expect(item(within.menu, 'View', 'Hide Changes').enabled).toBe(true);
+    expect(item(within.menu, 'View', 'Show Files').enabled).toBe(true);
   });
 
   it('focuses the composer from the public window Edit menu', () => {

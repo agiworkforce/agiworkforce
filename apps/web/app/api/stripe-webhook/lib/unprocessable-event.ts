@@ -15,6 +15,17 @@ export class UnprocessableStripeEventError extends Error {
 }
 
 /**
+ * An event no later delivery can change, because a person has to settle it. They
+ * have been told, so it is recorded with its reason and acknowledged at once.
+ */
+export class OperatorSettlesStripeEventError extends UnprocessableStripeEventError {
+  constructor(message: string) {
+    super(message);
+    this.name = 'OperatorSettlesStripeEventError';
+  }
+}
+
+/**
  * The checkout, customer and price records an event depends on are written by
  * other events that can land after it, and the price list is a refreshed
  * snapshot. The window is measured from when this deployment first saw the
@@ -39,6 +50,7 @@ export function isPermanentlyUnprocessable(
   history: EventDeliveryHistory | null,
   nowSeconds: number = Math.floor(Date.now() / 1000),
 ): error is UnprocessableStripeEventError {
+  if (error instanceof OperatorSettlesStripeEventError) return true;
   return (
     error instanceof UnprocessableStripeEventError &&
     history !== null &&

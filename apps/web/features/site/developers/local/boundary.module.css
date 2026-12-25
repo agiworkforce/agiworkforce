@@ -1,0 +1,38 @@
+.boundary {
+  display: grid;
+  gap: 1.5rem;
+}
+
+.ways {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  min-inline-size: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.ways legend {
+  float: inline-start;
+  margin-inline-end: 0.75rem;
+  padding: 0;
+  font-size: var(--s-t-small);
+}
+
+.ways code {
+  font: 500 var(--s-t-small) / 1.3 var(--s-code);
+  font-variant-ligatures: none;
+}
+
+.reply {
+  display: grid;
+  gap: 0.25em;
+  min-block-size: 11em;
+  align-content: start;
+}
+
+.reply > :nth-child(2) {
+  margin-block-start: 0.75em;
+}

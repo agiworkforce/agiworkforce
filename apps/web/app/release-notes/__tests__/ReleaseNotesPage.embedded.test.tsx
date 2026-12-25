@@ -12,9 +12,6 @@ vi.mock('next/navigation', async (importOriginal) => ({
   useSearchParams: () => new URLSearchParams(route.search),
 }));
 vi.mock('@shared/components/layout/Header', () => ({ Header: () => null }));
-vi.mock('@/features/marketing/components/MarketingFooter', () => ({
-  MarketingFooter: () => null,
-}));
 
 import { EmbeddedPageProvider } from '@shared/components/layout/EmbeddedPage';
 import { RELEASES } from '@/lib/changelog-entries';
@@ -35,9 +32,9 @@ function renderAt(embedded: boolean) {
 }
 
 function releaseHeadlines(): string[] {
-  return within(screen.getByRole('list', { name: 'Releases' }))
-    .getAllByRole('listitem')
-    .map((row) => row.querySelector('strong')?.textContent ?? '');
+  return within(screen.getByRole('region', { name: 'Releases, newest first.' }))
+    .getAllByRole('article')
+    .map((row) => row.querySelector('h4')?.textContent ?? '');
 }
 
 describe('/release-notes billing entries', () => {

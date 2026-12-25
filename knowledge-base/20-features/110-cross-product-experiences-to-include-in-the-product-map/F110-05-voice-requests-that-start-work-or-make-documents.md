@@ -16,7 +16,7 @@ revision: "f51d16e747"
 ---
 # F110-05 Voice requests that start work or make documents
 
-In live voice, the voice model can hand a goal to the chat as an AGI Work task, or make a Word, PowerPoint, Excel, PDF or CSV file that appears as an 'Open' link or card. Works on web (and desktop through the hosted app) and on the phone in Cloud mode. CLI voice only turns speech into a typed prompt.
+In live voice, the voice model can hand a goal to the chat as a multi-step task, or make a Word, PowerPoint, Excel, PDF or CSV file that appears as an 'Open' link or card. Works on web (and desktop through the hosted app) and on the phone in Cloud mode. CLI voice only turns speech into a typed prompt.
 
 Area: [110. Cross-product experiences to include in the product map](README.md). Requirement items: [S110.07](../../10-requirements/capabilities/110-cross-product-experiences-to-include-in-the-product-map.md#s11007), [S110.08](../../10-requirements/capabilities/110-cross-product-experiences-to-include-in-the-product-map.md#s11008).
 
@@ -37,7 +37,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 
 ## 1. Purpose and user value
 
-**What it does.** Gives the live voice session two tools. 'agi_work' hands a goal to the chat client, which sends it as an AGI Work turn (apps/web/lib/voice/live-voice-tools.ts:343-362, 400-402; apps/web/features/chat/lib/live-voice-session.ts:746-770). The office file tool builds a document and the session lists it as an openable file (apps/web/lib/voice/live-voice-tool-runner.ts:151-190; apps/web/features/chat/components/Voice/VoiceModeSurface.tsx:471-500).
+**What it does.** Gives the live voice session two tools. 'agi_work' hands a goal to the chat client, which sends it as a multi-step task turn (apps/web/lib/voice/live-voice-tools.ts:343-362, 400-402; apps/web/features/chat/lib/live-voice-session.ts:746-770). The office file tool builds a document and the session lists it as an openable file (apps/web/lib/voice/live-voice-tool-runner.ts:151-190; apps/web/features/chat/components/Voice/VoiceModeSurface.tsx:471-500).
 
 **Why it exists.** Competing assistants let a person talk and have work done. Retyping a spoken request defeats voice mode.
 
@@ -51,7 +51,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 
 **Use cases**
 
-- Say 'research competitors and write me a report' and a background AGI Work task starts in the chat
+- Say 'research competitors and write me a report' and a background multi-step task starts in the chat
 - Say 'make a one page PDF of these notes' and tap 'Open'
 - On the phone, ask for a spreadsheet and open it with the system share sheet
 - In the terminal, press push-to-talk, review the text, send it to the agent
@@ -129,13 +129,13 @@ From reading the code. Not a test result.
 
 - VS Code: no voice
 - Chrome: no live voice (speech input only per docs/product/experience-contract.md:641)
-- CLI: no AGI Work task tool or document tool in voice; the CLI voice loop only sends the text (voice.rs:249-270). The brief marks CLI done for both; code does not support that.
+- CLI: no multi-step task tool or document tool in voice; the CLI voice loop only sends the text (voice.rs:249-270). The brief marks CLI done for both; code does not support that.
 
 ## 4. Required behaviour
 
 **Established requirements**
 
-- A request made in voice mode becomes a durable AGI Work task (runs in background, tracked in Tasks) without the user retyping it. (source: capability ledger `audit/ledger/ecosystem-capability-ledger.jsonl`, item S110.07)
+- A request made in voice mode becomes a durable multi-step task (runs in background, tracked in Tasks) without the user retyping it. (source: capability ledger `audit/ledger/ecosystem-capability-ledger.jsonl`, item S110.07)
 - A spoken request produces a document (docx, pdf, markdown artifact) the user can open from the voice session. (source: capability ledger `audit/ledger/ecosystem-capability-ledger.jsonl`, item S110.08)
 - The voice model gets the work task tool only when the client listed it and the plan has agi_work; the office file tool is in the list when tools are allowed. (source: apps/web/lib/voice/live-voice-tools.ts:378, 399-402)
 - If the work task fails to start the user is told. (source: apps/web/features/chat/lib/live-voice-session.ts:157-158, 769)
@@ -195,7 +195,7 @@ From reading the code. Not a test result.
 | Audio flows between the device and the live voice provider over a real-time connection created by the server. | outside service | live-voice-session.ts:455-541 (RTCPeerConnection); sessions/route.ts:237 (provider key name only) |
 | The voice model calls a tool; the client posts it to the tools route; approval is applied for write-risk tools. | device and our servers | live-voice-session.ts:746-770; live-voice-tools.ts:223-231 (requiresApproval true) |
 | For agi_work the server only returns 'handed off'; the client then starts a work-mode send with the goal in the chat. | device | live-voice-tool-runner.ts:254-257; WebChatPage.tsx:6801-6817 |
-| The chat turn runs as an AGI Work request on our servers (work_mode agiwork). | our servers | request-processor.ts:1040 (work_mode agiwork treated as agentic); run tracking not read |
+| The chat turn runs as a multi-step task request on our servers (work_mode agiwork). | our servers | request-processor.ts:1040 (work_mode agiwork treated as agentic); run tracking not read |
 | For a document the server builds the file, stores it, and returns a files list; the UI shows 'Open'. | our servers | live-voice-tool-runner.ts:151-190; VoiceModeSurface.tsx:471-500 |
 | CLI: audio is captured on the device and transcribed by a local speech program, or by cloud speech-to-text when allowed, then sent to the agent. | device | apps/cli/src/voice.rs:1-10, 426-440, 456-481; cloud use of managed or key-based speech only in non-Local or with opt-in |
 
@@ -228,7 +228,7 @@ From reading the code. Not a test result.
 
 | State | Behaviour | Source |
 |---|---|---|
-| Work task cannot start | Tool returns an error output telling the voice model to ask the person to type the request with Work mode on | live-voice-session.ts:157-158, 769; liveVoiceSession.ts:111-112, 445 |
+| Work task cannot start | Tool returns an error output telling the voice model to ask the person to type the request | live-voice-session.ts:157-158, 769; liveVoiceSession.ts:111-112, 445 |
 | Goal missing | 'The task needs a goal in words, so it did not start.' | live-voice-tool-runner.ts:76, 254-257 |
 | Reconnect | Label 'Reconnecting, attempt', option 'Continue that session' or 'Use my settings' | VoiceModeSurface.tsx:40-62 |
 | Paused | Text 'Paused. The call is closed and nothing is being used. Resume ...' | VoiceModeSurface.tsx:61-62 |

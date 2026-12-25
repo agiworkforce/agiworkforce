@@ -124,7 +124,7 @@ describe('useFreeLimitHydration · a reload keeps the Free limit', () => {
   it('does not overwrite a block a refusal already raised', () => {
     const refusal = {
       feature: 'token_cap',
-      requiredTier: 'basic',
+      requiredTier: 'premium',
       reason: 'Refused.',
       resetAt: '2099-02-02T00:00:00Z',
       showResetTime: true,

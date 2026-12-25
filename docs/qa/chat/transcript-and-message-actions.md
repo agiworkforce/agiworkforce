@@ -1,0 +1,393 @@
+# Transcript and message actions
+
+Status: Current
+
+Owner: Repository maintainers
+
+Last updated: 2026-12-25
+
+The messages of a chat: reading, copying, editing, retrying, versions and branches, rating, reporting, and the notices under an answer. Tables, code, maps and cards inside an answer are in `chat/answer-blocks.md`; tools and approvals in `chat/tools-approvals-and-tasks.md`.
+
+## Covers
+
+- `web:/chat/[sessionId]`
+- `panel:web/chat-message-list`
+- `menu:web/message-bubble`
+- `panel:web/message-bubble`
+- `panel:web/editable-message`
+- `panel:web/variant-pager`
+- `panel:web/branch-navigator`
+- `menu:web/action-bar`
+- `shortcut:web/copy-last-message`
+- `shortcut:web/regenerate-last-message`
+- `shortcut:web/copy-last-code-block`
+- `panel:web/response-rating-details`
+- `dialog:web/report-response`
+- `panel:web/follow-up-suggestions`
+- `panel:web/citation-past-chats`
+- `panel:web/branded-greeting`
+- `panel:web/chat-failure-notice`
+- `panel:web/transcript-notice`
+- `panel:web/work-withheld-notice`
+- `panel:web/tool-timeline`
+- `panel:web/chat-thinking-block`
+- `panel:web/unified-chat-thinking-block`
+- `panel:web/inline-tool-call`
+- `panel:web/code-execution-block`
+- `panel:web/code-execution-output`
+- `panel:web/code-run-again`
+- `panel:web/deliverable-card`
+- `menu:web/slash-command`
+
+## Flow CHAT-TRANSCRIPT-01: Read and copy messages
+
+Covers: `web:/chat/[sessionId]`, `panel:web/chat-failure-notice`, `panel:web/chat-message-list`, `menu:web/message-bubble`, `shortcut:web/copy-last-message`, `shortcut:web/copy-last-code-block`, `panel:web/follow-up-suggestions`
+
+First run: to confirm
+
+### Preconditions and visual anchors
+
+- Start: a new chat at `http://localhost:3000/chat`, signed in as `premium`, window 1280 by 800, gate on Normal.
+- State: a text editor is open to paste into. The README's test files exist.
+- Anchors: your messages at the right, answers at the left; a row of small icons under an answer.
+
+### Steps
+
+| Step | Do | See | Wait |
+| --- | --- | --- | --- |
+| 1 | Type `QA code` | The words stand in the field | 2 s |
+| 2 | Press Return | A code block of 3 lines between two sentences; under it "Copy message", thumbs up, thumbs down and "More" | 15 s |
+| 3 | Click the copy icon under the answer ("Copy message") | It becomes a tick ("Message copied") | 2 s |
+| 4 | Press Command V in the text editor | The whole answer with its code | 3 s |
+| 5 | Press Command Shift X in the browser | A toast "Copied to clipboard" | 3 s |
+| 6 | Press Command V in the text editor | Only the 3 code lines | 3 s |
+| 7 | Press Command Shift C | A toast "Copied to clipboard" | 3 s |
+| 8 | Press Command V in the text editor | The whole of the last answer | 3 s |
+| 9 | Hover your own message | Icons "Retry from here", "Edit", "Copy" and "More" | 2 s |
+| 10 | Click "Copy" under it ("Copy message") | A tick; pasting gives "QA code" | 3 s |
+| 11 | Type `QA long` | The words stand in the field | 2 s |
+| 12 | Press Return | Numbered lines appear one after the other | 5 s |
+| 13 | Scroll up while it runs | The page stays where you put it and a round button "Scroll to bottom" shows | 10 s |
+| 14 | Click "Scroll to bottom" | The newest lines, and the button leaves | 3 s |
+| 15 | Wait | The answer ends at "Line 120 of 120" | 60 s |
+| 16 | Run `yes line \| head -40 \| pbcopy` | Terminal is ready for the next command | 5 s |
+| 17 | Press Command V in the message box | Forty lines in the box | 5 s |
+| 18 | Press Return | Your message is cut short with "Show more" | 10 s |
+| 19 | Click "Show more" | The whole text and "Show less" | 2 s |
+| 20 | Click "Show less" | The short form again, with "Show more" | 3 s |
+| 21 | Drag `picture.png` into the box | A small picture stands in the message box | 10 s |
+| 22 | Type `QA files` | The words stand in the field | 2 s |
+| 23 | Press Return | Your message has a small picture | 20 s |
+| 24 | Click the picture (read aloud "View picture.png full size") | It opens large | 5 s |
+| 25 | Press Escape | The picture closes | 3 s |
+| 26 | Look under the last answer | Sometimes small suggestion buttons with "Hide" ("Hide suggestions"). Write whether any came | 15 s |
+| 27 | Click a suggestion, where there is one | It is sent as your next message | 10 s |
+| 28 | Click "Hide", where there is one | The suggestions are gone | 2 s |
+
+A chat that cannot be drawn shows "Chat could not be displayed" (offline: "You are offline") with "Try again" and "Back to chat". No step here can make it happen; report it word for word if you see it.
+
+### Edge cases
+
+| Step | Case | Do | See | Wait |
+| --- | --- | --- | --- | --- |
+| 29 | Loading | Set up GATE-SLOW | The gate's page says "Network gate: Slow" | 30 s |
+| 30 | Loading | Reload | Grey shapes or a turning ring, then the messages; never an empty chat that claims to be new | 30 s |
+| 31 | Repeated press | Set up GATE-NORMAL | The gate's page says "Network gate: Normal" | 3 s |
+| 32 | Repeated press | Rapid-click a copy icon | One tick; one copy; nothing else happens | 3 s |
+| 33 | Session ends while idle | Set up SESSION-REVOKED | The first browser still shows the same page | 5 s |
+| 34 | Session ends while idle | Click the copy icon | Copying still works from the page; no error | 5 s |
+| 35 | Session ends mid-action | Wait 70 seconds | The page still shows the chat; the old sign-in ticket has run out | 75 s |
+| 36 | Session ends mid-action | Reload | The sign-in page, or a page headed "Your session expired." with "Sign in again". Write which | 15 s |
+| 37 | Session ends mid-action | Set up SIGN-IN premium | The same chat with its messages once | 15 s |
+| 38 | Input limits | Type `QA echo <b>x</b> 😀 سلام` | The words stand in the field | 2 s |
+| 39 | Input limits | Press Return | Both messages show the tags as text and the Arabic from right to left | 10 s |
+| 40 | Empty | Type `QA empty` | The words stand in the field | 2 s |
+| 41 | Empty | Press Return | A row that says no answer came, with a way to try again; never a blank message without icons | 45 s |
+| 42 | Error | Open `http://localhost:3000/chat/00000000-0000-0000-0000-000000000000` | A new chat at `/chat` and a toast "This conversation is unavailable. It may have been deleted." | 15 s |
+| 43 | Error | Look at the address bar | It ends in `/chat` | 3 s |
+| 44 | Offline | Set up BROWSER-OFFLINE | The list in Chrome's Network tab says "Offline" | 5 s |
+| 45 | Offline | Scroll and copy | Loaded messages scroll and copy | 5 s |
+| 46 | Offline | Reload | Chrome's own page that says there is no internet connection | 10 s |
+| 47 | Offline | Set up BROWSER-ONLINE | The list in Chrome's Network tab says "No throttling" | 15 s |
+| 48 | Offline | Reload | The chat | 15 s |
+| 49 | Refresh | Reload | All messages once, in order, pictures included | 15 s |
+
+### Pass
+
+Every copy gave exactly what it named, and no message was lost or doubled by scrolling, a reload or a bad connection.
+
+### Fail
+
+Take a screenshot of the whole window and what you pasted, and write the step number and what you saw word for word.
+
+### Reset
+
+1. Set up GATE-NORMAL and BROWSER-ONLINE.
+2. Delete the chat and `picture.png` from Library, and run `pnpm dev:accounts reset premium`.
+
+## Flow CHAT-TRANSCRIPT-02: Edit, retry, versions, stop and delete
+
+Covers: `panel:web/editable-message`, `panel:web/variant-pager`, `panel:web/branch-navigator`, `shortcut:web/regenerate-last-message`, `panel:web/transcript-notice`, `panel:web/chat-message-list`
+
+First run: to confirm
+
+### Preconditions and visual anchors
+
+- Start: a new chat, signed in as `premium`, gate on Normal.
+- State: one exchange made with `QA short`.
+- Anchors: the pencil ("Edit message") under your message on hover; the circular arrow ("Regenerate response") under the answer.
+
+### Steps
+
+| Step | Do | See | Wait |
+| --- | --- | --- | --- |
+| 1 | Click "Edit message" under your message | A field with your words (grey words when empty "Edit your message..."), "Cancel" and "Save & Retry" | 2 s |
+| 2 | Press Escape | The message as before | 2 s |
+| 3 | Click "Edit message" | A field holds your words, with "Cancel" and "Save & Retry" | 2 s |
+| 4 | Clear the edit field | The field is empty and "Save & Retry" is greyed out | 2 s |
+| 5 | Type `QA echo second` | "Save & Retry" is dark | 2 s |
+| 6 | Press Command Return | The new message and the answer "second", with arrows "Previous version" and "Next version" under your message | 15 s |
+| 7 | Click the left arrow ("Previous version") | The first words and answer return; the label reads "Edited message, version 1 of 2" on hover | 3 s |
+| 8 | Click the right arrow ("Next version") | The edited words and answer | 3 s |
+| 9 | Press Command Shift R | The last answer is made again; arrows "Previous response" and "Next response" with "Response 2 of 2" on hover | 15 s |
+| 10 | Click "Regenerate response" ("Regenerate") under the answer | A menu with "Try again" and, under "Try again with", the models | 3 s |
+| 11 | Click "Try again" | "Response 3 of 3" | 15 s |
+| 12 | Click "Retry from here" under your message (read aloud "Retry from this message") | The reply is made again | 15 s |
+| 13 | Type `QA long` | The words stand in the field | 2 s |
+| 14 | Press Return | "Stop generation" is on screen | 2 s |
+| 15 | Click the square ("Stop generation") | "Response stopped." below the text kept so far. "Try again" is in that line only when no word had arrived | 10 s |
+| 16 | Click "Regenerate response" | "Try again" is on screen | 3 s |
+| 17 | Click "Try again" | A new answer to the same message | 15 s |
+| 18 | Type `QA cut` | The words stand in the field | 2 s |
+| 19 | Press Return | The half sentence stays and is marked as unfinished: a failure line with "Retry", a "Continue generating" button, or both. Write which | 60 s |
+| 20 | Click "Continue generating" where shown (read aloud "Continue generating this response") | More text is added to the same answer. BLOCKED when not shown | 20 s |
+| 21 | Click "More" under the answer ("More message actions") | A menu headed "Sent at" the time and the model | 3 s |
+| 22 | Click "Delete" | A question "Delete message?": "This response is removed from the conversation. The message that prompted it stays. This cannot be undone." with "Delete message" | 3 s |
+| 23 | Press Escape | Nothing was deleted | 2 s |
+| 24 | Click "More" under the answer ("More message actions") | "Delete" is in the menu | 5 s |
+| 25 | Click "Delete" | "Delete message" is on screen | 2 s |
+| 26 | Click "Delete message" | Only that message is gone | 5 s |
+
+With more than one version of an answer the menu also has "Delete this response and what follows", whose question names what goes. A message may hold 100,000 characters: over that, the field keeps what you wrote, says by how much it is too long, and "Save & Retry" is greyed out until you shorten it. On a chat that was branched, arrows "Previous branch" and "Next branch" move between the branches.
+
+### Edge cases
+
+| Step | Case | Do | See | Wait |
+| --- | --- | --- | --- | --- |
+| 27 | Loading | Set up GATE-SLOW | The gate's page says "Network gate: Slow" | 20 s |
+| 28 | Loading | Click "Regenerate response" | "Try again" is on screen | 2 s |
+| 29 | Loading | Click "Try again" | The answer's place shows work at once, never a blank answer | 20 s |
+| 30 | Repeated press | Set up GATE-NORMAL | The gate's page says "Network gate: Normal" | 20 s |
+| 31 | Repeated press | Type `QA short` | The words are in the box | 2 s |
+| 32 | Repeated press | Press Return | The answer and the icons under it | 15 s |
+| 33 | Repeated press | Rapid-click "Retry from here" | One new version, one numbered line in Terminal 1 | 20 s |
+| 34 | Repeated press | Click "Edit message", change to `QA echo once` | "Save & Retry" is on screen | 2 s |
+| 35 | Repeated press | Rapid-click "Save & Retry" | One new version and one numbered line | 20 s |
+| 36 | Session ends while idle | Set up SESSION-REVOKED | The first browser still shows the same page | 15 s |
+| 37 | Session ends while idle | Click "Regenerate response" | The sign-in page or a sign-in sentence; the old answer stays | 15 s |
+| 38 | Session ends mid-action | Set up SIGN-IN premium | The account button at the bottom of the sidebar shows your name | 15 s |
+| 39 | Session ends mid-action | Open the edit field, change text | The page or window is in front and has loaded | 15 s |
+| 40 | Session ends mid-action | Set up SESSION-END | The sign-in page or a session message | 15 s |
+| 41 | Session ends mid-action | Set up SIGN-IN premium | The first words are intact and the unfinished edit is gone | 15 s |
+| 42 | Input limits | Open the edit field | The page or window is in front and has loaded | 2 s |
+| 43 | Input limits | Clear it | "Save & Retry" is greyed out | 2 s |
+| 44 | Input limits | Run `head -c 100001 /dev/zero \| tr '\0' a \| pbcopy` | Terminal is ready for the next command | 5 s |
+| 45 | Input limits | Press Command V in the edit field | The letters arrive, with "Too long by 1. A message can hold 100,000 characters. Shorten it to save." "Save & Retry" is greyed out | 5 s |
+| 46 | Input limits | Press Escape | The field closes and the message is unchanged; nothing is sent | 3 s |
+| 47 | Empty | Click "More message actions" under the answer | "Delete" is in the menu | 3 s |
+| 48 | Empty | Click "Delete" | "Delete message?" with "Delete message" | 3 s |
+| 49 | Empty | Click "Delete message" | The answer is gone | 5 s |
+| 50 | Empty | Click "More" under your message | "Delete" is in the menu | 3 s |
+| 51 | Empty | Click "Delete" | "Delete message?" says "The reply it produced stays." | 3 s |
+| 52 | Empty | Click "Delete message" | An empty chat that still takes a message | 5 s |
+| 53 | Error | Set up GATE-FAIL-ONCE | The gate's page says "Network gate: One server error" | 30 s |
+| 54 | Error | Click "Regenerate response" | A failure line with "Retry"; the earlier answer is still reachable | 30 s |
+| 55 | Offline | Set up GATE-OFFLINE | The gate's page says "Network gate: No connection" | 15 s |
+| 56 | Offline | Click "More message actions" under the answer | "Delete" is in the menu | 3 s |
+| 57 | Offline | Click "Delete" | "Delete message?" with "Delete message" | 3 s |
+| 58 | Offline | Click "Delete message" | A notice that it was not deleted, and the message is still there | 15 s |
+| 59 | Refresh | Set up GATE-NORMAL | The gate's page says "Network gate: Normal" | 15 s |
+| 60 | Refresh | Reload | The versions and arrows as before; deleted messages stay deleted | 15 s |
+
+### Pass
+
+Each retry or edit made exactly one new version, earlier ones stayed reachable, and delete asked first.
+
+### Fail
+
+Take a screenshot, and write the step number, the version label on screen and the numbered lines of Terminal 1.
+
+### Reset
+
+1. Set up GATE-NORMAL. Delete the chats, and run `pnpm dev:accounts reset premium`.
+
+## Flow CHAT-TRANSCRIPT-03: Rate, report and use an answer
+
+Covers: `panel:web/response-rating-details`, `dialog:web/report-response`, `menu:web/message-bubble`, `panel:web/citation-past-chats`
+
+First run: to confirm
+
+### Preconditions and visual anchors
+
+- Start: a chat with one `QA short` exchange, signed in as `premium`, gate on Normal. One project exists.
+- Anchors: thumbs up and down under the answer; "More message actions" (three dots).
+
+### Steps
+
+| Step | Do | See | Wait |
+| --- | --- | --- | --- |
+| 1 | Click thumbs up ("Good response") | It is filled | 3 s |
+| 2 | Click it again | Empty again ("Remove rating" on hover before the press) | 3 s |
+| 3 | Click thumbs down ("Bad response") | A form "Tell us more" with "Not factually correct", "Did not follow instructions", "Incomplete response", "Refused when it should not have", "Wrong style or tone", "Other", a field "Details (optional)" (grey "What was wrong with this response?"), a line about what is saved, "Submit" greyed out | 3 s |
+| 4 | Click "Other" | "Submit" is on screen | 2 s |
+| 5 | Click "Submit" | A toast "Thanks for your feedback." and the form closes | 5 s |
+| 6 | Click thumbs down ("Bad response") | The thumb is empty again and no form opens | 3 s |
+| 7 | Click thumbs down ("Bad response") | It is filled and "Tell us more" opens again | 3 s |
+| 8 | Click the x ("Close feedback form") | The form closes | 3 s |
+| 9 | Open "More" | "Report this response" is on screen | 3 s |
+| 10 | Click "Report this response" | A dialog with reasons "Harmful or dangerous", "Inaccurate or misleading", "Offensive or hateful", "Misinformation", "Privacy concern", "Other", "Details (optional)" ("Tell us more about what went wrong"), a line that the report includes the first 500 characters, "Cancel", "Submit report" greyed out | 3 s |
+| 11 | Click "Other" | "Submit report" is on screen | 2 s |
+| 12 | Click "Submit report" | The dialog closes; the menu line now reads "Reported" | 10 s |
+| 13 | Open "More" | "Pin message" is on screen | 3 s |
+| 14 | Click "Pin message" | The line reads "Unpin message" on the next opening | 3 s |
+| 15 | Click "Unpin message" | "Pin message" again | 3 s |
+| 16 | Click "Read message aloud" | Speech starts and the line says "Stop reading message"; where unavailable, a greyed line says why | 5 s |
+| 17 | Click "Share answer text" | The system share sheet, or the answer is copied; a failure says "This answer could not be shared" | 5 s |
+| 18 | Click "Save to project" | The list of your projects | 5 s |
+| 19 | Click your project | "Saving to project…", then "Saved to" the project | 10 s |
+| 20 | Open "More" | "Run this on a schedule" is on screen | 5 s |
+| 21 | Click "Run this on a schedule" | A schedule form with this request filled in. Close it without saving | 5 s |
+| 22 | Open "More" | "Save as skill" is on screen | 5 s |
+| 23 | Click "Save as skill" | A skill form or a confirmation. Cancel it without saving | 5 s |
+| 24 | Click "Branch conversation from here" | "Creating branch…", then a new chat that ends at this answer; the first chat is unchanged | 15 s |
+
+A line "Previous chats this answer used" appears when the answer drew on earlier chats; each link reads "Open the source conversation" with its title and date, and opens that chat. BLOCKED on the test model. "Sources" (read aloud "Show sources") is there when the answer has sources.
+
+### Edge cases
+
+| Step | Case | Do | See | Wait |
+| --- | --- | --- | --- | --- |
+| 25 | Loading | Set up GATE-SLOW | The gate's page says "Network gate: Slow" | 30 s |
+| 26 | Loading | Type `QA echo slow` | The words are in the box | 2 s |
+| 27 | Loading | Press Return | The answer "slow" with its icons | 40 s |
+| 28 | Loading | Click "More message actions" under that answer | "Report this response" is in the menu | 3 s |
+| 29 | Loading | Click "Report this response" | The report dialog | 5 s |
+| 30 | Loading | Click "Other" | "Submit report" is dark | 3 s |
+| 31 | Loading | Click "Submit report" | A turning ring in "Submit report"; "Cancel" is greyed out; then the dialog closes | 30 s |
+| 32 | Repeated press | Set up GATE-NORMAL | The gate's page says "Network gate: Normal" | 2 s |
+| 33 | Repeated press | Type `QA echo again` | The words are in the box | 2 s |
+| 34 | Repeated press | Press Return | The answer "again" with its icons | 15 s |
+| 35 | Repeated press | Click "More message actions" under that answer | "Report this response" is in the menu | 3 s |
+| 36 | Repeated press | Click "Report this response" | The report dialog | 3 s |
+| 37 | Repeated press | Click "Other" | "Submit report" is dark | 2 s |
+| 38 | Repeated press | Rapid-click "Submit report" | The dialog closes once and one toast says "Reported. Thank you: our trust and safety team will review it." | 10 s |
+| 39 | Repeated press | Triple-click thumbs up | It ends filled; the "Tell us more" form may stay shut. After a reload it is still filled | 5 s |
+| 40 | Session ends while idle | Set up SESSION-REVOKED | The first browser still shows the same page | 10 s |
+| 41 | Session ends while idle | Wait 70 seconds | The page still shows the chat, or your chats are gone from it. Write which | 75 s |
+| 42 | Session ends while idle | Click thumbs up | The thumb does not stay filled: a toast "Could not send that. Please try again.", or a sign-in page. Write which | 10 s |
+| 43 | Session ends mid-action | Set up SIGN-IN premium | The account button at the bottom of the sidebar shows your name | 15 s |
+| 44 | Session ends mid-action | Click thumbs down under an answer | "Tell us more" opens | 5 s |
+| 45 | Session ends mid-action | Type `half a comment` | The words stand in the field | 2 s |
+| 46 | Session ends mid-action | Set up SESSION-END | Your chats and name are gone from the first tab | 15 s |
+| 47 | Session ends mid-action | Set up SIGN-IN premium | The account button at the bottom of the sidebar shows your name | 15 s |
+| 48 | Session ends mid-action | Click the chat in the sidebar | The chat, with no form open; the comment you had not submitted is gone | 15 s |
+| 49 | Input limits | Run `head -c 2100 /dev/zero \| tr '\0' a \| pbcopy` | Terminal is ready for the next command | 5 s |
+| 50 | Input limits | Click thumbs down under an answer that has no rating | "Tell us more" opens | 5 s |
+| 51 | Input limits | Press Command V in "Details (optional)" | The field stops at 2,000 characters | 3 s |
+| 52 | Input limits | Clear "Details (optional)" | The field is empty and "Submit" is greyed out | 3 s |
+| 53 | Input limits | Type three spaces | "Submit" stays greyed out | 2 s |
+| 54 | Empty | Press Escape | The form closes | 3 s |
+| 55 | Empty | Click "More message actions" under an answer not yet reported | "Report this response" is in the menu | 3 s |
+| 56 | Empty | Click "Report this response" | "Submit report" is greyed out until a reason is chosen | 3 s |
+| 57 | Error | Click "Other" | "Submit report" is dark | 2 s |
+| 58 | Error | Set up GATE-FAILING | The gate's page says "Network gate: Server errors" | 15 s |
+| 59 | Error | Click "Submit report" | "Could not send the report. Please try again." and the dialog stays | 15 s |
+| 60 | Error | Press Escape | The dialog closes | 3 s |
+| 61 | Offline | Set up GATE-NORMAL | The gate's page says "Network gate: Normal" | 10 s |
+| 62 | Offline | Click thumbs down under an answer that has no rating | "Tell us more" opens | 5 s |
+| 63 | Offline | Click "Other" | "Submit" is dark | 2 s |
+| 64 | Offline | Set up BROWSER-OFFLINE | The list in Chrome's Network tab says "Offline" | 10 s |
+| 65 | Offline | Click "Submit" | "Could not send that. Please try again." in the form, and your choice stays | 10 s |
+| 66 | Offline | Set up BROWSER-ONLINE | The list in Chrome's Network tab says "No throttling" | 10 s |
+| 67 | Offline | Click "Submit" | "Thanks for your feedback." | 10 s |
+| 68 | Refresh | Reload | Ratings, pins and "Reported" are as before | 15 s |
+
+### Pass
+
+Each rating, report and save happened once, failures kept what you typed, and branching left the first chat unchanged.
+
+### Fail
+
+Take a screenshot with the menu or form open, and write the step number and what you saw word for word.
+
+### Reset
+
+1. Set up GATE-NORMAL and BROWSER-ONLINE.
+2. Delete the chats and the branch, remove the saved file from the project, delete any schedule or skill made, and reset `premium`.
+
+## Flow CHAT-TRANSCRIPT-04: Thinking, tool steps, code and notices under an answer
+
+Covers: `panel:web/chat-thinking-block`, `panel:web/unified-chat-thinking-block`, `panel:web/tool-timeline`, `panel:web/inline-tool-call`, `panel:web/code-execution-block`, `panel:web/code-execution-output`, `panel:web/code-run-again`, `panel:web/deliverable-card`, `panel:web/work-withheld-notice`, `panel:web/branded-greeting`, `menu:web/slash-command`, `menu:web/action-bar`, `panel:web/message-bubble`, `panel:web/transcript-notice`
+
+First run: to confirm
+
+### Preconditions and visual anchors
+
+- Start: a new chat, signed in as `premium`, gate on Normal.
+- State: web search and code running are available to the account or their steps are BLOCKED.
+- Anchors: the greeting on an empty chat; the message box.
+
+### Steps
+
+| Step | Do | See | Wait |
+| --- | --- | --- | --- |
+| 1 | Look at the greeting of a new chat | A greeting in the middle; inside a workspace it reads "What should we build in" its name "?", with the name as a button ("Change workspace from" its name) | 5 s |
+| 2 | Type `QA think` | The words stand in the field | 2 s |
+| 3 | Press Return | A line such as "Thought for" a time, or "Thought process", above "I thought about it, and the answer is 42." | 20 s |
+| 4 | Click that line (read aloud "Expand reasoning") | The thinking opens; a second press closes it ("Collapse reasoning"). Some chats show "Toggle thinking process visibility" with "Thinking process (… steps)" | 3 s |
+| 5 | Type `QA search` | The words stand in the field | 2 s |
+| 6 | Press Return with a Google model chosen | A step line while searching, then sources. Rows may offer "Toggle tool timeline", "Expand tool details", "Expand tool steps", "Show result" and "Hide result" | 45 s |
+| 7 | Click a step row | Its details open; a second press closes them | 3 s |
+| 8 | Type `QA tool write_file {"path":"a.txt","content":"hi"}` | The words stand in the field | 2 s |
+| 9 | Press Return | A step row for the tool; if it asks for approval, see `chat/tools-approvals-and-tasks.md`. A failed or refused one says the tool name then "failed" or "denied" | 20 s |
+| 10 | Look for code run steps | With a code sandbox: "Code Execution" or "Code execution" with its output, "Run again" and "Stop". BLOCKED otherwise | 30 s |
+| 11 | Look for files the answer made | A card with the file's name and "Download", under "Files this session produced". BLOCKED when no file was made | 30 s |
+| 12 | Type `/` in the box | A menu of commands and skills; a skill's row says "skill" | 3 s |
+| 13 | Press Escape | The menu closes | 2 s |
+
+Other notices, each only in its state: an upgrade line with "Upgrade" for work your plan withholds; "Web search found no results." with "Retry"; "Answered without a web search." with "Search the web"; "Steps and reasoning here won't survive a reload."; a model swap or a hidden secret with "Dismiss"; "Reopen saved chat" after a conflict; "Switch model" and "Retry" on a failed answer. A model swap is closed by "Dismiss" ("Dismiss model substitution notice"), a hidden secret by "Dismiss" ("Dismiss secret redaction notice"). The search notices' buttons are read aloud "Retry this response with web search" and "Send this turn again with a web search required". Parts of a line may be split by a dot "&middot;". For a video answer "Regenerate", "Resume checking", "Try video again", "Download video". In Library and Gallery previews the same messages have "Copy message", "Edit message", "Cancel", "Save", "Retry this response", "Copy code" ("Copied"), "Thumbs up", "Thumbs down", "Previous conversation", "Next conversation", "Read message aloud", "Result" and "Downloading" or "Download" with a file name.
+
+### Edge cases
+
+| Step | Case | Do | See | Wait |
+| --- | --- | --- | --- | --- |
+| 14 | Loading | Set up GATE-SLOW | The gate's page says "Network gate: Slow" | 30 s |
+| 15 | Loading | Type `QA think` | The words are in the box | 2 s |
+| 16 | Loading | Press Return | A "working" line while nothing has arrived | 30 s |
+| 17 | Repeated press | Set up GATE-NORMAL | The gate's page says "Network gate: Normal" | 3 s |
+| 18 | Repeated press | Rapid-click the thinking line | It ends open or shut, never flickering on | 3 s |
+| 19 | Session ends while idle | Set up SESSION-REVOKED | The first browser still shows the same page | 5 s |
+| 20 | Session ends while idle | Click the thinking line | It still opens | 5 s |
+| 21 | Session ends mid-action | Wait 70 seconds | The page still shows the chat; the old sign-in ticket has run out | 75 s |
+| 22 | Session ends mid-action | Reload | The sign-in page, or a page headed "Your session expired." with "Sign in again". Write which | 15 s |
+| 23 | Session ends mid-action | Set up SIGN-IN premium | The chat with the same answers | 15 s |
+| 24 | Input limits | Type `/` then `zzz<b>` | The list closes and the text stays as typed | 3 s |
+| 25 | Empty | Open a new chat | No thinking, steps or files anywhere | 5 s |
+| 26 | Error | Type `QA refuse` | The words stand in the field | 2 s |
+| 27 | Error | Press Return | "I cannot help with that request." as a normal answer | 20 s |
+| 28 | Offline | Set up BROWSER-OFFLINE | The list in Chrome's Network tab says "Offline" | 5 s |
+| 29 | Offline | Open a step's details | They open from the page | 5 s |
+| 30 | Offline | Set up BROWSER-ONLINE | Nothing else changes | 5 s |
+| 31 | Refresh | Reload | The thinking line and steps are there, or the notice said they would not survive | 15 s |
+
+### Pass
+
+Each block opened and closed where its words said, and nothing claimed to have run that did not.
+
+### Fail
+
+Take a screenshot with the block open, and write the step number, the model and what you saw word for word.
+
+### Reset
+
+1. Set up GATE-NORMAL and BROWSER-ONLINE. Delete the chats and reset `premium`.

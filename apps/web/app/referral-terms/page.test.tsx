@@ -7,9 +7,6 @@ import { billingIntervalsForPlan } from '@agiworkforce/types';
 import { TRIAL_REMINDER_DAYS } from '@/lib/services/trial-reminder-service';
 
 vi.mock('@shared/components/layout/Header', () => ({ Header: () => null }));
-vi.mock('@/features/marketing/components/MarketingFooter', () => ({
-  MarketingFooter: () => null,
-}));
 
 import ReferralTermsPage from './page';
 

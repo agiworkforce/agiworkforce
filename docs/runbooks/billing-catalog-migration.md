@@ -2,7 +2,7 @@
 
 Status: Current
 Owner: Founder + platform lead
-Last updated: 2026-12-12
+Last updated: 2026-12-24
 
 The one-time move from price-id environment variables and regional prices to the
 lookup-keyed global USD catalog (`docs/decisions/2026-11-28-global-usd-catalog.md`,
@@ -19,8 +19,7 @@ unspecified USD price as exclusive:
 
 1. Test mode: `STRIPE_SECRET_KEY=<test key> pnpm billing:stripe-sync --dry-run`,
    review, then run without `--dry-run`. Run `--dry-run` again: it must plan nothing.
-2. Live mode: the same with the live key and `--live`. This creates one price
-   (Basic $8), sets `agi_*` lookup keys and `tax_behavior=exclusive` on seven
+2. Live mode: the same with the live key and `--live`. This sets `agi_*` lookup keys and `tax_behavior=exclusive` on seven
    existing USD prices, and stamps `agi_plan` / `agi_interval` on every price of
    the six plan products. It archives nothing and renames nothing unless asked.
 3. Optional, any time after step 2: `--rename-products` renames the product
@@ -44,6 +43,15 @@ After verification only:
 8. Optional: `--archive-retired` archives the retired prices no live subscription
    uses. Never delete a price or product.
 
+### The removed Basic plan (D-2026-12-24-05)
+
+`agi_basic_monthly` ($8) and the two older Basic prices below are no longer in the
+catalog. The sync still knows them: it stamps them with the removed plan, so an
+event on one gives Free, and it archives them with `--archive-retired` when no
+live subscription uses one. A Basic price that a live subscription does use stays,
+and the sync says so: cancel and refund that subscription first. The founder's
+steps are in `audit/decisions/founder-actions.md`.
+
 Checkout stays disabled (`STRIPE_CHECKOUT_ENABLED=false`) throughout; opening it
 is a separate launch decision.
 
@@ -53,7 +61,6 @@ Current catalog after step 2. Product ids are kept.
 
 | Lookup key                 | Plan         | Price                                     | Product               |
 | -------------------------- | ------------ | ----------------------------------------- | --------------------- |
-| `agi_basic_monthly`        | Basic        | new, $8/month, created by the sync script | `prod_V5wvoibDpZ3zlJ` |
 | `agi_premium_monthly`      | Premium      | `price_1U5l270zEfO6BZMhjM6Nlfc8` ($20)    | `prod_V5wv2PZG40JjUr` |
 | `agi_max_monthly`          | Max          | `price_1U5l2A0zEfO6BZMhpPOPj4Hw` ($100)   | `prod_V5wwg7hOuselQR` |
 | `agi_ultra_monthly`        | Ultra        | `price_1U5l2G0zEfO6BZMhoxBPOIJK` ($200)   | `prod_V5ww4C2wFkTlxG` |
@@ -66,8 +73,8 @@ Historical prices, kept resolvable by their `agi_plan` / `agi_interval` metadata
 
 | Price                            | Was                            | Old lookup key        | Resolves to     |
 | -------------------------------- | ------------------------------ | --------------------- | --------------- |
-| `price_1U5l230zEfO6BZMhf7dQvc9Y` | Basic $7/month                 | `basic_monthly_usd`   | basic monthly   |
-| `price_1U5l230zEfO6BZMh1CkO4IWU` | Basic ₹399/month, GST included | none                  | basic monthly   |
+| `price_1U5l230zEfO6BZMhf7dQvc9Y` | Basic $7/month                 | `basic_monthly_usd`   | removed: free   |
+| `price_1U5l230zEfO6BZMh1CkO4IWU` | Basic ₹399/month, GST included | none                  | removed: free   |
 | `price_1UPdyq0zEfO6BZMhQ8OWJS9U` | Premium ₹1,999/month           | `pro_monthly_inr`     | pro monthly     |
 | `price_1U5l270zEfO6BZMhYYS5Rz6H` | Premium $200/year (archived)   | `pro_annual`          | pro yearly      |
 | `price_1UPdyr0zEfO6BZMh3G2GUTYf` | Max ₹9,999/month               | `max_monthly_inr`     | max monthly     |
@@ -110,8 +117,7 @@ subscription, payment or credit.
 - **Code.** Redeploy the previous production deployment (`docs/runbooks/release-rollback.md`).
   It reads the `STRIPE_PRICE_*` variables, which is why they stay until step 7.
   If step 7 already ran, restore them from the values recorded before removal.
-  The previous code still sees the reused prices under the same ids; only the
-  new $8 Basic price is unknown to it, and Basic checkout is closed either way.
+  The previous code still sees the reused prices under the same ids.
 - **Stripe catalog.** Nothing needs reverting for the old code. To undo by hand:
   restore an old lookup key with `transfer_lookup_key`; metadata is inert;
   `tax_behavior=exclusive` cannot be set back to unspecified, and with the

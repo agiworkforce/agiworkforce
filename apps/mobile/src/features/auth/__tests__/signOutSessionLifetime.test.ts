@@ -75,6 +75,7 @@ jest.mock('@/src/features/auth/services/cloudAccountSession', () => ({
   activateCloudAccount: jest.fn(),
   captureCloudAccountEpoch: jest.fn(() => null),
   invalidateCloudAccount: jest.fn(),
+  recordedCloudAccountOwnerId: jest.fn(() => null),
 }));
 jest.mock('@/src/features/auth/services/postAuthIntent', () => ({
   CLOUD_CHAT_POST_AUTH_INTENT: 'cloud-chat',

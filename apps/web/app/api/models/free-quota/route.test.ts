@@ -194,7 +194,7 @@ it('lists eligible image and video offerings for a video-entitled paid tier', as
 });
 
 it('lists limited promotional media for a managed-chat tier without included generation', async () => {
-  mocks.plan.mockResolvedValue('basic');
+  mocks.plan.mockResolvedValue('premium');
   const response = await GET(new NextRequest('https://agiworkforce.com/api/models/free-quota'));
   expect(response.status).toBe(200);
 });

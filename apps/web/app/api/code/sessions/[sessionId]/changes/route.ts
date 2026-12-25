@@ -15,6 +15,7 @@ import {
 } from '@/lib/services/cloud-code-session-service';
 import { resolveEntitlementBundle } from '@/lib/services/entitlement-resolution';
 import { isManagedComputePrivateBetaEnabled } from '@/lib/managed-compute-gate';
+import { MANAGED_COMPUTE_UNAVAILABLE_MESSAGE } from '@/lib/managed-compute-unavailable';
 import {
   buildManagedComputeAccessGateResponse,
   evaluateManagedComputeAccess,
@@ -36,9 +37,7 @@ async function handleChanges(request: NextRequest, context: RouteContext) {
     );
   }
   if (!isManagedComputePrivateBetaEnabled()) {
-    throw createError.capabilityUnavailable(
-      'Managed compute is temporarily unavailable. Use Local or BYOK in the meantime, or try again shortly.',
-    );
+    throw createError.capabilityUnavailable(MANAGED_COMPUTE_UNAVAILABLE_MESSAGE);
   }
 
   const { sessionId } = await context.params;
@@ -99,9 +98,7 @@ async function handleDiscard(request: NextRequest, context: RouteContext) {
     );
   }
   if (!isManagedComputePrivateBetaEnabled()) {
-    throw createError.capabilityUnavailable(
-      'Managed compute is temporarily unavailable. Use Local or BYOK in the meantime, or try again shortly.',
-    );
+    throw createError.capabilityUnavailable(MANAGED_COMPUTE_UNAVAILABLE_MESSAGE);
   }
 
   const body = await requestObject(request);

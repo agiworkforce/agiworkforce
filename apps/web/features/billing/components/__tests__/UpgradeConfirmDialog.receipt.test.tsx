@@ -15,6 +15,7 @@ vi.mock('../../services/stripe-payments', async () => {
 });
 
 import { UpgradeConfirmDialog } from '../UpgradeConfirmDialog';
+import { UNUSED_TIME_NOTE } from '../../lib/upgrade-line-labels';
 import { formatBillingDate } from '../../lib/billing-format';
 import { formatCatalogPrice, getBillingPlanDisplay } from '../../lib/plan-display';
 
@@ -62,6 +63,7 @@ describe('UpgradeConfirmDialog order details', () => {
     expect(receipt).toHaveTextContent('$110.87');
     expect(receipt).toHaveTextContent('$7.32');
     expect(receipt).toHaveTextContent('$118.19');
+    expect(receipt).toHaveTextContent(UNUSED_TIME_NOTE);
   });
 
   it('separates Total from Total due today when a stripe balance is applied', async () => {
@@ -95,6 +97,7 @@ describe('UpgradeConfirmDialog order details', () => {
     expect(receipt).toHaveTextContent('$21.32');
     expect(receipt).toHaveTextContent('$0.03');
     expect(receipt).toHaveTextContent('$21.35');
+    expect(receipt).not.toHaveTextContent(UNUSED_TIME_NOTE);
   });
 
   it('states the amount on the confirm button so it cannot disagree with the receipt', async () => {

@@ -189,6 +189,8 @@ interface SchedulesPageProps {
   /** The handed-over prompt is in the form; whoever held it can let it go. */
   onDraftPromptSeeded?: () => void;
   draftAgentId?: string | null;
+  /** The shared schedule is now one of the person's own; its link can leave the address. */
+  onSharedScheduleAdded?: () => void;
   agents?: readonly ScheduleAgentOption[];
   api?: ScheduleApi;
   now?: () => Date;
@@ -278,6 +280,7 @@ export function SchedulesPage({
   draftPrompt = null,
   onDraftPromptSeeded,
   draftAgentId = null,
+  onSharedScheduleAdded,
   agents = NO_AGENTS,
 }: SchedulesPageProps) {
   const [schedules, setSchedules] = useState<ScheduleTask[]>([]);
@@ -304,7 +307,8 @@ export function SchedulesPage({
   const [historyById, setHistoryById] = useState<Record<string, ScheduleHistoryState>>({});
   const [deleteTarget, setDeleteTarget] = useState<ScheduleTask | null>(null);
   const [shareTarget, setShareTarget] = useState<ScheduleTask | null>(null);
-  const [shareStatus, setShareStatus] = useState<'idle' | 'saving' | 'ready' | 'error'>('idle');
+  const [shareStatus, setShareStatus] = useState<'idle' | 'checking' | 'saving'>('idle');
+  const shareRequestRef = useRef(0);
   const [share, setShare] = useState<ManagedCloudScheduleShare | null>(null);
   const [shareError, setShareError] = useState<string | null>(null);
   const { confirm: confirmAction, dialog: confirmDialog } = useConfirmAction();
@@ -459,7 +463,11 @@ export function SchedulesPage({
     );
   };
 
+  /** True while the form holds the shared schedule the address names. */
+  const fromShareRef = useRef(false);
+
   const openCreateFromTemplate = (template: ScheduleTemplate) => {
+    fromShareRef.current = false;
     // Templates seed the draft and nothing else: no schedule exists until the
     // user submits the dialog, so a mis-tapped card costs a dismissal.
     const nextDraft = {
@@ -476,6 +484,7 @@ export function SchedulesPage({
   };
 
   const openCreate = () => {
+    fromShareRef.current = false;
     const nextDraft = { ...createInitialScheduleDraft(), projectId: scope?.projectId ?? null };
     setEditing(null);
     setDraft(nextDraft);
@@ -486,6 +495,7 @@ export function SchedulesPage({
   };
 
   const openEdit = (schedule: ScheduleTask) => {
+    fromShareRef.current = false;
     const nextDraft = scheduleToDraft(schedule);
     setEditing(schedule);
     setDraft(nextDraft);
@@ -535,6 +545,10 @@ export function SchedulesPage({
           : [saved, ...current],
       );
       setActionMessage(editing ? 'Schedule updated.' : 'Schedule created.');
+      if (fromShareRef.current) {
+        fromShareRef.current = false;
+        onSharedScheduleAdded?.();
+      }
       initialDraftRef.current = JSON.stringify(draft);
       setDialogOpen(false);
       setEditing(null);
@@ -768,10 +782,20 @@ export function SchedulesPage({
     }
   };
 
-  const shareSchedule = (schedule: ScheduleTask) => {
+  const shareSchedule = async (schedule: ScheduleTask) => {
+    const request = ++shareRequestRef.current;
     setShareTarget(schedule);
     setShare(null);
     setShareError(null);
+    setShareStatus('checking');
+    try {
+      const existing = await api.getScheduleShare(schedule.id);
+      if (request !== shareRequestRef.current) return;
+      setShare(existing);
+    } catch (error) {
+      if (request !== shareRequestRef.current) return;
+      setShareError(errorMessage(error, 'Could not check whether this schedule is shared.'));
+    }
     setShareStatus('idle');
   };
 
@@ -780,15 +804,27 @@ export function SchedulesPage({
     : null;
 
   const createShareLink = async (schedule: ScheduleTask) => {
+    const request = ++shareRequestRef.current;
+    const updating = share !== null;
     setShareStatus('saving');
     setShareError(null);
     try {
-      setShare(await api.shareSchedule(schedule.id));
-      setShareStatus('ready');
+      const saved = await api.shareSchedule(schedule.id);
+      if (request !== shareRequestRef.current) return;
+      setShare(saved);
+      if (updating) toast.success('Link updated');
     } catch (error) {
-      setShareStatus('error');
-      setShareError(errorMessage(error, 'The share link could not be created.'));
+      if (request !== shareRequestRef.current) return;
+      setShareError(
+        errorMessage(
+          error,
+          updating
+            ? 'The share link could not be updated.'
+            : 'The share link could not be created.',
+        ),
+      );
     }
+    setShareStatus('idle');
   };
 
   const copyShareLink = async () => {
@@ -811,7 +847,7 @@ export function SchedulesPage({
         try {
           await api.unshareSchedule(schedule.id);
           setShare(null);
-          setShareStatus('idle');
+          setShareError(null);
           toast.success('Sharing stopped');
         } catch (error) {
           toast.error(errorMessage(error, 'Sharing could not be stopped.'));
@@ -835,6 +871,7 @@ export function SchedulesPage({
         setEditing(null);
         setDraft(nextDraft);
         initialDraftRef.current = JSON.stringify(nextDraft);
+        fromShareRef.current = true;
         setFormErrors({});
         setSubmitError(null);
         setDialogOpen(true);
@@ -1096,6 +1133,7 @@ export function SchedulesPage({
 
         {!canCreateSchedules && (
           <p className="rounded-xl border border-border bg-muted/30 px-4 py-3 text-sm text-muted-foreground">
+            {sharedScheduleToken ? 'The shared schedule was not added. ' : null}
             {SCHEDULES_PLAN_NOTICE}
           </p>
         )}
@@ -1121,7 +1159,10 @@ export function SchedulesPage({
         {listStatus === 'error' && (
           <section className="rounded-2xl border border-destructive/30 bg-destructive/10 p-6 text-center">
             <p role="alert" className="text-sm text-danger">
-              {listError ?? 'Schedules could not be loaded.'} Check your connection, then retry.
+              {listError ?? 'Schedules could not be loaded.'}
+              {/check your connection/i.test(listError ?? '')
+                ? null
+                : ' Check your connection, then retry.'}
             </p>
             <Button
               type="button"
@@ -1337,7 +1378,7 @@ export function SchedulesPage({
                   onToggleEnabled={(selected) => void toggleEnabled(selected)}
                   onRunNow={(selected) => void runNow(selected)}
                   onEdit={openEdit}
-                  onShare={shareSchedule}
+                  onShare={(selected) => void shareSchedule(selected)}
                   onOpenNotificationSettings={openNotificationSettings}
                   onViewResult={(selected) => void openResultPanel(selected)}
                   onDelete={setDeleteTarget}
@@ -1553,7 +1594,7 @@ export function SchedulesPage({
               connectors stay private, and later edits stay private until you share again.
             </DialogDescription>
           </DialogHeader>
-          {shareStatus === 'ready' && shareUrl ? (
+          {shareUrl ? (
             <div className="flex items-center gap-2">
               <input
                 readOnly
@@ -1573,11 +1614,26 @@ export function SchedulesPage({
               {shareError}
             </p>
           ) : null}
-          <div className="flex flex-wrap justify-end gap-2">
-            {shareStatus === 'ready' && shareTarget ? (
-              <Button type="button" variant="outline" onClick={() => stopSharing(shareTarget)}>
-                Stop sharing
-              </Button>
+          <div className="flex flex-wrap items-center justify-end gap-2">
+            {shareStatus === 'checking' ? (
+              <Spinner size="sm" aria-label="Checking the link" />
+            ) : shareTarget && share ? (
+              <>
+                <Button type="button" variant="outline" onClick={() => stopSharing(shareTarget)}>
+                  Stop sharing
+                </Button>
+                <Button
+                  type="button"
+                  variant="outline"
+                  disabled={shareStatus === 'saving'}
+                  onClick={() => void createShareLink(shareTarget)}
+                >
+                  {shareStatus === 'saving' ? (
+                    <Spinner size="sm" className="me-2" aria-label="Updating the link" />
+                  ) : null}
+                  Update link
+                </Button>
+              </>
             ) : shareTarget ? (
               <Button
                 type="button"

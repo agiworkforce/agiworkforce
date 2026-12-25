@@ -13,6 +13,7 @@ basis: "code inspection"
 second_reader: "not sampled: statements are code readings that nobody has re-checked"
 last_reviewed: "2026-11-24"
 revision: "f51d16e747"
+corrected_on: "2026-12-25"
 ---
 # F004-07 Coding sessions
 
@@ -66,6 +67,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 - CLI: agi code with actions start, handoff, list, show, open, approvals, approve, reject (apps/cli/src/lib.rs:1163).
 - VS Code: cloud sessions tree and the command agi-workforce.openCloudCodeSession (apps/extension-vscode/src/features/cloud-tasks/cloudCodeSessions.ts:32).
 - Chrome: not available (no code reference found under apps/extension/src).
+- Desktop: the Code tab can open AGI Code, our own app built from the T3 Code source, once the person turns 'AGI Code' on in Settings > General and confirms a native dialog. It is off by default, and an app that does not carry the program does not show the setting. 'Earlier sessions' leads to the Code screens described here (apps/web/features/code/CodeTab.tsx; docs/architecture/desktop.md, AGI Code view).
 
 **Before you start**
 
@@ -117,12 +119,15 @@ From reading the code. Not a test result.
 - Mobile list, new-session sheet, transcript, approvals, changes sheet, polling (apps/mobile/src/features/cloud-code/CloudCodeSessionScreen.tsx).
 - CLI start, handoff, list, show, open, approvals, approve, reject (apps/cli/src/lib.rs:1163).
 - VS Code session list and approval decision through the same contract client (apps/extension-vscode/src/features/cloud-tasks/cloudCodeSessions.ts:256).
+- AGI Code in Desktop runs in a view of its own that reaches only its own server on this computer, without camera, microphone or downloads. The page never receives its address, a token, a thread title or a path. The folders allowed in Desktop do not count there: its agent asks for each again (apps/desktop/electron/agiCode; packages/contracts/local-runtime/src/agi-code.ts).
+- In AGI Code, work that starts without a person asks first: a scheduled task runs in asking mode unless a person confirmed a wider permission for that task, and an agent's edit of the task ends the confirmation (D-2026-12-24-02; the rule is in AGI Code's own repository, FORK.md).
 
 **Incomplete**
 
 - CLI has no action to send a follow-up instruction to an existing session; only start and handoff create work (apps/cli/src/lib.rs:1163). Steering from the terminal beyond approvals is therefore unknown or absent.
 - VS Code surface for steering a running session was not fully read; only list, handoff and approvals were seen. Unknown.
 - Brief cites NewCloudCodeSessionSheet.tsx under features/cloud-code, but the file lives in cloud-code/components (apps/mobile/src/features/cloud-code/components/NewCloudCodeSessionSheet.tsx); brief line numbers for cloud-code-api.ts are stale because the file is now 70 lines.
+- No installed Desktop app carries AGI Code yet: packaging, signing and the runs on macOS and Windows are open (docs/architecture/desktop.md, Not done).
 
 **Present but disconnected or switched off**
 
@@ -258,6 +263,7 @@ What has actually been seen by a person is in the Status table above. This secti
 - `apps/mobile/__tests__/CloudCodeSessionsApprovalNotice.test.tsx`: Mobile approval notice.
 - `apps/extension-vscode/src/__tests__/cloudSessions.test.ts`: VS Code cloud sessions.
 - `apps/cli/src/cloud/code_sessions.rs`: Inline Rust tests at lines 321 and 331 (content not read).
+- `apps/web/features/code/components/AgiCodeSurface.test.tsx`: The Code tab's screen while AGI Code starts, fails, is open elsewhere or has no room; steps aside for dialogs; opens a thread from the address.
 
 **Test scenarios**
 

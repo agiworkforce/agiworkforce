@@ -26,7 +26,8 @@ const statusPage = read('status/page.tsx');
  */
 describe('/sla claims', () => {
   it('builds its service levels from the catalogue the alerting reads', () => {
-    expect(sla).toContain('SLO_CATALOGUE');
+    // Internal rows are alerted on and never published, so the page reads the published list.
+    expect(sla).toContain('publishedSlos()');
     expect(SLO_CATALOGUE.length).toBeGreaterThan(0);
     for (const slo of SLO_CATALOGUE) {
       if (slo.source === null) {
@@ -37,8 +38,13 @@ describe('/sla claims', () => {
     }
   });
 
-  it('never presents an uptime number as a commitment', () => {
-    expect(sla).toContain('planned targets, not a binding commitment');
+  it('gives no uptime figure and no credit formula, because Cloud runs on one server', () => {
+    expect(sla).toContain('We give no uptime figure');
+    expect(sla).toContain('no second server takes over');
+    expect(sla).toContain('We have withdrawn both.');
+    // The one figure left names the target that was withdrawn.
+    expect(sla.match(/\d+(?:\.\d+)?%/gu)).toEqual(['99.9%']);
+    expect(sla).not.toContain('formatObjective');
     expect(sla).not.toMatch(/guaranteed uptime|uptime guarantee|we guarantee/iu);
   });
 
@@ -83,7 +89,7 @@ describe('/enterprise claims', () => {
   });
 
   it('defers uptime to /sla rather than restating it', () => {
-    expect(enterprise).toContain('planned targets rather than binding commitments');
+    expect(enterprise).toContain('We give no uptime figure');
     expect(enterprise).not.toMatch(/99\.\d+%/u);
   });
 });

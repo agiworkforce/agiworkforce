@@ -1080,18 +1080,16 @@
    ]
   },
   {
-   "feature": "F060-02",
-   "name": "Choose sources, tools, place, model and effort",
-   "app": "mobile",
+   "feature": "F060-01",
+   "name": "Start a task from a goal",
+   "app": "chrome",
    "ledger_says": "missing",
    "page_says": "partial",
-   "quote": "Web and Desktop have all of these; mobile has only a model and a project",
+   "quote": "Chrome sends the goal only: no constraints, deliverable or excluded tools",
    "items": [
-    "S60.05",
-    "S60.06",
-    "S60.07",
-    "S60.08",
-    "S60.09"
+    "S60.01",
+    "S60.03",
+    "S60.04"
    ]
   },
   {
@@ -6761,6 +6759,13 @@
    "page_says": "partial"
   },
   {
+   "feature": "F060-02",
+   "name": "Choose sources, tools, place, model and effort",
+   "app": "desktop",
+   "ledger_says": "partial",
+   "page_says": "built"
+  },
+  {
    "feature": "F060-04",
    "name": "Review the plan before it acts",
    "app": "mobile",
@@ -6773,6 +6778,13 @@
    "app": "cli",
    "ledger_says": "built",
    "page_says": "partial"
+  },
+  {
+   "feature": "F060-04",
+   "name": "Review the plan before it acts",
+   "app": "chrome",
+   "ledger_says": "partial",
+   "page_says": "built"
   },
   {
    "feature": "F060-06",
@@ -10324,16 +10336,7 @@
    "app": "",
    "ledger_says": "",
    "page_says": "Naming mismatch: web and mobile call the learning preset Learning; the CLI calls the same kind of style study. The brief groups them as the same item.",
-   "quote": "apps/web/features/chat/components/Composer/StyleSelector.tsx:34; apps/cli/src/output_styles.rs:55-58",
-   "items": []
-  },
-  {
-   "feature": "AREA-040",
-   "name": "Instructions, preferences, and personal style",
-   "app": "",
-   "ledger_says": "",
-   "page_says": "The web preset list has no Learning-only check on mobile, and the brief marks mobile learning as missing (S40.25).",
-   "quote": "apps/mobile/src/features/chat/components/StyleSelector.tsx:26",
+   "quote": "apps/web/features/chat/components/Composer/StyleMenu.tsx:33; apps/cli/src/output_styles.rs:55-58",
    "items": []
   },
   {
@@ -11781,7 +11784,7 @@
    "name": "Usage dashboard and limit UI",
    "app": "",
    "ledger_says": "",
-   "page_says": "Upgrade-waitlist gate: first-time buyers without a beta redemption row are refused for upgrades. The brief says this blocks buyers on CLI, VS Code and Chrome. I did not confirm the gate on the top-up path. Top-up checks only the plan and payment source.",
+   "page_says": "Upgrade-waitlist gate: first-time buyers without a beta redemption row are refused for upgrades. The brief says this blocks buyers on CLI, VS Code and Chrome. The top-up path asks the same gate when credits are bought without a plan; on a paid plan it does not.",
    "quote": "apps/web/lib/server/billing-waitlist-access.ts:42-52; apps/web/app/api/billing/top-up/route.ts:160-163",
    "items": []
   },

@@ -110,6 +110,7 @@ use crate::runtime::session_handoff::{
     developer_session_handoff, file_change_record, HandoffContext,
 };
 use crate::runtime::writer_lease::{self, LeaseClaim, WriterIdentity, WriterLease};
+use crate::tools::user_questions::{self, UserInputReply};
 use crate::tui::approval_broker::{ApprovalDecision, ApprovalRequest, ApprovalRequestKind};
 
 mod context_occupancy;
@@ -583,7 +584,7 @@ struct PendingUserInput {
     thread_id: String,
     turn_id: String,
     snapshot: PendingUserInputSnapshot,
-    responder: oneshot::Sender<Option<String>>,
+    responder: oneshot::Sender<Option<UserInputReply>>,
 }
 
 type PendingUserInputs = Arc<Mutex<HashMap<String, PendingUserInput>>>;
@@ -959,6 +960,27 @@ impl CliDeveloperSessionHost {
             .as_deref()
             .and_then(agiworkforce_worktree::managed::marker_for_checkout)
             .and_then(|marker| marker.thread_id)
+    }
+
+    /// The local server that runs `model`, when a Local session asks for a
+    /// different model than its own. No catalog names a model a person pulled,
+    /// so only the running servers can say who has it.
+    async fn other_local_model(
+        &self,
+        session: &Arc<Mutex<AgentSession>>,
+        model: &str,
+    ) -> Option<String> {
+        {
+            let agent = session.lock().await;
+            if agent.privacy_mode != crate::agent::PrivacyMode::Local || agent.model == model {
+                return None;
+            }
+        }
+        let probes = crate::local_models::discover_all(&self.config).await;
+        crate::local_models::discovered_models(&probes)
+            .into_iter()
+            .find(|found| found.id == model)
+            .map(|found| found.provider)
     }
 
     /// Bind this host's worktree to `thread_id` and lock it against cleanup.
@@ -2364,7 +2386,7 @@ impl CliDeveloperSessionHost {
                     || !matches!(agent.provider, Provider::ManagedCloud)
                 {
                     return Err(DeveloperSessionHostError::invalid_request(
-                        "Managed Auto routing cannot replace a Local or BYOK developer session; start an explicit Managed session",
+                        "Managed Auto routing cannot replace a Local or Your key session; start a Managed session",
                     ));
                 }
                 agent.model = resolved.provider_model_id;
@@ -2375,7 +2397,7 @@ impl CliDeveloperSessionHost {
             agiworkforce_model_registry::TrustMode::Byok => {
                 if agent.privacy_mode != crate::agent::PrivacyMode::Byok {
                     return Err(DeveloperSessionHostError::invalid_request(
-                        "BYOK Auto routing cannot replace a Local or Managed developer session; start an explicit BYOK session",
+                        "Auto routing with your key cannot replace a Local or Managed session; start a Your key session",
                     ));
                 }
                 agent
@@ -2915,7 +2937,27 @@ impl DeveloperSessionHost for CliDeveloperSessionHost {
         params: ThreadStartParams,
         client: AppServerClientInfo,
     ) -> Result<ThreadSummary, DeveloperSessionHostError> {
+        self.start_thread_as(&Uuid::new_v4().to_string(), params, client)
+            .await
+    }
+
+    async fn start_thread_as(
+        &self,
+        thread_id: &str,
+        params: ThreadStartParams,
+        client: AppServerClientInfo,
+    ) -> Result<ThreadSummary, DeveloperSessionHostError> {
         let _admission = self.admit_request().await?;
+        if Uuid::parse_str(thread_id).is_err() {
+            return Err(DeveloperSessionHostError::invalid_request(
+                "A thread id is a UUID",
+            ));
+        }
+        if self.persisted_session_path(thread_id).await.is_ok() {
+            return Err(DeveloperSessionHostError::conflict(format!(
+                "Thread {thread_id} already exists; resume it instead"
+            )));
+        }
         self.validate_requested_cwd(params.cwd.as_deref())?;
         if let Some(owner) = self.worktree_owner() {
             return Err(DeveloperSessionHostError::conflict(format!(
@@ -2973,11 +3015,11 @@ impl DeveloperSessionHost for CliDeveloperSessionHost {
         agent.bypass_permissions_available = self.bypass_permissions_available;
         agent.quiet = true;
 
-        let id = Uuid::new_v4().to_string();
+        let id = thread_id.to_string();
         let mut managed =
             ManagedSession::with_messages(id.clone(), chrono::Utc::now(), agent.messages.clone());
         managed.title = title;
-        managed.model = Some(model.clone());
+        managed.model = Some(agent.model.clone());
         managed.routing_authority = Some(agent.current_routing_authority());
         managed.auto_routing = resolved_model.auto_routing;
         managed.fallback_model_ids = (!resolved_model.fallback_model_ids.is_empty())
@@ -2992,6 +3034,8 @@ impl DeveloperSessionHost for CliDeveloperSessionHost {
         managed.repository = git.repository;
         let store = self.store.clone();
         let writer = self.writer;
+        // The session that was saved is the one the agent keeps: a clone of
+        // it does not know its own file and would save over it as a stranger.
         let (managed, path) = tokio::task::spawn_blocking(move || {
             let path = store.save(&managed)?;
             writer_lease::claim(&path, writer)?;
@@ -4350,6 +4394,10 @@ impl DeveloperSessionHost for CliDeveloperSessionHost {
         {
             crate::models::gateway_models::ensure_live_catalog().await;
         }
+        let discovered_local = match params.model.as_deref() {
+            Some(model) => self.other_local_model(&session, model).await,
+            None => None,
+        };
         let mut refused_turn: Option<anyhow::Error> = None;
         {
             let mut agent = session.lock().await;
@@ -4408,10 +4456,12 @@ impl DeveloperSessionHost for CliDeveloperSessionHost {
                     Self::apply_auto_thread_model(&mut agent, resolved)?;
                 } else if let Some(model) = params.model.as_deref() {
                     if model != agent.model {
-                        let switched = if agent.privacy_mode == crate::agent::PrivacyMode::Managed {
+                        let switched = if let Some(provider) = discovered_local.as_deref() {
+                            agent.switch_to_discovered_local_model(model, provider)
+                        } else if agent.privacy_mode == crate::agent::PrivacyMode::Managed {
                             agent.switch_managed_model(model)
                         } else {
-                            agent.switch_model(model)
+                            agent.switch_model_by_name(model)
                         };
                         if let Err(error) = switched {
                             if error.chain().any(|cause| {
@@ -4699,6 +4749,7 @@ impl DeveloperSessionHost for CliDeveloperSessionHost {
                     task_notifications.clone(),
                     task_event_sequence.clone(),
                     checkpointed.then(|| task_workspace_root.clone()),
+                    asking_mode(&agent),
                 )));
                 withhold_subagent_tools(&task_workspace_root, &mut agent);
                 agent.on_child_task = Some({
@@ -5482,14 +5533,30 @@ impl DeveloperSessionHost for CliDeveloperSessionHost {
                 "Answer thread or turn does not match the pending question",
             ));
         }
+        // A wrong answer leaves the question waiting, so the client can send
+        // the right one.
+        let answer = match (params.answer, params.answers) {
+            (Some(_), Some(_)) => {
+                return Err(DeveloperSessionHostError::invalid_request(
+                    "Send the answer as text or by question, not both",
+                ));
+            }
+            (None, Some(answers)) => {
+                let asked = pending.snapshot.questions.as_deref().unwrap_or_default();
+                if let Some(problem) = user_questions::answers_problem(asked, &answers) {
+                    return Err(DeveloperSessionHostError::invalid_request(problem));
+                }
+                Some(UserInputReply::Answers(answers))
+            }
+            (answer, None) => answer
+                .filter(|answer| !answer.trim().is_empty())
+                .map(agiworkforce_protocol::user_input::clamp_user_input_text)
+                .map(UserInputReply::Text),
+        };
         let pending = inputs.remove(&params.request_id).ok_or_else(|| {
             DeveloperSessionHostError::not_found("That question is no longer waiting for an answer")
         })?;
         drop(inputs);
-        let answer = params
-            .answer
-            .filter(|answer| !answer.trim().is_empty())
-            .map(agiworkforce_protocol::user_input::clamp_user_input_text);
         pending.responder.send(answer).map_err(|_| {
             DeveloperSessionHostError::conflict(
                 "The question ended before the answer was delivered",
@@ -7313,7 +7380,32 @@ fn approval_callback(
     notifications: broadcast::Sender<AppServerNotification>,
     sequence: Arc<StdMutex<u64>>,
 ) -> crate::tools::ApprovalCallback {
-    restorable_approval_callback(thread_id, turn_id, pending, notifications, sequence, None)
+    restorable_approval_callback(
+        thread_id,
+        turn_id,
+        pending,
+        notifications,
+        sequence,
+        None,
+        None,
+    )
+}
+
+/// The permission mode whose rules decide when this turn asks. A mode no
+/// client can choose has no name to give one.
+fn asking_mode(agent: &AgentSession) -> Option<DeveloperAgentMode> {
+    use crate::cli_options::PermissionMode;
+
+    if agent.skip_permissions {
+        return Some(DeveloperAgentMode::Bypass);
+    }
+    match agent.permission_mode {
+        PermissionMode::Default => Some(DeveloperAgentMode::Ask),
+        PermissionMode::AcceptEdits => Some(DeveloperAgentMode::Auto),
+        PermissionMode::Plan => Some(DeveloperAgentMode::Plan),
+        PermissionMode::BypassPermissions => Some(DeveloperAgentMode::Bypass),
+        PermissionMode::DontAsk => None,
+    }
 }
 
 /// Whether every file `kind` writes lies under `root`, the folder this turn's
@@ -7361,6 +7453,7 @@ fn restorable_approval_callback(
     notifications: broadcast::Sender<AppServerNotification>,
     sequence: Arc<StdMutex<u64>>,
     restorable_root: Option<PathBuf>,
+    agent_mode: Option<DeveloperAgentMode>,
 ) -> crate::tools::ApprovalCallback {
     let runtime = tokio::runtime::Handle::current();
     Arc::new(move |request: ApprovalRequest| {
@@ -7384,21 +7477,30 @@ fn restorable_approval_callback(
                 ApprovalRequestKind::Exec { command } => Some(command.clone()),
                 _ => None,
             };
-            let question =
-                if let ApprovalRequestKind::Question { question, options } = &request.kind {
-                    let details: Vec<_> = options
-                        .iter()
-                        .filter(|option| option.description.is_some() || option.preview.is_some())
-                        .cloned()
-                        .collect();
-                    Some(agiworkforce_protocol::developer_session::ApprovalQuestion {
-                        question: question.clone(),
-                        options: options.iter().map(|option| option.label.clone()).collect(),
-                        option_details: (!details.is_empty()).then_some(details),
-                    })
-                } else {
-                    None
-                };
+            let question = if let ApprovalRequestKind::Question {
+                question,
+                options,
+                multi_select,
+                ..
+            } = &request.kind
+            {
+                let details: Vec<_> = options
+                    .iter()
+                    .filter(|option| option.description.is_some() || option.preview.is_some())
+                    .cloned()
+                    .collect();
+                Some(agiworkforce_protocol::developer_session::ApprovalQuestion {
+                    question: if *multi_select {
+                        format!("{question}\nMore than one can apply.")
+                    } else {
+                        question.clone()
+                    },
+                    options: options.iter().map(|option| option.label.clone()).collect(),
+                    option_details: (!details.is_empty()).then_some(details),
+                })
+            } else {
+                None
+            };
             let snapshot = PendingApprovalSnapshot {
                 request_id: request_id.clone(),
                 kind: if question.is_some() {
@@ -7414,6 +7516,22 @@ fn restorable_approval_callback(
                     .proposal
                     .clone()
                     .filter(|content| content.len() <= MAX_PROPOSED_CONTENT_BYTES),
+                command: match &request.kind {
+                    ApprovalRequestKind::Exec { command } => Some(command.clone()),
+                    ApprovalRequestKind::Git { target, .. } if target.starts_with("git ") => {
+                        Some(target.clone())
+                    }
+                    _ => None,
+                },
+                file_changes: Some(request.file_changes.clone()).filter(|changes| {
+                    let size: usize = changes
+                        .iter()
+                        .map(|change| {
+                            change.new_text.len() + change.old_text.as_ref().map_or(0, String::len)
+                        })
+                        .sum();
+                    !changes.is_empty() && size <= MAX_PROPOSED_CONTENT_BYTES
+                }),
                 requires_explicit_decision: request.requires_explicit_decision,
                 always_allow_saved: request.saves_always_allow
                     && !request.requires_explicit_decision,
@@ -7426,6 +7544,11 @@ fn restorable_approval_callback(
                         .map(ExecPolicyAmendment::new)
                 },
                 question,
+                ask_reason: request.ask_reason,
+                agent_mode,
+                session_allow_saved: Some(
+                    request.saves_session_allow && !request.requires_explicit_decision,
+                ),
             };
             let (sender, receiver) = oneshot::channel();
             pending.lock().await.insert(
@@ -7545,6 +7668,7 @@ fn user_input_callback(
                     snapshot: PendingUserInputSnapshot {
                         request_id: request_id.clone(),
                         question: request.question.clone(),
+                        questions: Some(request.questions.clone()),
                     },
                     responder: sender,
                 },
@@ -7562,6 +7686,7 @@ fn user_input_callback(
                 turn_id: turn_id.clone(),
                 request_id: request_id.clone(),
                 question: request.question,
+                questions: Some(request.questions),
             };
             if let Ok(notification) = AppServerNotification::new(
                 agiworkforce_protocol::developer_session::method::USER_INPUT_REQUESTED,
@@ -8362,7 +8487,11 @@ struct WorkspaceGitState {
 /// Branch and worktree root of `root`, from the one repository detector every
 /// surface reads ([`crate::repo::detect_repository_layout`]).
 fn workspace_git_state(root: &Path) -> WorkspaceGitState {
-    let Some(layout) = crate::repo::detect_repository_layout(root) else {
+    let layout = match crate::trust::repository_refusal(root) {
+        Some(_) => None,
+        None => crate::repo::detect_repository_layout(root),
+    };
+    let Some(layout) = layout else {
         return WorkspaceGitState {
             branch: None,
             worktree_root: None,
@@ -9432,6 +9561,7 @@ mod tests {
     use crate::runtime::session::{ManagedSessionRoutingAuthority, PrivacyMode};
     use agiworkforce_protocol::agent_events::AgentEventApprovalRiskLevel;
     use agiworkforce_protocol::agent_events::AgentEventToolCategory;
+    use agiworkforce_protocol::developer_session::ApprovalAskReason;
     use agiworkforce_protocol::developer_session::{ThreadRevertRestore, TurnFailureAction};
     use tempfile::tempdir;
 
@@ -10674,7 +10804,7 @@ mod tests {
             .expect_err("incompatible authority must not resume");
         assert!(resume_error
             .to_string()
-            .contains("incompatible managed trust"));
+            .contains("incompatible Managed trust"));
     }
 
     #[tokio::test]
@@ -10742,7 +10872,7 @@ mod tests {
         assert!(
             resume_error
                 .to_string()
-                .contains("incompatible local trust"),
+                .contains("incompatible Local trust"),
             "{resume_error}"
         );
     }
@@ -11674,6 +11804,47 @@ mod tests {
     }
 
     #[tokio::test]
+    async fn an_approval_says_why_it_asks_only_when_the_host_knows() {
+        for (reason, saved, explicit, session_allow_saved) in [
+            (Some(ApprovalAskReason::PermissionMode), true, false, true),
+            (Some(ApprovalAskReason::SensitiveFile), true, true, false),
+            (None, false, false, false),
+        ] {
+            let pending = Arc::new(Mutex::new(HashMap::new()));
+            let (notifications, mut receiver) = broadcast::channel(4);
+            let callback = restorable_approval_callback(
+                "thread-1".to_string(),
+                "turn-1".to_string(),
+                pending,
+                notifications,
+                Arc::new(StdMutex::new(0)),
+                None,
+                Some(DeveloperAgentMode::Ask),
+            );
+            let mut request = ApprovalRequest::new(
+                ApprovalRequestKind::Exec {
+                    command: "git push".to_string(),
+                },
+                "Allow this command?",
+                Vec::new(),
+            );
+            request.ask_reason = reason;
+            request.saves_session_allow = saved;
+            request.requires_explicit_decision = explicit;
+            let waiter = tokio::spawn(async move { callback(request).await });
+            let _ = receiver.recv().await.expect("state");
+            let asked = receiver.recv().await.expect("approval notification").params;
+            assert_eq!(
+                asked["askReason"],
+                serde_json::to_value(reason).expect("reason")
+            );
+            assert_eq!(asked["agentMode"], "ask");
+            assert_eq!(asked["sessionAllowSaved"], session_allow_saved);
+            waiter.abort();
+        }
+    }
+
+    #[tokio::test]
     async fn an_approval_notification_carries_the_whole_command_it_would_run() {
         let pending = Arc::new(Mutex::new(HashMap::new()));
         let (notifications, mut receiver) = broadcast::channel(4);
@@ -11918,10 +12089,15 @@ mod tests {
                     risk_level: Some(AgentEventApprovalRiskLevel::Medium),
                     reversible: Some(false),
                     proposed_content: None,
+                    command: None,
+                    file_changes: None,
                     always_allow_saved: proposed.is_some(),
                     requires_explicit_decision: false,
                     proposed_execpolicy_amendment: proposed.map(ExecPolicyAmendment::new),
                     question: None,
+                    ask_reason: None,
+                    agent_mode: None,
+                    session_allow_saved: None,
                 },
                 exec_command: Some(command.to_string()),
                 responder,
@@ -12022,6 +12198,7 @@ mod tests {
         let waiter = tokio::spawn(async move {
             callback(crate::tools::UserInputRequest {
                 question: "Which branch?".to_string(),
+                questions: branch_question(),
             })
             .await
         });
@@ -12044,9 +12221,78 @@ mod tests {
             .expect("pending question");
         input
             .responder
-            .send(Some("main".to_string()))
+            .send(Some(UserInputReply::Text("main".to_string())))
             .expect("resume question waiter");
-        assert_eq!(waiter.await.expect("waiter"), Some("main".to_string()));
+        assert_eq!(
+            waiter.await.expect("waiter"),
+            Some(UserInputReply::Text("main".to_string()))
+        );
+        assert_eq!(announced.questions, Some(branch_question()));
+    }
+
+    #[tokio::test]
+    async fn a_structured_answer_must_fit_the_question_that_was_asked() {
+        let workspace = tempdir().expect("workspace");
+        let store = tempdir().expect("store");
+        let host = boundary_host(workspace.path(), store.path());
+        let (responder, answered) = oneshot::channel();
+        host.pending_user_inputs.lock().await.insert(
+            "question-1".to_string(),
+            PendingUserInput {
+                thread_id: "thread-1".to_string(),
+                turn_id: "turn-1".to_string(),
+                snapshot: PendingUserInputSnapshot {
+                    request_id: "question-1".to_string(),
+                    question: "Which branch?".to_string(),
+                    questions: Some(branch_question()),
+                },
+                responder,
+            },
+        );
+        let respond = |answer: serde_json::Value| {
+            let mut params = serde_json::json!({
+                "threadId": "thread-1", "turnId": "turn-1", "requestId": "question-1",
+            });
+            params
+                .as_object_mut()
+                .expect("params")
+                .extend(answer.as_object().expect("answer").clone());
+            serde_json::from_value::<UserInputResponseParams>(params).expect("typed answer")
+        };
+
+        for wrong in [
+            serde_json::json!({ "answers": { "q7": { "answers": ["main"] } } }),
+            serde_json::json!({ "answers": { "q1": { "answers": ["main", "dev"] } } }),
+            serde_json::json!({ "answers": { "q1": { "answers": ["x".repeat(1_000_000)] } } }),
+            serde_json::json!({ "answer": "main", "answers": { "q1": { "answers": ["main"] } } }),
+        ] {
+            assert!(host.respond_to_user_input(respond(wrong)).await.is_err());
+            assert!(
+                host.pending_user_inputs
+                    .lock()
+                    .await
+                    .contains_key("question-1"),
+                "a refused answer leaves the question waiting"
+            );
+        }
+
+        host.respond_to_user_input(respond(
+            serde_json::json!({ "answers": { "q1": { "answers": ["dev"] } } }),
+        ))
+        .await
+        .expect("a fitting answer");
+        let Some(UserInputReply::Answers(answers)) = answered.await.expect("reply") else {
+            panic!("the agent gets the answer by question");
+        };
+        assert_eq!(answers["q1"].answers, ["dev"]);
+    }
+
+    fn branch_question() -> Vec<agiworkforce_protocol::developer_session::UserInputQuestion> {
+        user_questions::parse_questions(&HashMap::from([
+            ("question".to_string(), "Which branch?".to_string()),
+            ("options".to_string(), r#"["main","dev"]"#.to_string()),
+        ]))
+        .expect("question")
     }
 
     #[tokio::test]
@@ -12062,6 +12308,7 @@ mod tests {
         let waiter = tokio::spawn(async move {
             callback(crate::tools::UserInputRequest {
                 question: "Which branch?".to_string(),
+                questions: branch_question(),
             })
             .await
         });
@@ -13223,6 +13470,7 @@ mod tests {
                 snapshot: PendingUserInputSnapshot {
                     request_id: "question-1".to_string(),
                     question: "Which branch?".to_string(),
+                    questions: None,
                 },
                 responder,
             },
@@ -14440,10 +14688,15 @@ mod tests {
                     risk_level: Some(AgentEventApprovalRiskLevel::Medium),
                     reversible: Some(false),
                     proposed_content: None,
+                    command: None,
+                    file_changes: None,
                     always_allow_saved: false,
                     requires_explicit_decision: false,
                     proposed_execpolicy_amendment: None,
                     question: None,
+                    ask_reason: None,
+                    agent_mode: None,
+                    session_allow_saved: None,
                 },
                 exec_command: Some("cargo test".to_string()),
                 responder,
@@ -14459,6 +14712,7 @@ mod tests {
                 snapshot: PendingUserInputSnapshot {
                     request_id: "question-live".to_string(),
                     question: "Which branch?".to_string(),
+                    questions: None,
                 },
                 responder: question_responder,
             },
@@ -14483,6 +14737,7 @@ mod tests {
             vec![PendingUserInputSnapshot {
                 request_id: "question-live".to_string(),
                 question: "Which branch?".to_string(),
+                questions: None,
             }]
         );
 

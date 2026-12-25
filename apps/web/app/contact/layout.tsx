@@ -3,8 +3,8 @@ import { CONTACT_EMAIL, LEGAL_ENTITY } from '@/lib/legal-constants';
 import { buildMetadata } from '@/lib/seo/metadata';
 
 export const metadata = buildMetadata({
-  title: 'Contact',
-  description: `Email ${LEGAL_ENTITY} at ${CONTACT_EMAIL}. The contact page drafts the message in your own mail app, and a signed-in account can raise a support ticket from Settings, Help.`,
+  title: 'Contact us',
+  description: `Email ${LEGAL_ENTITY} at ${CONTACT_EMAIL}. Choose a topic and the page drafts the message in your own mail app.`,
   path: '/contact',
 });
 

@@ -3,7 +3,7 @@ import { describe, expect, it, vi } from 'vitest';
 import type { CloudAgentRun, ManagedCloudAgentRunClient } from '@agiworkforce/cloud-contracts';
 import type { AgentEventEnvelope } from '@agiworkforce/types/protocol';
 import { TasksPage, readTaskJournal } from '../TasksPage';
-import { AGENT_EVENT_SCHEMA_VERSION, PRODUCT_NAMES } from '@agiworkforce/types';
+import { AGENT_EVENT_SCHEMA_VERSION } from '@agiworkforce/types';
 
 const RUN_ID = '0190a000-0000-7000-8000-000000000001';
 const ROOT_GRAPH_TEST_TIMEOUT_MS = 15_000;
@@ -94,7 +94,7 @@ describe('Tasks task-detail panel', () => {
 
       fireEvent.click(
         await screen.findByRole('button', {
-          name: new RegExp(`^View details for ${PRODUCT_NAMES.work},`),
+          name: /^View details for Task,/,
         }),
       );
 
@@ -127,7 +127,7 @@ describe('Tasks task-detail panel', () => {
     );
 
     const titleButton = await screen.findByRole('button', {
-      name: new RegExp(`^View details for ${PRODUCT_NAMES.work},`),
+      name: /^View details for Task,/,
     });
     const card = titleButton.closest('div.rounded-lg');
     expect(card).toBeTruthy();
@@ -144,7 +144,7 @@ describe('Tasks task-detail panel', () => {
     render(<TasksPage transport={{ client: client(), openConversation, notifyError: vi.fn() }} />);
 
     const titleButton = await screen.findByRole('button', {
-      name: new RegExp(`^View details for ${PRODUCT_NAMES.work},`),
+      name: /^View details for Task,/,
     });
     fireEvent.click(screen.getByRole('button', { name: 'Open chat' }));
 
@@ -201,7 +201,7 @@ describe('Tasks task-detail panel', () => {
     expect(screen.getByLabelText('Task details').className.split(' ')).toContain('lg:self-start');
     fireEvent.click(
       await screen.findByRole('button', {
-        name: new RegExp(`^View details for ${PRODUCT_NAMES.work},`),
+        name: /^View details for Task,/,
       }),
     );
     await waitFor(() => expect(screen.getByLabelText('Task details')).toBeTruthy());
@@ -224,7 +224,7 @@ describe('Tasks task-detail panel', () => {
 
     fireEvent.click(
       await screen.findByRole('button', {
-        name: new RegExp(`^View details for ${PRODUCT_NAMES.work},`),
+        name: /^View details for Task,/,
       }),
     );
 

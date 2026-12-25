@@ -259,10 +259,6 @@ describe('Border opacity consistency', () => {
     const rgba = `rgba(255, 255, 255, ${opacity})`;
     expect(rgba).toBe('rgba(255, 255, 255, 0.07)');
   });
-
-  it('glass-surface utility is defined in globals.css', () => {
-    expect(cssContent).toContain('glass-surface');
-  });
 });
 
 describe('HSL to hex conversion utility (used for dark mode verification)', () => {

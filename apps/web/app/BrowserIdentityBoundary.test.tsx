@@ -1,6 +1,6 @@
 // @vitest-environment node
 
-import type { ReactNode } from 'react';
+import { use, type ReactNode } from 'react';
 import { PassThrough } from 'node:stream';
 import { renderToPipeableStream } from 'react-dom/server';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -51,6 +51,31 @@ function renderServer(element: ReactNode): Promise<string> {
       onShellError: () => output.destroy(),
     });
   });
+}
+
+function firstHtml(element: ReactNode): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const output = new PassThrough();
+    let html = '';
+    output.on('data', (chunk: Buffer) => {
+      html += chunk.toString();
+    });
+    output.on('end', () => resolve(html));
+    output.on('error', reject);
+    const stream = renderToPipeableStream(element, {
+      onShellReady: () => stream.pipe(output),
+      onError: reject,
+      onShellError: () => output.destroy(),
+    });
+  });
+}
+
+function LateText({ text }: { text: Promise<string> }) {
+  return <p>{use(text)}</p>;
+}
+
+function lateText(): Promise<string> {
+  return new Promise((resolve) => setTimeout(() => resolve('What each plan costs'), 20));
 }
 
 describe('BrowserIdentityBoundary', () => {
@@ -120,4 +145,19 @@ describe('BrowserIdentityBoundary', () => {
     const tag = html.match(/<script[^>]*data-clerk-js-script[^>]*>/u)?.[0];
     expect(tag).toContain('nonce="request-nonce-2"');
   });
+
+  it.each(['/pricing', '/plugins/example', '/gallery/example'])(
+    'sends the text of %s in the page itself, not in a block that a script swaps in',
+    async (pathname) => {
+      navigation.pathname = pathname;
+      const html = await firstHtml(
+        <BrowserIdentityBoundaryClient nonce="">
+          <LateText text={lateText()} />
+        </BrowserIdentityBoundaryClient>,
+      );
+
+      expect(html).toContain('What each plan costs');
+      expect(html).not.toMatch(/<div hidden/u);
+    },
+  );
 });

@@ -127,6 +127,9 @@ describe('POST /api/settings/2fa/verify', () => {
     const response = await POST(request('000000'));
 
     expect(response.status).toBe(401);
+    await expect(response.json()).resolves.toMatchObject({
+      error: { code: 'TWO_FACTOR_CODE_REJECTED', message: 'That code was not accepted.' },
+    });
     expect(mocks.registerSecondFactor).not.toHaveBeenCalled();
   });
 

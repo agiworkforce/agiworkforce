@@ -1098,7 +1098,7 @@ Coding usage counts against the same plan allowance as chat, with usage credits 
 - Comparison list ids: none matched
 - Code: `apps/web/lib/e2b/gate.ts:16-30`
 
-**Gap.** A person saw a usage meter on the Free Upgrade page, against the Free-usage rule (W-18 minor defect). The Basic card omits Code while Code says it is included from Basic.
+**Gap.** A person saw a usage meter on the Free Upgrade page, against the Free-usage rule (W-18 minor defect).
 
 **Acceptance criteria**
 
@@ -1168,7 +1168,6 @@ Decisions this topic needs from the owner. Nothing here has been decided.
 - Whether to start coding work from Slack, and whether to support GitLab, which ChatGPT lists in beta and Claude does not for cloud.
 - Whether to ship an official CI action, or leave CI to the CLI non-interactive mode.
 - Which severity words the review uses: Claude uses Important, Nit, Pre-existing; Codex uses P0 and P1; AGI uses blocker, major, minor, nit.
-- How the Free plan describes Code: the page says included from Basic; the Basic upgrade card omits Code.
 - Whether an unattended coding routine needs a per-user cost cap by default.
 
 ## Could not establish

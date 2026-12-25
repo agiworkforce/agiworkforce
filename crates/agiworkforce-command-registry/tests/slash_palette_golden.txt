@@ -15,11 +15,11 @@
 /links
 /init
 /new
-/resume [sessions]
+/resume
 /fork [branch]
 /rename
 /save
-/history
+/history [sessions]
 /export
 /rewind
 /mcp
@@ -78,7 +78,7 @@
 /add-dir
 /remove-dir
 /desktop [app]
-/effort
+/effort [e]
 /files
 /install-github-app
 /mobile [ios, android]
@@ -88,7 +88,7 @@
 /auto-mode-setup
 /privacy-settings
 /privacy-mode [trust-boundary]
-/continue-with-byok [fork-byok, byok]
+/continue-with-your-key [continue-with-byok, fork-byok, byok]
 /continue-with-cloud [fork-cloud, managed-cloud]
 /rate-limit-options
 /security-review
@@ -98,7 +98,6 @@
 /think-back
 /ultrareview
 /upgrade
-/vim
 /debug
 /tui
 /powerup

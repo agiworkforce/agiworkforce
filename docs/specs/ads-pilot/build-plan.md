@@ -101,7 +101,7 @@ no ads suite and no live app.
 ## Before switching on (outside this build)
 
 - [ ] **The founder's open decisions** (the push question is closed, the work is merged):
-  - plans (Free, or Free and Basic);
+  - plans (Free);
   - a no-ads Free option;
   - personalization (stays off unless decided);
   - who supplies paid ads;

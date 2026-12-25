@@ -35,12 +35,14 @@ describe('Stripe price points', () => {
   });
 
   it('configures the price carrying the catalog key when it matches the catalog', () => {
-    installStripeCatalogPrices([catalogStripePrice('agi_basic_monthly', 'price_fixture_basic8')]);
+    installStripeCatalogPrices([
+      catalogStripePrice('agi_premium_monthly', 'price_fixture_premium20'),
+    ]);
 
-    expect(getConfiguredPriceId('basic', 'monthly')).toBe('price_fixture_basic8');
-    expect(getPricePointForPriceId('price_fixture_basic8')).toEqual({
-      key: 'agi_basic_monthly',
-      plan: 'basic',
+    expect(getConfiguredPriceId('premium', 'monthly')).toBe('price_fixture_premium20');
+    expect(getPricePointForPriceId('price_fixture_premium20')).toEqual({
+      key: 'agi_premium_monthly',
+      plan: 'premium',
       interval: 'monthly',
       currency: 'usd',
       current: true,
@@ -48,7 +50,7 @@ describe('Stripe price points', () => {
   });
 
   it.each([
-    ['the old $7 amount', { unit_amount: 700 }, 'the catalog says 800'],
+    ['another amount', { unit_amount: 700 }, 'the catalog says 2000'],
     ['tax-inclusive', { tax_behavior: 'inclusive' }, 'not exclusive'],
     ['tax unspecified', { tax_behavior: 'unspecified' }, 'not exclusive'],
     ['in rupees', { currency: 'inr' }, 'not usd'],
@@ -57,11 +59,11 @@ describe('Stripe price points', () => {
     ['without metadata', { metadata: {} }, 'metadata'],
   ])('keeps checkout closed for a keyed price that is %s', (_label, overrides, problem) => {
     installStripeCatalogPrices([
-      catalogStripePrice('agi_basic_monthly', 'price_fixture_basic', overrides),
+      catalogStripePrice('agi_premium_monthly', 'price_fixture_premium', overrides),
     ]);
 
-    expect(getConfiguredPriceId('basic', 'monthly')).toBeUndefined();
-    const entry = catalogCheckoutPrice('basic', 'monthly');
+    expect(getConfiguredPriceId('premium', 'monthly')).toBeUndefined();
+    const entry = catalogCheckoutPrice('premium', 'monthly');
     expect(entry?.checkoutReady).toBe(false);
     expect(entry?.problems.join(' ')).toContain(problem);
   });

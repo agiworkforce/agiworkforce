@@ -15,7 +15,7 @@ import {
   createWebCloudTasksClient,
   setWebCloudTaskArchived,
 } from '@/features/tasks/services/cloud-tasks-client';
-import { WORK_HISTORY_LABEL, WORK_HISTORY_ROUTE } from '../lib/agi-work';
+import { TASKS_PAGE_LABEL, TASKS_PAGE_ROUTE } from '../lib/agi-work';
 import { formatListTime } from './ChatsAndTasksList';
 
 export const HOME_ACTIVE_FETCH_LIMIT = 25;
@@ -42,7 +42,7 @@ function runTitle(run: CloudAgentRun): string {
 
 function runHref(run: CloudAgentRun): string {
   if (run.conversationId) return conversationHref(run.conversationId);
-  return `${WORK_HISTORY_ROUTE}?run=${encodeURIComponent(run.id)}`;
+  return `${TASKS_PAGE_ROUTE}?run=${encodeURIComponent(run.id)}`;
 }
 
 function clearedMessage(count: number): string {
@@ -243,10 +243,10 @@ export function HomeActiveTasks({ className }: HomeActiveTasksProps) {
       {runs.length > HOME_ACTIVE_VISIBLE_LIMIT && (
         <div className="mt-2 flex justify-end px-1">
           <Link
-            href={WORK_HISTORY_ROUTE}
+            href={TASKS_PAGE_ROUTE}
             className="rounded-full px-3 py-1.5 text-sm text-muted-foreground transition-colors hover:bg-accent hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]"
           >
-            {WORK_HISTORY_LABEL}
+            {TASKS_PAGE_LABEL}
           </Link>
         </div>
       )}

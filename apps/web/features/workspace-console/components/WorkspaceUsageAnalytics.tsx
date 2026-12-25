@@ -3,7 +3,7 @@
 import { translateUiPlural } from '@agiworkforce/ui';
 import { useState } from 'react';
 import { BarChart3, Download } from 'lucide-react';
-import { formatCredits, usageWorkloadLabel } from '@agiworkforce/types';
+import { formatCredits, getProviderDisplayLabel, usageWorkloadLabel } from '@agiworkforce/types';
 
 import { WorkspaceSpendLimit } from './WorkspaceSpendLimit';
 import {
@@ -12,6 +12,7 @@ import {
   type UsageBreakdownRow,
   type UsageDayRow,
 } from '../hooks/use-workspace-usage';
+import { useTeamMembers } from '@/features/settings/hooks/use-settings-queries';
 import { toUserMessage } from '@/lib/user-error-message';
 
 const cardStyle = {
@@ -197,6 +198,11 @@ function BreakdownTable({
 export function WorkspaceUsageAnalytics() {
   const [days, setDays] = useState<number>(30);
   const { data, isPending, isError, error, refetch } = useWorkspaceUsage(days);
+  const members = useTeamMembers(data?.usage.organizationId);
+  const memberName = (userId: string) => {
+    const member = members.data?.find((entry) => entry.userId === userId);
+    return member ? member.name || member.email : userId;
+  };
 
   if (isPending) {
     return (
@@ -337,7 +343,7 @@ export function WorkspaceUsageAnalytics() {
             No settled Cloud usage in this window
           </p>
           <p className="max-w-sm text-xs leading-relaxed" style={{ color: 'var(--text-3)' }}>
-            Settled Cloud usage only. Local and BYOK activity is not included.
+            Settled Cloud usage only. Activity on local models or your own key is not included.
           </p>
         </div>
       ) : (
@@ -346,12 +352,13 @@ export function WorkspaceUsageAnalytics() {
             title="By member"
             caption="Credits by member, most first. What anyone asked is never shown."
             rows={usage.byMember}
+            labelFor={memberName}
             omitted={usage.omitted.byMember}
             ranked
           />
           <BreakdownTable
             title="By product area"
-            caption="Chat, Work, Deep Research, Code and browser tasks. Older turns show as not attributed."
+            caption="Chat, tasks, Deep Research, Code and browser tasks. Older turns show as not attributed."
             rows={usage.byWorkload}
             omitted={usage.omitted.byWorkload}
             labelFor={usageWorkloadLabel}
@@ -366,6 +373,7 @@ export function WorkspaceUsageAnalytics() {
             title="By provider"
             caption="Grouped by upstream provider."
             rows={usage.byProvider}
+            labelFor={getProviderDisplayLabel}
             omitted={usage.omitted.byProvider}
           />
         </>

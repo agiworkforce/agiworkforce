@@ -1,0 +1,65 @@
+.stage {
+  display: grid;
+  gap: var(--s-beat);
+}
+
+.under {
+  display: grid;
+  gap: 2.5rem 4rem;
+}
+
+.words {
+  display: grid;
+  gap: 1rem;
+  align-content: start;
+}
+
+.decisions button {
+  position: relative;
+  display: grid;
+  gap: 0.25rem;
+  inline-size: 100%;
+  min-block-size: 2.75rem;
+  padding: 1.125rem 1.25rem;
+  border: 0;
+  border-block-start: 1px solid var(--s-line);
+  background: none;
+  color: var(--s-text);
+  font: inherit;
+  font-size: var(--s-t-small);
+  line-height: 1.5;
+  text-align: start;
+  cursor: pointer;
+}
+
+.decisions li:last-child button {
+  border-block-end: 1px solid var(--s-line);
+}
+
+.decisions button::before {
+  content: '';
+  position: absolute;
+  inset: -1px auto -1px 0;
+  inline-size: 2px;
+  background: var(--s-mark);
+  transform: scaleY(0);
+  transform-origin: 50% 0;
+  transition: transform var(--s-move) var(--s-out);
+}
+
+.decisions button[aria-pressed='true']::before {
+  transform: none;
+}
+
+.decisions strong {
+  color: var(--s-ink);
+  font-size: var(--s-t-body);
+  font-weight: 600;
+  letter-spacing: -0.012em;
+}
+
+@media (min-width: 60rem) {
+  .under {
+    grid-template-columns: minmax(0, 5fr) minmax(0, 6fr);
+  }
+}

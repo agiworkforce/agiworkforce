@@ -39,10 +39,6 @@ vi.mock('@shared/components/layout/Header', () => ({
   ),
 }));
 
-vi.mock('@/features/marketing/components/MarketingFooter', () => ({
-  MarketingFooter: () => <footer>Footer</footer>,
-}));
-
 describe('/auth/chrome-extension page', () => {
   beforeEach(() => {
     authState.isLoaded = true;

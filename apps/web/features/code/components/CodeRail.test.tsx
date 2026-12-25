@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
+import type { LocalDeveloperSession } from '@agiworkforce/local-runtime-contract';
 import type { CloudCodeSession } from '@agiworkforce/types';
 import { AccountFooterProvider } from '@shared/components/layout/AccountFooter';
 import {
@@ -11,6 +12,7 @@ import {
   type CodeSessionFilters,
 } from '../code-surface';
 import { CodeRail } from './CodeRail';
+import { LocalSessionsSection } from './LocalSessionsSection';
 
 vi.mock('next/navigation', () => ({
   useRouter: () => ({ push: vi.fn(), replace: vi.fn() }),
@@ -66,7 +68,7 @@ describe('CodeRail search', () => {
   it('narrows the session list to titles holding the query', async () => {
     const user = userEvent.setup();
     render(<Harness />);
-    const list = screen.getByRole('navigation', { name: CODE_COPY.recents });
+    const list = screen.getByRole('navigation', { name: CODE_COPY.cloudSessions });
 
     await user.click(screen.getByRole('button', { name: CODE_COPY.searchSessions }));
     await user.type(screen.getByRole('searchbox', { name: CODE_COPY.searchSessions }), 'LOGIN');
@@ -148,26 +150,113 @@ describe('CodeRail session groups', () => {
   ): CloudCodeSession =>
     ({ ...session(id, title), state, repositoryUrl, archivedAt: null }) as CloudCodeSession;
 
-  it('lists sessions under Ready and Idle with the repository under each title', () => {
+  it('groups sessions by repository with the branch under each title', () => {
     renderSessions([
-      sessionIn('a', 'Refactor billing', 'ready', 'https://github.com/acme/billing.git'),
+      {
+        ...sessionIn('a', 'Refactor billing', 'ready', 'https://github.com/acme/billing.git'),
+        workingBranch: 'agi/refactor',
+      },
       sessionIn('b', 'Old spike', 'closed', 'https://github.com/acme/spike'),
+      sessionIn('c', 'Try an idea', 'ready', null),
     ]);
 
-    const ready = screen.getByRole('region', { name: CODE_COPY.sessionsReady });
-    const idle = screen.getByRole('region', { name: CODE_COPY.sessionsIdle });
-    expect(within(ready).getByText('Refactor billing')).toBeInTheDocument();
-    expect(within(ready).getByText('acme/billing')).toBeInTheDocument();
-    expect(within(idle).getByText('Old spike')).toBeInTheDocument();
-    expect(within(idle).getByText('acme/spike')).toBeInTheDocument();
-    expect(screen.queryByText(CODE_COPY.sessionOpenBadge)).toBeNull();
+    const billing = screen.getByRole('group', { name: 'billing' });
+    expect(within(billing).getByRole('button', { name: 'Refactor billing' })).toBeInTheDocument();
+    expect(within(billing).getByText('agi/refactor')).toBeInTheDocument();
+    expect(
+      within(screen.getByRole('group', { name: 'spike' })).getByText('Old spike'),
+    ).toBeVisible();
+    expect(
+      within(screen.getByRole('group', { name: CODE_COPY.noRepository })).getByText('Try an idea'),
+    ).toBeVisible();
+    expect(screen.queryByText(CODE_COPY.needsYou)).not.toBeVisible();
   });
 
-  it('marks a running session with the Open badge and shows no empty group', () => {
-    renderSessions([sessionIn('a', 'Build the page', 'running', null)]);
+  it('puts a session that waits for an approval first, with a count, and lists it once', () => {
+    const waiting = sessionIn('a', 'Upgrade the linter', 'ready', 'https://github.com/acme/api');
+    renderSessions([
+      sessionIn('b', 'Build the page', 'running', 'https://github.com/acme/api'),
+      { ...waiting, awaitingApproval: true },
+      { ...sessionIn('d', 'Unknown', 'ready', 'https://github.com/acme/api') },
+    ]);
 
-    expect(screen.getByText(CODE_COPY.sessionOpenBadge)).toBeInTheDocument();
-    expect(screen.queryByRole('region', { name: CODE_COPY.sessionsIdle })).toBeNull();
+    const needsYou = screen.getByRole('region', { name: `${CODE_COPY.needsYou}1` });
+    const row = within(needsYou).getByRole('button', { name: 'Upgrade the linter' });
+    expect(row).toHaveAccessibleDescription(/Needs approval.*acme\/api/);
+    expect(screen.getAllByText('Upgrade the linter')).toHaveLength(1);
+    expect(screen.getByRole('button', { name: 'Build the page' })).toHaveAccessibleDescription(
+      /Running/,
+    );
+  });
+
+  it('puts the sessions on this device that wait in the same first group', () => {
+    const local = (id: string, title: string): LocalDeveloperSession => ({
+      id,
+      rootId: 'root',
+      title,
+      cwd: '/work/storefront',
+      model: null,
+      provider: null,
+      trustMode: 'local',
+      status: 'idle',
+      createdAt: '2026-10-01T00:00:00Z',
+      updatedAt: '2026-10-01T00:00:00Z',
+      origin: 'desktop',
+    });
+    const nothing = vi.fn();
+    render(
+      <CodeRail
+        sessions={[
+          { ...sessionIn('a', 'Upgrade the linter', 'ready', null), awaitingApproval: true },
+        ]}
+        hiddenSessionsExist={false}
+        selectedId={null}
+        loading={false}
+        filters={DEFAULT_CODE_FILTERS}
+        onFiltersChange={nothing}
+        onNewSession={nothing}
+        onSelectSession={nothing}
+        localSection={
+          <LocalSessionsSection
+            groups={[
+              {
+                rootId: 'root',
+                name: 'storefront',
+                path: '/work/storefront',
+                branch: 'main',
+                sessions: [local('asked', 'Rename the page'), local('other', 'Sort the filter')],
+              },
+            ]}
+            loading={false}
+            adding={false}
+            error={null}
+            unavailable={null}
+            selectedId={null}
+            activity={{ asked: 'needs-input' }}
+            onSelect={nothing}
+            onNewSession={nothing}
+            onAddFolder={nothing}
+            onAddRepository={nothing}
+            allowing={null}
+            allowRefusals={{}}
+            onAllowSessions={nothing}
+            onReviewCommandAccess={nothing}
+            reviewingMcp={null}
+            mcpRefusals={{}}
+            onReviewMcpServer={nothing}
+          />
+        }
+      />,
+    );
+
+    const needsYou = within(screen.getByTestId('code-rail-needs-you'));
+    expect(needsYou.getByText('2')).toBeInTheDocument();
+    expect(needsYou.getByRole('button', { name: 'Rename the page' })).toHaveAccessibleDescription(
+      /Asked you.*storefront/,
+    );
+    const folder = within(screen.getByRole('group', { name: 'storefront' }));
+    expect(folder.queryByText('Rename the page')).toBeNull();
+    expect(folder.getByText('Sort the filter')).toBeInTheDocument();
   });
 });
 

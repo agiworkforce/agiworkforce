@@ -592,13 +592,7 @@ impl Desktop {
                     .detail
                     .as_ref()
                     .and_then(|detail| detail.conversation.title.clone())
-                    .unwrap_or_else(|| {
-                        if self.cloud.compose_work {
-                            self.contracts.work_name.clone()
-                        } else {
-                            self.contracts.chat_name.clone()
-                        }
-                    })
+                    .unwrap_or_else(|| self.contracts.chat_name.clone())
             }
         } else if self.account.visible {
             "Account".into()
@@ -663,23 +657,9 @@ impl Desktop {
                     .is_some_and(|project| project.id == *id && project.can_start_chat)
             }) {
                 actions.push(
-                    self.compact_button(
-                        "new-cloud",
-                        "New",
-                        if self.cloud.compose_work {
-                            UiAction::NewWork
-                        } else {
-                            UiAction::NewCloud
-                        },
-                        palette,
-                        cx,
-                    )
-                    .aria_label(if self.cloud.compose_work {
-                        "New Work"
-                    } else {
-                        "New conversation"
-                    })
-                    .into_any_element(),
+                    self.compact_button("new-cloud", "New", UiAction::NewCloud, palette, cx)
+                        .aria_label("New conversation")
+                        .into_any_element(),
                 );
             }
         }

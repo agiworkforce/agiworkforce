@@ -12,7 +12,10 @@ vi.mock('@/lib/logger', () => ({
   logger: { info: vi.fn(), warn: vi.fn(), error: vi.fn(), debug: vi.fn() },
 }));
 vi.mock('@/lib/server/neon-db', () => ({
-  getNeonDb: () => ({ query: mocks.query, execute: mocks.execute }),
+  getNeonDb: () => {
+    const db = { query: mocks.query, execute: mocks.execute };
+    return { ...db, transaction: async (run: (tx: typeof db) => unknown) => run(db) };
+  },
 }));
 vi.mock('@/lib/services/bonus-credit-service', () => ({
   getPrepaidCreditBalances: vi.fn(async () => ({ bonusCredits: 0, purchasedCredits: 0 })),
@@ -24,6 +27,7 @@ vi.mock('@/lib/server/payments/stripe-provider', () => ({
   calculateStripeOffSessionTax: vi.fn(),
   cancelStripePayment: vi.fn(),
   chargeStripeOffSession: mocks.chargeStripeOffSession,
+  customerHasSettledCharge: vi.fn(async () => true),
   listStripeCustomerPayments: vi.fn(),
   readStripeBillingInstrument: mocks.readStripeBillingInstrument,
   retrieveStripePayment: vi.fn(),
@@ -60,7 +64,7 @@ function prime(holds: Record<string, Record<string, boolean> | Error>) {
         },
       ];
     }
-    if (sql.includes('from public.credit_transactions')) return [{ purchased_microusd: 0 }];
+    if (sql.includes('from public.credit_transactions')) return [{ today_microusd: 0 }];
     if (sql.includes('from public.subscriptions')) {
       return [
         {

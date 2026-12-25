@@ -196,7 +196,7 @@ describe('/download with no published desktop build', () => {
     }
     expect(within(row('chrome')).getByRole('link', { name: 'Add to Chrome' })).toBeInTheDocument();
 
-    const lede = document.getElementById('notify')!.querySelector('.agi-dl-sub')!;
+    const lede = document.getElementById('notify')!.querySelector('[data-notify-lead]')!;
     expect(lede).toHaveTextContent('AGI Mobile');
     expect(lede).not.toHaveTextContent(/Chrome|VS Code|Extension/);
   });

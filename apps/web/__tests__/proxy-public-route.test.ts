@@ -137,6 +137,8 @@ describe('web proxy', () => {
     expect(matchesProxy('/api/mobile/iap/apple-notifications')).toBe(false);
     expect(matchesProxy('/api/mobile/iap/google-notifications')).toBe(false);
     expect(matchesProxy('/api/llm/v1/audio/transcriptions')).toBe(false);
+    expect(matchesProxy('/api/llm/v1/audio/transcriptionsTranscribe')).toBe(true);
+    expect(matchesProxy('/api/llm/v1/audio')).toBe(true);
     expect(matchesProxy('/api/media/video/status')).toBe(true);
     expect(matchesProxy('/api/files/example.png')).toBe(true);
   });

@@ -24,6 +24,7 @@ const projectApi = vi.hoisted(() => ({
   getProject: vi.fn(),
   updateProject: vi.fn().mockResolvedValue(undefined),
   deleteProject: vi.fn(),
+  duplicateProject: vi.fn(),
 }));
 const retryProjects = vi.hoisted(() => vi.fn());
 const projectsSession = vi.hoisted(() => ({
@@ -96,6 +97,19 @@ vi.mock('@/features/schedules', () => ({
 
 vi.mock('@/shared/stores/web-auth-store', () => ({
   useBillingStore: (selector: (state: typeof billing.state) => unknown) => selector(billing.state),
+}));
+
+vi.mock('@/features/projects/components/ProjectMemoryPanel', () => ({
+  ProjectMemoryPanel: () => null,
+}));
+vi.mock('@/features/projects/components/KnowledgeFilesPanel', () => ({
+  KnowledgeFilesPanel: () => null,
+}));
+vi.mock('@/features/projects/components/ProjectDefaultModelField', () => ({
+  ProjectDefaultModelField: () => null,
+}));
+vi.mock('@/features/projects/components/ProjectChatDefaultsField', () => ({
+  ProjectChatDefaultsField: () => null,
 }));
 
 vi.mock('@/features/projects/services/managed-cloud-projects', () => ({
@@ -296,23 +310,22 @@ describe('project detail composer mode (WEB-PROJECT-COMPOSER-MODE-CARRYOVER-01)'
     window.sessionStorage.clear();
   });
 
-  it('gives the project composer a mode of its own, apart from the home composer', () => {
-    useChatStore.getState().setComposerToggles({ workMode: 'agiwork' }, null);
+  it('gives the project composer choices of its own, apart from the home composer', () => {
+    useChatStore.getState().setComposerToggles({ researchEnabled: true }, null);
     render(<ProjectDetailPage />);
 
     const scope = latestComposer().toggleScope;
     expect(scope).toBeTruthy();
-    expect(useChatStore.getState().getComposerToggles(scope).workMode).toBe('chat');
+    expect(useChatStore.getState().getComposerToggles(scope).researchEnabled).toBe(false);
   });
 
-  it("hands the tools chosen here to the new chat, but not this send's own Work, skill or research", () => {
+  it("hands the tools chosen here to the new chat, but not this send's own skill or research", () => {
     useChatStore.getState().setComposerToggles({ codeExecutionEnabled: false }, null);
     render(<ProjectDetailPage />);
     const { toggleScope, onSend } = latestComposer();
     useChatStore.getState().setComposerToggles(
       {
         codeExecutionEnabled: true,
-        workMode: 'agiwork',
         selectedSkillName: 'fixture-skill',
         researchEnabled: true,
       },
@@ -320,13 +333,12 @@ describe('project detail composer mode (WEB-PROJECT-COMPOSER-MODE-CARRYOVER-01)'
     );
 
     onSend('plan the launch', undefined, undefined, {
-      workMode: 'agiwork',
+      workMode: 'auto',
       projectId: projectFixture.id,
     });
 
     const handed = useChatStore.getState().getComposerToggles(null);
     expect(handed.codeExecutionEnabled).toBe(true);
-    expect(handed.workMode).toBe('chat');
     expect(handed.selectedSkillName).toBeNull();
     expect(handed.researchEnabled).toBe(false);
     expect(push).toHaveBeenCalledTimes(1);
@@ -543,5 +555,56 @@ describe('project detail page icon and colour picker', () => {
     await user.keyboard('{Escape}');
     expect(screen.queryByTestId('project-appearance-picker')).toBeNull();
     expect(document.activeElement).toBe(trigger);
+  });
+});
+
+describe('project pin', () => {
+  const pinProject = async () => {
+    const user = userEvent.setup();
+    await user.click(screen.getByTestId('project-detail-menu-btn'));
+    await user.click(screen.getByTestId('project-detail-menu-pin'));
+  };
+
+  it('saves the pin to the account, not only to this page', async () => {
+    render(<ProjectDetailPage />);
+    await pinProject();
+
+    expect(projectApi.updateProject).toHaveBeenCalledWith('project-1', { starred: true });
+    expect(useChatProjectStore.getState().projects[0]?.starred).toBe(true);
+  });
+
+  it('takes the pin back when it could not be saved', async () => {
+    projectApi.updateProject.mockRejectedValueOnce(new TypeError('Failed to fetch'));
+    render(<ProjectDetailPage />);
+    await pinProject();
+
+    await waitFor(() => expect(useChatProjectStore.getState().projects[0]?.starred).toBe(false));
+  });
+});
+
+describe('duplicating a project from its settings', () => {
+  it('adds the copy to the list and keeps the unsaved edits on screen', async () => {
+    projectApi.duplicateProject.mockResolvedValueOnce({
+      project: { ...projectFixture, id: 'project-2', name: 'Marketing launch (copy)' },
+      copiedKnowledgeFiles: 0,
+    });
+    const user = userEvent.setup();
+    render(<ProjectDetailPage />);
+    await user.click(screen.getByTestId('project-detail-menu-btn'));
+    await user.click(screen.getByTestId('project-detail-menu-settings'));
+    const name = await screen.findByLabelText('Project name');
+    await user.clear(name);
+    await user.type(name, 'Unsaved name');
+
+    await user.click(screen.getByRole('button', { name: 'Duplicate' }));
+
+    await waitFor(() =>
+      expect(useChatProjectStore.getState().projects.map((project) => project.id)).toEqual([
+        'project-1',
+        'project-2',
+      ]),
+    );
+    expect(retryProjects).not.toHaveBeenCalled();
+    expect(screen.getByLabelText('Project name')).toHaveValue('Unsaved name');
   });
 });

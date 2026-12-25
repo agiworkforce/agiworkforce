@@ -14,6 +14,7 @@ import {
   PLUGINS_ROW_SWITCH_PREFIX,
   PLUGINS_ROW_TRY_IN_CHAT,
   PLUGINS_ROW_EDIT_SKILL,
+  PLUGINS_ROW_DELETE_PLUGIN,
 } from '../plugins-pane-copy';
 import { PluginEntryIcon } from './PluginEntryIcon';
 
@@ -27,6 +28,7 @@ export interface PluginRowHandlers {
   onSwitch: (row: PluginsRow, checked: boolean) => void;
   onTryInChat?: (row: PluginsRow) => void;
   onEdit?: (row: PluginsRow) => void;
+  onDelete?: (row: PluginsRow) => void;
 }
 
 function Meta({ row }: { row: PluginsRow }) {
@@ -180,6 +182,11 @@ export function PluginRow({
               {row.section === 'skills' && row.entry.editable === true && handlers.onEdit ? (
                 <MenuItem close={close} onSelect={() => handlers.onEdit?.(row)}>
                   {PLUGINS_ROW_EDIT_SKILL}
+                </MenuItem>
+              ) : null}
+              {row.section === 'plugins' && row.entry.deletable === true && handlers.onDelete ? (
+                <MenuItem close={close} onSelect={() => handlers.onDelete?.(row)}>
+                  {PLUGINS_ROW_DELETE_PLUGIN}
                 </MenuItem>
               ) : null}
             </>

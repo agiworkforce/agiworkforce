@@ -13,7 +13,7 @@ pub struct Workspaces {
     pub revision: uuid::Uuid,
     pub error: Option<String>,
     pub pending_load: bool,
-    pub pending_new: Option<bool>,
+    pub pending_new: bool,
 }
 
 impl Workspaces {

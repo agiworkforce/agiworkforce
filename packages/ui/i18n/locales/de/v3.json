@@ -76,7 +76,6 @@
     },
     "modes": {
       "chat": "Chat",
-      "work": "Work",
       "code": "Code"
     },
     "nav": {
@@ -84,7 +83,7 @@
       "artifacts": "Artifacts",
       "code": "Code",
       "library": "Bibliothek",
-      "tasks": "Arbeit",
+      "tasks": "Aufgaben",
       "customize": "Customize",
       "scheduled": "Scheduled",
       "liveArtifacts": "Live artifacts",
@@ -193,7 +192,7 @@
     "language": "Language",
     "privacySecurity": "Privacy & security",
     "viewAllPlans": "View all plans",
-    "byokLocal": "BYOK & local models",
+    "byokLocal": "Eigener Schlüssel und lokale Modelle",
     "appsExtensions": "Apps & extensions",
     "giftAGI": "Gift AGI",
     "helpSupport": "Help & support",
@@ -312,24 +311,8 @@
   },
   "agiWork": {
     "home": {
-      "headline": "Let's knock something off your list",
-      "learnLink": "Learn how to use Work safely.",
-      "placeholder": "How can I help you today?",
-      "startTask": "Start task",
-      "kbdHint": "to start a task and keep going",
       "active": "Active",
-      "clearActive": "Clear active",
-      "onboardingTitle": "Get to know Work",
-      "onboarding": {
-        "startTitle": "Start your first task",
-        "startDesc": "Describe a recurring work job above and let your AI team handle it.",
-        "connectTitle": "Connect a project",
-        "connectDesc": "Link a project to give tasks context, emails, docs, CRM, repo.",
-        "scheduleTitle": "Schedule a recurring task",
-        "scheduleDesc": "Run tasks automatically on a cron schedule, even while you sleep.",
-        "phoneTitle": "Send a task from your phone",
-        "phoneDesc": "Install the mobile app and dispatch work from anywhere via Dispatch."
-      }
+      "clearActive": "Clear active"
     },
     "dispatch": {
       "title": "Dispatch",
@@ -401,26 +384,13 @@
       "ranLate": "Der letzte Lauf war verspätet: Er war am {{when}} fällig."
     },
     "compose": {
-      "scopeAdd": "Rahmen hinzufügen (optional)",
-      "scopeHide": "Rahmen ausblenden",
       "constraintsLabel": "Einschränkungen",
       "constraintsPlaceholder": "Grenzen, zu Vermeidendes, bevorzugte Quellen…",
       "deliverableLabel": "Ergebnis",
       "deliverablePlaceholder": "Das konkrete erwartete Ergebnis (eine Datei, eine Tabelle, eine Zusammenfassung…)",
       "toolsLabel": "Werkzeuge für diese Aufgabe",
       "toolWebSearch": "Websuche und Browsen",
-      "toolCodeExecution": "Codeausführung",
-      "palette": {
-        "label": "AGI Work-Werkzeuge",
-        "searchPlaceholder": "Plugins, Ordner und Skills suchen",
-        "searchLabel": "In der AGI Work-Palette suchen",
-        "connectorsHeading": "Verbundene Apps",
-        "connectorsLoading": "Verbundene Apps werden geladen",
-        "skillsHeading": "Skills",
-        "foldersHeading": "Ordner",
-        "pluginsHeading": "Plugins",
-        "noMatches": "Keine Treffer"
-      }
+      "toolCodeExecution": "Codeausführung"
     }
   },
   "time": {

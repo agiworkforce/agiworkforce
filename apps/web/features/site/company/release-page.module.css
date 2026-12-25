@@ -1,0 +1,113 @@
+.release {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: clamp(2.5rem, 2rem + 3vw, 5rem);
+  padding-block: clamp(3.25rem, 2rem + 4vw, 6rem) var(--s-chapter);
+}
+
+.head {
+  display: grid;
+  justify-items: start;
+  gap: 1.5rem;
+}
+
+[data-site] .head h1 {
+  max-inline-size: 17em;
+}
+
+.stamp {
+  color: var(--s-soft);
+  font-size: var(--s-t-small);
+}
+
+.stamp span {
+  margin-inline-end: 0.75rem;
+  color: var(--s-ink);
+  font: 480 var(--s-t-small) / 1.5 var(--s-code);
+  font-variant-ligatures: none;
+}
+
+/* The same lines as the log, set to be read rather than scanned. */
+[data-site] .release [data-apps] {
+  gap: 0.75rem 2rem;
+  padding-block: 2rem;
+  border-block-start: 1px solid var(--s-line-strong);
+}
+
+[data-site] .release [data-apps] > h2 {
+  align-self: start;
+  padding: 0;
+  font-size: var(--s-t-2);
+  font-weight: 600;
+  line-height: 1.15;
+  letter-spacing: -0.036em;
+}
+
+[data-site] .release [data-apps] li {
+  max-inline-size: 44rem;
+  padding-block: 0.5rem;
+  font-size: var(--s-t-lead);
+}
+
+[data-site] .release [data-apps] li:first-child {
+  padding-block-start: 0;
+}
+
+.neighbours {
+  display: grid;
+  gap: 0.75rem;
+}
+
+.neighbours a {
+  display: grid;
+  gap: 0.375rem;
+  align-content: start;
+  padding: 1.25rem 1.5rem 1.5rem;
+  border-radius: var(--s-r-box);
+  background: var(--s-card);
+  box-shadow: var(--s-lift-card);
+  color: var(--s-soft);
+  font-size: var(--s-t-tiny);
+  text-decoration: none;
+  transition: box-shadow var(--s-move) linear;
+}
+
+.neighbours strong {
+  color: var(--s-ink);
+  font-size: var(--s-t-3);
+  font-weight: 580;
+  line-height: 1.35;
+  letter-spacing: -0.018em;
+  text-wrap: pretty;
+}
+
+@media (hover: hover) {
+  .neighbours a:hover {
+    box-shadow: var(--s-lift-card-near);
+  }
+}
+
+@media (min-width: 40rem) {
+  [data-site] .release [data-apps][data-named] {
+    grid-template-columns: 9rem minmax(0, 1fr);
+  }
+}
+
+@media (min-width: 60rem) {
+  [data-site] .release [data-apps][data-named] {
+    grid-template-columns: minmax(0, 4fr) minmax(0, 8fr);
+  }
+
+  [data-site] .release [data-apps] > h2 {
+    position: sticky;
+    inset-block-start: calc(var(--s-header) + 1.5rem);
+  }
+
+  .neighbours {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .neighbours a[data-side='end'] {
+    grid-column: 2;
+  }
+}

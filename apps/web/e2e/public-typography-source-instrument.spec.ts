@@ -1,3 +1,4 @@
+import path from 'node:path';
 import { expect, test } from '@playwright/test';
 
 import {
@@ -112,6 +113,12 @@ test('fixture hands CSS module classes to the stylesheet scan and keeps every ot
     '/site/app/chrome/page.module.css',
     '/site/app/shared.module.css',
   ]);
+  expect(
+    publicCssModuleImports(
+      'import styles from "@/features/site/home/home.module.css";',
+      '/site/app/page.tsx',
+    ),
+  ).toEqual([path.resolve(__dirname, '../features/site/home/home.module.css')]);
   expect(
     scanPublicStylesheetTypography('.heroTitle { font-size: 19px; }', 'page.module.css').map(
       (finding) => finding.kind,

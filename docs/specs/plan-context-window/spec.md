@@ -65,20 +65,18 @@ come from the founder's screenshot only.
   | Plan                                 | `maxInputTokens` | `longContextPricing` | `whenFull` |
   | ------------------------------------ | ---------------- | -------------------- | ---------- |
   | Free                                 | 32,000 (a)       | stay-below           | new-chat   |
-  | Basic                                | 128,000          | stay-below           | compact    |
   | Premium, Team                        | 256,000          | stay-below           | compact    |
   | Max, Ultra, Team Premium, Enterprise | model-window     | metered              | compact    |
   | Local, BYOK                          | model-window     | metered              | compact    |
 
   (a) Free, from D-2026-12-07-01: on a model with a long-context price step the cap is
-  `priceStepMaxInputTokens`, set to Basic's 128,000 so Free never holds a longer chat than a paid
+  `priceStepMaxInputTokens`, set to 128,000 (`FREE_PRICE_STEP_MAX_INPUT_TOKENS`) so Free never holds a longer chat than a paid
   plan, and the step bound below applies under it. One everyday model's step is at 100,000 input
   tokens, so its Free budget is 70,000 less the tool definitions; another's is at 272,000, so its
   Free budget is the 128,000. A model with no price step keeps the flat 32,000. `offerNewChatAtShare`
   is 0.8 on Free and unset on every other plan.
 
-  The flat 32,000 follows Gemini's 32K, the higher of the two documented free windows. Basic follows Gemini's
-  cheapest paid window. Premium follows ChatGPT's paid reasoning window. The top plans follow
+  The flat 32,000 follows Gemini's 32K, the higher of the two documented free windows. Premium follows ChatGPT's paid reasoning window. The top plans follow
   Claude's and Gemini's 1M. Local and BYOK never reach the managed route, and they are listed so
   that no reader special-cases them.
 
@@ -371,7 +369,7 @@ closes (AGENTS.md section 3).
    larger than the model budget, the plan cap, or, on a `stay-below` plan, the lowest threshold
    times the headroom minus the tool-schema tokens.
 3. On a seeded Free account, a chat whose history passes its budget for the picked model (the
-   price-step bound on a model that has one, held to Basic's cap; 32,000 on a model with none) gets
+   price-step bound on a model that has one, held to Free's 128,000 cap; 32,000 on a model with none) gets
    `context_window_full` with HTTP 400. No provider call is made, and no usage, hold or
    provider-cost row is written. A chat past four fifths of that budget is answered and shows the
    card with New chat with summary, New chat and Upgrade; the provider's input count for that turn

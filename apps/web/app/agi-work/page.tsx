@@ -1,202 +1,150 @@
+import Link from 'next/link';
+import { billingPlanCapabilityPlanLabels, PRODUCT_NAMES } from '@agiworkforce/types';
 import { buildMetadata } from '@/lib/seo/metadata';
-import { BILLING_PLAN_PRICING, PRODUCT_NAMES } from '@agiworkforce/types';
-import { Header } from '@shared/components/layout/Header';
-import { AgiWorkRunWindow } from '@/features/marketing/components/FeatureScenes';
-import { MarketingFooter } from '@/features/marketing/components/MarketingFooter';
-import {
-  Button,
-  ButtonRow,
-  Ledger,
-  Prose,
-  Section,
-  Stack,
-} from '@/features/marketing/components/system';
+import { WEB_ENTRY_HREF } from '@/features/marketing/components/system/nav';
+import { SitePage } from '@/features/site/components/SitePage';
+import { AgiWork } from '@/features/site/features/AgiWork';
+import { SURFACE_STATUS } from '@/lib/marketing-constants';
 
 export const metadata = buildMetadata({
-  title: 'Work: goal in, autonomous tool loop, reviewable deliverables',
+  title: 'AI agent for multi-step tasks',
   description:
-    'Work is the mode built into the AGI web chat composer: switch Chat to Work, give it a goal, and it runs a multi-step tool loop with approvals on sensitive steps, then returns deliverables with a full run history at /tasks.',
+    'Give an AI chat a goal and it plans the steps, uses tools and asks before sensitive ones, then hands back files and a record. How tasks run, pause and finish.',
   path: '/agi-work',
 });
 
-const AGI_WORK_ENTRY_HREF = '/login?redirectTo=%2Fagi-work';
+const TASK_PLANS = billingPlanCapabilityPlanLabels('agi_work');
 
 const IDS = {
   hero: 'agi-work-hero-title',
-  facts: 'agi-work-facts-title',
-  inside: 'agi-work-inside-title',
+  how: 'agi-work-how-title',
+  asks: 'agi-work-asks-title',
   states: 'agi-work-states-title',
   close: 'agi-work-close-title',
 } as const;
 
-const RUN_FACTS = [
-  'three to six steps asked for before the first tool call',
-  `${BILLING_PLAN_PRICING.premium.label} plans and above`,
-  'every run listed end to end at /tasks',
-  'approvals pause the run, never skip it',
-] as const;
-
-const INSIDE_A_RUN = [
+const STEPS = [
   {
-    title: 'Work is a mode of the composer',
-    body: 'Chat and Work are two positions of one segmented control. Switching it reveals a project scope chip, and opening scope from there adds two optional fields, constraints and deliverable.',
+    title: 'Describe the result you want',
+    body: 'Write the goal in the ordinary chat box. If the message needs several steps, the chat can run it as a task by itself. To ask for one directly, say so: “Run this as a task.”',
   },
   {
-    title: 'A plan before the first tool call, when the model returns one',
-    body: 'Work asks the model for three to six concrete steps and shows them before any tool runs. The first step is marked in progress as the run starts; the rest settle when it ends. If the planning turn comes back unreadable, the run continues without a plan instead of stopping.',
+    title: 'Read the plan',
+    body: 'The model is asked for three to six steps, shown before any tool runs. If it does not return a readable plan, the task continues without one instead of stopping.',
   },
   {
-    title: 'A call you have not cleared stops the run',
-    body: 'The run switches to awaiting input and shows the tool name with the arguments it wants to send. Approve, deny, or attach guidance.',
+    title: 'Follow it, or leave it',
+    body: 'A panel beside the chat shows progress, the pages it read, the files it made and the apps it used. You can pause, resume or stop it.',
+  },
+  {
+    title: 'Take the result',
+    body: 'Files are attached to the chat and kept in your Library. Past tasks stay in your task list, and you can run one again with the same goal.',
   },
 ] as const;
 
 export default function AgiWorkPage() {
   return (
-    <div data-design="agi" className="agi-ds-page">
-      <Header />
-      <main id="main-content">
-        <section className="agi-lp-hero" aria-labelledby={IDS.hero}>
-          <div className="agi-ds-container agi-lp-hero-grid">
-            <div className="agi-lp-hero-copy">
-              <p className="agi-lp-eyebrow">Work</p>
-              <h1 className="sr-only" id={IDS.hero}>
-                Work plans the steps, then asks before destructive or unknown actions.
-              </h1>
-              <ButtonRow>
-                <Button href={AGI_WORK_ENTRY_HREF}>Open {PRODUCT_NAMES.work}</Button>
-                <Button href="/tasks" variant="secondary">
-                  See your runs
-                </Button>
-              </ButtonRow>
-            </div>
-            <div className="agi-lp-hero-stage">
-              <AgiWorkRunWindow />
-            </div>
-          </div>
-        </section>
-
-        <div className="agi-lp-factline">
-          <div className="agi-ds-container">
-            <ul className="agi-lp-factline-list">
-              {RUN_FACTS.map((fact) => (
-                <li key={fact}>{fact}</li>
-              ))}
-            </ul>
-          </div>
-        </div>
-
-        <Section id="agi-work-inside" labelledBy={IDS.inside} rule>
-          <Stack gap="loose">
-            <div>
-              <h2 className="agi-ds-h2" id={IDS.inside}>
-                The run tells you what it will do before it does it.
-              </h2>
-            </div>
-            <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-              {INSIDE_A_RUN.map((item) => (
-                <div key={item.title} className="agi-ds-card">
-                  <h3 className="agi-ds-h3">{item.title}</h3>
-                  <Prose size="sm">{item.body}</Prose>
-                </div>
-              ))}
-            </div>
-          </Stack>
-        </Section>
-
-        <Section id="agi-work-states" labelledBy={IDS.states} rule ground="2">
-          <Stack gap="loose">
-            <div>
-              <h2 className="agi-ds-h2" id={IDS.states}>
-                Every run shows one of these states in the task list.
-              </h2>
-            </div>
-            <Ledger
-              caption="Work run states"
-              rows={[
-                {
-                  label: 'Queued',
-                  value:
-                    'The run exists before the model has done anything with it. Stop already works.',
-                },
-                {
-                  label: 'Planning',
-                  value: 'Writing the plan for a goal before any tool runs.',
-                },
-                {
-                  label: 'Running',
-                  value:
-                    'Working through the plan; an open run re-reads its own journal every few seconds.',
-                },
-                {
-                  label: 'Waiting for input',
-                  value: 'Blocked on you: a connector asked for a field before it can continue.',
-                },
-                {
-                  label: 'Waiting for approval',
-                  value: 'Blocked on you: a tool call needs your approval before it runs.',
-                },
-                {
-                  label: 'Paused',
-                  value:
-                    'You pressed Pause. The run stops after the step it is on, keeps its work, and Resume continues from there.',
-                },
-                {
-                  label: 'Resuming',
-                  value: 'Picking a paused run back up from the step where it stopped.',
-                },
-                {
-                  label: 'Ready for review',
-                  value:
-                    'The last state the agent loop emits: the journal is complete and any files are attached.',
-                },
-                {
-                  label: 'Completed',
-                  value: 'Settled, and nothing further will ever be appended to it.',
-                },
-                {
-                  label: 'Partially completed',
-                  value:
-                    'Used every step it was allowed. The work so far is kept, and the rest is not done.',
-                },
-                {
-                  label: 'Failed',
-                  value: 'Stopped on an error, and the activity list shows the step it stopped on.',
-                },
-                {
-                  label: 'Timed out',
-                  value: 'Ran out of time before it finished; what it produced is kept.',
-                },
-                { label: 'Cancelled', value: 'You pressed Stop.' },
-                {
-                  label: 'Archived',
-                  value: 'Drops out of the Active filter and stays readable under All.',
-                },
-              ]}
-            />
-          </Stack>
-        </Section>
-
-        <section className="agi-lp-close" aria-labelledby={IDS.close}>
-          <div className="agi-ds-container">
-            <div className="agi-lp-close-inner">
-              <h2 className="agi-lp-h2" id={IDS.close}>
-                Give Work its first goal.
-              </h2>
-              <p className="agi-lp-lede">
-                On a plan without the capability the control never renders, so nothing breaks at
-                send time. Work runs on Cloud, so runs can fail or stall, and behaviour may change.
-              </p>
-              <ButtonRow>
-                <Button href="/pricing" variant="secondary">
-                  See which plans include Work
-                </Button>
-              </ButtonRow>
-            </div>
-          </div>
-        </section>
-      </main>
-      <MarketingFooter />
-    </div>
+    <SitePage>
+      <AgiWork
+        ids={IDS}
+        title="Give a chat a goal and let it do the steps"
+        lead="Ask for something that takes several steps and the same chat plans it, uses tools, and then asks before destructive or unknown actions. There is no separate mode to switch to."
+        slate={`${PRODUCT_NAMES.chat} on the web. ${SURFACE_STATUS.web}. The task is an example.`}
+        goal={{
+          label: 'Your goal',
+          value: 'Compare three planning tools for a small team in a one-page report.',
+        }}
+        actions={[
+          { href: WEB_ENTRY_HREF, label: 'Try chat' },
+          { href: '/pricing', label: 'See which plans include it' },
+        ]}
+        how={{ title: 'How a task runs', steps: STEPS }}
+        asks={{
+          title: 'What it does alone and what it asks first',
+          alone: {
+            title: 'Runs without a prompt',
+            items: ['Reading', 'Searching', 'Changes inside your own workspace'],
+          },
+          first: {
+            title: 'Stops the task',
+            items: [
+              'Sending something',
+              'Changing data in a connected app',
+              'Using an unknown tool',
+              'Spending money',
+              'Deleting for good',
+            ],
+          },
+          after: 'Until you approve, refuse or add guidance.',
+          more: (
+            <>
+              You can make it ask more often. The{' '}
+              <Link href="/features/tools" className="s-link">
+                tool permissions page
+              </Link>{' '}
+              shows each setting, and a workspace admin can turn tasks off for a team.
+            </>
+          ),
+        }}
+        states={{
+          title: 'What each status means',
+          list: 'Task statuses',
+          rows: [
+            { id: 'queued', label: 'Queued', value: 'Waiting to start. You can already stop it.' },
+            { id: 'planning', label: 'Planning', value: 'Writing the steps. No tool has run yet.' },
+            {
+              id: 'running',
+              label: 'Running',
+              value:
+                'Working through the steps. The first step is marked in progress as the run starts, and the rest settle when it ends.',
+            },
+            {
+              id: 'waiting',
+              label: 'Waiting for you',
+              value: 'It needs your approval for a tool, or an answer to a question.',
+            },
+            {
+              id: 'paused',
+              label: 'Paused',
+              value: 'You pressed Pause. The work so far is kept and Resume carries on.',
+            },
+            {
+              id: 'ready',
+              label: 'Ready for review',
+              value: 'Finished, with any files attached for you to check.',
+            },
+            {
+              id: 'partial',
+              label: 'Partially completed',
+              value: 'It used every step it was allowed. What it made is kept.',
+            },
+            {
+              id: 'failed',
+              label: 'Failed or timed out',
+              value: 'It stopped early. The activity list shows which step it reached.',
+            },
+            { id: 'cancelled', label: 'Cancelled', value: 'You pressed Stop.' },
+          ],
+        }}
+        close={{
+          title: 'Plans and limits',
+          body: (
+            <>
+              Tasks are included in {TASK_PLANS}. On other plans the message is answered as an
+              ordinary chat, and the reply says so. Tasks run in the cloud and can fail or stall, so
+              check important results. For coding in a repository, use{' '}
+              <Link href="/agi-code" className="s-link">
+                the coding agent
+              </Link>
+              ; for a report built from the web, use{' '}
+              <Link href="/features/deep-research" className="s-link">
+                deep research
+              </Link>
+              .
+            </>
+          ),
+        }}
+      />
+    </SitePage>
   );
 }

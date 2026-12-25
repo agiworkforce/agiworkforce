@@ -46,7 +46,7 @@ vi.mock('@/lib/server/rls-db', async (importOriginal) => ({
 // either would abort the transaction the Library reads share.
 vi.mock('@/lib/services/entitlement-resolution', async (importOriginal) => ({
   ...(await importOriginal<EntitlementModule>()),
-  resolveEntitledPlanTier: vi.fn(async () => 'basic'),
+  resolveEntitledPlanTier: vi.fn(async () => 'premium'),
 }));
 vi.mock('@/lib/services/tier-unit-quota-service', async (importOriginal) => ({
   ...(await importOriginal<QuotaModule>()),

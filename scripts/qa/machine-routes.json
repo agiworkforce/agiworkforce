@@ -1,0 +1,27 @@
+{
+  "$comment": "Addresses the server answers that the reading of scripts/qa/lib/routes.mjs cannot place. `routes` are for machines, one reason each, when packages/contracts/types/src/route-authentication.json (machine) and apps/web/__tests__/api/routes-without-callers.test.ts do not already give one. `reachedFrom` names the files that call an address through a helper the reading cannot follow. check:qa-coverage fails on a route with neither, on an entry for a route that no longer exists, and on a reason for a route that has a caller.",
+  "routes": {
+    "/.well-known/apple-app-site-association": "Apple devices read it to open our links in the phone app",
+    "/.well-known/assetlinks.json": "Android devices read it to open our links in the phone app",
+    "/.well-known/security.txt": "security researchers read it at a standard address; no screen links to it",
+    "/api/admin/audit-coverage": "an operator reads it as JSON; it needs route sources that a deployed build does not carry, and no console screen shows it",
+    "/api/github/install": "GitHub sends the browser here after the person installs the GitHub App",
+    "/api/settings/organization/legal-holds/[holdId]/preservation": "an administrator reads it as JSON while following docs/runbooks/legal-hold.md; no console screen shows it",
+    "/auth/callback": "the sign-in provider sends the browser here, and it moves on to the page the person wanted",
+    "/changelog/feed.xml": "feed readers and search engines read it",
+    "/docs-markdown/[[...slug]]": "serves a documentation page as Markdown to an address that ends in .md",
+    "/llms.txt": "language models and scripts read it at a standard address",
+    "/og-image.svg": "other sites and chat apps draw it as the picture of a shared link",
+    "/operator": "an old address that sends an operator to /admin"
+  },
+  "reachedFrom": {
+    "/api/projects/[id]/knowledge-files/[fileId]/refresh": [
+      "apps/web/features/projects/components/SourcesPanel.tsx"
+    ],
+    "/api/projects/[id]/knowledge-files/[fileId]/reindex": [
+      "apps/web/features/projects/components/SourcesPanel.tsx",
+      "apps/web/features/projects/components/KnowledgeFilesPanel.tsx",
+      "apps/mobile/src/features/projects/components/ProjectSourcesTab.tsx"
+    ]
+  }
+}

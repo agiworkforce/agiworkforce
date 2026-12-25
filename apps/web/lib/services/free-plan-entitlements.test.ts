@@ -16,7 +16,7 @@ import {
 describe('managed cloud resource entitlements', () => {
   it.each([
     ['free', 5, 1],
-    ['basic', null, 5],
+    ['basic', 5, 1],
     ['premium', null, 25],
     ['team', null, 25],
     ['max', null, null],
@@ -44,8 +44,8 @@ describe('managed cloud resource entitlements', () => {
     expect(getProjectLimitErrorMessage('free')).toBe(
       'Your Free plan includes 5 project folders. Upgrade your plan to add more, or delete an existing folder to make room.',
     );
-    expect(getProjectLimitErrorMessage('basic')).toBe(
-      'Basic accounts have no Project limit from your plan. This request hit an account-level limit; contact support if it persists.',
+    expect(getProjectLimitErrorMessage('premium')).toBe(
+      'Premium accounts have no Project limit from your plan. This request hit an account-level limit; contact support if it persists.',
     );
     expect(getCustomRemoteMcpLimitErrorMessage('team')).toBe(
       'Team accounts can add up to 25 custom connectors. Remove one or upgrade to add another.',
@@ -65,7 +65,7 @@ describe('managed cloud resource entitlements', () => {
   describe('file storage quota', () => {
     it.each([
       ['free', 500 * 1024 ** 2],
-      ['basic', 5 * 1024 ** 3],
+      ['basic', 500 * 1024 ** 2],
       ['premium', 20 * 1024 ** 3],
       ['team', 25 * 1024 ** 3],
     ] as const)('caps %s at a finite byte allowance', (plan, expected) => {
@@ -96,8 +96,10 @@ describe('managed cloud resource entitlements', () => {
     });
 
     it('names the plan and its allowance in the limit message', () => {
-      expect(getFileStorageLimitErrorMessage('basic', 1024 ** 3)).toContain('Basic');
-      expect(getFileStorageLimitErrorMessage('basic', 1024 ** 3)).toContain('1 GB');
+      expect(getFileStorageLimitErrorMessage('premium', 1024 ** 3)).toContain('Premium');
+      expect(getFileStorageLimitErrorMessage('premium', 1024 ** 3)).toContain('1 GB');
+      // A row that still names the removed Basic plan is told about Free, and nothing throws.
+      expect(getFileStorageLimitErrorMessage('basic', 1024 ** 3)).toMatch(/^Free accounts/);
     });
   });
 });

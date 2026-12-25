@@ -146,8 +146,24 @@ export async function measurePublicTypographyWithScroll(
       (original, ports) =>
         ports.map((port) => {
           const element = original.elements[port.elementIndex];
+          // A snapping port rests only where a child is aligned, so those are places to look from.
+          const snapStops: number[] = [];
+          if (element && getComputedStyle(element).scrollSnapType !== 'none') {
+            const frame = element.getBoundingClientRect();
+            for (const child of element.querySelectorAll('*')) {
+              const align = getComputedStyle(child).scrollSnapAlign.split(' ').at(-1);
+              if (!align || align === 'none') continue;
+              const box = child.getBoundingClientRect();
+              const start = box.left - frame.left - element.clientLeft + element.scrollLeft;
+              const spare = element.clientWidth - box.width;
+              const stop =
+                align === 'center' ? start - spare / 2 : align === 'end' ? start - spare : start;
+              snapStops.push(Math.min(port.maxX, Math.max(port.minX, stop)));
+            }
+          }
           return {
             key: port.key,
+            snapStops,
             clientWidth: element?.clientWidth ?? 0,
             clientHeight: element?.clientHeight ?? 0,
             ancestorKeys: ports
@@ -188,7 +204,12 @@ export async function measurePublicTypographyWithScroll(
     const positionByKey = new Map(
       originalPorts.map((port) => {
         const metric = metricByKey.get(port.key)!;
-        const horizontal = positions(port.minX, port.maxX, port.x, metric.clientWidth);
+        const horizontal = [
+          ...new Set([
+            ...positions(port.minX, port.maxX, port.x, metric.clientWidth),
+            ...metric.snapStops,
+          ]),
+        ].sort((left, right) => left - right);
         const vertical = positions(port.minY, port.maxY, port.y, metric.clientHeight);
         return [port.key, { horizontal, vertical }] as const;
       }),

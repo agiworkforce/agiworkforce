@@ -1,7 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { parseCloudTaskHandoffQuery, TOOL_APPROVAL_ACTION_LABELS } from '@agiworkforce/types';
+import {
+  CLOUD_CODE_LIMITS,
+  parseCloudTaskHandoffQuery,
+  TOOL_APPROVAL_ACTION_LABELS,
+} from '@agiworkforce/types';
 import {
   CODE_COPY,
+  CODE_LIMITS,
   DEFAULT_CODE_ENVIRONMENT,
   contextWindowLabel,
   continueInVsCodeHref,
@@ -11,12 +16,17 @@ import {
   filtersAreDefault,
   formatTokenCount,
   githubAccessAction,
-  groupCodeSessions,
   isGitHubAccessReason,
   provisioningSteps,
   sessionTitleMatches,
 } from './code-surface';
 import type { CloudCodeSession } from '@agiworkforce/types';
+
+describe('CODE_LIMITS', () => {
+  it('takes every limit the contract owns from the contract', () => {
+    expect(CODE_LIMITS).toMatchObject(CLOUD_CODE_LIMITS);
+  });
+});
 
 describe('formatTokenCount', () => {
   it('reads a small count exactly and a large one in place value', () => {
@@ -93,31 +103,6 @@ describe('session search', () => {
 
   it('leaves the filter menu at its default while only a search is typed', () => {
     expect(filtersAreDefault({ ...DEFAULT_CODE_FILTERS, query: 'login' })).toBe(true);
-  });
-});
-
-describe('groupCodeSessions', () => {
-  const session = (id: string, state: string, archivedAt: string | null = null): CloudCodeSession =>
-    ({ id, state, archivedAt }) as CloudCodeSession;
-
-  it('puts open sessions under Ready and failed, closed or archived ones under Idle, keeping order', () => {
-    const groups = groupCodeSessions([
-      session('a', 'closed'),
-      session('b', 'ready'),
-      session('c', 'running'),
-      session('d', 'failed'),
-      session('e', 'ready', '2026-10-01T00:00:00Z'),
-      session('f', 'provisioning'),
-    ]);
-    expect(groups.map((group) => [group.label, group.sessions.map((item) => item.id)])).toEqual([
-      ['Ready', ['b', 'c', 'f']],
-      ['Idle', ['a', 'd', 'e']],
-    ]);
-  });
-
-  it('leaves out a group with no sessions', () => {
-    expect(groupCodeSessions([session('a', 'ready')]).map((group) => group.id)).toEqual(['ready']);
-    expect(groupCodeSessions([])).toEqual([]);
   });
 });
 

@@ -20,7 +20,8 @@ CYAN='\033[0;36m'
 BOLD='\033[1m'
 NC='\033[0m'
 
-GITHUB_REPO="agiworkforce/agiworkforce"
+# Set by scripts/release/downloads-base.mjs, never by hand.
+DOWNLOADS_BASE_URL="https://github.com/agiworkforce/agiworkforce/releases/download"
 # A release is signed under the repository path it was built from. The
 # repository moved to the organization on 2026-12-03, so releases published
 # before that carry the old path in their Sigstore certificate. Exactly these
@@ -174,7 +175,7 @@ verify_manifest() {
   if command -v cosign >/dev/null 2>&1; then
     local bundle="${WORK_DIR}/SHA256SUMS.sigstore.json"
     curl -fsSL -o "$bundle" \
-      "https://github.com/${GITHUB_REPO}/releases/download/${version}/SHA256SUMS.sigstore.json" \
+      "${DOWNLOADS_BASE_URL}/${version}/SHA256SUMS.sigstore.json" \
       || fail "The release's Sigstore bundle is missing; refusing to install."
     local signing_repo provenance_verified=false
     for signing_repo in "${SIGNING_REPOS[@]}"; do
@@ -246,13 +247,13 @@ install_binaries() {
 
   echo -e "${BLUE}Downloading ${BOLD}${BINARY_NAME}${NC}${BLUE} ${version#"$TAG_PREFIX"} for ${platform}...${NC}"
   curl -fsSL -o "${WORK_DIR}/${filename}" \
-    "https://github.com/${GITHUB_REPO}/releases/download/${version}/${filename}" \
+    "${DOWNLOADS_BASE_URL}/${version}/${filename}" \
     || fail "Download failed: release ${version} has no build for ${platform}."
 
   if ! curl -fsSL -o "${WORK_DIR}/SHA256SUMS" \
-    "https://github.com/${GITHUB_REPO}/releases/download/${version}/SHA256SUMS" \
+    "${DOWNLOADS_BASE_URL}/${version}/SHA256SUMS" \
     || ! curl -fsSL -o "${WORK_DIR}/SHA256SUMS.sig" \
-      "https://github.com/${GITHUB_REPO}/releases/download/${version}/SHA256SUMS.sig"; then
+      "${DOWNLOADS_BASE_URL}/${version}/SHA256SUMS.sig"; then
     fail "Release signature metadata is missing; refusing to install unverified bytes."
   fi
   verify_manifest "${WORK_DIR}/SHA256SUMS" "${WORK_DIR}/SHA256SUMS.sig" "$version"

@@ -14,6 +14,7 @@ import {
   shutdownWindowDeclarationErrors,
   siteRouteResolver,
   validateAllowlist,
+  withoutQuotedLinks,
 } from './check-reference-integrity.mjs';
 import {
   buildPathIndex,
@@ -21,6 +22,12 @@ import {
   markdownProseLines,
   resolveReference,
 } from './lib/comment-scan.mjs';
+
+test('a link quoted whole in code is no link, one beside code still is', () => {
+  assert.equal(withoutQuotedLinks('Type `see [a](b.md)` here'), 'Type  here');
+  const real = 'See `foo` then [bar](missing.md) and [`x`](y.md) and `baz`';
+  assert.equal(withoutQuotedLinks(real), real);
+});
 
 test('extracts line and block comments with 1-indexed line numbers', () => {
   const source = [

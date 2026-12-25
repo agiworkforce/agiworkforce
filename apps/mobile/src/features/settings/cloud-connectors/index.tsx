@@ -28,6 +28,7 @@ import {
   SettingsScreenShell,
   SettingsSwitchRow,
 } from '@/src/features/settings/Common';
+import { ErrorBanner } from '@/src/shared/components/cloud-screen';
 import { FEATURES } from '@/lib/v1FeatureFlags';
 import { HelpArticleLink } from '@/src/features/support/HelpArticleLink';
 import { toUserMessage } from '@/services/userMessage';
@@ -420,6 +421,7 @@ function WaitlistPlaceholder() {
 const DIRECTORY_INDEXING_NOTE = 'The directory is still being indexed. Try again shortly.';
 const NONE_CONNECTED_COPY = 'No connectors connected yet.';
 const NO_CONNECTORS_FOUND = 'No connectors found';
+const CONNECTORS_LOAD_FAILED = 'Could not load connectors. Retry.';
 
 export default function CloudConnectorsScreen({
   backHref = '/(app)/settings',
@@ -481,7 +483,7 @@ export default function CloudConnectorsScreen({
       setDirectory(nextDirectory);
     } catch {
       if (!isCloudAccountEpochCurrent(account)) return;
-      setError('Could not load connectors. Retry.');
+      setError(CONNECTORS_LOAD_FAILED);
     } finally {
       if (isCloudAccountEpochCurrent(account)) setLoading(false);
     }
@@ -521,6 +523,12 @@ export default function CloudConnectorsScreen({
     return () => clearTimeout(timer);
   }, [search]);
 
+  const [accessCheckFailed, setAccessCheckFailed] = useState(false);
+  const checkAccess = useCallback(() => {
+    setAccessCheckFailed(false);
+    void refreshTier().then((refreshed) => setAccessCheckFailed(!refreshed));
+  }, [refreshTier]);
+
   useEffect(() => {
     if (!FEATURES.connectors || !isClerkSignedIn || !clerkUserId || !isCloudModeActive) {
       capabilityRefreshOwnerRef.current = null;
@@ -532,7 +540,7 @@ export default function CloudConnectorsScreen({
       capabilityRefreshOwnerRef.current !== clerkUserId
     ) {
       capabilityRefreshOwnerRef.current = clerkUserId;
-      void refreshTier();
+      checkAccess();
     }
   }, [
     clerkUserId,
@@ -540,7 +548,7 @@ export default function CloudConnectorsScreen({
     isCloudModeActive,
     isTierRefreshing,
     lastTierRefreshAt,
-    refreshTier,
+    checkAccess,
   ]);
 
   useEffect(() => {
@@ -892,10 +900,17 @@ export default function CloudConnectorsScreen({
         {!FEATURES.connectors && <WaitlistPlaceholder />}
 
         {FEATURES.connectors && !isCloudModeActive && (
-          <CloudSyncBlockedBanner onSwitchToCloud={() => setAppMode('cloud')} />
+          <CloudSyncBlockedBanner
+            onSwitchToCloud={() => setAppMode('cloud')}
+            message="Switch to AGI Cloud to connect your apps and choose what they may do."
+          />
         )}
 
-        {FEATURES.connectors && capabilityHandshakePending && (
+        {FEATURES.connectors && capabilityHandshakePending && accessCheckFailed && (
+          <ErrorBanner message={CONNECTORS_LOAD_FAILED} onRetry={checkAccess} />
+        )}
+
+        {FEATURES.connectors && capabilityHandshakePending && !accessCheckFailed && (
           <View
             accessibilityLabel="Checking connector access"
             style={{ alignItems: 'center', gap: 10, paddingVertical: 32 }}

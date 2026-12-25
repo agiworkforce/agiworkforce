@@ -13,10 +13,11 @@ basis: "code inspection"
 second_reader: "not sampled: statements are code readings that nobody has re-checked"
 last_reviewed: "2026-11-24"
 revision: "f51d16e747"
+corrected_on: "2026-12-25"
 ---
 # F013-07 Drafts: autosave, recovery, isolation
 
-Keeps the text a person has typed but not sent. Web and Desktop write it to browser storage per chat and, for saved Cloud chats, to our server so another device sees it. Mobile stores it on the device. A failed send or a stranded queued message puts text back. Temporary chats keep nothing.
+Keeps the text a person has typed but not sent. Web and Desktop write it to browser storage per chat and, for saved Cloud chats, to our server so another device sees it. Mobile stores it on the device. A failed send puts text back; a queued message waits with its chat (F013-13). Temporary chats keep nothing.
 
 Area: [13. Composer text interaction](README.md). Requirement items: [S13.16](../../10-requirements/capabilities/013-composer-text-interaction.md#s1316), [S13.17](../../10-requirements/capabilities/013-composer-text-interaction.md#s1317), [S13.18](../../10-requirements/capabilities/013-composer-text-interaction.md#s1318).
 
@@ -80,7 +81,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 - Toast: 'This draft couldn't sync to your other devices. Retry when ready.' with a Retry action (use-conversation-draft-sync.ts:247).
 - Toast: 'This draft changed elsewhere. Your text is still here, but has not synced.' with a Compare action (use-conversation-draft-sync.ts:282).
 - Dialog 'Choose which draft to keep' with 'Here' and 'Elsewhere' panes and buttons 'Use the other version' and 'Keep this version' (apps/web/features/chat/components/DraftConflictDialog.tsx:68,90,92).
-- Notice after a stranded queued message: 'Your queued message was not sent: you switched chats before the reply finished.' plus 'It was saved as a draft in the original chat.' (ChatComposerNew.tsx:4405).
+- The message stays queued in the chat it was written for and is not sent there or elsewhere until that chat is open again. Notice: 'A queued message is still waiting in the chat you left. It is not sent until you open that chat again.'
 
 **Journey**
 
@@ -112,9 +113,9 @@ From reading the code. Not a test result.
 - Retry up to 3 attempts with growing delay, then a toast with Retry (use-conversation-draft-sync.ts:25-26,247).
 - Temporary chat: nothing written and any stored draft cleared (ChatComposerNew.tsx:4120-4122); server stores null for temporary chats (route.ts:223).
 - Failed send hands the text back and shows the restore notice (ChatComposerNew.tsx:4228-4250).
-- Stranded queued message merged into the original chat's draft with a notice; attachments are not kept (ChatComposerNew.tsx:4390-4411).
-- Sign-out removes stored drafts because their keys match a cleanup pattern (apps/web/shared/stores/authentication-store.ts:117).
-- Mobile: per-key, per-provenance record in MMKV, with attachments, cleared on send, Cloud drafts unreadable by another account, account-scoped drafts removed on teardown (apps/mobile/src/features/chat/draftStore.ts:137-215, apps/mobile/src/features/auth/services/cloudAccountTeardown.ts:41).
+- Queued messages are kept in the same browser record as the draft of their chat, without their files (F013-13; apps/web/features/chat/components/Composer/composer-draft-storage.ts).
+- Sign-out removes stored drafts because their keys match a cleanup pattern (apps/web/shared/stores/authentication-store.ts). On the web, a session that came to its own end (the inactivity limit, or the end the sign-in service or this product had set) keeps them seven days for the same account, out of sight; logging out, a session ended by somebody, or another account signing in leaves none (apps/web/shared/stores/kept-unsent-work.ts).
+- Mobile: per-key, per-provenance record in MMKV, with attachments, cleared on send, Cloud drafts unreadable by another account, account-scoped drafts removed on sign-out; a session that ends by itself keeps them seven days for the same account (apps/mobile/src/features/chat/draftStore.ts, apps/mobile/src/features/auth/services/cloudAccountTeardown.ts, keptUnsentWork.ts).
 - Mobile failed send restores text in front of anything typed since (ChatInput.tsx:976-990).
 - Chrome: draft keyed by account, auth incarnation and chat in session storage, restore notice and failure notices (side_panel.ts:10104-10155).
 - VS Code: per-thread drafts map saved to the webview state on each input (webviewContent.ts:4247,5957-5966).
@@ -201,9 +202,9 @@ From reading the code. Not a test result.
 
 | What | Stored in | Synced | Kept or deleted |
 |---|---|---|---|
-| Web draft text and per-tab owner id | browser localStorage and sessionStorage | No (browser only) | Tombstone when emptied; removed by sign-out cleanup (authentication-store.ts:117); how old orphaned tab copies are cleaned is unknown |
+| Web draft text and per-tab owner id | browser localStorage and sessionStorage | No (browser only) | Tombstone when emptied; removed by sign-out cleanup; kept seven days for the same account after a session that came to its own end (apps/web/shared/stores/kept-unsent-work.ts); a copy left by a closed tab is removed after seven days (ORPHAN_DRAFT_MAX_AGE_MS, apps/web/features/chat/components/Composer/composer-draft-storage.ts) |
 | Server draft and draft time | table web_conversations columns draft and draft_updated_at | Yes, to the person's other devices | Null for temporary chats; no retention rule found |
-| Mobile draft with attachments | store:mmkv composer-draft keys | No | Removed on send; account-scoped drafts removed on teardown (draftStore.ts:205) |
+| Mobile draft with attachments | store:mmkv composer-draft keys | No | Removed on send and on sign-out. After a session that ended by itself they wait seven days for the same account; another account signing in on the phone erases them at once (apps/mobile/src/features/auth/services/keptUnsentWork.ts) |
 | Chrome draft | chrome.storage.session | No | Per brief, lost when Chrome restarts |
 
 **Models and providers.** No model takes part. The server decides nothing about the text; it only stores it. Chats answered by an on-device model are excluded from server sync (use-conversation-draft-sync.ts:73-83).
@@ -231,7 +232,7 @@ From reading the code. Not a test result.
 | Two devices edit | 409 shows the Compare toast and dialog; choosing replaces the other copy everywhere. | route.ts:259; DraftConflictDialog.tsx:68-92 |
 | Temporary chat | Nothing stored; stored draft cleared when armed mid-sentence; server stores null. | ChatComposerNew.tsx:4120; route.ts:223 |
 | Mid-switch commit | Write is skipped until the owner ref catches up so one chat's text is never written under another's key. | ChatComposerNew.tsx:4116 |
-| Stranded queued message | Merged into original chat draft; attachments are dropped and the notice says so. | ChatComposerNew.tsx:4390-4411 |
+| Chat left with a queued message | It stays queued in its own chat; see F013-13. | ChatComposerNew.tsx:4783-4804 |
 | Accessibility | Notices render as status text; the compare dialog has labelled sections. | DraftConflictDialog.tsx:15 |
 | Timeout | not handled in the code beyond the retry cap. | searched use-conversation-draft-sync.ts |
 
@@ -251,6 +252,7 @@ What has actually been seen by a person is in the Status table above. This secti
 - `apps/mobile/src/features/chat/components/__tests__/ChatInput.draftAttachments.test.tsx`: Staged files saved with the draft and restored.
 - `apps/extension/__tests__/composer-admission-retention.test.ts`: Keeps a new draft over the previous prompt; restores earlier prompt into an empty composer.
 - `apps/cli/src/tui/tui_app.rs`: In-file tests: a cleared draft is recalled only in its session; Ctrl-C keeps the draft recoverable (names seen near line 10880).
+- `apps/web/shared/stores/__tests__/authentication-store.kept-unsent-work.test.ts`: What waits after a session ended, who gets it back, and when it is erased.
 
 **Test scenarios**
 
@@ -300,7 +302,6 @@ What has actually been seen by a person is in the Status table above. This secti
 - **VS Code drafts exist in webview state but the brief says missing; survival after window restart is unverified.** Affects: VS Code. Evidence: webviewContent.ts:5957-5966; brief S13.16. Work needed: Verify in a real window and correct the brief.
 - **Chrome drafts are lost when Chrome restarts and never cross devices.** Affects: Chrome. Evidence: brief S13.16 Unfinished; side_panel.ts:10110. Work needed: Use durable storage or the server draft path.
 - **Mobile has no server draft sync and its draft write failures are silent.** Affects: Mobile. Evidence: draftStore.ts:182-184. Work needed: Decide on continuity; add a notice on write failure.
-- **Stranded queued attachments are dropped.** Affects: Web, Desktop. Evidence: ChatComposerNew.tsx:4408-4411. Work needed: Keep files as pending attachments.
 
 **Depends on**
 
@@ -323,6 +324,5 @@ What has actually been seen by a person is in the Status table above. This secti
 
 - Whether an own-key (provider key) chat's draft is sent to our server; the guard checks only on-device models.
 - How long VS Code webview state and Chrome session storage keep drafts (not read from code).
-- Whether orphaned per-tab browser drafts from closed tabs are ever deleted.
 - Whether mobile clears the draft of a temporary chat on exit.
 - Server-side retention period of web_conversations.draft.

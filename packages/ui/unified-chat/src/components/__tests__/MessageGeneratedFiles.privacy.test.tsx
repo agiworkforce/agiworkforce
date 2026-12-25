@@ -130,7 +130,7 @@ describe('generated-file provenance follows the turn trust boundary', () => {
         />
       </HostBridgeContext.Provider>,
     );
-    expect(screen.getAllByText(/BYOK/i).length).toBeGreaterThan(0);
+    expect(screen.getAllByText(/Your key/i).length).toBeGreaterThan(0);
     expect(screen.queryByText(/Managed/i)).toBeNull();
   });
 });

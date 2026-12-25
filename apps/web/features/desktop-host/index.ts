@@ -5,6 +5,17 @@ export {
   conversationDeepLink,
   deepLinkDestination,
 } from './lib/deep-links';
+export {
+  actOnAgiCode,
+  hideAgiCode,
+  noteAgiCodeSetting,
+  onAgiCodeState,
+  openAgiCodeThread,
+  showAgiCode,
+  useAgiCodePresence,
+  type AgiCodePresence,
+} from './lib/agi-code';
+export { placeOf, useNativeViewPlace } from './lib/use-native-view-place';
 export { notifyJobComplete, type DesktopJobNotification } from './lib/notify';
 export {
   DesktopHostUnavailable,

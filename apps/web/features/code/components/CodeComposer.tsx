@@ -6,25 +6,27 @@ import { AttachmentPreview } from '@features/chat/components/Composer/Attachment
 import { useCodeImages } from '../hooks/use-code-images';
 import {
   ArrowUp,
-  ChevronDown,
   ChevronRight,
   CircleDot,
+  Clock,
   Cloud,
   Code2,
-  Folder,
+  Eye,
   GitBranch,
-  GitFork,
   ImagePlus,
   Lightbulb,
+  ListChecks,
   Lock,
   Mic,
   Monitor,
+  Pencil,
   Plug,
   Plus,
   Search,
-  Square,
+  ShieldCheck,
   Terminal,
   X,
+  type Icon,
 } from '@agiworkforce/icons';
 import {
   Dialog,
@@ -38,7 +40,6 @@ import {
   DropdownMenuRadioGroup,
   DropdownMenuRadioItem,
   DropdownMenuSeparator,
-  DropdownMenuShortcut,
   DropdownMenuTrigger,
   Popover,
   PopoverContent,
@@ -61,8 +62,12 @@ import {
   usageWindowsOfSummary,
 } from '@agiworkforce/types';
 import {
+  DEVELOPER_AGENT_MODES,
   DEVELOPER_AGENT_MODE_LABELS,
+  developerEffortLadder,
+  developerEffortLevels,
   type DeveloperAgentMode,
+  type DeveloperReasoningEffort,
 } from '@agiworkforce/local-runtime-contract';
 import type { DeveloperSessionTrustMode } from '@agiworkforce/types/protocol';
 import Link from 'next/link';
@@ -72,7 +77,6 @@ import {
   type CommandSuggestion,
 } from '@agiworkforce/unified-chat';
 import { isImeComposingKey } from '@agiworkforce/unified-chat/ime-composition';
-import { ComposerFooter } from '@features/chat/components/Composer/ComposerFooter';
 import { DictationStrip } from '@features/chat/components/Composer/DictationStrip';
 import { getProviderModeForModel } from '@shared/lib/provider-mode-for-model';
 import {
@@ -107,7 +111,6 @@ import {
   WEB_ACCOUNT_DEFAULT_TOOL_APPROVAL_PREFERENCES,
   TOOL_APPROVAL_POLICY_OPTIONS,
   TOOL_APPROVAL_PREFERENCE_NAMESPACE,
-  toolApprovalPolicyOption,
   type ToolApprovalPolicy,
   type ToolApprovalPreferences,
 } from '@shared/types/toolApprovalPolicy';
@@ -130,17 +133,21 @@ import {
 import {
   LOCAL_CODE_COPY,
   LOCAL_AGENT_MODE_HINTS,
-  LOCAL_PLACEMENT_HEADING,
   LOCAL_PLACEMENT_HINTS,
-  LOCAL_PLACEMENT_LABELS,
-  LOCAL_PLACEMENTS,
-  LOCAL_REVIEW_COPY,
   type LocalFolderChoice,
   type LocalModelChoice,
   type LocalPlacement,
   type LocalProviderSetup,
 } from '../local-code';
-import { LocalModelChip, menuCollisionPadding } from './LocalModelChip';
+import { LocalModelChip } from './LocalModelChip';
+import { CloudModelChip } from './CloudModelChip';
+import { RouteLabel } from './CodeModelPanel';
+import { CodePermissionMenu } from './CodePermissionMenu';
+import { CodeSendMenu } from './CodeSendMenu';
+import { LocalFolderItems, type LocalFolderItemsProps } from './CodeStartHeading';
+import { LocalTurnControls } from './LocalTurnControls';
+import { PlacementChoice } from './PlacementChoice';
+import { keyCaps } from '../prompt-keys';
 import { CodeGitHubAuthorizationLink } from './CodeGitHubAuthorizationLink';
 import { runtimeHelpText, type HarnessModelChoice } from '../code-runtime';
 import { useCodeRepositories, type CodeRepositoryState } from '../hooks/use-code-repositories';
@@ -152,6 +159,7 @@ import {
   type CloudCodeRepository,
 } from '@agiworkforce/cloud-contracts';
 import styles from '../CloudCodePage.module.css';
+import box from './CodeMessageBox.module.css';
 
 const CHIP_GLYPH_SIZE = 14;
 const CONTROL_GLYPH_SIZE = 16;
@@ -161,14 +169,18 @@ const POPOVER_OFFSET = 8;
 const ENTER_KEY = 'Enter';
 const SEND_AND_STAY_SHORTCUTS = 'Meta+Enter Control+Enter';
 const COMMAND_QUERY = /^\/[a-z-]*$/i;
-const FIRST_SHORTCUT = 1;
 const PLAN_TURN_MODE = 'plan' satisfies CloudCodeTurnMode;
+const DRAFT_AGENT_MODES = DEVELOPER_AGENT_MODES.filter((mode) => mode !== 'bypass');
+const APPROVAL_GLYPH: Record<ToolApprovalPolicy, Icon> = {
+  ask_every_time: ShieldCheck,
+  auto_approve_read_only: Eye,
+  autonomous: Pencil,
+};
 const USAGE_RING_SIZE = 16;
 const USAGE_RING_STROKE = 3;
 const RING_RADIUS = 6;
 const RING_CIRCUMFERENCE = 2 * Math.PI * RING_RADIUS;
 const PERCENT_MAX = 100;
-const CHIP_TEXT_TRUNCATE = 'min-w-0 max-w-[12rem] truncate';
 
 export interface CodeDraft {
   environment: CodeEnvironment;
@@ -210,13 +222,19 @@ export interface CodeLocalState {
   setups: LocalProviderSetup[];
   modelId: string;
   modelTrustMode: DeveloperSessionTrustMode | null;
+  /** The boundary a session on a model runs in, or null when the host does not say. */
+  routeOf: (modelId: string) => DeveloperSessionTrustMode | null;
   modelUnreachable: boolean;
   adding: boolean;
   /** Where a new local session runs: the folder itself or a new worktree of it. */
   placement: LocalPlacement;
-  primaryRootId: string | null;
-  onMakePrimary: (rootId: string) => void;
+  /** What the first turn runs with. Null leaves it to the runtime's own default. */
+  reasoningEffort: DeveloperReasoningEffort | null;
+  defaultReasoningEffort: DeveloperReasoningEffort | null;
+  onAgentModeChange: (mode: DeveloperAgentMode) => void;
+  onReasoningEffortChange: (effort: DeveloperReasoningEffort) => void;
   onAddFolder: () => void;
+  onAddRepository: () => void;
   onModelChange: (modelId: string) => void;
   onBranchSwitched: () => void;
   onPlacementChange: (placement: LocalPlacement) => void;
@@ -422,156 +440,17 @@ function EnvironmentSettings({
   );
 }
 
-function LocalFolderItems({
-  local,
-  selectedRootId,
-  onDraftChange,
-  onCloseMenu,
-}: {
-  local: CodeLocalState;
-  selectedRootId: string | null;
-  onDraftChange: (patch: Partial<CodeDraft>) => void;
-  onCloseMenu: () => void;
-}) {
-  return (
-    <>
-      <DropdownMenuRadioGroup
-        value={selectedRootId ?? ''}
-        onValueChange={(value) => onDraftChange({ environment: 'local', localRootId: value })}
-      >
-        {local.folders.map((choice) => {
-          const secondary =
-            choice.unavailable === null ? choice.branch : CODE_COPY.environmentFolderUnavailable;
-          return (
-            <DropdownMenuRadioItem key={choice.rootId} value={choice.rootId}>
-              <span className={styles['menuRowLabel']}>
-                <span className={styles['optionLabel']}>{choice.name}</span>
-                {secondary && <span className={styles['optionCopy']}>{secondary}</span>}
-              </span>
-            </DropdownMenuRadioItem>
-          );
-        })}
-      </DropdownMenuRadioGroup>
-      {local.folders
-        .filter((choice) => choice.rootId !== local.primaryRootId && choice.unavailable === null)
-        .map((choice) => (
-          <DropdownMenuItem
-            key={`primary-${choice.rootId}`}
-            onSelect={() => local.onMakePrimary(choice.rootId)}
-          >
-            Make primary
-          </DropdownMenuItem>
-        ))}
-      <DropdownMenuItem
-        disabled={local.adding}
-        onSelect={(event) => {
-          event.preventDefault();
-          onCloseMenu();
-          local.onAddFolder();
-        }}
-      >
-        <Plus size={CHIP_GLYPH_SIZE} aria-hidden="true" />
-        <span className={styles['menuRowLabel']}>
-          {local.adding ? LOCAL_CODE_COPY.addingFolder : LOCAL_CODE_COPY.addFolder}
-        </span>
-      </DropdownMenuItem>
-    </>
-  );
-}
-
-function LocalFolderChip({
-  folder,
-  local,
-  onDraftChange,
-}: {
-  folder: LocalFolderChoice;
-  local: CodeLocalState;
-  onDraftChange: (patch: Partial<CodeDraft>) => void;
-}) {
-  const [menuOpen, setMenuOpen] = useState(false);
-
-  return (
-    <DropdownMenu modal={false} open={menuOpen} onOpenChange={setMenuOpen}>
-      <DropdownMenuTrigger asChild>
-        <button
-          type="button"
-          className={styles['chip']}
-          aria-label={`${CODE_COPY.folderMenu}: ${folder.name}`}
-          title={folder.name}
-        >
-          <Folder size={CHIP_GLYPH_SIZE} aria-hidden="true" />
-          <span className={CHIP_TEXT_TRUNCATE}>{folder.name}</span>
-        </button>
-      </DropdownMenuTrigger>
-      <DropdownMenuContent align="start" side="top" className="w-72">
-        <DropdownMenuLabel>{CODE_COPY.environmentLocal}</DropdownMenuLabel>
-        <LocalFolderItems
-          local={local}
-          selectedRootId={folder.rootId}
-          onDraftChange={onDraftChange}
-          onCloseMenu={() => setMenuOpen(false)}
-        />
-      </DropdownMenuContent>
-    </DropdownMenu>
-  );
-}
-
-function WorktreeChip({
-  placement,
-  disabled,
-  onPlacementChange,
-}: {
-  placement: LocalPlacement;
-  disabled: boolean;
-  onPlacementChange: (placement: LocalPlacement) => void;
-}) {
-  const name = LOCAL_REVIEW_COPY.worktreeHeading;
-  const label = `${name}: ${LOCAL_PLACEMENT_LABELS[placement]}`;
-  return (
-    <DropdownMenu modal={false}>
-      <DropdownMenuTrigger asChild>
-        <button
-          type="button"
-          className={
-            placement === 'local' ? styles['chip'] : `${styles['chip']} ${styles['chipSet']}`
-          }
-          aria-label={label}
-          title={label}
-          disabled={disabled}
-        >
-          <GitFork size={CHIP_GLYPH_SIZE} aria-hidden="true" />
-          <span className={CHIP_TEXT_TRUNCATE}>
-            {placement === 'local' ? name : LOCAL_PLACEMENT_LABELS[placement]}
-          </span>
-          <ChevronDown size={CHIP_GLYPH_SIZE} aria-hidden="true" />
-        </button>
-      </DropdownMenuTrigger>
-      <DropdownMenuContent
-        align="start"
-        side="top"
-        collisionPadding={menuCollisionPadding()}
-        className="w-72"
-      >
-        <DropdownMenuLabel>{LOCAL_PLACEMENT_HEADING}</DropdownMenuLabel>
-        <DropdownMenuRadioGroup
-          value={placement}
-          onValueChange={(value) => {
-            const choice = LOCAL_PLACEMENTS.find((candidate) => candidate === value);
-            if (choice) onPlacementChange(choice);
-          }}
-        >
-          {LOCAL_PLACEMENTS.map((choice) => (
-            <DropdownMenuRadioItem key={choice} value={choice}>
-              <span className={styles['menuRowLabel']}>
-                <span className={styles['optionLabel']}>{LOCAL_PLACEMENT_LABELS[choice]}</span>
-                <span className={styles['optionCopy']}>{LOCAL_PLACEMENT_HINTS[choice]}</span>
-              </span>
-            </DropdownMenuRadioItem>
-          ))}
-        </DropdownMenuRadioGroup>
-      </DropdownMenuContent>
-    </DropdownMenu>
-  );
+export function localFolderMenu(
+  local: CodeLocalState,
+  onDraftChange: (patch: Partial<CodeDraft>) => void,
+): Omit<LocalFolderItemsProps, 'selectedRootId' | 'onCloseMenu'> {
+  return {
+    folders: local.folders,
+    adding: local.adding,
+    onChoose: (rootId) => onDraftChange({ environment: 'local', localRootId: rootId }),
+    onAddFolder: local.onAddFolder,
+    onAddRepository: local.onAddRepository,
+  };
 }
 
 function EnvironmentChip({
@@ -599,7 +478,7 @@ function EnvironmentChip({
     <>
       <DropdownMenu modal={false} open={menuOpen} onOpenChange={setMenuOpen}>
         <DropdownMenuTrigger asChild>
-          <button type="button" className={styles['chip']}>
+          <button type="button" className={box['placeControl']}>
             {isLocal ? (
               <Monitor size={CHIP_GLYPH_SIZE} aria-hidden="true" />
             ) : (
@@ -612,9 +491,8 @@ function EnvironmentChip({
           <DropdownMenuLabel>{CODE_COPY.environmentLocal}</DropdownMenuLabel>
           {local.supported ? (
             <LocalFolderItems
-              local={local}
+              {...localFolderMenu(local, onDraftChange)}
               selectedRootId={isLocal ? draft.localRootId : null}
-              onDraftChange={onDraftChange}
               onCloseMenu={() => setMenuOpen(false)}
             />
           ) : (
@@ -1144,9 +1022,9 @@ function BranchChip({
   return (
     <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger asChild>
-        <button type="button" className={styles['chip']} aria-label={CODE_COPY.branchEdit}>
+        <button type="button" className={box['placeControl']} aria-label={CODE_COPY.branchEdit}>
           <GitBranch size={CHIP_GLYPH_SIZE} aria-hidden="true" />
-          <span className={CHIP_TEXT_TRUNCATE} title={draft.repositoryBranch}>
+          <span className={box['placeBranch']} title={draft.repositoryBranch}>
             {draft.repositoryBranch}
           </span>
         </button>
@@ -1360,12 +1238,12 @@ function LocalBranchChip({
       <PopoverTrigger asChild>
         <button
           type="button"
-          className={styles['chip']}
+          className={box['placeControl']}
           aria-label={CODE_COPY.branchEdit}
           disabled={disabled}
         >
           <GitBranch size={CHIP_GLYPH_SIZE} aria-hidden="true" />
-          <span className={CHIP_TEXT_TRUNCATE} title={branch}>
+          <span className={box['placeBranch']} title={branch}>
             {branch}
           </span>
         </button>
@@ -1453,7 +1331,7 @@ function RepositoryChips({
         trigger={
           <button
             type="button"
-            className={styles['chip']}
+            className={box['placeControl']}
             {...(pendingInvalid ? { title: CODE_COPY.repositoryUrlInvalid } : {})}
           >
             <Plus size={CHIP_GLYPH_SIZE} aria-hidden="true" />
@@ -1476,7 +1354,7 @@ function RepositoryChips({
         onOpenChange={setOpen}
         api={api}
         trigger={
-          <button type="button" className={`${styles['chip']} ${styles['chipSet']}`}>
+          <button type="button" className={box['placeControl']}>
             <Code2 size={CHIP_GLYPH_SIZE} aria-hidden="true" />
             <span>{draftRepositoryLabel(draft)}</span>
           </button>
@@ -1492,7 +1370,7 @@ function RepositoryChips({
       )}
       <button
         type="button"
-        className={`${styles['chip']} ${styles['chipCompact']}`}
+        className={box['iconButton']}
         aria-label={CODE_COPY.repositoryChange}
         onClick={() => setOpen(true)}
       >
@@ -1548,79 +1426,50 @@ function ApprovalModeControl({
     [policy],
   );
 
+  const value: ToolApprovalPolicy | typeof PLAN_TURN_MODE | null = planning
+    ? PLAN_TURN_MODE
+    : policy;
+  const current =
+    value === null
+      ? null
+      : value === PLAN_TURN_MODE
+        ? CODE_COPY.planMode
+        : CODE_COPY.approvalLabels[value];
+
   return (
-    <DropdownMenu modal={false}>
-      <DropdownMenuTrigger asChild>
-        <button
-          type="button"
-          className={`${styles['controlButton']} ${styles['controlButtonMode']}`}
-          aria-label={
-            planning
-              ? `${CODE_COPY.approvalMode}: ${CODE_COPY.planMode}`
-              : policy
-                ? `${CODE_COPY.approvalMode}: ${toolApprovalPolicyOption(policy).shortLabel}`
-                : CODE_COPY.approvalMode
-          }
-          aria-busy={policy === null}
-        >
-          {planning ? (
-            <span className={styles['controlButtonModeText']}>
-              {`${CODE_COPY.approvalMode}: ${CODE_COPY.planMode}`}
-            </span>
-          ) : (
-            policy && (
-              <span className={styles['controlButtonModeText']}>
-                {`${CODE_COPY.approvalMode}: ${toolApprovalPolicyOption(policy).shortLabel}`}
-              </span>
-            )
-          )}
-          {saving || policy === null ? (
-            <Spinner size="sm" aria-label={policy === null ? CODE_COPY.approvalMode : undefined} />
-          ) : (
-            <ChevronDown size={CHIP_GLYPH_SIZE} aria-hidden="true" />
-          )}
-        </button>
-      </DropdownMenuTrigger>
-      <DropdownMenuContent align="start" side="top" className="w-80">
-        <DropdownMenuLabel>{CODE_COPY.approvalDefaultsHeading}</DropdownMenuLabel>
-        <DropdownMenuRadioGroup
-          value={planning ? PLAN_TURN_MODE : (policy ?? '')}
-          onValueChange={(value) => {
-            if (value === PLAN_TURN_MODE) {
-              onTurnModeChange(PLAN_TURN_MODE);
-              return;
-            }
-            onTurnModeChange(CLOUD_CODE_DEFAULT_TURN_MODE);
-            if (value !== policy) void persist(value as ToolApprovalPolicy);
-          }}
-        >
-          {TOOL_APPROVAL_POLICY_OPTIONS.map((option, index) => (
-            <DropdownMenuRadioItem key={option.policy} value={option.policy}>
-              <span className={styles['menuRowLabel']}>
-                <span className={styles['optionLabel']}>{option.shortLabel}</span>
-                <span className={styles['optionHint']}>{option.hint}</span>
-              </span>
-              <DropdownMenuShortcut>{index + FIRST_SHORTCUT}</DropdownMenuShortcut>
-            </DropdownMenuRadioItem>
-          ))}
-          {turnMode !== null && (
-            <>
-              <DropdownMenuSeparator />
-              <DropdownMenuLabel>{CODE_COPY.approvalTaskHeading}</DropdownMenuLabel>
-              <DropdownMenuRadioItem value={PLAN_TURN_MODE}>
-                <span className={styles['menuRowLabel']}>
-                  <span className={styles['optionLabel']}>{CODE_COPY.planMode}</span>
-                  <span className={styles['optionHint']}>{CODE_COPY.planModeHint}</span>
-                </span>
-                <DropdownMenuShortcut>
-                  {TOOL_APPROVAL_POLICY_OPTIONS.length + FIRST_SHORTCUT}
-                </DropdownMenuShortcut>
-              </DropdownMenuRadioItem>
-            </>
-          )}
-        </DropdownMenuRadioGroup>
-      </DropdownMenuContent>
-    </DropdownMenu>
+    <CodePermissionMenu<ToolApprovalPolicy | typeof PLAN_TURN_MODE>
+      heading={CODE_COPY.approvalDefaultsHeading}
+      rows={[
+        ...TOOL_APPROVAL_POLICY_OPTIONS.map((option) => ({
+          value: option.policy,
+          label: CODE_COPY.approvalLabels[option.policy],
+          hint: option.hint,
+          icon: APPROVAL_GLYPH[option.policy],
+        })),
+        ...(turnMode === null
+          ? []
+          : [
+              {
+                value: PLAN_TURN_MODE as typeof PLAN_TURN_MODE,
+                label: CODE_COPY.planMode,
+                hint: CODE_COPY.planModeHint,
+                icon: ListChecks,
+                heading: CODE_COPY.approvalTaskHeading,
+              },
+            ]),
+      ]}
+      value={value}
+      name={current ? `${CODE_COPY.approvalMode}: ${current}` : CODE_COPY.approvalMode}
+      busy={saving}
+      onChange={(next) => {
+        if (next === PLAN_TURN_MODE) {
+          onTurnModeChange(PLAN_TURN_MODE);
+          return;
+        }
+        onTurnModeChange(CLOUD_CODE_DEFAULT_TURN_MODE);
+        if (next !== policy) void persist(next);
+      }}
+    />
   );
 }
 
@@ -1638,11 +1487,7 @@ function AttachMenu({
   return (
     <DropdownMenu modal={false}>
       <DropdownMenuTrigger asChild>
-        <button
-          type="button"
-          className={styles['controlIconButton']}
-          aria-label={CODE_COPY.attachMenu}
-        >
+        <button type="button" className={box['iconButton']} aria-label={CODE_COPY.attachMenu}>
           <Plus size={CONTROL_GLYPH_SIZE} aria-hidden="true" />
         </button>
       </DropdownMenuTrigger>
@@ -1918,6 +1763,7 @@ export function CodeComposer({
   onTurnModeChange,
   suggestion = null,
 }: CodeComposerProps) {
+  const capabilities = useDeveloperCapabilities(local.modelId);
   const [focused, setFocused] = useState(false);
   const [pointerFocused, setPointerFocused] = useState(false);
   const folder = local.folders.find((choice) => choice.rootId === draft.localRootId) ?? null;
@@ -2049,6 +1895,19 @@ export function CodeComposer({
     return true;
   };
 
+  const placeHint = localDraft
+    ? folder && LOCAL_PLACEMENT_HINTS[local.placement]
+    : CODE_NETWORK_OPTIONS.find((option) => option.id === draft.networkAccess)?.description;
+  const effortLadder = developerEffortLadder(capabilities.has('reasoning_effort_ladder'));
+  const draftReasoning = capabilities.has('reasoning_effort')
+    ? {
+        levels: developerEffortLevels(local.modelId, effortLadder) ?? effortLadder,
+        value: local.reasoningEffort ?? local.defaultReasoningEffort ?? undefined,
+        defaultLevel: local.defaultReasoningEffort,
+        onChange: local.onReasoningEffortChange,
+      }
+    : null;
+
   const offeredSuggestion =
     !busy && !disabled && value.length === 0 ? suggestion?.trim() || null : null;
 
@@ -2068,7 +1927,7 @@ export function CodeComposer({
   };
 
   return (
-    <div className={styles['composerArea']} data-testid="code-composer-area">
+    <div className={box['area']} data-testid="code-composer-area">
       <div className={styles['center']}>
         {showHint && (
           <div className={styles['hint']}>
@@ -2093,7 +1952,7 @@ export function CodeComposer({
         <div
           id="chat-composer"
           data-testid="code-composer-field"
-          className={styles['field']}
+          className={box['box']}
           {...(localDraft ? images.dropTarget : {})}
         >
           {showManagedUsage && <CodeUsageWarning />}
@@ -2111,209 +1970,48 @@ export function CodeComposer({
             onSelect={chooseCommand}
             onHover={setCommandIndex}
           />
-          <div className={styles['fieldRow']}>
-            {localDraft && folder !== null && (
-              <input
-                ref={imagePicker}
-                type="file"
-                accept="image/*"
-                multiple
-                hidden
-                onChange={(event) => {
-                  const files = Array.from(event.currentTarget.files ?? []);
-                  event.currentTarget.value = '';
-                  if (files.length > 0) images.addImages(files);
-                }}
-              />
-            )}
-            <AttachMenu
-              {...(localDraft
-                ? {
-                    onAddImages: () => imagePicker.current?.click(),
-                    imagesDisabled: disabled || busy || folder === null || !images.canAddMore,
-                  }
-                : {})}
-            />
-            <textarea
-              ref={inputRef}
-              className={styles['input']}
-              value={value}
-              onChange={(event) => onChange(event.target.value)}
-              onFocus={() => setFocused(true)}
-              onPointerDown={() => setPointerFocused(true)}
-              onBlur={() => {
-                setFocused(false);
-                setPointerFocused(false);
+          {localDraft && folder !== null && (
+            <input
+              ref={imagePicker}
+              type="file"
+              accept="image/*"
+              multiple
+              hidden
+              onChange={(event) => {
+                const files = Array.from(event.currentTarget.files ?? []);
+                event.currentTarget.value = '';
+                if (files.length > 0) images.addImages(files);
               }}
-              onKeyDown={handleKeyDown}
-              onPaste={localDraft ? images.onPaste : undefined}
-              placeholder={
-                busy
-                  ? CODE_COPY.runningPlaceholder
-                  : (offeredSuggestion ?? CODE_COPY.composerPlaceholder)
-              }
-              maxLength={CODE_LIMITS.task}
-              disabled={disabled}
-              rows={1}
-              aria-label={CODE_COPY.composerPlaceholder}
-              aria-keyshortcuts={sendable && !commandsOpen ? composerShortcuts : undefined}
-              data-composer-textarea
-              data-pointer-focused={pointerFocused || undefined}
-              aria-describedby={startBlockedBy}
             />
-            {turnRunning ? (
-              <button
-                type="button"
-                className={styles['sendButton']}
-                disabled={stopping}
-                aria-label={stopping ? CODE_COPY.stoppingTurn : CODE_COPY.stopTurn}
-                onClick={onStop}
-              >
-                {stopping ? (
-                  <Spinner size="sm" aria-hidden="true" />
-                ) : (
-                  <Square size={SEND_GLYPH_SIZE} aria-hidden="true" />
-                )}
-              </button>
-            ) : hasDraft ? (
-              <>
-                {onSubmitInBackground && (
-                  <DropdownMenu modal={false}>
-                    <DropdownMenuTrigger asChild>
-                      <button
-                        type="button"
-                        className={styles['controlIconButton']}
-                        disabled={!sendable}
-                        aria-label={CODE_COPY.sendOptions}
-                        title={CODE_COPY.sendOptions}
-                      >
-                        <ChevronDown size={CHIP_GLYPH_SIZE} aria-hidden="true" />
-                      </button>
-                    </DropdownMenuTrigger>
-                    <DropdownMenuContent
-                      align="end"
-                      side="top"
-                      onCloseAutoFocus={(event) => {
-                        if (!focusComposerAfterSend.current) return;
-                        focusComposerAfterSend.current = false;
-                        event.preventDefault();
-                        inputRef.current?.focus();
-                      }}
-                    >
-                      <DropdownMenuItem onSelect={() => submitTask(value.trim())}>
-                        {CODE_COPY.send}
-                        <DropdownMenuShortcut className="whitespace-nowrap ps-3" aria-hidden="true">
-                          Enter
-                        </DropdownMenuShortcut>
-                      </DropdownMenuItem>
-                      <DropdownMenuItem
-                        aria-keyshortcuts={SEND_AND_STAY_SHORTCUTS}
-                        onSelect={() => {
-                          focusComposerAfterSend.current = true;
-                          void submitInBackground();
-                        }}
-                      >
-                        {CODE_COPY.sendAndStay}
-                        <DropdownMenuShortcut className="whitespace-nowrap ps-3" aria-hidden="true">
-                          {safePlatform.isMac() ? '⌘ Enter' : 'Ctrl Enter'}
-                        </DropdownMenuShortcut>
-                      </DropdownMenuItem>
-                    </DropdownMenuContent>
-                  </DropdownMenu>
-                )}
-                <button
-                  type="button"
-                  className={styles['sendButton']}
-                  disabled={!sendable}
-                  aria-label={CODE_COPY.send}
-                  aria-keyshortcuts="Enter"
-                  title={CODE_COPY.send}
-                  onClick={() => submitTask(value.trim())}
-                >
-                  {busy ? (
-                    <Spinner size="sm" aria-hidden="true" />
-                  ) : (
-                    <ArrowUp size={SEND_GLYPH_SIZE} aria-hidden="true" />
-                  )}
-                </button>
-              </>
-            ) : null}
-            {!dictation.isActive && (
-              <>
-                <button
-                  type="button"
-                  className={styles['controlIconButton']}
-                  aria-label={CODE_COPY.startDictation}
-                  aria-describedby={
-                    dictationUnavailableReason ? dictationUnavailableReasonId : undefined
-                  }
-                  title={dictationUnavailableReason}
-                  disabled={disabled || busy || dictationUnavailableReason !== undefined}
-                  onClick={startDictation}
-                >
-                  <Mic size={CONTROL_GLYPH_SIZE} aria-hidden="true" />
-                </button>
-                {dictationUnavailableReason && (
-                  <span id={dictationUnavailableReasonId} hidden>
-                    {dictationUnavailableReason}
-                  </span>
-                )}
-              </>
-            )}
-          </div>
-        </div>
-        <div
-          className={`${styles['composerFooter']} ${styles['draftComposerFooter']}`}
-          data-testid="code-composer-footer"
-        >
-          {showChips && (
-            <div className={styles['chipRow']}>
-              {draft.environment === 'local' && folder && (
-                <LocalFolderChip folder={folder} local={local} onDraftChange={onDraftChange} />
-              )}
-              <EnvironmentChip
-                draft={draft}
-                runtimes={runtimes}
-                harnessModels={harnessModels ?? []}
-                local={local}
-                disabled={disabled || busy}
-                onDraftChange={onDraftChange}
-                onOpenEmpty={onOpenEmptyEnvironment}
-              />
-              {draft.environment === 'local' ? (
-                <>
-                  {folder?.branch && (
-                    <LocalBranchChip
-                      rootId={folder.rootId}
-                      branch={folder.branch}
-                      disabled={disabled || busy}
-                      onSwitched={local.onBranchSwitched}
-                    />
-                  )}
-                  {folder && local.worktrees && (
-                    <WorktreeChip
-                      placement={local.placement}
-                      disabled={disabled || busy}
-                      onPlacementChange={local.onPlacementChange}
-                    />
-                  )}
-                </>
-              ) : (
-                <RepositoryChips
-                  draft={draft}
-                  onDraftChange={onDraftChange}
-                  onEntryChange={(entry) => {
-                    repositoryEntry.current = entry;
-                    setPendingRepositoryUrl(entry.url.trim());
-                  }}
-                  pendingUrl={pendingRepositoryUrl}
-                  api={api}
-                  onAccessIssue={onRepositoryAccessIssue}
-                />
-              )}
-            </div>
           )}
-          <div className={styles['controlRow']}>
+          <textarea
+            ref={inputRef}
+            className={showChips ? `${box['input']} ${box['inputTall']}` : box['input']}
+            value={value}
+            onChange={(event) => onChange(event.target.value)}
+            onFocus={() => setFocused(true)}
+            onPointerDown={() => setPointerFocused(true)}
+            onBlur={() => {
+              setFocused(false);
+              setPointerFocused(false);
+            }}
+            onKeyDown={handleKeyDown}
+            onPaste={localDraft ? images.onPaste : undefined}
+            placeholder={
+              busy
+                ? CODE_COPY.runningPlaceholder
+                : (offeredSuggestion ?? CODE_COPY.composerPlaceholder)
+            }
+            maxLength={CODE_LIMITS.task}
+            disabled={disabled}
+            rows={1}
+            aria-label={CODE_COPY.composerPlaceholder}
+            aria-keyshortcuts={sendable && !commandsOpen ? composerShortcuts : undefined}
+            data-composer-textarea
+            data-pointer-focused={pointerFocused || undefined}
+            aria-describedby={startBlockedBy}
+          />
+          <div className={box['controls']} data-testid="code-composer-controls">
             {dictation.isActive ? (
               <DictationStrip
                 status={dictation.status}
@@ -2329,42 +2027,50 @@ export function CodeComposer({
               />
             ) : (
               <>
-                <div
-                  className={styles['modelControls']}
-                  role={hasModelControl ? 'group' : undefined}
-                  aria-label={hasModelControl ? CODE_COPY.modelControl : undefined}
-                >
-                  {hasModelControl &&
-                    (localDraft ? (
+                <AttachMenu
+                  {...(localDraft
+                    ? {
+                        onAddImages: () => imagePicker.current?.click(),
+                        imagesDisabled: disabled || busy || folder === null || !images.canAddMore,
+                      }
+                    : {})}
+                />
+                {hasModelControl && (
+                  <div className={box['model']} role="group" aria-label={CODE_COPY.modelControl}>
+                    {localDraft ? (
                       <LocalModelChip
                         choices={local.models}
                         setups={local.setups}
                         selected={local.modelId}
                         unreachable={local.modelUnreachable}
-                        disabled={busy}
+                        routeOf={local.routeOf}
+                        reasoning={draftReasoning}
+                        modelLocked={busy}
                         onSelect={local.onModelChange}
                       />
                     ) : (
-                      <ComposerFooter
-                        inline
-                        className={styles['cloudModelControls']}
-                        showStyleSelector={false}
-                        onUpgradeRequest={requestUpgrade}
-                      />
-                    ))}
-                </div>
+                      <CloudModelChip />
+                    )}
+                  </div>
+                )}
                 {localDraft ? (
-                  <span
-                    className={
-                      local.agentMode === 'bypass'
-                        ? `${styles['localPermissionHint']} ${styles['controlButtonWarning']}`
-                        : styles['localPermissionHint']
-                    }
-                    title={LOCAL_AGENT_MODE_HINTS[local.agentMode]}
-                  >
-                    <Lock size={CHIP_GLYPH_SIZE} aria-hidden="true" />
-                    {LOCAL_CODE_COPY.agentModeNow(DEVELOPER_AGENT_MODE_LABELS[local.agentMode])}
-                  </span>
+                  capabilities.has('agent_mode') ? (
+                    <LocalTurnControls
+                      agentMode={local.agentMode}
+                      modes={DRAFT_AGENT_MODES}
+                      shortcut={false}
+                      disabled={busy}
+                      onModeChange={local.onAgentModeChange}
+                    />
+                  ) : (
+                    <span
+                      className={styles['localPermissionHint']}
+                      title={LOCAL_AGENT_MODE_HINTS[local.agentMode]}
+                    >
+                      <Lock size={CHIP_GLYPH_SIZE} aria-hidden="true" />
+                      {LOCAL_CODE_COPY.agentModeNow(DEVELOPER_AGENT_MODE_LABELS[local.agentMode])}
+                    </span>
+                  )
                 ) : (
                   turnControls && (
                     <ApprovalModeControl
@@ -2373,14 +2079,155 @@ export function CodeComposer({
                     />
                   )
                 )}
+                <span className={box['spacer']} />
+                {(cloudTurn || local.modelTrustMode !== null) && (
+                  <span className={box['route']}>
+                    <RouteLabel route={cloudTurn ? 'managed' : local.modelTrustMode!} />
+                  </span>
+                )}
                 <UsageRing
                   contextTokens={contextTokens}
                   contextWindow={contextWindow}
                   showManagedUsage={showManagedUsage}
                 />
+                <button
+                  type="button"
+                  className={box['iconButton']}
+                  aria-label={CODE_COPY.startDictation}
+                  aria-describedby={
+                    dictationUnavailableReason ? dictationUnavailableReasonId : undefined
+                  }
+                  title={dictationUnavailableReason}
+                  disabled={disabled || busy || dictationUnavailableReason !== undefined}
+                  onClick={startDictation}
+                >
+                  <Mic size={CONTROL_GLYPH_SIZE} aria-hidden="true" />
+                </button>
+                {dictationUnavailableReason && (
+                  <span id={dictationUnavailableReasonId} hidden>
+                    {dictationUnavailableReason}
+                  </span>
+                )}
+                {turnRunning ? (
+                  <button
+                    type="button"
+                    className={box['stop']}
+                    disabled={stopping}
+                    aria-label={stopping ? CODE_COPY.stoppingTurn : CODE_COPY.stopTurn}
+                    onClick={onStop}
+                  >
+                    {stopping ? (
+                      <Spinner size="sm" aria-hidden="true" />
+                    ) : (
+                      <span className={box['stopMark']} aria-hidden="true" />
+                    )}
+                  </button>
+                ) : (
+                  <>
+                    {hasDraft && onSubmitInBackground && (
+                      <CodeSendMenu
+                        label={CODE_COPY.sendOptions}
+                        disabled={!sendable}
+                        onCloseAutoFocus={(event) => {
+                          if (!focusComposerAfterSend.current) return;
+                          focusComposerAfterSend.current = false;
+                          event.preventDefault();
+                          inputRef.current?.focus();
+                        }}
+                        choices={[
+                          {
+                            id: 'start',
+                            label: CODE_COPY.send,
+                            hint: CODE_COPY.sendHint,
+                            icon: ArrowUp,
+                            keys: keyCaps({ key: ENTER_KEY }, safePlatform.isMac()),
+                            onSelect: () => submitTask(value.trim()),
+                          },
+                          {
+                            id: 'stay',
+                            label: CODE_COPY.sendAndStay,
+                            hint: CODE_COPY.sendAndStayHint,
+                            icon: Clock,
+                            keys: keyCaps(
+                              { key: ENTER_KEY, ctrl: true, meta: true },
+                              safePlatform.isMac(),
+                            ),
+                            keyShortcuts: SEND_AND_STAY_SHORTCUTS,
+                            onSelect: () => {
+                              focusComposerAfterSend.current = true;
+                              void submitInBackground();
+                            },
+                          },
+                        ]}
+                      />
+                    )}
+                    <button
+                      type="button"
+                      className={box['send']}
+                      disabled={!sendable}
+                      aria-label={CODE_COPY.send}
+                      aria-keyshortcuts="Enter"
+                      title={CODE_COPY.send}
+                      onClick={() => submitTask(value.trim())}
+                    >
+                      {busy ? (
+                        <Spinner size="sm" aria-hidden="true" />
+                      ) : (
+                        <ArrowUp size={SEND_GLYPH_SIZE} aria-hidden="true" />
+                      )}
+                    </button>
+                  </>
+                )}
               </>
             )}
           </div>
+          {showChips && (
+            <div className={box['place']} data-testid="code-composer-place">
+              <div className={box['placeRow']}>
+                {localDraft && folder && local.worktrees && (
+                  <PlacementChoice
+                    placement={local.placement}
+                    disabled={disabled || busy}
+                    onChange={local.onPlacementChange}
+                  />
+                )}
+                {localDraft && <span className={box['spacer']} />}
+                {localDraft ? (
+                  folder?.branch && (
+                    <LocalBranchChip
+                      rootId={folder.rootId}
+                      branch={folder.branch}
+                      disabled={disabled || busy}
+                      onSwitched={local.onBranchSwitched}
+                    />
+                  )
+                ) : (
+                  <RepositoryChips
+                    draft={draft}
+                    onDraftChange={onDraftChange}
+                    onEntryChange={(entry) => {
+                      repositoryEntry.current = entry;
+                      setPendingRepositoryUrl(entry.url.trim());
+                    }}
+                    pendingUrl={pendingRepositoryUrl}
+                    api={api}
+                    onAccessIssue={onRepositoryAccessIssue}
+                  />
+                )}
+                {!localDraft && <span className={box['spacer']} />}
+                <EnvironmentChip
+                  draft={draft}
+                  runtimes={runtimes}
+                  harnessModels={harnessModels ?? []}
+                  local={local}
+                  disabled={disabled || busy}
+                  onDraftChange={onDraftChange}
+                  onOpenEmpty={onOpenEmptyEnvironment}
+                />
+              </div>
+              {placeHint && <p className={box['placeHint']}>{placeHint}</p>}
+            </div>
+          )}
         </div>
       </div>
     </div>

@@ -145,7 +145,7 @@ From reading the code. Not a test result.
 
 **Inferred requirements** (not stated anywhere; reasoned from the code or from competitor parity)
 
-- The routine should run the same prompt in Work mode; whether the schedule runner starts Work mode is unknown.
+- The routine should run the same prompt as a task; whether the schedule runner starts a task is unknown.
 
 **Proposed improvements** (suggestions, not requirements)
 
@@ -295,7 +295,7 @@ What has actually been seen by a person is in the Status table above. This secti
 ## Unknown
 
 - Which plans may create schedules and how many.
-- Whether a schedule created from a Work prompt runs in Work mode.
+- Whether a schedule created from a Work prompt runs as a task.
 - The SchedulesPage form behaviour after receiving draftPrompt (file not opened).
 - Whether VS Code's schedules feature folder can take a task prompt (not traced).
 - Whether desktop Tauri should have the button (cloud schedules panel exists, DesktopShellV3.tsx:813).

@@ -261,7 +261,7 @@ What has actually been seen by a person is in the Status table above. This secti
   2. Upload a file.
   - Expected: File searchable by keyword; last_error holds the keyword-only message; later pass retries.
 - **Schedule fires**
-  1. As a Basic user create a schedule due in 5 minutes.
+  1. As a Premium user create a schedule due in 5 minutes.
   2. Wait for the next */15 cron.
   - Expected: A scheduled_task_runs row ends success; completion notification job runs.
 - **Free schedule refusal**
