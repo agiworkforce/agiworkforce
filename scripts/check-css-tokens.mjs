@@ -374,16 +374,9 @@ function checkDesignTokenLadderOwnership() {
   const expectedMarketing = {
     '--agi-radius-control': 'var(--corner-field)',
     '--agi-radius-frame': 'var(--corner-surface)',
-    '--agi-radius-window': 'var(--corner-surface)',
-    '--agi-radius-pill': 'var(--corner-pill)',
     '--agi-dur-fast': 'var(--duration-quick)',
-    '--agi-dur-base': 'var(--duration-moved)',
-    '--agi-dur-slow': 'var(--duration-reveal)',
     '--agi-dur-hover': 'var(--duration-quick)',
-    '--agi-dur-hero': 'var(--duration-reveal)',
-    '--agi-dur-fade': 'var(--duration-quick)',
     '--agi-ease-out': 'var(--curve-standard)',
-    '--agi-ease-expo': 'var(--curve-reveal)',
   };
   const expectedMotion = {
     '--transition-duration-instant': 'var(--duration-instant)',

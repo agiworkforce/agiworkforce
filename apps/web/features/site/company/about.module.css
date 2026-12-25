@@ -54,18 +54,18 @@
   block-size: auto;
 }
 
-.apps :global(.s-box-words) p {
+[data-site] .apps :global(.s-box-words) p {
   display: block;
 }
 
 /* Two boxes share a phone's width, so the arrow leaves the name's line and stands in the corner. */
 @media (max-width: 599px) {
-  .apps :global(.s-box-words) {
+  [data-site] .apps :global(.s-box-words) {
     grid-template-columns: minmax(0, 1fr);
     padding: 0 1.125rem 1.125rem;
   }
 
-  .apps :global(.s-box-go) {
+  [data-site] .apps :global(.s-box-go) {
     position: absolute;
     inset-block-start: 0.75rem;
     inset-inline-end: 0.75rem;

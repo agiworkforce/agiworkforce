@@ -63,7 +63,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 
 - Web: /privacy/requests, page title "Data rights and consent". (apps/web/app/privacy/requests/page.tsx:33-37)
 - Web: cookie banner titled "Cookies on this site", buttons "Necessary only", "Allow analytics", "Customise"; dialog button "Save preferences". (apps/web/shared/components/CookieConsent.tsx:191-308)
-- Web: footer button labelled with COOKIE_PREFERENCES_LABEL ("Cookie preferences") and /cookies page button "Change your cookie preferences". (apps/web/shared/lib/cookie-consent.ts:15; apps/web/features/marketing/components/system/MarketingFooter.tsx:71; apps/web/app/cookies/CookiePreferencesButton.tsx:7)
+- Web: footer button labelled with COOKIE_PREFERENCES_LABEL ("Cookie preferences") and /cookies page button "Change your cookie preferences". (apps/web/shared/lib/cookie-consent.ts:15; apps/web/features/site/components/SiteFooter.tsx:58; apps/web/app/cookies/CookiePreferencesButton.tsx:7)
 - Web: /privacy/india (title "India: DPDP notice"), /legal/eu-representative (title "EU representative"), /legal index, /supported-countries. (apps/web/app/privacy/india/page.tsx:33; apps/web/app/legal/eu-representative/page.tsx:17-21; apps/web/app/legal/page.tsx:105)
 - Desktop: shows the hosted web app; the cookie banner is not shown in the desktop host but the preferences dialog can still open. (apps/web/shared/components/CookieConsent.tsx:70; apps/web/shared/components/__tests__/CookieConsent.test.tsx:138-170)
 - Mobile: row "Data rights requests" under helpful resources in cloud privacy; opens the web page in the in-app browser. (apps/mobile/src/features/settings/cloud-privacy/index.tsx:147-151)

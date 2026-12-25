@@ -6,9 +6,6 @@ import { describe, expect, it, vi } from 'vitest';
 import { POLICY_LAST_UPDATED } from '@/lib/legal-constants';
 
 vi.mock('@shared/components/layout/Header', () => ({ Header: () => null }));
-vi.mock('@/features/marketing/components/MarketingFooter', () => ({
-  MarketingFooter: () => null,
-}));
 
 import SubprocessorsPage from './page';
 import { PRIVACY_MODE_DISPLAY } from '@agiworkforce/types';

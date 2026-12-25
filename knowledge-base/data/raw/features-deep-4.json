@@ -21240,7 +21240,7 @@
               "where_to_find_it": [
                 "Web: /privacy/requests, page title \"Data rights and consent\". (apps/web/app/privacy/requests/page.tsx:33-37)",
                 "Web: cookie banner titled \"Cookies on this site\", buttons \"Necessary only\", \"Allow analytics\", \"Customise\"; dialog button \"Save preferences\". (apps/web/shared/components/CookieConsent.tsx:191-308)",
-                "Web: footer button labelled with COOKIE_PREFERENCES_LABEL (\"Cookie preferences\") and /cookies page button \"Change your cookie preferences\". (apps/web/shared/lib/cookie-consent.ts:15; apps/web/features/marketing/components/system/MarketingFooter.tsx:71; apps/web/app/cookies/CookiePreferencesButton.tsx:7)",
+                "Web: footer button labelled with COOKIE_PREFERENCES_LABEL (\"Cookie preferences\") and /cookies page button \"Change your cookie preferences\". (apps/web/shared/lib/cookie-consent.ts:15; apps/web/features/site/components/SiteFooter.tsx:58; apps/web/app/cookies/CookiePreferencesButton.tsx:7)",
                 "Web: /privacy/india (title \"India: DPDP notice\"), /legal/eu-representative (title \"EU representative\"), /legal index, /supported-countries. (apps/web/app/privacy/india/page.tsx:33; apps/web/app/legal/eu-representative/page.tsx:17-21; apps/web/app/legal/page.tsx:105)",
                 "Desktop: shows the hosted web app; the cookie banner is not shown in the desktop host but the preferences dialog can still open. (apps/web/shared/components/CookieConsent.tsx:70; apps/web/shared/components/__tests__/CookieConsent.test.tsx:138-170)",
                 "Mobile: row \"Data rights requests\" under helpful resources in cloud privacy; opens the web page in the in-app browser. (apps/mobile/src/features/settings/cloud-privacy/index.tsx:147-151)",
@@ -86046,14 +86046,14 @@
                 "An admin turns off MCP servers for the workspace; the CLI refuses to start one (apps/cli/src/cloud/workspace_policy.rs:371-378)",
                 "A team on a plan with team_admin shares an artifact with the workspace; a plan without it gets a plan-labelled message (apps/web/lib/services/org-entitlements.ts:133-144)",
                 "An admin shares a project; a limit of zero says the plan does not include shared projects (apps/web/lib/services/org-entitlements.ts:155-161)",
-                "A visitor to the marketing page sees the provider list drawn from the catalogue (apps/web/features/marketing/components/RouteFlow.tsx:1-8)"
+                "A visitor to the marketing page sees the provider list drawn from the catalogue (apps/web/app/providers/page.tsx:3)"
               ]
             },
             "user_experience": {
               "where_to_find_it": [
                 "Web workspace console: components WorkspaceFeatureControls, WorkspaceCodeControls, WorkspaceConnectorPolicy, WorkspacePolicyDiagnostics (apps/web/features/workspace-console/components)",
                 "Connector policy choices 'Member decides', 'Always allow', 'Needs approval', 'Blocked' (apps/web/features/workspace-console/components/WorkspaceConnectorPolicy.tsx:420-423)",
-                "Web marketing route diagram (apps/web/features/marketing/components/RouteFlow.tsx)",
+                "Web providers page (apps/web/app/providers/page.tsx)",
                 "CLI: refusal text when an MCP server is blocked (apps/cli/src/cloud/workspace_policy.rs:371)",
                 "Desktop: hook apps/desktop/src/features/v3/useWorkspacePolicy.ts"
               ],
@@ -86093,7 +86093,7 @@
                 "Effective policy route returns governed true with revision, controls and code controls, or an ungoverned body (apps/web/app/api/settings/organization/policy/effective/route.ts:35-58)",
                 "Shared poller with cache, ETag and a stale flag (packages/client/client-runtime/src/workspacePolicy.ts:12-60)",
                 "CLI keeps a sealed local policy copy, valid 7 days, and refuses an MCP server unless allowed (apps/cli/src/cloud/workspace_policy.rs:20,168,371-378)",
-                "Web marketing and admin panel read the shared catalogue (apps/web/features/marketing/components/RouteFlow.tsx:1; apps/web/features/admin/components/RouteEconomicsPanel.tsx:4)"
+                "Web marketing and admin panel read the shared catalogue (apps/web/app/providers/page.tsx:3; apps/web/features/admin/components/RouteEconomicsPanel.tsx:4)"
               ],
               "incomplete": [
                 "The Tauri renderer keeps its own Provider union (apps/desktop/src/types/provider.ts:1-27). The brief names also types/media.ts, OnboardingWizard key-prefix detection and a Mobile providerStreamClient.ts; the Mobile file was not found by name (search of apps)",
@@ -86227,9 +86227,9 @@
               },
               {
                 "kind": "component",
-                "name": "Marketing route diagram",
-                "path": "apps/web/features/marketing/components/RouteFlow.tsx",
-                "role": "Reads PROVIDERS_IN_ORDER"
+                "name": "Providers page",
+                "path": "apps/web/app/providers/page.tsx",
+                "role": "Reads the model catalog"
               },
               {
                 "kind": "component",
@@ -86316,7 +86316,7 @@
                   "retained_or_deleted": "valid 7 days; older needs a fresh read (apps/cli/src/cloud/workspace_policy.rs:20,60-95,168)"
                 }
               ],
-              "models_and_providers": "The plan decides which models and routes are offered; that table is owned by SYS-model-catalog-and-routing. The files opened here only read provider lists (RouteFlow.tsx:1-8)."
+              "models_and_providers": "The plan decides which models and routes are offered; that table is owned by SYS-model-catalog-and-routing. The files opened here only read provider lists (apps/web/app/providers/page.tsx:3)."
             },
             "access_and_usage": {
               "account": "Signed-in account required for entitlements and policy; a signed-out CLI is ungoverned (apps/cli/src/cloud/workspace_policy.rs:107-112).",
@@ -86559,7 +86559,7 @@
               {
                 "rel": "depends_on",
                 "to": "SYS-model-catalog-and-routing",
-                "evidence": "apps/web/features/marketing/components/RouteFlow.tsx:1"
+                "evidence": "apps/web/app/providers/page.tsx:3"
               },
               {
                 "rel": "configured_by",

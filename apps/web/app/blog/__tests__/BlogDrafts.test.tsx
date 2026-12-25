@@ -4,7 +4,6 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { BlogArticle } from '@/lib/blog/articles';
 
 vi.mock('@shared/components/layout/Header', () => ({ Header: () => null }));
-vi.mock('@/features/marketing/components/MarketingFooter', () => ({ MarketingFooter: () => null }));
 vi.mock('@shared/components/seo/JsonLd', () => ({
   JsonLd: ({ data }: { data: Record<string, unknown>[] }) =>
     data.map((block, index) => (

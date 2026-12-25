@@ -7,9 +7,6 @@ import {
 } from '@agiworkforce/compliance/service-regions';
 
 vi.mock('@shared/components/layout/Header', () => ({ Header: () => null }));
-vi.mock('@/features/marketing/components/MarketingFooter', () => ({
-  MarketingFooter: () => null,
-}));
 
 import SupportedCountriesPage from './page';
 

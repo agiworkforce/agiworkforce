@@ -4,8 +4,7 @@ import {
   hasReleasedConnectors,
 } from '@agiworkforce/types';
 import { CONNECTORS } from '@/features/connectors/data/connectors';
-import type { LedgerRow } from '@/features/marketing/components/system';
-import type { FactItem, PageCta } from '@/features/marketing/components/pages/surfaces/Shared';
+import type { BriefCta } from '@/features/site/use-cases/UseCaseBrief';
 import { WEB_ENTRY_HREF } from '@/features/marketing/components/system/nav';
 import { CLI_KEYS_OUTSIDE_CATALOG_NOTE } from '@/lib/byok-providers';
 import { CATALOG_SCOPES } from '@/lib/catalog-scopes';
@@ -18,6 +17,16 @@ import {
 } from '@/lib/marketing-constants';
 import { surfaceAvailabilitySummary } from '@/lib/surface-status';
 
+interface FactItem {
+  title: string;
+  body: string;
+}
+
+interface LedgerRow {
+  label: string;
+  value: string;
+}
+
 export interface UseCaseContent {
   slug: string;
   metaTitle: string;
@@ -27,14 +36,14 @@ export interface UseCaseContent {
   eyebrow: string;
   title: string;
   lede: string;
-  ctas: readonly PageCta[];
+  ctas: readonly BriefCta[];
   factsTitle: string;
   facts: readonly FactItem[];
   ledgerTitle: string;
   ledgerRows: readonly LedgerRow[];
   closeTitle: string;
   closeBody: string;
-  closeCtas: readonly PageCta[];
+  closeCtas: readonly BriefCta[];
 }
 
 const STARTUP_PLAN_ROWS: LedgerRow[] = MARKETING_FEATURE_MATRIX.individual.map((plan) => ({
@@ -42,7 +51,7 @@ const STARTUP_PLAN_ROWS: LedgerRow[] = MARKETING_FEATURE_MATRIX.individual.map((
   value: `${plan.price} · ${plan.billingInterval}. ${plan.bestFor}.`,
 }));
 
-const BYOK_EXPLAINER_CTA: PageCta = {
+const BYOK_EXPLAINER_CTA: BriefCta = {
   href: '/byok',
   label: 'How your own key works',
   variant: 'secondary',

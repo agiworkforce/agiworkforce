@@ -12,9 +12,6 @@ let PlannedMobileLegalPage: MobileLegalModule['default'];
 let PublishedMobileLegalPage: MobileLegalModule['default'];
 
 vi.mock('@shared/components/layout/Header', () => ({ Header: () => null }));
-vi.mock('@/features/marketing/components/MarketingFooter', () => ({
-  MarketingFooter: () => null,
-}));
 
 const SOURCE = readFileSync(path.join(__dirname, 'page.tsx'), 'utf8');
 const MOBILE_DIR = path.join(__dirname, '..', '..', '..', '..', 'mobile');

@@ -33,7 +33,7 @@
   background: var(--s-card);
   box-shadow:
     var(--s-lift-card),
-    0 40px 80px -48px rgb(17 24 39 / 0.3);
+    0 40px 80px -48px color-mix(in srgb, var(--c-near-black) 30%, transparent);
 }
 
 .reply form {
@@ -230,7 +230,7 @@
 }
 
 /* A chip that holds a real checkbox, raised and ticked once it is chosen. */
-[data-site] .surface {
+[data-site] .surface:global(.s-chip) {
   position: relative;
   min-block-size: 2.75rem;
   padding-inline: 0.875rem;

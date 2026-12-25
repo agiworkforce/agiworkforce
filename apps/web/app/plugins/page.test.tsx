@@ -12,9 +12,6 @@ vi.mock('@/features/skills/server/skill-first-words', () => ({
   loadSkillFirstWords: async () => new Map([['Code Review', 'Review code for correctness.']]),
 }));
 vi.mock('@shared/components/layout/Header', () => ({ Header: () => <div /> }));
-vi.mock('@/features/marketing/components/MarketingFooter', () => ({
-  MarketingFooter: () => <div />,
-}));
 vi.mock('@/lib/identity/client', () => ({ useCurrentUser: useCurrentUserMock }));
 
 import {

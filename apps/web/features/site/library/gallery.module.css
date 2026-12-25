@@ -278,7 +278,7 @@
   position: fixed;
   z-index: var(--z-modal);
   inset: 0;
-  background: rgb(0 0 0 / 0.5);
+  background: color-mix(in srgb, var(--c-black) 50%, transparent);
   transition: opacity var(--s-move) linear;
 }
 

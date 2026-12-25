@@ -4,9 +4,6 @@ import { describe, expect, it, vi } from 'vitest';
 type SurfaceStatusModule = typeof import('@/lib/surface-status');
 
 vi.mock('@shared/components/layout/Header', () => ({ Header: () => null }));
-vi.mock('@/features/marketing/components/MarketingFooter', () => ({
-  MarketingFooter: () => null,
-}));
 vi.mock('@/lib/surface-status', async (importOriginal) => ({
   ...(await importOriginal<SurfaceStatusModule>()),
   UNRELEASED_SURFACES: [],

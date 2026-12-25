@@ -1,7 +1,8 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test } from '@playwright/test';
-import { HERO } from '../features/marketing/components/landing/landing-content';
-import { measurePublicFontProof } from './lib/public-page-readiness';
+
+const PRIMARY_ACTION = 'Try chat';
+const MENU_TEXT_FLOOR_PX = 14;
 
 for (const viewport of [
   { width: 1180, height: 757 },
@@ -11,117 +12,68 @@ for (const viewport of [
     test.use({ viewport });
 
     for (const colorScheme of ['dark', 'light'] as const) {
-      if (viewport.width >= 768) {
-        test(`first pointer activation opens the resources menu and repeated activation toggles it in ${colorScheme}`, async ({
+      if (viewport.width >= 1000) {
+        test(`the resources menu opens by pointer and by key, and toggles, in ${colorScheme}`, async ({
           page,
         }) => {
           await page.emulateMedia({ colorScheme, reducedMotion: 'reduce' });
           expect((await page.goto('/security'))?.status()).toBe(200);
           const nav = page.getByRole('navigation', { name: 'Primary' });
-          const group = nav.locator('.agi-ds-navgroup').filter({
-            has: page.getByRole('button', { name: 'Resources', exact: true }),
-          });
-          await expect(group).toHaveCount(1);
-          const trigger = group.getByRole('button', { name: 'Resources', exact: true });
-          const panel = group.locator('.agi-ds-navpanel');
-          await expect(panel).toHaveCount(1);
-          await expect(trigger).toBeVisible();
+          const trigger = nav.getByRole('button', { name: 'Resources', exact: true });
+          const panel = page.locator(`[id="${await trigger.getAttribute('aria-controls')}"]`);
           await page.evaluate(() => document.fonts.ready);
           await page.mouse.move(viewport.width - 1, viewport.height - 1);
           await expect(trigger).toHaveAttribute('aria-expanded', 'false');
           await expect(panel).toBeHidden();
-          await expect(nav.locator('.agi-ds-navpanel:not([hidden])')).toHaveCount(0);
 
           await trigger.click();
           await expect(trigger).toHaveAttribute('aria-expanded', 'true');
-          await expect(panel).toBeVisible();
           await expect(panel.getByRole('link').first()).toBeVisible();
-          await expect(nav.locator('.agi-ds-navpanel:not([hidden])')).toHaveCount(1);
+          await expect(nav.locator('[aria-expanded="true"]')).toHaveCount(1);
 
-          await trigger.click();
-          await expect(trigger).toHaveAttribute('aria-expanded', 'false');
-          await expect(panel).toBeHidden();
-          await expect(nav.locator('.agi-ds-navpanel:not([hidden])')).toHaveCount(0);
-
-          await trigger.click();
-          await expect(trigger).toHaveAttribute('aria-expanded', 'true');
-          await expect(panel).toBeVisible();
           await trigger.press('Escape');
           await expect(panel).toBeHidden();
           await expect(trigger).toBeFocused();
 
           await trigger.press('Space');
-          await expect(trigger).toHaveAttribute('aria-expanded', 'true');
-          await expect(panel).toBeVisible();
-          await trigger.press('Space');
-          await expect(trigger).toHaveAttribute('aria-expanded', 'false');
-          await expect(panel).toBeHidden();
-
-          await page.mouse.move(viewport.width - 1, viewport.height - 1);
-          await trigger.hover();
-          await expect(trigger).toHaveAttribute('aria-expanded', 'true');
           await expect(panel).toBeVisible();
           await trigger.press('Space');
           await expect(trigger).toHaveAttribute('aria-expanded', 'false');
           await expect(panel).toBeHidden();
         });
+
         test(`opened menus have readable, fitting text in ${colorScheme}`, async ({ page }) => {
           await page.emulateMedia({ colorScheme, reducedMotion: 'reduce' });
           expect((await page.goto('/security'))?.status()).toBe(200);
+          await page.evaluate(() => document.fonts.ready);
           const nav = page.getByRole('navigation', { name: 'Primary' });
           for (const label of ['Products', 'Solutions', 'Resources']) {
             const trigger = nav.getByRole('button', { name: label, exact: true });
             await trigger.focus();
             await trigger.press('Space');
-            await expect(trigger).toHaveAttribute('aria-expanded', 'true');
-            const panel = nav.locator('.agi-ds-navpanel:not([hidden])');
-            await expect(panel).toHaveCount(1);
-            await page.evaluate(() => document.fonts.ready);
-            const font = await measurePublicFontProof(page, panel, [
-              { cssVariable: '--font-geist-sans' },
-            ]);
-            expect(font.fontCoverageGaps).toEqual([]);
-            const state = await panel.evaluate((root) => {
-              const rect = root.getBoundingClientRect();
-              return {
-                left: rect.left,
-                right: rect.right,
-                rows: [
-                  ...root.querySelectorAll(
-                    '.agi-ds-navpanel-title,.agi-ds-navpanel-desc,.agi-ds-navpanel-footer',
-                  ),
-                ].map((element) => {
-                  const style = getComputedStyle(element);
-                  const range = document.createRange();
-                  range.selectNodeContents(element);
-                  const boxes = [...range.getClientRects()].filter(
-                    (box) => box.width > 0 && box.height > 0,
-                  );
-                  return {
-                    text: element.textContent?.trim(),
-                    footer: element.matches('.agi-ds-navpanel-footer'),
-                    size: Number.parseFloat(style.fontSize),
-                    font: style.fontFamily,
-                    painted: boxes.length > 0,
-                    fits: boxes.every(
-                      (box) =>
-                        box.left >= rect.left &&
-                        box.right <= rect.right &&
-                        box.top >= rect.top &&
-                        box.bottom <= rect.bottom,
+            const panel = page.locator(`[id="${await trigger.getAttribute('aria-controls')}"]`);
+            await expect(panel).toBeVisible();
+            const rows = await panel.getByRole('link').evaluateAll((links) =>
+              links.map((link) => {
+                const box = link.getBoundingClientRect();
+                return {
+                  text: link.textContent?.trim(),
+                  size: Math.min(
+                    ...[link, ...link.querySelectorAll('span')].map((element) =>
+                      Number.parseFloat(getComputedStyle(element).fontSize),
                     ),
-                  };
-                }),
-              };
-            });
-            expect(state.left).toBeGreaterThanOrEqual(0);
-            expect(state.right).toBeLessThanOrEqual(viewport.width);
-            expect(state.rows.length).toBeGreaterThan(0);
-            for (const row of state.rows) {
+                  ),
+                  fits:
+                    box.left >= 0 &&
+                    box.right <= innerWidth &&
+                    link.scrollWidth <= link.clientWidth + 1,
+                };
+              }),
+            );
+            expect(rows.length).toBeGreaterThan(0);
+            for (const row of rows) {
               expect(row.text).toBeTruthy();
-              expect(row.size).toBeGreaterThanOrEqual(row.footer ? 15 : 17);
-              expect(row.font).toMatch(/^"?Geist,/);
-              expect(row.painted).toBe(true);
+              expect(row.size, row.text).toBeGreaterThanOrEqual(MENU_TEXT_FLOOR_PX);
               expect(row.fits, row.text).toBe(true);
             }
             await trigger.press('Escape');
@@ -130,98 +82,43 @@ for (const viewport of [
         });
       }
 
-      test(`draws its lower rule only once the page has moved, in ${colorScheme}`, async ({
-        page,
-      }, info) => {
-        await page.emulateMedia({ colorScheme, reducedMotion: 'reduce' });
-        expect((await page.goto('/pricing'))?.status()).toBe(200);
-        await page.evaluate(() => document.fonts.ready);
-        await expect(page.locator('html')).toHaveAttribute('data-theme', colorScheme);
-        const header = page.locator('header.agi-ds-header');
-        const surface = header.locator('.agi-ds-header-surface');
-        await expect(
-          header.getByRole('link', { name: HERO.primary.label, exact: true }),
-        ).toBeVisible();
-        const records: unknown[] = [];
-        for (const scroll of [0, 600, 0]) {
-          await page.evaluate((top) => scrollTo({ top, behavior: 'instant' }), scroll);
-          if (scroll) await expect(header).toHaveAttribute('data-scrolled', 'true');
-          else await expect(header).not.toHaveAttribute('data-scrolled');
-          const rule = await surface.evaluate((element) => getComputedStyle(element).boxShadow);
-          expect(rule).toMatch(/ 0px 1px 0px 0px$/u);
-          if (scroll) expect(rule).not.toMatch(/^rgba\(0, 0, 0, 0\)/u);
-          else expect(rule).toMatch(/^rgba\(0, 0, 0, 0\)/u);
-          const accessibility = await new AxeBuilder({ page })
-            .include('.agi-ds-header-surface')
-            .withRules(['color-contrast'])
-            .analyze();
-          expect(accessibility.violations).toEqual([]);
-          expect(accessibility.incomplete).toEqual([]);
-          records.push({ scroll, rule, accessibility });
-        }
-        await info.attach('header-rule-and-raw-axe.json', {
-          body: JSON.stringify(records, null, 2),
-          contentType: 'application/json',
-        });
-      });
-
-      test(`keeps navigation and the action stable across scrolling in ${colorScheme}`, async ({
+      test(`stays in place and readable while the page scrolls in ${colorScheme}`, async ({
         page,
       }) => {
         await page.emulateMedia({ colorScheme, reducedMotion: 'reduce' });
         expect((await page.goto('/pricing'))?.status()).toBe(200);
-        const header = page.locator('header.agi-ds-header');
-        const surface = header.locator('.agi-ds-header-surface');
-        const action = header.getByRole('link', { name: HERO.primary.label, exact: true });
-        await expect(action).toBeVisible();
         await page.evaluate(() => document.fonts.ready);
-        await expect(header).not.toHaveAttribute('data-scrolled');
-        const before = await page
-          .locator('main')
-          .evaluate((el) => el.getBoundingClientRect().top + window.scrollY);
-        const actionBefore = await action.boundingBox();
-        await page.evaluate(() => window.scrollTo(0, 600));
-        await expect(header).toHaveAttribute('data-scrolled', 'true');
+        await expect(page.locator('html')).toHaveAttribute('data-theme', colorScheme);
+        const header = page.getByRole('banner');
+        const action = header.getByRole('link', { name: PRIMARY_ACTION, exact: true });
         await expect(action).toBeVisible();
-        const after = await page
-          .locator('main')
-          .evaluate((el) => el.getBoundingClientRect().top + window.scrollY);
-        expect(Math.abs(after - before)).toBeLessThanOrEqual(1);
-        expect((await action.boundingBox())?.x).toBe(actionBefore?.x);
-        if (viewport.width >= 768) {
-          expect((await surface.boundingBox())?.height).toBeLessThanOrEqual(48);
-          await expect(header.getByRole('link', { name: 'Pricing', exact: true })).toHaveAttribute(
-            'aria-current',
-            'page',
-          );
-        } else {
-          await header.getByRole('button', { name: 'Menu', exact: true }).click();
-          const menu = page.getByRole('dialog');
-          await expect(menu.getByRole('link', { name: 'Pricing', exact: true })).toHaveAttribute(
-            'aria-current',
-            'page',
-          );
-          await page.keyboard.press('Escape');
+        const actionBefore = await action.boundingBox();
+        for (const scroll of [0, 600, 0]) {
+          await page.evaluate((top) => scrollTo({ top, behavior: 'instant' }), scroll);
+          if (scroll) await expect(header).toHaveAttribute('data-scrolled');
+          else await expect(header).not.toHaveAttribute('data-scrolled');
+          await expect(action).toBeInViewport();
+          expect((await action.boundingBox())?.x).toBe(actionBefore?.x);
+          const accessibility = await new AxeBuilder({ page })
+            .include('header')
+            .withRules(['color-contrast'])
+            .analyze();
+          expect(accessibility.violations).toEqual([]);
         }
-        expect(await surface.evaluate((el) => getComputedStyle(el).transitionProperty)).toBe(
-          'none',
-        );
         expect(
           await page.evaluate(() => document.documentElement.scrollWidth - innerWidth),
         ).toBeLessThanOrEqual(0);
-        await page.evaluate(() => window.scrollTo(0, 0));
-        await expect(header).not.toHaveAttribute('data-scrolled');
       });
     }
 
     test('identifies the current page inside its navigation group', async ({ page }) => {
       expect((await page.goto('/security'))?.status()).toBe(200);
-      if (viewport.width >= 768) {
+      if (viewport.width >= 1000) {
         const nav = page.getByRole('navigation', { name: 'Primary' });
-        await nav.locator('[data-current="true"] > button').click();
-        await expect(nav.locator('[aria-current="page"]')).toHaveCount(1);
-        await expect(nav.locator('[aria-current="page"]')).toBeVisible();
-        await expect(nav.locator('[aria-current="page"]')).toHaveAttribute('href', '/security');
+        await nav.locator('button[data-current="true"]').click();
+        const current = nav.locator('[aria-current="page"]').filter({ visible: true });
+        await expect(current).toHaveCount(1);
+        await expect(current).toHaveAttribute('href', '/security');
       } else {
         await page.getByRole('button', { name: 'Menu', exact: true }).click();
         const nav = page.getByRole('dialog').getByRole('navigation', { name: 'Site' });

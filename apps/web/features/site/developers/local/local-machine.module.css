@@ -55,7 +55,7 @@
   block-size: 1.25rem;
   border-radius: 50%;
   background: var(--c-white);
-  box-shadow: 0 1px 2px rgb(17 24 39 / 0.3);
+  box-shadow: 0 1px 2px color-mix(in srgb, var(--c-near-black) 30%, transparent);
   transition: transform var(--s-move) var(--s-out);
 }
 

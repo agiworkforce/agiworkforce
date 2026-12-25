@@ -1,10 +1,6 @@
 import { expect, test } from '@playwright/test';
-import { routeIsServed } from './route-availability';
 
-const STAGES = [
-  { route: '/', anchor: '.agi-home-hero' },
-  { route: '/dev/landing-preview', anchor: '.agi-home-receipt' },
-] as const;
+const STAGES = [{ route: '/', anchor: 'main h1' }] as const;
 
 type Failure = {
   text: string;
@@ -25,11 +21,7 @@ test.describe('marketing landing contrast', () => {
           await page.setViewportSize({ width, height: 900 });
           await page.emulateMedia({ colorScheme: theme });
           const response = await page.goto(stage.route, { waitUntil: 'networkidle' });
-          // llm-guardrail-allow: the dev preview route answers 404 on a production build, so this is not a skipped check
-          test.skip(
-            !(await routeIsServed(page, response)),
-            `${stage.route} is not served by this build`,
-          );
+          expect(response?.status()).toBe(200);
           await page.evaluate((t) => {
             document.documentElement.classList.toggle('dark', t === 'dark');
           }, theme);

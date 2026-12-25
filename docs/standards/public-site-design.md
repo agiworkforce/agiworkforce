@@ -27,8 +27,14 @@ if two pages could swap their content without anyone noticing, one of them is no
 | Page frame, header, menus, footer, window, small parts | `features/site/components/`                          |
 | A page's own composition                               | `features/site/<page>/`, with a CSS module beside it |
 
+This is the only public system. `features/marketing` holds what the pages show: the coded previews,
+the navigation data, the use-case text and the waitlist forms. The `[data-design='agi']` tokens in
+`app/globals.css` serve product screens and no public page.
+
 A page is wrapped in `SitePage`. Its styles live in CSS modules; module rules that must beat a
-shared class start with `[data-site]`.
+shared class start with `[data-site]`, or name the shared class as well (`.apps :global(.s-chip)`)
+where it has `[data-site]` itself: the bundler does not keep the order of the sheets, so a rule of equal
+weight wins on one page and loses on another.
 
 **Colour.** Seven colours: white `#FFFFFF`, off-white `#F8FAFC`, light grey `#E5E7EB`, medium grey
 `#9CA3AF`, dark grey `#374151`, near-black `#111827`, blue `#2563EB`. Anything else is a mix of two
@@ -39,7 +45,9 @@ fill itself with blue gradients, glows or drawn backdrops. Medium grey is too li
 The dark ground is pure black,
 `#000000`, in the dark theme and in every dark area of the light one, with boxes, chips and lines a
 neutral step lighter (`--c-black-*`); near-black is for words and buttons on white, never a ground.
-`.s-coal` is the black band, and remaps the tokens inside it.
+`.s-coal` is the black band, and remaps the tokens inside it. `tokens.css` is the only file of the
+site that holds colour values: everything else mixes its names (`color-mix(in srgb, var(--c-…) 7%,
+transparent)`), and a drawn picture has its colours there too, as `--art-*`.
 
 **Type.** Mona Sans at normal width, 600 for headings, set tight. The scale is moderate, because the
 product is the loud part: about 66px for a first heading in one size, 46px for a chapter, 34px and 19px below

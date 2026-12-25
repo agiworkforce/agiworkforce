@@ -63,7 +63,7 @@
               ],
               "screens_and_controls": [
                 "Home hero buttons: 'Try chat' (to /login?redirectTo=%2F) and a desktop call to action that reads 'Check Desktop availability' while Desktop is Coming soon (apps/web/features/marketing/components/MarketingLanding.tsx hero ctas; apps/web/lib/surface-status.ts surfaceCta)",
-                "Header signed out: 'Sign in', 'Try chat', 'Contact sales'; signed in: 'Open chat' (apps/web/features/marketing/components/system/MarketingHeader.tsx:62-75)",
+                "Header signed out: 'Sign in', 'Try chat', 'Contact sales'; signed in: 'Open chat' (apps/web/features/site/components/SiteHeader.tsx:49-65)",
                 "/agi-work buttons: 'Open <Work name>' to /login?redirectTo=%2Fagi-work, and a secondary button to /tasks (apps/web/app/agi-work/page.tsx:72-76)",
                 "/agi-code buttons: 'See the CLI', 'See the VS Code extension', and the VS Code surface call to action, which is 'Get notified' (/download#notify) while VS Code is Coming soon (apps/web/app/agi-code/page.tsx; apps/web/lib/surface-status.ts)"
               ],
@@ -192,8 +192,8 @@
               },
               {
                 "kind": "component",
-                "name": "MarketingHeader",
-                "path": "apps/web/features/marketing/components/system/MarketingHeader.tsx",
+                "name": "SiteHeader",
+                "path": "apps/web/features/site/components/SiteHeader.tsx",
                 "role": "Sign in, Try chat, Open chat buttons"
               },
               {

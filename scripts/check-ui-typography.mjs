@@ -76,14 +76,15 @@ export function readingSystemFailures(repoRoot) {
   const store = read(repoRoot, SETTINGS_STORE_PATH);
   const failures = [];
 
-  const literalMeasure = /max-width:\s*\d+(?:\.\d+)?ch/.test(globals);
-  const tokenMeasure =
-    /max-width:\s*var\(--measure-prose\)/.test(globals) &&
-    /--measure-prose:\s*\d+(?:\.\d+)?ch/.test(foundation);
-  if (!literalMeasure && !tokenMeasure) {
+  // The rule every message row is laid out in. A measure anywhere else in the file proves nothing.
+  const column = /\.message-inner\s*\{([^}]*)\}/.exec(globals)?.[1] ?? '';
+  if (!/\bmax-w-(?:xs|sm|md|lg|xl|[23]xl|reading)\b/.test(column)) {
     failures.push(
-      `${GLOBALS_PATH}: the reading column declares no measure in ch, so a long answer runs the full window width`,
+      `${GLOBALS_PATH}: the chat's reading column (.message-inner) declares no width limit, so a long answer runs the full window width`,
     );
+  }
+  if (!/--measure-prose:\s*\d+(?:\.\d+)?ch/.test(foundation)) {
+    failures.push(`${FOUNDATION_TOKENS_PATH}: --measure-prose is not a measure in ch`);
   }
 
   const sans = /--chat-font-sans:\s*([^;]+);/.exec(chat);

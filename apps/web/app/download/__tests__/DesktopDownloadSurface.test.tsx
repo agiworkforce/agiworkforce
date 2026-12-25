@@ -14,9 +14,6 @@ vi.mock('@clerk/nextjs', () => ({
   useUser: () => ({ user: null, isLoaded: true }),
   useClerk: () => ({ signOut: vi.fn() }),
 }));
-vi.mock('@/features/marketing/components/Reveal', () => ({
-  Reveal: ({ children }: { children: React.ReactNode }) => children,
-}));
 
 import { WEB_ENTRY_HREF } from '@/features/marketing/components/system/nav';
 import { DesktopDownloadAvailability } from '../DesktopDownloadAvailability';

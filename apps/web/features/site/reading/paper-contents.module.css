@@ -40,7 +40,7 @@
 /* Where the list runs on below its box, its last lines fade; at the end they do not. */
 @supports (animation-timeline: scroll(self)) {
   .panel ol {
-    mask-image: linear-gradient(to bottom, #000 calc(100% - var(--fade)), transparent);
+    mask-image: linear-gradient(to bottom, black calc(100% - var(--fade)), transparent);
     animation: contents-end linear both;
     animation-timeline: scroll(self);
   }

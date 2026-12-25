@@ -1,8 +1,5 @@
 import { expect, test } from '@playwright/test';
 
-const APPROVED_HERO_FADE =
-  /^linear-gradient\(rgb\(\d+, \d+, \d+\) 58%, rgba\(\d+, \d+, \d+, 0\) 100%\)$/u;
-
 const routes = [
   '/vscode-extension',
   '/features/agents',
@@ -43,7 +40,6 @@ for (const profile of [
               viewport: innerWidth,
               mask: getComputedStyle(element).maskImage,
               scaledPreview: element.classList.contains('agi-app'),
-              heroPreview: element.closest('.agi-lp-hero-stage, .agi-ds-pagehead-split') !== null,
               height: box.height,
               geometry: element.getAttribute('data-geometry'),
             };
@@ -61,9 +57,7 @@ for (const profile of [
             Math.abs(frame.width / frame.height - designWidth! / designHeight!),
             frame.label ?? route,
           ).toBeLessThan(0.01);
-          if (frame.heroPreview && profile.width > 900)
-            expect(frame.mask, frame.label ?? route).toMatch(APPROVED_HERO_FADE);
-          else expect(frame.mask, frame.label ?? route).toBe('none');
+          expect(frame.mask, frame.label ?? route).toBe('none');
         }
         const composerOverflow = await page
           .locator('main .agi-app-composer')

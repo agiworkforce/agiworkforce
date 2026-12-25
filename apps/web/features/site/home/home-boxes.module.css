@@ -111,7 +111,7 @@
   font-size: 0.875rem;
 }
 
-[data-site] .appList svg {
+[data-site] .appList :global(.s-chip) svg {
   inline-size: 1.125rem;
   block-size: 1.125rem;
 }
@@ -165,7 +165,7 @@
   display: flex;
   gap: 0.3125rem;
   overflow: clip;
-  mask-image: linear-gradient(to left, transparent, #000 2.5rem);
+  mask-image: linear-gradient(to left, transparent, black 2.5rem);
 }
 
 [data-site] .tools :global(.s-chip) {
@@ -213,7 +213,7 @@
     max-block-size: 20rem;
   }
 
-  .tools > :nth-child(n + 2) {
+  [data-site] .tools > :nth-child(n + 2) {
     display: none;
   }
 

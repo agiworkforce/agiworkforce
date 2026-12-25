@@ -8,9 +8,6 @@ vi.mock('next/navigation', () => ({
   },
 }));
 vi.mock('@shared/components/agi/AgiMark', () => ({ AgiMark: () => null }));
-vi.mock('@/features/marketing/components/MarketingFooter', () => ({
-  MarketingFooter: () => null,
-}));
 
 import { supportCollectionIndex } from '../collections';
 import HelpCollectionPage from '../collections/[id]/page';

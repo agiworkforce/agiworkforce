@@ -845,7 +845,7 @@ describe('WCAG 2.1 AA contrast ratios · large text and graphics (>= 3:1)', () =
   }
 });
 
-describe('the marketing design-system palette clears AA in both themes', () => {
+describe('the [data-design] palette clears AA in both themes', () => {
   const designBlock = (selector: string, mustDeclare: string): string => {
     for (
       let at = globalsCss.indexOf(selector);
@@ -875,38 +875,7 @@ describe('the marketing design-system palette clears AA in both themes', () => {
   };
 
   const GROUNDS = ['--agi-ground', '--agi-ground-2', '--agi-ground-3'] as const;
-  const TEXTS = ['--agi-ink', '--agi-ink-2', '--agi-ink-3', '--agi-accent-text'] as const;
-  const LANES = ['local', 'byok', 'cloud'] as const;
-
-  const FLAGSHIP_THEMES = THEMES;
-
-  it('the landing inherits the public palette without a route-specific accent override', () => {
-    expect(globalsCss).not.toMatch(/body:has\(\[data-public-palette='flagship'\]\)/);
-  });
-
-  for (const [theme, block] of Object.entries(FLAGSHIP_THEMES)) {
-    for (const name of GROUNDS) {
-      for (const text of TEXTS) {
-        it(`landing ${theme}: ${text} on ${name} >= 4.5:1`, () => {
-          expect(
-            contrastRatio(colorToken(block, text), colorToken(block, name)),
-          ).toBeGreaterThanOrEqual(WCAG_AA_NORMAL);
-        });
-      }
-    }
-
-    it(`landing ${theme}: the primary CTA draws --agi-ground on --agi-ink at >= 4.5:1`, () => {
-      expect(
-        contrastRatio(colorToken(block, '--agi-ground'), colorToken(block, '--agi-ink')),
-      ).toBeGreaterThanOrEqual(WCAG_AA_NORMAL);
-    });
-
-    it(`landing ${theme}: --agi-amber on the --agi-ink fill stays below AA`, () => {
-      expect(
-        contrastRatio(colorToken(block, '--agi-amber'), colorToken(block, '--agi-ink')),
-      ).toBeLessThan(WCAG_AA_NORMAL);
-    });
-  }
+  const TEXTS = ['--agi-ink', '--agi-ink-2', '--agi-ink-3'] as const;
 
   for (const [theme, block] of Object.entries(THEMES)) {
     const ground = colorToken(block, '--agi-ground');
@@ -922,41 +891,11 @@ describe('the marketing design-system palette clears AA in both themes', () => {
           );
         });
       }
-
-      for (const lane of LANES) {
-        it(`${theme}: --agi-lane-${lane}-text on ${name} >= 4.5:1`, () => {
-          expect(
-            contrastRatio(colorToken(block, `--agi-lane-${lane}-text`), surface),
-          ).toBeGreaterThanOrEqual(WCAG_AA_NORMAL);
-        });
-      }
     }
 
     it(`${theme}: the primary CTA draws --agi-ground on --agi-ink at >= 4.5:1`, () => {
       expect(contrastRatio(ground, ink)).toBeGreaterThanOrEqual(WCAG_AA_NORMAL);
     });
-
-    for (const fill of ['--agi-accent', '--agi-accent-hover'] as const) {
-      it(`${theme}: --agi-accent-ink on ${fill} >= 4.5:1`, () => {
-        expect(
-          contrastRatio(colorToken(block, '--agi-accent-ink'), colorToken(block, fill)),
-        ).toBeGreaterThanOrEqual(WCAG_AA_NORMAL);
-      });
-    }
-
-    for (const lane of LANES) {
-      const fill = colorToken(block, `--agi-lane-${lane}`);
-
-      it(`${theme}: --agi-lane-${lane}-on-primary on --agi-lane-${lane} >= 4.5:1`, () => {
-        expect(
-          contrastRatio(colorToken(block, `--agi-lane-${lane}-on-primary`), fill),
-        ).toBeGreaterThanOrEqual(WCAG_AA_NORMAL);
-      });
-
-      it(`${theme}: the --agi-lane-${lane} mark stays visible on --agi-ground (>= 3:1)`, () => {
-        expect(contrastRatio(fill, ground)).toBeGreaterThanOrEqual(WCAG_AA_LARGE);
-      });
-    }
 
     for (const name of GROUNDS) {
       it(`${theme}: --agi-choice reads as text on ${name} (>= 4.5:1)`, () => {
@@ -973,23 +912,7 @@ describe('the marketing design-system palette clears AA in both themes', () => {
     });
   }
 
-  for (const ground of ['--agi-slab', '--agi-slab-2', '--agi-slab-3'] as const) {
-    for (const text of [
-      '--agi-slab-ink',
-      '--agi-slab-ink-2',
-      '--agi-slab-ink-3',
-      '--agi-slab-choice',
-    ] as const) {
-      it(`the black band: ${text} on ${ground} >= 4.5:1 in both themes`, () => {
-        expect(
-          contrastRatio(colorToken(BASE, text), colorToken(BASE, ground)),
-        ).toBeGreaterThanOrEqual(WCAG_AA_NORMAL);
-        expect(THEMES.light).not.toContain(`${text}:`);
-      });
-    }
-  }
-
-  it('light: public pages sit on white, with neutral near-white panels', () => {
+  it('light: a page sits on white, with neutral near-white panels', () => {
     expect(colorToken(THEMES.light, '--agi-ground')).toBe('#ffffff');
     expect(colorToken(THEMES.light, '--agi-card')).toBe('#ffffff');
     for (const name of ['--agi-ground-2', '--agi-ground-3'] as const) {
@@ -1005,20 +928,6 @@ describe('the marketing design-system palette clears AA in both themes', () => {
     expect(token(BASE, '--agi-button-ink')).toBe('var(--agi-ground)');
     expect(THEMES.light).not.toMatch(/--agi-button-(bg|ink)/);
   });
-
-  for (const [theme, block] of Object.entries(THEMES)) {
-    it(`${theme}: --agi-button-ink resolves to --agi-ground and clears AA on the --agi-ink fill`, () => {
-      expect(
-        contrastRatio(colorToken(block, '--agi-ground'), colorToken(block, '--agi-ink')),
-      ).toBeGreaterThanOrEqual(WCAG_AA_NORMAL);
-    });
-
-    it(`${theme}: --agi-amber on the --agi-ink fill stays below AA, so the accent cannot label the selected toggle`, () => {
-      expect(
-        contrastRatio(colorToken(block, '--agi-amber'), colorToken(block, '--agi-ink')),
-      ).toBeLessThan(WCAG_AA_NORMAL);
-    });
-  }
 });
 
 describe('contrastRatio utility', () => {

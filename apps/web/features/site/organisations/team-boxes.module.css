@@ -159,7 +159,7 @@
 }
 
 @media (min-width: 64rem) {
-  [data-site] .keys {
+  [data-site] .keys:global(.s-box) {
     flex-direction: row;
     align-items: stretch;
   }

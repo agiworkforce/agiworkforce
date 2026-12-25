@@ -74,7 +74,7 @@
   padding-block-end: var(--s-beat);
 }
 
-.extendBoxes .cell {
+[data-site] .extendBoxes .cell {
   background: var(--s-card);
 }
 

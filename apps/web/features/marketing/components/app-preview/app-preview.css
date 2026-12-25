@@ -153,12 +153,6 @@ html[data-theme='light']
   padding-inline: calc(var(--u) * 4);
 }
 
-:is([data-design='agi'], [data-site]) .agi-app-wordmark {
-  font-family: var(--font-newsreader), Georgia, serif;
-  font-size: calc(var(--u) * 15);
-  font-weight: 500;
-}
-
 :is([data-design='agi'], [data-site]) .agi-app-controls {
   display: flex;
   align-items: center;
@@ -1321,59 +1315,4 @@ html[data-theme='light']
   gap: calc(var(--u) * 7);
   font-weight: 500;
   color: var(--chat-text-primary);
-}
-
-:is([data-design='agi'], [data-site]) .agi-surface .agi-fl-hero:has(.agi-fl-hero-visual .agi-app) {
-  border-block-end: 0;
-}
-
-:is([data-design='agi'], [data-site])
-  .agi-fl-devband-visual
-  figure.agi-dev.agi-app--editor[data-device][data-geometry] {
-  aspect-ratio: calc(var(--app-w)) / calc(var(--app-h) * 0.64);
-  overflow: hidden;
-}
-
-:is([data-design='agi'], [data-site])
-  .agi-fl-surface-visual
-  figure.agi-dev.agi-app[data-device][data-geometry],
-:is([data-design='agi'], [data-site])
-  .agi-fl-devband-visual
-  figure.agi-dev.agi-app[data-device][data-geometry] {
-  -webkit-mask-image: linear-gradient(to bottom, currentColor 58%, transparent 100%);
-  mask-image: linear-gradient(to bottom, currentColor 58%, transparent 100%);
-}
-
-:is([data-design='agi'], [data-site]) .agi-ds-pagehead:has(.agi-ds-pagehead-split .agi-app) + *,
-:is([data-design='agi'], [data-site]) .agi-lp-hero:has(.agi-lp-hero-stage .agi-app) + * {
-  border-block-start: 0;
-}
-
-@media (min-width: 901px) {
-  :is([data-design='agi'], [data-site])
-    .agi-surface
-    .agi-fl-hero:has(.agi-fl-hero-visual .agi-app)
-    .agi-fl-hero-split {
-    padding-block-end: 0;
-  }
-
-  :is([data-design='agi'], [data-site]) .agi-lp-hero:has(.agi-lp-hero-stage .agi-app),
-  :is([data-design='agi'], [data-site]) .agi-ds-pagehead:has(.agi-ds-pagehead-split .agi-app) {
-    padding-block-end: 0;
-  }
-
-  :is([data-design='agi'], [data-site])
-    .agi-surface
-    .agi-fl-hero-visual
-    figure.agi-dev.agi-app[data-device][data-geometry],
-  :is([data-design='agi'], [data-site])
-    .agi-lp-hero-stage
-    figure.agi-dev.agi-app[data-device][data-geometry],
-  :is([data-design='agi'], [data-site])
-    .agi-ds-pagehead-split
-    figure.agi-dev.agi-app[data-device][data-geometry] {
-    max-inline-size: calc(var(--app-w) * 1px);
-    -webkit-mask-image: linear-gradient(to bottom, currentColor 58%, transparent 100%);
-    mask-image: linear-gradient(to bottom, currentColor 58%, transparent 100%);
-  }
 }

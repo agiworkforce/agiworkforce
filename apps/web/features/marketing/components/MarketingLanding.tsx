@@ -22,7 +22,6 @@ import {
   ResearchScenePreview,
 } from '@/features/marketing/components/app-preview/ScenePreviews';
 import { AgentRunScenePreview } from '@/features/marketing/components/app-preview/WorkScenePreviews';
-import { ROUTES } from '@/features/marketing/components/landing/landing-content';
 import { WEB_ENTRY_HREF } from '@/features/marketing/components/system/nav';
 import { Reveal } from '@/features/site/components/Reveal';
 import { Squares } from '@/features/site/components/Squares';
@@ -38,6 +37,7 @@ import { ModelRibbon } from '@/features/site/home/ModelRibbon';
 import { HomePlans } from '@/features/site/home/HomePlans';
 import { HOME_PLANS } from '@/features/site/home/plan-cards';
 import { RouteBench } from '@/features/site/home/RouteBench';
+import { ROUTE_ROWS } from '@/features/site/home/route-rows';
 import { SurfaceStage } from '@/features/site/home/SurfaceStage';
 import boxes from '@/features/site/home/home-boxes.module.css';
 import styles from '@/features/site/home/home.module.css';
@@ -127,7 +127,7 @@ const INDEX: readonly IndexedModel[] = CATALOG.map(({ group, model }) => ({
 const { free, team, team_premium: teamPremium } = BILLING_PLAN_PRICING;
 
 const receiptFor = (lane: number) =>
-  ROUTES.rows.map((row) => ({ label: row.label, value: row.values[lane] ?? '' }));
+  ROUTE_ROWS.map((row) => ({ label: row.label, value: row.values[lane] ?? '' }));
 
 const QUESTIONS: readonly HomeQuestion[] = [
   {

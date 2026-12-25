@@ -3591,7 +3591,7 @@
 {"id": "file:packages/contracts/types/src/product-routes.ts", "type": "file", "title": "packages/contracts/types/src/product-routes.ts", "path": "packages/contracts/types/src/product-routes.ts"}
 {"id": "file:apps/web/app/page.tsx", "type": "file", "title": "apps/web/app/page.tsx", "path": "apps/web/app/page.tsx"}
 {"id": "file:apps/web/features/marketing/components/MarketingLanding.tsx", "type": "file", "title": "apps/web/features/marketing/components/MarketingLanding.tsx", "path": "apps/web/features/marketing/components/MarketingLanding.tsx"}
-{"id": "file:apps/web/features/marketing/components/system/MarketingHeader.tsx", "type": "file", "title": "apps/web/features/marketing/components/system/MarketingHeader.tsx", "path": "apps/web/features/marketing/components/system/MarketingHeader.tsx"}
+{"id": "file:apps/web/features/site/components/SiteHeader.tsx", "type": "file", "title": "apps/web/features/site/components/SiteHeader.tsx", "path": "apps/web/features/site/components/SiteHeader.tsx"}
 {"id": "file:apps/web/shared/components/layout/Header.tsx", "type": "file", "title": "apps/web/shared/components/layout/Header.tsx", "path": "apps/web/shared/components/layout/Header.tsx"}
 {"id": "file:apps/web/features/marketing/components/system/nav.ts", "type": "file", "title": "apps/web/features/marketing/components/system/nav.ts", "path": "apps/web/features/marketing/components/system/nav.ts"}
 {"id": "file:apps/web/app/agi-work/page.tsx", "type": "file", "title": "apps/web/app/agi-work/page.tsx", "path": "apps/web/app/agi-work/page.tsx"}
@@ -14299,7 +14299,7 @@
 {"id": "table:audit_events", "type": "table", "title": "", "path": ""}
 {"id": "F101-03", "type": "feature", "title": "Plan, capability, model and policy decisions", "path": "20-features/101-shared-package-boundaries/F101-03-plan-capability-model-and-policy-decisions.md"}
 {"id": "file:scripts/check-entitlement-entry-point.mjs", "type": "file", "title": "scripts/check-entitlement-entry-point.mjs", "path": "scripts/check-entitlement-entry-point.mjs"}
-{"id": "file:apps/web/features/marketing/components/RouteFlow.tsx", "type": "file", "title": "apps/web/features/marketing/components/RouteFlow.tsx", "path": "apps/web/features/marketing/components/RouteFlow.tsx"}
+{"id": "file:apps/web/app/providers/page.tsx", "type": "file", "title": "apps/web/app/providers/page.tsx", "path": "apps/web/app/providers/page.tsx"}
 {"id": "file:apps/web/features/marketing/components/LandingSections.tsx", "type": "file", "title": "apps/web/features/marketing/components/LandingSections.tsx", "path": "apps/web/features/marketing/components/LandingSections.tsx"}
 {"id": "file:scripts/check-capability-consumption.mjs", "type": "file", "title": "scripts/check-capability-consumption.mjs", "path": "scripts/check-capability-consumption.mjs"}
 {"id": "file:scripts/config/workspace-policy-enforcement-baseline.json", "type": "file", "title": "scripts/config/workspace-policy-enforcement-baseline.json", "path": "scripts/config/workspace-policy-enforcement-baseline.json"}

@@ -99,7 +99,8 @@
   inset-block-start: 100%;
   inset-inline: 0;
   padding-block-start: 0.5rem;
-  filter: drop-shadow(0 0 0.5px rgb(17 24 39 / 0.35)) drop-shadow(0 24px 32px rgb(17 24 39 / 0.12));
+  filter: drop-shadow(0 0 0.5px color-mix(in srgb, var(--c-near-black) 35%, transparent))
+    drop-shadow(0 24px 32px color-mix(in srgb, var(--c-near-black) 12%, transparent));
   pointer-events: none;
 }
 

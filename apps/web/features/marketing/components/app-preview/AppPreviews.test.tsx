@@ -8,37 +8,30 @@ import { GREETING_TIME_BANDS, resolveGreetingHeadline } from '@agiworkforce/util
 import { CLI_LOCAL_RUNTIMES } from '@/lib/marketing-constants';
 import { APP_NAV_DESTINATIONS } from '@/shared/components/layout/app-nav-items';
 import {
-  ChromeWindow,
-  DesktopWindow,
-  EditorWindow,
-  PhoneDevice,
-  SidePanelCard,
-  TerminalWindow,
-  WebWindow,
-} from './DeviceMockups';
-import {
+  ChromeAppPreview,
   DesktopAppPreview,
+  EditorAppPreview,
   PhoneAppPreview,
   PREVIEW_GEOMETRY,
+  SidePanelPreview,
+  TerminalAppPreview,
+  WebAppPreview,
   type PreviewKind,
-} from './app-preview/AppPreviews';
-import { ProductFrame, type ProductFrameVariant } from './ProductFrame';
-import { HeroAppWindow } from './HeroAppWindow';
-import { ChromeMockup, MobileMockup, VSCodeMockup } from './SurfaceMockups';
+} from './AppPreviews';
 
 const CLOUD = PRIVACY_MODE_DISPLAY.managed.label;
 
-const repoRoot = resolve(__dirname, '../../../../..');
+const repoRoot = resolve(__dirname, '../../../../../..');
 const readSource = (path: string) => readFileSync(resolve(repoRoot, path), 'utf8');
 
 const previews: Array<[PreviewKind, () => React.ReactElement]> = [
-  ['desktop', () => <DesktopWindow />],
-  ['web', () => <WebWindow />],
-  ['chrome', () => <ChromeWindow />],
-  ['panel', () => <SidePanelCard />],
-  ['editor', () => <EditorWindow />],
-  ['terminal', () => <TerminalWindow />],
-  ['phone', () => <PhoneDevice />],
+  ['desktop', () => <DesktopAppPreview />],
+  ['web', () => <WebAppPreview />],
+  ['chrome', () => <ChromeAppPreview />],
+  ['panel', () => <SidePanelPreview />],
+  ['editor', () => <EditorAppPreview />],
+  ['terminal', () => <TerminalAppPreview />],
+  ['phone', () => <PhoneAppPreview />],
 ];
 
 function previewRoot(container: HTMLElement): HTMLElement {
@@ -81,9 +74,9 @@ describe('every device preview is a scaled, passive picture of the product', () 
 
   it('owner-supplied class names reach the root', () => {
     for (const element of [
-      <WebWindow key="w" className="owner-slot" />,
-      <PhoneDevice key="p" className="owner-slot" />,
-      <TerminalWindow key="t" className="owner-slot" />,
+      <WebAppPreview key="w" className="owner-slot" />,
+      <PhoneAppPreview key="p" className="owner-slot" />,
+      <TerminalAppPreview key="t" className="owner-slot" />,
     ]) {
       expect(previewRoot(render(element).container)).toHaveClass('owner-slot');
     }
@@ -96,8 +89,8 @@ describe('Web and Desktop share the real app shell', () => {
   ).map((item) => item.label);
 
   it.each([
-    ['web', <WebWindow key="web" />],
-    ['desktop', <DesktopWindow key="desktop" />],
+    ['web', <WebAppPreview key="web" />],
+    ['desktop', <DesktopAppPreview key="desktop" />],
   ] as const)('%s lists the navigation the signed-in app defines', (_name, element) => {
     const { container } = render(element);
     expect(destinations.length).toBeGreaterThan(3);
@@ -110,8 +103,8 @@ describe('Web and Desktop share the real app shell', () => {
   });
 
   it.each([
-    ['web', <WebWindow key="web" />],
-    ['desktop', <DesktopWindow key="desktop" />],
+    ['web', <WebAppPreview key="web" />],
+    ['desktop', <DesktopAppPreview key="desktop" />],
   ] as const)('%s composer matches the real control order and wording', (_name, element) => {
     const { container } = render(element);
     const composer = container.querySelector('.agi-app-composer');
@@ -137,8 +130,8 @@ describe('Web and Desktop share the real app shell', () => {
   });
 
   it.each([
-    ['web', <WebWindow key="web" view="new-chat" />],
-    ['desktop', <DesktopWindow key="desktop" view="new-chat" />],
+    ['web', <WebAppPreview key="web" view="new-chat" />],
+    ['desktop', <DesktopAppPreview key="desktop" view="new-chat" />],
   ] as const)(
     '%s new chat shows the greeting over the empty-chat placeholder',
     (_name, element) => {
@@ -157,29 +150,21 @@ describe('Web and Desktop share the real app shell', () => {
   });
 
   it('Web sits in a browser window and Desktop in a Mac window', () => {
-    const web = render(<WebWindow />).container;
-    const desktop = render(<DesktopWindow />).container;
+    const web = render(<WebAppPreview />).container;
+    const desktop = render(<DesktopAppPreview />).container;
     expect(web.querySelector('.agi-app-url')?.textContent).toBe('agiworkforce.com/chat');
     expect(desktop.querySelector('.agi-app-url')).toBeNull();
     expect(desktop.querySelector('.agi-app-side > .agi-app-lights')).not.toBeNull();
-  });
-
-  it('HeroAppWindow and ProductFrame web render identical markup', () => {
-    const hero = render(<HeroAppWindow />).container.innerHTML;
-    const frame = render(<ProductFrame variant="web" title="agiworkforce.com/chat" badge="Web" />)
-      .container.innerHTML;
-    expect(hero).toBe(frame);
   });
 });
 
 describe('cloud-only surfaces never show a Local or own-key route', () => {
   const cloudSurfaces: Array<[string, () => React.ReactElement]> = [
-    ['DesktopWindow', () => <DesktopWindow />],
-    ['ProductFrame desktop', () => <ProductFrame variant="desktop" title="AGI Desktop" />],
-    ['WebWindow', () => <WebWindow />],
-    ['ChromeWindow', () => <ChromeWindow />],
-    ['SidePanelCard', () => <SidePanelCard />],
-    ['EditorWindow', () => <EditorWindow />],
+    ['DesktopAppPreview', () => <DesktopAppPreview />],
+    ['WebAppPreview', () => <WebAppPreview />],
+    ['ChromeAppPreview', () => <ChromeAppPreview />],
+    ['SidePanelPreview', () => <SidePanelPreview />],
+    ['EditorAppPreview', () => <EditorAppPreview />],
   ];
 
   it.each(cloudSurfaces)('%s contains no Local, BYOK or own-key wording', (_name, make) => {
@@ -188,8 +173,8 @@ describe('cloud-only surfaces never show a Local or own-key route', () => {
   });
 
   it.each([
-    ['web', () => <WebWindow view="new-chat" />],
-    ['desktop', () => <DesktopWindow view="new-chat" />],
+    ['web', () => <WebAppPreview view="new-chat" />],
+    ['desktop', () => <DesktopAppPreview view="new-chat" />],
   ])('the %s new chat view draws the real greeting over the composer and no thread', (_k, make) => {
     const root = render(make()).container;
     const main = root.querySelector('.agi-app-main[data-view="new-chat"]');
@@ -213,7 +198,7 @@ describe('cloud-only surfaces never show a Local or own-key route', () => {
   });
 
   it('the Local and Cloud switch is drawn only when a caller asks for it', () => {
-    expect(render(<DesktopWindow />).container.querySelector('.agi-app-modeswitch')).toBeNull();
+    expect(render(<DesktopAppPreview />).container.querySelector('.agi-app-modeswitch')).toBeNull();
     const withSwitch = render(<DesktopAppPreview modeSwitch />).container;
     expect(
       Array.from(withSwitch.querySelectorAll('.agi-app-modeswitch > span'), (item) => [
@@ -238,19 +223,12 @@ describe('cloud-only surfaces never show a Local or own-key route', () => {
   ])('%s still contains %s', (path, needle) => {
     expect(readSource(path)).toContain(needle);
   });
-
-  it('rejects routeMode on non-terminal frames at the type level', () => {
-    // @ts-expect-error routeMode is only valid for the terminal variant
-    const frame = <ProductFrame variant="desktop" title="T" routeMode="local" />;
-    expect(frame).toBeTruthy();
-  });
 });
 
 describe('Chrome side panel', () => {
   it.each([
-    ['in the browser window', <ChromeWindow key="c" />],
-    ['alone', <SidePanelCard key="p" />],
-    ['through the landing facade', <ChromeMockup key="m" />],
+    ['in the browser window', <ChromeAppPreview key="c" />],
+    ['alone', <SidePanelPreview key="p" />],
   ] as const)('%s shows the real empty state and composer', (_name, element) => {
     const { container } = render(element);
     const panel = container.querySelector('.agi-app-panel');
@@ -271,11 +249,8 @@ describe('Chrome side panel', () => {
 });
 
 describe('VS Code view', () => {
-  it.each([
-    ['direct', <EditorWindow key="e" />],
-    ['through the landing facade', <VSCodeMockup key="m" />],
-  ] as const)('%s shows the real header, approval card and composer', (_name, element) => {
-    const { container } = render(element);
+  it('shows the real header, approval card and composer', () => {
+    const { container } = render(<EditorAppPreview />);
     expect(container.querySelector('.agi-app-view-head .agi-app-mark')).not.toBeNull();
     expect(container.querySelector('.agi-app-view-head .agi-app-pill')?.textContent).toBe(CLOUD);
     expect(container.querySelector('.agi-app-approval-title')?.textContent).toBe('Approval needed');
@@ -324,7 +299,7 @@ describe('CLI terminal', () => {
   ] as const)(
     '%s sessions show the access label the preview takes from the registry',
     (routeMode, label, local) => {
-      const { container } = render(<TerminalWindow routeMode={routeMode} />);
+      const { container } = render(<TerminalAppPreview routeMode={routeMode} />);
       expect(container.querySelector('.agi-app-tui')).toHaveAttribute('data-access', routeMode);
       expect(container.querySelector('.agi-app-tui-status em')?.textContent).toBe(`◉ ${label}`);
       const head = container.querySelector('.agi-app-tui-head')?.textContent ?? '';
@@ -335,7 +310,7 @@ describe('CLI terminal', () => {
   );
 
   it('shows the approval box with the choices the CLI offers', () => {
-    const { container } = render(<TerminalWindow />);
+    const { container } = render(<TerminalAppPreview />);
     const box = container.querySelector('.agi-app-tui-box');
     expect(box).toHaveAttribute('data-title', 'Tool Approval');
     expect(box?.textContent).toContain('Allow write_file to modify:');
@@ -360,7 +335,7 @@ describe('CLI terminal', () => {
   });
 
   it('shows workspace changes the way the CLI workspace pane prints them', () => {
-    const { container } = render(<TerminalWindow view="changes" />);
+    const { container } = render(<TerminalAppPreview view="changes" />);
     const box = container.querySelector('.agi-app-tui-box');
     expect(box).toHaveAttribute('data-title', 'Workspace · changes since the last commit');
     expect(container.querySelector('.agi-app-tui-choices')).toBeNull();
@@ -395,31 +370,11 @@ describe('CLI terminal', () => {
     expect(model).toContain('"{}  {}  +{} -{}{suffix}"');
     expect(model).toContain("FileChangeKind::Modified => 'M'");
   });
-
-  it('every ProductFrame variant keeps the authored-example label', () => {
-    for (const variant of ['desktop', 'web', 'browser', 'editor', 'terminal', 'phone'] as const) {
-      const { container, unmount } = render(<ProductFrame variant={variant} title="AGI Mobile" />);
-      expect(container.querySelector('figure')?.getAttribute('aria-label'), variant).toMatch(
-        /^Authored example of /,
-      );
-      unmount();
-    }
-  });
-
-  it('ProductFrame passes the terminal route through', () => {
-    const terminal = render(<ProductFrame variant="terminal" title="agi" routeMode="byok" />);
-    expect(terminal.container.textContent).toContain('Your key');
-    expect(terminal.container.textContent).not.toContain('◉ Local');
-  });
 });
 
 describe('Mobile', () => {
-  it.each([
-    ['direct', <PhoneDevice key="p" />],
-    ['through the landing facade', <MobileMockup key="m" />],
-    ['through ProductFrame', <ProductFrame key="f" variant="phone" title="AGI Mobile" />],
-  ] as const)('%s shows the home screen only', (_name, element) => {
-    const { container } = render(element);
+  it('shows the home screen only', () => {
+    const { container } = render(<PhoneAppPreview />);
     expect(container.querySelector('.agi-app-phone-title.agi-app-mark')).not.toBeNull();
     expect(
       Array.from(container.querySelectorAll('.agi-app-phone-mode > span'), (item) => [
@@ -469,37 +424,5 @@ describe('Mobile', () => {
     expect(readSource('apps/mobile/src/features/chat/components/ChatInput.tsx')).toContain(
       "? 'Type or hold to talk'",
     );
-  });
-});
-
-describe('ProductFrame facade', () => {
-  const variants: Array<[ProductFrameVariant, PreviewKind]> = [
-    ['desktop', 'desktop'],
-    ['web', 'web'],
-    ['terminal', 'terminal'],
-    ['phone', 'phone'],
-    ['browser', 'panel'],
-    ['editor', 'editor'],
-  ];
-
-  it.each(variants)('variant %s renders the %s preview', (variant, kind) => {
-    const { container } = render(<ProductFrame variant={variant} title="T" badge="B" />);
-    expect(previewRoot(container)).toHaveAttribute('data-device', kind);
-  });
-
-  it('renders a real screenshot inside the shared chrome when image is provided', () => {
-    const { container } = render(
-      <ProductFrame
-        variant="terminal"
-        title="agi · zsh"
-        image={{ src: '/logo-512.png', width: 2940, height: 1414, alt: 'CLI' }}
-      />,
-    );
-    const figure = container.querySelector('figure.agi-dev.agi-app');
-    expect(figure?.className).toContain('agi-dev--image');
-    expect(figure?.getAttribute('data-geometry')).toBe('2940x1414');
-    expect(container.querySelector('img.agi-work-image')?.getAttribute('alt')).toBe('CLI');
-    expect(container.querySelector('.agi-app-titletext')?.textContent).toBe('agi · zsh');
-    expect(container.querySelector('.agi-app-titlebar')?.getAttribute('aria-hidden')).toBe('true');
   });
 });

@@ -37,10 +37,6 @@ vi.mock('@shared/components/layout/Header', () => ({
   Header: () => <header>Header</header>,
 }));
 
-vi.mock('@/features/marketing/components/MarketingFooter', () => ({
-  MarketingFooter: () => <footer>Footer</footer>,
-}));
-
 describe('/slack/link page', () => {
   beforeEach(() => {
     userState.isLoaded = true;

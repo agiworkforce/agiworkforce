@@ -57,7 +57,7 @@
 [data-site] .providers label:has(:checked) {
   box-shadow:
     0 0 0 1.5px var(--s-ink),
-    0 6px 14px -8px rgb(17 24 39 / 0.3);
+    0 6px 14px -8px color-mix(in srgb, var(--c-near-black) 30%, transparent);
 }
 
 .providers label:has(:focus-visible) {

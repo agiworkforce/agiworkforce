@@ -30,10 +30,10 @@ export function ChatAnatomy({ notes, label }: { notes: readonly AnatomyNote[]; l
           </span>
           <span className={styles['shot']}>
             <svg viewBox="0 0 64 48">
-              <rect width="64" height="48" fill="#dbeafe" />
-              <circle cx="46" cy="14" r="6" fill="#f59e0b" />
-              <path d="M0 48 20 22l13 15 9-9 22 20z" fill="#2563eb" />
-              <path d="M0 48 14 34l10 14z" fill="#1e3a8a" />
+              <rect width="64" height="48" fill="var(--art-photo-sky)" />
+              <circle cx="46" cy="14" r="6" fill="var(--art-photo-sun)" />
+              <path d="M0 48 20 22l13 15 9-9 22 20z" fill="var(--art-photo-hill)" />
+              <path d="M0 48 14 34l10 14z" fill="var(--art-photo-hill-far)" />
             </svg>
           </span>
         </div>

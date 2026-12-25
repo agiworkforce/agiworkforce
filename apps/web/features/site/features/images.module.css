@@ -133,7 +133,7 @@
   aspect-ratio: 1;
   border: 2px dashed var(--c-white);
   border-radius: 50%;
-  background: rgb(37 99 235 / 0.28);
+  background: color-mix(in srgb, var(--c-blue) 28%, transparent);
   opacity: 0;
 }
 

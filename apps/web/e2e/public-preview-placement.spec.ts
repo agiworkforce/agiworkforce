@@ -1,6 +1,5 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import { PRODUCT_NAMES } from '@agiworkforce/types';
-import { PUBLIC_APPROVED_FADES } from './lib/public-mask-paint';
 
 type Device =
   | 'web'
@@ -13,13 +12,11 @@ type Device =
   | 'closeup'
   | 'step'
   | 'step-wide';
-type Fade = 'above-900' | 'never';
 type Owner = { labelledBy: string } | { link: string };
 type Caller = {
   owner: Owner;
   label: string;
   device: Device;
-  fade: Fade;
   count?: number;
   shownHeightShare?: number;
 };
@@ -37,7 +34,8 @@ const DESIGN_SIZE: Record<Device, readonly [number, number]> = {
   'step-wide': [880, 914],
 };
 const DISCLOSURE = /^Authored example of /u;
-const HERO_FADE_ABOVE_PX = 900;
+/** The window a visitor can type into, on the home page alone. */
+const WORKING_WINDOW = '[aria-label^="A working example of "]';
 const RATIO_TOLERANCE = 0.01;
 const RELAID_BELOW_PX = 832;
 const EDGE_TOLERANCE_PX = 0.5;
@@ -48,7 +46,6 @@ const DESKTOP = `Authored example of the ${PRODUCT_NAMES.desktop} app window`;
 const EDITOR = `Authored example of ${PRODUCT_NAMES.code} for VS Code`;
 const TERMINAL = `Authored example of the ${PRODUCT_NAMES.cli} in a terminal`;
 const APPROVAL = 'Authored example of a tool waiting for approval in a chat';
-const FILE_EDIT = 'Authored example of a file edit waiting for approval in a chat';
 const ARTIFACT = 'Authored example of an artifact open beside a chat';
 const PROJECT = 'Authored example of a project page with its settings open';
 const MEMORY = `Authored example of the Memory settings in ${PRODUCT_NAMES.chat}`;
@@ -69,14 +66,19 @@ const section = (labelledBy: string, label: string, device: Device = 'web'): Cal
   owner: { labelledBy },
   label,
   device,
-  fade: 'never',
 });
 const PLACEMENTS: Record<string, readonly Caller[]> = {
   // The other five apps wait behind their tabs; home-surface-explorer.spec.ts opens each one.
   '/': [
-    section('agi-home-apps-title', WEB),
-    section('agi-home-code-title', TERMINAL, 'terminal'),
-    section('agi-home-approvals-title', FILE_EDIT),
+    section('home-uses', WEB),
+    section('home-uses', RESEARCH),
+    section('home-uses', PROJECT),
+    section('home-uses', ARTIFACT),
+    section('home-uses', WORK_RUN),
+    section('home-uses', MEMORY),
+    section('home-apps', WEB),
+    // The other two routes wait behind their choices.
+    section('home-routes', TERMINAL, 'terminal'),
   ],
   // The hero is a browser whose other tabs wait closed; app-pages.spec.ts opens each one.
   '/web': [
@@ -125,7 +127,7 @@ const PLACEMENTS: Record<string, readonly Caller[]> = {
 
 const PROFILES = [
   { width: 390, theme: 'light' },
-  { width: HERO_FADE_ABOVE_PX, theme: 'dark' },
+  { width: 900, theme: 'dark' },
   { width: 1440, theme: 'dark' },
 ] as const;
 
@@ -175,13 +177,16 @@ for (const profile of PROFILES) {
         expect((await page.goto(route))?.status()).toBe(200);
         await page.evaluate(() => document.fonts.ready);
 
-        const drawn = page.getByRole('main').locator('figure.agi-app').filter({ visible: true });
+        const drawn = page
+          .getByRole('main')
+          .locator(`figure.agi-app:not(${WORKING_WINDOW})`)
+          .filter({ visible: true });
         await expect(drawn).toHaveCount(
           callers.reduce((total, caller) => total + (caller.count ?? 1), 0),
         );
         for (const label of await page
           .getByRole('main')
-          .locator('figure.agi-app')
+          .locator(`figure.agi-app:not(${WORKING_WINDOW})`)
           .evaluateAll((figures) => figures.map((figure) => figure.getAttribute('aria-label')))) {
           expect(label, `${route} labels every drawn preview as authored`).toMatch(DISCLOSURE);
         }
@@ -193,8 +198,8 @@ for (const profile of PROFILES) {
             .filter({ visible: true });
           await expect(figures, where).toHaveCount(caller.count ?? 1);
           const [designWidth, designHeight] = DESIGN_SIZE[caller.device];
-          const fades = caller.fade === 'above-900' && profile.width > HERO_FADE_ABOVE_PX;
           for (const figure of await figures.all()) {
+            await figure.scrollIntoViewIfNeeded();
             await expect(async () => {
               const preview = await readPreview(figure);
               expect(preview.device, where).toBe(caller.device);
@@ -221,13 +226,8 @@ for (const profile of PROFILES) {
                   where,
                 ).toBeLessThan(RATIO_TOLERANCE);
               }
-              if (fades) {
-                expect(preview.mask, where).toMatch(PUBLIC_APPROVED_FADES.figure.image);
-                expect(preview.webkitMask, where).toMatch(PUBLIC_APPROVED_FADES.figure.image);
-              } else {
-                expect(preview.mask, where).toBe('none');
-                expect(preview.webkitMask, where).toBe('none');
-              }
+              expect(preview.mask, where).toBe('none');
+              expect(preview.webkitMask, where).toBe('none');
             }).toPass({ timeout: SETTLE_TIMEOUT_MS });
           }
         }

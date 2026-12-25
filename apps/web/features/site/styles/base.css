@@ -59,34 +59,9 @@
   border-radius: var(--s-r-small);
 }
 
-/* A band that stays dark in both themes. Tokens are remapped, so parts inside need no second set. */
 [data-site] .s-coal {
-  --s-paper: var(--s-coal);
-  --s-mist: var(--s-coal-raised);
-  --s-cloud: var(--s-coal-raised);
-  --s-line: var(--s-coal-line);
-  --s-line-strong: var(--s-coal-line);
-  --s-ink: var(--s-on-coal);
-  --s-text: var(--s-on-coal-soft);
-  --s-soft: var(--s-on-coal-soft);
-  --s-card: var(--c-black-card);
-  --s-chip: var(--c-black-chip);
-  --s-tone: var(--c-medium-grey);
-  --s-danger: #fca5a5;
-  --s-link: color-mix(in srgb, var(--c-blue) 48%, var(--c-white));
-  --s-mark: color-mix(in srgb, var(--c-blue) 72%, var(--c-white));
-  --s-solid: var(--c-white);
-  --s-solid-press: var(--c-light-grey);
-  --s-on-solid: var(--c-black);
   background: var(--s-coal);
   color: var(--s-text);
-  --s-lift-card:
-    inset 0 0 0 1px rgb(255 255 255 / 0.07), inset 0 1px 0 rgb(255 255 255 / 0.06),
-    0 24px 40px -18px rgb(0 0 0 / 0.6);
-  --s-lift-card-near:
-    inset 0 0 0 1px rgb(255 255 255 / 0.13), inset 0 1px 0 rgb(255 255 255 / 0.1),
-    0 32px 52px -18px rgb(0 0 0 / 0.75);
-  --s-lift-key: inset 0 0 0 1px rgb(255 255 255 / 0.08), 0 1px 3px rgb(0 0 0 / 0.5);
 }
 
 [data-site] .s-mist {
@@ -240,7 +215,7 @@
 [data-site] .s-btn[data-kind='line'] {
   border-color: var(--s-line);
   background: var(--s-paper);
-  box-shadow: 0 1px 2px rgb(17 24 39 / 0.06);
+  box-shadow: var(--s-lift-chip);
   color: var(--s-ink);
 }
 

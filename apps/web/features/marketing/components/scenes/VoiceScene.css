@@ -18,11 +18,6 @@
   font-size: var(--agi-voice-text-sm);
 }
 
-:is([data-design='agi'], [data-site]) .agi-voice-head-name {
-  font-weight: 600;
-  color: var(--chat-text-primary);
-}
-
 :is([data-design='agi'], [data-site]) .agi-voice-head-mode {
   color: var(--chat-text-muted);
 }

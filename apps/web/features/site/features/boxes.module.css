@@ -318,7 +318,7 @@
   flex: 1;
   block-size: 4px;
   border-radius: 2px;
-  background: rgb(255 255 255 / 0.32);
+  background: color-mix(in srgb, var(--c-white) 32%, transparent);
 }
 
 .film i::after {

@@ -2,7 +2,6 @@ import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { expect, test, type Locator, type Page, type TestInfo } from '@playwright/test';
-import { PRODUCT_NAMES } from '@agiworkforce/types';
 import { measurePublicFontProof, settlePublicPage } from './lib/public-page-readiness';
 import { evaluatePublicTextContrast } from './lib/public-text-contrast';
 import { measurePublicTypographyWithScroll } from './lib/public-typography-scroll';
@@ -15,7 +14,7 @@ const FONT_VARIABLES = [
   '--font-mona-mono',
 ] as const;
 const fonts = FONT_VARIABLES.map((cssVariable) => ({ cssVariable }));
-const CODE_FRAME = ':is(figure.agi-ds-codetabs.agi-code-responsive, figure[data-code-example])';
+const CODE_FRAME = 'figure[data-code-example]';
 const CODE_LINE = '[data-code-line]';
 const textFloorPx = 16;
 const settings = [
@@ -34,38 +33,20 @@ const routes = [
       'AGI endpoints over plain HTTP',
       'Receiving and verifying an event',
     ],
-    transcripts: [],
   },
   {
     path: '/providers',
     code: ['How each surface reads the catalog', 'A model swap and a refused move'],
-    transcripts: [],
-  },
-  {
-    path: '/plugins',
-    code: [],
-    transcripts: [`A plugin install in the ${PRODUCT_NAMES.cli}`],
   },
 ] as const;
 const root = path.resolve(__dirname, '../../..');
 const sourceOwners = [
   'apps/web/app/layout.tsx',
   'apps/web/app/globals.css',
-  'apps/web/features/marketing/components/system/Transcript.tsx',
-  'apps/web/features/marketing/components/code-example-responsive.css',
   'apps/web/features/site/developers/docs/CodePanel.tsx',
   'apps/web/features/site/developers/docs/code-panel.module.css',
-  'apps/web/features/marketing/components/Reveal.tsx',
-  'apps/web/features/marketing/components/motion/motionPreferences.ts',
-  'apps/web/features/marketing/components/motion/motion.css',
-  'apps/web/features/marketing/components/legacy-pages.css',
-  'apps/web/features/marketing/components/legacy-landing.css',
-  'apps/web/features/marketing/components/system/index.ts',
-  'apps/web/features/marketing/components/system/system.css',
-  'apps/web/features/marketing/components/system/page-header.css',
-  'apps/web/features/marketing/components/system/public-reference.css',
-  'apps/web/features/marketing/components/system/SplitFeature.tsx',
-  'apps/web/features/marketing/components/pages/surfaces/Shared.tsx',
+  'apps/web/features/site/styles/base.css',
+  'apps/web/features/site/styles/tokens.css',
   'packages/ui/design-tokens/src/tailwind.css',
   'packages/ui/design-tokens/src/foundation.css',
   'packages/ui/ui/src/primitives/useTablistKeyboard.ts',
@@ -401,9 +382,6 @@ for (const route of routes)
           })),
         ).toEqual({ theme: setting.theme, scheme: setting.theme });
         await expect(page.locator(`main ${CODE_FRAME}`)).toHaveCount(route.code.length);
-        await expect(page.locator('main pre.agi-lp-terminal.agi-code-responsive')).toHaveCount(
-          route.transcripts.length,
-        );
         for (const [codeIndex, label] of route.code.entries()) {
           const selector = `main ${CODE_FRAME}[aria-label="${label}"]`;
           const frame = page.getByRole('main').getByRole('figure', { name: label, exact: true });
@@ -482,18 +460,6 @@ for (const route of routes)
             }
           }
           (evidence['examples'] as unknown[]).push({ label, panels });
-        }
-        for (const label of route.transcripts) {
-          const selector = `main pre.agi-lp-terminal.agi-code-responsive[aria-label="${label}"]`;
-          const frame = page.getByRole('main').getByRole('region', { name: label, exact: true });
-          await expect(frame).toHaveCount(1);
-          await frame.scrollIntoViewIfNeeded();
-          const lines = await frame.locator('.agi-lp-terminal-line').allTextContents();
-          expect(lines.length).toBeGreaterThan(0);
-          const proof = await proveText(page, frame, selector, route.path);
-          const keyboard = await keyboardScroll(page, frame, info, 'transcript');
-          expect(await frame.locator('.agi-lp-terminal-line').allTextContents()).toEqual(lines);
-          (evidence['examples'] as unknown[]).push({ label, lines, proof, keyboard });
         }
         expect(
           await page.evaluate(

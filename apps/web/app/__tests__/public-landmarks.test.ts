@@ -6,7 +6,7 @@ import { describe, expect, it } from 'vitest';
 
 const webRoot = process.cwd();
 const SOURCE_ROOTS = ['app', 'features', 'shared'];
-const SITE_CHROME = new Set(['Header', 'MarketingHeader', 'MarketingFooter']);
+const SITE_CHROME = new Set(['Header', 'SiteHeader', 'SiteFooter']);
 const NATIVE_CHROME = new Set(['header', 'footer']);
 /**
  * `SitePage` renders the header, the one main with the skip target, and the footer around a page's
@@ -120,7 +120,6 @@ function landmarkReport(fileName: string, source: string): LandmarkReport {
 
 const UNTARGETED_MAIN_ALLOWLIST: Record<string, string> = {
   'app/dev/token-probe/page.tsx': 'development-only probe, not reachable in production',
-  'app/dev/agi-code/AgiCodeHarness.tsx': 'development-only page, not reachable in production',
   'app/dev/agi-code-prompts/PromptsHarness.tsx':
     'development-only page, not reachable in production',
   'features/admin/pages/OperatorDashboardPage.tsx':
@@ -143,7 +142,7 @@ const WELL_FORMED = page(
     '      <main id="main-content" tabIndex={-1} className="agi-shell">',
     '        <section><h1>Title</h1></section>',
     '      </main>',
-    '      <MarketingFooter />',
+    '      <SiteFooter />',
   ].join('\n'),
 );
 
@@ -189,12 +188,12 @@ const MALFORMED: Array<{ name: string; source: string; expected: string[] }> = [
     source: page(
       [
         '      <main id="main-content">',
-        '        <MarketingHeader minimal />',
+        '        <SiteHeader minimal />',
         '        <h1>Title</h1>',
         '      </main>',
       ].join('\n'),
     ),
-    expected: ['fixture.tsx:4 main contains <MarketingHeader> at line 5'],
+    expected: ['fixture.tsx:4 main contains <SiteHeader> at line 5'],
   },
   {
     name: 'the site footer inside main',
@@ -203,11 +202,11 @@ const MALFORMED: Array<{ name: string; source: string; expected: string[] }> = [
         '      <Header />',
         '      <main id="main-content">',
         '        <h1>Title</h1>',
-        '        <MarketingFooter />',
+        '        <SiteFooter />',
         '      </main>',
       ].join('\n'),
     ),
-    expected: ['fixture.tsx:5 main contains <MarketingFooter> at line 7'],
+    expected: ['fixture.tsx:5 main contains <SiteFooter> at line 7'],
   },
   {
     name: 'a native header and footer inside main',
@@ -234,7 +233,7 @@ const MALFORMED: Array<{ name: string; source: string; expected: string[] }> = [
       '    <>',
       '      <Header />',
       '      <main id="main-content"><h1>Title</h1></main>',
-      '      <MarketingFooter />',
+      '      <SiteFooter />',
       '    </>',
       '  );',
       '}',
@@ -248,11 +247,11 @@ const MALFORMED: Array<{ name: string; source: string; expected: string[] }> = [
         '      <Header />',
         '      <div role="main" id="main-content">',
         '        <h1>Title</h1>',
-        '        <MarketingFooter condensed />',
+        '        <SiteFooter condensed />',
         '      </div>',
       ].join('\n'),
     ),
-    expected: ['fixture.tsx:5 main contains <MarketingFooter> at line 7'],
+    expected: ['fixture.tsx:5 main contains <SiteFooter> at line 7'],
   },
 ];
 

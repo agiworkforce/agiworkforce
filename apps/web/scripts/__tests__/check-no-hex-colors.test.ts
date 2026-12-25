@@ -71,6 +71,24 @@ describe('check:no-hex-web', () => {
     expect(code).toBe(0);
   });
 
+  it('lets the public palette hold values and refuses them in every other file of the site', () => {
+    write('features/site/styles/tokens.css', '[data-site] { --c-blue: #2563eb; }\n');
+    expect(runGuard().code).toBe(0);
+
+    for (const file of [
+      'features/site/styles/base.css',
+      'features/site/home/tokens.css',
+      'features/site/features/Film.tsx',
+    ]) {
+      write(file, '.a { color: rgb(17 24 39 / 0.5); }\n');
+      const { code, out } = runGuard();
+      expect(out, file).toContain(`${file}:1`);
+      expect(out, file).not.toContain('styles/tokens.css');
+      expect(code, file).toBe(1);
+      write(file, '.a { color: var(--c-blue); }\n');
+    }
+  });
+
   it('grandfathers baselined literals but still fails on a newly added one', () => {
     write('features/chat/components/Card.tsx', "const s = { color: '#123456' };\n");
     expect(runGuard('--write-baseline').code).toBe(0);

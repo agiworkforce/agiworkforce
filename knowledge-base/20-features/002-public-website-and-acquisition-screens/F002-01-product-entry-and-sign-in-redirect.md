@@ -74,7 +74,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 **Screens and controls**
 
 - Home hero buttons: 'Try chat' (to /login?redirectTo=%2F) and a desktop call to action that reads 'Check Desktop availability' while Desktop is Coming soon (apps/web/features/marketing/components/MarketingLanding.tsx hero ctas; apps/web/lib/surface-status.ts surfaceCta)
-- Header signed out: 'Sign in', 'Try chat', 'Contact sales'; signed in: 'Open chat' (apps/web/features/marketing/components/system/MarketingHeader.tsx:62-75)
+- Header signed out: 'Sign in', 'Try chat', 'Contact sales'; signed in: 'Open chat' (apps/web/features/site/components/SiteHeader.tsx:49-65)
 - /agi-work buttons: 'Open <Work name>' to /login?redirectTo=%2Fagi-work, and a secondary button to /tasks (apps/web/app/agi-work/page.tsx:72-76)
 - /agi-code buttons: 'See the CLI', 'See the VS Code extension', and the VS Code surface call to action, which is 'Get notified' (/download#notify) while VS Code is Coming soon (apps/web/app/agi-code/page.tsx; apps/web/lib/surface-status.ts)
 
@@ -161,7 +161,7 @@ From reading the code. Not a test result.
 | config | product-routes | `packages/contracts/types/src/product-routes.ts` | Product, auth and shell route prefixes shared by the proxy and the desktop shell |
 | screen | Home page | `apps/web/app/page.tsx` | Metadata and MarketingLanding for / |
 | component | MarketingLanding | `apps/web/features/marketing/components/MarketingLanding.tsx` | Hero, surface index, capability and trust sections with the Try chat call to action |
-| component | MarketingHeader | `apps/web/features/marketing/components/system/MarketingHeader.tsx` | Sign in, Try chat, Open chat buttons |
+| component | SiteHeader | `apps/web/features/site/components/SiteHeader.tsx` | Sign in, Try chat, Open chat buttons |
 | component | Header | `apps/web/shared/components/layout/Header.tsx` | Reads document.cookie after mount to pass signedIn to the header |
 | config | nav and entry links | `apps/web/features/marketing/components/system/nav.ts` | WEB_ENTRY_HREF, sign-in href helpers, product nav items |
 | screen | Work entry page | `apps/web/app/agi-work/page.tsx` | Marketing page for Work with Open Work button |

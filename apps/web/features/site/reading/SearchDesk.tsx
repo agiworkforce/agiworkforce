@@ -19,7 +19,6 @@ export function SearchDesk({
   value,
   onChange,
   status,
-  statusClassName,
   items,
 }: {
   id: string;
@@ -29,7 +28,6 @@ export function SearchDesk({
   value: string;
   onChange: (value: string) => void;
   status: ReactNode;
-  statusClassName?: string;
   items: readonly FoundItem[];
 }) {
   return (
@@ -53,12 +51,7 @@ export function SearchDesk({
 
       {/* One live region for every outcome, so a screen reader hears the result count change
           rather than only seeing the list appear. */}
-      <div
-        id={statusId}
-        role="status"
-        aria-live="polite"
-        className={[styles['status'], statusClassName].filter(Boolean).join(' ')}
-      >
+      <div id={statusId} role="status" aria-live="polite" className={styles['status']}>
         {status}
       </div>
 

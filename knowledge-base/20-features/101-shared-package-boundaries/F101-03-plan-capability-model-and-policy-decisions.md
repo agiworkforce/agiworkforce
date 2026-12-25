@@ -55,7 +55,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 - An admin turns off MCP servers for the workspace; the CLI refuses to start one (apps/cli/src/cloud/workspace_policy.rs:371-378)
 - A team on a plan with team_admin shares an artifact with the workspace; a plan without it gets a plan-labelled message (apps/web/lib/services/org-entitlements.ts:133-144)
 - An admin shares a project; a limit of zero says the plan does not include shared projects (apps/web/lib/services/org-entitlements.ts:155-161)
-- A visitor to the marketing page sees the provider list drawn from the catalogue (apps/web/features/marketing/components/RouteFlow.tsx:1-8)
+- A visitor to the marketing page sees the provider list drawn from the catalogue (apps/web/app/providers/page.tsx:3)
 
 ## 2. User experience
 
@@ -63,7 +63,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 
 - Web workspace console: components WorkspaceFeatureControls, WorkspaceCodeControls, WorkspaceConnectorPolicy, WorkspacePolicyDiagnostics (apps/web/features/workspace-console/components)
 - Connector policy choices 'Member decides', 'Always allow', 'Needs approval', 'Blocked' (apps/web/features/workspace-console/components/WorkspaceConnectorPolicy.tsx:420-423)
-- Web marketing route diagram (apps/web/features/marketing/components/RouteFlow.tsx)
+- Web providers page (apps/web/app/providers/page.tsx)
 - CLI: refusal text when an MCP server is blocked (apps/cli/src/cloud/workspace_policy.rs:371)
 - Desktop: hook apps/desktop/src/features/v3/useWorkspacePolicy.ts
 
@@ -111,7 +111,7 @@ From reading the code. Not a test result.
 - Effective policy route returns governed true with revision, controls and code controls, or an ungoverned body (apps/web/app/api/settings/organization/policy/effective/route.ts:35-58)
 - Shared poller with cache, ETag and a stale flag (packages/client/client-runtime/src/workspacePolicy.ts:12-60)
 - CLI keeps a sealed local policy copy, valid 7 days, and refuses an MCP server unless allowed (apps/cli/src/cloud/workspace_policy.rs:20,168,371-378)
-- Web marketing and admin panel read the shared catalogue (apps/web/features/marketing/components/RouteFlow.tsx:1; apps/web/features/admin/components/RouteEconomicsPanel.tsx:4)
+- Web marketing and admin panel read the shared catalogue (apps/web/app/providers/page.tsx:3; apps/web/features/admin/components/RouteEconomicsPanel.tsx:4)
 
 **Incomplete**
 
@@ -174,7 +174,7 @@ From reading the code. Not a test result.
 | hook | Desktop workspace policy hook | `apps/desktop/src/features/v3/useWorkspacePolicy.ts` | Desktop use of the policy |
 | service | CLI workspace policy | `apps/cli/src/cloud/workspace_policy.rs` | Fetch, seal, cache and enforce policy in Rust |
 | config | Policy enforcement baseline | `scripts/config/workspace-policy-enforcement-baseline.json` | Records keys served to clients and why |
-| component | Marketing route diagram | `apps/web/features/marketing/components/RouteFlow.tsx` | Reads PROVIDERS_IN_ORDER |
+| component | Providers page | `apps/web/app/providers/page.tsx` | Reads the model catalog |
 | component | Admin route economics panel | `apps/web/features/admin/components/RouteEconomicsPanel.tsx` | Reads COMPAT_CAPABILITY_SOURCES |
 | component | Workspace connector policy panel | `apps/web/features/workspace-console/components/WorkspaceConnectorPolicy.tsx` | Admin choices for connectors |
 | hook | Client capability readers | `apps/mobile/src/features/billing/store.ts` | Mobile reads capability_handshake (guard reader) |
@@ -200,7 +200,7 @@ From reading the code. Not a test result.
 | Web policy cache | browser storage key prefix 'agi.workspace-policy.' | no | overwritten by each fetch (apps/web/shared/hooks/use-workspace-policy.ts:14) |
 | CLI sealed policy cache | workspace-policy.json in the CLI cloud directory, sealed with a key in the OS credential store | no | valid 7 days; older needs a fresh read (apps/cli/src/cloud/workspace_policy.rs:20,60-95,168) |
 
-**Models and providers.** The plan decides which models and routes are offered; that table is owned by SYS-model-catalog-and-routing. The files opened here only read provider lists (RouteFlow.tsx:1-8).
+**Models and providers.** The plan decides which models and routes are offered; that table is owned by SYS-model-catalog-and-routing. The files opened here only read provider lists (apps/web/app/providers/page.tsx:3).
 
 ## 7. Access and usage rules
 

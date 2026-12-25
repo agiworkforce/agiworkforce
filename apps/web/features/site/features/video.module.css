@@ -93,7 +93,7 @@
 
 .setup :is(span, b) {
   padding: 0.5rem 1rem;
-  border: 1px solid rgb(255 255 255 / 0.28);
+  border: 1px solid color-mix(in srgb, var(--c-white) 28%, transparent);
   border-radius: 99rem;
   font-size: 0.9375rem;
   font-weight: 500;
@@ -127,7 +127,7 @@
   background-position: center;
   background-size: 20px 20px;
   opacity: 0.5;
-  mask-image: linear-gradient(120deg, transparent 8%, #000 50%, transparent 92%);
+  mask-image: linear-gradient(120deg, transparent 8%, black 50%, transparent 92%);
 }
 
 .wait :is(span, b, em) {
@@ -149,7 +149,7 @@
 .wait em {
   inset-inline-end: 1.25rem;
   padding: 0.5rem 1rem;
-  border: 1px solid rgb(255 255 255 / 0.24);
+  border: 1px solid color-mix(in srgb, var(--c-white) 24%, transparent);
   border-radius: 99rem;
   background: var(--c-black-card);
   transition:
@@ -182,7 +182,7 @@
   justify-content: space-between;
   gap: 1rem;
   padding: 1rem 1.5rem;
-  background: rgb(0 0 0 / 0.72);
+  background: color-mix(in srgb, var(--c-black) 72%, transparent);
   font-size: 0.9375rem;
   font-weight: 500;
 }

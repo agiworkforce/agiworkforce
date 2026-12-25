@@ -4,12 +4,11 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { toolStatusPhrase } from '@agiworkforce/provider-protocol';
-import { detectFileDiff, TOOL_APPROVAL_ACTION_LABELS } from '@agiworkforce/types';
 import { AgentActivityTimeline } from '@agiworkforce/unified-chat';
 import type { AgentActivityState } from '@agiworkforce/client-runtime';
 import { APP_NAV_DESTINATIONS } from '@/shared/components/layout/app-nav-items';
-import { PREVIEW_GEOMETRY, WEB_COMPOSER_PLACEHOLDER } from './AppPreviews';
-import { AgentRunScenePreview, DiffScenePreview, ImageScenePreview } from './WorkScenePreviews';
+import { PREVIEW_GEOMETRY } from './AppPreviews';
+import { AgentRunScenePreview } from './WorkScenePreviews';
 
 const repoRoot = resolve(__dirname, '../../../../../..');
 const previewDir = 'apps/web/features/marketing/components/app-preview';
@@ -27,15 +26,7 @@ const text = (container: HTMLElement, selector: string) =>
 
 const chatScenes: Array<[string, (className?: string) => React.ReactElement]> = [
   ['work-run', (className) => <AgentRunScenePreview className={className} />],
-  ['work-diff', (className) => <DiffScenePreview className={className} />],
 ];
-
-const SCREENSHOT = {
-  src: '/product/example-screen.png',
-  width: 2240,
-  height: 1400,
-  alt: 'The chat screen with a reply open',
-};
 
 function draw(element: React.ReactElement): HTMLElement {
   const host = document.createElement('div');
@@ -118,7 +109,7 @@ describe('the work stylesheet keeps to the web app palette and to scale', () => 
     const allowed =
       /^--(?:u|app-w|corner-pill|font-geist-mono|chat-(?:bg|sidebar-bg|input-bg|surface-hover|border|border-strong|text-primary|text-secondary|text-muted|text-placeholder|user-bubble-bg|success|success-text|destructive|destructive-text|code-bg|code-syntax-[a-z]+))$/u;
     const used = new Set(Array.from(css.matchAll(/var\((--[a-z0-9-]+)/gu), (match) => match[1]));
-    expect(used.size).toBeGreaterThan(8);
+    expect(used.size).toBeGreaterThan(3);
     for (const token of used) expect(token).toMatch(allowed);
   });
 
@@ -139,7 +130,7 @@ describe('the work stylesheet keeps to the web app palette and to scale', () => 
     const selectors = Array.from(css.matchAll(/^([^\s@{}][^{}]*)\{/gmu), (match) =>
       (match[1] ?? '').trim(),
     );
-    expect(selectors.length).toBeGreaterThan(35);
+    expect(selectors.length).toBeGreaterThan(10);
     for (const selector of selectors.flatMap((group) => group.split(/,(?![^(]*\))/u)))
       expect(selector.trim()).toMatch(
         /^:is\(\[data-design='agi'\], \[data-site\]\)\s+\.agi-(?:work|app)-?/u,
@@ -151,10 +142,8 @@ describe('the work stylesheet keeps to the web app palette and to scale', () => 
     const drawn = classNames(component, 'agi-work');
     expect([...drawn].filter((name) => !styled.has(name))).toEqual([]);
     expect([...styled].filter((name) => !drawn.has(name))).toEqual([]);
-    const borrowed = [...classNames(css, 'agi-app'), ...classNames(component, 'agi-app')].filter(
-      (name) => name !== 'agi-app--image',
-    );
-    expect(borrowed.length).toBeGreaterThan(10);
+    const borrowed = [...classNames(css, 'agi-app'), ...classNames(component, 'agi-app')];
+    expect(borrowed.length).toBeGreaterThan(5);
     for (const name of borrowed) expect(shared, `${name} is not a shared class`).toContain(name);
   });
 
@@ -310,191 +299,5 @@ describe('Work run in the thread', () => {
       '<Square className="h-4 w-4" fill="currentColor" aria-hidden="true" />',
       'rounded-full bg-foreground text-background',
     ]);
-  });
-});
-
-describe('file edit waiting for approval', () => {
-  const container = draw(<DiffScenePreview />);
-  const request = {
-    path: 'src/send.ts',
-    old_text: '  const res = await fetchAll();\n  render(res);\n  return res.status;',
-    new_text:
-      '  const first = await fetchFirst();\n  render(first, { stream: true });\n  return first.status;',
-  };
-  const diff = detectFileDiff(request);
-
-  it('keeps the turn open in the composer while the decision is outstanding', () => {
-    expect(texts(container, '.agi-app-placeholder')).toEqual([WEB_COMPOSER_PLACEHOLDER.turnActive]);
-    const slot = container.querySelector('.agi-app-composer-controls')?.lastElementChild;
-    expect(slot).toHaveClass('agi-app-send', 'agi-app-stop');
-    expect(slot?.querySelector('svg.lucide-square')).not.toBeNull();
-    expect(container.querySelector('.agi-app-composer .lucide-audio-lines')).toBeNull();
-  });
-
-  it('opens the run on the decision it is holding', () => {
-    expect(text(container, '.agi-app-user')).toBe(
-      'Stream the first response instead of waiting for all of them.',
-    );
-    expect(container.querySelector('.agi-work-run')).toHaveAttribute(
-      'data-status',
-      'awaiting-approval',
-    );
-    expect(text(container, '.agi-work-run-summary')).toBe(
-      'Needs approval · Review Edit File action',
-    );
-    expect(container.querySelectorAll('.agi-work-run-head svg')).toHaveLength(1);
-    expect(container.querySelector('.agi-work-run-head')?.firstElementChild).toHaveClass(
-      'agi-work-run-summary',
-    );
-    expect(container.querySelector('.agi-app-seg')).toBeNull();
-  });
-
-  it('shows the waiting tool row with the three decisions in order', () => {
-    expect(container.querySelectorAll('.agi-work-tool')).toHaveLength(1);
-    expect(container.querySelector('.agi-work-tool')).toHaveAttribute('data-tool', 'edit_file');
-    expect(container.querySelector('.agi-work-tool-card')).toHaveAttribute('data-gated', 'true');
-    expect(container.querySelector('.agi-work-tool-bar')?.firstElementChild).toHaveClass(
-      'agi-work-tool-name',
-    );
-    expect(text(container, '.agi-work-tool-name')).toBe('Review Edit File action');
-    expect(text(container, '.agi-work-tool-status')).toBe('Waiting for your approval');
-    expect(text(container, '.agi-work-banner-text')).toBe(
-      'This tool requires approval before execution.',
-    );
-    expect(texts(container, '.agi-work-btn')).toEqual([
-      TOOL_APPROVAL_ACTION_LABELS.allow,
-      TOOL_APPROVAL_ACTION_LABELS.allowForChat,
-      TOOL_APPROVAL_ACTION_LABELS.deny,
-    ]);
-    expect(texts(container, '.agi-work-btn')).toEqual(['Allow', 'Allow for this chat', 'Deny']);
-    expect(texts(container, '.agi-work-btn[data-ink]')).toEqual(['Allow']);
-    expect(container.querySelector('.agi-work-btn[data-ink] svg')).not.toBeNull();
-    expect(container.textContent).not.toMatch(/Approve|Reject/u);
-  });
-
-  it('draws the request as the diff the product derives from it', () => {
-    expect(diff).not.toBeNull();
-    expect(text(container, '.agi-work-label')).toBe('Request');
-    expect(text(container, '.agi-work-diff-path')).toBe(diff?.filePath);
-    expect(text(container, '.agi-work-diff-added')).toBe(`+${diff?.additions}`);
-    expect(text(container, '.agi-work-diff-removed')).toBe(`-${diff?.deletions}`);
-    expect(text(container, '.agi-work-diff-head')).toBe('src/send.ts+3-3');
-    expect(
-      Array.from(container.querySelectorAll('.agi-work-diff-line'), (line) => [
-        line.getAttribute('data-diff'),
-        line.querySelector('i')?.textContent,
-        line.querySelector('span')?.textContent,
-      ]),
-    ).toEqual(
-      diff?.lines.map((line) => [line.type, line.type === 'add' ? '+' : '-', line.content]),
-    );
-    expect(texts(container, ".agi-work-diff-line[data-diff='remove'] span")).toEqual(
-      request.old_text.split('\n'),
-    );
-    expect(texts(container, ".agi-work-diff-line[data-diff='add'] span")).toEqual(
-      request.new_text.split('\n'),
-    );
-  });
-
-  it('the tool card still ships what the scene shows', () => {
-    expectSource('packages/ui/unified-chat/src/components/AgentActivityTimeline.tsx', [
-      "return active ? `Needs approval · ${active}` : 'Needs approval';",
-    ]);
-    expectSource('packages/ui/unified-chat/src/lib/activity-kinds.ts', [
-      "case 'filesystem':\n      return 'fs-list';",
-    ]);
-    expectSource('apps/web/app/api/llm/v1/chat/completions/lib/tool-loop.ts', [
-      'return toolApprovalLabel(toolName) ?? `Review ${humanizeIdentifier(toolName)} action`;',
-      '.replace(/\\b\\w/g, (letter) => letter.toUpperCase());',
-      "toolName === 'edit_file'",
-    ]);
-    expectSource('packages/ui/unified-chat/src/components/InlineToolCall.tsx', [
-      "return 'Waiting for your approval';",
-      '<PauseCircle',
-      "'fs-list': { kind: 'letter', letter: 'F' },",
-    ]);
-    expectSource('packages/ui/unified-chat/src/components/ToolCallCard.tsx', [
-      ": 'This tool requires approval before execution.'}",
-      '<AlertCircle',
-      '<Play className="h-2.5 w-2.5" />',
-      '{TOOL_APPROVAL_ACTION_LABELS.allow}',
-      '{TOOL_APPROVAL_ACTION_LABELS.allowForChat}',
-      '{TOOL_APPROVAL_ACTION_LABELS.deny}',
-      '>Request</p>',
-      'const requestDiff = useMemo(() => (codeBlock ? null : detectFileDiff(args)), [codeBlock, args]);',
-      '<FileDiffBlock {...requestDiff} />',
-      'data-testid="tool-file-diff"',
-      "{filePath ?? 'diff'}",
-      '+{additions}</span>',
-      '-{deletions}</span>',
-      "{line.type === 'add' ? '+' : line.type === 'remove' ? '-' : ' '}",
-      "line.type === 'add' && 'bg-success-fill/10 text-success-text',",
-      "line.type === 'remove' && 'bg-danger-fill/10 text-danger-text',",
-    ]);
-    expectSource('packages/contracts/types/src/tool-approval-policy.ts', [
-      "allow: 'Allow',",
-      "allowForChat: 'Allow for this chat',",
-      "deny: 'Deny',",
-    ]);
-    expectSource('apps/web/lib/e2b/execution-tool-names.ts', [
-      "export const EDIT_FILE_TOOL = 'edit_file';",
-    ]);
-    expectSource('apps/web/lib/e2b/execution-tools.ts', [
-      "old_text: { type: 'string', description: 'Exact text to replace.' },",
-      "new_text: { type: 'string', description: 'Replacement text.' },",
-    ]);
-    expectSource('packages/contracts/types/src/tool-request-diff.ts', [
-      "const OLD_TEXT_KEYS = ['old_text', 'oldText', 'old_string', 'oldString', 'before'];",
-    ]);
-  });
-});
-
-describe('image in an app window', () => {
-  it('frames the image it is given and keeps it readable to assistive technology', () => {
-    const { container } = render(
-      <ImageScenePreview title="AGI" image={SCREENSHOT} className="owner-slot" />,
-    );
-    const root = sceneRoot(container);
-    expect(root).toHaveClass('agi-dev', 'agi-dev--image', 'agi-app--image', 'agi-work');
-    expect(root).toHaveClass('owner-slot');
-    expect(root).toHaveAttribute('data-device', 'image');
-    expect(root).toHaveAttribute('data-scene', 'work-image');
-    expect(root).toHaveAttribute('data-geometry', `${SCREENSHOT.width}x${SCREENSHOT.height}`);
-    expect(root.style.getPropertyValue('--dev-w')).toBe(String(PREVIEW_GEOMETRY.web.frame));
-    expect(root.style.getPropertyValue('--app-w')).toBe(String(PREVIEW_GEOMETRY.web.width));
-    expect(root.firstElementChild).toHaveClass('agi-app-window', 'agi-work-imagewindow');
-    expect(root.firstElementChild).not.toHaveAttribute('aria-hidden');
-
-    const image = container.querySelector('img');
-    expect(image).toHaveClass('agi-work-image');
-    expect(image).toHaveAttribute('alt', SCREENSHOT.alt);
-    expect(image).toHaveAttribute('width', String(SCREENSHOT.width));
-    expect(image).toHaveAttribute('height', String(SCREENSHOT.height));
-    expect(image).toHaveAttribute('sizes', '(min-width: 960px) 50vw, 100vw');
-    expect(image?.closest('[aria-hidden="true"]')).toBeNull();
-    expect(container.querySelectorAll('img')).toHaveLength(1);
-  });
-
-  it('draws the real window bar around it, with the title and no badge by default', () => {
-    const { container } = render(<ImageScenePreview title="AGI" image={SCREENSHOT} />);
-    const bar = container.querySelector('.agi-app-titlebar') as HTMLElement;
-    expect(bar).toHaveClass('agi-work-titlebar');
-    expect(bar).toHaveAttribute('aria-hidden', 'true');
-    expect(bar.querySelectorAll('.agi-app-lights i')).toHaveLength(3);
-    expect(text(bar, '.agi-app-titletext')).toBe('AGI');
-    expect(bar.querySelector('.agi-work-titlebadge')).toBeNull();
-    expect(container.querySelector('.agi-dev-bar,.agi-dev-shell,.agi-dev-badge')).toBeNull();
-    expect(
-      container.querySelectorAll('button,a,input,textarea,select,[tabindex],[role="button"]'),
-    ).toHaveLength(0);
-  });
-
-  it('shows the badge the caller passes and nothing of its own', () => {
-    const { container } = render(
-      <ImageScenePreview title="Workforce" badge="Cloud" image={SCREENSHOT} />,
-    );
-    expect(text(container, '.agi-work-titlebadge')).toBe('Cloud');
-    expect(container.querySelector('.agi-work-titlebadge')).toHaveClass('agi-app-pill');
-    expect(sceneRoot(container).textContent).toBe('WorkforceCloud');
   });
 });

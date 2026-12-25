@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import type { ReactNode } from 'react';
-import { TerminalWindow } from '@/features/marketing/components/DeviceMockups';
+import { TerminalAppPreview } from '@/features/marketing/components/app-preview/AppPreviews';
 import {
   AgentRunWindow,
   ProjectWindow,
@@ -22,7 +22,7 @@ import { buildMetadata } from '@/lib/seo/metadata';
 const OPENINGS: Record<string, { opening: BriefOpening; window: ReactNode; start: BriefStart }> = {
   startups: {
     opening: 'terminal',
-    window: <TerminalWindow />,
+    window: <TerminalAppPreview />,
     start: {
       kind: 'command',
       label: 'Copy command',

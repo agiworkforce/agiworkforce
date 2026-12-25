@@ -19,13 +19,13 @@ export interface BriefStart {
   value: string;
 }
 
-interface Cta {
+export interface BriefCta {
   href: string;
   label: string;
   variant?: 'primary' | 'secondary';
 }
 
-function Ctas({ items }: { items: readonly Cta[] }) {
+function Ctas({ items }: { items: readonly BriefCta[] }) {
   return (
     <div className="s-actions">
       {items.map((cta) => (
@@ -61,12 +61,12 @@ export function UseCaseBrief({
   audience: string;
   title: string;
   lede: string;
-  ctas: readonly Cta[];
+  ctas: readonly BriefCta[];
   start: BriefStart;
   window: ReactNode;
   facts: { title: string; items: readonly { title: string; body: ReactNode }[] };
   ledger: { title: string; rows: readonly { label: ReactNode; value: ReactNode }[] };
-  close: { title: string; body: string; ctas: readonly Cta[] };
+  close: { title: string; body: string; ctas: readonly BriefCta[] };
 }) {
   const begin =
     start.kind === 'ask' ? (

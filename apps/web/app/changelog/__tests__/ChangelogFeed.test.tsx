@@ -10,9 +10,6 @@ import { RELEASES, releasePath } from '@/lib/changelog-entries';
 import { POLICY_PUBLICATION_FLOOR } from '@/lib/legal/policy-archive';
 
 vi.mock('@shared/components/layout/Header', () => ({ Header: () => null }));
-vi.mock('@/features/marketing/components/MarketingFooter', () => ({
-  MarketingFooter: () => null,
-}));
 
 import { GET } from '../feed.xml/route';
 import ReleaseNotesPage, { metadata as releaseNotesMetadata } from '../../release-notes/page';

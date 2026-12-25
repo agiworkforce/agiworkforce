@@ -16,9 +16,6 @@ vi.mock('@/features/plugins/server/registry-source', () => ({
   detailInstallCommand: (entry: { installCommand?: string | null }) => entry.installCommand ?? null,
 }));
 vi.mock('@shared/components/layout/Header', () => ({ Header: () => <div /> }));
-vi.mock('@/features/marketing/components/MarketingFooter', () => ({
-  MarketingFooter: () => <div />,
-}));
 vi.mock('./ConnectorChecklist', () => ({ ConnectorChecklist: () => <div /> }));
 vi.mock('@/lib/identity/client', () => ({
   useCurrentUser: () => ({ isLoaded: true, isSignedIn: false, user: null }),

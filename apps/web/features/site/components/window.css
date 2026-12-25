@@ -1,6 +1,6 @@
 [data-site] .s-window {
   --agi-shadow-lift: var(--s-lift-window);
-  --agi-shadow: rgb(17 24 39 / 0.16);
+  --agi-shadow: color-mix(in srgb, var(--c-near-black) 16%, transparent);
   position: relative;
   inline-size: 100%;
 }

@@ -86,7 +86,7 @@
   display: grid;
   flex: 1;
   padding: 1.25rem var(--s-box-inset) 0;
-  mask-image: linear-gradient(to bottom, #000 calc(100% - 3.5rem), transparent);
+  mask-image: linear-gradient(to bottom, black calc(100% - 3.5rem), transparent);
 }
 
 .face ul {
@@ -102,7 +102,7 @@
   background: var(--s-card);
   box-shadow:
     0 0 0 1px var(--s-line),
-    0 -6px 16px -10px rgb(17 24 39 / 0.14);
+    0 -6px 16px -10px color-mix(in srgb, var(--c-near-black) 14%, transparent);
   color: var(--s-ink);
   font: 520 0.75rem/1.5 var(--s-code);
   font-variant-ligatures: none;
@@ -316,7 +316,7 @@
   margin-block-start: 1rem;
 }
 
-.manifest :global(.s-chip) {
+[data-site] .manifest :global(.s-chip) {
   font-family: var(--s-code);
   font-variant-ligatures: none;
   font-size: 0.75rem;

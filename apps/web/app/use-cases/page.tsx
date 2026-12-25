@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import { connectorsReleased } from '@agiworkforce/types';
-import { TerminalWindow } from '@/features/marketing/components/DeviceMockups';
+import { TerminalAppPreview } from '@/features/marketing/components/app-preview/AppPreviews';
 import {
   AgentRunWindow,
   ProjectWindow,
@@ -22,7 +22,7 @@ export const metadata = buildMetadata({
 const INDEX_ORDER = ['startups', 'consulting', 'it-providers', 'sales-teams'] as const;
 
 const USE_CASE_VISUALS: Record<(typeof INDEX_ORDER)[number], ReactNode> = {
-  startups: <TerminalWindow />,
+  startups: <TerminalAppPreview />,
   consulting: <ProjectWindow />,
   'it-providers': <AgentRunWindow />,
   'sales-teams': <ResearchWindow />,

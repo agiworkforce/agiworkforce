@@ -2,6 +2,7 @@ import { expect, test, type Page } from '@playwright/test';
 import { SUBSCRIPTION_GUIDE } from '../lib/blog-posts';
 import {
   getBillingPlanProductLimits,
+  PRODUCT_BRAND,
   SELF_SERVE_INDIVIDUAL_UPGRADE_LADDER,
   type BillingPlanLimit,
 } from '@agiworkforce/types';
@@ -33,101 +34,21 @@ const routes = [
   '/trust',
 ] as const;
 
-test.describe('public branding and ribbon motion', () => {
+test.describe('public branding', () => {
   test('keeps visible branding symbolic and search identity named', async ({ page }) => {
     await page.goto('/');
     await expect(page).toHaveTitle(/AGI Workforce/);
-    const home = page.locator('.agi-ds-header-row > .agi-ds-wordmark');
-    await expect(home).toHaveAttribute('aria-label', 'AGIWORKFORCE');
-    await expect(home).toHaveText('');
-    await expect(home.locator('img')).toHaveCount(1);
-    await expect(page.locator('.agi-fl-hero-brand-mark')).toHaveAttribute('alt', 'AGIWORKFORCE');
-    await expect(page.locator('.agi-ds-footer-wordmark')).toHaveText('');
-    const title = page.getByRole('heading', { level: 1 });
-    await expect(title).toHaveText(
-      'Stop switching AI apps Your models, chats and projects in one place',
-    );
-    await expect(title).toBeInViewport();
-    await expect(page.locator('.agi-home-lede')).toContainText('AGI Workforce is where you chat');
+    for (const landmark of ['banner', 'contentinfo'] as const) {
+      const mark = page.getByRole(landmark).locator('a[href="/"]').first();
+      await expect(mark).toHaveAttribute('aria-label', PRODUCT_BRAND);
+      await expect(mark).toHaveText('');
+      await expect(mark.locator('img')).toHaveCount(1);
+    }
+    await expect(page.getByRole('heading', { level: 1 })).toBeInViewport();
     await page.goto('/pricing');
     await expect(page.locator('main')).not.toContainText(
       /Managed Cloud|Managed usage|Managed sandboxes/,
     );
-  });
-
-  test('circulates ribbon material inside a fixed outline and supports pause and reduced motion', async ({
-    page,
-  }) => {
-    await page.emulateMedia({ reducedMotion: 'no-preference', colorScheme: 'dark' });
-    await page.goto('/');
-    const symbol = page.locator('.agi-fl-hero-symbol');
-    const mark = symbol.locator('img');
-    const mesh = symbol.locator('canvas');
-    await expect(symbol).toHaveAttribute('data-motion', 'ready');
-    await expect(symbol.locator('.agi-mark-shine')).toHaveCount(0);
-    await page.evaluate(() => document.fonts.ready);
-    const originalBounds = await symbol.boundingBox();
-    const sample = () =>
-      mesh.evaluate(
-        (element) =>
-          new Promise<{ alpha: number; color: number; pixels: number }>((resolve) => {
-            requestAnimationFrame(() => {
-              const canvas = element as HTMLCanvasElement;
-              const gl = canvas.getContext('webgl')!;
-              const pixels = new Uint8Array(canvas.width * canvas.height * 4);
-              gl.readPixels(0, 0, canvas.width, canvas.height, gl.RGBA, gl.UNSIGNED_BYTE, pixels);
-              let alpha = 2166136261;
-              let color = 2166136261;
-              let filled = 0;
-              for (let index = 3; index < pixels.length; index += 4) {
-                alpha = Math.imul(alpha ^ pixels[index]!, 16777619);
-                color = Math.imul(color ^ pixels[index - 3]!, 16777619);
-                color = Math.imul(color ^ pixels[index - 2]!, 16777619);
-                color = Math.imul(color ^ pixels[index - 1]!, 16777619);
-                if (pixels[index]! > 0) filled += 1;
-              }
-              resolve({ alpha, color, pixels: filled });
-            });
-          }),
-      );
-    await page.waitForTimeout(200);
-    const first = await sample();
-    await page.waitForTimeout(700);
-    const second = await sample();
-    expect(first.pixels).toBeGreaterThan(0);
-    expect(second.pixels).toBeGreaterThan(0);
-    expect(second.alpha).toBe(first.alpha);
-    expect(second.color).not.toBe(first.color);
-    expect(await symbol.boundingBox()).toEqual(originalBounds);
-    await expect(mesh).toHaveCSS('transform', 'none');
-    await page.getByRole('button', { name: 'Pause symbol animation' }).click();
-    const still = await mesh.screenshot();
-    await page.waitForTimeout(200);
-    expect((await mesh.screenshot()).equals(still)).toBe(true);
-    await page.getByRole('button', { name: 'Resume symbol animation' }).click();
-    await page.waitForTimeout(4500);
-    await page.emulateMedia({ reducedMotion: 'reduce' });
-    await expect(symbol).toHaveAttribute('data-motion', 'static');
-    await expect(symbol).toBeDisabled();
-    await expect(mesh).toBeHidden();
-    await expect(mark).toHaveCSS('opacity', '1');
-  });
-
-  test('keeps the original symbol available if its rendering context is lost', async ({ page }) => {
-    await page.emulateMedia({ reducedMotion: 'no-preference' });
-    await page.goto('/');
-    const symbol = page.locator('.agi-fl-hero-symbol');
-    await expect(symbol).toHaveAttribute('data-motion', 'ready');
-    await symbol.locator('canvas').evaluate((element) => {
-      const gl = (element as HTMLCanvasElement).getContext('webgl')!;
-      const extension = gl.getExtension('WEBGL_lose_context');
-      if (!extension) throw new Error('Context-loss probe is unavailable');
-      extension.loseContext();
-    });
-    await expect(symbol).toHaveAttribute('data-motion', 'static');
-    await expect(symbol).toBeDisabled();
-    await expect(symbol.locator('img')).toHaveCSS('opacity', '1');
-    await expect(symbol.locator('canvas')).toHaveCSS('opacity', '0');
   });
 });
 
@@ -256,28 +177,6 @@ test.describe('public buying guidance', () => {
           if (await necessaryCookies.isVisible()) {
             await necessaryCookies.click();
             await expect(page.locator('[data-cookie-banner]')).toHaveCount(0);
-          }
-          const labels = await page
-            .locator(
-              '[data-design="agi"] :is(.agi-ds-eyebrow, .agi-fl-eyebrow, .agi-lp-eyebrow, .agi-section-eyebrow, .agi-product-hero-eyebrow, .agi-ds-bento-eyebrow, .agi-ds-pagehead-label)',
-            )
-            .evaluateAll((elements) =>
-              elements.map((element) => {
-                const style = getComputedStyle(element);
-                return {
-                  text: element.textContent,
-                  transform: style.textTransform,
-                  tracking: style.letterSpacing,
-                  font: style.fontFamily,
-                  prefix: getComputedStyle(element, '::before').content,
-                };
-              }),
-            );
-          for (const label of labels) {
-            expect(label.transform, label.text ?? '').toBe('none');
-            expect(['normal', '0px'], label.text ?? '').toContain(label.tracking);
-            expect(label.font, label.text ?? '').not.toMatch(/mono/i);
-            expect(['none', 'normal', '""'], label.text ?? '').toContain(label.prefix);
           }
           if (route === SUBSCRIPTION_GUIDE.path) {
             await expect(page.locator('main')).toContainText('These are assumed inputs');
@@ -454,18 +353,6 @@ test.describe('public buying guidance', () => {
             await team.scrollIntoViewIfNeeded();
             await team.screenshot({ path: testInfo.outputPath('team-plan.png') });
           }
-          if (route === '/') {
-            const mark = await page.locator('.agi-fl-hero-brand-mark').boundingBox();
-            const head = await page.locator('.agi-home-hero-head').boundingBox();
-            expect(mark).not.toBeNull();
-            expect(head).not.toBeNull();
-            expect(mark!.width).toBeGreaterThanOrEqual(64);
-            expect(mark!.x + mark!.width).toBeLessThanOrEqual(head!.x + head!.width + 1);
-            await page.getByRole('radio').last().check({ force: true });
-            await expect(page.locator('.agi-bench-name')).toHaveText(
-              (await page.locator('.agi-bench-option').last().textContent()) ?? '',
-            );
-          }
           await page.evaluate(() => scrollTo(0, 0));
           await page.screenshot({ path: testInfo.outputPath('page.png'), fullPage: true });
           await page.screenshot({ path: testInfo.outputPath('viewport.png') });
@@ -478,44 +365,32 @@ test.describe('public buying guidance', () => {
 test.describe('shared public footer layout', () => {
   for (const theme of ['light', 'dark'] as const) {
     for (const width of [1440, 1024, 390, 320]) {
-      test(`keeps footer geometry consistent at ${width}px in ${theme}`, async ({
-        page,
-      }, testInfo) => {
+      test(`keeps footer geometry consistent at ${width}px in ${theme}`, async ({ page }) => {
         await page.setViewportSize({ width, height: 900 });
         await page.emulateMedia({ colorScheme: theme, reducedMotion: 'reduce' });
         const samples = [];
         for (const route of ['/', '/pricing', '/web', '/blog']) {
           await page.goto(route);
           await page.evaluate(() => document.fonts.ready);
-          const footer = page.locator('footer.agi-footer-responsive');
+          const footer = page.getByRole('contentinfo');
           await footer.scrollIntoViewIfNeeded();
           samples.push(
-            await footer.evaluate((element) => {
-              const container = element.querySelector('.agi-ds-container')!;
-              const box = container.getBoundingClientRect();
-              const links = [...element.querySelectorAll('.agi-ds-footer-link')];
-              const legal = [...element.querySelectorAll('.agi-ds-footer-legal-nav > *')];
-              const style = getComputedStyle(links[0]!);
-              return {
-                width: box.width,
-                x: box.x,
-                font: style.fontFamily,
-                size: style.fontSize,
-                leading: style.lineHeight,
-                columns: links.map((link) => ({
-                  x: link.getBoundingClientRect().x - box.x,
-                  width: link.getBoundingClientRect().width,
-                })),
-                legalRows: new Set(
-                  legal.map((link) => Math.round(link.getBoundingClientRect().top)),
-                ).size,
-                overflow: document.documentElement.scrollWidth > innerWidth,
-              };
-            }),
+            await footer.evaluate((element) => ({
+              links: [...element.querySelectorAll('a, button')].map((link) => {
+                const box = link.getBoundingClientRect();
+                const style = getComputedStyle(link);
+                return {
+                  x: box.x,
+                  width: box.width,
+                  font: style.fontFamily,
+                  size: style.fontSize,
+                };
+              }),
+              overflow: document.documentElement.scrollWidth > innerWidth,
+            })),
           );
-          if (route === '/pricing')
-            await footer.screenshot({ path: testInfo.outputPath('pricing-footer.png') });
         }
+        expect(samples[0]!.links.length).toBeGreaterThan(0);
         for (const sample of samples) {
           expect(sample).toEqual(samples[0]);
           expect(sample.overflow).toBe(false);

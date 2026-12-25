@@ -325,7 +325,7 @@
     gap: 0.5rem;
   }
 
-  .makers > :nth-child(n + 5),
+  [data-site] .makers > :nth-child(n + 5),
   .rows:not([data-plans]) i,
   .controls b {
     display: none;

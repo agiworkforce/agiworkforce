@@ -89,7 +89,7 @@
   inset: -0.4375rem -0.1875rem;
 }
 
-[data-site] .category[aria-current='page'] {
+[data-site] .category:global(.s-chip)[aria-current='page'] {
   background: var(--s-solid);
   color: var(--s-on-solid);
   font-weight: 560;

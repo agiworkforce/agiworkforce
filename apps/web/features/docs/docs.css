@@ -807,7 +807,7 @@
 .dx-search-overlay[data-state],
 body > [data-state]:has(+ .dx-nav-drawer) {
   z-index: calc(var(--z-notification) + var(--z-content));
-  background: rgb(0 0 0 / 0.4);
+  background: color-mix(in srgb, black 40%, transparent);
 }
 
 [data-site].dx-search-dialog {

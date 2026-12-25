@@ -31,7 +31,7 @@
   background:
     url('/site/paper-grain.svg') 0 0 / 220px,
     linear-gradient(108deg, var(--s-sheet-from), var(--s-sheet-to) 78%);
-  box-shadow: 0 0 0 1px rgb(17 24 39 / 0.05);
+  box-shadow: var(--s-ring-sheet);
 }
 
 .words {
@@ -86,8 +86,8 @@
   border-start-start-radius: 6px;
   background: var(--s-paper);
   box-shadow:
-    0 0 0 1px rgb(17 24 39 / 0.05),
-    0 30px 70px -30px rgb(17 24 39 / 0.35);
+    var(--s-ring-sheet),
+    0 30px 70px -30px color-mix(in srgb, var(--c-near-black) 35%, transparent);
   transition: transform var(--s-enter) var(--s-out);
 }
 

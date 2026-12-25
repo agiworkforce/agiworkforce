@@ -50,7 +50,7 @@
       "sourceType": "first-party",
       "audience": "developer",
       "declaredVersion": "1.0.0",
-      "computedHash": "sha256-tree-v1:e2efcf439fbfb4071be50f2d0342ed47edbc0aa55f5caaf7aadb290841be5fdc"
+      "computedHash": "sha256-tree-v1:9aae8776f87625dab57fb39b33de418369540ad6e8f10b4e3447ca685756a282"
     },
     "ai-seo": {
       "path": ".agents/skills/ai-seo",

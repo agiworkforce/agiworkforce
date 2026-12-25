@@ -25,33 +25,21 @@ export function BoatPicture({
   const [w, h] = scene.ratio;
   const width = Math.round(Math.sqrt((AREA * w) / h));
   const height = Math.round((width * h) / w);
-  const c = scene.dusk
-    ? {
-        sky: '#fcd9bd',
-        glow: '#fbbf8f',
-        far: '#c98b8b',
-        near: '#8c5a73',
-        water: '#5b6fa0',
-        band: '#7587b5',
-        deep: '#43568a',
-        boat: '#e4572e',
-        fold: '#b93c1a',
-        sail: '#ff7f51',
-        reed: '#3b2f4a',
-      }
-    : {
-        sky: '#dcebf7',
-        glow: '#f3e3bf',
-        far: '#a9c3cf',
-        near: '#6f9a92',
-        water: '#7fb0c8',
-        band: '#a3cadb',
-        deep: '#5b93b0',
-        boat: '#ffffff',
-        fold: '#cfdbe4',
-        sail: '#eef4f8',
-        reed: '#2f5d57',
-      };
+  const light = scene.dusk ? 'dusk' : 'day';
+  const c = {
+    sky: `var(--art-${light}-sky)`,
+    glow: `var(--art-${light}-glow)`,
+    far: `var(--art-${light}-far)`,
+    near: `var(--art-${light}-near)`,
+    water: `var(--art-${light}-water)`,
+    band: `var(--art-${light}-band)`,
+    deep: `var(--art-${light}-deep)`,
+    boat: `var(--art-${light}-boat)`,
+    fold: `var(--art-${light}-fold)`,
+    sail: `var(--art-${light}-sail)`,
+    reed: `var(--art-${light}-reed)`,
+    sun: `var(--art-${light}-sun)`,
+  };
   return (
     <svg
       className={className}
@@ -65,11 +53,11 @@ export function BoatPicture({
       <g data-part="light">
         {scene.moon ? (
           <>
-            <circle cx="150" cy="-150" r="46" fill="#f8f5e6" />
+            <circle cx="150" cy="-150" r="46" fill="var(--art-moon)" />
             <circle cx="170" cy="-162" r="40" fill={c.sky} />
           </>
         ) : (
-          <circle cx="150" cy="-150" r="46" fill={scene.dusk ? '#f25f3a' : '#f2b84b'} />
+          <circle cx="150" cy="-150" r="46" fill={c.sun} />
         )}
       </g>
       {scene.birds ? (

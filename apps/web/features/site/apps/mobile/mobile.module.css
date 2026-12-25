@@ -170,7 +170,7 @@
 }
 
 @media (min-width: 640px) {
-  .features :global(.s-box-show) {
+  [data-site] .features :global(.s-box-show) {
     flex: none;
     block-size: 15.5rem;
   }

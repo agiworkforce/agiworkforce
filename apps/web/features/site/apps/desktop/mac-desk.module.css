@@ -18,8 +18,8 @@
     url('/site/paper-grain.svg') 0 0 / 220px,
     linear-gradient(160deg, var(--s-sheet-from), var(--s-sheet-to) 90%);
   box-shadow:
-    0 0 0 1px rgb(17 24 39 / 0.07),
-    0 40px 90px -44px rgb(17 24 39 / 0.3);
+    0 0 0 1px color-mix(in srgb, var(--c-near-black) 7%, transparent),
+    0 40px 90px -44px color-mix(in srgb, var(--c-near-black) 30%, transparent);
 }
 
 .menubar {
@@ -73,7 +73,7 @@
 }
 
 .tray[aria-expanded='true'] {
-  background: rgb(127 127 127 / 0.28);
+  background: color-mix(in srgb, var(--c-middle) 28%, transparent);
 }
 
 .system {
@@ -330,7 +330,7 @@
   }
 
   .tray:hover {
-    background: rgb(127 127 127 / 0.18);
+    background: color-mix(in srgb, var(--c-middle) 18%, transparent);
   }
 
   .hint button:hover {

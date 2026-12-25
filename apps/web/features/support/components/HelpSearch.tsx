@@ -38,7 +38,6 @@ export function HelpSearch({ initialQuery = '' }: { initialQuery?: string }) {
       placeholder="Search help articles"
       value={query}
       onChange={setQuery}
-      statusClassName={styles['status']}
       status={
         <>
           {isSearching ? (

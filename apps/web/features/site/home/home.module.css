@@ -50,8 +50,8 @@
     url('/site/paper-grain.svg') 0 0 / 220px,
     linear-gradient(108deg, var(--s-sheet-from), var(--s-sheet-to) 78%);
   box-shadow:
-    0 0 0 1px rgb(17 24 39 / 0.05),
-    0 40px 90px -40px rgb(17 24 39 / 0.28);
+    var(--s-ring-sheet),
+    0 40px 90px -40px color-mix(in srgb, var(--c-near-black) 28%, transparent);
   animation: window-in 1000ms var(--s-out) 260ms both;
 }
 

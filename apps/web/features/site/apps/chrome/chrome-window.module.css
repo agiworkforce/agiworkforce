@@ -288,7 +288,7 @@
   .chrome .panel {
     border-inline-start: 0;
     border-block-start: 1px solid var(--chat-border-strong);
-    box-shadow: 0 -1rem 2rem -1.25rem rgb(17 24 39 / 0.3);
+    box-shadow: 0 -1rem 2rem -1.25rem color-mix(in srgb, var(--c-near-black) 30%, transparent);
   }
 
   .site,

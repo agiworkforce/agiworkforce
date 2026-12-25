@@ -22,6 +22,9 @@
   --c-black-line: #242424;
   --c-black-line-strong: #3a3a3a;
 
+  /* Halfway between black and white: the ground of a control that lies on a picture. */
+  --c-middle: #7f7f7f;
+
   --s-paper: var(--c-white);
   --s-mist: var(--c-off-white);
   --s-cloud: color-mix(in srgb, var(--c-light-grey) 55%, var(--c-white));
@@ -65,7 +68,6 @@
   --s-coal-line: var(--c-black-line);
   --s-on-coal: var(--c-off-white);
   --s-on-coal-soft: color-mix(in srgb, var(--c-medium-grey) 60%, var(--c-light-grey));
-  --s-on-coal-blue: color-mix(in srgb, var(--c-blue) 48%, var(--c-white));
 
   /* A lit top edge and a short shadow: enough for a button to feel like one. */
   --s-press-edge: inset 0 1px 0 rgb(255 255 255 / 0.2), 0 1px 2px rgb(17 24 39 / 0.22);
@@ -81,6 +83,54 @@
     0 0 0 1px rgb(17 24 39 / 0.09), 0 2px 3px rgb(17 24 39 / 0.04),
     0 30px 48px -16px rgb(17 24 39 / 0.16);
   --s-lift-key: 0 0 0 1px rgb(17 24 39 / 0.05), 0 1px 3px rgb(17 24 39 / 0.12);
+  --s-lift-chip: 0 1px 2px rgb(17 24 39 / 0.06);
+  /* The edge of a sheet of coloured paper. */
+  --s-ring-sheet: 0 0 0 1px rgb(17 24 39 / 0.05);
+
+  /* The drawn pictures. Their colours are what they show, so no other part of a page takes them. */
+  --art-day-sky: #dcebf7;
+  --art-day-glow: #f3e3bf;
+  --art-day-far: #a9c3cf;
+  --art-day-near: #6f9a92;
+  --art-day-water: #7fb0c8;
+  --art-day-band: #a3cadb;
+  --art-day-deep: #5b93b0;
+  --art-day-boat: #ffffff;
+  --art-day-fold: #cfdbe4;
+  --art-day-sail: #eef4f8;
+  --art-day-reed: #2f5d57;
+  --art-day-sun: #f2b84b;
+  --art-dusk-sky: #fcd9bd;
+  --art-dusk-glow: #fbbf8f;
+  --art-dusk-far: #c98b8b;
+  --art-dusk-near: #8c5a73;
+  --art-dusk-water: #5b6fa0;
+  --art-dusk-band: #7587b5;
+  --art-dusk-deep: #43568a;
+  --art-dusk-boat: #e4572e;
+  --art-dusk-fold: #b93c1a;
+  --art-dusk-sail: #ff7f51;
+  --art-dusk-reed: #3b2f4a;
+  --art-dusk-sun: #f25f3a;
+  --art-moon: #f8f5e6;
+  --art-film-wall: #24324a;
+  --art-film-brick: #2d3d59;
+  --art-film-lamp: #f3c969;
+  --art-film-rain: #8fb3d9;
+  --art-film-ledge: #7d8ea6;
+  --art-film-stream: #3f78b5;
+  --art-film-sail: #e3ebf3;
+  --art-film-sail-shade: #b9c8d8;
+  --art-film-boat: #ffffff;
+  --art-film-boat-shade: #cbd8e5;
+  --art-film-wave: #5c97d1;
+  --art-film-kerb: #5f6f86;
+  --art-film-kerb-edge: #a9b7c9;
+  --art-photo-sky: #dbeafe;
+  --art-photo-sun: #f59e0b;
+  --art-photo-hill: var(--c-blue);
+  --art-photo-hill-far: #1e3a8a;
+
   /* The three window lights, in the colours a Mac gives them. */
   --s-light-close: #ff5f57;
   --s-light-minimise: #febc2e;
@@ -114,7 +164,6 @@
   --s-quick: 140ms;
   --s-move: 280ms;
   --s-enter: 720ms;
-  --s-scene: 900ms;
   --s-out: cubic-bezier(0.16, 1, 0.3, 1);
   --s-in-out: cubic-bezier(0.65, 0, 0.35, 1);
 
@@ -145,12 +194,8 @@
   --s-tone: var(--c-medium-grey);
   --s-soft: color-mix(in srgb, var(--c-medium-grey) 78%, var(--c-light-grey));
 
-  --s-link: color-mix(in srgb, var(--c-blue) 48%, var(--c-white));
-  --s-mark: color-mix(in srgb, var(--c-blue) 72%, var(--c-white));
   --s-blue-wash: color-mix(in srgb, var(--c-blue) 20%, var(--c-black));
   --s-blue-line: color-mix(in srgb, var(--c-blue) 60%, var(--c-black));
-
-  --s-danger: #fca5a5;
 
   --s-solid: var(--c-off-white);
   --s-solid-press: var(--c-light-grey);
@@ -158,6 +203,33 @@
 
   --s-lift-window: 0 0 0 1px rgb(255 255 255 / 0.13), 0 56px 112px -48px rgb(0 0 0 / 0.85);
   --s-lift-panel: 0 0 0 1px rgb(255 255 255 / 0.06), 0 24px 48px -20px rgb(0 0 0 / 0.7);
+}
+
+/* A band that stays dark in both themes. Tokens are remapped, so parts inside need no second set. */
+[data-site] .s-coal {
+  --s-paper: var(--s-coal);
+  --s-mist: var(--s-coal-raised);
+  --s-cloud: var(--s-coal-raised);
+  --s-line: var(--s-coal-line);
+  --s-line-strong: var(--s-coal-line);
+  --s-ink: var(--s-on-coal);
+  --s-text: var(--s-on-coal-soft);
+  --s-soft: var(--s-on-coal-soft);
+  --s-card: var(--c-black-card);
+  --s-chip: var(--c-black-chip);
+  --s-tone: var(--c-medium-grey);
+  --s-solid: var(--c-white);
+  --s-solid-press: var(--c-light-grey);
+  --s-on-solid: var(--c-black);
+}
+
+/* What both share. */
+[data-theme='dark'] [data-site],
+[data-theme='dark'][data-site],
+[data-site] .s-coal {
+  --s-link: color-mix(in srgb, var(--c-blue) 48%, var(--c-white));
+  --s-mark: color-mix(in srgb, var(--c-blue) 72%, var(--c-white));
+  --s-danger: #fca5a5;
   --s-lift-card:
     inset 0 0 0 1px rgb(255 255 255 / 0.07), inset 0 1px 0 rgb(255 255 255 / 0.06),
     0 24px 40px -18px rgb(0 0 0 / 0.6);

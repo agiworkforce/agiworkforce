@@ -11,11 +11,12 @@
 
 /* The notches are cut out of the ticket, so its shadow is cast by the element around it. */
 .cast {
-  filter: drop-shadow(0 0 0.5px rgb(17 24 39 / 0.5)) drop-shadow(0 22px 24px rgb(17 24 39 / 0.1));
+  filter: drop-shadow(0 0 0.5px color-mix(in srgb, var(--c-near-black) 50%, transparent))
+    drop-shadow(0 22px 24px color-mix(in srgb, var(--c-near-black) 10%, transparent));
 }
 
 [data-theme='dark'] .cast {
-  filter: drop-shadow(0 0 0.5px rgb(255 255 255 / 0.55));
+  filter: drop-shadow(0 0 0.5px color-mix(in srgb, var(--c-white) 55%, transparent));
 }
 
 .words {
@@ -127,13 +128,13 @@
   .ticket {
     grid-template-columns: minmax(0, 1fr) minmax(13rem, 17rem);
     mask:
-      radial-gradient(circle var(--notch) at 0 0, transparent 97%, #000) 100% 0 / 17rem 51%
+      radial-gradient(circle var(--notch) at 0 0, transparent 97%, black) 100% 0 / 17rem 51%
         no-repeat,
-      radial-gradient(circle var(--notch) at 0 100%, transparent 97%, #000) 100% 100% / 17rem 51%
+      radial-gradient(circle var(--notch) at 0 100%, transparent 97%, black) 100% 100% / 17rem 51%
         no-repeat,
-      radial-gradient(circle var(--notch) at 100% 0, transparent 97%, #000) 0 0 /
+      radial-gradient(circle var(--notch) at 100% 0, transparent 97%, black) 0 0 /
         calc(100% - 17rem + 1px) 51% no-repeat,
-      radial-gradient(circle var(--notch) at 100% 100%, transparent 97%, #000) 0 100% /
+      radial-gradient(circle var(--notch) at 100% 100%, transparent 97%, black) 0 100% /
         calc(100% - 17rem + 1px) 51% no-repeat;
   }
 

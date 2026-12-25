@@ -3483,7 +3483,7 @@
 {"from": "F002-01", "rel": "implemented_by", "to": "file:packages/contracts/types/src/product-routes.ts", "evidence": ["packages/contracts/types/src/product-routes.ts"], "basis": "code", "source": "feature page"}
 {"from": "F002-01", "rel": "implemented_by", "to": "file:apps/web/app/page.tsx", "evidence": ["apps/web/app/page.tsx"], "basis": "code", "source": "feature page"}
 {"from": "F002-01", "rel": "implemented_by", "to": "file:apps/web/features/marketing/components/MarketingLanding.tsx", "evidence": ["apps/web/features/marketing/components/MarketingLanding.tsx"], "basis": "code", "source": "feature page"}
-{"from": "F002-01", "rel": "implemented_by", "to": "file:apps/web/features/marketing/components/system/MarketingHeader.tsx", "evidence": ["apps/web/features/marketing/components/system/MarketingHeader.tsx"], "basis": "code", "source": "feature page"}
+{"from": "F002-01", "rel": "implemented_by", "to": "file:apps/web/features/site/components/SiteHeader.tsx", "evidence": ["apps/web/features/site/components/SiteHeader.tsx"], "basis": "code", "source": "feature page"}
 {"from": "F002-01", "rel": "implemented_by", "to": "file:apps/web/shared/components/layout/Header.tsx", "evidence": ["apps/web/shared/components/layout/Header.tsx"], "basis": "code", "source": "feature page"}
 {"from": "F002-01", "rel": "implemented_by", "to": "file:apps/web/features/marketing/components/system/nav.ts", "evidence": ["apps/web/features/marketing/components/system/nav.ts"], "basis": "code", "source": "feature page"}
 {"from": "F002-01", "rel": "implemented_by", "to": "file:apps/web/app/agi-work/page.tsx", "evidence": ["apps/web/app/agi-work/page.tsx"], "basis": "code", "source": "feature page"}
@@ -68796,7 +68796,7 @@
 {"from": "F101-03", "rel": "satisfies", "to": "S101.09", "evidence": [], "basis": "requirement", "source": "feature registry"}
 {"from": "F101-03", "rel": "implemented_by", "to": "file:scripts/check-entitlement-entry-point.mjs", "evidence": ["scripts/check-entitlement-entry-point.mjs"], "basis": "code", "source": "capability ledger"}
 {"from": "F101-03", "rel": "implemented_by", "to": "file:apps/cli/src/cloud/workspace_policy.rs", "evidence": ["apps/cli/src/cloud/workspace_policy.rs"], "basis": "code", "source": "capability ledger"}
-{"from": "F101-03", "rel": "implemented_by", "to": "file:apps/web/features/marketing/components/RouteFlow.tsx", "evidence": ["apps/web/features/marketing/components/RouteFlow.tsx"], "basis": "code", "source": "capability ledger"}
+{"from": "F101-03", "rel": "implemented_by", "to": "file:apps/web/app/providers/page.tsx", "evidence": ["apps/web/app/providers/page.tsx"], "basis": "code", "source": "capability ledger"}
 {"from": "F101-03", "rel": "implemented_by", "to": "file:apps/web/features/marketing/components/LandingSections.tsx", "evidence": ["apps/web/features/marketing/components/LandingSections.tsx"], "basis": "code", "source": "capability ledger"}
 {"from": "F101-03", "rel": "implemented_by", "to": "file:apps/web/features/admin/components/RouteEconomicsPanel.tsx", "evidence": ["apps/web/features/admin/components/RouteEconomicsPanel.tsx"], "basis": "code", "source": "capability ledger"}
 {"from": "F101-03", "rel": "implemented_by", "to": "file:scripts/check-capability-consumption.mjs", "evidence": ["scripts/check-capability-consumption.mjs"], "basis": "code", "source": "capability ledger"}
@@ -68815,7 +68815,7 @@
 {"from": "F101-03", "rel": "implemented_by", "to": "file:apps/desktop/src/features/v3/useWorkspacePolicy.ts", "evidence": ["apps/desktop/src/features/v3/useWorkspacePolicy.ts"], "basis": "code", "source": "feature page"}
 {"from": "F101-03", "rel": "implemented_by", "to": "file:apps/cli/src/cloud/workspace_policy.rs", "evidence": ["apps/cli/src/cloud/workspace_policy.rs"], "basis": "code", "source": "feature page"}
 {"from": "F101-03", "rel": "implemented_by", "to": "file:scripts/config/workspace-policy-enforcement-baseline.json", "evidence": ["scripts/config/workspace-policy-enforcement-baseline.json"], "basis": "code", "source": "feature page"}
-{"from": "F101-03", "rel": "implemented_by", "to": "file:apps/web/features/marketing/components/RouteFlow.tsx", "evidence": ["apps/web/features/marketing/components/RouteFlow.tsx"], "basis": "code", "source": "feature page"}
+{"from": "F101-03", "rel": "implemented_by", "to": "file:apps/web/app/providers/page.tsx", "evidence": ["apps/web/app/providers/page.tsx"], "basis": "code", "source": "feature page"}
 {"from": "F101-03", "rel": "implemented_by", "to": "file:apps/web/features/admin/components/RouteEconomicsPanel.tsx", "evidence": ["apps/web/features/admin/components/RouteEconomicsPanel.tsx"], "basis": "code", "source": "feature page"}
 {"from": "F101-03", "rel": "implemented_by", "to": "file:apps/web/features/workspace-console/components/WorkspaceConnectorPolicy.tsx", "evidence": ["apps/web/features/workspace-console/components/WorkspaceConnectorPolicy.tsx"], "basis": "code", "source": "feature page"}
 {"from": "F101-03", "rel": "implemented_by", "to": "file:apps/mobile/src/features/billing/store.ts", "evidence": ["apps/mobile/src/features/billing/store.ts"], "basis": "code", "source": "feature page"}
@@ -68852,7 +68852,7 @@
 {"from": "F101-03", "rel": "tested_by", "to": "test:packages/client/client-runtime/src/__tests__/workspacePolicy.test.ts", "evidence": ["file present in client-runtime __tests__"], "basis": "code", "source": "feature page"}
 {"from": "F101-03", "rel": "available_on", "to": "surface:cli", "evidence": ["apps/cli/src/cloud/workspace_policy.rs:1-20"], "basis": "code", "source": "feature page"}
 {"from": "F101-03", "rel": "available_on", "to": "surface:web", "evidence": ["apps/web/shared/hooks/use-workspace-policy.ts:1-30"], "basis": "code", "source": "feature page"}
-{"from": "F101-03", "rel": "depends_on", "to": "SYS-model-catalog-and-routing", "evidence": ["apps/web/features/marketing/components/RouteFlow.tsx:1"], "basis": "code", "source": "feature page"}
+{"from": "F101-03", "rel": "depends_on", "to": "SYS-model-catalog-and-routing", "evidence": ["apps/web/app/providers/page.tsx:3"], "basis": "code", "source": "feature page"}
 {"from": "F101-03", "rel": "configured_by", "to": "file:scripts/config/workspace-policy-enforcement-baseline.json", "evidence": ["scripts/config/workspace-policy-enforcement-baseline.json:1-16"], "basis": "code", "source": "feature page"}
 {"from": "F101-04", "rel": "part_of", "to": "AREA-101", "evidence": [], "basis": "code", "source": "feature registry"}
 {"from": "F101-04", "rel": "satisfies", "to": "S101.10", "evidence": [], "basis": "requirement", "source": "feature registry"}

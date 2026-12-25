@@ -3,7 +3,6 @@ import { join, relative, resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { getAllowedModelsForTier } from '@agiworkforce/types';
 import { BYOK_PROVIDER_IDS } from '@/app/byok/byok-providers';
-import { MODELS_SECTION } from '@/features/marketing/components/landing/landing-content';
 import { interpolateFacts } from '@/lib/support/agent/corpus';
 import {
   CATALOG_SCOPES,
@@ -252,11 +251,6 @@ describe('the pages that print a scope keep the scope and its definition reachab
 
     expect(page).toContain("'The built-in providers, plus custom OpenAI-compatible endpoints'");
     expect(page).not.toMatch(/CATALOG_SCOPES|BYOK_PROVIDER_IDS/);
-  });
-
-  it('names the scope of the catalogue figure in the landing models lede', () => {
-    expect(MODELS_SECTION.lede).toContain(`Pick any of ${CATALOG_SCOPES.catalogueEntries.text} by`);
-    expect(MODELS_SECTION.lede).not.toMatch(/\d+ models\b/);
   });
 });
 

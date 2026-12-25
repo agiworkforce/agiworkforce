@@ -1,6 +1,5 @@
 import { buildMetadata } from '@/lib/seo/metadata';
 import { WEB_ENTRY_HREF } from '@/features/marketing/components/system/nav';
-import type { TranscriptLine } from '@/features/marketing/components/system/Transcript';
 import { Action } from '@/features/site/components/Action';
 import { Reveal } from '@/features/site/components/Reveal';
 import { SitePage } from '@/features/site/components/SitePage';
@@ -26,7 +25,7 @@ export const metadata = buildMetadata({
 const PREMIUM_SCHEDULES = BILLING_PLAN_PRODUCT_LIMITS.premium.maxScheduledTasks;
 const MAX_SCHEDULES = BILLING_PLAN_PRODUCT_LIMITS.max.maxScheduledTasks;
 
-const HERO_TRANSCRIPT: TranscriptLine[] = [
+const HERO_TRANSCRIPT = [
   { kind: 'cmd', text: 'agi models status' },
   { kind: 'out', text: 'every local server it can reach, and the models on each' },
   { kind: 'dim', text: 'a base URL that is not loopback never gets a request built for it' },
