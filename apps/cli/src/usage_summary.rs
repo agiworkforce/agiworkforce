@@ -406,8 +406,7 @@ pub fn usage_mode() -> UsageMode {
     match cached_tier {
         Some(UserTier::Byok) => {
             return UsageMode::LocalOnly(
-                "this account runs in BYOK mode, so provider spend is billed by the provider"
-                    .into(),
+                "this account runs on your own keys, so your provider bills what you use".into(),
             )
         }
         Some(UserTier::LocalOnly) => {
@@ -424,7 +423,7 @@ pub fn usage_mode() -> UsageMode {
                 crate::auth::other_deployment_message(&signed_in, &using).into(),
             ),
             None => UsageMode::LocalOnly(
-                "no AGI credential, so this session runs local or BYOK, run `agi login` to see account usage"
+                "no AGI credential, so this session runs a local model or uses your key. Run `agi login` to see account usage"
                     .into(),
             ),
         },

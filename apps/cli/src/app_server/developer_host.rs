@@ -2386,7 +2386,7 @@ impl CliDeveloperSessionHost {
                     || !matches!(agent.provider, Provider::ManagedCloud)
                 {
                     return Err(DeveloperSessionHostError::invalid_request(
-                        "Managed Auto routing cannot replace a Local or BYOK developer session; start an explicit Managed session",
+                        "Managed Auto routing cannot replace a Local or Your key session; start a Managed session",
                     ));
                 }
                 agent.model = resolved.provider_model_id;
@@ -2397,7 +2397,7 @@ impl CliDeveloperSessionHost {
             agiworkforce_model_registry::TrustMode::Byok => {
                 if agent.privacy_mode != crate::agent::PrivacyMode::Byok {
                     return Err(DeveloperSessionHostError::invalid_request(
-                        "BYOK Auto routing cannot replace a Local or Managed developer session; start an explicit BYOK session",
+                        "Auto routing with your key cannot replace a Local or Managed session; start a Your key session",
                     ));
                 }
                 agent
@@ -2937,7 +2937,27 @@ impl DeveloperSessionHost for CliDeveloperSessionHost {
         params: ThreadStartParams,
         client: AppServerClientInfo,
     ) -> Result<ThreadSummary, DeveloperSessionHostError> {
+        self.start_thread_as(&Uuid::new_v4().to_string(), params, client)
+            .await
+    }
+
+    async fn start_thread_as(
+        &self,
+        thread_id: &str,
+        params: ThreadStartParams,
+        client: AppServerClientInfo,
+    ) -> Result<ThreadSummary, DeveloperSessionHostError> {
         let _admission = self.admit_request().await?;
+        if Uuid::parse_str(thread_id).is_err() {
+            return Err(DeveloperSessionHostError::invalid_request(
+                "A thread id is a UUID",
+            ));
+        }
+        if self.persisted_session_path(thread_id).await.is_ok() {
+            return Err(DeveloperSessionHostError::conflict(format!(
+                "Thread {thread_id} already exists; resume it instead"
+            )));
+        }
         self.validate_requested_cwd(params.cwd.as_deref())?;
         if let Some(owner) = self.worktree_owner() {
             return Err(DeveloperSessionHostError::conflict(format!(
@@ -2995,7 +3015,7 @@ impl DeveloperSessionHost for CliDeveloperSessionHost {
         agent.bypass_permissions_available = self.bypass_permissions_available;
         agent.quiet = true;
 
-        let id = Uuid::new_v4().to_string();
+        let id = thread_id.to_string();
         let mut managed =
             ManagedSession::with_messages(id.clone(), chrono::Utc::now(), agent.messages.clone());
         managed.title = title;
@@ -10643,7 +10663,7 @@ mod tests {
             .expect_err("incompatible authority must not resume");
         assert!(resume_error
             .to_string()
-            .contains("incompatible managed trust"));
+            .contains("incompatible Managed trust"));
     }
 
     #[tokio::test]
@@ -10711,7 +10731,7 @@ mod tests {
         assert!(
             resume_error
                 .to_string()
-                .contains("incompatible local trust"),
+                .contains("incompatible Local trust"),
             "{resume_error}"
         );
     }

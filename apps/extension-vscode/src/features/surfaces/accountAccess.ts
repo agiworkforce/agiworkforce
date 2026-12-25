@@ -521,6 +521,10 @@ async function signInThroughCli(
   adapter: CliCapabilityAdapter,
 ): Promise<boolean | 'unavailable'> {
   const challenge = await adapter.login();
+  if (challenge.status === 'failed' && challenge.signInUnavailable) {
+    vscode.window.showErrorMessage(challenge.reason);
+    return false;
+  }
   if (challenge.status !== 'ok') return 'unavailable';
   const { loginId, verificationUrl, userCode } = challenge.value;
   if (!isTrustedVerificationUrl(verificationUrl)) return 'unavailable';

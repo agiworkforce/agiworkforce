@@ -694,11 +694,11 @@ pub fn builtin_slash_registry_commands() -> Vec<RegistryCommand> {
             vec!["trust-boundary"],
         ),
         RegistryCommand::builtin_slash(
-            "continue-with-byok",
-            "Draft an explicit Local to BYOK continuation",
+            "continue-with-your-key",
+            "Draft an explicit continuation of a Local chat with your own provider key",
             true,
             true,
-            vec!["fork-byok", "byok"],
+            vec!["continue-with-byok", "fork-byok", "byok"],
         ),
         RegistryCommand::builtin_slash(
             "continue-with-cloud",
@@ -958,7 +958,7 @@ mod tests {
             "pr-comments",
             "privacy-settings",
             "privacy-mode",
-            "continue-with-byok",
+            "continue-with-your-key",
             "continue-with-cloud",
             "rate-limit-options",
             "auto-mode-setup",

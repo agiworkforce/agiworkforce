@@ -234,6 +234,111 @@ pub fn tool_status_line(
     }
 }
 
+/// What a tool is doing, in words a person reads and in the present progressive
+/// the shared step labels change the tense of ("Running" to "Ran"). For the
+/// calls [`tool_status_line`] has no line for, and for naming a tool in a
+/// question. A connector's tool, whose name is its server's own, is named as such.
+pub fn tool_activity(tool_name: &str) -> String {
+    let words = |name: &str| name.replace(['_', '-'], " ");
+    let activity = match canonical_tool_name(tool_name) {
+        "ask_user" => "Asking you a question",
+        "read_file" => "Reading a file",
+        "read_many_files" => "Reading files",
+        "write_file" => "Writing a file",
+        "edit_file" | "multiedit" => "Editing a file",
+        "apply_patch" => "Editing files",
+        "notebook_edit" => "Editing a notebook",
+        "list_directory" => "Listing a folder",
+        "glob" => "Looking for files",
+        "search_files" | "grep_files" => "Searching files",
+        "run_command" | "powershell" => "Running a command",
+        "command_output" => "Reading a background command",
+        "command_stop" => "Stopping a background command",
+        "batch" => "Running several steps",
+        "web_search" => "Searching the web",
+        "web_fetch" => "Reading a web page",
+        "generate_image" => "Creating an image",
+        "todo_read" => "Reading the to-do list",
+        "todo_write" => "Updating the to-do list",
+        "update_plan" => "Updating the plan",
+        "memory" => "Using memory",
+        "skill" => "Using a skill",
+        "tool_search" => "Looking for a tool",
+        "advisor" => "Asking another model for advice",
+        "task" | "agent" => "Using a helper agent",
+        "spawn_teammate" => "Starting a helper agent",
+        "list_teammates" => "Listing the helper agents",
+        "send_message" => "Writing to a helper agent",
+        "read_messages" => "Reading messages from helper agents",
+        "team_task" => "Updating the shared task list",
+        "cron_create" => "Creating a scheduled task",
+        "cron_delete" => "Deleting a scheduled task",
+        "cron_list" => "Listing scheduled tasks",
+        "enter_worktree" => "Creating a worktree",
+        "exit_worktree" => "Removing a worktree",
+        "list_worktrees" | "git_worktrees" => "Listing worktrees",
+        "lsp_definition" => "Looking up a definition",
+        "lsp_hover" => "Looking up a symbol",
+        "lsp_completion" => "Looking up completions",
+        "lsp_document_symbols" => "Listing the symbols in a file",
+        "lsp_format" => "Formatting a file",
+        "resolve_conflict" => "Resolving a merge conflict",
+        "git_status" => "Checking what changed",
+        "git_diff" => "Reading the changes",
+        "git_show" => "Reading a commit",
+        "git_log" => "Reading the commit history",
+        "git_branches" => "Listing branches",
+        "git_stash_list" => "Listing stashed changes",
+        "git_stage" => "Staging changes",
+        "git_unstage" => "Unstaging changes",
+        "git_commit" => "Committing changes",
+        "git_branch_create" => "Creating a branch",
+        "git_branch_delete" => "Deleting a branch",
+        "git_merge" => "Merging a branch",
+        "git_rebase" => "Rebasing the branch",
+        "git_cherry_pick" => "Applying a commit from another branch",
+        "git_revert" => "Reverting a commit",
+        "git_stash" => "Stashing or restoring changes",
+        "git_stash_drop" => "Deleting stashed changes",
+        "git_fetch" => "Fetching from the remote",
+        "git_pull" => "Pulling from the remote",
+        "git_push" => "Pushing to the remote",
+        "git_reset" => "Moving the branch to another commit",
+        "git_clean" => "Deleting files git does not track",
+        "browser_read_page" => "Reading the active tab",
+        "browser_screenshot" => "Taking a screenshot of the active tab",
+        "browser_click" => "Clicking on the page",
+        "browser_type" => "Typing on the page",
+        "browser_navigate" => "Opening a page",
+        "browser_find" => "Looking for something on the page",
+        "browser_fill_form" => "Filling in a form",
+        "browser_history" => "Going to another page in the history",
+        "browser_console" => "Reading the console",
+        "browser_network" => "Reading network requests",
+        other => {
+            return match other
+                .strip_prefix("mcp__")
+                .and_then(|rest| rest.split_once("__"))
+            {
+                Some((server, tool)) => {
+                    format!("Using {} from {}", words(tool), words(server))
+                }
+                None => format!("Running {}", words(other)),
+            }
+        }
+    };
+    activity.to_string()
+}
+
+/// [`tool_activity`] inside a sentence: "Allow staging changes?".
+pub fn tool_activity_phrase(tool_name: &str) -> String {
+    let activity = tool_activity(tool_name);
+    let mut letters = activity.chars();
+    letters.next().map_or_else(String::new, |first| {
+        first.to_lowercase().chain(letters).collect()
+    })
+}
+
 /// Canonicalize reference-compatible and AGI compatibility aliases to executor names.
 pub fn canonical_tool_name(tool_name: &str) -> &str {
     match tool_name {
@@ -1556,6 +1661,33 @@ mod tests {
             .iter()
             .map(|tool_definition| tool_definition.name.as_str())
             .collect()
+    }
+
+    #[test]
+    fn every_built_in_tool_is_described_and_never_shown_by_its_internal_name() {
+        let offered = all_builtin_tool_definitions()
+            .into_iter()
+            .chain(browser_tool_definitions())
+            .chain(team_tool_definitions())
+            .chain(image_tool_definitions(None))
+            .map(|tool| tool.name)
+            .chain(["ask_user".to_string()]);
+        for name in offered {
+            let activity = tool_activity(&name);
+            assert_ne!(
+                activity,
+                format!("Running {}", name.replace('_', " ")),
+                "{name} needs a description in tool_activity"
+            );
+            assert!(!activity.contains('_'), "{activity}");
+        }
+        assert_eq!(tool_activity("ask_user"), "Asking you a question");
+        assert_eq!(tool_activity("AskUserQuestion"), "Asking you a question");
+        assert_eq!(
+            tool_activity("mcp__issue_tracker__create_issue"),
+            "Using create issue from issue tracker"
+        );
+        assert_eq!(tool_activity_phrase("git_stage"), "staging changes");
     }
 
     #[test]

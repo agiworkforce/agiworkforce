@@ -466,7 +466,7 @@ fn gate_cloud_egress(
                      • Set `AGIWORKFORCE_VOICE_ALLOW_CLOUD=1` to explicitly allow cloud egress \
                        (this will leave Local mode for voice transcription only).\n\
                      \n\
-                     This matches the behaviour of `/continue-with-byok` for chat, audio \
+                     This matches the behaviour of `/continue-with-your-key` for chat, audio \
                      egress must always be intentional and visible."
                 );
             }

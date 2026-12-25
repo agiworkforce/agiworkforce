@@ -224,7 +224,7 @@ fn tool_event_summary(name: &str, args: &serde_json::Value) -> String {
     let one_line = raw.replace('\n', " ");
     let length = one_line.chars().count();
     if one_line.trim().is_empty() {
-        format!("Running {}", name.replace(['_', '-'], " "))
+        crate::runtime::tool_catalog::tool_activity(name)
     } else if length > 80 && shown_path.as_deref() == Some(raw.as_str()) {
         format!(
             "…{}",
@@ -4392,6 +4392,13 @@ mod tests {
         assert_eq!(
             tool_event_summary("custom_connector", &serde_json::json!({})),
             "Running custom connector"
+        );
+        assert_eq!(
+            tool_event_summary(
+                "ask_user",
+                &serde_json::json!({ "question": "Which branch?" })
+            ),
+            "Asking you a question"
         );
     }
 

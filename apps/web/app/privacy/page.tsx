@@ -223,9 +223,9 @@ const COLLECT_LEDGER: readonly LedgerRow[] = [
       <>
         <strong>Examples:</strong> attachments, generated images, and other stored media.
         <br />
-        <strong>Why, and how it is protected:</strong> stored in Cloudflare R2 and catalogued in
-        Neon. The product gives clients an authenticated same-origin file route that requires both
-        the owning account and its active Personal or organisation workspace to match. Missing,
+        <strong>Why, and how it is protected:</strong> stored in Cloudflare R2 and listed in our
+        database. The product gives clients an authenticated same-origin file route that requires
+        both the owning account and its active Personal or organisation workspace to match. Missing,
         deleted, foreign, and inactive-workspace files all return the same not-found response, and
         those responses are private and not stored by browser caches. New uploads and generated
         files, videos included, are written to a private bucket and are served to you through that
@@ -875,15 +875,36 @@ const RETENTION_LEDGER: readonly LedgerRow[] = [
     ),
   },
   {
-    label: 'Server logs and backups',
+    label: 'Backups',
     value: (
       <>
-        <strong>Retention:</strong> vendor-governed.
+        <strong>Retention:</strong> up to 35 days.
         <br />
-        <strong>Enforced by:</strong> platform logs and database or object-storage snapshots are
-        retained according to our hosting vendors&rsquo; own configuration. We do not operate a
-        separate process that reaches into vendor snapshots to remove individual records, and we
-        will not claim a number we do not set.
+        <strong>Enforced by:</strong> every night we make an encrypted copy of the database and
+        store it in Cloudflare R2, where a storage rule deletes old copies. So a chat you delete, or
+        a whole account, can stay in a backup for up to 35 days after it is gone from the live
+        database. We do not open backups to take one person out. If we ever have to restore one, we
+        carry out again the account deletions made since that copy, before we open the service. A
+        single chat you deleted since then would come back, and you would have to delete it again.
+        Uploaded files are not part of this copy.
+        <br />
+        <strong>One exception:</strong> Neon, which ran our database before we moved it to our own
+        server, still holds the copy from the day of the move. It stays there until we delete it,
+        and <PageLink href="/subprocessors">/subprocessors</PageLink> names Neon for as long as it
+        does.
+      </>
+    ),
+  },
+  {
+    label: 'Server logs',
+    value: (
+      <>
+        <strong>Retention:</strong> by size, not by days.
+        <br />
+        <strong>Enforced by:</strong> each program on our server keeps about 100 MB of logs and then
+        deletes the oldest part. How many days that covers depends on traffic, so we do not give a
+        number. Cloudflare, which carries our traffic, keeps its own connection records for the time
+        it sets.
       </>
     ),
   },
@@ -1288,6 +1309,11 @@ export default function PrivacyPage() {
                 ),
               },
               {
+                label: 'Running the server',
+                value:
+                  'We run the server that holds our database ourselves. One person at AGI, the founder, has its password and could open the database directly. That access is for running, repairing and securing the service and for the cases in this table. It is not written to the log a workspace can read.',
+              },
+              {
                 label: 'Security and the law',
                 value:
                   'Where it is necessary to investigate abuse, a security incident or a fault, or where valid legal process compels it.',
@@ -1475,10 +1501,11 @@ export default function PrivacyPage() {
         <Clause id="s-08" labelledBy="agi-privacy-s08-title">
           <ClauseTitle id="agi-privacy-s08-title">08 · International transfers</ClauseTitle>
           <p>
-            Our primary database and sign-in service are in the United States. The other providers
-            that receive your data are listed on{' '}
+            Our primary database and sign-in service are in the United States. We run the database
+            ourselves, on one server. Cloudflare carries your requests to it and may handle them in
+            another country on the way. The other providers that receive your data are listed on{' '}
             <PageLink href="/subprocessors">/subprocessors</PageLink> with the region each one
-            gives; several are listed as Global edge, and some are outside the United States.{' '}
+            gives; some are listed as Global edge, and some are outside the United States.{' '}
             <strong>We do not offer EU or UK data residency</strong>, so European customers&rsquo;
             data is transferred to and processed in the United States and by the providers on that
             list. For EU, UK and Swiss personal data we rely on the Standard Contractual Clauses

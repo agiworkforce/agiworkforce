@@ -15,7 +15,8 @@ use serde_json::{json, Value};
 
 use super::super::{approval_allows, request_approval, ApprovalCallback, ToolResult};
 use crate::platform::runtime::git::{
-    BaselineDiff, GitApi, GitOperation, MergeOutcome, PushForce, PushPlan, StashOutcome, PUSH_HOOKS,
+    BaselineDiff, GitApi, GitOperation, HostHooks, MergeOutcome, PushForce, PushPlan, StashOutcome,
+    PUSH_HOOKS,
 };
 use crate::platform::runtime::git_tools::{
     git_operation_for, git_tool_spec, push_force, remote_of, repository_operation_for, GitToolClass,
@@ -228,6 +229,28 @@ const HOOKS_ARE_REPOSITORY_CODE: &str = "These hooks are code from this reposito
      runs npx lint-staged), and a command the agent ran could have changed those. Approve only \
      if you trust what is in this checkout now:";
 
+const HOOKS_ARE_FROM_ELSEWHERE: &str = "These hooks are in a folder outside this repository, \
+     which a git setting names, and they run outside the sandbox with your full permissions, only \
+     while they stay exactly as listed. Approve only if you know them:";
+
+/// Whether git's settings, the user's environment included, look for this
+/// repository's hooks in a folder that is not part of it.
+fn comes_from_elsewhere(root: &Path, hooks: &HostHooks) -> bool {
+    let canonical = |path: &Path| path.canonicalize().unwrap_or_else(|_| path.to_path_buf());
+    let own: Vec<PathBuf> = [
+        Some(canonical(root)),
+        agiworkforce_worktree::registering_common_dir(root),
+        detect_repository_layout(root).map(|layout| canonical(&layout.common_dir)),
+    ]
+    .into_iter()
+    .flatten()
+    .collect();
+    hooks
+        .files
+        .iter()
+        .any(|file| !own.iter().any(|own| canonical(&file.path).starts_with(own)))
+}
+
 pub(crate) struct GatedGit {
     pub git: GitApi,
     /// What the approval prompt shows, when hooks would run.
@@ -270,7 +293,11 @@ pub(crate) async fn hook_gate(
         // request by itself, and the folder supplies no code that runs.
         Ok(_) if crate::trust::withholds_folder_content(git.root()) => Ok(off(true)),
         Ok(hooks) => {
-            let mut lines = vec![HOOKS_ARE_REPOSITORY_CODE.to_string()];
+            let mut lines = vec![if comes_from_elsewhere(git.root(), &hooks) {
+                HOOKS_ARE_FROM_ELSEWHERE.to_string()
+            } else {
+                HOOKS_ARE_REPOSITORY_CODE.to_string()
+            }];
             lines.extend(hooks.describe());
             Ok(GatedGit {
                 git: git.with_approved_hooks(hooks),
@@ -354,7 +381,11 @@ async fn consent_for_operation(
             tool_name: tool_name.to_string(),
             target: detail[0].clone(),
         },
-        format!("Run {tool_name} in {}?", git.root().display()),
+        format!(
+            "Allow {} in {}?",
+            crate::runtime::tool_catalog::tool_activity_phrase(tool_name),
+            git.root().display()
+        ),
         detail,
     )
     .because(ask_reason);

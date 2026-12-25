@@ -7258,7 +7258,7 @@ fn persist_tui_shared_ui_config(cmd: &str, arg: &str, app: &mut TuiApp) {
                     role: ChatRole::System,
                     text: format!(
                         "Privacy mode set to {} for this session; it could not be saved for this project: {}",
-                        app.session.privacy_mode.label(),
+                        app.session.privacy_mode.trust_word(),
                         sanitize_terminal_text(&format!("{error:#}"))
                     ),
                 });
@@ -13062,7 +13062,7 @@ mod tests {
     #[test]
     fn wrapped_body_text_keeps_a_left_gutter() {
         let line = Line::from(Span::raw(
-            "  unavailable: no credential, so this session runs local or BYOK, run login to see usage",
+            "  unavailable: no credential, so this session runs a local model or uses your key. Run login to see usage",
         ));
         let rows = crate::tui::wrap_styled_line(line, 40, 2);
         assert!(rows.len() > 1, "the fixture must actually wrap");

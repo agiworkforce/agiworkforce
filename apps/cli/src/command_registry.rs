@@ -636,6 +636,7 @@ mod tests {
             "pr-comments",
             "privacy-settings",
             "privacy-mode",
+            "continue-with-your-key",
             "continue-with-byok",
             "continue-with-cloud",
             "rate-limit-options",

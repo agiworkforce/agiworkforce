@@ -82,9 +82,14 @@ const SECRET_QUESTION: &str = "Do not ask the user for a password, key, token or
      the answer would be kept in this conversation. Ask them to set it where the program reads \
      it, such as an environment variable or a login command, and to tell you when it is done.";
 
-/// Whether `text` asks the user to hand over a secret of theirs. A question
-/// about secrets in their code ("should the API use tokens?") does not.
-fn asks_for_a_secret(text: &str) -> bool {
+/// Shown with every question that takes the user's own words.
+pub(crate) const NEVER_A_SECRET: &str = "Never enter a password or a key here.";
+
+/// Best-effort help for an agent that asks for a secret by mistake, in English
+/// only, and not a control: any other wording gets through. What protects the
+/// user is that every form says the agent asks, and [`NEVER_A_SECRET`]. The
+/// whole call is read as one text, because it is shown as one.
+fn asks_for_a_secret(questions: &[UserInputQuestion]) -> bool {
     static ASKS: std::sync::LazyLock<Option<regex::Regex>> = std::sync::LazyLock::new(|| {
         let secret = r"(api[\s_-]*keys?|access[\s_-]*keys?|private[\s_-]*keys?|secret[\s_-]*keys?|pass[\s_-]*(words?|phrases?|codes?)|(recovery|seed)[\s_-]*phrases?|(access|auth|bearer|session|refresh|personal access)[\s_-]*tokens?|one[\s_-]*time[\s_-]*codes?|credentials|card number|cvv)";
         regex::RegexBuilder::new(&format!(
@@ -94,7 +99,32 @@ fn asks_for_a_secret(text: &str) -> bool {
         .build()
         .ok()
     });
-    ASKS.as_ref().is_some_and(|asks| asks.is_match(text))
+    let headers = || questions.iter().filter_map(|asked| asked.header.as_deref());
+    let texts = || questions.iter().map(|asked| asked.question.as_str());
+    let labels = || {
+        questions
+            .iter()
+            .flat_map(|asked| asked.options.iter().map(|option| option.label.as_str()))
+    };
+    let in_order = questions.iter().flat_map(|asked| {
+        asked
+            .header
+            .as_deref()
+            .into_iter()
+            .chain([asked.question.as_str()])
+            .chain(asked.options.iter().map(|option| option.label.as_str()))
+    });
+    let read = |parts: &mut dyn Iterator<Item = &str>| parts.collect::<Vec<_>>().join(" ");
+    let readings = [
+        read(&mut in_order.into_iter()),
+        read(&mut headers()),
+        read(&mut texts()),
+        read(&mut labels()),
+        read(&mut headers().chain(texts())),
+        read(&mut texts().chain(labels())),
+    ];
+    ASKS.as_ref()
+        .is_some_and(|asks| readings.iter().any(|text| asks.is_match(text)))
 }
 
 fn flag(args: &HashMap<String, String>, names: &[&str]) -> bool {
@@ -125,7 +155,7 @@ pub(crate) fn parse_questions(
             .map(|value| value.trim())
             .filter(|value| !value.is_empty() && *value != "null")
     };
-    let asked: Vec<Asked> = match present("questions") {
+    let mut asked: Vec<Asked> = match present("questions") {
         Some(raw) => serde_json::from_str(raw).map_err(|error| {
             format!("`questions` must be an array of questions, each with a `question`: {error}")
         })?,
@@ -141,6 +171,9 @@ pub(crate) fn parse_questions(
     if asked.is_empty() {
         return Err("Missing required argument: question".to_owned());
     }
+    if asked[0].header.is_none() {
+        asked[0].header = present("header").map(str::to_owned);
+    }
     if asked.len() > LIMITS.questions {
         return Err(format!(
             "Ask at most {} questions at once; this call had {}.",
@@ -148,7 +181,7 @@ pub(crate) fn parse_questions(
             asked.len()
         ));
     }
-    asked
+    let questions = asked
         .into_iter()
         .enumerate()
         .map(|(index, asked)| {
@@ -172,9 +205,6 @@ pub(crate) fn parse_questions(
                 .header
                 .as_deref()
                 .and_then(|header| header_text(&shown(header)));
-            if asks_for_a_secret(&question) || header.as_deref().is_some_and(asks_for_a_secret) {
-                return Err(SECRET_QUESTION.to_owned());
-            }
             Ok(UserInputQuestion {
                 id: format!("q{number}"),
                 header,
@@ -183,7 +213,11 @@ pub(crate) fn parse_questions(
                 options,
             })
         })
-        .collect()
+        .collect::<Result<Vec<_>, _>>()?;
+    if asks_for_a_secret(&questions) {
+        return Err(SECRET_QUESTION.to_owned());
+    }
+    Ok(questions)
 }
 
 fn option_values(raw: &str) -> Vec<Value> {
@@ -234,6 +268,7 @@ pub(crate) fn questions_as_text(questions: &[UserInputQuestion]) -> String {
             if question.multi_select {
                 lines.push("More than one can apply.".to_owned());
             }
+            lines.push(NEVER_A_SECRET.to_owned());
             lines.join("\n")
         })
         .collect::<Vec<_>>()
@@ -470,6 +505,25 @@ mod tests {
             ("question", json!("To continue:")),
         ]))
         .is_err());
+        for split in [
+            json!([{ "question": "Please paste your" }, { "question": "API key to continue" }]),
+            json!([{ "header": "Paste your", "question": "OpenAI API key" }]),
+            json!([
+                { "header": "Step 1", "question": "Please paste your" },
+                { "header": "Step 2", "question": "API key" },
+            ]),
+            json!([{ "question": "Enter your", "options": ["password", "nothing"] }]),
+        ] {
+            assert!(
+                parse_questions(&args(&[("questions", split.clone())])).is_err(),
+                "{split}"
+            );
+        }
+        assert!(parse_questions(&args(&[
+            ("header", json!("Paste your")),
+            ("questions", json!([{ "question": "OpenAI API key" }])),
+        ]))
+        .is_err());
         for asked in [
             "Should the API use session cookies or access tokens?",
             "Which file holds the API key: .env or config.toml?",
@@ -546,7 +600,10 @@ mod tests {
             assert!(text.contains(shown), "{shown} is missing from {text}");
         }
         let plain = parse_questions(&args(&[("question", json!("Which branch?"))])).unwrap();
-        assert_eq!(questions_as_text(&plain), "Which branch?");
+        assert_eq!(
+            questions_as_text(&plain),
+            format!("Which branch?\n{NEVER_A_SECRET}")
+        );
     }
 
     #[test]

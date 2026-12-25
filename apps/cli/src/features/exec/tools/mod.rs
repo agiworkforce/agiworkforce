@@ -648,12 +648,16 @@ pub(crate) async fn workspace_policy_gate(
             } else {
                 primary_argument
             };
+            let summary = format!(
+                "Workspace policy requires approval for {}",
+                crate::runtime::tool_catalog::tool_activity_phrase(canonical_name)
+            );
             let request = ApprovalRequest::new(
                 ApprovalRequestKind::WorkspacePolicy {
                     tool_name: canonical_name.to_string(),
                     primary_argument: approval_argument.clone(),
                 },
-                format!("Workspace policy requires approval for `{canonical_name}`"),
+                summary.clone(),
                 vec![
                     format!("workspace: {}", workspace_root.display()),
                     format!("argument: {approval_argument}"),
@@ -666,10 +670,7 @@ pub(crate) async fn workspace_policy_gate(
             {
                 approval_allows(decision)
             } else {
-                crate::output::confirm(
-                    format!("Workspace policy requires approval for `{canonical_name}`. Allow it?"),
-                    false,
-                )
+                crate::output::confirm(format!("{summary}. Allow it?"), false)
             };
             if allowed {
                 Ok(WorkspacePolicyGate::Approved)
@@ -739,7 +740,7 @@ async fn execute_tool_with_scoped_permissions(
             tool_name: canonical_name.to_string(),
             success: false,
             output: format!(
-                "{canonical_name} is unavailable in Local privacy mode: network context must not leave this device. Create an explicit BYOK or Managed continuation to use this tool."
+                "{canonical_name} is unavailable in Local privacy mode: network context must not leave this device. Continue this chat in Your key or Managed mode to use this tool."
             ),
         });
     }
@@ -989,7 +990,7 @@ async fn execute_tool_with_scoped_permissions(
                 })
                 .collect();
             let summary = format!(
-                "Allow `{canonical_name}` to change protected paths: {}?",
+                "Allow changing protected paths: {}?",
                 protected
                     .iter()
                     .map(|(requested, _)| requested.display().to_string())

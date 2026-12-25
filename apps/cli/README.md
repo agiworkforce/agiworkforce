@@ -65,9 +65,14 @@ Then sign in to your AGI account, or add your own provider key:
 
 ```bash
 agi login            # AGI account (device code in the browser)
-agi login anthropic  # your own provider key (BYOK)
+agi login anthropic  # your own provider key
 agi auth-status      # confirm
 ```
+
+To use another AGI deployment, such as one you run on this computer, set
+`AGIWORKFORCE_API_BASE` to its address. Sign-in goes there too, unless
+`AGI_AUTH_BASE` names another base, which ends in `/api`. `agi login` stops at an
+address it does not trust instead of signing you in elsewhere.
 
 `agi` is the primary command. `agiworkforce` remains available as a backward-compatible alias.
 
@@ -335,9 +340,9 @@ there is no separate cloud-task command.
 Managed Cloud in the CLI needs a plan that includes "Cloud in the CLI and VS
 Code"; `agi plans` lists which plans do, from a table that
 `pnpm check:protocol-types` keeps equal to the billing catalog. Accounts on other plans, and expired or unpaid ones, fail closed
-on this surface. Local mode and BYOK need no plan. Account commands (`usage`,
+on this surface. Local mode and your own key need no plan. Account commands (`usage`,
 `invite`, `library`, `projects` and the rest) run only in Managed mode and
-refuse in Local and BYOK before any request. Billing, Team administration,
+refuse in Local and Your key mode before any request. Billing, Team administration,
 connector setup and Enterprise sales live in the Web control plane so every
 AGI client consumes one account and policy source.
 
@@ -377,6 +382,11 @@ Bypass permissions is offered only when the editor starts `agi` with
 model that runs somewhere else can be chosen until the first message; after it,
 a new session is needed, so what was said does not leave where it was said.
 
+An editor that keeps the session id can go on with a session after either
+program restarts (`session/resume`). It continues in the same folder and in the
+same place, and a restricted session stays restricted. A session without a
+message is not kept.
+
 In a folder you have not trusted, the session opens restricted: commands are off
 and the folder's instructions, hooks, MCP servers and permission rules are not
 loaded. At your first message `agi` asks whether you trust the folder, in an ACP
@@ -386,13 +396,16 @@ run `agi init` in the folder and start a new session to trust it.
 
 A folder is trusted for itself: a `.git` that points at a repository you trust
 borrows nothing from it, and only a worktree that repository registered shares
-its trust. In a restricted folder git works with the folder's hooks off, and is
+its trust. Trust goes with the path, so a folder someone puts at a trusted path,
+or at that of a deleted worktree still registered, counts as the one you trusted. In a restricted folder git works with the folder's hooks off, and is
 off altogether when the folder's git data belongs to another folder. The agent
 can save memory for that folder only.
 
 Every form carries `_meta["com.agiworkforce/form"].askedBy`: `host` for a
 question from `agi` itself, `agent` for one the model wrote. A client should
-label the second kind, because the model chooses its words.
+label the second kind, because the model chooses its words. `agi` also turns down
+a question that asks for a password or a key in plain English. That is a
+best-effort help against mistakes, not a protection: the label is.
 
 Zed: add the agent to `settings.json`, then pick it in the Agent Panel.
 

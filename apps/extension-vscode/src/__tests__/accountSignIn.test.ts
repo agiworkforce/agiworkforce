@@ -17,7 +17,10 @@ import {
 } from '../features/account-auth/deviceCodeActions';
 import { revokeDeviceAuthorization, signInToAgiCloud } from '../features/account-auth/deviceAuth';
 import { resolveConfiguredCli } from '../platform/config';
-import { CLI_NOT_FOUND_MARKER } from '../integrations/localRuntimeClient';
+import {
+  CLI_NOT_FOUND_MARKER,
+  LocalRuntimeProtocolError,
+} from '../integrations/localRuntimeClient';
 import {
   fetchAccountIdentity,
   getCloudWebOrigin,
@@ -233,6 +236,23 @@ describe('sign-in in the editor alone', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     vi.mocked(signInToAgiCloud).mockResolvedValue(true);
+  });
+
+  it('shows what the CLI says when the account service is down, and does not ask it again', async () => {
+    const reason =
+      'Sign-in is not available right now. Try again later, or use a model on this computer with Ollama or LM Studio. For support: 500, req-7';
+    const adapter = new CliCapabilityAdapter(
+      poolWith({
+        startAccountLogin: async () => {
+          throw new LocalRuntimeProtocolError(reason, -32010, { reason: 'sign_in_unavailable' });
+        },
+      }),
+    );
+
+    await expect(signIn(emptySecrets(), adapter)).resolves.toBe(false);
+
+    expect(vscode.window.showErrorMessage).toHaveBeenCalledWith(reason);
+    expect(signInToAgiCloud).not.toHaveBeenCalled();
   });
 
   it('says the CLI is not installed and offers the install, instead of "could not be reached"', async () => {

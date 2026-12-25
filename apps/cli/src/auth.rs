@@ -1139,8 +1139,9 @@ const AGIWORKFORCE_AUTH_KEY: &str = "agiworkforce";
 // The device-grant endpoints live on the web origin (apps/web: POST
 // /api/auth/device/code, /token, /refresh), so this base MUST include `/api`:
 // `device_code_login` appends `/auth/device/code`. The /api/me tier lookup
-// uses the bare origin (tier_cache::DEFAULT_API_BASE). AGI_AUTH_BASE overrides
-// this base for a trusted host (see app_server::account::device_auth_base).
+// uses the bare origin (tier_cache::DEFAULT_API_BASE). AGI_AUTH_BASE, and
+// without it AGIWORKFORCE_API_BASE, overrides this base for a trusted host (see
+// app_server::account::sign_in_base).
 const AGIWORKFORCE_API_BASE: &str = "https://agiworkforce.com/api";
 
 /// Device-grant endpoint base, so every surface that starts a login targets
@@ -1166,7 +1167,7 @@ pub(crate) fn is_agiworkforce_login_provider(provider: Option<&str>) -> bool {
 }
 
 pub async fn login_agiworkforce() -> Result<()> {
-    let base = crate::app_server::account::device_auth_base();
+    let base = crate::app_server::account::sign_in_base()?;
     let entry = crate::oauth::device_code_login(&base).await?;
     crate::app_server::account::save_device_grant(entry)?;
     record_credential_use(AGIWORKFORCE_AUTH_KEY, "signed in and saved a credential");

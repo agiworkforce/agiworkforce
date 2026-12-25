@@ -6,7 +6,7 @@
 //! ┌─ Models  Local · Your key · Managed ────────────────────────────────────────────┐
 //! │/ type to filter by name or provider...                                    │
 //! │───────────────────────────────────────────────────────────────────────────│
-//! │Bring your own key · your own provider keys                                │
+//! │Your key · billed by your provider                                         │
 //! │  Anthropic                                                                │
 //! │  ● catalog-selected-model        Balanced      200K ctx                   │
 //! │    another-catalog-model         Balanced      200K ctx                   │

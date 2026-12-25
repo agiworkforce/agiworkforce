@@ -2522,7 +2522,7 @@ impl McpManager {
                 report_server_problem(
                     quiet,
                     format!(
-                        "MCP server '{}': blocked in Local privacy mode; use an explicit BYOK or Managed continuation before connecting a remote MCP server",
+                        "MCP server '{}': blocked in Local privacy mode; continue in Your key or Managed mode before connecting a remote MCP server",
                         crate::terminal_text::sanitize_single_line(name)
                     ),
                 );
@@ -2788,7 +2788,7 @@ impl McpManager {
             .context(format!("MCP tool '{}' not found", namespaced_name))?;
         if !self.server_allowed(&tool.server_name, privacy_mode) {
             bail!(
-                "MCP tool '{}' is remote and unavailable in Local privacy mode; create an explicit BYOK or Managed continuation before sending context to server '{}'",
+                "MCP tool '{}' is remote and unavailable in Local privacy mode; continue in Your key or Managed mode before sending context to server '{}'",
                 namespaced_name,
                 tool.server_name
             );
@@ -2842,7 +2842,7 @@ impl McpManager {
     ) -> Result<Vec<agiworkforce_mcp::McpResourceContents>> {
         if !self.server_allowed(server_name, privacy_mode) {
             bail!(
-                "MCP server '{server_name}' is remote and unavailable in Local privacy mode; create an explicit BYOK or Managed continuation before reading its resources"
+                "MCP server '{server_name}' is remote and unavailable in Local privacy mode; continue in Your key or Managed mode before reading its resources"
             );
         }
         self.connections
@@ -2947,7 +2947,7 @@ impl McpManager {
         };
         if !self.server_allowed(&prompt.server_name, privacy_mode) {
             bail!(
-                "MCP prompt '{}' is remote and unavailable in Local privacy mode; create an explicit BYOK or Managed continuation before sending context to server '{}'",
+                "MCP prompt '{}' is remote and unavailable in Local privacy mode; continue in Your key or Managed mode before sending context to server '{}'",
                 command_name,
                 prompt.server_name
             );

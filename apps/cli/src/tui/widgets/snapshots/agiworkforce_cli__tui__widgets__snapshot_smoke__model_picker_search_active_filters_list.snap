@@ -16,7 +16,7 @@ expression: terminal.backend()
 "                                                                                "
 "  ┌ Models  Local · Your key · Managed ──────────────────────────────────────┐  "
 "  │/ open                                                                    │  "
-"  │Bring your own key · your own provider keys                               │  "
+"  │Your key · billed by your provider                                        │  "
 "  │  OpenAI                                                                  │  "
 "  │    Fixture Fast                        Balanced      128K ctx            │  "
 "  │                                                                          │  "

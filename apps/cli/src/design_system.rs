@@ -147,7 +147,7 @@ impl AccessMode {
     pub fn label(self) -> &'static str {
         match self {
             AccessMode::Local => "Local",
-            AccessMode::Byok => "Bring your own key",
+            AccessMode::Byok => "Your key",
             AccessMode::Cloud => "Cloud subscription",
         }
     }
@@ -170,7 +170,7 @@ impl AccessMode {
     pub fn tagline(self) -> &'static str {
         match self {
             AccessMode::Local => "on-device · private · free",
-            AccessMode::Byok => "your own provider keys",
+            AccessMode::Byok => "billed by your provider",
             AccessMode::Cloud => "managed by AGI subscription",
         }
     }

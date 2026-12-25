@@ -31,7 +31,7 @@ export const CLI_HELP: readonly CliHelp[] = [
       ['-m, --model <MODEL>', ''],
       [
         '--provider <PROVIDER>',
-        "Provider override (e.g. ollama, anthropic, openai). Falls back to the top-level --provider, then config. Required to run a local/BYOK model that isn't the configured default",
+        "Provider override (e.g. ollama, anthropic, openai). Falls back to the top-level --provider, then config. Required to run a local model or one on your own key that isn't the configured default",
       ],
       [
         '--full-auto',

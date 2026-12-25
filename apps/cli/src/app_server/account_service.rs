@@ -107,10 +107,17 @@ impl AccountService {
         client: Option<&AppServerClientInfo>,
     ) -> Result<AccountLoginResponse, DeveloperSessionHostError> {
         self.run(async {
-            let api_base = account::device_auth_base();
+            let api_base = account::sign_in_base()
+                .map_err(|error| DeveloperSessionHostError::unavailable(error.to_string()))?;
             let device = crate::oauth::start_device_code_login(&api_base, device_surface(client))
                 .await
-                .map_err(|error| DeveloperSessionHostError::unavailable(error.to_string()))?;
+                .map_err(|error| {
+                    if error.is::<crate::oauth::SignInUnavailable>() {
+                        DeveloperSessionHostError::sign_in_unavailable(error.to_string())
+                    } else {
+                        DeveloperSessionHostError::unavailable(error.to_string())
+                    }
+                })?;
 
             let login_id = Uuid::new_v4().to_string();
             let expires_in = std::time::Duration::from_secs(device.expires_in_secs);
@@ -185,6 +192,7 @@ impl AccountService {
             pending.clone()
         };
         let mut cancellation = pending.cancellation.subscribe();
+        let mut service = crate::oauth::FailingService::default();
         let result = async {
             loop {
                 if *cancellation.borrow() {
@@ -196,6 +204,13 @@ impl AccountService {
                     ));
                 }
                 if std::time::Instant::now() >= pending.deadline {
+                    if let Some(message) = std::mem::take(&mut service).last_failure() {
+                        return Ok(AccountLoginWaitResponse {
+                            outcome: AccountLoginOutcome::Failed,
+                            message: Some(message),
+                            account: account_response(account::account_status(false).await),
+                        });
+                    }
                     return Ok(AccountLoginWaitResponse {
                         outcome: AccountLoginOutcome::Expired,
                         message: Some("The device code expired before it was approved".to_string()),
@@ -212,8 +227,16 @@ impl AccountService {
                     _ = cancellation.changed() => return Err(DeveloperSessionHostError::unavailable("The sign-in was cancelled")),
                     result = crate::oauth::poll_device_code(&pending.api_base, &pending.device_code) => result,
                 }.map_err(|error| DeveloperSessionHostError::unavailable(error.to_string()))?;
+                if let Some(message) = service.after(&poll) {
+                    return Ok(AccountLoginWaitResponse {
+                        outcome: AccountLoginOutcome::Failed,
+                        message: Some(message),
+                        account: account_response(account::account_status(false).await),
+                    });
+                }
                 match poll {
-                    crate::oauth::DeviceCodePoll::Pending => continue,
+                    crate::oauth::DeviceCodePoll::Pending
+                    | crate::oauth::DeviceCodePoll::ServiceFailed(_) => continue,
                     // Waiting out the code's lifetime would only end in "expired";
                     // the account has to accept the terms on the web first.
                     crate::oauth::DeviceCodePoll::TermsRequired(url) => {

@@ -93,13 +93,21 @@ describe('terminal samples are the lines the CLI prints', () => {
     expect(report).toContain('"    - {}\\n"');
     expect(report).toContain('const OLLAMA_DEFAULT_BASE_URL: &str = "http://localhost:11434";');
 
-    for (const page of [read('providers/page.tsx'), read('local/page.tsx')]) {
-      expect(page).toContain('Local model servers');
-      expect(page).toContain('ollama  running  http://localhost:11434');
-      expect(page).toContain('  models:');
-      expect(page).toContain('    - <model>');
-      expect(page).not.toMatch(/· 1 model/u);
-    }
+    const page = read('providers/page.tsx');
+    expect(page).toContain('Local model servers');
+    expect(page).toContain('ollama  running  http://localhost:11434');
+    expect(page).toContain('  models:');
+    expect(page).toContain('    - <model>');
+
+    // /local prints the same report row by row, so it can change with the runtime.
+    const machine = read('../features/site/developers/local/LocalMachine.tsx');
+    expect(read('local/page.tsx')).toContain('LocalMachine');
+    expect(machine).toContain('<Row>Local model servers</Row>');
+    expect(sample(machine)).toContain("{runtime.id} {' '}running{' '} <i>{runtime.url}</i>");
+    expect(machine).toContain('<Row indent={2}>models:</Row>');
+    expect(machine).toContain('<Row indent={4}>- {model}</Row>');
+
+    for (const shown of [page, machine]) expect(shown).not.toMatch(/· 1 model/u);
     expect(local).toContain('agi models scan');
   });
 
@@ -123,13 +131,13 @@ describe('terminal samples are the lines the CLI prints', () => {
       '<model>',
       '<Provider>',
       privacyModeText('description', 'Byok'),
-      privacyModeText('label', 'Byok'),
-      '/continue-with-byok',
+      privacyModeText('trust_word', 'Byok'),
+      '/continue-with-your-key',
     ];
     const printed = template![1]!.replace(/\{(?::\?)?\}/gu, () => values.shift() ?? '');
 
     expect(values).toEqual([]);
-    expect(readCli('agent/mod.rs')).toContain('PrivacyMode::Byok => "/continue-with-byok"');
+    expect(readCli('agent/mod.rs')).toContain('PrivacyMode::Byok => "/continue-with-your-key"');
     expect(providers).toContain(printed);
     expect(providers).not.toMatch(/Refused: this session's authority is local/u);
   });

@@ -475,8 +475,8 @@ pub struct Cli {
     /// AGI picks the model for each message from the task, the tools
     /// in play, your plan and cost, and the CLI names the model that answered.
     ///
-    /// Only applies to managed-cloud sessions; BYOK and local (Ollama / LMStudio)
-    /// providers always require an explicit --model.
+    /// Only applies to managed-cloud sessions; your own provider keys and local
+    /// models (Ollama / LMStudio) always require an explicit --model.
     #[arg(long, conflicts_with_all = ["model", "provider"])]
     auto: bool,
 
@@ -795,8 +795,8 @@ enum Command {
         #[arg(short, long)]
         model: Option<String>,
         /// Provider override (e.g. ollama, anthropic, openai). Falls back to the
-        /// top-level --provider, then config. Required to run a local/BYOK model
-        /// that isn't the configured default.
+        /// top-level --provider, then config. Required to run a local model
+        /// or one on your own key that isn't the configured default.
         #[arg(long)]
         provider: Option<String>,
         /// Run every tool without asking, commands and file edits included. Use it

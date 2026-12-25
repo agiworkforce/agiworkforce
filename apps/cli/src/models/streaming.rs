@@ -1141,6 +1141,7 @@ pub(crate) async fn renew_managed_session_before_turn(provider: &Provider) -> Re
     }
     match crate::app_server::account::renew_managed_session_if_expiring_checked().await {
         Some(RenewalStop::Account(refusal)) => Err(CliError::account_unavailable(refusal)),
+        Some(RenewalStop::ServiceFailed(message)) => Err(CliError::SignInUnavailable { message }),
         Some(RenewalStop::Other(reason)) => {
             tracing::debug!("[streaming] session renewal before the turn: {reason}");
             Ok(())
@@ -2303,6 +2304,7 @@ mod tests {
     struct DeviceDeployment {
         me_answer: Arc<Mutex<MeAnswer>>,
         suspended: Arc<std::sync::atomic::AtomicBool>,
+        cannot_renew: Arc<std::sync::atomic::AtomicBool>,
         refresh_hits: Arc<AtomicUsize>,
         me_hits: Arc<AtomicUsize>,
         chat_hits: Arc<AtomicUsize>,
@@ -2319,6 +2321,7 @@ mod tests {
             let (stale, renewed) = (session_token("stale"), session_token("renewed"));
             let me_answer = Arc::new(Mutex::new(plan));
             let suspended = Arc::new(std::sync::atomic::AtomicBool::new(false));
+            let cannot_renew = Arc::new(std::sync::atomic::AtomicBool::new(false));
             let (refresh_hits, me_hits, chat_hits) = (
                 Arc::new(AtomicUsize::new(0)),
                 Arc::new(AtomicUsize::new(0)),
@@ -2328,6 +2331,7 @@ mod tests {
                 let (stale, renewed) = (stale.clone(), renewed.clone());
                 let answer = Arc::clone(&me_answer);
                 let suspended = Arc::clone(&suspended);
+                let cannot_renew = Arc::clone(&cannot_renew);
                 let (refresh, me, chat) = (
                     Arc::clone(&refresh_hits),
                     Arc::clone(&me_hits),
@@ -2338,6 +2342,7 @@ mod tests {
                         let (stale, renewed) = (stale.clone(), renewed.clone());
                         let answer = Arc::clone(&answer);
                         let suspended = Arc::clone(&suspended);
+                        let cannot_renew = Arc::clone(&cannot_renew);
                         let (refresh, me, chat) =
                             (Arc::clone(&refresh), Arc::clone(&me), Arc::clone(&chat));
                         async move {
@@ -2366,6 +2371,13 @@ mod tests {
                             match uri.path() {
                                 "/api/auth/device/refresh" => {
                                     refresh.fetch_add(1, Ordering::SeqCst);
+                                    if cannot_renew.load(Ordering::SeqCst) {
+                                        return (
+                                            axum::http::StatusCode::SERVICE_UNAVAILABLE,
+                                            Json(serde_json::json!({"requestId": "req-7"})),
+                                        )
+                                            .into_response();
+                                    }
                                     if standing {
                                         return (
                                             axum::http::StatusCode::FORBIDDEN,
@@ -2439,6 +2451,7 @@ mod tests {
             Self {
                 me_answer,
                 suspended,
+                cannot_renew,
                 refresh_hits,
                 me_hits,
                 chat_hits,
@@ -2659,6 +2672,44 @@ mod tests {
         notice(&refused, api_heading, api_action);
         assert_eq!(live.chat_requests(), 1, "the chat route said so once");
         live.server.abort();
+    }
+
+    /// An ended session that cannot be renewed because the account service is
+    /// down says so, whole, and keeps the credential for later. Sending on it
+    /// would be answered as a session that ended, which a new sign-in, down
+    /// too, cannot fix.
+    #[tokio::test]
+    async fn an_ended_session_says_when_the_service_cannot_renew_it() {
+        use crate::models::ManagedRouteOrigin::{Chosen, Resumed};
+
+        if crate::tier_cache::test_fixture::rerun_in_isolated_home(
+            "models::streaming::tests::an_ended_session_says_when_the_service_cannot_renew_it",
+        ) {
+            return;
+        }
+        let shown = "Sign-in is not available right now. Try again later, or use a model on this \
+                     computer with Ollama or LM Studio. For support: 503, req-7";
+
+        let deployment = DeviceDeployment::start(MeAnswer::Plan("pro"), 3600).await;
+        deployment.cannot_renew.store(true, Ordering::SeqCst);
+        let ended = can_start(Resumed).await.expect_err("the session ended");
+        assert_eq!(cli_error(&ended).turn_failure().message, shown);
+        let sent = managed_send_as(Chosen, &economy_model())
+            .await
+            .expect("a send on an ended session fails");
+        assert_eq!(cli_error(&sent).turn_failure().message, shown);
+        assert_eq!(deployment.chat_requests(), 0);
+        assert!(crate::tier_cache::load_jwt().is_some());
+
+        // Renewed for an hour, the session is inside the renewal window: an
+        // outage then does not stop a credential that still works.
+        deployment.cannot_renew.store(false, Ordering::SeqCst);
+        can_start(Resumed).await.expect("the service is back");
+        deployment.cannot_renew.store(true, Ordering::SeqCst);
+        can_start(Resumed)
+            .await
+            .expect("a live session starts through an outage");
+        deployment.server.abort();
     }
 
     /// A renewal changes the credential, not the account: the plan this

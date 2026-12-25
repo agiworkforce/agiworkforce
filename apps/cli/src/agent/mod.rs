@@ -1289,8 +1289,8 @@ impl AgentSession {
         if current_provider_mode != self.privacy_mode && self.privacy_mode != PrivacyMode::Local {
             anyhow::bail!(
                 "Cannot switch models while the session's {} privacy authority conflicts with its {} provider route",
-                self.privacy_mode.label(),
-                current_provider_mode.label()
+                self.privacy_mode.trust_word(),
+                current_provider_mode.trust_word()
             );
         }
         let next_provider_mode = provider_privacy_mode(&next_provider);
@@ -1298,8 +1298,8 @@ impl AgentSession {
             anyhow::bail!(
                 "Model '{}' routes through {} mode, but this established session is {}; start a new session instead of carrying its transcript across trust boundaries",
                 model,
-                next_provider_mode.label(),
-                self.privacy_mode.label()
+                next_provider_mode.trust_word(),
+                self.privacy_mode.trust_word()
             );
         }
         self.land_on_route(model, next_provider);
@@ -1391,7 +1391,7 @@ impl AgentSession {
         if !already_managed && !fresh_session {
             anyhow::bail!(
                 "Cannot carry an established {} transcript into Managed Cloud; start a fresh Managed session or use a reviewed continuation",
-                self.privacy_mode.label()
+                self.privacy_mode.trust_word()
             );
         }
         if !crate::models::gateway_models::cached_model_is_available(model) {
@@ -1830,8 +1830,8 @@ impl AgentSession {
         if destination == PrivacyMode::Local || self.provider_privacy_mode() != destination {
             anyhow::bail!(
                 "Selected provider routes through {} mode, not {} mode",
-                self.provider_privacy_mode().label(),
-                destination.label()
+                self.provider_privacy_mode().trust_word(),
+                destination.trust_word()
             );
         }
         if !self.session_persistence {
@@ -1944,7 +1944,7 @@ impl AgentSession {
         destination.messages = vec![Message::text(
             "system",
             prompt::build_reviewed_continuation_system_prompt(
-                pending.destination.label(),
+                pending.destination.trust_word(),
                 &pending.destination_provider,
             ),
         )];
@@ -2038,7 +2038,7 @@ impl AgentSession {
         if self.privacy_mode == PrivacyMode::Local && provider_mode != PrivacyMode::Local {
             let handoff_command = match provider_mode {
                 PrivacyMode::Managed => "/continue-with-cloud",
-                PrivacyMode::Byok => "/continue-with-byok",
+                PrivacyMode::Byok => "/continue-with-your-key",
                 PrivacyMode::Local => unreachable!("local provider already passed the guard"),
             };
             anyhow::bail!(
@@ -2046,16 +2046,16 @@ impl AgentSession {
                 self.model,
                 self.provider,
                 provider_mode.description(),
-                provider_mode.label(),
+                provider_mode.trust_word(),
                 handoff_command,
             );
         }
         if self.privacy_mode != provider_mode {
             anyhow::bail!(
                 "Privacy boundary blocked: this session is {}, but model `{}` routes through {} mode. Start a new session instead of carrying its transcript across trust boundaries.",
-                self.privacy_mode.label(),
+                self.privacy_mode.trust_word(),
                 self.model,
-                provider_mode.label()
+                provider_mode.trust_word()
             );
         }
         if let Some(origin) = self.memory_from_outside(self.privacy_mode) {
@@ -3255,8 +3255,8 @@ impl AgentSession {
                 if original_mode != self.privacy_mode {
                     anyhow::bail!(
                         "Original fast-mode model routes through {} mode, not this session's {} authority",
-                        original_mode.label(),
-                        self.privacy_mode.label()
+                        original_mode.trust_word(),
+                        self.privacy_mode.trust_word()
                     );
                 }
                 self.model = original.clone();
@@ -3290,8 +3290,8 @@ impl AgentSession {
                 anyhow::bail!(
                     "Fast model '{}' routes through {} mode, not this session's {} authority",
                     target,
-                    provider_mode.label(),
-                    self.privacy_mode.label()
+                    provider_mode.trust_word(),
+                    self.privacy_mode.trust_word()
                 );
             }
             self.original_model = Some(self.model.clone());
@@ -3321,7 +3321,7 @@ pub(crate) fn resolve_persisted_session_provider(
         anyhow::bail!(
             "Managed session '{}' has incompatible {} trust and {} provider authority",
             session_id,
-            authority.privacy_mode.label(),
+            authority.privacy_mode.trust_word(),
             provider_name
         );
     }
@@ -5665,7 +5665,7 @@ mod tests {
         let byok_error = byok
             .switch_managed_model("not-even-consulted")
             .expect_err("BYOK transcript must not enter Managed Cloud");
-        assert!(byok_error.to_string().contains("established byok"));
+        assert!(byok_error.to_string().contains("established Your key"));
         assert_eq!(byok.privacy_mode, PrivacyMode::Byok);
 
         let mut local = AgentSession::new("fixture-local-model:latest", &test_context(), None);
@@ -5675,7 +5675,7 @@ mod tests {
         let local_error = local
             .switch_managed_model("not-even-consulted")
             .expect_err("Local transcript must not enter Managed Cloud");
-        assert!(local_error.to_string().contains("established local"));
+        assert!(local_error.to_string().contains("established Local"));
         assert_eq!(local.privacy_mode, PrivacyMode::Local);
     }
 

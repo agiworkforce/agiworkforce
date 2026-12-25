@@ -6,7 +6,7 @@ import styles from './boundary.module.css';
 
 /** The replies are the command line's own, from handle_privacy_mode in apps/cli/src/claude_parity.rs. */
 export const LEAVING = [
-  { arg: 'byok', label: 'BYOK', command: '/continue-with-byok' },
+  { arg: 'your-key', label: 'Your key', command: '/continue-with-your-key' },
   { arg: 'managed', label: 'Managed Cloud', command: '/continue-with-cloud' },
 ] as const;
 

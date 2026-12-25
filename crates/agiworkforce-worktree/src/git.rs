@@ -997,7 +997,9 @@ fn recorded_checkout(admin: &Path) -> Option<PathBuf> {
 /// name an entry directly under `<common>/worktrees`, and that entry must
 /// record exactly this checkout. A `.git` that is a link, a folder or a
 /// pointer to anything else (a submodule, a separate git directory, another
-/// checkout's entry) is not one.
+/// checkout's entry) is not one. One limit is accepted: a folder put at the
+/// path of a deleted worktree the repository still registers, with its `.git`
+/// file back, is that worktree, as any folder put at a trusted path is trusted.
 pub fn registering_common_dir(checkout: &Path) -> Option<PathBuf> {
     let checkout = std::fs::canonicalize(checkout).ok()?;
     let dot_git = checkout.join(".git");

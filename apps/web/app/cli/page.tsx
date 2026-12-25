@@ -48,7 +48,7 @@ const ROUTES: readonly {
     points: [
       'The built-in providers, plus custom OpenAI-compatible endpoints',
       'Traffic goes directly to your provider',
-      '/continue-with-byok is an explicit, visible step',
+      '/continue-with-your-key is an explicit, visible step',
       'agi auth-status shows every configured provider',
     ],
     cta: { href: '/byok', label: 'How provider keys work' },

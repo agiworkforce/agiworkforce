@@ -154,9 +154,8 @@ struct Session {
     /// The user answered the trust question for this session, or was told why
     /// it is not asked.
     trust_settled: bool,
-    /// The host's thread. Usually the session id, but a model that runs
-    /// somewhere else, or a folder trusted at the first prompt, starts
-    /// another one, and a session no model can serve yet has none.
+    /// The host's thread, which has the session's own id, so a client finds
+    /// it again after a restart. A session no model can serve yet has none.
     thread_id: Option<String>,
     cwd: String,
     trust: DeveloperSessionTrustMode,
@@ -418,7 +417,7 @@ impl AcpConnection {
             (before.host, session.thread_id.take())
         })?;
         if let Some(thread_id) = thread_id {
-            delete_thread(&host, thread_id).await;
+            discard_empty_thread(&host, thread_id).await;
         }
         Ok(())
     }
@@ -556,6 +555,7 @@ impl AcpConnection {
                 "This agent offers no ACP sign-in method; run `agi login` in a terminal",
             )),
             "session/new" => self.new_session(&params).await,
+            "session/resume" => self.resume_session(&params).await,
             "session/set_config_option" => {
                 let session_id = self.set_config_option(&params).await?;
                 Ok(json!({ "configOptions": self.config_options(&session_id)? }))
@@ -619,6 +619,7 @@ impl AcpConnection {
             "protocolVersion": ACP_PROTOCOL_VERSION,
             "agentCapabilities": {
                 "loadSession": false,
+                "sessionCapabilities": { "resume": {} },
                 "promptCapabilities": {
                     "image": false,
                     "audio": false,
@@ -636,30 +637,13 @@ impl AcpConnection {
     }
 
     async fn new_session(self: &Arc<Self>, params: &Value) -> Result<Value, RpcError> {
-        let cwd = params
-            .get("cwd")
-            .and_then(Value::as_str)
-            .ok_or_else(|| RpcError::new(INVALID_PARAMS, "session/new needs a cwd"))?;
-        if !Path::new(cwd).is_absolute() {
-            return Err(RpcError::new(
-                INVALID_PARAMS,
-                "session/new needs an absolute cwd",
-            ));
-        }
-        let editor_servers: Vec<&str> = params
-            .get("mcpServers")
-            .and_then(Value::as_array)
-            .map(|servers| {
-                servers
-                    .iter()
-                    .filter_map(|server| server.get("name").and_then(Value::as_str))
-                    .collect()
-            })
-            .unwrap_or_default();
+        let cwd = session_folder(params)?;
+        name_unstarted_servers(params);
         let open = self.open_host().await?;
         let thread = match self
             .start_thread(
                 &open.host,
+                None,
                 ThreadStartParams {
                     cwd: Some(cwd.to_string()),
                     ..ThreadStartParams::default()
@@ -683,13 +667,6 @@ impl AcpConnection {
             "modes": options.mode_state(),
             "configOptions": options.config_options(),
         });
-        if !editor_servers.is_empty() {
-            eprintln!(
-                "{}: MCP servers sent by the editor were not started ({}); add them with `agi mcp add` to use them here.",
-                crate::PRODUCT_NAME,
-                editor_servers.join(", ")
-            );
-        }
         if let Ok(mut sessions) = self.sessions.lock() {
             sessions.insert(
                 session_id,
@@ -715,9 +692,76 @@ impl AcpConnection {
         Ok(result)
     }
 
+    /// Open a session this program kept, with the conversation it holds. It
+    /// goes on where it was held: a model that runs somewhere else is refused
+    /// in it as in any session that was prompted. In a folder that is still
+    /// not trusted it stays restricted without a new question, because only a
+    /// session kept restricted can hold a conversation there.
+    async fn resume_session(self: &Arc<Self>, params: &Value) -> Result<Value, RpcError> {
+        let session_id = known_session_id(params)?;
+        let cwd = session_folder(params)?;
+        name_unstarted_servers(params);
+        let opened = |session: &mut Session| {
+            json!({
+                "modes": session.options.mode_state(),
+                "configOptions": session.options.config_options(),
+            })
+        };
+        if let Ok(state) = self.with_session(&session_id, opened) {
+            return Ok(state);
+        }
+        let open = self.open_host().await?;
+        let thread = open
+            .host
+            .resume_thread(ThreadIdParams {
+                thread_id: session_id.clone(),
+            })
+            .await?;
+        // The host also finds a thread by the start of its id.
+        if thread.id != session_id {
+            return Err(no_session(&session_id));
+        }
+        if thread.trust_mode == DeveloperSessionTrustMode::Unknown {
+            return Err(RpcError::new(
+                INTERNAL_ERROR,
+                "This session does not say where it runs, so it cannot go on here. Start a new session.",
+            ));
+        }
+        let same = |folder: &str| std::fs::canonicalize(folder).unwrap_or_else(|_| folder.into());
+        if thread
+            .cwd
+            .as_deref()
+            .is_some_and(|kept| same(kept) != same(cwd))
+        {
+            return Err(RpcError::new(
+                INVALID_PARAMS,
+                "This session belongs to another folder",
+            ));
+        }
+        let options = self.session_options(&open.host, Some(&thread)).await;
+        let mut session = Session {
+            host: open,
+            trust_settled: true,
+            cwd: thread.cwd.clone().unwrap_or_else(|| cwd.to_string()),
+            trust: thread.trust_mode,
+            thread_id: Some(thread.id),
+            prompted: true,
+            applied_model: Some(options.model().to_string()),
+            options,
+        };
+        let state = opened(&mut session);
+        self.sessions
+            .lock()
+            .map_err(|_| poisoned())?
+            .entry(session_id)
+            .or_insert(session);
+        Ok(state)
+    }
+
     async fn start_thread(
         &self,
         host: &Arc<dyn DeveloperSessionHost>,
+        thread_id: Option<&str>,
         params: ThreadStartParams,
     ) -> Result<ThreadSummary, RpcError> {
         let client = self
@@ -730,7 +774,10 @@ impl AcpConnection {
                 title: "ACP client".to_string(),
                 version: String::new(),
             });
-        let thread = host.start_thread(params, client).await?;
+        let thread = match thread_id {
+            Some(thread_id) => host.start_thread_as(thread_id, params, client).await?,
+            None => host.start_thread(params, client).await?,
+        };
         if thread.trust_mode == DeveloperSessionTrustMode::Unknown {
             return Err(RpcError::new(
                 INTERNAL_ERROR,
@@ -849,9 +896,15 @@ impl AcpConnection {
             )
         })?;
         if starts_thread {
+            let before = self.with_session(session_id, |session| session.thread_id.take())?;
+            let id_is_free = match before {
+                Some(before) => discard_empty_thread(&host, before).await,
+                None => true,
+            };
             let thread = self
                 .start_thread(
                     &host,
+                    id_is_free.then_some(session_id),
                     ThreadStartParams {
                         model: choice.as_ref().map(|choice| choice.id.clone()),
                         provider: choice.as_ref().and_then(|choice| choice.local_provider()),
@@ -878,18 +931,16 @@ impl AcpConnection {
                 Some(_) => None,
                 None => Some(self.session_options(&host, Some(&thread)).await),
             };
-            let (before, shown) = self.with_session(session_id, |session| {
+            let shown = self.with_session(session_id, |session| {
                 session.trust = thread.trust_mode;
                 let shown = options.map(|options| {
                     session.options.take_models(options);
                     session.options.config_options()
                 });
                 session.applied_model = Some(session.options.model().to_string());
-                (session.thread_id.replace(thread.id.clone()), shown)
+                session.thread_id = Some(thread.id.clone());
+                shown
             })?;
-            if let Some(before) = before {
-                delete_thread(&host, before).await;
-            }
             if let Some(shown) = shown {
                 self.notify_update(
                     session_id,
@@ -926,8 +977,7 @@ impl AcpConnection {
     }
 
     /// An editor opens sessions to read what an agent offers. One that was
-    /// never prompted holds nothing, so it does not stay in the history. A
-    /// thread another program has since written to is left alone.
+    /// never prompted holds nothing, so it does not stay in the history.
     async fn forget_unused_threads(&self) {
         let unused: Vec<(Arc<dyn DeveloperSessionHost>, String)> = self
             .sessions
@@ -940,15 +990,7 @@ impl AcpConnection {
             })
             .unwrap_or_default();
         for (host, thread_id) in unused {
-            let empty = host
-                .read_thread(ThreadIdParams {
-                    thread_id: thread_id.clone(),
-                })
-                .await
-                .is_ok_and(|read| read.messages.is_empty());
-            if empty {
-                delete_thread(&host, thread_id).await;
-            }
+            discard_empty_thread(&host, thread_id).await;
         }
     }
 
@@ -1637,6 +1679,53 @@ async fn delete_thread(host: &Arc<dyn DeveloperSessionHost>, thread_id: String) 
         .await;
 }
 
+/// Delete a thread that holds nothing, and say whether it is gone. One that
+/// another program has since written to is left alone.
+async fn discard_empty_thread(host: &Arc<dyn DeveloperSessionHost>, thread_id: String) -> bool {
+    let empty = host
+        .read_thread(ThreadIdParams {
+            thread_id: thread_id.clone(),
+        })
+        .await
+        .is_ok_and(|read| read.messages.is_empty());
+    if empty {
+        delete_thread(host, thread_id).await;
+    }
+    empty
+}
+
+fn session_folder(params: &Value) -> Result<&str, RpcError> {
+    let cwd = params
+        .get("cwd")
+        .and_then(Value::as_str)
+        .ok_or_else(|| RpcError::new(INVALID_PARAMS, "A session needs a cwd"))?;
+    if !Path::new(cwd).is_absolute() {
+        return Err(RpcError::new(
+            INVALID_PARAMS,
+            "A session needs an absolute cwd",
+        ));
+    }
+    Ok(cwd)
+}
+
+/// Say on stderr which MCP servers the editor sent, since none is started.
+fn name_unstarted_servers(params: &Value) {
+    let named: Vec<&str> = params
+        .get("mcpServers")
+        .and_then(Value::as_array)
+        .into_iter()
+        .flatten()
+        .filter_map(|server| server.get("name").and_then(Value::as_str))
+        .collect();
+    if !named.is_empty() {
+        eprintln!(
+            "{}: MCP servers sent by the editor were not started ({}); add them with `agi mcp add` to use them here.",
+            crate::PRODUCT_NAME,
+            named.join(", ")
+        );
+    }
+}
+
 fn turn_failure(error: &RpcError) -> Option<TurnFailure> {
     serde_json::from_value(error.data.clone()?).ok()
 }
@@ -1690,8 +1779,12 @@ fn question_form(questions: &[UserInputQuestion]) -> Value {
                 "maxLength": limits.answer_chars,
             })
         };
+        let never_a_secret = crate::tools::user_questions::NEVER_A_SECRET;
         if question.options.is_empty() {
-            properties.insert(question.id.clone(), text(title, question.question.clone()));
+            properties.insert(
+                question.id.clone(),
+                text(title, format!("{}\n{never_a_secret}", question.question)),
+            );
             continue;
         }
         let options: Vec<Value> = question
@@ -1731,7 +1824,7 @@ fn question_form(questions: &[UserInputQuestion]) -> Value {
             format!("{}{OWN_ANSWER_FIELD}", question.id),
             text(
                 format!("{title}, in your own words"),
-                "Optional. Type your own answer here.".to_string(),
+                format!("Optional. Type your own answer here. {never_a_secret}"),
             ),
         );
     }
@@ -2165,6 +2258,10 @@ mod tests {
         thread_prefix: &'static str,
         /// A new thread is refused with this, as a host with no route does.
         refuses: StdMutex<Option<TurnFailure>>,
+        next_id: StdMutex<Option<String>>,
+        running: StdMutex<Option<String>>,
+        /// The conversation a client may resume.
+        kept: StdMutex<Option<ThreadSummary>>,
         models: Vec<HostModelSummary>,
         deleted: Mutex<Vec<String>>,
         notifications: broadcast::Sender<AppServerNotification>,
@@ -2201,6 +2298,9 @@ mod tests {
                 script,
                 thread_prefix,
                 refuses: StdMutex::new(None),
+                next_id: StdMutex::new(None),
+                running: StdMutex::new(None),
+                kept: StdMutex::new(None),
                 models,
                 deleted: Mutex::new(Vec::new()),
                 notifications,
@@ -2237,7 +2337,15 @@ mod tests {
             );
         }
 
-        fn emit(&self, method: &str, params: Value) {
+        /// `thread-1` in a script means the thread the last turn ran in.
+        fn emit(&self, method: &str, mut params: Value) {
+            if let Some(current) = self.running.lock().expect("running").clone() {
+                for key in ["threadId", "sessionId"] {
+                    if params[key] == "thread-1" {
+                        params[key] = json!(current);
+                    }
+                }
+            }
             let _ = self
                 .notifications
                 .send(AppServerNotification::new(method, params).expect("notification"));
@@ -2321,7 +2429,10 @@ mod tests {
                 .and_then(|model| self.models.iter().find(|listed| listed.id == model));
             let mut starts = self.starts.lock().await;
             let mut started = thread();
-            started.id = format!("{}-{}", self.thread_prefix, starts.len() + 1);
+            started.id = match self.next_id.lock().expect("id").take() {
+                Some(id) => id,
+                None => format!("{}-{}", self.thread_prefix, starts.len() + 1),
+            };
             if let Some(named) = named {
                 started.model = Some(named.id.clone());
                 started.provider = Some(named.provider.clone());
@@ -2329,6 +2440,16 @@ mod tests {
             }
             starts.push((params, client));
             Ok(started)
+        }
+
+        async fn start_thread_as(
+            &self,
+            thread_id: &str,
+            params: ThreadStartParams,
+            client: AppServerClientInfo,
+        ) -> Result<ThreadSummary, DeveloperSessionHostError> {
+            *self.next_id.lock().expect("id") = Some(thread_id.to_string());
+            self.start_thread(params, client).await
         }
 
         async fn delete_thread(
@@ -2375,9 +2496,14 @@ mod tests {
 
         async fn resume_thread(
             &self,
-            _params: ThreadIdParams,
+            params: ThreadIdParams,
         ) -> Result<ThreadSummary, DeveloperSessionHostError> {
-            Err(unused())
+            self.kept
+                .lock()
+                .expect("kept")
+                .clone()
+                .filter(|kept| kept.id.starts_with(&params.thread_id))
+                .ok_or_else(|| DeveloperSessionHostError::not_found("no such thread"))
         }
 
         async fn read_thread(
@@ -2423,6 +2549,7 @@ mod tests {
             params: TurnStartParams,
             client: TurnClient,
         ) -> Result<TurnSummary, DeveloperSessionHostError> {
+            *self.running.lock().expect("running") = Some(params.thread_id.clone());
             self.turns.lock().await.push((params, client));
             if matches!(self.script, Script::HeldStart) {
                 self.accept_turn.notified().await;
@@ -3300,12 +3427,12 @@ mod tests {
             let starts = host.starts.lock().await;
             assert_eq!(starts[1].0.model.as_deref(), Some("cloud-model"));
             assert_eq!(starts[1].0.provider, None);
-            assert_eq!(host.turns.lock().await[0].0.thread_id, "thread-2");
+            assert_eq!(host.turns.lock().await[0].0.thread_id, session_id);
             assert_eq!(*host.deleted.lock().await, ["thread-1"]);
         }
         host.emit(
             "turn/output_delta",
-            json!({ "threadId": "thread-2", "turnId": "turn-1", "delta": "Hi", "index": 0 }),
+            json!({ "threadId": session_id, "turnId": "turn-1", "delta": "Hi", "index": 0 }),
         );
         let update = client.next().await;
         assert_eq!(update["params"]["sessionId"], session_id);
@@ -3397,14 +3524,14 @@ mod tests {
         settle(async || !folder.reopened.turns.lock().await.is_empty()).await;
         assert_eq!(folder.grants.load(Ordering::SeqCst), 1);
         let turns = folder.reopened.turns.lock().await.clone();
-        assert_eq!(turns[0].0.thread_id, "trusted-1");
+        assert_eq!(turns[0].0.thread_id, session_id);
         assert_eq!(turns[0].0.disallowed_tools, None);
         assert!(host.turns.lock().await.is_empty());
         assert_eq!(*host.deleted.lock().await, ["thread-1"]);
 
         folder.reopened.emit(
             "turn/output_delta",
-            json!({ "threadId": "trusted-1", "turnId": "turn-1", "delta": "Hi", "index": 0 }),
+            json!({ "threadId": session_id, "turnId": "turn-1", "delta": "Hi", "index": 0 }),
         );
         assert_eq!(client.next().await["params"]["sessionId"], session_id);
     }
@@ -3550,5 +3677,88 @@ mod tests {
         client.prompt(&session_id).await;
         let answered = client.response(2, &mut Vec::new()).await;
         assert_eq!(answered["result"]["stopReason"], "max_tokens");
+    }
+
+    fn resume(id: u64, session_id: &str, cwd: &str) -> Value {
+        json!({
+            "jsonrpc": "2.0", "id": id, "method": "session/resume",
+            "params": { "sessionId": session_id, "cwd": cwd, "mcpServers": [] },
+        })
+    }
+
+    #[tokio::test]
+    async fn a_resumed_session_goes_on_where_it_was_and_nowhere_else() {
+        let host = FakeHost::with_models(
+            Script::Answer,
+            vec![
+                listed("pulled:latest", "ollama", DeveloperSessionTrustMode::Local),
+                listed(
+                    "cloud-model",
+                    "anthropic",
+                    DeveloperSessionTrustMode::Managed,
+                ),
+            ],
+        );
+        *host.kept.lock().expect("kept") = Some(ThreadSummary {
+            model: Some("pulled:latest".to_string()),
+            ..thread()
+        });
+        let folder = FakeFolder::new(false, true);
+        let mut client = Client::start_in(host.clone(), folder.clone());
+        client
+            .send(json!({
+                "jsonrpc": "2.0", "id": 0, "method": "initialize",
+                "params": { "protocolVersion": 1, "clientCapabilities": draws_forms() },
+            }))
+            .await;
+        let initialized = client.response(0, &mut Vec::new()).await;
+        assert!(
+            initialized["result"]["agentCapabilities"]["sessionCapabilities"]["resume"].is_object()
+        );
+
+        for (id, session_id, cwd) in [
+            (1, "thread-9", WORKSPACE),
+            (2, "thread", WORKSPACE),
+            (3, "thread-1", "/somewhere/else"),
+        ] {
+            client.send(resume(id, session_id, cwd)).await;
+            let refused = client.response(id, &mut Vec::new()).await;
+            assert!(
+                refused["error"]["code"].is_number(),
+                "{session_id} {refused}"
+            );
+        }
+
+        client.send(resume(4, "thread-1", WORKSPACE)).await;
+        let mut seen = Vec::new();
+        let resumed = client.response(4, &mut seen).await;
+        assert!(updates(&seen).is_empty(), "the history is not sent again");
+        assert_eq!(
+            current(&resumed["result"]["configOptions"], "model"),
+            "pulled:latest"
+        );
+        assert_eq!(resumed["result"]["modes"]["currentModeId"], "ask");
+
+        client
+            .send(set_option(5, "thread-1", "model", "cloud-model"))
+            .await;
+        let refused = client.response(5, &mut Vec::new()).await;
+        assert_eq!(refused["error"]["code"], INVALID_PARAMS);
+
+        client.prompt("thread-1").await;
+        let mut seen = Vec::new();
+        client.response(2, &mut seen).await;
+        assert!(seen
+            .iter()
+            .all(|message| message["method"] != "elicitation/create"));
+        {
+            let turns = host.turns.lock().await;
+            assert_eq!(turns[0].0.thread_id, "thread-1");
+            assert_eq!(turns[0].0.model, None);
+            assert!(turns[0].0.disallowed_tools.is_some());
+        }
+        assert!(host.starts.lock().await.is_empty());
+        client.close().await.expect("closed");
+        assert!(host.deleted.lock().await.is_empty());
     }
 }

@@ -207,6 +207,9 @@ pub enum CliError {
     /// own, but a send the person makes again asks the server for the plan
     /// again, so a client that offers a retry offers one that can work.
     PlanUnreadable { message: String },
+    /// The session ended and the account service failed when asked to renew it.
+    /// The message is the whole of what a person is told.
+    SignInUnavailable { message: String },
     /// The account's plan was read, and it is one this build does not know, on
     /// a route that may not leave the machine until the plan is known to run
     /// it. Waiting on a connection changes nothing; a newer build does.
@@ -394,9 +397,9 @@ impl fmt::Display for CliError {
                     remote_text(message)
                 )
             }
-            CliError::PlanUnreadable { message } | CliError::PlanNotRecognised { message } => {
-                f.write_str(&remote_text(message))
-            }
+            CliError::PlanUnreadable { message }
+            | CliError::PlanNotRecognised { message }
+            | CliError::SignInUnavailable { message } => f.write_str(&remote_text(message)),
             CliError::ContextOverflow {
                 model,
                 token_count,
@@ -563,6 +566,7 @@ impl CliError {
             CliError::Network { .. } => "network",
             CliError::PlanUnreadable { .. } => "plan_unreadable",
             CliError::PlanNotRecognised { .. } => "plan_not_recognised",
+            CliError::SignInUnavailable { .. } => "sign_in_unavailable",
             CliError::ContextOverflow { .. } => "context_overflow",
             CliError::RateLimited { .. } => "api_rate_limit",
             CliError::StreamError { .. } => "stream_disconnect",
@@ -656,6 +660,9 @@ impl CliError {
                 .to_string(),
             CliError::PlanUnreadable { .. } => {
                 "Check your network connection, then send the message again.".to_string()
+            }
+            CliError::SignInUnavailable { .. } => {
+                "Run `agi models list` to see the models you can use now.".to_string()
             }
             CliError::PlanNotRecognised { .. } => {
                 "Run `agi update --install` to install the latest build, then send the message again."
@@ -993,7 +1000,9 @@ impl CliError {
                 }
             }
             CliError::Tool { .. } => ExitClass::Failure,
-            CliError::Network { .. } | CliError::PlanUnreadable { .. } => ExitClass::Unavailable,
+            CliError::Network { .. }
+            | CliError::PlanUnreadable { .. }
+            | CliError::SignInUnavailable { .. } => ExitClass::Unavailable,
             CliError::ContextOverflow { .. } => ExitClass::DataError,
             CliError::RateLimited { .. } => ExitClass::TemporaryFailure,
             CliError::StreamError { is_retryable, .. } => {
@@ -1041,7 +1050,9 @@ impl CliError {
             // window that only the billing period reopens.
             CliError::AccountSignedOut { .. } => (TurnFailureCode::AccountSignedOut, None),
             CliError::PlanExcludesModel { .. } => (TurnFailureCode::PlanExcludesModel, None),
-            CliError::ModelUnavailable { .. } => (TurnFailureCode::ProviderUnavailable, None),
+            CliError::ModelUnavailable { .. } | CliError::SignInUnavailable { .. } => {
+                (TurnFailureCode::ProviderUnavailable, None)
+            }
             // A plan without the capability is a plan question, not a spent
             // window: the reader's remedy is the plan, never a wait.
             CliError::Paywall { feature, .. } if feature == crate::plans::DEVELOPER_SURFACES => {

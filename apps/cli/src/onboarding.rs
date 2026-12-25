@@ -1358,7 +1358,7 @@ pub async fn run_onboarding() -> Result<bool> {
         "\n  {}\n  {}",
         ts::accent_header("Memory"),
         ts::muted(format!(
-            "Lasting instructions live in {} (one file per mode: Local, BYOK and Managed) and a project's AGENTS.md or CLAUDE.md. Ask the agent to remember something and it saves it there; /memory shows what this session loads.",
+            "Lasting instructions live in {} (one file per mode: Local, Your key and Managed) and a project's AGENTS.md or CLAUDE.md. Ask the agent to remember something and it saves it there; /memory shows what this session loads.",
             config_folder_label()
         ))
     );

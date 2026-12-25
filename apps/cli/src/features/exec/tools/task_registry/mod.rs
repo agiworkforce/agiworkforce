@@ -456,7 +456,7 @@ pub(super) async fn execute_advisor(
             success: false,
             output: "advisor is unavailable in Local privacy mode: \
                      context must not leave this device. \
-                     Switch to BYOK or Managed mode to use the advisor tool."
+                     Switch to Your key or Managed mode to use the advisor tool."
                 .into(),
         });
     }
@@ -731,6 +731,10 @@ fn ask_at_terminal(
         "\n{} {}",
         crate::terminal_style::accent_header(&heading),
         sanitize_terminal_text(&question.question)
+    );
+    eprintln!(
+        "{}",
+        crate::terminal_style::muted(user_questions::NEVER_A_SECRET)
     );
     let typed = |prompt: &str| {
         dialoguer::Input::<String>::new()
@@ -1301,7 +1305,7 @@ mod ask_user_tests {
         assert_eq!(result.output, "User responded: main");
         assert_eq!(
             *seen.lock().expect("read"),
-            vec!["Which branch?".to_string()]
+            vec![format!("Which branch?\n{}", user_questions::NEVER_A_SECRET)]
         );
     }
 

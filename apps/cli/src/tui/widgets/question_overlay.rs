@@ -17,6 +17,8 @@ use agiworkforce_protocol::developer_session::ApprovalQuestionOption;
 const OWN_ANSWER: &str = "Type your own answer";
 const MAX_BOX_WIDTH: u16 = 82;
 
+use crate::tools::user_questions::NEVER_A_SECRET;
+
 const AGENT_QUESTION_TITLE: &str = "Question from the agent";
 
 /// The blank row above the question, the gaps around the choices and the hint.
@@ -78,6 +80,8 @@ pub struct QuestionOverlayState {
     pub dismissed: bool,
     title: String,
     completes: Option<CommandAnswer>,
+    /// The model wrote the question, so [`NEVER_A_SECRET`] stands under it.
+    from_model: bool,
     question_scroll: ScrollGate,
     choice_scroll: ScrollGate,
     /// The choice rows the latest `render_into` painted whole, as
@@ -101,6 +105,7 @@ impl QuestionOverlayState {
             dismissed: false,
             title: AGENT_QUESTION_TITLE.to_string(),
             completes: None,
+            from_model: false,
             question_scroll: ScrollGate::default(),
             choice_scroll: ScrollGate::default(),
             painted_rows: Cell::new(None),
@@ -117,6 +122,7 @@ impl QuestionOverlayState {
     ) -> Self {
         let labels: Vec<String> = options.iter().map(|option| option.label.clone()).collect();
         let mut state = Self::new(question, &labels);
+        state.from_model = true;
         if let Some(header) = header {
             state.title = format!("{AGENT_QUESTION_TITLE}: {}", sanitize_terminal_text(header));
         }
@@ -274,7 +280,12 @@ impl QuestionOverlayState {
         }
 
         let inner_rows = usize::from(area.height.saturating_sub(2));
-        let Some(shape) = arrange(question.len(), choice_lines.len(), inner_rows) else {
+        let note_rows = usize::from(self.from_model);
+        let Some(shape) = arrange(
+            question.len(),
+            choice_lines.len(),
+            inner_rows.saturating_sub(note_rows),
+        ) else {
             self.question_scroll.nothing_drawn();
             self.choice_scroll.nothing_drawn();
             self.painted_rows.set(Some((0, 0)));
@@ -308,6 +319,7 @@ impl QuestionOverlayState {
             + 1
             + shape.choice_view
             + 1
+            + note_rows
             + 1;
         let box_height = (inner_height as u16 + 2).min(area.height);
 
@@ -375,6 +387,12 @@ impl QuestionOverlayState {
             ]));
         }
         lines.push(Line::from(""));
+        if self.from_model {
+            lines.push(Line::from(Span::styled(
+                format!("  {NEVER_A_SECRET}"),
+                Style::default().fg(ui_muted()),
+            )));
+        }
         lines.push(Line::from(vec![Span::styled(
             format!("  {}", self.hint()),
             Style::default().fg(ui_muted()),
@@ -395,6 +413,12 @@ impl InteractiveView for QuestionOverlayState {
             out.push_str(&format!(
                 "{}\n",
                 pad_to_cols(&format!("  {marker} {}", self.row_text(row)), 78)
+            ));
+        }
+        if self.from_model {
+            out.push_str(&format!(
+                "{}\n",
+                pad_to_cols(&format!("  {NEVER_A_SECRET}"), 78)
             ));
         }
         out.push_str(&format!(
@@ -545,6 +569,7 @@ mod tests {
             overlay.title(),
             Some("Question from the agent: Trust this folder?")
         );
+        assert!(overlay.render().contains(NEVER_A_SECRET));
     }
 
     #[test]

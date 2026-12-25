@@ -37,6 +37,9 @@ pub enum CloudError {
     /// The account itself is locked, mid-recovery, suspended or deleted. Not an
     /// ordinary 403: the heading and the page that resolves it travel with it.
     AccountUnavailable(crate::account_refusal::AccountRefusal),
+    /// The session ended, and the account service failed when asked to renew
+    /// it. The message is the whole of what a person is told.
+    ServiceFailed(String),
     Decode(String),
     LocalFile(String),
     /// The deployment refused this build's contract version. Held as the CLI
@@ -98,6 +101,7 @@ impl std::fmt::Display for CloudError {
                 crate::terminal_text::sanitize_terminal_text(message)
             ),
             CloudError::AccountUnavailable(refusal) => f.write_str(&refusal.render()),
+            CloudError::ServiceFailed(message) => f.write_str(message),
             CloudError::UpgradeRequired(error) => error.fmt(f),
             CloudError::LocalFile(message) => f.write_str(message),
             CloudError::Decode(message) => {
@@ -691,6 +695,9 @@ impl CloudClient {
                 status: 403,
                 message,
             }),
+            RejectedSessionRecovery::ServiceFailed(message) => {
+                Err(CloudError::ServiceFailed(message))
+            }
             RejectedSessionRecovery::AccountUnavailable(refusal) => {
                 Err(CloudError::AccountUnavailable(refusal))
             }

@@ -235,7 +235,7 @@ impl UserTier {
             UserTier::Team => "Team",
             UserTier::TeamPremium => "Team Premium",
             UserTier::Enterprise => "Enterprise",
-            UserTier::Byok => "BYOK",
+            UserTier::Byok => "Your key",
             UserTier::LocalOnly => "Local Mode",
         }
     }

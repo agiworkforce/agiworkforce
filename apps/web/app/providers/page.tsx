@@ -92,7 +92,7 @@ const SOURCE_TABS = [
 
 const SWAP_SAMPLE = '› /model <model>\nSwitched to <model> (<provider>)';
 const BLOCKED_SAMPLE =
-  "› /model <model>\nSwitched to <model> (<provider>)\n\n› <your next message>\nPrivacy boundary blocked: this session is Local, but\nmodel `<model>` routes to <Provider> (selected context\nmay be sent directly to the user's configured provider\nkey) through byok mode. Use `/continue-with-byok` to\ncreate a reviewable, redacted continuation before\nanything leaves Local mode.";
+  "› /model <model>\nSwitched to <model> (<provider>)\n\n› <your next message>\nPrivacy boundary blocked: this session is Local, but\nmodel `<model>` routes to <Provider> (selected context\nmay be sent directly to the user's configured provider\nkey) through Your key mode. Use\n`/continue-with-your-key` to create a reviewable, redacted continuation before\nanything leaves Local mode.";
 
 const WAYS: readonly {
   title: string;

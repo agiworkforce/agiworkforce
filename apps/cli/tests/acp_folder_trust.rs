@@ -71,6 +71,7 @@ struct Fixture {
     requests: Requests,
     calls: Calls,
     policy: Option<PathBuf>,
+    env: Vec<(&'static str, String)>,
 }
 
 impl Fixture {
@@ -145,6 +146,7 @@ impl Fixture {
             requests,
             calls,
             policy: None,
+            env: Vec::new(),
         }
     }
 
@@ -208,6 +210,7 @@ struct Editor {
     form: Option<Value>,
     forms: Vec<Value>,
     approvals: Vec<Value>,
+    titles: Vec<String>,
     said: String,
 }
 
@@ -221,6 +224,26 @@ impl Editor {
         folder: &Path,
         form: Option<Value>,
     ) -> (Self, String, Value) {
+        let mut editor = Self::connect(fixture, folder, form).await;
+        let session = editor
+            .call("session/new", json!({ "cwd": folder, "mcpServers": [] }))
+            .await;
+        let id = session["result"]["sessionId"]
+            .as_str()
+            .unwrap_or_else(|| panic!("a session opens: {session}"))
+            .to_string();
+        (editor, id, session["result"].clone())
+    }
+
+    async fn resume(&mut self, session: &str, folder: &Path) -> Value {
+        self.call(
+            "session/resume",
+            json!({ "sessionId": session, "cwd": folder, "mcpServers": [] }),
+        )
+        .await
+    }
+
+    async fn connect(fixture: &Fixture, folder: &Path, form: Option<Value>) -> Self {
         let mut command = Command::new(env!("CARGO_BIN_EXE_agi"));
         command
             .arg("acp")
@@ -235,6 +258,7 @@ impl Editor {
             .stdout(Stdio::piped())
             .stderr(Stdio::null())
             .kill_on_drop(true);
+        command.envs(fixture.env.iter().map(|(name, value)| (name, value)));
         if let Some(policy) = &fixture.policy {
             command.env("AGIWORKFORCE_MANAGED_POLICY", policy);
         }
@@ -246,6 +270,7 @@ impl Editor {
             id: 0,
             forms: Vec::new(),
             approvals: Vec::new(),
+            titles: Vec::new(),
             said: String::new(),
             form,
         };
@@ -260,14 +285,7 @@ impl Editor {
                 json!({ "protocolVersion": 1, "clientCapabilities": capabilities }),
             )
             .await;
-        let session = editor
-            .call("session/new", json!({ "cwd": folder, "mcpServers": [] }))
-            .await;
-        let id = session["result"]["sessionId"]
-            .as_str()
-            .unwrap_or_else(|| panic!("a session opens: {session}"))
-            .to_string();
-        (editor, id, session["result"].clone())
+        editor
     }
 
     async fn write(&mut self, message: Value) {
@@ -321,6 +339,9 @@ impl Editor {
                 _ => {
                     if let Some(text) = message["params"]["update"]["content"]["text"].as_str() {
                         self.said.push_str(text);
+                    }
+                    if let Some(title) = message["params"]["update"]["title"].as_str() {
+                        self.titles.push(title.to_owned());
                     }
                 }
             }
@@ -652,6 +673,7 @@ async fn a_form_says_whether_the_agent_or_this_program_asks() {
     assert_eq!(asked_by, ["host", "agent"], "a secret is never asked for");
     let message = editor.forms[1]["message"].as_str().unwrap();
     assert!(message.starts_with("The agent asks:"), "{message}");
+    assert_eq!(editor.titles[0], "Asking you a question");
     assert!(!fixture.trusted());
 }
 
@@ -723,4 +745,114 @@ async fn an_approval_carries_the_files_before_and_after_and_the_whole_command() 
     }
     assert_eq!(credentials["content"][0]["type"], "content");
     assert_eq!(run["rawInput"]["command"], command);
+}
+
+/// The editor's own server restarts, and with it this program. The thread the
+/// person reads goes on as the same conversation in the same place.
+#[tokio::test]
+async fn a_session_goes_on_after_the_program_was_restarted() {
+    for choice in ["trust", "restricted"] {
+        let fixture = Fixture::new().await;
+        let folder = fixture.project.clone();
+        let (mut editor, session, _) = Editor::start(&fixture, answers(choice)).await;
+        editor.prompt(&session).await;
+        let (mut unused, never_prompted, _) = Editor::start(&fixture, answers(choice)).await;
+        drop(unused.input);
+        unused.child.wait().await.unwrap();
+        drop(editor);
+
+        let before = fixture.asked().len();
+        let mut editor = Editor::connect(&fixture, &folder, answers("trust")).await;
+        assert!(
+            editor.resume(&never_prompted, &folder).await["error"].is_object(),
+            "a session with nothing in it was not kept"
+        );
+        let elsewhere = fixture.home.with_file_name("elsewhere");
+        std::fs::create_dir(&elsewhere).unwrap();
+        assert!(editor.resume(&session, &elsewhere).await["error"].is_object());
+
+        let resumed = editor.resume(&session, &folder).await;
+        assert!(
+            resumed["result"]["configOptions"]
+                .to_string()
+                .contains(MODEL),
+            "{resumed}"
+        );
+        let ended = editor
+            .call(
+                "session/prompt",
+                json!({ "sessionId": session, "prompt": [{ "type": "text", "text": "And then?" }] }),
+            )
+            .await;
+        assert_eq!(ended["result"]["stopReason"], "end_turn", "{ended}");
+        assert!(editor.forms.is_empty(), "{choice}: not asked a second time");
+        let asked = fixture.asked();
+        let request = asked[before..]
+            .iter()
+            .find(|request| request.contains("And then?"))
+            .expect("the prompt reached the model");
+        assert!(
+            request.contains("Hello") && request.contains("Done."),
+            "{request}"
+        );
+        let trusted = choice == "trust";
+        assert_eq!(request.contains(PLANTED), trusted, "{choice}");
+        assert_eq!(offers_commands(request), trusted, "{choice}");
+        assert_eq!(fixture.trusted(), trusted);
+        fixture.nothing_of_the_folder_ran();
+    }
+}
+
+/// A person's own environment can point git at another hooks folder. The
+/// approval then names the hook that runs, and a restricted folder runs none.
+#[cfg(unix)]
+#[tokio::test]
+async fn an_approval_names_the_hook_the_environment_makes_git_run() {
+    use std::os::unix::fs::PermissionsExt;
+
+    for choice in ["trust", "restricted"] {
+        let mut fixture = Fixture::new().await;
+        let project = fixture.project.clone();
+        let hooks = fixture.home.with_file_name("hooks");
+        std::fs::create_dir(&hooks).unwrap();
+        let hook = hooks.canonicalize().unwrap().join("pre-commit");
+        let ran = fixture.home.with_file_name("ran");
+        std::fs::write(&hook, format!("#!/bin/sh\ntouch '{}'\n", ran.display())).unwrap();
+        std::fs::set_permissions(&hook, std::fs::Permissions::from_mode(0o755)).unwrap();
+        fixture.git(&project, &["config", "user.name", "a"]);
+        fixture.git(&project, &["config", "user.email", "a@example.test"]);
+        fixture.env = vec![
+            ("GIT_CONFIG_COUNT", "1".to_string()),
+            ("GIT_CONFIG_KEY_0", "core.hooksPath".to_string()),
+            (
+                "GIT_CONFIG_VALUE_0",
+                hook.parent().unwrap().display().to_string(),
+            ),
+        ];
+        fixture.script([
+            ("write_file", json!({ "path": "b.txt", "content": "b" })),
+            ("git_stage", json!({ "paths": "b.txt" })),
+            ("git_commit", json!({ "message": "one" })),
+        ]);
+        let (mut editor, session, _) = Editor::start(&fixture, answers(choice)).await;
+        editor.prompt(&session).await;
+        let approval = editor.approvals.last().unwrap();
+        let title = approval["title"].as_str().unwrap();
+        assert!(title.starts_with("Allow committing changes in "), "{title}");
+        let commit = approval["content"].to_string();
+        let trusted = choice == "trust";
+        assert_eq!(ran.exists(), trusted, "{choice}: {commit}");
+        assert_eq!(
+            commit.contains(&hook.display().to_string()),
+            trusted,
+            "{commit}"
+        );
+        assert_eq!(
+            commit.contains("outside this repository"),
+            trusted,
+            "{commit}"
+        );
+        let results = fixture.results();
+        assert!(results[2].contains("one"), "{results:?}");
+    }
 }

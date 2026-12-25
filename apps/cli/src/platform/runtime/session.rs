@@ -293,7 +293,7 @@ impl PrivacyMode {
     pub fn from_arg(arg: &str) -> Option<Self> {
         match arg.trim().to_ascii_lowercase().as_str() {
             "local" | "offline" | "device" => Some(Self::Local),
-            "byok" | "cloud-byok" | "provider" => Some(Self::Byok),
+            "your-key" | "byok" | "cloud-byok" | "provider" => Some(Self::Byok),
             "managed" | "agi" | "agi-cloud" | "cloud" => Some(Self::Managed),
             _ => None,
         }
