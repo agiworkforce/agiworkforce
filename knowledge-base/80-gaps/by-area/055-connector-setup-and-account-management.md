@@ -714,12 +714,12 @@ revision: "f51d16e747"
 
 ## GAP-F055-08-03
 
-**Mobile has no group controls, no reset-all and no confirmation on reset; label differs (Block).**
+**Mobile has no reset-all, and a reset of one tool does not ask first.**
 
 - Kind: current behaviour differs from required (read in the code; source: feature page (code reading))
 - Features: [F055-08](../../20-features/055-connector-setup-and-account-management/F055-08-tool-permissions-and-write-approval.md)
 - Detail: Affects: Mobile. Work needed: Match web behaviour.
-- Evidence: ConnectorDetailScreen.tsx:91-98, 1086-1156
+- Evidence: apps/mobile/src/features/settings/cloud-connectors/ConnectorDetailScreen.tsx:276,532-547
 
 ## GAP-F055-08-04
 

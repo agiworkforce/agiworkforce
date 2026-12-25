@@ -13,6 +13,7 @@ basis: "code inspection"
 second_reader: "not sampled: statements are code readings that nobody has re-checked"
 last_reviewed: "2026-11-24"
 revision: "f51d16e747"
+corrected_on: "2026-12-25"
 ---
 # F012-12 Guest use and sign-in prompt
 
@@ -210,7 +211,7 @@ From reading the code. Not a test result.
 | Account | None required for web guest chat. A visitor id is created from a cookie. Mobile Local and CLI Local need no account; Cloud needs sign-in. |
 | Permissions | Visitor must confirm age on the device; moderation blocks disallowed prompts (apps/web/app/api/llm/v1/chat/completions/guest/route.ts:119, 157). |
 | Subscription | No plan: runs as the Free tier model but outside any account usage, using separate guest caps (apps/web/lib/guest-chat/guest-chat-service.ts:38). |
-| Limits and metering | Defaults in code: 20 messages per device per day, 100 per network per day, spend caps per device, network and globally, 40 messages of up to 8000 characters per request, 2048 output tokens, 120 s timeout; all overridable by the environment names listed above (apps/web/lib/guest-chat/config.ts:19-27). |
+| Limits and metering | Defaults in code: 20 messages per device per day, 100 per network per day, spend caps per device, network and globally, 40 messages per request, 8000 characters per visitor message, 64,000 characters of history sent to the model, 2048 output tokens, 120 s timeout; all overridable by the environment names listed above (apps/web/lib/guest-chat/config.ts:19-27). |
 | Feature flags | guest.chat feature flag (surface web) and AGI_BOT_CHALLENGE_ENFORCED; bot protection also counts as ready when not on a hosted platform (apps/web/lib/guest-chat/guest-chat-access.ts:15). |
 | Model compatibility | Only the single Free default chat model; no model choice for guests (apps/web/lib/guest-chat/guest-chat-service.ts:73). |
 | Provider restrictions | none found beyond the resolved route. |

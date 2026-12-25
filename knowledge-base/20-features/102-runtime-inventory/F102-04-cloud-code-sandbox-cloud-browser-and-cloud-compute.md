@@ -13,6 +13,7 @@ basis: "code inspection"
 second_reader: "9 of 11 sampled statements were correct; the others were corrected on this page"
 last_reviewed: "2026-11-24"
 revision: "f51d16e747"
+corrected_on: "2026-12-25"
 ---
 # F102-04 Cloud code sandbox, cloud browser and cloud computer
 
@@ -85,7 +86,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 
 **What the person sees and gets**
 
-- Errors: 'Managed Code is not enabled for this deployment. Use the desktop app for local code.'; 'Managed compute is temporarily unavailable. Use Local or BYOK in the meantime, or try again shortly.'; 'Your plan does not include managed Code sessions' (cloud-code-session-service.ts:1245).
+- Errors: 'Managed Code is not enabled for this deployment. Use the desktop app for local code.'; 'Managed compute is temporarily unavailable. Use a local model or your own key in the meantime, or try again shortly.'; 'Your plan does not include managed Code sessions' (cloud-code-session-service.ts:1245).
 - Code-run route says 'Running code is not available on this deployment.' (chat code-runs route.ts:76).
 
 **Settings**

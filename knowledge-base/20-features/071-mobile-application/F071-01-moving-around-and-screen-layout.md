@@ -13,6 +13,7 @@ basis: "code inspection"
 second_reader: "6 of 11 sampled statements were correct; the others were corrected on this page"
 last_reviewed: "2026-11-24"
 revision: "f51d16e747"
+corrected_on: "2026-12-25"
 ---
 # F071-01 Moving around and screen layout
 
@@ -68,7 +69,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 **Before you start**
 
 - None for Local mode. The drawer lists only rows allowed in the current mode (isShownInMode) and by feature flags (apps/mobile/src/features/drawer/components/DrawerContent.tsx:563-573).
-- Some rows need Cloud mode, a signed-in account, or a plan capability: Images needs Cloud mode and a signed-in account; AGI Work tasks need Cloud mode, the plan and the granted capability (DrawerContent.tsx:337-349, 563-573).
+- Some rows need Cloud mode, a signed-in account, or a plan capability: Images needs Cloud mode and a signed-in account; tasks need Cloud mode, the plan and the granted capability (DrawerContent.tsx:337-349, 563-573).
 
 **Screens and controls**
 
@@ -203,9 +204,9 @@ From reading the code. Not a test result.
 
 | Rule | What the code does |
 |---|---|
-| Account | No account is needed to use the shell in Local mode. The Images row needs Cloud mode and a signed-in account. The AGI Work row needs Cloud mode, the plan and the granted capability (DrawerContent.tsx:337-349). Whether the Cloud mode switch needs a sign-in is decided by cloudUnlocked in useAppModeSwitch (DrawerContent.tsx:333, 637), which this page does not trace. |
+| Account | No account is needed to use the shell in Local mode. The Images row needs Cloud mode and a signed-in account. The Tasks row needs Cloud mode, the plan and the granted capability (DrawerContent.tsx:337-349). Whether the Cloud mode switch needs a sign-in is decided by cloudUnlocked in useAppModeSwitch (DrawerContent.tsx:333, 637), which this page does not trace. |
 | Permissions | None for navigation. |
-| Subscription | Images and AGI Work task rows depend on the plan capability documents (DrawerContent.tsx:337-345, 563-568). Drawer itself has no plan rule. The Upgrade row shows only on a free plan tier. |
+| Subscription | Images and task rows depend on the plan capability documents (DrawerContent.tsx:337-345, 563-568). Drawer itself has no plan rule. The Upgrade row shows only on a free plan tier. |
 | Limits and metering | The drawer shows only DRAWER_RECENT_LIMIT recent chats (pinned first) and at most 6 projects in Cloud mode (apps/mobile/src/features/drawer/components/DrawerContent.tsx:446-470, 481-493). No usage metering found in the code. |
 | Feature flags | FEATURES.schedules, research and cloudTasks change which rows show, and FEATURES.projects gates the projects section (DrawerContent.tsx:563-571, 452; apps/mobile/lib/v1FeatureFlags.ts). FEATURES.billing does not: the Upgrade row follows NATIVE_PURCHASES_AVAILABLE (storePurchases.json nativePurchases), Cloud mode, a signed-in Clerk user and a free plan tier (DrawerContent.tsx:396-402; apps/mobile/src/features/billing/nativePurchaseAvailability.ts:3). |
 | Model compatibility | none found in the code |

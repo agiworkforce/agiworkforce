@@ -266,49 +266,6 @@
     }
    ]
   },
-  "20-features/012-new-chat-experience/F012-04-task-shortcuts-and-mode-explanation.md": {
-   "why": "Web has a Work toggle in the + menu, no Chat | Work switch",
-   "hunks": [
-    {
-     "from": [
-      "One-step ways to set up the next message and explanations of the modes. Web and Desktop have the Chat | Work switch with hover explanations and a slash menu with descriptions and examples. CLI explains each permission mode. Chrome has page action chips. Mobile has no task chips file; modes sit in the Add to chat sheet."
-     ],
-     "to": [
-      "One-step ways to set up the next message and explanations of the modes. Web and Desktop have no Chat | Work switch (the server decides chat or work per turn), a Work toggle in the + menu, and a slash menu with descriptions and examples. CLI explains each permission mode. Chrome has page action chips. Mobile has no task chips file; modes sit in the Add to chat sheet."
-     ]
-    },
-    {
-     "from": [
-      "- Web and Desktop (Electron): segmented control 'Chat' | 'Work' on the composer; slash menu by typing / (ChatComposerNew.tsx:6169-6200; SlashCommandMenu.tsx)."
-     ],
-     "to": [
-      "- Web and Desktop (Electron): no mode switch on the composer; a Work toggle in the + menu; slash menu by typing / (ChatComposerNew.tsx; SlashCommandMenu.tsx)."
-     ]
-    },
-    {
-     "from": [
-      "- Web Chat | Work switch with titles and placeholder (ChatComposerNew.tsx:326-342,6169-6200)."
-     ],
-     "to": [
-      "- Web Work toggle in the + menu (ChatComposerNew.tsx handleToggleRunAsTask; ComposerPlusMenu.tsx)."
-     ]
-    },
-    {
-     "from": [
-      "| component | ChatComposerNew mode switch | `apps/web/features/chat/components/Composer/ChatComposerNew.tsx` | Chat / Work segmented control, titles, placeholders. |"
-     ],
-     "to": [
-      "| component | ChatComposerNew run-as-task toggle | `apps/web/features/chat/components/Composer/ChatComposerNew.tsx` | The composer has no Chat / Work switch; the server decides chat or work per turn, and the + menu carries a Work toggle. |"
-     ]
-    },
-    {
-     "from": [
-      "| component | AgiWorkIntroDialog | `apps/web/features/chat/components/AgiWorkIntroDialog.tsx` (not found) | Intro dialog shown in Work mode on the empty chat. |"
-     ],
-     "to": []
-    }
-   ]
-  },
   "20-features/020-markdown-and-text-rendering/F020-02-code-blocks.md": {
    "why": "Shell blocks carry no not-executed caption",
    "hunks": [

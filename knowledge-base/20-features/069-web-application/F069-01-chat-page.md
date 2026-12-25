@@ -1,8 +1,8 @@
 ---
 id: "F069-01"
 type: "feature"
-title: "Chat page and Work mode"
-aliases: ["Chat page", "Web chat", "/chat", "WebChatPage", "Work mode", "AGI Work (code name agiwork)", "Chat | Work toggle", "composer.modeAgiWork", "/agi-work", "S69.01"]
+title: "Chat page"
+aliases: ["Chat page", "Web chat", "/chat", "WebChatPage", "AGI Work (code name agiwork)", "composer.modeAgiWork", "/agi-work", "S69.01"]
 area: "69 Web application"
 available_on: ["web"]
 implementation: {web: "built", desktop: "n/a", mobile: "n/a", cli: "n/a", vscode: "n/a", chrome: "n/a"}
@@ -13,10 +13,11 @@ basis: "code inspection"
 second_reader: "6 of 10 sampled statements were correct; the others were corrected on this page"
 last_reviewed: "2026-11-24"
 revision: "f51d16e747"
+corrected_on: "2026-12-25"
 ---
-# F069-01 Chat page and Work mode
+# F069-01 Chat page
 
-The signed-in chat page of the AGI Workforce web app at /chat. A person types in the composer and gets a streamed reply. A Chat | Work toggle switches to Work mode, which runs multi-step tool tasks. Work is offered only on Premium or higher; below that the toggle is hidden and the server refuses it.
+The signed-in chat page of the AGI Workforce web app at /chat. A person types in the composer and gets a streamed reply. A message that needs several steps runs as a multi-step task when the plan is Premium or higher; there is no switch for it, the server decides.
 
 Area: [69. Web application](README.md). Requirement items: [S69.01](../../10-requirements/capabilities/069-web-application.md#s6901).
 
@@ -37,9 +38,9 @@ The first column was derived from this page's text by a second, cheaper pass and
 
 ## 1. Purpose and user value
 
-**What it does.** Gives a person a place in the browser to chat with the assistant. It streams replies, shows tool activity, and lets the person switch the composer between Chat and Work. Work mode sends work_mode 'agiwork' plus an optional goal and plan with the message (apps/web/lib/hooks/useChatStream.ts:4663-4670).
+**What it does.** Gives a person a place in the browser to chat with the assistant. It streams replies, shows tool activity, and runs a message as a multi-step task when it needs one: every message carries work_mode auto and the server decides (apps/web/app/api/llm/v1/chat/completions/lib/turn-work-mode.ts).
 
-**Why it exists.** The web app is the main Cloud surface and is the product that the Desktop app shows inside its window (doc: AGENTS.md section 5). Work mode exists so paid users can hand off multi-step jobs that use tools, files and reviewable results (apps/web/features/chat/components/Composer/ChatComposerNew.tsx:329-332; packages/contracts/types/src/interaction-modes.json:50-85).
+**Why it exists.** The web app is the main Cloud surface and is the product that the Desktop app shows inside its window (doc: AGENTS.md section 5).
 
 **Who uses it.** Signed-in web users. A signed-out visitor gets a limited guest chat at /chat only when there is no user, no browser session cookie, the path is a guest chat page, and the guest chat is open; any other signed-out case redirects to sign-in or session-expired (apps/web/app/chat/layout.tsx:41-62). Work is for Premium, Max, Ultra, Team, Team Premium and Enterprise accounts (packages/contracts/types/src/billing-catalog.ts:341,354).
 
@@ -47,56 +48,49 @@ The first column was derived from this page's text by a second, cheaper pass and
 
 - One place to ask questions and run tool tasks without installing anything.
 - Keeps paid agent work behind the plan check on the server, so hiding a button in the browser is not the only guard (apps/web/app/api/llm/v1/chat/completions/lib/request-processor.ts:3538-3556).
-- Lets a person start in Work from a direct address (/agi-work) or from a project (apps/web/app/chat/page.tsx:5-19; ChatComposerNew.tsx:1217-1231).
 
 **Use cases**
 
 - Ask a quick question in Chat mode and read the streamed answer.
-- Switch to Work and ask for a multi-step task such as gathering sources and producing a document.
-- Open /agi-work to land directly in Work mode.
-- Open a project and start a new chat in it, which lands an eligible account in Work.
+- Ask for a multi-step result such as gathering sources and producing a document.
 
 ## 2. User experience
 
 **Where to find it**
 
 - surface:web: the address /chat (new chat) and /chat/<id> (an existing chat) (apps/web/app/chat/page.tsx:1-19; apps/web/app/chat/[sessionId]/page.tsx:12-14).
-- surface:web: the address /agi-work is rewritten to /chat for a signed-in browser session and opens in Work mode; the address bar keeps /agi-work (apps/web/proxy.ts:109-133; apps/web/app/chat/page.tsx:5-19).
+- surface:web: the address /agi-work shows an ordinary new chat for a signed-in browser session; the address bar keeps /agi-work (apps/web/proxy.ts:29,138; apps/web/app/chat/page.tsx).
 - surface:web: /cowork redirects permanently to /agi-work (apps/web/next.config.ts:136).
-- The Chat | Work toggle sits on the composer face. Its buttons are labelled 'Chat' and 'Work' (translation keys composer.modeChat and composer.modeAgiWork) (apps/web/features/chat/components/Composer/ChatComposerNew.tsx:316-320; packages/ui/i18n/locales/en/chat.json:169,193). Hover text for Work is 'Work: multi-step tasks with tools, files, and reviewable deliverables' (ChatComposerNew.tsx:326-329).
 - Other apps: the area brief gives no status for desktop, mobile, CLI, VS Code or Chrome for this item (doc: knowledge-base/data/area-briefs/069-web-application.md S69.01). The Desktop app shows the hosted web app (doc: AGENTS.md section 5).
 
 **Before you start**
 
 - Signed in, accepted the current terms, and passed the adult eligibility check, or the page redirects (apps/web/app/chat/layout.tsx:56-58).
-- For Work: a plan of Premium or higher, billing policy loaded, not a free trial, the Work capability granted, and the toggle shown only when the composer has a project picker and no image or video mode is on (ChatComposerNew.tsx:1062-1066, 6171).
+- For a multi-step task: a plan of Premium or higher and the capability granted (apps/web/app/api/llm/v1/chat/completions/lib/turn-work-mode.ts).
 
 **Screens and controls**
 
 - Composer text box and send control (ChatComposerNew.tsx).
-- Chat | Work segmented toggle, data-testid composer-work-mode (ChatComposerNew.tsx:6171-6208). It is disabled while a turn runs or the composer is disabled (ChatComposerNew.tsx:6184).
-- In Work mode an approval-mode control appears next to the toggle (ChatComposerNew.tsx:6211-6213).
 - Slash command /code turns on cloud code execution for one message (ChatComposerNew.tsx:3247-3265).
 
 **Journey**
 
 1. Open /chat while signed in. The page shows the empty new-chat surface and saves nothing yet (apps/web/features/chat/pages/WebChatPage.tsx:2354-2356).
-2. Type a message. For Work, press the 'Work' button first (handler ChatComposerNew.tsx:2806-2815).
+2. Type a message and send it.
 3. Press send. If the browser is offline the send is refused with a notice (ChatComposerNew.tsx:3588-3590).
 4. The first send creates the conversation and the address becomes /chat/<id> (WebChatPage.tsx:2679, 5792).
 5. The reply streams in. Tool activity arrives as tool status frames and shows as running, completed or failed steps (apps/web/lib/hooks/useChatStream.ts:3470-3500).
-6. In Work mode the server opens a durable work plan for the run when a goal is supplied (apps/web/lib/workflows/steps/work-plan-steps.ts:17-40).
+6. When the message runs as a task the server opens a durable work plan for the run (apps/web/lib/workflows/steps/work-plan-steps.ts:17-40).
 
 **What the person sees and gets**
 
 - Streamed assistant text and tool status lines (useChatStream.ts:3470-3500).
 - Offline notice: 'You are offline. Your draft is saved here and can be sent after you reconnect.' (ChatComposerNew.tsx:717).
 - Other reasons the send control is shut are read out to assistive technology, for example usage limit reached, trial run out, model unavailable (ChatComposerNew.tsx:707-718).
-- If a Work request reaches the server on a plan below Premium, the response is HTTP 403 with code agi_work_plan_required and the message 'Work requires Premium or higher.' (request-processor.ts:1484-1500, 3538-3556; label from billing-catalog.ts:193-195).
+- On a plan below Premium the message is answered in the chat, with a notice under the reply that names the plans with multi-step tasks. A client that asks for a task by name gets HTTP 403 agi_work_plan_required, 'Multi-step tasks require Premium or higher.'
 
 **Settings**
 
-- Default work mode: a stored setting defaultWorkMode sets the starting mode for a new chat when the account may use Work (ChatComposerNew.tsx:1233-1237).
 - Kill switch for Work, set by operators, not by the person (apps/web/lib/feature-flags/kill-switches.ts:31,40).
 
 ## 3. Current implementation
@@ -106,17 +100,14 @@ From reading the code. Not a test result.
 **Working in the code**
 
 - Chat page route, loading skeleton and guest or sign-in gate exist (apps/web/app/chat/layout.tsx:41-65; apps/web/app/chat/loading.tsx).
-- Chat | Work toggle is built and gated by canUseAgiWork (ChatComposerNew.tsx:1062-1066, 6171-6208).
-- Server refuses Work below the Premium tier with code agi_work_plan_required and status 403 (request-processor.ts:1484-1500, 3538-3556).
+- Server refuses a named task below the Premium tier with code agi_work_plan_required and status 403 (request-processor.ts:1484-1500, 3538-3556).
 - Server also checks the Work kill switch before a Work turn (request-processor.ts:5217-5219).
 - Work turns are routed as the agentic task type (request-processor.ts:1040). Any turn that can enter the tool loop (Work, tools, web search or code execution) holds a 24-hour managed-usage lease; other turns hold 15 minutes (request-processor.ts:1525-1535). The 24-hour lease and the tool-loop route are not Work-only: any request with tools, web_search or code_execution gets them (request-processor.ts:1525-1535).
 - A new chat is not saved until the first send (WebChatPage.tsx:2354-2356).
-- The composer returns to Chat if the account loses the Work capability (ChatComposerNew.tsx:1226-1228).
-- The Work approval flag agi_work_plan_approval is sent as true whenever no plan steps are supplied (apps/web/lib/hooks/useChatStream.ts:4668-4669).
+- Every ordinary message carries work_mode auto and no agi_work_plan_approval flag (apps/web/lib/hooks/useChatStream.ts:5341-5350).
 
 **Incomplete**
 
-- The draft said Work needs 'a paid plan'. The code needs the Premium tier or higher, the first paid plan (billing-catalog.ts:333-341,354).
 - Send failure paths were not traced end to end; the page has a chat error state and a turn failure notice (WebChatPage.tsx:6857-6862) but each cause was not followed.
 - Whether Work and the server plan check apply to a Local-model turn on the web page was not traced (WebChatPage.tsx:2436-2455).
 
@@ -133,20 +124,20 @@ From reading the code. Not a test result.
 
 **Established requirements**
 
-- Signed-in user opens the web app in a browser, chats, and switches the composer to AGI Work for multi-step tool runs. (source: capability ledger `audit/ledger/ecosystem-capability-ledger.jsonl`, item S69.01)
-- Work mode is offered only when the plan allows it; a free-trial account never sees it. (source: apps/web/features/chat/components/Composer/ChatComposerNew.tsx:1062-1066)
+- Signed-in user opens the web app in a browser, chats, and gets a multi-step task when the message needs one. (source: capability ledger `audit/ledger/ecosystem-capability-ledger.jsonl`, item S69.01)
+- No surface offers a choice of a task; the server decides (D-2026-12-24-01). (source: apps/web/features/chat/components/Composer/ChatComposerNew.tsx:1062-1066)
 - The server refuses Work below the Premium tier with error code agi_work_plan_required. (source: apps/web/app/api/llm/v1/chat/completions/lib/request-processor.ts:1484-1500)
 - Interaction modes are defined in a contract: Work needs streaming, tools and agentic model abilities, per-tool approval, synced across devices, and a queued draft only when offline. (source: packages/contracts/types/src/interaction-modes.json:50-85)
 - Every subscription capability on every app connects to one AGI Subscription system. (source: task brief for this knowledge base)
 
 **Acceptance criteria**
 
-1. On a Free account the Chat | Work toggle is not shown.
-2. On a Premium or higher account the toggle shows 'Chat' and 'Work' and switching to Work changes the placeholder and shows the approval control.
+1. On a Free account a message that needs several steps gets one answer and the notice that names the plans.
+2. On a Premium or higher account the same message runs as a task and is listed in Tasks.
 3. A direct POST of work_mode 'agiwork' for a Free account returns 403 with code agi_work_plan_required.
 4. Opening /chat saves no conversation until the first send; after send the address is /chat/<id>.
 5. Offline, pressing send shows the offline notice and the draft is kept.
-6. Opening /agi-work while signed in shows the chat page with Work selected.
+6. Opening /agi-work while signed in shows an ordinary new chat.
 
 **Inferred requirements** (not stated anywhere; reasoned from the code or from competitor parity)
 
@@ -154,19 +145,18 @@ From reading the code. Not a test result.
 
 **Proposed improvements** (suggestions, not requirements)
 
-- [proposed] Show a short reason on the page when Work is hidden (for example 'Work needs Premium'), instead of hiding the toggle without explanation, so a free user can learn why.
-- [proposed] Add one test that checks the composer hides Work for Free.
+- none
 
 ## 5. Implementation map
 
 | Kind | Name | Path | Role |
 |---|---|---|---|
-| screen | Chat route | `apps/web/app/chat/page.tsx` | New chat entry; starts in Work when the request path is /agi-work (lines 5-19). |
+| screen | Chat route | `apps/web/app/chat/page.tsx` | New chat entry. |
 | screen | Conversation route | `apps/web/app/chat/[sessionId]/page.tsx` | /chat/<id> entry with generated page title. |
 | component | Chat layout gate | `apps/web/app/chat/layout.tsx` | Guest chat when open, sign-in redirect, current terms and adult eligibility checks. |
 | component | WebChatRoot | `apps/web/features/chat/components/WebChatRoot.tsx` | Loads WebChatPage client-side with a skeleton and passes initialWorkMode. |
 | screen | WebChatPage | `apps/web/features/chat/pages/WebChatPage.tsx` | Whole chat page: sidebar, transcript, composer, panels, send logic. |
-| component | ChatComposerNew | `apps/web/features/chat/components/Composer/ChatComposerNew.tsx` | Composer, Chat / Work toggle, slash commands, offline notice, send. |
+| component | ChatComposerNew | `apps/web/features/chat/components/Composer/ChatComposerNew.tsx` | Composer, slash commands, offline notice, send. |
 | hook | useChatStream | `apps/web/lib/hooks/useChatStream.ts` | Builds the request (work_mode, agi_work_goal, agi_work_plan, and agi_work_plan_approval, which is true whenever no plan steps are supplied, lines 4668-4669), reads the stream, tracks tool status, resumes a turn. |
 | endpoint | POST chat completions | `apps/web/app/api/llm/v1/chat/completions/route.ts` | Managed Cloud chat endpoint that streams replies. |
 | service | request-processor | `apps/web/app/api/llm/v1/chat/completions/lib/request-processor.ts` | Work plan check (getWorkModeEntitlementError), kill switch, routing task type, usage lease. |
@@ -175,7 +165,7 @@ From reading the code. Not a test result.
 | config | Plan capability table | `packages/contracts/types/src/billing-catalog.ts` | agi_work maps to the Premium-and-above tiers (lines 341, 354). |
 | service | Capability handshake | `apps/web/lib/services/capability-handshake-service.ts` | Removes canUseAgiWork by plan and by model catalog (lines 101, 121). |
 | config | Kill switches | `apps/web/lib/feature-flags/kill-switches.ts` | Operator switch for the Work capability. |
-| config | Interaction modes contract | `packages/contracts/types/src/interaction-modes.json` | Declares the Work mode rules, tools and billing key. |
+| config | Interaction modes contract | `packages/contracts/types/src/interaction-modes.json` | Declares the task mode rules, tools and billing key. |
 | config | Chat labels | `packages/ui/i18n/locales/en/chat.json` | modeChat and modeAgiWork label text. |
 | config | Proxy rewrite | `apps/web/proxy.ts` | Rewrites /agi-work and / to /chat for signed-in sessions. |
 | component | GuestChat | `apps/web/features/chat/guest/GuestChat.tsx` | Limited signed-out chat shown at /chat when open. |
@@ -186,8 +176,8 @@ From reading the code. Not a test result.
 | Step | Runs on | Source |
 |---|---|---|
 | Browser loads /chat; the layout checks identity, terms and adult eligibility, then renders the chat page. | our servers | apps/web/app/chat/layout.tsx:41-65 |
-| The composer decides if Work is offered from plan, billing policy and capability, and shows the toggle. | device | ChatComposerNew.tsx:1062-1066, 6171 |
-| On send the client builds the request with work_mode and goal and posts it to the managed chat endpoint. The agi_work_plan_approval flag is sent as true whenever no plan steps are supplied. | device | apps/web/lib/hooks/useChatStream.ts:4663-4670 |
+| The composer sends the message with work_mode auto. | device | ChatComposerNew.tsx:1062-1066, 6171 |
+| On send the client builds the request with work_mode auto and posts it to the managed chat endpoint; the server decides whether it runs as a task. | device | apps/web/lib/hooks/useChatStream.ts:4663-4670 |
 | The server checks the Work plan rule (403 if below Premium), then the Work kill switch, then routes the turn as agentic. | our servers | request-processor.ts:3538-3556, 5217-5219, 1040 |
 | The server opens a durable work plan when a goal is given and runs the tool loop; frames stream back. Any request with tools, web_search or code_execution, not only Work, gets the tool-loop route and the 24-hour lease. | our servers | work-plan-steps.ts:17-40; request-processor.ts:1525-1535 |
 | The model call goes to the chosen provider through the managed route. | outside service | app/api/llm/v1/chat/completions/route.ts:1332-1340 [provider call path inferred from the adapter stream builder] |
@@ -224,7 +214,7 @@ From reading the code. Not a test result.
 | Loading | A skeleton shows while the chat page loads; replies stream in. | WebChatRoot.tsx:9-12; useChatStream.ts:3470-3500 |
 | Offline | Send is refused with a notice; the draft stays. | ChatComposerNew.tsx:3588-3590, 4806 |
 | Plan too low for Work | Toggle hidden; composer forces Chat; server returns 403 agi_work_plan_required. | ChatComposerNew.tsx:1226-1228; request-processor.ts:3538-3556 |
-| Turn running | The mode toggle is disabled. | ChatComposerNew.tsx:6184 |
+| Turn running | Sending and attaching are disabled. | ChatComposerNew.tsx:6184 |
 | Stream dropped | On a dropped or gapped stream the client replays from its cursor through /runs/<turnId>/resume/stream, with up to 3 attempts in total and 500 ms before each attempt after the first (first try plus 2 retries). | useChatStream.ts:1672-1676 (constants and endpoint URL), 2990-2996 (attempt loop) |
 | Failure | A chat error state and turn failure notice appear; every cause was not traced. | WebChatPage.tsx:6857-6862 |
 | Accessibility | Toggle buttons use aria-pressed and aria-label; send reasons are spoken to assistive technology. | ChatComposerNew.tsx:707, 6184-6190 |
@@ -240,17 +230,12 @@ What has actually been seen by a person is in the Status table above. This secti
 - `apps/web/app/api/llm/v1/chat/completions/lib/request-processor.web-search.test.ts`: getWorkModeEntitlementError: refuses agiwork below Premium, allows from Premium up, ignores chat mode (lines 171-189).
 - `apps/web/app/api/llm/v1/chat/completions/lib/tool-loop.agiwork.test.ts`: Tool loop behaviour for Work turns.
 - `apps/web/app/api/llm/v1/chat/completions/lib/tool-loop.work-states.test.ts`: Work run states in the tool loop.
-- `apps/web/features/chat/pages/__tests__/WebChatPage.project-handoff-work-mode.test.tsx`: Project hand-off landing in Work mode.
+- `apps/web/features/chat/pages/__tests__/WebChatPage.project-handoff-work-mode.test.tsx`: Project hand-off to a new chat.
 - `apps/web/features/chat/pages/__tests__/ChatRoute.test.tsx`: Chat route rendering.
 - `apps/web/app/chat/__tests__/NewChatDeepLink.test.tsx`: New chat deep link.
 
 **Test scenarios**
 
-- **Work hidden on Free**
-  1. Sign in with a Free account.
-  2. Open /chat.
-  3. Look at the composer.
-  - Expected: No Chat | Work toggle.
 - **Work on Premium**
   1. Sign in with a Premium account.
   2. Open /chat and press 'Work'.
@@ -281,7 +266,6 @@ What has actually been seen by a person is in the Status table above. This secti
 
 ## 10. Gaps and dependencies
 
-- **No visible reason when Work is hidden.** Affects: Free and trial users on web. Evidence: ChatComposerNew.tsx:6171 renders the toggle only when canUseAgiWork. Work needed: Decide whether to show a locked toggle with an upgrade hint.
 - **Failure paths of a failed send were not traced.** Affects: All web users. Evidence: WebChatPage.tsx:6857-6862. Work needed: Trace each error to its notice and write scenarios.
 - **Status of Work on desktop, mobile, CLI, VS Code and Chrome is not in the brief.** Affects: Cross-app subscription parity. Evidence: area brief S69.01 lists web only. Work needed: Check each app against the shared Premium rule.
 

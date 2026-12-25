@@ -6,6 +6,7 @@ basis: "code inspection and project documents"
 second_reader: "not challenged"
 last_reviewed: "2026-12-05"
 revision: "a331aff2e6"
+corrected_on: "2026-12-25"
 ---
 # Recovery
 
@@ -44,6 +45,12 @@ The mechanism is a Neon point-in-time branch. There is no `pg_dump` schedule and
 7. Promote with the in-place restore `POST /projects/{id}/branches/{id}/restore` and `preserve_under_name` set. Connection strings do not change. Never run the in-place restore as a first attempt [requirement] (database-backup-restore.md:337-355).
 8. On production, run `/api/cron/reconcile-billed-plans` and `/api/cron/reconcile-credits`. They report divergence from the payment provider and do not heal it [requirement] (database-backup-restore.md:357-379).
 9. Encrypted rows need the old key: put it in `<NAME>_RETIRED` and run the `scripts/reencrypt.mjs` sweep. Otherwise `connector_oauth_grants`, `user_custom_connectors`, `github_installations` and `user_two_factor` rows stay unreadable [requirement] (database-backup-restore.md:381-391).
+
+**On the Mac Studio (after the move by 2027-01-01, D-2026-12-25-02).** The steps are in docs/runbooks/database-backup-restore.md, "On the Mac Studio". [requirement] Proven on Linux with stand-ins, not yet on a Mac or with a real bucket.
+
+- Each night at 02:35 UTC the database is copied, restored beside the live one and compared, encrypted, sent to an R2 bucket and read back. Seven days and four weeks are kept; at most one day of data is lost, and files in R2 are not in the copy. A backup less than half as big as an earlier one stops the clearing of old copies until a person accepts it. [code] (infrastructure/self-host/backup-store.mjs; host.sh)
+- Every ten minutes the deleted accounts and workspaces are written as keyed hashes to a list outside the database, so a restore cannot bring them back. A line leaves 60 days after the deletion, when no older copy is left. [code] (infrastructure/self-host/erasures.mjs)
+- `live.sh recover` marks everybody deleted since the copy, shuts the tunnel and only then puts the copy in place; the product stays shut until those accounts are deleted again. [code] (infrastructure/self-host/live.sh)
 
 **Host swap:** `AGI_DATABASE_PROVIDER` chooses `neon` (default) or `postgres`; the logical drill `scripts/db-restore-drill-logical.mjs` proves the dump and restore path [requirement] (database-backup-restore.md:393-505).
 

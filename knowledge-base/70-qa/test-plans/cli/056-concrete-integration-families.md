@@ -9,7 +9,7 @@ area: "56"
 ---
 # CLI · 56. Concrete integration families
 
-25 items. For each one: find it in the app, do it like a person, compare what you see with **Expected**, then record the result in `results/cli/results.csv` under the same ID.
+25 items. Expected behaviour and where to find it; the test steps are in [docs/qa](../../../../docs/qa/INDEX.md). Compare what you see with **Expected**, then record the result in `results/cli/results.csv` under the same ID.
 
 The line **Code** says what the code audit found and whether the code it pointed to is still there today. It is not proof that the feature works.
 
@@ -61,12 +61,6 @@ The line **Code** says what the code audit found and whether the code it pointed
 - **Code:** done. Evidence moved: crates/agiworkforce-llm/src/stream.rs:1043; crates/agiworkforce-llm/src/stream.rs:843; apps/cli/src/models/managed_approvals.rs:50; apps/cli/src/models/managed_approvals.rs:139; apps/cli/src/models/streaming.rs:1034; apps/cli/src/models/streaming.rs:1045; apps/cli/src/agent/chat.rs:969 (quoted code not found in the file now)
 - **Where to find it:** agi, then /connectors, then a chat request about Google Drive (labels found in the code)
 - **Needs:** a Managed Cloud session signed in, with Google Drive connected at https://agiworkforce.com/connectors
-- **Steps:**
-  1. Connect Google Drive at https://agiworkforce.com/connectors in a browser.
-  2. In a terminal run agi, then type /connectors.
-  3. Read the block that starts Your account's connectors; it should say connected connectors are offered to this session.
-  4. Type a request such as: find a Google Drive file whose name contains a word you know.
-  5. Compare the file names the assistant returns with what Google Drive shows.
 
 ## S56.14 Cloud-file download.
 
@@ -74,12 +68,6 @@ The line **Code** says what the code audit found and whether the code it pointed
 - **Code:** done. Evidence moved: crates/agiworkforce-llm/src/stream.rs:1043; crates/agiworkforce-llm/src/stream.rs:843; apps/cli/src/models/managed_approvals.rs:50; apps/cli/src/models/managed_approvals.rs:139; apps/cli/src/models/streaming.rs:1034; apps/cli/src/models/streaming.rs:1045; apps/cli/src/agent/chat.rs:969 (quoted code not found in the file now)
 - **Where to find it:** agi, then /connectors, then a chat request about Google Drive (labels found in the code)
 - **Needs:** a Managed Cloud session signed in, with Google Drive connected at https://agiworkforce.com/connectors
-- **Steps:**
-  1. Connect Google Drive at https://agiworkforce.com/connectors in a browser.
-  2. In a terminal run agi, then type /connectors.
-  3. Read the block that starts Your account's connectors; it should say connected connectors are offered to this session.
-  4. Type a request such as: read the text of one named Google Drive file.
-  5. Compare the text the assistant shows with the file in Google Drive.
 
 ## S56.15 Cloud-file creation.
 
@@ -87,12 +75,6 @@ The line **Code** says what the code audit found and whether the code it pointed
 - **Code:** done. Evidence moved: crates/agiworkforce-llm/src/stream.rs:1043; crates/agiworkforce-llm/src/stream.rs:843; apps/cli/src/models/managed_approvals.rs:50; apps/cli/src/models/managed_approvals.rs:139; apps/cli/src/models/streaming.rs:1034; apps/cli/src/models/streaming.rs:1045; apps/cli/src/agent/chat.rs:969 (quoted code not found in the file now)
 - **Where to find it:** agi, then /connectors, then a chat request about Google Drive (labels found in the code)
 - **Needs:** a Managed Cloud session signed in, with Google Drive connected at https://agiworkforce.com/connectors
-- **Steps:**
-  1. Connect Google Drive at https://agiworkforce.com/connectors in a browser.
-  2. In a terminal run agi, then type /connectors.
-  3. Type a request such as: create a new Google Drive file with a name you choose and one line of text.
-  4. When the approval prompt appears, read it and approve the call.
-  5. Compare the new file in Google Drive with what the assistant reported.
 
 ## S56.16 Cloud-file editing.
 
@@ -100,12 +82,6 @@ The line **Code** says what the code audit found and whether the code it pointed
 - **Code:** done. Evidence moved: crates/agiworkforce-llm/src/stream.rs:1043; crates/agiworkforce-llm/src/stream.rs:843; apps/cli/src/models/managed_approvals.rs:50; apps/cli/src/models/managed_approvals.rs:139; apps/cli/src/models/streaming.rs:1034; apps/cli/src/models/streaming.rs:1045; apps/cli/src/agent/chat.rs:969 (quoted code not found in the file now)
 - **Where to find it:** agi, then /connectors, then a chat request about Google Drive (labels found in the code)
 - **Needs:** a Managed Cloud session signed in, with Google Drive connected at https://agiworkforce.com/connectors
-- **Steps:**
-  1. Connect Google Drive at https://agiworkforce.com/connectors in a browser.
-  2. In a terminal run agi, then type /connectors.
-  3. Type a request such as: add one line to a named Google Drive file you own.
-  4. When the approval prompt appears, read it and approve the call.
-  5. Compare the file in Google Drive with what the assistant reported.
 
 ## S56.18 Document editing.
 
@@ -119,12 +95,6 @@ The line **Code** says what the code audit found and whether the code it pointed
 - **Code:** done. Evidence moved: crates/agiworkforce-llm/src/stream.rs:1043; crates/agiworkforce-llm/src/stream.rs:843; apps/cli/src/models/managed_approvals.rs:50; apps/cli/src/models/managed_approvals.rs:139; apps/cli/src/models/streaming.rs:1034; apps/cli/src/models/streaming.rs:1045; apps/cli/src/agent/chat.rs:969 (quoted code not found in the file now)
 - **Where to find it:** agi, then /connectors, then a chat request about Slack (labels found in the code)
 - **Needs:** a Managed Cloud session signed in, with Slack connected at https://agiworkforce.com/connectors
-- **Steps:**
-  1. Connect Slack at https://agiworkforce.com/connectors in a browser.
-  2. In a terminal run agi, then type /connectors.
-  3. Read the block that starts Your account's connectors; it should say connected connectors are offered to this session.
-  4. Type a request such as: find Slack messages that mention a word you know.
-  5. Compare the messages the assistant returns with what Slack shows.
 
 ## S56.22 Team-message drafting and posting.
 
@@ -132,12 +102,6 @@ The line **Code** says what the code audit found and whether the code it pointed
 - **Code:** done. Evidence moved: crates/agiworkforce-llm/src/stream.rs:1043; crates/agiworkforce-llm/src/stream.rs:843; apps/cli/src/models/managed_approvals.rs:50; apps/cli/src/models/managed_approvals.rs:139; apps/cli/src/models/streaming.rs:1034; apps/cli/src/models/streaming.rs:1045; apps/cli/src/agent/chat.rs:969 (quoted code not found in the file now)
 - **Where to find it:** agi, then /connectors, then a chat request about Slack (labels found in the code)
 - **Needs:** a Managed Cloud session signed in, with Slack connected and a test channel
-- **Steps:**
-  1. Connect Slack at https://agiworkforce.com/connectors in a browser.
-  2. In a terminal run agi, then type /connectors.
-  3. Type a request such as: draft a Slack message to a test channel saying a short phrase.
-  4. When the approval prompt appears, read it and approve the call.
-  5. Compare the posted message in Slack with the draft shown in the chat.
 
 ## S56.24 Wiki/page editing.
 
@@ -145,12 +109,6 @@ The line **Code** says what the code audit found and whether the code it pointed
 - **Code:** done. Evidence moved: crates/agiworkforce-llm/src/stream.rs:1043; crates/agiworkforce-llm/src/stream.rs:843; apps/cli/src/models/managed_approvals.rs:50; apps/cli/src/models/managed_approvals.rs:139; apps/cli/src/models/streaming.rs:1034; apps/cli/src/models/streaming.rs:1045; apps/cli/src/agent/chat.rs:969 (quoted code not found in the file now)
 - **Where to find it:** agi, then /connectors, then a chat request about Notion (labels found in the code)
 - **Needs:** a Managed Cloud session signed in, with Notion connected at https://agiworkforce.com/connectors
-- **Steps:**
-  1. Connect Notion at https://agiworkforce.com/connectors in a browser.
-  2. In a terminal run agi, then type /connectors.
-  3. Type a request such as: create a Notion page with a title you choose and one line of text.
-  4. When the approval prompt appears, read it and approve the call.
-  5. Compare the new page in Notion with what the assistant reported.
 
 ## S56.26 Issue status updates.
 
@@ -176,12 +134,6 @@ The line **Code** says what the code audit found and whether the code it pointed
 - **Code:** done. Evidence present: apps/cli/src/features/exec/tools/dir_ops/mod.rs:139; apps/cli/src/features/exec/tools/dir_ops/mod.rs:114
 - **Where to find it:** agi, then a chat request to search the code in the project folder (labels found in the code)
 - **Needs:** a project folder with code on this Mac
-- **Steps:**
-  1. Open a terminal in a project folder that contains code and run agi.
-  2. Type: find every place the word logout appears in this project (use a word your project has).
-  3. Watch for the tool line that reads Search(<word>, <path>).
-  4. Read the matching lines the assistant shows, with file names and line numbers.
-  5. Compare the results with a search you run yourself in that folder.
 
 ## S56.32 Pull-request workflows.
 
@@ -189,12 +141,6 @@ The line **Code** says what the code audit found and whether the code it pointed
 - **Code:** done. Evidence present: apps/cli/src/lib.rs:788; apps/cli/src/review.rs:227; apps/cli/src/review.rs:174; apps/cli/src/review.rs:104; apps/cli/src/claude_parity.rs:1983
 - **Where to find it:** agi review --pr <number>, then agi review --pr <number> --post (labels found in the code)
 - **Needs:** a GitHub pull request you can comment on, and the GitHub CLI (gh) signed in
-- **Steps:**
-  1. Sign in to the GitHub CLI (gh) with an account that can see a test pull request.
-  2. In a terminal run agi review --pr <number> and read the review printed.
-  3. Run agi review --pr <number> --post on the same test pull request.
-  4. Open the pull request on GitHub.
-  5. Compare the new review comment on GitHub with the printed review.
 
 ## S56.33 CI status and logs.
 

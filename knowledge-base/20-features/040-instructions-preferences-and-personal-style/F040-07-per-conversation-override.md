@@ -13,6 +13,7 @@ basis: "code inspection"
 second_reader: "not sampled: statements are code readings that nobody has re-checked"
 last_reviewed: "2026-11-24"
 revision: "f51d16e747"
+corrected_on: "2026-12-25"
 ---
 # F040-07 Per-conversation override
 
@@ -59,7 +60,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 
 **Where to find it**
 
-- Web and Desktop: the Style button (aria-label 'Response style') in the chat composer footer; its menu is titled 'Response Style' with a 'Response Length' row (StyleSelector.tsx:186-221; ComposerFooter.tsx:1431-1433). It is hidden in the code composer (CodeComposer.tsx:2158).
+- Web and Desktop: in the message box, plus button, 'More', then 'Style' (ComposerPlusMenu.tsx:817-830,1409-1417). The menu is titled 'Response style' and has a 'Response length' row (StyleMenu.tsx:197-265). The row is left out when the message box makes images or video (ChatComposerNew.tsx:6552-6559) and in the code composer.
 - Mobile: the 'Choose style' row in the Add-to-chat sheet opens a sheet headed 'Choose Style' (AddToChatSheet.tsx:1334-1342; StyleSelector.tsx:144).
 - CLI: the /output-style slash command with --session (claude_parity.rs:1297-1361).
 - VS Code and Chrome: no per-chat control found.
@@ -72,23 +73,23 @@ The first column was derived from this page's text by a second, cheaper pass and
 
 **Screens and controls**
 
-- Web: five preset rows (Default, Concise, Explanatory, Learning, Formal), three length buttons (Brief, Default, Thorough), then custom styles (StyleSelector.tsx:30-36, 223-338; style-store.ts:343-345).
+- Web: five preset rows (Default, Concise, Explanatory, Learning, Formal), three length buttons (Brief, Default, Thorough), then custom styles (StyleMenu.tsx:29-35, 211-326; style-store.ts).
 - Mobile: five rows (Normal, Concise, Explanatory, Learning, Formal), no length control (StyleSelector.tsx:17-24).
 - CLI: /output-style <name> --session; /output-style with no argument lists styles.
 
 **Journey**
 
 1. Open a chat (or the empty new-chat screen).
-2. Open the style control.
+2. Web: press the plus button, open More and choose Style. Mobile: open the Add-to-chat sheet and tap Choose style.
 3. Pick a preset or custom style (Web also a length).
-4. The menu closes and the button shows the chosen style label on Web.
+4. The menu closes. On Web the Style row and the active-options chip name the chosen style.
 5. Send a message; the style text is added to that turn as a system instruction.
 6. Open another chat; it shows its own stored choice or the default.
 7. Return to the first chat; the choice is restored.
 
 **What the person sees and gets**
 
-- Web: the Style button turns accented and shows the style name when style or length is not default (StyleSelector.tsx:95, 186-202).
+- Web: the Style row in the plus menu shows the style name, and the active-options chip lists 'Style: <name>', when the style is not Default. A changed length alone shows only inside the menu (StyleMenu.tsx:55-68; ChatComposerNew.tsx:5336-5341).
 - Mobile: the row value shows the current style name (AddToChatSheet.tsx:1336); the sheet marks the selected option (StyleSelector.tsx:171).
 - CLI: 'Output style: <name> for this session only; your saved default is unchanged.' (claude_parity.rs:1346-1350).
 
@@ -121,7 +122,7 @@ From reading the code. Not a test result.
 
 **Present but disconnected or switched off**
 
-- The Web style menu is not shown in the code composer (CodeComposer.tsx:2158).
+- The Web code composer has no style menu (no style code in apps/web/features/code/components/CodeComposer.tsx).
 - Web hasn't a visible 'Default' reset per chat other than selecting Default/Default length (the record is then dropped, style-store.ts:75-77).
 
 **Not available**
@@ -164,8 +165,8 @@ From reading the code. Not a test result.
 | Kind | Name | Path | Role |
 |---|---|---|---|
 | store | useStyleStore (style-store) | `apps/web/features/chat/stores/style-store.ts` | Holds the current selection, selectionsByConversation, bindConversation and adoptSelection, and builds the style instruction text. |
-| component | StyleSelector | `apps/web/features/chat/components/Composer/StyleSelector.tsx` | Web composer menu where the person picks style and length. |
-| component | ComposerFooter | `apps/web/features/chat/components/Composer/ComposerFooter.tsx` | Mounts StyleSelector when showStyleSelector is true. |
+| component | StyleMenu | `apps/web/features/chat/components/Composer/StyleMenu.tsx` | Web composer menu where the person picks style and length. |
+| component | ComposerPlusMenu | `apps/web/features/chat/components/Composer/ComposerPlusMenu.tsx` | Row 'Style' under More; opens the style menu. |
 | component | ChatComposerNew | `apps/web/features/chat/components/Composer/ChatComposerNew.tsx` | Binds the store to the open conversation key and attaches getStyleInstruction to each send. |
 | screen | WebChatPage | `apps/web/features/chat/pages/WebChatPage.tsx` | Calls adoptSelection to move the pending choice to the new conversation id. |
 | hook | useChatStream | `apps/web/lib/hooks/useChatStream.ts` | Adds the style instruction as a system message for Cloud and for the local-model path. |
@@ -180,7 +181,7 @@ From reading the code. Not a test result.
 | command | TUI /output-style | `apps/cli/src/tui/tui_app.rs` | Terminal UI route that calls the handler and saves only plain selections. |
 | config | ui.output_style | `apps/cli/src/config.rs` | Saved default for the CLI style. |
 | component | VS Code chooseOutputStyle | `apps/extension-vscode/src/features/sidebar-webview/outputStyles.ts` | Global (not per chat) style choice, for comparison. |
-| test | StyleSelector web test | `apps/web/features/chat/components/Composer/StyleSelector.test.tsx` | Covers the web menu, trigger state and Learning style. |
+| test | StyleMenu web test | `apps/web/features/chat/components/Composer/StyleMenu.test.tsx` | Covers the web menu, trigger state and Learning style. |
 | test | useChatStream.style test | `apps/web/lib/hooks/useChatStream.style.test.ts` | Covers the system message that carries the style. |
 
 ## 6. Execution and data flow
@@ -213,7 +214,7 @@ From reading the code. Not a test result.
 | Permissions | none found in the code |
 | Subscription | none found in the code. No plan or entitlement check was found in the style code on any app. |
 | Limits and metering | none found in the code. The style text adds a few tokens to each turn, so it counts as input like any system text [inferred]. |
-| Feature flags | Web: the selector can be hidden through showStyleSelector (ComposerFooter.tsx:828, 854). No other flag found. |
+| Feature flags | None on Web: the Style row shows wherever the message box writes a chat message. No other flag found. |
 | Model compatibility | Any model; the instruction is plain text. |
 | Provider restrictions | none found in the code |
 | Local mode | Web: the style instruction is added to local-model system blocks, so the override works with an on-device model (useChatStream.ts:4473-4489). Mobile: the same prompt builder serves local turns (chatExecutionStore.ts:2776-2785). CLI: the session-only style works in every privacy mode; only account preferences are limited to Managed Cloud (claude_parity.rs:1400-1407). |
@@ -228,7 +229,7 @@ From reading the code. Not a test result.
 | Custom style id missing at send time | Style text is empty; only length text is sent. | style-store.ts:371-380 |
 | Style chosen before the chat exists | Moved to the new conversation id; if the new id already has a record, that record wins. | style-store.ts:173 |
 | Signed-out or account switch on Mobile | Cloud conversation style entries are removed. | chatViewStore.ts:546-553 |
-| Accessibility | Web: trigger has aria-label 'Response style', length buttons use aria-pressed. Mobile: options labelled '<name> style, selected'. | StyleSelector.tsx:195-196, 258-265; mobile StyleSelector.tsx:171 |
+| Accessibility | Web: the menu is a dialog named 'Response style', length buttons use aria-pressed. Mobile: options labelled '<name> style, selected'. | StyleMenu.tsx:197-203, 248-264; mobile StyleSelector.tsx:171 |
 | Retry, timeout, cancel | not handled in the code (the override is a local state change with no network step). | style-store.ts:138-149 |
 
 ## 9. Verification
@@ -237,7 +238,7 @@ What has actually been seen by a person is in the Status table above. This secti
 
 **Existing tests**
 
-- `apps/web/features/chat/components/Composer/StyleSelector.test.tsx`: Trigger accent state, Learning style selection and instruction, edit form.
+- `apps/web/features/chat/components/Composer/StyleMenu.test.tsx`: Trigger accent state, Learning style selection and instruction, edit form.
 - `apps/web/lib/hooks/useChatStream.style.test.ts`: Style instruction is sent as a leading system message and wins over the older style mode hint.
 - `apps/mobile/__tests__/StyleSelector.test.tsx`: Mobile sheet options, selection writes chatStore, wide-window layout. Its title says '4 style options' but it checks four of five (stale title).
 - `apps/mobile/__tests__/chatStore.test.ts`: Uses adoptStyleSelection at line 601.

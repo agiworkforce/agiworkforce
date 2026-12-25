@@ -13,6 +13,7 @@ basis: "code inspection"
 second_reader: "not sampled: statements are code readings that nobody has re-checked"
 last_reviewed: "2026-11-24"
 revision: "f51d16e747"
+corrected_on: "2026-12-25"
 ---
 # F085-01 Profile and account deletion
 
@@ -110,6 +111,7 @@ From reading the code. Not a test result.
 - GET reports pending, canCancel, requestedAt, scheduledFor and status (route.ts:319-383); cancel is a separate POST route (apps/web/app/api/user/delete-account/cancel/route.ts:11).
 - Mobile edits the display name and photo and deletes the account with the same endpoint, handling the two 409 reasons (apps/mobile/src/features/settings/cloud-account/index.tsx:190-195,513-600; accountDeletionRefusal.ts:3-30).
 - VS Code opens the web profile page (commandSetup.ts:2527-2530).
+- The account deletion text on Web names uploaded files, shared links and published pages among what goes, and says that what the law or a legal hold requires is kept (apps/web/features/settings/sections/AccountSection.tsx).
 
 **Incomplete**
 

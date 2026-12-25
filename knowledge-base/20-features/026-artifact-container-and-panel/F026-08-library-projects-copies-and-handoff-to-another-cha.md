@@ -13,6 +13,7 @@ basis: "code inspection"
 second_reader: "not sampled: statements are code readings that nobody has re-checked"
 last_reviewed: "2026-11-24"
 revision: "f51d16e747"
+corrected_on: "2026-12-25"
 ---
 # F026-08 Library, projects, copies, and handoff to another chat
 
@@ -180,7 +181,7 @@ From reading the code. Not a test result.
 | service | project-knowledge-upload | `apps/web/features/projects/services/project-knowledge-upload.ts` | uploadProjectKnowledgeFile (:50). |
 | component | ArtifactsPanel project wiring | `apps/web/features/chat/components/artifacts/ArtifactsPanel.tsx` | projectLink (:349) and projectSave (:355) passed to the viewer. |
 | endpoint | POST /api/library | `apps/web/app/api/library/route.ts` | Saves an artifact as a Library file (:216-277). |
-| service | launch (startWork) | apps/web/features/work/launch.ts (not found) (not found) | Sets Work mode and merges an objective into the draft (:66-73). |
+| service | launch (startWork) | apps/web/features/work/launch.ts (not found) (not found) | Merges an objective into the draft (:66-73). |
 | component | Unified Library view | `packages/ui/unified-chat/src/components/library/LibraryView.tsx` | Add to chat, Add to Work, Add to project, Open chat, Share link. |
 | component | Web Library host | `apps/web/features/library/components/LibraryView.tsx` | Host actions: openConversation, addToChat, addToWork, addToProject (:205-240). |
 | service | library-chat-handoff | `apps/web/features/library/lib/library-chat-handoff.ts` | Stages a Library file as an attachment for a new chat. |

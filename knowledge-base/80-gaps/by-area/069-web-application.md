@@ -7,7 +7,7 @@ revision: "f51d16e747"
 ---
 # Gaps: 69. Web application
 
-45 open gaps that touch this area. Area page: [20-features/069-web-application](../../20-features/069-web-application/README.md).
+44 open gaps that touch this area. Area page: [20-features/069-web-application](../../20-features/069-web-application/README.md).
 
 ## GAP-AREA069-LW05
 
@@ -38,28 +38,19 @@ revision: "f51d16e747"
 
 ## GAP-F069-01-01
 
-**No visible reason when Work is hidden.**
-
-- Kind: current behaviour differs from required (read in the code; source: feature page (code reading))
-- Features: [F069-01](../../20-features/069-web-application/F069-01-chat-page-and-work-mode.md)
-- Detail: Affects: Free and trial users on web. Work needed: Decide whether to show a locked toggle with an upgrade hint.
-- Evidence: ChatComposerNew.tsx:6171 renders the toggle only when canUseAgiWork
-
-## GAP-F069-01-02
-
 **Failure paths of a failed send were not traced.**
 
 - Kind: current behaviour differs from required (read in the code; source: feature page (code reading))
-- Features: [F069-01](../../20-features/069-web-application/F069-01-chat-page-and-work-mode.md)
+- Features: [F069-01](../../20-features/069-web-application/F069-01-chat-page.md)
 - Detail: Affects: All web users. Work needed: Trace each error to its notice and write scenarios.
 - Evidence: WebChatPage.tsx:6857-6862
 
-## GAP-F069-01-03
+## GAP-F069-01-02
 
 **Status of Work on desktop, mobile, CLI, VS Code and Chrome is not in the brief.**
 
 - Kind: current behaviour differs from required (read in the code; source: feature page (code reading))
-- Features: [F069-01](../../20-features/069-web-application/F069-01-chat-page-and-work-mode.md)
+- Features: [F069-01](../../20-features/069-web-application/F069-01-chat-page.md)
 - Detail: Affects: Cross-app subscription parity. Work needed: Check each app against the shared Premium rule.
 - Evidence: area brief S69.01 lists web only
 

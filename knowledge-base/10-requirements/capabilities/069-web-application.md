@@ -13,10 +13,10 @@ revision: "f51d16e747"
 
 ## S69.01
 
-**Browser-based chat and work.** Signed-in user opens the web app in a browser, chats, and switches the composer to AGI Work for multi-step tool runs.
+**Browser-based chat and work.** Signed-in user opens the web app in a browser and chats; a message that needs several steps runs as a multi-step task with tools, with no switch (D-2026-12-24-01).
 
 - Status in the code (capability ledger, audit of 2026-09-26 and later updates): Web done
-- Feature: [F069-01 Chat page and Work mode](../../20-features/069-web-application/F069-01-chat-page-and-work-mode.md)
+- Feature: [F069-01 Chat page](../../20-features/069-web-application/F069-01-chat-page.md)
 
 ## S69.02
 

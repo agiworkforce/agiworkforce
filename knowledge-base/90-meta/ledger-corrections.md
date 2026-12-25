@@ -12,10 +12,10 @@ The project's capability ledger (`audit/ledger/ecosystem-capability-ledger.jsonl
 
 | Kind of disagreement | Cases | What it means |
 |---|---:|---|
-| The page describes it on an app where the ledger says not built | 137 | The ledger may be behind the code |
+| The page describes it on an app where the ledger says not built | 136 | The ledger may be behind the code |
 | The ledger says built or partly built where the page found nothing | 74 | The feature may be gone, or the page's writer did not find it |
-| Both say it exists; the page lists unfinished parts where the ledger says built (or the reverse) | 831 | Usually a matter of degree. Not counted as a ledger error. Includes things switched off by decision, such as sales |
-| Notes from the area pages that the brief or ledger is out of date | 535 | Free-text notes |
+| Both say it exists; the page lists unfinished parts where the ledger says built (or the reverse) | 833 | Usually a matter of degree. Not counted as a ledger error. Includes things switched off by decision, such as sales |
+| Notes from the area pages that the brief or ledger is out of date | 534 | Free-text notes |
 
 These are kept out of the gap register. Corrections to the ledger go through the project's own process. Machine-readable: [ledger-corrections.json](ledger-corrections.json).
 
@@ -131,7 +131,6 @@ These are kept out of the gap register. Corrections to the ledger go through the
 | [F053-10](../20-features/053-skill-creation-and-management/F053-10-skill-composition-and-versions.md) Skill composition and versions | Web | partly built | Customize works on plugins, not on a single skill, and what it copies was not read: unknown. |
 | [F053-10](../20-features/053-skill-creation-and-management/F053-10-skill-composition-and-versions.md) Skill composition and versions | Desktop | partly built | Web and Desktop: skill detail 'Source and access' shows 'Version' read-only when the skill has one |
 | [F053-11](../20-features/053-skill-creation-and-management/F053-11-recorded-skills-demonstration-and-voice-teaching.md) Recorded skills (demonstration and voice teaching) | CLI | partly built | CLI pattern learner writes skill files after 3 or more matching successful sessions |
-| [F060-02](../20-features/060-agentic-work-product/F060-02-choose-sources-tools-place-model-and-effort.md) Choose sources, tools, place, model and effort | Mobile | partly built | Web and Desktop have all of these; mobile has only a model and a project |
 | [F060-09](../20-features/060-agentic-work-product/F060-09-save-a-task-as-a-routine-or-a-skill.md) Save a task as a routine or a skill | Mobile | partly built | Mobile: task detail sheet, button 'Make it a routine' |
 | [F061-01](../20-features/061-persistent-agents-and-agent-rosters/F061-01-agent-roster-and-identity.md) Agent roster and identity | Web | built | Web Agents page lists owned and shared Cloud agents with icon, accent colour, name, description and state label |
 | [F061-01](../20-features/061-persistent-agents-and-agent-rosters/F061-01-agent-roster-and-identity.md) Agent roster and identity | Desktop | built | Public Desktop (Electron) shows the hosted web app, so it reaches the same web page (doc: AGENTS.md section 5) [inferred for this page]. |
@@ -456,8 +455,7 @@ These are kept out of the gap register. Corrections to the ledger go through the
 - **Instructions, preferences, and personal style:** Brief item S40.23 (style reset) cites GeneralSection.tsx:463, but that line is the thinking-effort row (ReasoningEffortRow). The reset is not confirmed at that line. (apps/web/features/settings/sections/GeneralSection.tsx:460-480)
 - **Instructions, preferences, and personal style:** Brief item S40.25 (learning style) cites request-processor.ts:2627, 2710, 1201 and 1214. Line 2627 is part of web-search and URL-fetch tool setup, not style. The other lines were not checked. (apps/web/app/api/llm/v1/chat/completions/lib/request-processor.ts:2615-2628)
 - **Instructions, preferences, and personal style:** Brief item S40.01 cites request-processor.ts:4460, but that area handles the image URL checks and last user message lookup. The preference block call was not found there. (apps/web/app/api/llm/v1/chat/completions/lib/request-processor.ts:4440-4470)
-- **Instructions, preferences, and personal style:** Naming mismatch: web and mobile call the learning preset Learning; the CLI calls the same kind of style study. The brief groups them as the same item. (apps/web/features/chat/components/Composer/StyleSelector.tsx:34; apps/cli/src/output_styles.rs:55-58)
-- **Instructions, preferences, and personal style:** The web preset list has no Learning-only check on mobile, and the brief marks mobile learning as missing (S40.25). (apps/mobile/src/features/chat/components/StyleSelector.tsx:26)
+- **Instructions, preferences, and personal style:** Naming mismatch: web and mobile call the learning preset Learning; the CLI calls the same kind of style study. The brief groups them as the same item. (apps/web/features/chat/components/Composer/StyleMenu.tsx:33; apps/cli/src/output_styles.rs:55-58)
 - **Temporary and private experiences:** Mobile banner shows once per app session, then is hidden for the rest of the session. The brief says the indicator should stay for as long as the chat is open. (apps/mobile/src/features/chat/components/TemporaryChatBanner.tsx:24-27 and 39-48 (hasShownThisSession))
 - **Temporary and private experiences:** Mobile has a save-to-history path (keepTemporaryConversation, reached through Share) and a generated-image Save to Library, but the brief lists mobile as missing for S41.09, S41.10 and S41.11. (apps/mobile/stores/chat/chatMessageStore.ts:1031-1050; apps/mobile/app/(app)/chat/[id].tsx:2136-2148; apps/mobile/src/features/chat/components/GeneratedImage.tsx:133-138)
 - **Temporary and private experiences:** Mobile save alert does not list what will be kept, so it does not meet the brief's 'sees what will be kept and confirms'. (apps/mobile/app/(app)/chat/[id].tsx:2136-2145)

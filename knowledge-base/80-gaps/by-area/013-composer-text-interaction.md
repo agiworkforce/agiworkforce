@@ -7,7 +7,7 @@ revision: "f51d16e747"
 ---
 # Gaps: 13. Composer text interaction
 
-88 open gaps that touch this area. Area page: [20-features/013-composer-text-interaction](../../20-features/013-composer-text-interaction/README.md).
+85 open gaps that touch this area. Area page: [20-features/013-composer-text-interaction](../../20-features/013-composer-text-interaction/README.md).
 
 ## CMP-C264
 
@@ -69,7 +69,7 @@ revision: "f51d16e747"
 
 ## GAP-AREA013-LW08
 
-**Queued messages with attachments cannot be steered, and queued attachments are dropped when you switch chat, so those messages can be lost in part (the user is told).**
+**Queued messages with attachments cannot be steered, and a reload drops their attachments; the row names the files to attach again.**
 
 - Kind: looks wrong in the code (read in the code; source: area page (code reading))
 - Features: AREA-013
@@ -431,15 +431,6 @@ revision: "f51d16e747"
 - Detail: Affects: Mobile. Work needed: Decide on continuity; add a notice on write failure.
 - Evidence: draftStore.ts:182-184
 
-## GAP-F013-07-05
-
-**Stranded queued attachments are dropped.**
-
-- Kind: current behaviour differs from required (read in the code; source: feature page (code reading))
-- Features: [F013-07](../../20-features/013-composer-text-interaction/F013-07-drafts-autosave-recovery-isolation.md)
-- Detail: Affects: Web, Desktop. Work needed: Keep files as pending attachments.
-- Evidence: ChatComposerNew.tsx:4408-4411
-
 ## GAP-F013-07-NOTBUILT
 
 **Drafts: autosave, recovery, isolation: not built on CLI**
@@ -662,15 +653,6 @@ revision: "f51d16e747"
 - Detail: Affects: CLI, Chrome. Work needed: Add compact status text.
 - Evidence: tui_app.rs:3122-3135; brief S13.33
 
-## GAP-F013-11-04
-
-**Web Work mode and web search appear in the queued label but not in the pill.**
-
-- Kind: current behaviour differs from required (read in the code; source: feature page (code reading))
-- Features: [F013-11](../../20-features/013-composer-text-interaction/F013-11-context-chips-selected-sources-and-tools.md)
-- Detail: Affects: Web. Work needed: Align.
-- Evidence: ChatComposerNew.tsx:3408-3411
-
 ## GAP-F013-11-NOTBUILT
 
 **Context chips, selected sources and tools: not built on CLI, Chrome**
@@ -791,15 +773,6 @@ revision: "f51d16e747"
 - Evidence: brief S13.41
 
 ## GAP-F013-13-07
-
-**Web queued messages are lost on reload.**
-
-- Kind: current behaviour differs from required (read in the code; source: feature page (code reading))
-- Features: [F013-13](../../20-features/013-composer-text-interaction/F013-13-queued-and-steering-messages-side-questions.md)
-- Detail: Affects: Web, desktop. Work needed: Persist or warn.
-- Evidence: state in useState at ChatComposerNew.tsx:910
-
-## GAP-F013-13-08
 
 **No end-to-end test found for steer reaching the model at a step boundary.**
 

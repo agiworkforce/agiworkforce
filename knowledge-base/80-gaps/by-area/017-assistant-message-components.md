@@ -7,7 +7,7 @@ revision: "f51d16e747"
 ---
 # Gaps: 17. Assistant-message components
 
-59 open gaps that touch this area. Area page: [20-features/017-assistant-message-components](../../20-features/017-assistant-message-components/README.md).
+58 open gaps that touch this area. Area page: [20-features/017-assistant-message-components](../../20-features/017-assistant-message-components/README.md).
 
 ## GAP-AREA017-LW06
 
@@ -456,15 +456,6 @@ revision: "f51d16e747"
 - Features: [F017-08](../../20-features/017-assistant-message-components/F017-08-feedback-and-report.md)
 - Detail: Affects: Brief accuracy. Work needed: Fix the brief reference.
 - Evidence: chatParticipant.ts:680-682
-
-## GAP-F017-08-07
-
-**Report not persisted as reported after reload on web**
-
-- Kind: current behaviour differs from required (read in the code; source: feature page (code reading))
-- Features: [F017-08](../../20-features/017-assistant-message-components/F017-08-feedback-and-report.md)
-- Detail: Affects: Web users may report twice. Work needed: Server idempotency covers the same reportId only; decide dedupe by message.
-- Evidence: reportState is component state (MessageBubble.tsx:1141)
 
 ## GAP-F017-08-NOTBUILT
 

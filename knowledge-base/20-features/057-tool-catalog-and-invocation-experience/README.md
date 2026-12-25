@@ -6,6 +6,7 @@ features: ["F057-01", "F057-02", "F057-03", "F057-04", "F057-05", "F057-06", "F0
 basis: "code inspection"
 last_reviewed: "2026-11-24"
 revision: "f51d16e747"
+corrected_on: "2026-12-25"
 ---
 # 57. Tool catalog and invocation experience
 
@@ -81,7 +82,7 @@ Plan gates, flags and settings that turn parts of this area on or off.
 - **code_execution request field**: Lets the client turn code execution on or off for a request. (apps/web/app/api/llm/v1/chat/completions/lib/request-processor.ts:777.)
 - **schedulesAllowed**: Schedule tool is offered only when schedules are allowed for the account. (apps/web/app/api/llm/v1/chat/completions/lib/request-processor.ts:1205-1209.)
 - **Plan tier for schedules**: Sets the schedule quota. (resolveEntitledPlanTier and assertScheduleQuota in apps/web/lib/server/tools/schedule-tool.ts:146-154.)
-- **Work mode (agiwork)**: Raises the search budget from 3 to 10 calls per turn and the fetch budget likewise. (apps/web/app/api/llm/v1/chat/completions/lib/tool-loop.ts:4667-4671.)
+- **Multi-step task (work_mode agiwork)**: Raises the search budget from 3 to 10 calls per turn and the fetch budget likewise. (apps/web/app/api/llm/v1/chat/completions/lib/tool-loop.ts:4667-4671.)
 - **Temporary chat**: Blocks scheduled task creation. (apps/web/lib/server/tools/schedule-tool.ts:131.)
 - **Prompt rollout channel for url_fetch description**: Keeps the PDF and Office reading text on internal; it takes no traffic until advanced. (packages/ai/model-registry/catalog/routing-policies.json:161-165 and apps/web/lib/prompts/prompt-manifest.ts:282.)
 - **Desktop device step limits**: Caps coordinates, waits, click repeats, typed text, roots and result length. (packages/contracts/local-runtime/src/device-steps.ts:386-430.)

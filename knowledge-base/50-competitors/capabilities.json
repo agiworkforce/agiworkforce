@@ -1,5 +1,5 @@
 {
- "built_on": "2026-12-24",
+ "built_on": "2026-12-25",
  "evidence_reviewed": {
   "claude_and_chatgpt": "2026-11-22",
   "gemini": "2026-12-07",
@@ -20696,7 +20696,7 @@
     "S66.28"
    ],
    "comparison_ids": [],
-   "gap": "A person saw a usage meter on the Free Upgrade page, against the Free-usage rule (W-18 minor defect). The Basic card omits Code while Code says it is included from Basic.",
+   "gap": "A person saw a usage meter on the Free Upgrade page, against the Free-usage rule (W-18 minor defect).",
    "verification": "seen failing by a person",
    "urls": [
     "https://support.claude.com/en/articles/11145838-use-claude-code-with-your-pro-max-or-ultra-plan",
@@ -21502,7 +21502,7 @@
     "WP119",
     "WP28"
    ],
-   "gap": "Mobile does not show or enforce the cap; Free's Basic card does not list scheduled tasks.",
+   "gap": "Mobile does not show or enforce the cap.",
    "verification": "seen working by a person",
    "urls": [
     "https://code.claude.com/docs/en/routines.md",
@@ -23644,7 +23644,7 @@
    "comparison_ids": [
     "M204"
    ],
-   "gap": "Audit web-D P1: deleting a shared schedule leaves its link working and the owner cannot revoke it. Mobile cannot share.",
+   "gap": "Mobile cannot share.",
    "verification": "not verified",
    "urls": [
     "https://help.openai.com/en/articles/10291617-scheduled-tasks-in-chatgpt",
@@ -27200,7 +27200,7 @@
     "S81.27"
    ],
    "comparison_ids": [],
-   "gap": "Two seen defects: Free upgrade page shows a usage meter against the owner decision (W-16, W-18). Known flaw: Free allowance is above Basic in some windows (audit/registers/known-flaws.md PLAN-PAID-ALLOWANCES-BELOW-FREE-01).",
+   "gap": "Two seen defects: Free upgrade page shows a usage meter against the owner decision (W-16, W-18).",
    "verification": "seen working by a person",
    "urls": [
     "https://claude.com/pricing",
@@ -27282,7 +27282,7 @@
    "comparison_ids": [
     "W29"
    ],
-   "gap": "No yearly price for Basic, Premium, Max or Ultra.",
+   "gap": "No yearly price for Premium, Max or Ultra.",
    "verification": "code inspected only",
    "urls": [
     "https://support.claude.com/en/articles/10185996-how-to-change-your-pro-plan-from-monthly-to-annual-billing",
@@ -27322,7 +27322,7 @@
    "comparison_ids": [
     "MP9"
    ],
-   "gap": "Seen defect: Basic plan card 'What changes' omits scheduled tasks (W-16). Mobile list partial (MP9). Chrome unverified.",
+   "gap": "Mobile list partial (MP9). Chrome unverified.",
    "verification": "seen failing by a person",
    "urls": [
     "https://claude.com/pricing",
@@ -31595,7 +31595,7 @@
    "comparison_ids": [
     "CP5"
    ],
-   "gap": "Free and Basic accounts cannot use the CLI Cloud (CP5), matching Claude Code and not Codex.",
+   "gap": "Free accounts cannot use the CLI Cloud (CP5), matching Claude Code and not Codex.",
    "verification": "code inspected only",
    "urls": [
     "https://code.claude.com/docs/en/authentication.md",

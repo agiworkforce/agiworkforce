@@ -13,6 +13,7 @@ basis: "code inspection"
 second_reader: "not sampled: statements are code readings that nobody has re-checked"
 last_reviewed: "2026-11-24"
 revision: "f51d16e747"
+corrected_on: "2026-12-25"
 ---
 # F013-10 @ mentions of projects, files, folders, apps, tabs and agents
 
@@ -70,7 +71,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 **Before you start**
 
 - Folder rows need the desktop host (ChatComposerNew.tsx:2933).
-- Project rows need work mode Work or no Work mode and not image mode (ChatComposerNew.tsx:2911).
+- Project rows are left out in image mode (ChatComposerNew.tsx:2911).
 - Mobile and Chrome need a signed-in Cloud session (ChatInput.tsx:1554; side_panel.ts refreshMentionMenu checks managedCloudChatState ready).
 
 **Screens and controls**

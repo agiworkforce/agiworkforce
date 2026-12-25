@@ -13,6 +13,7 @@ basis: "code inspection"
 second_reader: "not sampled: statements are code readings that nobody has re-checked"
 last_reviewed: "2026-11-24"
 revision: "f51d16e747"
+corrected_on: "2026-12-25"
 ---
 # F023-06 Work tasks and routines
 
@@ -67,7 +68,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 
 **Before you start**
 
-- Cloud project and a plan that includes AGI Work: mobile shows '<Work name> isn't included in your plan.' otherwise (apps/mobile/src/features/projects/components/ProjectWorkTab.tsx:37-39, 80-95).
+- Cloud project and a plan that includes multi-step tasks: mobile shows 'Multi-step tasks aren’t included in your plan.' otherwise (apps/mobile/src/features/projects/components/ProjectWorkTab.tsx:37-39, 80-95).
 - CLI threads: the conversation must be saved to the managed session store (background.rs:353-358).
 
 **Screens and controls**
@@ -80,7 +81,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 **Journey**
 
 1. Open the project.
-2. Web: switch a project chat to Work mode and send; or Mobile: Start work.
+2. Write the goal in a project chat and send it.
 3. Open the Work tab to see runs and their states.
 4. Open a run to go to its conversation.
 5. Routines: open Scheduled or Routines, create a schedule for the project.
@@ -202,7 +203,7 @@ From reading the code. Not a test result.
 |---|---|
 | Account | Web and mobile: signed in. CLI threads: local, no account needed for the thread itself. |
 | Permissions | Work list uses the user's token; shared project read access not traced. |
-| Subscription | Mobile hides Work when the plan lacks the agi_work capability (ProjectWorkTab.tsx:37-39). Web composer downgrades Work mode for plans without AGI Work (page.tsx:236-240 comment). Schedules depend on the subscription tier (page.tsx:1356). |
+| Subscription | Mobile hides Work when the plan lacks the agi_work capability (ProjectWorkTab.tsx:37-39). On other plans the server answers in the chat. Schedules depend on the subscription tier (page.tsx:1356). |
 | Limits and metering | Work list limit 50 on web (ProjectWorkPanel.tsx:53). Run metering: unknown here. |
 | Feature flags | None found. |
 | Model compatibility | Not traced. |

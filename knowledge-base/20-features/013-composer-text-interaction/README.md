@@ -106,7 +106,7 @@ From reading only; not confirmed in the running app. Each line is also in the ga
 - Many line numbers in the brief point at the wrong lines because the files grew (for example the follow-up default is at line 1104, not 1048; ChatComposerNew send button is near 6958, not 5186). (apps/web/features/chat/components/messages/ChatMessageList.tsx:1104)
 - Chrome Enter handling sends on any Enter without Shift; there is no way to choose a different send key, and long text and code paste are not handled. (apps/extension/src/side_panel.ts:14574)
 - Follow-up suggestions are built but disabled by a hardcoded false default, so no user sees them. (apps/web/features/chat/components/messages/ChatMessageList.tsx:1104)
-- Queued messages with attachments cannot be steered, and queued attachments are dropped when you switch chat, so those messages can be lost in part (the user is told). (apps/web/features/chat/components/Composer/ChatComposerNew.tsx:4483 and :4407)
+- Queued messages with attachments cannot be steered, and a reload drops their attachments; the row names the files to attach again. (apps/web/features/chat/components/Composer/ChatComposerNew.tsx:4483 and :4407)
 
 ## Not established
 

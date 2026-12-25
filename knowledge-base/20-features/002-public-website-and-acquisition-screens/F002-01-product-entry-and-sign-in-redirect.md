@@ -13,6 +13,7 @@ basis: "code inspection"
 second_reader: "not sampled: statements are code readings that nobody has re-checked"
 last_reviewed: "2026-11-24"
 revision: "f51d16e747"
+corrected_on: "2026-12-25"
 ---
 # F002-01 Product entry and sign-in redirect
 
@@ -53,7 +54,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 
 - A returning user opens the site root and lands in chat
 - A visitor clicks Try chat on the home page and is sent to /login with a return to /
-- A visitor on /agi-work clicks Open Work and signs in, then returns to Work mode
+- A visitor on /agi-work opens the chat and signs in, then starts an ordinary chat
 - A signed-in developer opens /agi-code and sees the cloud code page
 
 ## 2. User experience
@@ -84,7 +85,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 3. With no session cookie the marketing page renders
 4. Visitor clicks Try chat or Open Work and goes to /login with a redirectTo value
 5. After sign-in the visitor returns to the requested path; with the cookie now present the proxy rewrites it to the product
-6. With a cookie, / and /agi-work render the chat page; /agi-work sets Work mode from the x-agi-pathname header (apps/web/app/chat/page.tsx:8-20); /agi-code renders the cloud code page
+6. With a cookie, / and /agi-work render the chat page with an ordinary new chat (apps/web/proxy.ts:29,138); /agi-code renders the cloud code page
 
 **What the person sees and gets**
 
@@ -105,7 +106,6 @@ From reading the code. Not a test result.
 
 - Rewrite of / and /agi-work to /chat and /agi-code to /code only when the session cookie is present; otherwise the page passes through with a CSP header (apps/web/proxy.ts:105-134)
 - Cookie test follows Clerk's convention: __client_uat empty or 0 means signed out; if the cookie is absent, a __session cookie counts (packages/platform/identity/src/session-cookie.ts:5-20)
-- The Work path sets initial Work mode through the x-agi-pathname request header (apps/web/proxy.ts:108-112; apps/web/app/chat/page.tsx:8-20)
 - The browser identity provider mounts lazily and only for product, auth and listed public prefixes, also when a route is a rewrite target (apps/web/app/BrowserIdentityBoundary.tsx:8-19; apps/web/lib/identity/browser-provider-routes.ts:6-45)
 - Header reads the cookie after mount and swaps Sign in / Try chat for Open chat (apps/web/shared/components/layout/Header.tsx:11-19)
 
@@ -136,7 +136,7 @@ From reading the code. Not a test result.
 1. With no session cookie, GET / returns the marketing page and no rewrite header
 2. With __client_uat set to 0, GET / still returns the marketing page
 3. With a nonzero __client_uat, GET / is rewritten to /chat and the address stays /
-4. With a session cookie, /agi-work is rewritten to /chat in Work mode and /agi-code to /code
+4. With a session cookie, /agi-work is rewritten to /chat and /agi-code to /code
 5. Signed out, the header shows Sign in and Try chat; signed in, it shows Open chat
 6. The identity script is not loaded on / for a signed-out visitor
 
@@ -166,7 +166,7 @@ From reading the code. Not a test result.
 | config | nav and entry links | `apps/web/features/marketing/components/system/nav.ts` | WEB_ENTRY_HREF, sign-in href helpers, product nav items |
 | screen | Work entry page | `apps/web/app/agi-work/page.tsx` | Marketing page for Work with Open Work button |
 | screen | Code entry page | `apps/web/app/agi-code/page.tsx` | Marketing page for the CLI and VS Code stack |
-| screen | Chat root page | `apps/web/app/chat/page.tsx` | Reads x-agi-pathname to start in Work mode |
+| screen | Chat root page | `apps/web/app/chat/page.tsx` | Renders the chat |
 | screen | Cloud code page | `apps/web/app/code/page.tsx` | Rewrite target for /agi-code; not indexed |
 | config | surface status registry | `apps/web/lib/surface-status.ts` | Coming soon / Available now labels and surfaceCta |
 | config | auth route helpers | `apps/web/features/auth/authRoutes.ts` | Builds /login and /signup URLs with the redirectTo parameter |
@@ -178,7 +178,7 @@ From reading the code. Not a test result.
 | Browser requests /, /agi-work or /agi-code; the proxy matcher covers these paths | our servers | apps/web/proxy.ts:208-210, 370-378 |
 | Identity session middleware runs, then the handler checks the cookie | our servers | apps/web/proxy.ts:208-218; packages/platform/identity/src/session-cookie.ts:16-20 |
 | With a cookie the request is rewritten to /chat or /code, with the original path in the x-agi-pathname header; without it the page passes through with a CSP nonce | our servers | apps/web/proxy.ts:105-122 |
-| The page renders; the chat page reads the header to choose Work mode | our servers | apps/web/app/chat/page.tsx:8-20 |
+| The page renders; the chat page opens a new chat | our servers | apps/web/app/chat/page.tsx:8-20 |
 | In the browser the header reads document.cookie and shows the right buttons; the identity provider loads only if the route needs it | device | apps/web/shared/components/layout/Header.tsx:11-19; apps/web/app/BrowserIdentityBoundary.tsx:8-19 |
 
 **Data**
@@ -239,7 +239,7 @@ What has actually been seen by a person is in the Status table above. This secti
   - Expected: Chat shows with address /; no error
 - **Work entry**
   1. Signed in, open /agi-work
-  - Expected: Chat shows in Work mode at /agi-work
+  - Expected: An ordinary new chat shows at /agi-work
 - **Code entry**
   1. Signed in, open /agi-code
   2. Then signed out, open /agi-code

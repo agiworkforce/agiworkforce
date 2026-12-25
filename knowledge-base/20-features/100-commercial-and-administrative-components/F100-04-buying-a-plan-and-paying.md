@@ -13,6 +13,7 @@ basis: "code inspection"
 second_reader: "not sampled: statements are code readings that nobody has re-checked"
 last_reviewed: "2026-11-24"
 revision: "f51d16e747"
+corrected_on: "2026-12-25"
 ---
 # F100-04 Buying a plan and paying
 
@@ -92,7 +93,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 
 - 'Paid upgrades are opening in stages. Join the waitlist or enter an access code to continue.' when gated (billing-waitlist-access.ts:11-12).
 - 'This account already has an active subscription with our payment provider. Open Billing to manage it...' on a double-billing refusal (checkout/route.ts:70-71).
-- 'Paid-plan checkout is not available yet. Local and BYOK are free.' when switched off (checkout/route.ts:178-182).
+- 'Paid-plan checkout is not available yet. AGI charges nothing for local models or your own key.' when switched off (checkout/route.ts:178-182).
 - A notification 'Your payment did not go through' on a failed invoice (handlers.ts:57-66).
 
 **Settings**
@@ -232,7 +233,7 @@ From reading the code. Not a test result.
 | Feature flags | STRIPE_CHECKOUT_ENABLED, STRIPE_SECRET_KEY, STRIPE_WEBHOOK_SECRET, AGI_BILLING_WAITLIST_OPEN, the upgrades-open flag, STRIPE_PRICE_* price ids. |
 | Model compatibility | none found in the code. |
 | Provider restrictions | Payment only through Stripe on web. A subscription owned by a store cannot be bought again through Stripe. |
-| Local mode | Checkout is for Cloud plans only. The route states 'Local and BYOK are free' when checkout is off (checkout/route.ts:178-182); no payment is needed for Local or own-key use, and sign-in requirements are separate (see SYS-authentication-and-identity). |
+| Local mode | Checkout is for Cloud plans only. The route states 'AGI charges nothing for local models or your own key' when checkout is off (checkout/route.ts:178-182); no payment is needed for Local or own-key use, and sign-in requirements are separate (see SYS-authentication-and-identity). |
 
 ## 8. States and edge cases
 

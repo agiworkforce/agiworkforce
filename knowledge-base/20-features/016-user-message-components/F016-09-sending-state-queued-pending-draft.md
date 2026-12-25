@@ -13,6 +13,7 @@ basis: "code inspection"
 second_reader: "5 of 10 sampled statements were correct; the others were corrected on this page"
 last_reviewed: "2026-11-24"
 revision: "f51d16e747"
+corrected_on: "2026-12-25"
 ---
 # F016-09 Sending state: queued, pending, draft
 
@@ -83,12 +84,12 @@ The first column was derived from this page's text by a second, cheaper pass and
 1. Send a message and, while it runs, type another and press send.
 2. The text clears from the box and appears as 'Queued: <text>'.
 3. Optionally press Edit (text returns to the box and the slot is replaced on resend) or Cancel.
-4. When the reply ends, the first queued message is sent; the next waits for the following turn end (ChatComposerNew.tsx:4342-4385).
+4. When the reply ends, the first queued message is sent; the next waits for the following turn end. A message that is being edited is held, and those behind it wait too (ChatComposerNew.tsx:4853-4861).
 5. Draft: type text and leave the chat; the text is parked per conversation and restored on return; on web, after about 1.5 seconds it is also saved to the server and appears on other devices.
 
 **What the person sees and gets**
 
-- Rows and labels as above; notice 'Your queued message was not sent: you switched chats before the reply finished. It was saved as a draft in the original chat.' when a queued message is stranded (ChatComposerNew.tsx:4405-4418).
+- Rows and labels as above, 'Editing: <text>' while a row is being edited, and 'Send now' when no reply runs. The message stays queued in the chat it was written for and is not sent there or elsewhere until that chat is open again. Notice: 'A queued message is still waiting in the chat you left. It is not sent until you open that chat again.'
 - Chrome notices 'Restored your unsent text.' and 'Chrome couldn’t save your draft. Keep this panel open to retain your text.'
 - Toast errors for draft sync as listed.
 
@@ -104,8 +105,8 @@ From reading the code. Not a test result.
 
 **Working in the code**
 
-- Web composer holds a list of queued follow-ups in component state and flushes the first after the turn ends (ChatComposerNew.tsx:910-914,4342-4385).
-- Web queued rows with Edit, Cancel and Steer (ChatComposerNew.tsx:5009-5063).
+- Web composer keeps the queued follow-ups of each chat in the chat store and in the chat's draft record in the browser, and sends the first after the turn ends (apps/web/features/chat/components/Composer/ChatComposerNew.tsx:1023-1036,4783-4861; apps/web/features/chat/lib/queued-follow-ups.ts; apps/web/features/chat/components/Composer/composer-draft-storage.ts).
+- Web queued rows with Edit, Cancel, Steer and Send now (ChatComposerNew.tsx:5541-5640).
 - Web draft saved as its own column draft with draft_updated_at, never moving updated_at; temporary chats store none (apps/web/app/api/chat/conversations/[id]/route.ts:208-263; migration apps/web/db/neon/0219_conversation_drafts.sql).
 - Web sync hook: debounce 1500 ms, up to 3 automatic attempts with growing delay, conflict toast and dialog (use-conversation-draft-sync.ts:23-24,161-216; packages/contracts/cloud-contracts/src/conversation-contract.json:4).
 - Web browser-side persistence of drafts in local storage (apps/web/features/chat/components/Composer/composer-draft-storage.ts:150-195).
@@ -116,11 +117,12 @@ From reading the code. Not a test result.
 - Tauri desktop: FollowUpQueue component backed by useFollowUpStore with held state (packages/ui/unified-chat/src/queue/followUps.ts, components/FollowUpQueue.tsx).
 - Web draft sync only runs for UUID conversation ids (isUuid check at use-conversation-draft-sync.ts:~158), and every save is rejected when the session or draft owner is no longer current (isCurrentDraft, use-conversation-draft-sync.ts:62-70).
 - The server draft cap is 20,000 characters (conversation-contract.json:2, zod .max at packages/contracts/cloud-contracts/src/conversations.ts:191).
+- Web: a queued message survives a reload. It is sent by itself only when the reply it waited for is still running after the reload; otherwise the person presses 'Send now'. One that lost its files to the reload is held until the person sends or edits it (apps/web/features/chat/lib/queued-follow-ups.ts; apps/web/features/chat/components/Composer/ChatComposerNew.followUpQueue.test.tsx).
 
 **Incomplete**
 
-- Web queue lives only in memory: reload or leaving the chat loses it, except that stranded text is saved as a draft and attachments are dropped (ChatComposerNew.tsx:4393-4418).
-- Only the first queued message is flushed per turn end; others wait for later turn ends (ChatComposerNew.tsx:4346-4385).
+- Web: files attached to a queued message do not survive a reload; the row names them so they can be attached again (apps/web/features/chat/lib/queued-follow-ups.ts).
+- Only the first queued message is flushed per turn end; others wait for later turn ends (ChatComposerNew.tsx:4853-4861).
 - Web draft sync stops after 3 failed attempts until the person presses Retry (use-conversation-draft-sync.ts:25-26,176-216).
 - Tauri desktop keeps one global draftContent in the store rather than one per conversation (packages/ui/unified-chat/src/components/ChatInput.tsx:278-280); per-conversation draft there: unknown.
 - Brief status 'cli missing' and 'chrome missing' for queue and draft is not what the code shows; both have a queue and a draft of some form.
@@ -162,11 +164,10 @@ From reading the code. Not a test result.
 **Inferred requirements** (not stated anywhere; reasoned from the code or from competitor parity)
 
 - [inferred] A failed send should return text to the composer, per brief S16.18; the code path for web failed sends was not opened.
-- [inferred] Drafts must be removed or cleared on sign-out; the mobile store has clearAccountScopedDrafts (draftStore.ts:200), but its sign-out call site is not cited, so that part is unverified.
+- Drafts are removed on sign-out. On the phone clearUnsentCloudWork does it; a session that ends by itself keeps them for that account for seven days instead (apps/mobile/src/features/auth/services/cloudAccountTeardown.ts; keptUnsentWork.ts).
 
 **Proposed improvements** (suggestions, not requirements)
 
-- [proposed] Persist the web queue so a reload keeps it.
 - [proposed] Give CLI, Chrome and Tauri the same per-message delivery caption as VS Code.
 - [proposed] Update the brief status for CLI and Chrome, since both have a queue.
 
@@ -199,7 +200,7 @@ From reading the code. Not a test result.
 | Step | Runs on | Source |
 |---|---|---|
 | Person presses send while a turn is active; the composer stores the send arguments with the conversation id and clears the box. | device | ChatComposerNew.tsx:3951-3972 |
-| When the turn ends, the composer sends the first queued item in the same conversation; items for another conversation become a draft and a notice. | device | ChatComposerNew.tsx:4342-4418 |
+| When the turn ends, the composer sends the first queued item of the open chat unless it is held; items of another chat stay with that chat. | device | ChatComposerNew.tsx:4783-4861 |
 | Draft text is parked in the web chat store and in browser storage as the person types. | device | composer-draft-storage.ts:150-195; ChatComposerNew.tsx:900-913 |
 | After the debounce the sync hook PUTs the draft with its revision to the conversation route; the server writes draft and draft_updated_at or answers 409 with the current draft. | our servers | use-conversation-draft-sync.ts:161-176; conversation-draft.ts:159-160; conversations/[id]/route.ts:208-263 |
 | A conflict opens a toast and dialog; the person keeps this version or the other. | device | use-conversation-draft-sync.ts:196-216; DraftConflictDialog.tsx:67-93 |
@@ -210,8 +211,8 @@ From reading the code. Not a test result.
 | What | Stored in | Synced | Kept or deleted |
 |---|---|---|---|
 | Web draft text and revision | web_conversations.draft and draft_updated_at; also browser local storage | Yes across devices on web; non-empty drafts are not synced for temporary chats or chats with on-device turns (an empty draft is still sent so a clear reaches the server). | Overwritten by later drafts; an empty draft clears it; every save is rejected when the session or draft owner is no longer current (isCurrentDraft, use-conversation-draft-sync.ts:62-70); further sign-out handling: unknown. |
-| Queued follow-ups on web | React state in the composer | No | Lost on reload; stranded text becomes a draft. |
-| Mobile draft and attachments | on-device key-value store under 'composer-draft:' keys (draftStore.ts:5) | No | Removed when empty; clearAccountScopedDrafts exists (draftStore.ts:200) but its sign-out call site is not cited, so clearing on sign-out is unverified. |
+| Queued follow-ups on web | The web chat store and, per chat, the draft record in the browser's local storage | No | Kept in the browser with the draft of its chat, so it comes back after a reload; attached files do not come back and the row names them ('Attach again: <files>'). Removed when sent, cancelled or at sign-out. A temporary chat keeps nothing. |
+| Mobile draft and attachments | on-device key-value store under 'composer-draft:' keys (draftStore.ts:5) | No | Removed when empty and on sign-out. When a session ends by itself they wait seven days for the same account; another account signing in erases them at once (apps/mobile/src/features/auth/services/keptUnsentWork.ts). |
 | Chrome draft | chrome.storage.session | No | Cleared when the browser session ends [inferred from session storage]. |
 | VS Code draft and delivery state | webview state and DOM attributes | No | Per webview state. |
 
@@ -234,8 +235,8 @@ From reading the code. Not a test result.
 
 | State | Behaviour | Source |
 |---|---|---|
-| Queue then switch chats | Queued message is not delivered to the wrong chat; its text is merged into the original chat's draft; attachments are dropped with a notice. | ChatComposerNew.tsx:4393-4418 |
-| Edit a queued message | Pending admission is cancelled, text and attachments return to the composer, resend replaces the slot. (Lines 4466-4481 are the steer handler, not Edit.) | ChatComposerNew.tsx:914,3522-3563,3951-3971 |
+| Queue then switch chats | The message stays queued in the chat it was written for and is not sent there or elsewhere until that chat is open again. Notice: 'A queued message is still waiting in the chat you left. It is not sent until you open that chat again.' | ChatComposerNew.tsx:4783-4823,4853-4861; ChatComposerNew.followUpQueue.test.tsx |
+| Edit a queued message | The row reads Editing and is held: the end of a reply sends neither its old words nor a later message. Text and attachments return to the composer; sending again replaces the slot. | ChatComposerNew.tsx:4958-4990; ChatComposerNew.followUpQueue.test.tsx |
 | Save fails | Retry after delays 3 s, 6 s; third failure shows a persistent toast with Retry. | use-conversation-draft-sync.ts:25-26,241,204-216 |
 | Conflict (409) | Toast with Compare and dialog 'Choose which draft to keep'; text kept locally but not synced. | use-conversation-draft-sync.ts:249-275; route.ts:248-258 |
 | Chat not on server yet | Save returns not_saved_yet and waits until the conversation appears. | use-conversation-draft-sync.ts:201-205 |
@@ -254,7 +255,7 @@ What has actually been seen by a person is in the Status table above. This secti
 
 **Existing tests**
 
-- `apps/web/features/chat/components/Composer/ChatComposerNew.followUpQueue.test.tsx`: Keeps both follow-ups, marks queued sends, cancels one, edits in place.
+- `apps/web/features/chat/components/Composer/ChatComposerNew.followUpQueue.test.tsx`: Keeps both follow-ups, marks queued sends, cancels one, edits in place; a queued message survives a reload, stays with its chat, is held while edited and goes with the account at sign-out.
 - `apps/web/features/chat/components/Composer/ChatComposerNew.followUpSteer.test.tsx`: Steering a queued follow-up.
 - `apps/web/e2e/composer-follow-up-and-shortcuts.spec.ts`: Follow-up and shortcut end-to-end spec (content not opened).
 - `apps/web/features/chat/hooks/useConversationDraftSync.test.tsx`: Debounced save, temporary chat, local-turn chats, retries, clearing, unmount.
@@ -316,11 +317,9 @@ What has actually been seen by a person is in the Status table above. This secti
 - **Brief says CLI lacks queue and draft, but the CLI has queued_prompts and a parked draft.** Affects: Brief accuracy, CLI testers. Evidence: apps/cli/src/tui/tui_app.rs:611,1133-1157,2064-2075. Work needed: Correct the brief and decide if the CLI needs a per-message state.
 - **Brief says Chrome lacks queue and draft, but the side panel has both.** Affects: Brief accuracy, Chrome testers. Evidence: apps/extension/src/side_panel.ts:10103-10170,15312-15364. Work needed: Correct the brief.
 - **Brief says VS Code lacks a draft, but the webview keeps per-thread drafts.** Affects: Brief accuracy. Evidence: webviewContent.ts:5957-5967. Work needed: Correct the brief.
-- **Web queue is in memory only; reload loses queued messages.** Affects: Web and hosted desktop users. Evidence: ChatComposerNew.tsx:910-914. Work needed: Persist or warn.
 - **Only VS Code shows a per-message sending or failed caption in the transcript.** Affects: Web, mobile, Chrome, CLI users. Evidence: webviewContent.ts:624-690. Work needed: Decide whether to show delivery state elsewhere.
 - **Tauri desktop draft is one global value, not per conversation.** Affects: Tauri desktop users. Evidence: packages/ui/unified-chat/src/components/ChatInput.tsx:278-280. Work needed: Confirm and fix if per-conversation is required.
 - **Draft sync is off for non-empty drafts in on-device model chats, so those drafts do not follow the person across devices.** Affects: Web users with local models. Evidence: use-conversation-draft-sync.ts:73-84. Work needed: Intentional trust boundary; document it.
-- **The mobile sign-out call site for clearAccountScopedDrafts is not cited, so clearing of account-scoped drafts on sign-out is unverified.** Affects: Mobile users who sign out on a shared device. Evidence: apps/mobile/src/features/chat/draftStore.ts:200-210. Work needed: Find the call site and confirm it runs on sign-out.
 
 **Depends on**
 
@@ -348,7 +347,6 @@ What has actually been seen by a person is in the Status table above. This secti
 - How a failed web send returns text to the composer (code path not opened).
 - Whether CLI or Chrome tests cover the queue (CLI has Rust unit tests; Chrome tests not located).
 - Retention of web_conversations.draft after sign-out or account deletion (partly answered: saves are rejected once the session or draft owner is no longer current, use-conversation-draft-sync.ts:62-70).
-- Whether the mobile sign-out path calls clearAccountScopedDrafts (draftStore.ts:200).
 - Which code makes the 'chip on the send control' that the web comment mentions.
 
 ## Second reader's check

@@ -13,10 +13,11 @@ basis: "code inspection"
 second_reader: "not sampled: statements are code readings that nobody has re-checked"
 last_reviewed: "2026-11-24"
 revision: "f51d16e747"
+corrected_on: "2026-12-25"
 ---
 # F012-05 Search, research, agentic and coding entries
 
-Switches the next message into web search, deep research, multi-step Work, or a coding session. Web: /search, plus-menu 'Deep Research', the Chat | Work switch, and a sidebar Code entry that opens /code. Mobile has Web search and Deep research toggles and Work. CLI, VS Code and Chrome cover parts.
+Switches the next message into web search, deep research or a coding session. Web: /search, plus-menu 'Deep Research', and a sidebar Code entry that opens /code. Mobile has Web search and Deep research toggles. A multi-step task is not chosen: the server decides from the message (F060-01).
 
 Area: [12. New-chat experience](README.md). Requirement items: [S12.10](../../10-requirements/capabilities/012-new-chat-experience.md#s1210), [S12.11](../../10-requirements/capabilities/012-new-chat-experience.md#s1211), [S12.15](../../10-requirements/capabilities/012-new-chat-experience.md#s1215), [S12.16](../../10-requirements/capabilities/012-new-chat-experience.md#s1216).
 
@@ -60,7 +61,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 
 **Where to find it**
 
-- Web and Desktop (Electron): plus menu row 'Deep Research' (ComposerPlusMenu.tsx:187,1305-1312); '/search' (slashCommands.ts:31-37); Chat | Work segment; sidebar 'Code' button (Sidebar.tsx:515,612) opening /code (WebChatPage.tsx handleSidebarOpenCode; apps/web/app/code/page.tsx).
+- Web and Desktop (Electron): plus menu row 'Deep Research' (ComposerPlusMenu.tsx:187,1305-1312); '/search' (slashCommands.ts:31-37); sidebar 'Code' button (Sidebar.tsx:515,612) opening /code (WebChatPage.tsx handleSidebarOpenCode; apps/web/app/code/page.tsx).
 - Mobile: Add to chat toggles 'Web search' and 'Deep research' (AddToChatSheet.tsx:1225,1235), Work through handleTapWorkMode (chat.tsx:941).
 - CLI: agent turns by default; plan mode via /plan; no research entry found.
 - VS Code: Action sheet; coding is the product. Search setup: webSearchSetup flow (ChatStateManager.ts:2360-2460).
@@ -76,13 +77,12 @@ The first column was derived from this page's text by a second, cheaper pass and
 
 - Plus menu toggle 'Deep Research' with a title explaining why disabled: 'Upgrade to use Deep Research', 'Checking your plan…', or "Deep Research isn't available for this model. Choose Auto or a model that supports Deep Research."
 - Mobile toggle rows with on/off accessibility labels.
-- Work segment as in F012-04.
 - Sidebar 'Code' rail button and a Home/Code switch (Sidebar.tsx:612-635).
 
 **Journey**
 
 1. Open a new chat.
-2. Choose the entry (slash, plus menu toggle, Work segment, sidebar Code).
+2. Choose the entry (slash, plus menu toggle, sidebar Code).
 3. Type the message.
 4. Send; the turn runs with the mode.
 5. Leave the mode by toggling off or switching back to Chat.
@@ -107,9 +107,8 @@ From reading the code. Not a test result.
 - Web /search sets webSearchEnabled and marks searchRequested, or hands over to Auto (ChatComposerNew.tsx:3190-3207).
 - Web Deep Research toggle with entitlement and model gating (ChatComposerNew.tsx:1621-1627,6095-6111).
 - Free-trial sessions force research off (ChatComposerNew.tsx:2212-2214).
-- Web Work mode with entitlement guard, deep link /agi-work sets initial work mode (apps/web/app/chat/page.tsx:12-17; WebChatPage.tsx:1329-1340).
 - Web sidebar Code opens CloudCodePage (Sidebar.tsx:515; code/page.tsx:2-11).
-- Mobile Web search and Deep research toggles and Work switch (AddToChatSheet.tsx:1225-1240; chat.tsx:941-947; chat.tsx:402-405 reverts Work if not unlocked).
+- Mobile Web search and Deep research toggles (AddToChatSheet.tsx).
 
 **Incomplete**
 
@@ -159,17 +158,15 @@ From reading the code. Not a test result.
 
 | Kind | Name | Path | Role |
 |---|---|---|---|
-| component | ChatComposerNew | `apps/web/features/chat/components/Composer/ChatComposerNew.tsx` | Research gate, /search handling, Work mode. |
+| component | ChatComposerNew | `apps/web/features/chat/components/Composer/ChatComposerNew.tsx` | Research gate, /search handling. |
 | component | ComposerPlusMenu research row | `apps/web/features/chat/components/Composer/ComposerPlusMenu.tsx` | MenuToggleRow 'Deep Research'. |
 | config | slash commands | `packages/ui/unified-chat/src/lib/slashCommands.ts` | /search definition. |
-| screen | /chat route | `apps/web/app/chat/page.tsx` | Initial Work mode from path. |
 | screen | /code route | `apps/web/app/code/page.tsx` | Renders CloudCodePage. |
 | component | CloudCodePage | `apps/web/features/code/CloudCodePage.tsx` | Managed coding page. |
 | component | Sidebar Code entry | `packages/ui/ui/src/sidebar/Sidebar.tsx` | Rail button and Home/Code switch. |
 | hook | useNewChatEntry | `apps/web/features/chat/hooks/use-new-chat.ts` | Applies deep-link work mode. |
 | service | new-chat-entry | `apps/web/features/chat/lib/new-chat-entry.ts` | Link parsing. |
 | component | AddToChatSheet toggles | `apps/mobile/src/features/chat/components/AddToChatSheet.tsx` | Web search and Deep research rows. |
-| screen | Mobile chat tab | `apps/mobile/app/(app)/(tabs)/chat.tsx` | Work mode tap and revert. |
 | command | CLI plan mode | `apps/cli/src/tui/tui_app.rs` | /plan and mode descriptions. |
 | service | VS Code web search setup | `apps/extension-vscode/src/features/sidebar-webview/ChatStateManager.ts` | Search provider setup flow. |
 | component | Chrome browser task tool | `apps/extension/src/side_panel.ts` | runBrowserTaskTool for agentic page work. |
@@ -237,9 +234,6 @@ What has actually been seen by a person is in the Status table above. This secti
 - **Research gated**
   1. Free-trial session; open plus menu.
   - Expected: Deep Research disabled or off.
-- **Work path**
-  1. Open /agi-work signed in with entitlement.
-  - Expected: Composer in Work mode.
 - **Code**
   1. Click Code in the sidebar.
   - Expected: /code page loads.

@@ -2,7 +2,7 @@
 id: "F014-07"
 type: "feature"
 title: "Attach from the Library, a repository or a folder"
-aliases: ["Add from library", "Attach from Library", "Files menu (AGI Work bar)", "Select repository", "Attach from local folder", "@folder mention", "S14.10", "S14.11", "S14.12"]
+aliases: ["Add from library", "Attach from Library", "Select repository", "Attach from local folder", "@folder mention", "S14.10", "S14.11", "S14.12"]
 area: "14 Attachment intake components"
 available_on: ["web", "desktop", "mobile", "cli", "vscode"]
 implementation: {web: "built", desktop: "built", mobile: "partial", cli: "partial", vscode: "partial", chrome: "missing"}
@@ -13,6 +13,7 @@ basis: "code inspection"
 second_reader: "not sampled: statements are code readings that nobody has re-checked"
 last_reviewed: "2026-11-24"
 revision: "f51d16e747"
+corrected_on: "2026-12-25"
 ---
 # F014-07 Attach from the Library, a repository or a folder
 
@@ -61,7 +62,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 **Where to find it**
 
 - Web and desktop (desktop shows the hosted web app, doc: AGENTS.md section 5): composer plus menu, row 'Add from library' (apps/web/features/chat/components/Composer/ComposerPlusMenu.tsx:159, :1011). The submenu lists up to 6 recent files and a 'Browse all' link to /library (apps/web/features/chat/components/Composer/ComposerFilesMenu.tsx:41).
-- Web and desktop, AGI Work bar: a 'Files' button opens a popover with a search field 'Search library files', 'Browse all' and 'Upload from device' (apps/web/features/chat/components/Composer/ChatComposerNew.tsx:369, :7094; apps/web/features/chat/components/Composer/ComposerFilesMenu.tsx:231). It is shown only when the AGI Work bar is visible (ChatComposerNew.tsx:2768, :7090).
+- Web and desktop: type @ in the message box and part of a file name; the menu searches the library (ChatComposerNew.tsx:3280,3414).
 - Desktop only: plus menu row 'Attach from local folder' (shown when a desktop host is present) opens a dialog titled 'Attach from a local folder' where one file is picked (apps/web/features/chat/components/Composer/ComposerPlusMenu.tsx:163, :1105; apps/web/features/desktop-host/components/LocalFolderAttachDialog.tsx:25, :240).
 - Phone: Add to Chat sheet, section 'Attach from Library' (apps/mobile/src/features/chat/components/AddToChatSheet.tsx:760).
 - Web code surface: repository chip 'Select repository' with a 'Search repositories' field (apps/web/features/code/code-surface.ts:143, :280; apps/web/features/code/components/CodeComposer.tsx:802).
@@ -109,7 +110,7 @@ From reading the code. Not a test result.
 **Working in the code**
 
 - Web/desktop plus-menu Library picker: fetch recent files, download the chosen file, add it through addChatAttachments so size, type and duplicate checks apply (apps/web/features/chat/components/Composer/ComposerFilesMenu.tsx:91-176; apps/web/features/chat/components/Composer/ChatComposerNew.tsx:6011, :2223).
-- Web AGI Work bar 'Files' popover with search, Browse all and Upload from device (ComposerFilesMenu.tsx:231-354; ChatComposerNew.tsx:7094).
+- Web @ menu searches the library by name and attaches the chosen file (ChatComposerNew.tsx:3280,3414).
 - Phone Cloud Library section: loads 12 image and file assets, skips videos, shows loading and error-with-retry states, and adds the pick through the composer (AddToChatSheet.tsx:395-436, :760-830).
 - Phone Library items carry an asset id, so a send does not upload them again: only attachments without an asset id are uploaded (apps/mobile/stores/chat/chatExecutionStore.ts:2478-2483).
 - Phone Local mode lists recent non-image files from local conversations (AddToChatSheet.tsx:368-385).
@@ -121,12 +122,12 @@ From reading the code. Not a test result.
 
 - Folder attach gives names only, never contents, in the CLI (apps/cli/src/mentions.rs:468-488); '/files' refuses a directory with 'not a file' (apps/cli/src/agent/mod.rs:3013-3020).
 - Desktop 'Attach from local folder' attaches one file at a time, not a folder (LocalFolderAttachDialog.tsx:240).
-- The plus-menu Library list is capped at 6 recent files and has no search; only the AGI Work bar popover has search (ComposerFilesMenu.tsx:41; ComposerPlusMenu.tsx:1016).
+- The plus-menu Library list is capped at 6 recent files and has no search; the @ menu has it (ComposerFilesMenu.tsx:34; ComposerPlusMenu.tsx:984).
 - Whether the selected repository is passed to the code task as context was not traced end to end; the draft holds repository and repositoryUrl (CodeComposer.tsx:175-177) [inferred].
 
 **Present but disconnected or switched off**
 
-- The Files popover exists only inside the AGI Work bar (ChatComposerNew.tsx:7090 inside the workScopeBarVisible branch), so it is not reachable when that bar is hidden.
+- nothing found
 
 **Not available**
 
@@ -162,7 +163,7 @@ From reading the code. Not a test result.
 
 **Proposed improvements** (suggestions, not requirements)
 
-- [proposed] Let the plus-menu Library submenu search, as the AGI Work popover does.
+- [proposed] Let the plus-menu Library submenu search, as the @ menu does.
 - [proposed] Reuse the Library asset id on web so a Library file is not downloaded and uploaded again.
 - [proposed] Decide whether VS Code should show repository or folder context at all; the brief says done but the code shows none.
 
@@ -171,8 +172,8 @@ From reading the code. Not a test result.
 | Kind | Name | Path | Role |
 |---|---|---|---|
 | component | ComposerPlusMenu LibraryRows | `apps/web/features/chat/components/Composer/ComposerPlusMenu.tsx` | Row 'Add from library' and its submenu with loading, empty, error and attach states (line 1011). |
-| component | ComposerFilesMenu | `apps/web/features/chat/components/Composer/ComposerFilesMenu.tsx` | 'Files' popover; also exports fetchRecentLibraryFiles, libraryItemToFile and useLibraryFiles used by the plus menu. |
-| component | ChatComposerNew | `apps/web/features/chat/components/Composer/ChatComposerNew.tsx` | Wires onAttachLibraryFile to addChatAttachments (line 6011) and mounts the Files popover (7094) and the local folder dialog (7024). |
+| component | ComposerFilesMenu | `apps/web/features/chat/components/Composer/ComposerFilesMenu.tsx` | fetchRecentLibraryFiles, libraryItemToFile and useLibraryFiles, used by the plus menu and the @ menu; it renders nothing. |
+| component | ChatComposerNew | `apps/web/features/chat/components/Composer/ChatComposerNew.tsx` | Wires onAttachLibraryFile to addChatAttachments (line 6011) and mounts the local folder dialog. |
 | hook | useAttachments | `apps/web/features/chat/hooks/use-attachments.ts` | Runs size, type, count, total and duplicate checks for every incoming file, including Library files (admitFiles at line 332). |
 | endpoint | GET /api/library | `apps/web/app/api/library/route.ts` | Lists the account's Library assets; each item's uri is /api/files/{id} (line 75). |
 | endpoint | GET /api/files/{id} | `apps/web/app/api/files/[id]/route.ts` | Serves the file bytes; checks a download allowance for large files (line 173). |
@@ -246,7 +247,7 @@ What has actually been seen by a person is in the Status table above. This secti
 
 **Existing tests**
 
-- `apps/web/features/chat/components/Composer/ComposerFilesMenu.test.tsx`: Asks for six recent files, search through q, wraps fetched bytes in a File, rate-limit copy with Retry-After and cap, empty state, Upload from device, no fetch until open.
+- `apps/web/features/chat/components/Composer/ComposerFilesMenu.test.tsx`: Asks for six recent files, search through q, wraps fetched bytes in a File, rate-limit copy with Retry-After and cap, no fetch until enabled.
 - `apps/web/features/chat/components/Composer/ComposerPlusMenu.test.tsx`: Plus menu rows (file lists titles not read in full).
 - `apps/web/features/desktop-host/__tests__/LocalFolderAttachDialog.test.tsx`: Folder dialog: reread on folder drop, open, reveal, refusal shown, row attaches, stale listing dropped.
 - `apps/mobile/src/features/chat/components/__tests__/ChatInput.attachmentIdentity.test.tsx`: Same Library asset refused by asset id; different assets kept.
@@ -297,7 +298,7 @@ What has actually been seen by a person is in the Status table above. This secti
 
 - **VS Code is marked done for repository and folder attach in the brief, but no such control or message exists in the code found.** Affects: VS Code. Evidence: apps/extension-vscode/src/features/sidebar-webview/ChatStateManager.ts:3985; apps/extension-vscode/src/protocol/webviewMessages.ts:145. Work needed: Decide the requirement; correct the brief or build it.
 - **Folder attach in the CLI gives names only; the brief's 'use the files inside it' is met only by the model opening files itself.** Affects: CLI. Evidence: apps/cli/src/mentions.rs:468-488. Work needed: Confirm with the owner that name-only is the intended behaviour and say so in the product copy.
-- **Library submenu in the plus menu cannot search; only the AGI Work popover can.** Affects: Web, desktop. Evidence: apps/web/features/chat/components/Composer/ComposerPlusMenu.tsx:1016. Work needed: Add a search field or move users to the popover.
+- **Library submenu in the plus menu cannot search; only the @ menu can.** Affects: Web, desktop. Evidence: apps/web/features/chat/components/Composer/ComposerPlusMenu.tsx:1016. Work needed: Add a search field or move users to the popover.
 - **Repository attach is missing on the phone and Chrome and not found in the desktop-specific code.** Affects: Phone, Chrome. Evidence: brief S14.11; no code found. Work needed: Decide whether required; a decision record says features the leaders lack are not built.
 - **A Library file on web is downloaded then uploaded again, with possible download-allowance cost.** Affects: Web, desktop. Evidence: ComposerFilesMenu.tsx:164; WebChatPage.tsx:2684. Work needed: Send the existing asset id instead of the bytes.
 - Not built on: Chrome (from the capability ledger).

@@ -171,12 +171,12 @@ this document.
 
 ### Chat
 
-- **web**: unverified. Settled by: apps/web/features/chat/pages/WebChatPage.tsx exists, and nothing under this surface's roots was found importing it or declaring it as a module. The file that mounts it, or a spec that reaches it through the shell, would settle this. Ledger: 184 mapped (149 done, 3 partial, 17 missing, 12 n/a, 3 unverified). Verified: partial on 2026-12-05 at 023829a0fb.
-- **desktop**: present. `apps/desktop/src/features/v3/DesktopShellV3.tsx`, reached by `apps/desktop/src/features/v3/index.ts` (import). Ledger: 184 mapped (151 done, 3 partial, 16 missing, 11 n/a, 3 unverified). Verified: pass on 2026-12-05 at df7280a90e.
-- **mobile**: present. `apps/mobile/app/(app)/chat/[id].tsx`, reached by `apps/mobile/app/(app)/_layout.tsx` (route). Ledger: 184 mapped (135 done, 1 partial, 35 missing, 11 n/a, 2 unverified). Verified: partial on 2026-12-13 at b74dcc28ce.
+- **web**: unverified. Settled by: apps/web/features/chat/pages/WebChatPage.tsx exists, and nothing under this surface's roots was found importing it or declaring it as a module. The file that mounts it, or a spec that reaches it through the shell, would settle this. Ledger: 184 mapped (148 done, 3 partial, 17 missing, 13 n/a, 3 unverified). Verified: partial on 2026-12-05 at 023829a0fb.
+- **desktop**: present. `apps/desktop/src/features/v3/DesktopShellV3.tsx`, reached by `apps/desktop/src/features/v3/index.ts` (import). Ledger: 184 mapped (150 done, 3 partial, 16 missing, 12 n/a, 3 unverified). Verified: pass on 2026-12-05 at df7280a90e.
+- **mobile**: present. `apps/mobile/app/(app)/chat/[id].tsx`, reached by `apps/mobile/app/(app)/_layout.tsx` (route). Ledger: 184 mapped (134 done, 1 partial, 35 missing, 12 n/a, 2 unverified). Verified: partial on 2026-12-13 at b74dcc28ce.
 - **cli**: present. `apps/cli/src/tui/tui_app.rs`, reached by `apps/cli/src/tui/mod.rs` (module). Ledger: 184 mapped (107 done, 2 partial, 62 missing, 13 n/a). Verified: no record.
 - **vscode**: present. `apps/extension-vscode/src/features/sidebar-webview/ChatStateManager.ts`, reached by `apps/extension-vscode/src/providers/chatEditorPanel.ts` (import). Ledger: 184 mapped (96 done, 1 partial, 69 missing, 16 n/a, 2 unverified). Verified: pass on 2026-12-13 at b2579ee093.
-- **chrome**: present. `apps/extension/src/features/side-panel/chat-state.ts`, reached by `apps/extension/src/side_panel.ts` (import). Ledger: 184 mapped (91 done, 3 partial, 80 missing, 10 n/a). Verified: pass on 2026-12-05 at df7280a90e.
+- **chrome**: present. `apps/extension/src/features/side-panel/chat-state.ts`, reached by `apps/extension/src/side_panel.ts` (import). Ledger: 184 mapped (90 done, 3 partial, 80 missing, 11 n/a). Verified: pass on 2026-12-05 at df7280a90e.
 - **api**: present. `apps/web/app/api/llm/v1/chat/completions/route.ts`, reached by `apps/web/app/layout.tsx` (route). Ledger: 184 mapped (20 done, 164 n/a). Verified: no record.
 
 ### Starters on the empty chat home, from the shared registry
@@ -251,12 +251,12 @@ this document.
 
 ### Multi-step tasks
 
-- **web**: present. `apps/web/app/tasks/page.tsx`, reached by `apps/web/app/layout.tsx` (route). Ledger: 34 mapped (28 done, 1 partial, 5 missing). Verified: no record.
-- **desktop**: present. `apps/desktop/src/features/tasks/DesktopTasks.tsx`, reached by `apps/desktop/src/features/v3/DesktopShellV3.tsx` (import). Ledger: 34 mapped (29 done, 1 partial, 4 missing). Verified: no record.
-- **mobile**: present. `apps/mobile/app/(app)/tasks.tsx`, reached by `apps/mobile/app/(app)/_layout.tsx` (route). Ledger: 34 mapped (18 done, 13 missing, 3 n/a). Verified: partial on 2026-12-13 at 30fb0e42ba.
+- **web**: present. `apps/web/app/tasks/page.tsx`, reached by `apps/web/app/layout.tsx` (route). Ledger: 34 mapped (27 done, 2 partial, 5 missing). Verified: no record.
+- **desktop**: present. `apps/desktop/src/features/tasks/DesktopTasks.tsx`, reached by `apps/desktop/src/features/v3/DesktopShellV3.tsx` (import). Ledger: 34 mapped (28 done, 2 partial, 4 missing). Verified: no record.
+- **mobile**: present. `apps/mobile/app/(app)/tasks.tsx`, reached by `apps/mobile/app/(app)/_layout.tsx` (route). Ledger: 34 mapped (19 done, 12 missing, 3 n/a). Verified: partial on 2026-12-13 at 30fb0e42ba.
 - **cli**: present. `apps/cli/src/agents.rs`, reached by `apps/cli/src/lib.rs` (module). Ledger: 34 mapped (23 done, 11 missing). Verified: no record.
 - **vscode**: present. `apps/extension-vscode/src/features/cloud-tasks/cloudTasksTree.ts`, reached by `apps/extension-vscode/src/features/cloud-tasks/index.ts` (import). Ledger: 34 mapped (21 done, 13 missing). Verified: no record.
-- **chrome**: present. `apps/extension/src/features/background/scheduled-task-runs.ts`, reached by `apps/extension/src/background.ts` (import). Ledger: 34 mapped (4 done, 1 partial, 18 missing, 11 unverified). Verified: no record.
+- **chrome**: present. `apps/extension/src/features/background/scheduled-task-runs.ts`, reached by `apps/extension/src/background.ts` (import). Ledger: 34 mapped (3 done, 2 partial, 18 missing, 11 unverified). Verified: no record.
 - **api**: present. `apps/web/app/api/llm/v1/chat/completions/runs/route.ts`, reached by `apps/web/app/layout.tsx` (route). Ledger: 34 mapped (34 n/a). Verified: no record.
 
 ### Settings
@@ -301,9 +301,9 @@ this document.
 
 ### Plan status
 
-- **web**: present. `apps/web/app/billing/page.tsx`, reached by `apps/web/app/billing/layout.tsx` (route). Ledger: 61 mapped (59 done, 2 missing). Verified: pass on 2026-12-07 at 7c4c79263c.
-- **desktop**: unverified. Settled by: A desktop file that shows the plan status and that the surface's shell imports or routes to would settle this, naming both. Ledger: 61 mapped (58 done, 1 partial, 2 missing). Verified: partial on 2026-12-05 at df7280a90e.
-- **mobile**: present. `apps/mobile/app/(app)/settings/cloud-billing.tsx`, reached by `apps/mobile/app/(app)/_layout.tsx` (route). Ledger: 61 mapped (36 done, 1 partial, 2 missing, 22 n/a). Verified: pass on 2026-12-13 at c93ee8fb81.
+- **web**: present. `apps/web/app/billing/page.tsx`, reached by `apps/web/app/billing/layout.tsx` (route). Ledger: 61 mapped (58 done, 2 missing, 1 n/a). Verified: pass on 2026-12-07 at 7c4c79263c.
+- **desktop**: unverified. Settled by: A desktop file that shows the plan status and that the surface's shell imports or routes to would settle this, naming both. Ledger: 61 mapped (57 done, 1 partial, 2 missing, 1 n/a). Verified: partial on 2026-12-05 at df7280a90e.
+- **mobile**: present. `apps/mobile/app/(app)/settings/cloud-billing.tsx`, reached by `apps/mobile/app/(app)/_layout.tsx` (route). Ledger: 61 mapped (35 done, 1 partial, 2 missing, 23 n/a). Verified: pass on 2026-12-13 at c93ee8fb81.
 - **cli**: present. `apps/cli/src/usage_summary.rs`, reached by `apps/cli/src/lib.rs` (module). Ledger: 61 mapped (20 done, 41 n/a). Verified: no record.
 - **vscode**: present. `apps/extension-vscode/src/integrations/tierResolver.ts`, reached by `apps/extension-vscode/src/extension.ts` (import). Ledger: 61 mapped (22 done, 39 n/a). Verified: no record.
 - **chrome**: unverified. Settled by: A side-panel element that shows the plan or the remaining quota. apps/extension/src/features/cloud-bridge reaches the account, but nothing was found rendering its plan. Ledger: 61 mapped (15 done, 42 n/a, 4 unverified). Verified: partial on 2026-12-06 at 42586f1fa9.

@@ -2,7 +2,7 @@
 id: "F060-11"
 type: "feature"
 title: "Task list, history, sharing and handoff"
-aliases: ["Task list, history, sharing and handoff", "Work history", "Tasks", "Cloud tasks", "Task title (S60.02)", "Task history (S60.32)", "Task sharing (S60.33)", "Cross-device task continuation (S60.34)", "Share task"]
+aliases: ["Task list, history, sharing and handoff", "Tasks", "Tasks", "Cloud tasks", "Task title (S60.02)", "Task history (S60.32)", "Task sharing (S60.33)", "Cross-device task continuation (S60.34)", "Share task"]
 area: "60 Agentic work product"
 available_on: ["web", "desktop", "mobile", "cli", "vscode", "chrome"]
 implementation: {web: "built", desktop: "built", mobile: "partial", cli: "partial", vscode: "partial", chrome: "partial"}
@@ -13,6 +13,7 @@ basis: "code inspection"
 second_reader: "not sampled: statements are code readings that nobody has re-checked"
 last_reviewed: "2026-11-24"
 revision: "f51d16e747"
+corrected_on: "2026-12-25"
 ---
 # F060-11 Task list, history, sharing and handoff
 
@@ -52,7 +53,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 
 **Use cases**
 
-- Open Work history and press the 'Needs you' filter to answer an approval.
+- Open Tasks and press the 'Needs you' filter to answer an approval.
 - Start a task on the laptop, follow it on the phone.
 - Search tasks on mobile by title or first prompt.
 - Share a finished task's chat as a link.
@@ -61,7 +62,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 
 **Where to find it**
 
-- Web: /tasks, titled 'Work history' with the line 'Your Cloud work sessions' (apps/web/app/tasks/page.tsx; packages/ui/unified-chat/src/components/tasks/TasksPage.tsx:546-548).
+- Web: /tasks, titled 'Tasks' (apps/web/app/tasks/page.tsx; packages/ui/unified-chat/src/components/tasks/TasksPage.tsx:546-548).
 - Desktop (public Electron app): the hosted web app (doc: AGENTS.md section 5). Tauri build: Tasks panel (apps/desktop/src/features/v3/DesktopShellV3.tsx:790).
 - Mobile: Tasks screen with filter chips All, Needs you, Running, Finished and search (apps/mobile/src/features/tasks/runPresentation.ts:18-41; CloudTasksScreen.tsx:423).
 - VS Code: 'Cloud Tasks' tree with groups Needs you, Working, Ready for review, Done, Stopped; command 'Code: Show Cloud Tasks' (apps/extension-vscode/src/features/cloud-tasks/cloudTasksTree.ts:45-51; package.json command agi-workforce.showCloudTasks).
@@ -180,7 +181,7 @@ From reading the code. Not a test result.
 | component | TaskDetailPanel | `packages/ui/unified-chat/src/components/tasks/TaskDetailPanel.tsx` | Detail, Share task, Open source chat. |
 | component | TasksBoard | `packages/ui/unified-chat/src/components/tasks/TasksBoard.tsx` | Board layout (not opened). |
 | service | task-display | `packages/ui/unified-chat/src/components/tasks/task-display.ts` | Labels, live-state rules, unread stamps. |
-| screen | web /tasks route | `apps/web/app/tasks/page.tsx` | Page shell and metadata 'Work history'. |
+| screen | web /tasks route | `apps/web/app/tasks/page.tsx` | Page shell and metadata 'Tasks'. |
 | config | tasks layout guard | `apps/web/app/tasks/layout.tsx` | Session and adult-eligibility checks. |
 | hook | web tasks transport | `apps/web/features/tasks/components/TasksPage.tsx` | Open chat, share, archive, rerun, routine, start work. |
 | service | web cloud tasks client | `apps/web/features/tasks/services/cloud-tasks-client.ts` | Managed run client and archive call. |
@@ -259,7 +260,7 @@ What has actually been seen by a person is in the Status table above. This secti
 
 **Existing tests**
 
-- `apps/web/app/api/llm/v1/chat/completions/runs/route.test.ts`: List scope: AGI Work only, request-id lookup, conversation lookup, search, cursor.
+- `apps/web/app/api/llm/v1/chat/completions/runs/route.test.ts`: List scope: multi-step tasks only, request-id lookup, conversation lookup, search, cursor.
 - `apps/web/__tests__/api/cloud-agent-runs.test.ts`: Owner-scoped snapshot and cursor, reconnect read from Desktop and Mobile, cross-tenant 404.
 - `packages/ui/unified-chat/src/components/tasks/__tests__/TasksPage.identity.test.tsx`: Row names from conversation title with fallbacks.
 - `packages/ui/unified-chat/src/components/tasks/__tests__/TasksPage.details.test.tsx`: Opening details, pagination of journal, overlay on narrow screens.

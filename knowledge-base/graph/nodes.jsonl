@@ -4146,6 +4146,7 @@
 {"id": "test:apps/mobile/__tests__/OnboardingPrivacyNotice.test.tsx", "type": "test", "title": "apps/mobile/__tests__/OnboardingPrivacyNotice.test.tsx", "path": "apps/mobile/__tests__/OnboardingPrivacyNotice.test.tsx"}
 {"id": "test:apps/mobile/__tests__/OnboardingBackgroundDownload.test.tsx", "type": "test", "title": "apps/mobile/__tests__/OnboardingBackgroundDownload.test.tsx", "path": "apps/mobile/__tests__/OnboardingBackgroundDownload.test.tsx"}
 {"id": "test:apps/mobile/__tests__/OnboardingTier2.test.tsx", "type": "test", "title": "apps/mobile/__tests__/OnboardingTier2.test.tsx", "path": "apps/mobile/__tests__/OnboardingTier2.test.tsx"}
+{"id": "test:apps/web/features/auth/__tests__/postAuthDestination.test.ts", "type": "test", "title": "apps/web/features/auth/__tests__/postAuthDestination.test.ts", "path": "apps/web/features/auth/__tests__/postAuthDestination.test.ts"}
 {"id": "F085-02", "type": "feature", "title": "", "path": ""}
 {"id": "F003-10", "type": "feature", "title": "", "path": ""}
 {"id": "store:mmkv onboarding-done", "type": "store", "title": "", "path": ""}
@@ -4363,7 +4364,7 @@
 {"id": "api:GET /api/projects/{id}/knowledge-files", "type": "endpoint", "title": "", "path": ""}
 {"id": "api:POST /api/projects/{id}/knowledge-files", "type": "endpoint", "title": "", "path": ""}
 {"id": "api:POST /api/projects/{id}/memory/edit", "type": "endpoint", "title": "", "path": ""}
-{"id": "F004-05", "type": "feature", "title": "AGI Work tasks, approvals and details", "path": "20-features/004-signed-in-application-destinations/F004-05-agi-work-tasks-approvals-and-details.md"}
+{"id": "F004-05", "type": "feature", "title": "Tasks, approvals and details", "path": "20-features/004-signed-in-application-destinations/F004-05-tasks-approvals-and-details.md"}
 {"id": "file:packages/ui/unified-chat/src/components/tasks/TasksPage.tsx", "type": "file", "title": "packages/ui/unified-chat/src/components/tasks/TasksPage.tsx", "path": "packages/ui/unified-chat/src/components/tasks/TasksPage.tsx"}
 {"id": "file:apps/web/features/chat/components/Composer/ChatComposerNew.tsx", "type": "file", "title": "apps/web/features/chat/components/Composer/ChatComposerNew.tsx", "path": "apps/web/features/chat/components/Composer/ChatComposerNew.tsx"}
 {"id": "file:apps/mobile/src/features/tasks/service.ts", "type": "file", "title": "apps/mobile/src/features/tasks/service.ts", "path": "apps/mobile/src/features/tasks/service.ts"}
@@ -5344,6 +5345,7 @@
 {"id": "file:apps/cli/src/tui/widgets/mention_popup.rs", "type": "file", "title": "apps/cli/src/tui/widgets/mention_popup.rs", "path": "apps/cli/src/tui/widgets/mention_popup.rs"}
 {"id": "file:apps/web/features/chat/components/Composer/DragDropOverlay.tsx", "type": "file", "title": "apps/web/features/chat/components/Composer/DragDropOverlay.tsx", "path": "apps/web/features/chat/components/Composer/DragDropOverlay.tsx"}
 {"id": "file:apps/web/features/chat/hooks/use-attachments.ts", "type": "file", "title": "apps/web/features/chat/hooks/use-attachments.ts", "path": "apps/web/features/chat/hooks/use-attachments.ts"}
+{"id": "file:apps/web/features/chat/components/Composer/ComposerPlusMenu.tsx", "type": "file", "title": "apps/web/features/chat/components/Composer/ComposerPlusMenu.tsx", "path": "apps/web/features/chat/components/Composer/ComposerPlusMenu.tsx"}
 {"id": "file:packages/contracts/cloud-contracts/src/chat-attachments.ts", "type": "file", "title": "packages/contracts/cloud-contracts/src/chat-attachments.ts", "path": "packages/contracts/cloud-contracts/src/chat-attachments.ts"}
 {"id": "file:apps/mobile/src/features/chat/components/AddToChatSheet.tsx", "type": "file", "title": "apps/mobile/src/features/chat/components/AddToChatSheet.tsx", "path": "apps/mobile/src/features/chat/components/AddToChatSheet.tsx"}
 {"id": "file:apps/mobile/src/features/chat/utils/runComposerAttachmentPick.ts", "type": "file", "title": "apps/mobile/src/features/chat/utils/runComposerAttachmentPick.ts", "path": "apps/mobile/src/features/chat/utils/runComposerAttachmentPick.ts"}
@@ -5660,7 +5662,6 @@
 {"id": "api:POST /api/settings/organization/transfer-ownership", "type": "endpoint", "title": "", "path": ""}
 {"id": "api:PATCH /api/settings/team/[memberId]", "type": "endpoint", "title": "", "path": ""}
 {"id": "F010-06", "type": "feature", "title": "Sources, uploads and screen share", "path": "20-features/010-modal-and-dialog-inventory/F010-06-sources-uploads-and-screen-share.md"}
-{"id": "file:apps/web/features/chat/components/Composer/ComposerPlusMenu.tsx", "type": "file", "title": "apps/web/features/chat/components/Composer/ComposerPlusMenu.tsx", "path": "apps/web/features/chat/components/Composer/ComposerPlusMenu.tsx"}
 {"id": "file:packages/contracts/types/src/research.ts", "type": "file", "title": "packages/contracts/types/src/research.ts", "path": "packages/contracts/types/src/research.ts"}
 {"id": "file:apps/web/app/api/llm/v1/chat/completions/lib/research-loop.ts", "type": "file", "title": "apps/web/app/api/llm/v1/chat/completions/lib/research-loop.ts", "path": "apps/web/app/api/llm/v1/chat/completions/lib/research-loop.ts"}
 {"id": "file:apps/mobile/src/features/chat/components/research/ResearchPlanOptions.tsx", "type": "file", "title": "apps/mobile/src/features/chat/components/research/ResearchPlanOptions.tsx", "path": "apps/mobile/src/features/chat/components/research/ResearchPlanOptions.tsx"}
@@ -5998,7 +5999,9 @@
 {"id": "test:apps/mobile/__tests__/ChatTabModeToggle.test.tsx", "type": "test", "title": "apps/mobile/__tests__/ChatTabModeToggle.test.tsx", "path": "apps/mobile/__tests__/ChatTabModeToggle.test.tsx"}
 {"id": "test:apps/extension/__tests__/inPagePanel.test.ts", "type": "test", "title": "apps/extension/__tests__/inPagePanel.test.ts", "path": "apps/extension/__tests__/inPagePanel.test.ts"}
 {"id": "F012-05", "type": "feature", "title": "", "path": ""}
-{"id": "file:apps/cli/src/models/streaming.rs", "type": "file", "title": "apps/cli/src/models/streaming.rs", "path": "apps/cli/src/models/streaming.rs"}
+{"id": "file:apps/web/app/api/llm/v1/chat/completions/lib/turn-work-mode.ts", "type": "file", "title": "apps/web/app/api/llm/v1/chat/completions/lib/turn-work-mode.ts", "path": "apps/web/app/api/llm/v1/chat/completions/lib/turn-work-mode.ts"}
+{"id": "file:apps/web/app/api/llm/v1/chat/completions/lib/turn-work-mode.test.ts", "type": "file", "title": "apps/web/app/api/llm/v1/chat/completions/lib/turn-work-mode.test.ts", "path": "apps/web/app/api/llm/v1/chat/completions/lib/turn-work-mode.test.ts"}
+{"id": "file:apps/mobile/stores/chat/chatExecutionStore.ts", "type": "file", "title": "apps/mobile/stores/chat/chatExecutionStore.ts", "path": "apps/mobile/stores/chat/chatExecutionStore.ts"}
 {"id": "file:apps/web/app/chat/__tests__/NewChatDeepLink.test.tsx", "type": "file", "title": "apps/web/app/chat/__tests__/NewChatDeepLink.test.tsx", "path": "apps/web/app/chat/__tests__/NewChatDeepLink.test.tsx"}
 {"id": "test:apps/web/features/chat/hooks/useNewChat.test.tsx", "type": "test", "title": "apps/web/features/chat/hooks/useNewChat.test.tsx", "path": "apps/web/features/chat/hooks/useNewChat.test.tsx"}
 {"id": "F012-06", "type": "feature", "title": "Image and video entries", "path": "20-features/012-new-chat-experience/F012-06-image-and-video-entries.md"}
@@ -6351,7 +6354,6 @@
 {"id": "file:apps/web/app/api/uploads/chat-attachment/complete", "type": "file", "title": "apps/web/app/api/uploads/chat-attachment/complete", "path": "apps/web/app/api/uploads/chat-attachment/complete"}
 {"id": "file:apps/web/app/api/files/intakes", "type": "file", "title": "apps/web/app/api/files/intakes", "path": "apps/web/app/api/files/intakes"}
 {"id": "file:apps/mobile/src/features/chat/upload/uploadLifecycle.ts", "type": "file", "title": "apps/mobile/src/features/chat/upload/uploadLifecycle.ts", "path": "apps/mobile/src/features/chat/upload/uploadLifecycle.ts"}
-{"id": "file:apps/mobile/stores/chat/chatExecutionStore.ts", "type": "file", "title": "apps/mobile/stores/chat/chatExecutionStore.ts", "path": "apps/mobile/stores/chat/chatExecutionStore.ts"}
 {"id": "file:packages/contracts/cloud-contracts/src/__tests__/managed-cloud-chat-attachments-client.test.ts", "type": "file", "title": "packages/contracts/cloud-contracts/src/__tests__/managed-cloud-chat-attachments-client.test.ts", "path": "packages/contracts/cloud-contracts/src/__tests__/managed-cloud-chat-attachments-client.test.ts"}
 {"id": "file:apps/mobile/src/features/chat/upload/__tests__/uploadLifecycle.test.ts", "type": "file", "title": "apps/mobile/src/features/chat/upload/__tests__/uploadLifecycle.test.ts", "path": "apps/mobile/src/features/chat/upload/__tests__/uploadLifecycle.test.ts"}
 {"id": "test:packages/contracts/cloud-contracts/src/__tests__/managed-cloud-chat-attachments-client.test.ts", "type": "test", "title": "packages/contracts/cloud-contracts/src/__tests__/managed-cloud-chat-attachments-client.test.ts", "path": "packages/contracts/cloud-contracts/src/__tests__/managed-cloud-chat-attachments-client.test.ts"}
@@ -6464,7 +6466,7 @@
 {"id": "api:GET /api/models", "type": "endpoint", "title": "", "path": ""}
 {"id": "F015-09", "type": "feature", "title": "Reasoning effort, fast mode and response style", "path": "20-features/015-model-selector-interface/F015-09-reasoning-effort-fast-mode-and-response-style.md"}
 {"id": "file:apps/web/features/chat/hooks/use-fast-mode-availability.ts", "type": "file", "title": "apps/web/features/chat/hooks/use-fast-mode-availability.ts", "path": "apps/web/features/chat/hooks/use-fast-mode-availability.ts"}
-{"id": "file:apps/web/features/chat/components/Composer/StyleSelector.tsx", "type": "file", "title": "apps/web/features/chat/components/Composer/StyleSelector.tsx", "path": "apps/web/features/chat/components/Composer/StyleSelector.tsx"}
+{"id": "file:apps/web/features/chat/components/Composer/StyleMenu.tsx", "type": "file", "title": "apps/web/features/chat/components/Composer/StyleMenu.tsx", "path": "apps/web/features/chat/components/Composer/StyleMenu.tsx"}
 {"id": "file:apps/mobile/src/features/chat/components/ComposerEffort.tsx", "type": "file", "title": "apps/mobile/src/features/chat/components/ComposerEffort.tsx", "path": "apps/mobile/src/features/chat/components/ComposerEffort.tsx"}
 {"id": "file:apps/mobile/src/features/model-picker/components/EffortSlider.tsx", "type": "file", "title": "apps/mobile/src/features/model-picker/components/EffortSlider.tsx", "path": "apps/mobile/src/features/model-picker/components/EffortSlider.tsx"}
 {"id": "file:packages/contracts/types/src/fast-mode.ts", "type": "file", "title": "packages/contracts/types/src/fast-mode.ts", "path": "packages/contracts/types/src/fast-mode.ts"}
@@ -6480,13 +6482,14 @@
 {"id": "test:apps/mobile/src/features/model-picker/__tests__/FastMode.test.tsx", "type": "test", "title": "apps/mobile/src/features/model-picker/__tests__/FastMode.test.tsx", "path": "apps/mobile/src/features/model-picker/__tests__/FastMode.test.tsx"}
 {"id": "test:apps/mobile/src/features/model-picker/__tests__/fast-mode-stream.test.ts", "type": "test", "title": "apps/mobile/src/features/model-picker/__tests__/fast-mode-stream.test.ts", "path": "apps/mobile/src/features/model-picker/__tests__/fast-mode-stream.test.ts"}
 {"id": "test:apps/mobile/__tests__/ComposerEffort.test.tsx", "type": "test", "title": "apps/mobile/__tests__/ComposerEffort.test.tsx", "path": "apps/mobile/__tests__/ComposerEffort.test.tsx"}
-{"id": "test:apps/web/features/chat/components/Composer/StyleSelector.test.tsx", "type": "test", "title": "apps/web/features/chat/components/Composer/StyleSelector.test.tsx", "path": "apps/web/features/chat/components/Composer/StyleSelector.test.tsx"}
+{"id": "test:apps/web/features/chat/components/Composer/StyleMenu.test.tsx", "type": "test", "title": "apps/web/features/chat/components/Composer/StyleMenu.test.tsx", "path": "apps/web/features/chat/components/Composer/StyleMenu.test.tsx"}
 {"id": "test:apps/web/features/chat/stores/style-store.writing-sample.test.ts", "type": "test", "title": "apps/web/features/chat/stores/style-store.writing-sample.test.ts", "path": "apps/web/features/chat/stores/style-store.writing-sample.test.ts"}
 {"id": "store:agi-thinking-store", "type": "store", "title": "", "path": ""}
 {"id": "store:fast-mode-store", "type": "store", "title": "", "path": ""}
 {"id": "api:GET /api/billing/overage", "type": "endpoint", "title": "", "path": ""}
 {"id": "provider:anthropic", "type": "provider", "title": "", "path": ""}
 {"id": "F015-10", "type": "feature", "title": "Sampling and provider route (developer controls)", "path": "20-features/015-model-selector-interface/F015-10-sampling-and-provider-route-developer-controls.md"}
+{"id": "file:apps/cli/src/models/streaming.rs", "type": "file", "title": "apps/cli/src/models/streaming.rs", "path": "apps/cli/src/models/streaming.rs"}
 {"id": "file:apps/cli/src/model_catalog.rs", "type": "file", "title": "apps/cli/src/model_catalog.rs", "path": "apps/cli/src/model_catalog.rs"}
 {"id": "file:apps/web/app/api/llm/v1/chat/completions/lib/request-parameters.ts", "type": "file", "title": "apps/web/app/api/llm/v1/chat/completions/lib/request-parameters.ts", "path": "apps/web/app/api/llm/v1/chat/completions/lib/request-parameters.ts"}
 {"id": "test:apps/cli/src/models/streaming.rs", "type": "test", "title": "apps/cli/src/models/streaming.rs", "path": "apps/cli/src/models/streaming.rs"}
@@ -8692,7 +8695,7 @@
 {"id": "file:apps/extension-vscode/src/features/personalization/personalization.ts", "type": "file", "title": "apps/extension-vscode/src/features/personalization/personalization.ts", "path": "apps/extension-vscode/src/features/personalization/personalization.ts"}
 {"id": "file:apps/web/features/settings/sections/PersonalizationSection.tsx", "type": "file", "title": "apps/web/features/settings/sections/PersonalizationSection.tsx", "path": "apps/web/features/settings/sections/PersonalizationSection.tsx"}
 {"id": "file:apps/web/features/chat/lib/local-personal-context.ts", "type": "file", "title": "apps/web/features/chat/lib/local-personal-context.ts", "path": "apps/web/features/chat/lib/local-personal-context.ts"}
-{"id": "file:apps/mobile/src/features/settings/personalization/personalizationFieldLimits.ts", "type": "file", "title": "apps/mobile/src/features/settings/personalization/personalizationFieldLimits.ts", "path": "apps/mobile/src/features/settings/personalization/personalizationFieldLimits.ts"}
+{"id": "file:packages/contracts/types/src/personalization-limits.ts", "type": "file", "title": "packages/contracts/types/src/personalization-limits.ts", "path": "packages/contracts/types/src/personalization-limits.ts"}
 {"id": "file:apps/mobile/src/features/memory/services/personalization.ts", "type": "file", "title": "apps/mobile/src/features/memory/services/personalization.ts", "path": "apps/mobile/src/features/memory/services/personalization.ts"}
 {"id": "file:apps/extension-vscode/src/utils/accountPreferences.ts", "type": "file", "title": "apps/extension-vscode/src/utils/accountPreferences.ts", "path": "apps/extension-vscode/src/utils/accountPreferences.ts"}
 {"id": "file:apps/web/lib/server/__tests__/personalization-reaches-model.test.ts", "type": "file", "title": "apps/web/lib/server/__tests__/personalization-reaches-model.test.ts", "path": "apps/web/lib/server/__tests__/personalization-reaches-model.test.ts"}
@@ -8709,7 +8712,7 @@
 {"id": "file:packages/contracts/types/src/response-style-preferences.ts", "type": "file", "title": "packages/contracts/types/src/response-style-preferences.ts", "path": "packages/contracts/types/src/response-style-preferences.ts"}
 {"id": "file:apps/mobile/src/features/settings/personalization/constants.ts", "type": "file", "title": "apps/mobile/src/features/settings/personalization/constants.ts", "path": "apps/mobile/src/features/settings/personalization/constants.ts"}
 {"id": "file:apps/web/db/neon/0310_project_account_personalization.sql", "type": "file", "title": "apps/web/db/neon/0310_project_account_personalization.sql", "path": "apps/web/db/neon/0310_project_account_personalization.sql"}
-{"id": "file:apps/web/features/chat/components/Composer/StyleSelector.test.tsx", "type": "file", "title": "apps/web/features/chat/components/Composer/StyleSelector.test.tsx", "path": "apps/web/features/chat/components/Composer/StyleSelector.test.tsx"}
+{"id": "file:apps/web/features/chat/components/Composer/StyleMenu.test.tsx", "type": "file", "title": "apps/web/features/chat/components/Composer/StyleMenu.test.tsx", "path": "apps/web/features/chat/components/Composer/StyleMenu.test.tsx"}
 {"id": "file:apps/mobile/__tests__/StyleSelector.test.tsx", "type": "file", "title": "apps/mobile/__tests__/StyleSelector.test.tsx", "path": "apps/mobile/__tests__/StyleSelector.test.tsx"}
 {"id": "test:apps/web/features/chat/stores/style-store.account-sync.test.ts", "type": "test", "title": "apps/web/features/chat/stores/style-store.account-sync.test.ts", "path": "apps/web/features/chat/stores/style-store.account-sync.test.ts"}
 {"id": "test:apps/web/lib/preferences/__tests__/response-style-preferences.test.ts", "type": "test", "title": "apps/web/lib/preferences/__tests__/response-style-preferences.test.ts", "path": "apps/web/lib/preferences/__tests__/response-style-preferences.test.ts"}
@@ -10515,6 +10518,7 @@
 {"id": "F060-04", "type": "feature", "title": "", "path": ""}
 {"id": "F060-05", "type": "feature", "title": "", "path": ""}
 {"id": "F060-02", "type": "feature", "title": "Choose sources, tools, place, model and effort", "path": "20-features/060-agentic-work-product/F060-02-choose-sources-tools-place-model-and-effort.md"}
+{"id": "file:apps/web/app/api/llm/v1/chat/completions/lib/request-processor.auto-work-mode.test.ts", "type": "file", "title": "apps/web/app/api/llm/v1/chat/completions/lib/request-processor.auto-work-mode.test.ts", "path": "apps/web/app/api/llm/v1/chat/completions/lib/request-processor.auto-work-mode.test.ts"}
 {"id": "file:apps/web/lib/device-steps/host-headers.ts", "type": "file", "title": "apps/web/lib/device-steps/host-headers.ts", "path": "apps/web/lib/device-steps/host-headers.ts"}
 {"id": "test:apps/web/lib/feature-flags/__tests__/capability-kill-switch.test.ts", "type": "test", "title": "apps/web/lib/feature-flags/__tests__/capability-kill-switch.test.ts", "path": "apps/web/lib/feature-flags/__tests__/capability-kill-switch.test.ts"}
 {"id": "test:apps/web/app/api/llm/v1/chat/completions/lib/tool-turn-governor.capability.test.ts", "type": "test", "title": "apps/web/app/api/llm/v1/chat/completions/lib/tool-turn-governor.capability.test.ts", "path": "apps/web/app/api/llm/v1/chat/completions/lib/tool-turn-governor.capability.test.ts"}
@@ -10528,9 +10532,14 @@
 {"id": "test:apps/web/app/api/llm/v1/chat/completions/lib/tool-loop.deadline.test.ts", "type": "test", "title": "apps/web/app/api/llm/v1/chat/completions/lib/tool-loop.deadline.test.ts", "path": "apps/web/app/api/llm/v1/chat/completions/lib/tool-loop.deadline.test.ts"}
 {"id": "test:crates/agiworkforce-agent-core/tests/turn_loop.rs", "type": "test", "title": "crates/agiworkforce-agent-core/tests/turn_loop.rs", "path": "crates/agiworkforce-agent-core/tests/turn_loop.rs"}
 {"id": "store:cli-session-memory", "type": "store", "title": "", "path": ""}
+{"id": "file:apps/web/features/chat/components/work-session/WorkSessionPanel.test.tsx", "type": "file", "title": "apps/web/features/chat/components/work-session/WorkSessionPanel.test.tsx", "path": "apps/web/features/chat/components/work-session/WorkSessionPanel.test.tsx"}
+{"id": "file:apps/web/app/api/llm/v1/chat/completions/lib/tool-loop.agiwork.test.ts", "type": "file", "title": "apps/web/app/api/llm/v1/chat/completions/lib/tool-loop.agiwork.test.ts", "path": "apps/web/app/api/llm/v1/chat/completions/lib/tool-loop.agiwork.test.ts"}
+{"id": "file:apps/web/lib/hooks/useChatStream.approval.test.tsx", "type": "file", "title": "apps/web/lib/hooks/useChatStream.approval.test.tsx", "path": "apps/web/lib/hooks/useChatStream.approval.test.tsx"}
+{"id": "file:apps/mobile/__tests__/AgiWorkPlanProgress.test.tsx", "type": "file", "title": "apps/mobile/__tests__/AgiWorkPlanProgress.test.tsx", "path": "apps/mobile/__tests__/AgiWorkPlanProgress.test.tsx"}
+{"id": "file:apps/extension/__tests__/side-panel-bubbles.test.ts", "type": "file", "title": "apps/extension/__tests__/side-panel-bubbles.test.ts", "path": "apps/extension/__tests__/side-panel-bubbles.test.ts"}
 {"id": "file:apps/web/features/chat/components/work-session/AgiWorkPlanReview.tsx", "type": "file", "title": "apps/web/features/chat/components/work-session/AgiWorkPlanReview.tsx", "path": "apps/web/features/chat/components/work-session/AgiWorkPlanReview.tsx"}
-{"id": "file:apps/extension/src/features/side-panel/agiWorkPlanReview.ts", "type": "file", "title": "apps/extension/src/features/side-panel/agiWorkPlanReview.ts", "path": "apps/extension/src/features/side-panel/agiWorkPlanReview.ts"}
 {"id": "file:apps/mobile/src/features/chat/utils/agiWorkPlan.ts", "type": "file", "title": "apps/mobile/src/features/chat/utils/agiWorkPlan.ts", "path": "apps/mobile/src/features/chat/utils/agiWorkPlan.ts"}
+{"id": "file:apps/extension/src/features/side-panel/agiWorkPlanReview.ts", "type": "file", "title": "apps/extension/src/features/side-panel/agiWorkPlanReview.ts", "path": "apps/extension/src/features/side-panel/agiWorkPlanReview.ts"}
 {"id": "file:apps/cli/src/cloud/work_plan.rs", "type": "file", "title": "apps/cli/src/cloud/work_plan.rs", "path": "apps/cli/src/cloud/work_plan.rs"}
 {"id": "file:crates/agiworkforce-protocol/src/account_cloud.rs", "type": "file", "title": "crates/agiworkforce-protocol/src/account_cloud.rs", "path": "crates/agiworkforce-protocol/src/account_cloud.rs"}
 {"id": "file:apps/web/lib/services/work-plan-service.ts", "type": "file", "title": "apps/web/lib/services/work-plan-service.ts", "path": "apps/web/lib/services/work-plan-service.ts"}
@@ -11276,7 +11285,7 @@
 {"id": "test:packages/platform/utils/src/__tests__/codeSessionActivity.test.ts", "type": "test", "title": "packages/platform/utils/src/__tests__/codeSessionActivity.test.ts", "path": "packages/platform/utils/src/__tests__/codeSessionActivity.test.ts"}
 {"id": "test:apps/extension-vscode/src/__tests__/codeSessionActivityPost.test.ts", "type": "test", "title": "apps/extension-vscode/src/__tests__/codeSessionActivityPost.test.ts", "path": "apps/extension-vscode/src/__tests__/codeSessionActivityPost.test.ts"}
 {"id": "F068-11", "type": "feature", "title": "Export a session", "path": "20-features/068-session-continuity-and-remote-session-product/F068-11-export-a-session.md"}
-{"id": "F069-01", "type": "feature", "title": "Chat page and Work mode", "path": "20-features/069-web-application/F069-01-chat-page-and-work-mode.md"}
+{"id": "F069-01", "type": "feature", "title": "Chat page", "path": "20-features/069-web-application/F069-01-chat-page.md"}
 {"id": "file:packages/contracts/types/src/interaction-modes.json", "type": "file", "title": "packages/contracts/types/src/interaction-modes.json", "path": "packages/contracts/types/src/interaction-modes.json"}
 {"id": "file:apps/web/app/api/llm/v1/chat/completions/lib/request-processor.web-search.test.ts", "type": "file", "title": "apps/web/app/api/llm/v1/chat/completions/lib/request-processor.web-search.test.ts", "path": "apps/web/app/api/llm/v1/chat/completions/lib/request-processor.web-search.test.ts"}
 {"id": "test:apps/web/app/api/llm/v1/chat/completions/lib/tool-loop.work-states.test.ts", "type": "test", "title": "apps/web/app/api/llm/v1/chat/completions/lib/tool-loop.work-states.test.ts", "path": "apps/web/app/api/llm/v1/chat/completions/lib/tool-loop.work-states.test.ts"}
@@ -16557,11 +16566,10 @@
 {"id": "GAP-F003-08-04", "type": "gap", "title": "VS Code stops sign-in on a Terms refusal instead of waiting like the CLI.", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F003-08-05", "type": "gap", "title": "Region age rules are inert (all 18).", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F003-09-NOTBUILT", "type": "gap", "title": "Profile and first-chat setup: not built on Web, Desktop, Mobile, CLI, Chrome", "path": "80-gaps/gaps.jsonl"}
-{"id": "GAP-F003-09-01", "type": "gap", "title": "No automatic route from sign-up to /welcome was found.", "path": "80-gaps/gaps.jsonl"}
-{"id": "GAP-F003-09-02", "type": "gap", "title": "Brief says CLI profile and role are done; onboarding.rs has neither.", "path": "80-gaps/gaps.jsonl"}
-{"id": "GAP-F003-09-03", "type": "gap", "title": "Brief says mobile asks the same questions; mobile has no use case or starter prompts.", "path": "80-gaps/gaps.jsonl"}
-{"id": "GAP-F003-09-04", "type": "gap", "title": "No resumable checklist except VS Code.", "path": "80-gaps/gaps.jsonl"}
-{"id": "GAP-F003-09-05", "type": "gap", "title": "It is not shown that mobile name and work reach replies for local models.", "path": "80-gaps/gaps.jsonl"}
+{"id": "GAP-F003-09-01", "type": "gap", "title": "Brief says CLI profile and role are done; onboarding.rs has neither.", "path": "80-gaps/gaps.jsonl"}
+{"id": "GAP-F003-09-02", "type": "gap", "title": "Brief says mobile asks the same questions; mobile has no use case or starter prompts.", "path": "80-gaps/gaps.jsonl"}
+{"id": "GAP-F003-09-03", "type": "gap", "title": "No resumable checklist except VS Code.", "path": "80-gaps/gaps.jsonl"}
+{"id": "GAP-F003-09-04", "type": "gap", "title": "It is not shown that mobile name and work reach replies for local models.", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F003-10-NOTBUILT", "type": "gap", "title": "Memory, apps, permissions and notifications setup: not built on Web, Desktop, Mobile, CLI, VS Code, Chrome", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F003-10-01", "type": "gap", "title": "No memory or notification choice in the first-run wizard on web, desktop or mobile.", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F003-10-02", "type": "gap", "title": "Recommended apps and recommended plugins are not built, though the brief marks recommended apps done on web and desktop.", "path": "80-gaps/gaps.jsonl"}
@@ -16600,8 +16608,8 @@
 {"id": "GAP-F004-04-02", "type": "gap", "title": "Notebook annotation and generated outputs were not confirmed.", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F004-04-03", "type": "gap", "title": "Chrome and VS Code have no sources, members or memory.", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F004-04-04", "type": "gap", "title": "CLI cannot remove a source or list project sources except via show.", "path": "80-gaps/gaps.jsonl"}
-{"id": "GAP-F004-05-NOTBUILT", "type": "gap", "title": "AGI Work tasks, approvals and details: not built on CLI", "path": "80-gaps/gaps.jsonl"}
-{"id": "GAP-F004-05-PARTLY", "type": "gap", "title": "AGI Work tasks, approvals and details: partly built on Chrome", "path": "80-gaps/gaps.jsonl"}
+{"id": "GAP-F004-05-NOTBUILT", "type": "gap", "title": "Tasks, approvals and details: not built on CLI", "path": "80-gaps/gaps.jsonl"}
+{"id": "GAP-F004-05-PARTLY", "type": "gap", "title": "Tasks, approvals and details: partly built on Chrome", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F004-05-01", "type": "gap", "title": "No CLI view of Work runs.", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F004-05-02", "type": "gap", "title": "Chrome has no approval controls in its tasks sheet.", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F004-05-03", "type": "gap", "title": "Wording differs: Deny on web, Reject on VS Code, brief says Reject.", "path": "80-gaps/gaps.jsonl"}
@@ -16900,7 +16908,7 @@
 {"id": "GAP-F008-12-03", "type": "gap", "title": "Mobile toast announcement not found.", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F008-12-04", "type": "gap", "title": "Brief code references are stale (for example WebChatPage.tsx:5569).", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F008-12-05", "type": "gap", "title": "Pagination on VS Code and Chrome unclear.", "path": "80-gaps/gaps.jsonl"}
-{"id": "GAP-F009-01-01", "type": "gap", "title": "Stored-file picker exists only on Web/Desktop and only in AGI Work mode.", "path": "80-gaps/gaps.jsonl"}
+{"id": "GAP-F009-01-01", "type": "gap", "title": "A stored-file picker in the message box exists only on Web and Desktop.", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F009-01-02", "type": "gap", "title": "CLI lets a locked managed model be selected.", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F009-01-03", "type": "gap", "title": "Mobile locked tap does nothing when native purchases are unavailable.", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F009-01-04", "type": "gap", "title": "Web short-list search and catalogue search are two code paths.", "path": "80-gaps/gaps.jsonl"}
@@ -17164,8 +17172,7 @@
 {"id": "GAP-F012-11-NOTBUILT", "type": "gap", "title": "Unsent draft restore: not built on CLI", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F012-11-01", "type": "gap", "title": "CLI does not restore an unsent draft.", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F012-11-02", "type": "gap", "title": "Brief marks Chrome missing but code restores drafts in the session.", "path": "80-gaps/gaps.jsonl"}
-{"id": "GAP-F012-11-03", "type": "gap", "title": "Cleanup of web drafts on sign-out is mentioned in a comment but not found.", "path": "80-gaps/gaps.jsonl"}
-{"id": "GAP-F012-11-04", "type": "gap", "title": "Brief line numbers for web draft code are stale.", "path": "80-gaps/gaps.jsonl"}
+{"id": "GAP-F012-11-03", "type": "gap", "title": "Brief line numbers for web draft code are stale.", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F012-12-NOTBUILT", "type": "gap", "title": "Guest use and sign-in prompt: not built on Desktop", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F012-12-PARTLY", "type": "gap", "title": "Guest use and sign-in prompt: partly built on Web, Desktop", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F012-12-01", "type": "gap", "title": "Guest chat is switched off on the web by owner decision.", "path": "80-gaps/gaps.jsonl"}
@@ -17210,7 +17217,6 @@
 {"id": "GAP-F013-07-02", "type": "gap", "title": "VS Code drafts exist in webview state but the brief says missing; survival after window restart is unverified.", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F013-07-03", "type": "gap", "title": "Chrome drafts are lost when Chrome restarts and never cross devices.", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F013-07-04", "type": "gap", "title": "Mobile has no server draft sync and its draft write failures are silent.", "path": "80-gaps/gaps.jsonl"}
-{"id": "GAP-F013-07-05", "type": "gap", "title": "Stranded queued attachments are dropped.", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F013-08-NOTBUILT", "type": "gap", "title": "Prompt history and prompt suggestions: not built on CLI, Chrome", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F013-08-PARTLY", "type": "gap", "title": "Prompt history and prompt suggestions: partly built on Web, Desktop", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F013-08-01", "type": "gap", "title": "Web and Desktop suggestions only show after searched or research turns because the default constant is false.", "path": "80-gaps/gaps.jsonl"}
@@ -17234,7 +17240,6 @@
 {"id": "GAP-F013-11-01", "type": "gap", "title": "Two different tool lists on Web: pill and queued label can disagree.", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F013-11-02", "type": "gap", "title": "Tool indicators have no per-chip remove control.", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F013-11-03", "type": "gap", "title": "CLI shows no skill, source or tool chips; Chrome shows no tool chips.", "path": "80-gaps/gaps.jsonl"}
-{"id": "GAP-F013-11-04", "type": "gap", "title": "Web Work mode and web search appear in the queued label but not in the pill.", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F013-12-NOTBUILT", "type": "gap", "title": "+ menu, output format, dictation and voice: not built on VS Code, Chrome", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F013-12-01", "type": "gap", "title": "Web and Desktop dictation and voice have no Local or own-key path, so they are unavailable there.", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F013-12-02", "type": "gap", "title": "Brief is out of date: VS Code has dictation.", "path": "80-gaps/gaps.jsonl"}
@@ -17248,8 +17253,7 @@
 {"id": "GAP-F013-13-04", "type": "gap", "title": "CLI queue merges all queued prompts into one message and has no Edit or Cancel per item.", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F013-13-05", "type": "gap", "title": "Mobile chat composer has no Steer on a queued message and no Queue/Steer setting.", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F013-13-06", "type": "gap", "title": "No side question outside the CLI.", "path": "80-gaps/gaps.jsonl"}
-{"id": "GAP-F013-13-07", "type": "gap", "title": "Web queued messages are lost on reload.", "path": "80-gaps/gaps.jsonl"}
-{"id": "GAP-F013-13-08", "type": "gap", "title": "No end-to-end test found for steer reaching the model at a step boundary.", "path": "80-gaps/gaps.jsonl"}
+{"id": "GAP-F013-13-07", "type": "gap", "title": "No end-to-end test found for steer reaching the model at a step boundary.", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F014-01-01", "type": "gap", "title": "Phone File card missing in Local mode", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F014-01-02", "type": "gap", "title": "No picture-metadata removal on Chrome and VS Code intake", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F014-01-03", "type": "gap", "title": "VS Code picker rejects PDF and Office", "path": "80-gaps/gaps.jsonl"}
@@ -17281,7 +17285,7 @@
 {"id": "GAP-F014-07-NOTBUILT", "type": "gap", "title": "Attach from the Library, a repository or a folder: not built on Mobile, CLI, VS Code, Chrome", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F014-07-01", "type": "gap", "title": "VS Code is marked done for repository and folder attach in the brief, but no such control or message exists in the code found.", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F014-07-02", "type": "gap", "title": "Folder attach in the CLI gives names only; the brief's 'use the files inside it' is met only by the model opening files itself.", "path": "80-gaps/gaps.jsonl"}
-{"id": "GAP-F014-07-03", "type": "gap", "title": "Library submenu in the plus menu cannot search; only the AGI Work popover can.", "path": "80-gaps/gaps.jsonl"}
+{"id": "GAP-F014-07-03", "type": "gap", "title": "Library submenu in the plus menu cannot search; only the @ menu can.", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F014-07-04", "type": "gap", "title": "Repository attach is missing on the phone and Chrome and not found in the desktop-specific code.", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F014-07-05", "type": "gap", "title": "A Library file on web is downloaded then uploaded again, with possible download-allowance cost.", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F014-08-NOTBUILT", "type": "gap", "title": "Cloud drives, audio and video: not built on Web, Desktop, Mobile, CLI, VS Code, Chrome", "path": "80-gaps/gaps.jsonl"}
@@ -17438,10 +17442,9 @@
 {"id": "GAP-F016-09-01", "type": "gap", "title": "Brief says CLI lacks queue and draft, but the CLI has queued_prompts and a parked draft.", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F016-09-02", "type": "gap", "title": "Brief says Chrome lacks queue and draft, but the side panel has both.", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F016-09-03", "type": "gap", "title": "Brief says VS Code lacks a draft, but the webview keeps per-thread drafts.", "path": "80-gaps/gaps.jsonl"}
-{"id": "GAP-F016-09-04", "type": "gap", "title": "Web queue is in memory only; reload loses queued messages.", "path": "80-gaps/gaps.jsonl"}
-{"id": "GAP-F016-09-05", "type": "gap", "title": "Only VS Code shows a per-message sending or failed caption in the transcript.", "path": "80-gaps/gaps.jsonl"}
-{"id": "GAP-F016-09-06", "type": "gap", "title": "Tauri desktop draft is one global value, not per conversation.", "path": "80-gaps/gaps.jsonl"}
-{"id": "GAP-F016-09-07", "type": "gap", "title": "Draft sync is off for on-device model chats, so those drafts do not follow the person across devices.", "path": "80-gaps/gaps.jsonl"}
+{"id": "GAP-F016-09-04", "type": "gap", "title": "Only VS Code shows a per-message sending or failed caption in the transcript.", "path": "80-gaps/gaps.jsonl"}
+{"id": "GAP-F016-09-05", "type": "gap", "title": "Tauri desktop draft is one global value, not per conversation.", "path": "80-gaps/gaps.jsonl"}
+{"id": "GAP-F016-09-06", "type": "gap", "title": "Draft sync is off for non-empty drafts in on-device model chats, so those drafts do not follow the person across devices.", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F016-10-NOTBUILT", "type": "gap", "title": "Voice and imported attribution: not built on Web, Desktop, Mobile, VS Code, Chrome", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F016-10-01", "type": "gap", "title": "The spoken marker is not saved with the message, so it vanishes after resume and never reaches other apps.", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F016-10-02", "type": "gap", "title": "No voice or imported marker in web, desktop, mobile, VS Code or Chrome.", "path": "80-gaps/gaps.jsonl"}
@@ -17494,7 +17497,6 @@
 {"id": "GAP-F017-08-04", "type": "gap", "title": "Web report cannot choose a category, add a note or confirm", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F017-08-05", "type": "gap", "title": "Local-mode mobile rating shows a thank-you toast but never leaves the device", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F017-08-06", "type": "gap", "title": "Brief cites chatParticipant.ts:618 for VS Code rating, but the feedback hook is at line 680", "path": "80-gaps/gaps.jsonl"}
-{"id": "GAP-F017-08-07", "type": "gap", "title": "Report not persisted as reported after reload on web", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F017-09-NOTBUILT", "type": "gap", "title": "Stopped, failed and refused answers: not built on Chrome", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F017-09-01", "type": "gap", "title": "VS Code does not mark a stopped answer", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F017-09-02", "type": "gap", "title": "Chrome has no refusal state", "path": "80-gaps/gaps.jsonl"}
@@ -17515,7 +17517,7 @@
 {"id": "GAP-F018-99-06", "type": "gap", "title": "Chrome extension lacks most controls", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F019-01-NOTBUILT", "type": "gap", "title": "Turn accepted, queued and preparing: not built on CLI", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F019-01-01", "type": "gap", "title": "Brief says CLI has no queued status but the code shows a count in the hint.", "path": "80-gaps/gaps.jsonl"}
-{"id": "GAP-F019-01-02", "type": "gap", "title": "Queue is lost on restart and the person is not told.", "path": "80-gaps/gaps.jsonl"}
+{"id": "GAP-F019-01-02", "type": "gap", "title": "On mobile, queued rows are lost on an app restart; only their words come back, in the message box, and the person is not told.", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F019-01-03", "type": "gap", "title": "Preparing label does not say what is being prepared.", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F019-01-04", "type": "gap", "title": "VS Code has no visible waiting word.", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F019-01-05", "type": "gap", "title": "Brief: mobile queued state is the offline queue marker only.", "path": "80-gaps/gaps.jsonl"}
@@ -19811,7 +19813,7 @@
 {"id": "GAP-F055-08-NOTBUILT", "type": "gap", "title": "Tool permissions and write approval: not built on CLI", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F055-08-01", "type": "gap", "title": "No single read-only control; the brief expects a connector-level read-only mode.", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F055-08-02", "type": "gap", "title": "CLI has no read-only grouping or read-only mode.", "path": "80-gaps/gaps.jsonl"}
-{"id": "GAP-F055-08-03", "type": "gap", "title": "Mobile has no group controls, no reset-all and no confirmation on reset; label differs (Block).", "path": "80-gaps/gaps.jsonl"}
+{"id": "GAP-F055-08-03", "type": "gap", "title": "Mobile has no reset-all, and a reset of one tool does not ask first.", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F055-08-04", "type": "gap", "title": "Classification of read tools depends on static metadata, so unknown connector tools appear as write tools.", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F055-08-05", "type": "gap", "title": "Brief and draft line citations for the mobile settings (98, 481) and CLI policy (327, 350) do not match the behaviour described.", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F055-09-NOTBUILT", "type": "gap", "title": "Folder or repository limits: not built on Mobile, CLI", "path": "80-gaps/gaps.jsonl"}
@@ -20074,17 +20076,13 @@
 {"id": "GAP-F059-10-05", "type": "gap", "title": "Hold limits differ (10 minutes versus 15) and are not shown on Desktop", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F060-01-NOTBUILT", "type": "gap", "title": "Start a task from a goal: not built on CLI, VS Code, Chrome", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F060-01-PARTLY", "type": "gap", "title": "Start a task from a goal: partly built on Chrome", "path": "80-gaps/gaps.jsonl"}
-{"id": "GAP-F060-01-01", "type": "gap", "title": "Mobile New task sheet skips plan review while web, desktop and Chrome always review.", "path": "80-gaps/gaps.jsonl"}
-{"id": "GAP-F060-01-02", "type": "gap", "title": "Chrome sends only the goal.", "path": "80-gaps/gaps.jsonl"}
-{"id": "GAP-F060-01-03", "type": "gap", "title": "No Work start on CLI terminal UI or VS Code.", "path": "80-gaps/gaps.jsonl"}
-{"id": "GAP-F060-01-04", "type": "gap", "title": "Run title rule not shared: mobile cuts the goal to 60 characters, web title source not traced, run row has no title.", "path": "80-gaps/gaps.jsonl"}
-{"id": "GAP-F060-01-05", "type": "gap", "title": "Brief line references drifted (many cited lines no longer match the code), so the brief cannot be used as a code map.", "path": "80-gaps/gaps.jsonl"}
-{"id": "GAP-F060-02-NOTBUILT", "type": "gap", "title": "Choose sources, tools, place, model and effort: not built on Web, CLI, VS Code, Chrome", "path": "80-gaps/gaps.jsonl"}
+{"id": "GAP-F060-01-01", "type": "gap", "title": "No Cloud task start from the CLI terminal UI or VS Code.", "path": "80-gaps/gaps.jsonl"}
+{"id": "GAP-F060-01-02", "type": "gap", "title": "Run title rule not shared: mobile cuts the goal to 60 characters, web title source not traced, run row has no title.", "path": "80-gaps/gaps.jsonl"}
+{"id": "GAP-F060-02-NOTBUILT", "type": "gap", "title": "Choose sources, tools, place, model and effort: not built on Web, Mobile, CLI, VS Code, Chrome", "path": "80-gaps/gaps.jsonl"}
+{"id": "GAP-F060-02-PARTLY", "type": "gap", "title": "Choose sources, tools, place, model and effort: partly built on Web, Desktop", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F060-02-01", "type": "gap", "title": "No whole-task place choice: web has none, mobile none, CLI and VS Code none; desktop has a per-device-step toggle.", "path": "80-gaps/gaps.jsonl"}
-{"id": "GAP-F060-02-02", "type": "gap", "title": "Mobile has no tool selection and no effort; Chrome has no tool selection or place.", "path": "80-gaps/gaps.jsonl"}
-{"id": "GAP-F060-02-03", "type": "gap", "title": "Effort is not recorded on the run.", "path": "80-gaps/gaps.jsonl"}
-{"id": "GAP-F060-02-04", "type": "gap", "title": "The brief marks CLI and VS Code done for sources, tools, model and effort, but those controls belong to the local agent, not to an AGI Work run.", "path": "80-gaps/gaps.jsonl"}
-{"id": "GAP-F060-02-05", "type": "gap", "title": "Brief evidence for place uses windowPolicy.ts, which is not a place control.", "path": "80-gaps/gaps.jsonl"}
+{"id": "GAP-F060-02-02", "type": "gap", "title": "Effort is not recorded on the run.", "path": "80-gaps/gaps.jsonl"}
+{"id": "GAP-F060-02-03", "type": "gap", "title": "Brief evidence for place uses windowPolicy.ts, which is not a place control.", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F060-03-NOTBUILT", "type": "gap", "title": "Spend, time and completion limits: not built on Web, Desktop, Mobile, CLI, VS Code, Chrome", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F060-03-01", "type": "gap", "title": "No person-set spend cap, time budget or completion condition for Cloud Work.", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F060-03-02", "type": "gap", "title": "CLI cap is per turn on the local agent, while the brief wants a per-task cap on any task; flag help says session.", "path": "80-gaps/gaps.jsonl"}
@@ -20092,11 +20090,10 @@
 {"id": "GAP-F060-03-04", "type": "gap", "title": "Plan steps are marked completed at the end of a turn regardless of outcome.", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F060-03-05", "type": "gap", "title": "VS Code is listed as missing in the brief and the code agrees; CLI status in the brief is correct only for the local agent.", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F060-04-NOTBUILT", "type": "gap", "title": "Review the plan before it acts: not built on VS Code", "path": "80-gaps/gaps.jsonl"}
+{"id": "GAP-F060-04-PARTLY", "type": "gap", "title": "Review the plan before it acts: partly built on Chrome", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F060-04-01", "type": "gap", "title": "Cancel and review are client-side; the server has no record of a rejected plan.", "path": "80-gaps/gaps.jsonl"}
-{"id": "GAP-F060-04-02", "type": "gap", "title": "Mobile New task sheet skips review.", "path": "80-gaps/gaps.jsonl"}
-{"id": "GAP-F060-04-03", "type": "gap", "title": "Brief says VS Code and the CLI are done; neither terminal UI nor VS Code shows a plan review.", "path": "80-gaps/gaps.jsonl"}
-{"id": "GAP-F060-04-04", "type": "gap", "title": "Durable plan tables not used for steps or edits.", "path": "80-gaps/gaps.jsonl"}
-{"id": "GAP-F060-04-05", "type": "gap", "title": "The review flag is sent for every Work message, even follow-ups in a running Work chat.", "path": "80-gaps/gaps.jsonl"}
+{"id": "GAP-F060-04-02", "type": "gap", "title": "Brief says VS Code and the CLI are done; neither terminal UI nor VS Code shows a plan review.", "path": "80-gaps/gaps.jsonl"}
+{"id": "GAP-F060-04-03", "type": "gap", "title": "Durable plan tables not used for steps or edits.", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F060-05-NOTBUILT", "type": "gap", "title": "Follow progress: not built on Web, Desktop, Mobile, CLI, VS Code, Chrome", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F060-05-PARTLY", "type": "gap", "title": "Follow progress: partly built on Chrome", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F060-05-01", "type": "gap", "title": "Dependency display and storage are not connected.", "path": "80-gaps/gaps.jsonl"}
@@ -20230,7 +20227,7 @@
 {"id": "GAP-F062-04-03", "type": "gap", "title": "CLI has no Cloud run overview.", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F062-04-04", "type": "gap", "title": "VS Code lists only 25 runs and likely hides finished groups.", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F062-04-05", "type": "gap", "title": "Desktop Tauri cannot archive.", "path": "80-gaps/gaps.jsonl"}
-{"id": "GAP-F062-04-06", "type": "gap", "title": "Overview covers AGI Work runs only; chat and Local sessions are not shown.", "path": "80-gaps/gaps.jsonl"}
+{"id": "GAP-F062-04-06", "type": "gap", "title": "Overview covers task runs only; chat and Local sessions are not shown.", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F062-05-NOTBUILT", "type": "gap", "title": "Workspace sharing indicator: not built on Web, Desktop, Mobile, CLI, VS Code, Chrome", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F062-05-01", "type": "gap", "title": "No shared or isolated workspace label on any app.", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F062-05-02", "type": "gap", "title": "The CLI has no isolated child mode.", "path": "80-gaps/gaps.jsonl"}
@@ -20321,13 +20318,12 @@
 {"id": "GAP-F063-07-NOTBUILT", "type": "gap", "title": "Pause, resume, edit, delete, share: not built on Web, Desktop, Mobile, CLI, VS Code, Chrome", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F063-07-01", "type": "gap", "title": "Pause until a chosen date is not built.", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F063-07-02", "type": "gap", "title": "Duplicate routine is not built.", "path": "80-gaps/gaps.jsonl"}
-{"id": "GAP-F063-07-03", "type": "gap", "title": "A share link cannot be revoked after its routine is deleted: delete sets the share's task_id to null and only keeps the share, while unshare matches on task_id, and no other revoke route was found.", "path": "80-gaps/gaps.jsonl"}
-{"id": "GAP-F063-07-04", "type": "gap", "title": "The delete dialog says the delete is permanent, but offers no recovery; AGENTS section 9 requires a user's data to go to a recoverable place unless the user explicitly names the loss. The dialog does name it.", "path": "80-gaps/gaps.jsonl"}
-{"id": "GAP-F063-07-05", "type": "gap", "title": "The internal Tauri desktop delete uses window.confirm, not the shared confirm dialog, and does not mention event triggers.", "path": "80-gaps/gaps.jsonl"}
-{"id": "GAP-F063-07-06", "type": "gap", "title": "Share is Web and Tauri desktop only; the Electron Local routines, Mobile, CLI, VS Code and Chrome have no share.", "path": "80-gaps/gaps.jsonl"}
-{"id": "GAP-F063-07-07", "type": "gap", "title": "Edit coverage is uneven: none on VS Code and Local routines; Chrome edits three fields; CLI cannot edit caps, notifications, retries or missed-run policy.", "path": "80-gaps/gaps.jsonl"}
-{"id": "GAP-F063-07-08", "type": "gap", "title": "The brief's S63.26 and S63.27 statuses disagree with the code for CLI edit and Chrome edit (code has them).", "path": "80-gaps/gaps.jsonl"}
-{"id": "GAP-F063-07-09", "type": "gap", "title": "Delete is allowed while a run waits for approval.", "path": "80-gaps/gaps.jsonl"}
+{"id": "GAP-F063-07-03", "type": "gap", "title": "The delete dialog says the delete is permanent, but offers no recovery; AGENTS section 9 requires a user's data to go to a recoverable place unless the user explicitly names the loss. The dialog does name it.", "path": "80-gaps/gaps.jsonl"}
+{"id": "GAP-F063-07-04", "type": "gap", "title": "The internal Tauri desktop delete uses window.confirm, not the shared confirm dialog, and does not mention event triggers.", "path": "80-gaps/gaps.jsonl"}
+{"id": "GAP-F063-07-05", "type": "gap", "title": "Share is Web and Tauri desktop only; the Electron Local routines, Mobile, CLI, VS Code and Chrome have no share.", "path": "80-gaps/gaps.jsonl"}
+{"id": "GAP-F063-07-06", "type": "gap", "title": "Edit coverage is uneven: none on VS Code and Local routines; Chrome edits three fields; CLI cannot edit caps, notifications, retries or missed-run policy.", "path": "80-gaps/gaps.jsonl"}
+{"id": "GAP-F063-07-07", "type": "gap", "title": "The brief's S63.26 and S63.27 statuses disagree with the code for CLI edit and Chrome edit (code has them).", "path": "80-gaps/gaps.jsonl"}
+{"id": "GAP-F063-07-08", "type": "gap", "title": "Delete is allowed while a run waits for approval.", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F063-08-NOTBUILT", "type": "gap", "title": "Cost and safety controls: caps, notifications, approvals: not built on Mobile, CLI, Chrome", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F063-08-01", "type": "gap", "title": "Credit Cap exists on the Web form only.", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F063-08-02", "type": "gap", "title": "The brief says Desktop has caps; the internal Tauri form has only Maximum executions, and the Electron Desktop shows the Web form.", "path": "80-gaps/gaps.jsonl"}
@@ -20652,9 +20648,8 @@
 {"id": "GAP-F068-11-03", "type": "gap", "title": "Brief says VS Code export is missing; code has it (Markdown only, no JSON).", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F068-11-04", "type": "gap", "title": "Brief cites tui_app.rs:3887 and registry.rs:375 which are unrelated code; real locations differ.", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F068-11-05", "type": "gap", "title": "No secret redaction found in the exported text.", "path": "80-gaps/gaps.jsonl"}
-{"id": "GAP-F069-01-01", "type": "gap", "title": "No visible reason when Work is hidden.", "path": "80-gaps/gaps.jsonl"}
-{"id": "GAP-F069-01-02", "type": "gap", "title": "Failure paths of a failed send were not traced.", "path": "80-gaps/gaps.jsonl"}
-{"id": "GAP-F069-01-03", "type": "gap", "title": "Status of Work on desktop, mobile, CLI, VS Code and Chrome is not in the brief.", "path": "80-gaps/gaps.jsonl"}
+{"id": "GAP-F069-01-01", "type": "gap", "title": "Failure paths of a failed send were not traced.", "path": "80-gaps/gaps.jsonl"}
+{"id": "GAP-F069-01-02", "type": "gap", "title": "Status of Work on desktop, mobile, CLI, VS Code and Chrome is not in the brief.", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F069-02-01", "type": "gap", "title": "Two separate drawer implementations (shell and chat page) with different close and scroll behaviour.", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F069-02-02", "type": "gap", "title": "The draft named WebAppShell as the chat shell; the chat page does not use it.", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F069-03-01", "type": "gap", "title": "No live cross-tab message sync; the brief calls multi-tab not applicable but the code refreshes on focus.", "path": "80-gaps/gaps.jsonl"}
@@ -20745,7 +20740,7 @@
 {"id": "GAP-F071-01-02", "type": "gap", "title": "No hinge or fold-state handling.", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F071-01-03", "type": "gap", "title": "Brief names 768 and 1024 as the tablet switch, but the permanent drawer starts at 1000 points.", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F071-02-01", "type": "gap", "title": "Only one queued follow-up is released per finished reply.", "path": "80-gaps/gaps.jsonl"}
-{"id": "GAP-F071-02-02", "type": "gap", "title": "Queued follow-ups are held in memory; behaviour after the app is killed is not shown.", "path": "80-gaps/gaps.jsonl"}
+{"id": "GAP-F071-02-02", "type": "gap", "title": "Queued follow-ups come back as text in the message box, not as queued rows, after the app is killed.", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F071-02-03", "type": "gap", "title": "The draft's cited line for the empty-send rule (1525) was wrong; the rule is at line 865.", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F071-03-01", "type": "gap", "title": "No Share or Rate button in the tap row, although S71.04 lists them.", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F071-03-02", "type": "gap", "title": "Message delete is permanent with no Recently deleted step.", "path": "80-gaps/gaps.jsonl"}
@@ -20764,7 +20759,7 @@
 {"id": "GAP-F071-06-04", "type": "gap", "title": "No live run of delivery is recorded here.", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F071-07-01", "type": "gap", "title": "No answer from the notification; the brief allows 'notification reply or quick answer field' and only the in-app field exists.", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F071-07-02", "type": "gap", "title": "Remote coding review and remote approval are off; the brief status says 'mobile done'.", "path": "80-gaps/gaps.jsonl"}
-{"id": "GAP-F071-07-03", "type": "gap", "title": "The drawer entry and New task depend on a capability list; a user without it sees an empty screen or no entry with no explanation.", "path": "80-gaps/gaps.jsonl"}
+{"id": "GAP-F071-07-03", "type": "gap", "title": "The drawer entry and New chat on the Tasks screen depend on a capability list; a user without it sees an empty screen or no entry with no explanation.", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F071-07-04", "type": "gap", "title": "Where a notification with several pending approvals leads is not established.", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F071-08-NOTBUILT", "type": "gap", "title": "Home screen, lock screen and OS shortcuts: not built on Mobile", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F071-08-PARTLY", "type": "gap", "title": "Home screen, lock screen and OS shortcuts: partly built on Mobile", "path": "80-gaps/gaps.jsonl"}
@@ -20839,7 +20834,7 @@
 {"id": "GAP-F072-09-03", "type": "gap", "title": "No end-to-end test that plain mode starts the line REPL.", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F072-09-04", "type": "gap", "title": "No evidence a real screen reader was used to verify the mode.", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F072-10-01", "type": "gap", "title": "Headless runs in an untrusted folder fail instead of using global-only config.", "path": "80-gaps/gaps.jsonl"}
-{"id": "GAP-F072-10-02", "type": "gap", "title": "Copy in errors.rs describes a vendor sign-in for openai and anthropic that the code does not offer.", "path": "80-gaps/gaps.jsonl"}
+{"id": "GAP-F072-10-02", "type": "gap", "title": "A code comment in errors.rs describes a vendor sign-in for openai and anthropic that the code does not offer.", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F072-10-03", "type": "gap", "title": "The brief and draft cite /config as showing effective settings; `/config` is documented but the exact display of managed overrides was not traced.", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F072-10-04", "type": "gap", "title": "No browser-less alternative to device sign-in other than AGIWORKFORCE_JWT.", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F072-11-PARTLY", "type": "gap", "title": "Install, update, diagnostics and shell completion: partly built on CLI", "path": "80-gaps/gaps.jsonl"}
@@ -21270,7 +21265,6 @@
 {"id": "GAP-F084-01-02", "type": "gap", "title": "CLI picker and /theme save only to the project folder, so another folder starts on Dark again.", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F084-01-03", "type": "gap", "title": "Chrome theme is not synced to the account.", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F084-01-04", "type": "gap", "title": "The Web repair sends invalid values to dark while the default is System; Chrome repairs to System.", "path": "80-gaps/gaps.jsonl"}
-{"id": "GAP-F084-01-05", "type": "gap", "title": "No retry queue when offline; only manual Retry.", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F084-02-NOTBUILT", "type": "gap", "title": "Accent colour: not built on CLI, VS Code, Chrome", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F084-02-01", "type": "gap", "title": "Web default 'amber' becomes Neutral on Mobile and Mobile's five extra colours are ignored on Web.", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F084-02-02", "type": "gap", "title": "No accent on CLI, VS Code or Chrome.", "path": "80-gaps/gaps.jsonl"}
@@ -21468,8 +21462,7 @@
 {"id": "GAP-F087-03-NOTBUILT", "type": "gap", "title": "Roles, custom roles and groups: not built on CLI", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F087-03-01", "type": "gap", "title": "Mobile has no custom role or group management.", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F087-03-02", "type": "gap", "title": "CLI has none.", "path": "80-gaps/gaps.jsonl"}
-{"id": "GAP-F087-03-03", "type": "gap", "title": "Empty and failure states for groups not confirmed.", "path": "80-gaps/gaps.jsonl"}
-{"id": "GAP-F087-03-04", "type": "gap", "title": "The brief names 'sync groups'; sync is only through the SCIM endpoint, with no console sync button found.", "path": "80-gaps/gaps.jsonl"}
+{"id": "GAP-F087-03-03", "type": "gap", "title": "The brief names 'sync groups'; sync is only through the SCIM endpoint, with no console sync button found.", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F087-04-NOTBUILT", "type": "gap", "title": "Sign-in, domains and directory sync: not built on CLI", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F087-04-01", "type": "gap", "title": "Requiring SSO is not available.", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F087-04-02", "type": "gap", "title": "Sign-in routing by domain not read in repository code; relies on outside service.", "path": "80-gaps/gaps.jsonl"}
@@ -21975,10 +21968,10 @@
 {"id": "GAP-F096-10-06", "type": "gap", "title": "No other app was found with templates or brands.", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F097-99-01", "type": "gap", "title": "No server post-processing, transcoding, thumbnails or contact sheets", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F097-99-02", "type": "gap", "title": "No likeness or voice-consent store", "path": "80-gaps/gaps.jsonl"}
-{"id": "GAP-F097-99-03", "type": "gap", "title": "No hand-off from a voice request to a durable AGI Work task", "path": "80-gaps/gaps.jsonl"}
+{"id": "GAP-F097-99-03", "type": "gap", "title": "No hand-off from a voice request to a durable multi-step task", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F097-99-04", "type": "gap", "title": "Barge-in behaviour unverified; no client code found that stops playback", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F097-99-05", "type": "gap", "title": "Camera frames toggle exists but no sender found and no caller passes the handler", "path": "80-gaps/gaps.jsonl"}
-{"id": "GAP-F097-99-06", "type": "gap", "title": "Speech output is not marked as AI-generated and the compliance table says no audio route exists", "path": "80-gaps/gaps.jsonl"}
+{"id": "GAP-F097-99-06", "type": "gap", "title": "Speech output (read aloud and voice mode) carries no mark that it is made with AI; the product says so in its AI Act page.", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F097-99-07", "type": "gap", "title": "Video generation present only on web and API; other apps absent", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F097-99-08", "type": "gap", "title": "Audio overview and music generation do not exist", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F098-01-01", "type": "gap", "title": "Second account of a service cannot be created: no code passes an account key into the pending record or the grant write.", "path": "80-gaps/gaps.jsonl"}
@@ -22654,7 +22647,7 @@
 {"id": "GAP-F110-12-05", "type": "gap", "title": "Chrome status unverified.", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-AREA013-LW06", "type": "gap", "title": "Chrome Enter handling sends on any Enter without Shift; there is no way to choose a different send key, and long text and code paste are not handled.", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-AREA013-LW07", "type": "gap", "title": "Follow-up suggestions are built but disabled by a hardcoded false default, so no user sees them.", "path": "80-gaps/gaps.jsonl"}
-{"id": "GAP-AREA013-LW08", "type": "gap", "title": "Queued messages with attachments cannot be steered, and queued attachments are dropped when you switch chat, so those messages can be lost in part (the user is told).", "path": "80-gaps/gaps.jsonl"}
+{"id": "GAP-AREA013-LW08", "type": "gap", "title": "Queued messages with attachments cannot be steered, and a reload drops their attachments; the row names the files to attach again.", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-AREA063-LW07", "type": "gap", "title": "Delete is a hard delete with no Trash step, while the repo rule says removals go to Trash first. The web asks first, but nothing can restore it.", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-AREA063-LW08", "type": "gap", "title": "Cron expression via CLI is sent as recurrence 'custom'; the CLI can only make cron schedules, not once or daily.", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-AREA063-LW09", "type": "gap", "title": "A manual run is cut at 40 seconds inside the request (timeoutMs 40000, maxDuration 60), so long routines end as timeouts when run now.", "path": "80-gaps/gaps.jsonl"}
@@ -23420,7 +23413,7 @@
 {"id": "GAP-CAP-coding-workflows-23", "type": "gap", "title": "Parallel sessions and worktrees: No worktree picker on web, desktop, mobile or VS Code.", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-CAP-coding-workflows-25", "type": "gap", "title": "Scheduled and event-triggered coding routines: Partial (WP154).", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-CAP-coding-workflows-26", "type": "gap", "title": "Coordinated projects of many coding threads: Missing (W195).", "path": "80-gaps/gaps.jsonl"}
-{"id": "GAP-CAP-coding-workflows-27", "type": "gap", "title": "Shared limits and billing between chat and coding tools: A person saw a usage meter on the Free Upgrade page, against the Free-usage rule (W-18 minor defect). The Basic card omits Code while Code says it is included from Basic.", "path": "80-gaps/gaps.jsonl"}
+{"id": "GAP-CAP-coding-workflows-27", "type": "gap", "title": "Shared limits and billing between chat and coding tools: A person saw a usage meter on the Free Upgrade page, against the Free-usage rule (W-18 minor defect).", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-CAP-coding-workflows-28", "type": "gap", "title": "Coding in CI with an action: Not searched.", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-CAP-scheduled-tasks-01", "type": "gap", "title": "One-time scheduled task: CLI and Chrome cannot create a one-time schedule in the ledger. A completed one-time task also shows a Paused label (seen defect).", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-CAP-scheduled-tasks-02", "type": "gap", "title": "Recurring schedule with presets: Mobile offers only once, daily, weekly, monthly. Checks run every 15 minutes, so a run may start late.", "path": "80-gaps/gaps.jsonl"}
@@ -23442,7 +23435,7 @@
 {"id": "GAP-CAP-scheduled-tasks-19", "type": "gap", "title": "Task result notifications: Mobile channel choice partial; per-task setting vs account-wide setting is inconsistent with owner decision.", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-CAP-scheduled-tasks-20", "type": "gap", "title": "Approval pauses for unattended runs: Always-allow tool rules in scheduled runs only partial (WP313); connection-expiry repair flow (S63.35) missing.", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-CAP-scheduled-tasks-21", "type": "gap", "title": "Per-task model, sources, connectors and agent: Repository selection missing; Mobile cannot choose sources, connectors or agent; Cloud runs return text only, without research or media.", "path": "80-gaps/gaps.jsonl"}
-{"id": "GAP-CAP-scheduled-tasks-22", "type": "gap", "title": "Plan limits and run caps: Mobile does not show or enforce the cap; Free's Basic card does not list scheduled tasks.", "path": "80-gaps/gaps.jsonl"}
+{"id": "GAP-CAP-scheduled-tasks-22", "type": "gap", "title": "Plan limits and run caps: Mobile does not show or enforce the cap.", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-CAP-scheduled-tasks-23", "type": "gap", "title": "Budget caps and deferred runs after allowance reset: No deferred execution; Mobile and CLI no budget control.", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-CAP-scheduled-tasks-24", "type": "gap", "title": "Share a task by link: Mobile cannot share.", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-CAP-scheduled-tasks-25", "type": "gap", "title": "Team and workspace tasks with admin controls: Rows disagree on team tasks; desktop lacks admin switch for local scheduled tasks (D148).", "path": "80-gaps/gaps.jsonl"}
@@ -23503,7 +23496,7 @@
 {"id": "GAP-CAP-sharing-and-collaboration-22", "type": "gap", "title": "Live whiteboard with follow mode: Feature absent.", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-CAP-sharing-and-collaboration-23", "type": "gap", "title": "Teams and shared Spaces: No team object, no Space or Page.", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-CAP-sharing-and-collaboration-24", "type": "gap", "title": "Hosted sites: audience, outside viewers, editors: No site editor role, no owner transfer. Public gallery missing on mobile.", "path": "80-gaps/gaps.jsonl"}
-{"id": "GAP-CAP-sharing-and-collaboration-25", "type": "gap", "title": "Share a scheduled task: Audit web-D P1: deleting a shared schedule leaves its link working and the owner cannot revoke it. Mobile cannot share.", "path": "80-gaps/gaps.jsonl"}
+{"id": "GAP-CAP-sharing-and-collaboration-25", "type": "gap", "title": "Share a scheduled task: Mobile cannot share.", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-CAP-sharing-and-collaboration-26", "type": "gap", "title": "Share agents, plugins and skills: No named-person or group sharing; no review queue.", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-CAP-sharing-and-collaboration-27", "type": "gap", "title": "Share a coding session as a read-only snapshot: CLI cannot create. No require-repo-access or hide-name switches (W335). No session link in commits.", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-CAP-sharing-and-collaboration-28", "type": "gap", "title": "Group chats and mentions of people: No people mentions, no group chat.", "path": "80-gaps/gaps.jsonl"}
@@ -23594,10 +23587,10 @@
 {"id": "GAP-CAP-privacy-and-data-controls-32", "type": "gap", "title": "Admin audit log and compliance export: No content-level API; CLI writes no audit export.", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-CAP-privacy-and-data-controls-33", "type": "gap", "title": "Browser and computer agent data handling: No private browser session (S41.13 missing); no cookie clearing.", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-CAP-privacy-and-data-controls-34", "type": "gap", "title": "Secret and payment-data protection: No user policy; no card-data warning found.", "path": "80-gaps/gaps.jsonl"}
-{"id": "GAP-CAP-subscriptions-and-plans-01", "type": "gap", "title": "Free plan with limited usage: Two seen defects: Free upgrade page shows a usage meter against the owner decision (W-16, W-18). Known flaw: Free allowance is above Basic in some windows (audit/registers/known-flaws.md PLAN-PAID-ALLOWANCES-BELOW-FREE-01).", "path": "80-gaps/gaps.jsonl"}
+{"id": "GAP-CAP-subscriptions-and-plans-01", "type": "gap", "title": "Free plan with limited usage: Two seen defects: Free upgrade page shows a usage meter against the owner decision (W-16, W-18).", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-CAP-subscriptions-and-plans-02", "type": "gap", "title": "Individual paid plan ladder: No equivalent of ChatGPT's $500 tier (W26). Whether to add one is an owner choice.", "path": "80-gaps/gaps.jsonl"}
-{"id": "GAP-CAP-subscriptions-and-plans-03", "type": "gap", "title": "Annual billing for individual plans: No yearly price for Basic, Premium, Max or Ultra.", "path": "80-gaps/gaps.jsonl"}
-{"id": "GAP-CAP-subscriptions-and-plans-04", "type": "gap", "title": "Plan comparison and plan-gated feature explanations: Seen defect: Basic plan card 'What changes' omits scheduled tasks (W-16). Mobile list partial (MP9). Chrome unverified.", "path": "80-gaps/gaps.jsonl"}
+{"id": "GAP-CAP-subscriptions-and-plans-03", "type": "gap", "title": "Annual billing for individual plans: No yearly price for Premium, Max or Ultra.", "path": "80-gaps/gaps.jsonl"}
+{"id": "GAP-CAP-subscriptions-and-plans-04", "type": "gap", "title": "Plan comparison and plan-gated feature explanations: Mobile list partial (MP9). Chrome unverified.", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-CAP-subscriptions-and-plans-05", "type": "gap", "title": "Buying or upgrading a paid plan: By decision, no live paid purchase. Checkout never run against a real sale; paid-launch gate evidence not accepted yet.", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-CAP-subscriptions-and-plans-06", "type": "gap", "title": "Mid-cycle upgrade with proration: None known beyond the purchase gate.", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-CAP-subscriptions-and-plans-07", "type": "gap", "title": "Downgrade at end of period: Doc and ledger disagree on whether downgrade is a built path; needs a live test.", "path": "80-gaps/gaps.jsonl"}
@@ -23700,7 +23693,7 @@
 {"id": "GAP-CAP-account-and-sign-in-20", "type": "gap", "title": "Change email, name and profile: No username (W16).", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-CAP-account-and-sign-in-21", "type": "gap", "title": "Account recovery, compromised account and bans: Compromise route is dead code; data export not reachable when suspended.", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-CAP-account-and-sign-in-22", "type": "gap", "title": "Use without an account: Desktop local chat without sign-in marked missing in ledger S3.37; web guest chat off. Owner has not decided on web guest chat.", "path": "80-gaps/gaps.jsonl"}
-{"id": "GAP-CAP-account-and-sign-in-23", "type": "gap", "title": "Terminal and editor sign-in (browser, device code, headless): Free and Basic accounts cannot use the CLI Cloud (CP5), matching Claude Code and not Codex.", "path": "80-gaps/gaps.jsonl"}
+{"id": "GAP-CAP-account-and-sign-in-23", "type": "gap", "title": "Terminal and editor sign-in (browser, device code, headless): Free accounts cannot use the CLI Cloud (CP5), matching Claude Code and not Codex.", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-CAP-account-and-sign-in-24", "type": "gap", "title": "Credentials for automation (tokens, API keys, storage): No one-command long-lived token; no in-memory or file choice; no admin limit on key creation.", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-CAP-account-and-sign-in-25", "type": "gap", "title": "Use the assistant account to sign in elsewhere: Not built.", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-CAP-account-and-sign-in-26", "type": "gap", "title": "Linked sign-in methods, security history and device lock: Same-email merge on web unverified (WP11); security notices missing on CLI, VS Code and Chrome.", "path": "80-gaps/gaps.jsonl"}
@@ -24644,7 +24637,7 @@
 {"id": "DEF-003", "type": "gap", "title": "Image job status, retry and cancel share the 10-a-minute image generation limit, so a phone polling a job every 2 seconds is refused after about 20 seconds.", "path": "80-gaps/gaps.jsonl"}
 {"id": "DEF-004", "type": "gap", "title": "Live voice minutes are enforced only by the browser: the server never ends the provider session, and billing stops at the client's close call or last check-in.", "path": "80-gaps/gaps.jsonl"}
 {"id": "DEF-005", "type": "gap", "title": "A workspace member cannot chat inside a project shared with them: chat creation and turn context only accept projects the caller owns.", "path": "80-gaps/gaps.jsonl"}
-{"id": "DEF-006", "type": "gap", "title": "Deleting a shared schedule leaves its public link working, and the owner can no longer revoke it from anywhere.", "path": "80-gaps/gaps.jsonl"}
+{"id": "DEF-006", "type": "gap", "title": "Deleting a shared schedule leaves its public link working, and the owner can no longer revoke it from anywhere. Fixed in code on 2026-11-24 (9ce3cce9a7): deleteSchedule revokes the share in the same transaction.", "path": "80-gaps/gaps.jsonl"}
 {"id": "DEF-007", "type": "gap", "title": "The Slack link page never shows which Slack user is being linked, so a forwarded link binds the victim's account to someone else's Slack identity.", "path": "80-gaps/gaps.jsonl"}
 {"id": "DEF-008", "type": "gap", "title": "Every scheduled run, Run now and approval resume is killed after 40 seconds, and later cron waves get even less.", "path": "80-gaps/gaps.jsonl"}
 {"id": "DEF-009", "type": "gap", "title": "The never-complete-a-purchase rule only fires for an English label on a button-role element, so Enter in a checkout field submits the order and a link-styled Place order only asks.", "path": "80-gaps/gaps.jsonl"}

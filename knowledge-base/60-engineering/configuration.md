@@ -63,7 +63,8 @@ A name starting NEXT_PUBLIC_, VITE_ or EXPO_PUBLIC_ is compiled into client code
 | VITE_CLERK_PUBLISHABLE_KEY (desktop) | Native in-app sign-in; without it desktop falls back to browser device authorization [code] (apps/desktop/.env.example) |
 | EXPO_PUBLIC_CLERK_PUBLISHABLE_KEY, EXPO_PUBLIC_AGI_AUTH_PROVIDERS (mobile) | Must be a live key for preview/production; providers list for signup buttons [code] (apps/mobile/.env.example) |
 | CLERK_PUBLISHABLE_KEY, CLERK_FRONTEND_API, CLERK_SYNC_HOST (Chrome) | Clerk extension setup; same Clerk instance as web [code] (apps/extension/.env.example) |
-| AGIWORKFORCE_JWT, AGI_AUTH_BASE, AGIWORKFORCE_NO_KEYRING (CLI) | Account token override, device-code login base (needs /api), store credentials in file not OS keyring [code] (apps/cli/.env.example) |
+| AGIWORKFORCE_API_BASE, AGI_AUTH_BASE (CLI) | The AGI deployment a run uses, sign-in included; and a separate sign-in base (ends in /api). Each must be https on agiworkforce.com or a subdomain, or a server on this computer, which may use http. `agi login` stops at any other address and never signs in elsewhere [code] (apps/cli/.env.example; apps/cli/src/app_server/account.rs sign_in_base) |
+| AGIWORKFORCE_JWT, AGIWORKFORCE_NO_KEYRING (CLI) | Account token override; store credentials in a file, not the OS keyring [code] (apps/cli/.env.example) |
 
 ### Database
 | Name | Purpose |
@@ -213,7 +214,7 @@ Web tests must run through apps/web's own Vitest (AGENTS.md section 12). This pr
 - **Development runtimes cannot reach a non-loopback database** unless AGI_ALLOW_REMOTE_DATABASE equals the sentence the refusal prints [code] (apps/web/.env.example:78-83).
 - **OAuth callback isolation:** development must redirect to loopback; deployed must use https and the same host as NEXT_PUBLIC_APP_URL [code] (validate-env.ts:1846-1905).
 - **Sandbox origins must differ from the app origin.** NEXT_PUBLIC_SANDBOX_ORIGIN equal to the app URL is rejected. Unset in production is drift in env-doctor [code] (apps/web/.env.example:524-531 region; env-doctor.mjs web required list).
-- **WORKFLOW_NODE_HTTP=1 is required** wherever durable turns run, or on Node 24 no durable step runs and AGI Work silently falls back to the inline turn [code] (apps/web/.env.example:57 of the workflow comment; env-doctor.mjs web required lists).
+- **WORKFLOW_NODE_HTTP=1 is required** wherever durable turns run, or on Node 24 no durable step runs and a multi-step task silently falls back to the inline turn [code] (apps/web/.env.example:57 of the workflow comment; env-doctor.mjs web required lists).
 - **Mobile:** APP_ENV and EXPO_PUBLIC_APP_ENV must be equal; production APP_ENV must be production; the Clerk key must be pk_live_ in production [code] (env-doctor.mjs mobile scope).
 - **Egress allowlists:** CLI API hosts must be https and agiworkforce.com or a subdomain; a failing value is skipped, not sent. Desktop Electron main ignores AGI_CLOUD_APP_ORIGIN in a packaged build [code] (apps/cli/.env.example:14-19; apps/desktop/electron/config.ts:62-80).
 - **CLI safety opt-outs remove protections** (AGIWORKFORCE_NO_SANDBOX, AGI_A2A_ALLOW_PRIVATE, AGI_POWERSHELL_ALLOW_UNSAFE, AGIWORKFORCE_VOICE_ALLOW_CLOUD); development only [code] (apps/cli/.env.example).
@@ -235,7 +236,7 @@ Web tests must run through apps/web's own Vitest (AGENTS.md section 12). This pr
 | Free model promotion and free pools | file:apps/web/config/free-model-promotion.json, file:apps/web/config/free-pools.json |
 | Model catalog and family slots | file:packages/ai/model-registry/catalog/models.curation.json, file:packages/ai/model-registry/catalog/model-families.json |
 | VS Code user settings | `contributes.configuration` in file:apps/extension-vscode/package.json (keys under `agiWorkforce.`) |
-| CLI file config | `~/.agiworkforce/config.toml` (default, ui, providers, telemetry, updates sections) via file:apps/cli/src/config.rs; project config merges but cannot set telemetry |
+| CLI file config | `~/.agiworkforce/config.toml` (default, ui, providers, telemetry, updates sections) via file:apps/cli/src/config.rs; project config merges but cannot set telemetry. `[providers.<name>] base_url` sends a provider's requests to an address of the person's own, or stops the run; the forms are in file:apps/cli/README.md and the owner is file:apps/cli/src/models/endpoint.rs. A project that sets one, or another key, is asked about first |
 | Chrome extension managed policy | file:apps/extension/managed-schema.json and manifest.json |
 | Mobile build config | file:apps/mobile/app.config.js, file:apps/mobile/eas.json |
 | Desktop Electron main config | file:apps/desktop/electron/config.ts; packaging in file:apps/desktop/electron-builder.yml |

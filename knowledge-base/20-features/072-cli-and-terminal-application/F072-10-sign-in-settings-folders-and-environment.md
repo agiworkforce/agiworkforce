@@ -13,6 +13,7 @@ basis: "code inspection"
 second_reader: "not sampled: statements are code readings that nobody has re-checked"
 last_reviewed: "2026-11-24"
 revision: "f51d16e747"
+corrected_on: "2026-12-25"
 ---
 # F072-10 Sign-in, settings, folders and environment
 
@@ -96,7 +97,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 - ~/.agiworkforce/config.toml or $AGIWORKFORCE_HOME/config.toml (absolute path required) (apps/cli/src/config.rs:476-492, 1695-1713).
 - Project file .agiworkforce/config.toml (apps/cli/src/config.rs:531-542).
 - AGIWORKFORCE_MODEL, AGIWORKFORCE_PROVIDER, AGIWORKFORCE_MAX_TOKENS override; AGIWORKFORCE_API_BASE, AGI_PLAIN, AGI_SCREEN_READER are recorded (apps/cli/src/config.rs:1634-1670).
-- AGIWORKFORCE_JWT supplies a Cloud token from the environment (apps/cli/src/app_server/account.rs:122), AGI_AUTH_BASE moves the sign-in host if it resolves to a trusted host (apps/cli/src/app_server/account.rs:287-293), AGIWORKFORCE_NO_KEYRING forces files (apps/cli/src/secure_store.rs:14-17).
+- AGIWORKFORCE_JWT supplies a Cloud token from the environment; AGIWORKFORCE_API_BASE points the whole run, sign-in included, at another AGI deployment; AGI_AUTH_BASE names a separate sign-in base that ends in /api; AGIWORKFORCE_NO_KEYRING forces files (apps/cli/.env.example; apps/cli/src/app_server/account.rs:307-345; apps/cli/src/secure_store.rs:14-17).
 
 ## 3. Current implementation
 
@@ -118,7 +119,7 @@ From reading the code. Not a test result.
 **Incomplete**
 
 - Headless runs in an untrusted folder stop with an error instead of falling back to global config only (apps/cli/src/lib.rs:6160-6167).
-- errors.rs describes `agi login <provider>` for openai and anthropic as opening a vendor subscription sign-in (apps/cli/src/errors.rs:495-499), but the code prompts for an API key for them (apps/cli/src/auth.rs:1276-1279); the copy helper is not about current behaviour [inferred].
+- A comment in errors.rs still says that `agi login openai` and `agi login anthropic` open a vendor subscription sign-in (login_opens_vendor_subscription), but the code asks for an API key.
 - Copilot sign-in refuses with a message (apps/cli/src/auth.rs:1273-1275, 1135 const).
 
 **Present but disconnected or switched off**
@@ -183,7 +184,7 @@ From reading the code. Not a test result.
 
 | Step | Runs on | Source |
 |---|---|---|
-| `agi login` requests a device code from the web origin. | our servers | apps/cli/src/oauth.rs:75; apps/web/app/api/auth/device/code |
+| `agi login` requests a device code from the sign-in base: AGI_AUTH_BASE, else AGIWORKFORCE_API_BASE with /api, else agiworkforce.com. | our servers | apps/cli/src/oauth.rs:75; apps/web/app/api/auth/device/code |
 | User approves in a browser on the AGI site. | our servers | apps/cli/src/oauth.rs:111 verification URL |
 | CLI polls the token endpoint, then stores the grant locally. | device and our servers | apps/cli/src/oauth.rs:133; apps/cli/src/app_server/account.rs:300-309 |
 | For own-key, a hidden prompt reads the key and saves it to the keychain or an owner-only file. | device | apps/cli/src/auth.rs:1241-1262; apps/cli/src/secure_store.rs:1-21 |
@@ -208,7 +209,7 @@ From reading the code. Not a test result.
 | Permissions | Project config needs folder trust and managed policy allowance (apps/cli/src/config.rs:826-844); managed policy overrides everything (apps/cli/src/config.rs:709-728). |
 | Subscription | Sign-in itself needs no plan; the plan decides which Cloud models and surfaces work (doc: docs/product/definition.md:294-301). |
 | Limits and metering | Device-code polling honours the server's interval and expiry (apps/cli/src/oauth.rs:511-520). Rate limits on the web endpoints: unknown. |
-| Feature flags | AGI_AUTH_BASE only resolves if it names a trusted AGI host (apps/cli/src/app_server/account.rs:287-293). |
+| Feature flags | AGI_AUTH_BASE and AGIWORKFORCE_API_BASE must name agiworkforce.com or a subdomain over https, or a server on this computer, which may use http. `agi login` stops with an error at any other address and never signs in elsewhere (apps/cli/src/app_server/account.rs:307-345; tier_cache.rs resolve_agi_api_base). |
 | Model compatibility | none found in the code. |
 | Provider restrictions | Copilot sign-in is unavailable (apps/cli/src/auth.rs:1273-1275). Unknown provider names are refused (apps/cli/src/auth.rs:1280-1283). |
 | Local mode | Local models need no login. A Local privacy setting also stops Cloud calls such as the update check and remote features (apps/cli/src/update_check.rs:122-134; apps/cli/src/cloud/client.rs:368-373). |
@@ -226,6 +227,7 @@ From reading the code. Not a test result.
 | Untrusted folder, headless | Error naming `agi init` as the trust action. | apps/cli/src/lib.rs:6160-6167 |
 | Offline sign-in | The code request fails with a network error (class 69/75); no offline path. | apps/cli/src/lib.rs:8829-8845 [inferred] |
 | Accessibility | Prompts use dialoguer; screen-reader mode switches menus to numbers. | apps/cli/src/output.rs:346-395 |
+| Account service fails | 'Sign-in is not available right now. Try again later, or use a model on this computer with Ollama or LM Studio.', with the status and request id for support when the service gives one. A sign-in in progress waits up to 60 seconds of failures before it says so; an ended session that cannot be renewed says the same and exits as unavailable. | apps/cli/src/oauth.rs (sign_in_unavailable, FailingService); apps/cli/src/errors.rs SignInUnavailable |
 
 ## 9. Verification
 
@@ -277,7 +279,7 @@ What has actually been seen by a person is in the Status table above. This secti
 ## 10. Gaps and dependencies
 
 - **Headless runs in an untrusted folder fail instead of using global-only config.** Affects: surface:cli CI. Evidence: apps/cli/src/lib.rs:6160-6167. Work needed: Decide the fallback and exit class.
-- **Copy in errors.rs describes a vendor sign-in for openai and anthropic that the code does not offer.** Affects: surface:cli users. Evidence: apps/cli/src/errors.rs:495-499 vs apps/cli/src/auth.rs:1276-1279. Work needed: Align copy or implement.
+- **A code comment in errors.rs describes a vendor sign-in for openai and anthropic that the code does not offer.** Affects: surface:cli users. Evidence: apps/cli/src/errors.rs (login_opens_vendor_subscription) vs apps/cli/src/auth.rs. Work needed: Align copy or implement.
 - **The brief and draft cite /config as showing effective settings; `/config` is documented but the exact display of managed overrides was not traced.** Affects: surface:cli. Evidence: apps/cli/src/config.rs:1291 display; not read in full. Work needed: Trace and test.
 - **No browser-less alternative to device sign-in other than AGIWORKFORCE_JWT.** Affects: surface:cli headless machines. Evidence: apps/cli/src/app_server/account.rs:122. Work needed: Document the token route.
 

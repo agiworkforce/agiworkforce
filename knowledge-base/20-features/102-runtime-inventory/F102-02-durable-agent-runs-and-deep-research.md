@@ -16,7 +16,7 @@ revision: "f51d16e747"
 ---
 # F102-02 Durable agent runs and deep research
 
-Agent turns that use tools or AGI Work, and approved deep-research runs, start as durable Workflow runs so they can outlive the browser request. A reaper cron ends runs whose worker vanished. If the durable path fails, the turn degrades to a request-scoped stream. Deep Research needs Premium or above.
+Agent turns that use tools or run as multi-step tasks, and approved deep-research runs, start as durable Workflow runs so they can outlive the browser request. A reaper cron ends runs whose worker vanished. If the durable path fails, the turn degrades to a request-scoped stream. Deep Research needs Premium or above.
 
 Area: [102. Runtime inventory](README.md). Requirement items: [S102.05](../../10-requirements/capabilities/102-runtime-inventory.md#s10205), [S102.06](../../10-requirements/capabilities/102-runtime-inventory.md#s10206).
 
@@ -41,7 +41,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 
 **Why it exists.** A normal HTTP request dies when the tab closes. Agent and research turns take minutes and cost money, so they must survive disconnects, settle usage exactly once, and never leave a run stuck forever.
 
-**Who uses it.** Paid users running tool turns, AGI Work or Deep Research on the web or any client that starts a Cloud agent turn; operators who watch the reaper.
+**Who uses it.** Paid users running tool turns, multi-step tasks or Deep Research on the web or any client that starts a Cloud agent turn; operators who watch the reaper.
 
 **Problems it solves**
 
@@ -53,7 +53,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 **Use cases**
 
 - A Premium user turns on Research for a question, closes the tab, and returns to a finished cited report.
-- A user starts an AGI Work task and stops it from the chat; the server records the cancellation and the run ends.
+- A user starts a multi-step task and stops it from the chat; the server records the cancellation and the run ends.
 - A run whose worker crashed is ended with a plain message by the reaper within about 18 minutes.
 - A task that needs the user's desktop waits up to 60 minutes for it to wake, then continues without device tools.
 
@@ -70,7 +70,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 
 - Signed-in account.
 - For Deep Research: plan tier pro (shown as Premium), max, max_15x (Ultra), team, team_premium or enterprise (packages/contracts/types/src/billing-catalog.ts:341, :355). Free are refused with plan_upgrade_required, HTTP 403 (apps/web/app/api/llm/v1/chat/completions/lib/request-processor.ts:1503-1523).
-- For AGI Work: the same PRO_TIERS list (billing-catalog.ts:354) and the Work capability switch must be on (apps/web/lib/workflows/start-cloud-agent-workflow.ts:~75-92).
+- For multi-step tasks: the same PRO_TIERS list (billing-catalog.ts:354) and the Work capability switch must be on (apps/web/lib/workflows/start-cloud-agent-workflow.ts:~75-92).
 
 **Screens and controls**
 
@@ -80,7 +80,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 
 **Journey**
 
-1. 1. The user sends a tool turn, an AGI Work task or a Research turn.
+1. 1. The user sends a tool turn, a multi-step task or a Research turn.
 2. 2. The server creates a run row and tries to start the durable workflow (route.ts:946-990).
 3. 3. The first stream frame must arrive within a budget or the durable start is cancelled and the turn runs request-scoped (route.ts:967-980).
 4. 4. The workflow loops: wait for a device if needed, run one invocation, repeat until terminal, settle the work plan, close the stream (cloud-agent-workflow.ts:69-100).
@@ -139,7 +139,7 @@ From reading the code. Not a test result.
 
 - Agent runs execute as durable workflows that survive the request and are reaped when stuck. (source: capability ledger `audit/ledger/ecosystem-capability-ledger.jsonl`, item S102.05)
 - Deep research runs in a background worker that outlives the chat request. (source: capability ledger `audit/ledger/ecosystem-capability-ledger.jsonl`, item S102.06)
-- Deep Research is a Premium-and-above capability; AGI Work likewise. (source: (packages/contracts/types/src/billing-catalog.ts:354-355))
+- Deep Research is a Premium-and-above capability; multi-step tasks likewise. (source: (packages/contracts/types/src/billing-catalog.ts:354-355))
 - The durable transport degrades, it does not fail, when unavailable; authorization gates run before a transport is chosen. (source: (apps/web/lib/workflows/start-cloud-agent-workflow.ts:~214-229 doc comment))
 
 **Acceptance criteria**
@@ -154,7 +154,7 @@ From reading the code. Not a test result.
 
 **Inferred requirements** (not stated anywhere; reasoned from the code or from competitor parity)
 
-- Plain chat turns without tools are not detachable by design (route.ts:~880-935 enters the durable block only when the tool loop should run or the turn is AGI Work) [inferred].
+- Plain chat turns without tools are not detachable by design (route.ts:~880-935 enters the durable block only when the tool loop should run or the turn is a multi-step task) [inferred].
 
 **Proposed improvements** (suggestions, not requirements)
 
@@ -215,7 +215,7 @@ From reading the code. Not a test result.
 |---|---|
 | Account | Signed-in account. |
 | Permissions | Tool approvals default to manual; auto only when requested; connector permissions and workspace policy gates run before a transport is chosen (start-cloud-agent-workflow.ts doc comment). |
-| Subscription | Deep Research and AGI Work need pro, max, max_15x, team, team_premium or enterprise (billing-catalog.ts:341, :354-355). Label for pro is Premium and for max_15x is Ultra (billing-catalog.ts:193-205). |
+| Subscription | Deep Research and multi-step tasks need pro, max, max_15x, team, team_premium or enterprise (billing-catalog.ts:341, :354-355). Label for pro is Premium and for max_15x is Ultra (billing-catalog.ts:193-205). |
 | Limits and metering | Each durable turn carries a managed or free reservation across the workflow boundary (start-cloud-agent-workflow.ts doc comment AGI-126); research bounds listed above; reaper age 1100 s. |
 | Feature flags | AGI_DURABLE_INITIAL_TURNS; AGI_DB_LOW_POWER; the Work capability switch (canUseAgiWork, apps/web/lib/feature-flags/kill-switches.ts:31). |
 | Model compatibility | Research requires a model that supports research (request-processor.ts:60 modelSupportsResearch); tool turns need tool-capable models. |
@@ -258,7 +258,7 @@ What has actually been seen by a person is in the Status table above. This secti
 **Test scenarios**
 
 - **Close the tab during a run**
-  1. As a Premium user start an AGI Work task.
+  1. As a Premium user start a multi-step task.
   2. Note the run id from the X-AGI-Workflow-Run-Id header.
   3. Close the tab for 2 minutes.
   4. GET /api/llm/v1/chat/completions/runs/<id>.

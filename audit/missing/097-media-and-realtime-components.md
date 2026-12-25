@@ -32,7 +32,7 @@ nothing is left.
 
 ## S97.25: Voice-to-durable-task handoff.
 
-- Done when: A voice request can be handed off to a durable background task (AGI Work) that continues after the call.
+- Done when: A voice request can be handed off to a durable background task that continues after the call.
 - Wave: 5
 - Build on: platform
 

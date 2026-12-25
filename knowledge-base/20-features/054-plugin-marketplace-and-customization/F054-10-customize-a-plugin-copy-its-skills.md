@@ -13,6 +13,7 @@ basis: "code inspection"
 second_reader: "6 of 10 sampled statements were correct; the others were corrected on this page"
 last_reviewed: "2026-11-24"
 revision: "f51d16e747"
+corrected_on: "2026-12-25"
 ---
 # F054-10 Customize a plugin (copy its skills)
 
@@ -60,7 +61,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 **Where to find it**
 
 - Web: Settings > Plugins > installed plugin > button 'Customize' with hint 'Make your own copy of this plugin and edit its skills.' (packages/ui/ui/src/directory/PluginDetailView.tsx:911-940; constants.ts:454-455).
-- Web: authored plugins show 'Edit plugin'; creation form titled 'Create a plugin' (constants.ts:429,449).
+- Web: authored plugins show 'Edit plugin' and 'Delete plugin' (F054-01); creation form titled 'Create a plugin' (constants.ts:429,449).
 - Web chat: a card with 'Save plugin' and 'Save as a skill' buttons after a build request (apps/web/features/chat/components/PluginDraftCard.tsx:29-30).
 - Desktop (public Electron app): the hosted web app; the draft card is offered on the 'web' and 'desktop' chat surfaces (apps/web/lib/server/tools/plugin-draft-tool.ts:43).
 - Mobile: no copy or edit; the card titled 'Customize' only switches skills on or off (apps/mobile/src/features/plugins/PluginDetailScreen.tsx:549).

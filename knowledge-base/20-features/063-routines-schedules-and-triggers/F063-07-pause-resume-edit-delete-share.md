@@ -13,6 +13,7 @@ basis: "code inspection"
 second_reader: "not sampled: statements are code readings that nobody has re-checked"
 last_reviewed: "2026-11-24"
 revision: "f51d16e747"
+corrected_on: "2026-12-25"
 ---
 # F063-07 Pause, resume, edit, delete, share
 
@@ -81,7 +82,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 
 - Web card switch (Pause/Resume), pencil Edit, More menu, Delete Schedule? dialog with 'Cancel' and 'Delete Schedule' (SchedulesPage.tsx:1402-1425).
 - Web edit dialog: ScheduleForm with 'Save Changes' button and an 'Active After Save' switch (ScheduleForm.tsx:791, :808-815).
-- Web Share dialog: 'Create link', read-only 'Share link' field, 'Copy link', 'Stop sharing' (SchedulesPage.tsx:1527-1566).
+- Web Share dialog: opening it only looks up whether a link exists. Without one it offers 'Create link'; with one it shows the read-only 'Share link' field, 'Copy link', 'Update link' (publishes the current version on the same link) and 'Stop sharing' (SchedulesPage.tsx:785-850,1614-1650).
 - Stop sharing confirmation: title 'Stop sharing this schedule?', button 'Stop sharing' (SchedulesPage.tsx:781-790).
 - Public share page /share/schedules/<token>: heading 'Shared schedule', the name, timing and instructions, and a link 'Add to my schedules' (apps/web/features/schedules/components/SharedSchedulePreview.tsx:33-56).
 - Mobile delete: native alert 'Delete schedule?' with Cancel and Delete (apps/mobile/src/features/schedules/deleteConfirmation.ts:9).
@@ -96,7 +97,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 2. Resume: toggle again. The server recomputes the next run time from now; if it cannot (finished, expired, limit, cap, no more occurrences) it answers with a conflict message that the card shows under the schedule (schedule-service.ts:1244-1273; SchedulesPage.tsx:540).
 3. Edit: Web pencil, Mobile menu Edit (or tap the card), CLI edit with flags, Chrome Edit (name, description, prompt only). Change fields and save; the card updates and the web says 'Schedule updated.' (SchedulesPage.tsx:509-526).
 4. Delete: choose Delete; read the confirmation; confirm. The card disappears; the web says 'Schedule deleted.' If a run is in progress the server refuses (schedule-service.ts:1305).
-5. Share (Web, internal Tauri desktop): More menu, Share, Create link, Copy link, send it. The other person opens the page, reads it, clicks 'Add to my schedules', which opens the create form filled in; they review and save to get their own routine (SchedulesPage.tsx:803-826).
+5. Share (Web, internal Tauri desktop): More menu, Share, Create link, Copy link, send it. The other person opens the page, reads it, clicks 'Add to my schedules', which opens the create form filled in; they review and save to get their own routine. The page says it was added only once it is saved, and says so when their plan has no schedules (SchedulesPage.tsx:466-550).
 6. Stop sharing: press 'Stop sharing', read the warning (link dies for everyone; copies already made stay), confirm.
 
 **What the person sees and gets**
@@ -132,6 +133,7 @@ From reading the code. Not a test result.
 - VS Code pause and resume only (scheduleActions.ts:104-127).
 - Chrome pause/resume, edit of name, description and prompt, and delete with an inline confirmation (schedulesSection.ts:905, :1207-1225, :1001-1040).
 - Electron Local routines: Pause cancels the active run; Resume asks a native confirmation and re-checks the folder grant; Remove stops the active run, then deletes the record (apps/desktop/electron/runtime/localRoutineEngine.ts:331-364; apps/desktop/electron/runtime/localRoutineService.ts:190-206).
+- Web reads an existing share before it offers one: GET on the share route returns the live link or none (apps/web/lib/services/schedule-share-service.ts getScheduleShare; apps/web/app/api/schedules/[id]/share/route.ts).
 
 **Incomplete**
 
@@ -148,7 +150,6 @@ From reading the code. Not a test result.
 
 - Pause until a chosen date: no code found on any app (search of apps and packages for pause-until and pauseUntil returned nothing about schedules; brief S63.25 says missing on all apps).
 - Duplicate routine: no code found; brief S63.28 says missing on all apps.
-- Unshare after the routine is deleted: see gaps.
 - Trash or undo for a deleted routine: deleteSchedule is a plain SQL delete (schedule-service.ts:1307-1311).
 
 ## 4. Required behaviour
@@ -236,7 +237,7 @@ From reading the code. Not a test result.
 |---|---|---|---|
 | Routine row (state, is_enabled, next_execution_at, paused_reason, settings) | table scheduled_tasks in the Cloud database | Read by every signed-in app through the API | Hard delete by deleteSchedule; no trash (schedule-service.ts:1307-1311) |
 | Run history | table scheduled_task_runs | Read through the runs API | Removed with the routine by foreign-key cascade (apps/web/db/neon/0009_scheduling.sql:36) |
-| Share snapshot and token | table scheduled_task_shares | Public read by token while not revoked | Revoked by setting revoked_at; the row is kept after the routine is deleted (apps/web/db/neon/0311_scheduled_task_shares.sql:15-17; schedule-share-service.ts:74-84) |
+| Share snapshot and token | table scheduled_task_shares | Public read by token while not revoked | Revoked by setting revoked_at, by Stop sharing and by deleting the routine (apps/web/lib/services/schedule-service.ts:1476-1482); the row is kept |
 | Local routine records and run notes | device store managed by the Electron main process (exact file or store name: unknown, not opened) | Not synced to Cloud (no sync code found in localRoutineEngine.ts) | Remove deletes the record after the active run stops (localRoutineEngine.ts:353-364); history kept to the last 20 runs (localRoutineEngine.ts:144, :519) |
 
 **Models and providers.** Pause, resume, delete and share do not call a model. Edit validates the chosen model against the shared model catalog and the plan; an unknown id is refused, 'automatic selection' is allowed (apps/web/lib/services/schedule-service.ts:566-583). A shared copy keeps the model field of the snapshot; the recipient's plan check applies when they save.
@@ -271,6 +272,7 @@ From reading the code. Not a test result.
 | Local routine suspended (sleep) | Section says 'Local runs are suspended until this computer wakes.' | LocalRoutinesSection.tsx:218-222 |
 | Local routine cannot resume | Resume button is hidden for a one-time routine already past, an expired one, or one at its run limit; resume needs the folder grant | LocalRoutinesSection.tsx:231-237, :267; localRoutineEngine.ts:336-346 |
 | Accessibility | Web switch label 'Pause <name>'/'Resume <name>'; Mobile exposes More actions as a VoiceOver action | ScheduleCard.tsx:385; apps/mobile/__tests__/ScheduleCardControls.test.tsx:195 |
+| Mobile list cannot be read | The phone says that scheduled tasks could not be loaded and offers a retry; it never says that there are none. The list is read again when the person comes back to the screen. | apps/mobile/app/(app)/schedules/index.tsx; apps/mobile/src/features/schedules/store.ts |
 
 ## 9. Verification
 
@@ -348,7 +350,6 @@ What has actually been seen by a person is in the Status table above. This secti
 
 - **Pause until a chosen date is not built.** Affects: All apps and users who want a holiday pause.. Evidence: Brief S63.25 lists missing on every app; no code found.. Work needed: Add a resume-at field, API support, and UI on each app.
 - **Duplicate routine is not built.** Affects: All apps.. Evidence: Brief S63.28; no code found.. Work needed: Client action that opens create with copied fields.
-- **A share link cannot be revoked after its routine is deleted: delete sets the share's task_id to null and only keeps the share, while unshare matches on task_id, and no other revoke route was found.** Affects: Web and Tauri desktop owners who delete a shared routine.. Evidence: apps/web/db/neon/0311_scheduled_task_shares.sql:15-17, :31; apps/web/lib/services/schedule-share-service.ts:74-84; searched apps/web for other revoked_at writes: none [inferred]. Work needed: Revoke shares on delete or add an owner-level share list with revoke; tell the person in the delete dialog.
 - **The delete dialog says the delete is permanent, but offers no recovery; AGENTS section 9 requires a user's data to go to a recoverable place unless the user explicitly names the loss. The dialog does name it.** Affects: All apps.. Evidence: schedule-service.ts:1307-1311; SchedulesPage.tsx:1405-1408. Work needed: Decide whether routines count as user data that needs a trash step; if yes add Recently deleted.
 - **The internal Tauri desktop delete uses window.confirm, not the shared confirm dialog, and does not mention event triggers.** Affects: Tauri desktop.. Evidence: apps/desktop/src/features/schedules/DesktopCloudSchedules.tsx:747. Work needed: Use useConfirmAction (already used for Stop sharing in the same file, line 727).
 - **Share is Web and Tauri desktop only; the Electron Local routines, Mobile, CLI, VS Code and Chrome have no share.** Affects: Those apps.. Evidence: Brief S63.29 statuses; code search of those apps.. Work needed: Add share to each or document web-only.

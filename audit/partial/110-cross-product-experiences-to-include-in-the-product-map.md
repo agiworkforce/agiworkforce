@@ -77,7 +77,7 @@ Code: `apps/web/features/chat/components/Composer/ChatComposerNew.tsx:5949-5950`
 
 ## S110.07: Voice → durable work task.
 
-- Done when: A request made in voice mode becomes a durable AGI Work task (runs in background, tracked in Tasks) without the user retyping it.
+- Done when: A request made in voice mode becomes a durable multi-step task (runs in background, tracked in Tasks) without the user retyping it.
 - Wave: 3
 - Already works on: web, desktop, mobile, cli
 

@@ -6,10 +6,11 @@ features: ["F004-01", "F004-02", "F004-03", "F004-04", "F004-05", "F004-06", "F0
 basis: "code inspection"
 last_reviewed: "2026-11-24"
 revision: "f51d16e747"
+corrected_on: "2026-12-25"
 ---
 # 4. Signed-in application destinations
 
-This area is the set of places a signed-in person can go inside the app: the new-chat home, past chats, search, archived and pinned chats, projects, AGI Work tasks, schedules, coding sessions, devices, the Library, shared items, agents, skills, plugins, connected accounts, models, usage, billing, settings, admin, developer keys and help. It is how a person finds and returns to everything the account holds. The web app owns most of these screens, and the other apps reuse them or build their own version on the same server routes.
+This area is the set of places a signed-in person can go inside the app: the new-chat home, past chats, search, archived and pinned chats, projects, multi-step tasks, schedules, coding sessions, devices, the Library, shared items, agents, skills, plugins, connected accounts, models, usage, billing, settings, admin, developer keys and help. It is how a person finds and returns to everything the account holds. The web app owns most of these screens, and the other apps reuse them or build their own version on the same server routes.
 
 **Who uses it.** Mostly every signed-in user. Some destinations depend on the plan: schedules need a plan that allows scheduled tasks (SchedulesPage.tsx:306), projects have a per-plan count limit (free-plan-entitlements.ts:10), and file storage has a per-plan byte limit (free-plan-entitlements.ts:18). Workspace members only see Shared items, Members and Sharing (org membership is required, organization/shared/route.ts:57). Only people with the sharing right can change what is shared (org-sharing-service.ts:82). Workspace admin pages are for admins. Developer keys are for people who use the API.
 
@@ -21,7 +22,7 @@ This area is the set of places a signed-in person can go inside the app: the new
 | [F004-02](F004-02-search-archived-and-pinned-chats.md) | Search, archived and pinned chats | built | built | built | partly | partly | no |
 | [F004-03](F004-03-projects-list-overview-chats-instructions.md) | Projects: list, overview, chats, instructions | built | built | built | partly | built | partly |
 | [F004-04](F004-04-project-sources-members-memory-and-notebook.md) | Project sources, members, memory and notebook | built | built | partly | partly | no | no |
-| [F004-05](F004-05-agi-work-tasks-approvals-and-details.md) | AGI Work tasks, approvals and details | built | built | built | no | built | partly |
+| [F004-05](F004-05-tasks-approvals-and-details.md) | Tasks, approvals and details | built | built | built | no | built | partly |
 | [F004-06](F004-06-scheduled-tasks-and-routine-details.md) | Scheduled tasks and routine details | built | built | built | built | built | built |
 | [F004-07](F004-07-coding-sessions.md) | Coding sessions | built | built | built | built | built | no |
 | [F004-08](F004-08-devices-and-remote-sessions.md) | Devices and remote sessions | partly | partly | built | partly | no | no |
@@ -58,7 +59,7 @@ Requirement items for this area: [10-requirements/capabilities/004-signed-in-app
 | `apps/web/app/api/search/route.ts` | Server search across chats, projects, files and schedules. |
 | `apps/web/app/chat/projects/[id]/page.tsx` | Project home with its tabs, composer, menu and settings. |
 | `apps/web/lib/services/free-plan-entitlements.ts` | Plan limits and the messages shown when a limit is hit. |
-| `packages/ui/unified-chat/src/components/tasks/TasksPage.tsx` | Shared AGI Work task list with filters, detail and approvals. |
+| `packages/ui/unified-chat/src/components/tasks/TasksPage.tsx` | Shared task list with filters, detail and approvals. |
 | `apps/web/features/schedules/components/SchedulesPage.tsx` | Scheduled-task manager screen. |
 | `apps/web/app/api/library/route.ts` | Library listing and artifact save. |
 | `apps/web/features/settings/components/LinkedDevicesPanel.tsx` | Linked devices list with rename and unlink. |
@@ -86,7 +87,6 @@ Plan gates, flags and settings that turn parts of this area on or off.
 - **Plan scheduled-task limit**: Hides schedule creation when the plan allows none. (apps/web/features/schedules/components/SchedulesPage.tsx:306)
 - **Workspace permissions sharing.manage and content.share**: Decide who can change project sharing. (apps/web/lib/services/org-sharing-service.ts:82)
 - **Health space requirement on the Health nav item**: Shows Health only when a health space exists. (apps/web/shared/components/layout/app-nav-items.ts:130)
-- **Initial work mode from the x-agi-pathname header**: Opens AGI Work mode when the path is /agi-work. (apps/web/app/chat/page.tsx:9)
 
 ## Shared between apps
 

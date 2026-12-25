@@ -13,6 +13,7 @@ basis: "code inspection"
 second_reader: "not sampled: statements are code readings that nobody has re-checked"
 last_reviewed: "2026-11-24"
 revision: "f51d16e747"
+corrected_on: "2026-12-25"
 ---
 # F012-11 Unsent draft restore
 
@@ -279,7 +280,6 @@ What has actually been seen by a person is in the Status table above. This secti
 
 - **CLI does not restore an unsent draft.** Affects: CLI. Evidence: brief S12.23; no draft code for the input line found in apps/cli/src. Work needed: Decide if needed; add a draft file.
 - **Brief marks Chrome missing but code restores drafts in the session.** Affects: Chrome. Evidence: apps/extension/src/side_panel.ts:10119. Work needed: Update brief; decide on cross-restart persistence.
-- **Cleanup of web drafts on sign-out is mentioned in a comment but not found.** Affects: Web, Desktop. Evidence: apps/web/features/chat/components/Composer/composer-draft-storage.ts:121. Work needed: Verify and test.
 - **Brief line numbers for web draft code are stale.** Affects: Brief readers. Evidence: apps/web/features/chat/components/Composer/ChatComposerNew.tsx:4098. Work needed: Refresh references.
 - Not built on: CLI (from the capability ledger).
 

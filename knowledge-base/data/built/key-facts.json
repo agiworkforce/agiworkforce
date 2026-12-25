@@ -167,7 +167,7 @@
  },
  {
   "page": "SYS-model-catalog-and-routing",
-  "fact": "Plan display names: Local Mode, Local Mode + BYOK, Free, Premium (id pro), Max, Ultra (id max_15x), Team, Team Premium, Enterprise.",
+  "fact": "Plan display names: Local Mode, Local Mode + your key, Free, Premium (id pro), Max, Ultra (id max_15x), Team, Team Premium, Enterprise.",
   "basis": "code",
   "evidence": [
    "packages/contracts/types/src/billing-catalog.ts:166-230"
@@ -1043,7 +1043,7 @@
  },
  {
   "page": "SYS-execution-boundaries",
-  "fact": "Plan capabilities: chat, tools, projects, memory, skills, connectors and sync are in every tier from free; remote control, deep research and image generation are PAID_TIERS; AGI Work, managed API, developer surfaces, Slack app and artifact connectors are PAID_TIERS; video only ultra and enterprise.",
+  "fact": "Plan capabilities: chat, tools, projects, memory, skills, connectors and sync are in every tier from free; remote control, deep research and image generation are PAID_TIERS; multi-step tasks, managed API, developer surfaces, Slack app and artifact connectors are PAID_TIERS; video only ultra and enterprise.",
   "basis": "code",
   "evidence": [
    "packages/contracts/types/src/billing-catalog.ts:343-364"
@@ -2527,7 +2527,7 @@
  },
  {
   "page": "SYS-chat-turn-pipeline",
-  "fact": "Tool loop default step budgets are 10 (chat), 100 (AGI Work), 20 (caller tools); exhausting the budget pauses the run on a checkpoint rather than killing it; manual approval saves a signed checkpoint before emitting x_tool_approval_request.",
+  "fact": "Tool loop default step budgets are 10 (chat), 100 (multi-step task), 20 (caller tools); exhausting the budget pauses the run on a checkpoint rather than killing it; manual approval saves a signed checkpoint before emitting x_tool_approval_request.",
   "basis": "code",
   "evidence": [
    "packages/contracts/cloud-contracts/src/tool-call-limits.ts:3-5",
@@ -2796,7 +2796,7 @@
  },
  {
   "page": "SYS-agents-tools-and-automation",
-  "fact": "AGI Work needs Premium or higher; the server answers agi_work_plan_required otherwise. Work mode forces streaming and turns search, fetch and code on unless the goal excludes them.",
+  "fact": "Multi-step tasks need Premium or higher; an ordinary message on a lower plan is answered in the chat, and a request that names a task gets agi_work_plan_required. A task forces streaming; one that the server chose keeps the tools of the chat turn, and one asked for by name turns search, fetch and code on unless the goal excludes them.",
   "basis": "code",
   "evidence": [
    "apps/web/app/api/llm/v1/chat/completions/lib/request-processor.ts:1463-1503",
@@ -8360,7 +8360,7 @@
  },
  {
   "page": "REF-glossary",
-  "fact": "The chat execution mode ids are local_only, byok and cloud_managed, labelled 'Local Mode + Local LLMs', 'Local Mode + BYOK' and 'Cloud'. Provider modes are Local, DirectByok, ManagedGateway and ManagedNative.",
+  "fact": "The chat execution mode ids are local_only, byok and cloud_managed, labelled 'Local Mode + Local LLMs', 'Local Mode + your key' and 'Cloud'. Provider modes are Local, DirectByok, ManagedGateway and ManagedNative.",
   "basis": "code",
   "evidence": [
    "packages/contracts/types/src/suite-contracts.ts:20-24",

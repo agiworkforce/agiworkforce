@@ -13,6 +13,7 @@ basis: "code inspection"
 second_reader: "not sampled: statements are code readings that nobody has re-checked"
 last_reviewed: "2026-11-24"
 revision: "f51d16e747"
+corrected_on: "2026-12-25"
 ---
 # F003-12 Guest use, plans and trials
 
@@ -93,7 +94,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 
 **Settings**
 
-- Server: guest.chat flag and GUEST_CHAT_* limits (device and IP messages per day, spend caps, max messages, max characters, max output tokens, turn timeout) (apps/web/lib/guest-chat/config.ts:5-28).
+- Server: guest.chat flag and GUEST_CHAT_* limits (device and IP messages per day, spend caps, max messages, max characters, max history characters, max output tokens, turn timeout) (apps/web/lib/guest-chat/config.ts:5-28).
 - Mobile: Local or Cloud chat mode; data controls.
 - CLI: provider choice in config.
 
@@ -210,7 +211,7 @@ From reading the code. Not a test result.
 | Account | Web guest needs none; mobile Local, CLI Local and VS Code local need none. Syncing to Cloud needs a signed-in account. |
 | Permissions | Guest: none. Mobile sync: signed-in account (Alert 'AGI Cloud required'). |
 | Subscription | none found in the code for guest or local use. Guest chat is limited by cost caps, not by plan. Trials and plans are handled in billing, not here. |
-| Limits and metering | Guest defaults: 20 messages per device per day, 100 per IP per day, spend caps per device, IP and globally, 40 messages per conversation, 8,000 characters per message, 2,048 output tokens, 120 s turn timeout (config.ts:17-26). Mobile sync: 50 conversations, 100 messages each. |
+| Limits and metering | Guest defaults: 20 messages per device per day, 100 per IP per day, spend caps per device, IP and globally, 40 messages per conversation, 8,000 characters per message from the visitor, 64,000 characters of history sent to the model (the oldest messages are left out first), 2,048 output tokens, 120 s turn timeout (apps/web/lib/guest-chat/config.ts; contract.ts). Mobile sync: 50 conversations, 100 messages each. |
 | Feature flags | guest.chat (feature flag evaluated per visitor); GUEST_CHAT_* environment variables; mobile FEATURES.billing false. |
 | Model compatibility | Guest uses one server-chosen model; local paths use whatever local model the person has. |
 | Provider restrictions | Guest chat is available only when bot protection is enforced or the host is not a platform host (guest-chat-access.ts:15-17). |
@@ -222,7 +223,7 @@ From reading the code. Not a test result.
 |---|---|---|
 | Guest chat closed | Visitor is redirected to sign in. | apps/web/app/chat/layout.tsx:53-56 |
 | Session cookie present | Goes to session-expired path, not guest. | chat/layout.tsx:41,58 |
-| Limit reached | Refusal with limit headers and sign-up link; error body codes GUEST_CHAT_ERROR_CODES. | guest/route.ts:33-55 |
+| Limit reached | Refusal with limit headers and sign-up link; error body codes GUEST_CHAT_ERROR_CODES. A failure of the model or an empty answer is told in plain words, never the provider's own. | guest/route.ts:33-55 |
 | Guest age refused | Guest sees a refusal and the stored check is cleared. | GuestChat.tsx:79; guest-age-check.ts |
 | Mobile sync: not in Cloud chat mode | Alert 'Chat is set to Local Mode'. | data-controls/index.tsx:150-156 |
 | Mobile sync: nothing eligible | Alert 'No eligible text to copy'. | data-controls/index.tsx:160-163 |

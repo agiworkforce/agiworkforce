@@ -6,7 +6,7 @@ aliases: ["Other items in Conversation-level controls", "Conversation actions", 
 area: "18 Conversation-level controls"
 available_on: ["web", "desktop", "mobile", "cli", "vscode", "chrome"]
 implementation: {web: "partial", desktop: "partial", mobile: "partial", cli: "partial", vscode: "partial", chrome: "partial"}
-verification: {web: "partly seen (6 of 21)", desktop: "not seen by a person", mobile: "not seen by a person", cli: "not seen by a person", vscode: "not seen by a person", chrome: "not seen by a person"}
+verification: {web: "partly seen (6 of 20)", desktop: "not seen by a person", mobile: "not seen by a person", cli: "not seen by a person", vscode: "not seen by a person", chrome: "not seen by a person"}
 requirement_items: ["S18.02", "S18.03", "S18.04", "S18.05", "S18.06", "S18.07", "S18.08", "S18.09", "S18.10", "S18.11", "S18.12", "S18.13", "S18.14", "S18.15", "S18.16", "S18.17", "S18.18", "S18.19", "S18.20", "S18.21", "S18.22", "S18.23", "S18.24", "S18.25", "S18.26", "S18.27", "S18.28"]
 depends_on: ["surface:web", "surface:desktop", "surface:mobile", "surface:cli", "surface:vscode", "surface:chrome", "mode:local", "mode:own-key", "mode:cloud", "table:web_conversations", "api:PATCH /api/chat/conversations/[id]", "api:POST /api/chat/conversations/[id]/restore", "SYS-sync-and-continuity", "SYS-chat-turn-pipeline", "SYS-memory-projects-and-context", "SYS-execution-boundaries", "F018-01"]
 basis: "code inspection"
@@ -26,7 +26,7 @@ Two separate questions: is the code there, and has a person seen it work. "Seen 
 
 | App | In the code: this page's reading, 2026-11-24 | In the code: ledger audit, 2026-09-26 and later updates | Seen working by a person |
 |---|---|---|---|
-| Web | partly built | partly built | partly seen (6 of 21) |
+| Web | partly built | partly built | partly seen (6 of 20) |
 | Desktop | partly built | partly built | not seen by a person |
 | Mobile | partly built | partly built | not seen by a person |
 | CLI | partly built | partly built | not seen by a person |

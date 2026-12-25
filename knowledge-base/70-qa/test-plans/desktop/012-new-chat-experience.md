@@ -9,7 +9,7 @@ area: "12"
 ---
 # Desktop · 12. New-chat experience
 
-23 items. For each one: find it in the app, do it like a person, compare what you see with **Expected**, then record the result in `results/desktop/results.csv` under the same ID.
+23 items. Expected behaviour and where to find it; the test steps are in [docs/qa](../../../../docs/qa/INDEX.md). Compare what you see with **Expected**, then record the result in `results/desktop/results.csv` under the same ID.
 
 The line **Code** says what the code audit found and whether the code it pointed to is still there today. It is not proof that the feature works.
 
@@ -19,11 +19,6 @@ The line **Code** says what the code audit found and whether the code it pointed
 - **Code:** done. Evidence present: apps/web/features/chat/pages/WebChatPage.tsx:7635; apps/web/features/chat/pages/WebChatPage.tsx:6651; apps/web/features/chat/components/WebChatRoot.tsx:25; apps/web/app/chat/page.tsx:16
 - **Where to find it:** Sign in, then the first screen is the New chat screen (New chat) (some labels not found in the code; trust the screen)
 - **Needs:** a signed-in account
-- **Steps:**
-  1. Sign in to the desktop app with any account.
-  2. Look at the first screen: it should be New chat with no earlier messages in the middle area.
-  3. Look at the message box at the bottom: it should be ready to type in, with the placeholder text 'How can I help you today?'.
-  4. Compare with Expected: an empty conversation area and a ready composer.
 
 ## S12.02 Personalized greeting where appropriate.
 
@@ -31,11 +26,6 @@ The line **Code** says what the code audit found and whether the code it pointed
 - **Code:** done. Evidence moved: apps/web/features/chat/components/GreetingBanner/useGreeting.ts:47; apps/web/features/chat/components/GreetingBanner/GreetingBanner.tsx:18; apps/web/features/chat/pages/WebChatPage.tsx:5650 (quoted code not found in the file now); apps/web/features/chat/components/WebChatRoot.tsx:25; apps/web/app/chat/page.tsx:16
 - **Where to find it:** New chat screen, under the top of the page (greeting line) (labels found in the code)
 - **Needs:** a signed-in account with a name in the profile
-- **Steps:**
-  1. Sign in with an account that has a preferred name or name set in the profile.
-  2. Open New chat.
-  3. Look at the greeting line above the message box: it should use the first name, for example 'Good morning, <name>'.
-  4. Compare with Expected: the greeting uses the name. The wording depends on the time of day and the day of the month, so it may not be 'Good morning'.
 
 ## S12.03 Neutral greeting when personalization is disabled.
 
@@ -65,11 +55,6 @@ The line **Code** says what the code audit found and whether the code it pointed
 - **Code:** done. Evidence present: packages/ui/ui/src/sidebar/Sidebar.tsx:228; packages/ui/ui/src/sidebar/Sidebar.tsx:727; apps/web/features/chat/pages/WebChatPage.tsx:7182; apps/web/app/api/projects/route.ts:102; apps/web/features/chat/components/WebChatRoot.tsx:25; apps/web/app/chat/page.tsx:16; apps/web/features/chat/pages/WebChatPage.tsx:1658
 - **Where to find it:** Sidebar > Projects > click a project name (the sidebar has a Projects section; a project row also offers 'New chat in project') (labels found in the code)
 - **Needs:** an account with at least one project
-- **Steps:**
-  1. Sign in and make sure the account has at least one project.
-  2. Look at the sidebar on the left for the Projects section.
-  3. Click a project name in that section.
-  4. Compare with Expected: the project opens, or a new chat starts inside it.
 
 ## S12.07 Recent-file suggestions.
 
@@ -77,11 +62,6 @@ The line **Code** says what the code audit found and whether the code it pointed
 - **Code:** done. Evidence present: apps/web/features/chat/components/Composer/ComposerPlusMenu.tsx:1285; apps/web/features/chat/components/Composer/ComposerPlusMenu.tsx:1016; apps/web/features/chat/components/Composer/ComposerPlusMenu.tsx:1023; apps/web/features/chat/components/Composer/ChatComposerNew.tsx:2585
 - **Where to find it:** Message box > 'Add attachments and tools' (+) > 'Add from library' (the list of library files opens under it) (labels found in the code)
 - **Needs:** an account with files in the Library
-- **Steps:**
-  1. Open New chat and click the + button in the message box (its label is 'Add attachments and tools').
-  2. Click 'Add from library'.
-  3. Look at the list of files that appears under it.
-  4. Compare with Expected: the list offers files you used recently to attach in one step. The list order was not verified in code.
 
 ## S12.09 Recommended connected apps.
 
@@ -97,11 +77,6 @@ The line **Code** says what the code audit found and whether the code it pointed
 - **Code:** done. Evidence present: packages/ui/unified-chat/src/lib/slashCommands.ts:33; apps/web/features/chat/components/Composer/SlashCommandMenu.tsx (text found, layout changed); apps/web/features/chat/components/Composer/ChatComposerNew.tsx:3190; apps/web/features/chat/pages/WebChatPage.tsx:7670; apps/web/features/chat/components/WebChatRoot.tsx:25; apps/web/app/chat/page.tsx:16; apps/web/features/chat/components/Composer/ChatComposerNew.tsx:1925
 - **Where to find it:** Message box > type / > choose /search (labels found in the code)
 - **Needs:** a signed-in account
-- **Steps:**
-  1. Open New chat and click into the message box.
-  2. Type / to open the slash command menu.
-  3. Choose '/search' (described as 'Search the web').
-  4. Look at the message box: it should show /search, ready for the next message. Send a question and check that the answer uses web results.
 
 ## S12.11 Research entry.
 
@@ -109,11 +84,6 @@ The line **Code** says what the code audit found and whether the code it pointed
 - **Code:** done. Evidence present: apps/web/features/chat/components/Composer/ComposerPlusMenu.tsx:1307; apps/web/features/chat/components/Composer/ChatComposerNew.tsx:2561; apps/web/features/chat/pages/WebChatPage.tsx:7670; apps/web/features/chat/components/WebChatRoot.tsx:25; apps/web/app/chat/page.tsx:16; apps/web/features/chat/components/Composer/ChatComposerNew.tsx:6000
 - **Where to find it:** Message box > 'Add attachments and tools' (+) > 'Deep Research' (switch) (labels found in the code)
 - **Needs:** a signed-in account (the row can be disabled by plan)
-- **Steps:**
-  1. Open New chat and click the + button ('Add attachments and tools').
-  2. Click the 'Deep Research' row to turn it on.
-  3. Look at the row: it should show as checked.
-  4. Type a question and send it, then compare with Expected: the message is sent in deep-research mode. The row may be disabled depending on the account, and its title explains why.
 
 ## S12.12 Image-creation entry.
 
@@ -121,11 +91,6 @@ The line **Code** says what the code audit found and whether the code it pointed
 - **Code:** done. Evidence present: apps/web/features/chat/components/Composer/ComposerPlusMenu.tsx:1300; apps/web/features/chat/components/Composer/ChatComposerNew.tsx:2584; apps/web/features/chat/pages/WebChatPage.tsx:7696; apps/web/features/chat/pages/WebChatPage.tsx:7670; apps/web/features/chat/components/WebChatRoot.tsx:25; apps/web/app/chat/page.tsx:16; apps/web/features/chat/components/Composer/ChatComposerNew.tsx:6000
 - **Where to find it:** Message box > 'Add attachments and tools' (+) > 'Create image' (labels found in the code)
 - **Needs:** an account with image generation available
-- **Steps:**
-  1. Open New chat and click the + button ('Add attachments and tools').
-  2. Click 'Create image'.
-  3. Type a picture description in the message box and click send.
-  4. Compare with Expected: the send creates an image, not a text answer. The row shows only when the account can generate images.
 
 ## S12.13 Video-creation entry.
 
@@ -133,11 +98,6 @@ The line **Code** says what the code audit found and whether the code it pointed
 - **Code:** done. Evidence present: apps/web/features/chat/components/Composer/ComposerPlusMenu.tsx:1301; apps/web/features/chat/components/Composer/ChatComposerNew.tsx:2659; apps/web/features/chat/pages/WebChatPage.tsx:7697; apps/web/features/chat/pages/WebChatPage.tsx:7670; apps/web/features/chat/components/WebChatRoot.tsx:25; apps/web/app/chat/page.tsx:16; apps/web/features/chat/components/Composer/ChatComposerNew.tsx:6000
 - **Where to find it:** Message box > 'Add attachments and tools' (+) > 'Create video' (labels found in the code)
 - **Needs:** an account with video generation available
-- **Steps:**
-  1. Open New chat and click the + button ('Add attachments and tools').
-  2. Click 'Create video'.
-  3. Type a short video description and click send.
-  4. Compare with Expected: the send starts a video generation. The row shows only when the account can generate videos.
 
 ## S12.14 Voice entry.
 
@@ -148,7 +108,7 @@ The line **Code** says what the code audit found and whether the code it pointed
 
 ## S12.15 Agentic-work entry.
 
-- **Expected:** From the new-chat screen the user can start agentic (multi-step, tool-using) work rather than a plain chat.
+- **Expected:** From the new-chat screen the user starts agentic (multi-step, tool-using) work by writing a message that needs several steps or asks for a task; no separate switch is needed (D-2026-12-24-01).
 - **Code:** done. Evidence present: apps/web/features/chat/components/Composer/ChatComposerNew.tsx:6173; apps/web/features/chat/components/Composer/ChatComposerNew.tsx:2806; apps/web/features/chat/components/Composer/ChatComposerNew.tsx:3913; apps/web/features/chat/pages/WebChatPage.tsx:7670; apps/web/features/chat/components/WebChatRoot.tsx:25; apps/web/app/chat/page.tsx:16
 - **Where to find it:** not found in the code. 'Agent Mode' and the Work mode (workMode, AGI_WORK_MODE) exist in code, but I did not trace which control on the New chat composer turns them on, so the exact path is unknown.
 - **Needs:** a signed-in account
@@ -159,11 +119,6 @@ The line **Code** says what the code audit found and whether the code it pointed
 - **Code:** done. Evidence present: packages/ui/ui/src/sidebar/Sidebar.tsx:516; packages/ui/ui/src/sidebar/Sidebar.tsx:629; apps/web/features/chat/pages/WebChatPage.tsx:7140; apps/web/features/chat/pages/WebChatPage.tsx:7156; apps/web/app/code/page.tsx:11; apps/web/features/chat/components/WebChatRoot.tsx:25; apps/web/app/chat/page.tsx:16; apps/web/features/chat/pages/WebChatPage.tsx:1658
 - **Where to find it:** Sidebar > Code (opens the coding area at /code) (labels found in the code)
 - **Needs:** a signed-in account
-- **Steps:**
-  1. Sign in and look at the sidebar on the left.
-  2. Click 'Code'.
-  3. Look at the coding screen: it should offer a repository or workspace-aware coding session.
-  4. Start a session, then compare with Expected: a coding session starts, not a plain chat.
 
 ## S12.17 Temporary-chat control.
 
@@ -171,11 +126,6 @@ The line **Code** says what the code audit found and whether the code it pointed
 - **Code:** done. Evidence moved: apps/web/features/chat/components/Composer/ComposerPlusMenu.tsx:1574; apps/web/features/chat/components/Composer/ChatComposerNew.tsx:1816; apps/web/features/chat/pages/WebChatPage.tsx:3855 (quoted code not found in the file now); apps/web/features/chat/pages/WebChatPage.tsx:7670; apps/web/features/chat/components/WebChatRoot.tsx:25; apps/web/app/chat/page.tsx:16; apps/web/features/chat/components/Composer/ChatComposerNew.tsx:6000
 - **Where to find it:** Message box > 'Add attachments and tools' (+) > 'Temporary chat' (switch) (labels found in the code)
 - **Needs:** a signed-in account
-- **Steps:**
-  1. Open New chat and click the + button ('Add attachments and tools').
-  2. Click the 'Temporary chat' row to turn it on.
-  3. Read the explanation under it, then send a message.
-  4. Compare with Expected: the chat is marked temporary and is not kept in history. The 'end temporary chat' control appears in the same menu while it is on.
 
 ## S12.18 Default-model display.
 
@@ -183,11 +133,6 @@ The line **Code** says what the code audit found and whether the code it pointed
 - **Code:** done. Evidence moved: apps/web/features/chat/components/Composer/ComposerFooter.tsx:1296 (quoted code not found in the file now); apps/web/features/chat/components/Composer/ComposerFooter.tsx:1059; apps/web/features/chat/components/Composer/ChatComposerNew.tsx:6734; apps/web/features/chat/pages/WebChatPage.tsx:7670; apps/web/features/chat/components/WebChatRoot.tsx:25; apps/web/app/chat/page.tsx:16
 - **Where to find it:** Message box footer > model name button (shows the model the next message will use) (labels found in the code)
 - **Needs:** a signed-in account
-- **Steps:**
-  1. Open New chat and look at the footer of the message box before typing.
-  2. Read the model name shown there.
-  3. Click it to open the model list if you want to compare.
-  4. Compare with Expected: the model shown is the one the next message uses. The name depends on the plan and on the Auto setting.
 
 ## S12.19 Default-workspace display.
 
@@ -195,11 +140,6 @@ The line **Code** says what the code audit found and whether the code it pointed
 - **Code:** done. Evidence moved: apps/web/features/chat/components/GreetingBanner/NewChatWorkspace.tsx:22; apps/web/features/chat/components/GreetingBanner/NewChatWorkspace.tsx:28; apps/web/features/chat/pages/WebChatPage.tsx:6175 (quoted code not found in the file now)
 - **Where to find it:** New chat screen, under the greeting: 'Workspace: <name>' (labels found in the code)
 - **Needs:** an account that belongs to an organization
-- **Steps:**
-  1. Sign in to an account that belongs to an organization.
-  2. Open New chat.
-  3. Look for the line under the greeting that starts with 'Workspace:'.
-  4. Compare with Expected: it names the workspace the new chat will use. The line does not appear for accounts without an organization.
 
 ## S12.20 Default-Project selection.
 
@@ -207,11 +147,6 @@ The line **Code** says what the code audit found and whether the code it pointed
 - **Code:** done. Evidence moved: apps/web/features/chat/components/Composer/ChatComposerNew.tsx:5266 (quoted code not found in the file now); apps/web/features/chat/components/Composer/ChatComposerNew.tsx:2780; apps/web/features/chat/pages/WebChatPage.tsx:5015; apps/web/features/chat/pages/WebChatPage.tsx:7670; apps/web/features/chat/components/WebChatRoot.tsx:25; apps/web/app/chat/page.tsx:16
 - **Where to find it:** Message box > 'Project or folder' control (labels found in the code)
 - **Needs:** an account with at least one project
-- **Steps:**
-  1. Open New chat and find the 'Project or folder' control in the message box area.
-  2. Open it and pick a project from the list (there is a 'Search projects' field).
-  3. Look at the control: it should show the chosen project.
-  4. Send a message and check that the new chat is created in that project. The clear control is labelled 'Clear project or folder selection'.
 
 ## S12.21 Mode explanation and examples.
 
@@ -233,10 +168,6 @@ The line **Code** says what the code audit found and whether the code it pointed
 - **Expected:** An unsent draft typed in a new chat is restored when the user returns (after navigation or reload).
 - **Code:** done. Evidence present: apps/web/features/chat/components/Composer/ChatComposerNew.tsx:4157; apps/web/features/chat/components/Composer/ChatComposerNew.tsx:4124; apps/web/features/chat/components/Composer/composer-draft-storage.ts:188
 - **Where to find it:** no screen of its own. The draft is kept in browser storage (apps/web/features/chat/components/Composer/composer-draft-storage.ts, key 'new-chat'); there is no control for it.
-- **Steps:**
-  1. Open New chat and type a sentence in the message box without sending.
-  2. Go to another page in the app (for example Settings) and come back to New chat.
-  3. Compare with Expected: the typed sentence is still in the message box.
 
 ## S12.24 Guest limitations and sign-in conversion.
 

@@ -13,6 +13,7 @@ basis: "code inspection"
 second_reader: "not sampled: statements are code readings that nobody has re-checked"
 last_reviewed: "2026-11-24"
 revision: "f51d16e747"
+corrected_on: "2026-12-25"
 ---
 # F085-07 Archived and deleted chats
 
@@ -116,6 +117,7 @@ From reading the code. Not a test result.
 - Mobile Local mode: Delete all local chats removes each local conversation and its draft (apps/mobile/src/features/settings/data-controls/deleteLocalChats.ts:11-24).
 - CLI lists archived local sessions and can archive, unarchive and delete them (apps/cli/src/lib.rs:5588-5625, :5760-5790).
 - VS Code: archived session picker with Restore, Delete and Restore all (apps/extension-vscode/src/features/trees/sessionPickers.ts:145-185).
+- The delete questions say that share links stop working and that pages published from the chat are deleted for good; a restored chat comes back without both (apps/web/features/settings/sections/DeletedChatsSection.tsx; ArchivedChatsSection.tsx; apps/mobile delete all archived chats).
 
 **Incomplete**
 

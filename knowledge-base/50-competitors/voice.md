@@ -498,7 +498,7 @@ Voice minutes are limited or counted by plan, shown to the user, and the user is
 **Acceptance criteria**
 
 1. A Free account that has used its voice minutes sees a limit notice in voice and is offered Upgrade.
-2. The Usage page shows a correct voice row for Basic, Premium and Free.
+2. The Usage page shows a correct voice row for Premium and Free.
 3. One call reduces the same quota on web and desktop.
 
 **Verification: seen failing by a person.** 6-defects/web-problems-seen-in-browser.csv, W-19 subscribed minor product_defect: wrong 'No voice left' text.

@@ -13,6 +13,7 @@ basis: "code inspection"
 second_reader: "not sampled: statements are code readings that nobody has re-checked"
 last_reviewed: "2026-11-24"
 revision: "f51d16e747"
+corrected_on: "2026-12-25"
 ---
 # F097-99 Other items in Media and realtime components
 
@@ -126,7 +127,7 @@ From reading the code. Not a test result.
 **Incomplete**
 
 - Interruption: the client lists a 'response.cancelled' event, but no code in the web or mobile client was found that stops playback on user speech; the provider session may do it itself (apps/web/features/chat/lib/live-voice-session.ts:224). Status stays unverified (S97.23).
-- Provenance marking covers images and video bytes; the compliance table itself says audio is unmarked and chat text carries no mark (apps/web/lib/compliance/ai-act.ts:50-56). That table says web ships no audio route, but /api/voice/speech exists (apps/web/app/api/voice/speech/route.ts:196) [inferred: the table text is stale].
+- Provenance marking covers images and video bytes. Chat text and spoken answers carry no mark; the compliance table records the speech of /api/voice/speech and voice mode as an open gap: it is played, not stored and not marked (apps/web/lib/compliance/ai-act.ts:48-56).
 - The header of the image job migration says 'NOT YET APPLIED : draft only' (apps/web/db/neon/0226_durable_image_generation_jobs.sql:3); the code uses the table, so the comment may be stale. Applied status: unknown.
 - The brief cites generate/route.ts:588 and :703 for edit and mask code, but that file has 128 lines; the logic is in managed-image-generation.ts:534-677 (apps/web/app/api/media/image/generate/route.ts).
 
@@ -141,7 +142,7 @@ From reading the code. Not a test result.
 - Image post-processing: resize, upscale, background removal (S97.10); no code found, brief says missing.
 - Video transcoding (S97.11) and thumbnails or contact sheets (S97.12): missing.
 - Likeness and voice-consent store (S97.15): missing.
-- Voice-to-durable-task handoff to AGI Work (S97.25): missing in the brief; the voice runner only has tools and delegation lists.
+- Voice-to-durable-task handoff to multi-step tasks (S97.25): missing in the brief; the voice runner only has tools and delegation lists.
 - Audio and video sync (S97.27), audio overview generator (S97.29), music generation (S97.30): missing.
 - Reference-asset manager (S97.03), subtitle generation (S97.13), ephemeral credentials (S97.19), voice activity detection (S97.21), turn-detection coordinator (S97.22): brief says not applicable. For S97.19 the code confirms the design: the server holds the key and relays the SDP answer, so the client gets no key (apps/web/app/api/voice/live/sessions/route.ts:612-619). Turn detection and activity detection are left to the provider session [inferred].
 
@@ -354,10 +355,10 @@ What has actually been seen by a person is in the Status table above. This secti
 
 - **No server post-processing, transcoding, thumbnails or contact sheets** Affects: Web and API users of generated media; originals are served as is. Evidence: Brief S97.10 to S97.12 say missing; no code found. Work needed: Add a media processing step after storage and catalogue renditions.
 - **No likeness or voice-consent store** Affects: Any future voice cloning or likeness feature. Evidence: Brief S97.15 says missing. Work needed: Design consent records before such a feature ships.
-- **No hand-off from a voice request to a durable AGI Work task** Affects: Web and mobile live voice users. Evidence: Brief S97.25 says missing. Work needed: Add a voice tool that creates a durable task and reports back.
+- **No hand-off from a voice request to a durable multi-step task** Affects: Web and mobile live voice users. Evidence: Brief S97.25 says missing. Work needed: Add a voice tool that creates a durable task and reports back.
 - **Barge-in behaviour unverified; no client code found that stops playback** Affects: Web and mobile live voice. Evidence: apps/web/features/chat/lib/live-voice-session.ts:224; brief S97.23. Work needed: Test on real calls; add client handling if the provider does not do it.
 - **Camera frames toggle exists but no sender found and no caller passes the handler** Affects: Web live voice. Evidence: apps/web/features/chat/components/Voice/VoiceModeSurface.tsx:156,524; apps/web/features/chat/pages/WebChatPage.tsx:7665. Work needed: Wire frames to the session or remove the control.
-- **Speech output is not marked as AI-generated and the compliance table says no audio route exists** Affects: Read-aloud users on web and mobile. Evidence: apps/web/lib/compliance/ai-act.ts:50-56; apps/web/app/api/voice/speech/route.ts:196. Work needed: Mark audio and correct the table.
+- **Speech output (read aloud and voice mode) carries no mark that it is made with AI; the product says so in its AI Act page.** Affects: Read-aloud users on web and mobile. Evidence: apps/web/lib/compliance/ai-act.ts:48-56; apps/web/app/api/voice/speech/route.ts; packages/contracts/compliance/src/article50-disclosure.ts; apps/mobile/app/legal/article-50.tsx. Work needed: Mark audio and correct the table.
 - **Video generation present only on web and API; other apps absent** Affects: Desktop, mobile, CLI, VS Code, Chrome. Evidence: docs/product/surface-feature-matrix.md:67. Work needed: Decide per app and wire or declare unavailable.
 - **Audio overview and music generation do not exist** Affects: All apps. Evidence: Brief S97.29, S97.30. Work needed: Product decision first; then adapters.
 

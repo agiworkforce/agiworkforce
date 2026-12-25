@@ -13,6 +13,7 @@ basis: "code inspection"
 second_reader: "not sampled: statements are code readings that nobody has re-checked"
 last_reviewed: "2026-11-24"
 revision: "f51d16e747"
+corrected_on: "2026-12-25"
 ---
 # F079-03 Understanding the request
 
@@ -62,7 +63,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 **Where to find it**
 
 - No control. It runs on every send in Web, Desktop, Mobile, Chrome, VS Code and CLI.
-- Toggles that override the text: Research, Work mode, office creation, code execution (apps/web/app/api/llm/v1/chat/completions/lib/request-processor.ts:1032-1043).
+- Toggles that override the text: Research, a named task (work_mode agiwork), office creation, code execution (apps/web/app/api/llm/v1/chat/completions/lib/request-processor.ts:1032-1043).
 - Response field x_agi_workforce.routing.task_type and task_confidence (response-builder.ts:409-413).
 
 **Before you start**
@@ -136,7 +137,7 @@ From reading the code. Not a test result.
 1. A message with an image attachment resolves to task type multimodal unless it is an image-generation request or a screenshot with an action word.
 2. A conversation whose estimated tokens exceed 50,000 resolves to long_context.
 3. With the Research toggle on, the task type is research whatever the text says.
-4. With Work mode agiwork, the task type is agentic.
+4. With work_mode agiwork, the task type is agentic.
 5. A message that matches nothing resolves to general (or simple_chat if under 80 characters and 15 words).
 6. When the structural signals are unclear, no task family is set and the Auto result is the same as with the stage off.
 

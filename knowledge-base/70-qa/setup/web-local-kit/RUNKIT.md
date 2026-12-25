@@ -68,7 +68,7 @@ Your account email is given in your prompt. Modes:
 | Mode | Accounts used | Notes |
 |---|---|---|
 | free | a Free account | Free allows one running answer at a time |
-| subscribed | a paid test account (Basic, Premium or Ultra, granted by hand) | the plan name shows at the bottom left |
+| subscribed | a paid test account (Premium or Ultra, granted by hand) | the plan name shows at the bottom left |
 
 First-time accounts: some Free accounts were created ahead of time and have never signed in (the sign-up form's
 human check cannot be passed in this browser). Sign in at /login as above; you will meet the age step and any

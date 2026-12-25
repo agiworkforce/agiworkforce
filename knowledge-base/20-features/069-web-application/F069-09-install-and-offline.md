@@ -13,6 +13,7 @@ basis: "code inspection"
 second_reader: "not sampled: statements are code readings that nobody has re-checked"
 last_reviewed: "2026-11-24"
 revision: "f51d16e747"
+corrected_on: "2026-12-25"
 ---
 # F069-09 Install and offline
 
@@ -102,6 +103,7 @@ From reading the code. Not a test result.
 - Signed-in '/' rewrites to chat (apps/web/proxy.ts:124-129,208).
 - Composer tracks online state, refuses send, keeps draft (ChatComposerNew.tsx:842,3588-3590,4806).
 - OfflineIndicator mounted for the whole app (apps/web/app/AppRuntimeMounts.tsx:25).
+- Screens that read through the shared query client: offline, a read with nothing cached fails at once and says that the person is offline, instead of showing an empty list; cached data stays on screen. A change is sent once: it is not repeated when the answer is lost, and offline it fails at once with words (apps/web/shared/stores/query-client.ts). A sign-in token that cannot be refreshed offline reads as offline, not as signed out (packages/ui/ui/src/lib/network-error.ts).
 
 **Incomplete**
 

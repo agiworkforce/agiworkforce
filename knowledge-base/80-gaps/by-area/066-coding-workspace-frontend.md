@@ -191,7 +191,7 @@ revision: "f51d16e747"
 
 ## GAP-CAP-coding-workflows-27
 
-**Shared limits and billing between chat and coding tools: A person saw a usage meter on the Free Upgrade page, against the Free-usage rule (W-18 minor defect). The Basic card omits Code while Code says it is included from Basic.**
+**Shared limits and billing between chat and coding tools: A person saw a usage meter on the Free Upgrade page, against the Free-usage rule (W-18 minor defect).**
 
 - Kind: behind a competitor (competitor evidence; source: competitor trace)
 - Features: [F066-08](../../20-features/066-coding-workspace-frontend/F066-08-usage-and-context-window-indicator.md)

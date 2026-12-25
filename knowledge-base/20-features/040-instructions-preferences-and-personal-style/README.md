@@ -6,6 +6,7 @@ features: ["F040-01", "F040-02", "F040-03", "F040-04", "F040-05", "F040-06", "F0
 basis: "code inspection"
 last_reviewed: "2026-11-24"
 revision: "f51d16e747"
+corrected_on: "2026-12-25"
 ---
 # 40. Instructions, preferences, and personal style
 
@@ -34,7 +35,7 @@ Requirement items for this area: [10-requirements/capabilities/040-instructions-
 ## How this area works in the code
 
 1. **Person sets preferences in a settings screen.** Web General settings, Mobile Personalization screen, or CLI/VS Code settings. The save path from these screens to the server was not opened in this read. (`apps/web/features/settings/sections/GeneralSection.tsx:559`, `apps/mobile/src/features/settings/personalization/index.tsx:351`)
-2. **Person picks a style in the composer, per conversation.** The style menu lists five presets. Each choice is stored under the conversation key; a custom style can be created with a name, instruction and sample. (`apps/web/features/chat/components/Composer/StyleSelector.tsx:30-36`, `apps/web/features/chat/stores/style-store.ts:151-198`)
+2. **Person picks a style in the composer, per conversation.** The style menu opens from the plus button, More, Style, and lists five presets. Each choice is stored under the conversation key; a custom style can be created with a name, instruction and sample. (`apps/web/features/chat/components/Composer/StyleMenu.tsx:29-35`, `apps/web/features/chat/stores/style-store.ts:151-198`)
 3. **Style store syncs changes to the server.** Custom style create, update and delete call a hold step and then a sync. How the sync is stored was not confirmed. (`apps/web/features/chat/stores/style-store.ts:184-223`)
 4. **Chat request reads the last user message.** The server finds the last user message text. This is used for memory learning, not for the preference block. (`apps/web/app/api/llm/v1/chat/completions/lib/request-processor.ts:4462-4470`)
 5. **Project scope decides whether account preferences apply.** For a message in a project, the server reads that project's flags for account instructions and account style, and checks the user owns it or it is shared with them. No project means full account scope. (`apps/web/lib/server/user-identity.ts:213-229`)
@@ -48,7 +49,7 @@ Requirement items for this area: [10-requirements/capabilities/040-instructions-
 |---|---|
 | `apps/web/lib/server/user-identity.ts` | Builds the preference text sent with a Cloud chat (formatPersonalizationBlock, lines 150-201) and reads project scope flags (213-229). |
 | `apps/web/features/chat/stores/style-store.ts` | Web store for the chosen style, length, per-conversation selections, and custom styles, with sync to server. |
-| `apps/web/features/chat/components/Composer/StyleSelector.tsx` | Composer menu: five presets (lines 30-36) and the custom-style create form. |
+| `apps/web/features/chat/components/Composer/StyleMenu.tsx` | Composer menu: five presets (lines 30-36) and the custom-style create form. |
 | `apps/web/features/settings/sections/GeneralSection.tsx` | Web settings form for name, background, tone dials, language and custom instructions. Lines 455-480 are the thinking-effort row, not these fields. |
 | `apps/mobile/src/features/memory/services/personalContext.ts` | Mobile builder for the personalization and memory system blocks. |
 | `apps/cli/src/output_styles.rs` | CLI built-in styles (default, concise, study, proactive, explanatory, learning) and custom style files. |
@@ -69,7 +70,7 @@ Plan gates, flags and settings that turn parts of this area on or off.
 - **MAX_ABOUT_YOU_LENGTH (1500)**: Caps the about-you text sent to the model. (apps/web/lib/server/user-identity.ts:150)
 - **Name and work length limits (60 and 120)**: Cap the preferred name and work description in the preference block. (apps/web/lib/server/user-identity.ts:161-162)
 - **Project flags uses_account_instructions and uses_account_style**: Decide per project whether account instructions and style apply. Null project gives full account scope. (apps/web/lib/server/user-identity.ts:213-222)
-- **Response-length options (RESPONSE_LENGTH_OPTIONS, default length)**: The list and default for the reply length choice. (apps/web/features/chat/stores/style-store.ts (exported constants, imported in StyleSelector.tsx:21-28))
+- **Response-length options (RESPONSE_LENGTH_OPTIONS, default length)**: The list and default for the reply length choice. (apps/web/features/chat/stores/style-store.ts (exported constants, imported in StyleMenu.tsx:21-27))
 
 ## Shared between apps
 
@@ -83,8 +84,7 @@ From reading only; not confirmed in the running app. Each line is also in the ga
 - Brief item S40.23 (style reset) cites GeneralSection.tsx:463, but that line is the thinking-effort row (ReasoningEffortRow). The reset is not confirmed at that line. (apps/web/features/settings/sections/GeneralSection.tsx:460-480)
 - Brief item S40.25 (learning style) cites request-processor.ts:2627, 2710, 1201 and 1214. Line 2627 is part of web-search and URL-fetch tool setup, not style. The other lines were not checked. (apps/web/app/api/llm/v1/chat/completions/lib/request-processor.ts:2615-2628)
 - Brief item S40.01 cites request-processor.ts:4460, but that area handles the image URL checks and last user message lookup. The preference block call was not found there. (apps/web/app/api/llm/v1/chat/completions/lib/request-processor.ts:4440-4470)
-- Naming mismatch: web and mobile call the learning preset Learning; the CLI calls the same kind of style study. The brief groups them as the same item. (apps/web/features/chat/components/Composer/StyleSelector.tsx:34; apps/cli/src/output_styles.rs:55-58)
-- The web preset list has no Learning-only check on mobile, and the brief marks mobile learning as missing (S40.25). (apps/mobile/src/features/chat/components/StyleSelector.tsx:26)
+- Naming mismatch: web and mobile call the learning preset Learning; the CLI calls the same kind of style study. The brief groups them as the same item. (apps/web/features/chat/components/Composer/StyleMenu.tsx:33; apps/cli/src/output_styles.rs:55-58)
 
 ## Not established
 

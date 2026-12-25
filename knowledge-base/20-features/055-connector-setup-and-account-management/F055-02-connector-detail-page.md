@@ -13,6 +13,7 @@ basis: "code inspection"
 second_reader: "not sampled: statements are code readings that nobody has re-checked"
 last_reviewed: "2026-11-24"
 revision: "f51d16e747"
+corrected_on: "2026-12-25"
 ---
 # F055-02 Connector detail page
 
@@ -96,7 +97,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 
 **Settings**
 
-- Tool permissions per connector (Allow, Ask, Block) open from the detail page (useConnectorsSettingsAdapter.tsx:1231-1240).
+- Tool permissions per connector (Allow, Ask, Deny) open from the detail page (useConnectorsSettingsAdapter.tsx:1231-1240).
 - Account switch 'enable this connector for my account' (renderAccountSwitch, useConnectorsSettingsAdapter.tsx:891-927).
 
 ## 3. Current implementation

@@ -930,7 +930,7 @@ A link shares a task's title, instructions and schedule without credentials. The
 - Comparison list ids: M204; rows without an id: web Same row 'Share a scheduled task'
 - Code: `apps/web/app/share/schedules/[token]/page.tsx:12`; `apps/web/app/api/schedule-shares/[token]/route.ts:11`; `apps/web/lib/services/schedule-share-service.ts:75`
 
-**Gap.** Audit web-D P1: deleting a shared schedule leaves its link working and the owner cannot revoke it. Mobile cannot share.
+**Gap.** Mobile cannot share.
 
 **Acceptance criteria**
 

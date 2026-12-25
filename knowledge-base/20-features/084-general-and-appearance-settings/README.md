@@ -6,6 +6,7 @@ features: ["F084-01", "F084-02", "F084-03", "F084-04", "F084-05", "F084-06", "F0
 basis: "code inspection"
 last_reviewed: "2026-11-24"
 revision: "f51d16e747"
+corrected_on: "2026-12-25"
 ---
 # 84. General and appearance settings
 
@@ -86,7 +87,6 @@ Plan gates, flags and settings that turn parts of this area on or off.
 
 - **Default model plan gate**: Models above the person's plan show 'Upgrade to use' and cannot be saved as the default. (apps/web/features/settings/sections/GeneralSection.tsx:361 (choices built from isModelOnPlan and upgradePlanFor); apps/web/features/chat/lib/default-model-preference.ts:47)
 - **Reasoning effort plan gate**: Effort levels above the plan cap are shown disabled; the server clamps them too. (apps/web/features/settings/sections/GeneralSection.tsx:460-478 (splitEffortsByEntitlement); the server side is named in that comment)
-- **New chats start in plan hint**: Shows the plan note for Work mode. (apps/web/features/settings/sections/GeneralSection.tsx:583-588)
 - **Sidebar hideable flag**: Only destinations marked hideable appear in Sidebar items; Chat is never hideable. (apps/web/features/settings/sections/GeneralSection.tsx:540-548 (APP_NAV_DESTINATIONS filter))
 - **Mobile feature flags for App language and Browser**: Both rows are hidden in v1 because the flags are false. (apps/mobile/lib/v1FeatureFlags.ts:36 (appLanguage false), :38 (linkBrowser false); read at apps/mobile/src/features/settings/general/index.tsx:45)
 - **Surface release status**: Channels for surfaces that are not released (desktop, cli, mobile, vscode, chrome) are hidden in notification choices. Web is the only 'Available now' surface. (apps/web/lib/surface-status.ts:6-13; read at apps/web/features/settings/sections/NotificationsSection.tsx:121)

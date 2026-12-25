@@ -9,7 +9,7 @@ area: "40"
 ---
 # Chrome · 40. Instructions, preferences, and personal style
 
-15 items. For each one: find it in the app, do it like a person, compare what you see with **Expected**, then record the result in `results/chrome/results.csv` under the same ID.
+15 items. Expected behaviour and where to find it; the test steps are in [docs/qa](../../../../docs/qa/INDEX.md). Compare what you see with **Expected**, then record the result in `results/chrome/results.csv` under the same ID.
 
 The line **Code** says what the code audit found and whether the code it pointed to is still there today. It is not proof that the feature works.
 
@@ -26,12 +26,6 @@ The line **Code** says what the code audit found and whether the code it pointed
 - **Code:** done. Evidence moved: apps/extension/src/side_panel.ts:10127 (quoted code not found in the file now); apps/extension/src/side_panel.ts:10141 (quoted code not found in the file now); apps/web/app/api/llm/v1/chat/completions/lib/request-processor.ts:3993
 - **Where to find it:** More (⋮, top right) > Memory > New memory field > Add (labels found in the code)
 - **Needs:** a signed-in account
-- **Steps:**
-  1. Sign in, then click the ⋮ button labelled More at the top right of the side panel.
-  2. Click Memory in the menu. The Memory dialog opens.
-  3. Click the box labelled "Add something for AGI to remember" and type a line of background about yourself, for example your situation or interests.
-  4. Click Add.
-  5. Compare: the message "Memory saved." appears and your line shows in the list. In a new chat, check that replies take it into account.
 
 ## S40.03 Role or profession.
 

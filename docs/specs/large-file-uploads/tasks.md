@@ -1293,7 +1293,7 @@ database, the parts route, the complete route and the session `DELETE` for
 a `chat-attachment` session succeed and "issue no statement naming a new
 table"; "aborting a chat-large-file session sets the row cancelled: client,
 refunds unstored bytes and frees the slot" (a fourth create is then
-admitted on Basic); "a chat-large-file session from a relay origin gets 409,
+admitted on Premium); "a chat-large-file session from a relay origin gets 409,
 never a relay URL" and "a listed origin gets presigned URLs"; a large
 create whose bytes plus two in-flight 500 MiB intakes pass the quota is
 refused with the storage copy;

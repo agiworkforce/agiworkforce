@@ -13,6 +13,7 @@ basis: "code inspection"
 second_reader: "not sampled: statements are code readings that nobody has re-checked"
 last_reviewed: "2026-11-24"
 revision: "f51d16e747"
+corrected_on: "2026-12-25"
 ---
 # F040-02 Response style presets (per chat)
 
@@ -61,7 +62,7 @@ Where the two disagree on whether the feature exists on an app, the case is list
 
 **Where to find it**
 
-- Web and Desktop (Electron shows the hosted web app): the composer style chip opens a menu titled 'Response style' with Default, Concise, Explanatory, Learning, Formal (apps/web/features/chat/components/Composer/StyleSelector.tsx:30-36,195-214). Account default: Settings, Personalization, 'Style and tone', select 'Response style' (PersonalizationSection.tsx:394-402).
+- Web and Desktop (Electron shows the hosted web app): in the message box, plus button, 'More', then 'Style' opens a menu titled 'Response style' with Default, Concise, Explanatory, Learning, Formal (ComposerPlusMenu.tsx:817-830,1409-1417; StyleMenu.tsx:29-35,197-235). There is no style button beside the message box. Account default: Settings, Personalization, 'Style and tone', select 'Response style' (PersonalizationSection.tsx:394-402).
 - Mobile: chat style sheet with Normal, Concise, Explanatory, Learning, Formal (apps/mobile/src/features/chat/components/StyleSelector.tsx:17-23); account default under Personalization, chips 'Style Preset' (index.tsx:594-603). The draft/brief claim that Mobile has no Learning preset is wrong: Learning exists in both places (StyleSelector.tsx:21; constants.ts:12-15).
 - CLI: /output-style [name] with built-ins default, proactive, concise, explanatory, learning, study; /output-style new and delete for your own (apps/cli/src/claude_parity.rs:1297-1367; output_styles.rs:96-105). Account style via /personalize set style <value>.
 - VS Code: command 'Code: Personalization', item 'Style' (apps/extension-vscode/src/features/personalization/personalization.ts:144-157). No per-chat style found.
@@ -81,7 +82,7 @@ Where the two disagree on whether the feature exists on an app, the case is list
 
 **Journey**
 
-1. Open the composer style menu (Web) or style sheet (Mobile).
+1. Web: press the plus button, open More and choose Style. Mobile: open the style sheet.
 2. Choose a preset; the menu closes.
 3. Send a message; the preset text is added to the request.
 4. To fall back to the account style, pick Default (Web) or Normal (Mobile).
@@ -89,7 +90,7 @@ Where the two disagree on whether the feature exists on an app, the case is list
 
 **What the person sees and gets**
 
-- Web chip shows the active style name; chip is painted active only when not on Default (StyleSelector.test.tsx:29-62).
+- Web: the Style row in the plus menu names the chosen style, and the composer's active-options chip lists it as 'Style: <name>'; neither shows on Default (StyleMenu.tsx:55-68; ChatComposerNew.tsx:5336-5341).
 - Toast 'Response style is back to the defaults.' on Web reset (PersonalizationSection.tsx:371).
 - CLI: 'Output style: <name> (applies on next turn)' or '... for this session only; your saved default is unchanged.' (claude_parity.rs:1352-1362).
 
@@ -107,7 +108,7 @@ From reading the code. Not a test result.
 **Working in the code**
 
 - Web: five presets, selection stored per conversation, selecting a preset clears any custom style (style-store.ts:178), sent as a system message with an override preamble (style-store.ts:319-381; ChatComposerNew.tsx:3923,4553; useChatStream.ts:4533-4535).
-- Web: Learning sends 'Teach step by step... end each step with a short question' text (response-style-preferences.ts:51-52) and a test checks it (StyleSelector.test.tsx:179-189).
+- Web: Learning sends 'Teach step by step... end each step with a short question' text (response-style-preferences.ts:51-52) and a test checks it (StyleMenu.test.tsx, the Learning response style).
 - Web: account default style becomes a line in the <response_style> block on the server (response-style-preferences.ts:198-200; user-identity.ts:285).
 - Web: Reset response style sets the account fields to defaults and clears per-conversation choices (PersonalizationSection.tsx:367-372; style-store.ts:225-227). Custom styles are not removed by the reset.
 - Mobile: per-chat style sent as a system prompt with the guidance text (chatExecutionStore.ts:1187-1195,1276-1285,2778-2784); account default in Personalization.
@@ -166,7 +167,7 @@ From reading the code. Not a test result.
 
 | Kind | Name | Path | Role |
 |---|---|---|---|
-| component | StyleSelector (web) | `apps/web/features/chat/components/Composer/StyleSelector.tsx` | Composer menu of presets, length and custom styles. |
+| component | StyleMenu (web) | `apps/web/features/chat/components/Composer/StyleMenu.tsx` | Composer menu of presets, length and custom styles. |
 | store | useStyleStore | `apps/web/features/chat/stores/style-store.ts` | Per-conversation style and length, custom styles, reset, instruction text. |
 | component | ChatComposerNew | `apps/web/features/chat/components/Composer/ChatComposerNew.tsx` | Builds styleInstruction for each send. |
 | hook | useChatStream | `apps/web/lib/hooks/useChatStream.ts` | Adds the style instruction as a system message for cloud and local turns. |
@@ -184,7 +185,7 @@ From reading the code. Not a test result.
 | command | /personalize | `apps/cli/src/cloud/personalization.rs` | Sets the account style value. |
 | command | agi-workforce.personalize | `apps/extension-vscode/src/features/personalization/personalization.ts` | VS Code Style item. |
 | schema | 0310 project account personalization | `apps/web/db/neon/0310_project_account_personalization.sql` | uses_account_style column that lets a project ignore the account style. |
-| test | StyleSelector.test.tsx | `apps/web/features/chat/components/Composer/StyleSelector.test.tsx` | Web composer menu tests including Learning. |
+| test | StyleSelector.test.tsx | `apps/web/features/chat/components/Composer/StyleMenu.test.tsx` | Web composer menu tests including Learning. |
 | test | StyleSelector.test.tsx (mobile) | `apps/mobile/__tests__/StyleSelector.test.tsx` | Mobile sheet tests. |
 
 ## 6. Execution and data flow
@@ -232,7 +233,7 @@ From reading the code. Not a test result.
 | CLI deleted active style | Session returns to default style. | claude_parity.rs:1322-1326 |
 | Unknown CLI style or option | Refused with the old style kept. | claude_parity.rs:1338-1364 |
 | Offline | Per-chat style works offline; saving the account default fails with the Web error state. | PersonalizationSection.tsx:313-318 |
-| Accessibility | Web group labelled 'Response style'; Mobile options have labels like 'Concise style'. | StyleSelector.tsx:195; index.tsx:597 |
+| Accessibility | Web group labelled 'Response style'; Mobile options have labels like 'Concise style'. | StyleMenu.tsx:197-210; index.tsx:597 |
 | Timeout, cancel, retry | not handled in the code for the style menu itself. | StyleSelector.tsx (no such path found) |
 
 ## 9. Verification
@@ -241,7 +242,7 @@ What has actually been seen by a person is in the Status table above. This secti
 
 **Existing tests**
 
-- `apps/web/features/chat/components/Composer/StyleSelector.test.tsx`: Chip colours, custom style edit form, Learning preset is listed and sends check-in text.
+- `apps/web/features/chat/components/Composer/StyleMenu.test.tsx`: Chip colours, custom style edit form, Learning preset is listed and sends check-in text.
 - `apps/web/features/chat/stores/style-store.writing-sample.test.ts`: Instruction composition and sample fencing.
 - `apps/web/features/chat/stores/style-store.account-sync.test.ts`: Custom style sync to the account.
 - `apps/web/lib/preferences/__tests__/response-style-preferences.test.ts`: Normalising and prompt lines for style fields.

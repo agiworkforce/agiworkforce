@@ -13,6 +13,7 @@ basis: "code inspection"
 second_reader: "not sampled: statements are code readings that nobody has re-checked"
 last_reviewed: "2026-11-24"
 revision: "f51d16e747"
+corrected_on: "2026-12-25"
 ---
 # F043-06 Use an existing image as the reference for a new task
 
@@ -161,7 +162,7 @@ From reading the code. Not a test result.
 | component | Web LibraryView host | `apps/web/features/library/components/LibraryView.tsx` | Wires askAboutFile, addToChat, remix to staging and navigation. |
 | component | Shared LibraryView | `packages/ui/unified-chat/src/components/library/LibraryView.tsx` | Question box 'Ask about this file', 'Add to chat', 'Remix'. |
 | service | library-chat-handoff | `apps/web/features/library/lib/library-chat-handoff.ts` | stageLibraryItemForNewChat, stageLibraryItemForImageRemix, take staged files, size message. |
-| component | ComposerFilesMenu | `apps/web/features/chat/components/Composer/ComposerFilesMenu.tsx` | libraryItemToFile and the 'Upload from device' label. |
+| component | ComposerFilesMenu | `apps/web/features/chat/components/Composer/ComposerFilesMenu.tsx` | libraryItemToFile. |
 | component | ChatComposerNew image mode | `apps/web/features/chat/components/Composer/ChatComposerNew.tsx` | Edit, Variation, Mask edit; source and mask files. |
 | component | ImageMaskDialog | `apps/web/features/chat/components/Composer/ImageMaskDialog.tsx` | Mask drawing for Mask edit (imported at ChatComposerNew.tsx:45). |
 | service | WebChatPage | `apps/web/features/chat/pages/WebChatPage.tsx` | Takes staged library attachments into the new chat. |

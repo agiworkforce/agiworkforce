@@ -633,7 +633,7 @@ revision: "f51d16e747"
 - Kind: current behaviour differs from required (read in the code; source: feature page (code reading))
 - Features: [F040-08](../../20-features/040-instructions-preferences-and-personal-style/F040-08-learn-style-from-writing-samples.md)
 - Detail: Affects: Web and Desktop users. Work needed: Add a counter or raise the limit.
-- Evidence: StyleSelector.tsx:378-385 has no limit; style-store.ts:356
+- Evidence: StyleMenu.tsx:366-373 has no limit; style-store.ts:356
 
 ## GAP-F040-08-05
 
@@ -688,7 +688,7 @@ revision: "f51d16e747"
 - Kind: current behaviour differs from required (read in the code; source: feature page (code reading))
 - Features: [F040-09](../../20-features/040-instructions-preferences-and-personal-style/F040-09-custom-output-styles.md)
 - Detail: Affects: Web and Desktop users. Work needed: Add duplicate check and length limits.
-- Evidence: StyleSelector.tsx:161-176, 364-399
+- Evidence: StyleMenu.tsx:168-182, 352-387
 
 ## GAP-F040-09-05
 

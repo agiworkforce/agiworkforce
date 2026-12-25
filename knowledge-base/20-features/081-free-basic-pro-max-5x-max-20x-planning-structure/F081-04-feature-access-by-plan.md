@@ -16,7 +16,7 @@ revision: "f51d16e747"
 ---
 # F081-04 Feature access by plan
 
-Plans differ in named capabilities: Remote Control, Deep Research, AGI Work, image and video generation, Cloud API access, Cloud in CLI and VS Code, team and enterprise controls. One table lists which plans include each. The server checks them. Apps hide or show controls, and a locked feature names the plans that unlock it.
+Plans differ in named capabilities: Remote Control, Deep Research, multi-step tasks, image and video generation, Cloud API access, Cloud in CLI and VS Code, team and enterprise controls. One table lists which plans include each. The server checks them. Apps hide or show controls, and a locked feature names the plans that unlock it.
 
 Area: [81. Free / Basic / Pro / Max 5x / Max 20x planning structure](README.md). Requirement items: [S81.09](../../10-requirements/capabilities/081-free-basic-pro-max-5x-max-20x-planning-structure.md#s8109), [S81.26](../../10-requirements/capabilities/081-free-basic-pro-max-5x-max-20x-planning-structure.md#s8126), [S81.27](../../10-requirements/capabilities/081-free-basic-pro-max-5x-max-20x-planning-structure.md#s8127).
 
@@ -104,7 +104,7 @@ From reading the code. Not a test result.
 
 **Working in the code**
 
-- Capability table: chat, tools, projects, memory, skills, connectors and sync on every Cloud plan, Free included; Remote Control, Deep Research and image generation on Premium and above; AGI Work, Cloud API access, Cloud in CLI and VS Code, Slack app, connected apps in published apps on Premium and above; video generation only Ultra and Enterprise; team admin on Team, Team Premium, Enterprise; SSO, SCIM and admin controls on Enterprise only (billing-catalog.ts:346-363)
+- Capability table: chat, tools, projects, memory, skills, connectors and sync on every Cloud plan, Free included; Remote Control, Deep Research and image generation on Premium and above; multi-step tasks, Cloud API access, Cloud in CLI and VS Code, Slack app, connected apps in published apps on Premium and above; video generation only Ultra and Enterprise; team admin on Team, Team Premium, Enterprise; SSO, SCIM and admin controls on Enterprise only (billing-catalog.ts:346-363)
 - Chat surface gate: web, mobile, desktop and Chrome need managed_chat; CLI and VS Code need developer_surfaces; an API key needs managed_api; an unbound token is refused (free-chat-surface-policy.ts:97-122; request-surface.ts:38-80)
 - Surface is decided from signed token claims, not from a header the caller sets (request-surface.ts:20-36; free-chat-surface-policy.ts:60-95)
 - Server gates found: video generation route, image generation, Remote Control gate, connector capability, API keys, Slack, team admin, SSO and SCIM access, capability handshake (apps/web/app/api/media/video/generate/route.ts:46; apps/web/lib/feature-flags/remote-control-gate.ts:8; apps/web/lib/connectors/connector-capability.ts:5; apps/web/app/api/settings/api-keys/route.ts:23; apps/web/lib/services/capability-handshake-service.ts:51)

@@ -13,6 +13,7 @@ basis: "code inspection"
 second_reader: "not sampled: statements are code readings that nobody has re-checked"
 last_reviewed: "2026-11-24"
 revision: "f51d16e747"
+corrected_on: "2026-12-25"
 ---
 # F064-01 Ask about the page you are on
 
@@ -84,7 +85,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 **Journey**
 
 1. Chrome right-click: person chooses 'Summarize this page' -> background stores a pending 'summarize' request in session storage and opens the side panel (background.ts:7637-7650 region, 7677) -> side panel captures the active tab text, attaches it and sends the summary prompt (side_panel.ts:16400-16445).
-2. Chrome free question: person opens the side panel, uses 'Add the browser page' or just asks; when the model needs the page it calls browser_read_page, the panel reads the tab (asking for site access if needed) and returns the text (side_panel.ts:8078-8150).
+2. Chrome free question: person opens the side panel and asks; on an allowed site the open page goes with the message; when the model needs the page it calls browser_read_page, the panel reads the tab (asking for site access if needed) and returns the text (side_panel.ts:8078-8150).
 3. Chrome in-page: person opens the launcher, taps a chip or types a question, the panel sends the visible text of the main region to AGI Managed Cloud and shows the answer (in-page-panel/panel.ts:558-566; background.ts:9112-9190).
 4. Desktop dialog: person opens 'Use the browser', keeps 'Read the page' selected, optionally presses 'Choose a tab', presses Run, Desktop asks before the action, the page text appears in the result box, 'Add to chat' attaches it as a text file named page-<time>.txt (BrowserToolsDialog.tsx:131-142,282-286,396-409; apps/desktop/electron/runtime/dispatcher.ts:2092-2110).
 5. Desktop cloud turn: the model calls device_browser_read_page; Desktop runs it under its own permission prompt and returns title, address and text (packages/contracts/local-runtime/src/device-steps.ts:265-268; apps/desktop/electron/browser/browserSteps.ts:134-187).
@@ -100,7 +101,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 
 **Settings**
 
-- Chrome: site approvals and blocked sites in Extension settings, Permissions; the in-page panel can be turned off there (apps/extension/src/inPagePanel/setup.ts:70-80 region; apps/extension/src/side_panel.ts:6500-6501).
+- Chrome: site approvals and blocked sites in Extension settings, Permissions; the in-page panel can be turned off there (apps/extension/src/inPagePanel/setup.ts:70-80 region; apps/extension/src/side_panel.ts:6500-6501). 'Share the open page by default' in the side panel's plus menu, on from the start.
 - Desktop: pairing and unpairing in Settings (BrowserPairingSection.tsx) and the capability grant Desktop asks for once (BrowserToolsDialog.tsx:194-200 comment).
 - VS Code: the 'Browser' tool can be switched off per session (capabilityManagement.ts:1103-1129).
 
@@ -118,6 +119,7 @@ From reading the code. Not a test result.
 - Desktop cloud turns can call device_browser_read_page (packages/contracts/local-runtime/src/device-steps.ts:52-59,265-268; apps/web/app/api/llm/v1/chat/completions/lib/request-processor.ts:6359-6363).
 - CLI offers browser_read_page when a browser is paired, marks it as read-only but never pre-approved, and caps its result at 100,000 characters (apps/cli/src/platform/runtime/tool_catalog.rs:1048-1056,1343-1349; apps/cli/src/features/exec/tools/mod.rs:4795-4830).
 - Mobile share preview builds a summary or ask action from the first link in the shared text and bounds the text to 100 KB (share-preview/index.tsx:42-60,227-248). A cloud turn whose message holds a link sets web_fetch (apps/mobile/stores/chat/chatExecutionStore.ts:3393).
+- Chrome side panel: the open page goes with each message by default, on sites the person has allowed. A chip above the message box shows it and takes it off for that page; 'Share the open page by default' in the plus menu turns it off (apps/extension/src/features/side-panel/pageSharing.ts; side_panel.ts:13704-13778,18759).
 
 **Incomplete**
 

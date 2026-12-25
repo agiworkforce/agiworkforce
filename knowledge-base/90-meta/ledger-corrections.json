@@ -1080,21 +1080,6 @@
    ]
   },
   {
-   "feature": "F060-02",
-   "name": "Choose sources, tools, place, model and effort",
-   "app": "mobile",
-   "ledger_says": "missing",
-   "page_says": "partial",
-   "quote": "Web and Desktop have all of these; mobile has only a model and a project",
-   "items": [
-    "S60.05",
-    "S60.06",
-    "S60.07",
-    "S60.08",
-    "S60.09"
-   ]
-  },
-  {
    "feature": "F060-09",
    "name": "Save a task as a routine or a skill",
    "app": "mobile",
@@ -6761,6 +6746,13 @@
    "page_says": "partial"
   },
   {
+   "feature": "F060-02",
+   "name": "Choose sources, tools, place, model and effort",
+   "app": "desktop",
+   "ledger_says": "partial",
+   "page_says": "built"
+  },
+  {
    "feature": "F060-04",
    "name": "Review the plan before it acts",
    "app": "mobile",
@@ -6773,6 +6765,13 @@
    "app": "cli",
    "ledger_says": "built",
    "page_says": "partial"
+  },
+  {
+   "feature": "F060-04",
+   "name": "Review the plan before it acts",
+   "app": "chrome",
+   "ledger_says": "partial",
+   "page_says": "built"
   },
   {
    "feature": "F060-06",
@@ -10324,16 +10323,7 @@
    "app": "",
    "ledger_says": "",
    "page_says": "Naming mismatch: web and mobile call the learning preset Learning; the CLI calls the same kind of style study. The brief groups them as the same item.",
-   "quote": "apps/web/features/chat/components/Composer/StyleSelector.tsx:34; apps/cli/src/output_styles.rs:55-58",
-   "items": []
-  },
-  {
-   "feature": "AREA-040",
-   "name": "Instructions, preferences, and personal style",
-   "app": "",
-   "ledger_says": "",
-   "page_says": "The web preset list has no Learning-only check on mobile, and the brief marks mobile learning as missing (S40.25).",
-   "quote": "apps/mobile/src/features/chat/components/StyleSelector.tsx:26",
+   "quote": "apps/web/features/chat/components/Composer/StyleMenu.tsx:33; apps/cli/src/output_styles.rs:55-58",
    "items": []
   },
   {

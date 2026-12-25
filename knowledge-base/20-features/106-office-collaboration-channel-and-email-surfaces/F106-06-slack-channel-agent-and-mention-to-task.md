@@ -13,10 +13,11 @@ basis: "code inspection"
 second_reader: "not sampled: statements are code readings that nobody has re-checked"
 last_reviewed: "2026-11-24"
 revision: "f51d16e747"
+corrected_on: "2026-12-25"
 ---
 # F106-06 Slack channel agent and mention-to-task
 
-A person mentions the AGI app in a Slack channel it was invited to. It answers in the thread, or, when the person can use AGI Work and the channel allows it, runs the mention as a task with a link to the task. It posts as the app, not as the person. Web service only; setup needed.
+A person mentions the AGI app in a Slack channel it was invited to. It answers in the thread, or, when the person can use multi-step tasks and the channel allows it, runs the mention as a task with a link to the task. It posts as the app, not as the person. Web service only; setup needed.
 
 Area: [106. Office, collaboration-channel, and email surfaces](README.md). Requirement items: [S106.14](../../10-requirements/capabilities/106-office-collaboration-channel-and-email-surfaces.md#s10614), [S106.16](../../10-requirements/capabilities/106-office-collaboration-channel-and-email-surfaces.md#s10616), [S106.21](../../10-requirements/capabilities/106-office-collaboration-channel-and-email-surfaces.md#s10621).
 
@@ -38,7 +39,7 @@ Where the two disagree on whether the feature exists on an app, the case is list
 
 ## 1. Purpose and user value
 
-**What it does.** Reads app mentions in channels, builds thread context, applies the channel's mode and tool allow-list, runs an answer or an AGI Work task on the mentioner's account, and replies in the thread as the Slack app (apps/web/lib/slack/slack-assistant.ts:349-417; slack-channel-policies.ts:60-67; slack-tasks.ts:147-241).
+**What it does.** Reads app mentions in channels, builds thread context, applies the channel's mode and tool allow-list, runs an answer or a multi-step task on the mentioner's account, and replies in the thread as the Slack app (apps/web/lib/slack/slack-assistant.ts:349-417; slack-channel-policies.ts:60-67; slack-tasks.ts:147-241).
 
 **Why it exists.** Briefs S106.14, S106.16 and S106.21 require a channel agent, mention-to-task and a bot identity distinct from the human. Replies read by a whole channel need stricter safety than a DM, so the code treats other people's messages as information, not instructions (slack-assistant-turn.ts:109-112).
 
@@ -47,7 +48,7 @@ Where the two disagree on whether the feature exists on an app, the case is list
 **Problems it solves**
 
 - Getting work done where the team already talks.
-- Keeping a record: task mentions become AGI Work tasks the person can review.
+- Keeping a record: task mentions become multi-step tasks the person can review.
 - Clear authorship: the app posts, with a footer naming who asked.
 
 **Use cases**
@@ -69,7 +70,7 @@ Where the two disagree on whether the feature exists on an app, the case is list
 **Before you start**
 
 - App installed in the workspace and the app invited to the channel.
-- The mentioner has linked their Slack account (same as F106-05) and is on a plan with Chat in Slack; task mode also needs a plan with AGI Work (slack-assistant-turn.ts:422-428).
+- The mentioner has linked their Slack account (same as F106-05) and is on a plan with Chat in Slack; task mode also needs a plan with multi-step tasks (slack-assistant-turn.ts:422-428).
 - For task mode: the Work capability is available and managed compute access allows it (slack-tasks.ts:45-76).
 
 **Screens and controls**
@@ -87,7 +88,7 @@ Where the two disagree on whether the feature exists on an app, the case is list
 4. 4. The app reads the thread, or the last 10 channel messages, as context information (slack-config.ts:34-41).
 5. 5. With no saved policy, the run is a task if tasks are available, else an answer; with a saved mode the mode decides (slack-channel-policies.ts:60-67).
 6. 6. The reply is posted in the thread (the mention's own thread if it was top level) with a footer 'For @requester' and a model name.
-7. 7. In task mode a 'View task' button opens the task in AGI Work.
+7. 7. In task mode a 'View task' button opens the task in Tasks.
 
 **What the person sees and gets**
 
@@ -95,7 +96,7 @@ Where the two disagree on whether the feature exists on an app, the case is list
 - 'AGI is turned off in this channel by the person who added it to Slack. You can still message it directly.' shown privately to the asker when the mode is off (slack-assistant.ts:61-62, 363-365).
 - 'You stopped this task in AGI, so it has no answer to post.' if the task was stopped (slack-assistant.ts:63).
 - The failure notice and rate limit notice as in DMs, sent privately (ephemeral) in channels (slack-assistant.ts:80-97).
-- A task conversation and run appear in AGI Work (slack-tasks.ts:167-192).
+- A task conversation and run appear in Tasks (slack-tasks.ts:167-192).
 
 **Settings**
 
@@ -149,7 +150,7 @@ From reading the code. Not a test result.
 1. @AGI in an invited channel gets a reply in the thread, authored by the app.
 2. A channel set to Off replies privately with the off notice and runs nothing.
 3. A channel set to 'Answers only' never creates a task.
-4. With no policy and an eligible plan the mention creates an AGI Work task and the reply has a 'View task' button.
+4. With no policy and an eligible plan the mention creates a multi-step task and the reply has a 'View task' button.
 5. A follow-up in the same thread continues the same task conversation.
 6. A message in the channel without a mention gets no reply.
 7. With 'Run code' unchecked the run is not offered code tools.
@@ -171,7 +172,7 @@ From reading the code. Not a test result.
 | service | Event reader | `apps/web/lib/slack/slack-events.ts` | Accepts app_mention events and sets surface to channel. |
 | service | Assistant handler | `apps/web/lib/slack/slack-assistant.ts` | Chooses mode, starts run, posts replies and notices. |
 | service | Channel policies | `apps/web/lib/slack/slack-channel-policies.ts` | Reads and writes mode and tool allow-list; slackRunModeFor. |
-| service | Tasks | `apps/web/lib/slack/slack-tasks.ts` | Creates AGI Work task, conversation, run journal; thread reuse; settle. |
+| service | Tasks | `apps/web/lib/slack/slack-tasks.ts` | Creates multi-step task, conversation, run journal; thread reuse; settle. |
 | service | Turn | `apps/web/lib/slack/slack-assistant-turn.ts` | Channel directive, tool plan from the allow-list, plan checks (slack_app, agi_work). |
 | service | Context | `apps/web/lib/slack/slack-context.ts` | Thread or last 10 channel messages as untrusted context. |
 | service | Messages | `apps/web/lib/slack/slack-messages.ts` | Blocks, footer naming requester, View task button. |
@@ -209,7 +210,7 @@ From reading the code. Not a test result.
 
 | What | Stored in | Synced | Kept or deleted |
 |---|---|---|---|
-| Task conversation and messages | tables web_conversations and its messages; run state in cloud_agent_runs | Server; visible in the AGI Work page on web and through the hosted web app on desktop | Tasks stay in the person's tasks after Disconnect (SlackSection.tsx disconnect text); normal conversation deletion rules apply. |
+| Task conversation and messages | tables web_conversations and its messages; run state in cloud_agent_runs | Server; visible on the Tasks page on web and through the hosted web app on desktop | Tasks stay in the person's tasks after Disconnect (SlackSection.tsx disconnect text); normal conversation deletion rules apply. |
 | Run row with channel, message time and status | table slack_assistant_runs | Server only | Deleted on Disconnect. |
 | Channel policy (mode, allowed tools) | table slack_channel_policies | Server only | Cleared when mode is set back to default (slack-channel-policies.ts:156-162). |
 | Channel messages used as context | Not stored; read live and put in the prompt [inferred] | not applicable | A task conversation stores the request and the answer only (slack-tasks.ts:175-179, 217-221). |
@@ -222,7 +223,7 @@ From reading the code. Not a test result.
 |---|---|
 | Account | The mentioner must have a linked AGI account; the app identity is the Slack bot, not the person (slack-api.ts:175-197). |
 | Permissions | Only the installer can read or change channel policies (slack-channel-policies.ts:69-82). Only the asker can approve (slack-interactions.ts:88-89). Tools offered are limited by the channel allow-list (slack-assistant-turn.ts:489-503). |
-| Subscription | Chat in Slack plan tiers for any run; AGI Work plan tiers additionally for task mode (billing-catalog.ts:341,358,360; slack-assistant-turn.ts:415-428). Task mode needs the Work capability and workspace compute access (slack-tasks.ts:45-76). |
+| Subscription | Chat in Slack plan tiers for any run; multi-step task plan tiers additionally for task mode (billing-catalog.ts:341,358,360; slack-assistant-turn.ts:415-428). Task mode needs the Work capability and workspace compute access (slack-tasks.ts:45-76). |
 | Limits and metering | Same rate limits as DMs (120 per workspace and 12 per user per minute, rate-limit.ts:479-488). Usage workload is 'work' for tasks and 'chat' for answers (slack-assistant-turn.ts:581). Time budget 240 seconds (slack-assistant.ts:234). Approvals expire after 24 hours. |
 | Feature flags | Work capability kill switch via WORK_CAPABILITY (slack-tasks.ts:8, 50-62). Same Slack setup settings as F106-05. |
 | Model compatibility | Any admitted model; resume after approval needs a model that can still use tools (slack-assistant-turn.ts:506-511). |
@@ -269,9 +270,9 @@ What has actually been seen by a person is in the Status table above. This secti
   2. As a linked paid user type '@AGI say hello'.
   - Expected: A threaded reply authored by the app, footer 'For @you', eyes reaction removed.
 - **Task mode**
-  1. Use an account with AGI Work and no channel policy.
+  1. Use an account with multi-step tasks and no channel policy.
   2. Mention the app with a multi-step request.
-  - Expected: Reply has a View task button; the task shows in AGI Work as ready for review.
+  - Expected: Reply has a View task button; the task shows in Tasks as ready for review.
 - **Answers-only channel**
   1. Settings, Slack app, set channel to 'Answers only, never starts a task'.
   2. Mention the app.

@@ -1,8 +1,8 @@
 ---
 id: "F004-05"
 type: "feature"
-title: "AGI Work tasks, approvals and details"
-aliases: ["AGI Work", "Work", "Work history", "Tasks", "/tasks", "Cloud tasks", "Work-task home", "Active-task dashboard", "Approvals inbox", "Task details", "S4.13", "S4.14", "S4.15", "S4.16", "agiwork", "cloud_agent_runs"]
+title: "Tasks, approvals and details"
+aliases: ["Multi-step tasks", "Work", "Tasks", "Tasks", "/tasks", "Cloud tasks", "Work-task home", "Active-task dashboard", "Approvals inbox", "Task details", "S4.13", "S4.14", "S4.15", "S4.16", "agiwork", "cloud_agent_runs"]
 area: "4 Signed-in application destinations"
 available_on: ["web", "desktop", "mobile", "vscode", "chrome"]
 implementation: {web: "built", desktop: "built", mobile: "built", cli: "missing", vscode: "built", chrome: "partial"}
@@ -13,10 +13,11 @@ basis: "code inspection"
 second_reader: "not sampled: statements are code readings that nobody has re-checked"
 last_reviewed: "2026-11-24"
 revision: "f51d16e747"
+corrected_on: "2026-12-25"
 ---
-# F004-05 AGI Work tasks, approvals and details
+# F004-05 Tasks, approvals and details
 
-AGI Work runs a goal in many steps on our servers. People start it from the chat composer in Work mode, then watch runs on the Work history page (/tasks), open a run to read its activity, and approve or deny a step that waits for them. Mobile shows the same runs in cloud mode; VS Code shows a task tree with approvals.
+A multi-step task runs a goal in many steps on our servers. People ask for it in an ordinary Cloud message, then watch runs on the Tasks page (/tasks), open a run to read its activity, and approve or deny a step that waits for them. Mobile shows the same runs in cloud mode; VS Code shows a task tree with approvals.
 
 Area: [4. Signed-in application destinations](README.md). Requirement items: [S4.13](../../10-requirements/capabilities/004-signed-in-application-destinations.md#s413), [S4.14](../../10-requirements/capabilities/004-signed-in-application-destinations.md#s414), [S4.15](../../10-requirements/capabilities/004-signed-in-application-destinations.md#s415), [S4.16](../../10-requirements/capabilities/004-signed-in-application-destinations.md#s416).
 
@@ -61,9 +62,9 @@ The first column was derived from this page's text by a second, cheaper pass and
 **Where to find it**
 
 - Web: composer mode control 'Work' next to Chat on /chat; /agi-work opens it for signed-in people (ChatComposerNew.tsx:314-341; proxy.ts:209).
-- Web: /tasks page titled 'Work history' with subtitle 'Your Cloud work sessions' (apps/web/app/tasks/page.tsx:7; TasksPage.tsx:549-551).
+- Web: /tasks page titled 'Tasks' (apps/web/app/tasks/page.tsx:9; apps/web/features/chat/lib/agi-work.ts:3).
 - Web: filters 'Active', 'Needs you', 'All', 'Archived' (TasksPage.tsx:70-75); layout 'List' or 'Board' (TasksPage.tsx:79-82).
-- Mobile: drawer row 'AGI Work' (folded under More) opens the runs list; filters 'All', 'Needs you', 'Running', 'Finished' (runPresentation.ts:15-37); detail opens in a sheet (CloudRunDetailSheet.tsx).
+- Mobile: drawer row 'Tasks' (folded under More) opens the runs list; filters 'All', 'Needs you', 'Running', 'Finished' (runPresentation.ts:15-37); detail opens in a sheet (CloudRunDetailSheet.tsx).
 - VS Code: 'Code: Show Cloud Tasks' tree with groups Needs you, Working, Ready for review, Done, Stopped (cloudTasksTree.ts:45-50); approve and reject commands.
 - Chrome: a 'Tasks' sheet listing runs with Stop and a link 'All tasks on the web' (tasksSheet.ts; _locales spTasksTitle).
 - CLI: not available.
@@ -83,7 +84,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 **Journey**
 
 1. 1. Switch the composer to Work (or open /agi-work) and send a goal.
-2. 2. The run starts on our servers; it appears under Work history > Active.
+2. 2. The run starts on our servers; it appears under Tasks > Active.
 3. 3. Open the run to read the journal; the page refreshes every 4 seconds while the run is live.
 4. 4. If the run needs approval it moves to 'Needs you'; click 'Approve' or 'Deny', optionally with guidance.
 5. 5. Use Pause, Resume or Stop as needed; when done the state shows Completed or another end state.
@@ -113,7 +114,7 @@ From reading the code. Not a test result.
 - Pause, resume, stop and steer call the run client; failures show specific messages (TasksPage.tsx:336-431).
 - Archive only appears when the host passes setRunArchived; web passes it and uses POST/DELETE on /runs/<id>/archive (TasksPage.tsx:200-206; cloud-tasks-client.ts:26-48).
 - Journal is read in pages of 500 up to 8 pages and polled every 4 seconds only while the run is live (TasksPage.tsx:117-160).
-- Work mode in the composer is shown only with the agi_work capability (ChatComposerNew.tsx:1066).
+- A message is run as a task only on a plan with the agi_work capability (apps/web/app/api/llm/v1/chat/completions/lib/turn-work-mode.ts).
 - Mobile screen loads runs only in Cloud mode with cloud unlocked, shows a detail sheet with approval handling (CloudTasksScreen.tsx:423; CloudRunDetailSheet.tsx:138-215).
 - VS Code has a tree with approve and reject commands and detail view (commandSetup.ts:2549-2560; cloudRunApproval.ts:41-124).
 - Chrome lists tasks and can stop a live run, then opens the web for the rest (tasksSheet.ts:30-60).
@@ -128,12 +129,12 @@ From reading the code. Not a test result.
 
 **Present but disconnected or switched off**
 
-- Mobile hides AGI Work unless Cloud mode, plan and capability all allow it (DrawerContent.tsx:342-345,567).
+- Mobile hides multi-step tasks unless Cloud mode, plan and capability all allow it (DrawerContent.tsx:342-345,567).
 - Mobile FEATURES.cloudTasks is true so it is on (v1FeatureFlags.ts:10).
 
 **Not available**
 
-- CLI: no AGI Work runs list.
+- CLI: no task runs list.
 - Local mode: Work runs on Cloud only; the page says 'Work runs on Cloud' (agi-work page close section).
 - Desktop: same as web.
 
@@ -141,23 +142,23 @@ From reading the code. Not a test result.
 
 **Established requirements**
 
-- A home for agentic work where the user states a goal for a multi-step AGI Work run and can reach recent work. (source: S4.13 Should)
+- A home for agentic work where the user states a goal for a multi-step task run and can reach recent work. (source: S4.13 Should)
 - A dashboard lists active or running tasks with live status, filterable from finished ones. (source: S4.14 Should)
 - Opening a task shows status, step-by-step activity or transcript, outputs and any pending decision. (source: S4.15 Should)
 - An approvals inbox gathers every pending approval across tasks and lets the user approve or reject each. (source: S4.16 Should)
-- Mobile gates AGI Work on the cloudTasks flag. (source: Brief apps note; apps/mobile/lib/v1FeatureFlags.ts:10)
+- Mobile gates multi-step tasks on the cloudTasks flag. (source: Brief apps note; apps/mobile/lib/v1FeatureFlags.ts:10)
 - Every subscription capability connects to one AGI Subscription system. (source: Task product context)
 
 **Acceptance criteria**
 
 1. With a plan lacking agi_work, the Work control never renders in the composer.
-2. A new Work run appears in Work history > Active within one refresh and shows live updates every ~4 seconds.
+2. A new Work run appears in Tasks > Active within one refresh and shows live updates every ~4 seconds.
 3. 'Needs you' shows runs in awaiting_input, awaiting_approval and paused states and lists them first in 'All'.
 4. Clicking Approve on a pending approval resumes the run; if another device answered first the message 'Another device already answered this approval.' appears.
 5. An expired approval shows 'This approval expired and the task can no longer continue from it.'
 6. Archive and Restore buttons appear on web and not on a host that cannot reach the archive route.
 7. The List/Board choice survives a reload.
-8. Mobile in Local mode shows no AGI Work row.
+8. Mobile in Local mode shows no Tasks row.
 
 **Inferred requirements** (not stated anywhere; reasoned from the code or from competitor parity)
 
@@ -173,7 +174,7 @@ From reading the code. Not a test result.
 
 | Kind | Name | Path | Role |
 |---|---|---|---|
-| screen | Work history route | `apps/web/app/tasks/page.tsx` | Page shell with metadata 'Work history' |
+| screen | Tasks route | `apps/web/app/tasks/page.tsx` | Page shell with metadata 'Tasks' |
 | component | Web TasksPage | `apps/web/features/tasks/components/TasksPage.tsx` | Builds the transport: open chat, start work, archive, rerun, save as routine |
 | component | Shared TasksPage | `packages/ui/unified-chat/src/components/tasks/TasksPage.tsx` | Filters, list, approvals, pause, resume, stop, archive, journal polling |
 | component | TaskDetailPanel | `packages/ui/unified-chat/src/components/tasks/TaskDetailPanel.tsx` | Run detail and journal |
@@ -187,7 +188,7 @@ From reading the code. Not a test result.
 | service | cloud-agent-run-service | `apps/web/lib/services/cloud-agent-run-service.ts` | List and read runs (tables cloud_agent_runs, cloud_agent_events) |
 | table | cloud_agent_runs | `apps/web/lib/services/cloud-agent-run-service.ts` | One row per run |
 | table | cloud_agent_events | `apps/web/lib/services/cloud-agent-run-service.ts` | Run journal events |
-| component | ChatComposerNew | `apps/web/features/chat/components/Composer/ChatComposerNew.tsx` | Chat and Work mode control, capability check |
+| component | ChatComposerNew | `apps/web/features/chat/components/Composer/ChatComposerNew.tsx` | Capability check |
 | config | Plan capability map | `packages/contracts/types/src/billing-catalog.ts` | agi_work tiers |
 | config | Approval labels | `packages/contracts/types/src/tool-approval-policy.ts` | Approve and Deny labels |
 | screen | Mobile runs screen | `apps/mobile/src/features/tasks/CloudTasksScreen.tsx` | Runs list, filters, start work |
@@ -203,8 +204,8 @@ From reading the code. Not a test result.
 
 | Step | Runs on | Source |
 |---|---|---|
-| Person sends a goal in Work mode; the chat pipeline creates a run in cloud_agent_runs and works through tools. | our servers | ChatComposerNew.tsx:1066; cloud-agent-run-service.ts:1012-1120 |
-| Work history requests the list of runs with the chosen state filter. | device and our servers | TasksPage.tsx:240-262; runs/route.ts:160 |
+| Person sends a goal; the chat pipeline creates a run in cloud_agent_runs and works through tools. | our servers | ChatComposerNew.tsx:1066; cloud-agent-run-service.ts:1012-1120 |
+| Tasks requests the list of runs with the chosen state filter. | device and our servers | TasksPage.tsx:240-262; runs/route.ts:160 |
 | Opening a run reads its journal pages; polls every 4 seconds while live. | device and our servers | TasksPage.tsx:117-160,430-450 |
 | Approve or Deny posts decisions per tool call to the resume route. | our servers | TasksPage.tsx:470-486; runs/[runId]/resume/route.ts |
 | Run tools execute in our managed environment; sensitive calls stop for approval. | our servers | agi-work page copy; sandbox code in apps/web/lib/e2b (bulk route imports) [inferred] |
@@ -231,7 +232,7 @@ From reading the code. Not a test result.
 | Feature flags | Mobile FEATURES.cloudTasks true (v1FeatureFlags.ts:10). |
 | Model compatibility | Not read; a run needs a model able to use tools [inferred]. |
 | Provider restrictions | None found in this feature's files; routing decides. |
-| Local mode | Not available. Work runs on Cloud only; mobile hides AGI Work in Local mode (DrawerContent.tsx:342-343) and CloudTasksScreen loads only in cloud mode (CloudTasksScreen.tsx:423). Web and Desktop have no Local mode. |
+| Local mode | Not available. Work runs on Cloud only; mobile hides multi-step tasks in Local mode (DrawerContent.tsx:342-343) and CloudTasksScreen loads only in cloud mode (CloudTasksScreen.tsx:423). Web and Desktop have no Local mode. |
 
 ## 8. States and edge cases
 
@@ -292,7 +293,7 @@ What has actually been seen by a person is in the Status table above. This secti
 - **Mobile Local**
   1. Switch the phone to Local mode
   2. Open the drawer
-  - Expected: No 'AGI Work' row
+  - Expected: No 'Tasks' row
 - **List failure**
   1. Block the runs route
   2. Open /tasks

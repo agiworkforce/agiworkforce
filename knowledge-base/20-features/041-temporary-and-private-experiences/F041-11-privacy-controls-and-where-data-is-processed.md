@@ -13,6 +13,7 @@ basis: "code inspection"
 second_reader: "not sampled: statements are code readings that nobody has re-checked"
 last_reviewed: "2026-11-24"
 revision: "f51d16e747"
+corrected_on: "2026-12-25"
 ---
 # F041-11 Privacy controls and where data is processed
 
@@ -119,7 +120,7 @@ From reading the code. Not a test result.
 - Statements differ between apps: Web says deleted chats stay 30 days in Recently deleted; Mobile says deleted and temporary chats are deleted after 30 days; CLI names Recently deleted; wording is not shared from one source.
 - VS Code has no training or retention control by design; a test keeps the page from claiming one (apps/extension-vscode/src/__tests__/privacy-control-claims.test.ts:1).
 - Desktop is described only by inheritance from Web; Tauri desktop privacy text was not checked.
-- Web copy 'Local Mode and BYOK belong to the CLI' omits Mobile Local Mode (apps/web/features/settings/sections/PrivacySection.tsx:495).
+- Web copy 'Local Mode and your own key belong to the CLI' omits Mobile Local Mode (apps/web/features/settings/sections/PrivacySection.tsx:495).
 
 **Present but disconnected or switched off**
 

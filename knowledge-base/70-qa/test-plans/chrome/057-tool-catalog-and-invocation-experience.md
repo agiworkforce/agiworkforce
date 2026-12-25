@@ -9,7 +9,7 @@ area: "57"
 ---
 # Chrome · 57. Tool catalog and invocation experience
 
-27 items. For each one: find it in the app, do it like a person, compare what you see with **Expected**, then record the result in `results/chrome/results.csv` under the same ID.
+27 items. Expected behaviour and where to find it; the test steps are in [docs/qa](../../../../docs/qa/INDEX.md). Compare what you see with **Expected**, then record the result in `results/chrome/results.csv` under the same ID.
 
 The line **Code** says what the code audit found and whether the code it pointed to is still there today. It is not proof that the feature works.
 
@@ -19,11 +19,6 @@ The line **Code** says what the code audit found and whether the code it pointed
 - **Code:** done. Evidence moved: apps/extension/src/features/side-panel/bubbles.ts:537 (quoted code not found in the file now); apps/extension/src/features/side-panel/bubbles.ts:866; apps/web/app/api/llm/v1/chat/completions/lib/request-processor.ts:983
 - **Where to find it:** Chat > send a question that needs current web information > under the answer, click "Worked for …" > look for "Sources for …" and the "… sources" button (path not confirmed in the code; trust the screen)
 - **Needs:** a signed-in account; whether a search runs depends on the model and account
-- **Steps:**
-  1. Open the side panel and send a question that needs current web information, such as today's news on a topic.
-  2. When the answer appears, click the "Worked for …" line under it to open the steps.
-  3. Look for a "Sources for …" step and check that it names the search query.
-  4. Click the "… sources" button and compare the list under "Sources used for this answer" with Expected.
 
 ## S57.02 Fetch-page tool.
 
@@ -31,11 +26,6 @@ The line **Code** says what the code audit found and whether the code it pointed
 - **Code:** done. Evidence moved: apps/extension/src/features/side-panel/bubbles.ts:537 (quoted code not found in the file now); apps/web/app/api/llm/v1/chat/completions/lib/request-processor.ts:989; apps/web/app/api/llm/v1/chat/completions/lib/tool-loop.ts:2734
 - **Where to find it:** Chat > ask it to read a specific web page by its link > under the answer, click "Worked for …" > look at the step for that page (path not confirmed in the code; trust the screen)
 - **Needs:** a signed-in account
-- **Steps:**
-  1. Send a message that gives a full web page address and asks the assistant to read it and summarise it.
-  2. When the answer appears, click the "Worked for …" line under it.
-  3. Find the step about that page and click it to open the details.
-  4. Compare the step with Expected: the fetch should appear with the page it read.
 
 ## S57.03 Source-reader tool.
 
@@ -70,11 +60,6 @@ The line **Code** says what the code audit found and whether the code it pointed
 - **Code:** done. Evidence moved: apps/extension/src/features/side-panel/bubbles.ts:891; apps/web/app/api/llm/v1/chat/completions/lib/request-processor.ts:997; apps/web/app/api/llm/v1/chat/completions/lib/tool-loop.ts:1875 (quoted code not found in the file now)
 - **Where to find it:** Chat > ask for an Excel spreadsheet > under the answer, click "Worked for …" > click "Open or download …" (path not confirmed in the code; trust the screen)
 - **Needs:** a signed-in account; file creation depends on the account and server
-- **Steps:**
-  1. Send a request such as "Make an Excel spreadsheet of these five items with prices."
-  2. When the answer appears, click the "Worked for …" line under it.
-  3. Look for the step "Created …" and click its "Open or download …" link.
-  4. Check that the .xlsx file opens or downloads, and compare with Expected.
 
 ## S57.08 Document tool.
 
@@ -82,11 +67,6 @@ The line **Code** says what the code audit found and whether the code it pointed
 - **Code:** done. Evidence moved: apps/extension/src/features/side-panel/bubbles.ts:891; apps/web/app/api/llm/v1/chat/completions/lib/request-processor.ts:997; apps/web/app/api/llm/v1/chat/completions/lib/tool-loop.ts:1875 (quoted code not found in the file now)
 - **Where to find it:** Chat > ask for a Word document > under the answer, click "Worked for …" > click "Open or download …" (path not confirmed in the code; trust the screen)
 - **Needs:** a signed-in account; file creation depends on the account and server
-- **Steps:**
-  1. Send a request such as "Write a one-page Word document about this plan."
-  2. When the answer appears, click the "Worked for …" line under it.
-  3. Look for the step "Created …" and click its "Open or download …" link.
-  4. Check that the .docx file opens or downloads, and compare with Expected.
 
 ## S57.09 Presentation tool.
 
@@ -94,11 +74,6 @@ The line **Code** says what the code audit found and whether the code it pointed
 - **Code:** done. Evidence moved: apps/extension/src/features/side-panel/bubbles.ts:891; apps/web/app/api/llm/v1/chat/completions/lib/request-processor.ts:997; apps/web/app/api/llm/v1/chat/completions/lib/tool-loop.ts:1875 (quoted code not found in the file now)
 - **Where to find it:** Chat > ask for a slide presentation > under the answer, click "Worked for …" > click "Open or download …" (path not confirmed in the code; trust the screen)
 - **Needs:** a signed-in account; file creation depends on the account and server
-- **Steps:**
-  1. Send a request such as "Make a five-slide presentation about this plan."
-  2. When the answer appears, click the "Worked for …" line under it.
-  3. Look for the step "Created …" and click its "Open or download …" link.
-  4. Check that the .pptx file opens or downloads, and compare with Expected.
 
 ## S57.10 Code-execution tool.
 
@@ -106,11 +81,6 @@ The line **Code** says what the code audit found and whether the code it pointed
 - **Code:** done. Evidence present: apps/extension/src/features/cloud-bridge/freeTrialClient.ts:879; apps/extension/src/features/cloud-bridge/freeTrialClient.ts:1799; apps/extension/src/features/cloud-bridge/managedChatHandler.ts:876; apps/extension/src/side_panel.ts:16030; apps/extension/src/features/side-panel/bubbles.ts:660
 - **Where to find it:** Chat > ask it to run a short piece of code and print a result > under the answer, look for the "Code execution" block and open it (path not confirmed in the code; trust the screen)
 - **Needs:** a model and account that can run code; check the model picker's "Code execution" filter
-- **Steps:**
-  1. Send a message such as "Run this Python code and show the output: print(2 + 2)".
-  2. Wait for the "Running code…" line to change.
-  3. Open the "Code execution" block under the answer.
-  4. Compare the "Output" text with the result the code should print, as Expected says.
 
 ## S57.12 Patch/edit tool.
 
@@ -125,11 +95,6 @@ The line **Code** says what the code audit found and whether the code it pointed
 - **Code:** done. Evidence present: apps/extension/src/features/side-panel/computerUsePanel.ts:891; apps/extension/src/features/computer-use/agentLoop.ts:871; apps/extension/src/features/computer-use/agentLoop.ts:1037
 - **Where to find it:** Chat > ask it to open a website in the browser > on the card "AGI wants to start a browser task", click "Start task" (path not confirmed in the code; trust the screen)
 - **Needs:** a signed-in account allowed to run browser tasks, and a website to open
-- **Steps:**
-  1. Send a message such as "Open example.com in the browser."
-  2. When the card "AGI wants to start a browser task" appears, click "Start task" (choose "Allow for this task" first if the site asks).
-  3. Watch the step "Opening …" in the answer's steps.
-  4. Check that a real browser tab opens to the site, and compare with Expected.
 
 ## S57.14 Browser-action tool.
 
@@ -137,11 +102,6 @@ The line **Code** says what the code audit found and whether the code it pointed
 - **Code:** done. Evidence present: apps/extension/src/features/side-panel/computerUsePanel.ts:891; apps/extension/src/features/computer-use/agentLoop.ts:523; apps/extension/src/features/computer-use/agentLoop.ts:743
 - **Where to find it:** Chat > start a browser task (as in S57.13) > watch the action steps on the page (path not confirmed in the code; trust the screen)
 - **Needs:** a signed-in account allowed to run browser tasks, and a website with a form or links
-- **Steps:**
-  1. Send a task such as "Search this site for pricing and tell me the price." and click "Start task" on the card.
-  2. Watch the steps shown in the answer, such as "Clicking", "Typing" and "Scrolling".
-  3. Check that the page itself is clicked, typed in and scrolled.
-  4. Compare with Expected: each action should appear as a step with its result.
 
 ## S57.21 Memory tool.
 
@@ -149,11 +109,6 @@ The line **Code** says what the code audit found and whether the code it pointed
 - **Code:** done. Evidence present: apps/web/app/api/llm/v1/chat/completions/lib/request-processor.ts:1111; apps/web/app/api/llm/v1/chat/completions/lib/request-processor.ts:1123
 - **Where to find it:** More > Memory (path not confirmed in the code; trust the screen)
 - **Needs:** a signed-in account
-- **Steps:**
-  1. Click "More" in the side panel and click "Memory".
-  2. Type a fact into the box, click "Add", and check that it appears in the list.
-  3. In a chat, ask AGI to forget that fact and check that the notice asks you to choose "Forget" or "Keep".
-  4. Click "Forget" and reopen "Memory" to confirm the fact is gone.
 
 ## S57.22 Calendar tool.
 
@@ -170,11 +125,6 @@ The line **Code** says what the code audit found and whether the code it pointed
 - **Code:** done. Evidence moved: apps/extension/src/features/side-panel/bubbles.ts:537 (quoted code not found in the file now); apps/web/lib/connectors/mcp-endpoints.ts:165; apps/web/app/api/llm/v1/chat/completions/route.ts:847
 - **Where to find it:** Add attachment (+) > Connectors, then approve the request in the chat (path not confirmed in the code; trust the screen)
 - **Needs:** a signed-in account with a messaging connector (for example Slack) connected
-- **Steps:**
-  1. Click the "Add attachment" (+) button and click "Connectors"; connect a messaging service on the web page that opens.
-  2. Back in the chat, ask AGI to read or send a message on that service.
-  3. When the approval card appears with "Approve" and "Decline", read it first.
-  4. Click "Approve" and compare: the message should be read or sent only after approval.
 
 ## S57.24 Scheduling tool.
 
@@ -182,22 +132,12 @@ The line **Code** says what the code audit found and whether the code it pointed
 - **Code:** done. Evidence present: apps/web/app/api/llm/v1/chat/completions/lib/request-processor.ts:1111; apps/web/app/api/llm/v1/chat/completions/lib/request-processor.ts:1198
 - **Where to find it:** More > Shortcuts > Schedules (path not confirmed in the code; trust the screen)
 - **Needs:** a signed-in account
-- **Steps:**
-  1. In a chat, ask AGI to create a scheduled task, for example "Every weekday at 9am, summarise my notes."
-  2. Click "More" and click "Shortcuts" to open the settings page.
-  3. Find the "Schedules" section and check the new schedule appears with a "Next …" time.
-  4. Click "More" > "Tasks" to see runs, and compare with Expected.
 
 ## S57.26 Clarification/input tool.
 
 - **Expected:** The assistant can call a tool that asks the user a clarifying question (with choices) and waits for the answer.
 - **Code:** done. Evidence moved: apps/extension/src/features/cloud-bridge/freeTrialClient.ts:1182 (quoted code not found in the file now); apps/web/app/api/llm/v1/chat/completions/lib/request-processor.ts:1279; apps/extension/src/features/side-panel/bubbles.ts:245; apps/extension/src/features/side-panel/interactiveCards.ts:394; apps/extension/src/side_panel.ts:5813; apps/extension/src/side_panel.ts:5850
 - **Where to find it:** Chat > ask AGI to ask you questions before it answers > answer on the card and click "Send answers" (path not confirmed in the code; trust the screen)
-- **Steps:**
-  1. Send a message that needs choices first, such as "Ask me questions before you plan a trip."
-  2. When the question card appears, pick an option for each question.
-  3. Click "Send answers" (or "I'll just type it" to answer in your own words).
-  4. Check that the answer continues using your choices, and compare with Expected.
 
 ## S57.28 Tool discovery.
 
@@ -217,11 +157,6 @@ The line **Code** says what the code audit found and whether the code it pointed
 - **Code:** done. Evidence present: apps/extension/src/side_panel.ts:14829; apps/web/app/connectors/page.tsx:23; apps/web/features/connectors/components/ConnectorCapabilitiesPanel.tsx:270
 - **Where to find it:** Add attachment (+) > Connectors, then open a connector on the AGI web page and read its tools (path not confirmed in the code; trust the screen)
 - **Needs:** a signed-in AGI account
-- **Steps:**
-  1. Click the "Add attachment" (+) button and click "Connectors"; a web tab opens.
-  2. Open a connector in the list on that page.
-  3. Look at its tool list: each tool should show a readable description and its parameters.
-  4. Compare with Expected.
 
 ## S57.31 Tool argument preview.
 
@@ -229,11 +164,6 @@ The line **Code** says what the code audit found and whether the code it pointed
 - **Code:** done. Evidence moved: apps/extension/src/features/side-panel/bubbles.ts:537 (quoted code not found in the file now); apps/extension/src/features/cloud-bridge/managedChatHandler.ts:1260
 - **Where to find it:** Chat > ask a question that uses a tool > under the answer, click "Worked for …" > click a tool step (path not confirmed in the code; trust the screen)
 - **Needs:** a signed-in account
-- **Steps:**
-  1. Send a question that makes AGI use a tool, such as a web search.
-  2. When the answer appears, click the "Worked for …" line under it.
-  3. Click a tool step to open its details.
-  4. Look for the "Request" heading and check the arguments shown (for example the search query).
 
 ## S57.32 Tool-call progress.
 
@@ -241,11 +171,6 @@ The line **Code** says what the code audit found and whether the code it pointed
 - **Code:** done. Evidence present: apps/extension/src/features/side-panel/bubbles.ts:1087; apps/extension/src/features/cloud-bridge/managedChatHandler.ts:1260
 - **Where to find it:** Chat > ask a question that uses a tool > watch the "Working for …" line while it runs (path not confirmed in the code; trust the screen)
 - **Needs:** a signed-in account
-- **Steps:**
-  1. Send a question that makes AGI use a tool.
-  2. While it runs, look at the "Working for …" line and the step's spinning icon with its elapsed time.
-  3. When it ends, check the line changes to "Worked for …" and the step is marked done.
-  4. If a step fails, check the line says "Failed after …" and compare with Expected.
 
 ## S57.33 Tool result preview.
 
@@ -253,11 +178,6 @@ The line **Code** says what the code audit found and whether the code it pointed
 - **Code:** done. Evidence moved: apps/extension/src/features/side-panel/bubbles.ts:538 (quoted code not found in the file now); apps/extension/src/features/cloud-bridge/managedChatHandler.ts:1260
 - **Where to find it:** Chat > ask a question that uses a tool > under the answer, click "Worked for …" and read the step line (path not confirmed in the code; trust the screen)
 - **Needs:** a signed-in account
-- **Steps:**
-  1. Send a question that makes AGI use a tool.
-  2. When the answer appears, click the "Worked for …" line under it.
-  3. Read the short text on each finished tool step row.
-  4. Click that row and check the "Result" heading shows the result, as Expected says.
 
 ## S57.34 Tool result expansion.
 
@@ -265,11 +185,6 @@ The line **Code** says what the code audit found and whether the code it pointed
 - **Code:** done. Evidence present: apps/extension/src/features/side-panel/bubbles.ts:1086; apps/extension/src/features/cloud-bridge/managedChatHandler.ts:1260
 - **Where to find it:** Chat > ask a question that uses a tool > under the answer, click "Worked for …" > click a tool step row (path not confirmed in the code; trust the screen)
 - **Needs:** a signed-in account
-- **Steps:**
-  1. Send a question that makes AGI use a tool, then click the "Worked for …" line under the answer.
-  2. Click a finished tool step row to expand it and check the "Request" and "Result" headings.
-  3. Click the same row again to collapse it.
-  4. Compare the expanded and collapsed states with Expected.
 
 ## S57.36 Large-result references.
 
@@ -284,8 +199,3 @@ The line **Code** says what the code audit found and whether the code it pointed
 - **Code:** done. Evidence moved: apps/extension/src/features/side-panel/bubbles.ts:1062; apps/extension/src/features/side-panel/bubbles.ts:935 (quoted code not found in the file now); apps/extension/src/side_panel.ts:14829; apps/web/features/connectors/components/ToolPermissionsPanel.tsx:377
 - **Where to find it:** Side panel chat > the assistant's tool step (its summary row) > tap the row to expand it > read the 'Request' and 'Result' headings (labels found in the code)
 - **Needs:** a chat where the assistant has run at least one tool
-- **Steps:**
-  1. Sign in and open the side panel, then start a chat that makes the assistant use a tool, for example ask it to open a web page.
-  2. Wait until the tool step has finished and shows as completed.
-  3. Tap the tool step's row to expand it.
-  4. Look under the 'Request' heading for the input the tool received and under the 'Result' heading for what it returned, and compare with Expected: which tool ran, its input, and its outcome.

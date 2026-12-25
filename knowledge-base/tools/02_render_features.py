@@ -66,7 +66,7 @@ def render_feature(f):
                       available_on=f["available_on"], implementation=f["implementation"], verification=f["verification"], requirement_items=f["items"],
                       depends_on=(d or {}).get("depends_on", []), basis="code inspection" if d else "area draft, code not re-read per feature",
                       second_reader=(f"{sum(1 for c in review[f['id']]['checked'] if c['verdict'] == 'correct')} of {len(review[f['id']]['checked'])} sampled statements were correct; the others were corrected on this page" if f["id"] in review else "not sampled: statements are code readings that nobody has re-checked"),
-                      last_reviewed=TODAY, revision=HEAD)
+                      last_reviewed=TODAY, revision=HEAD, corrected_on=(d or {}).get("corrected_on"))
     o = [fm + f"# {f['id']} {f['name']}", "", (d or {}).get("summary") or f["use"], "",
          f"Area: [{f['area']}. {f['area_title']}](README.md). Requirement items: " + ", ".join(f"[{i}](../../10-requirements/capabilities/{f['area_slug']}.md#{i.lower().replace('.', '')})" for i in f["items"]) + ".", "",
          "## Status", "", "Two separate questions: is the code there, and has a person seen it work. \"Seen working\" comes only from results of real runs recorded in the project's ledger.", ""] + status_table(f) + [""]
@@ -129,7 +129,7 @@ def render_feature(f):
 def render_area(sec, slug, fs):
     g = areas.get(slug)
     built = {k: sum(1 for f in fs if f["implementation"][k] in ("built", "partial")) for k in APP_KEYS}
-    o = [front_matter(id=f"AREA-{int(sec):03d}", type="area", title=area_title(sec), features=[f["id"] for f in fs], basis="code inspection" if g else "not written", last_reviewed=TODAY, revision=HEAD) + f"# {sec}. {area_title(sec)}", ""]
+    o = [front_matter(id=f"AREA-{int(sec):03d}", type="area", title=area_title(sec), features=[f["id"] for f in fs], basis="code inspection" if g else "not written", last_reviewed=TODAY, revision=HEAD, corrected_on=(g or {}).get("corrected_on")) + f"# {sec}. {area_title(sec)}", ""]
     if g:
         o += [one_line(g["what_it_is_for"]), "", "**Who uses it.** " + one_line(g["who_uses_it"]), ""]
     o += ["## Features in this area", "", "| ID | Feature | " + " | ".join(n for _, n in APPS) + " |", "|---|---|" + "---|" * len(APPS)]

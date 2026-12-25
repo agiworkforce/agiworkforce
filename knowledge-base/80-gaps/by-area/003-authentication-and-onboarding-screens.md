@@ -7,7 +7,7 @@ revision: "f51d16e747"
 ---
 # Gaps: 3. Authentication and onboarding screens
 
-102 open gaps that touch this area. Area page: [20-features/003-authentication-and-onboarding-screens](../../20-features/003-authentication-and-onboarding-screens/README.md).
+101 open gaps that touch this area. Area page: [20-features/003-authentication-and-onboarding-screens](../../20-features/003-authentication-and-onboarding-screens/README.md).
 
 ## CMP-CP5
 
@@ -16,7 +16,7 @@ revision: "f51d16e747"
 - Kind: partly there compared with Claude or ChatGPT (competitor evidence; source: comparison of 2026-11-22)
 - Apps: CLI
 - Features: [F003-01](../../20-features/003-authentication-and-onboarding-screens/F003-01-sign-in-to-your-account.md), [F086-05](../../20-features/086-security-and-connected-access-settings/F086-05-active-sessions-and-sign-out.md)
-- Detail: Cloud in the CLI needs Pro or higher, so Free and Basic cannot use it: like Claude, unlike Codex which lets Free and Go… Cloud in the CLI needs Pro or higher, so Free and Basic cannot use it: like Claude, unlike Codex which lets Free and Go in lightly.
+- Detail: Cloud in the CLI needs Pro or higher, so Free cannot use it: like Claude, unlike Codex which lets Free and Go… Cloud in the CLI needs Pro or higher, so Free cannot use it: like Claude, unlike Codex which lets Free and Go in lightly.
 - Evidence: apps/cli/src/plans.rs:104-125 (developer_surfaces uses PRO_TIERS)
 
 ## CMP-M2
@@ -318,7 +318,7 @@ revision: "f51d16e747"
 
 ## GAP-CAP-account-and-sign-in-23
 
-**Terminal and editor sign-in (browser, device code, headless): Free and Basic accounts cannot use the CLI Cloud (CP5), matching Claude Code and not Codex.**
+**Terminal and editor sign-in (browser, device code, headless): Free accounts cannot use the CLI Cloud (CP5), matching Claude Code and not Codex.**
 
 - Kind: behind a competitor (competitor evidence; source: competitor trace)
 - Features: [F003-01](../../20-features/003-authentication-and-onboarding-screens/F003-01-sign-in-to-your-account.md), [F086-05](../../20-features/086-security-and-connected-access-settings/F086-05-active-sessions-and-sign-out.md)
@@ -756,15 +756,6 @@ revision: "f51d16e747"
 
 ## GAP-F003-09-01
 
-**No automatic route from sign-up to /welcome was found.**
-
-- Kind: current behaviour differs from required (read in the code; source: feature page (code reading))
-- Features: [F003-09](../../20-features/003-authentication-and-onboarding-screens/F003-09-profile-and-first-chat-setup.md)
-- Detail: Affects: Web and desktop new users.. Work needed: Find or add the redirect and cover it with a test.
-- Evidence: grep for '/welcome' in app, features, lib found only the page, route list and tests.
-
-## GAP-F003-09-02
-
 **Brief says CLI profile and role are done; onboarding.rs has neither.**
 
 - Kind: current behaviour differs from required (read in the code; source: feature page (code reading))
@@ -772,7 +763,7 @@ revision: "f51d16e747"
 - Detail: Affects: CLI.. Work needed: Add the steps or mark not applicable.
 - Evidence: apps/cli/src/onboarding.rs:795-1040 (no name or work step).
 
-## GAP-F003-09-03
+## GAP-F003-09-02
 
 **Brief says mobile asks the same questions; mobile has no use case or starter prompts.**
 
@@ -781,7 +772,7 @@ revision: "f51d16e747"
 - Detail: Affects: Mobile.. Work needed: Decide whether starters belong on mobile.
 - Evidence: apps/mobile/app/(public)/onboarding.tsx:593-660.
 
-## GAP-F003-09-04
+## GAP-F003-09-03
 
 **No resumable checklist except VS Code.**
 
@@ -790,7 +781,7 @@ revision: "f51d16e747"
 - Detail: Affects: Web, desktop, mobile, CLI, Chrome.. Work needed: Design a shared checklist if wanted.
 - Evidence: Brief S3.36; no checklist code found.
 
-## GAP-F003-09-05
+## GAP-F003-09-04
 
 **It is not shown that mobile name and work reach replies for local models.**
 

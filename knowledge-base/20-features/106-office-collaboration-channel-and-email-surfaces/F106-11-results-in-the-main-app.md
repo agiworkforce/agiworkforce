@@ -65,7 +65,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 **Before you start**
 
 - Task mode run in a channel (answer mode is not mirrored) (slack-assistant.ts:401)
-- Account allowed to use AGI Work and Slack (slack-assistant-turn.ts:415-428)
+- Account allowed to use multi-step tasks and Slack (slack-assistant-turn.ts:415-428)
 
 **Screens and controls**
 
@@ -191,7 +191,7 @@ From reading the code. Not a test result.
 |---|---|
 | Account | Linked AGI account; conversation owned by that user (slack-tasks.ts:83-88). |
 | Permissions | The organization is copied from the link; reads in the Slack path are scoped to user and organization (slack-tasks.ts:135-143). |
-| Subscription | Slack and AGI Work capabilities on pro, max, max_15x, team, team_premium, enterprise (billing-catalog.ts:354,360; slack-assistant-turn.ts:415-428). |
+| Subscription | Slack and multi-step tasks capabilities on pro, max, max_15x, team, team_premium, enterprise (billing-catalog.ts:354,360; slack-assistant-turn.ts:415-428). |
 | Limits and metering | Managed compute access check for work (slack-assistant-turn.ts:429-437); rate limits per Slack message (slack-assistant.ts:284-293). Values unknown. |
 | Feature flags | WORK capability kill switch (slack-tasks.ts:45-65). |
 | Model compatibility | none found in the code specific to mirroring. |

@@ -895,7 +895,7 @@ Sign in to a coding tool through the browser, a copy-code flow over SSH or a dev
 - Comparison list ids: CP5; rows without an id: cli:Sign in to the CLI with the subscription account; cli:Sign in from a machine without a browser; vscode:Sign in with your own subscription plan; chrome:Sign in with your product account
 - Code: `apps/cli/src/auth.rs:1044 (login_agiworkforce)`; `apps/extension-vscode/src/features/account-auth/deviceAuth.ts`; `apps/extension/src/features/cloud-bridge/clerkAuth.ts`
 
-**Gap.** Free and Basic accounts cannot use the CLI Cloud (CP5), matching Claude Code and not Codex.
+**Gap.** Free accounts cannot use the CLI Cloud (CP5), matching Claude Code and not Codex.
 
 **Acceptance criteria**
 

@@ -13,6 +13,7 @@ basis: "code inspection"
 second_reader: "not sampled: statements are code readings that nobody has re-checked"
 last_reviewed: "2026-11-24"
 revision: "f51d16e747"
+corrected_on: "2026-12-25"
 ---
 # F040-08 Learn style from writing samples
 
@@ -59,14 +60,14 @@ The first column was derived from this page's text by a second, cheaper pass and
 
 **Where to find it**
 
-- Web and Desktop (hosted web app): composer Style button > 'Create Custom Style' > field 'Writing sample' (StyleSelector.tsx:341-386).
+- Web and Desktop (hosted web app): in the message box, plus button, 'More', then 'Style', then 'Create Custom Style' > field 'Writing sample' (StyleMenu.tsx:329-374).
 - Mobile, CLI, VS Code, Chrome: no sample field found.
 - Connected writing source (S40.21) and learned summary (S40.22): not on any app.
 
 **Before you start**
 
 - An open chat composer on Web or Desktop.
-- A name and a style instruction are both required to save (StyleSelector.tsx:165, 406).
+- A name and a style instruction are both required to save (StyleMenu.tsx:172, 394).
 
 **Screens and controls**
 
@@ -86,7 +87,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 
 **What the person sees and gets**
 
-- The Style button shows the custom style's name.
+- The Style row in the plus menu and the active-options chip show the custom style's name.
 - Replies follow the voice; no summary of what was learned is shown.
 - No error is shown if the account save fails; the local copy stays (style-store.ts:313-315).
 
@@ -104,17 +105,17 @@ From reading the code. Not a test result.
 - Web: the sample is trimmed, cut to 1200 characters and wrapped by fenceUntrustedContent with a rule not to follow instructions in it or quote it back (style-store.ts:348-363).
 - Web: only a custom style adds the sample; presets do not (style-store.ts:378).
 - Web: edits to the sample change what the model is told (writing-sample test).
-- Web: delete confirmation says the sample is removed from the account on every device (StyleSelector.tsx:121-136).
+- Web: delete confirmation says the sample is removed from the account on every device (StyleMenu.tsx:128-144).
 
 **Incomplete**
 
-- The form textarea has no maxLength, while only the first 1200 characters are sent, so a longer paste is saved but partly ignored and nothing tells the person (StyleSelector.tsx:378-385; style-store.ts:356).
-- Sample is optional; the style only needs name and instruction (StyleSelector.tsx:165).
+- The form textarea has no maxLength, while only the first 1200 characters are sent, so a longer paste is saved but partly ignored and nothing tells the person (StyleMenu.tsx:366-373; style-store.ts:356).
+- Sample is optional; the style only needs name and instruction (StyleMenu.tsx:172).
 - Desktop 'partial' in the status table comes from the same hosted web code [inferred]; no separate Desktop code was opened.
 
 **Present but disconnected or switched off**
 
-- The sample is not used by the Web code composer because the selector is hidden there (CodeComposer.tsx:2158).
+- The sample is not used by the Web code composer, which has no style menu.
 
 **Not available**
 
@@ -158,7 +159,7 @@ From reading the code. Not a test result.
 | Kind | Name | Path | Role |
 |---|---|---|---|
 | store | CustomStyle.sampleText and writingSampleBlock | `apps/web/features/chat/stores/style-store.ts` | Stores the sample and builds the fenced, bounded block. |
-| component | StyleSelector create/edit form | `apps/web/features/chat/components/Composer/StyleSelector.tsx` | The 'Writing sample' textarea and auto-fill of the instruction. |
+| component | StyleMenu create and edit form | `apps/web/features/chat/components/Composer/StyleMenu.tsx` | The 'Writing sample' textarea and auto-fill of the instruction. |
 | service | fenceUntrustedContent | `packages/utils (imported as @agiworkforce/utils)` (not found) | Wraps the sample as untrusted data; exact file not opened. |
 | component | ChatComposerNew | `apps/web/features/chat/components/Composer/ChatComposerNew.tsx` | Calls getStyleInstruction on send (lines 3923, 4553). |
 | hook | useChatStream | `apps/web/lib/hooks/useChatStream.ts` | Sends the instruction as a system message to Cloud or the local model. |
@@ -168,14 +169,14 @@ From reading the code. Not a test result.
 | config | MANAGED_CLOUD_SETTINGS_PREFERENCES_PATH | `packages/contracts/cloud-contracts/src/managed-cloud-settings-client.ts` | Names the preferences endpoint path. |
 | test | writing-sample test | `apps/web/features/chat/stores/style-store.writing-sample.test.ts` | Covers sample in instruction, fencing, bound, empty sample, edit. |
 | test | account-sync test | `apps/web/features/chat/stores/style-store.account-sync.test.ts` | Covers saving styles to the account and held changes. |
-| test | StyleSelector test | `apps/web/features/chat/components/Composer/StyleSelector.test.tsx` | Covers form fields labels and edit flow. |
+| test | StyleMenu test | `apps/web/features/chat/components/Composer/StyleMenu.test.tsx` | Covers form fields labels and edit flow. |
 
 ## 6. Execution and data flow
 
 | Step | Runs on | Source |
 |---|---|---|
-| Person pastes a sample; the form fills a default instruction if empty. | device | StyleSelector.tsx:150-159 |
-| Save calls addCustomStyle or updateCustomStyle with the trimmed sample. | device | StyleSelector.tsx:161-176; style-store.ts:184-206 |
+| Person pastes a sample; the form fills a default instruction if empty. | device | StyleMenu.tsx:157-166 |
+| Save calls addCustomStyle or updateCustomStyle with the trimmed sample. | device | StyleMenu.tsx:168-182; style-store.ts:184-206 |
 | After 600 ms the custom styles list, samples included, is saved to the account namespace response-style. | our servers | style-store.ts:300-317; route.ts:185-250 |
 | On each send the sample is trimmed, cut to 1200 characters and fenced as untrusted. | device | style-store.ts:353-363 |
 | The text is sent as a system message with the turn; the model then writes the reply. | device and our servers | useChatStream.ts:4533-4535 |
@@ -184,7 +185,7 @@ From reading the code. Not a test result.
 
 | What | Stored in | Synced | Kept or deleted |
 |---|---|---|---|
-| Writing sample text inside each custom style | Browser localStorage 'agi-response-style' and the user_settings JSON for the account (table:user_settings) | Yes, debounced 600 ms after create, edit or delete | Deleted from the account when the style is deleted; the confirmation says it cannot be recovered (StyleSelector.tsx:125-126) |
+| Writing sample text inside each custom style | Browser localStorage 'agi-response-style' and the user_settings JSON for the account (table:user_settings) | Yes, debounced 600 ms after create, edit or delete | Deleted from the account when the style is deleted; the confirmation says it cannot be recovered (StyleMenu.tsx:132-133) |
 
 **Models and providers.** The sample is ordinary instruction text, so any model on any route can receive it. In Cloud or own-key mode it is sent to the selected provider with the turn [inferred]. No model-specific handling was found.
 
@@ -211,8 +212,8 @@ From reading the code. Not a test result.
 | Account copy not yet read | Edits are held and merged after the account copy loads; nothing is overwritten before it is read. | style-store.ts:281-298 |
 | Save to account fails | Swallowed; local value kept; next change retries. | style-store.ts:313-315 |
 | Offline | Local cache renders; sync waits. | style-store.ts:235-239 |
-| Cancel the form | Form closes and values reset; stored style untouched. | StyleSelector.tsx:178-182 |
-| Accessibility | Each field has a visible label tied to the input. | StyleSelector.tsx:360-400 |
+| Cancel the form | Form closes and values reset; stored style untouched. | StyleMenu.tsx:184-188 |
+| Accessibility | Each field has a visible label tied to the input. | StyleMenu.tsx:348-388 |
 
 ## 9. Verification
 
@@ -222,7 +223,7 @@ What has actually been seen by a person is in the Status table above. This secti
 
 - `apps/web/features/chat/stores/style-store.writing-sample.test.ts`: Sample included, fenced, bounded, absent when empty, edit changes the instruction.
 - `apps/web/features/chat/stores/style-store.account-sync.test.ts`: Changes held until the account copy is read, then saved.
-- `apps/web/features/chat/components/Composer/StyleSelector.test.tsx`: Create and edit form with labelled fields.
+- `apps/web/features/chat/components/Composer/StyleMenu.test.tsx`: Create and edit form with labelled fields.
 
 **Test scenarios**
 
@@ -261,7 +262,7 @@ What has actually been seen by a person is in the Status table above. This secti
 - **Connecting a writing source (S40.21) is not built.** Affects: All apps. Evidence: Brief status all missing; no code found. Work needed: Design consent, source picker, import pipeline and deletion.
 - **A learned writing-style summary (S40.22) is not built.** Affects: All apps. Evidence: Brief status all missing. Work needed: Create a summary generated from samples, show it, allow edit and delete.
 - **Samples are missing on Mobile, CLI, VS Code and Chrome.** Affects: Those apps' users. Evidence: Brief S40.20; mobile styles are presets only (chatExecutionStore.ts:1189-1195). Work needed: Add custom styles with samples to Mobile first, others per decision on scope.
-- **No warning when a sample is longer than the 1200 characters used.** Affects: Web and Desktop users. Evidence: StyleSelector.tsx:378-385 has no limit; style-store.ts:356. Work needed: Add a counter or raise the limit.
+- **No warning when a sample is longer than the 1200 characters used.** Affects: Web and Desktop users. Evidence: StyleMenu.tsx:366-373 has no limit; style-store.ts:356. Work needed: Add a counter or raise the limit.
 - **Sample voice quality has no measured check.** Affects: Product quality. Evidence: No eval file found for it. Work needed: Add a sample-based evaluation.
 - Not built on: Mobile, CLI, VS Code, Chrome (from the capability ledger).
 

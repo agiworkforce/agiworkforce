@@ -6939,7 +6939,7 @@
               "flags": "NEXT_PUBLIC_CHECKOUT_ENABLED (client) and STRIPE_CHECKOUT_ENABLED (server) must agree (apps/web/features/billing/lib/localized-pricing.ts:20-24). AGI_BILLING_WAITLIST_OPEN forces paid upgrades open (apps/web/lib/server/billing-waitlist-access.ts:28-30). Mobile: storePurchases.json nativePurchases and FEATURES.billing (apps/mobile/lib/v1FeatureFlags.ts:8).",
               "model_compatibility": "None found in the code; plan text lists capabilities, not model names, from the shared catalog.",
               "provider_restrictions": "Prices exist only where a Stripe price is configured for the buyer's currency; otherwise the plan shows as unavailable in that region (page.tsx:895-898).",
-              "local_mode": "Local and own-key use need no plan and no payment. The pricing page footnote names Local and own-key as free (apps/web/app/pricing/page.tsx:1272-1278). Server checkout refuses with 'Paid-plan checkout is not available yet. Local and BYOK are free.' only when checkout is switched off (apps/web/app/api/checkout/route.ts:178-182). Mobile says the plan is read once chat is set to Cloud (cloud-billing/index.tsx:158-162)."
+              "local_mode": "Local and own-key use need no plan and no payment. The pricing page footnote names Local and own-key as free (apps/web/app/pricing/page.tsx:1272-1278). Server checkout refuses with 'Paid-plan checkout is not available yet. AGI charges nothing for local models or your own key.' only when checkout is switched off (apps/web/app/api/checkout/route.ts:178-182). Mobile says the plan is read once chat is set to Cloud (cloud-billing/index.tsx:158-162)."
             },
             "states_and_edge_cases": [
               {
@@ -7219,7 +7219,8 @@
               "Whether the chat upgrade dialog's onUpgrade callback sends users to /pricing or /upgrade (callback owner not read).",
               "Whether the Electron window was ever run on /pricing; no record found.",
               "The pricing numbers shown in a given region depend on Stripe prices not visible here."
-            ]
+            ],
+            "corrected_on": "2026-12-25"
           },
           {
             "id": "F083-02",
@@ -7576,7 +7577,7 @@
               "flags": "STRIPE_CHECKOUT_ENABLED, NEXT_PUBLIC_CHECKOUT_ENABLED, AGI_BILLING_WAITLIST_OPEN, the billing upgrades operator flag, MOBILE_IAP_ENABLED, nativePurchases.",
               "model_compatibility": "None found in the code; checkout does not look at models.",
               "provider_restrictions": "Web checkout is Stripe only. Apple and Google subscriptions are bought only through the mobile store flow and block web checkout (subscription-billing-owner.ts:129-146).",
-              "local_mode": "Local and own-key need no purchase. If checkout is off the server answers 'Paid-plan checkout is not available yet. Local and BYOK are free.' (route.ts:178-182). Buying requires sign-in even though Local does not."
+              "local_mode": "Local and own-key need no purchase. If checkout is off the server answers 'Paid-plan checkout is not available yet. AGI charges nothing for local models or your own key.' (route.ts:178-182). Buying requires sign-in even though Local does not."
             },
             "states_and_edge_cases": [
               {
@@ -7869,7 +7870,8 @@
               "Whether the Stripe account's Checkout settings show the tick box exactly as coded.",
               "Exact mobile behaviour on a real store build (no record found).",
               "Who consumes onUpgrade from the chat upgrade dialog for checkout (not read)."
-            ]
+            ],
+            "corrected_on": "2026-12-25"
           },
           {
             "id": "F083-03",

@@ -63,12 +63,15 @@ Code: `apps/extension/src/side_panel.ts:12679-12690`, `apps/extension/src/side_p
 
 - Done when: The user can choose which tools the task may use before it runs.
 - Wave: 3
-- Already works on: web, desktop, cli, vscode
+- Already works on: mobile, cli, vscode
 
 | Surface | Status | What is left | Gap |
 | --- | --- | --- | --- |
-| mobile | missing | Not built on this surface. |  |
+| web | partial | The tool fields went with the AGI Work composer (D-2026-12-24-01 (docs/decisions/2026-12-13-chat-and-work-are-one.md)). A task keeps the tools of its chat turn, so connectors are chosen in the plus menu, but no control in the message box keeps web search out of one task; only running a past task again carries excluded tools. | handler |
+| desktop | partial | The tool fields went with the AGI Work composer (D-2026-12-24-01 (docs/decisions/2026-12-13-chat-and-work-are-one.md)). A task keeps the tools of its chat turn, so connectors are chosen in the plus menu, but no control in the message box keeps web search out of one task; only running a past task again carries excluded tools. | handler |
 | chrome | missing | Not built on this surface. |  |
+
+Code: `apps/web/app/api/llm/v1/chat/completions/lib/request-processor.ts:2197-2197`, `apps/web/app/api/llm/v1/chat/completions/lib/request-processor.auto-work-mode.test.ts:164-164`, `apps/web/features/chat/components/Composer/ChatComposerNew.test.tsx:727-727`
 
 ## S60.07: Execution-location selection.
 
@@ -97,6 +100,18 @@ Code: `apps/extension/src/side_panel.ts:12679-12690`, `apps/extension/src/side_p
 | mobile | missing | Not built on this surface. |  |
 | vscode | missing | Not built on this surface. |  |
 | chrome | missing | Not built on this surface. |  |
+
+## S60.13: Reviewable task plan.
+
+- Done when: A task's plan is shown in the thread, and an action that needs the user's permission pauses for approval there. No separate plan review comes first (D-2026-12-24-01).
+- Wave: 3
+- Already works on: web, desktop, mobile, cli, vscode
+
+| Surface | Status | What is left | Gap |
+| --- | --- | --- | --- |
+| chrome | partial | The side panel asks for approval in the chat; no test shows the plan steps of a task there. Add one, or see it in a run. | live-check |
+
+Code: `apps/extension/__tests__/side-panel-bubbles.test.ts:365-365`
 
 ## S60.14: Step list.
 

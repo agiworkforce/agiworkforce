@@ -352,7 +352,7 @@ A user or admin adds their own MCP server by URL and the assistant can use its t
 
 **AGI status as of 2026-11-24: partly built.** Basis: record of 2026-11-24 (not verified).
 
-**AGI requirement** (stated requirement; source: docs/product/definition.md, Entitlements (D-2026-12-07-04: custom MCP servers on every cloud plan, with Free's lower count) and requirements.md 16.7 MCP servers). Users on any cloud plan add a remote MCP server by URL with optional credentials; the count is capped by plan (Free one, Basic five); discovered tools are reviewed before use; a failing server shows its reason.
+**AGI requirement** (stated requirement; source: docs/product/definition.md, Entitlements (D-2026-12-07-04: custom MCP servers on every cloud plan, with Free's lower count) and requirements.md 16.7 MCP servers). Users on any cloud plan add a remote MCP server by URL with optional credentials; the count is capped by plan (Free one, Premium 25); discovered tools are reviewed before use; a failing server shows its reason.
 
 **With different models, providers and the one subscription.** Plan caps in billing-catalog customMcpServers. Tool calls are routed per model through one MCP client, so any provider with tool calling works. Custom remote servers are Cloud-boundary; Local mode cannot call them without an explicit fork.
 

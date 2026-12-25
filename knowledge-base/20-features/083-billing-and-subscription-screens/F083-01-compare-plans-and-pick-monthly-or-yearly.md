@@ -13,6 +13,7 @@ basis: "code inspection"
 second_reader: "not sampled: statements are code readings that nobody has re-checked"
 last_reviewed: "2026-11-24"
 revision: "f51d16e747"
+corrected_on: "2026-12-25"
 ---
 # F083-01 Compare plans and pick monthly or yearly
 
@@ -219,7 +220,7 @@ From reading the code. Not a test result.
 | Feature flags | NEXT_PUBLIC_CHECKOUT_ENABLED (client) and STRIPE_CHECKOUT_ENABLED (server) must agree (apps/web/features/billing/lib/localized-pricing.ts:20-24). AGI_BILLING_WAITLIST_OPEN forces paid upgrades open (apps/web/lib/server/billing-waitlist-access.ts:28-30). Mobile: storePurchases.json nativePurchases and FEATURES.billing (apps/mobile/lib/v1FeatureFlags.ts:8). |
 | Model compatibility | None found in the code; plan text lists capabilities, not model names, from the shared catalog. |
 | Provider restrictions | Prices exist only where a Stripe price is configured for the buyer's currency; otherwise the plan shows as unavailable in that region (page.tsx:895-898). |
-| Local mode | Local and own-key use need no plan and no payment. The pricing page footnote names Local and own-key as free (apps/web/app/pricing/page.tsx:1272-1278). Server checkout refuses with 'Paid-plan checkout is not available yet. Local and BYOK are free.' only when checkout is switched off (apps/web/app/api/checkout/route.ts:178-182). Mobile says the plan is read once chat is set to Cloud (cloud-billing/index.tsx:158-162). |
+| Local mode | Local and own-key use need no plan and no payment. The pricing page footnote names Local and own-key as free (apps/web/app/pricing/page.tsx:1272-1278). Server checkout refuses with 'Paid-plan checkout is not available yet. AGI charges nothing for local models or your own key.' only when checkout is switched off (apps/web/app/api/checkout/route.ts:178-182). Mobile says the plan is read once chat is set to Cloud (cloud-billing/index.tsx:158-162). |
 
 ## 8. States and edge cases
 

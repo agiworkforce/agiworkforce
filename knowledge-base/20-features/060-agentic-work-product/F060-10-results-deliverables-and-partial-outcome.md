@@ -13,6 +13,7 @@ basis: "code inspection"
 second_reader: "not sampled: statements are code readings that nobody has re-checked"
 last_reviewed: "2026-11-24"
 revision: "f51d16e747"
+corrected_on: "2026-12-25"
 ---
 # F060-10 Results, deliverables and partial outcome
 
@@ -59,7 +60,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 
 **Where to find it**
 
-- Web /tasks (Work history): select a task; the panel shows Goal, Plan, Result, Why this task failed, Cost and usage, Progress, Outputs, Context (packages/ui/unified-chat/src/components/tasks/TaskDetailPanel.tsx:550-808).
+- Web /tasks (Tasks): select a task; the panel shows Goal, Plan, Result, Why this task failed, Cost and usage, Progress, Outputs, Context (packages/ui/unified-chat/src/components/tasks/TaskDetailPanel.tsx:550-808).
 - Desktop: Electron shows the web page; the Tauri build uses the same shared panel (apps/desktop/src/features/tasks/DesktopTasks.tsx:58).
 - Mobile: Tasks screen, task detail sheet with state, 'Plan', 'Latest output', 'Files', 'Activity' (apps/mobile/src/features/tasks/components/CloudRunDetailSheet.tsx:503-575).
 - VS Code: Cloud tasks tree, open a task, QuickPick sections Progress, Outcome, Result, Error, Outputs (apps/extension-vscode/src/features/cloud-tasks/cloudRunDetail.ts:84-152).

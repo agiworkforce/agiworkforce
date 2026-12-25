@@ -13,10 +13,11 @@ basis: "code inspection"
 second_reader: "not sampled: statements are code readings that nobody has re-checked"
 last_reviewed: "2026-11-24"
 revision: "f51d16e747"
+corrected_on: "2026-12-25"
 ---
 # F009-01 Model picker and file picker in the chat box
 
-Lets a person choose which model answers and attach a file already stored in their library, narrowing long lists as they type. Web and Desktop share one menu; Mobile, CLI, VS Code and Chrome each have their own model picker. Only Web and Desktop have the stored-file picker, and it appears only in AGI Work mode.
+Lets a person choose which model answers and attach a file already stored in their library, narrowing long lists as they type. Web and Desktop share one menu; Mobile, CLI, VS Code and Chrome each have their own model picker. Only Web and Desktop have a stored-file picker: 'Add from library' in the plus menu and the @ menu.
 
 Area: [9. Compound interface components](README.md). Requirement items: [S9.01](../../10-requirements/capabilities/009-compound-interface-components.md#s901), [S9.02](../../10-requirements/capabilities/009-compound-interface-components.md#s902).
 
@@ -41,7 +42,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 
 **Why it exists.** The product is model agnostic and has hundreds of catalogue entries, so a flat list is unusable. People also reuse files they uploaded or generated earlier and should not have to upload them again. Both pickers must tell the truth about plan limits (brief S9.01, S9.02; doc: docs/product/experience-contract.md:776).
 
-**Who uses it.** Any signed-in or signed-out chat user choosing a model; paid users in AGI Work mode attaching stored files; testers checking plan locking.
+**Who uses it.** Any signed-in or signed-out chat user choosing a model; people attaching stored files; testers checking plan locking.
 
 **Problems it solves**
 
@@ -55,13 +56,13 @@ The first column was derived from this page's text by a second, cheaper pass and
 - On Web, open the model menu in the chat box footer, type part of a name, click a result.
 - On Mobile, open the model sheet, search, tap an on-device model that is not downloaded and confirm the download.
 - In the CLI, run /model, type to filter, press Enter.
-- On Web in AGI Work mode, open Files, type a file name, click it to attach.
+- On Web, press the plus button, open 'Add from library' and click a file, or type @ and part of its name.
 
 ## 2. User experience
 
 **Where to find it**
 
-- Web and Desktop (Desktop shows the hosted web app, doc: AGENTS.md section 5): model trigger in the chat box footer (ComposerFooter, heading 'Models') (apps/web/features/chat/components/Composer/ComposerFooter.tsx:206). Files button labelled 'Files' in the work bar under the chat box (apps/web/features/chat/components/Composer/ChatComposerNew.tsx:367, :7113).
+- Web and Desktop (Desktop shows the hosted web app, doc: AGENTS.md section 5): model trigger in the chat box footer (ComposerFooter, heading 'Models') (apps/web/features/chat/components/Composer/ComposerFooter.tsx:206). Stored files: 'Add from library' in the plus menu (apps/web/features/chat/components/Composer/ComposerPlusMenu.tsx:979-1065) and the @ menu (ChatComposerNew.tsx:3280,3414).
 - Mobile: bottom sheet headed 'Models' opened from the chat screen (apps/mobile/src/features/model-picker/components/ModelPickerSheet.tsx:725 area).
 - CLI: '/model' with no argument opens the overlay 'Models' (apps/cli/src/tui/widgets/model_picker.rs:3).
 - VS Code: command agi-workforce.selectModel, a quick pick titled 'Select Model' with the current model as placeholder (apps/extension-vscode/src/core/commandSetup.ts:1313-1326).
@@ -70,14 +71,14 @@ The first column was derived from this page's text by a second, cheaper pass and
 **Before you start**
 
 - Web model picker: none to open it; locking depends on the plan once it is known (apps/web/features/chat/components/Composer/ComposerFooter.tsx:1042).
-- Web Files menu: billing policy loaded, not a free trial, the canUseAgiWork capability, and AGI Work mode switched on (apps/web/features/chat/components/Composer/ChatComposerNew.tsx:1062-1067, :2767-2768).
+- Web stored files: a signed-in account and a message box that takes attachments.
 - Mobile cloud models: cloud access unlocked (waitlist) and a plan; on-device models need a download first (apps/mobile/src/features/model-picker/components/ModelPickerSheet.tsx:473-545).
 - VS Code and CLI: a resolved tier or route decides which rows are locked (apps/extension-vscode/src/features/model-picker/modelConstants.ts:182; apps/cli/src/tui/widgets/model_picker.rs:206).
 
 **Screens and controls**
 
 - Web model menu: short list with Auto row, recommended rows, a catalogue disclosure with 'Search models' field, 'Back to the short list', capability chips ('Filter by capability'), Favourites and Recent rails, 'Try again' on a failed catalogue (apps/web/features/chat/components/Composer/ModelCatalogue.tsx:27-45). Typing a letter in the short list opens the catalogue on that query (ComposerFooter.tsx:971-992). Short-list search shows 'Matching <query>' and 'No models match' (ComposerFooter.tsx:1601-1611).
-- Web Files menu: search field labelled 'Search library files', rows labelled 'Attach <file name>', 'Browse all' link to /library, 'Upload from device' (ComposerFilesMenu.tsx:28-33, :300-345).
+- Web 'Add from library': six recent files, rows labelled 'Attach <file name>', and a 'Browse all' link to /library; no search field. The @ menu searches the library by name (ComposerPlusMenu.tsx:979-1065; ComposerFilesMenu.tsx:24-39).
 - Mobile sheet: 'Search models…' field with 'Clear search', filter chips, effort slider (cloud reasoning models), favourites, close button 'Close model picker' (ModelPickerSheet.tsx:806-819, :735).
 - CLI overlay: search line 'type to filter by name or provider...', sections Local, Your key, Managed; Up/Down move, Tab jumps provider, Left/Right change effort, Enter selects, Esc closes (apps/cli/src/tui/widgets/model_picker.rs:693-830).
 - VS Code quick pick: grouped rows, locked rows listed under what unlocks them (modelConstants.ts:130-230).
@@ -85,14 +86,14 @@ The first column was derived from this page's text by a second, cheaper pass and
 **Journey**
 
 1. Web model: open the model trigger, optionally type to filter, click a row. If the row is locked for the plan, click opens the upgrade flow and does not switch. If the new model cannot handle something in the request, a switch notice appears with 'Keep <model>'; otherwise the model is saved for the conversation and the menu closes (ComposerFooter.tsx:1143-1190).
-2. Web file: open Files, optionally type; after 200 ms the list refreshes from the server; click a row to fetch the file bytes and attach it; the menu closes on success.
+2. Web file: open Add from library and click a row, or type @ and a name; after 200 ms the list refreshes from the server. The file bytes are fetched and attached.
 3. Mobile: open sheet, type, tap a model. Locked cloud models open the plan screen (or the invite screen when cloud is not unlocked). A model not on the device asks for download confirmation, downloads, then selects (ModelPickerSheet.tsx:473-545).
 4. CLI: type '/model', type letters (search is focused on open), arrow to a row, Enter. A banner 'Model changed to ...' follows (model_picker.rs:769-800).
 
 **What the person sees and gets**
 
 - Locked rows show a plan label such as '<plan> and above', a 'Coming soon' or 'Beta' label for unavailable models (ComposerFooter.tsx:214, :1215-1226).
-- Files menu shows a spinner 'Loading files', 'No files in your library yet.', 'No library file matches that search.', 'The library could not be loaded.', and 'That file could not be added. Try again.' (ComposerFilesMenu.tsx:34-39, :313).
+- 'Add from library' shows a spinner 'Loading files', 'No files in your library yet.', 'The library could not be loaded.', and 'That file could not be added. Try again.' (ComposerFilesMenu.tsx:24-31).
 - A failed model save shows the toast 'Could not save the model for this conversation. The previous model remains active.' (ComposerFooter.tsx:1157).
 
 **Settings**
@@ -109,7 +110,7 @@ From reading the code. Not a test result.
 
 - Web and Desktop model menu with filtering, plan locking, upgrade click-through and compatibility notice on switch (apps/web/features/chat/components/Composer/ComposerFooter.tsx:671, :1171-1190, :1260-1269).
 - Web unknown-plan rule: lock decisions use knownTier, which is null until billing policy is ready or the visitor is signed out, and modelLock treats a null tier as selectable (ComposerFooter.tsx:1042; apps/web/features/chat/lib/model-plan-admission.ts:25).
-- Web Files menu: 200 ms debounce, abort of the earlier request, error copy, attach failure kept visible, query and error cleared on close (ComposerFilesMenu.tsx:45, :202-226, :251-257, :268).
+- Web library list: 200 ms debounce, abort of the earlier request, error copy, attach failure kept visible (ComposerFilesMenu.tsx:36,165-208; ComposerPlusMenu.tsx:984-1000).
 - Mobile sheet search over name, provider, provider label, runtime label and id; download confirmation for models not on the device; selecting with an effort sets the effort (ModelPickerSheet.tsx:376-391, :516-546).
 - CLI overlay with fuzzy filter by id, provider label and display name, grouped by Local, Your key, Managed (model_picker.rs:109-195).
 - VS Code quick pick that files unreachable models under what would unlock them (modelConstants.ts:182-230; test apps/extension-vscode/src/__tests__/modelPickerTierGate.test.ts:82).
@@ -118,7 +119,6 @@ From reading the code. Not a test result.
 **Incomplete**
 
 - Web has two search paths: the short list filters the bundled model list by name, provider and description, while the catalogue field filters catalogue entries (ComposerFooter.tsx:1260-1269; ModelCatalogue.tsx:381). Whether they always agree is not established.
-- The Files menu is gated to AGI Work mode and a paid capability, so ordinary chat has no stored-file picker (ChatComposerNew.tsx:1062, :2768).
 
 **Present but disconnected or switched off**
 
@@ -144,9 +144,9 @@ From reading the code. Not a test result.
 1. Typing in the Web model search narrows the list and shows 'No models match' when nothing matches.
 2. With the plan still loading, no row is marked locked or labelled 'requires upgrade'.
 3. On a Free plan, clicking a locked model opens the upgrade flow and the selected model does not change.
-4. Web Files search sends one request about 200 ms after typing stops and aborts the earlier request; the query string carries q and limit=6.
-5. If /api/library fails the Files menu shows 'The library could not be loaded.'; if the file fetch fails the error stays in the menu and the menu stays open.
-6. Closing the Files menu or the model menu clears the typed text and any error.
+4. The @ menu sends one library request about 200 ms after typing stops and aborts the earlier one; the query string carries q and limit=6.
+5. If /api/library fails the list shows 'The library could not be loaded.'; if the file fetch fails the error stays in the menu and the menu stays open.
+6. Closing the model menu clears the typed text and any error.
 7. On Mobile, choosing a model from an effort row sets that effort as well as the model.
 8. In the CLI, typing after opening filters rows without pressing '/' first; '/' refocuses search after arrow navigation.
 
@@ -165,9 +165,9 @@ From reading the code. Not a test result.
 
 | Kind | Name | Path | Role |
 |---|---|---|---|
-| component | ComposerFilesMenu | `apps/web/features/chat/components/Composer/ComposerFilesMenu.tsx` | Files popover with debounced library search, attach, upload and Browse all. |
+| service | library file helpers | `apps/web/features/chat/components/Composer/ComposerFilesMenu.tsx` | Reads recent library files, wraps one as a File, and holds the texts; it renders nothing. |
 | hook | useLibraryFiles | `apps/web/features/chat/components/Composer/ComposerFilesMenu.tsx` | Debounces the query 200 ms, aborts stale requests, exposes items, loading, error. |
-| component | ChatComposerNew (work bar and menu wiring) | `apps/web/features/chat/components/Composer/ChatComposerNew.tsx` | Shows the Files button only when AGI Work mode is active; passes handleFileDrop as onAttach. |
+| component | ChatComposerNew | `apps/web/features/chat/components/Composer/ChatComposerNew.tsx` | Passes library files to the plus menu and the @ menu, and attaches the chosen one. |
 | component | ComposerFooter | `apps/web/features/chat/components/Composer/ComposerFooter.tsx` | Model trigger, short list, search, locked rows, compatibility notice, model commit. |
 | component | ModelCatalogue | `apps/web/features/chat/components/Composer/ModelCatalogue.tsx` | Full catalogue with search, developer rail, capability chips, retry. |
 | hook | useModelCatalogue | `apps/web/features/chat/lib/use-model-catalogue.ts` | Fetches the model catalogue for the open picker. |
@@ -193,8 +193,8 @@ From reading the code. Not a test result.
 | Web: person types in the model search; the short list filters the bundled model list in the browser. | device | apps/web/features/chat/components/Composer/ComposerFooter.tsx:1260-1269 |
 | Web: opening the picker loads the catalogue and provider availability from the server. | our servers | apps/web/features/chat/lib/use-model-catalogue.ts:84; ComposerFooter.tsx:923-929 |
 | Web: choosing an allowed model saves it for the conversation through onModelChange and closes the menu; a failure shows a toast and keeps the old model. | device and our servers | ComposerFooter.tsx:1143-1165 |
-| Web Files: after 200 ms of no typing the browser asks GET /api/library?q=...&limit=6&sort=...; an earlier unfinished request is aborted. | our servers | ComposerFilesMenu.tsx:82-90, :202-226; apps/web/app/api/library/route.ts:149-190 |
-| Web Files: clicking a row downloads the file from its uri and wraps it as a File; the composer handles it like a dropped file. | our servers | ComposerFilesMenu.tsx:140-152; ChatComposerNew.tsx:7101 |
+| Web library: after 200 ms of no typing the browser asks GET /api/library?q=...&limit=6&sort=...; an earlier unfinished request is aborted. | our servers | ComposerFilesMenu.tsx:82-90, :202-226; apps/web/app/api/library/route.ts:149-190 |
+| Web library: clicking a row downloads the file from its uri and wraps it as a File; the composer handles it like a dropped file. | our servers | ComposerFilesMenu.tsx:140-152; ChatComposerNew.tsx:7101 |
 | Mobile: search filters the model list on the device; a locked model opens the plan or invite screen; a model not on the device asks for confirmation, downloads, then selects. | device | ModelPickerSheet.tsx:376-391, :473-545 |
 | Mobile downloaded model file comes from the model's download URL. | outside service | apps/mobile/app/(public)/onboarding.tsx:369-376 shows the same download mechanism; the picker's own download call was not opened (prepareModel). |
 | CLI: reads the cached subscription tier from disk (no network) and filters locally; Enter returns a Select action to the host. | device | apps/cli/src/tui/widgets/model_picker.rs:109-125, :769-800 |
@@ -215,8 +215,8 @@ From reading the code. Not a test result.
 
 | Rule | What the code does |
 |---|---|
-| Account | Web model picker opens for signed-out visitors too: a signed-out visitor is treated as Free (ComposerFooter.tsx:1038-1042). Files menu needs a signed-in account because /api/library resolves a user-scoped database (apps/web/app/api/library/route.ts:151). |
-| Permissions | Files menu needs the canUseAgiWork capability and AGI Work mode (ChatComposerNew.tsx:1062-1067). /api/library only returns the caller's own files (route.ts:151, :166). |
+| Account | Web model picker opens for signed-out visitors too: a signed-out visitor is treated as Free (ComposerFooter.tsx:1038-1042). The library list needs a signed-in account because /api/library resolves a user-scoped database (apps/web/app/api/library/route.ts:151). |
+| Permissions | /api/library only returns the caller's own files (route.ts:151, :166). |
 | Subscription | Model locks come from the plan tier (modelLock, isModelAllowedForTier). The AGI Subscription decides eligible models; the picker shows a plan label and sends upgrade clicks to the host onUpgradeRequest. Mobile checks tier through useTierStore and the cloud waitlist (ModelPickerSheet.tsx:289-295). Chrome uses allowedAutoModes from managed access (managedModelPicker.ts:268-272). |
 | Limits and metering | Library list is rate limited under the 'chat-conversation' bucket (route.ts:149). Attaching a file can be refused with a daily cap or burst limit, shown with the reset time (ComposerFilesMenu.tsx:117-138). Model rows may show a note that a model uses limits faster (ComposerFooter.tsx:692-694). |
 | Feature flags | Free lane UI (useFreeLaneUiEnabled), free model promotion (useFreeModelPromotion) and free-quota models change what is locked (ComposerFooter.tsx:1049, :1203-1207). Mobile: NATIVE_PURCHASES_AVAILABLE decides whether a locked tap opens a plan screen (ModelPickerSheet.tsx:466). |
@@ -229,10 +229,10 @@ From reading the code. Not a test result.
 | State | Behaviour | Source |
 |---|---|---|
 | Loading (plan) | Web treats an unknown plan as unknown: no lock labels until billing policy is ready (ComposerFooter.tsx:1042; model-plan-admission.ts:25). | apps/web/features/chat/components/Composer/ComposerFooter.tsx:1038-1043 |
-| Loading (files) | Spinner and 'Loading files' while the list is empty. | ComposerFilesMenu.tsx:300-305 |
-| Empty (files) | 'No files in your library yet.' or 'No library file matches that search.' | ComposerFilesMenu.tsx:313 |
-| Error (files list) | 'The library could not be loaded.' An aborted request is ignored. | ComposerFilesMenu.tsx:213-221 |
-| Error (attach) | Message stays in the menu; a 429 names the cap or wait time. | ComposerFilesMenu.tsx:117-138, :262-270 |
+| Loading (files) | Spinner and 'Loading files' while the list is empty. | ComposerPlusMenu.tsx:1027-1033 |
+| Empty (files) | 'No files in your library yet.' | ComposerPlusMenu.tsx:1034-1035 |
+| Error (files list) | 'The library could not be loaded.' An aborted request is ignored. | ComposerFilesMenu.tsx:196-200 |
+| Error (attach) | Message stays in the menu; a 429 names the cap or wait time. | ComposerFilesMenu.tsx:113-131; ComposerPlusMenu.tsx:987-1000 |
 | Cancel | Closing clears query and error; the effect cleanup aborts the request. | ComposerFilesMenu.tsx:225, :253-256 |
 | Catalogue failed | 'The model list could not be loaded.' with 'Try again'. | ModelCatalogue.tsx:36-38 |
 | Model save failed | Toast; previous model stays active. | ComposerFooter.tsx:1157-1163 |
@@ -246,7 +246,7 @@ What has actually been seen by a person is in the Status table above. This secti
 
 **Existing tests**
 
-- `apps/web/features/chat/components/Composer/ComposerFilesMenu.test.tsx`: Library query string, file wrapping, 429 handling, glyphs, debounced search, attach, upload click, empty state, no fetch before open.
+- `apps/web/features/chat/components/Composer/ComposerFilesMenu.test.tsx`: Library query string, file wrapping, 413 and 429 handling, glyphs, debounced search, no fetch before it is enabled.
 - `apps/web/features/chat/components/Composer/ComposerFooter.modelSwitch.test.tsx`: Model switch behaviour in the footer (file exists; cases not itemised here).
 - `apps/web/features/chat/components/Composer/ComposerFooter.localModels.test.tsx`: Local model selection in the footer picker (not itemised).
 - `apps/web/features/chat/components/Composer/ChatComposerNew.freeModelPromotionSearch.test.tsx`: Promoted free model with search (not itemised).
@@ -266,10 +266,6 @@ What has actually been seen by a person is in the Status table above. This secti
   1. Sign in on a Free plan.
   2. Open the model menu and click a locked model.
   - Expected: Upgrade flow opens; the selected model does not change.
-- **File search debounce and cancel**
-  1. Enable AGI Work mode on a paid plan.
-  2. Open Files and type quickly, then close the menu.
-  - Expected: Only one /api/library call per pause; no call remains pending; reopening shows an empty query.
 - **Attach failure**
   1. Block the file's /api/files request.
   2. Click a file row.
@@ -301,7 +297,7 @@ What has actually been seen by a person is in the Status table above. This secti
 
 ## 10. Gaps and dependencies
 
-- **Stored-file picker exists only on Web/Desktop and only in AGI Work mode.** Affects: Free users and all users of Mobile, CLI, VS Code, Chrome. Evidence: apps/web/features/chat/components/Composer/ChatComposerNew.tsx:1062, :2768; brief S9.01 gives file-picker code only for Web. Work needed: Decide the intended scope, then add a library picker on the other surfaces or document it as Web only.
+- **A stored-file picker in the message box exists only on Web and Desktop.** Affects: CLI, VS Code and Chrome. Evidence: apps/web/features/chat/components/Composer/ComposerPlusMenu.tsx:979-1065; brief S9.01 gives file-picker code only for Web. Work needed: Decide the intended scope, then add a library picker on the other surfaces or document it as Web only.
 - **CLI lets a locked managed model be selected.** Affects: CLI users on a plan that cannot route the model. Evidence: apps/cli/src/tui/widgets/model_picker.rs:199-205. Work needed: Show a notice on selection and offer the upgrade path, like Web.
 - **Mobile locked tap does nothing when native purchases are unavailable.** Affects: Mobile users on builds without purchases. Evidence: apps/mobile/src/features/model-picker/components/ModelPickerSheet.tsx:466. Work needed: Show a plain message explaining the plan limit.
 - **Web short-list search and catalogue search are two code paths.** Affects: Web and Desktop. Evidence: ComposerFooter.tsx:1260-1269; ModelCatalogue.tsx:381. Work needed: Confirm they agree or merge them.

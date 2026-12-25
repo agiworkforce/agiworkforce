@@ -13,6 +13,7 @@ basis: "code inspection"
 second_reader: "not sampled: statements are code readings that nobody has re-checked"
 last_reviewed: "2026-11-24"
 revision: "f51d16e747"
+corrected_on: "2026-12-25"
 ---
 # F017-08 Feedback and report
 
@@ -150,7 +151,7 @@ From reading the code. Not a test result.
 **Inferred requirements** (not stated anywhere; reasoned from the code or from competitor parity)
 
 - Reporting from Local mode must stay possible without an account (route comment says user_id is optional so Local-only users can report).
-- Once reported, the web item should not allow a second report for the same answer until reload; it does this only in component state ([inferred] from reportState).
+- Once reported, the web item stays reported for that answer after a reload too; the last 500 reported answers are remembered in the browser until sign-out (apps/web/features/chat/stores/reported-responses-store.ts).
 
 **Proposed improvements** (suggestions, not requirements)
 
@@ -302,7 +303,6 @@ What has actually been seen by a person is in the Status table above. This secti
 - **Web report cannot choose a category, add a note or confirm** Affects: Web and Desktop users, triage quality. Evidence: MessageBubble.tsx:1170-1185 hard-codes category 'harmful'. Work needed: Add a short report form reusing the mobile categories.
 - **Local-mode mobile rating shows a thank-you toast but never leaves the device** Affects: Mobile Local users; the team gets no signal. Evidence: confirmRating runs after applyReaction regardless of mode (MessageBubble.tsx:1482-1492); server calls only for Cloud (chatMessageStore.ts:133-231). Work needed: Decide whether Local ratings should stay private and say so, or offer consented sending as reports do.
 - **Brief cites chatParticipant.ts:618 for VS Code rating, but the feedback hook is at line 680** Affects: Brief accuracy. Evidence: chatParticipant.ts:680-682. Work needed: Fix the brief reference.
-- **Report not persisted as reported after reload on web** Affects: Web users may report twice. Evidence: reportState is component state (MessageBubble.tsx:1141). Work needed: Server idempotency covers the same reportId only; decide dedupe by message.
 - Not built on: CLI, Chrome (from the capability ledger).
 
 **Depends on**

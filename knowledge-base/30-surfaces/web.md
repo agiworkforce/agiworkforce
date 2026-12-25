@@ -6,6 +6,7 @@ basis: "code inspection, project documents, the verification records and one rea
 second_reader: "not challenged"
 last_reviewed: "2026-12-05"
 revision: "a331aff2e6"
+corrected_on: "2026-12-25"
 ---
 # web app
 
@@ -50,7 +51,7 @@ Evidence levels used below follow AGENTS.md section 13: implemented, statically 
 | Providers | One adapter per provider under `packages/ai/providers/*` (anthropic, deepseek, google, groq, lmstudio, minimax, moonshot, nvidia, ollama, openai, openrouter, perplexity, qwen, vercel-gateway, workers-ai, xai, zhipu, plus `factory`); web reaches them through `provider-runtime`, `providers-factory`, `providers-vercel-gateway` and `routing` | [code] (ls packages/ai/providers; apps/web/package.json) |
 | Models | Not written in web code; the generated catalog and family slots own them | [requirement] (AGENTS.md section 4) |
 | Observability | OpenTelemetry packages, `@sentry/nextjs`, a structured logger | [code] (apps/web/package.json; apps/web/lib/logger.ts) |
-| Hosting | Vercel (`vercel.json`: build through `apps/web/scripts/build-with-chat.sh`, cron list, git auto-deploy disabled); also a container build, `apps/web/Dockerfile` | [code] (vercel.json; apps/web/Dockerfile) |
+| Hosting | Vercel (`vercel.json`: build through `apps/web/scripts/build-with-chat.sh`, cron list, git auto-deploy disabled); also a container build, `apps/web/Dockerfile`. Moves to the Mac Studio by 2027-01-01 (D-2026-12-25-02, docs/MAC_STUDIO_SETUP.md) | [code] (vercel.json; apps/web/Dockerfile) |
 | Tests | Vitest 5 (jsdom) plus Playwright e2e | [code] (apps/web/package.json: vitest ^5.1.0; apps/web/vitest.config.ts) |
 
 **Chat turn path (managed Cloud).** The client calls `POST /api/llm/v1/chat/completions`. The route runs an auth gate, the managed-compute kill switch, workspace policy gates and spend limits, then dispatches through the shared provider adapters; usage is accounted in `managed-usage-accounting-service`. [code] (apps/web/app/api/llm/v1/chat/completions/route.ts; apps/web/lib/managed-compute-gate.ts; apps/web/lib/services/managed-usage-accounting-service.ts). See SYS-chat-turn-pipeline for the full pipeline.

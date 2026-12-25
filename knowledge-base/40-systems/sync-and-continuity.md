@@ -6,6 +6,7 @@ basis: "code inspection and project documents"
 second_reader: "not challenged"
 last_reviewed: "2026-11-24"
 revision: "f51d16e747"
+corrected_on: "2026-12-25"
 ---
 # Sync, continuity and notifications
 
@@ -44,6 +45,13 @@ The hand-off idea has no single feature. In code it appears as three things. (a)
 - **CLI** reads and writes the same `/api/chat/sync` records so a CLI turn shows in the other apps. [code] (apps/cli/src/cloud/chat.rs:1-14)
 - **Chrome extension** pulls the conversations scope with an alarm-driven sweep and keeps a local cursor. It checks a local cloud-mirroring switch first. [code] (apps/extension/src/features/cloud-bridge/conversationSync.ts:62-65, 131). How it pushes is [unknown]: it was not traced.
 - **Web and Electron desktop**: the public Desktop shows the hosted web app (AGENTS.md section 5). The web app's own chat uses the conversation routes. The only `chat/sync` caller found in `apps/web/features` is artifact sync. [inferred] (apps/web/features/chat/services/artifact-cloud-sync.ts)
+
+### What waits on the device (read in the code, 2026-12-25)
+
+- **Web drafts and queued messages** are kept per chat in the browser and survive a reload; attached files do not. Sign-out clears them. [code] (apps/web/features/chat/components/Composer/composer-draft-storage.ts; F013-07, F013-13)
+- **Web settings** that did not reach the account are remembered per setting, survive a reload and are sent later. When the account changed more recently, the account wins and a notice names the settings that were not sent. When the session ended, Settings offers "Sign in again". [code] (apps/web/features/settings/components/CloudSettingsSync.tsx; apps/web/features/settings/lib/unsent-settings.ts)
+- **Web reading offline**: a screen with nothing cached says at once that the person is offline, instead of showing an empty list; cached data stays on screen. [code] (apps/web/shared/stores/query-client.ts). A change is sent once, when the person asks for it: it is not sent again when the answer is lost, and offline it fails at once with words. [code]
+- **Phone, session ended by itself**: unsent Cloud drafts, messages waiting to send (they become drafts) and unsynced projects, memories and artifact edits wait seven days for the same account. Sign-out, or another account signing in on the phone, erases them at once. [code] (apps/mobile/src/features/auth/services/keptUnsentWork.ts; apps/mobile/src/features/chat/keepUnsentCloudWork.ts)
 
 ### Remote Control (implementation status: code present; deployed relay not live; shipped as Coming soon)
 

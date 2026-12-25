@@ -13,6 +13,7 @@ basis: "code inspection"
 second_reader: "not sampled: statements are code readings that nobody has re-checked"
 last_reviewed: "2026-11-24"
 revision: "f51d16e747"
+corrected_on: "2026-12-25"
 ---
 # F060-07 Steer, pause, resume and stop
 
@@ -37,7 +38,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 
 ## 1. Purpose and user value
 
-**What it does.** Gives the person four controls over a cloud Work run (an AGI Work task that runs on our servers): send a message into the run (steer), ask it to pause, resume a paused run (optionally with guidance), and stop it. Each control is a call to the managed run API. The agent honours steer and pause at its next step, and a stop at its next step or at once if the run is waiting on a person.
+**What it does.** Gives the person four controls over a cloud Work run (a multi-step task that runs on our servers): send a message into the run (steer), ask it to pause, resume a paused run (optionally with guidance), and stop it. Each control is a call to the managed run API. The agent honours steer and pause at its next step, and a stop at its next step or at once if the run is waiting on a person.
 
 **Why it exists.** Work tasks run for minutes with the app closed. Without these controls the only choices are wait or lose the work. The product direction asks that Cloud work can be steered from another surface (doc: docs/product/definition.md:139).
 
@@ -60,7 +61,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 
 **Where to find it**
 
-- Web: /tasks page titled 'Work history'; row buttons 'Pause', 'Keep working', 'Resume', 'Stop'; detail panel section 'Message the agent' (packages/ui/unified-chat/src/components/tasks/TasksPage.tsx:546,788,792,809,826; TaskSteerSection.tsx:66).
+- Web: /tasks page titled 'Tasks'; row buttons 'Pause', 'Keep working', 'Resume', 'Stop'; detail panel section 'Message the agent' (packages/ui/unified-chat/src/components/tasks/TasksPage.tsx:546,788,792,809,826; TaskSteerSection.tsx:66).
 - Desktop (public Electron app): shows the hosted web app, so the same page (doc: AGENTS.md section 5; apps/desktop/electron/main.ts:1328 loads an entry URL).
 - Desktop (Tauri build): Tasks panel, only when the privacy mode is not local and the user is signed in; same shared page (apps/desktop/src/features/v3/DesktopShellV3.tsx:790; apps/desktop/src/features/tasks/DesktopTasks.tsx:44).
 - Mobile: Tasks screen, task detail sheet: 'Message the agent' section with 'Send to the agent', buttons 'Pause this task', 'Resume this task', 'Stop this task' (apps/mobile/src/features/tasks/components/CloudRunSteerSection.tsx:75,133; CloudRunDetailSheet.tsx:588-645).

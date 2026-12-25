@@ -13,6 +13,7 @@ basis: "code inspection"
 second_reader: "not sampled: statements are code readings that nobody has re-checked"
 last_reviewed: "2026-11-24"
 revision: "f51d16e747"
+corrected_on: "2026-12-25"
 ---
 # F009-10 Usage meter and credit balance
 
@@ -223,7 +224,7 @@ From reading the code. Not a test result.
 | Feature flags | Mobile build switch nativePurchases (storePurchases.json). Other flags none found. |
 | Model compatibility | none found in the code. |
 | Provider restrictions | none found in the code. CLI own-key accounts see 'provider spend is billed by the provider' (usage_summary.rs:346-349). |
-| Local mode | Local inference is free and metered by no AGI plan; the web meter shows managed Cloud use only. CLI says 'no AGI credential, so this session runs local or BYOK' (usage_summary.rs:353-356). |
+| Local mode | Local inference is free and metered by no AGI plan; the web meter shows managed Cloud use only. CLI says 'no AGI credential, so this session runs a local model or uses your key. Run `agi login` to see account usage' (usage_summary.rs:353-356). |
 
 ## 8. States and edge cases
 

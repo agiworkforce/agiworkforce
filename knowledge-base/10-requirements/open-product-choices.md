@@ -98,8 +98,7 @@ Decisions the product needs that nobody has made. Nothing on this page is decide
 
 ### [Projects](../50-competitors/projects.md)
 
-- Paid plan project count: docs/product/definition.md says 5 on Basic and 25 on Premium; the billing catalogue sets no project limit on any paid plan. Free has 5 in both (lead decision 2026-12-04, record pending). Which is intended for the paid plans?
-- Should a chat started inside a project open as an ordinary chat (as both leaders do) or keep landing in AGI Work (decision D-2026-09-10-03, revisit trigger is the owner's answer; a web tester flagged it again)?
+- Paid plan project count: docs/product/definition.md and the billing catalogue should name the same number for Premium; the catalogue sets no project limit on any paid plan. Free has 5 (lead decision 2026-12-04, record pending).
 - Match Claude Code Projects (one coordinator with parallel threads, beta, selected paid users only), or wait? Only one competitor documents it.
 - Allow share-by-link to anyone signed in, outside a workspace, on individual plans (ChatGPT does; Claude does not).
 - Allow sharing on Free, or keep sharing to workspaces only.
@@ -239,7 +238,6 @@ Decisions the product needs that nobody has made. Nothing on this page is decide
 - Whether to start coding work from Slack, and whether to support GitLab, which ChatGPT lists in beta and Claude does not for cloud.
 - Whether to ship an official CI action, or leave CI to the CLI non-interactive mode.
 - Which severity words the review uses: Claude uses Important, Nit, Pre-existing; Codex uses P0 and P1; AGI uses blocker, major, minor, nit.
-- How the Free plan describes Code: the page says included from Basic; the Basic upgrade card omits Code.
 - Whether an unattended coding routine needs a per-user cost cap by default.
 
 ### [Tasks and schedules](../50-competitors/scheduled-tasks.md)

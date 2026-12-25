@@ -13,6 +13,7 @@ basis: "code inspection"
 second_reader: "10 of 13 sampled statements were correct; the others were corrected on this page"
 last_reviewed: "2026-11-24"
 revision: "f51d16e747"
+corrected_on: "2026-12-25"
 ---
 # F110-09 Cloud coding sessions
 
@@ -238,7 +239,7 @@ From reading the code. Not a test result.
 | State | Behaviour | Source |
 |---|---|---|
 | Switches off | Capability-unavailable error; sessions list reports deploymentEnabled false. | cloud-code-session-open.ts:43-47; code/sessions/route.ts:61 |
-| Managed compute off | 'Managed compute is temporarily unavailable. Use Local or BYOK...' | cloud-code-session-open.ts:48-52 |
+| Managed compute off | 'Managed compute is temporarily unavailable. Use a local model or your own key in the meantime, or try again shortly.' | cloud-code-session-open.ts:48-52 |
 | Unpushed commits (CLI) | Command stops and says push first. | lib.rs:3209-3215 |
 | No saved session or wrong folder (CLI) | Error messages naming the fix. | code_push.rs:48-67 |
 | Non-confirmable run (CLI) | Refuses and tells the user to re-run with --yes. | lib.rs:3231-3236 |

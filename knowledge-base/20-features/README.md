@@ -11,7 +11,7 @@ revision: "f51d16e747"
 
 Machine-readable copy: [catalog.json](catalog.json). Identifier registry: [registry.json](registry.json).
 
-**Catalog and capability ledger, reconciled on 2026-12-05.** Against the ledger as it stands now, the catalog and the ledger differ on whether a feature exists on an app in 472 cells; on 2026-12-12 the ledger moved to agree with the page in 204 of them (re-trace of the leader study and an existence review), which leaves 268 (473 was reported on 2026-11-24; the catalog file held 474). Each cell carries a class in `existence_resolution` in [catalog.json](catalog.json), and `existence_review` there holds the totals. The code is the owner of what exists (AGENTS.md section 2), so each class names the evidence used. Nothing here was run in an app; the highest level reached is statically checked, and a string found in a file is not a read of the feature.
+**Catalog and capability ledger, reconciled on 2026-12-05.** Against the ledger as it stands now, the catalog and the ledger differ on whether a feature exists on an app in 472 cells; on 2026-12-12 the ledger moved to agree with the page in 204 of them (re-trace of the leader study and an existence review), which left 268; on 2026-12-25 one more settled (F060-02 on mobile, both now say partly built), which leaves 267 (473 was reported on 2026-11-24; the catalog file held 474). Each cell carries a class in `existence_resolution` in [catalog.json](catalog.json), and `existence_review` there holds the totals. The code is the owner of what exists (AGENTS.md section 2), so each class names the evidence used. Nothing here was run in an app; the highest level reached is statically checked, and a string found in a file is not a read of the feature.
 
 | Class | Cells | State | What it means | Catalog shows |
 |---|---:|---|---|---|
@@ -26,9 +26,9 @@ Machine-readable copy: [catalog.json](catalog.json). Identifier registry: [regis
 | ledger-states-no-reason | 1 | open | The ledger says not built, records no reason, and the page reads partly built from other items. | the page's value. Open |
 | unresolved-evidence-partly-found | 28 | open | Some of the ledger's cited strings are present and some are gone. | the page's value. Open: no side declared wrong |
 | ledger-strings-present-unread | 39 | open | The ledger cites code strings and they are present, but a string match does not show the feature exists on that app: some cite only web code for a non-web app. Not read per item. | the page's value. Open: no side declared wrong |
-| page-cites-existing-code | 136 | open | The page names code that exists today and the ledger cell is a bare "missing" with no evidence. The check was a file and string match, not a per-item read. | the page's value. Open: ledger fix proposed after a per-item read |
+| page-cites-existing-code | 135 | open | The page names code that exists today and the ledger cell is a bare "missing" with no evidence. The check was a file and string match, not a per-item read. | the page's value. Open: ledger fix proposed after a per-item read |
 
-60 cells are closed (the side that is right is known); 208 stay open. Only the classes that rest on a separate reader, on a ledger reason checked against the code, or on a page's own text are closed; the classes that rest on a string match are not. The status table on each feature page marks the open ones. The ledger fixes proposed by the closed classes are the 14 spot-check cells where the page was right and S38.08, S38.09, S38.14, S38.19 and S38.20, whose recorded reason the code contradicts.
+60 cells are closed (the side that is right is known); 207 stay open. Only the classes that rest on a separate reader, on a ledger reason checked against the code, or on a page's own text are closed; the classes that rest on a string match are not. The status table on each feature page marks the open ones. The ledger fixes proposed by the closed classes are the 14 spot-check cells where the page was right and S38.08, S38.09, S38.14, S38.19 and S38.20, whose recorded reason the code contradicts.
 
 The ledger column reads "not verified" in 87 cells whose ledger items are only "not verified" or "not built" with at least one "not verified". Of these, 33 are cells in the table above, 47 are cells where the page reads built or partly built (the catalog follows the page) and 7 are cells where the page says nothing (the catalog shows not built and the cell is open; they are listed in `existence_review.unverified_without_page_reading`).
 
@@ -82,7 +82,7 @@ The build reads this resolution from `data/existence-resolution.json` (`tools/01
 | [F004-02](004-signed-in-application-destinations/F004-02-search-archived-and-pinned-chats.md) | Search, archived and pinned chats | built | built | built | partly | partly | no |
 | [F004-03](004-signed-in-application-destinations/F004-03-projects-list-overview-chats-instructions.md) | Projects: list, overview, chats, instructions | built | built | built | partly | built | partly |
 | [F004-04](004-signed-in-application-destinations/F004-04-project-sources-members-memory-and-notebook.md) | Project sources, members, memory and notebook | built | built | partly | partly | no | no |
-| [F004-05](004-signed-in-application-destinations/F004-05-agi-work-tasks-approvals-and-details.md) | AGI Work tasks, approvals and details | built | built | built | no | built | partly |
+| [F004-05](004-signed-in-application-destinations/F004-05-tasks-approvals-and-details.md) | Tasks, approvals and details | built | built | built | no | built | partly |
 | [F004-06](004-signed-in-application-destinations/F004-06-scheduled-tasks-and-routine-details.md) | Scheduled tasks and routine details | built | built | built | built | built | built |
 | [F004-07](004-signed-in-application-destinations/F004-07-coding-sessions.md) | Coding sessions | built | built | built | built | built | no |
 | [F004-08](004-signed-in-application-destinations/F004-08-devices-and-remote-sessions.md) | Devices and remote sessions | partly | partly | built | partly | no | no |
@@ -1091,9 +1091,9 @@ The build reads this resolution from `data/existence-resolution.json` (`tools/01
 | ID | Feature | Web | Desktop | Mobile | CLI | VS Code | Chrome |
 |---|---|---|---|---|---|---|---|
 | [F060-01](060-agentic-work-product/F060-01-start-a-task-from-a-goal.md) | Start a task from a goal | built | built | built | partly | partly | partly |
-| [F060-02](060-agentic-work-product/F060-02-choose-sources-tools-place-model-and-effort.md) | Choose sources, tools, place, model and effort | partly | built | partly | no | no | partly |
+| [F060-02](060-agentic-work-product/F060-02-choose-sources-tools-place-model-and-effort.md) | Choose sources, tools, place, model and effort | partly | partly | partly | no | no | partly |
 | [F060-03](060-agentic-work-product/F060-03-spend-time-and-completion-limits.md) | Spend, time and completion limits | no | no | no | partly | no | no |
-| [F060-04](060-agentic-work-product/F060-04-review-the-plan-before-it-acts.md) | Review the plan before it acts | built | built | built | built | no | built |
+| [F060-04](060-agentic-work-product/F060-04-review-the-plan-before-it-acts.md) | Review the plan before it acts | built | built | built | built | no | partly |
 | [F060-05](060-agentic-work-product/F060-05-follow-progress.md) | Follow progress | partly | partly | partly | partly | partly | no |
 | [F060-06](060-agentic-work-product/F060-06-answer-questions-and-approvals.md) | Answer questions and approvals | built | built | built | built | partly | partly |
 | [F060-07](060-agentic-work-product/F060-07-steer-pause-resume-and-stop.md) | Steer, pause, resume and stop | built | built | partly | partly | partly | partly |
@@ -1243,7 +1243,7 @@ The build reads this resolution from `data/existence-resolution.json` (`tools/01
 
 | ID | Feature | Web | Desktop | Mobile | CLI | VS Code | Chrome |
 |---|---|---|---|---|---|---|---|
-| [F069-01](069-web-application/F069-01-chat-page-and-work-mode.md) | Chat page and Work mode | built | n/a | n/a | n/a | n/a | n/a |
+| [F069-01](069-web-application/F069-01-chat-page.md) | Chat page | built | n/a | n/a | n/a | n/a | n/a |
 | [F069-02](069-web-application/F069-02-responsive-layout.md) | Responsive layout | built | n/a | n/a | n/a | n/a | n/a |
 | [F069-03](069-web-application/F069-03-links-history-refresh-and-other-tabs.md) | Links, history, refresh and other tabs | built | n/a | n/a | n/a | n/a | n/a |
 | [F069-04](069-web-application/F069-04-drag-drop-paste-and-copy.md) | Drag, drop, paste and copy | built | n/a | n/a | n/a | n/a | n/a |

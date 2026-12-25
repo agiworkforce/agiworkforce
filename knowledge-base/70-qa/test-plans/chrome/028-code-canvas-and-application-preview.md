@@ -9,7 +9,7 @@ area: "28"
 ---
 # Chrome · 28. Code Canvas and application preview
 
-13 items. For each one: find it in the app, do it like a person, compare what you see with **Expected**, then record the result in `results/chrome/results.csv` under the same ID.
+13 items. Expected behaviour and where to find it; the test steps are in [docs/qa](../../../../docs/qa/INDEX.md). Compare what you see with **Expected**, then record the result in `results/chrome/results.csv` under the same ID.
 
 The line **Code** says what the code audit found and whether the code it pointed to is still there today. It is not proof that the feature works.
 
@@ -20,11 +20,6 @@ The line **Code** says what the code audit found and whether the code it pointed
 - **Needs:** live-web
 - **Where to find it:** Side panel chat > answer with an artifact card > click the card > Code (labels found in the code)
 - **Needs:** a chat that makes an HTML or React artifact
-- **Steps:**
-  1. Ask the chat for a small HTML page or a React component so it creates an artifact card.
-  2. Click the artifact card to open the artifact panel.
-  3. Click Code.
-  4. Try to type or change text in the code box, then close and reopen the panel and check whether the change was kept, and compare with Expected.
 
 ## S28.02 Multi-file project tree.
 
@@ -48,11 +43,6 @@ The line **Code** says what the code audit found and whether the code it pointed
 - **Needs:** live-web
 - **Where to find it:** Side panel chat > answer with an HTML artifact card > click the card > Preview (labels found in the code)
 - **Needs:** a chat that makes an HTML artifact
-- **Steps:**
-  1. Ask the chat for a single HTML page with a button, for example a small counter.
-  2. Click the artifact card to open the artifact panel.
-  3. Check that the Preview button is pressed and the page appears.
-  4. Click the page's button and check that the page responds live, and compare with Expected.
 
 ## S28.11 React or supported framework preview.
 
@@ -61,11 +51,6 @@ The line **Code** says what the code audit found and whether the code it pointed
 - **Needs:** live-web
 - **Where to find it:** Side panel chat > answer with a React artifact card > click the card > Preview (labels found in the code)
 - **Needs:** a chat that makes a React artifact
-- **Steps:**
-  1. Ask the chat for a small React component, for example a button that changes a number.
-  2. Click the artifact card to open the artifact panel.
-  3. Check that the Preview button is pressed and the component renders.
-  4. Click the component's button and check that it responds, and compare with Expected.
 
 ## S28.16 Runtime-error overlay.
 
@@ -74,11 +59,6 @@ The line **Code** says what the code audit found and whether the code it pointed
 - **Needs:** live-web
 - **Where to find it:** Side panel chat > answer with an HTML or React artifact card > click the card > Preview (labels found in the code)
 - **Needs:** a chat that makes an artifact that fails to render
-- **Steps:**
-  1. Open an HTML or React artifact that fails when it runs (an artifact whose code throws an error on load).
-  2. Click the artifact card and look under the Preview and Code buttons for the message "The preview could not start. Review the source or try again."
-  3. Click Code to review the source and recover.
-  4. Compare with Expected: an overlay with a way to recover.
 
 ## S28.18 Preview reload.
 
@@ -87,11 +67,6 @@ The line **Code** says what the code audit found and whether the code it pointed
 - **Needs:** live-web
 - **Where to find it:** Side panel chat > answer with an HTML or React artifact card > click the card > Code, then Preview (labels found in the code)
 - **Needs:** a chat that makes an HTML or React artifact
-- **Steps:**
-  1. Open a previewable artifact in the artifact panel with Preview showing.
-  2. Click Code.
-  3. Click Preview.
-  4. Check that the page is rebuilt from its start, and compare with Expected.
 
 ## S28.19 Restart runtime.
 
@@ -107,11 +82,6 @@ The line **Code** says what the code audit found and whether the code it pointed
 - **Needs:** live-web
 - **Where to find it:** Side panel chat > answer with an artifact card > Download icon labelled "Download $FILE$" (also in the panel header after clicking the card) (labels found in the code)
 - **Needs:** a chat that makes an artifact
-- **Steps:**
-  1. Ask the chat for a small HTML page or a React component so it creates an artifact card.
-  2. Hover the download icon on the card and read its tooltip.
-  3. Click the download icon and check for the status text "Saved" followed by the file name.
-  4. Open the saved file and compare its code with Expected.
 
 ## S28.25 Export project archive.
 

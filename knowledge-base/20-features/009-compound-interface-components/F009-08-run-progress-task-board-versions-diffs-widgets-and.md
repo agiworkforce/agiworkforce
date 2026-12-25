@@ -13,6 +13,7 @@ basis: "code inspection"
 second_reader: "not sampled: statements are code readings that nobody has re-checked"
 last_reviewed: "2026-11-24"
 revision: "f51d16e747"
+corrected_on: "2026-12-25"
 ---
 # F009-08 Run progress, task board, versions, diffs, widgets and layout
 
@@ -62,7 +63,7 @@ Where the two disagree on whether the feature exists on an app, the case is list
 
 **Where to find it**
 
-- Web chat: button 'Show agent activity: <summary>' under an answer (AgentActivityTimeline.tsx:876-885); work session panel labelled 'Chat details' or the AGI Work session dock (apps/web/features/chat/lib/agi-work.ts:24, 46).
+- Web chat: button 'Show agent activity: <summary>' under an answer (AgentActivityTimeline.tsx:876-885); task panel labelled 'Task details' (apps/web/features/chat/lib/agi-work.ts:23).
 - Web and desktop: Tasks page with List and Board layout buttons (TasksPage.tsx:77-81; apps/web/app/tasks/page.tsx; apps/desktop/src/features/tasks/DesktopTasks.tsx).
 - Artifact panel: button titled 'Version history' (ArtifactPreview.tsx:2667); restore also in the more menu (ArtifactPreview.tsx:2348).
 - Code page: 'Changes' panel (apps/web/features/code/code-surface.ts:174).
@@ -248,7 +249,7 @@ From reading the code. Not a test result.
 | State | Behaviour | Source |
 |---|---|---|
 | Nothing to report | A completed or cancelled run with no reportable work renders nothing. | AgentActivityTimeline.tsx:862-867 |
-| Running | Collapsed line names the running step with elapsed time in Work mode. | AgentActivityTimeline.tsx:352-361 |
+| Running | Collapsed line names the running step with elapsed time in a task. | AgentActivityTimeline.tsx:352-361 |
 | Awaiting approval or input | Treated as active; approval controls render inline with expiry check. | AgentActivityTimeline.tsx:61, 90-92, 695-700 |
 | Failure | Reason and actions render on the summary line. | AgentActivityTimeline.tsx:78-90 |
 | Board empty stage | Stages marked alwaysShown stay when showEmptyStages is true. | TasksBoard.tsx:79-81; cross-device.ts:403-411 |

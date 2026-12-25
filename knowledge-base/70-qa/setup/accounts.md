@@ -3,6 +3,7 @@ id: "DOC-70-qa-setup-accounts"
 type: "setup"
 title: "Test accounts (local only)"
 last_reviewed: "2026-11-24"
+corrected_on: '2026-12-25'
 revision: "f51d16e747"
 ---
 # Test accounts (local only)
@@ -23,7 +24,6 @@ Checked on 2026-11-24. All emails end in `+clerk_test@example.com`.
 | Email starts with                                                                                                          | Plan                                          | Notes                                                                                                |
 | -------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------- | ---------------------------------------------------------------------------------------------------- |
 | `agi-dev-free`                                                                                                             | Free                                          |                                                                                                      |
-| `agi-dev-basic`                                                                                                            | Basic                                         |                                                                                                      |
 | `agi-dev-premium`                                                                                                          | Premium                                       | Its five-hour allowance was used up on 2026-11-24                                                    |
 | `agi-dev-ultra`                                                                                                            | Ultra                                         |                                                                                                      |
 | `agi-dev-team`                                                                                                             | Team, owner of "Test workspace (team)"        |                                                                                                      |
@@ -38,7 +38,7 @@ The plan on a test account is granted by hand with a one-month period. After tha
 
 ```bash
 cd ~/Desktop/agiworkforce      # or the checkout you were told to work in
-scripts/dev/light-job.sh pnpm dev:accounts reset basic      # or premium, ultra, team, team-member, window-nearly-full
+scripts/dev/light-job.sh pnpm dev:accounts reset premium    # or ultra, team, team-member, window-nearly-full
 ```
 
 A reset also clears that account's chats and usage.

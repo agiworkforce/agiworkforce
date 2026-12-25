@@ -403,7 +403,7 @@ revision: "f51d16e747"
 **No CLI view of Work runs.**
 
 - Kind: current behaviour differs from required (read in the code; source: feature page (code reading))
-- Features: [F004-05](../../20-features/004-signed-in-application-destinations/F004-05-agi-work-tasks-approvals-and-details.md)
+- Features: [F004-05](../../20-features/004-signed-in-application-destinations/F004-05-tasks-approvals-and-details.md)
 - Detail: Affects: CLI. Work needed: Decide scope
 - Evidence: Brief S4.13-16 cli missing; no runs command found
 
@@ -412,7 +412,7 @@ revision: "f51d16e747"
 **Chrome has no approval controls in its tasks sheet.**
 
 - Kind: current behaviour differs from required (read in the code; source: feature page (code reading))
-- Features: [F004-05](../../20-features/004-signed-in-application-destinations/F004-05-agi-work-tasks-approvals-and-details.md)
+- Features: [F004-05](../../20-features/004-signed-in-application-destinations/F004-05-tasks-approvals-and-details.md)
 - Detail: Affects: Chrome. Work needed: Add or document
 - Evidence: tasksSheet.ts:30-60 shows Stop only
 
@@ -421,7 +421,7 @@ revision: "f51d16e747"
 **Wording differs: Deny on web, Reject on VS Code, brief says Reject.**
 
 - Kind: current behaviour differs from required (read in the code; source: feature page (code reading))
-- Features: [F004-05](../../20-features/004-signed-in-application-destinations/F004-05-agi-work-tasks-approvals-and-details.md)
+- Features: [F004-05](../../20-features/004-signed-in-application-destinations/F004-05-tasks-approvals-and-details.md)
 - Detail: Affects: Web, VS Code. Work needed: One term
 - Evidence: tool-approval-policy.ts:30; cloudRunApproval.ts:92
 
@@ -430,7 +430,7 @@ revision: "f51d16e747"
 **Start Work button is not always visible on /tasks.**
 
 - Kind: current behaviour differs from required (read in the code; source: feature page (code reading))
-- Features: [F004-05](../../20-features/004-signed-in-application-destinations/F004-05-agi-work-tasks-approvals-and-details.md)
+- Features: [F004-05](../../20-features/004-signed-in-application-destinations/F004-05-tasks-approvals-and-details.md)
 - Detail: Affects: Web, Desktop. Work needed: Decide design
 - Evidence: TasksPage.tsx:605-609
 
@@ -439,27 +439,27 @@ revision: "f51d16e747"
 **Treatment of the awaiting_approval state versus the card condition.**
 
 - Kind: current behaviour differs from required (read in the code; source: feature page (code reading))
-- Features: [F004-05](../../20-features/004-signed-in-application-destinations/F004-05-agi-work-tasks-approvals-and-details.md)
+- Features: [F004-05](../../20-features/004-signed-in-application-destinations/F004-05-tasks-approvals-and-details.md)
 - Detail: Affects: Web. Work needed: Verify by running
 - Evidence: TasksPage.tsx:60-64 vs 887
 
 ## GAP-F004-05-NOTBUILT
 
-**AGI Work tasks, approvals and details: not built on CLI**
+**Tasks, approvals and details: not built on CLI**
 
 - Kind: not built on an app (read in the code; source: capability ledger)
 - Apps: CLI
-- Features: [F004-05](../../20-features/004-signed-in-application-destinations/F004-05-agi-work-tasks-approvals-and-details.md)
+- Features: [F004-05](../../20-features/004-signed-in-application-destinations/F004-05-tasks-approvals-and-details.md)
 - Requirement items: S4.13, S4.14, S4.15, S4.16
 - Detail: CLI: S4.13, S4.14, S4.15, S4.16
 
 ## GAP-F004-05-PARTLY
 
-**AGI Work tasks, approvals and details: partly built on Chrome**
+**Tasks, approvals and details: partly built on Chrome**
 
 - Kind: partly built (read in the code; source: capability ledger)
 - Apps: Chrome
-- Features: [F004-05](../../20-features/004-signed-in-application-destinations/F004-05-agi-work-tasks-approvals-and-details.md)
+- Features: [F004-05](../../20-features/004-signed-in-application-destinations/F004-05-tasks-approvals-and-details.md)
 - Requirement items: S4.14, S4.15, S4.16
 
 ## GAP-F004-06-01

@@ -13,10 +13,11 @@ basis: "code inspection"
 second_reader: "not sampled: statements are code readings that nobody has re-checked"
 last_reviewed: "2026-11-24"
 revision: "f51d16e747"
+corrected_on: "2026-12-25"
 ---
 # F024-08 Use a file in a chat or a project
 
-From the Library on web a person can add a file to a new chat, to a new AGI Work session or to a project, ask about it in the viewer, or open the chat it came from. Mobile has Add to chat and Open chat but no Add to project. The internal Tauri desktop Library has none of these actions.
+From the Library on web a person can add a file to a new chat, to a project, ask about it in the viewer, or open the chat it came from. Mobile has Add to chat and Open chat but no Add to project. The internal Tauri desktop Library has none of these actions.
 
 Area: [24. Library and file-management experience](README.md). Requirement items: [S24.27](../../10-requirements/capabilities/024-library-and-file-management-experience.md#s2427), [S24.28](../../10-requirements/capabilities/024-library-and-file-management-experience.md#s2428), [S24.29](../../10-requirements/capabilities/024-library-and-file-management-experience.md#s2429).
 

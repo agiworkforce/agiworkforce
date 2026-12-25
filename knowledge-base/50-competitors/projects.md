@@ -909,7 +909,7 @@ How many projects and files each plan allows.
 
 **With different models, providers and the one subscription.** Limits are about plan, not model or provider. In Local mode the project count has no server limit unless the owner decides otherwise.
 
-**Current implementation, as this trace read it on 2026-11-24: partly built.** Web enforces from the catalogue; mobile file limit missing. The doc table says Free 1, Basic 5, Premium 25, but the catalogue says Free 5 and the rest unlimited. The feature pages and the ledger may say otherwise per app; follow the item links.
+**Current implementation, as this trace read it on 2026-11-24: partly built.** Web enforces from the catalogue; mobile file limit missing. The catalogue says Free 5 and the rest unlimited. The feature pages and the ledger may say otherwise per app; follow the item links.
 
 - Capability ledger items: none matched
 - Comparison list ids: M182; rows without an id: web row: Free plan project limit; web row: Projects capped on Free, unlimited when paid
@@ -1034,8 +1034,7 @@ A notebook type built from course material that gives diagnostic quizzes, person
 
 Decisions this topic needs from the owner. Nothing here has been decided.
 
-- Paid plan project count: docs/product/definition.md says 5 on Basic and 25 on Premium; the billing catalogue sets no project limit on any paid plan. Free has 5 in both (lead decision 2026-12-04, record pending). Which is intended for the paid plans?
-- Should a chat started inside a project open as an ordinary chat (as both leaders do) or keep landing in AGI Work (decision D-2026-09-10-03, revisit trigger is the owner's answer; a web tester flagged it again)?
+- Paid plan project count: docs/product/definition.md and the billing catalogue should name the same number for Premium; the catalogue sets no project limit on any paid plan. Free has 5 (lead decision 2026-12-04, record pending).
 - Match Claude Code Projects (one coordinator with parallel threads, beta, selected paid users only), or wait? Only one competitor documents it.
 - Allow share-by-link to anyone signed in, outside a workspace, on individual plans (ChatGPT does; Claude does not).
 - Allow sharing on Free, or keep sharing to workspaces only.

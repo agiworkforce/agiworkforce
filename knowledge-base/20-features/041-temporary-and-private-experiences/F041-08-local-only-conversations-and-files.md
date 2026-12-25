@@ -13,6 +13,7 @@ basis: "code inspection"
 second_reader: "not sampled: statements are code readings that nobody has re-checked"
 last_reviewed: "2026-11-24"
 revision: "f51d16e747"
+corrected_on: "2026-12-25"
 ---
 # F041-08 Local-only conversations and files
 
@@ -77,7 +78,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 
 - Mobile mode switch dialog: title like 'Switch to AGI Cloud?', body 'Sign in to use AGI Cloud; your local chat stays on this device.', button 'Continue' (apps/mobile/src/features/chat/components/ModeSwitchModal.tsx:102).
 - Mobile Data Controls alert 'Sync Local Chats to AGI Cloud?' with buttons 'Cancel' and 'Sync to Cloud' (apps/mobile/src/features/settings/data-controls/index.tsx:181).
-- CLI /privacy-settings lines: 'Local file access: explicit workspace roots only', 'Attached files: never included in BYOK handoff drafts automatically' (apps/cli/src/claude_parity.rs:443).
+- CLI /privacy-settings lines: 'Local file access: explicit workspace roots only', 'Attached files: never included in handoff drafts automatically' (apps/cli/src/claude_parity.rs:443).
 - Chrome toggle row with status text 'Managed Cloud chats stay in this browser only.' (apps/extension/src/features/privacy/dataHandling.ts:57).
 
 **Journey**
@@ -121,7 +122,7 @@ From reading the code. Not a test result.
 
 - Chrome: the mirror is on by default and only controls storage of chats; the model call still goes through AGI Managed Cloud, so chats are not 'local-only' in processing (apps/extension/src/features/privacy/cloudMirroring.ts:3; apps/extension/src/features/privacy/dataHandling.ts:36).
 - VS Code: only a description in settings; the local-only behaviour comes from the CLI runtime, and the extension has no own switch. Memory text there says account memory (see F041-09).
-- Web privacy copy says 'Local Mode and BYOK belong to the CLI', while Mobile also has Local Mode; the two texts disagree on which apps have Local (apps/web/features/settings/sections/PrivacySection.tsx:495).
+- Web privacy copy says 'Local Mode and your own key belong to the CLI', while Mobile also has Local Mode; the two texts disagree on which apps have Local (apps/web/features/settings/sections/PrivacySection.tsx:495).
 - CLI /privacy-mode cannot select Local; the mode follows the provider, so the draft instruction 'use /privacy-mode local' does not set it (apps/cli/src/claude_parity.rs:470).
 
 **Present but disconnected or switched off**

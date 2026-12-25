@@ -654,12 +654,12 @@ revision: "f51d16e747"
 
 ## GAP-F072-10-02
 
-**Copy in errors.rs describes a vendor sign-in for openai and anthropic that the code does not offer.**
+**A code comment in errors.rs describes a vendor sign-in for openai and anthropic that the code does not offer.**
 
 - Kind: current behaviour differs from required (read in the code; source: feature page (code reading))
 - Features: [F072-10](../../20-features/072-cli-and-terminal-application/F072-10-sign-in-settings-folders-and-environment.md)
 - Detail: Affects: surface:cli users. Work needed: Align copy or implement.
-- Evidence: apps/cli/src/errors.rs:495-499 vs apps/cli/src/auth.rs:1276-1279
+- Evidence: apps/cli/src/errors.rs (login_opens_vendor_subscription) vs apps/cli/src/auth.rs
 
 ## GAP-F072-10-03
 

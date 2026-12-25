@@ -6,6 +6,7 @@ features: ["F060-01", "F060-02", "F060-03", "F060-04", "F060-05", "F060-06", "F0
 basis: "code inspection"
 last_reviewed: "2026-11-24"
 revision: "f51d16e747"
+corrected_on: "2026-12-25"
 ---
 # 60. Agentic work product
 
@@ -18,9 +19,9 @@ A person describes a goal in plain words, and a managed agent runs it as a task 
 | ID | Feature | Web | Desktop | Mobile | CLI | VS Code | Chrome |
 |---|---|---|---|---|---|---|---|
 | [F060-01](F060-01-start-a-task-from-a-goal.md) | Start a task from a goal | built | built | built | partly | partly | partly |
-| [F060-02](F060-02-choose-sources-tools-place-model-and-effort.md) | Choose sources, tools, place, model and effort | partly | built | partly | no | no | partly |
+| [F060-02](F060-02-choose-sources-tools-place-model-and-effort.md) | Choose sources, tools, place, model and effort | partly | partly | partly | no | no | partly |
 | [F060-03](F060-03-spend-time-and-completion-limits.md) | Spend, time and completion limits | no | no | no | partly | no | no |
-| [F060-04](F060-04-review-the-plan-before-it-acts.md) | Review the plan before it acts | built | built | built | built | no | built |
+| [F060-04](F060-04-review-the-plan-before-it-acts.md) | Review the plan before it acts | built | built | built | built | no | partly |
 | [F060-05](F060-05-follow-progress.md) | Follow progress | partly | partly | partly | partly | partly | no |
 | [F060-06](F060-06-answer-questions-and-approvals.md) | Answer questions and approvals | built | built | built | built | partly | partly |
 | [F060-07](F060-07-steer-pause-resume-and-stop.md) | Steer, pause, resume and stop | built | built | partly | partly | partly | partly |
@@ -74,7 +75,7 @@ Requirement items for this area: [10-requirements/capabilities/060-agentic-work-
 
 Plan gates, flags and settings that turn parts of this area on or off.
 
-- **canUseAgiWork (kill switch, subject 'work')**: Turns the whole AGI Work mode on or off; when off, starting an agiwork turn is refused. (apps/web/lib/feature-flags/kill-switches.ts:31, :40; checked at apps/web/app/api/llm/v1/chat/completions/lib/request-processor.ts:5218)
+- **canUseAgiWork (kill switch, subject 'work')**: Turns multi-step tasks on or off; when off, an ordinary message is answered in the chat and a request that names a task is refused. (apps/web/lib/feature-flags/kill-switches.ts:31, :40; checked at apps/web/app/api/llm/v1/chat/completions/lib/request-processor.ts:5218)
 - **Capability handshake removal of canUseAgiWork**: Removes the capability when no agentic model exists in the catalog or the billing plan lacks agi_work. (apps/web/lib/services/capability-handshake-service.ts:101, :121, :182)
 - **AGI_WORK_MODES filter**: Task list shows only agiwork runs; a conversation or request-id lookup is not filtered. (apps/web/app/api/llm/v1/chat/completions/runs/route.ts:67)
 - **DEFAULT_ACTIVE_STATES**: Which states the task list shows by default when no state is given. (apps/web/app/api/llm/v1/chat/completions/runs/route.ts:34)

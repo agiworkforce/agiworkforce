@@ -13,6 +13,7 @@ basis: "code inspection"
 second_reader: "6 of 11 sampled statements were correct; the others were corrected on this page"
 last_reviewed: "2026-11-24"
 revision: "f51d16e747"
+corrected_on: "2026-12-25"
 ---
 # F012-10 First-use introduction
 
@@ -83,7 +84,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 
 **Journey**
 
-1. Web: sign up completes, the person reaches /welcome (how they get there is unknown, see unknowns).
+1. Web: a new account goes to /welcome once, right after sign-up, unless it asked for another page (apps/web/features/auth/postAuthDestination.ts:35-38).
 2. Step 1: enter name and work (prefilled from the account), press Continue.
 3. Step 2: pick a use case; pick a starter prompt; the wizard saves, then goes to /chat?starterPrompt=... and the composer is prefilled (apps/web/features/chat/pages/WebChatPage.tsx:1322).
 4. Or 'Skip for now': saves a completed marker and goes to /chat.
@@ -127,7 +128,7 @@ From reading the code. Not a test result.
 
 **Present but disconnected or switched off**
 
-- No code that sends a new web user to /welcome automatically was found in non-test code; /welcome is only a page and an allowed post-auth destination in a test (apps/web/features/auth/__tests__/postAuthDestination.test.ts:24).
+- nothing found
 
 **Not available**
 
@@ -160,7 +161,6 @@ From reading the code. Not a test result.
 
 **Proposed improvements** (suggestions, not requirements)
 
-- [proposed] Make the trigger for /welcome explicit and tested (redirect after sign-up).
 - [proposed] Add a plain explanation of Local, own key and Cloud to mobile and web onboarding to meet M-ONB-002.
 
 ## 5. Implementation map
@@ -305,7 +305,6 @@ What has actually been seen by a person is in the Status table above. This secti
 
 ## 10. Gaps and dependencies
 
-- **No automatic route to /welcome after sign-up found in code.** Affects: Web, Desktop. Evidence: apps/web/app/signup/complete/page.tsx:12. Work needed: Confirm the redirect (identity provider setting or proxy) and add a test.
 - **Mobile onboarding does not explain Local, own key and Cloud in plain words as the requirement asks.** Affects: Mobile. Evidence: apps/mobile/app/(public)/onboarding.tsx:700 versus docs/product/requirements.md:944. Work needed: Add the explanation or update the requirement.
 - **Brief line references for VS Code (package.json:671) and mobile are stale.** Affects: Brief readers. Evidence: apps/extension-vscode/package.json:818. Work needed: Refresh references.
 - **Desktop has no own first-use flow beyond the hosted page.** Affects: Desktop. Evidence: AGENTS.md section 5. Work needed: Confirm that is intended.
@@ -325,7 +324,6 @@ What has actually been seen by a person is in the Status table above. This secti
 
 ## Unknown
 
-- How a newly signed-up web user reaches /welcome.
 - Whether the Chrome welcome page lists features or only disclosures (page content not read beyond title).
 - Whether mobile onboarding data syncs to the account.
 - Whether the VS Code first-run panel appears automatically on first launch or only through the command (hide message seen at ChatStateManager.ts:1392).

@@ -125,7 +125,7 @@ The CLI names its three trust boundaries `PrivacyMode::{Local, Byok, Managed}` (
 | Mode | Meaning | Who can use it |
 |---|---|---|
 | Local | no prompt, chat or file context leaves the device; Ollama, LM Studio or a keyless local custom endpoint | any user, no plan |
-| Own key | selected context goes directly to the user's configured provider | any user with a key; never plan-gated |
+| Own key | selected context goes to the user's configured provider, or to the `base_url` set under `[providers.<name>]` (followed or refused, apps/cli/src/models/endpoint.rs) | any user with a key; never plan-gated |
 | Managed | context goes through AGI managed cloud: `POST /api/llm/v1/chat/completions` with a bearer token and an `Idempotency-Key` header, to a trusted AGI HTTPS host only | Premium or higher |
 
 [code] (session.rs; apps/cli/src/models/streaming.rs:529, 566). Account commands (`usage`, `invite`, `library`, `projects`) run only in Managed and refuse in Local and own-key before any request; a Local chat is not saved to account history. [code] (apps/cli/src/cloud/mod.rs). `-m a,b,c` lists a fallback chain that moves on at 429, network, 5xx or stream disconnect. A chain cannot leave Local: before each fallback call the agent switches provider, runs `validate_privacy_boundary`, and on a Local session routed to own key or Managed restores the previous model and stops fail-closed, pointing to `/continue-with-cloud` or `/continue-with-byok`; an unrecognized fallback model is refused, not routed. [implemented, tests present, not run for this page] (apps/cli/src/agent/chat.rs:2166-2190; apps/cli/src/agent/mod.rs:1821; tests at chat.rs:4616 and 4663)

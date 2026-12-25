@@ -84,7 +84,7 @@ A no-cost plan with its own usage limits and a defined feature bundle.
 - Comparison list ids: none matched; rows without an id: web: 'Free plan' (no list_id)
 - Code: `packages/contracts/types/src/billing-catalog.ts:179`; `apps/web/app/pricing/page.tsx:1170`; `apps/mobile/src/features/settings/cloud-billing/index.tsx:51`
 
-**Gap.** Two seen defects: Free upgrade page shows a usage meter against the owner decision (W-16, W-18). Known flaw: Free allowance is above Basic in some windows (audit/registers/known-flaws.md PLAN-PAID-ALLOWANCES-BELOW-FREE-01).
+**Gap.** Two seen defects: Free upgrade page shows a usage meter against the owner decision (W-16, W-18).
 
 **Acceptance criteria**
 
@@ -115,7 +115,7 @@ A set of paid personal tiers with rising prices and usage, from a low-cost tier 
 
 **With different models, providers and the one subscription.** Plans gate model families and allowances through the catalog, never a hard-coded model. Provider cost changes do not change what a subscriber bought (see grandfathering).
 
-**Current implementation, as this trace read it on 2026-11-24: built.** Basic $7, Premium $20, Max $100, Ultra $200 defined once; shown on web pricing, desktop and mobile plan lists. Purchase is closed by the waitlist gate. The feature pages and the ledger may say otherwise per app; follow the item links.
+**Current implementation, as this trace read it on 2026-11-24: built.** Premium $20, Max $100, Ultra $200 defined once; shown on web pricing, desktop and mobile plan lists. Purchase is closed by the waitlist gate. The feature pages and the ledger may say otherwise per app; follow the item links.
 
 - Capability ledger items: S100.01, S100.02, S81.03, S81.04, S81.05, S81.06, S81.07
 - Comparison list ids: W26; rows without an id: web: 'Low-price plan (Go $8)'; web: 'Standard plan at $20'; web: '$100 plan with 5x usage'; web: '$200 plan'
@@ -159,7 +159,7 @@ A cheaper yearly price option with the saving shown and the switch from monthly 
 - Comparison list ids: W29
 - Code: `packages/contracts/types/src/billing-catalog.ts:209-224`; `apps/web/app/pricing/page.tsx:1046`
 
-**Gap.** No yearly price for Basic, Premium, Max or Ultra.
+**Gap.** No yearly price for Premium, Max or Ultra.
 
 **Acceptance criteria**
 
@@ -194,7 +194,7 @@ A page or dialog that compares plans and says what each plan adds and why a bloc
 - Comparison list ids: MP9; rows without an id: web: 'Compare plans page'; cli: 'List what each plan includes inside the CLI'; vscode: 'Compare plans and upgrade from the editor'
 - Code: `apps/web/app/pricing/page.tsx:1384`; `apps/cli/src/lib.rs:7743`; `apps/mobile/src/features/settings/plans/index.tsx:59`
 
-**Gap.** Seen defect: Basic plan card 'What changes' omits scheduled tasks (W-16). Mobile list partial (MP9). Chrome unverified.
+**Gap.** Mobile list partial (MP9). Chrome unverified.
 
 **Acceptance criteria**
 

@@ -9,7 +9,7 @@ area: "110"
 ---
 # Web · 110. Cross-product experiences to include in the product map
 
-18 items. For each one: find it in the app, do it like a person, compare what you see with **Expected**, then record the result in `results/web/results.csv` under the same ID.
+18 items. Expected behaviour and where to find it; the test steps are in [docs/qa](../../../../docs/qa/INDEX.md). Compare what you see with **Expected**, then record the result in `results/web/results.csv` under the same ID.
 
 The line **Code** says what the code audit found and whether the code it pointed to is still there today. It is not proof that the feature works.
 
@@ -18,13 +18,6 @@ The line **Code** says what the code audit found and whether the code it pointed
 - **Expected:** A document the assistant writes in chat opens as an artifact the user can edit as a document and save back as a new version.
 - **Code:** done. Evidence present: apps/web/features/chat/components/artifacts/ArtifactPreview.tsx:3291; apps/web/features/chat/components/artifacts/ArtifactDocumentEditor.tsx:27
 - **Where to find it:** Open a chat answer that holds a document > open the document as an artifact > Edit document (labels found in the code)
-- **Steps:**
-  1. Ask the assistant in chat to write a document, for example a short memo, and wait for it to finish.
-  2. Open the document artifact from the chat.
-  3. Click the Edit button (aria-label "Edit document").
-  4. Change some text in the document.
-  5. Click the save control (title "Save as a new version").
-  6. Look for the new version in the artifact's version controls and compare with Expected: the edit is saved back as a new version.
 
 ## S110.02 Document → presentation.
 
@@ -51,7 +44,7 @@ The line **Code** says what the code audit found and whether the code it pointed
 
 ## S110.07 Voice → durable work task.
 
-- **Expected:** A request made in voice mode becomes a durable AGI Work task (runs in background, tracked in Tasks) without the user retyping it.
+- **Expected:** A request made in voice mode becomes a durable multi-step task (runs in background, tracked in Tasks) without the user retyping it.
 - **Code:** done. Evidence moved: apps/web/lib/voice/live-voice-tools.ts:223; apps/web/lib/voice/live-voice-tools.ts:402; apps/web/lib/voice/live-voice-tool-runner.ts:254; apps/web/features/chat/lib/live-voice-session.ts:470 (quoted code not found in the file now); apps/web/features/chat/pages/WebChatPage.tsx:6801
 - **Where to find it:** not found in the code. Found the voice tool files under apps/web/lib/voice/ (live-voice-tools.ts). No visible voice control that creates a tracked work task was found, so the path is unknown.
 - **Needs:** a microphone and a Free or paid account
@@ -92,12 +85,6 @@ The line **Code** says what the code audit found and whether the code it pointed
 - **Code:** done. Evidence present: apps/web/lib/server/tools/plugin-draft-tool.ts:48; apps/web/app/api/llm/v1/chat/completions/lib/request-processor.ts:5382; apps/web/features/chat/components/PluginDraftCard.tsx:30; apps/web/lib/services/user-skill-authoring.ts:11
 - **Where to find it:** Chat > the answer's More message actions menu > Save as skill (labels found in the code)
 - **Needs:** a finished task
-- **Steps:**
-  1. Finish a task in chat so the answer is complete.
-  2. Click the More message actions button on that answer.
-  3. Click Save as skill.
-  4. Look at the plugin draft card and confirm the skill is saved.
-  5. Open the skills list in settings and check that the skill appears, compared with Expected.
 
 ## S110.18 Web conversation → mobile continuation.
 
@@ -105,11 +92,6 @@ The line **Code** says what the code audit found and whether the code it pointed
 - **Code:** done. Evidence present: packages/ui/ui/src/sidebar/SessionItem.tsx:266; apps/web/app/api/chat/conversations/[id]/messages/lib/persist-message.ts:200; apps/web/app/api/chat/sync/route.ts:130
 - **Where to find it:** no screen of its own. The effect is in the sync and persistence routes (apps/web/app/api/chat/sync/route.ts and persist-message.ts), not a control of its own.
 - **Needs:** a signed-in account on web and the phone app
-- **Steps:**
-  1. Start a chat in the web app and send a message.
-  2. Open the same conversation on the phone app and check that the full history is there.
-  3. Send a follow-up from the phone.
-  4. Reload the web app and check that the reply appears in the same conversation.
 
 ## S110.23 Cloud result → local repository application.
 
@@ -125,12 +107,6 @@ The line **Code** says what the code audit found and whether the code it pointed
 - **Code:** done. Evidence present: apps/web/features/chat/components/Composer/ChatComposerNew.tsx:2782; apps/web/features/chat/pages/WebChatPage.tsx:5019; apps/web/features/chat/pages/WebChatPage.tsx:2665; apps/web/app/api/chat/conversations/route.ts:279; apps/web/app/api/llm/v1/chat/completions/lib/request-processor.ts:3855
 - **Where to find it:** Chat > composer > Project or folder > pick the project (labels found in the code)
 - **Needs:** a project with sources
-- **Steps:**
-  1. Open the main chat.
-  2. Click the Project or folder control in the composer.
-  3. Search for or pick an existing project.
-  4. Ask a question that the project's sources should answer.
-  5. Check that the answer uses the project's sources, compared with Expected.
 
 ## S110.25 Main conversation → persistent notebook sources.
 
@@ -138,12 +114,6 @@ The line **Code** says what the code audit found and whether the code it pointed
 - **Code:** done. Evidence present: apps/web/features/chat/components/messages/MessageBubble.tsx:4026; apps/web/features/chat/components/messages/MessageBubble.tsx:1147; apps/web/features/chat/pages/WebChatPage.tsx:6156; apps/web/features/chat/pages/WebChatPage.tsx:7728; apps/web/features/projects/components/project-answer-save.ts:21; apps/web/features/projects/services/project-knowledge-upload.ts:50
 - **Where to find it:** Chat > an answer's More message actions > Save to project > pick the project (labels found in the code)
 - **Needs:** a project
-- **Steps:**
-  1. Open a chat with a finished answer.
-  2. Click the More message actions button on the answer.
-  3. Click Save to project.
-  4. Pick the project name from the list.
-  5. Open that project and check that the answer is listed as a source, compared with Expected.
 
 ## S110.26 Usage exhaustion → alternative eligible path.
 
@@ -151,12 +121,6 @@ The line **Code** says what the code audit found and whether the code it pointed
 - **Code:** done. Evidence present: apps/web/features/chat/pages/WebChatPage.tsx:2175; apps/web/features/chat/pages/WebChatPage.tsx:2187; apps/web/features/chat/components/InlinePaywallCard.tsx:457
 - **Where to find it:** Chat > send a message after the usage limit is reached > inline card (labels found in the code)
 - **Needs:** an account that has run out of usage
-- **Steps:**
-  1. Use up the account's usage, or use an account that is already out of usage.
-  2. Send a new message in chat.
-  3. Look at the inline card that appears under the message.
-  4. Click Switch to (the named model) to continue, or Buy credits.
-  5. Check that the reply continues, compared with Expected.
 
 ## S110.28 Published output → versioned update.
 
@@ -164,12 +128,6 @@ The line **Code** says what the code audit found and whether the code it pointed
 - **Code:** done. Evidence moved: apps/web/features/settings/sections/PublishedArtifactsSection.tsx:64 (quoted code not found in the file now); apps/web/features/settings/sections/PublishedArtifactsSection.tsx:98 (quoted code not found in the file now); apps/web/app/api/artifacts/publish/[token]/versions/route.ts:28; apps/web/app/api/artifacts/publish/[token]/versions/[version]/route.ts:39; apps/web/lib/services/published-artifact-service.ts:971; apps/web/features/settings/services/conversation-data-service.ts:263 (quoted code not found in the file now)
 - **Where to find it:** Settings > Published artifacts > History (labels found in the code)
 - **Needs:** a published artifact
-- **Steps:**
-  1. Publish an artifact with the Publish button in the artifact panel.
-  2. Edit the artifact and publish again to the same link.
-  3. Open Settings and find the Published artifacts section.
-  4. Click History on the artifact row.
-  5. Check that the new version is listed and can be restored, compared with Expected.
 
 ## S110.29 Public creation → private fork.
 
@@ -177,12 +135,6 @@ The line **Code** says what the code audit found and whether the code it pointed
 - **Code:** done. Evidence moved: apps/web/features/chat/lib/shared-conversation-snapshot.ts:64; apps/web/features/chat/hooks/use-share-conversation.ts:135; apps/web/app/chat/from-share/[token]/page.tsx:40 (quoted code not found in the file now); apps/web/app/chat/from-share/[token]/page.tsx:168 (quoted code not found in the file now); apps/web/features/chat/components/messages/MessageBubble.tsx:2991; apps/web/app/shared-artifact/[token]/PublishedArtifactView.tsx:226; apps/web/features/chat/lib/copy-shared-artifact.ts (text found, layout changed)
 - **Where to find it:** Shared artifact link > Save a copy to my chats (labels found in the code)
 - **Needs:** a second account and a shared artifact link
-- **Steps:**
-  1. Sign in with a second account.
-  2. Open a shared artifact link from the first account.
-  3. Click Save a copy to my chats.
-  4. Open the copy in your own chats.
-  5. Continue the copy and check that it is private to your account, compared with Expected.
 
 ## S110.30 Personal resource → explicitly shared workspace resource.
 
@@ -190,9 +142,3 @@ The line **Code** says what the code audit found and whether the code it pointed
 - **Code:** done. Evidence present: apps/web/features/settings/sections/OrganizationSharingSection.tsx:385; apps/web/features/settings/sections/OrganizationSharingSection.tsx:492; apps/web/app/share/[token]/page.tsx:44
 - **Where to find it:** Workspace console > Sharing (labels found in the code)
 - **Needs:** a second member in the same workspace
-- **Steps:**
-  1. Open the workspace console and click Sharing.
-  2. Or open a project, artifact or chat and click Share, then Share with workspace.
-  3. Pick an access level, such as Can view or Can edit.
-  4. Sign in as another member and open the shared resource.
-  5. Check the member can find and open it, compared with Expected.

@@ -13,6 +13,7 @@ basis: "code inspection"
 second_reader: "not sampled: statements are code readings that nobody has re-checked"
 last_reviewed: "2026-11-24"
 revision: "f51d16e747"
+corrected_on: "2026-12-25"
 ---
 # F040-09 Custom output styles
 
@@ -59,14 +60,14 @@ The first column was derived from this page's text by a second, cheaper pass and
 
 **Where to find it**
 
-- Web and Desktop: composer Style button > section 'Custom Styles' > 'Create Custom Style' (StyleSelector.tsx:283-348).
+- Web and Desktop (hosted web app): in the message box, plus button, 'More', then 'Style', section 'Custom styles' > 'Create Custom Style' (StyleMenu.tsx:270-336).
 - CLI: /output-style new <name> <instructions>, /output-style delete <name>, or add ~/.agiworkforce/output-styles/<name>.md (claude_parity.rs:1304-1327; output_styles.rs:107-122).
 - VS Code: chat actions menu item 'Output style' opens a quick pick with 'New custom style…' and 'Edit a custom style…' (webviewContent.ts:2949-2952; outputStyles.ts:65-78).
 - Mobile and Chrome: not available.
 
 **Before you start**
 
-- Web: name and instruction both filled (Save is disabled otherwise, StyleSelector.tsx:406).
+- Web: name and instruction both filled (Save is disabled otherwise, StyleMenu.tsx:394).
 - CLI: a name of letters, digits, '-' or '_' up to 40, not a built-in name and not 'new', 'create', 'delete' or 'remove' (output_styles.rs:194-219).
 - VS Code: a name up to 60 characters and instructions up to 4000 characters (outputStyles.ts:24-25, 47-63).
 
@@ -79,7 +80,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 
 **Journey**
 
-1. Open the style menu or command.
+1. Web: press the plus button, open More and choose Style. CLI and VS Code: run the command.
 2. Choose create.
 3. Enter name and instruction (and sample on Web).
 4. Save.
@@ -90,7 +91,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 
 **What the person sees and gets**
 
-- Web: new style appears in the list, is marked selected, and the Style button shows its name.
+- Web: the new style is in the list and selected, and the Style row and the active-options chip show its name.
 - CLI: 'Created output style <name> at <path>. Switch with /output-style <name>; edit the file to refine it.' and 'Deleted output style <name> (<path>).'
 - VS Code: toast 'Output style: <label>'.
 - Errors in the CLI come back as plain sentences, for example 'X is a built-in style; choose another name.'
@@ -107,7 +108,7 @@ From reading the code. Not a test result.
 **Working in the code**
 
 - Web: add, update and delete custom styles, each followed by a debounced save to the account (style-store.ts:184-223, 300-317).
-- Web: delete asks first with a consequence message (StyleSelector.tsx:121-136; AGENTS.md section 9 asks for this) .
+- Web: delete asks first with a consequence message (StyleMenu.tsx:128-144; AGENTS.md section 9 asks for this) .
 - Web: changes made before the account copy is read are held and replayed, so nothing is lost or overwritten (style-store.ts:281-298; account-sync test).
 - Web: create makes the style active (style-store.ts:195).
 - Web: delete clears the active choice if it was in use (style-store.ts:218).
@@ -118,14 +119,14 @@ From reading the code. Not a test result.
 
 **Incomplete**
 
-- Web form does not check for duplicate names or limit field length (StyleSelector.tsx:161-176).
+- Web form does not check for duplicate names or limit field length (StyleMenu.tsx:168-182).
 - CLI has no edit command; people edit the file by hand (claude_parity.rs:1309-1313 message).
 - VS Code has no delete for custom styles in the code opened (outputStyles.ts:65-125).
 - CLI delete removes the file at once with no Trash step (output_styles.rs:257-260), while AGENTS.md section 9 says removed files go to the Trash first.
 
 **Present but disconnected or switched off**
 
-- Web style menu is hidden in the code composer (CodeComposer.tsx:2158).
+- The Web code composer has no style menu.
 - The header comment in output_styles.rs says the active style is saved in ~/.agiworkforce/config.toml, but the TUI saves a plain selection to the project config (tui_app.rs:5748-5753; config.rs:1195-1198).
 
 **Not available**
@@ -170,7 +171,7 @@ From reading the code. Not a test result.
 | Kind | Name | Path | Role |
 |---|---|---|---|
 | store | useStyleStore custom style actions | `apps/web/features/chat/stores/style-store.ts` | addCustomStyle, updateCustomStyle, deleteCustomStyle, sync, migrate. |
-| component | StyleSelector | `apps/web/features/chat/components/Composer/StyleSelector.tsx` | Menu, create/edit form, delete confirmation. |
+| component | StyleMenu | `apps/web/features/chat/components/Composer/StyleMenu.tsx` | Menu, create/edit form, delete confirmation. |
 | component | useConfirmAction | `packages/ui (@agiworkforce/ui)` | Shared confirmation dialog used for delete. |
 | service | preferences-client | `apps/web/app/settings/_lib/preferences-client.ts` | Reads and saves the response-style namespace. |
 | endpoint | /api/settings/preferences | `apps/web/app/api/settings/preferences/route.ts` | GET and PUT of the namespace with CSRF, rate limit, version conflict 412. |
@@ -184,14 +185,14 @@ From reading the code. Not a test result.
 | component | chooseOutputStyle / outputStyleInput | `apps/extension-vscode/src/features/sidebar-webview/outputStyles.ts` | VS Code quick pick, custom style storage, turn input. |
 | hook | ChatStateManager openOutputStyles | `apps/extension-vscode/src/features/sidebar-webview/ChatStateManager.ts` | Handles the menu message and adds the style input to each turn. |
 | test | style-store account-sync test | `apps/web/features/chat/stores/style-store.account-sync.test.ts` | Create/edit/delete before and after account read. |
-| test | StyleSelector test | `apps/web/features/chat/components/Composer/StyleSelector.test.tsx` | Edit form behaviour. |
+| test | StyleMenu test | `apps/web/features/chat/components/Composer/StyleMenu.test.tsx` | Edit form behaviour. |
 | test | VS Code chatStateManager test | `apps/extension-vscode/src/__tests__/chatStateManager.test.ts` | Multiple named styles saved and used on a turn (line 4243). |
 
 ## 6. Execution and data flow
 
 | Step | Runs on | Source |
 |---|---|---|
-| Web: save in the form creates or updates the style in the store with a random id and timestamp. | device | style-store.ts:184-206; StyleSelector.tsx:161-176 |
+| Web: save in the form creates or updates the style in the store with a random id and timestamp. | device | style-store.ts:184-206; StyleMenu.tsx:168-182 |
 | Web: a debounced PUT writes the whole customStyles list to the account namespace. | our servers | style-store.ts:300-317; route.ts:185-250 |
 | Web: on mount the store reads the account copy and replays held edits. | our servers | style-store.ts:229-248; ChatComposerNew.tsx:1852-1855 |
 | Web: on send the style instruction is attached to the request. | device and our servers | style-store.ts:365-381; useChatStream.ts:4533-4535 |
@@ -225,15 +226,15 @@ From reading the code. Not a test result.
 
 | State | Behaviour | Source |
 |---|---|---|
-| Empty name or instruction (Web) | Save button disabled. | StyleSelector.tsx:406 |
-| Duplicate name (Web) | not handled in the code; a second style with the same name is created. | StyleSelector.tsx:161-176 |
+| Empty name or instruction (Web) | Save button disabled. | StyleMenu.tsx:394 |
+| Duplicate name (Web) | not handled in the code; a second style with the same name is created. | StyleMenu.tsx:168-182 |
 | Duplicate or built-in name (CLI, VS Code) | Refused with a message. | output_styles.rs:212-231; outputStyles.ts:47-57 |
 | Delete active style | Web returns to Default; CLI returns the session to default and says so. | style-store.ts:218; claude_parity.rs:1321-1324 |
 | Two CLI files define the same name | Delete refuses and lists the paths. | output_styles.rs:262-269 |
 | Offline (Web) | Edits stay local; held until the account copy is read. | style-store.ts:235-247, 285-287 |
 | Account save error (Web) | Silently ignored; retried at the next mutation. | style-store.ts:313-315 |
 | Version conflict from server | The endpoint can return 412; the style store does not use expectedVersion, so last write wins [inferred]. | route.ts:235-246; style-store.ts:308-311 |
-| Accessibility | Edit and delete buttons have aria-labels; fields are labelled; the form scrolls into view. | StyleSelector.tsx:90-93, 319, 329, 360-400 |
+| Accessibility | Edit and delete buttons have aria-labels; fields are labelled; the form scrolls into view. | StyleMenu.tsx:113-116, 307, 317, 348-388 |
 | CLI unknown style | resolve falls back to default; the command says 'No output style named'. | output_styles.rs:146-151; claude_parity.rs:1334-1339 |
 
 ## 9. Verification
@@ -243,7 +244,7 @@ What has actually been seen by a person is in the Status table above. This secti
 **Existing tests**
 
 - `apps/web/features/chat/stores/style-store.account-sync.test.ts`: Create, edit and delete before and after the account copy is read; no save when nothing changed.
-- `apps/web/features/chat/components/Composer/StyleSelector.test.tsx`: Edit form opens on the chosen style, writes back with updateCustomStyle, cancel leaves it alone, labelled fields.
+- `apps/web/features/chat/components/Composer/StyleMenu.test.tsx`: Edit form opens on the chosen style, writes back with updateCustomStyle, cancel leaves it alone, labelled fields.
 - `apps/web/features/chat/stores/style-store.writing-sample.test.ts`: Edited custom style changes the instruction.
 - `apps/cli/src/output_styles.rs`: Inline tests: built-in list, unknown fallback, delete targets the right file, names with spaces, refused action names, ambiguous delete (lines 282-374).
 - `apps/cli/src/claude_parity.rs`: Inline test for case-insensitive style selection (line 3192).
@@ -299,7 +300,7 @@ What has actually been seen by a person is in the Status table above. This secti
 - **Mobile has no custom styles.** Affects: Mobile users. Evidence: chatExecutionStore.ts:1189-1195 presets only; brief S40.27 mobile missing. Work needed: Add a custom style store and UI, syncing with the Web payload.
 - **VS Code cannot delete a custom style, and the brief marks VS Code missing although create and edit exist.** Affects: VS Code users; brief accuracy. Evidence: outputStyles.ts:65-125. Work needed: Add delete with a confirmation; correct the brief status.
 - **CLI delete is permanent with no Trash step.** Affects: CLI users. Evidence: output_styles.rs:257-260; AGENTS.md section 9. Work needed: Move the file to the OS Trash or a recoverable folder first.
-- **Web form does not stop duplicate names or very long fields.** Affects: Web and Desktop users. Evidence: StyleSelector.tsx:161-176, 364-399. Work needed: Add duplicate check and length limits.
+- **Web form does not stop duplicate names or very long fields.** Affects: Web and Desktop users. Evidence: StyleMenu.tsx:168-182, 352-387. Work needed: Add duplicate check and length limits.
 - **CLI has no edit command.** Affects: CLI users. Evidence: claude_parity.rs:1309-1313. Work needed: Add /output-style edit or open the file in the editor.
 - **Web sync is last-write-wins without expectedVersion.** Affects: Users editing on two devices. Evidence: style-store.ts:308-311; route.ts:235-246. Work needed: Send expectedVersion and merge on 412.
 - **Chrome has no custom styles.** Affects: Chrome users. Evidence: No code found. Work needed: Decide scope and build.

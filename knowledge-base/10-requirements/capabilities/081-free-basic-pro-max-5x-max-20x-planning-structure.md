@@ -29,9 +29,9 @@ revision: "f51d16e747"
 
 ## S81.03
 
-**Basic-plan feature bundle.** The Basic plan has a defined, priced bundle (capabilities and limits) shown on pricing and in-app and enforced from the catalog.
+**Basic-plan feature bundle.** Retired on 2026-12-24 (D-2026-12-24-05): there is no Basic plan. Before that: a defined, priced bundle shown on pricing and in-app and enforced from the catalog.
 
-- Status in the code (capability ledger, audit of 2026-09-26 and later updates): Web done, Desktop done, Mobile done
+- Status in the code (capability ledger, audit of 2026-09-26 and later updates):
 - Feature: [F081-01 Plan catalog and plan lineup](../../20-features/081-free-basic-pro-max-5x-max-20x-planning-structure/F081-01-plan-catalog-and-plan-lineup.md)
 - Competitor trace: CAP-subscriptions-and-plans-02
 

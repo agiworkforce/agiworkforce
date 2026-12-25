@@ -13,6 +13,7 @@ basis: "code inspection"
 second_reader: "not sampled: statements are code readings that nobody has re-checked"
 last_reviewed: "2026-11-24"
 revision: "f51d16e747"
+corrected_on: "2026-12-25"
 ---
 # F012-01 New chat screen and greeting
 
@@ -75,7 +76,6 @@ The first column was derived from this page's text by a second, cheaper pass and
 **Screens and controls**
 
 - Web: greeting headline, optional line 'Workspace: <name>' for organisation accounts, composer with placeholder 'How can I help you today?'.
-- Web Work mode swaps the headline for the Work home headline (GreetingBanner.tsx:15).
 - Mobile: headline at title size; under it the line 'How can I help you?' only when no name is known (ChatEmptyState.tsx:139-154); optional 'Pair your desktop?' banner with a dismiss control when the companion feature is on (ChatEmptyState.tsx:19,53).
 - CLI: lines Welcome to AGI vX, Model, access-mode chip, Folder, Recent activity, What's new, key hints (tui_app.rs:2773-2860).
 - Chrome: heading in the empty state; the brand mark is hidden while the greeting shows (side_panel.ts:5867-5877).
@@ -167,7 +167,7 @@ From reading the code. Not a test result.
 | Kind | Name | Path | Role |
 |---|---|---|---|
 | component | WebChatRoot | `apps/web/features/chat/components/WebChatRoot.tsx` | Mounts the web chat page and applies new-chat deep links. |
-| screen | Web /chat route | `apps/web/app/chat/page.tsx` | Server page; passes initial Work mode when the request path is the Work path. |
+| screen | Web /chat route | `apps/web/app/chat/page.tsx` | Server page; renders the chat. |
 | screen | WebChatPage empty state | `apps/web/features/chat/pages/WebChatPage.tsx` | Renders GreetingBanner and the empty-state composer when the chat has no messages. |
 | component | GreetingBanner | `apps/web/features/chat/components/GreetingBanner/GreetingBanner.tsx` | Shows the headline and optional workspace line. |
 | hook | useGreeting | `apps/web/features/chat/components/GreetingBanner/useGreeting.ts` | Chooses name, time band and wording, including a localized branch. |

@@ -2,7 +2,7 @@
 id: "F084-06"
 type: "feature"
 title: "New chat defaults: model, reasoning effort, mode and workspace"
-aliases: ["New chat defaults", "Default model", "Reasoning effort", "New chats start in", "Default effort", "Default mode", "Default workspace", "S84.10", "S84.11", "S84.12", "S84.13"]
+aliases: ["New chat defaults", "Default model", "Reasoning effort", "Default effort", "Default mode", "Default workspace", "S84.10", "S84.11", "S84.12", "S84.13"]
 area: "84 General and appearance settings"
 available_on: ["web", "desktop", "mobile", "cli", "vscode", "chrome"]
 implementation: {web: "partial", desktop: "partial", mobile: "partial", cli: "partial", vscode: "partial", chrome: "partial"}
@@ -13,10 +13,11 @@ basis: "code inspection"
 second_reader: "not sampled: statements are code readings that nobody has re-checked"
 last_reviewed: "2026-11-24"
 revision: "f51d16e747"
+corrected_on: "2026-12-25"
 ---
 # F084-06 New chat defaults: model, reasoning effort, mode and workspace
 
-Sets what a new chat starts with. Web and Desktop have Default model, Reasoning effort and New chats start in (Chat or Work), all limited by plan. Mobile has a device-only default effort and remembers the last model per mode. VS Code has three settings. CLI has config values. A default workspace exists nowhere.
+Sets what a new chat starts with. Web and Desktop have Default model and Reasoning effort, both limited by plan. Mobile has a device-only default effort and remembers the last model per mode. VS Code has three settings. CLI has config values. A default workspace exists nowhere.
 
 Area: [84. General and appearance settings](README.md). Requirement items: [S84.10](../../10-requirements/capabilities/084-general-and-appearance-settings.md#s8410), [S84.11](../../10-requirements/capabilities/084-general-and-appearance-settings.md#s8411), [S84.12](../../10-requirements/capabilities/084-general-and-appearance-settings.md#s8412), [S84.13](../../10-requirements/capabilities/084-general-and-appearance-settings.md#s8413).
 
@@ -52,14 +53,13 @@ The first column was derived from this page's text by a second, cheaper pass and
 
 - Set a default model on Web and every new chat starts with it.
 - Set effort to High once.
-- Start new chats in Work for people on a plan that includes it.
 - In VS Code set the default agent mode to Plan.
 
 ## 2. User experience
 
 **Where to find it**
 
-- Web and Desktop: Settings, General, Preferences: rows 'Default model', 'Reasoning effort', 'New chats start in' (apps/web/features/settings/sections/GeneralSection.tsx:299-307; row definitions at lines 361, 460, 583).
+- Web and Desktop: Settings, General, Preferences: rows 'Default model' and 'Reasoning effort' (apps/web/features/settings/sections/GeneralSection.tsx).
 - Mobile: Settings, General: a 'Default effort' slider group labelled by settings:defaultEffort, and the row 'Models' that opens the model screen (apps/mobile/src/features/settings/general/index.tsx:156-183).
 - VS Code settings: agiWorkforce.model, agiWorkforce.agent.mode, agiWorkforce.agent.effort (apps/extension-vscode/package.json:1219, 1404, 1428).
 - CLI: config [default] model, reasoning_effort and permission_mode (apps/cli/src/config.rs:177, 200-202, 213-216); /effort saves the effort (apps/cli/src/repl/slash_commands.rs:800-807).
@@ -69,13 +69,11 @@ The first column was derived from this page's text by a second, cheaper pass and
 **Before you start**
 
 - Web: billing information must be loaded before models and effort levels are shown as allowed or locked (GeneralSection.tsx:361-380, 470-478).
-- Default Work mode applies only if the plan allows Work (apps/web/features/chat/components/Composer/ChatComposerNew.tsx:1062-1066, 1233-1237).
 
 **Screens and controls**
 
 - Default model: a drop-down with 'Last used' first, then models. Models above the plan show '<name> · Upgrade to use (<plan label>)' and cannot be saved; picking one shows 'X needs <plan>.' with an 'Upgrade to use' link (GeneralSection.tsx:410-430).
 - Reasoning effort: a drop-down 'Off' plus levels low, medium, high, xhigh, max; levels over the plan show '<label>, not on your plan' and are disabled; plus the note 'Each chat can change this in the composer.' (GeneralSection.tsx:448-520).
-- New chats start in: a drop-down with Chat and Work and a plan hint (GeneralSection.tsx:583-604).
 - Mobile: an effort slider (general/index.tsx:158-171). Intro: 'Local defaults. These apply to this device only, not AGI Cloud.' (general/index.tsx:101-104).
 
 **Journey**
@@ -83,7 +81,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 1. Open Settings, General.
 2. Pick a model, an effort and a start mode.
 3. Web saves the model and the mode to the account; effort stays on the device.
-4. Open a new chat: it starts with the saved model if the plan allows it, and in Work mode if allowed.
+4. Open a new chat: it starts with the saved model if the plan allows it.
 
 **What the person sees and gets**
 
@@ -95,7 +93,6 @@ The first column was derived from this page's text by a second, cheaper pass and
 **Settings**
 
 - Account namespace 'default-model' field modelId (apps/web/features/chat/lib/default-model-preference.ts:18, 95-97).
-- Account namespace 'appearance' field defaultWorkMode (apps/web/features/settings/lib/appearance-namespace.ts:27, 120).
 - Browser store 'agi-thinking-store' for effort (apps/web/shared/stores/thinking-store.ts, persist name near line 125).
 - Mobile agent control store default scope '__default__' (apps/mobile/src/features/model-picker/components/EffortSlider.tsx:52-60).
 - VS Code: three settings listed above.
@@ -109,7 +106,6 @@ From reading the code. Not a test result.
 - Web default model: loaded from the 'default-model' namespace, saved on change; models above the plan are shown with an upgrade link and cannot be saved (GeneralSection.tsx:361-430; default-model-preference.ts:52-102).
 - Web: a new empty chat selects the saved default if it is on the plan; a free-plan promotion overrides it; a choice made inside the same new chat is not overridden (apps/web/features/chat/hooks/use-new-chat-default-model.ts:22-48). The hook is mounted in the chat page (apps/web/features/chat/pages/WebChatPage.tsx:2125).
 - Web effort: levels above the plan are visible but disabled; billing unknown means everything is offered (GeneralSection.tsx:460-480). The server clamps effort to the plan (apps/web/app/api/llm/v1/chat/completions/lib/request-processor.ts:1826-1837).
-- Web mode: 'New chats start in' writes defaultWorkMode, which is synced with the appearance namespace and applied to an empty chat when Work is allowed (CloudSettingsSync.tsx:74, 105; ChatComposerNew.tsx:1233-1237).
 - Mobile: default effort slider writes a project-default in the agent control store; new conversations resolve to it (apps/mobile/stores/agentControlStore.ts:40-56; EffortSlider.tsx:52-60).
 - Mobile: setModel remembers the model for the mode it belongs to, and a new chat restores that model or a safe default (apps/mobile/src/features/model-picker/store.ts:179-191, 207-240).
 - VS Code: three settings with defaults auto, auto and medium; changes are watched (apps/extension-vscode/package.json:1219-1223, 1404-1427, 1428-1443; apps/extension-vscode/src/extension.ts:433-434, 467-468; apps/extension-vscode/src/platform/config.ts:211-218).
@@ -150,10 +146,9 @@ From reading the code. Not a test result.
 2. A model above the plan shows 'Upgrade to use', cannot be saved, and opens the upgrade link.
 3. If the saved model drops off the plan, the hint says new chats use the last model.
 4. Effort levels above the plan are disabled with 'not on your plan'.
-5. Choosing Work for 'New chats start in' on an allowed plan opens a new chat in Work; on a plan without Work it opens in Chat.
-6. A forced save error shows the toast; a forced load error shows 'Try again'.
-7. In VS Code, changing agiWorkforce.agent.mode changes the default of a new conversation.
-8. Mobile default effort changes the effort of a new conversation.
+5. A forced save error shows the toast; a forced load error shows 'Try again'.
+6. In VS Code, changing agiWorkforce.agent.mode changes the default of a new conversation.
+7. Mobile default effort changes the effort of a new conversation.
 
 **Inferred requirements** (not stated anywhere; reasoned from the code or from competitor parity)
 
@@ -180,7 +175,6 @@ From reading the code. Not a test result.
 | service | model-plan-admission (modelLock) | `apps/web/features/chat/lib/model-plan-admission.ts` | Decides whether a plan can use a model |
 | store | thinking-store | `apps/web/shared/stores/thinking-store.ts` | Effort and on/off, persisted in the browser |
 | store | model-store | `apps/web/shared/stores/model-store.ts` | Selected model, persisted as 'agi-model-store' (line 376) |
-| store | useSettingsStore.defaultWorkMode | `apps/web/shared/stores/web-settings-store.ts` | Start mode value, default 'chat' (line 134) |
 | component | ChatComposerNew | `apps/web/features/chat/components/Composer/ChatComposerNew.tsx` | Applies the start mode; checks canUseAgiWork (lines 1062-1066, 1233-1237) |
 | service | resolveRequestEffort | `apps/web/app/api/llm/v1/chat/completions/lib/request-processor.ts` | Server clamp of effort to the plan (line 1826) |
 | endpoint | api:GET/PUT /api/settings/preferences | `apps/web/app/api/settings/preferences/route.ts` | Stores 'default-model' and 'appearance' namespaces |
@@ -214,7 +208,7 @@ From reading the code. Not a test result.
 | What | Stored in | Synced | Kept or deleted |
 |---|---|---|---|
 | Default model id | public.user_settings.settings['default-model'].modelId | Across Web browsers; not in the cloud-safe list for Mobile pull | Kept until changed; choose 'Last used' to clear (saves null) |
-| Default start mode | localStorage 'agiworkforce-web-settings' and appearance.defaultWorkMode in the account | Yes on Web | Kept until changed |
+| Default start mode | localStorage 'agiworkforce-web-settings' | Yes on Web | Kept until changed |
 | Web effort and on/off | localStorage 'agi-thinking-store' | No | Kept in the browser |
 | Mobile default effort and last model | Mobile stores (agent control store, model-store persisted) | No sync of these found | Kept on device |
 | CLI default model and effort | config.toml (user or project) | No | Kept in the file |
@@ -228,7 +222,7 @@ From reading the code. Not a test result.
 |---|---|
 | Account | Web needs a sign-in to save the model and the mode in the account. The effort and the Mobile settings need none. |
 | Permissions | none found in the code beyond the signed-in user's own settings row. |
-| Subscription | Yes. Models above the plan are locked with an upgrade link (GeneralSection.tsx:361-430; plan keys basic, pro, max in UpgradePlan at line 351). Free plan gets only models in FREE_TRIAL_MODELS (default-model-preference.ts:47-50) and a possible promotion model (use-new-chat-default-model.ts:16, 45-48). Effort levels above the plan cap are disabled and clamped by the server. Work mode needs a plan with the AGI Work capability (ChatComposerNew.tsx:1062-1066; GeneralSection.tsx:586-587). Applies to plan:free, plan:pro and plan:max. |
+| Subscription | Yes. Models above the plan are locked with an upgrade link (GeneralSection.tsx:361-430; plan keys in UpgradePlan at line 351). Free plan gets only models in FREE_TRIAL_MODELS (default-model-preference.ts:47-50) and a possible promotion model (use-new-chat-default-model.ts:16, 45-48). Effort levels above the plan cap are disabled and clamped by the server. Work mode needs a plan with the multi-step task capability (ChatComposerNew.tsx:1062-1066; GeneralSection.tsx:586-587). Applies to plan:free, plan:pro and plan:max. |
 | Limits and metering | Higher effort draws the usage allowance faster; the screen says so for paid plans (GeneralSection.tsx:492-497). The settings endpoint is rate limited. |
 | Feature flags | none found in the code for these rows. |
 | Model compatibility | Effort levels shown depend on the selected model's reasoning options (getModelReasoning, GeneralSection.tsx:472-476). Mobile hides the slider when the model has no steps (general/index.tsx:156). |
@@ -249,7 +243,7 @@ From reading the code. Not a test result.
 | Free promotion model active | The promoted model wins over the saved default. | use-new-chat-default-model.ts:28, 45-48 |
 | Choice made in the new chat before the default applies | The default does not override it. | use-new-chat-default-model.ts:36 |
 | Mobile cloud locked | Restoring the Cloud model is skipped when Cloud is not unlocked. | model-picker/store.ts:209-211 |
-| Accessibility | Controls carry aria-labels 'Default model', 'Reasoning effort', 'New chats start in'; the lock message has role=status; the error has role=alert. | GeneralSection.tsx:408-412, 423, 433 |
+| Accessibility | Controls carry aria-labels 'Default model', 'Reasoning effort'; the lock message has role=status; the error has role=alert. | GeneralSection.tsx:408-412, 423, 433 |
 | Offline, timeout, cancel | not handled in the code beyond the error paths above. | GeneralSection.tsx:405-441 |
 
 ## 9. Verification
@@ -261,7 +255,7 @@ What has actually been seen by a person is in the Status table above. This secti
 - `apps/web/features/settings/sections/__tests__/EffortEntitlementHonest.test.tsx`: Disables levels the plan lacks, keeps them visible with a reason, offers every level while the tier is unknown, does not store a clamped level, free-plan wording.
 - `apps/web/features/chat/hooks/__tests__/useNewChatDefaultModel.free-model-promotion.test.tsx`: A free-plan promotion model wins over a saved default, reapplies per new chat, does not override a choice inside the chat, plan default returns afterwards.
 - `apps/web/features/settings/sections/GeneralSection.test.tsx`: General page layout, composer controls and other rows; the appearance controls are left to Appearance (line 150).
-- `apps/web/features/settings/lib/__tests__/appearance-namespace.test.ts`: defaultWorkMode is part of the round trip and invalid values are ignored.
+- `apps/web/features/settings/lib/__tests__/appearance-namespace.test.ts`: Appearance fields survive the round trip and invalid values are ignored.
 - `apps/mobile/__tests__/ComposerEffort.test.tsx`: Mobile effort in the composer; cases not opened.
 - `apps/mobile/__tests__/SettingsModelRowOwnership.test.tsx`: Mobile Models row ownership in settings; cases not opened.
 - `apps/extension-vscode/src/__tests__/configDefaults.test.ts`: VS Code configuration defaults; cases not opened.
@@ -282,10 +276,6 @@ What has actually been seen by a person is in the Status table above. This secti
 - **Effort gating**
   1. On a plan with a capped effort, open Reasoning effort.
   - Expected: Levels above the cap are visible but disabled with 'not on your plan'; sending a request at a higher level (forced) is clamped by the server.
-- **Start in Work**
-  1. On a plan that includes Work set 'New chats start in' to Work.
-  2. Open a new chat.
-  - Expected: The composer is in Work mode. On a plan without Work it is Chat.
 - **Save and load errors**
   1. Block /api/settings/preferences, reload General.
   2. Then unblock, block again, change the model.

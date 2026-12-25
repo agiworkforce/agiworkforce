@@ -9,7 +9,7 @@ area: "106"
 ---
 # Desktop · 106. Office, collaboration-channel, and email surfaces
 
-5 items. For each one: find it in the app, do it like a person, compare what you see with **Expected**, then record the result in `results/desktop/results.csv` under the same ID.
+5 items. Expected behaviour and where to find it; the test steps are in [docs/qa](../../../../docs/qa/INDEX.md). Compare what you see with **Expected**, then record the result in `results/desktop/results.csv` under the same ID.
 
 The line **Code** says what the code audit found and whether the code it pointed to is still there today. It is not proof that the feature works.
 
@@ -20,11 +20,6 @@ The line **Code** says what the code audit found and whether the code it pointed
 - **Known to be unfinished:** owner: create the Slack app per docs/runbooks/connector-oauth-apps.md:249-256 (bot scopes only), set SLACK_APP_CLIENT_ID, SLACK_APP_CLIENT_SECRET and SLACK_SIGNING_SECRET, subscribe to app_mention and message.im; migration 0333 must be applied before deploy
 - **Where to find it:** Settings > Slack app > Add to Slack, then in Slack open a direct message with the AGI app (labels found in the code)
 - **Needs:** A Slack workspace where you can add apps, and a Slack account you can message; the owner must first complete the Slack app setup from the plan's 'Known to be unfinished' note
-- **Steps:**
-  1. Sign in and open Settings from the account menu.
-  2. Click 'Slack app' in the Settings list and click 'Add to Slack' under 'Slack workspaces you added' to add the app to a Slack workspace.
-  3. In Slack, open a direct message with the AGI app (first link your account by messaging the app, as 'Your Slack accounts' says) and send a question.
-  4. Look for the assistant's reply in that same direct message and compare with Expected.
 
 ## S106.14 Slack channel agent.
 
@@ -33,11 +28,6 @@ The line **Code** says what the code audit found and whether the code it pointed
 - **Known to be unfinished:** owner: create the Slack app per docs/runbooks/connector-oauth-apps.md:249-256 (bot scopes only), set SLACK_APP_CLIENT_ID, SLACK_APP_CLIENT_SECRET and SLACK_SIGNING_SECRET, subscribe to app_mention and message.im; migration 0333 must be applied before deploy
 - **Where to find it:** Settings > Slack app > Slack workspaces you added, then /invite the app to a Slack channel (labels found in the code)
 - **Needs:** A Slack workspace where you can add apps and invite them to a channel, and a second member who can post in the channel if needed
-- **Steps:**
-  1. Open Settings, click 'Slack app', and make sure the workspace is listed under 'Slack workspaces you added' (click 'Add to Slack' if not).
-  2. In Slack, type /invite with the AGI app's name in a channel.
-  3. Under the workspace, check the per-channel control labelled 'What AGI may do in' that channel and leave it on a mode that answers.
-  4. In that channel, post a message for the agent and watch for the agent's reply or report in the channel. Compare with Expected.
 
 ## S106.16 Mention-to-task handoff.
 
@@ -46,11 +36,6 @@ The line **Code** says what the code audit found and whether the code it pointed
 - **Known to be unfinished:** owner: create the Slack app per docs/runbooks/connector-oauth-apps.md:249-256 (bot scopes only), set SLACK_APP_CLIENT_ID, SLACK_APP_CLIENT_SECRET and SLACK_SIGNING_SECRET, subscribe to app_mention and message.im; migration 0333 must be applied before deploy
 - **Where to find it:** In Slack, a channel where the AGI app is invited: @mention the app with a request; then Settings > Slack app > Waiting for your approval if a step needs approval (labels found in the code)
 - **Needs:** A Slack workspace with the app invited to a channel, a linked Slack account, and the Tasks feature available on the account's plan
-- **Steps:**
-  1. In a channel where the AGI app has been invited, type a message that mentions the app and asks for a task.
-  2. Wait for the reply in the channel thread and check whether it includes a task link in its footer.
-  3. If the task needs a tool, open Settings > Slack app and look under 'Waiting for your approval' for the pending item.
-  4. Compare the task created with Expected: the mention should become a task the agent runs.
 
 ## S106.21 Agent identity distinct from a human account.
 
@@ -59,10 +44,6 @@ The line **Code** says what the code audit found and whether the code it pointed
 - **Known to be unfinished:** owner: create the Slack app per docs/runbooks/connector-oauth-apps.md:249-256 (bot scopes only), set SLACK_APP_CLIENT_ID, SLACK_APP_CLIENT_SECRET and SLACK_SIGNING_SECRET, subscribe to app_mention and message.im; migration 0333 must be applied before deploy
 - **Where to find it:** no screen of its own. Identity is set by the bot token (xoxb- prefix, bot_user_id) in apps/web/lib/slack/slack-api.ts and posting in apps/web/lib/slack/slack-messages.ts; the tester sees it only as the sender name in Slack, and the 'Your Slack accounts' copy says AGI answers 'as you' for linked accounts, which may read as confusing next to the bot identity.
 - **Needs:** A Slack workspace with the app invited to a channel, and a second person's account in that channel if you want to compare
-- **Steps:**
-  1. After the app has replied in a channel, look at the sender name and avatar on that reply in Slack.
-  2. Confirm the sender is the AGI app's bot user and not your own Slack name.
-  3. Open Settings > Slack app and compare with the list under 'Your Slack accounts' to see which human accounts AGI answers as.
 
 ## S106.24 Results mirrored into the main application.
 
@@ -70,8 +51,3 @@ The line **Code** says what the code audit found and whether the code it pointed
 - **Code:** done. Evidence moved: apps/web/features/schedules/components/ScheduleCard.tsx:516; apps/web/lib/triggers/trigger-fire.ts:135 (quoted code not found in the file now)
 - **Where to find it:** Sidebar > Scheduled > View History (the history icon on a schedule card, tooltip 'Run History') (labels found in the code)
 - **Needs:** A schedule that has run at least once; for the Slack-originated part, a Slack setup as in S106.13
-- **Steps:**
-  1. Sign in and click 'Scheduled' in the sidebar.
-  2. On a schedule that has run, click the history icon (tooltip 'Run History', aria-label 'View History for' the schedule name).
-  3. Look at the 'Run History' panel for the runs and their results.
-  4. Compare with Expected: work the agent did from a channel or host should show up here for review.

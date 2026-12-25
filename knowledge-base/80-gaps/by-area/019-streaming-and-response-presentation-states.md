@@ -431,12 +431,12 @@ revision: "f51d16e747"
 
 ## GAP-F019-01-02
 
-**Queue is lost on restart and the person is not told.**
+**On mobile, queued rows are lost on an app restart; only their words come back, in the message box, and the person is not told.**
 
 - Kind: current behaviour differs from required (read in the code; source: feature page (code reading))
 - Features: [F019-01](../../20-features/019-streaming-and-response-presentation-states/F019-01-turn-accepted-queued-and-preparing.md)
-- Detail: Affects: Web, mobile. Work needed: Decide whether to persist or to warn; not decided in any document read.
-- Evidence: ChatComposerNew.tsx:910; ChatInput.tsx:490
+- Detail: Affects: Mobile. Work needed: Decide whether to persist or to warn; not decided in any document read.
+- Evidence: apps/mobile/src/features/chat/components/ChatInput.tsx:394-396,498,779
 
 ## GAP-F019-01-03
 
