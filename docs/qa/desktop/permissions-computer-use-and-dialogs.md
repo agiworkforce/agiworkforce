@@ -424,7 +424,7 @@ First run: to confirm
 | Step | Do | See | Wait |
 | --- | --- | --- | --- |
 | 1 | Click "Install extension" | The browser opens the page about the extension; the program stays | 15 s |
-| 2 | Switch to Chrome, the extension's settings, "Desktop app" | "Not paired" and "Pair with Desktop" | 5 s |
+| 2 | Switch to Chrome, the side panel of the extension, its menu, "Desktop connection" | The extension's settings at "Desktop app" with "Not paired" and "Pair with Desktop": the words the page in Settings names | 5 s |
 | 3 | Click "Pair with Desktop" | AGI Desktop comes to the front with a question of the program "Pairing code ABCD-EFGH" with its own signs, the ID of the extension, and "OK". The page in Settings says "The code is in a dialog Desktop opened on this Mac. It is never shown on this page." | 20 s |
 | 4 | Click "OK" | The dialog is gone. Keep the code on paper | 3 s |
 | 5 | Type the code in the box of the extension | "Confirm Code" is dark | 5 s |

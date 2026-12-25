@@ -1307,7 +1307,7 @@ describe('public settings window appearance', () => {
     expect(within(general).getByText('Storage')).toBeVisible();
     await user.click(within(general).getByRole('button', { name: 'Manage storage' }));
     expect(
-      await screen.findByText('Chats stay on this computer. Nothing was removed.'),
+      await screen.findByText('What AGI keeps on this computer, and what you can clear.'),
     ).toBeVisible();
   });
 });

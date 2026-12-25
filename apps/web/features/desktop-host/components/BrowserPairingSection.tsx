@@ -7,6 +7,7 @@ import {
   getHostBridge,
   type BrowserPairingState,
 } from '@agiworkforce/local-runtime-contract';
+import { BROWSER_PAIRING_LABELS } from '@agiworkforce/types';
 import { Spinner, useConfirmAction } from '@agiworkforce/ui';
 import { useDesktopHost } from '../lib/host';
 import { installBrowserHost, readBrowserPairing, unpairBrowser } from '../lib/runtime-client';
@@ -14,10 +15,9 @@ import { installBrowserHost, readBrowserPairing, unpairBrowser } from '../lib/ru
 const HEADING = 'Chrome';
 const INTRO =
   'Pair the Extension with this Mac and AGI can read the page you are on, click, type, open addresses, screenshot, and read the console, network and downloads, from chat. Chrome still only acts on sites you approved in the extension, and every action asks you first.';
-const HOW_TO_PAIR =
-  'In Chrome, open the Extension side panel, choose Connect to Desktop, and type the code this app shows you.';
-const NO_EXTENSION =
-  'Nothing has asked to pair yet. Install the Extension in Chrome, then start pairing from its side panel.';
+const WHERE_TO_PAIR = `open the menu of its side panel, choose ${BROWSER_PAIRING_LABELS.menuItem}, then ${BROWSER_PAIRING_LABELS.pair}`;
+const HOW_TO_PAIR = `In the Extension in Chrome, ${WHERE_TO_PAIR}, and type the code this app shows you.`;
+const NO_EXTENSION = `Nothing has asked to pair yet. Install the Extension in Chrome, then ${WHERE_TO_PAIR}.`;
 const HOST_MISSING =
   'The browser host is not registered, so Chrome cannot reach this app. Register it again below.';
 const BRIDGE_NOT_LISTENING =

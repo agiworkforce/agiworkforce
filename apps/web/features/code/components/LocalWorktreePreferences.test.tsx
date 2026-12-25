@@ -87,4 +87,19 @@ describe('worktree location and branch prefix', () => {
     expect(host.writePreferences).toHaveBeenCalledWith({ worktreeBranchPrefix: 'team/' });
     expect(screen.getByRole('status')).toHaveTextContent('Branch prefix saved.');
   });
+
+  it('shows why the app did not take a change in place of saying it was saved', async () => {
+    const refusal = 'The setting could not be saved on this computer, so it was not changed.';
+    const kept = state({ worktreeLocation: '', worktreeBranchPrefix: 'agi/' });
+    host.readPreferences.mockResolvedValue(kept);
+    host.writePreferences.mockResolvedValue({ ...kept, refusal });
+    renderPreferences();
+    await act(async () => undefined);
+
+    fireEvent.change(screen.getByRole('textbox'), { target: { value: 'team/' } });
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+    });
+    expect(screen.getByRole('status')).toHaveTextContent(refusal);
+  });
 });

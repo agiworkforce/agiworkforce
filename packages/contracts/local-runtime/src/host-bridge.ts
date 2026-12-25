@@ -125,6 +125,20 @@ export const HOST_COMMANDS = [
 
 export type HostCommand = (typeof HOST_COMMANDS)[number];
 
+/** The panes of a coding session that the View menu shows and hides. */
+export const HOST_PANES = ['changes', 'files'] as const;
+
+export type HostPane = (typeof HOST_PANES)[number];
+
+export interface HostPaneState {
+  available: boolean;
+  open: boolean;
+}
+
+export function isHostPane(value: unknown): value is HostPane {
+  return typeof value === 'string' && (HOST_PANES as readonly string[]).includes(value);
+}
+
 export function isHostCommand(value: unknown): value is HostCommand {
   return typeof value === 'string' && (HOST_COMMANDS as readonly string[]).includes(value);
 }
@@ -497,6 +511,12 @@ export interface HostPreferencesState {
   preferences: HostPreferences;
   /** Partial for the same reason as `stopShortcut`: an older shell reports fewer keys. */
   shortcutStatus: Partial<Record<HostShortcutKey, HostShortcutStatus>>;
+  /**
+   * Why a write was not taken, for the person to read. It is a value and not a
+   * rejection because Electron rewrites the text of a rejected call, so the
+   * page could no longer tell the shell's own sentence from a runtime error.
+   */
+  refusal?: string;
 }
 
 export interface HostNotifyRequest {
@@ -542,6 +562,11 @@ export interface HostUpdateAvailability {
   downloading?: boolean;
   /** ISO timestamp of the shell's most recent check, scheduled or asked for. */
   checkedAt?: string;
+  /**
+   * Why the check did not complete, for the person to read. When it is present
+   * nothing else here describes a published version.
+   */
+  failure?: string;
 }
 
 /**
@@ -680,7 +705,14 @@ export interface HostBridge {
    * that pane is open. Absent on a shell that predates the menu item.
    */
   setSideChatState?(state: { available: boolean; open: boolean }): void;
+  /**
+   * Whether the front page has one of these panes, and whether it is open. The
+   * View menu enables and names its item by it. Absent on a shell that predates
+   * it.
+   */
+  setPaneState?(pane: HostPane, state: HostPaneState): void;
   readPreferences(): Promise<HostPreferencesState>;
+  /** Answers with what is in force, and with `refusal` when the shell did not take the change. */
   writePreferences(patch: Partial<HostPreferences>): Promise<HostPreferencesState>;
   openExternal(url: string): Promise<void>;
   notify(request: HostNotifyRequest): Promise<void>;

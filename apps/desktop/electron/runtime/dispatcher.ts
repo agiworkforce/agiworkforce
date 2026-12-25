@@ -61,6 +61,7 @@ import {
   type DeveloperSessionList,
   type DeveloperThreadRevertRequest,
   SIMULATOR_UNAVAILABLE_MESSAGES,
+  type PermissionDecision,
   type PermissionScope,
   type RefusableApplication,
   type ShellPolicy,
@@ -366,7 +367,7 @@ import {
 } from './storageService';
 import {
   consumeSingleUse,
-  describePermission,
+  describePermissionDecision,
   getPermissionState,
   permissionRevision,
   listPermissions,
@@ -1258,7 +1259,7 @@ async function revokeGrant(
     (decision) =>
       decision.capability === capability && permissionScopeKey(decision.scope) === scopeKey,
   );
-  if (inForce?.state === 'denied') await confirmClearRefusal(window, capability, scope);
+  if (inForce?.state === 'denied') await confirmClearRefusal(window, inForce);
   if (capability === AGENT_CAPABILITY && scope.kind === 'workspace') {
     for (const root of listRoots()) {
       if (root.path !== scope.target) continue;
@@ -1316,17 +1317,17 @@ async function refuseApplication(
  */
 async function confirmClearRefusal(
   window: BrowserWindow | null,
-  capability: DesktopCapability,
-  scope: PermissionScope,
+  refusal: PermissionDecision,
 ): Promise<void> {
-  const subject = { group: 'clear-refusal', key: `${capability} ${permissionScopeKey(scope)}` };
+  const key = `${refusal.capability} ${permissionScopeKey(refusal.scope)}`;
+  const subject = { group: 'clear-refusal', key };
   const cleared = await confirmInMain(window, subject, {
     type: 'question',
     buttons: ['Cancel', 'Clear Refusal'],
     defaultId: 0,
     cancelId: 0,
     title: 'Clear this refusal?',
-    message: `Let ${PRODUCT_NAMES.desktop} ask again to ${describePermission(capability, scope)}?`,
+    message: `Let ${PRODUCT_NAMES.desktop} ask again to ${describePermissionDecision(refusal)}?`,
     detail:
       'You refused this earlier. Clearing the refusal allows nothing by itself: the next time it is needed you are asked again, and can refuse again.',
     noLink: true,

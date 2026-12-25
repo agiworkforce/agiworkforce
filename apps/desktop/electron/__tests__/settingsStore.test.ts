@@ -52,7 +52,10 @@ describe('the settings file', () => {
     userData = missingDirectory();
 
     expect(() => store.saveSettingsDurably({ showInMenuBar: false })).toThrow(
-      /could not be saved on this computer/u,
+      expect.objectContaining({
+        name: 'SettingRefused',
+        message: expect.stringMatching(/could not be saved on this computer/u),
+      }),
     );
 
     expect(store.getPreferences().showInMenuBar).toBe(before.showInMenuBar);

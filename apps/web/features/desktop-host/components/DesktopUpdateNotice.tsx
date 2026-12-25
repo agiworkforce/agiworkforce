@@ -63,6 +63,8 @@ export function DesktopUpdateNotice({ host }: { host: HostBridge }) {
       try {
         const result = await host.checkForUpdate();
         if (cancelled || generation !== readyGeneration.current) return;
+        // The manual Settings row owns update-check errors and retry.
+        if (result.failure !== undefined) return;
         if (result.readyToInstall) {
           setReady({
             version:
@@ -79,7 +81,7 @@ export function DesktopUpdateNotice({ host }: { host: HostBridge }) {
           setUpdate(null);
         }
       } catch {
-        // The manual Settings row owns update-check errors and retry.
+        // An older shell rejects a check it could not make.
       }
     };
 

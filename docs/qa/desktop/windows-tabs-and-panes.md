@@ -62,7 +62,7 @@ First run: to confirm
 | 4 | Click the arrow left ("Back") | The new chat again, and the arrow right is dark | 10 s |
 | 5 | Click the arrow right ("Forward") | The chat "QA short" | 10 s |
 | 6 | Choose "Show Tabs" in the menu "View" | A row at the top, "Open tabs", with one entry for each chat opened, each with its own "Close" | 3 s |
-| 7 | Look at the entries | Write what names them. A long code in place of the chat's name is a known oddity | 3 s |
+| 7 | Look at the entries | Each shows the name its chat has in the sidebar | 3 s |
 | 8 | Click the other entry | That chat opens | 10 s |
 | 9 | Click "Close" beside one entry (read aloud "Close" and its name) | The entry goes; its chat stays in the sidebar | 3 s |
 | 10 | Press Command F | "Find in page" with the cursor in "Search this page" and "Type to find text on this page" | 3 s |
@@ -73,10 +73,10 @@ First run: to confirm
 | 15 | Click the arrow up ("Previous match") | The place before | 2 s |
 | 16 | Press Escape | The box and the mark are gone | 2 s |
 | 17 | Look at the bottom right of the window | A button "New side chat" | 3 s |
-| 18 | Click "New side chat" | A box "Side chat" with a field "Message", "New side chat" and "Close side chat" | 3 s |
-| 19 | Type `side words` in "Message" | The words are there. Write whether anything sends them: today nothing does | 3 s |
-| 20 | Click "New side chat" | The field is empty | 2 s |
-| 21 | Click "Close side chat" | The box is gone | 2 s |
+| 18 | Click "New side chat" | A box "Side chat" with "A chat of its own beside this one. Neither chat sees the other.", a field "Message", "Send" greyed out, "New side chat" and "Close side chat" | 3 s |
+| 19 | Type `QA echo from the side` in "Message" | The words are there and "Send" is dark | 3 s |
+| 20 | Press Return | The answer "from the side" in the box, and "Open as full chat". The chat behind it is unchanged, and the sidebar lists the side chat by its first words | 20 s |
+| 21 | Click "Close side chat" | The box is gone; its chat stays in the sidebar | 2 s |
 | 22 | Choose "Open in New Window" in the menu "Window" | A second window with the same chat, or the first comes back to the front because one chat lives in one window. Write which | 15 s |
 | 23 | Press Command Shift N | A window on a new chat | 15 s |
 | 24 | Click the chat "Test chat QA short" in that window's sidebar | The first window comes to the front with that chat; the second goes back to where it was | 15 s |
@@ -285,7 +285,7 @@ First run: to confirm
 | 4 | Scroll to "AGI Code" | A switch, off, and "Work on projects on this computer in the Code tab of AGI Desktop. It asks before it trusts a folder, changes a file or runs a command." | 3 s |
 | 5 | Click the switch "AGI Code" | A question of the program "Open AGI Code in AGI Desktop?" that says folders you allowed do not count there, with "Cancel" and "Turn On AGI Code" | 5 s |
 | 6 | Click "Cancel" | The switch is off | 3 s |
-| 7 | Click the switch "AGI Code" | No question and the switch stays off: the program does not ask the same thing twice in a minute. A red line at the top of the page says "That setting was not saved." without this reason | 5 s |
+| 7 | Click the switch "AGI Code" | No question and the switch stays off: the program does not ask the same thing twice in a minute. A red line at the top of the page ends "so it was not asked again. Try again in a minute." | 5 s |
 | 8 | Wait 60 seconds | The minute is over | 65 s |
 | 9 | Click the switch "AGI Code" | The question again | 5 s |
 | 10 | Click "Turn On AGI Code" | The switch is on | 5 s |
@@ -386,7 +386,7 @@ First run: to confirm
 | --- | --- | --- | --- |
 | 1 | Press Command Q | "Quitting stops the work running on this computer." with "1 AGI Code turn still running", "Cancel" and "Quit and Stop All" | 5 s |
 | 2 | Click "Cancel" | The program and AGI Code go on | 3 s |
-| 3 | Click the AGI symbol at the top right of the screen | Write whether "Stop All Agents…" is dark. Greyed out while AGI Code works is a known oddity | 3 s |
+| 3 | Click the AGI symbol at the top right of the screen | A heading "Running" with "1 AGI Code turn still running", and "Stop All Agents…" is dark. The line follows AGI Code within 5 seconds | 8 s |
 | 4 | Press Escape | The list closes | 2 s |
 | 5 | Press Command Option . | A notification "Agents stopped" with "Stopped 1 running turn.", and the Code tab says "AGI Code stopped" with "Try again" | 15 s |
 | 6 | Click "Try again" | AGI Code | 30 s |
@@ -396,7 +396,7 @@ First run: to confirm
 | 10 | Click "Earlier sessions" | The program's own Code page | 10 s |
 | 11 | Type `QA long` in a session of `agi-qa-code` | The words are in the box | 2 s |
 | 12 | Press Return | Lines appear | 20 s |
-| 13 | Choose "Stop All Agents…" in the AGI symbol | "This stops every agent working on this computer." with "1 coding agent turn still running", "1 AGI Code turn still running", "Cancel" and "Stop All" | 5 s |
+| 13 | Choose "Stop All Agents…" in the AGI symbol | "This stops every agent working on this computer." with "1 coding agent turn still running", "1 AGI Code turn still running", that AGI Code itself stops too and keeps its threads, "Cancel" and "Stop All" | 5 s |
 | 14 | Click "Stop All" | The lines stop, and AGI Code is stopped too | 15 s |
 | 15 | Press Command N | A new chat | 15 s |
 | 16 | Click the plus ("More composer options") | The menu | 3 s |

@@ -176,6 +176,13 @@ Filesystem operations resolve and contain paths under a user-approved root.
 High-risk operations use explicit approval and the platform's available
 sandbox; an unavailable sandbox must not silently become an unrestricted run.
 
+The hosted window checks spelling, which is Electron's default. macOS uses its own checker. On
+Windows and Linux Chromium fetches the word list for the system language from Google
+(`redirector.gvt1.com`), once per language; the words a person types stay on the computer. It is
+kept, because without it the message box there would underline nothing. Serving the lists from our
+own address (`setSpellCheckerDictionaryDownloadURL`) would end the request to Google. The AGI Code
+view fetches no list.
+
 ## AGI Code view
 
 The Code tab of AGI Desktop can open AGI Code, our own app built from the T3 Code source (its
@@ -225,8 +232,11 @@ through `apps/web/features/desktop-host/lib/agi-code.ts`.
 - **Earlier sessions.** The hosted Code screens stay readable from the same tab. They are not
   imported.
 - **Stop.** Quit, update and Stop All count the running turns; a server that does not answer counts
-  as working, so the question is asked. The server stops when the shell's pipe closes, which also
-  covers a crash.
+  as working, so the question is asked. The shell asks for the number every five seconds while the
+  server runs (`agiCodeWork.ts`), and shows it in the menu bar icon's list; a turn also keeps that
+  icon there and the computer awake. Stop All ends the server itself, which the question says; the
+  threads and the changes already made are kept. The server stops when the shell's pipe closes, which
+  also covers a crash.
 - **Update.** The server changes only with AGI Desktop, and its own updater is off. Its database
   moves forward only.
 
@@ -251,8 +261,8 @@ Desktop has its own dictation.
 - macOS and Windows: size, start time and memory, and the acceptance run in the signed app.
 - A copy of the database before a newer version first opens it, and a plain refusal of a database
   from a newer version.
-- Voice input inside the view. Its microphone button is there, but the view may not use the
-  microphone.
+- Voice input inside the view, which may not use the microphone. AGI Code leaves its microphone
+  button out there and says in Settings, Voice that dictation works in a browser.
 - The browser version, on a server in the person's cloud sandbox, waits for a cost decision. It needs
   its own origin, because the sandbox runs code we did not write, and our web server in front of it.
 

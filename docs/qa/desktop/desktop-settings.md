@@ -82,7 +82,7 @@ First run: to confirm
 | 21 | Click "Use the built-in CLI" | The line says "Bundled with the app." or "From PATH." again | 15 s |
 | 22 | Click the switch "Menu bar" | Off, and the AGI symbol at the top right of the screen is gone | 3 s |
 | 23 | Click the switch "Menu bar" | On, and the symbol is back | 3 s |
-| 24 | Click "Manage" beside "Storage" ("Manage storage") | "Chats stay on this computer. Nothing was removed." Write whether anything opens: today nothing does, and the storage is an entry of its own at the left | 3 s |
+| 24 | Click "Manage storage" beside "Storage", whose line says that your chats are in your account | The entry "Storage" opens: "What AGI keeps on this computer, and what you can clear." | 5 s |
 | 25 | Click the switch "Dictate into the app you are using" | "Type what you dictate into the app you are using?" with "Cancel" and "Type into other apps" | 5 s |
 | 26 | Click "Cancel" | The switch is off | 3 s |
 | 27 | Click the switch "Keep computer awake" | It changes. Leave it on at the end | 3 s |
@@ -116,13 +116,13 @@ First run: to confirm
 | 50 | Session ends mid-action | Reload | "Sign in to AGI" | 20 s |
 | 51 | Session ends mid-action | Set up DESK-SIGN-IN | The page you left; the field is empty: nothing was saved before a yes | 60 s |
 | 52 | Input limits | Type `/bin/nosuch` in "AGI CLI path" | The words are in the field | 2 s |
-| 53 | Input limits | Press Return | No question. "That setting was not saved." in red at the top; write whether the reason is given | 5 s |
+| 53 | Input limits | Press Return | No question. "No program this computer can run was found at /bin/nosuch." in red at the top, and the field is empty again | 5 s |
 | 54 | Input limits | Type `../agi` in "AGI CLI path" | The words are in the field | 2 s |
-| 55 | Input limits | Press Return | "That setting was not saved." | 5 s |
+| 55 | Input limits | Press Return | "Enter the full path to the AGI CLI, or just its name." in red at the top | 5 s |
 | 56 | Input limits | Clear "AGI CLI path" | The field is empty | 2 s |
 | 57 | Empty | Look at "Your answers" after DESK-FRESH | "None yet. Desktop asks the first time it needs each permission." | 3 s |
 | 58 | Error | Run `chmod 500 ~/agi-qa-desktop` | Terminal is ready. The program cannot write its settings now | 2 s |
-| 59 | Error | Click the switch "Keep computer awake" | It stays as it was, and "That setting was not saved." shows in red | 5 s |
+| 59 | Error | Click the switch "Keep computer awake" | It stays as it was, and "The setting could not be saved on this computer, so it was not changed." shows in red | 5 s |
 | 60 | Error | Run `chmod 700 ~/agi-qa-desktop` | Terminal is ready | 2 s |
 | 61 | Error | Click the switch "Keep computer awake" | It changes and the red line is gone | 5 s |
 | 62 | Offline | Set up GATE-OFFLINE | The gate's page says "Network gate: No connection" | 2 s |
@@ -169,7 +169,7 @@ First run: to confirm
 | 8 | Press Return | The window closes and "Refused apps" lists "Control Notes" with "Always refused" and "Ask again" | 5 s |
 | 9 | Click "Add app" | The list; Notes is not in it any more | 10 s |
 | 10 | Press Escape | The list closes | 2 s |
-| 11 | Click "Ask again" beside "Control Notes" | A question of the program "Let AGI Desktop ask again to control the application?" with "Cancel" and "Clear Refusal" | 5 s |
+| 11 | Click "Ask again" beside "Control Notes" | A question of the program "Let AGI Desktop ask again to control Notes?" with "Cancel" and "Clear Refusal" | 5 s |
 | 12 | Click "Cancel" | The line stays | 3 s |
 | 13 | Click "Ask again" beside "Control Notes" | The question | 5 s |
 | 14 | Click "Clear Refusal" | The line is gone and "None yet. AGI does not control an app you add here." is back | 5 s |

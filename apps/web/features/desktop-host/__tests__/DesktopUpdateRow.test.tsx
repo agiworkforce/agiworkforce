@@ -54,6 +54,25 @@ describe('DesktopUpdateRow', () => {
     expect(screen.getByRole('status')).not.toHaveTextContent('downloading');
   });
 
+  it('shows why a check did not complete, and nothing about a version', async () => {
+    const failure = `${PRODUCT_NAMES.desktop} could not reach the update service in time.`;
+    installHost({
+      checkForUpdate: async () => ({
+        available: false,
+        currentVersion: '1.2.0',
+        version: '1.2.0',
+        downloadUrl: '',
+        failure,
+      }),
+    });
+    render(<DesktopUpdateRow />);
+
+    await userEvent.click(screen.getByRole('button', { name: 'Check for updates' }));
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(failure);
+    expect(screen.queryByRole('status')).not.toBeInTheDocument();
+  });
+
   it('uses staged identity and keeps restart available when latest metadata failed', async () => {
     installHost({
       restartToUpdate: vi.fn(),

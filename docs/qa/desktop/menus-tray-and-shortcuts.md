@@ -108,7 +108,7 @@ First run: to confirm
 | 25 | Press Command Option G | "1 of" again | 3 s |
 | 26 | Click the x of the box ("Close") | The box is gone and nothing is marked | 3 s |
 | 27 | Click "Edit" | Undo, Redo, Cut, Copy, Paste, Paste and Match Style, Delete, Select All, "Find" with an arrow, and "Focus Follow-up" | 3 s |
-| 28 | Hover "Find" | "Find…" ⌘F, "Find Next" ⌘G, "Find Previous" ⌥⌘G and "Find in Files" | 3 s |
+| 28 | Hover "Find" | "Find…" ⌘F, "Find Next" ⌘G, "Find Previous" ⌥⌘G and "Find in Files", greyed out outside the Code tab | 3 s |
 | 29 | Press Escape | The inner list closes | 2 s |
 | 30 | Choose "Focus Follow-up" in the menu "Edit" | The cursor blinks in the message box | 3 s |
 | 31 | Type `one two` | The words are in the box | 2 s |
@@ -173,7 +173,7 @@ First run: to confirm
 
 | Step | Do | See | Wait |
 | --- | --- | --- | --- |
-| 1 | Click "View" | "Toggle Sidebar" ⌘B, "Search" ⇧⌘F, "Show Terminal" greyed out, "Show Side Chat" ⌘; and then the lines for tabs from "New Tab" to "Eighth Tab", "Show Changes", "Show Files", "Actual Size" ⌘0, "Zoom In" ⌘+, "Zoom Out" ⌘-, full screen, Reload and "Toggle Developer Tools" | 3 s |
+| 1 | Click "View" | "Toggle Sidebar" ⌘B, "Search" ⇧⌘F, "Show Terminal" greyed out, "Show Side Chat" ⌘; and then the lines for tabs from "New Tab" to "Eighth Tab", "Show Changes" and "Show Files" greyed out, "Actual Size" ⌘0, "Zoom In" ⌘+, "Zoom Out" ⌘-, full screen, Reload and "Toggle Developer Tools" | 3 s |
 | 2 | Press Escape | The menu closes | 2 s |
 | 3 | Choose "Toggle Sidebar" in the menu "View" | The sidebar is folded | 3 s |
 | 4 | Press Command B | The sidebar is back | 3 s |
@@ -181,7 +181,7 @@ First run: to confirm
 | 6 | Press Escape | It closes | 2 s |
 | 7 | Choose "Show Side Chat" in the menu "View" | A small box "Side chat" at the bottom right, and the menu now reads "Hide Side Chat" | 3 s |
 | 8 | Press Command ; | The box is gone | 3 s |
-| 9 | Choose "Show Tabs" in the menu "View" | A row at the top with one entry for each chat opened since the start, each with "Close" | 3 s |
+| 9 | Choose "Show Tabs" in the menu "View" | A row at the top with one entry for each chat opened since the start, each with the name of its chat and "Close" | 3 s |
 | 10 | Press Control Tab ("Next Tab" in the menu) | The other chat opens | 10 s |
 | 11 | Press Control Shift Tab ("Previous Tab" in the menu) | The first chat again | 10 s |
 | 12 | Press Command T | A new chat | 10 s |
@@ -196,9 +196,9 @@ First run: to confirm
 | 21 | Click the message box | The cursor blinks in it | 2 s |
 | 22 | Press Command V | An address that starts `http://localhost:3000/chat/` | 3 s |
 | 23 | Clear the message box | The grey words are back | 2 s |
-| 24 | Choose "Show Changes" in the menu "View" | A part "Changes" with "No file changes" | 3 s |
-| 25 | Choose "Show Changes" in the menu "View" again | The part is gone | 3 s |
-| 26 | Choose "Show Files" in the menu "View" | Nothing: outside a coding session on this Mac the line has nothing to show | 3 s |
+| 24 | Look at "Show Changes" in the menu "View" | Greyed out: outside a coding session there are no changes to show | 3 s |
+| 25 | Press Escape | The menu closes | 2 s |
+| 26 | Hover "Find" in the menu "Edit" | "Find in Files" is greyed out, as "Show Files" is: both need a folder in the Code tab | 3 s |
 | 27 | Choose "Show Tabs" in the menu "View" | The row of entries is gone | 3 s |
 | 28 | Press Command + | Everything on the page is larger | 3 s |
 | 29 | Press Command - | The size before | 3 s |
@@ -210,7 +210,7 @@ First run: to confirm
 | 35 | Press Command ] | The page you came from | 10 s |
 | 36 | Press Command Shift [ | The next older chat of the sidebar | 10 s |
 | 37 | Press Command Shift ] | The newer chat again | 10 s |
-| 38 | Look on the Code page of a local session | There "Show Terminal" is dark, opens the terminal and then reads "Hide Terminal"; "Show Files" opens the files. Steps are in `code/local-code-in-desktop-panes.md` | 3 s |
+| 38 | Look on the Code page of a local session | There "Show Terminal" is dark, opens the terminal and then reads "Hide Terminal"; "Show Files" opens the files and "Show Changes" the changes of the session, and each then reads "Hide". Steps are in `code/local-code-in-desktop-panes.md` | 3 s |
 
 ### Edge cases
 
@@ -246,7 +246,7 @@ Each line and key changed what it names, zoom outlived a restart, and closing a 
 
 ### Fail
 
-Take a screenshot of the whole window, and write the step number, what you saw word for word, the account, the window size and how long you waited. Add the menu line. A tab entry that shows a long code in place of the chat's name is a known oddity: write it once.
+Take a screenshot of the whole window, and write the step number, what you saw word for word, the account, the window size and how long you waited. Add the menu line.
 
 ### Reset
 

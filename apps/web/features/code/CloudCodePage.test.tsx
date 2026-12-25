@@ -5038,6 +5038,29 @@ describe('the environment the composer starts a session in', () => {
     }
   });
 
+  it('tells the View menu which panes a draft has, and shows its files from there', async () => {
+    const setPaneState = vi.fn();
+    window.agiHost = hostBridgeStub({ setPaneState });
+    host = { shell: 'electron' };
+    localGroups = [folder()];
+    const view = render(<CloudCodePage api={createApi()} />);
+    try {
+      await enabledComposer();
+      expect(setPaneState).toHaveBeenLastCalledWith('files', { available: true, open: false });
+      expect(setPaneState).not.toHaveBeenCalledWith(
+        'changes',
+        expect.objectContaining({ available: true }),
+      );
+
+      act(() => emitAppCommand('toggle-files'));
+      expect(await screen.findByRole('complementary', { name: 'Files' })).toBeVisible();
+      expect(setPaneState).toHaveBeenLastCalledWith('files', { available: true, open: true });
+    } finally {
+      view.unmount();
+      delete window.agiHost;
+    }
+  });
+
   it('names the folder in the question, and Local and the branch in the message box', async () => {
     const user = userEvent.setup();
     host = {};

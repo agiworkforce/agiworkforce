@@ -63,9 +63,12 @@ import {
   localSessionPath,
   type BrowserPairingState,
   type HostCommand,
+  type HostPane,
+  isHostPane,
   type HostPreferences,
   type HostPreferencesState,
   type HostRestartOutcome,
+  type HostUpdateAvailability,
   MAX_WORKTREE_BRANCH_PREFIX_LENGTH,
   isAutoArchiveIdleDays,
   normalizeTerminalPreferences,
@@ -300,6 +303,8 @@ import {
 } from './windowRegistry';
 import { handleWorkspaceDrop } from './workspaceDrop';
 import { createWorkKeeper, needsWakeHold } from './workKeeper';
+import { createAgiCodeWork } from './agiCodeWork';
+import { SettingRefused } from './settingRefused';
 import { settleAppIdentity } from './userDataLocation';
 import {
   isTrustedCloudRendererOrigin,
@@ -384,6 +389,10 @@ const windowsInSet = new Set<number>();
 const previousWindowFrames = new Map<number, RectLike>();
 const terminalPanes = new Map<number, { open: boolean }>();
 const sideChatPanes = new Map<number, { open: boolean }>();
+const codePanes: Record<HostPane, Map<number, { open: boolean }>> = {
+  changes: new Map(),
+  files: new Map(),
+};
 
 function rememberJoined(ids: readonly number[]): void {
   for (const id of windowSetAfterJoin([...windowsInSet], ids)) windowsInSet.add(id);
@@ -636,7 +645,17 @@ function registerIpcHandlers(): void {
 
   ipcMain.handle(ELECTRON_IPC_CHANNELS.checkUpdate, async (event) => {
     if (!isTrustedSender(event)) throw new Error('Untrusted bridge caller.');
-    return cloudUpdateAvailability();
+    try {
+      return await cloudUpdateAvailability();
+    } catch (error) {
+      return {
+        available: false,
+        currentVersion: app.getVersion(),
+        version: app.getVersion(),
+        downloadUrl: '',
+        failure: updateFailureOf(error),
+      } satisfies HostUpdateAvailability;
+    }
   });
 
   ipcMain.handle(ELECTRON_IPC_CHANNELS.pendingUpdate, async (event) => {
@@ -691,6 +710,15 @@ function registerIpcHandlers(): void {
     installMenu();
   });
 
+  ipcMain.on(ELECTRON_IPC_CHANNELS.paneState, (event, pane: unknown, state: unknown) => {
+    if (!isTrustedSender(event)) return;
+    const reported = terminalStateFrom(state);
+    if (!reported || !isHostPane(pane)) return;
+    if (reported.available) codePanes[pane].set(event.sender.id, { open: reported.open });
+    else codePanes[pane].delete(event.sender.id);
+    installMenu();
+  });
+
   ipcMain.handle(ELECTRON_IPC_CHANNELS.hostPreferences, async (event, patch) => {
     if (!isTrustedSender(event)) throw new Error('Untrusted bridge caller.');
     if (patch === null || patch === undefined) return hostPreferencesState();
@@ -698,7 +726,12 @@ function registerIpcHandlers(): void {
       throw new Error('A preferences write takes an object.');
     }
     const caller = BrowserWindow.fromWebContents(event.sender) ?? mainWindow;
-    return writeHostPreferences(caller, patch as Partial<HostPreferences>);
+    try {
+      return await writeHostPreferences(caller, patch as Partial<HostPreferences>);
+    } catch (error) {
+      if (!(error instanceof SettingRefused)) throw error;
+      return { ...hostPreferencesState(), refusal: error.message };
+    }
   });
 }
 
@@ -1729,11 +1762,20 @@ const workKeeper = createWorkKeeper({
   },
 });
 
+const agiCodeWork = createAgiCodeWork({
+  isRunning: agiCodeIsRunning,
+  runningTurns: agiCodeRunningTurns,
+  onChange: () => {
+    syncTray();
+    syncWorkKeeper();
+  },
+});
+
 function syncWorkKeeper(): void {
   workKeeper.update(
     needsWakeHold({
       preventSleepWhileRunning: getPreferences().preventSleepWhileRunning,
-      runningTurns: agentNotifier.activity().runningTurns.length,
+      runningTurns: agentNotifier.activity().runningTurns.length + agiCodeWork.lastKnownTurns(),
       phoneConnected: remoteControlState().status === 'connected',
     }),
   );
@@ -1790,6 +1832,7 @@ function trayActivity(): TrayActivity {
       threadId: turn.threadId,
       label: `Coding in ${sessionFolderName(turn.rootId)}`,
     })),
+    agiCodeTurns: agiCodeWork.turns(),
     screenTakenOver: computerUsePhase() === 'paused',
     computerUseGranted: computerUseGranted(),
   };
@@ -1855,6 +1898,7 @@ async function stopAgentsFromShortcut(): Promise<void> {
 async function stopAgiCodeTurns(): Promise<number> {
   const turns = (await agiCodeRunningTurns()) ?? 1;
   if (turns > 0) await haltAgiCode();
+  agiCodeWork.watch();
   return turns;
 }
 
@@ -1893,13 +1937,14 @@ function refreshTrayForComputerUse(): void {
  * own window, the Stop Agents shortcut being the other. The preference that
  * hides it is set from the settings page, which is a website, so it is
  * honoured only while there is nothing to stop: with an agent turn running,
- * or the agent allowed to use the screen, the item stays.
+ * here or in AGI Code, or the agent allowed to use the screen, the item stays.
  */
 function trayNeeded(): boolean {
   return (
     getPreferences().showInMenuBar ||
     computerUseGranted() ||
-    agentNotifier.activity().runningTurns.length > 0
+    agentNotifier.activity().runningTurns.length > 0 ||
+    agiCodeWork.turns() !== 0
   );
 }
 
@@ -1982,6 +2027,7 @@ const garnishHandlers = {
   onHandBackScreen: handBackScreen,
   onRevokeComputerUse: () => void confirmRevokeComputerUse(),
   onOpenSession: openLocalSession,
+  onOpenAgiCode: () => openRoute(CLOUD_CODE_PAGE_ROUTE),
   onCheckForUpdates: () => void checkForCloudUpdate(),
   activity: trayActivity,
 };
@@ -2068,7 +2114,7 @@ async function confirmPreference(
 ): Promise<boolean> {
   const subject = { group: 'host-preference', key, quietAfterCancel: true };
   const result = await askNativeQuestion(window, subject, options);
-  if (result.notAsked !== undefined) throw new Error(NOT_ASKED_MESSAGES[result.notAsked]);
+  if (result.notAsked !== undefined) throw new SettingRefused(NOT_ASKED_MESSAGES[result.notAsked]);
   return result.response === 1;
 }
 
@@ -2167,10 +2213,12 @@ async function confirmCliPath(
 ): Promise<string | null> {
   if (requested === '') return (await confirmBuiltInCli(window, current)) ? '' : null;
   if (requested.includes(path.sep) && !path.isAbsolute(requested)) {
-    throw new Error('Enter the full path to the AGI CLI, or just its name.');
+    throw new SettingRefused('Enter the full path to the AGI CLI, or just its name.');
   }
   const resolved = resolveBinaryPath(requested);
-  if (!resolved) throw new Error(`No program this computer can run was found at ${requested}.`);
+  if (!resolved) {
+    throw new SettingRefused(`No program this computer can run was found at ${requested}.`);
+  }
   let target = resolved;
   try {
     target = realpathSync(resolved);
@@ -2240,7 +2288,7 @@ async function writeHostPreferences(
       typeof requested === 'string' &&
       !pageMayWriteShortcut(key, requested, getShortcuts()[key])
     ) {
-      throw new Error(shortcutWriteRefusal(key, requested));
+      throw new SettingRefused(shortcutWriteRefusal(key, requested));
     }
   }
 
@@ -2250,7 +2298,7 @@ async function writeHostPreferences(
   if (Object.keys(shortcutPatch).length > 0) {
     const refusal = changeGarnishShortcuts(shortcutPatch, garnishShortcutHandlers);
     refreshTrayMenu(garnishHandlers);
-    if (refusal) throw new Error(refusal);
+    if (refusal) throw new SettingRefused(refusal);
   }
 
   if (
@@ -2288,7 +2336,7 @@ async function writeHostPreferences(
   if (typeof patch.worktreeBranchPrefix === 'string') {
     const prefix = patch.worktreeBranchPrefix.trim();
     if (!isWorktreeBranchPrefix(prefix)) {
-      throw new Error(
+      throw new SettingRefused(
         `Use letters, numbers, dots, dashes and slashes, up to ${MAX_WORKTREE_BRANCH_PREFIX_LENGTH} characters, starting with a letter or number.`,
       );
     }
@@ -2566,10 +2614,14 @@ async function checkForCloudUpdate(): Promise<void> {
   } catch (error) {
     recordDesktopEvent({ domain: 'updater', outcome: 'failed', cause: 'network' });
     prompt = desktopUpdatePrompt({
-      failure: error instanceof Error ? error.message : String(error),
+      failure: updateFailureOf(error),
     });
   }
   await showUpdatePrompt(prompt);
+}
+
+function updateFailureOf(error: unknown): string {
+  return error instanceof Error ? error.message : String(error);
 }
 
 async function showUpdatePrompt(prompt: DesktopUpdatePrompt): Promise<number> {
@@ -2626,6 +2678,7 @@ function installMenu(): void {
       terminalOpen: () => frontTerminalPane().open,
       sideChatAvailable: () => frontPane(sideChatPanes).available,
       sideChatOpen: () => frontPane(sideChatPanes).open,
+      codePane: (pane) => frontPane(codePanes[pane]),
       hasPreviousWindowSize: frontWindowHasPreviousSize,
       returnToPreviousSize: returnFrontWindowToPreviousSize,
       arrangeWindows: arrangeFrontWindows,
@@ -2768,6 +2821,7 @@ if (!hasSingleInstanceLock) {
         if (showsTrustedPage(window.webContents)) {
           window.webContents.send(DESKTOP_RUNTIME_EVENT_CHANNEL, { kind: 'agi-code', state });
         }
+        agiCodeWork.watch();
       },
       openExternally,
       agentEnvironment: agentProgramEnvironment,
@@ -2860,6 +2914,7 @@ if (!hasSingleInstanceLock) {
     closeLocalPreview();
     shutDownSimulator();
     dictationElsewhere.closeAll();
+    agiCodeWork.release();
     workKeeper.release();
     stopLocalRoutines();
     unregisterGarnishShortcuts();

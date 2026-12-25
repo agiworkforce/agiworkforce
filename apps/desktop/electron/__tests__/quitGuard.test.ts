@@ -64,7 +64,16 @@ describe('stop all agents', () => {
     const prompt = stopAgentsPrompt({ ...idle, agentTurns: 2 });
     expect(prompt?.detail).toContain('2 coding agent turns still running');
     expect(prompt?.detail).not.toContain('Remote Control');
+    expect(prompt?.detail).not.toContain('AGI Code');
     expect(prompt?.buttons[prompt.defaultId]).toBe('Cancel');
+  });
+
+  it('says that AGI Code itself stops when it is working, or may be', () => {
+    for (const agiCodeTurns of [1, null]) {
+      const detail = stopAgentsPrompt({ ...idle, agiCodeTurns })?.detail;
+      expect(detail).toContain('AGI Code itself stops too');
+      expect(detail).toContain('are kept');
+    }
   });
 });
 

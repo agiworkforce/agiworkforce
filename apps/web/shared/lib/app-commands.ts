@@ -18,6 +18,7 @@ export const APP_COMMANDS = [
   'find-next',
   'find-previous',
   'find-in-files',
+  'toggle-changes',
   'toggle-files',
   'focus-follow-up',
   'new-project',

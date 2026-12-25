@@ -5,7 +5,6 @@ import type { HostBridge, HostCommand } from '@agiworkforce/local-runtime-contra
 import { useUIStore } from '@shared/stores/layout-store';
 import { emitAppCommand } from '@shared/lib/app-commands';
 import { openGrantedFolder } from '../lib/open-granted-folder';
-import { toggleChangesPanel } from '../lib/changes-panel';
 import { toggleChatTabsVisible } from '../lib/chat-tab-strip';
 import { toggleDesktopPerformanceTrace } from '../lib/performance-trace';
 
@@ -131,7 +130,7 @@ export function useHostCommands(host: HostBridge | null): void {
         return;
       }
       if (command === 'toggle-changes') {
-        toggleChangesPanel();
+        emitAppCommand('toggle-changes');
         return;
       }
       if (command === 'toggle-files') {

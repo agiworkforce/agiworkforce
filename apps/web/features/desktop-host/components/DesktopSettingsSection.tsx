@@ -30,6 +30,7 @@ import {
 import { PRODUCT_NAMES } from '@agiworkforce/types';
 import { Switch } from '@agiworkforce/ui';
 import { isImeComposingKey } from '@agiworkforce/unified-chat/ime-composition';
+import { SettingsSectionLink } from '@/features/settings/components/SettingsSectionLink';
 import { toUserMessage } from '@/lib/user-error-message';
 import { noteAgiCodeSetting } from '../lib/agi-code';
 import { useDesktopHost } from '../lib/host';
@@ -54,9 +55,9 @@ const STARTUP_HINT = `Start ${PRODUCT_NAMES.desktop} when you log in to this com
 const MENU_BAR_LABEL = 'Menu bar';
 const MENU_BAR_HINT = `Show ${PRODUCT_NAMES.desktop} in the menu bar.`;
 const STORAGE_LABEL = 'Storage';
-const STORAGE_HINT = 'Chats kept on this computer.';
-const STORAGE_MANAGE = 'Manage';
-const STORAGE_KEPT = 'Chats stay on this computer. Nothing was removed.';
+const STORAGE_HINT =
+  'Coding sessions, worktrees, logs and caches on this computer. Your chats are in your account.';
+const STORAGE_MANAGE = 'Manage storage';
 const DICTATE_ELSEWHERE_LABEL = 'Dictate into the app you are using';
 const DICTATE_ELSEWHERE_HINT =
   'With another app in front, the dictation shortcut opens a small bar there and types what you said into that app when you press it again.';
@@ -186,7 +187,6 @@ export function DesktopSettingsSection() {
   const [error, setError] = useState<string | null>(null);
   const [cliStatus, setCliStatus] = useState<DeveloperRuntimeStatus | null>(null);
   const [cliWrites, setCliWrites] = useState(0);
-  const [storageOpen, setStorageOpen] = useState(false);
 
   const cliReads = useRef(0);
   const resolveCli = useCallback(() => {
@@ -246,6 +246,7 @@ export function DesktopSettingsSection() {
         .writePreferences(patch)
         .then((next) => {
           setState(next);
+          setError(next.refusal ?? null);
           noteAgiCodeSetting(next.preferences);
         })
         .catch((cause: unknown) => setError(toUserMessage(cause, SAVE_FAILED)));
@@ -268,6 +269,7 @@ export function DesktopSettingsSection() {
             agentNotificationsWrite(edit(effectiveAgentNotifications(fresh.preferences))),
           );
           setState(next);
+          setError(next.refusal ?? null);
         } catch (cause) {
           setError(toUserMessage(cause, SAVE_FAILED));
         }
@@ -367,21 +369,17 @@ export function DesktopSettingsSection() {
             />
           </Row>
 
-          <Row
-            label={STORAGE_LABEL}
-            hint={STORAGE_HINT}
-            note={storageOpen ? STORAGE_KEPT : undefined}
-            noteIsFailure={false}
-          >
-            <button
-              type="button"
-              className={DESKTOP_SETTINGS_BUTTON_CLASS}
-              aria-label="Manage storage"
-              onClick={() => setStorageOpen(true)}
-            >
-              {STORAGE_MANAGE}
-            </button>
-          </Row>
+          {host.shell === 'electron' && (
+            <Row label={STORAGE_LABEL} hint={STORAGE_HINT}>
+              <SettingsSectionLink
+                section="storage"
+                className={DESKTOP_SETTINGS_BUTTON_CLASS}
+                style={{ border: '1px solid var(--settings-border)', padding: '0 var(--space-3)' }}
+              >
+                {STORAGE_MANAGE}
+              </SettingsSectionLink>
+            </Row>
+          )}
 
           {preferences?.dictateIntoFocusedApp !== undefined && (
             <Row label={DICTATE_ELSEWHERE_LABEL} hint={DICTATE_ELSEWHERE_HINT}>

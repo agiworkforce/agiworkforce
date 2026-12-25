@@ -103,7 +103,9 @@ export function DesktopUpdateRow() {
     setInstallStatus(null);
     try {
       const update = await host.checkForUpdate();
-      if (generation === requestGeneration.current) setResult(update);
+      if (generation !== requestGeneration.current) return;
+      setResult(update.failure === undefined ? update : null);
+      setError(update.failure ?? null);
     } catch (cause) {
       if (generation !== requestGeneration.current) return;
       setResult(null);

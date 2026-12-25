@@ -145,6 +145,7 @@ import {
   useWorkspaceTerminalDocks,
   type WorkspaceTerminalController,
 } from './LocalTerminal';
+import { useShowPane } from '../use-show-pane';
 import { useShowTerminal } from '../use-show-terminal';
 import { LocalFilesPanel } from './LocalFilesPanel';
 import { LocalBrowserPanel } from './LocalBrowserPanel';
@@ -762,8 +763,8 @@ function LocalSessionView({
   toggleReviewRef.current = toggleReview;
   const openFilesRef = useRef(openFiles);
   openFilesRef.current = openFiles;
-  const toggleFilesRef = useRef(toggleFiles);
-  toggleFilesRef.current = toggleFiles;
+  useShowPane('changes', true, changesOpen, toggleChanges);
+  useShowPane('files', !remoteSsh, filesOpen, toggleFiles);
   const review = useLocalReview(
     session,
     worktree,
@@ -809,16 +810,11 @@ function LocalSessionView({
   }, [remoteSsh]);
 
   useEffect(() => {
+    if (remoteSsh) return undefined;
     return onAppCommand('find-in-files', () => {
       openFilesRef.current(true);
     });
-  }, []);
-
-  useEffect(() => {
-    return onAppCommand('toggle-files', () => {
-      toggleFilesRef.current();
-    });
-  }, []);
+  }, [remoteSsh]);
   const [composerNotice, setComposerNotice] = useState<string | null>(null);
   const [pointerFocused, setPointerFocused] = useState(false);
   const testsRunning = tests.status === 'running';

@@ -159,6 +159,7 @@ import { forgetLocalSession } from './local-session-memory';
 import { LocalSessionsSection } from './components/LocalSessionsSection';
 import { LocalSessionPanel, type LocalOpeningPrompt } from './components/LocalSessionPanel';
 import { WorkspaceTerminalDocks, useWorkspaceTerminalDocks } from './components/LocalTerminal';
+import { useShowPane } from './use-show-pane';
 import { useShowTerminal } from './use-show-terminal';
 import { LocalListNotice } from './components/LocalListNotice';
 import { CodeRail } from './components/CodeRail';
@@ -2323,9 +2324,6 @@ function OwnedCloudCodePage({ api: injectedApi, sessionId, pane }: CloudCodePage
     if (!showDraftTools || draftFilesRootId === null) return undefined;
     const showFiles = () => changeDraftSideTool('files');
     const unsubscribeFind = onAppCommand('find-in-files', showFiles);
-    const unsubscribeToggle = onAppCommand('toggle-files', () => {
-      changeDraftSideTool(draftSideTool === 'files' ? 'launcher' : 'files');
-    });
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.defaultPrevented || !isLocalFilesShortcut(event)) return;
       event.preventDefault();
@@ -2334,10 +2332,23 @@ function OwnedCloudCodePage({ api: injectedApi, sessionId, pane }: CloudCodePage
     window.addEventListener('keydown', onKeyDown);
     return () => {
       unsubscribeFind();
-      unsubscribeToggle();
       window.removeEventListener('keydown', onKeyDown);
     };
-  }, [showDraftTools, draftFilesRootId, draftSideTool, changeDraftSideTool]);
+  }, [showDraftTools, draftFilesRootId, changeDraftSideTool]);
+  useShowPane(
+    'files',
+    draftFilesRootId !== null,
+    draftSideTool === 'files',
+    () => changeDraftSideTool(draftSideTool === 'files' ? 'launcher' : 'files'),
+    showDraftTools,
+  );
+  useShowPane(
+    'changes',
+    selectedSession !== null,
+    changesOpen,
+    () => setChangesOpen((open) => !open),
+    !localSession,
+  );
   const localDraftBlocked = isLocalDraft ? (draftFolder?.unavailable ?? null) : null;
   const localDraftStartError =
     isLocalDraft && localStartError?.rootId === draft.localRootId ? localStartError.message : null;

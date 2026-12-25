@@ -35,6 +35,26 @@ beforeEach(async () => {
   await fs.rm(path.join(userData, 'desktop-permissions.json'), { force: true });
 });
 
+describe('the words for a recorded decision', () => {
+  it('names the app, from this computer and safe to show, or its identifier', async () => {
+    const runtime = await freshRuntime();
+    const refusal = {
+      ...runtime.recordDecision(
+        'application.control',
+        { kind: 'application', target: 'com.apple.Notes' },
+        'denied',
+        'always',
+        'Control\nNotes',
+      ),
+    };
+
+    expect(runtime.describePermissionDecision(refusal)).toBe('control Control⏎Notes');
+    expect(runtime.describePermissionDecision({ ...refusal, label: undefined })).toBe(
+      'control com.apple.Notes',
+    );
+  });
+});
+
 describe('a command that arrived from another device', () => {
   it('passes only where the capability is already granted on that scope', async () => {
     const runtime = await freshRuntime();

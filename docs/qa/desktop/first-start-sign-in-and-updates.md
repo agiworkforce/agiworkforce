@@ -296,10 +296,10 @@ First run: to confirm
 | 18 | Error | Set up GATE-FAILING | The gate's page says "Network gate: Server errors" | 2 s |
 | 19 | Error | Choose "Check for Updates…" in the first menu | "AGI Desktop update information is currently unavailable." with "AGI Desktop update information is unavailable (503)." and "OK" | 20 s |
 | 20 | Error | Click "OK" | It is gone | 2 s |
-| 21 | Error | Click "Check for updates" | "The update check did not complete." in red under "App version"; the button works again | 20 s |
+| 21 | Error | Click "Check for updates" | "AGI Desktop update information is unavailable (503)." in red under "App version"; the button works again | 20 s |
 | 22 | Error | Set up GATE-NORMAL | The gate's page says "Network gate: Normal" | 2 s |
 | 23 | Offline | Set up GATE-OFFLINE | The gate's page says "Network gate: No connection" | 2 s |
-| 24 | Offline | Click "Check for updates" | "The update check did not complete." in red | 20 s |
+| 24 | Offline | Click "Check for updates" | "AGI Desktop could not reach the update service. Check your connection and try again." in red | 20 s |
 | 25 | Offline | Set up GATE-NORMAL | The gate's page says "Network gate: Normal" | 2 s |
 | 26 | Offline | Click "Check for updates" | The line of step 6 again | 20 s |
 | 27 | Refresh | Reload | The row is back without its last answer | 20 s |
