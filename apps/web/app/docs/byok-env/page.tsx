@@ -1,8 +1,6 @@
 import Link from 'next/link';
-import { Breadcrumb } from '@/features/marketing/components/system';
 import { DocsCodeBlock } from '@/features/docs/components/DocsCodeBlock';
 import { DocsShell } from '@/features/docs/components/DocsShell';
-import { DOCS_HOME_PATH } from '@/features/docs/lib/docs-nav';
 import { docsShellNavigation } from '@/features/docs/site/docs-site';
 import { SELF_HOSTED_KEY_PROVIDERS } from '@/lib/byok-providers';
 import { BYOK_SURFACES } from '@/lib/marketing-constants';
@@ -48,9 +46,6 @@ export default function ByokEnvDocsPage() {
   return (
     <DocsShell toc={SECTIONS} navigation={docsShellNavigation()}>
       <article className="break-words">
-        <Breadcrumb
-          items={[{ label: 'Documentation', href: DOCS_HOME_PATH }, { label: 'Provider keys' }]}
-        />
         <div className="dx-head">
           <h1 className="dx-title" id="agi-docs-byok-env-title">
             Provider-key configuration
@@ -58,11 +53,10 @@ export default function ByokEnvDocsPage() {
         </div>
         <p className="dx-desc">
           Self-hosted AGI deployments read operator-managed provider keys from environment
-          variables. The CLI has a local credential flow for user-managed BYOK, and the VS Code
+          variables. The CLI has a local credential flow for your own provider keys, and the VS Code
           extension hands provider keys to that CLI runtime. {BYOK_SURFACES.availability} Hosted
-          Web, Mobile and the Desktop app do not expose BYOK key entry.
+          Web, Mobile and the Desktop app do not let you enter a provider key.
         </p>
-        <hr className="dx-rule" />
         <div className="dx-prose">
           <section>
             <SectionHeading section={QUICK_START} />
@@ -128,7 +122,7 @@ export default function ByokEnvDocsPage() {
               not accept provider keys.
             </p>
             <p>
-              <Link href="/byok">Compare supported BYOK surfaces</Link>
+              <Link href="/byok">See which apps take your own key</Link>
             </p>
           </section>
         </div>

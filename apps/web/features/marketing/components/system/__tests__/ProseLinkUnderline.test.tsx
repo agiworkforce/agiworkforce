@@ -9,8 +9,6 @@ vi.mock('@/features/marketing/components/MarketingFooter', () => ({
   MarketingFooter: () => null,
 }));
 
-import PolicyHistoryPage from '@/app/legal/archive/[policy]/page';
-
 import { PageHero } from '../../pages/surfaces/Shared';
 import { Ledger } from '../Ledger';
 import { Prose } from '../Prose';
@@ -95,17 +93,6 @@ describe('marketing links in running text', () => {
     expect(
       restingUnderline(screen.getByRole('link', { name: 'Subscribe with the Atom feed' })),
     ).toMatch(/underline/u);
-  });
-
-  it('underlines the links in a version history row at rest, where they follow the summary text', async () => {
-    render(await PolicyHistoryPage({ params: Promise.resolve({ policy: 'terms' }) }));
-
-    expect(restingUnderline(screen.getByRole('link', { name: 'Current version' }))).toMatch(
-      /underline/u,
-    );
-    for (const link of screen.getAllByRole('link', { name: 'Read this version' })) {
-      expect(restingUnderline(link)).toMatch(/underline/u);
-    }
   });
 
   it('underlines a ledger headline link that stands on its own line as well', () => {

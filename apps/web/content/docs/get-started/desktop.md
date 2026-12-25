@@ -25,5 +25,5 @@ Watch [Downloads](/download). When a release is published, the download appears 
 
 ## Related
 
-- [Installing the desktop and mobile apps](/help/install-desktop-and-mobile) in the help centre.
+- [Installing the desktop and mobile apps](/help/install-desktop-and-mobile) in the help center.
 - [Local, your own key and Cloud](/docs/data/where-work-runs).

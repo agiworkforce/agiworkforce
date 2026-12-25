@@ -127,8 +127,8 @@ const WAYS: readonly {
 export default function ProvidersPage() {
   return (
     <SitePage>
-      <section className={`s-wrap ${styles.head}`} aria-labelledby="providers-title">
-        <div className={styles.intro}>
+      <section className={`s-wrap ${styles['head']}`} aria-labelledby="providers-title">
+        <div className={styles['intro']}>
           <h1 className="s-hero" id="providers-title">
             AI providers you can bring a key for
           </h1>
@@ -136,17 +136,17 @@ export default function ProvidersPage() {
             {`These are the providers that the CLI takes a key for, and the local runtimes it can use without one. ${CLI_AVAILABILITY_NOTE}`.trimEnd()}
           </p>
           <div className="s-actions">
-            <Action href="/byok">How BYOK works</Action>
+            <Action href="/byok">How your own key works</Action>
             <Action href="/local" kind="line">
               How Local mode works
             </Action>
           </div>
         </div>
-        <div className={styles.figures} id="numbers">
+        <div className={styles['figures']} id="numbers">
           <h2 className="sr-only">The catalogue in numbers</h2>
           <dl>
             <div>
-              <dt>BYOK providers in the catalogue</dt>
+              <dt>Providers in the catalogue that take your key</dt>
               <dd>{CATALOG_SCOPES.byokProviders.value}</dd>
             </div>
             <div>
@@ -162,16 +162,16 @@ export default function ProvidersPage() {
               <dd>$0</dd>
             </div>
           </dl>
-          <p className={styles.asOf}>Catalog dated {CATALOG_AS_OF}</p>
+          <p className={styles['asOf']}>Catalog dated {CATALOG_AS_OF}</p>
         </div>
       </section>
 
       <section
-        className={`s-wrap ${styles.rosterSection}`}
+        className={`s-wrap ${styles['rosterSection']}`}
         id="roster"
         aria-labelledby="providers-roster-title"
       >
-        <div className={styles.rosterHead}>
+        <div className={styles['rosterHead']}>
           <h2 className="s-h1" id="providers-roster-title">
             Open a provider to see what its key reaches
           </h2>
@@ -194,7 +194,7 @@ export default function ProvidersPage() {
           providers={KEY_PROVIDERS}
           open={KEY_PROVIDERS[0]?.id}
         />
-        <div className={styles.runtimes}>
+        <div className={styles['runtimes']}>
           <h3 className="s-h2">Local runtimes</h3>
           <p className="s-copy">
             The CLI also talks to {CLI_LOCAL_RUNTIMES.label}. Neither carries catalogued models,
@@ -209,14 +209,14 @@ export default function ProvidersPage() {
           <h2 className="s-h1" id="providers-close-title">
             The catalog is already there.
           </h2>
-          <div className={`s-boxes ${styles.ways}`}>
+          <div className={`s-boxes ${styles['ways']}`}>
             {WAYS.map((way) => (
               <div key={way.title} className="s-box">
                 <div className="s-box-show" data-whole="" aria-hidden="true">
                   {way.scan ? (
-                    <pre className={styles.scan}>{way.scan}</pre>
+                    <pre className={styles['scan']}>{way.scan}</pre>
                   ) : (
-                    <div className={styles.keyed}>
+                    <div className={styles['keyed']}>
                       <div className="s-chips">
                         {KEY_PROVIDERS.map((provider) => (
                           <span key={provider.id} className="s-chip" data-raised="">
@@ -228,7 +228,7 @@ export default function ProvidersPage() {
                     </div>
                   )}
                 </div>
-                <ul className={styles.points} role="list">
+                <ul className={styles['points']} role="list">
                   {way.points.map((point) => (
                     <li key={point}>{point}</li>
                   ))}
@@ -255,29 +255,29 @@ export default function ProvidersPage() {
       </section>
 
       <section className="s-wrap s-chapter" id="session" aria-labelledby="providers-session-title">
-        <div className={styles.session}>
+        <div className={styles['session']}>
           <h2 className="s-h1" id="providers-session-title">
             Swapping a model is not the same as moving a session.
           </h2>
           <p className="s-lead">
             <code>/model</code> resolves the provider for the model you name.
           </p>
-          <div className={styles.cases}>
-            <div className={styles.case}>
+          <div className={styles['cases']}>
+            <div className={styles['case']}>
               <div>
-                <h3 className="s-h3">In a BYOK session</h3>
+                <h3 className="s-h3">In a session on your key</h3>
                 <p>
                   One cloud provider to another is a swap, and the thread carries on; a model on
                   another route is refused, with a message to start a new session.
                 </p>
               </div>
-              <div className={`s-coal ${styles.pane}`}>
+              <div className={`s-coal ${styles['pane']}`}>
                 <pre>
                   <code>{SWAP_SAMPLE}</code>
                 </pre>
               </div>
             </div>
-            <div className={styles.case}>
+            <div className={styles['case']}>
               <div>
                 <h3 className="s-h3">In a Local session</h3>
                 <p>
@@ -286,7 +286,7 @@ export default function ProvidersPage() {
                   page.
                 </p>
               </div>
-              <div className={`s-coal ${styles.pane}`}>
+              <div className={`s-coal ${styles['pane']}`}>
                 <pre>
                   <code>{BLOCKED_SAMPLE}</code>
                 </pre>
@@ -300,7 +300,7 @@ export default function ProvidersPage() {
       </section>
 
       <section className="s-mist" id="source" aria-labelledby="providers-source-title">
-        <div className={`s-wrap s-chapter ${styles.source}`}>
+        <div className={`s-wrap s-chapter ${styles['source']}`}>
           <div>
             <h2 className="s-h2" id="providers-source-title">
               The CLI compiles this catalog; the web app imports it.
@@ -321,8 +321,8 @@ export default function ProvidersPage() {
         id="definitions"
         aria-labelledby="providers-definitions-title"
       >
-        <div className={styles.definitions}>
-          <div className={styles.countsHead}>
+        <div className={styles['definitions']}>
+          <div className={styles['countsHead']}>
             <h2 className="s-h2" id="providers-definitions-title">
               Each count answers a different question.
             </h2>
@@ -347,7 +347,7 @@ export default function ProvidersPage() {
 
 function CatalogCounts({ rows }: { rows: readonly { label: string; value: string }[] }) {
   return (
-    <dl className={styles.counts}>
+    <dl className={styles['counts']}>
       {rows.map((row) => (
         <div key={row.label}>
           <dt>{row.label}</dt>

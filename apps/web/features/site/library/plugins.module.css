@@ -1,0 +1,454 @@
+/* The catalogue of packs: what each one holds is on its face; what cannot be installed yet is only an outline. */
+.head {
+  display: grid;
+  grid-template-columns: minmax(0, 2.1fr) minmax(0, 1fr);
+  align-items: end;
+  gap: 1.5rem clamp(2rem, 5vw, 5rem);
+  padding-block: clamp(3rem, 2rem + 4vw, 6rem) clamp(2.5rem, 4vw, 4rem);
+}
+
+[data-site] .head h1 {
+  max-inline-size: 15em;
+}
+
+.head p + div {
+  margin-block-start: 1.5rem;
+}
+
+.catalogue {
+  padding-block-end: var(--s-chapter);
+  scroll-margin-block-start: var(--s-header);
+}
+
+.catalogue > h2 {
+  margin-block-end: 1.25rem;
+}
+
+.packs {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  gap: 0.75rem;
+}
+
+.packs > li {
+  grid-column: span 4;
+}
+
+.packs > li:nth-child(5n + 1) {
+  grid-column: span 7;
+}
+
+.packs > li:nth-child(5n + 2) {
+  grid-column: span 5;
+}
+
+.packs + .packs {
+  margin-block-start: 0.75rem;
+}
+
+.packs[data-later] > li {
+  grid-column: span 4;
+}
+
+[data-site] .packs[data-later] > li {
+  background: transparent;
+  box-shadow: inset 0 0 0 1px var(--s-line-strong);
+}
+
+.pack {
+  min-block-size: 20rem;
+}
+
+.pack :global(.s-box-name)::after {
+  content: '.';
+}
+
+.top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  min-block-size: 3.5rem;
+  padding: 1rem var(--s-box-inset) 0;
+  color: var(--s-soft);
+  font-size: var(--s-t-tiny);
+  line-height: 1.5;
+}
+
+.connectors {
+  display: flex;
+  flex: none;
+  gap: 0.375rem;
+}
+
+/* The skills of a pack are written files, so they stand in it as sheets filed one behind another. */
+.face {
+  display: grid;
+  flex: 1;
+  padding: 1.25rem var(--s-box-inset) 0;
+  mask-image: linear-gradient(to bottom, #000 calc(100% - 3.5rem), transparent);
+}
+
+.face ul {
+  display: flex;
+  flex-direction: column;
+}
+
+.face li {
+  position: relative;
+  block-size: 8.5rem;
+  padding: 0.625rem 1rem;
+  border-radius: 12px 12px 0 0;
+  background: var(--s-card);
+  box-shadow:
+    0 0 0 1px var(--s-line),
+    0 -6px 16px -10px rgb(17 24 39 / 0.14);
+  color: var(--s-ink);
+  font: 520 0.75rem/1.5 var(--s-code);
+  font-variant-ligatures: none;
+  overflow-wrap: anywhere;
+}
+
+[data-theme='dark'] .face li {
+  background: var(--c-black-chip);
+}
+
+.face li:last-child {
+  flex: 1;
+  block-size: auto;
+  min-block-size: 8.5rem;
+}
+
+.face li:not(:last-child) {
+  margin-block-end: -6.125rem;
+}
+
+.face li:nth-last-child(2) {
+  margin-inline: 0.75rem;
+}
+
+.face li:nth-last-child(n + 3) {
+  margin-inline: 1.5rem;
+}
+
+.face li > p {
+  margin-block-start: 0.625rem;
+  color: var(--s-text);
+  font: 440 var(--s-t-small) / 1.55 var(--s-body);
+  overflow-wrap: normal;
+  text-wrap: pretty;
+}
+
+.model {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.6fr);
+  gap: 2rem clamp(2rem, 5vw, 5rem);
+  padding-block: 0 var(--s-chapter);
+}
+
+[data-site] .model > h2 {
+  max-inline-size: 11em;
+}
+
+.rows > li {
+  display: grid;
+  gap: 0.375rem;
+  padding-block: 1.25rem;
+  border-block-start: 1px solid var(--s-line);
+}
+
+.rows > li:last-child {
+  border-block-end: 1px solid var(--s-line);
+}
+
+.rows strong {
+  color: var(--s-ink);
+  font-weight: 580;
+  letter-spacing: -0.012em;
+}
+
+.rows span {
+  max-inline-size: 42em;
+  line-height: 1.6;
+  text-wrap: pretty;
+}
+
+.inside {
+  border-block: 1px solid var(--s-line);
+  background: var(--s-mist);
+}
+
+.inside > div {
+  display: grid;
+  gap: 2.5rem;
+  padding-block: var(--s-chapter);
+}
+
+.insideHead {
+  display: grid;
+  gap: 1rem;
+  max-inline-size: 44rem;
+}
+
+.across {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 2rem clamp(1.5rem, 3vw, 3rem);
+}
+
+.across > li {
+  display: grid;
+  align-content: start;
+  gap: 0.375rem;
+  padding-block-start: 1rem;
+  border-block-start: 1px solid var(--s-line-strong);
+  font-size: var(--s-t-small);
+  line-height: 1.6;
+}
+
+.across strong {
+  color: var(--s-ink);
+  font-size: 1rem;
+  font-weight: 580;
+}
+
+.checks {
+  display: grid;
+  gap: 2.5rem;
+  padding-block: var(--s-chapter);
+}
+
+.checks a,
+.install a {
+  color: var(--s-link);
+  font-weight: 540;
+}
+
+.checks > p {
+  color: var(--s-text);
+}
+
+.install {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.6fr);
+  gap: 1.5rem clamp(2rem, 5vw, 5rem);
+  padding-block-end: var(--s-chapter);
+}
+
+[data-site] .install > h2 {
+  max-inline-size: 10em;
+}
+
+.install p {
+  max-inline-size: 42em;
+  margin-block-end: 1.5rem;
+  line-height: 1.65;
+}
+
+/* ---- one pack, its manifest opened ---- */
+
+.packHead {
+  padding-block: clamp(2.5rem, 2rem + 3vw, 5rem) 2.5rem;
+}
+
+.packHead > h1 {
+  margin-block-end: 1.25rem;
+}
+
+.packHead > p strong {
+  color: var(--s-ink);
+  font-weight: 580;
+}
+
+.packHead :global(.s-actions) {
+  margin-block-start: 1.75rem;
+}
+
+.manifest {
+  margin-block-end: var(--s-chapter);
+  overflow: clip;
+  border-radius: var(--s-r-box);
+  background: var(--s-card);
+  box-shadow: var(--s-lift-card);
+}
+
+.manifestBar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.25rem 1.5rem;
+  padding: 0.875rem 1.75rem;
+  border-block-end: 1px solid var(--s-line);
+  color: var(--s-soft);
+  font: 460 var(--s-t-tiny) / 1.5 var(--s-code);
+  font-variant-ligatures: none;
+}
+
+.manifest > section {
+  display: grid;
+  grid-template-columns: 13rem minmax(0, 1fr);
+  gap: 1rem clamp(1.5rem, 4vw, 4rem);
+  padding: 1.75rem;
+}
+
+.manifest > section + section {
+  border-block-start: 1px solid var(--s-line);
+}
+
+.manifest h2 {
+  max-inline-size: 12em;
+  font-size: 1.0625rem;
+  font-weight: 600;
+  letter-spacing: -0.016em;
+  line-height: 1.4;
+}
+
+.manifest p {
+  max-inline-size: 42em;
+  font-size: var(--s-t-small);
+  line-height: 1.6;
+}
+
+.manifest :global(.s-chips) + p,
+.command + p,
+.record + p {
+  margin-block-start: 1rem;
+}
+
+.manifest :global(.s-chip) {
+  font-family: var(--s-code);
+  font-variant-ligatures: none;
+  font-size: 0.75rem;
+}
+
+.record {
+  display: grid;
+}
+
+.record > li {
+  display: grid;
+  grid-template-columns: 9rem minmax(0, 1fr);
+  align-items: center;
+  gap: 0.25rem 1.5rem;
+  padding-block: 0.625rem;
+  border-block-end: 1px solid var(--s-line);
+  font-size: var(--s-t-small);
+  line-height: 1.5;
+}
+
+.record > li:first-child {
+  padding-block-start: 0;
+}
+
+.record > li:last-child {
+  padding-block-end: 0;
+  border: 0;
+}
+
+.record > li > :first-child {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.625rem;
+  color: var(--s-soft);
+}
+
+.record[data-wide] > li {
+  grid-template-columns: minmax(0, 1fr) auto;
+}
+
+.record[data-wide] > li > :first-child {
+  color: var(--s-ink);
+  font-weight: 540;
+}
+
+.record > li > :last-child {
+  color: var(--s-ink);
+  overflow-wrap: anywhere;
+}
+
+.record a {
+  color: var(--s-link);
+  font-weight: 540;
+}
+
+.command {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.875rem 0.875rem 0.875rem 1.125rem;
+  border-radius: 12px;
+  background: var(--s-coal);
+  box-shadow: inset 0 0 0 1px var(--s-coal-line);
+  color: var(--s-on-coal);
+}
+
+.command code {
+  padding-block: 0.25rem;
+  font: 440 var(--s-t-tiny) / 1.6 var(--s-code);
+  font-variant-ligatures: none;
+  overflow-wrap: anywhere;
+}
+
+.command button {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 0.375rem;
+  min-block-size: 2rem;
+  padding-inline: 0.625rem;
+  border: 0;
+  border-radius: 8px;
+  background: var(--c-black-chip);
+  color: var(--s-on-coal);
+  font: 540 var(--s-t-tiny) / 1 var(--s-body);
+  cursor: pointer;
+}
+
+.command svg {
+  inline-size: 0.9375rem;
+  block-size: 0.9375rem;
+}
+
+@media (max-width: 859px) {
+  .head,
+  .model,
+  .install,
+  .across,
+  .manifest > section {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .packs > li,
+  .packs > li:nth-child(5n + 1),
+  .packs > li:nth-child(5n + 2),
+  .packs[data-later] > li {
+    grid-column: 1 / -1;
+  }
+
+  .pack {
+    min-block-size: 0;
+  }
+
+  .manifest > section,
+  .manifestBar {
+    padding-inline: 1.25rem;
+  }
+}
+
+@media (max-width: 479px) {
+  .record > li {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .command {
+    flex-direction: column;
+  }
+}
+
+@media (pointer: coarse) {
+  .command button {
+    min-block-size: 2.75rem;
+  }
+}

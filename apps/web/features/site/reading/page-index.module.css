@@ -1,0 +1,124 @@
+/* The site as a directory: a name and its address on every line. */
+.page {
+  padding-block: clamp(3rem, 2rem + 4vw, 6rem) var(--s-chapter);
+}
+
+.head {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 22rem;
+  align-items: end;
+  gap: 2rem 3rem;
+  padding-block-end: clamp(2.5rem, 4vw, 4rem);
+}
+
+.head :global(.s-lead) {
+  margin-block-start: 1rem;
+}
+
+.find {
+  display: grid;
+  gap: 0.5rem;
+}
+
+.find label {
+  color: var(--s-ink);
+  font-size: var(--s-t-small);
+  font-weight: 540;
+}
+
+[data-site] .find input {
+  border-color: transparent;
+  background: var(--s-card);
+  box-shadow: var(--s-lift-card);
+}
+
+[data-site] .find input:focus {
+  box-shadow:
+    0 0 0 2px var(--s-mark),
+    var(--s-lift-card);
+}
+
+.find p {
+  color: var(--s-soft);
+  font-size: var(--s-t-tiny);
+  font-variant-numeric: tabular-nums;
+}
+
+.index {
+  columns: 24rem 3;
+  column-gap: 3rem;
+}
+
+.index section {
+  break-inside: avoid;
+  padding-block-end: 2.75rem;
+}
+
+.index h2 {
+  break-after: avoid;
+  padding-block-end: 0.625rem;
+  font-size: 1.1875rem;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+}
+
+.index li {
+  break-inside: avoid;
+  border-block-start: 1px solid var(--s-line);
+  transition: opacity var(--s-move) linear;
+}
+
+.index a {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: baseline;
+  gap: 0.125rem 1rem;
+  padding-block: 0.4375rem;
+  color: var(--s-ink);
+  font-size: var(--s-t-small);
+  line-height: 1.45;
+  text-decoration: none;
+}
+
+.index code {
+  max-inline-size: 13rem;
+  overflow: hidden;
+  color: var(--s-soft);
+  font: 400 0.75rem/1.5 var(--s-code);
+  font-variant-ligatures: none;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.index[data-marking] li:not([data-match]) {
+  opacity: 0.32;
+}
+
+.index[data-marking] li[data-match] a {
+  font-weight: 600;
+}
+
+@media (hover: hover) {
+  .index a:hover > span {
+    color: var(--s-link);
+  }
+}
+
+@media (max-width: 859px) {
+  .head {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (pointer: coarse) {
+  .index a {
+    align-items: center;
+    min-block-size: 2.75rem;
+  }
+}
+
+@media (max-width: 479px) {
+  .index code {
+    max-inline-size: 9rem;
+  }
+}

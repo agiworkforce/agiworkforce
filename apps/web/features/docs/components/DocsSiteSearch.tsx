@@ -3,8 +3,7 @@
 import { useEffect, useId, useMemo, useState } from 'react';
 import { Spinner } from '@agiworkforce/ui';
 
-import { Prose, Stack } from '@/features/marketing/components/system';
-import { LinkGrid } from '@/features/marketing/components/pages/features/Shared';
+import { SearchDesk } from '@/features/site/reading/SearchDesk';
 
 import { DOCS_SEARCH_INDEX_PATH } from '../site/docs-paths';
 import { rankDocsSearch, type DocsSearchEntry } from '../site/docs-search';
@@ -48,55 +47,39 @@ export function DocsSiteSearch() {
   const searching = text.length >= MIN_QUERY_LENGTH;
 
   return (
-    <Stack gap="loose" className="agi-ds-full agi-ds-measure-search">
-      <div className="agi-ds-field agi-ds-full">
-        <label className="agi-ds-field-label" htmlFor={inputId}>
-          Search the documentation
-        </label>
-        <input
-          id={inputId}
-          className="agi-ds-input"
-          type="search"
-          autoComplete="off"
-          spellCheck={false}
-          placeholder="Search guides and the API reference"
-          value={query}
-          onChange={(event) => setQuery(event.target.value)}
-          aria-describedby={statusId}
-        />
-      </div>
-
-      <div id={statusId} role="status" aria-live="polite">
-        {searching && index.kind === 'loading' ? (
-          <span className="agi-ds-field-label" style={{ display: 'inline-flex', gap: '0.5rem' }}>
-            <Spinner size="sm" aria-hidden="true" />
-            Loading search
-          </span>
-        ) : null}
-        {searching && index.kind === 'ready' ? (
-          <Prose size="sm">
-            {results.length === 0
-              ? 'No page covers that yet. The help centre answers account and billing questions.'
+    <SearchDesk
+      id={inputId}
+      statusId={statusId}
+      label="Search the documentation"
+      placeholder="Search guides and the API reference"
+      value={query}
+      onChange={setQuery}
+      status={
+        <>
+          {searching && index.kind === 'loading' ? (
+            <span className="dx-search-loading">
+              <Spinner size="sm" aria-hidden="true" />
+              Loading search
+            </span>
+          ) : null}
+          {searching && index.kind === 'ready'
+            ? results.length === 0
+              ? 'No page covers that yet. The help center answers account and billing questions.'
               : results.length === 1
                 ? '1 section matches.'
-                : `${results.length} sections match.`}
-          </Prose>
-        ) : null}
-        {index.kind === 'error' ? (
-          <Prose size="sm">Search is not loading right now. The links below still work.</Prose>
-        ) : null}
-      </div>
-
-      {results.length > 0 ? (
-        <LinkGrid
-          items={results.map((result) => ({
-            meta: result.section,
-            title: result.heading ? `${result.title}: ${result.heading}` : result.title,
-            href: result.href,
-            body: result.snippet,
-          }))}
-        />
-      ) : null}
-    </Stack>
+                : `${results.length} sections match.`
+            : null}
+          {index.kind === 'error'
+            ? 'Search is not loading right now. The links below still work.'
+            : null}
+        </>
+      }
+      items={results.map((result) => ({
+        section: result.section,
+        title: result.heading ? `${result.title}: ${result.heading}` : result.title,
+        href: result.href,
+        snippet: result.snippet,
+      }))}
+    />
   );
 }

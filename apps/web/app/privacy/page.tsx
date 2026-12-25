@@ -1,20 +1,6 @@
 import { buildMetadata } from '@/lib/seo/metadata';
 import { PageLink } from '@shared/components/layout/EmbeddedPage';
 import { ACCOUNT_MINIMUM_AGE } from '@agiworkforce/types';
-import { Header } from '@shared/components/layout/Header';
-import { MarketingFooter } from '@/features/marketing/components/MarketingFooter';
-import { PolicyContents } from '@shared/components/legal/PolicyContents';
-import { PageHero } from '@/features/marketing/components/pages/surfaces/Shared';
-import { NoteList } from '@/features/marketing/components/pages/company/Shared';
-import {
-  Container,
-  Ledger,
-  Prose,
-  Section,
-  Stack,
-  type LedgerRow,
-} from '@/features/marketing/components/system';
-import { LegalTable } from '@/features/marketing/components/system/LegalTable';
 import {
   CONTACT_EMAIL,
   CANONICAL_POLICY_ROUTES,
@@ -37,6 +23,20 @@ import {
   PRODUCT_ANALYTICS_RETENTION_KEY,
   settingDefinition,
 } from '@/features/admin/lib/settings-definitions';
+import {
+  BasisTable,
+  Clause,
+  ClauseTitle,
+  Inset,
+  Notes,
+  Paper,
+  PaperBody,
+  PaperHead,
+  type LedgerRow,
+  Terms,
+  DocAction,
+  DocActions,
+} from '@/features/site/reading/Paper';
 
 const STATUTORY_RECORD_RETENTION_YEARS = Math.round(STATUTORY_RECORD_RETENTION_DAYS / 365.25);
 const METERING_EVIDENCE_RETENTION_YEARS = Math.round(METERING_EVIDENCE_RETENTION_DAYS / 365.25);
@@ -115,10 +115,7 @@ const DEFINITIONS_LEDGER: readonly LedgerRow[] = [
     value: (
       <>
         A third party we or our processor engage to help process personal data, listed at{' '}
-        <PageLink href="/subprocessors" className="agi-ds-link">
-          /subprocessors
-        </PageLink>
-        .
+        <PageLink href="/subprocessors">/subprocessors</PageLink>.
       </>
     ),
   },
@@ -131,10 +128,7 @@ const MODE_LEDGER: readonly LedgerRow[] = [
       <>
         <strong>Where your prompts go:</strong> from the CLI to Ollama or LM Studio on loopback.
         Nothing is transmitted to us and nothing is silently routed to BYOK or Cloud. The{' '}
-        <PageLink href="/download" className="agi-ds-link">
-          download page
-        </PageLink>{' '}
-        shows which CLI releases are published.
+        <PageLink href="/download">download page</PageLink> shows which CLI releases are published.
         <br />
         <strong>What we hold:</strong> nothing about the local model request. Desktop chat and the
         web app use Cloud; a Desktop local coding session runs the CLI and can use a model that
@@ -175,11 +169,7 @@ const MODE_LEDGER: readonly LedgerRow[] = [
         <br />
         <strong>What we hold:</strong> conversations, files, projects, memories, schedules and
         settings, so they sync across your devices. This is the only mode where we act as your
-        processor. See the{' '}
-        <PageLink href="/dpa" className="agi-ds-link">
-          DPA
-        </PageLink>
-        .
+        processor. See the <PageLink href="/dpa">DPA</PageLink>.
       </>
     ),
   },
@@ -273,11 +263,8 @@ const COLLECT_LEDGER: readonly LedgerRow[] = [
         conversation content and follows the conversation rows above. There is no voiceprint,
         speaker identification or other biometric identifier anywhere in this product, and nothing
         here infers who is speaking. What OpenAI does with audio it receives is its own published
-        practice, named on{' '}
-        <PageLink href="/subprocessors" className="agi-ds-link">
-          /subprocessors
-        </PageLink>
-        , not a promise we can make for it.
+        practice, named on <PageLink href="/subprocessors">/subprocessors</PageLink>, not a promise
+        we can make for it.
       </>
     ),
   },
@@ -296,17 +283,12 @@ const COLLECT_LEDGER: readonly LedgerRow[] = [
         sends your query to Perplexity. A sandbox run sends E2B the code and the files it works on
         and, for a script that reads from your connected apps, what those reads return; this happens
         only where sandbox execution is switched on. Both are named on{' '}
-        <PageLink href="/subprocessors" className="agi-ds-link">
-          /subprocessors
-        </PageLink>
-        . Tool calls follow the conversation&rsquo;s retention in section 05. The web app cannot
-        watch your screen or your other tabs on its own. Browser control and computer use belong to
-        the Chrome extension; what it captures, including screenshots of the tab that cannot be
-        redacted, is set out on{' '}
-        <PageLink href={CANONICAL_POLICY_ROUTES.agentPermissions} className="agi-ds-link">
-          /agent-permissions
-        </PageLink>
-        . When you attach a page in the Chrome extension, or run a page command on it, the extension
+        <PageLink href="/subprocessors">/subprocessors</PageLink>. Tool calls follow the
+        conversation&rsquo;s retention in section 05. The web app cannot watch your screen or your
+        other tabs on its own. Browser control and computer use belong to the Chrome extension; what
+        it captures, including screenshots of the tab that cannot be redacted, is set out on{' '}
+        <PageLink href={CANONICAL_POLICY_ROUTES.agentPermissions}>/agent-permissions</PageLink>.
+        When you attach a page in the Chrome extension, or run a page command on it, the extension
         sends up to 30,000 characters taken from that page: its visible text and what is currently
         in its visible form fields, such as a name, an address or a message you have typed but not
         sent. Fields it recognizes as password, payment card, one-time code, PIN or Social Security
@@ -323,17 +305,11 @@ const COLLECT_LEDGER: readonly LedgerRow[] = [
         website it acted on, but not the page. The use of information the Chrome extension receives,
         including page text, form field contents, addresses and screenshots of the tabs you choose,
         will adhere to the{' '}
-        <a
-          href="https://developer.chrome.com/docs/webstore/program-policies/policies"
-          className="agi-ds-link"
-        >
+        <a href="https://developer.chrome.com/docs/webstore/program-policies/policies">
           Chrome Web Store User Data Policy
         </a>
         , including the{' '}
-        <a
-          href="https://developer.chrome.com/docs/webstore/program-policies/limited-use"
-          className="agi-ds-link"
-        >
+        <a href="https://developer.chrome.com/docs/webstore/program-policies/limited-use">
           Limited Use requirements
         </a>
         . It is used only to do the task you asked for, is never sold, and is never used for
@@ -511,10 +487,7 @@ const NOT_COLLECTED: readonly { title: string; body: React.ReactNode }[] = [
         Cloud, we send prompts and attached content to the provider serving the model you select and
         receive its response; on the Free plan’s default model that provider is chosen by AGI, as
         section 01 sets out. Some models are reached through OpenRouter or through an inference
-        gateway instead of directly, and{' '}
-        <PageLink href="/subprocessors" className="agi-ds-link">
-          /subprocessors
-        </PageLink>{' '}
+        gateway instead of directly, and <PageLink href="/subprocessors">/subprocessors</PageLink>{' '}
         names each of those and the condition under which it carries a request. Those third parties
         handle that content under their applicable terms and data-use policies; this statement about
         AGI-owned models is not a promise on their behalf. In BYOK mode, provider handling is
@@ -697,11 +670,9 @@ const BASIS_LEDGER: readonly LedgerRow[] = [
         you first accept the terms on the screen shown after signing in, if no decision is on record
         for this purpose. The log-in or sign-up screen does not ask. You can also choose in
         Settings, Privacy, or withdraw on the{' '}
-        <PageLink href={CANONICAL_POLICY_ROUTES.dataRights} className="agi-ds-link">
-          data rights page
-        </PageLink>
-        . Your decision is recorded against the revision of the privacy notice you were shown. No
-        marketing email is sent by the product yet.
+        <PageLink href={CANONICAL_POLICY_ROUTES.dataRights}>data rights page</PageLink>. Your
+        decision is recorded against the revision of the privacy notice you were shown. No marketing
+        email is sent by the product yet.
       </>
     ),
   },
@@ -866,10 +837,7 @@ const RETENTION_LEDGER: readonly LedgerRow[] = [
         cannot be deleted, the record is kept and the next run tries again. A new rating on a reply
         replaces your earlier rating on that reply. Feedback sent without signing in is not tied to
         an account, so account deletion does not reach it. Ask at{' '}
-        <PageLink href="/privacy/requests" className="agi-ds-link">
-          /privacy/requests
-        </PageLink>{' '}
-        and we will remove it.
+        <PageLink href="/privacy/requests">/privacy/requests</PageLink> and we will remove it.
       </>
     ),
   },
@@ -975,11 +943,8 @@ const SURVIVORS_LEDGER: readonly LedgerRow[] = [
           not reachable by account deletion
         </strong>
         , because there is no account to delete. Nothing ages those out automatically either. Use
-        the request form at{' '}
-        <PageLink href="/privacy/requests" className="agi-ds-link">
-          /privacy/requests
-        </PageLink>{' '}
-        and we will remove them.
+        the request form at <PageLink href="/privacy/requests">/privacy/requests</PageLink> and we
+        will remove them.
       </>
     ),
   },
@@ -1000,13 +965,10 @@ const CONTROLS_LEDGER: readonly LedgerRow[] = [
     label: 'Withdraw a consent',
     value: (
       <>
-        <PageLink href="/privacy/requests" className="agi-ds-link">
-          /privacy/requests
-        </PageLink>
-        . For consent held against your account: per purpose, one click, immediate. Consent you gave
-        without an account, as on an early-access form, is withdrawn by a request on the form on
-        that page. Withdrawing an optional purpose never costs you access to anything you did not
-        withdraw.
+        <PageLink href="/privacy/requests">/privacy/requests</PageLink>. For consent held against
+        your account: per purpose, one click, immediate. Consent you gave without an account, as on
+        an early-access form, is withdrawn by a request on the form on that page. Withdrawing an
+        optional purpose never costs you access to anything you did not withdraw.
       </>
     ),
   },
@@ -1014,11 +976,8 @@ const CONTROLS_LEDGER: readonly LedgerRow[] = [
     label: 'Turn analytics off',
     value: (
       <>
-        The cookie preferences dialog, reachable from{' '}
-        <PageLink href="/cookies" className="agi-ds-link">
-          /cookies
-        </PageLink>
-        . It is already off until you turn it on; this is how you change your mind.
+        The cookie preferences dialog, reachable from <PageLink href="/cookies">/cookies</PageLink>.
+        It is already off until you turn it on; this is how you change your mind.
       </>
     ),
   },
@@ -1052,12 +1011,10 @@ const CONTROLS_LEDGER: readonly LedgerRow[] = [
       <>
         In the CLI, Local keeps the conversation on your machine and sends us nothing; BYOK goes
         straight to your provider on your key. The{' '}
-        <PageLink href="/download" className="agi-ds-link">
-          download page
-        </PageLink>{' '}
-        shows which CLI releases are published. The VS Code extension uses the local CLI for Local
-        and BYOK sessions. Web and Desktop chat use Cloud; Desktop local coding sessions run the CLI
-        and can use a local model or your own provider key.
+        <PageLink href="/download">download page</PageLink> shows which CLI releases are published.
+        The VS Code extension uses the local CLI for Local and BYOK sessions. Web and Desktop chat
+        use Cloud; Desktop local coding sessions run the CLI and can use a local model or your own
+        provider key.
       </>
     ),
   },
@@ -1101,10 +1058,7 @@ const GOOGLE_DATA_LEDGER: readonly LedgerRow[] = [
         The tokens that connect your account are encrypted at rest with AES-256-GCM. When you
         disconnect or delete your account, we ask Google to revoke them and erase our copy. You can
         also remove AGI at{' '}
-        <a href="https://myaccount.google.com/permissions" className="agi-ds-link">
-          myaccount.google.com/permissions
-        </a>
-        .
+        <a href="https://myaccount.google.com/permissions">myaccount.google.com/permissions</a>.
       </>
     ),
   },
@@ -1117,730 +1071,525 @@ const GOOGLE_DATA_LEDGER: readonly LedgerRow[] = [
 
 export default function PrivacyPage() {
   return (
-    <div data-design="agi" className="agi-ds-page">
-      <Header />
-      <main id="main-content">
-        <PageHero
-          id="agi-privacy-title"
-          eyebrow="Legal"
-          title="Privacy policy."
-          lede={
-            <>
-              What we collect, what we do not, and how that changes depending on which mode you run.{' '}
-              <strong>
-                AGI does not use customer conversation content to train AGI-owned models. We do not
-                sell your data. Website users can use Cloud. On the Free plan, AGI chooses the
-                default model and you may pick another model the plan includes, within a usage
-                allowance. Paid plans are opening in stages, so an upgrade needs an access code or a
-                place on the upgrade waitlist. The CLI supports Local and BYOK, including sessions
-                started in VS Code. Managed cloud is open by default, not invite-only.
-              </strong>{' '}
-              Last updated: {POLICY_LAST_UPDATED.privacy}. Cloud is in public alpha.{' '}
-              <PolicyVersionsLink policy="privacy" />
-            </>
-          }
-          ctas={[]}
-        />
+    <Paper>
+      <PaperHead
+        id="agi-privacy-title"
+        eyebrow="Legal"
+        title="Privacy policy."
+        lede={
+          <>
+            What we collect, what we do not, and how that changes depending on which mode you run.{' '}
+            <strong>
+              AGI does not use customer conversation content to train AGI-owned models. We do not
+              sell your data. Website users can use Cloud. On the Free plan, AGI chooses the default
+              model and you may pick another model the plan includes, within a usage allowance. Paid
+              plans are opening in stages, so an upgrade needs an access code or a place on the
+              upgrade waitlist. The CLI supports Local and BYOK, including sessions started in VS
+              Code. Managed cloud is open by default, not invite-only.
+            </strong>{' '}
+            Last updated: {POLICY_LAST_UPDATED.privacy}. Cloud is in public alpha.{' '}
+            <PolicyVersionsLink policy="privacy" />
+          </>
+        }
+      />
 
-        <Container>
-          <div className="agi-ds-sticky-scene">
-            <div className="agi-ds-sticky-pane">
-              <PolicyContents
-                sections={SECTIONS}
-                intro="Start with section 00: which mode you run changes almost every answer below it."
-              />
-            </div>
-            <div className="agi-ds-sticky-flow">
-              <Section
-                id="s-definitions"
-                labelledBy="agi-privacy-definitions-title"
-                rule
-                ground="2"
-              >
-                <Stack gap="loose">
-                  <h2 className="agi-ds-h2" id="agi-privacy-definitions-title">
-                    Definitions
-                  </h2>
-                  <Ledger caption="Definitions" rows={DEFINITIONS_LEDGER} />
-                </Stack>
-              </Section>
+      <PaperBody
+        sections={SECTIONS}
+        intro="Start with section 00: which mode you run changes almost every answer below it."
+      >
+        <Clause id="s-definitions" labelledBy="agi-privacy-definitions-title">
+          <ClauseTitle id="agi-privacy-definitions-title">Definitions</ClauseTitle>
+          <Terms caption="Definitions" rows={DEFINITIONS_LEDGER} />
+        </Clause>
 
-              <Section id="s-00" labelledBy="agi-privacy-s00-title" rule>
-                <Stack gap="loose">
-                  <div>
-                    <h2 className="agi-ds-h2" id="agi-privacy-s00-title">
-                      00 · The mode decides the answer
-                    </h2>
-                    <Prose>
-                      Most privacy policies have one answer. This product has three, because Local,
-                      BYOK and Cloud are separate trust boundaries and your data goes to genuinely
-                      different places in each. Read this table first; the rest of the page is
-                      detail.
-                    </Prose>
-                  </div>
-                  <Ledger caption="Mode and where your data goes" rows={MODE_LEDGER} />
-                </Stack>
-              </Section>
+        <Clause id="s-00" labelledBy="agi-privacy-s00-title">
+          <ClauseTitle id="agi-privacy-s00-title">00 · The mode decides the answer</ClauseTitle>
+          <p>
+            Most privacy policies have one answer. This product has three, because Local, BYOK and
+            Cloud are separate trust boundaries and your data goes to genuinely different places in
+            each. Read this table first; the rest of the page is detail.
+          </p>
 
-              <Section id="s-01" labelledBy="agi-privacy-s01-title" rule ground="2">
-                <Stack gap="loose">
-                  <h2 className="agi-ds-h2" id="agi-privacy-s01-title">
-                    01 · What we collect
-                  </h2>
-                  <Ledger caption="What we collect" rows={COLLECT_LEDGER} />
-                  <Prose size="sm">
-                    <strong>Why this table grew.</strong> A review compared it against every write
-                    path in the product and found the six categories above missing: the things you
-                    send us on purpose (feedback with its diagnostic logs, content reports and
-                    support transcripts), search history and memories, profile fields, the
-                    early-access list, device tokens and download records, and directory-provisioned
-                    identities. All of it was already being collected; this page had not kept up. If
-                    you add a collection point and do not add a row here, that is the defect this
-                    paragraph exists to prevent.
-                  </Prose>
-                  <Prose size="sm">
-                    <strong>Hosted AI providers we may route requests to (Cloud):</strong>{' '}
-                    Anthropic, OpenAI, Google and xAI directly. Qwen models go through OpenRouter to
-                    Alibaba Cloud, and DeepSeek, Moonshot and Zhipu models go through OpenRouter, to
-                    hosts named on /subprocessors. Cloud sends nothing to those three
-                    developers&rsquo; own services today, because their operators are in a country
-                    on our exclusion list. MiniMax models receive nothing from Cloud and are
-                    reachable only with your own key. Which one depends on the model you select,
-                    with one exception.{' '}
-                    <strong>On the Free plan, a chat on the default model goes to OpenAI</strong>. A
-                    Free account may also pick a model from Anthropic or Qwen. A chat on the
-                    Anthropic model goes to Anthropic, and a chat on the Qwen model goes through
-                    OpenRouter to Alibaba Cloud, which processes it in its US East region. Cloud
-                    sends nothing to Alibaba Cloud Model Studio&rsquo;s own service today, so no
-                    model on the free models list is served while that route is held under review.
-                    The reply shows the model that answered. Alibaba&rsquo;s published privacy
-                    notice says it never uses your data for model training; we rely on that
-                    statement and cannot verify it.{' '}
-                    <strong>
-                      OpenRouter carries a Cloud request only on a route that names the hosts
-                      allowed to serve it
-                    </strong>
-                    . For some OpenAI, Anthropic and Google models it is a failover route held to
-                    the developer&rsquo;s own service. Seedance video generation is the one
-                    exception, and goes through OpenRouter with no named host. The full current list
-                    with regions is at{' '}
-                    <PageLink href="/subprocessors" className="agi-ds-link">
-                      /subprocessors
-                    </PageLink>
-                    . BYOK routes from your client directly to the provider; Local contacts none of
-                    them.
-                  </Prose>
-                  <div className="agi-ds-card p-6">
-                    <Stack gap="tight">
-                      <h3 className="agi-ds-h3">
-                        If you never opened an account and your data is in here anyway
-                      </h3>
-                      <Prose size="sm">
-                        The rest of this notice is written to the person holding the account. This
-                        part is written to everyone else. Text typed or pasted into a chat, files
-                        uploaded to it, and whatever a connector fetches when an account holder
-                        points the agent at a mailbox, calendar, drive or CRM routinely carries
-                        personal data about people who never signed up: a colleague on the thread, a
-                        guest on the invite, a name in the spreadsheet. So do the identities an
-                        employer&rsquo;s directory provisions for people who may never sign in. We
-                        do not ask those people for anything and we do not contact them; nothing in
-                        the product does.
-                      </Prose>
-                      <Prose size="sm">
-                        <strong>What happens to it.</strong> It is kept as part of the record it
-                        arrived in and gets that record&rsquo;s treatment: the storage described in
-                        the table above and the clock in section 05, nothing separate. In Local it
-                        never reaches us. In BYOK it goes from the account holder&rsquo;s client to
-                        their provider, not to us.
-                      </Prose>
-                      <Prose size="sm">
-                        <strong>On what basis.</strong> In Cloud we hold it as the account
-                        holder&rsquo;s processor and act on their instruction under the{' '}
-                        <PageLink href="/dpa" className="agi-ds-link">
-                          DPA
-                        </PageLink>
-                        ; they are the controller, and bringing your data in was their decision, not
-                        ours. Our own processing rests on our contract with them rather than on any
-                        consent from you, and the{' '}
-                        <PageLink href="/terms" className="agi-ds-link">
-                          terms
-                        </PageLink>{' '}
-                        make them confirm they were entitled to give it to us, including having
-                        given any notice or obtained any consent your law required first. That duty
-                        is theirs and we cannot discharge it for them.
-                      </Prose>
-                      <Prose size="sm">
-                        <strong>What you can do about it.</strong> File an access, correction,
-                        erasure or grievance request at{' '}
-                        <PageLink href="/privacy/requests" className="agi-ds-link">
-                          /privacy/requests
-                        </PageLink>{' '}
-                        without signing in: the form asks for a contact address, not an account. Two
-                        limits, said here rather than discovered later: we can only act on a record
-                        we can locate, so the request needs enough detail to find it; and where the
-                        data sits inside a customer&rsquo;s account we hold it on that
-                        customer&rsquo;s instruction, so we will usually have to route your request
-                        to them rather than act on it ourselves.
-                      </Prose>
-                    </Stack>
-                  </div>
-                </Stack>
-              </Section>
+          <Terms caption="Mode and where your data goes" rows={MODE_LEDGER} />
+        </Clause>
 
-              <Section id="s-02" labelledBy="agi-privacy-s02-title" rule>
-                <Stack gap="loose">
-                  <h2 className="agi-ds-h2" id="agi-privacy-s02-title">
-                    02 · What we do not collect
-                  </h2>
-                  <NoteList items={NOT_COLLECTED} />
-                </Stack>
-              </Section>
+        <Clause id="s-01" labelledBy="agi-privacy-s01-title">
+          <ClauseTitle id="agi-privacy-s01-title">01 · What we collect</ClauseTitle>
+          <Terms caption="What we collect" rows={COLLECT_LEDGER} />
+          <p className="s-small">
+            <strong>Why this table grew.</strong> A review compared it against every write path in
+            the product and found the six categories above missing: the things you send us on
+            purpose (feedback with its diagnostic logs, content reports and support transcripts),
+            search history and memories, profile fields, the early-access list, device tokens and
+            download records, and directory-provisioned identities. All of it was already being
+            collected; this page had not kept up. If you add a collection point and do not add a row
+            here, that is the defect this paragraph exists to prevent.
+          </p>
+          <p className="s-small">
+            <strong>Hosted AI providers we may route requests to (Cloud):</strong> Anthropic,
+            OpenAI, Google and xAI directly. Qwen models go through OpenRouter to Alibaba Cloud, and
+            DeepSeek, Moonshot and Zhipu models go through OpenRouter, to hosts named on
+            /subprocessors. Cloud sends nothing to those three developers&rsquo; own services today,
+            because their operators are in a country on our exclusion list. MiniMax models receive
+            nothing from Cloud and are reachable only with your own key. Which one depends on the
+            model you select, with one exception.{' '}
+            <strong>On the Free plan, a chat on the default model goes to OpenAI</strong>. A Free
+            account may also pick a model from Anthropic or Qwen. A chat on the Anthropic model goes
+            to Anthropic, and a chat on the Qwen model goes through OpenRouter to Alibaba Cloud,
+            which processes it in its US East region. Cloud sends nothing to Alibaba Cloud Model
+            Studio&rsquo;s own service today, so no model on the free models list is served while
+            that route is held under review. The reply shows the model that answered.
+            Alibaba&rsquo;s published privacy notice says it never uses your data for model
+            training; we rely on that statement and cannot verify it.{' '}
+            <strong>
+              OpenRouter carries a Cloud request only on a route that names the hosts allowed to
+              serve it
+            </strong>
+            . For some OpenAI, Anthropic and Google models it is a failover route held to the
+            developer&rsquo;s own service. Seedance video generation is the one exception, and goes
+            through OpenRouter with no named host. The full current list with regions is at{' '}
+            <PageLink href="/subprocessors">/subprocessors</PageLink>. BYOK routes from your client
+            directly to the provider; Local contacts none of them.
+          </p>
+          <Inset>
+            <h3>If you never opened an account and your data is in here anyway</h3>
+            <p className="s-small">
+              The rest of this notice is written to the person holding the account. This part is
+              written to everyone else. Text typed or pasted into a chat, files uploaded to it, and
+              whatever a connector fetches when an account holder points the agent at a mailbox,
+              calendar, drive or CRM routinely carries personal data about people who never signed
+              up: a colleague on the thread, a guest on the invite, a name in the spreadsheet. So do
+              the identities an employer&rsquo;s directory provisions for people who may never sign
+              in. We do not ask those people for anything and we do not contact them; nothing in the
+              product does.
+            </p>
+            <p className="s-small">
+              <strong>What happens to it.</strong> It is kept as part of the record it arrived in
+              and gets that record&rsquo;s treatment: the storage described in the table above and
+              the clock in section 05, nothing separate. In Local it never reaches us. In BYOK it
+              goes from the account holder&rsquo;s client to their provider, not to us.
+            </p>
+            <p className="s-small">
+              <strong>On what basis.</strong> In Cloud we hold it as the account holder&rsquo;s
+              processor and act on their instruction under the <PageLink href="/dpa">DPA</PageLink>;
+              they are the controller, and bringing your data in was their decision, not ours. Our
+              own processing rests on our contract with them rather than on any consent from you,
+              and the <PageLink href="/terms">terms</PageLink> make them confirm they were entitled
+              to give it to us, including having given any notice or obtained any consent your law
+              required first. That duty is theirs and we cannot discharge it for them.
+            </p>
+            <p className="s-small">
+              <strong>What you can do about it.</strong> File an access, correction, erasure or
+              grievance request at <PageLink href="/privacy/requests">/privacy/requests</PageLink>{' '}
+              without signing in: the form asks for a contact address, not an account. Two limits,
+              said here rather than discovered later: we can only act on a record we can locate, so
+              the request needs enough detail to find it; and where the data sits inside a
+              customer&rsquo;s account we hold it on that customer&rsquo;s instruction, so we will
+              usually have to route your request to them rather than act on it ourselves.
+            </p>
+          </Inset>
+        </Clause>
 
-              <Section id="s-03" labelledBy="agi-privacy-s03-title" rule ground="2">
-                <Stack gap="loose">
-                  <h2 className="agi-ds-h2" id="agi-privacy-s03-title">
-                    03 · How we use it, and on what basis
-                  </h2>
-                  <Prose>
-                    One row per purpose, rather than a sentence listing four bases and leaving you
-                    to work out which applies to what. Where a row says{' '}
-                    <em>legitimate interests</em>, it also says why we think ours do not override
-                    yours. That balancing test is the part a bare list omits.
-                  </Prose>
-                  <LegalTable
-                    caption="How we use it, and on what basis"
-                    purposeHeading="Purpose"
-                    basisHeading="Legal basis"
-                    rows={BASIS_LEDGER}
-                  />
-                  <Prose size="sm">
-                    <strong>India works differently and has its own page.</strong> Under the Digital
-                    Personal Data Protection Act, 2023 consent is the default ground rather than one
-                    of several, so the analysis is not the same as the table above. It is at{' '}
-                    <PageLink href="/privacy/india" className="agi-ds-link">
-                      /privacy/india
-                    </PageLink>
-                    , and it governs for data principals in India where the two differ.
-                  </Prose>
-                </Stack>
-              </Section>
+        <Clause id="s-02" labelledBy="agi-privacy-s02-title">
+          <ClauseTitle id="agi-privacy-s02-title">02 · What we do not collect</ClauseTitle>
+          <Notes items={NOT_COLLECTED} />
+        </Clause>
 
-              <Section id="s-04" labelledBy="agi-privacy-s04-title" rule>
-                <Stack gap="loose">
-                  <h2 className="agi-ds-h2" id="agi-privacy-s04-title">
-                    04 · Sharing
-                  </h2>
-                  <Prose>
-                    We share data only with the subprocessors listed at{' '}
-                    <PageLink href="/subprocessors" className="agi-ds-link">
-                      /subprocessors
-                    </PageLink>
-                    , and only as necessary to run the service. We do not sell data. We may disclose
-                    data if compelled by valid legal process; we narrow such disclosures to the
-                    minimum required. If AGI is involved in a merger or sale of assets, personal
-                    data may transfer as part of it, and this policy continues to apply until the
-                    acquirer publishes its own.
-                  </Prose>
-                  <Prose>
-                    <strong>Government requests.</strong> What legal process we require, when we
-                    tell the account holder, and where a request must be sent are on the{' '}
-                    <PageLink
-                      href={CANONICAL_POLICY_ROUTES.governmentRequests}
-                      className="agi-ds-link"
-                    >
-                      government requests page
-                    </PageLink>
-                    .
-                  </Prose>
-                  <Prose>
-                    <strong>Links you share yourself.</strong> A share link to a conversation, or a
-                    published artifact, is public by design: anyone who has the link can open it
-                    without signing in, unless you limited it to your workspace. A conversation link
-                    lasts 1, 7 or 30 days, as you choose, and you can revoke it sooner. A published
-                    artifact stays up until you unpublish it. Before a conversation is shared,
-                    secrets we can recognise are removed from the copy, and the shared page shows an
-                    attached file by name only. Both kinds of page tell search engines not to index
-                    them and not to follow their links. That is a request a search engine can
-                    ignore, and it does not stop a person who has the link from copying or reposting
-                    what it shows. Do not share anything you would not publish.
-                  </Prose>
-                </Stack>
-              </Section>
+        <Clause id="s-03" labelledBy="agi-privacy-s03-title">
+          <ClauseTitle id="agi-privacy-s03-title">
+            03 · How we use it, and on what basis
+          </ClauseTitle>
+          <p>
+            One row per purpose, rather than a sentence listing four bases and leaving you to work
+            out which applies to what. Where a row says <em>legitimate interests</em>, it also says
+            why we think ours do not override yours. That balancing test is the part a bare list
+            omits.
+          </p>
+          <BasisTable
+            caption="How we use it, and on what basis"
+            purposeHeading="Purpose"
+            basisHeading="Legal basis"
+            rows={BASIS_LEDGER}
+          />
+          <p className="s-small">
+            <strong>India works differently and has its own page.</strong> Under the Digital
+            Personal Data Protection Act, 2023 consent is the default ground rather than one of
+            several, so the analysis is not the same as the table above. It is at{' '}
+            <PageLink href="/privacy/india">/privacy/india</PageLink>, and it governs for data
+            principals in India where the two differ.
+          </p>
+        </Clause>
 
-              <Section id="s-people" labelledBy="agi-privacy-people-title" rule ground="2">
-                <Stack gap="loose">
-                  <h2 className="agi-ds-h2" id="agi-privacy-people-title">
-                    Who at AGI can see your content
-                  </h2>
-                  <Prose>
-                    In Cloud we store your conversations and files. Access to your content by people
-                    at AGI is limited to those who need it to operate or support the service, and to
-                    the cases in the table below. The text filter described in the{' '}
-                    <PageLink href={CANONICAL_POLICY_ROUTES.acceptableUse} className="agi-ds-link">
-                      acceptable use policy
-                    </PageLink>{' '}
-                    is automatic. When it refuses or flags a request, it logs the rule that matched
-                    and a one-way fingerprint of the text, not the text. Suspending or banning an
-                    account is done by a person, not by an automatic check.
-                  </Prose>
-                  <Ledger
-                    caption="When a person at AGI sees content"
-                    rows={[
-                      {
-                        label: 'What you ask us to look into',
-                        value:
-                          'Feedback and any screenshot or log you attach to it, your support conversations (including those with the support assistant), a support ticket, a chat you escalate to a person in support, and a privacy request. Staff read these to answer you, to step into a support conversation the assistant cannot resolve, and to check and improve support answers.',
-                      },
-                      {
-                        label: 'Abuse and safety reports',
-                        value:
-                          'A report someone files, with the excerpt they chose, and the shared conversation or published artifact it is about. Staff look published material up by the public link anyone already holds.',
-                      },
-                      {
-                        label: 'Workspace content, for support',
-                        value: (
-                          <>
-                            Only under a support access grant that names the workspace, what may be
-                            read, a ticket and a reason, and that expires within eight hours. The
-                            grant and every read under it are written to a log the workspace can
-                            read. The full mechanism, and its limits, are on{' '}
-                            <PageLink
-                              href={CANONICAL_POLICY_ROUTES.security}
-                              className="agi-ds-link"
-                            >
-                              /security
-                            </PageLink>
-                            .
-                          </>
-                        ),
-                      },
-                      {
-                        label: 'Security and the law',
-                        value:
-                          'Where it is necessary to investigate abuse, a security incident or a fault, or where valid legal process compels it.',
-                      },
-                    ]}
-                  />
-                </Stack>
-              </Section>
+        <Clause id="s-04" labelledBy="agi-privacy-s04-title">
+          <ClauseTitle id="agi-privacy-s04-title">04 · Sharing</ClauseTitle>
+          <p>
+            We share data only with the subprocessors listed at{' '}
+            <PageLink href="/subprocessors">/subprocessors</PageLink>, and only as necessary to run
+            the service. We do not sell data. We may disclose data if compelled by valid legal
+            process; we narrow such disclosures to the minimum required. If AGI is involved in a
+            merger or sale of assets, personal data may transfer as part of it, and this policy
+            continues to apply until the acquirer publishes its own.
+          </p>
+          <p>
+            <strong>Government requests.</strong> What legal process we require, when we tell the
+            account holder, and where a request must be sent are on the{' '}
+            <PageLink href={CANONICAL_POLICY_ROUTES.governmentRequests}>
+              government requests page
+            </PageLink>
+            .
+          </p>
+          <p>
+            <strong>Links you share yourself.</strong> A share link to a conversation, or a
+            published artifact, is public by design: anyone who has the link can open it without
+            signing in, unless you limited it to your workspace. A conversation link lasts 1, 7 or
+            30 days, as you choose, and you can revoke it sooner. A published artifact stays up
+            until you unpublish it. Before a conversation is shared, secrets we can recognise are
+            removed from the copy, and the shared page shows an attached file by name only. Both
+            kinds of page tell search engines not to index them and not to follow their links. That
+            is a request a search engine can ignore, and it does not stop a person who has the link
+            from copying or reposting what it shows. Do not share anything you would not publish.
+          </p>
+        </Clause>
 
-              <Section id="s-google" labelledBy="agi-privacy-google-title" rule>
-                <Stack gap="loose">
-                  <div>
-                    <h2 className="agi-ds-h2" id="agi-privacy-google-title">
-                      Google user data
-                    </h2>
-                    <Prose>
-                      This covers every Google connector, including Gmail, Google Calendar, Google
-                      Drive and Google Contacts. Which connectors you can connect depends on what is
-                      offered to your account; wherever a Google connector is offered and you
-                      connect it, this section says how the Google data it receives is handled.
-                      AGI&rsquo;s use and transfer to any other app of information received from
-                      Google APIs will adhere to the{' '}
-                      <a
-                        href="https://developers.google.com/terms/api-services-user-data-policy"
-                        className="agi-ds-link"
-                      >
-                        Google API Services User Data Policy
-                      </a>
-                      , including the Limited Use requirements, and to the{' '}
-                      <a
-                        href="https://developers.google.com/workspace/workspace-api-user-data-developer-policy"
-                        className="agi-ds-link"
-                      >
-                        Google Workspace API User Data and Developer Policy
-                      </a>
-                      .
-                    </Prose>
-                  </div>
-                  <Ledger caption="How we handle Google user data" rows={GOOGLE_DATA_LEDGER} />
-                </Stack>
-              </Section>
+        <Clause id="s-people" labelledBy="agi-privacy-people-title">
+          <ClauseTitle id="agi-privacy-people-title">Who at AGI can see your content</ClauseTitle>
+          <p>
+            In Cloud we store your conversations and files. Access to your content by people at AGI
+            is limited to those who need it to operate or support the service, and to the cases in
+            the table below. The text filter described in the{' '}
+            <PageLink href={CANONICAL_POLICY_ROUTES.acceptableUse}>acceptable use policy</PageLink>{' '}
+            is automatic. When it refuses or flags a request, it logs the rule that matched and a
+            one-way fingerprint of the text, not the text. Suspending or banning an account is done
+            by a person, not by an automatic check.
+          </p>
+          <Terms
+            caption="When a person at AGI sees content"
+            rows={[
+              {
+                label: 'What you ask us to look into',
+                value:
+                  'Feedback and any screenshot or log you attach to it, your support conversations (including those with the support assistant), a support ticket, a chat you escalate to a person in support, and a privacy request. Staff read these to answer you, to step into a support conversation the assistant cannot resolve, and to check and improve support answers.',
+              },
+              {
+                label: 'Abuse and safety reports',
+                value:
+                  'A report someone files, with the excerpt they chose, and the shared conversation or published artifact it is about. Staff look published material up by the public link anyone already holds.',
+              },
+              {
+                label: 'Workspace content, for support',
+                value: (
+                  <>
+                    Only under a support access grant that names the workspace, what may be read, a
+                    ticket and a reason, and that expires within eight hours. The grant and every
+                    read under it are written to a log the workspace can read. The full mechanism,
+                    and its limits, are on{' '}
+                    <PageLink href={CANONICAL_POLICY_ROUTES.security}>/security</PageLink>.
+                  </>
+                ),
+              },
+              {
+                label: 'Security and the law',
+                value:
+                  'Where it is necessary to investigate abuse, a security incident or a fault, or where valid legal process compels it.',
+              },
+            ]}
+          />
+        </Clause>
 
-              <Section id="s-05" labelledBy="agi-privacy-s05-title" rule ground="2">
-                <Stack gap="loose">
-                  <h2 className="agi-ds-h2" id="agi-privacy-s05-title">
-                    05 · Retention
-                  </h2>
-                  <Prose>
-                    Every row below is a job or a mechanism that exists in the product, with the
-                    ones we do not control named as such. We would rather publish a shorter schedule
-                    that is true than a complete-looking one that is not.
-                  </Prose>
-                  <Ledger caption="Retention schedule" rows={RETENTION_LEDGER} />
-                  <div className="agi-ds-card p-6">
-                    <Stack gap="tight">
-                      <h3 className="agi-ds-h3">
-                        What deliberately survives deleting your account
-                      </h3>
-                      <Prose size="sm">
-                        &ldquo;Delete my account&rdquo; erases an enumerated list of{' '}
-                        {ERASED_TABLE_COUNT} user-scoped tables and your stored files. A short list
-                        of things is kept on purpose, and you should know what before you decide,
-                        not after.
-                      </Prose>
-                    </Stack>
-                  </div>
-                  <Ledger caption="What survives deletion, and why" rows={SURVIVORS_LEDGER} />
-                </Stack>
-              </Section>
+        <Clause id="s-google" labelledBy="agi-privacy-google-title">
+          <ClauseTitle id="agi-privacy-google-title">Google user data</ClauseTitle>
+          <p>
+            This covers every Google connector, including Gmail, Google Calendar, Google Drive and
+            Google Contacts. Which connectors you can connect depends on what is offered to your
+            account; wherever a Google connector is offered and you connect it, this section says
+            how the Google data it receives is handled. AGI&rsquo;s use and transfer to any other
+            app of information received from Google APIs will adhere to the{' '}
+            <a href="https://developers.google.com/terms/api-services-user-data-policy">
+              Google API Services User Data Policy
+            </a>
+            , including the Limited Use requirements, and to the{' '}
+            <a href="https://developers.google.com/workspace/workspace-api-user-data-developer-policy">
+              Google Workspace API User Data and Developer Policy
+            </a>
+            .
+          </p>
 
-              <Section id="s-incidents" labelledBy="agi-privacy-incidents-title" rule>
-                <Stack gap="loose">
-                  <h2 className="agi-ds-h2" id="agi-privacy-incidents-title">
-                    Security incidents
-                  </h2>
-                  <Prose>
-                    We keep a written procedure for a personal data breach: who declares one, what
-                    goes into a notification to a regulator, and what an affected person is told. It
-                    runs against a 72-hour clock for notifying a regulator where a law requires one,
-                    which is the same commitment the{' '}
-                    <PageLink href="/terms" className="agi-ds-link">
-                      terms
-                    </PageLink>{' '}
-                    make. The safeguards the procedure sits on top of are at{' '}
-                    <PageLink href="/security" className="agi-ds-link">
-                      /security
-                    </PageLink>
-                    , including the parts of that posture we have not built.
-                  </Prose>
-                  <Prose>
-                    <strong>How a notice would actually reach you.</strong> AGI sends email to one
-                    account at a time; the Resend entry on{' '}
-                    <PageLink href="/subprocessors" className="agi-ds-link">
-                      /subprocessors
-                    </PageLink>{' '}
-                    lists those messages. No operator procedure for emailing a set of affected
-                    customers has been built or exercised. So a notice to you would arrive as an
-                    in-product message and at a dated public address rather than by email, with
-                    direct email only where we hold your address and a person sends it by hand.
-                    Neither that in-product notice nor that public page exists as a built feature
-                    today; they would be put up during the incident. The same statement is in
-                    section 10 of the{' '}
-                    <PageLink href="/privacy/india" className="agi-ds-link">
-                      India notice
-                    </PageLink>
-                    .
-                  </Prose>
-                </Stack>
-              </Section>
+          <Terms caption="How we handle Google user data" rows={GOOGLE_DATA_LEDGER} />
+        </Clause>
 
-              <Section id="s-06" labelledBy="agi-privacy-s06-title" rule ground="2">
-                <Stack gap="loose">
-                  <h2 className="agi-ds-h2" id="agi-privacy-s06-title">
-                    06 · What you can change yourself
-                  </h2>
-                  <Prose>
-                    Controls that exist in the product right now, separated from the statutory
-                    rights in the next section on purpose. A right you have to write in and ask for
-                    is not the same thing as a switch you can reach, and a policy that mixes them
-                    makes the product sound more self-serve than it is.
-                  </Prose>
-                  <Ledger caption="Controls you can use today" rows={CONTROLS_LEDGER} />
-                </Stack>
-              </Section>
+        <Clause id="s-05" labelledBy="agi-privacy-s05-title">
+          <ClauseTitle id="agi-privacy-s05-title">05 · Retention</ClauseTitle>
+          <p>
+            Every row below is a job or a mechanism that exists in the product, with the ones we do
+            not control named as such. We would rather publish a shorter schedule that is true than
+            a complete-looking one that is not.
+          </p>
+          <Terms caption="Retention schedule" rows={RETENTION_LEDGER} />
+          <Inset>
+            <h3>What deliberately survives deleting your account</h3>
+            <p className="s-small">
+              &ldquo;Delete my account&rdquo; erases an enumerated list of {ERASED_TABLE_COUNT}{' '}
+              user-scoped tables and your stored files. A short list of things is kept on purpose,
+              and you should know what before you decide, not after.
+            </p>
+          </Inset>
+          <Terms caption="What survives deletion, and why" rows={SURVIVORS_LEDGER} />
+        </Clause>
 
-              <Section id="s-07" labelledBy="agi-privacy-s07-title" rule>
-                <Stack gap="loose">
-                  <h2 className="agi-ds-h2" id="agi-privacy-s07-title">
-                    07 · Your rights, and how to use them
-                  </h2>
-                  <Prose>
-                    Depending on where you live and subject to applicable exceptions, privacy laws
-                    such as the GDPR, UK GDPR, and CCPA may give you rights of access, correction,
-                    deletion, portability, objection or restriction, and non-discrimination. Two
-                    requests are self-serve in the product:
-                  </Prose>
-                  <Ledger
-                    caption="Rights and how to use them"
-                    rows={[
-                      {
-                        label: 'Export',
-                        value:
-                          'Signed in, you can export your data from the account export endpoint at any time. It is rate limited and each export is recorded in the security audit log.',
-                      },
-                      {
-                        label: 'Deletion',
-                        value:
-                          'Request account deletion from the product. Erasure is scheduled 24 hours later and then carried out by a daily job, unless an active legal hold covers your account, in which case it waits until the hold is released. You get no confirmation email. Cancellation is self-serve: sign back in and cancel from Settings > Account any time before the 24 hours are up, and the request is discarded without touching your data. Once that window has closed the product refuses to cancel, so the request cannot be revived after erasure begins.',
-                      },
-                      {
-                        label: 'Everything else',
-                        value: (
-                          <>
-                            Email{' '}
-                            <a
-                              href={contactMailto(CONTACT_SUBJECTS.privacy)}
-                              className="agi-ds-link"
-                            >
-                              {CONTACT_EMAIL}
-                            </a>{' '}
-                            from your account address with the subject line &ldquo;
-                            {CONTACT_SUBJECTS.privacy}&rdquo;, or use the form at{' '}
-                            <PageLink
-                              href={CANONICAL_POLICY_ROUTES.dataRights}
-                              className="agi-ds-link"
-                            >
-                              /privacy/requests
-                            </PageLink>
-                            , which gives you a reference. You may use an authorised agent where the
-                            law allows.
-                          </>
-                        ),
-                      },
-                      {
-                        label: 'How long we take',
-                        value: `We aim to answer within ${GRIEVANCE_RESPONSE_TARGET_DAYS} days. Where your law sets a period, that period applies if it is shorter. Most United States state privacy laws, California's among them, give 45 days and allow one extension of 45 more when we tell you why within the first 45. The GDPR gives one month, which can be extended by two more for a complex request. Requests are worked by a person, not by an automatic process.`,
-                      },
-                      {
-                        label: 'If we say no',
-                        value: (
-                          <>
-                            We tell you why. You can appeal by emailing{' '}
-                            <a
-                              href={contactMailto(CONTACT_SUBJECTS.privacyAppeal)}
-                              className="agi-ds-link"
-                            >
-                              {CONTACT_EMAIL}
-                            </a>{' '}
-                            with the subject line &ldquo;{CONTACT_SUBJECTS.privacyAppeal}&rdquo; and
-                            your request reference. We answer an appeal in writing, with reasons,
-                            within 45 days. We are a small company, so we cannot promise that a
-                            different person reviews the appeal from the one who made the first
-                            decision. If the appeal is refused, you may complain to the attorney
-                            general of your state, or to your data protection authority.
-                          </>
-                        ),
-                      },
-                    ]}
-                  />
-                  <Prose size="sm">
-                    EU, UK and Swiss residents may also lodge a complaint with their supervisory
-                    authority. California residents: we do not sell or share personal information,
-                    so there is no opt-out to exercise, and the CCPA service-provider terms we
-                    operate under are in section 06 of the{' '}
-                    <PageLink href="/dpa" className="agi-ds-link">
-                      DPA
-                    </PageLink>
-                    .
-                  </Prose>
-                  <Prose size="sm">
-                    <strong>Automated decisions.</strong> We do not make a decision that has a legal
-                    or similarly significant effect on you by automated means alone, and we build no
-                    profile of you for that purpose. Some checks do act without a person, and each
-                    affects one request or one reward, not your account: a rate limit refuses
-                    requests over a ceiling; the text filter refuses a request that matches one of
-                    its rules; and the referral checks in section 01 withhold a referral reward.
-                    Suspending or banning an account is never automatic. A person does it. If one of
-                    these checks got it wrong, write to{' '}
-                    <a href={contactMailto()} className="agi-ds-link">
-                      {CONTACT_EMAIL}
-                    </a>{' '}
-                    and a person will look at it.
-                  </Prose>
-                  <Prose size="sm">
-                    <strong>Sensitive personal information.</strong> We do not ask for it, and you
-                    can use the product without giving us any. That covers details such as your
-                    health, race or ethnic origin, religion, sexual orientation, immigration status,
-                    precise location, government identity numbers and the contents of your private
-                    messages. It reaches us only if you put it in a chat, a file or a profile field,
-                    connect an account that holds it, or let the Chrome extension read or act on a
-                    page that shows it, such as an email you attach or a chat you ask it to work in.
-                    When it does, we use it only to provide what you asked for, which includes
-                    memory if you turned memory on. We do not use it for advertising or to build a
-                    profile of you for any other purpose, and we do not sell or share it. Voice
-                    audio is not stored and no voiceprint is made, as section 01 says.
-                  </Prose>
-                  <Prose size="sm">
-                    <strong>Health information.</strong> AGI is not a medical service. It is not
-                    offered for protected health information under HIPAA, and we sign no business
-                    associate agreement. That is a statement about organisations sending us patient
-                    records. It does not mean health details never reach us: what you type or upload
-                    about your own health is conversation content like any other, kept and deleted
-                    as section 05 says. One connector, HealthEx, is built to read your own health
-                    records at your request. Where HealthEx is offered, it is a personal feature: it
-                    is offered only in the United States and only where it is switched on, it is not
-                    available inside an organisation workspace, it can read records and cannot
-                    change them, and its tools are offered only inside your Health space. A chat in
-                    the Health space is sent only to providers we have recorded as not training on
-                    what you send; if the model you picked is not one of those, the request is
-                    refused and you are asked to choose another. AGI is not a HIPAA covered entity
-                    or business associate for this connector.
-                  </Prose>
-                </Stack>
-              </Section>
+        <Clause id="s-incidents" labelledBy="agi-privacy-incidents-title">
+          <ClauseTitle id="agi-privacy-incidents-title">Security incidents</ClauseTitle>
+          <p>
+            We keep a written procedure for a personal data breach: who declares one, what goes into
+            a notification to a regulator, and what an affected person is told. It runs against a
+            72-hour clock for notifying a regulator where a law requires one, which is the same
+            commitment the <PageLink href="/terms">terms</PageLink> make. The safeguards the
+            procedure sits on top of are at <PageLink href="/security">/security</PageLink>,
+            including the parts of that posture we have not built.
+          </p>
+          <p>
+            <strong>How a notice would actually reach you.</strong> AGI sends email to one account
+            at a time; the Resend entry on <PageLink href="/subprocessors">/subprocessors</PageLink>{' '}
+            lists those messages. No operator procedure for emailing a set of affected customers has
+            been built or exercised. So a notice to you would arrive as an in-product message and at
+            a dated public address rather than by email, with direct email only where we hold your
+            address and a person sends it by hand. Neither that in-product notice nor that public
+            page exists as a built feature today; they would be put up during the incident. The same
+            statement is in section 10 of the{' '}
+            <PageLink href="/privacy/india">India notice</PageLink>.
+          </p>
+        </Clause>
 
-              <Section id="s-08" labelledBy="agi-privacy-s08-title" rule ground="2">
-                <Stack gap="loose">
-                  <h2 className="agi-ds-h2" id="agi-privacy-s08-title">
-                    08 · International transfers
-                  </h2>
-                  <Prose>
-                    Our primary database and sign-in service are in the United States. The other
-                    providers that receive your data are listed on{' '}
-                    <PageLink href="/subprocessors" className="agi-ds-link">
-                      /subprocessors
-                    </PageLink>{' '}
-                    with the region each one gives; several are listed as Global edge, and some are
-                    outside the United States.{' '}
-                    <strong>We do not offer EU or UK data residency</strong>, so European
-                    customers&rsquo; data is transferred to and processed in the United States and
-                    by the providers on that list. For EU, UK and Swiss personal data we rely on the
-                    Standard Contractual Clauses with the UK Addendum and the Swiss adaptations, set
-                    out in section 06 of the{' '}
-                    <PageLink href="/dpa#s-06" className="agi-ds-link">
-                      DPA
-                    </PageLink>
-                    . AGI has not appointed a representative under GDPR Art. 27; the current
-                    position is at{' '}
-                    <PageLink href="/legal/eu-representative" className="agi-ds-link">
-                      /legal/eu-representative
-                    </PageLink>
-                    .
-                  </Prose>
-                </Stack>
-              </Section>
+        <Clause id="s-06" labelledBy="agi-privacy-s06-title">
+          <ClauseTitle id="agi-privacy-s06-title">06 · What you can change yourself</ClauseTitle>
+          <p>
+            Controls that exist in the product right now, separated from the statutory rights in the
+            next section on purpose. A right you have to write in and ask for is not the same thing
+            as a switch you can reach, and a policy that mixes them makes the product sound more
+            self-serve than it is.
+          </p>
+          <Terms caption="Controls you can use today" rows={CONTROLS_LEDGER} />
+        </Clause>
 
-              <Section id="s-09" labelledBy="agi-privacy-s09-title" rule>
-                <Stack gap="loose">
-                  <h2 className="agi-ds-h2" id="agi-privacy-s09-title">
-                    09 · Children
-                  </h2>
-                  <Prose>
-                    AGI is for adults. You must be at least {ACCOUNT_MINIMUM_AGE} to create an
-                    account or use AGI, as set out in section 02 of the{' '}
-                    <PageLink href="/terms" className="agi-ds-link">
-                      terms
-                    </PageLink>
-                    , and we do not knowingly collect personal data from anyone younger, or younger
-                    than a higher age the law sets where you live. If you believe someone under{' '}
-                    {ACCOUNT_MINIMUM_AGE} has given us personal data, email us and we will delete
-                    it.
-                  </Prose>
-                  <Prose>
-                    <strong>On the web.</strong> The log-in or sign-up screen does not ask your age.
-                    Once a new account is created, whether with your email address or with a
-                    provider such as Google, the next screen asks once for your age in years, and
-                    the account cannot be used until it gives an age of {ACCOUNT_MINIMUM_AGE} or
-                    over. Your browser checks the number first. An age under {ACCOUNT_MINIMUM_AGE}{' '}
-                    is refused on the screen and is not sent, and the account is left with no
-                    decision. An age of {ACCOUNT_MINIMUM_AGE} or over is sent to our server once,
-                    judged there and not kept: the account keeps only the decision described below.
-                    The age you type is not sent to our identity provider and is not written to your
-                    browser&rsquo;s storage, a cookie or the page address.
-                  </Prose>
-                  <Prose>
-                    <strong>Chat without an account.</strong> Where it is offered, the chat screen
-                    asks your age in years before your first message and judges it in your browser.
-                    If you give an age under {ACCOUNT_MINIMUM_AGE}, you cannot send a message. The
-                    age you type is not stored and is not sent. Your browser keeps the minimum age
-                    it checked against until you clear site data, so you are not asked on every
-                    visit, and sends that minimum with each message; a message sent without it is
-                    refused. We keep no record of the check for a visitor without an account.
-                  </Prose>
-                  <Prose>
-                    <strong>Accounts with no decision on record.</strong> That includes every
-                    account created before this rule, a new account whose holder did not answer or
-                    gave an age under {ACCOUNT_MINIMUM_AGE}, and one created in another AGI app. At
-                    its next sign-in on the web the account is asked once to confirm its age, in the
-                    same way: an age under {ACCOUNT_MINIMUM_AGE} is refused on the screen and is not
-                    sent, and an age of {ACCOUNT_MINIMUM_AGE} or over is sent to our server once,
-                    judged there and not kept. A decision made under the earlier rule, which
-                    admitted accounts from 13, does not count, so those accounts are asked again.
-                    Until a decision that the holder is {ACCOUNT_MINIMUM_AGE} or over is on record,
-                    the product pages, such as chat, code and workspace, send the account back to
-                    that question, Cloud requests are refused, and the CLI, the desktop app and the
-                    editor extension cannot be signed in to it. Settings and billing stay open, so
-                    the account can export its data, delete the account, manage its subscription and
-                    make a request at{' '}
-                    <PageLink href="/privacy/requests" className="agi-ds-link">
-                      /privacy/requests
-                    </PageLink>
-                    . Calls made with an API key are not asked one by one.
-                  </Prose>
-                  <Prose>
-                    <strong>On a phone.</strong> The app checks before anything else, before
-                    onboarding, Local mode or sign-in. It asks the operating system whether you are{' '}
-                    {ACCOUNT_MINIMUM_AGE} or over where it can answer, and asks you to type your age
-                    otherwise. The phone keeps the outcome, the minimum age it was judged against
-                    and, where the operating system answered, that answer, including the age range
-                    it reported. A typed age is not kept. A result from the earlier rule does not
-                    count, so the app asks once more. For a Cloud account the app checks with our
-                    server each time it opens and whenever the signed-in account changes. When the
-                    server has no decision, the app sends what it has: the operating system&rsquo;s
-                    age range, that the age was checked on the phone against {ACCOUNT_MINIMUM_AGE},
-                    or, if you are asked while signed in, the age you type, once. A typed age under{' '}
-                    {ACCOUNT_MINIMUM_AGE} is not sent. Cloud opens only once the server confirms the
-                    account. A phone found to be used by someone under {ACCOUNT_MINIMUM_AGE} cannot
-                    use the app in any mode, except to sign out, export or erase the app&rsquo;s
-                    data on the phone and open the data rights page. An account found to be under{' '}
-                    {ACCOUNT_MINIMUM_AGE} cannot use Cloud on any phone.
-                  </Prose>
-                  <Prose>
-                    <strong>What we keep, and what we do not check.</strong> On the account we keep
-                    only the decision: eligible or not, the minimum age it was made against, whether
-                    it came from an age you gave or a phone&rsquo;s age range, the app it came from
-                    and when. We never store an age, an age range or a birth date, and the decision
-                    is erased with the account. We do not verify the age you give: apart from a
-                    phone&rsquo;s age range, it is your own statement. If we learn that an account
-                    holder is under {ACCOUNT_MINIMUM_AGE}, for example from a phone&rsquo;s age
-                    range that ends below it, the account is marked as not eligible. It cannot use
-                    Cloud, a later answer does not reopen it, and it can still export its data and
-                    delete the account.
-                  </Prose>
-                </Stack>
-              </Section>
+        <Clause id="s-07" labelledBy="agi-privacy-s07-title">
+          <ClauseTitle id="agi-privacy-s07-title">
+            07 · Your rights, and how to use them
+          </ClauseTitle>
+          <p>
+            Depending on where you live and subject to applicable exceptions, privacy laws such as
+            the GDPR, UK GDPR, and CCPA may give you rights of access, correction, deletion,
+            portability, objection or restriction, and non-discrimination. Two requests are
+            self-serve in the product:
+          </p>
+          <Terms
+            caption="Rights and how to use them"
+            rows={[
+              {
+                label: 'Export',
+                value:
+                  'Signed in, you can export your data from the account export endpoint at any time. It is rate limited and each export is recorded in the security audit log.',
+              },
+              {
+                label: 'Deletion',
+                value:
+                  'Request account deletion from the product. Erasure is scheduled 24 hours later and then carried out by a daily job, unless an active legal hold covers your account, in which case it waits until the hold is released. You get no confirmation email. Cancellation is self-serve: sign back in and cancel from Settings > Account any time before the 24 hours are up, and the request is discarded without touching your data. Once that window has closed the product refuses to cancel, so the request cannot be revived after erasure begins.',
+              },
+              {
+                label: 'Everything else',
+                value: (
+                  <>
+                    Email <a href={contactMailto(CONTACT_SUBJECTS.privacy)}>{CONTACT_EMAIL}</a> from
+                    your account address with the subject line &ldquo;
+                    {CONTACT_SUBJECTS.privacy}&rdquo;, or use the form at{' '}
+                    <PageLink href={CANONICAL_POLICY_ROUTES.dataRights}>/privacy/requests</PageLink>
+                    , which gives you a reference. You may use an authorised agent where the law
+                    allows.
+                  </>
+                ),
+              },
+              {
+                label: 'How long we take',
+                value: `We aim to answer within ${GRIEVANCE_RESPONSE_TARGET_DAYS} days. Where your law sets a period, that period applies if it is shorter. Most United States state privacy laws, California's among them, give 45 days and allow one extension of 45 more when we tell you why within the first 45. The GDPR gives one month, which can be extended by two more for a complex request. Requests are worked by a person, not by an automatic process.`,
+              },
+              {
+                label: 'If we say no',
+                value: (
+                  <>
+                    We tell you why. You can appeal by emailing{' '}
+                    <a href={contactMailto(CONTACT_SUBJECTS.privacyAppeal)}>{CONTACT_EMAIL}</a> with
+                    the subject line &ldquo;{CONTACT_SUBJECTS.privacyAppeal}&rdquo; and your request
+                    reference. We answer an appeal in writing, with reasons, within 45 days. We are
+                    a small company, so we cannot promise that a different person reviews the appeal
+                    from the one who made the first decision. If the appeal is refused, you may
+                    complain to the attorney general of your state, or to your data protection
+                    authority.
+                  </>
+                ),
+              },
+            ]}
+          />
+          <p className="s-small">
+            EU, UK and Swiss residents may also lodge a complaint with their supervisory authority.
+            California residents: we do not sell or share personal information, so there is no
+            opt-out to exercise, and the CCPA service-provider terms we operate under are in section
+            06 of the <PageLink href="/dpa">DPA</PageLink>.
+          </p>
+          <p className="s-small">
+            <strong>Automated decisions.</strong> We do not make a decision that has a legal or
+            similarly significant effect on you by automated means alone, and we build no profile of
+            you for that purpose. Some checks do act without a person, and each affects one request
+            or one reward, not your account: a rate limit refuses requests over a ceiling; the text
+            filter refuses a request that matches one of its rules; and the referral checks in
+            section 01 withhold a referral reward. Suspending or banning an account is never
+            automatic. A person does it. If one of these checks got it wrong, write to{' '}
+            <a href={contactMailto()}>{CONTACT_EMAIL}</a> and a person will look at it.
+          </p>
+          <p className="s-small">
+            <strong>Sensitive personal information.</strong> We do not ask for it, and you can use
+            the product without giving us any. That covers details such as your health, race or
+            ethnic origin, religion, sexual orientation, immigration status, precise location,
+            government identity numbers and the contents of your private messages. It reaches us
+            only if you put it in a chat, a file or a profile field, connect an account that holds
+            it, or let the Chrome extension read or act on a page that shows it, such as an email
+            you attach or a chat you ask it to work in. When it does, we use it only to provide what
+            you asked for, which includes memory if you turned memory on. We do not use it for
+            advertising or to build a profile of you for any other purpose, and we do not sell or
+            share it. Voice audio is not stored and no voiceprint is made, as section 01 says.
+          </p>
+          <p className="s-small">
+            <strong>Health information.</strong> AGI is not a medical service. It is not offered for
+            protected health information under HIPAA, and we sign no business associate agreement.
+            That is a statement about organisations sending us patient records. It does not mean
+            health details never reach us: what you type or upload about your own health is
+            conversation content like any other, kept and deleted as section 05 says. One connector,
+            HealthEx, is built to read your own health records at your request. Where HealthEx is
+            offered, it is a personal feature: it is offered only in the United States and only
+            where it is switched on, it is not available inside an organisation workspace, it can
+            read records and cannot change them, and its tools are offered only inside your Health
+            space. A chat in the Health space is sent only to providers we have recorded as not
+            training on what you send; if the model you picked is not one of those, the request is
+            refused and you are asked to choose another. AGI is not a HIPAA covered entity or
+            business associate for this connector.
+          </p>
+        </Clause>
 
-              <Section id="s-10" labelledBy="agi-privacy-s10-title" rule ground="2">
-                <Stack gap="loose">
-                  <h2 className="agi-ds-h2" id="agi-privacy-s10-title">
-                    10 · Changes
-                  </h2>
-                  <Prose>
-                    We may update this policy. The current version is always at this URL with the
-                    revision date at the top, and material changes are recorded on{' '}
-                    <PageLink href="/release-notes" className="agi-ds-link">
-                      /changelog
-                    </PageLink>
-                    . No mailing path in this product can reach an arbitrary list of customers, so
-                    we do not promise emailed notice of a change.
-                  </Prose>
-                </Stack>
-              </Section>
+        <Clause id="s-08" labelledBy="agi-privacy-s08-title">
+          <ClauseTitle id="agi-privacy-s08-title">08 · International transfers</ClauseTitle>
+          <p>
+            Our primary database and sign-in service are in the United States. The other providers
+            that receive your data are listed on{' '}
+            <PageLink href="/subprocessors">/subprocessors</PageLink> with the region each one
+            gives; several are listed as Global edge, and some are outside the United States.{' '}
+            <strong>We do not offer EU or UK data residency</strong>, so European customers&rsquo;
+            data is transferred to and processed in the United States and by the providers on that
+            list. For EU, UK and Swiss personal data we rely on the Standard Contractual Clauses
+            with the UK Addendum and the Swiss adaptations, set out in section 06 of the{' '}
+            <PageLink href="/dpa#s-06">DPA</PageLink>. AGI has not appointed a representative under
+            GDPR Art. 27; the current position is at{' '}
+            <PageLink href="/legal/eu-representative">/legal/eu-representative</PageLink>.
+          </p>
+        </Clause>
 
-              <Section id="s-11" labelledBy="agi-privacy-s11-title" rule>
-                <Stack gap="loose">
-                  <h2 className="agi-ds-h2" id="agi-privacy-s11-title">
-                    11 · Contact
-                  </h2>
-                  <Prose>
-                    {LEGAL_ENTITY}, {NOTICE_ADDRESS}. Email{' '}
-                    <a href={contactMailto(CONTACT_SUBJECTS.privacy)} className="agi-ds-link">
-                      {CONTACT_EMAIL}
-                    </a>
-                    .
-                  </Prose>
-                  <nav aria-label="Related legal pages" className="agi-ds-btn-row">
-                    <PageLink href="/terms" className="agi-ds-link">
-                      Terms
-                    </PageLink>
-                    <PageLink href="/dpa" className="agi-ds-link">
-                      DPA
-                    </PageLink>
-                    <PageLink href="/cookies" className="agi-ds-link">
-                      Cookies
-                    </PageLink>
-                    <PageLink href="/subprocessors" className="agi-ds-link">
-                      Subprocessors
-                    </PageLink>
-                  </nav>
-                </Stack>
-              </Section>
-            </div>
-          </div>
-        </Container>
-      </main>
-      <MarketingFooter />
-    </div>
+        <Clause id="s-09" labelledBy="agi-privacy-s09-title">
+          <ClauseTitle id="agi-privacy-s09-title">09 · Children</ClauseTitle>
+          <p>
+            AGI is for adults. You must be at least {ACCOUNT_MINIMUM_AGE} to create an account or
+            use AGI, as set out in section 02 of the <PageLink href="/terms">terms</PageLink>, and
+            we do not knowingly collect personal data from anyone younger, or younger than a higher
+            age the law sets where you live. If you believe someone under {ACCOUNT_MINIMUM_AGE} has
+            given us personal data, email us and we will delete it.
+          </p>
+          <p>
+            <strong>On the web.</strong> The log-in or sign-up screen does not ask your age. Once a
+            new account is created, whether with your email address or with a provider such as
+            Google, the next screen asks once for your age in years, and the account cannot be used
+            until it gives an age of {ACCOUNT_MINIMUM_AGE} or over. Your browser checks the number
+            first. An age under {ACCOUNT_MINIMUM_AGE} is refused on the screen and is not sent, and
+            the account is left with no decision. An age of {ACCOUNT_MINIMUM_AGE} or over is sent to
+            our server once, judged there and not kept: the account keeps only the decision
+            described below. The age you type is not sent to our identity provider and is not
+            written to your browser&rsquo;s storage, a cookie or the page address.
+          </p>
+          <p>
+            <strong>Chat without an account.</strong> Where it is offered, the chat screen asks your
+            age in years before your first message and judges it in your browser. If you give an age
+            under {ACCOUNT_MINIMUM_AGE}, you cannot send a message. The age you type is not stored
+            and is not sent. Your browser keeps the minimum age it checked against until you clear
+            site data, so you are not asked on every visit, and sends that minimum with each
+            message; a message sent without it is refused. We keep no record of the check for a
+            visitor without an account.
+          </p>
+          <p>
+            <strong>Accounts with no decision on record.</strong> That includes every account
+            created before this rule, a new account whose holder did not answer or gave an age under{' '}
+            {ACCOUNT_MINIMUM_AGE}, and one created in another AGI app. At its next sign-in on the
+            web the account is asked once to confirm its age, in the same way: an age under{' '}
+            {ACCOUNT_MINIMUM_AGE} is refused on the screen and is not sent, and an age of{' '}
+            {ACCOUNT_MINIMUM_AGE} or over is sent to our server once, judged there and not kept. A
+            decision made under the earlier rule, which admitted accounts from 13, does not count,
+            so those accounts are asked again. Until a decision that the holder is{' '}
+            {ACCOUNT_MINIMUM_AGE} or over is on record, the product pages, such as chat, code and
+            workspace, send the account back to that question, Cloud requests are refused, and the
+            CLI, the desktop app and the editor extension cannot be signed in to it. Settings and
+            billing stay open, so the account can export its data, delete the account, manage its
+            subscription and make a request at{' '}
+            <PageLink href="/privacy/requests">/privacy/requests</PageLink>. Calls made with an API
+            key are not asked one by one.
+          </p>
+          <p>
+            <strong>On a phone.</strong> The app checks before anything else, before onboarding,
+            Local mode or sign-in. It asks the operating system whether you are{' '}
+            {ACCOUNT_MINIMUM_AGE} or over where it can answer, and asks you to type your age
+            otherwise. The phone keeps the outcome, the minimum age it was judged against and, where
+            the operating system answered, that answer, including the age range it reported. A typed
+            age is not kept. A result from the earlier rule does not count, so the app asks once
+            more. For a Cloud account the app checks with our server each time it opens and whenever
+            the signed-in account changes. When the server has no decision, the app sends what it
+            has: the operating system&rsquo;s age range, that the age was checked on the phone
+            against {ACCOUNT_MINIMUM_AGE}, or, if you are asked while signed in, the age you type,
+            once. A typed age under {ACCOUNT_MINIMUM_AGE} is not sent. Cloud opens only once the
+            server confirms the account. A phone found to be used by someone under{' '}
+            {ACCOUNT_MINIMUM_AGE} cannot use the app in any mode, except to sign out, export or
+            erase the app&rsquo;s data on the phone and open the data rights page. An account found
+            to be under {ACCOUNT_MINIMUM_AGE} cannot use Cloud on any phone.
+          </p>
+          <p>
+            <strong>What we keep, and what we do not check.</strong> On the account we keep only the
+            decision: eligible or not, the minimum age it was made against, whether it came from an
+            age you gave or a phone&rsquo;s age range, the app it came from and when. We never store
+            an age, an age range or a birth date, and the decision is erased with the account. We do
+            not verify the age you give: apart from a phone&rsquo;s age range, it is your own
+            statement. If we learn that an account holder is under {ACCOUNT_MINIMUM_AGE}, for
+            example from a phone&rsquo;s age range that ends below it, the account is marked as not
+            eligible. It cannot use Cloud, a later answer does not reopen it, and it can still
+            export its data and delete the account.
+          </p>
+        </Clause>
+
+        <Clause id="s-10" labelledBy="agi-privacy-s10-title">
+          <ClauseTitle id="agi-privacy-s10-title">10 · Changes</ClauseTitle>
+          <p>
+            We may update this policy. The current version is always at this URL with the revision
+            date at the top, and material changes are recorded on{' '}
+            <PageLink href="/release-notes">/changelog</PageLink>. No mailing path in this product
+            can reach an arbitrary list of customers, so we do not promise emailed notice of a
+            change.
+          </p>
+        </Clause>
+
+        <Clause id="s-11" labelledBy="agi-privacy-s11-title">
+          <ClauseTitle id="agi-privacy-s11-title">11 · Contact</ClauseTitle>
+          <p>
+            {LEGAL_ENTITY}, {NOTICE_ADDRESS}. Email{' '}
+            <a href={contactMailto(CONTACT_SUBJECTS.privacy)}>{CONTACT_EMAIL}</a>.
+          </p>
+          <DocActions label="Related legal pages">
+            <DocAction href="/terms">Terms</DocAction>
+            <DocAction href="/dpa">DPA</DocAction>
+            <DocAction href="/cookies">Cookies</DocAction>
+            <DocAction href="/subprocessors">Subprocessors</DocAction>
+          </DocActions>
+        </Clause>
+      </PaperBody>
+    </Paper>
   );
 }

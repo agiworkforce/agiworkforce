@@ -607,6 +607,11 @@
           "digest": "88f9bbb5f63ad9e8",
           "summary": "We remove two device-storage entries for Free plan notices that no longer exist and whose keys the app no longer writes.",
           "note": "Substantive, two rows removed. FreePlanTrainingNotice and FreeModelPromotionNotice were deleted in 9cbc4f9b4e and nothing writes their keys. Needs owner and human legal review before release. Re-dated to 2026-12-04, the day it is first deployed to production, under the owner's standing rule that a release carrying policy text moves the date to the ship day. The text is unchanged (same digest). Production served the 2026-11-21 build (application commit c3bbccd914) until this release, so the version under the earlier date was never published by this site."
+        },
+        {
+          "date": "2026-12-04",
+          "digest": "d070467499dc7533",
+          "note": "Editorial, recorded 2026-12-24. The local storage row said a chat is marked as an AGI Chat or an AGI Work thread. D-2026-12-24-01 retired that product name, so the row now says the entry holds whether a chat ran a multi-step task. The same entry holds the same value for the same time and nothing is collected, read or kept differently, so the date does not move and no visitor is asked to choose again."
         }
       ]
     },
@@ -1047,6 +1052,11 @@
           "digest": "9a3a14d9e8fc5488",
           "summary": "Individual plans gain a support target: the support assistant at any time and a person on request, with a target first response of 24 to 48 business hours (Monday to Friday, Central Time). Support requests now open cases in one queue with plan-derived priority and calendar-based deadlines, and first response is measured internally. Team and Enterprise commitments are unchanged.",
           "note": "The founder set the 24 to 48 business-hour default on 2026-12-13 (decisions D-2026-12-13-04 and D-2026-12-13-05); business hours count whole Monday-to-Friday days in America/Chicago, so the target reads as one to two business days. Must ship with the support desk and case service of branch feat/support-ecosystem (migrations 0477 and 0478), never before. Not legal advice; no counsel is retained (D-2026-12-02-24). First dated 2026-12-13. Under the owner's standing rule that a release carrying policy text moves the date to the ship day, this entry shows that first date until the release's last commit sets its date to the day that release ships, and the date moves again if the release slips."
+        },
+        {
+          "date": "2026-12-21",
+          "digest": "9a3a14d9e8fc5488",
+          "note": "Editorial, recorded 2026-12-24. D-2026-12-24-05 ended the Basic plan, so the list of individual plans in the support response table reads Free, Premium, Max and Ultra. The list is built from the plan catalog, so the text the digest covers is the same (same digest). The response target, the channels and every Team and Enterprise commitment are unchanged. Checkout was never open for the plan, so nobody loses a commitment and the date does not move."
         }
       ]
     },
@@ -1092,6 +1102,11 @@
           "digest": "bd2ab4724e6dd895",
           "summary": "The page now states the rules for refunding unused purchases as they are currently set: how many days after a payment you can ask, how many such refunds one account receives, and, if one is set, an amount above which a person checks a refund before it is paid. The values in force are unchanged: 7 days, once per account, and no amount limit. The 14-day withdrawal in the EU, EEA and UK is unchanged and is not a setting.",
           "note": "Decision D-2026-12-13-05: the discretionary refund window, the per-account count and an automatic-refund ceiling became governed settings (REFUND_UNUSED_WINDOW_DAYS, REFUND_DISCRETIONARY_PER_ACCOUNT, REFUND_AUTO_CEILING_MICROUSD, changed by the CEO with step-up and audit), with today's behaviour as the defaults. The page renders them from the same reader the refund engine uses (readRefundPolicy in apps/web/lib/services/billing-refund-service.ts, wording from describeUnusedRefundRule and describeRefundCeiling in apps/web/lib/billing/refund-requests.ts), so it never states a window the assessment does not apply. With the defaults, the rendered text is word for word the 2026-12-05 text; the digest moves because the page source now builds those sentences. A change to any of the three settings changes the published text: the page then prints as its date the later of this date and the last change to one of those settings, read from the settings audit record (actor, time, old and new value), which is the version history of these runtime values (lead decision 2026-12-13). Whether each runtime change also gets a published archive entry is an open question in audit/decisions/open-questions.md. Must ship with the support-ecosystem branch (migrations 0477 and 0478 and the settings definitions), never before. Not legal advice; no counsel is retained (D-2026-12-02-24). Written on 2026-12-13. Under the owner's standing rule that a release carrying policy text moves the date to the ship day, this entry shows the day it was written until the release's last commit sets its date to the day that release ships, and the date moves again if the release slips."
+        },
+        {
+          "date": "2026-12-21",
+          "digest": "ecc26ae739cad74e",
+          "note": "Editorial, recorded 2026-12-24. One link, Get support, now follows the refund request form, because the floating support button no longer shows on this page. No refund rule, limit, date or statutory statement changes, so the date does not move."
         }
       ]
     },

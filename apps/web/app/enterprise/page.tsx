@@ -48,11 +48,11 @@ const AUDIT_EXPORT_ANSWER = AUDIT_EXPORT_EVENTS.map((event) => {
 export default function EnterprisePage() {
   return (
     <SitePage>
-      <section className={`s-wrap ${styles.hero}`} aria-labelledby="agi-enterprise-title">
-        <h1 className={styles.title} id="agi-enterprise-title">
+      <section className={`s-wrap ${styles['hero']}`} aria-labelledby="agi-enterprise-title">
+        <h1 className={styles['title']} id="agi-enterprise-title">
           <span>Enterprise AI</span> <span>under your own controls</span>
         </h1>
-        <div className={styles.heroWords}>
+        <div className={styles['heroWords']}>
           <p className="s-lead">
             {`The ${PRODUCT_NAMES.cli} runs fully local or on your own provider keys, so that work does not reach Cloud while the review runs. ${CLI_AVAILABILITY_NOTE} Identity, policy, audit and retention sit with your own owner in the workspace console.`}
           </p>
@@ -74,7 +74,7 @@ export default function EnterprisePage() {
         and uptime figures belong to /sla.
       */}
       <section id="contract-coverage" aria-labelledby="agi-enterprise-contract-title">
-        <div className={`s-wrap ${styles.scope}`}>
+        <div className={`s-wrap ${styles['scope']}`}>
           <h2 className="s-h3" id="agi-enterprise-contract-title">
             Enterprise capabilities and contract scope
           </h2>
@@ -127,7 +127,7 @@ export default function EnterprisePage() {
         </ControlBand>
 
         <ControlBand control="Policy and retention" id="agi-enterprise-policy-title" ground="mist">
-          <h3 className={`s-h1 ${styles.policyTitle}`} id="agi-enterprise-policy-title">
+          <h3 className={`s-h1 ${styles['policyTitle']}`} id="agi-enterprise-policy-title">
             The console enforces the workspace policy as a ceiling.
           </h3>
           <PolicyBench
@@ -140,13 +140,13 @@ export default function EnterprisePage() {
             }
           >
             <p className="s-small">
-              Local, BYOK and Cloud allowed per workspace, and which client surfaces may sync.
+              Local, Your key and Cloud allowed per workspace, and which client surfaces may sync.
               Public share links and phone sync switch off server side. Change a setting and read
               what it means for a member.
             </p>
           </PolicyBench>
-          <div className={styles.retention}>
-            <p className={styles.span}>
+          <div className={styles['retention']}>
+            <p className={styles['span']}>
               <strong>1 to 3650 days</strong>
               <span>
                 Your workspace owner sets a retention window and decides whether it is enforced;
@@ -173,7 +173,7 @@ export default function EnterprisePage() {
         </ControlBand>
 
         <ControlBand control="Audit" id="agi-enterprise-audit-title" ground="coal">
-          <div className={styles.auditHead}>
+          <div className={styles['auditHead']}>
             <h3 className="s-h1" id="agi-enterprise-audit-title">
               Every administrative and identity event, readable and streamable.
             </h3>
@@ -184,7 +184,7 @@ export default function EnterprisePage() {
               your endpoint every thirty minutes.
             </p>
           </div>
-          <Reveal className={console.console}>
+          <Reveal className={console['console']}>
             <Window>
               <ConsoleScenePreview view="audit">
                 <AuditBody exportHref="#audit-artifact" />
@@ -196,11 +196,11 @@ export default function EnterprisePage() {
 
       <section
         id="audit-artifact"
-        className={`s-coal ${styles.export}`}
+        className={`s-coal ${styles['export']}`}
         aria-labelledby="agi-enterprise-export-title"
       >
-        <div className={`s-wrap ${styles.exportGrid}`}>
-          <div className={styles.exportWords}>
+        <div className={`s-wrap ${styles['exportGrid']}`}>
+          <div className={styles['exportWords']}>
             <h2 className="s-h2" id="agi-enterprise-export-title">
               Your reviewer can read the export line by line.
             </h2>
@@ -229,16 +229,16 @@ export default function EnterprisePage() {
           <h2 className="s-h1" id="agi-enterprise-close-title">
             Two ways to evaluate.
           </h2>
-          <div className={styles.ways}>
+          <div className={styles['ways']}>
             <div>
               <h3 className="s-h3">On your own hardware, in the CLI</h3>
               <p>
-                Local and BYOK run in the CLI and need no contract, no trial, and no seat.{' '}
-                {CLI_AVAILABILITY_NOTE} The download page shows what is published.
+                Local models and your own key run in the CLI and need no contract, no trial, and no
+                seat. {CLI_AVAILABILITY_NOTE} The download page shows what is published.
               </p>
               <ul>
                 <li>In Local mode, conversations stay on your device and are never uploaded</li>
-                <li>BYOK traffic goes straight to your provider contract</li>
+                <li>Traffic on your own key goes straight to your provider contract</li>
                 <li>The status bar names the route in use</li>
               </ul>
               <Action href="/download" kind="line">
@@ -273,10 +273,10 @@ export default function EnterprisePage() {
       */}
       <section
         id="compliance-posture"
-        className={`s-wrap s-chapter ${styles.posture}`}
+        className={`s-wrap s-chapter ${styles['posture']}`}
         aria-labelledby="agi-enterprise-compliance-title"
       >
-        <div className={styles.postureHead}>
+        <div className={styles['postureHead']}>
           <h2 className="s-h1" id="agi-enterprise-compliance-title">
             We claim only what is complete.
           </h2>
@@ -322,7 +322,7 @@ export default function EnterprisePage() {
           caption="Contract terms"
           rows={[
             {
-              label: 'BYOK posture',
+              label: 'Your own keys',
               value: `The ${PRODUCT_NAMES.cli} can run fully local or on your own provider keys, so that work does not reach Cloud. ${BYOK_SURFACES.availability} ${PRODUCT_NAMES.desktop} chat is cloud only, its local coding sessions run the ${PRODUCT_NAMES.cli}, and ${PRODUCT_NAMES.desktop} is ${SURFACE_STATUS.desktop.toLowerCase()}. A member who moves a CLI thread to cloud does so through an explicit, reviewed handoff.`,
             },
             {

@@ -3,3 +3,9 @@
   display: block;
   min-height: 0;
 }
+
+.searching {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+}

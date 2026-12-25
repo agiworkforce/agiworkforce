@@ -3030,7 +3030,7 @@
       "doc": "billing-and-plans",
       "section": "Upgrading",
       "kind": "prose",
-      "sentence": "Local mode and BYOK are free and need no plan at all.",
+      "sentence": "Local mode and your own key are free and need no plan at all.",
       "implementation": ["packages/contracts/types/src/billing-catalog.ts#isFreeOfChargePlanTier"],
       "proof": [
         {
@@ -3782,7 +3782,7 @@
       "doc": "troubleshooting",
       "section": "Search did not run",
       "kind": "prose",
-      "sentence": "The help centre's search tells an index that could not be loaded apart from a query that matched nothing, so \"nothing matched\" really means nothing matched.",
+      "sentence": "The help center's search tells an index that could not be loaded apart from a query that matched nothing, so \"nothing matched\" really means nothing matched.",
       "implementation": [
         "apps/web/features/support/components/HelpSearch.tsx",
         "apps/web/app/api/help/search/route.ts"
@@ -4058,7 +4058,7 @@
       "doc": "chrome-extension",
       "section": "Managed cloud from the extension",
       "kind": "prose",
-      "sentence": "The extension does not accept provider keys, and neither do web, mobile or desktop; BYOK is a CLI and VS Code capability.",
+      "sentence": "The extension does not accept provider keys, and neither do web, mobile or desktop; using your own key is a CLI and VS Code capability.",
       "implementation": [
         "packages/contracts/types/src/surface-capability-manifest.ts",
         "apps/web/app/chrome-extension/page.tsx"
@@ -4216,7 +4216,7 @@
       "doc": "glossary",
       "section": "Trust modes",
       "kind": "prose",
-      "sentence": "BYOK is free.",
+      "sentence": "Using your own key is free.",
       "implementation": ["packages/contracts/types/src/billing-catalog.ts#isFreeOfChargePlanTier"],
       "proof": [
         {
@@ -4231,7 +4231,7 @@
       "doc": "glossary",
       "section": "Trust modes",
       "kind": "prose",
-      "sentence": "It is metered, and it refuses BYOK credentials by design so the two trust boundaries stay separate.",
+      "sentence": "It is metered, and it refuses your own provider keys by design so the two trust boundaries stay separate.",
       "implementation": [
         "apps/web/lib/server/trust-boundary-crossing.ts#evaluateProviderEgress",
         "apps/web/lib/managed-compute-gate.ts#evaluateProviderEgress",
@@ -4277,7 +4277,7 @@
       "doc": "glossary",
       "section": "Usage terms",
       "kind": "prose",
-      "sentence": "When it runs out, managed requests stop until it resets; Local and BYOK are unaffected.",
+      "sentence": "When it runs out, managed requests stop until it resets; local models and your own key are unaffected.",
       "implementation": [
         "apps/web/lib/services/managed-usage-request-service.ts#reserveManagedUsageRequest",
         "apps/web/lib/server/spendable-credits.ts#overage_enabled"
@@ -4621,7 +4621,7 @@
       "doc": "install-the-cli",
       "section": "Trust boundaries in the terminal",
       "kind": "prose",
-      "sentence": "In the terminal UI, `/privacy-mode` shows the active trust boundary, and moving to BYOK is an explicit `/continue-with-byok` step, never automatic.",
+      "sentence": "In the terminal UI, `/privacy-mode` shows the active trust boundary, and moving to your own key is an explicit `/continue-with-byok` step, never automatic.",
       "implementation": ["apps/cli/src/claude_parity.rs"],
       "proof": [
         {
@@ -5521,7 +5521,7 @@
     {
       "id": "search-help-no-match",
       "doc": "search",
-      "section": "Searching the help centre",
+      "section": "Searching the help center",
       "kind": "prose",
       "sentence": "If nothing matches, it says so rather than guessing, and points at {{CONTACT.email}}.",
       "implementation": [
@@ -5851,7 +5851,7 @@
       "doc": "custom-instructions",
       "section": "Repository memory",
       "kind": "prose",
-      "sentence": "Notes for every repository go in `~/.agiworkforce/CLAUDE.md` in Local mode, `CLAUDE.byok.md` in BYOK mode and `CLAUDE.managed.md` in Managed mode, so a note saved in one mode never reaches another.",
+      "sentence": "Notes for every repository go in `~/.agiworkforce/CLAUDE.md` in Local mode, `CLAUDE.byok.md` on your own key and `CLAUDE.managed.md` in Managed mode, so a note saved in one mode never reaches another.",
       "implementation": ["apps/cli/src/memory.rs"],
       "proof": [
         {
@@ -5969,6 +5969,20 @@
           "kind": "test",
           "file": "apps/web/features/docs/__tests__/support-article-claims.test.ts",
           "name": "keeps a bare login on AGI account authentication"
+        }
+      ]
+    },
+    {
+      "id": "byok-managed-surfaces-take-no-provider-key",
+      "doc": "byok-provider-keys",
+      "section": "What \"Your key\" means here",
+      "kind": "prose",
+      "sentence": "Web, Mobile, Desktop and Chrome do not accept provider keys.",
+      "implementation": ["packages/contracts/types/src/surface-capability-manifest.ts"],
+      "proof": [
+        {
+          "kind": "guard",
+          "file": "scripts/check-capability-boundaries.mjs"
         }
       ]
     },
@@ -6650,7 +6664,7 @@
       "doc": "managed-cloud",
       "section": "Running out of capacity",
       "kind": "prose",
-      "sentence": "Local mode and BYOK are unaffected by managed-cloud capacity because they do not run on AGI-operated provider access.",
+      "sentence": "Local mode and your own key are unaffected by managed-cloud capacity because they do not run on AGI-operated provider access.",
       "implementation": [
         "packages/contracts/types/src/managed-usage-limits.ts#MANAGED_USAGE_LIMITS"
       ],
@@ -7703,7 +7717,7 @@
       "id": "schedules-count-by-plan",
       "doc": "schedules-and-triggers",
       "section": "Limits",
-      "sentence": "Scheduled tasks are included from the {{PLAN.schedules_minimum}} plan up, and how many you can keep depends on your plan; plans below it and BYOK-only accounts have none.",
+      "sentence": "Scheduled tasks are included from the {{PLAN.schedules_minimum}} plan up, and how many you can keep depends on your plan; plans below it and accounts that use only their own key have none.",
       "implementation": [
         "packages/contracts/types/src/billing-catalog.ts#BILLING_PLAN_PRODUCT_LIMITS",
         "packages/contracts/types/src/billing-catalog.ts#scheduledTasksMinimumPlan"
@@ -7993,7 +8007,7 @@
       "doc": "enterprise-security",
       "section": "Controls an administrator actually has",
       "kind": "prose",
-      "sentence": "Local, BYOK and managed cloud allowed or refused per workspace.",
+      "sentence": "Local, Your key and managed cloud allowed or refused per workspace.",
       "implementation": [
         "apps/web/lib/services/organization-policy-evaluator.ts",
         "packages/contracts/types/src/enterprise/index.ts#allowedPrivacyModes"
@@ -8518,7 +8532,7 @@
       "doc": "usage-and-credits",
       "section": "How usage is measured",
       "kind": "prose",
-      "sentence": "A Local or BYOK session is refused there, because those sessions are not metered.",
+      "sentence": "A session on a local model or your own key is refused there, because those sessions are not metered.",
       "implementation": ["apps/cli/src/usage_summary.rs#account_lines"],
       "proof": [
         {
@@ -8595,7 +8609,7 @@
       "doc": "usage-and-credits",
       "section": "When the allowance runs out",
       "kind": "prose",
-      "sentence": "Local mode and BYOK are unaffected, because they do not run on AGI-operated provider access: neither one draws on a managed allowance.",
+      "sentence": "Local mode and your own key are unaffected, because they do not run on AGI-operated provider access: neither one draws on a managed allowance.",
       "implementation": [
         "packages/contracts/types/src/managed-usage-limits.ts#MANAGED_USAGE_LIMITS"
       ],

@@ -16,7 +16,7 @@ import { supportCollectionIndex } from '../collections';
 import HelpCollectionPage from '../collections/[id]/page';
 
 describe('the help collection page', () => {
-  it('shows the site header menus and a breadcrumb that ends at the collection', async () => {
+  it('shows the site header menus and every collection beside the one being read', async () => {
     const [collection] = supportCollectionIndex().collections;
     expect(collection).toBeDefined();
     render(await HelpCollectionPage({ params: Promise.resolve({ id: collection?.id ?? '' }) }));
@@ -28,14 +28,18 @@ describe('the help collection page', () => {
         .map((button) => button.textContent),
     ).toEqual(['Products', 'Solutions', 'Resources']);
 
-    const crumbs = within(screen.getByRole('navigation', { name: 'Breadcrumb' })).getAllByRole(
-      'listitem',
+    expect(screen.queryByRole('navigation', { name: 'Breadcrumb' })).toBeNull();
+    const others = within(screen.getByRole('navigation', { name: 'All collections' }));
+    expect(others.getByRole('link', { name: 'All collections' })).toHaveAttribute(
+      'href',
+      '/help#collections',
     );
-    expect(crumbs.map((item) => item.textContent)).toEqual([
-      'Help',
-      'All collections',
-      collection?.label,
-    ]);
-    expect(crumbs.at(-1)).toHaveAttribute('aria-current', 'page');
+    expect(others.getAllByRole('listitem').map((item) => item.textContent)).toEqual(
+      supportCollectionIndex().collections.map((entry) => entry.label),
+    );
+    expect(others.getByRole('link', { name: collection?.label })).toHaveAttribute(
+      'aria-current',
+      'page',
+    );
   });
 });

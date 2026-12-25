@@ -1,0 +1,334 @@
+/* The library index: the message box a skill is called from, then every skill under its letter. */
+.head {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr);
+  align-items: center;
+  gap: 2.5rem clamp(2rem, 5vw, 4.5rem);
+  padding-block: clamp(2.5rem, 2rem + 2.5vw, 4.5rem) clamp(3rem, 5vw, 5rem);
+}
+
+[data-site] .words > h1 {
+  max-inline-size: 10em;
+}
+
+.words > p {
+  margin-block: 1.5rem 2rem;
+}
+
+/* ---- the message box with its menu open ---- */
+
+.picker {
+  display: grid;
+  gap: 0.625rem;
+  min-inline-size: 0;
+}
+
+.menu {
+  padding: 0.5rem;
+  border-radius: 20px;
+  background: var(--s-card);
+  box-shadow: var(--s-lift-window);
+}
+
+.menu > p {
+  padding: 0.5rem 0.75rem 0.25rem;
+  color: var(--s-soft);
+  font-size: var(--s-t-tiny);
+  font-weight: 540;
+}
+
+.menu > p.menuNone {
+  padding-block: 0.75rem 1rem;
+  font-size: var(--s-t-small);
+}
+
+.menu button {
+  display: grid;
+  grid-template-columns: 1.125rem auto minmax(0, 1fr);
+  align-items: center;
+  gap: 0.75rem;
+  inline-size: 100%;
+  min-block-size: 2.875rem;
+  padding: 0.375rem 0.75rem;
+  border: 0;
+  border-radius: 12px;
+  background: transparent;
+  color: var(--s-soft);
+  font: 440 var(--s-t-small) / 1.4 var(--s-body);
+  text-align: start;
+  cursor: pointer;
+  transition: background-color var(--s-quick) linear;
+}
+
+.menu ul:not(:has([aria-pressed='true'])) li:first-child button,
+.menu button[aria-pressed='true'] {
+  background: var(--s-chip);
+}
+
+.menu svg {
+  inline-size: 1.0625rem;
+  block-size: 1.0625rem;
+  color: var(--s-ink);
+}
+
+.menu strong {
+  color: var(--s-ink);
+  font-weight: 560;
+  white-space: nowrap;
+}
+
+.menu button > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.box {
+  display: flex;
+  align-items: center;
+  gap: 0.625rem;
+  min-block-size: 4rem;
+  padding: 0.625rem 0.75rem 0.625rem 1.25rem;
+  border-radius: 1.75rem;
+  background: var(--s-card);
+  box-shadow: var(--s-lift-window);
+}
+
+.box:focus-within {
+  box-shadow:
+    0 0 0 2px var(--s-mark),
+    var(--s-lift-window);
+}
+
+.slash {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  min-inline-size: 0;
+  color: var(--s-ink);
+  font-size: 1.0625rem;
+}
+
+[data-site] .slash input {
+  flex: 1;
+  min-inline-size: 0;
+  min-block-size: 2.75rem;
+  padding: 0;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  box-shadow: none;
+  color: var(--s-ink);
+  font: 460 1.0625rem/1.4 var(--s-body);
+}
+
+.slash input::placeholder {
+  color: var(--s-soft);
+  opacity: 1;
+}
+
+.chosen {
+  display: flex;
+  flex: 1;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.375rem 0.75rem;
+  min-inline-size: 0;
+  color: var(--s-soft);
+  font-size: var(--s-t-small);
+}
+
+.chosen button {
+  position: relative;
+  display: grid;
+  place-items: center;
+  inline-size: 1.125rem;
+  block-size: 1.125rem;
+  margin-inline-end: -0.25rem;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--s-soft);
+  cursor: pointer;
+}
+
+.chosen button::before {
+  content: '';
+  position: absolute;
+  inset: -0.5rem;
+}
+
+.send {
+  display: grid;
+  flex: none;
+  place-items: center;
+  inline-size: 2.5rem;
+  block-size: 2.5rem;
+  border-radius: 50%;
+  background: var(--s-chip);
+  color: var(--s-soft);
+  transition: background-color var(--s-quick) linear;
+}
+
+a.send {
+  background: var(--s-blue);
+  color: var(--s-on-blue);
+}
+
+.send svg {
+  inline-size: 1.125rem;
+  block-size: 1.125rem;
+}
+
+@media (hover: hover) {
+  .menu button:hover {
+    background: var(--s-chip);
+  }
+
+  a.send:hover {
+    background: var(--s-blue-press);
+  }
+}
+
+.shelf {
+  padding-block-end: var(--s-chapter);
+}
+
+.shelf > h2 {
+  margin-block-end: 1.25rem;
+}
+
+.find {
+  position: sticky;
+  z-index: 3;
+  inset-block-start: calc(var(--s-header) + 0.25rem);
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding-inline: 1.5rem;
+  border-radius: 1.625rem;
+  background: var(--s-card);
+  box-shadow: var(--s-lift-card-near);
+}
+
+.find:focus-within {
+  box-shadow:
+    0 0 0 2px var(--s-mark),
+    var(--s-lift-card-near);
+}
+
+.find > span:first-child {
+  color: var(--s-soft);
+  font: 500 1.125rem/1 var(--s-code);
+  font-variant-ligatures: none;
+}
+
+[data-site] .find input {
+  flex: 1;
+  min-inline-size: 0;
+  min-block-size: 3.5rem;
+  padding: 0;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  box-shadow: none;
+  color: var(--s-ink);
+  font: 480 1.0625rem/1.4 var(--s-body);
+  letter-spacing: -0.012em;
+}
+
+.find input::placeholder {
+  color: var(--s-soft);
+  opacity: 1;
+}
+
+.count {
+  color: var(--s-soft);
+  font-size: var(--s-t-tiny);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.index {
+  columns: 26rem 2;
+  column-gap: 4rem;
+  margin-block-start: 2.5rem;
+}
+
+.index li {
+  position: relative;
+  break-inside: avoid;
+  display: grid;
+  gap: 0.125rem;
+  padding: 0.875rem 0 0.875rem 3rem;
+}
+
+.index li::after {
+  content: '';
+  position: absolute;
+  inset-block-start: 0;
+  inset-inline: 3rem 0;
+  block-size: 1px;
+  background: var(--s-line);
+}
+
+.index li[data-letter]::after {
+  inset-inline-start: 0;
+}
+
+.index li[data-letter]::before {
+  content: attr(data-letter) / '';
+  position: absolute;
+  inset-block-start: 0.8125rem;
+  inset-inline-start: 0;
+  color: var(--s-soft);
+  font-size: 1.125rem;
+  font-weight: 560;
+  line-height: 1.5;
+}
+
+.index strong {
+  color: var(--s-ink);
+  font-size: 1.0625rem;
+  font-weight: 560;
+  letter-spacing: -0.016em;
+  line-height: 1.4;
+}
+
+.index span {
+  max-inline-size: 36em;
+  color: var(--s-tone);
+  font-size: var(--s-t-small);
+  line-height: 1.5;
+  text-wrap: pretty;
+}
+
+.none {
+  padding-block: 2.5rem;
+}
+
+@media (max-width: 859px) {
+  .head {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .menu button {
+    grid-template-columns: 1.125rem minmax(0, 1fr);
+  }
+
+  .menu button > span {
+    display: none;
+  }
+
+  .find {
+    padding-inline: 1.125rem;
+  }
+
+  .index li {
+    padding-inline-start: 2.25rem;
+  }
+
+  .index li::after {
+    inset-inline-start: 2.25rem;
+  }
+}

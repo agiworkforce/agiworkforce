@@ -120,7 +120,7 @@ function rowValue(list: HTMLElement, label: string): string {
 function rowLabels(list: HTMLElement): string[] {
   return within(list)
     .getAllByRole('listitem')
-    .map((row) => row.querySelector('.agi-ds-ledger-label')?.textContent ?? '');
+    .map((row) => row.querySelector('[data-row-label]')?.textContent ?? '');
 }
 
 function precedes(earlier: Node, later: Node): boolean {

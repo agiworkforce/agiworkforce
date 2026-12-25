@@ -6,7 +6,9 @@ import { describe, expect, it, vi } from 'vitest';
 import { renderToStaticMarkup } from 'react-dom/server';
 
 vi.mock('@shared/components/layout/Header', () => ({ Header: () => null }));
-vi.mock('@/features/marketing/components/MarketingFooter', () => ({ MarketingFooter: () => null }));
+vi.mock('@/features/site/components/SitePage', () => ({
+  SitePage: ({ children }: { children: unknown }) => children,
+}));
 
 import { RELEASE_NOTES_METADATA } from '@/app/release-notes/release-notes-metadata';
 import sitemap from '@/app/sitemap';
@@ -153,7 +155,7 @@ describe('the HTML sitemap', () => {
   });
 
   it('describes its own scope without claiming every page', () => {
-    expect(sitemapPageSource).toContain('lede="Public pages of this site, grouped by section."');
+    expect(sitemapPageSource).toContain('Public pages of this site, grouped by section.');
   });
 });
 

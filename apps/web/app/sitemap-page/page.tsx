@@ -1,11 +1,7 @@
-import Link from 'next/link';
-
 import { buildMetadata } from '@/lib/seo/metadata';
 import { PUBLIC_PAGES, PUBLIC_PAGE_SECTIONS, type PublicPageSection } from '@/lib/seo/public-pages';
-import { Header } from '@shared/components/layout/Header';
-import { MarketingFooter } from '@/features/marketing/components/MarketingFooter';
-import { Section, Stack } from '@/features/marketing/components/system';
-import { PageHero } from '@/features/marketing/components/pages/surfaces/Shared';
+import { SitePage } from '@/features/site/components/SitePage';
+import { PageIndex } from '@/features/site/reading/PageIndex';
 import {
   USE_CASE_CONTENT,
   USE_CASE_SLUGS,
@@ -58,34 +54,13 @@ const SECTIONS = (Object.keys(PUBLIC_PAGE_SECTIONS) as PublicPageSection[]).map(
 
 export default function SitemapPage() {
   return (
-    <div data-design="agi" className="agi-ds-page">
-      <Header />
-      <main id="main-content">
-        <PageHero
-          id="agi-sitemap-title"
-          title="Sitemap"
-          lede="Public pages of this site, grouped by section."
-          ctas={[]}
-        />
-
-        <Section id="index" rule>
-          <div className="agi-ds-grid-2">
-            {SECTIONS.map((section) => (
-              <Stack key={section.title}>
-                <h2 className="agi-ds-h3">{section.title}</h2>
-                <Stack gap="tight">
-                  {section.links.map((link) => (
-                    <Link href={link.href} className="agi-ds-link" key={link.href}>
-                      {link.label}
-                    </Link>
-                  ))}
-                </Stack>
-              </Stack>
-            ))}
-          </div>
-        </Section>
-      </main>
-      <MarketingFooter />
-    </div>
+    <SitePage>
+      <PageIndex sections={SECTIONS}>
+        <h1 className="s-hero" id="agi-sitemap-title">
+          Sitemap
+        </h1>
+        <p className="s-lead">Public pages of this site, grouped by section.</p>
+      </PageIndex>
+    </SitePage>
   );
 }

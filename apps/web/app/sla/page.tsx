@@ -1,22 +1,21 @@
 import { buildMetadata } from '@/lib/seo/metadata';
 import { POLICY_LAST_UPDATED } from '@/lib/legal-constants';
 import Link from 'next/link';
-import { Header } from '@shared/components/layout/Header';
-import { MarketingFooter } from '@/features/marketing/components/MarketingFooter';
-import {
-  Button,
-  ButtonRow,
-  Ledger,
-  Prose,
-  Section,
-  Stack,
-  type LedgerRow,
-} from '@/features/marketing/components/system';
-import { PageHero } from '@/features/marketing/components/pages/surfaces/Shared';
 import { CONTACT_EMAIL, contactMailto } from '@/lib/legal-constants';
 import { formatObjective, SLO_CATALOGUE } from '@/lib/server/slo/catalogue';
 import { BILLING_PLAN_PRICING } from '@agiworkforce/types';
 import { PolicyVersionsLink } from '@shared/components/legal/PolicyVersionsLink';
+import {
+  Clause,
+  ClauseTitle,
+  DocAction,
+  DocActions,
+  Paper,
+  PaperBody,
+  PaperHead,
+  type LedgerRow,
+  Terms,
+} from '@/features/site/reading/Paper';
 
 export const metadata = buildMetadata({
   title: 'SLA',
@@ -62,9 +61,7 @@ const INDIVIDUAL_PLAN_LABELS = new Intl.ListFormat('en', {
   style: 'long',
   type: 'conjunction',
 }).format(
-  (['free', 'basic', 'premium', 'max', 'ultra'] as const).map(
-    (plan) => BILLING_PLAN_PRICING[plan].label,
-  ),
+  (['free', 'premium', 'max', 'ultra'] as const).map((plan) => BILLING_PLAN_PRICING[plan].label),
 );
 
 const RESPONSE: readonly LedgerRow[] = [
@@ -128,130 +125,90 @@ const NOT_YET: readonly LedgerRow[] = [
 
 export default function SlaPage() {
   return (
-    <div data-design="agi" className="agi-ds-page">
-      <Header />
-      <main id="main-content">
-        <PageHero
-          id="agi-sla-title"
-          eyebrow="Service levels"
-          title="Support commitments that hold today; uptime targets we are building toward."
-          lede={
-            <>
-              Cloud is in public alpha.{' '}
-              <strong>
-                The support response commitments below are current policy. The uptime and credit
-                numbers are planned targets, not a binding commitment, and they take effect only
-                when a plan agreement says so.
-              </strong>{' '}
-              Local and BYOK modes have no AGI service in the request path, so there is nothing for
-              us to commit to there. Last updated {LAST_UPDATED}.{' '}
-              <PolicyVersionsLink policy="sla" />
-            </>
-          }
-          ctas={[
-            { href: '/status', label: 'See the live signal' },
-            { href: '#limits', label: 'What this page is not', variant: 'secondary' },
-          ]}
-        />
+    <Paper>
+      <PaperHead
+        id="agi-sla-title"
+        eyebrow="Service levels"
+        title="Support commitments that hold today; uptime targets we are building toward."
+        lede={
+          <>
+            Cloud is in public alpha.{' '}
+            <strong>
+              The support response commitments below are current policy. The uptime and credit
+              numbers are planned targets, not a binding commitment, and they take effect only when
+              a plan agreement says so.
+            </strong>{' '}
+            Local and BYOK modes have no AGI service in the request path, so there is nothing for us
+            to commit to there. Last updated {LAST_UPDATED}. <PolicyVersionsLink policy="sla" />
+          </>
+        }
+        ctas={[
+          { href: '/status', label: 'See the live signal' },
+          { href: '#limits', label: 'What this page is not', variant: 'secondary' },
+        ]}
+      />
 
-        <Section id="uptime" labelledBy="agi-sla-uptime-title" rule>
-          <Stack gap="loose">
-            <h2 className="agi-ds-h2" id="agi-sla-uptime-title">
-              What we intend to commit to at general availability.
-            </h2>
-            <Ledger caption="Planned uptime targets" rows={PLATFORM_UPTIME} />
-            <Prose>
-              Below each service level names the objective, the window it is computed over, and the
-              production table it is computed from. A domain with no instrument yet says so instead
-              of carrying a number. The list comes from the same file the burn-rate alerting reads.
-              Current attainment is on{' '}
-              <Link href="/status" className="agi-ds-link">
-                /status
-              </Link>
-              .
-            </Prose>
-            <Ledger caption="Service levels by domain" rows={SERVICE_LEVELS} />
-          </Stack>
-        </Section>
+      <PaperBody>
+        <Clause id="uptime" labelledBy="agi-sla-uptime-title">
+          <ClauseTitle id="agi-sla-uptime-title">
+            What we intend to commit to at general availability.
+          </ClauseTitle>
+          <Terms caption="Planned uptime targets" rows={PLATFORM_UPTIME} />
+          <p>
+            Below each service level names the objective, the window it is computed over, and the
+            production table it is computed from. A domain with no instrument yet says so instead of
+            carrying a number. The list comes from the same file the burn-rate alerting reads.
+            Current attainment is on <Link href="/status">/status</Link>.
+          </p>
+          <Terms caption="Service levels by domain" rows={SERVICE_LEVELS} />
+        </Clause>
 
-        <Section id="response" labelledBy="agi-sla-response-title" rule ground="2">
-          <Stack gap="loose">
-            <div>
-              <h2 className="agi-ds-h2" id="agi-sla-response-title">
-                First response, by plan.
-              </h2>
-              <Prose>
-                These are current support commitments, not planned targets. Plan names match the
-                billing catalogue. Plan pricing is on{' '}
-                <Link href="/pricing" className="agi-ds-link">
-                  /pricing
-                </Link>
-                ; it is not restated here so there is only one source of truth for it. Full detail,
-                including how to reach us, is on{' '}
-                <Link href="/support" className="agi-ds-link">
-                  /support
-                </Link>
-                .
-              </Prose>
-            </div>
-            <Ledger caption="Support response commitments" rows={RESPONSE} />
-          </Stack>
-        </Section>
+        <Clause id="response" labelledBy="agi-sla-response-title">
+          <ClauseTitle id="agi-sla-response-title">First response, by plan.</ClauseTitle>
+          <p>
+            These are current support commitments, not planned targets. Plan names match the billing
+            catalogue. Plan pricing is on <Link href="/pricing">/pricing</Link>; it is not restated
+            here so there is only one source of truth for it. Full detail, including how to reach
+            us, is on <Link href="/support">/support</Link>.
+          </p>
 
-        <Section id="credits" labelledBy="agi-sla-credits-title" rule>
-          <Stack gap="loose">
-            <h2 className="agi-ds-h2" id="agi-sla-credits-title">
-              What we intend to owe you when we miss.
-            </h2>
-            <Prose>
-              Once paid plans reach general availability, the intended policy is a service credit
-              equal to 10% of the monthly fee for each 0.1% below the uptime target in that month,
-              capped at 50% of the monthly fee. To claim, email{' '}
-              <a href={contactMailto()} className="agi-ds-link">
-                {CONTACT_EMAIL}
-              </a>{' '}
-              within 30 days of the incident. Final credit terms would be confirmed in your plan
-              agreement; today no automated credit process exists.
-            </Prose>
-          </Stack>
-        </Section>
+          <Terms caption="Support response commitments" rows={RESPONSE} />
+        </Clause>
 
-        <Section id="limits" labelledBy="agi-sla-limits-title" rule ground="2">
-          <Stack gap="loose">
-            <div>
-              <h2 className="agi-ds-h2" id="agi-sla-limits-title">
-                What this page is not.
-              </h2>
-              <Prose>
-                A reviewer should be able to tell the difference between a commitment and an
-                intention without reading the fine print, so here is the difference:
-              </Prose>
-            </div>
-            <Ledger caption="Limits" rows={NOT_YET} />
-          </Stack>
-        </Section>
+        <Clause id="credits" labelledBy="agi-sla-credits-title">
+          <ClauseTitle id="agi-sla-credits-title">
+            What we intend to owe you when we miss.
+          </ClauseTitle>
+          <p>
+            Once paid plans reach general availability, the intended policy is a service credit
+            equal to 10% of the monthly fee for each 0.1% below the uptime target in that month,
+            capped at 50% of the monthly fee. To claim, email{' '}
+            <a href={contactMailto()}>{CONTACT_EMAIL}</a> within 30 days of the incident. Final
+            credit terms would be confirmed in your plan agreement; today no automated credit
+            process exists.
+          </p>
+        </Clause>
 
-        <Section id="related" labelledBy="agi-sla-more-title" rule>
-          <Stack gap="loose">
-            <h2 className="agi-ds-h2" id="agi-sla-more-title">
-              The rest of the trust surface.
-            </h2>
-            <ButtonRow>
-              <Button href="/status">Live status</Button>
-              <Button href="/security" variant="secondary">
-                Security mechanisms
-              </Button>
-              <Button href="/trust" variant="secondary">
-                Trust and compliance status
-              </Button>
-              <Button href="/support" variant="secondary">
-                Get support
-              </Button>
-            </ButtonRow>
-          </Stack>
-        </Section>
-      </main>
-      <MarketingFooter />
-    </div>
+        <Clause id="limits" labelledBy="agi-sla-limits-title">
+          <ClauseTitle id="agi-sla-limits-title">What this page is not.</ClauseTitle>
+          <p>
+            A reviewer should be able to tell the difference between a commitment and an intention
+            without reading the fine print, so here is the difference:
+          </p>
+
+          <Terms caption="Limits" rows={NOT_YET} />
+        </Clause>
+
+        <Clause id="related" labelledBy="agi-sla-more-title">
+          <ClauseTitle id="agi-sla-more-title">The rest of the trust surface.</ClauseTitle>
+          <DocActions>
+            <DocAction href="/status">Live status</DocAction>
+            <DocAction href="/security">Security mechanisms</DocAction>
+            <DocAction href="/trust">Trust and compliance status</DocAction>
+            <DocAction href="/support">Get support</DocAction>
+          </DocActions>
+        </Clause>
+      </PaperBody>
+    </Paper>
   );
 }

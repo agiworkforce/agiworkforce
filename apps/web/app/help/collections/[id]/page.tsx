@@ -2,16 +2,10 @@ import { PageLink } from '@shared/components/layout/EmbeddedPage';
 import { notFound } from 'next/navigation';
 
 import { buildMetadata } from '@/lib/seo/metadata';
-import { Header } from '@shared/components/layout/Header';
-import { MarketingFooter } from '@/features/marketing/components/MarketingFooter';
-import {
-  Breadcrumb,
-  Container,
-  Ledger,
-  Section,
-  Stack,
-} from '@/features/marketing/components/system';
-import { PageHero } from '@/features/marketing/components/pages/surfaces/Shared';
+import { SitePage } from '@/features/site/components/SitePage';
+import { Arrow } from '@/features/site/components/Action';
+import { Paper, PaperHead } from '@/features/site/reading/Paper';
+import styles from '@/features/site/reading/help.module.css';
 import { supportCollectionIndex } from '../../collections';
 import {
   HELP_UNAVAILABLE_ON_PHONE_BODY,
@@ -63,72 +57,70 @@ export async function generateMetadata({ params, searchParams }: CollectionProps
 
 export default async function HelpCollectionPage({ params, searchParams }: CollectionProps) {
   const { id } = await params;
-  const { collection, unavailableOnPhone } = findCollection(
-    id,
-    await openedFromPhone(searchParams),
-  );
+  const fromPhone = await openedFromPhone(searchParams);
+  const { collection, unavailableOnPhone } = findCollection(id, fromPhone);
   if (unavailableOnPhone) {
     return (
-      <div data-design="agi" className="agi-ds-page">
-        <Header />
-        <main id="main-content">
-          <PageHero
-            id="agi-help-collection-title"
-            eyebrow="Help"
-            title={HELP_UNAVAILABLE_ON_PHONE_TITLE}
-            lede={HELP_UNAVAILABLE_ON_PHONE_BODY}
-            ctas={[]}
-          />
-          <Section id="articles" rule>
-            <PageLink href="/help" className="agi-ds-link">
-              {HELP_UNAVAILABLE_ON_PHONE_LINK}
-            </PageLink>
-          </Section>
-        </main>
-        <MarketingFooter />
-      </div>
+      <Paper>
+        <PaperHead
+          id="agi-help-collection-title"
+          eyebrow="Help"
+          title={HELP_UNAVAILABLE_ON_PHONE_TITLE}
+          lede={HELP_UNAVAILABLE_ON_PHONE_BODY}
+        >
+          <p>
+            <PageLink href="/help">{HELP_UNAVAILABLE_ON_PHONE_LINK}</PageLink>
+          </p>
+        </PaperHead>
+      </Paper>
     );
   }
   if (!collection) notFound();
   const count = collection.articles.length;
+  const all = supportCollectionIndex(fromPhone ? 'phone' : 'web').collections;
 
   return (
-    <div data-design="agi" className="agi-ds-page">
-      <Header />
-      <main id="main-content">
-        <Container>
-          <Breadcrumb
-            items={[
-              { label: 'Help', href: '/help' },
-              { label: 'All collections', href: '/help#collections' },
-              { label: collection.label },
-            ]}
-          />
-        </Container>
-        <PageHero
-          id="agi-help-collection-title"
-          eyebrow="Help"
-          title={collection.label}
-          lede={`${count} ${count === 1 ? 'article' : 'articles'}`}
-          ctas={[]}
-        />
-        <Section id="articles" rule>
-          <Stack gap="loose">
-            <Ledger
-              caption={`${collection.label} articles`}
-              rows={collection.articles.map((article) => ({
-                label: (
-                  <PageLink href={article.href} className="agi-ds-link">
-                    {article.title}
-                  </PageLink>
-                ),
-                value: null,
-              }))}
-            />
-          </Stack>
-        </Section>
-      </main>
-      <MarketingFooter />
-    </div>
+    <SitePage>
+      <div className={`s-wrap ${styles['collection']}`}>
+        <nav className={styles['others']} aria-label="All collections">
+          <p>
+            <PageLink href="/help#collections">All collections</PageLink>
+          </p>
+          <ul role="list">
+            {all.map((entry) => (
+              <li key={entry.id}>
+                <PageLink
+                  href={`/help/collections/${entry.id}`}
+                  aria-current={entry.id === collection.id ? 'page' : undefined}
+                >
+                  {entry.label}
+                </PageLink>
+              </li>
+            ))}
+          </ul>
+        </nav>
+        <div className={styles['articles']}>
+          <h1 className="s-hero" id="agi-help-collection-title">
+            {collection.label}
+          </h1>
+          <p>{`${count} ${count === 1 ? 'article' : 'articles'}`}</p>
+          <ul
+            id="articles"
+            className={styles['list']}
+            role="list"
+            aria-label={`${collection.label} articles`}
+          >
+            {collection.articles.map((article) => (
+              <li key={article.docId}>
+                <PageLink href={article.href}>
+                  <span>{article.title}</span>
+                  <Arrow />
+                </PageLink>
+              </li>
+            ))}
+          </ul>
+        </div>
+      </div>
+    </SitePage>
   );
 }

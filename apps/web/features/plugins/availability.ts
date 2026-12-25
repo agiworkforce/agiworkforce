@@ -24,33 +24,35 @@ function isCliPublished(entry: PluginRegistryEntry): boolean {
   return isPluginEntryInstallable(entry) && !isPluginEntryWebInstallable(entry);
 }
 
+const COUNT_WORDS = ['no', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine'];
+
+function countWord(count: number): string {
+  return COUNT_WORDS[count] ?? String(count);
+}
+
+function openingCount(count: number): string {
+  const word = countWord(count);
+  return word.charAt(0).toUpperCase() + word.slice(1);
+}
+
 function webSentence(web: number, total: number): string {
   if (web === 0) return 'No pack installs on the web yet.';
-  if (web === total) {
-    return total === 1
-      ? 'The 1 pack in the registry installs on the web, from the plugins section of Settings.'
-      : `All ${total} packs in the registry install on the web, from the plugins section of Settings.`;
-  }
-  return `${web} of ${total} packs install on the web, from the plugins section of Settings.`;
+  if (web === 1) return 'One pack is ready to install from Settings on the web.';
+  const subject = web === total ? `All ${countWord(web)}` : openingCount(web);
+  return `${subject} packs are ready to install from Settings on the web.`;
 }
 
 function cliSentence(cli: number, web: number, statuses: SurfaceStatusMap): string {
-  const subject = web > 0 ? `${cli} more` : `${cli}`;
+  const subject = web > 0 ? `${openingCount(cli)} more` : openingCount(cli);
   const verb = cli === 1 ? 'is' : 'are';
   const clause = isReleased('cli', statuses) ? '' : `, which is ${statuses.cli.toLowerCase()}`;
   return `${subject} ${verb} published for the CLI${clause}.`;
 }
 
 function remainderSentence(remaining: number, declared: number): string {
-  const single = remaining === 1;
-  if (declared === remaining) {
-    return single
-      ? 'The other one is declared and not yet published.'
-      : `The other ${remaining} are declared and not yet published.`;
-  }
-  return single
-    ? 'The other one is not installable.'
-    : `The other ${remaining} are not installable.`;
+  const subject = `${openingCount(remaining)} more`;
+  if (declared !== remaining) return `${subject} cannot be installed.`;
+  return `${subject} ${remaining === 1 ? 'is' : 'are'} listed and not available yet.`;
 }
 
 // Every page that states a plugin launch status reads it from here, so

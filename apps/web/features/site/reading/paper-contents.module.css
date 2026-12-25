@@ -1,0 +1,210 @@
+.contents {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  min-block-size: 0;
+}
+
+[data-site] .heading {
+  padding-block-end: 0.75rem;
+  color: var(--s-ink);
+  font-size: var(--s-t-small);
+  font-weight: 560;
+}
+
+.toggle {
+  display: none;
+}
+
+.panel {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  min-block-size: 0;
+}
+
+[data-site] .intro {
+  margin-block-end: 1rem;
+  color: var(--s-soft);
+  font-size: var(--s-t-tiny);
+  line-height: 1.5;
+}
+
+.panel ol {
+  position: relative;
+  min-block-size: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: none;
+  border-inline-start: 1px solid var(--s-line);
+}
+
+/* Where the list runs on below its box, its last lines fade; at the end they do not. */
+@supports (animation-timeline: scroll(self)) {
+  .panel ol {
+    mask-image: linear-gradient(to bottom, #000 calc(100% - var(--fade)), transparent);
+    animation: contents-end linear both;
+    animation-timeline: scroll(self);
+  }
+}
+
+@property --fade {
+  syntax: '<length>';
+  inherits: false;
+  initial-value: 0px;
+}
+
+@keyframes contents-end {
+  from {
+    --fade: 3rem;
+  }
+  to {
+    --fade: 0px;
+  }
+}
+
+.panel a {
+  position: relative;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 0.625rem;
+  padding: 0.3125rem 0.5rem 0.3125rem 1rem;
+  color: var(--s-soft);
+  font-size: var(--s-t-tiny);
+  line-height: 1.4;
+  text-decoration: none;
+  transition: color var(--s-quick) linear;
+}
+
+.panel a:not(:has(.number)) {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.panel a:focus-visible {
+  outline-offset: -2px;
+}
+
+.number {
+  font-variant-numeric: tabular-nums;
+}
+
+.number > span {
+  opacity: 0;
+}
+
+.panel a[aria-current] {
+  color: var(--s-ink);
+  font-weight: 560;
+}
+
+.panel a::before {
+  content: '';
+  position: absolute;
+  inset-block: 0.375rem;
+  inset-inline-start: 0;
+  inline-size: 2px;
+  background: var(--s-mark);
+  opacity: 0;
+  transform: scaleY(0.4);
+  transition:
+    opacity var(--s-quick) linear,
+    transform var(--s-move) var(--s-out);
+}
+
+.panel a[aria-current]::before {
+  opacity: 1;
+  transform: none;
+}
+
+@media (hover: hover) {
+  .panel a:hover {
+    color: var(--s-ink);
+  }
+}
+
+/* On a phone the contents are one bar beneath the header, telling the reader where they are. */
+@media (max-width: 859px) {
+  .contents {
+    position: relative;
+    display: block;
+  }
+
+  [data-site] .heading {
+    display: none;
+  }
+
+  .toggle {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    inline-size: 100%;
+    min-block-size: 2.75rem;
+    padding-inline: 1rem;
+    border: 0;
+    border-radius: 12px;
+    background: var(--s-card);
+    box-shadow: var(--s-lift-card);
+    color: var(--s-ink);
+    font: 560 var(--s-t-small) / 1 var(--s-body);
+    text-align: start;
+    cursor: pointer;
+  }
+
+  .here {
+    display: flex;
+    flex: 1;
+    gap: 0.5rem;
+    min-inline-size: 0;
+    color: var(--s-soft);
+    font-size: var(--s-t-tiny);
+    font-weight: 480;
+    line-height: 1.4;
+  }
+
+  .here .name {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .toggle svg {
+    flex: none;
+    inline-size: 1.125rem;
+    block-size: 1.125rem;
+    color: var(--s-soft);
+    transition: transform var(--s-move) var(--s-out);
+  }
+
+  .contents[data-open] .toggle svg {
+    transform: rotate(180deg);
+  }
+
+  .panel {
+    position: absolute;
+    z-index: 1;
+    inset: calc(100% + 0.5rem) 0 auto;
+    display: none;
+    max-block-size: calc(100dvh - var(--s-header) - 5rem);
+    padding: 0.75rem 0.5rem;
+    border-radius: 12px;
+    background: var(--s-card);
+    box-shadow: var(--s-lift-card-near);
+  }
+
+  .contents[data-open] .panel {
+    display: grid;
+  }
+
+  [data-site] .intro {
+    padding: 0.25rem 0.75rem;
+  }
+
+  .panel ol {
+    border: 0;
+  }
+
+  .panel a {
+    align-items: center;
+    min-block-size: 2.75rem;
+    padding-inline: 0.75rem;
+    font-size: var(--s-t-small);
+  }
+}

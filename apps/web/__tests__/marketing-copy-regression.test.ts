@@ -183,7 +183,7 @@ describe('public marketing copy regressions', () => {
     );
     expect(upgradeWelcome).not.toMatch(/\bCLI\b|VS Code/);
     expect(faq).toContain(
-      `Moving between Local, BYOK, and ${CLOUD} is not an ordinary model switch`,
+      `Moving between Local, Your key and ${CLOUD} is not an ordinary model switch`,
     );
   });
 

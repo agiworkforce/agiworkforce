@@ -1,17 +1,6 @@
 import { PageLink } from '@shared/components/layout/EmbeddedPage';
 
 import { buildMetadata } from '@/lib/seo/metadata';
-import { Header } from '@shared/components/layout/Header';
-import { MarketingFooter } from '@/features/marketing/components/MarketingFooter';
-import {
-  Button,
-  ButtonRow,
-  Ledger,
-  Prose,
-  Section,
-  Stack,
-} from '@/features/marketing/components/system';
-import { FactGrid } from '@/features/marketing/components/pages/surfaces/Shared';
 import {
   getCachedHealthChecks,
   NOT_CONFIGURED,
@@ -34,6 +23,17 @@ import {
   type SignalState,
   type SignalView,
 } from './signal-view';
+import {
+  Clause,
+  ClauseTitle,
+  DocAction,
+  DocActions,
+  Notes,
+  Paper,
+  PaperBody,
+  Terms,
+} from '@/features/site/reading/Paper';
+import styles from '@/features/site/reading/status.module.css';
 
 export const metadata = buildMetadata({
   title: 'Service status',
@@ -62,6 +62,14 @@ const HEALTH_NOTE: Record<SignalState, string> = {
     'The result above comes from an earlier run, so it may not describe the service now. Reading this page asks for a new run in the background: reload after a few seconds to read its result. If the time of the last check has not moved after a reload, the new run has not completed.',
   unknown:
     'We could not complete the most recent health check. If you are seeing errors, email us.',
+};
+
+const LIGHT: Record<SignalState, 'on' | 'part' | 'off' | 'idle'> = {
+  healthy: 'on',
+  degraded: 'part',
+  unhealthy: 'off',
+  stale: 'idle',
+  unknown: 'idle',
 };
 
 const COMPONENT_LABEL: Record<'healthy' | 'unhealthy', string> = {
@@ -127,6 +135,15 @@ function attainmentValue(measured: SloAttainment): string {
   return `${attained}% of ${measured.samples.toLocaleString('en-GB')} events over ${measured.windowDays} days · ${objective} · ${budget}${latency}`;
 }
 
+function notConfigured(check: HealthCheckResult['checks'][CheckKey]): boolean {
+  return 'message' in check && check.message === NOT_CONFIGURED;
+}
+
+function lampOf(check: HealthCheckResult['checks'][CheckKey]): 'on' | 'off' | 'idle' {
+  if (notConfigured(check)) return 'idle';
+  return check.status === 'healthy' ? 'on' : 'off';
+}
+
 interface CoveredCheck {
   key: CheckKey;
   label: string;
@@ -134,7 +151,7 @@ interface CoveredCheck {
 }
 
 function componentState(check: HealthCheckResult['checks'][CheckKey]): string {
-  if ('message' in check && check.message === NOT_CONFIGURED) return 'Not configured';
+  if (notConfigured(check)) return 'Not configured';
   const reason = 'message' in check && check.message ? ` (${check.message})` : '';
   return `${COMPONENT_LABEL[check.status]}${reason}`;
 }
@@ -240,121 +257,110 @@ export default async function StatusPage() {
   const view = viewSignal(health, Date.now(), COVERED);
 
   return (
-    <div data-design="agi" className="agi-ds-page">
-      <Header />
-      <main id="main-content">
-        <Section id="signal" labelledBy="agi-status-title" size="xs">
-          <Stack gap="loose">
-            <Stack gap="tight">
-              <div>
-                <h1 className="agi-ds-h2" id="agi-status-title">
-                  Service status
-                </h1>
-              </div>
-              <Prose size="sm">
-                Hosted checks only. Local and BYOK work runs on your device and does not depend on
-                our servers.
-              </Prose>
-            </Stack>
-            <section aria-label="Current status" className="agi-ds-full">
-              <div>
-                <h2 className="agi-ds-h3">{HEALTH_LABEL[view.state]}</h2>
-                <div>
-                  {view.state === 'stale' && view.reported ? (
-                    <Prose tone="ink">
-                      This result is more than {STALE_AFTER_SECONDS} seconds old. That run reported:{' '}
-                      {HEALTH_LABEL[view.reported]}.
-                    </Prose>
-                  ) : null}
-                  {recoveries.map((recovery) => (
-                    <Prose key={recovery.scope} tone="ink">
-                      {recoveryLine(recovery)}
-                    </Prose>
-                  ))}
-                  <Prose tone="ink">{checkedLine(view)}</Prose>
-                  <Prose>
-                    {COVERED.length} hosted checks. {failingLine(view)}
-                  </Prose>
-                  <Prose size="sm">
-                    Seeing a fault this page does not show?{' '}
-                    <PageLink href={contactMailto()} className="agi-ds-link">
-                      Report a problem
-                    </PageLink>
-                    .
-                  </Prose>
-                </div>
-              </div>
-            </section>
-            {view.rows.length > 0 ? (
-              <Ledger
-                caption="Live signal"
-                rows={view.rows.map(({ row, check }) => ({
-                  label: row.label,
-                  value: (
-                    <>
-                      <strong>{componentState(check)}</strong>
-                      <br />
-                      {row.what}
-                    </>
-                  ),
-                }))}
-              />
-            ) : null}
-          </Stack>
-        </Section>
-
-        <Section id="method" labelledBy="agi-status-method-title" rule>
-          <h2 className="agi-ds-h2" id="agi-status-method-title">
-            How these checks work.
+    <Paper>
+      <section
+        id="signal"
+        className={`s-wrap ${styles['head']}`}
+        aria-labelledby="agi-status-title"
+      >
+        <div className={styles['title']}>
+          <h1 id="agi-status-title">Service status</h1>
+          <p>
+            Hosted checks only. Work on local models or your own key runs on your device and does
+            not depend on our servers.
+          </p>
+        </div>
+        <section aria-label="Current status" className={styles['state']}>
+          <h2 className="s-hero">
+            <span className={styles['light']} data-light={LIGHT[view.state]} aria-hidden="true" />
+            {HEALTH_LABEL[view.state]}
           </h2>
-          <Prose>{HEALTH_NOTE[view.state]}</Prose>
-          <Prose>
-            A result is reused for up to {RENDER_CACHE_SECONDS.liveSignal} seconds and shared by
-            everyone who loads this page inside that window. The next read after the window starts a
-            new run in the background and is itself answered with the older result, so the first
-            visit after a quiet period shows an earlier run. Every result is shown with its age, and
-            it is marked stale once it is more than {STALE_AFTER_SECONDS} seconds old.
-          </Prose>
-          <Prose>
-            The checked time is the moment the run actually happened, not the moment you asked. The
-            page calls the health checks directly, in-process, rather than making an HTTP request to
-            our own health endpoint. Building a request URL out of inbound headers is a server-side
-            request forgery vector, so a status page that self-fetches is a status page with a
-            security bug.
-          </Prose>
-          <Prose>
-            Sharing one run across visitors also keeps a traffic spike on this page from becoming
-            load on the very dependencies it is reporting on. Same checks the monitored endpoint
-            runs. Not a hand-edited badge. A passing result does not verify that a model returns a
-            usable answer.
-          </Prose>
-        </Section>
+          <div className={styles['reading']}>
+            {view.state === 'stale' && view.reported ? (
+              <p>
+                This result is more than {STALE_AFTER_SECONDS} seconds old. That run reported:{' '}
+                {HEALTH_LABEL[view.reported]}.
+              </p>
+            ) : null}
+            {recoveries.map((recovery) => (
+              <p key={recovery.scope}>{recoveryLine(recovery)}</p>
+            ))}
+            <p>{checkedLine(view)}</p>
+            <p>
+              {COVERED.length} hosted checks. {failingLine(view)}
+            </p>
+            <p>
+              Seeing a fault this page does not show?{' '}
+              <PageLink href={contactMailto()}>Report a problem</PageLink>.
+            </p>
+          </div>
+        </section>
+        {view.rows.length > 0 ? (
+          <div className={`s-coal ${styles['board']}`}>
+            <ul role="list" aria-label="Live signal" data-rows="">
+              {view.rows.map(({ row, check }) => (
+                <li key={row.key}>
+                  <span className={styles['lamp']} data-light={lampOf(check)} aria-hidden="true" />
+                  <span className={styles['name']} data-row-label="">
+                    {row.label}
+                  </span>
+                  <span className={styles['result']}>{componentState(check)}</span>
+                  <span className={styles['what']}>{row.what}</span>
+                </li>
+              ))}
+            </ul>
+          </div>
+        ) : null}
+      </section>
+      <div className={styles['after']}>
+        <PaperBody>
+          <Clause id="method" labelledBy="agi-status-method-title">
+            <ClauseTitle id="agi-status-method-title">How these checks work.</ClauseTitle>
+            <p>{HEALTH_NOTE[view.state]}</p>
+            <p>
+              A result is reused for up to {RENDER_CACHE_SECONDS.liveSignal} seconds and shared by
+              everyone who loads this page inside that window. The next read after the window starts
+              a new run in the background and is itself answered with the older result, so the first
+              visit after a quiet period shows an earlier run. Every result is shown with its age,
+              and it is marked stale once it is more than {STALE_AFTER_SECONDS} seconds old.
+            </p>
+            <p>
+              The checked time is the moment the run actually happened, not the moment you asked.
+              The page calls the health checks directly, in-process, rather than making an HTTP
+              request to our own health endpoint. Building a request URL out of inbound headers is a
+              server-side request forgery vector, so a status page that self-fetches is a status
+              page with a security bug.
+            </p>
+            <p>
+              Sharing one run across visitors also keeps a traffic spike on this page from becoming
+              load on the very dependencies it is reporting on. Same checks the monitored endpoint
+              runs. Not a hand-edited badge. A passing result does not verify that a model returns a
+              usable answer.
+            </p>
+          </Clause>
 
-        <Section id="independent" labelledBy="agi-status-independent-title" rule ground="2">
-          <Stack gap="loose">
-            <Stack gap="tight">
-              <h2 className="agi-ds-h2" id="agi-status-independent-title">
-                Where to read this when this page is down.
-              </h2>
-              <Prose>
-                This page is served by the same deployment it reports on, so an outage broad enough
-                to take the application down takes this page with it. Two fallbacks exist for that
-                case, and both are last resorts rather than a second live feed. When an incident
-                alert reaches nobody by email, pager or our own channel, it is retried on a
-                transport that shares no vendor with our email, and the incident headline is written
-                to an origin we do not serve. Neither runs while things are healthy, so the mirror
-                carries the last incident rather than the current state, and both are silent unless
-                configured in the serving environment.
-              </Prose>
-            </Stack>
-            <Ledger
+          <Clause id="independent" labelledBy="agi-status-independent-title">
+            <ClauseTitle id="agi-status-independent-title">
+              Where to read this when this page is down.
+            </ClauseTitle>
+            <p>
+              This page is served by the same deployment it reports on, so an outage broad enough to
+              take the application down takes this page with it. Two fallbacks exist for that case,
+              and both are last resorts rather than a second live feed. When an incident alert
+              reaches nobody by email, pager or our own channel, it is retried on a transport that
+              shares no vendor with our email, and the incident headline is written to an origin we
+              do not serve. Neither runs while things are healthy, so the mirror carries the last
+              incident rather than the current state, and both are silent unless configured in the
+              serving environment.
+            </p>
+
+            <Terms
               caption="Independent of this deployment"
               rows={[
                 {
                   label: 'Status mirror',
                   value:
                     mirrorUrl ?? 'Not configured. This page is the only place status is published.',
-                  quiet: mirrorUrl === undefined,
                 },
                 {
                   label: 'If neither answers',
@@ -363,27 +369,22 @@ export default async function StatusPage() {
               ]}
             />
             {mirrorUrl ? (
-              <Prose size="sm">
-                <PageLink href={mirrorUrl} className="agi-ds-link">
-                  Open the status mirror
-                </PageLink>
-              </Prose>
+              <p className="s-small">
+                <PageLink href={mirrorUrl}>Open the status mirror</PageLink>
+              </p>
             ) : null}
-          </Stack>
-        </Section>
+          </Clause>
 
-        <Section id="scope" labelledBy="agi-status-scope-title" rule>
-          <Stack gap="loose">
-            <Stack gap="tight">
-              <h2 className="agi-ds-h2" id="agi-status-scope-title">
-                What this signal proves, and what it does not.
-              </h2>
-              <Prose>
-                A passing result is worth exactly {COVERED.length} checks. {scopeLine(view)} These
-                checks cover the listed dependencies, not the entire platform.
-              </Prose>
-            </Stack>
-            <Ledger
+          <Clause id="scope" labelledBy="agi-status-scope-title">
+            <ClauseTitle id="agi-status-scope-title">
+              What this signal proves, and what it does not.
+            </ClauseTitle>
+            <p>
+              A passing result is worth exactly {COVERED.length} checks. {scopeLine(view)} These
+              checks cover the listed dependencies, not the entire platform.
+            </p>
+
+            <Terms
               caption="Scope of the check"
               rows={[
                 {
@@ -397,27 +398,21 @@ export default async function StatusPage() {
                 },
               ]}
             />
-          </Stack>
-        </Section>
+          </Clause>
 
-        <Section id="service-levels" labelledBy="agi-status-slo-title" rule>
-          <Stack gap="loose">
-            <Stack gap="tight">
-              <h2 className="agi-ds-h2" id="agi-status-slo-title">
-                Service levels, measured rather than declared.
-              </h2>
-              <Prose>
-                Each row is computed from production rows over a rolling window, not from a
-                hand-kept spreadsheet, and the objectives it is measured against are on{' '}
-                <PageLink href="/sla" className="agi-ds-link">
-                  /sla
-                </PageLink>
-                . When a domain burns its error budget fast enough to empty the month inside two
-                days, the same numbers page whoever is on call. A window with no events says so
-                rather than reporting a perfect score over nothing.
-              </Prose>
-            </Stack>
-            <Ledger
+          <Clause id="service-levels" labelledBy="agi-status-slo-title">
+            <ClauseTitle id="agi-status-slo-title">
+              Service levels, measured rather than declared.
+            </ClauseTitle>
+            <p>
+              Each row is computed from production rows over a rolling window, not from a hand-kept
+              spreadsheet, and the objectives it is measured against are on{' '}
+              <PageLink href="/sla">/sla</PageLink>. When a domain burns its error budget fast
+              enough to empty the month inside two days, the same numbers page whoever is on call. A
+              window with no events says so rather than reporting a perfect score over nothing.
+            </p>
+
+            <Terms
               caption="Measured service levels"
               rows={
                 attainment === null
@@ -426,7 +421,6 @@ export default async function StatusPage() {
                         label: 'Attainment',
                         value:
                           'The attainment query did not return. That is a fault in this page, not a statement about the platform.',
-                        quiet: true,
                       },
                     ]
                   : attainment.map((measured) => ({
@@ -435,60 +429,53 @@ export default async function StatusPage() {
                     }))
               }
             />
-            <Ledger
+            <Terms
               caption="Domains with no instrument"
               rows={declaredOnlySlos().map((slo) => ({
                 label: slo.domain,
                 value: `Not measured. ${slo.missingInstrument ?? ''}`,
-                quiet: true,
               }))}
             />
-          </Stack>
-        </Section>
+          </Clause>
 
-        <Section id="degraded-modes" labelledBy="agi-status-degraded-title" rule>
-          <Stack gap="loose">
-            <Stack gap="tight">
-              <h2 className="agi-ds-h2" id="agi-status-degraded-title">
-                What each capability does when its dependency is gone.
-              </h2>
-              <Prose>
-                Degrading is a decision made in advance, not whatever the last error path happens to
-                produce. Work that has been accepted is held. A live action that cannot be held is
-                refused at the door rather than queued against a page that has moved on, and a
-                durable run that needs a device that is not online waits for it instead of failing.
-              </Prose>
-            </Stack>
-            <Ledger
+          <Clause id="degraded-modes" labelledBy="agi-status-degraded-title">
+            <ClauseTitle id="agi-status-degraded-title">
+              What each capability does when its dependency is gone.
+            </ClauseTitle>
+            <p>
+              Degrading is a decision made in advance, not whatever the last error path happens to
+              produce. Work that has been accepted is held. A live action that cannot be held is
+              refused at the door rather than queued against a page that has moved on, and a durable
+              run that needs a device that is not online waits for it instead of failing.
+            </p>
+
+            <Terms
               caption="Degraded modes"
               rows={CAPABILITY_DEGRADATION.map((entry) => ({
                 label: entry.capability,
                 value: `Without ${entry.dependency}: ${entry.behaviour}`,
               }))}
             />
-          </Stack>
-        </Section>
+          </Clause>
 
-        <Section id="boundaries" labelledBy="agi-status-boundaries-title" rule>
-          <Stack gap="loose">
-            <Stack gap="tight">
-              <h2 className="agi-ds-h2" id="agi-status-boundaries-title">
-                Most of AGI runs without our servers.
-              </h2>
-              <Prose>
-                The three trust modes have different failure domains. An incident on our side does
-                not touch work that never leaves your device.
-              </Prose>
-            </Stack>
-            <FactGrid
+          <Clause id="boundaries" labelledBy="agi-status-boundaries-title">
+            <ClauseTitle id="agi-status-boundaries-title">
+              Most of AGI runs without our servers.
+            </ClauseTitle>
+            <p>
+              The three trust modes have different failure domains. An incident on our side does not
+              touch work that never leaves your device.
+            </p>
+
+            <Notes
               items={[
                 {
                   title: 'Local has no dependency on AGI’s servers.',
                   body: 'CLI Local sessions run on your own hardware through Ollama or LM Studio. They keep working during a hosted incident, including a full outage.',
                 },
                 {
-                  title: 'BYOK traffic goes straight to your provider.',
-                  body: `BYOK requests from the CLI travel directly to the provider you chose. ${BYOK_SURFACES.availability} Desktop does not accept provider keys. If a model misbehaves, the provider’s own status page is the source of truth.`,
+                  title: 'Traffic on your own key goes straight to your provider.',
+                  body: `Requests on your own key from the CLI travel directly to the provider you chose. ${BYOK_SURFACES.availability} Desktop does not accept provider keys. If a model misbehaves, the provider’s own status page is the source of truth.`,
                 },
                 {
                   title: 'Cloud is in public alpha, open by default.',
@@ -496,22 +483,19 @@ export default async function StatusPage() {
                 },
               ]}
             />
-          </Stack>
-        </Section>
+          </Clause>
 
-        <Section id="incidents" labelledBy="agi-status-incidents-title" rule ground="2">
-          <Stack gap="loose">
-            <Stack gap="tight">
-              <h2 className="agi-ds-h2" id="agi-status-incidents-title">
-                How we handle an incident, and what we owe you.
-              </h2>
-              <Prose>
-                We have not published an incident archive or postmortems. Rather than leave that as
-                an implied &ldquo;no incidents ever&rdquo;, here is the process and the commitment,
-                so you can hold us to it.
-              </Prose>
-            </Stack>
-            <Ledger
+          <Clause id="incidents" labelledBy="agi-status-incidents-title">
+            <ClauseTitle id="agi-status-incidents-title">
+              How we handle an incident, and what we owe you.
+            </ClauseTitle>
+            <p>
+              We have not published an incident archive or postmortems. Rather than leave that as an
+              implied &ldquo;no incidents ever&rdquo;, here is the process and the commitment, so
+              you can hold us to it.
+            </p>
+
+            <Terms
               caption="Incident process"
               rows={[
                 {
@@ -546,39 +530,25 @@ export default async function StatusPage() {
                 },
               ]}
             />
-          </Stack>
-        </Section>
+          </Clause>
 
-        <Section id="report" labelledBy="agi-status-report-title" rule>
-          <Stack>
-            <Stack gap="tight">
-              <h2 className="agi-ds-h2" id="agi-status-report-title">
-                Something looks wrong?
-              </h2>
-              <Prose>
-                Release notes live in the changelog. Email an incident report with what you saw and
-                when; the support page states the available channels and response commitments.
-              </Prose>
-            </Stack>
-            <ButtonRow>
-              <Button href={contactMailto()}>Email an incident report</Button>
-              <Button href="/security" variant="secondary">
-                Security details
-              </Button>
-              <Button href="/release-notes" variant="secondary">
-                Read the release notes
-              </Button>
-              <Button href="/sla" variant="secondary">
-                Service levels
-              </Button>
-              <Button href="/support" variant="secondary">
-                Get support
-              </Button>
-            </ButtonRow>
-          </Stack>
-        </Section>
-      </main>
-      <MarketingFooter />
-    </div>
+          <Clause id="report" labelledBy="agi-status-report-title">
+            <ClauseTitle id="agi-status-report-title">Something looks wrong?</ClauseTitle>
+            <p>
+              Release notes live in the changelog. Email an incident report with what you saw and
+              when; the support page states the available channels and response commitments.
+            </p>
+
+            <DocActions>
+              <DocAction href={contactMailto()}>Email an incident report</DocAction>
+              <DocAction href="/security">Security details</DocAction>
+              <DocAction href="/release-notes">Read the release notes</DocAction>
+              <DocAction href="/sla">Service levels</DocAction>
+              <DocAction href="/support">Get support</DocAction>
+            </DocActions>
+          </Clause>
+        </PaperBody>
+      </div>
+    </Paper>
   );
 }

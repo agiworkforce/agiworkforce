@@ -1,6 +1,6 @@
 'use client';
 
-import { Button, ButtonRow } from '@/features/marketing/components/system';
+import { Action } from '@/features/site/components/Action';
 import { useCurrentUser } from '@/lib/identity/client';
 
 const SETTINGS_HREF = '/apps';
@@ -15,13 +15,13 @@ export function PluginsCta() {
   const signedIn = isLoaded && isSignedIn;
 
   return (
-    <ButtonRow>
-      <Button href={signedIn ? SETTINGS_HREF : SIGNUP_HREF}>
+    <div className="s-actions">
+      <Action href={signedIn ? SETTINGS_HREF : SIGNUP_HREF}>
         {signedIn ? SIGNED_IN_LABEL : SIGNED_OUT_LABEL}
-      </Button>
-      <Button href={CATALOGUE_HREF} variant="secondary">
+      </Action>
+      <Action href={CATALOGUE_HREF} kind="line">
         {CATALOGUE_LABEL}
-      </Button>
-    </ButtonRow>
+      </Action>
+    </div>
   );
 }

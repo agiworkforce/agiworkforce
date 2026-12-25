@@ -1,0 +1,583 @@
+/*
+ * The document. A rail of contents on the squared paper, a white sheet beside it, and everything on
+ * one vertical axis: title over sheet, shelf name over contents.
+ */
+.paper {
+  --rail: 14.5rem;
+  --between: clamp(2rem, 4vw, 4rem);
+  --margin: 5.5rem;
+  padding-block-end: var(--s-chapter);
+}
+
+.head,
+.body {
+  display: grid;
+  grid-template-columns: var(--rail) minmax(0, 1fr);
+  column-gap: var(--between);
+}
+
+.head {
+  align-items: baseline;
+  padding-block: clamp(3.5rem, 2.5rem + 4vw, 6.5rem) clamp(2.5rem, 2rem + 2vw, 4rem);
+}
+
+[data-site] .shelf {
+  color: var(--s-soft);
+  font-size: var(--s-t-small);
+  font-weight: 540;
+}
+
+.title {
+  grid-column: 2;
+}
+
+[data-site] .title > h1 {
+  max-inline-size: 15em;
+}
+
+[data-site] .lede {
+  max-inline-size: 38em;
+  margin-block-start: 1.5rem;
+}
+
+.title :is(strong, b) {
+  color: var(--s-ink);
+  font-weight: 580;
+}
+
+.title .actions {
+  margin-block-start: 1.75rem;
+}
+
+/* ---- beside the sheet ---- */
+
+.rail {
+  position: sticky;
+  inset-block-start: calc(var(--s-header) + 1.5rem);
+  align-self: start;
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) auto;
+  gap: 1.25rem;
+  max-block-size: calc(100dvh - var(--s-header) - 3rem);
+}
+
+.tools {
+  grid-row: -1;
+  display: flex;
+  gap: 0.25rem;
+  margin-inline-start: -0.625rem;
+}
+
+.tools button {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4375rem;
+  min-block-size: 2.25rem;
+  padding-inline: 0.625rem;
+  border: 0;
+  border-radius: 9px;
+  background: transparent;
+  color: var(--s-text);
+  font: 520 var(--s-t-tiny) / 1 var(--s-body);
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background-color var(--s-quick) linear;
+}
+
+.tools svg {
+  inline-size: 0.9375rem;
+  block-size: 0.9375rem;
+  color: var(--s-soft);
+}
+
+@media (hover: hover) {
+  .tools button:hover {
+    background: var(--s-chip);
+    color: var(--s-ink);
+  }
+}
+
+@media (pointer: coarse) {
+  .tools button {
+    min-block-size: 2.75rem;
+  }
+}
+
+/* ---- the sheet ---- */
+
+.sheet {
+  grid-column: 2;
+  min-inline-size: 0;
+  padding: 1rem var(--margin) 3.5rem;
+  border-radius: var(--s-r-box);
+  background: var(--s-card);
+  box-shadow: var(--s-lift-card);
+}
+
+.clause {
+  display: flow-root;
+  padding-block: 2.75rem;
+  scroll-margin-block-start: calc(var(--s-header) + 0.5rem);
+}
+
+.clause + .clause {
+  border-block-start: 1px solid var(--s-line);
+}
+
+.sheet p,
+.sheet li,
+.sheet dd {
+  overflow-wrap: break-word;
+}
+
+.sheet h2 {
+  position: relative;
+  max-inline-size: 24em;
+  font-size: clamp(1.375rem, 1.2rem + 0.6vw, 1.75rem);
+  font-weight: 600;
+  letter-spacing: -0.03em;
+  line-height: 1.2;
+}
+
+.clause * + h2 {
+  margin-block-start: 3.5rem;
+  scroll-margin-block-start: calc(var(--s-header) + 2rem);
+}
+
+.clause .label + h2 {
+  margin-block-start: 0.375rem;
+}
+
+.number {
+  position: absolute;
+  inset-block-start: 0;
+  inset-inline-start: calc(-1 * var(--margin) + 2rem);
+  color: var(--s-soft);
+  font-size: 0.9375rem;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0;
+  line-height: 1;
+  transform: translateY(0.62em);
+}
+
+.number > span {
+  opacity: 0;
+}
+
+/* The clause a link points at says so in the margin. */
+.clause:target > h2::before,
+.clause:target > div:first-child > h2::before {
+  content: '';
+  position: absolute;
+  inset-block: 0.1em;
+  inset-inline-start: calc(-1 * var(--margin));
+  inline-size: 3px;
+  background: var(--s-mark);
+}
+
+.sheet h3 {
+  max-inline-size: 34em;
+  margin-block-start: 2.25rem;
+  font-size: 1.0625rem;
+  font-weight: 600;
+  letter-spacing: -0.016em;
+  line-height: 1.4;
+}
+
+.sheet p {
+  max-inline-size: 41rem;
+  line-height: 1.68;
+  text-wrap: pretty;
+}
+
+.sheet h2 + *,
+.sheet h2 + p {
+  margin-block-start: 1.125rem;
+}
+
+.sheet h3 + p {
+  margin-block-start: 0.5rem;
+}
+
+.sheet p + p {
+  margin-block-start: 1rem;
+}
+
+.sheet p:global(.s-small) {
+  color: var(--s-soft);
+  line-height: 1.6;
+}
+
+.sheet :is(ul, ol, p, div) + p,
+.sheet p + :is(ul, ol, div) {
+  margin-block-start: 1.25rem;
+}
+
+.sheet :is(strong, b) {
+  color: var(--s-ink);
+  font-weight: 580;
+}
+
+.sheet code {
+  font-family: var(--s-code);
+  font-variant-ligatures: none;
+  font-size: 0.9em;
+  overflow-wrap: anywhere;
+}
+
+.head a:not(:global(.s-btn)),
+.sheet a:not(:global(.s-btn)) {
+  background: none;
+  color: var(--s-link);
+  font-weight: 520;
+  text-decoration: underline;
+  text-decoration-color: color-mix(in srgb, currentcolor 38%, transparent);
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.2em;
+  transition: text-decoration-color var(--s-quick) linear;
+}
+
+@media (hover: hover) {
+  .head a:not(:global(.s-btn)):hover,
+  .sheet a:not(:global(.s-btn)):hover {
+    text-decoration-color: currentcolor;
+  }
+}
+
+.sheet ul:not([role='list']),
+.sheet ol:not([role='list']) {
+  max-inline-size: 41rem;
+  padding-inline-start: 1.25rem;
+}
+
+.sheet ul:not([role='list']) {
+  list-style: disc;
+}
+
+.sheet ol:not([role='list']) {
+  list-style: decimal;
+}
+
+.sheet li::marker {
+  color: var(--s-quiet);
+}
+
+.sheet :is(ul, ol):not([role='list']) > li + li {
+  margin-block-start: 0.5rem;
+}
+
+.label {
+  color: var(--s-soft);
+  font-size: var(--s-t-tiny);
+  font-weight: 540;
+}
+
+.sheet .label + h3 {
+  margin-block-start: 0.375rem;
+}
+
+/* ---- names and terms ---- */
+
+.terms {
+  margin-block: 1.75rem 0;
+  padding: 0;
+  list-style: none;
+  border-block-end: 1px solid var(--s-line);
+}
+
+.clause > .terms:last-child {
+  border-block-end: 0;
+}
+
+.sheet h3 + .terms {
+  margin-block-start: 1rem;
+}
+
+.terms > li {
+  display: grid;
+  grid-template-columns: 11.5rem minmax(0, 1fr);
+  gap: 0.25rem 2rem;
+  padding-block: 0.9375rem;
+  border-block-start: 1px solid var(--s-line);
+  font-size: var(--s-t-small);
+  line-height: 1.6;
+}
+
+.terms [data-row-label] {
+  color: var(--s-ink);
+  font-weight: 560;
+  overflow-wrap: anywhere;
+}
+
+.terms [data-row-value] {
+  min-inline-size: 0;
+  overflow-wrap: break-word;
+}
+
+.terms [data-quiet] {
+  color: var(--s-soft);
+}
+
+.terms [data-row-value]:empty {
+  display: none;
+}
+
+.notes {
+  display: grid;
+  gap: 1.75rem;
+  margin-block-start: 1.75rem;
+}
+
+.sheet .notes h3 {
+  margin-block-start: 0;
+}
+
+.inset {
+  margin-block-start: 1.75rem;
+  padding: 1.375rem 1.5rem 1.5rem;
+  border-radius: 12px;
+  background: var(--s-mist);
+  box-shadow: inset 0 0 0 1px var(--s-line);
+}
+
+.sheet .inset h3 {
+  margin-block-start: 0;
+}
+
+.sheet .actions {
+  gap: 0.5rem;
+  margin-block-start: 1.75rem;
+}
+
+/* ---- purposes and their basis ---- */
+
+.basis {
+  margin-block-start: 1.75rem;
+}
+
+.basis table {
+  inline-size: 100%;
+  border-collapse: collapse;
+  font-size: var(--s-t-small);
+  line-height: 1.6;
+}
+
+.basis :is(th, td) {
+  padding: 0.9375rem 1.5rem 0.9375rem 0;
+  border-block-end: 1px solid var(--s-line);
+  text-align: start;
+  vertical-align: top;
+}
+
+.basis :is(th, td):last-child {
+  padding-inline-end: 0;
+}
+
+.basis th {
+  color: var(--s-ink);
+  font-weight: 560;
+}
+
+.basis thead th {
+  padding-block: 0.625rem;
+  font-size: var(--s-t-tiny);
+}
+
+.basis tbody th {
+  inline-size: 22%;
+}
+
+.basis tbody td:last-child {
+  inline-size: 30%;
+}
+
+/* ---- smaller screens ---- */
+
+@media (max-width: 1099px) {
+  .paper {
+    --rail: 12rem;
+    --between: 2rem;
+    --margin: 3.75rem;
+  }
+
+  .number {
+    inset-inline-start: calc(-1 * var(--margin) + 1.25rem);
+  }
+
+  .terms > li {
+    grid-template-columns: 9.5rem minmax(0, 1fr);
+    column-gap: 1.5rem;
+  }
+}
+
+@media (max-width: 859px) {
+  .paper {
+    --margin: var(--s-gutter);
+    padding-block-end: 0;
+  }
+
+  .head,
+  .body {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .head {
+    row-gap: 0.75rem;
+    padding-block: 2.75rem 1.75rem;
+  }
+
+  .title,
+  .sheet {
+    grid-column: 1;
+  }
+
+  .rail {
+    z-index: 5;
+    inset-block-start: var(--s-header);
+    display: block;
+    max-block-size: none;
+    margin-block-end: 1rem;
+  }
+
+  .tools {
+    display: none;
+  }
+
+  .sheet {
+    margin-inline: calc(-1 * var(--s-gutter));
+    border-radius: 0;
+    padding-block-end: 2rem;
+  }
+
+  .clause {
+    padding-block: 2.25rem;
+    scroll-margin-block-start: calc(var(--s-header) + 3.25rem);
+  }
+
+  .number {
+    position: static;
+    display: block;
+    margin-block-end: 0.5rem;
+    transform: none;
+  }
+}
+
+@media (max-width: 719px) {
+  .basis :is(table, tbody, tr, th, td) {
+    display: block;
+    inline-size: auto;
+  }
+
+  .basis thead {
+    position: absolute;
+    overflow: hidden;
+    inline-size: 1px;
+    block-size: 1px;
+    clip-path: inset(50%);
+  }
+
+  .basis tr {
+    padding-block: 0.9375rem;
+    border-block-end: 1px solid var(--s-line);
+  }
+
+  .basis tbody :is(th, td),
+  .basis tbody td:last-child {
+    inline-size: auto;
+    padding: 0.125rem 0;
+    border: 0;
+  }
+}
+
+@media (max-width: 559px) {
+  .terms > li {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* ---- on real paper ---- */
+
+@media print {
+  :global([data-site='page']):has(.paper) {
+    background: none;
+  }
+
+  :global([data-site='page']):has(.paper) > :not(main),
+  .rail,
+  .actions {
+    display: none;
+  }
+
+  :global([data-site='page']):has(.paper) .paper {
+    --s-ink: var(--c-black);
+    --s-text: var(--c-black);
+    --s-soft: var(--c-dark-grey);
+    --s-link: var(--c-black);
+    --s-line: var(--c-medium-grey);
+    --s-card: var(--c-white);
+    --s-mist: var(--c-white);
+    --margin: 0rem;
+    padding: 0;
+    color: var(--c-black);
+    font-size: 10.5pt;
+  }
+
+  [data-site] .head,
+  [data-site] .body {
+    display: block;
+    inline-size: 100%;
+    margin: 0;
+    padding: 0;
+  }
+
+  [data-site] .head {
+    padding-block-end: 14pt;
+  }
+
+  [data-site] .title > h1 {
+    font-size: 24pt;
+  }
+
+  .sheet {
+    margin: 0;
+    padding: 0;
+    border-radius: 0;
+    box-shadow: none;
+  }
+
+  .sheet p {
+    max-inline-size: none;
+  }
+
+  .clause {
+    padding-block: 14pt;
+  }
+
+  .number {
+    position: static;
+    display: inline;
+    margin: 0;
+    color: inherit;
+    font: inherit;
+    transform: none;
+  }
+
+  .number > span {
+    opacity: 1;
+  }
+
+  .sheet :is(h2, h3) {
+    break-after: avoid;
+    font-size: 13pt;
+  }
+
+  .terms > li {
+    break-inside: avoid;
+  }
+
+  .sheet p {
+    orphans: 3;
+    widows: 3;
+  }
+}

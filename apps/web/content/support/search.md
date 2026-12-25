@@ -1,11 +1,11 @@
 ---
 id: search
-title: Search: the web, your chats and the help centre
+title: Search: the web, your chats and the help center
 path: /chat
 category: search
 tags: search, web search, find a conversation, search messages, search history, search past chats, deep research, sources, citations, help search
 updated: 2026-12-05
-description: How web search, Deep Research and searching your own chats and the help centre work.
+description: How web search, Deep Research and searching your own chats and the help center work.
 scope: public
 ---
 
@@ -17,8 +17,8 @@ off only when no such path exists. The composer states whether search is on for
 the model you picked. `/search` in the composer states the intent explicitly for
 a single message.
 
-Managed cloud search follows the chat and usage policy for your plan. In Local
-and BYOK the behaviour depends on the runtime and provider you selected.
+Managed cloud search follows the chat and usage policy for your plan. On a
+local model or your own key, the behaviour depends on the runtime and provider you selected.
 
 In a Team or Enterprise workspace, an owner or admin can limit which websites
 web search and page fetching read, on the workspace Connectors page. Results
@@ -53,7 +53,7 @@ Settings, Memory holds **Search past chats**: "Let the assistant look up
 excerpts from your other conversations when answering." It is never used in
 temporary chats.
 
-## Searching the help centre
+## Searching the help center
 
 The help page carries a search box over everything published here. It is plain
 keyword retrieval over the published pages, with no model call, so it keeps

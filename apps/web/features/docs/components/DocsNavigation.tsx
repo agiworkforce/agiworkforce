@@ -100,6 +100,8 @@ export function DocsNavigation({
         return;
       }
       event.preventDefault();
+      // The header's site search answers the same keys on the window; here the manual's own does.
+      event.stopPropagation();
       if (open) {
         dialogRef.current?.querySelector<HTMLInputElement>('input[type="search"]')?.focus();
       } else {
@@ -124,7 +126,7 @@ export function DocsNavigation({
     const input = dialogRef.current?.querySelector<HTMLInputElement>('input[type="search"]');
     if (!input) return;
     const links = Array.from(
-      dialogRef.current?.querySelectorAll<HTMLAnchorElement>('a.agi-ds-link[href]') ?? [],
+      dialogRef.current?.querySelectorAll<HTMLAnchorElement>('a[data-result]') ?? [],
     );
     const target = event.target;
     if (target !== input && !links.some((link) => link === target)) return;
@@ -160,8 +162,8 @@ export function DocsNavigation({
           </SheetTrigger>
           <SheetContent
             side="left"
-            data-design="agi"
-            className="agi-modal-scope dx-nav-drawer"
+            data-site="part"
+            className="dx-nav-drawer"
             aria-describedby={undefined}
             onCloseAutoFocus={(event) => {
               event.preventDefault();
@@ -199,8 +201,8 @@ export function DocsNavigation({
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogContent
           ref={dialogRef}
-          data-design="agi"
-          className="agi-modal-scope dx-search-dialog"
+          data-site="part"
+          className="dx-search-dialog"
           overlayProps={{ className: 'dx-search-overlay' }}
           disableAnimation
           closeLabel={`Close ${noun} search`}

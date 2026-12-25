@@ -1,9 +1,9 @@
+import type { ReactNode } from 'react';
 import { render, screen, within } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 
-vi.mock('@shared/components/layout/Header', () => ({ Header: () => null }));
-vi.mock('@/features/marketing/components/MarketingFooter', () => ({
-  MarketingFooter: () => null,
+vi.mock('@/features/site/components/SitePage', () => ({
+  SitePage: ({ children }: { children: ReactNode }) => <main>{children}</main>,
 }));
 
 import { PolicyVersionsLink } from '@shared/components/legal/PolicyVersionsLink';

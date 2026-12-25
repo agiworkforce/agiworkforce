@@ -7,7 +7,7 @@ export function PolicyVersionsLink({ policy }: { policy: keyof typeof POLICY_LAS
   const history = policyHistoryForKey(policy);
   if (!history || history.versions.length < 2) return null;
   return (
-    <PageLink href={policyHistoryHref(history)} className="agi-ds-link" omitWhenEmbedded>
+    <PageLink href={policyHistoryHref(history)} className="s-link" omitWhenEmbedded>
       Previous versions
     </PageLink>
   );

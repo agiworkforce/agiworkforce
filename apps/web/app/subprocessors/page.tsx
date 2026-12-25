@@ -1,20 +1,19 @@
 import { buildMetadata } from '@/lib/seo/metadata';
 import { PageLink } from '@shared/components/layout/EmbeddedPage';
-import { Header } from '@shared/components/layout/Header';
-import { MarketingFooter } from '@/features/marketing/components/MarketingFooter';
-import {
-  Ledger,
-  Prose,
-  Section,
-  Stack,
-  type LedgerRow,
-} from '@/features/marketing/components/system';
-import { PageHero } from '@/features/marketing/components/pages/surfaces/Shared';
-import { NoteList } from '@/features/marketing/components/pages/company/Shared';
 import { POLICY_LAST_UPDATED } from '@/lib/legal-constants';
 import { PolicyVersionsLink } from '@shared/components/legal/PolicyVersionsLink';
 
 import { CHANGELOG_FEED_LINKS } from '../release-notes/changelog-feed';
+import {
+  Clause,
+  ClauseTitle,
+  Notes,
+  Paper,
+  PaperBody,
+  PaperHead,
+  type LedgerRow,
+  Terms,
+} from '@/features/site/reading/Paper';
 
 export const metadata = buildMetadata({
   title: 'Subprocessors',
@@ -215,7 +214,7 @@ function subRows(): LedgerRow[] {
       <>
         {s.purpose}
         <br />
-        <span style={{ color: 'var(--agi-ink-2)' }}>{s.region}</span>
+        <span className="s-soft">{s.region}</span>
       </>
     ),
   }));
@@ -263,115 +262,85 @@ const CORRECTIONS = [
 
 export default function SubprocessorsPage() {
   return (
-    <div data-design="agi" className="agi-ds-page">
-      <Header />
-      <main id="main-content">
-        <PageHero
-          id="agi-subprocessors-title"
-          eyebrow="Legal"
-          title="Subprocessors."
-          lede={
-            <>
-              Third parties that process customer data on our behalf.{' '}
-              <strong>
-                This page is Annex III to our{' '}
-                <PageLink href="/dpa" className="agi-ds-link">
-                  data processing addendum
-                </PageLink>
-                . When the list changes we update it here and record the change on{' '}
-                <PageLink href="/release-notes" className="agi-ds-link">
-                  /changelog
-                </PageLink>
-                , and customers have 30 days from publication to object.
-              </strong>{' '}
-              Last updated: {POLICY_LAST_UPDATED.subprocessors}.{' '}
-              <PolicyVersionsLink policy="subprocessors" />
-            </>
-          }
-          ctas={[]}
-        />
+    <Paper>
+      <PaperHead
+        id="agi-subprocessors-title"
+        eyebrow="Legal"
+        title="Subprocessors."
+        lede={
+          <>
+            Third parties that process customer data on our behalf.{' '}
+            <strong>
+              This page is Annex III to our{' '}
+              <PageLink href="/dpa">data processing addendum</PageLink>. When the list changes we
+              update it here and record the change on{' '}
+              <PageLink href="/release-notes">/changelog</PageLink>, and customers have 30 days from
+              publication to object.
+            </strong>{' '}
+            Last updated: {POLICY_LAST_UPDATED.subprocessors}.{' '}
+            <PolicyVersionsLink policy="subprocessors" />
+          </>
+        }
+      />
 
-        <Section id="current" labelledBy="agi-subprocessors-current-title" rule>
-          <Stack gap="loose">
-            <h2 className="agi-ds-h2" id="agi-subprocessors-current-title">
-              Current subprocessors.
-            </h2>
-            <Ledger caption="Subprocessors" rows={subRows()} />
-          </Stack>
-        </Section>
+      <PaperBody>
+        <Clause id="current" labelledBy="agi-subprocessors-current-title">
+          <ClauseTitle id="agi-subprocessors-current-title">Current subprocessors.</ClauseTitle>
+          <Terms caption="Subprocessors" rows={subRows()} />
+        </Clause>
 
-        <Section id="changes" labelledBy="agi-subprocessors-changes-title" rule ground="2">
-          <Stack gap="loose">
-            <h2 className="agi-ds-h2" id="agi-subprocessors-changes-title">
-              How you find out about a change.
-            </h2>
-            <Prose>
-              Additions and replacements are published on this page and recorded on{' '}
-              <PageLink href="/release-notes" className="agi-ds-link">
-                /changelog
-              </PageLink>
-              , which you can subscribe to. <strong>We do not promise emailed notice.</strong> The
-              product sends email to one address at a time, the messages listed in the Resend row
-              above, and none of those paths mails an arbitrary list of customers. Until something
-              can, a commitment to email you about a subprocessor change is one we could not
-              perform. To object to a new subprocessor on reasonable data protection grounds, write
-              to us within 30 days of publication. The objection and termination route is in section
-              05 of the{' '}
-              <PageLink href="/dpa#s-05" className="agi-ds-link">
-                DPA
-              </PageLink>
-              .
-            </Prose>
-          </Stack>
-        </Section>
+        <Clause id="changes" labelledBy="agi-subprocessors-changes-title">
+          <ClauseTitle id="agi-subprocessors-changes-title">
+            How you find out about a change.
+          </ClauseTitle>
+          <p>
+            Additions and replacements are published on this page and recorded on{' '}
+            <PageLink href="/release-notes">/changelog</PageLink>, which you can subscribe to.{' '}
+            <strong>We do not promise emailed notice.</strong> The product sends email to one
+            address at a time, the messages listed in the Resend row above, and none of those paths
+            mails an arbitrary list of customers. Until something can, a commitment to email you
+            about a subprocessor change is one we could not perform. To object to a new subprocessor
+            on reasonable data protection grounds, write to us within 30 days of publication. The
+            objection and termination route is in section 05 of the{' '}
+            <PageLink href="/dpa#s-05">DPA</PageLink>.
+          </p>
+        </Clause>
 
-        <Section id="corrections" labelledBy="agi-subprocessors-corrections-title" rule>
-          <Stack gap="loose">
-            <div>
-              <h2 className="agi-ds-h2" id="agi-subprocessors-corrections-title">
-                Corrections, most recent first.
-              </h2>
-              <Prose>
-                Four reviews of what actually leaves this product, on 14 August, 12 September, 21
-                September and 29 November, found this page had been wrong in both directions. Each
-                correction is listed below.
-              </Prose>
-            </div>
-            <NoteList items={CORRECTIONS} />
-          </Stack>
-        </Section>
+        <Clause id="corrections" labelledBy="agi-subprocessors-corrections-title">
+          <ClauseTitle id="agi-subprocessors-corrections-title">
+            Corrections, most recent first.
+          </ClauseTitle>
+          <p>
+            Four reviews of what actually leaves this product, on 14 August, 12 September, 21
+            September and 29 November, found this page had been wrong in both directions. Each
+            correction is listed below.
+          </p>
 
-        <Section id="llm-providers" labelledBy="agi-subprocessors-llm-title" rule ground="2">
-          <Stack gap="loose">
-            <h2 className="agi-ds-h2" id="agi-subprocessors-llm-title">
-              What about LLM providers?
-            </h2>
-            <Prose>
-              When you BYOK against Anthropic, OpenAI, Google, or any other provider, that provider
-              becomes a processor of <em>your</em> data, on <em>your</em> contract, not ours. We do
-              not process those prompts; the request goes from your client to the provider you
-              targeted, and no row in the table above is in that path.
-            </Prose>
-            <Prose>
-              <strong>Which surface that applies to, precisely.</strong> BYOK is a capability of the
-              CLI, including developer sessions the VS Code extension starts through that CLI.{' '}
-              <strong>
-                The web app at agiworkforce.com and Desktop chat have no user-supplied-key path; a
-                Desktop local coding session runs the CLI and can use a key you set up there.
-              </strong>{' '}
-              Every model request you make in a browser is a Cloud request on our keys, through the
-              recipients listed above. We used to state the BYOK posture here without naming the
-              surface, which invited exactly the wrong inference on the one surface where it does
-              not hold. See{' '}
-              <PageLink href="/byok" className="agi-ds-link">
-                BYOK
-              </PageLink>{' '}
-              for the full posture.
-            </Prose>
-          </Stack>
-        </Section>
-      </main>
-      <MarketingFooter />
-    </div>
+          <Notes items={CORRECTIONS} />
+        </Clause>
+
+        <Clause id="llm-providers" labelledBy="agi-subprocessors-llm-title">
+          <ClauseTitle id="agi-subprocessors-llm-title">What about LLM providers?</ClauseTitle>
+          <p>
+            When you BYOK against Anthropic, OpenAI, Google, or any other provider, that provider
+            becomes a processor of <em>your</em> data, on <em>your</em> contract, not ours. We do
+            not process those prompts; the request goes from your client to the provider you
+            targeted, and no row in the table above is in that path.
+          </p>
+          <p>
+            <strong>Which surface that applies to, precisely.</strong> BYOK is a capability of the
+            CLI, including developer sessions the VS Code extension starts through that CLI.{' '}
+            <strong>
+              The web app at agiworkforce.com and Desktop chat have no user-supplied-key path; a
+              Desktop local coding session runs the CLI and can use a key you set up there.
+            </strong>{' '}
+            Every model request you make in a browser is a Cloud request on our keys, through the
+            recipients listed above. We used to state the BYOK posture here without naming the
+            surface, which invited exactly the wrong inference on the one surface where it does not
+            hold. See <PageLink href="/byok">BYOK</PageLink> for the full posture.
+          </p>
+        </Clause>
+      </PaperBody>
+    </Paper>
   );
 }

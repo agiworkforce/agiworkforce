@@ -1,6 +1,12 @@
 import type { ReactNode } from 'react';
 import { Header } from '@shared/components/layout/Header';
-import { MarketingFooter } from '@/features/marketing/components/MarketingFooter';
+import { ContactBand } from '@/features/site/components/ContactBand';
+import { GreatName } from '@/features/site/components/GreatName';
+import { SiteFooter } from '@/features/site/components/SiteFooter';
+import { Squares } from '@/features/site/components/Squares';
+import '@/features/site/styles/tokens.css';
+import '@/features/site/styles/base.css';
+import '@/features/site/styles/motion.css';
 import '../docs.css';
 import {
   docsNavGroups,
@@ -19,6 +25,10 @@ export interface DocsShellNavigation {
   search: DocsSearchSource;
 }
 
+/**
+ * The manual's frame: the public site's own parts, with the list of pages outside the main region
+ * so that skipping to the content skips the list too.
+ */
 export function DocsShell({
   children,
   toc,
@@ -36,7 +46,8 @@ export function DocsShell({
   };
   const hasToc = toc !== undefined && toc.length > 1;
   return (
-    <div data-design="agi" className="dx">
+    <div data-site="page" className="dx">
+      <Squares className="s-ground" />
       <Header />
       <DocsShellFrame
         navigation={
@@ -53,7 +64,9 @@ export function DocsShell({
           <div className="dx-body">{children}</div>
         </main>
       </DocsShellFrame>
-      <MarketingFooter />
+      <ContactBand />
+      <GreatName />
+      <SiteFooter />
     </div>
   );
 }

@@ -1,21 +1,20 @@
 import { buildMetadata } from '@/lib/seo/metadata';
 import Link from 'next/link';
-import { Header } from '@shared/components/layout/Header';
-import { MarketingFooter } from '@/features/marketing/components/MarketingFooter';
-import {
-  Button,
-  ButtonRow,
-  Ledger,
-  Prose,
-  Section,
-  Stack,
-  type LedgerRow,
-} from '@/features/marketing/components/system';
-import { PageHero } from '@/features/marketing/components/pages/surfaces/Shared';
 import { LEGAL_ENTITY, NOTICE_ADDRESS, POLICY_LAST_UPDATED } from '@/lib/legal-constants';
 import { PolicyVersionsLink } from '@shared/components/legal/PolicyVersionsLink';
 import { providerLabels } from '@agiworkforce/types';
 import modelRegistry from '@agiworkforce/types/models.json';
+import {
+  Clause,
+  ClauseTitle,
+  DocAction,
+  DocActions,
+  Paper,
+  PaperBody,
+  PaperHead,
+  type LedgerRow,
+  Terms,
+} from '@/features/site/reading/Paper';
 
 export const metadata = buildMetadata({
   title: 'Model licences',
@@ -67,10 +66,7 @@ const COLUMNS: readonly LedgerRow[] = [
       <>
         The provider licenses the model to us and to you under their own terms. Those terms travel
         with the output. The providers themselves are listed on{' '}
-        <Link href="/subprocessors" className="agi-ds-link">
-          /subprocessors
-        </Link>
-        .
+        <Link href="/subprocessors">/subprocessors</Link>.
       </>
     ),
   },
@@ -97,96 +93,69 @@ function providerRows(providerKey: string): LedgerRow[] {
 
 export default function ModelLicensesPage() {
   return (
-    <div data-design="agi" className="agi-ds-page">
-      <Header />
-      <main id="main-content">
-        <PageHero
-          id="agi-model-licenses-title"
-          eyebrow="Legal"
-          title="Model licences."
-          lede={
-            <>
-              This product routes to models from several vendors, some proprietary and some shipping
-              open weights.{' '}
-              <strong>
-                The licence attached to the model that produced your output governs what you may do
-                with it, and that is not the same for every model in the picker.
-              </strong>{' '}
-              This table is generated from the same model registry the router reads, rather than
-              written by hand. Last updated: {POLICY_LAST_UPDATED.modelLicenses}. Model list last
-              synced: {modelRegistry.lastUpdated}. <PolicyVersionsLink policy="modelLicenses" />
-            </>
-          }
-          ctas={[]}
-        />
+    <Paper>
+      <PaperHead
+        id="agi-model-licenses-title"
+        eyebrow="Legal"
+        title="Model licences."
+        lede={
+          <>
+            This product routes to models from several vendors, some proprietary and some shipping
+            open weights.{' '}
+            <strong>
+              The licence attached to the model that produced your output governs what you may do
+              with it, and that is not the same for every model in the picker.
+            </strong>{' '}
+            This table is generated from the same model registry the router reads, rather than
+            written by hand. Last updated: {POLICY_LAST_UPDATED.modelLicenses}. Model list last
+            synced: {modelRegistry.lastUpdated}. <PolicyVersionsLink policy="modelLicenses" />
+          </>
+        }
+      />
 
-        <Section id="columns" labelledBy="agi-model-licenses-columns-title" rule>
-          <Stack gap="loose">
-            <h2 className="agi-ds-h2" id="agi-model-licenses-columns-title">
-              What the columns mean.
-            </h2>
-            <Ledger caption="Column definitions" rows={COLUMNS} />
-          </Stack>
-        </Section>
+      <PaperBody>
+        <Clause id="columns" labelledBy="agi-model-licenses-columns-title">
+          <ClauseTitle id="agi-model-licenses-columns-title">What the columns mean.</ClauseTitle>
+          <Terms caption="Column definitions" rows={COLUMNS} />
+        </Clause>
 
-        {PROVIDER_KEYS.map((providerKey, index) => (
-          <Section
+        {PROVIDER_KEYS.map((providerKey) => (
+          <Clause
             id={`provider-${providerKey}`}
             labelledBy={`agi-model-licenses-${providerKey}-title`}
-            rule
-            ground={index % 2 === 0 ? '2' : undefined}
             key={providerKey}
           >
-            <Stack gap="loose">
-              <h2 className="agi-ds-h2" id={`agi-model-licenses-${providerKey}-title`}>
-                {providerLabels[providerKey] ?? providerKey}
-              </h2>
-              <Ledger
-                caption={providerLabels[providerKey] ?? providerKey}
-                rows={providerRows(providerKey)}
-              />
-            </Stack>
-          </Section>
+            <ClauseTitle id={`agi-model-licenses-${providerKey}-title`}>
+              {providerLabels[providerKey] ?? providerKey}
+            </ClauseTitle>
+            <Terms
+              caption={providerLabels[providerKey] ?? providerKey}
+              rows={providerRows(providerKey)}
+            />
+          </Clause>
         ))}
 
-        <Section id="your-output" labelledBy="agi-model-licenses-output-title" rule>
-          <Stack gap="loose">
-            <h2 className="agi-ds-h2" id="agi-model-licenses-output-title">
-              Your output.
-            </h2>
-            <Prose>
-              We do not claim ownership of what you generate. What you may do with it depends on the
-              licence above, the provider&rsquo;s terms, and the law where you are: a model licence
-              cannot grant you rights in material the model reproduces from its training data. If
-              you believe a generation reproduces work you own, the notice route is on{' '}
-              <Link href="/copyright" className="agi-ds-link">
-                /copyright
-              </Link>
-              .
-            </Prose>
-            <Prose>
-              {LEGAL_ENTITY}, {NOTICE_ADDRESS}. Model availability changes; this page regenerates
-              from the registry, and material policy changes are recorded on{' '}
-              <Link href="/release-notes" className="agi-ds-link">
-                /changelog
-              </Link>
-              .
-            </Prose>
-            <ButtonRow>
-              <Button href="/copyright" variant="secondary">
-                Copyright
-              </Button>
-              <Button href="/subprocessors" variant="secondary">
-                Subprocessors
-              </Button>
-              <Button href="/terms" variant="secondary">
-                Terms
-              </Button>
-            </ButtonRow>
-          </Stack>
-        </Section>
-      </main>
-      <MarketingFooter />
-    </div>
+        <Clause id="your-output" labelledBy="agi-model-licenses-output-title">
+          <ClauseTitle id="agi-model-licenses-output-title">Your output.</ClauseTitle>
+          <p>
+            We do not claim ownership of what you generate. What you may do with it depends on the
+            licence above, the provider&rsquo;s terms, and the law where you are: a model licence
+            cannot grant you rights in material the model reproduces from its training data. If you
+            believe a generation reproduces work you own, the notice route is on{' '}
+            <Link href="/copyright">/copyright</Link>.
+          </p>
+          <p>
+            {LEGAL_ENTITY}, {NOTICE_ADDRESS}. Model availability changes; this page regenerates from
+            the registry, and material policy changes are recorded on{' '}
+            <Link href="/release-notes">/changelog</Link>.
+          </p>
+          <DocActions>
+            <DocAction href="/copyright">Copyright</DocAction>
+            <DocAction href="/subprocessors">Subprocessors</DocAction>
+            <DocAction href="/terms">Terms</DocAction>
+          </DocActions>
+        </Clause>
+      </PaperBody>
+    </Paper>
   );
 }

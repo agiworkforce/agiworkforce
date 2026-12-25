@@ -1,13 +1,9 @@
 import Link from 'next/link';
-
-import { Header } from '@shared/components/layout/Header';
-import { MarketingFooter } from '@/features/marketing/components/MarketingFooter';
-import { Section, Stack } from '@/features/marketing/components/system';
-import { PageHero } from '@/features/marketing/components/pages/surfaces/Shared';
 import { CONTACT_SUBJECTS, contactMailto } from '@/lib/legal-constants';
 import { buildMetadata } from '@/lib/seo/metadata';
 
 import { CopyrightNoticeForm, type NoticeType } from './CopyrightNoticeForm';
+import { Clause, ClauseTitle, Paper, PaperBody, PaperHead } from '@/features/site/reading/Paper';
 
 export const metadata = buildMetadata({
   title: 'Report infringing or impersonating content',
@@ -42,46 +38,33 @@ export default async function CopyrightReportPage({
   const { url, type } = await searchParams;
 
   return (
-    <div data-design="agi" className="agi-ds-page">
-      <Header />
-      <main id="main-content">
-        <PageHero
-          id="agi-copyright-report-title"
-          eyebrow="Copyright, trademark and impersonation"
-          title="Report infringing or impersonating content."
-          lede={
-            <>
-              This form is for material published here at a public URL: a shared conversation under
-              /share, or a published artifact under /shared-artifact, that infringes a copyright or
-              trademark or impersonates a person or organisation. It records the report, gives you a
-              reference, and forwards it to the contact who can disable the link. The policy behind
-              it, including counter-notices and repeat infringers, is on{' '}
-              <Link href="/copyright" className="agi-ds-link">
-                /copyright
-              </Link>
-              . You can also send the same notice by email to{' '}
-              <a href={contactMailto(CONTACT_SUBJECTS.ipComplaint)} className="agi-ds-link">
-                our contact mailbox
-              </a>
-              .
-            </>
-          }
-          ctas={[]}
-        />
+    <Paper>
+      <PaperHead
+        id="agi-copyright-report-title"
+        eyebrow="Copyright, trademark and impersonation"
+        title="Report infringing or impersonating content."
+        lede={
+          <>
+            This form is for material published here at a public URL: a shared conversation under
+            /share, or a published artifact under /shared-artifact, that infringes a copyright or
+            trademark or impersonates a person or organisation. It records the report, gives you a
+            reference, and forwards it to the contact who can disable the link. The policy behind
+            it, including counter-notices and repeat infringers, is on{' '}
+            <Link href="/copyright">/copyright</Link>. You can also send the same notice by email to{' '}
+            <a href={contactMailto(CONTACT_SUBJECTS.ipComplaint)}>our contact mailbox</a>.
+          </>
+        }
+      />
 
-        <Section id="notice" labelledBy="agi-copyright-report-notice-title" rule>
-          <Stack gap="loose">
-            <h2 className="agi-ds-h2" id="agi-copyright-report-notice-title">
-              Your notice.
-            </h2>
-            <CopyrightNoticeForm
-              reportedUrl={safeReportedUrl(url)}
-              initialType={noticeTypeFrom(type)}
-            />
-          </Stack>
-        </Section>
-      </main>
-      <MarketingFooter />
-    </div>
+      <PaperBody>
+        <Clause id="notice" labelledBy="agi-copyright-report-notice-title">
+          <ClauseTitle id="agi-copyright-report-notice-title">Your notice.</ClauseTitle>
+          <CopyrightNoticeForm
+            reportedUrl={safeReportedUrl(url)}
+            initialType={noticeTypeFrom(type)}
+          />
+        </Clause>
+      </PaperBody>
+    </Paper>
   );
 }

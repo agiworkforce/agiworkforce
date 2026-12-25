@@ -1443,14 +1443,14 @@
    the footer keeps room for it while a launcher is shown. The launcher class
    keeps this rule local to the module (CSS Modules refuse a purely global
    selector). e2e/support-messenger-placement.spec.ts measures it. */
-:global(body):has(.launcher) :global(.agi-ds-footer)::after {
+:global(body):has(.launcher) :global(footer[data-site='part'])::after {
   content: '';
   display: block;
   block-size: calc(52px + 2 * 20px);
 }
 
 @media print {
-  :global(body):has(.launcher) :global(.agi-ds-footer)::after {
+  :global(body):has(.launcher) :global(footer[data-site='part'])::after {
     display: none;
   }
 }

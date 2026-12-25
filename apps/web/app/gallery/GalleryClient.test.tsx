@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { describe, expect, it, vi, beforeEach } from 'vitest';
 import { fireEvent, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
@@ -202,7 +204,7 @@ describe('GalleryClient scope', () => {
     expect(screen.queryByText('Animated gradient button')).not.toBeInTheDocument();
   });
 
-  it('shows the empty state with a pill New artifact button above the examples', async () => {
+  it('shows the empty state with a New artifact button above the examples', async () => {
     const user = userEvent.setup();
     storeArtifacts = [];
     render(<GalleryClient />);
@@ -212,9 +214,8 @@ describe('GalleryClient scope', () => {
     ).toBeInTheDocument();
     const cta = screen.getByTestId('gallery-empty-new-artifact');
     expect(cta).toHaveTextContent('New artifact');
-    expect(cta).toHaveClass('agi-ds-btn');
-    expect(cta.style.textDecoration).toBe('');
-    expect(cta.style.borderRadius).toBe('var(--agi-radius-pill)');
+    expect(cta).toHaveClass('s-btn');
+    expect(cta.getAttribute('style')).toBeNull();
     expect(within(inspirationSection()).getByText('Animated gradient button')).toBeInTheDocument();
 
     await user.click(cta);
@@ -440,20 +441,19 @@ describe('GalleryClient card thumbnails', () => {
     }
   });
 
-  it('leaves border emphasis on hover and focus to the stylesheet', () => {
-    const { container } = render(<GalleryClient />);
+  it('leaves emphasis on hover and focus to the stylesheet', () => {
+    render(<GalleryClient />);
 
     const card = screen.getByRole('button', { name: /Payroll script/ });
-    const styles = [...container.querySelectorAll('style')].map((s) => s.textContent).join('\n');
+    const styles = readFileSync(
+      join(process.cwd(), 'features/site/library/gallery.module.css'),
+      'utf8',
+    );
 
-    expect(card).toHaveClass('agi-gallery-card');
-    expect(card.style.transition).toBe('');
-    expect(styles).toMatch(
-      /\.agi-gallery-card\s*\{[^}]*transition:\s*border-color var\(--agi-dur-hover\) var\(--curve-standard\)/,
-    );
-    expect(styles).toMatch(
-      /\.agi-gallery-card:hover,\s*\.agi-gallery-card:focus-visible\s*\{\s*border-color:\s*var\(--agi-rule-strong\)/,
-    );
+    expect(card.getAttribute('style')).toBeNull();
+    expect(card.className).toMatch(/card/);
+    expect(styles).toMatch(/\.card\s*\{[^}]*transition:\s*box-shadow var\(--s-move\) linear/);
+    expect(styles).toMatch(/\.card:hover\s*\{\s*box-shadow:\s*var\(--s-lift-card-near\)/);
   });
 });
 

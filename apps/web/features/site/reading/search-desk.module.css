@@ -1,0 +1,155 @@
+.desk {
+  container-type: inline-size;
+  inline-size: 100%;
+}
+
+.field {
+  position: relative;
+  display: flex;
+  align-items: center;
+  border-radius: 1rem;
+  background: var(--s-card);
+  box-shadow: var(--s-lift-card);
+  transition: box-shadow var(--s-move) linear;
+}
+
+.field:focus-within {
+  box-shadow:
+    0 0 0 2px var(--s-mark),
+    var(--s-lift-card);
+}
+
+.field > svg {
+  position: absolute;
+  inset-inline-start: 1.25rem;
+  inline-size: 1.25rem;
+  block-size: 1.25rem;
+  color: var(--s-soft);
+  pointer-events: none;
+}
+
+[data-site] .field input {
+  inline-size: 100%;
+  min-block-size: 3.5rem;
+  padding: 0 1.25rem 0 3.375rem;
+  border: 0;
+  outline: 0;
+  border-radius: inherit;
+  background: transparent;
+  box-shadow: none;
+  color: var(--s-ink);
+  font: 480 1.0625rem/1.4 var(--s-body);
+  letter-spacing: -0.012em;
+}
+
+.field input::placeholder {
+  color: var(--s-soft);
+  opacity: 1;
+}
+
+.status {
+  color: var(--s-text);
+  font-size: var(--s-t-small);
+  line-height: 1.5;
+}
+
+.status:not(:empty) {
+  padding: 0.875rem 1.25rem 0;
+}
+
+.status a {
+  color: var(--s-link);
+}
+
+.found {
+  margin-block-start: 0.875rem;
+  overflow: clip;
+  border-radius: var(--s-r-box);
+  background: var(--s-card);
+  box-shadow: var(--s-lift-card);
+}
+
+[data-site] ul.found {
+  padding: 0;
+  list-style: none;
+}
+
+.found li {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 0.125rem 1.5rem;
+  padding: 0.9375rem 1.25rem 1rem;
+  transition: background-color var(--s-quick) linear;
+}
+
+.found li + li {
+  border-block-start: 1px solid var(--s-line);
+}
+
+.section {
+  grid-area: 1 / 2;
+  color: var(--s-soft);
+  font-size: var(--s-t-tiny);
+  line-height: 1.6;
+  text-align: end;
+}
+
+.section::first-letter {
+  text-transform: uppercase;
+}
+
+.found h2 {
+  grid-area: 1 / 1;
+  font: inherit;
+}
+
+.title {
+  color: var(--s-ink);
+  font-size: 1rem;
+  font-weight: 580;
+  letter-spacing: -0.014em;
+  line-height: 1.45;
+  text-decoration: none;
+}
+
+.title::before {
+  content: '';
+  position: absolute;
+  z-index: 1;
+  inset: 0;
+}
+
+.title:focus-visible {
+  outline: 0;
+}
+
+.found li:has(.title:focus-visible) {
+  outline: 2px solid var(--s-mark);
+  outline-offset: -3px;
+}
+
+.found p {
+  grid-column: 1 / -1;
+  max-inline-size: 48em;
+  color: var(--s-tone);
+  font-size: var(--s-t-small);
+  line-height: 1.5;
+}
+
+@media (hover: hover) {
+  .found li:hover {
+    background: color-mix(in srgb, var(--s-chip) 45%, var(--s-card));
+  }
+}
+
+@container (width < 30rem) {
+  .section {
+    grid-area: 1 / 1;
+    text-align: start;
+  }
+
+  .found h2 {
+    grid-area: 2 / 1;
+  }
+}

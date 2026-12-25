@@ -153,7 +153,7 @@ describe('documentation search navigation', () => {
       overview.focus();
       fireEvent.keyDown(document, { key: 'k', [modifier]: true });
       expect(screen.getAllByRole('dialog', { name: 'Search documentation' })).toHaveLength(1);
-      const input = screen.getByRole('searchbox', { name: 'Search the help centre' });
+      const input = screen.getByRole('searchbox', { name: 'Search the help center' });
       expect(input).toHaveFocus();
       fireEvent.keyDown(input, { key: 'K', [modifier]: true });
       expect(input).toHaveFocus();
@@ -164,6 +164,19 @@ describe('documentation search navigation', () => {
       expect(fetchMock).not.toHaveBeenCalled();
     },
   );
+
+  it('answers the shortcut alone, so the site search in the header stays closed', () => {
+    const onWindow = vi.fn();
+    window.addEventListener('keydown', onWindow);
+    try {
+      render(<DocsNavigation groups={groups} searchLinks={docsSearchLinks()} />);
+      fireEvent.keyDown(document, { key: 'k', metaKey: true });
+      expect(screen.getAllByRole('dialog', { name: 'Search documentation' })).toHaveLength(1);
+      expect(onWindow).not.toHaveBeenCalled();
+    } finally {
+      window.removeEventListener('keydown', onWindow);
+    }
+  });
 
   it('searches article bodies once, passes through canonical paths, and navigates results by keyboard', async () => {
     fetchMock.mockResolvedValue(response(results));
@@ -496,7 +509,7 @@ describe('documentation print controls', () => {
     expect(declarations('.dx .dx-table').get('overflow')).toBe('visible !important');
     expect(declarations('.dx .dx-prose table').get('table-layout')).toBe('fixed');
     expect(declarations('.dx .dx-prose thead').get('display')).toBe('table-header-group');
-    expect(declarations("body:has([data-design='agi'].dx) > [role='dialog']").get('display')).toBe(
+    expect(declarations("body:has([data-site].dx) > [role='dialog']").get('display')).toBe(
       'none !important',
     );
   });
@@ -508,6 +521,7 @@ describe('documentation print controls', () => {
       readFileSync(require.resolve('@agiworkforce/design-tokens/chat.css'), 'utf8'),
       readFileSync(require.resolve('@agiworkforce/design-tokens/tailwind.css'), 'utf8'),
       readFileSync(join(process.cwd(), 'app/globals.css'), 'utf8'),
+      readFileSync(join(process.cwd(), 'features/site/styles/tokens.css'), 'utf8'),
       css.toString(),
     ];
     const declared = new Set<string>();

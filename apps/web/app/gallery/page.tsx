@@ -1,6 +1,5 @@
 import { buildMetadata } from '@/lib/seo/metadata';
-import { Header } from '@shared/components/layout/Header';
-import { MarketingFooter } from '@/features/marketing/components/MarketingFooter';
+import { SitePage } from '@/features/site/components/SitePage';
 import { GalleryClient } from './GalleryClient';
 
 export const metadata = buildMetadata({
@@ -12,12 +11,8 @@ export const metadata = buildMetadata({
 
 export default function GalleryPage() {
   return (
-    <div data-design="agi" className="agi-ds-page">
-      <Header />
-      <main id="main-content">
-        <GalleryClient />
-      </main>
-      <MarketingFooter />
-    </div>
+    <SitePage>
+      <GalleryClient />
+    </SitePage>
   );
 }

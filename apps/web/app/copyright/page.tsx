@@ -1,17 +1,5 @@
 import { buildMetadata } from '@/lib/seo/metadata';
 import Link from 'next/link';
-import { Header } from '@shared/components/layout/Header';
-import { MarketingFooter } from '@/features/marketing/components/MarketingFooter';
-import {
-  Button,
-  ButtonRow,
-  Ledger,
-  Prose,
-  Section,
-  Stack,
-  type LedgerRow,
-} from '@/features/marketing/components/system';
-import { PageHero } from '@/features/marketing/components/pages/surfaces/Shared';
 import {
   CONTACT_SUBJECTS,
   LEGAL_ENTITY,
@@ -20,6 +8,17 @@ import {
   contactMailto,
 } from '@/lib/legal-constants';
 import { PolicyVersionsLink } from '@shared/components/legal/PolicyVersionsLink';
+import {
+  Clause,
+  ClauseTitle,
+  DocAction,
+  DocActions,
+  Paper,
+  PaperBody,
+  PaperHead,
+  type LedgerRow,
+  Terms,
+} from '@/features/site/reading/Paper';
 
 export const metadata = buildMetadata({
   title: 'Copyright and IP complaints',
@@ -81,154 +80,99 @@ const WHAT_HAPPENS: readonly LedgerRow[] = [
 
 export default function CopyrightPage() {
   return (
-    <div data-design="agi" className="agi-ds-page">
-      <Header />
-      <main id="main-content">
-        <PageHero
-          id="agi-copyright-title"
-          eyebrow="Legal"
-          title="Copyright and IP complaints."
-          lede={
-            <>
-              You can publish a conversation or an artifact at a shareable URL, and you can upload
-              files for the agent to read.{' '}
-              <strong>
-                That means this product can host material someone else owns, so it needs a real
-                notice-and-takedown route.
-              </strong>{' '}
-              This page is that route. It sits alongside the{' '}
-              <Link href="/terms" className="agi-ds-link">
-                terms of service
-              </Link>{' '}
-              and the{' '}
-              <Link href="/acceptable-use" className="agi-ds-link">
-                acceptable use policy
-              </Link>
-              . Last updated: {POLICY_LAST_UPDATED.copyright}.{' '}
-              <PolicyVersionsLink policy="copyright" />
-            </>
-          }
-          ctas={[{ href: '/copyright/report', label: 'Send a notice' }]}
-        />
+    <Paper>
+      <PaperHead
+        id="agi-copyright-title"
+        eyebrow="Legal"
+        title="Copyright and IP complaints."
+        lede={
+          <>
+            You can publish a conversation or an artifact at a shareable URL, and you can upload
+            files for the agent to read.{' '}
+            <strong>
+              That means this product can host material someone else owns, so it needs a real
+              notice-and-takedown route.
+            </strong>{' '}
+            This page is that route. It sits alongside the{' '}
+            <Link href="/terms">terms of service</Link> and the{' '}
+            <Link href="/acceptable-use">acceptable use policy</Link>. Last updated:{' '}
+            {POLICY_LAST_UPDATED.copyright}. <PolicyVersionsLink policy="copyright" />
+          </>
+        }
+        ctas={[{ href: '/copyright/report', label: 'Send a notice' }]}
+      />
 
-        <Section id="how-to-send" labelledBy="agi-copyright-send-title" rule>
-          <Stack gap="loose">
-            <div>
-              <h2 className="agi-ds-h2" id="agi-copyright-send-title">
-                How to send a notice.
-              </h2>
-              <Prose>
-                Use the{' '}
-                <Link href="/copyright/report" className="agi-ds-link">
-                  notice form
-                </Link>
-                . It checks that the URL you report still resolves to something published here,
-                gives you a reference, and puts the notice in front of the person who can disable
-                the link. Every public share and published artifact page links straight to it.
-              </Prose>
-              <Prose>
-                If you would rather email, write to{' '}
-                <a href={contactMailto(CONTACT_SUBJECTS.ipComplaint)} className="agi-ds-link">
-                  our contact mailbox
-                </a>{' '}
-                with the subject line &ldquo;{CONTACT_SUBJECTS.ipComplaint}&rdquo;. Subject-line
-                routing is how every policy mailbox on this site works; a notice sent without it
-                still arrives, but is slower to reach the right person.
-              </Prose>
-            </div>
-            <Ledger caption="What a complete notice needs" rows={NOTICE_REQUIREMENTS} />
-            <Prose size="sm">
-              An incomplete notice is not ignored, but it may be slower to action: without a URL we
-              often cannot identify the material at all.
-            </Prose>
-          </Stack>
-        </Section>
+      <PaperBody>
+        <Clause id="how-to-send" labelledBy="agi-copyright-send-title">
+          <ClauseTitle id="agi-copyright-send-title">How to send a notice.</ClauseTitle>
+          <p>
+            Use the <Link href="/copyright/report">notice form</Link>. It checks that the URL you
+            report still resolves to something published here, gives you a reference, and puts the
+            notice in front of the person who can disable the link. Every public share and published
+            artifact page links straight to it.
+          </p>
+          <p>
+            If you would rather email, write to{' '}
+            <a href={contactMailto(CONTACT_SUBJECTS.ipComplaint)}>our contact mailbox</a> with the
+            subject line &ldquo;{CONTACT_SUBJECTS.ipComplaint}&rdquo;. Subject-line routing is how
+            every policy mailbox on this site works; a notice sent without it still arrives, but is
+            slower to reach the right person.
+          </p>
 
-        <Section id="what-happens" labelledBy="agi-copyright-happens-title" rule ground="2">
-          <Stack gap="loose">
-            <h2 className="agi-ds-h2" id="agi-copyright-happens-title">
-              What happens next.
-            </h2>
-            <Ledger caption="What happens next" rows={WHAT_HAPPENS} />
-          </Stack>
-        </Section>
+          <Terms caption="What a complete notice needs" rows={NOTICE_REQUIREMENTS} />
+          <p className="s-small">
+            An incomplete notice is not ignored, but it may be slower to action: without a URL we
+            often cannot identify the material at all.
+          </p>
+        </Clause>
 
-        <Section id="model-output" labelledBy="agi-copyright-model-title" rule>
-          <Stack gap="loose">
-            <h2 className="agi-ds-h2" id="agi-copyright-model-title">
-              Model output.
-            </h2>
-            <Prose>
-              Generated text, images, and audio can resemble existing work. If you believe a
-              generation reproduces something you own, send a notice the same way and include the
-              prompt or the shared link: we need to be able to reproduce what you saw. Where the
-              output came from a third-party model provider, their terms also apply; those providers
-              are listed on{' '}
-              <Link href="/subprocessors" className="agi-ds-link">
-                /subprocessors
-              </Link>
-              , and the licence terms attached to each model are on{' '}
-              <Link href="/model-licenses" className="agi-ds-link">
-                /model-licenses
-              </Link>
-              .
-            </Prose>
-          </Stack>
-        </Section>
+        <Clause id="what-happens" labelledBy="agi-copyright-happens-title">
+          <ClauseTitle id="agi-copyright-happens-title">What happens next.</ClauseTitle>
+          <Terms caption="What happens next" rows={WHAT_HAPPENS} />
+        </Clause>
 
-        <Section id="impersonation" labelledBy="agi-copyright-impersonation-title" rule ground="2">
-          <Stack gap="loose">
-            <h2 className="agi-ds-h2" id="agi-copyright-impersonation-title">
-              Impersonation.
-            </h2>
-            <Prose>
-              If a shared conversation or published artifact presents itself as you or your
-              organisation, choose Impersonation on the{' '}
-              <Link href="/copyright/report?type=impersonation" className="agi-ds-link">
-                report form
-              </Link>
-              . Say who is being impersonated and what in the material claims to be them. You get a
-              reference, a person reviews the report, and material that impersonates someone is
-              disabled under the{' '}
-              <Link href="/acceptable-use" className="agi-ds-link">
-                acceptable use policy
-              </Link>
-              . A telephone number and mailing address are optional for this kind of report.
-            </Prose>
-          </Stack>
-        </Section>
+        <Clause id="model-output" labelledBy="agi-copyright-model-title">
+          <ClauseTitle id="agi-copyright-model-title">Model output.</ClauseTitle>
+          <p>
+            Generated text, images, and audio can resemble existing work. If you believe a
+            generation reproduces something you own, send a notice the same way and include the
+            prompt or the shared link: we need to be able to reproduce what you saw. Where the
+            output came from a third-party model provider, their terms also apply; those providers
+            are listed on <Link href="/subprocessors">/subprocessors</Link>, and the licence terms
+            attached to each model are on <Link href="/model-licenses">/model-licenses</Link>.
+          </p>
+        </Clause>
 
-        <Section id="misuse" labelledBy="agi-copyright-misuse-title" rule>
-          <Stack gap="loose">
-            <h2 className="agi-ds-h2" id="agi-copyright-misuse-title">
-              Misuse of this process.
-            </h2>
-            <Prose>
-              Knowingly filing a false notice, or a false counter-notice, carries liability for
-              damages and costs. We keep a record of notices and counter-notices.
-            </Prose>
-            <Prose>
-              {LEGAL_ENTITY}, {NOTICE_ADDRESS}. Material changes to this policy are recorded on{' '}
-              <Link href="/release-notes" className="agi-ds-link">
-                /changelog
-              </Link>
-              .
-            </Prose>
-            <ButtonRow>
-              <Button href="/terms" variant="secondary">
-                Terms
-              </Button>
-              <Button href="/acceptable-use" variant="secondary">
-                Acceptable use
-              </Button>
-              <Button href="/model-licenses" variant="secondary">
-                Model licences
-              </Button>
-            </ButtonRow>
-          </Stack>
-        </Section>
-      </main>
-      <MarketingFooter />
-    </div>
+        <Clause id="impersonation" labelledBy="agi-copyright-impersonation-title">
+          <ClauseTitle id="agi-copyright-impersonation-title">Impersonation.</ClauseTitle>
+          <p>
+            If a shared conversation or published artifact presents itself as you or your
+            organisation, choose Impersonation on the{' '}
+            <Link href="/copyright/report?type=impersonation">report form</Link>. Say who is being
+            impersonated and what in the material claims to be them. You get a reference, a person
+            reviews the report, and material that impersonates someone is disabled under the{' '}
+            <Link href="/acceptable-use">acceptable use policy</Link>. A telephone number and
+            mailing address are optional for this kind of report.
+          </p>
+        </Clause>
+
+        <Clause id="misuse" labelledBy="agi-copyright-misuse-title">
+          <ClauseTitle id="agi-copyright-misuse-title">Misuse of this process.</ClauseTitle>
+          <p>
+            Knowingly filing a false notice, or a false counter-notice, carries liability for
+            damages and costs. We keep a record of notices and counter-notices.
+          </p>
+          <p>
+            {LEGAL_ENTITY}, {NOTICE_ADDRESS}. Material changes to this policy are recorded on{' '}
+            <Link href="/release-notes">/changelog</Link>.
+          </p>
+          <DocActions>
+            <DocAction href="/terms">Terms</DocAction>
+            <DocAction href="/acceptable-use">Acceptable use</DocAction>
+            <DocAction href="/model-licenses">Model licences</DocAction>
+          </DocActions>
+        </Clause>
+      </PaperBody>
+    </Paper>
   );
 }

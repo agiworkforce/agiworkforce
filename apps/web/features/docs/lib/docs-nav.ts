@@ -18,7 +18,7 @@ const OVERVIEW_GROUP: DocsNavGroup = {
   id: 'overview',
   label: 'Help',
   links: [
-    { href: HELP_HOME_PATH, title: 'Help centre' },
+    { href: HELP_HOME_PATH, title: 'Help center' },
     { href: DOCS_HOME_PATH, title: 'Documentation' },
   ],
 };

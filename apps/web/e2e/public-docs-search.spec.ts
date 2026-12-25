@@ -55,7 +55,7 @@ for (const viewport of [
           await trigger.focus();
           await page.keyboard.press('Control+k');
           await expect(
-            page.getByRole('searchbox', { name: 'Search the help centre' }),
+            page.getByRole('searchbox', { name: 'Search the help center' }),
           ).toBeFocused();
           await page.keyboard.press('Escape');
           await expect(page.getByRole('dialog', { name: 'Search help' })).toHaveCount(0);
@@ -72,7 +72,7 @@ for (const viewport of [
         const dialog = page.getByRole('dialog', { name: 'Search help', exact: true });
         await expect(dialog).toHaveCount(1);
         await expect(page.getByRole('dialog', { name: 'Help', exact: true })).toHaveCount(0);
-        const input = dialog.getByRole('searchbox', { name: 'Search the help centre' });
+        const input = dialog.getByRole('searchbox', { name: 'Search the help center' });
         await expect(input).toBeFocused();
         let searches = 0;
         page.on('request', (request) => {
@@ -84,7 +84,7 @@ for (const viewport of [
         await input.fill('ambient');
         expect((await searchResponse).status()).toBe(200);
         const match = dialog.getByRole('link', {
-          name: /^Search: the web, your chats and the help centre/,
+          name: /^Search: the web, your chats and the help center/,
         });
         await expect(match).toHaveCount(1);
         await expect(match).toHaveAttribute('href', /^\/help\/search(?:#[a-z0-9-]+)?$/);
@@ -182,7 +182,7 @@ for (const viewport of [
         await expect(
           page.getByRole('heading', {
             level: 1,
-            name: 'Search: the web, your chats and the help centre',
+            name: 'Search: the web, your chats and the help center',
             exact: true,
           }),
         ).toBeVisible();

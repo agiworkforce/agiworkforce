@@ -1,28 +1,25 @@
 import { buildMetadata } from '@/lib/seo/metadata';
 import { PageLink } from '@shared/components/layout/EmbeddedPage';
-import { ACCOUNT_MINIMUM_AGE, productNameWithArticle } from '@agiworkforce/types';
-import { Header } from '@shared/components/layout/Header';
-import { MarketingFooter } from '@/features/marketing/components/MarketingFooter';
-import {
-  Button,
-  ButtonRow,
-  Container,
-  Ledger,
-  Prose,
-  Section,
-  Stack,
-  type LedgerRow,
-} from '@/features/marketing/components/system';
-import { PageHero } from '@/features/marketing/components/pages/surfaces/Shared';
-import { NoteList } from '@/features/marketing/components/pages/company/Shared';
+import { ACCOUNT_MINIMUM_AGE } from '@agiworkforce/types';
 import { CookiePreferencesButton } from './CookiePreferencesButton';
-import { PolicyContents } from '@shared/components/legal/PolicyContents';
 import { LEGAL_ENTITY, POLICY_LAST_UPDATED } from '@/lib/legal-constants';
 import { MARKETING_EMAIL_CONSENT_PURPOSE } from '@/lib/consent-purposes';
 import { GLOBAL_PRIVACY_CONTROL_BLOCKS_GRANT_NOTICE } from '@/lib/consent-signals';
 import { TERMS_GATE_STORAGE_KEY } from '@/app/signup/signupAttemptMarkers';
 import { PolicyVersionsLink } from '@shared/components/legal/PolicyVersionsLink';
 import { REFERRAL_ATTRIBUTION_COOKIE, REFERRAL_PROGRAM } from '@/lib/services/referral-program';
+import {
+  Clause,
+  ClauseTitle,
+  DocAction,
+  DocActions,
+  Notes,
+  Paper,
+  PaperBody,
+  PaperHead,
+  type LedgerRow,
+  Terms,
+} from '@/features/site/reading/Paper';
 
 export const metadata = buildMetadata({
   title: 'Cookie policy',
@@ -156,7 +153,8 @@ const STORAGE: StorageRow[] = [
   {
     key: 'agiworkforce-web-chat',
     store: 'Local storage',
-    holds: `Your model choice, the sidebar state, and the standing per-conversation decisions you made: which connectors a chat may not reach, whether Memory is off for it, and whether it is ${productNameWithArticle('chat')} or ${productNameWithArticle('work')} thread. No message text.`,
+    holds:
+      'Your model choice, the sidebar state, and the standing per-conversation decisions you made: which connectors a chat may not reach, whether Memory is off for it, and whether it ran a multi-step task. No message text.',
     clearedBy: 'Signing out, or clearing site data.',
     source: 'shared/stores/web-chat-store.ts',
   },
@@ -255,7 +253,7 @@ function cookieRows(rows: CookieRow[]): LedgerRow[] {
       <>
         <strong>{row.category}.</strong> {row.purpose}
         <br />
-        <span style={{ color: 'var(--agi-ink-2)' }}>
+        <span className="s-soft">
           {row.controller} &middot; {row.duration} &middot; <code>{row.source}</code>
         </span>
       </>
@@ -270,7 +268,7 @@ function storageRows(rows: StorageRow[]): LedgerRow[] {
       <>
         <strong>{row.store}.</strong> {row.holds}
         <br />
-        <span style={{ color: 'var(--agi-ink-2)' }}>
+        <span className="s-soft">
           Cleared by: {row.clearedBy} &middot; <code>{row.source}</code>
         </span>
       </>
@@ -297,157 +295,117 @@ const MISCONCEPTIONS = [
 
 export default function CookiesPage() {
   return (
-    <div data-design="agi" className="agi-ds-page">
-      <Header />
-      <main id="main-content">
-        <PageHero
-          id="agi-cookies-title"
-          eyebrow="Legal"
-          title="Cookies."
-          lede={
-            <>
-              We use the minimum needed to keep you signed in and the site functional. No
-              advertising cookies, ever. Analytics is opt-in and the consent check fails closed: if
-              we cannot read your choice, analytics stays off. Last updated:{' '}
-              {POLICY_LAST_UPDATED.cookies}. <PolicyVersionsLink policy="cookies" />
-            </>
-          }
-          ctas={[]}
-        />
+    <Paper>
+      <PaperHead
+        id="agi-cookies-title"
+        eyebrow="Legal"
+        title="Cookies."
+        lede={
+          <>
+            We use the minimum needed to keep you signed in and the site functional. No advertising
+            cookies, ever. Analytics is opt-in and the consent check fails closed: if we cannot read
+            your choice, analytics stays off. Last updated: {POLICY_LAST_UPDATED.cookies}.{' '}
+            <PolicyVersionsLink policy="cookies" />
+          </>
+        }
+      />
 
-        <Container>
-          <div className="agi-ds-sticky-scene">
-            <div className="agi-ds-sticky-pane">
-              <PolicyContents sections={SECTIONS} />
-            </div>
-            <div className="agi-ds-sticky-flow">
-              <Section id="s-01" labelledBy="agi-cookies-set-title" rule>
-                <Stack gap="loose">
-                  <div>
-                    <h2 className="agi-ds-h2" id="agi-cookies-set-title">
-                      01 &middot; Cookies we set.
-                    </h2>
-                    <Prose>
-                      Every cookie this site sets, including the two third parties that set their
-                      own. Each row names the file that sets it, so you can check this table against
-                      the code rather than take our word for it.
-                    </Prose>
-                  </div>
-                  <Ledger caption="Cookies we set" rows={cookieRows(COOKIES)} />
-                  <Prose size="sm">
-                    We set no advertising or cross-site tracking cookies, and we do not sell or
-                    share personal information for cross-context behavioural advertising. Only the
-                    analytics row needs your consent; the rest are necessary to keep you signed in,
-                    keep the site functional, apply a referral link you opened, or complete a
-                    payment you asked for.
-                  </Prose>
-                </Stack>
-              </Section>
+      <PaperBody sections={SECTIONS}>
+        <Clause id="s-01" labelledBy="agi-cookies-set-title">
+          <ClauseTitle id="agi-cookies-set-title">01 &middot; Cookies we set.</ClauseTitle>
+          <p>
+            Every cookie this site sets, including the two third parties that set their own. Each
+            row names the file that sets it, so you can check this table against the code rather
+            than take our word for it.
+          </p>
 
-              <Section id="s-02" labelledBy="agi-cookies-storage-title" rule ground="2">
-                <Stack gap="loose">
-                  <div>
-                    <h2 className="agi-ds-h2" id="agi-cookies-storage-title">
-                      02 &middot; What else we put on your device.
-                    </h2>
-                    <Prose>
-                      <strong>
-                        A cookie policy that only lists cookies is answering a narrower question
-                        than the one you asked.
-                      </strong>{' '}
-                      Most of what this product stores on your device is in local or session
-                      storage, not cookies, including your session credentials. None of it is a
-                      tracking technology and none of it is shared, but you should be able to see
-                      it, so here is the whole of it: every key that carries an identifier, a
-                      credential, or something you wrote is named below with the file that writes
-                      it, and the last row accounts for the remainder by the prefix they all share.
-                      Fourteen of the named keys were missing from this table until 12 September
-                      2026, including a cached copy of your profile and plan, the custom commands
-                      you wrote, and an unsent message you typed. A test now derives the list from
-                      the code, so the table cannot fall behind it again.
-                    </Prose>
-                  </div>
-                  <Ledger caption="Device storage" rows={storageRows(STORAGE)} />
-                  <Prose size="sm">
-                    Local storage survives closing the browser; session storage does not. Clearing
-                    site data in your browser removes both, and will sign you out.
-                  </Prose>
-                </Stack>
-              </Section>
+          <Terms caption="Cookies we set" rows={cookieRows(COOKIES)} />
+          <p className="s-small">
+            We set no advertising or cross-site tracking cookies, and we do not sell or share
+            personal information for cross-context behavioural advertising. Only the analytics row
+            needs your consent; the rest are necessary to keep you signed in, keep the site
+            functional, apply a referral link you opened, or complete a payment you asked for.
+          </p>
+        </Clause>
 
-              <Section id="s-03" labelledBy="agi-cookies-myths-title" rule>
-                <Stack gap="loose">
-                  <h2 className="agi-ds-h2" id="agi-cookies-myths-title">
-                    03 &middot; Two common misconceptions.
-                  </h2>
-                  <NoteList items={MISCONCEPTIONS} />
-                </Stack>
-              </Section>
+        <Clause id="s-02" labelledBy="agi-cookies-storage-title">
+          <ClauseTitle id="agi-cookies-storage-title">
+            02 &middot; What else we put on your device.
+          </ClauseTitle>
+          <p>
+            <strong>
+              A cookie policy that only lists cookies is answering a narrower question than the one
+              you asked.
+            </strong>{' '}
+            Most of what this product stores on your device is in local or session storage, not
+            cookies, including your session credentials. None of it is a tracking technology and
+            none of it is shared, but you should be able to see it, so here is the whole of it:
+            every key that carries an identifier, a credential, or something you wrote is named
+            below with the file that writes it, and the last row accounts for the remainder by the
+            prefix they all share. Fourteen of the named keys were missing from this table until 12
+            September 2026, including a cached copy of your profile and plan, the custom commands
+            you wrote, and an unsent message you typed. A test now derives the list from the code,
+            so the table cannot fall behind it again.
+          </p>
 
-              <Section id="s-04" labelledBy="agi-cookies-dnt-title" rule ground="2">
-                <Stack gap="loose">
-                  <h2 className="agi-ds-h2" id="agi-cookies-dnt-title">
-                    04 &middot; Do Not Track and Global Privacy Control.
-                  </h2>
-                  <Prose>
-                    <strong>We honour Global Privacy Control.</strong> When a consent request sends
-                    the Sec-GPC header, new optional-purpose grants are recorded as refusals. These
-                    include the account choice &ldquo;{MARKETING_EMAIL_CONSENT_PURPOSE.label}&rdquo;
-                    and waitlist product updates. The box for it, shown when you first accept the
-                    terms after signing in, is also held off when navigator.globalPrivacyControl is
-                    true, with &ldquo;
-                    {GLOBAL_PRIVACY_CONTROL_BLOCKS_GRANT_NOTICE}&rdquo; beside it. An existing
-                    account grant shown in Settings is not automatically erased by this browser
-                    signal; you can withdraw it there or in the consent centre. The browser signal
-                    also refuses the product-update list in the consent centre.
-                  </Prose>
-                  <Prose>
-                    For analytics, the signal is a refusal. That refusal wins over an acceptance
-                    stored in this browser, so an earlier &ldquo;allow analytics&rdquo; choice stops
-                    applying for as long as the signal is on, and the analytics switch in cookie
-                    preferences is shown off and locked with the reason beside it.
-                  </Prose>
-                  <Prose size="sm">
-                    What it does not do: it never touches the strictly necessary cookies in the
-                    table above, so it cannot sign you out or keep you from signing in. Do Not Track
-                    is a separate, older header with no agreed meaning and we still do not read it;
-                    the outcome it asks for is the one Global Privacy Control now gets. We do not
-                    sell or share personal data for advertising, and honouring the signal does not
-                    depend on that.
-                  </Prose>
-                </Stack>
-              </Section>
+          <Terms caption="Device storage" rows={storageRows(STORAGE)} />
+          <p className="s-small">
+            Local storage survives closing the browser; session storage does not. Clearing site data
+            in your browser removes both, and will sign you out.
+          </p>
+        </Clause>
 
-              <Section id="s-05" labelledBy="agi-cookies-choices-title" rule>
-                <Stack gap="loose">
-                  <h2 className="agi-ds-h2" id="agi-cookies-choices-title">
-                    05 &middot; Your choices.
-                  </h2>
-                  <Prose>
-                    <CookiePreferencesButton /> at any time: analytics stays off until you turn it
-                    on, and switching it back off stops it loading on your next page view. You can
-                    also manage cookies through your browser; clearing them will sign you out of any
-                    active session. For data export or deletion, see the{' '}
-                    <PageLink href="/privacy" className="agi-ds-link">
-                      privacy policy
-                    </PageLink>
-                    .
-                  </Prose>
-                  <ButtonRow>
-                    <Button href="/privacy" variant="secondary">
-                      Privacy
-                    </Button>
-                    <Button href="/subprocessors" variant="secondary">
-                      Subprocessors
-                    </Button>
-                  </ButtonRow>
-                </Stack>
-              </Section>
-            </div>
-          </div>
-        </Container>
-      </main>
-      <MarketingFooter />
-    </div>
+        <Clause id="s-03" labelledBy="agi-cookies-myths-title">
+          <ClauseTitle id="agi-cookies-myths-title">
+            03 &middot; Two common misconceptions.
+          </ClauseTitle>
+          <Notes items={MISCONCEPTIONS} />
+        </Clause>
+
+        <Clause id="s-04" labelledBy="agi-cookies-dnt-title">
+          <ClauseTitle id="agi-cookies-dnt-title">
+            04 &middot; Do Not Track and Global Privacy Control.
+          </ClauseTitle>
+          <p>
+            <strong>We honour Global Privacy Control.</strong> When a consent request sends the
+            Sec-GPC header, new optional-purpose grants are recorded as refusals. These include the
+            account choice &ldquo;{MARKETING_EMAIL_CONSENT_PURPOSE.label}&rdquo; and waitlist
+            product updates. The box for it, shown when you first accept the terms after signing in,
+            is also held off when navigator.globalPrivacyControl is true, with &ldquo;
+            {GLOBAL_PRIVACY_CONTROL_BLOCKS_GRANT_NOTICE}&rdquo; beside it. An existing account grant
+            shown in Settings is not automatically erased by this browser signal; you can withdraw
+            it there or in the consent centre. The browser signal also refuses the product-update
+            list in the consent centre.
+          </p>
+          <p>
+            For analytics, the signal is a refusal. That refusal wins over an acceptance stored in
+            this browser, so an earlier &ldquo;allow analytics&rdquo; choice stops applying for as
+            long as the signal is on, and the analytics switch in cookie preferences is shown off
+            and locked with the reason beside it.
+          </p>
+          <p className="s-small">
+            What it does not do: it never touches the strictly necessary cookies in the table above,
+            so it cannot sign you out or keep you from signing in. Do Not Track is a separate, older
+            header with no agreed meaning and we still do not read it; the outcome it asks for is
+            the one Global Privacy Control now gets. We do not sell or share personal data for
+            advertising, and honouring the signal does not depend on that.
+          </p>
+        </Clause>
+
+        <Clause id="s-05" labelledBy="agi-cookies-choices-title">
+          <ClauseTitle id="agi-cookies-choices-title">05 &middot; Your choices.</ClauseTitle>
+          <p>
+            <CookiePreferencesButton /> at any time: analytics stays off until you turn it on, and
+            switching it back off stops it loading on your next page view. You can also manage
+            cookies through your browser; clearing them will sign you out of any active session. For
+            data export or deletion, see the <PageLink href="/privacy">privacy policy</PageLink>.
+          </p>
+          <DocActions>
+            <DocAction href="/privacy">Privacy</DocAction>
+            <DocAction href="/subprocessors">Subprocessors</DocAction>
+          </DocActions>
+        </Clause>
+      </PaperBody>
+    </Paper>
   );
 }

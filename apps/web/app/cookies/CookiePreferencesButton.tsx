@@ -2,7 +2,7 @@ import { CookiePreferencesTrigger } from '@shared/components/CookiePreferencesTr
 
 export function CookiePreferencesButton() {
   return (
-    <CookiePreferencesTrigger className="agi-ds-link">
+    <CookiePreferencesTrigger className="s-link">
       Change your cookie preferences
     </CookiePreferencesTrigger>
   );

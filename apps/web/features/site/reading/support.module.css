@@ -1,0 +1,140 @@
+/* Help from a person: the ways in first, then what each plan may count on, then a report to send. */
+.head {
+  display: grid;
+  grid-template-columns: minmax(0, 1.35fr) minmax(20rem, 1fr);
+  grid-template-rows: auto 1fr;
+  align-items: start;
+  gap: 2.25rem clamp(2rem, 6vw, 6rem);
+  padding-block: clamp(3.5rem, 2.5rem + 4vw, 6.5rem) clamp(3rem, 5vw, 5rem);
+}
+
+.head > div:first-child > :global(.s-lead) {
+  margin-block: 1.5rem 2rem;
+}
+
+.head > :nth-child(2):not(:last-child) {
+  grid-area: 1 / 2 / span 2;
+  justify-self: end;
+}
+
+.facts {
+  border-block-end: 1px solid var(--s-line);
+}
+
+.facts li {
+  padding-block: 0.75rem;
+  border-block-start: 1px solid var(--s-line);
+  color: var(--s-text);
+  font-size: var(--s-t-small);
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+.tiers {
+  padding-block: 0 var(--s-chapter);
+}
+
+.tiersHead {
+  display: grid;
+  gap: 1rem;
+  max-inline-size: 46rem;
+  margin-block-end: 2.5rem;
+}
+
+.tiersHead a {
+  color: var(--s-link);
+  font-weight: 540;
+  text-underline-offset: 0.2em;
+}
+
+.tiers ul > li {
+  display: grid;
+  grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+  gap: 0.5rem 3rem;
+  padding-block: 1.5rem;
+  border-block-start: 1px solid var(--s-line);
+}
+
+.tiers ul > li:last-child {
+  border-block-end: 1px solid var(--s-line);
+}
+
+.plan {
+  max-inline-size: 15em;
+  color: var(--s-ink);
+  font-size: 1.375rem;
+  font-weight: 580;
+  letter-spacing: -0.026em;
+  line-height: 1.25;
+  text-wrap: balance;
+}
+
+.promise {
+  max-inline-size: 40em;
+  line-height: 1.6;
+  text-wrap: pretty;
+}
+
+.bugs {
+  border-block-start: 1px solid var(--s-line);
+  background: var(--s-mist);
+}
+
+.bugs > div {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 2.5rem clamp(2rem, 6vw, 6rem);
+  padding-block: var(--s-chapter);
+}
+
+.bugs :global(.s-h1) + p {
+  max-inline-size: 34em;
+  margin-block: 1.25rem 2rem;
+}
+
+.draft {
+  display: grid;
+  gap: 1.125rem;
+  align-self: start;
+  padding: 1.5rem;
+  border-radius: var(--s-r-box);
+  background: var(--s-card);
+  box-shadow: var(--s-lift-card);
+}
+
+.draft > div {
+  display: grid;
+  gap: 0.4375rem;
+}
+
+.draft label {
+  color: var(--s-ink);
+  font-size: var(--s-t-small);
+  font-weight: 560;
+}
+
+[data-site] .draft textarea {
+  min-block-size: 4.25rem;
+  field-sizing: content;
+}
+
+@media (max-width: 859px) {
+  .head,
+  .bugs > div {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .head > :nth-child(2):not(:last-child) {
+    grid-area: auto;
+    justify-self: stretch;
+  }
+
+  .head {
+    align-items: start;
+    padding-block-start: 2.75rem;
+  }
+
+  .tiers ul > li {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

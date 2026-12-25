@@ -1,16 +1,15 @@
 import { buildMetadata } from '@/lib/seo/metadata';
 import Link from 'next/link';
-import { Header } from '@shared/components/layout/Header';
-import { MarketingFooter } from '@/features/marketing/components/MarketingFooter';
-import {
-  Ledger,
-  Prose,
-  Section,
-  Stack,
-  type LedgerRow,
-} from '@/features/marketing/components/system';
-import { PageHero } from '@/features/marketing/components/pages/surfaces/Shared';
 import { CANONICAL_POLICY_ROUTES, POLICY_LAST_UPDATED } from '@/lib/legal-constants';
+import {
+  Clause,
+  ClauseTitle,
+  Paper,
+  PaperBody,
+  PaperHead,
+  type LedgerRow,
+  Terms,
+} from '@/features/site/reading/Paper';
 
 export const metadata = buildMetadata({
   title: 'Legal',
@@ -143,14 +142,11 @@ function docRows(): LedgerRow[] {
     label: d.label,
     value: (
       <>
-        <Link href={d.href} className="agi-ds-link">
-          {d.href}
-        </Link>{' '}
-        &middot; {d.body}
+        <Link href={d.href}>{d.href}</Link> &middot; {d.body}
         {REVISED[d.href] ? (
           <>
             {' '}
-            &middot; <span style={{ color: 'var(--agi-ink-2)' }}>Revised {REVISED[d.href]}</span>
+            &middot; <span className="s-soft whitespace-nowrap">Revised {REVISED[d.href]}</span>
           </>
         ) : null}
       </>
@@ -160,32 +156,25 @@ function docRows(): LedgerRow[] {
 
 export default function LegalPage() {
   return (
-    <div data-design="agi" className="agi-ds-page">
-      <Header />
-      <main id="main-content">
-        <PageHero
-          id="agi-legal-title"
-          eyebrow="Legal"
-          title="Legal."
-          lede="The full set of legal and trust documents for AGI. We claim only what we have completed. Anything else is on the roadmap with no date until there's a date."
-          ctas={[]}
-        />
+    <Paper>
+      <PaperHead
+        id="agi-legal-title"
+        eyebrow="Legal"
+        title="Legal."
+        lede="The full set of legal and trust documents for AGI. We claim only what we have completed. Anything else is on the roadmap with no date until there's a date."
+      />
 
-        <Section id="documents" labelledBy="agi-legal-documents-title" rule>
-          <Stack gap="loose">
-            <h2 className="agi-ds-h2" id="agi-legal-documents-title">
-              Documents.
-            </h2>
-            <Ledger caption="Legal documents" rows={docRows()} />
-            <Prose size="sm">
-              Dates come from the same source each document prints at the top of itself, so this
-              column cannot claim a revision the document does not. Where a document carries no
-              date, no revision is shown.
-            </Prose>
-          </Stack>
-        </Section>
-      </main>
-      <MarketingFooter />
-    </div>
+      <PaperBody>
+        <Clause id="documents" labelledBy="agi-legal-documents-title">
+          <ClauseTitle id="agi-legal-documents-title">Documents.</ClauseTitle>
+          <Terms caption="Legal documents" rows={docRows()} />
+          <p className="s-small">
+            Dates come from the same source each document prints at the top of itself, so this
+            column cannot claim a revision the document does not. Where a document carries no date,
+            no revision is shown.
+          </p>
+        </Clause>
+      </PaperBody>
+    </Paper>
   );
 }

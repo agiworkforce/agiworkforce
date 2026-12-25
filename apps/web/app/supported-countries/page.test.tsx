@@ -15,7 +15,7 @@ import SupportedCountriesPage from './page';
 
 function ledgerValue(label: string): string {
   const row = screen.getByText(label).closest('li');
-  return row?.querySelector('.agi-ds-ledger-value')?.textContent ?? '';
+  return row?.querySelector('[data-row-value]')?.textContent ?? '';
 }
 
 describe('SupportedCountriesPage', () => {
