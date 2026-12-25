@@ -1,5 +1,6 @@
 import type { CSSProperties, ReactNode } from 'react';
-import { Ban, Check, LoaderCircle, X } from 'lucide-react';
+import { Ban, Check, LoaderCircle, X, type LucideIcon } from 'lucide-react';
+import type { WorkLifecycleStatus } from '@agiworkforce/types';
 import { ApprovalScenePreview } from '@/features/marketing/components/app-preview/ScenePreviews';
 import { Action } from '@/features/site/components/Action';
 import { Box } from '@/features/site/components/Box';
@@ -12,12 +13,18 @@ import styles from './agents.module.css';
 
 const order = (index: number) => ({ '--s-i': index }) as CSSProperties;
 
-const LANES = [
+const LANES: readonly {
+  name: string;
+  state: WorkLifecycleStatus;
+  from: number;
+  to: number;
+  Icon: LucideIcon;
+}[] = [
   { name: 'reviewer', state: 'completed', from: 6, to: 58, Icon: Check },
   { name: 'test-runner', state: 'running', from: 14, to: 88, Icon: LoaderCircle },
   { name: 'doc-writer', state: 'failed', from: 22, to: 46, Icon: X },
   { name: 'explorer', state: 'cancelled', from: 30, to: 40, Icon: Ban },
-] as const;
+];
 
 const HOOKS = [
   'Session start',

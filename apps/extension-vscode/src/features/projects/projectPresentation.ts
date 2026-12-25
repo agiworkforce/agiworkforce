@@ -1,6 +1,7 @@
 import {
   managedCloudProjectAccess,
   type ManagedCloudProject,
+  type ManagedCloudProjectAccess,
   type ManagedCloudProjectKnowledgeFile,
 } from '@agiworkforce/cloud-contracts';
 import { t, tPlural } from '../../l10n';
@@ -12,6 +13,12 @@ import {
 import { formatTimestamp } from '../../utils/format';
 
 const PROJECT_FAILURE_REASON_MAX_LENGTH = 240;
+
+const SHARED_WITH_ME = {
+  owner: null,
+  editor: 'project.sharedCanEdit',
+  viewer: 'project.sharedViewOnly',
+} as const satisfies Record<ManagedCloudProjectAccess, string | null>;
 
 export function projectTitle(project: ManagedCloudProject): string {
   return project.name.trim() || 'Untitled project';
@@ -30,9 +37,8 @@ export function byteLabel(byteCount: number): string {
 
 export function projectDescription(project: ManagedCloudProject): string {
   const parts: string[] = [];
-  const access = managedCloudProjectAccess(project);
-  if (access === 'editor') parts.push(t('project.sharedCanEdit'));
-  if (access === 'viewer') parts.push(t('project.sharedViewOnly'));
+  const shared = SHARED_WITH_ME[managedCloudProjectAccess(project)];
+  if (shared !== null) parts.push(t(shared));
   if (project.isArchived === true) parts.push(t('project.archived'));
   parts.push(tPlural('project.files', project.knowledgeFileCount ?? 0));
   parts.push(tPlural('project.chats', project.conversationCount ?? 0));

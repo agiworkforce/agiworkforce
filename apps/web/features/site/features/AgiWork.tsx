@@ -1,5 +1,6 @@
 import type { CSSProperties, ReactNode } from 'react';
 import { Check, Hand } from 'lucide-react';
+import type { LifecycleStatus } from '@agiworkforce/types';
 import { AgentRunScenePreview } from '@/features/marketing/components/app-preview/WorkScenePreviews';
 import { Slate } from '@/features/site/components/Slate';
 import { Window } from '@/features/site/components/Window';
@@ -10,16 +11,17 @@ import styles from './agi-work.module.css';
 
 const order = (index: number) => ({ '--s-i': index }) as CSSProperties;
 
+/** The shared states of a run that a person sees by the same name, and the stops the map draws between. */
 export type TaskState =
-  | 'queued'
+  | Exclude<
+      LifecycleStatus,
+      'idle' | 'pending' | 'awaiting_input' | `completed${string}` | 'outcome_unknown'
+    >
   | 'planning'
-  | 'running'
   | 'waiting'
   | 'paused'
   | 'ready'
-  | 'partial'
-  | 'failed'
-  | 'cancelled';
+  | 'partial';
 
 export function AgiWork({
   ids,

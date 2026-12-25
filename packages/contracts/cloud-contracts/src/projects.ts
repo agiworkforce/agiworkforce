@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { SYNCED_APP_SURFACES } from '@agiworkforce/types';
+import { SYNCED_APP_SURFACES, type ResourceRole } from '@agiworkforce/types';
 import projectContract from './project-contract.json' with { type: 'json' };
 
 export const MANAGED_CLOUD_PROJECTS_PATH = projectContract.path;
@@ -66,7 +66,7 @@ export const ManagedCloudProjectSchema = z.object({
 });
 export type ManagedCloudProject = z.infer<typeof ManagedCloudProjectSchema>;
 
-export type ManagedCloudProjectAccess = 'owner' | 'editor' | 'viewer';
+export type ManagedCloudProjectAccess = Exclude<ResourceRole, 'commenter'>;
 
 /**
  * What the caller may do with a project. The routes set `isOrgShared` only for

@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import type { LifecycleStatus } from '@agiworkforce/types';
 import { CHECKED_HEADERS } from './checked-headers';
 import styles from './header-check.module.css';
 
@@ -8,9 +9,7 @@ const NONCE = /'nonce-([^']+)'/u;
 
 type Reading = Readonly<Record<string, string | null>>;
 type Check =
-  | { status: 'idle' }
-  | { status: 'running' }
-  | { status: 'failed' }
+  | { status: Extract<LifecycleStatus, 'idle' | 'running' | 'failed'> }
   | { status: 'read'; first: Reading; second: Reading; address: string };
 
 async function read(address: string): Promise<Reading> {
