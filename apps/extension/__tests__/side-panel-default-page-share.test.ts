@@ -870,13 +870,10 @@ describe('pointing at another tab', () => {
     const stored = await chromeMock.storage.local.get(null);
     expect(JSON.stringify(stored['agi_sensitive_read_sites'])).toContain('www.chase.com');
     // The answer covers reading; it does not let AGI act there.
-    const others = Object.entries(stored as Record<string, unknown>).filter(
-      ([key, value]) =>
-        key !== 'agi_sensitive_read_sites' &&
-        /consent|allowlist|approved/iu.test(key) &&
-        JSON.stringify(value ?? null).includes('chase.com'),
+    const actingGrants = Object.entries(stored as Record<string, unknown>).filter(
+      ([key]) => key !== 'agi_sensitive_read_sites' && /consent|allowlist|approved/iu.test(key),
     );
-    expect(others).toEqual([]);
+    expect(JSON.stringify(actingGrants)).not.toContain('chase.com');
   });
 
   it.each([
