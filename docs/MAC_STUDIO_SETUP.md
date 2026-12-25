@@ -42,7 +42,18 @@ malware scanner), a build 14 GB for a quarter of an hour, and macOS wants the re
    manager, not on this Mac. Without FileVault the setup refuses to go on: the disk will hold customers' data.
 3. **Remote Login**, so you can unlock the Mac from another computer at home after a power cut: System Settings, General,
    Sharing, **Remote Login** on, only for your account. It needs macOS 26 and a network cable.
-4. **One account for you**, with a long password. Nobody else logs in to this Mac.
+4. **Two accounts, both yours**, each with its own long password. Nobody else logs in to this Mac.
+   - **Your daily one.** You work in it, and so do Claude Code and the other agents. It never holds customers' data.
+   - **AGI Server**, a new one: System Settings, Users & Groups, **Add User**, type **Administrator**. It holds only the
+     product. Never sign Claude or another agent in there, and never give an agent its password. Log in to it once and run
+     `chmod 700 ~` in Terminal, so the daily account cannot look inside.
+
+   An agent works without asking you about every step. In one shared account a single wrong command, or one sentence in a web
+   page it reads, could reach every customer's data. macOS keeps the two accounts apart.
+
+   **Do steps 3, 4, 6, 7, 8, 10, 11 and 12 logged in as AGI Server.** The product runs there without anybody logged in, so you
+   can go back to your daily account afterwards.
+
 5. **Where it stands.** In the United States: every public page says that is where the data is. Elsewhere, stop and ask first.
 6. **Power.** Plug the Mac and the router into a small battery (UPS) if you have one. It is the only thing that helps
    against a power cut, see "Restarts" below.
@@ -444,18 +455,19 @@ ls-files` must show no such file:
 
 **Where secrets live on this Mac**
 
-| Secret                         | Place                                                      | Who can read it                           |
-| ------------------------------ | ---------------------------------------------------------- | ----------------------------------------- |
-| The product's settings         | inside the virtual machine, `/etc/agi-host`, root only     | your account, through the virtual machine |
-| The backup key                 | your keychain, "AGI backup key", and your password manager | you                                       |
-| The downloads store's key      | your keychain, "AGI downloads store"                       | you                                       |
-| Apple's signing certificate    | your keychain                                              | you                                       |
-| Apple's notarization key       | `~/.agi-release`, readable by you only                     | you                                       |
-| Settings for local development | `apps/*/.env.local`, test keys only, never live ones       | you                                       |
-| Backups                        | Cloudflare R2, encrypted before they leave                 | nobody without the backup key             |
+| Secret                         | Place                                                              | Who can read it                         |
+| ------------------------------ | ------------------------------------------------------------------ | --------------------------------------- |
+| The product's settings         | inside the virtual machine, `/etc/agi-host`, root only             | AGI Server, through the virtual machine |
+| The backup key                 | AGI Server's keychain, "AGI backup key", and your password manager | you                                     |
+| The downloads store's key      | your keychain, "AGI downloads store"                               | you                                     |
+| Apple's signing certificate    | your keychain                                                      | you                                     |
+| Apple's notarization key       | `~/.agi-release`, readable by you only                             | you                                     |
+| Settings for local development | `apps/*/.env.local`, test keys only, never live ones               | you                                     |
+| Backups                        | Cloudflare R2, encrypted before they leave                         | nobody without the backup key           |
 
-Your account can reach all of it, so whoever has your Mac password has the product. Lock the screen when you leave: System Settings,
-Lock Screen, require the password immediately.
+The first two rows belong to the AGI Server account, the rest to your daily one. Whoever has the password of AGI Server has the
+product: keep it in your password manager only. Lock the screen when you leave: System Settings, Lock Screen, require the password
+immediately.
 
 ## Building the apps on this Mac
 

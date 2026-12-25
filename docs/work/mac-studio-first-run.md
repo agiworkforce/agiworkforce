@@ -18,6 +18,8 @@ it is empty.
 - `docs/MAC_STUDIO_SETUP.md` is the one list of steps for the machine and the server on it. Steps
   marked "You" are the founder's. Nothing in it has run on a Mac: stop at the first thing that
   differs, fix it at its owner and correct the document in the same commit.
+- The server runs in a Mac account of its own, AGI Server (`docs/MAC_STUDIO_SETUP.md`, step 1). No agent signs in there:
+  the founder runs section 1's steps for the server, and an agent reads what they paste.
 - The live database is paused until about 2027-01-01. Before that, test on local data only.
 
 ## 1. The machine and the server
