@@ -4476,6 +4476,7 @@
 {"id": "test:apps/mobile/__tests__/CloudCodeSessionsApprovalNotice.test.tsx", "type": "test", "title": "apps/mobile/__tests__/CloudCodeSessionsApprovalNotice.test.tsx", "path": "apps/mobile/__tests__/CloudCodeSessionsApprovalNotice.test.tsx"}
 {"id": "test:apps/extension-vscode/src/__tests__/cloudSessions.test.ts", "type": "test", "title": "apps/extension-vscode/src/__tests__/cloudSessions.test.ts", "path": "apps/extension-vscode/src/__tests__/cloudSessions.test.ts"}
 {"id": "test:apps/cli/src/cloud/code_sessions.rs", "type": "test", "title": "apps/cli/src/cloud/code_sessions.rs", "path": "apps/cli/src/cloud/code_sessions.rs"}
+{"id": "test:apps/web/features/code/components/AgiCodeSurface.test.tsx", "type": "test", "title": "apps/web/features/code/components/AgiCodeSurface.test.tsx", "path": "apps/web/features/code/components/AgiCodeSurface.test.tsx"}
 {"id": "table:cloud_code_sessions", "type": "table", "title": "", "path": ""}
 {"id": "api:POST /api/code/sessions", "type": "endpoint", "title": "", "path": ""}
 {"id": "api:POST /api/code/sessions/[sessionId]/agent", "type": "endpoint", "title": "", "path": ""}
@@ -5254,7 +5255,6 @@
 {"id": "test:apps/mobile/__tests__/AssistantLinkOpening.test.tsx", "type": "test", "title": "apps/mobile/__tests__/AssistantLinkOpening.test.tsx", "path": "apps/mobile/__tests__/AssistantLinkOpening.test.tsx"}
 {"id": "test:apps/extension/__tests__/sidePanelMarkdown.test.ts", "type": "test", "title": "apps/extension/__tests__/sidePanelMarkdown.test.ts", "path": "apps/extension/__tests__/sidePanelMarkdown.test.ts"}
 {"id": "file:apps/web/features/chat/components/dialogs/CreateProjectDialog.tsx", "type": "file", "title": "apps/web/features/chat/components/dialogs/CreateProjectDialog.tsx", "path": "apps/web/features/chat/components/dialogs/CreateProjectDialog.tsx"}
-{"id": "file:apps/web/features/chat/components/Composer/ComposerFilesMenu.tsx", "type": "file", "title": "apps/web/features/chat/components/Composer/ComposerFilesMenu.tsx", "path": "apps/web/features/chat/components/Composer/ComposerFilesMenu.tsx"}
 {"id": "file:apps/web/features/connectors/components/ConnectorApiKeyForm.tsx", "type": "file", "title": "apps/web/features/connectors/components/ConnectorApiKeyForm.tsx", "path": "apps/web/features/connectors/components/ConnectorApiKeyForm.tsx"}
 {"id": "file:packages/ui/ui/src/primitives/Input.tsx", "type": "file", "title": "packages/ui/ui/src/primitives/Input.tsx", "path": "packages/ui/ui/src/primitives/Input.tsx"}
 {"id": "file:packages/ui/ui/src/primitives/Textarea.tsx", "type": "file", "title": "packages/ui/ui/src/primitives/Textarea.tsx", "path": "packages/ui/ui/src/primitives/Textarea.tsx"}
@@ -5420,16 +5420,17 @@
 {"id": "test:apps/mobile/__tests__/ArchivedChatsScreen.test.tsx", "type": "test", "title": "apps/mobile/__tests__/ArchivedChatsScreen.test.tsx", "path": "apps/mobile/__tests__/ArchivedChatsScreen.test.tsx"}
 {"id": "test:apps/mobile/__tests__/ImageGenProgress.test.tsx", "type": "test", "title": "apps/mobile/__tests__/ImageGenProgress.test.tsx", "path": "apps/mobile/__tests__/ImageGenProgress.test.tsx"}
 {"id": "F009-01", "type": "feature", "title": "Model picker and file picker in the chat box", "path": "20-features/009-compound-interface-components/F009-01-model-picker-and-file-picker-in-the-chat-box.md"}
+{"id": "file:apps/web/features/chat/components/Composer/library-files.ts", "type": "file", "title": "apps/web/features/chat/components/Composer/library-files.ts", "path": "apps/web/features/chat/components/Composer/library-files.ts"}
 {"id": "file:apps/extension-vscode/src/data/mentionSearch.ts", "type": "file", "title": "apps/extension-vscode/src/data/mentionSearch.ts", "path": "apps/extension-vscode/src/data/mentionSearch.ts"}
-{"id": "file:apps/mobile/src/features/model-picker/components/ModelRow.tsx", "type": "file", "title": "apps/mobile/src/features/model-picker/components/ModelRow.tsx", "path": "apps/mobile/src/features/model-picker/components/ModelRow.tsx"}
 {"id": "file:apps/web/features/chat/lib/model-plan-admission.ts", "type": "file", "title": "apps/web/features/chat/lib/model-plan-admission.ts", "path": "apps/web/features/chat/lib/model-plan-admission.ts"}
 {"id": "file:apps/web/features/chat/components/Composer/model-compatibility.ts", "type": "file", "title": "apps/web/features/chat/components/Composer/model-compatibility.ts", "path": "apps/web/features/chat/components/Composer/model-compatibility.ts"}
+{"id": "file:apps/mobile/src/features/model-picker/components/ModelRow.tsx", "type": "file", "title": "apps/mobile/src/features/model-picker/components/ModelRow.tsx", "path": "apps/mobile/src/features/model-picker/components/ModelRow.tsx"}
 {"id": "file:apps/mobile/src/features/model-picker/downloadConfirmation.ts", "type": "file", "title": "apps/mobile/src/features/model-picker/downloadConfirmation.ts", "path": "apps/mobile/src/features/model-picker/downloadConfirmation.ts"}
 {"id": "file:apps/mobile/src/features/model-picker/installStore.ts", "type": "file", "title": "apps/mobile/src/features/model-picker/installStore.ts", "path": "apps/mobile/src/features/model-picker/installStore.ts"}
 {"id": "file:apps/extension-vscode/src/features/model-picker/modelConstants.ts", "type": "file", "title": "apps/extension-vscode/src/features/model-picker/modelConstants.ts", "path": "apps/extension-vscode/src/features/model-picker/modelConstants.ts"}
 {"id": "file:apps/extension/src/features/cloud-bridge/managedModelPicker.ts", "type": "file", "title": "apps/extension/src/features/cloud-bridge/managedModelPicker.ts", "path": "apps/extension/src/features/cloud-bridge/managedModelPicker.ts"}
 {"id": "file:apps/web/shared/stores/model-store.ts", "type": "file", "title": "apps/web/shared/stores/model-store.ts", "path": "apps/web/shared/stores/model-store.ts"}
-{"id": "test:apps/web/features/chat/components/Composer/ComposerFilesMenu.test.tsx", "type": "test", "title": "apps/web/features/chat/components/Composer/ComposerFilesMenu.test.tsx", "path": "apps/web/features/chat/components/Composer/ComposerFilesMenu.test.tsx"}
+{"id": "test:apps/web/features/chat/components/Composer/LibraryFiles.test.tsx", "type": "test", "title": "apps/web/features/chat/components/Composer/LibraryFiles.test.tsx", "path": "apps/web/features/chat/components/Composer/LibraryFiles.test.tsx"}
 {"id": "test:apps/web/features/chat/components/Composer/ComposerFooter.localModels.test.tsx", "type": "test", "title": "apps/web/features/chat/components/Composer/ComposerFooter.localModels.test.tsx", "path": "apps/web/features/chat/components/Composer/ComposerFooter.localModels.test.tsx"}
 {"id": "test:apps/web/features/chat/components/Composer/ChatComposerNew.freeModelPromotionSearch.test.tsx", "type": "test", "title": "apps/web/features/chat/components/Composer/ChatComposerNew.freeModelPromotionSearch.test.tsx", "path": "apps/web/features/chat/components/Composer/ChatComposerNew.freeModelPromotionSearch.test.tsx"}
 {"id": "test:apps/web/features/chat/components/Composer/model-compatibility.test.ts", "type": "test", "title": "apps/web/features/chat/components/Composer/model-compatibility.test.ts", "path": "apps/web/features/chat/components/Composer/model-compatibility.test.ts"}
@@ -6172,6 +6173,7 @@
 {"id": "test:apps/web/features/chat/services/conversation-draft.test.ts", "type": "test", "title": "apps/web/features/chat/services/conversation-draft.test.ts", "path": "apps/web/features/chat/services/conversation-draft.test.ts"}
 {"id": "test:apps/web/features/chat/lib/pending-draft-clear.test.ts", "type": "test", "title": "apps/web/features/chat/lib/pending-draft-clear.test.ts", "path": "apps/web/features/chat/lib/pending-draft-clear.test.ts"}
 {"id": "test:apps/mobile/src/features/chat/components/__tests__/ChatInput.draftAttachments.test.tsx", "type": "test", "title": "apps/mobile/src/features/chat/components/__tests__/ChatInput.draftAttachments.test.tsx", "path": "apps/mobile/src/features/chat/components/__tests__/ChatInput.draftAttachments.test.tsx"}
+{"id": "test:apps/web/shared/stores/__tests__/authentication-store.kept-unsent-work.test.ts", "type": "test", "title": "apps/web/shared/stores/__tests__/authentication-store.kept-unsent-work.test.ts", "path": "apps/web/shared/stores/__tests__/authentication-store.kept-unsent-work.test.ts"}
 {"id": "store:chrome.storage.session", "type": "store", "title": "", "path": ""}
 {"id": "F013-11", "type": "feature", "title": "", "path": ""}
 {"id": "F013-08", "type": "feature", "title": "Prompt history and prompt suggestions", "path": "20-features/013-composer-text-interaction/F013-08-prompt-history-and-prompt-suggestions.md"}
@@ -6325,9 +6327,9 @@
 {"id": "test:apps/cli/src/features/exec/tools/web/mod.rs", "type": "test", "title": "apps/cli/src/features/exec/tools/web/mod.rs", "path": "apps/cli/src/features/exec/tools/web/mod.rs"}
 {"id": "api:POST /api/page-context/read", "type": "endpoint", "title": "", "path": ""}
 {"id": "F014-07", "type": "feature", "title": "Attach from the Library, a repository or a folder", "path": "20-features/014-attachment-intake-components/F014-07-attach-from-the-library-a-repository-or-a-folder.md"}
+{"id": "file:apps/web/features/chat/components/Composer/LibraryFiles.test.tsx", "type": "file", "title": "apps/web/features/chat/components/Composer/LibraryFiles.test.tsx", "path": "apps/web/features/chat/components/Composer/LibraryFiles.test.tsx"}
 {"id": "file:apps/mobile/src/features/chat/components/AttachmentPreview.tsx", "type": "file", "title": "apps/mobile/src/features/chat/components/AttachmentPreview.tsx", "path": "apps/mobile/src/features/chat/components/AttachmentPreview.tsx"}
 {"id": "file:apps/web/app/api/files/[id]/route.ts", "type": "file", "title": "apps/web/app/api/files/[id]/route.ts", "path": "apps/web/app/api/files/[id]/route.ts"}
-{"id": "file:apps/web/features/chat/components/Composer/ComposerFilesMenu.test.tsx", "type": "file", "title": "apps/web/features/chat/components/Composer/ComposerFilesMenu.test.tsx", "path": "apps/web/features/chat/components/Composer/ComposerFilesMenu.test.tsx"}
 {"id": "test:apps/mobile/src/features/chat/components/__tests__/ChatInput.attachmentIdentity.test.tsx", "type": "test", "title": "apps/mobile/src/features/chat/components/__tests__/ChatInput.attachmentIdentity.test.tsx", "path": "apps/mobile/src/features/chat/components/__tests__/ChatInput.attachmentIdentity.test.tsx"}
 {"id": "F014-09", "type": "feature", "title": "", "path": ""}
 {"id": "F014-11", "type": "feature", "title": "", "path": ""}
@@ -6500,6 +6502,7 @@
 {"id": "test:apps/mobile/__tests__/model-picker-ram-gate.test.ts", "type": "test", "title": "apps/mobile/__tests__/model-picker-ram-gate.test.ts", "path": "apps/mobile/__tests__/model-picker-ram-gate.test.ts"}
 {"id": "test:apps/mobile/__tests__/model-picker-env-gate.test.ts", "type": "test", "title": "apps/mobile/__tests__/model-picker-env-gate.test.ts", "path": "apps/mobile/__tests__/model-picker-env-gate.test.ts"}
 {"id": "test:apps/mobile/src/features/model-picker/__tests__/downloadConfirmationWording.test.ts", "type": "test", "title": "apps/mobile/src/features/model-picker/__tests__/downloadConfirmationWording.test.ts", "path": "apps/mobile/src/features/model-picker/__tests__/downloadConfirmationWording.test.ts"}
+{"id": "test:apps/cli/tests/named_models.rs", "type": "test", "title": "apps/cli/tests/named_models.rs", "path": "apps/cli/tests/named_models.rs"}
 {"id": "store:local-model-selection", "type": "store", "title": "", "path": ""}
 {"id": "F015-12", "type": "feature", "title": "Switch safety, fallback and substitution notices", "path": "20-features/015-model-selector-interface/F015-12-switch-safety-fallback-and-substitution-notices.md"}
 {"id": "file:apps/web/lib/chat-fallback-reason.ts", "type": "file", "title": "apps/web/lib/chat-fallback-reason.ts", "path": "apps/web/lib/chat-fallback-reason.ts"}
@@ -7512,6 +7515,7 @@
 {"id": "test:apps/web/features/chat/components/artifacts/ArtifactPreview.draftRetention.test.tsx", "type": "test", "title": "apps/web/features/chat/components/artifacts/ArtifactPreview.draftRetention.test.tsx", "path": "apps/web/features/chat/components/artifacts/ArtifactPreview.draftRetention.test.tsx"}
 {"id": "test:apps/web/features/chat/components/artifacts/ArtifactCodeEditor.externalSync.test.tsx", "type": "test", "title": "apps/web/features/chat/components/artifacts/ArtifactCodeEditor.externalSync.test.tsx", "path": "apps/web/features/chat/components/artifacts/ArtifactCodeEditor.externalSync.test.tsx"}
 {"id": "test:apps/mobile/__tests__/ArtifactsCode.test.tsx", "type": "test", "title": "apps/mobile/__tests__/ArtifactsCode.test.tsx", "path": "apps/mobile/__tests__/ArtifactsCode.test.tsx"}
+{"id": "test:apps/web/features/chat/hooks/use-artifact-cloud-sync.reload.test.ts", "type": "test", "title": "apps/web/features/chat/hooks/use-artifact-cloud-sync.reload.test.ts", "path": "apps/web/features/chat/hooks/use-artifact-cloud-sync.reload.test.ts"}
 {"id": "F026-05", "type": "feature", "title": "", "path": ""}
 {"id": "file:apps/web/features/chat/components/artifacts/artifact-lineage.ts", "type": "file", "title": "apps/web/features/chat/components/artifacts/artifact-lineage.ts", "path": "apps/web/features/chat/components/artifacts/artifact-lineage.ts"}
 {"id": "file:packages/platform/artifacts/src/artifact-changes.ts", "type": "file", "title": "packages/platform/artifacts/src/artifact-changes.ts", "path": "packages/platform/artifacts/src/artifact-changes.ts"}
@@ -11386,6 +11390,8 @@
 {"id": "file:apps/web/features/desktop-host/__tests__/DesktopSettingsSection.test.tsx", "type": "file", "title": "apps/web/features/desktop-host/__tests__/DesktopSettingsSection.test.tsx", "path": "apps/web/features/desktop-host/__tests__/DesktopSettingsSection.test.tsx"}
 {"id": "test:apps/desktop/electron/__tests__/tray.test.ts", "type": "test", "title": "apps/desktop/electron/__tests__/tray.test.ts", "path": "apps/desktop/electron/__tests__/tray.test.ts"}
 {"id": "test:apps/web/features/desktop-host/__tests__/HostCommands.test.tsx", "type": "test", "title": "apps/web/features/desktop-host/__tests__/HostCommands.test.tsx", "path": "apps/web/features/desktop-host/__tests__/HostCommands.test.tsx"}
+{"id": "test:apps/web/features/desktop-host/__tests__/SideChatPane.test.tsx", "type": "test", "title": "apps/web/features/desktop-host/__tests__/SideChatPane.test.tsx", "path": "apps/web/features/desktop-host/__tests__/SideChatPane.test.tsx"}
+{"id": "test:apps/web/features/desktop-host/__tests__/DesktopChatTabs.test.tsx", "type": "test", "title": "apps/web/features/desktop-host/__tests__/DesktopChatTabs.test.tsx", "path": "apps/web/features/desktop-host/__tests__/DesktopChatTabs.test.tsx"}
 {"id": "F070-03", "type": "feature", "title": "", "path": ""}
 {"id": "F070-04", "type": "feature", "title": "", "path": ""}
 {"id": "F070-05", "type": "feature", "title": "", "path": ""}
@@ -11436,6 +11442,7 @@
 {"id": "test:apps/desktop/electron/__tests__/workKeeper.test.ts", "type": "test", "title": "apps/desktop/electron/__tests__/workKeeper.test.ts", "path": "apps/desktop/electron/__tests__/workKeeper.test.ts"}
 {"id": "test:apps/desktop/electron/__tests__/screenRetry.test.ts", "type": "test", "title": "apps/desktop/electron/__tests__/screenRetry.test.ts", "path": "apps/desktop/electron/__tests__/screenRetry.test.ts"}
 {"id": "test:apps/desktop/electron/__tests__/quitGuard.test.ts", "type": "test", "title": "apps/desktop/electron/__tests__/quitGuard.test.ts", "path": "apps/desktop/electron/__tests__/quitGuard.test.ts"}
+{"id": "test:apps/desktop/electron/__tests__/agiCodeWork.test.ts", "type": "test", "title": "apps/desktop/electron/__tests__/agiCodeWork.test.ts", "path": "apps/desktop/electron/__tests__/agiCodeWork.test.ts"}
 {"id": "store:settings.json", "type": "store", "title": "", "path": ""}
 {"id": "F070-10", "type": "feature", "title": "Updates and diagnostics", "path": "20-features/070-desktop-application/F070-10-updates-and-diagnostics.md"}
 {"id": "file:.github/workflows/release-desktop-cloud.yml", "type": "file", "title": ".github/workflows/release-desktop-cloud.yml", "path": ".github/workflows/release-desktop-cloud.yml"}
@@ -11672,6 +11679,7 @@
 {"id": "file:apps/cli/tests/json_events_jsonl.rs", "type": "file", "title": "apps/cli/tests/json_events_jsonl.rs", "path": "apps/cli/tests/json_events_jsonl.rs"}
 {"id": "test:apps/cli/tests/json_events_jsonl.rs", "type": "test", "title": "apps/cli/tests/json_events_jsonl.rs", "path": "apps/cli/tests/json_events_jsonl.rs"}
 {"id": "test:apps/cli/tests/broken_pipe.rs", "type": "test", "title": "apps/cli/tests/broken_pipe.rs", "path": "apps/cli/tests/broken_pipe.rs"}
+{"id": "test:apps/cli/tests/typed_as_meant.rs", "type": "test", "title": "apps/cli/tests/typed_as_meant.rs", "path": "apps/cli/tests/typed_as_meant.rs"}
 {"id": "F072-08", "type": "feature", "title": "", "path": ""}
 {"id": "F072-10", "type": "feature", "title": "", "path": ""}
 {"id": "file:apps/cli/src/main.rs", "type": "file", "title": "apps/cli/src/main.rs", "path": "apps/cli/src/main.rs"}
@@ -11683,6 +11691,7 @@
 {"id": "file:apps/web/app/api/auth/device", "type": "file", "title": "apps/web/app/api/auth/device", "path": "apps/web/app/api/auth/device"}
 {"id": "test:apps/cli/src/auth.rs", "type": "test", "title": "apps/cli/src/auth.rs", "path": "apps/cli/src/auth.rs"}
 {"id": "test:apps/cli/src/secure_store.rs", "type": "test", "title": "apps/cli/src/secure_store.rs", "path": "apps/cli/src/secure_store.rs"}
+{"id": "test:apps/cli/tests/provider_addresses.rs", "type": "test", "title": "apps/cli/tests/provider_addresses.rs", "path": "apps/cli/tests/provider_addresses.rs"}
 {"id": "api:POST /api/auth/device/code", "type": "endpoint", "title": "", "path": ""}
 {"id": "store:os-keychain-or-owner-only-file", "type": "store", "title": "", "path": ""}
 {"id": "F072-11", "type": "feature", "title": "Install, update, diagnostics and shell completion", "path": "20-features/072-cli-and-terminal-application/F072-11-install-update-diagnostics-and-shell-completion.md"}
@@ -11856,6 +11865,7 @@
 {"id": "test:apps/extension/__tests__/connection-lifecycle.test.ts", "type": "test", "title": "apps/extension/__tests__/connection-lifecycle.test.ts", "path": "apps/extension/__tests__/connection-lifecycle.test.ts"}
 {"id": "test:apps/extension/__tests__/background.reconnect.test.ts", "type": "test", "title": "apps/extension/__tests__/background.reconnect.test.ts", "path": "apps/extension/__tests__/background.reconnect.test.ts"}
 {"id": "test:apps/extension/__tests__/desktop-revocation-handshake.test.ts", "type": "test", "title": "apps/extension/__tests__/desktop-revocation-handshake.test.ts", "path": "apps/extension/__tests__/desktop-revocation-handshake.test.ts"}
+{"id": "test:apps/extension/__tests__/desktop-pairing-labels.test.ts", "type": "test", "title": "apps/extension/__tests__/desktop-pairing-labels.test.ts", "path": "apps/extension/__tests__/desktop-pairing-labels.test.ts"}
 {"id": "api:POST /pair/request", "type": "endpoint", "title": "", "path": ""}
 {"id": "api:POST /pair/confirm", "type": "endpoint", "title": "", "path": ""}
 {"id": "api:POST /client/state", "type": "endpoint", "title": "", "path": ""}
@@ -12265,6 +12275,7 @@
 {"id": "test:apps/web/db/neon/renewal-expires-due-purchases-before-carry-migration.test.ts", "type": "test", "title": "apps/web/db/neon/renewal-expires-due-purchases-before-carry-migration.test.ts", "path": "apps/web/db/neon/renewal-expires-due-purchases-before-carry-migration.test.ts"}
 {"id": "test:apps/web/lib/services/__tests__/usage-limit-promotion-service.test.ts", "type": "test", "title": "apps/web/lib/services/__tests__/usage-limit-promotion-service.test.ts", "path": "apps/web/lib/services/__tests__/usage-limit-promotion-service.test.ts"}
 {"id": "test:apps/web/app/api/admin/usage-promotions/__tests__/route.test.ts", "type": "test", "title": "apps/web/app/api/admin/usage-promotions/__tests__/route.test.ts", "path": "apps/web/app/api/admin/usage-promotions/__tests__/route.test.ts"}
+{"id": "test:apps/web/app/api/llm/v1/chat/completions/lib/credit-turn.test.ts", "type": "test", "title": "apps/web/app/api/llm/v1/chat/completions/lib/credit-turn.test.ts", "path": "apps/web/app/api/llm/v1/chat/completions/lib/credit-turn.test.ts"}
 {"id": "table:credit_transactions", "type": "table", "title": "", "path": ""}
 {"id": "table:expiring_credit_purchases", "type": "table", "title": "", "path": ""}
 {"id": "api:POST /api/billing/top-up", "type": "endpoint", "title": "", "path": ""}
@@ -12385,7 +12396,9 @@
 {"id": "F083-01", "type": "feature", "title": "Compare plans and pick monthly or yearly", "path": "20-features/083-billing-and-subscription-screens/F083-01-compare-plans-and-pick-monthly-or-yearly.md"}
 {"id": "file:apps/web/features/billing/hooks/use-localized-pricing.ts", "type": "file", "title": "apps/web/features/billing/hooks/use-localized-pricing.ts", "path": "apps/web/features/billing/hooks/use-localized-pricing.ts"}
 {"id": "file:apps/web/lib/server/localized-pricing-service.ts", "type": "file", "title": "apps/web/lib/server/localized-pricing-service.ts", "path": "apps/web/lib/server/localized-pricing-service.ts"}
+{"id": "file:apps/web/features/site/pricing/PlanComparisonTable.tsx", "type": "file", "title": "apps/web/features/site/pricing/PlanComparisonTable.tsx", "path": "apps/web/features/site/pricing/PlanComparisonTable.tsx"}
 {"id": "test:apps/web/app/pricing/__tests__/pricing-locale-claims.test.ts", "type": "test", "title": "apps/web/app/pricing/__tests__/pricing-locale-claims.test.ts", "path": "apps/web/app/pricing/__tests__/pricing-locale-claims.test.ts"}
+{"id": "test:apps/web/features/site/pricing/PlanComparisonTable.test.tsx", "type": "test", "title": "apps/web/features/site/pricing/PlanComparisonTable.test.tsx", "path": "apps/web/features/site/pricing/PlanComparisonTable.test.tsx"}
 {"id": "file:apps/web/lib/server/stripe-client.ts", "type": "file", "title": "", "path": ""}
 {"id": "store:agi.billing.pendingCheckout", "type": "store", "title": "", "path": ""}
 {"id": "F083-02", "type": "feature", "title": "", "path": ""}
@@ -14299,12 +14312,12 @@
 {"id": "table:audit_events", "type": "table", "title": "", "path": ""}
 {"id": "F101-03", "type": "feature", "title": "Plan, capability, model and policy decisions", "path": "20-features/101-shared-package-boundaries/F101-03-plan-capability-model-and-policy-decisions.md"}
 {"id": "file:scripts/check-entitlement-entry-point.mjs", "type": "file", "title": "scripts/check-entitlement-entry-point.mjs", "path": "scripts/check-entitlement-entry-point.mjs"}
-{"id": "file:apps/web/app/providers/page.tsx", "type": "file", "title": "apps/web/app/providers/page.tsx", "path": "apps/web/app/providers/page.tsx"}
-{"id": "file:apps/web/features/marketing/components/LandingSections.tsx", "type": "file", "title": "apps/web/features/marketing/components/LandingSections.tsx", "path": "apps/web/features/marketing/components/LandingSections.tsx"}
+{"id": "file:apps/web/lib/models/public-models.ts", "type": "file", "title": "apps/web/lib/models/public-models.ts", "path": "apps/web/lib/models/public-models.ts"}
 {"id": "file:scripts/check-capability-consumption.mjs", "type": "file", "title": "scripts/check-capability-consumption.mjs", "path": "scripts/check-capability-consumption.mjs"}
 {"id": "file:scripts/config/workspace-policy-enforcement-baseline.json", "type": "file", "title": "scripts/config/workspace-policy-enforcement-baseline.json", "path": "scripts/config/workspace-policy-enforcement-baseline.json"}
 {"id": "file:packages/client/client-runtime/src/workspacePolicy.ts", "type": "file", "title": "packages/client/client-runtime/src/workspacePolicy.ts", "path": "packages/client/client-runtime/src/workspacePolicy.ts"}
 {"id": "file:apps/web/shared/hooks/use-workspace-policy.ts", "type": "file", "title": "apps/web/shared/hooks/use-workspace-policy.ts", "path": "apps/web/shared/hooks/use-workspace-policy.ts"}
+{"id": "file:apps/web/app/providers/page.tsx", "type": "file", "title": "apps/web/app/providers/page.tsx", "path": "apps/web/app/providers/page.tsx"}
 {"id": "file:apps/desktop/src/types/provider.ts", "type": "file", "title": "apps/desktop/src/types/provider.ts", "path": "apps/desktop/src/types/provider.ts"}
 {"id": "test:apps/web/lib/services/__tests__/org-entitlements-plan.test.ts", "type": "test", "title": "apps/web/lib/services/__tests__/org-entitlements-plan.test.ts", "path": "apps/web/lib/services/__tests__/org-entitlements-plan.test.ts"}
 {"id": "test:apps/web/lib/services/__tests__/org-entitlements-limits.test.ts", "type": "test", "title": "apps/web/lib/services/__tests__/org-entitlements-limits.test.ts", "path": "apps/web/lib/services/__tests__/org-entitlements-limits.test.ts"}
@@ -20074,8 +20087,7 @@
 {"id": "GAP-F059-10-03", "type": "gap", "title": "Inconsistent resume labels (Hand back versus Continue)", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F059-10-04", "type": "gap", "title": "No test found for Desktop take over and hand back", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F059-10-05", "type": "gap", "title": "Hold limits differ (10 minutes versus 15) and are not shown on Desktop", "path": "80-gaps/gaps.jsonl"}
-{"id": "GAP-F060-01-NOTBUILT", "type": "gap", "title": "Start a task from a goal: not built on CLI, VS Code, Chrome", "path": "80-gaps/gaps.jsonl"}
-{"id": "GAP-F060-01-PARTLY", "type": "gap", "title": "Start a task from a goal: partly built on Chrome", "path": "80-gaps/gaps.jsonl"}
+{"id": "GAP-F060-01-NOTBUILT", "type": "gap", "title": "Start a task from a goal: not built on CLI, VS Code", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F060-01-01", "type": "gap", "title": "No Cloud task start from the CLI terminal UI or VS Code.", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F060-01-02", "type": "gap", "title": "Run title rule not shared: mobile cuts the goal to 60 characters, web title source not traced, run row has no title.", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F060-02-NOTBUILT", "type": "gap", "title": "Choose sources, tools, place, model and effort: not built on Web, Mobile, CLI, VS Code, Chrome", "path": "80-gaps/gaps.jsonl"}
@@ -20727,10 +20739,9 @@
 {"id": "GAP-F070-10-01", "type": "gap", "title": "No update channel choice", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F070-10-02", "type": "gap", "title": "Automatic update only on macOS", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F070-10-03", "type": "gap", "title": "Diagnostics are copy only; no file export or send", "path": "80-gaps/gaps.jsonl"}
-{"id": "GAP-F070-11-01", "type": "gap", "title": "'Manage' in General > Storage does not lead to the Storage pane", "path": "80-gaps/gaps.jsonl"}
-{"id": "GAP-F070-11-02", "type": "gap", "title": "Unroutable link gives no message", "path": "80-gaps/gaps.jsonl"}
-{"id": "GAP-F070-11-03", "type": "gap", "title": "Clean-ups delete permanently, not to Trash", "path": "80-gaps/gaps.jsonl"}
-{"id": "GAP-F070-11-04", "type": "gap", "title": "'Clear cache' scope not tied to sign-in by a test", "path": "80-gaps/gaps.jsonl"}
+{"id": "GAP-F070-11-01", "type": "gap", "title": "Unroutable link gives no message", "path": "80-gaps/gaps.jsonl"}
+{"id": "GAP-F070-11-02", "type": "gap", "title": "Clean-ups delete permanently, not to Trash", "path": "80-gaps/gaps.jsonl"}
+{"id": "GAP-F070-11-03", "type": "gap", "title": "'Clear cache' scope not tied to sign-in by a test", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F070-12-01", "type": "gap", "title": "Brief statuses for S70.17, S70.20 and S70.23 disagree with the code", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F070-12-02", "type": "gap", "title": "MCP tools reach only the coding agent, not the chat assistant", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F070-12-03", "type": "gap", "title": "No active-app context for the assistant (title, selection, contents)", "path": "80-gaps/gaps.jsonl"}
@@ -20828,7 +20839,7 @@
 {"id": "GAP-F072-08-02", "type": "gap", "title": "Statuses 130, 141 and `update --check` 1 are outside the stated contract.", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F072-08-03", "type": "gap", "title": "Untrusted-folder failure has no class (likely 1) though it needs user action like 78.", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F072-08-04", "type": "gap", "title": "`agi doctor` always exits 0.", "path": "80-gaps/gaps.jsonl"}
-{"id": "GAP-F072-08-05", "type": "gap", "title": "No binary-level test of exit statuses.", "path": "80-gaps/gaps.jsonl"}
+{"id": "GAP-F072-08-05", "type": "gap", "title": "Only wrong use (code 2) has a binary-level test; the other exit statuses have none.", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F072-09-01", "type": "gap", "title": "NO_COLOR alone does not remove colour in the full-screen screen.", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F072-09-02", "type": "gap", "title": "Screen-reader labels do not apply to one-shot or subcommand runs.", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F072-09-03", "type": "gap", "title": "No end-to-end test that plain mode starts the line REPL.", "path": "80-gaps/gaps.jsonl"}
@@ -20916,9 +20927,8 @@
 {"id": "GAP-F074-07-04", "type": "gap", "title": "Hard-coded English labels in the Computer Use panel.", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F074-07-05", "type": "gap", "title": "No recorded end-to-end run of the whole feature.", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F074-08-01", "type": "gap", "title": "Bridge token paste path has no screen.", "path": "80-gaps/gaps.jsonl"}
-{"id": "GAP-F074-08-02", "type": "gap", "title": "Desktop copy and extension labels disagree on where pairing starts.", "path": "80-gaps/gaps.jsonl"}
-{"id": "GAP-F074-08-03", "type": "gap", "title": "Reconnect button gives no feedback on failure.", "path": "80-gaps/gaps.jsonl"}
-{"id": "GAP-F074-08-04", "type": "gap", "title": "Support for other Chromium browsers and operating systems is not shown.", "path": "80-gaps/gaps.jsonl"}
+{"id": "GAP-F074-08-02", "type": "gap", "title": "Reconnect button gives no feedback on failure.", "path": "80-gaps/gaps.jsonl"}
+{"id": "GAP-F074-08-03", "type": "gap", "title": "Support for other Chromium browsers and operating systems is not shown.", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F074-09-01", "type": "gap", "title": "Capability gate uses a web-surface account document; the rule for Chrome is not visible.", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F074-09-02", "type": "gap", "title": "One utterance per press, no interim text.", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F074-09-03", "type": "gap", "title": "No on-device or AGI speech option; depends on the browser vendor service and network.", "path": "80-gaps/gaps.jsonl"}
@@ -21143,11 +21153,10 @@
 {"id": "GAP-F081-07-01", "type": "gap", "title": "No plan sets trial days, so checkout trials exist only through referral", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F081-07-02", "type": "gap", "title": "No producer of code-granted trials found, only the expiry job", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F081-07-03", "type": "gap", "title": "Migrations 0281, 0402, 0414 are marked not yet applied in their headers", "path": "80-gaps/gaps.jsonl"}
-{"id": "GAP-F081-07-04", "type": "gap", "title": "The web Usage page still says purchased credits don't expire, while web packs expire after 12 months", "path": "80-gaps/gaps.jsonl"}
-{"id": "GAP-F081-07-05", "type": "gap", "title": "Tauri desktop has no overage switch or promotion box", "path": "80-gaps/gaps.jsonl"}
-{"id": "GAP-F081-07-06", "type": "gap", "title": "Mobile trial and top-up UI is switched off", "path": "80-gaps/gaps.jsonl"}
-{"id": "GAP-F081-07-07", "type": "gap", "title": "No overage, promotion or trial control on CLI, VS Code or Chrome", "path": "80-gaps/gaps.jsonl"}
-{"id": "GAP-F081-07-08", "type": "gap", "title": "No file records a run of the tests or a live check of this feature", "path": "80-gaps/gaps.jsonl"}
+{"id": "GAP-F081-07-04", "type": "gap", "title": "Tauri desktop has no overage switch or promotion box", "path": "80-gaps/gaps.jsonl"}
+{"id": "GAP-F081-07-05", "type": "gap", "title": "Mobile trial and top-up UI is switched off", "path": "80-gaps/gaps.jsonl"}
+{"id": "GAP-F081-07-06", "type": "gap", "title": "No overage, promotion or trial control on CLI, VS Code or Chrome", "path": "80-gaps/gaps.jsonl"}
+{"id": "GAP-F081-07-07", "type": "gap", "title": "No file records a run of the tests or a live check of this feature", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F082-01-01", "type": "gap", "title": "The web Usage page does not show the plan as a title line or the billing period dates.", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F082-01-02", "type": "gap", "title": "CLI cannot show period dates because its type omits them.", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F082-01-03", "type": "gap", "title": "Chrome has no confirmed visible plan or period display.", "path": "80-gaps/gaps.jsonl"}

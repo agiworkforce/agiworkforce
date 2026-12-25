@@ -101,7 +101,7 @@ The table shows what `classifyError` categories become (upstream-error-copy.ts `
 
 Rules inside this table: the user sentence changes with context. A request already on Auto is told to 'pick a specific model', never 'choose Auto'. A Free-plan default model gets shorter copy [code].
 
-Other provider points: the idle watchdog does not abort the upstream fetch (register PKG-STREAM-WATCHDOG-NO-UPSTREAM-ABORT-01). An Anthropic PDF page cap in the catalog differs from the provider page (PROVIDER-ANTHROPIC-PDF-PAGE-CAP-01). A quota 429 on the CLI is shown as a rate limit and retried (CLI-QUOTA-429-AS-RATE-LIMIT-01). A background call that fails after the provider started records no cost row (BILLING-BACKGROUND-FAILURE-COST-ROW-01).
+Other provider points: the idle watchdog does not abort the upstream fetch (register PKG-STREAM-WATCHDOG-NO-UPSTREAM-ABORT-01). An Anthropic PDF page cap in the catalog differs from the provider page (PROVIDER-ANTHROPIC-PDF-PAGE-CAP-01). A quota 429 on the CLI is shown as a rate limit and retried (CLI-QUOTA-429-AS-RATE-LIMIT-01).
 
 ### D. Upload failures
 
@@ -275,7 +275,7 @@ Related pages of this knowledge base (ids assumed from the naming scheme, not ch
 - How do the Chrome extension and the Electron Desktop show sign-in, limit and local-model failures? Only web, mobile, VS Code (partly), CLI (partly) and retained Tauri code were read.
 - Which of the register rows marked 'source-corrected' have since been checked live? None were run by me.
 - Do the 'closed-lane' completion failures really occur when the key-value provider is down? Only the document says so.
-- Product choice left open: Free allowances above Premium (PLAN-PAID-ALLOWANCES-BELOW-FREE-01), and billing upgrade rule differences between web and store paths (BILLING-UPGRADE-RULE-DIVERGES-01).
+- Product choice left open: Free allowances above Premium (PLAN-PAID-ALLOWANCES-BELOW-FREE-01).
 - Product choice left open: whether a quota 429 on CLI should stop retrying (CLI-QUOTA-429-AS-RATE-LIMIT-01).
 - Which workspace commands in docs/agent-context/commands.json cover each troubleshooting check? I did not read that file.
 

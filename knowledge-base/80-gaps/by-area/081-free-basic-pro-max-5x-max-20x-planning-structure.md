@@ -7,7 +7,7 @@ revision: "f51d16e747"
 ---
 # Gaps: 81. Free / Basic / Pro / Max 5x / Max 20x planning structure
 
-89 open gaps that touch this area. Area page: [20-features/081-free-basic-pro-max-5x-max-20x-planning-structure](../../20-features/081-free-basic-pro-max-5x-max-20x-planning-structure/README.md).
+88 open gaps that touch this area. Area page: [20-features/081-free-basic-pro-max-5x-max-20x-planning-structure](../../20-features/081-free-basic-pro-max-5x-max-20x-planning-structure/README.md).
 
 ## CMP-C14
 
@@ -781,15 +781,6 @@ revision: "f51d16e747"
 
 ## GAP-F081-07-04
 
-**The web Usage page still says purchased credits don't expire, while web packs expire after 12 months**
-
-- Kind: current behaviour differs from required (read in the code; source: feature page (code reading))
-- Features: [F081-07](../../20-features/081-free-basic-pro-max-5x-max-20x-planning-structure/F081-07-trials-promotions-credits-and-overage.md)
-- Detail: Affects: Web Usage page. Work needed: Use purchasedCreditLifetimeLine in UsageSection, as TopUpPanel and the mobile Usage page do.
-- Evidence: apps/web/features/settings/sections/UsageSection.tsx:410-411 vs packages/contracts/types/src/billing-topups.ts WEB_PURCHASED_CREDIT_EXPIRY_RULE
-
-## GAP-F081-07-05
-
 **Tauri desktop has no overage switch or promotion box**
 
 - Kind: current behaviour differs from required (read in the code; source: feature page (code reading))
@@ -797,7 +788,7 @@ revision: "f51d16e747"
 - Detail: Affects: Tauri desktop (internal). Work needed: Wire it or record that the public Electron Desktop shows the web app instead.
 - Evidence: only CreditTopUp.tsx and status labels found
 
-## GAP-F081-07-06
+## GAP-F081-07-05
 
 **Mobile trial and top-up UI is switched off**
 
@@ -806,7 +797,7 @@ revision: "f51d16e747"
 - Detail: Affects: Mobile. Work needed: Owner switch-on and store products (brief S81.23).
 - Evidence: apps/mobile/lib/v1FeatureFlags.ts:6
 
-## GAP-F081-07-07
+## GAP-F081-07-06
 
 **No overage, promotion or trial control on CLI, VS Code or Chrome**
 
@@ -815,7 +806,7 @@ revision: "f51d16e747"
 - Detail: Affects: CLI, VS Code, Chrome. Work needed: Decide whether these surfaces link to web Billing and add that link.
 - Evidence: no matches in apps/cli, apps/extension-vscode, apps/extension beyond status text
 
-## GAP-F081-07-08
+## GAP-F081-07-07
 
 **No file records a run of the tests or a live check of this feature**
 

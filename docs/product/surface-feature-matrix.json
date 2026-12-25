@@ -1518,10 +1518,10 @@
           "mount": "apps/web/app/layout.tsx",
           "ledger": {
             "items": 34,
-            "done": 27,
+            "done": 26,
             "partial": 2,
             "missing": 5,
-            "n/a": 0,
+            "n/a": 1,
             "unverified": 0
           },
           "verification": null
@@ -1533,10 +1533,10 @@
           "mount": "apps/desktop/src/features/v3/DesktopShellV3.tsx",
           "ledger": {
             "items": 34,
-            "done": 28,
+            "done": 27,
             "partial": 2,
             "missing": 4,
-            "n/a": 0,
+            "n/a": 1,
             "unverified": 0
           },
           "verification": null
@@ -1548,10 +1548,10 @@
           "mount": "apps/mobile/app/(app)/_layout.tsx",
           "ledger": {
             "items": 34,
-            "done": 19,
+            "done": 18,
             "partial": 0,
             "missing": 12,
-            "n/a": 3,
+            "n/a": 4,
             "unverified": 0
           },
           "verification": {
@@ -1570,10 +1570,10 @@
           "mount": "apps/cli/src/lib.rs",
           "ledger": {
             "items": 34,
-            "done": 23,
+            "done": 22,
             "partial": 0,
             "missing": 11,
-            "n/a": 0,
+            "n/a": 1,
             "unverified": 0
           },
           "verification": null
@@ -1585,10 +1585,10 @@
           "mount": "apps/extension-vscode/src/features/cloud-tasks/index.ts",
           "ledger": {
             "items": 34,
-            "done": 21,
+            "done": 20,
             "partial": 0,
             "missing": 13,
-            "n/a": 0,
+            "n/a": 1,
             "unverified": 0
           },
           "verification": null
@@ -1601,9 +1601,9 @@
           "ledger": {
             "items": 34,
             "done": 3,
-            "partial": 2,
+            "partial": 1,
             "missing": 18,
-            "n/a": 0,
+            "n/a": 1,
             "unverified": 11
           },
           "verification": null

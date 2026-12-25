@@ -600,12 +600,12 @@ revision: "f51d16e747"
 
 ## GAP-F072-08-05
 
-**No binary-level test of exit statuses.**
+**Only wrong use (code 2) has a binary-level test; the other exit statuses have none.**
 
 - Kind: current behaviour differs from required (read in the code; source: feature page (code reading))
 - Features: [F072-08](../../20-features/072-cli-and-terminal-application/F072-08-exit-codes-and-ci-automation.md)
 - Detail: Affects: surface:cli. Work needed: Add tests that spawn the binary.
-- Evidence: apps/cli/tests/ has no exit-code test
+- Evidence: apps/cli/tests/typed_as_meant.rs covers code 2 only
 
 ## GAP-F072-09-01
 

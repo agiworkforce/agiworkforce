@@ -1304,7 +1304,7 @@
               "detail": "The model list filters in the footer; the @ menu waits for the typed text to settle, cancels the old request, and asks the library list.",
               "code": [
                 "apps/web/features/chat/components/Composer/ComposerPlusMenu.tsx:979",
-                "apps/web/features/chat/components/Composer/ComposerFilesMenu.tsx:181",
+                "apps/web/features/chat/components/Composer/library-files.ts:181",
                 "packages/ui/unified-chat/src/components/library/LibraryView.tsx:445"
               ]
             },
@@ -1381,7 +1381,7 @@
               "role": "Works out context, vision, tool and attachment warnings from the model catalogue."
             },
             {
-              "path": "apps/web/features/chat/components/Composer/ComposerFilesMenu.tsx",
+              "path": "apps/web/features/chat/components/Composer/library-files.ts",
               "role": "Reads the library for the plus menu and the @ menu."
             },
             {

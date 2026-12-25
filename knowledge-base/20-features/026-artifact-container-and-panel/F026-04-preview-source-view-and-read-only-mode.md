@@ -13,6 +13,7 @@ basis: "code inspection"
 second_reader: "not sampled: statements are code readings that nobody has re-checked"
 last_reviewed: "2026-11-24"
 revision: "f51d16e747"
+corrected_on: "2026-12-25"
 ---
 # F026-04 Preview, source view and read-only mode
 
@@ -110,6 +111,7 @@ From reading the code. Not a test result.
 - Mobile edit, save, undo, redo and draft recovery (ArtifactFullScreen.tsx:850-940,1937-2000)
 - Mobile edit only on the latest version of a stored artifact that is not a generated file (ArtifactFullScreen.tsx, canEditSource defined just before closeEditor, near line 890)
 - Chrome and VS Code are read-only by construction (artifactPanel.ts:759-760; artifactActions.ts:89)
+- Web: an edit the account has not confirmed survives a reload and is sent later; two tabs keep both texts. When the artifact was deleted elsewhere the panel asks: 'Keep as a new artifact' or 'Let it go'. Saving a draft over a newer text asks 'Save over a newer version?'. Logging out names the artifacts whose changes would be erased (apps/web/features/chat/hooks/use-artifact-cloud-sync.ts; ArtifactsPanel.tsx; ArtifactPreview.tsx; apps/web/features/chat/lib/unsaved-artifact-work.ts).
 
 **Incomplete**
 
@@ -231,6 +233,7 @@ What has actually been seen by a person is in the Status table above. This secti
 - `apps/web/features/chat/components/artifacts/ArtifactCodeEditor.externalSync.test.tsx`: Editor stays in step with external changes
 - `apps/mobile/__tests__/SafeArtifactPreviewStates.test.tsx`: Mobile preview states
 - `apps/mobile/__tests__/ArtifactsCode.test.tsx`: Mobile artifacts code view [inferred from name]
+- `apps/web/features/chat/hooks/use-artifact-cloud-sync.reload.test.ts`: Edits through a reload, offline, two tabs, two devices, a deleted artifact, and one account after another.
 
 **Test scenarios**
 

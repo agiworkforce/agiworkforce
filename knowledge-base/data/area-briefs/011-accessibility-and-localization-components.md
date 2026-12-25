@@ -55,7 +55,7 @@
 ## S11.11 Alternatives to drag-only operations.
 - Should: Every drag operation (drop files, resize, reorder) has a non-drag alternative such as a button, menu or arrow keys.
 - Status: web done, desktop done, vscode done
-- Code: apps/web/features/chat/components/artifacts/ArtifactsPanel.tsx:428; apps/web/features/chat/components/Composer/ChatComposerNew.tsx:3651; apps/web/features/chat/components/Composer/ComposerFilesMenu.tsx:207; apps/extension-vscode/src/features/sidebar-webview/webviewContent.ts:4982; apps/extension-vscode/src/features/sidebar-webview/webviewContent.ts:5491
+- Code: apps/web/features/chat/components/artifacts/ArtifactsPanel.tsx:428; apps/web/features/chat/components/Composer/ChatComposerNew.tsx:3651; apps/web/features/chat/components/Composer/library-files.ts:207; apps/extension-vscode/src/features/sidebar-webview/webviewContent.ts:4982; apps/extension-vscode/src/features/sidebar-webview/webviewContent.ts:5491
 
 ## S11.12 Text resizing.
 - Should: Text scales with the user's text-size setting (browser, OS or app) up to at least 200% without being cut off.

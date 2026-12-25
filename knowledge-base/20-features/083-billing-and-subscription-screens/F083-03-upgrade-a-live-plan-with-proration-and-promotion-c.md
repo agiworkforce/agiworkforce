@@ -13,6 +13,7 @@ basis: "code inspection"
 second_reader: "not sampled: statements are code readings that nobody has re-checked"
 last_reviewed: "2026-11-24"
 revision: "f51d16e747"
+corrected_on: "2026-12-25"
 ---
 # F083-03 Upgrade a live plan with proration and promotion code
 
@@ -119,6 +120,7 @@ From reading the code. Not a test result.
 - Promotion codes: checked on the server in preview and on confirm; failures leave the plan unchanged (preview/route.ts:465-503; upgrade/route.ts:259-275).
 - First-purchase coupons: the hosted Checkout page has allow_promotion_codes true (apps/web/app/api/checkout/route.ts:522).
 - Web client waits for plan_tier to settle after the call because the webhook writes it (apps/web/app/pricing/page.tsx:278-286).
+- The order page ties the agreement to the terms shown and drops it when one of them changes. When the agreed price is gone the server charges nothing, the new price is shown and the person agrees again. Beside a credit for unused time the page says that it runs until the person confirms (apps/web/features/billing/components/UpgradeOrderPanel.tsx; apps/web/app/api/upgrade/route.ts).
 
 **Incomplete**
 

@@ -8,7 +8,7 @@ available_on: ["web", "desktop", "vscode", "chrome"]
 implementation: {web: "built", desktop: "built", mobile: "n/a", cli: "n/a", vscode: "built", chrome: "built"}
 verification: {web: "not seen by a person", desktop: "not seen by a person", mobile: "n/a", cli: "n/a", vscode: "not seen by a person", chrome: "not seen by a person"}
 requirement_items: ["S11.10", "S11.11"]
-depends_on: ["surface:web", "surface:desktop", "surface:vscode", "surface:chrome", "file:apps/web/features/chat/components/SidePanelResizeHandle.tsx", "file:apps/web/features/chat/components/Composer/ComposerFilesMenu.tsx", "SYS-files-artifacts-and-storage", "SYS-shared-ui-and-design"]
+depends_on: ["surface:web", "surface:desktop", "surface:vscode", "surface:chrome", "file:apps/web/features/chat/components/SidePanelResizeHandle.tsx", "file:apps/web/features/chat/components/Composer/library-files.ts", "SYS-files-artifacts-and-storage", "SYS-shared-ui-and-design"]
 basis: "code inspection"
 second_reader: "not sampled: statements are code readings that nobody has re-checked"
 last_reviewed: "2026-11-24"
@@ -171,7 +171,7 @@ From reading the code. Not a test result.
 | Step | Runs on | Source |
 |---|---|---|
 | CSS media queries (hover: none, pointer: coarse) and focus-within reveal the controls. | device | apps/web/features/chat/components/messages/MessageBubble.tsx:3702; apps/extension/src/side_panel.ts:2453 |
-| A chosen file from the menu or a dropped file goes through the same composer attach handler. | device | apps/web/features/chat/components/Composer/ChatComposerNew.tsx:2437; ComposerFilesMenu.tsx:150-163 |
+| A chosen file from the menu or a dropped file goes through the same composer attach handler. | device | apps/web/features/chat/components/Composer/ChatComposerNew.tsx:2437; library-files.ts:150-163 |
 | Where the file menu lists workspace files it fetches from our servers [inferred]; the attach step itself is local. | device and our servers | ComposerPlusMenu.tsx:1026-1035 |
 | Keyboard resize calls setWidth and the width is kept by the store. | device | SidePanelResizeHandle.tsx:44-55 |
 
@@ -263,7 +263,7 @@ What has actually been seen by a person is in the Status table above. This secti
 - surface:vscode
 - surface:chrome
 - file:apps/web/features/chat/components/SidePanelResizeHandle.tsx
-- file:apps/web/features/chat/components/Composer/ComposerFilesMenu.tsx
+- file:apps/web/features/chat/components/Composer/library-files.ts
 - SYS-files-artifacts-and-storage
 - SYS-shared-ui-and-design
 

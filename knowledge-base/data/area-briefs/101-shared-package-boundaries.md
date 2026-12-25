@@ -31,7 +31,7 @@
 ## S101.06 Shared model metadata.
 - Should: Model metadata comes from one compiled registry shared by TypeScript and Rust, with no private copies in clients.
 - Status: platform partial
-- Code: apps/web/features/marketing/components/RouteFlow.tsx:6; apps/web/features/marketing/components/LandingSections.tsx:3; apps/web/features/admin/components/RouteEconomicsPanel.tsx:85
+- Code: apps/web/features/site/home/RouteBench.tsx; apps/web/features/admin/components/RouteEconomicsPanel.tsx:85
 - Unfinished: platform: partials/platform-final 7eba315679: the web marketing marquee, route diagram and admin route economics panel read the catalogue (PROVIDERS_IN_ORDER, COMPAT_CAPABILITY_SOURCES); three web entries left the check-client-inference baseline. Left: the Tauri renderer's types/provider.ts (its union carries mistral, together, fireworks, cerebras, deepinfra, cohere, ai21, sambanova, azure, llamacpp, vllm, which the shared Provider lacks), types/media.ts and OnboardingWizard key-prefix detection, and mobile providerStreamClient.ts.
 
 ## S101.07 Shared capability resolution.

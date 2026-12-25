@@ -82241,8 +82241,8 @@
               },
               {
                 "kind": "component",
-                "name": "ComposerFilesMenu",
-                "path": "apps/web/features/chat/components/Composer/ComposerFilesMenu.tsx",
+                "name": "library files",
+                "path": "apps/web/features/chat/components/Composer/library-files.ts",
                 "role": "libraryItemToFile."
               },
               {
@@ -82328,7 +82328,7 @@
                 {
                   "what_happens": "The web app downloads the stored bytes from the Library and turns them into a File; an over-limit file is refused with the Library message.",
                   "runs_on": "device and our servers",
-                  "evidence": "apps/web/features/library/lib/library-chat-handoff.ts:23-32; apps/web/features/chat/components/Composer/ComposerFilesMenu.tsx:164-175"
+                  "evidence": "apps/web/features/library/lib/library-chat-handoff.ts:23-32; apps/web/features/chat/components/Composer/library-files.ts:164-175"
                 },
                 {
                   "what_happens": "The File is parked in memory, the composer mode and draft are set, and the app navigates to a new chat which takes the staged file.",
@@ -82407,7 +82407,7 @@
               {
                 "state": "Rate limited Library read",
                 "behaviour": "A 429 carries a limit that the composer shows; details not read.",
-                "evidence": "apps/web/features/chat/components/Composer/ComposerFilesMenu.tsx:154-170"
+                "evidence": "apps/web/features/chat/components/Composer/library-files.ts:154-170"
               },
               {
                 "state": "Mobile picker loading and error",
@@ -82622,7 +82622,7 @@
               {
                 "rel": "stores_data_in",
                 "to": "SYS-files-artifacts-and-storage",
-                "evidence": "Library items are stored account files (ComposerFilesMenu.tsx:164-175)"
+                "evidence": "Library items are stored account files (library-files.ts:164-175)"
               },
               {
                 "rel": "configured_by",

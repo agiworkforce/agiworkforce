@@ -46,7 +46,7 @@ Access ladder: rank 2 `active`/`trialing` gets managed execution, plan features,
 Every managed turn calls `reserveManagedUsageRequest`. It checks the organization spend cap, resolves the plan allowance (catalog version and revenue context from the open credit period), applies promotion caps, then calls a database function that takes a per-user lock and decides in one place. Variants: normal plan windows, `extra_usage` funding, and per-app artifact runtime. [code] (apps/web/lib/services/managed-usage-request-service.ts:738-878)
 The turn then settles through `finalizeManagedUsageRequest`, which also writes `provider_cost_events`. [code] (managed-usage-request-service.ts:1140-1190; docs/product/commercial.md:298-306)
 
-Order of funding: plan windows, then bonus credits (soonest expiry first), then purchased credits only when a plan limit is hit and usage credits (extra usage) are on. A turn that crosses a cap finishes on the plan; the next one goes to credits. [requirement] (docs/architecture/credits.md:44-50; docs/product/commercial.md:239-258)
+Order of funding: plan windows, then bonus credits (soonest expiry first), then purchased credits only when a plan limit is hit and usage credits (extra usage) are on; on Free, credits without a plan have their own rule (below). A turn that crosses a cap finishes on the plan; the next one goes to credits. [requirement] (docs/architecture/credits.md:44-50; docs/product/commercial.md:239-258)
 
 ### 4. Free accounts use a separate ledger
 Free turns are admitted by `free-trial-service` against `free_daily_usage_reservations` and `website_auto_economy_trial_usage`, using the same Free numbers from the limits table. [code] (apps/web/lib/services/free-trial-service.ts:40-46, 394-409; apps/web/lib/services/managed-usage-summary-service.ts:91-92, 119-138). The paid ledger helpers return a zero budget for Free (`isFreeSubject`), so Free admission depends on the Free ledger only. [code] (apps/web/lib/server/managed-usage-policy.ts:98-115) Every public Free request also charges one shared daily stop that scales with the accounts that used Free that UTC day, between a floor and a ceiling the database enforces; when it trips, Free cloud requests are refused until midnight UTC and the owner is alerted on every incident channel through `notifyIncident`. [code] (apps/web/db/neon/0462_free_plan_open_to_every_account.sql; apps/web/lib/early-access/free-usage-program.ts `raiseFreeUsageAlerts`)
@@ -66,7 +66,7 @@ Free turns are admitted by `free-trial-service` against `free_daily_usage_reserv
 | Window allowances per plan and catalog version | packages/contracts/types/src/managed-usage-limits.ts | `MANAGED_USAGE_LIMITS`, `PLAN_CREDIT_ALLOWANCES` |
 | Regional revenue scaling of allowances | packages/contracts/types/src/billing-revenue.ts | `effectiveManagedUsageLimit` scales credits by net revenue ratio (lines 128-148) |
 | Recovery choice at a limit | packages/contracts/types/src/work-usage.ts | add credits, turn on usage credits, upgrade, wait |
-| Top-up packs and auto-reload | packages/contracts/types/src/billing-topups.ts | $20 min, $1,000 max, $2,000 per day; auto-reload threshold 100 to 100,000 credits |
+| Top-up packs and auto-reload | packages/contracts/types/src/billing-topups.ts | $10 min, $1,000 max, $2,000 per day; auto-reload threshold 100 to 100,000 credits |
 | Entitled statuses | packages/contracts/types/src/subscription-entitlement.ts | |
 | Entitlement resolution | apps/web/lib/services/entitlement-resolution.ts | re-exported by effective-subscription-service.ts |
 | Status ladder | apps/web/lib/services/subscription-access-policy.ts | |
@@ -95,18 +95,19 @@ Implementation status: all rows above exist in code. Verification status: see "H
 ### Plans, prices and allowances (code is the source)
 Prices (monthly, USD): Free 0; Premium (`pro`) 20; Max 100; Ultra (`max_15x`) 200; Team 25 per seat (240 a year); Team Premium 125 per seat (1,200 a year); Enterprise by contract. [code] (billing-catalog.ts:166-231). India prices exist for Premium through Ultra and Team. [code] (billing-catalog.ts:189-217)
 
-| Plan (id) | 5-hour credits | Weekly | Monthly | Flagship weekly cap |
+| Plan (id) | 5-hour credits (Free: a rolling day) | Weekly | Monthly | Flagship weekly cap |
 |---|---|---|---|---|
-| Free (`free`) | 200 | 1,500 | 2,000 | none |
-| Premium (`pro`) | 50 | 500 | 2,000 | 30% of weekly |
-| Max (`max`) | 250 | 2,500 | 10,000 | 30% of weekly |
-| Ultra (`max_15x`) | no cap (null) | 5,000 | 20,000 | 30% of weekly |
-| Team (`team`, per seat) | 50 | 500 | 2,000 | 30% of weekly |
-| Team Premium (`team_premium`, per seat) | 250 | 2,500 | 10,000 | 30% of weekly |
-| Enterprise | unlimited flag; all window numbers are zero but the plan is treated as uncapped | | | |
+| Free (`free`) until 2027-01-01 | 1,500 a day | 1,800 | 2,000 | none |
+| Free (`free`) from 2027-01-01 | 50 a day | 100 | 400 | none |
+| Premium (`premium`) | 250 | 500 | 2,000 | half of weekly |
+| Max (`max`) | 1,250 | 2,500 | 10,000 | half of weekly |
+| Ultra (`ultra`) | no cap (null) | 5,000 | 20,000 | half of weekly |
+| Team (`team`, per seat) | 250 | 500 | 2,000 | half of weekly |
+| Team Premium (`team_premium`, per seat) | 1,250 | 2,500 | 10,000 | half of weekly |
+| Enterprise (per member) | 1,250 | 2,500 | 10,000 | half of weekly; the organization's contract sets the ceiling |
 | Local-only, BYOK | 0 | 0 | 0 | none (no managed usage) |
 
-Source: [code] (managed-usage-limits.ts:20-85, 250-292; ratio 0.3 at line 27). Matches docs/architecture/credits.md:29-42. Enterprise: `unlimited: true` makes the plan credit allowance Infinity, and the ledger allocation uses an uncapped constant. [code] (managed-usage-limits.ts:82-84, 284-290; apps/web/lib/server/managed-usage-policy.ts:95-102). Catalog versions 1 to 4 all point at the same table today, so grandfathering is a mechanism, not yet a difference. [code] (managed-usage-limits.ts:89-96)
+Source: [code] (`MANAGED_USAGE_LIMITS`, `freeManagedUsageLimit`, `FLAGSHIP_OF_WEEKLY_BUDGET_RATIO`, managed-usage-limits.ts). Catalog versions 1 to 5 all point at the same table today, so grandfathering is a mechanism, not yet a difference.
 
 Allowances are scaled by the revenue the subscriber's channel and currency produce versus a US web subscriber (store commission, card fees, included tax). [code] (billing-revenue.ts:96-148). A zero cap means zero allowed usage; a null cap means no cap. [requirement] (commercial.md:108-123)
 
@@ -139,10 +140,19 @@ Free: 5 projects, 1 concurrent turn, 2 sandboxes, 1 custom MCP server, 25 connec
 ### Periods and windows
 - 5-hour and weekly windows are **rolling**: spend in the last 5 hours or 168 hours. They refill as old spend leaves, not at a fixed clock time. [code] (rolling-usage.ts; quota text in billing-catalog.ts:922-941)
 - The monthly total follows the subscription billing period, not a calendar month. [code] (managed-usage-period.ts:46-75)
-- Allowance does not roll over; purchased credits carry across renewals; bonus credits expire after 90 days; Japan purchases expire after six months. [requirement] (credits.md:44-50; commercial.md:231-236)
+- Allowance does not roll over; purchased credits carry across renewals; bonus credits expire after 90 days; credits bought on the web expire 12 months after purchase, 6 in Japan; store packs do not expire. [code] (billing-topups.ts) [requirement] (credits.md)
 
 ### Top-ups and extra usage
-Two different rates, not to be confused. A top-up buys 80 credits per $1 paid (before discount). A credit is defined as $0.005 of provider cost, so $1 of provider cost is 200 credits. The code keeps them as two separate constants (TOP_UP_UNITS_PER_USD = 80 in billing-topups.ts; CREDITS_PER_USD = 200 in credits.ts). They have not been reconciled, and neither the code nor docs/architecture/credits.md says whether the gap is a deliberate markup or a defect. [code] (billing-topups.ts:5; credits.ts:2-4) [requirement] (credits.md:5-30) [unknown] Packs $20, $50, $100, $250, $1,000; discounts 0, 5, 10, 20, 30 percent; auto-reload an extra 5 percent; purchase min $20, max $1,000, $2,000 a day; auto-reload threshold 100 to 100,000 credits (default 500). [code] (billing-topups.ts:5-14). Extra usage (usage credits) must be switched on in Settings > Billing for purchased credits to be spent. [requirement] (commercial.md:247-251)
+Two different rates, not to be confused. A top-up buys 80 credits per $1 paid (before discount). A credit is defined as $0.005 of provider cost, so $1 of provider cost is 200 credits. The code keeps them as two separate constants (TOP_UP_UNITS_PER_USD = 80 in billing-topups.ts; CREDITS_PER_USD = 200 in credits.ts). The gap is deliberate: every plan gives more use for the money than every pack (D-2026-12-24-06). [code] (billing-topups.ts; credits.ts) [requirement] (credits.md) Packs $10, $20, $50, $100, $250 or a whole amount; discounts 5 percent from $50 and 10 from $100; auto-reload an extra 5 percent; purchase min $10, max $1,000, $2,000 a day; auto-reload threshold 100 to 100,000 credits (default 500). [code] (billing-topups.ts:5-14). Extra usage (usage credits) must be switched on in Settings > Billing for purchased credits to be spent. [requirement] (commercial.md:247-251)
+
+### Credits without a plan (pay per use, off)
+D-2026-12-24-06, behind the switch `platform.pay_per_use`; an unreadable switch is off, and migration 0488 goes before the code. A person on Free may buy credits and stays on Free: nothing renews. [code] (apps/web/lib/feature-flags/platform-levers.ts; apps/web/app/api/billing/top-up/route.ts)
+
+- Who pays is decided once, before a turn reserves anything. Credits pay for a model, an image, Deep Research or a multi-step task Free does not include, and for a turn once Free's own usage is spent. AGI Code, video, schedules, storage and longer context stay with the plans. [code] (apps/web/app/api/llm/v1/chat/completions/lib/credit-turn.ts)
+- Web, Desktop and Chrome take them; the phone apps, the developer apps and the API do not. [requirement] (credits.md)
+- On every paid plan and on credits: a request runs when what is left covers its expected cost, and is settled in full, never below zero. A plan's request takes no bought credits while extra usage is off. [code] (step-hold.ts; migration 0488)
+- On credits without a plan at most two chat turns run at once; one not seen for three minutes gives its place back. [code] (credit-call-life.ts)
+- Until a payment is 7 days old a buyer may add at most $50 in all, by card only. An early fraud warning or a dispute holds the balance. [code] (billing-topups.ts; top-up/route.ts) [requirement] (credits.md)
 
 ### Configuration names (purposes only)
 - STRIPE_SECRET_KEY, STRIPE_WEBHOOK_SECRET: Stripe API and webhook signature. [code] (stripe-webhook/route.ts:12-13)
@@ -223,7 +233,7 @@ Recovery action: Free gets Upgrade; paid self-serve plans whose block is cleared
 The next upgrade ladder is Premium, Max, Ultra; Team and Enterprise have none. [code] (billing-catalog.ts:32-37, 847-860)
 
 ### Plan changes
-Upgrade goes through `/api/upgrade` with immediate proration; a tier upgrade starts a new billing period and carries usage and purchased balance. Downgrade is the Stripe portal only; the smaller allowance applies at the next renewal while tier gates drop at once. [requirement] (commercial.md:144-170). Disputes set `past_due`, revoke the period's remaining credits and restore them on a win; refunds revoke the refunded share. [requirement] (commercial.md:187-206)
+Upgrade goes through `/api/upgrade` with immediate proration; a tier upgrade starts a new billing period and carries usage and purchased balance. Downgrade is the Stripe portal only; the smaller allowance applies at the next renewal while tier gates drop at once. [requirement] (commercial.md:144-170). The person agrees to the terms as shown; the server previews once more before it charges and refuses, with nothing charged, when the price moved by more than the time that passed explains. [code] (apps/web/app/api/upgrade/route.ts; stripe-plan-change.ts) Disputes set `past_due`, take the plan's allowance and hold bought credits, and give both back on a win; a lost one takes what is left of the disputed pack only. Refunds revoke the refunded share. [requirement] (commercial.md; credits.md)
 
 Refunds of a plan charge whose subscription also funds other users' current-period credit rows (seated Team members) are never instant, on the unused-seven-day path or the statutory-withdrawal path, whatever the consent record: the request goes to `needs_review` for a person. Listing and filing agree. Member credit rows exist even at zero usage, so nearly every seated Team refund is reviewed. Published refund wording that promises an instant refund on those charges is out of date and is on the open-questions list. [code] (apps/web/lib/services/billing-refund-service.ts:257-270, 350-415, 450-467)
 
@@ -370,15 +380,15 @@ Nothing here was run by this author; the project folder was read only. All "work
 | The plan catalog marks every plan, including local-only and byok, selectable on web, desktop and mobile. This is visibility in the plan table, not mode support: Local is offered only on Mobile, CLI, VS Code and the retained Tauri build. | read in the code | `packages/contracts/types/src/billing-catalog.ts:235-247` |
 | Mode support by app: mobile has Local and Cloud (no BYOK); web is Cloud only; public Desktop chat is Cloud only and rejects local-inference commands; Chrome is Cloud only; CLI and VS Code support subscription, BYOK and local models. | stated requirement | `docs/architecture/trust-boundaries.md:45-60` |
 | local-only and byok get zero managed usage in every window, are absent from the cloud chat capability tiers (managed chat, cloud sync, projects denied), and have zero sandboxes and scheduled tasks. | read in the code | `packages/contracts/types/src/managed-usage-limits.ts:20-24`; `packages/contracts/types/src/billing-catalog.ts:322-336`; `packages/contracts/types/src/billing-catalog.ts:583-615` |
-| Enterprise has unlimited managed usage: unlimited true with zero window numbers, plan credit allowance Infinity, and an uncapped ledger allocation constant. | read in the code | `packages/contracts/types/src/managed-usage-limits.ts:82-84`; `packages/contracts/types/src/managed-usage-limits.ts:284-290`; `apps/web/lib/server/managed-usage-policy.ts:95-102` |
+| No plan is financially unlimited: an Enterprise member has a Team Premium seat's allowance, and the organization's contract ceiling bounds the whole. | read in the code | `packages/contracts/types/src/managed-usage-limits.ts:82-84`; `packages/contracts/types/src/managed-usage-limits.ts:284-290`; `apps/web/lib/server/managed-usage-policy.ts:95-102` |
 | The CLI has its own Byok tier whose enforcement is left to the user, so local and BYOK CLI use is not gated by the account tier. | read in the code | `apps/cli/src/tier_cache.rs:184-200` |
 | Local needs no account: a signed-out Mobile user passes the on-device age confirmation, then onboarding and the app; CLI and VS Code need no account for Local; Electron Desktop chat has no Local mode. In Mobile Local mode the egress guard blocks managed-cloud hosts except account controls, withdrawal controls and a user-sent content report; sign-in SDK calls reach auth hosts in either mode. | read in the code | `apps/mobile/src/features/auth/services/rootRouting.ts:30-60`; `apps/mobile/app/index.tsx:9-12`; `docs/architecture/trust-boundaries.md:45-60` |
 | Monthly USD prices: Premium 20, Max 100, Ultra 200, Team 25 per seat, Team Premium 125 per seat; Enterprise is contract priced. | read in the code | `packages/contracts/types/src/billing-catalog.ts:166-231` |
 | 1 credit equals $0.005 of provider cost (5,000 microUSD); credits are the only usage unit shown to customers. | stated requirement | `docs/architecture/credits.md:7-16` |
-| A top-up buys 80 credits per $1 paid (TOP_UP_UNITS_PER_USD) while a credit is $0.005 of provider cost (200 credits per $1 of cost, CREDITS_PER_USD). The two constants are kept separate and not reconciled; whether the gap is a deliberate markup or a defect is not established. Minimum $10, maximum $1,000, $2,000 a day; auto-reload threshold 100 to 100,000 credits. | read in the code | `packages/contracts/types/src/billing-topups.ts:5-14`; `packages/contracts/types/src/credits.ts:2-4`; `docs/architecture/credits.md:5-30` |
-| Per-plan credit windows (5-hour / weekly / monthly): Free 200/1,500/2,000; Premium 50/500/2,000; Max 250/2,500/10,000; Ultra none/5,000/20,000; Team 50/500/2,000 per seat; Team Premium 250/2,500/10,000 per seat. | read in the code | `packages/contracts/types/src/managed-usage-limits.ts:31-85` |
+| A top-up buys 80 credits per $1 paid (TOP_UP_UNITS_PER_USD) while a credit is $0.005 of provider cost (200 credits per $1 of cost, CREDITS_PER_USD). The two constants are kept separate on purpose: every plan gives more use for the money than every pack. Minimum $10, maximum $1,000, $2,000 a day; auto-reload threshold 100 to 100,000 credits. | read in the code | `packages/contracts/types/src/billing-topups.ts:5-14`; `packages/contracts/types/src/credits.ts:2-4`; `docs/architecture/credits.md:5-30` |
+| Per-plan credit windows (5-hour / weekly / monthly): Free 1,500 a day/1,800/2,000 until 2027-01-01, then 50 a day/100/400; Premium 250/500/2,000; Max 1,250/2,500/10,000; Ultra none/5,000/20,000; Team 250/500/2,000 per seat; Team Premium and Enterprise 1,250/2,500/10,000 per seat. | read in the code | `packages/contracts/types/src/managed-usage-limits.ts:31-85` |
 | Ultra (max_15x) has no 5-hour cap (null); a zero cap means zero allowed usage. | read in the code | `packages/contracts/types/src/managed-usage-limits.ts:63-69`; `docs/product/commercial.md:108-123` |
-| Flagship-model usage is capped at 30% of the weekly allowance on Premium, Max, Ultra and per-seat team plans; Free has no flagship cap. | read in the code | `packages/contracts/types/src/managed-usage-limits.ts:27`; `packages/contracts/types/src/managed-usage-limits.ts:250-292` |
+| Flagship-model usage is capped at half of the weekly allowance on Premium, Max, Ultra and per-seat team plans; Free has no flagship cap. | read in the code | `packages/contracts/types/src/managed-usage-limits.ts:27`; `packages/contracts/types/src/managed-usage-limits.ts:250-292` |
 | The 5-hour and weekly windows are rolling sums over the last 5 and 168 hours of credit_transactions deductions; rows tagged is_overage are excluded. | read in the code | `apps/web/lib/server/rolling-usage.ts (getRollingUsage)`; `apps/web/lib/services/managed-usage-request-service.ts:480-501` |
 | The monthly window follows the subscription billing period; periods over 45 days (yearly) are cut into monthly slices anchored to the start date. | read in the code | `apps/web/lib/server/managed-usage-period.ts:46-75` |
 | Entitlement resolves in one function: own entitled paid row, then team seat, then own lapsed or free row, then none. | read in the code | `apps/web/lib/services/entitlement-resolution.ts:376-413` |
@@ -405,7 +415,6 @@ Nothing here was run by this author; the project folder was read only. All "work
 - Which tool or admin route writes a hand-granted plan (the manual billing source, used for the mobile review account)? Not found in apps/web/app/api/admin or lib/services.
 - Is it intended that any beta_redemptions row (not only billing-upgrade invites) opens the paid checkout gate? Code counts any row for the user.
 - When will paid sales open? The gate flag billing.upgrades_open and the owner date for subscription sales are not stated in a repository document read here.
-- Is the 80-credits-per-dollar top-up rate against the 200-credits-per-dollar credit definition a deliberate markup or a defect? The code keeps both constants and does not say.
 - Is the up-to-5-minute CLI and VS Code cache lag after a cancellation accepted by the owner?
 - What do the Chrome free-trial client and free-plan notices check, and do they match web wording and numbers? Not read.
 - Do apps/web/features/billing components add any plan checks of their own beyond the shared helpers? Not read.
@@ -415,7 +424,7 @@ Nothing here was run by this author; the project folder was read only. All "work
 - Challenge 'local-only and byok listed as available on web, desktop and mobile' was accepted in substance. The catalog does list them for web, desktop and mobile (billing-catalog.ts:235-247), but the page now states this is plan visibility only and adds the per-app mode table from trust-boundaries.md:45-60. The page never claimed Local ran on web; the mismatch between catalog visibility and mode support is now listed as a gap, and the page states that Local is offered only on Mobile, CLI, VS Code and the retained Tauri build.
 - Challenge on Tauri desktop logic was accepted in part. The page already marked the Tauri code as retained, but rows 8 and 9 now say plainly they are not the public Desktop, and row 9 is described as a routing hint (free, hobby), not an entitlement check. The findings stay listed because the code is still in the repository.
 - Challenge on the manual billing source was accepted and corrected: a valid Stripe customer id with no subscription id reads as stripe (subscription-billing-owner.ts:56-66), and a free tier reads none. Manual needs a paid tier with no store id, no Stripe subscription id and no Stripe customer id.
-- Challenge that the top-up rate is not reconciled with the credit definition was checked: the code has two separate constants (80 credits per $1 paid; a credit is $0.005 of provider cost) and neither the code nor credits.md establishes a markup or a defect, so the page no longer says there is no conflict.
+- Challenge that the top-up rate is not reconciled with the credit definition was checked: the code has two separate constants (80 credits per $1 paid; a credit is $0.005 of provider cost) and D-2026-12-24-06 makes the difference deliberate.
 - Challenge that Free has no flagship cap was checked against managed-usage-limits.ts:250-258 and is right. The page table shows none for Free, and says why.
 - Challenge on the webhook 503 was checked at stripe-webhook/route.ts:60-66 and is right. The page already mentioned it in prose; it now has its own failure-handling row and key fact.
 - The Enterprise unlimited point was checked and is right (managed-usage-limits.ts:82-84; managed-usage-policy.ts:95-102). The page had Enterprise as 'contract (unlimited flag)'. It now states the Infinity allowance and the uncapped ledger constant.

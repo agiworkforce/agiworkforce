@@ -16,7 +16,7 @@ The line **Code** says what the code audit found and whether the code it pointed
 ## S9.01 Searchable resource picker.
 
 - **Expected:** A picker lists selectable resources (files, projects, models, skills) and narrows the list as the user types a query.
-- **Code:** done. Evidence present: apps/web/features/chat/components/Composer/ComposerFilesMenu.tsx:298; apps/web/features/chat/components/Composer/ComposerFilesMenu.tsx:88; apps/web/features/chat/components/Composer/ChatComposerNew.tsx:7094; apps/web/features/chat/components/Composer/ChatComposerNew.tsx:5612
+- **Code:** done. Evidence present: apps/web/features/chat/components/Composer/library-files.ts:298; apps/web/features/chat/components/Composer/library-files.ts:88; apps/web/features/chat/components/Composer/ChatComposerNew.tsx:7094; apps/web/features/chat/components/Composer/ChatComposerNew.tsx:5612
 - **Where to find it:** Chat composer > Files menu > Search library files (labels found in the code)
 - **Needs:** a Free account or a paid account with a few library files
 

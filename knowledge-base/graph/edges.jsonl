@@ -5554,6 +5554,7 @@
 {"from": "F004-07", "rel": "tested_by", "to": "test:apps/mobile/__tests__/CloudCodeSessionsApprovalNotice.test.tsx", "evidence": ["apps/mobile/__tests__/CloudCodeSessionsApprovalNotice.test.tsx"], "basis": "code", "source": "feature page"}
 {"from": "F004-07", "rel": "tested_by", "to": "test:apps/extension-vscode/src/__tests__/cloudSessions.test.ts", "evidence": ["apps/extension-vscode/src/__tests__/cloudSessions.test.ts"], "basis": "code", "source": "feature page"}
 {"from": "F004-07", "rel": "tested_by", "to": "test:apps/cli/src/cloud/code_sessions.rs", "evidence": ["apps/cli/src/cloud/code_sessions.rs"], "basis": "code", "source": "feature page"}
+{"from": "F004-07", "rel": "tested_by", "to": "test:apps/web/features/code/components/AgiCodeSurface.test.tsx", "evidence": ["apps/web/features/code/components/AgiCodeSurface.test.tsx"], "basis": "code", "source": "feature page"}
 {"from": "F004-07", "rel": "depends_on", "to": "surface:web", "evidence": [], "basis": "code", "source": "feature page"}
 {"from": "F004-07", "rel": "depends_on", "to": "surface:mobile", "evidence": [], "basis": "code", "source": "feature page"}
 {"from": "F004-07", "rel": "depends_on", "to": "surface:cli", "evidence": [], "basis": "code", "source": "feature page"}
@@ -8478,13 +8479,13 @@
 {"from": "F008-03", "rel": "implemented_by", "to": "file:apps/web/features/chat/components/dialogs/CreateProjectDialog.tsx", "evidence": ["apps/web/features/chat/components/dialogs/CreateProjectDialog.tsx"], "basis": "code", "source": "capability ledger"}
 {"from": "F008-03", "rel": "implemented_by", "to": "file:apps/cli/src/tui/tui_app.rs", "evidence": ["apps/cli/src/tui/tui_app.rs"], "basis": "code", "source": "capability ledger"}
 {"from": "F008-03", "rel": "implemented_by", "to": "file:apps/web/features/chat/components/Composer/ComposerFeedbackDialog.tsx", "evidence": ["apps/web/features/chat/components/Composer/ComposerFeedbackDialog.tsx"], "basis": "code", "source": "capability ledger"}
-{"from": "F008-03", "rel": "implemented_by", "to": "file:apps/web/features/chat/components/Composer/ComposerFilesMenu.tsx", "evidence": ["apps/web/features/chat/components/Composer/ComposerFilesMenu.tsx"], "basis": "code", "source": "capability ledger"}
 {"from": "F008-03", "rel": "implemented_by", "to": "file:apps/web/features/connectors/components/ConnectorApiKeyForm.tsx", "evidence": ["apps/web/features/connectors/components/ConnectorApiKeyForm.tsx"], "basis": "code", "source": "capability ledger"}
 {"from": "F008-03", "rel": "implemented_by", "to": "file:apps/web/features/auth/AuthCodeStep.tsx", "evidence": ["apps/web/features/auth/AuthCodeStep.tsx"], "basis": "code", "source": "capability ledger"}
 {"from": "F008-03", "rel": "implemented_by", "to": "file:apps/mobile/app/(app)/(tabs)/projects.tsx", "evidence": ["apps/mobile/app/(app)/(tabs)/projects.tsx"], "basis": "code", "source": "capability ledger"}
 {"from": "F008-03", "rel": "implemented_by", "to": "file:apps/extension-vscode/src/core/chatSetup.ts", "evidence": ["apps/extension-vscode/src/core/chatSetup.ts"], "basis": "code", "source": "capability ledger"}
 {"from": "F008-03", "rel": "implemented_by", "to": "file:apps/web/features/chat/components/Composer/ChatComposerNew.tsx", "evidence": ["apps/web/features/chat/components/Composer/ChatComposerNew.tsx"], "basis": "code", "source": "capability ledger"}
 {"from": "F008-03", "rel": "implemented_by", "to": "file:apps/mobile/src/features/chat/components/ChatInput.tsx", "evidence": ["apps/mobile/src/features/chat/components/ChatInput.tsx"], "basis": "code", "source": "capability ledger"}
+{"from": "F008-03", "rel": "implemented_by", "to": "file:apps/web/features/chat/components/Composer/ModelCatalogue.tsx", "evidence": ["apps/web/features/chat/components/Composer/ModelCatalogue.tsx"], "basis": "code", "source": "capability ledger"}
 {"from": "F008-03", "rel": "implemented_by", "to": "file:packages/ui/ui/src/primitives/Input.tsx", "evidence": ["packages/ui/ui/src/primitives/Input.tsx"], "basis": "code", "source": "feature page"}
 {"from": "F008-03", "rel": "implemented_by", "to": "file:packages/ui/ui/src/primitives/Textarea.tsx", "evidence": ["packages/ui/ui/src/primitives/Textarea.tsx"], "basis": "code", "source": "feature page"}
 {"from": "F008-03", "rel": "implemented_by", "to": "file:packages/ui/ui/src/primitives/SearchInput.tsx", "evidence": ["packages/ui/ui/src/primitives/SearchInput.tsx"], "basis": "code", "source": "feature page"}
@@ -9009,11 +9010,11 @@
 {"from": "F008-11", "rel": "implemented_by", "to": "file:apps/cli/src/tui/tui_app.rs", "evidence": ["apps/cli/src/tui/tui_app.rs"], "basis": "code", "source": "capability ledger"}
 {"from": "F008-11", "rel": "implemented_by", "to": "file:apps/extension-vscode/src/features/sidebar-webview/webviewContent.ts", "evidence": ["apps/extension-vscode/src/features/sidebar-webview/webviewContent.ts"], "basis": "code", "source": "capability ledger"}
 {"from": "F008-11", "rel": "implemented_by", "to": "file:apps/extension/src/side_panel.ts", "evidence": ["apps/extension/src/side_panel.ts"], "basis": "code", "source": "capability ledger"}
-{"from": "F008-11", "rel": "implemented_by", "to": "file:apps/web/features/chat/components/Composer/ComposerFilesMenu.tsx", "evidence": ["apps/web/features/chat/components/Composer/ComposerFilesMenu.tsx"], "basis": "code", "source": "capability ledger"}
 {"from": "F008-11", "rel": "implemented_by", "to": "file:packages/ui/unified-chat/src/components/markdown/CitationChip.tsx", "evidence": ["packages/ui/unified-chat/src/components/markdown/CitationChip.tsx"], "basis": "code", "source": "capability ledger"}
 {"from": "F008-11", "rel": "implemented_by", "to": "file:apps/web/features/chat/components/cards/CalculationCard.tsx", "evidence": ["apps/web/features/chat/components/cards/CalculationCard.tsx"], "basis": "code", "source": "capability ledger"}
 {"from": "F008-11", "rel": "implemented_by", "to": "file:packages/ui/unified-chat/src/components/MessageBubble.tsx", "evidence": ["packages/ui/unified-chat/src/components/MessageBubble.tsx"], "basis": "code", "source": "capability ledger"}
 {"from": "F008-11", "rel": "implemented_by", "to": "file:apps/extension-vscode/src/core/chatSetup.ts", "evidence": ["apps/extension-vscode/src/core/chatSetup.ts"], "basis": "code", "source": "capability ledger"}
+{"from": "F008-11", "rel": "implemented_by", "to": "file:apps/web/features/chat/components/Composer/ComposerFooter.tsx", "evidence": ["apps/web/features/chat/components/Composer/ComposerFooter.tsx"], "basis": "code", "source": "capability ledger"}
 {"from": "F008-11", "rel": "implemented_by", "to": "file:packages/ui/unified-chat/src/components/markdown/MarkdownContent.tsx", "evidence": ["packages/ui/unified-chat/src/components/markdown/MarkdownContent.tsx"], "basis": "code", "source": "capability ledger"}
 {"from": "F008-11", "rel": "implemented_by", "to": "file:apps/web/features/chat/components/InlinePaywallCard.tsx", "evidence": ["apps/web/features/chat/components/InlinePaywallCard.tsx"], "basis": "code", "source": "capability ledger"}
 {"from": "F008-11", "rel": "implemented_by", "to": "file:apps/web/app/chat/page.tsx", "evidence": ["apps/web/app/chat/page.tsx"], "basis": "code", "source": "capability ledger"}
@@ -9146,18 +9147,18 @@
 {"from": "F009-01", "rel": "satisfies", "to": "S9.02", "evidence": [], "basis": "requirement", "source": "feature registry"}
 {"from": "F009-01", "rel": "implemented_by", "to": "file:apps/web/features/chat/components/Composer/ChatComposerNew.tsx", "evidence": ["apps/web/features/chat/components/Composer/ChatComposerNew.tsx"], "basis": "code", "source": "capability ledger"}
 {"from": "F009-01", "rel": "implemented_by", "to": "file:apps/extension/src/side_panel.ts", "evidence": ["apps/extension/src/side_panel.ts"], "basis": "code", "source": "capability ledger"}
-{"from": "F009-01", "rel": "implemented_by", "to": "file:apps/web/features/chat/components/Composer/ComposerFilesMenu.tsx", "evidence": ["apps/web/features/chat/components/Composer/ComposerFilesMenu.tsx"], "basis": "code", "source": "capability ledger"}
 {"from": "F009-01", "rel": "implemented_by", "to": "file:apps/web/features/chat/components/Composer/ComposerFooter.tsx", "evidence": ["apps/web/features/chat/components/Composer/ComposerFooter.tsx"], "basis": "code", "source": "capability ledger"}
 {"from": "F009-01", "rel": "implemented_by", "to": "file:apps/mobile/src/features/model-picker/components/ModelPickerSheet.tsx", "evidence": ["apps/mobile/src/features/model-picker/components/ModelPickerSheet.tsx"], "basis": "code", "source": "capability ledger"}
 {"from": "F009-01", "rel": "implemented_by", "to": "file:apps/cli/src/tui/tui_app.rs", "evidence": ["apps/cli/src/tui/tui_app.rs"], "basis": "code", "source": "capability ledger"}
+{"from": "F009-01", "rel": "implemented_by", "to": "file:apps/web/features/chat/components/Composer/ModelCatalogue.tsx", "evidence": ["apps/web/features/chat/components/Composer/ModelCatalogue.tsx"], "basis": "code", "source": "capability ledger"}
+{"from": "F009-01", "rel": "implemented_by", "to": "file:apps/web/features/chat/components/Composer/library-files.ts", "evidence": ["apps/web/features/chat/components/Composer/library-files.ts"], "basis": "code", "source": "capability ledger"}
 {"from": "F009-01", "rel": "implemented_by", "to": "file:apps/mobile/app/(app)/(tabs)/chat.tsx", "evidence": ["apps/mobile/app/(app)/(tabs)/chat.tsx"], "basis": "code", "source": "capability ledger"}
 {"from": "F009-01", "rel": "implemented_by", "to": "file:apps/extension-vscode/src/features/sidebar-webview/webviewContent.ts", "evidence": ["apps/extension-vscode/src/features/sidebar-webview/webviewContent.ts"], "basis": "code", "source": "capability ledger"}
 {"from": "F009-01", "rel": "implemented_by", "to": "file:apps/cli/src/tui/widgets/model_picker.rs", "evidence": ["apps/cli/src/tui/widgets/model_picker.rs"], "basis": "code", "source": "capability ledger"}
 {"from": "F009-01", "rel": "implemented_by", "to": "file:apps/cli/src/tui/widgets/mention_popup.rs", "evidence": ["apps/cli/src/tui/widgets/mention_popup.rs"], "basis": "code", "source": "capability ledger"}
 {"from": "F009-01", "rel": "implemented_by", "to": "file:apps/extension-vscode/src/data/mentionSearch.ts", "evidence": ["apps/extension-vscode/src/data/mentionSearch.ts"], "basis": "code", "source": "capability ledger"}
-{"from": "F009-01", "rel": "implemented_by", "to": "file:apps/mobile/src/features/model-picker/components/ModelRow.tsx", "evidence": ["apps/mobile/src/features/model-picker/components/ModelRow.tsx"], "basis": "code", "source": "capability ledger"}
-{"from": "F009-01", "rel": "implemented_by", "to": "file:apps/web/features/chat/components/Composer/ComposerFilesMenu.tsx", "evidence": ["apps/web/features/chat/components/Composer/ComposerFilesMenu.tsx"], "basis": "code", "source": "feature page"}
-{"from": "F009-01", "rel": "implemented_by", "to": "file:apps/web/features/chat/components/Composer/ComposerFilesMenu.tsx", "evidence": ["apps/web/features/chat/components/Composer/ComposerFilesMenu.tsx"], "basis": "code", "source": "feature page"}
+{"from": "F009-01", "rel": "implemented_by", "to": "file:apps/web/features/chat/components/Composer/library-files.ts", "evidence": ["apps/web/features/chat/components/Composer/library-files.ts"], "basis": "code", "source": "feature page"}
+{"from": "F009-01", "rel": "implemented_by", "to": "file:apps/web/features/chat/components/Composer/library-files.ts", "evidence": ["apps/web/features/chat/components/Composer/library-files.ts"], "basis": "code", "source": "feature page"}
 {"from": "F009-01", "rel": "implemented_by", "to": "file:apps/web/features/chat/components/Composer/ChatComposerNew.tsx", "evidence": ["apps/web/features/chat/components/Composer/ChatComposerNew.tsx"], "basis": "code", "source": "feature page"}
 {"from": "F009-01", "rel": "implemented_by", "to": "file:apps/web/features/chat/components/Composer/ComposerFooter.tsx", "evidence": ["apps/web/features/chat/components/Composer/ComposerFooter.tsx"], "basis": "code", "source": "feature page"}
 {"from": "F009-01", "rel": "implemented_by", "to": "file:apps/web/features/chat/components/Composer/ModelCatalogue.tsx", "evidence": ["apps/web/features/chat/components/Composer/ModelCatalogue.tsx"], "basis": "code", "source": "feature page"}
@@ -9176,7 +9177,7 @@
 {"from": "F009-01", "rel": "implemented_by", "to": "file:apps/extension/src/features/cloud-bridge/managedModelPicker.ts", "evidence": ["apps/extension/src/features/cloud-bridge/managedModelPicker.ts"], "basis": "code", "source": "feature page"}
 {"from": "F009-01", "rel": "implemented_by", "to": "file:apps/extension/src/side_panel.ts", "evidence": ["apps/extension/src/side_panel.ts"], "basis": "code", "source": "feature page"}
 {"from": "F009-01", "rel": "implemented_by", "to": "file:apps/web/shared/stores/model-store.ts", "evidence": ["apps/web/shared/stores/model-store.ts"], "basis": "code", "source": "feature page"}
-{"from": "F009-01", "rel": "tested_by", "to": "test:apps/web/features/chat/components/Composer/ComposerFilesMenu.test.tsx", "evidence": ["apps/web/features/chat/components/Composer/ComposerFilesMenu.test.tsx"], "basis": "code", "source": "feature page"}
+{"from": "F009-01", "rel": "tested_by", "to": "test:apps/web/features/chat/components/Composer/LibraryFiles.test.tsx", "evidence": ["apps/web/features/chat/components/Composer/LibraryFiles.test.tsx"], "basis": "code", "source": "feature page"}
 {"from": "F009-01", "rel": "tested_by", "to": "test:apps/web/features/chat/components/Composer/ComposerFooter.modelSwitch.test.tsx", "evidence": ["apps/web/features/chat/components/Composer/ComposerFooter.modelSwitch.test.tsx"], "basis": "code", "source": "feature page"}
 {"from": "F009-01", "rel": "tested_by", "to": "test:apps/web/features/chat/components/Composer/ComposerFooter.localModels.test.tsx", "evidence": ["apps/web/features/chat/components/Composer/ComposerFooter.localModels.test.tsx"], "basis": "code", "source": "feature page"}
 {"from": "F009-01", "rel": "tested_by", "to": "test:apps/web/features/chat/components/Composer/ChatComposerNew.freeModelPromotionSearch.test.tsx", "evidence": ["apps/web/features/chat/components/Composer/ChatComposerNew.freeModelPromotionSearch.test.tsx"], "basis": "code", "source": "feature page"}
@@ -9203,7 +9204,7 @@
 {"from": "F009-01", "rel": "depends_on", "to": "api:GET", "evidence": [], "basis": "code", "source": "feature page"}
 {"from": "F009-01", "rel": "depends_on", "to": "api:GET", "evidence": [], "basis": "code", "source": "feature page"}
 {"from": "F009-01", "rel": "implemented_by", "to": "file:apps/web/features/chat/components/Composer/ComposerFooter.tsx", "evidence": ["Contains the Web and Desktop model picker (ComposerFooter.tsx:206-1611)."], "basis": "code", "source": "feature page"}
-{"from": "F009-01", "rel": "implemented_by", "to": "file:apps/web/features/chat/components/Composer/ComposerFilesMenu.tsx", "evidence": ["Web files picker (ComposerFilesMenu.tsx:202-345)."], "basis": "code", "source": "feature page"}
+{"from": "F009-01", "rel": "implemented_by", "to": "file:apps/web/features/chat/components/Composer/library-files.ts", "evidence": ["Web files picker (library-files.ts:202-345)."], "basis": "code", "source": "feature page"}
 {"from": "F009-01", "rel": "implemented_by", "to": "file:apps/mobile/src/features/model-picker/components/ModelPickerSheet.tsx", "evidence": ["Mobile sheet with search and download prompt (ModelPickerSheet.tsx:376, :473)."], "basis": "code", "source": "feature page"}
 {"from": "F009-01", "rel": "implemented_by", "to": "file:apps/cli/src/tui/widgets/model_picker.rs", "evidence": ["CLI overlay (model_picker.rs:66-830)."], "basis": "code", "source": "feature page"}
 {"from": "F009-01", "rel": "exposes_api", "to": "api:GET /api/library", "evidence": ["apps/web/app/api/library/route.ts:276"], "basis": "code", "source": "feature page"}
@@ -9212,7 +9213,7 @@
 {"from": "F009-01", "rel": "depends_on", "to": "SYS-model-catalog-and-routing", "evidence": ["Rows come from the generated catalogue and shared picker short list (ComposerFooter.tsx:1228-1257; managedModelPicker.ts imports from @agiworkforce/unified-chat/model-picker)."], "basis": "code", "source": "feature page"}
 {"from": "F009-01", "rel": "available_on", "to": "surface:chrome", "evidence": ["apps/extension/src/side_panel.ts:11241-11330 renders search and capability filter."], "basis": "code", "source": "feature page"}
 {"from": "F009-01", "rel": "available_on", "to": "surface:vscode", "evidence": ["apps/extension-vscode/src/core/commandSetup.ts:1308-1326."], "basis": "code", "source": "feature page"}
-{"from": "F009-01", "rel": "tested_by", "to": "test:apps/web/features/chat/components/Composer/ComposerFilesMenu.test.tsx", "evidence": ["Test names at lines 79-261 of that file."], "basis": "code", "source": "feature page"}
+{"from": "F009-01", "rel": "tested_by", "to": "test:apps/web/features/chat/components/Composer/LibraryFiles.test.tsx", "evidence": ["Test names at lines 79-261 of that file."], "basis": "code", "source": "feature page"}
 {"from": "F009-01", "rel": "tested_by", "to": "test:apps/extension-vscode/src/__tests__/modelPickerTierGate.test.ts", "evidence": ["Lines 34-183 of that file."], "basis": "code", "source": "feature page"}
 {"from": "F009-01", "rel": "depends_on", "to": "SYS-local-inference", "evidence": ["Local model selection and mobile downloads (ComposerFooter.tsx:1132-1141, :1274; ModelPickerSheet.tsx:516)."], "basis": "code", "source": "feature page"}
 {"from": "F009-02", "rel": "part_of", "to": "AREA-009", "evidence": [], "basis": "code", "source": "feature registry"}
@@ -11001,12 +11002,11 @@
 {"from": "F011-03", "rel": "available_on", "to": "surface:chrome", "evidence": [], "basis": "code", "source": "capability ledger as read on 2026-12-05, rolled up from its cells; where the feature page's reading of 2026-11-24 differs on whether the feature exists on an app, existence_resolution in catalog.json names the side the catalog follows and why", "status": "built", "ledger_status": "built", "verification": "not seen by a person"}
 {"from": "F011-03", "rel": "satisfies", "to": "S11.10", "evidence": [], "basis": "requirement", "source": "feature registry"}
 {"from": "F011-03", "rel": "satisfies", "to": "S11.11", "evidence": [], "basis": "requirement", "source": "feature registry"}
+{"from": "F011-03", "rel": "implemented_by", "to": "file:apps/web/features/chat/components/Composer/ChatComposerNew.tsx", "evidence": ["apps/web/features/chat/components/Composer/ChatComposerNew.tsx"], "basis": "code", "source": "capability ledger"}
 {"from": "F011-03", "rel": "implemented_by", "to": "file:apps/extension/src/side_panel.ts", "evidence": ["apps/extension/src/side_panel.ts"], "basis": "code", "source": "capability ledger"}
 {"from": "F011-03", "rel": "implemented_by", "to": "file:apps/web/features/chat/components/messages/MessageBubble.tsx", "evidence": ["apps/web/features/chat/components/messages/MessageBubble.tsx"], "basis": "code", "source": "capability ledger"}
 {"from": "F011-03", "rel": "implemented_by", "to": "file:packages/ui/unified-chat/src/components/MessageBubble.tsx", "evidence": ["packages/ui/unified-chat/src/components/MessageBubble.tsx"], "basis": "code", "source": "capability ledger"}
-{"from": "F011-03", "rel": "implemented_by", "to": "file:apps/web/features/chat/components/artifacts/ArtifactsPanel.tsx", "evidence": ["apps/web/features/chat/components/artifacts/ArtifactsPanel.tsx"], "basis": "code", "source": "capability ledger"}
-{"from": "F011-03", "rel": "implemented_by", "to": "file:apps/web/features/chat/components/Composer/ChatComposerNew.tsx", "evidence": ["apps/web/features/chat/components/Composer/ChatComposerNew.tsx"], "basis": "code", "source": "capability ledger"}
-{"from": "F011-03", "rel": "implemented_by", "to": "file:apps/web/features/chat/components/Composer/ComposerFilesMenu.tsx", "evidence": ["apps/web/features/chat/components/Composer/ComposerFilesMenu.tsx"], "basis": "code", "source": "capability ledger"}
+{"from": "F011-03", "rel": "implemented_by", "to": "file:apps/web/features/chat/components/SidePanelResizeHandle.tsx", "evidence": ["apps/web/features/chat/components/SidePanelResizeHandle.tsx"], "basis": "code", "source": "capability ledger"}
 {"from": "F011-03", "rel": "implemented_by", "to": "file:apps/extension-vscode/src/features/sidebar-webview/webviewContent.ts", "evidence": ["apps/extension-vscode/src/features/sidebar-webview/webviewContent.ts"], "basis": "code", "source": "capability ledger"}
 {"from": "F011-03", "rel": "implemented_by", "to": "file:apps/web/features/chat/components/messages/MessageBubble.tsx", "evidence": ["apps/web/features/chat/components/messages/MessageBubble.tsx"], "basis": "code", "source": "feature page"}
 {"from": "F011-03", "rel": "implemented_by", "to": "file:packages/ui/unified-chat/src/components/MessageBubble.tsx", "evidence": ["packages/ui/unified-chat/src/components/MessageBubble.tsx"], "basis": "code", "source": "feature page"}
@@ -11029,12 +11029,12 @@
 {"from": "F011-03", "rel": "depends_on", "to": "surface:vscode", "evidence": [], "basis": "code", "source": "feature page"}
 {"from": "F011-03", "rel": "depends_on", "to": "surface:chrome", "evidence": [], "basis": "code", "source": "feature page"}
 {"from": "F011-03", "rel": "depends_on", "to": "file:apps/web/features/chat/components/SidePanelResizeHandle.tsx", "evidence": [], "basis": "code", "source": "feature page"}
-{"from": "F011-03", "rel": "depends_on", "to": "file:apps/web/features/chat/components/Composer/ComposerFilesMenu.tsx", "evidence": [], "basis": "code", "source": "feature page"}
+{"from": "F011-03", "rel": "depends_on", "to": "file:apps/web/features/chat/components/Composer/library-files.ts", "evidence": [], "basis": "code", "source": "feature page"}
 {"from": "F011-03", "rel": "depends_on", "to": "SYS-files-artifacts-and-storage", "evidence": [], "basis": "code", "source": "feature page"}
 {"from": "F011-03", "rel": "depends_on", "to": "SYS-shared-ui-and-design", "evidence": [], "basis": "code", "source": "feature page"}
 {"from": "F011-03", "rel": "implemented_by", "to": "file:apps/web/features/chat/components/messages/MessageBubble.tsx", "evidence": ["Reveal classes (lines 3461,3702,4124)."], "basis": "code", "source": "feature page"}
 {"from": "F011-03", "rel": "implemented_by", "to": "file:apps/web/features/chat/components/SidePanelResizeHandle.tsx", "evidence": ["Keyboard resize."], "basis": "code", "source": "feature page"}
-{"from": "F011-03", "rel": "implemented_by", "to": "file:apps/web/features/chat/components/Composer/ComposerFilesMenu.tsx", "evidence": ["Attach by button."], "basis": "code", "source": "feature page"}
+{"from": "F011-03", "rel": "implemented_by", "to": "file:apps/web/features/chat/components/Composer/library-files.ts", "evidence": ["Attach by button."], "basis": "code", "source": "feature page"}
 {"from": "F011-03", "rel": "implemented_by", "to": "file:apps/extension/src/side_panel.ts", "evidence": ["hover:none rules (2453-2455)."], "basis": "code", "source": "feature page"}
 {"from": "F011-03", "rel": "tested_by", "to": "test:apps/desktop/src/features/v3/__tests__/Sidebar.layoutA11y.test.tsx", "evidence": ["Keyboard resizing test."], "basis": "code", "source": "feature page"}
 {"from": "F011-03", "rel": "tested_by", "to": "test:apps/extension/__tests__/side-panel-a11y.test.ts", "evidence": ["Target size test."], "basis": "code", "source": "feature page"}
@@ -12837,6 +12837,7 @@
 {"from": "F013-07", "rel": "tested_by", "to": "test:apps/mobile/src/features/chat/components/__tests__/ChatInput.draftAttachments.test.tsx", "evidence": ["apps/mobile/src/features/chat/components/__tests__/ChatInput.draftAttachments.test.tsx"], "basis": "code", "source": "feature page"}
 {"from": "F013-07", "rel": "tested_by", "to": "test:apps/extension/__tests__/composer-admission-retention.test.ts", "evidence": ["apps/extension/__tests__/composer-admission-retention.test.ts"], "basis": "code", "source": "feature page"}
 {"from": "F013-07", "rel": "tested_by", "to": "test:apps/cli/src/tui/tui_app.rs", "evidence": ["apps/cli/src/tui/tui_app.rs"], "basis": "code", "source": "feature page"}
+{"from": "F013-07", "rel": "tested_by", "to": "test:apps/web/shared/stores/__tests__/authentication-store.kept-unsent-work.test.ts", "evidence": ["apps/web/shared/stores/__tests__/authentication-store.kept-unsent-work.test.ts"], "basis": "code", "source": "feature page"}
 {"from": "F013-07", "rel": "depends_on", "to": "surface:web", "evidence": [], "basis": "code", "source": "feature page"}
 {"from": "F013-07", "rel": "depends_on", "to": "surface:desktop", "evidence": [], "basis": "code", "source": "feature page"}
 {"from": "F013-07", "rel": "depends_on", "to": "surface:mobile", "evidence": [], "basis": "code", "source": "feature page"}
@@ -13676,8 +13677,8 @@
 {"from": "F014-07", "rel": "satisfies", "to": "S14.11", "evidence": [], "basis": "requirement", "source": "feature registry"}
 {"from": "F014-07", "rel": "satisfies", "to": "S14.12", "evidence": [], "basis": "requirement", "source": "feature registry"}
 {"from": "F014-07", "rel": "implemented_by", "to": "file:apps/web/features/code/components/CodeComposer.tsx", "evidence": ["apps/web/features/code/components/CodeComposer.tsx"], "basis": "code", "source": "capability ledger"}
-{"from": "F014-07", "rel": "implemented_by", "to": "file:apps/web/features/chat/components/Composer/ChatComposerNew.tsx", "evidence": ["apps/web/features/chat/components/Composer/ChatComposerNew.tsx"], "basis": "code", "source": "capability ledger"}
-{"from": "F014-07", "rel": "implemented_by", "to": "file:apps/web/features/chat/components/Composer/ComposerFilesMenu.tsx", "evidence": ["apps/web/features/chat/components/Composer/ComposerFilesMenu.tsx"], "basis": "code", "source": "capability ledger"}
+{"from": "F014-07", "rel": "implemented_by", "to": "file:apps/web/features/chat/components/Composer/ComposerPlusMenu.tsx", "evidence": ["apps/web/features/chat/components/Composer/ComposerPlusMenu.tsx"], "basis": "code", "source": "capability ledger"}
+{"from": "F014-07", "rel": "implemented_by", "to": "file:apps/web/features/chat/components/Composer/LibraryFiles.test.tsx", "evidence": ["apps/web/features/chat/components/Composer/LibraryFiles.test.tsx"], "basis": "code", "source": "capability ledger"}
 {"from": "F014-07", "rel": "implemented_by", "to": "file:apps/web/features/library/components/LibraryView.tsx", "evidence": ["apps/web/features/library/components/LibraryView.tsx"], "basis": "code", "source": "capability ledger"}
 {"from": "F014-07", "rel": "implemented_by", "to": "file:apps/web/features/chat/pages/WebChatPage.tsx", "evidence": ["apps/web/features/chat/pages/WebChatPage.tsx"], "basis": "code", "source": "capability ledger"}
 {"from": "F014-07", "rel": "implemented_by", "to": "file:apps/mobile/src/features/chat/components/AddToChatSheet.tsx", "evidence": ["apps/mobile/src/features/chat/components/AddToChatSheet.tsx"], "basis": "code", "source": "capability ledger"}
@@ -13688,7 +13689,7 @@
 {"from": "F014-07", "rel": "implemented_by", "to": "file:apps/cli/src/claude_parity.rs", "evidence": ["apps/cli/src/claude_parity.rs"], "basis": "code", "source": "capability ledger"}
 {"from": "F014-07", "rel": "implemented_by", "to": "file:apps/mobile/src/features/chat/components/AttachmentPreview.tsx", "evidence": ["apps/mobile/src/features/chat/components/AttachmentPreview.tsx"], "basis": "code", "source": "capability ledger"}
 {"from": "F014-07", "rel": "implemented_by", "to": "file:apps/web/features/chat/components/Composer/ComposerPlusMenu.tsx", "evidence": ["apps/web/features/chat/components/Composer/ComposerPlusMenu.tsx"], "basis": "code", "source": "feature page"}
-{"from": "F014-07", "rel": "implemented_by", "to": "file:apps/web/features/chat/components/Composer/ComposerFilesMenu.tsx", "evidence": ["apps/web/features/chat/components/Composer/ComposerFilesMenu.tsx"], "basis": "code", "source": "feature page"}
+{"from": "F014-07", "rel": "implemented_by", "to": "file:apps/web/features/chat/components/Composer/library-files.ts", "evidence": ["apps/web/features/chat/components/Composer/library-files.ts"], "basis": "code", "source": "feature page"}
 {"from": "F014-07", "rel": "implemented_by", "to": "file:apps/web/features/chat/components/Composer/ChatComposerNew.tsx", "evidence": ["apps/web/features/chat/components/Composer/ChatComposerNew.tsx"], "basis": "code", "source": "feature page"}
 {"from": "F014-07", "rel": "implemented_by", "to": "file:apps/web/features/chat/hooks/use-attachments.ts", "evidence": ["apps/web/features/chat/hooks/use-attachments.ts"], "basis": "code", "source": "feature page"}
 {"from": "F014-07", "rel": "implemented_by", "to": "file:apps/web/app/api/library/route.ts", "evidence": ["apps/web/app/api/library/route.ts"], "basis": "code", "source": "feature page"}
@@ -13704,8 +13705,8 @@
 {"from": "F014-07", "rel": "implemented_by", "to": "file:apps/cli/src/mentions.rs", "evidence": ["apps/cli/src/mentions.rs"], "basis": "code", "source": "feature page"}
 {"from": "F014-07", "rel": "implemented_by", "to": "file:apps/cli/src/claude_parity.rs", "evidence": ["apps/cli/src/claude_parity.rs"], "basis": "code", "source": "feature page"}
 {"from": "F014-07", "rel": "implemented_by", "to": "file:apps/cli/src/lib.rs", "evidence": ["apps/cli/src/lib.rs"], "basis": "code", "source": "feature page"}
-{"from": "F014-07", "rel": "implemented_by", "to": "file:apps/web/features/chat/components/Composer/ComposerFilesMenu.test.tsx", "evidence": ["apps/web/features/chat/components/Composer/ComposerFilesMenu.test.tsx"], "basis": "code", "source": "feature page"}
-{"from": "F014-07", "rel": "tested_by", "to": "test:apps/web/features/chat/components/Composer/ComposerFilesMenu.test.tsx", "evidence": ["apps/web/features/chat/components/Composer/ComposerFilesMenu.test.tsx"], "basis": "code", "source": "feature page"}
+{"from": "F014-07", "rel": "implemented_by", "to": "file:apps/web/features/chat/components/Composer/LibraryFiles.test.tsx", "evidence": ["apps/web/features/chat/components/Composer/LibraryFiles.test.tsx"], "basis": "code", "source": "feature page"}
+{"from": "F014-07", "rel": "tested_by", "to": "test:apps/web/features/chat/components/Composer/LibraryFiles.test.tsx", "evidence": ["apps/web/features/chat/components/Composer/LibraryFiles.test.tsx"], "basis": "code", "source": "feature page"}
 {"from": "F014-07", "rel": "tested_by", "to": "test:apps/web/features/chat/components/Composer/ComposerPlusMenu.test.tsx", "evidence": ["apps/web/features/chat/components/Composer/ComposerPlusMenu.test.tsx"], "basis": "code", "source": "feature page"}
 {"from": "F014-07", "rel": "tested_by", "to": "test:apps/web/features/desktop-host/__tests__/LocalFolderAttachDialog.test.tsx", "evidence": ["apps/web/features/desktop-host/__tests__/LocalFolderAttachDialog.test.tsx"], "basis": "code", "source": "feature page"}
 {"from": "F014-07", "rel": "tested_by", "to": "test:apps/mobile/src/features/chat/components/__tests__/ChatInput.attachmentIdentity.test.tsx", "evidence": ["apps/mobile/src/features/chat/components/__tests__/ChatInput.attachmentIdentity.test.tsx"], "basis": "code", "source": "feature page"}
@@ -13726,18 +13727,18 @@
 {"from": "F014-07", "rel": "depends_on", "to": "SYS-files-artifacts-and-storage", "evidence": [], "basis": "code", "source": "feature page"}
 {"from": "F014-07", "rel": "depends_on", "to": "SYS-subscriptions-entitlements-and-usage", "evidence": [], "basis": "code", "source": "feature page"}
 {"from": "F014-07", "rel": "depends_on", "to": "SYS-execution-boundaries", "evidence": [], "basis": "code", "source": "feature page"}
-{"from": "F014-07", "rel": "implemented_by", "to": "file:apps/web/features/chat/components/Composer/ComposerFilesMenu.tsx", "evidence": ["Library fetch and attach helpers (ComposerFilesMenu.tsx:91-176)."], "basis": "code", "source": "feature page"}
+{"from": "F014-07", "rel": "implemented_by", "to": "file:apps/web/features/chat/components/Composer/library-files.ts", "evidence": ["Library fetch and attach helpers (library-files.ts:91-176)."], "basis": "code", "source": "feature page"}
 {"from": "F014-07", "rel": "implemented_by", "to": "file:apps/mobile/src/features/chat/components/AddToChatSheet.tsx", "evidence": ["'Attach from Library' section (line 760)."], "basis": "code", "source": "feature page"}
 {"from": "F014-07", "rel": "implemented_by", "to": "file:apps/cli/src/mentions.rs", "evidence": ["directory_listing and expand_mentions (lines 315, 468)."], "basis": "code", "source": "feature page"}
 {"from": "F014-07", "rel": "exposes_api", "to": "api:GET /api/library", "evidence": ["apps/web/app/api/library/route.ts GET handler."], "basis": "code", "source": "feature page"}
-{"from": "F014-07", "rel": "depends_on", "to": "api:GET /api/files/{id}", "evidence": ["libraryItemToFile fetches item.uri (ComposerFilesMenu.tsx:164)."], "basis": "code", "source": "feature page"}
+{"from": "F014-07", "rel": "depends_on", "to": "api:GET /api/files/{id}", "evidence": ["libraryItemToFile fetches item.uri (library-files.ts:164)."], "basis": "code", "source": "feature page"}
 {"from": "F014-07", "rel": "stores_data_in", "to": "table:media_assets", "evidence": ["Library query reads public.media_assets (library/route.ts:130)."], "basis": "code", "source": "feature page"}
 {"from": "F014-07", "rel": "depends_on", "to": "api:GET /api/github/repositories", "evidence": ["CLOUD_CODE_REPOSITORIES_PATH (cloud-contracts cloud-code-sessions.ts:14)."], "basis": "code", "source": "feature page"}
 {"from": "F014-07", "rel": "depends_on", "to": "F014-11", "evidence": ["Library files pass through the same limit and duplicate checks."], "basis": "code", "source": "feature page"}
 {"from": "F014-07", "rel": "governed_by_subscription", "to": "SYS-subscriptions-entitlements-and-usage", "evidence": ["Plan limits in composer-attachment-limits.ts:12-29; download allowance in files route:173."], "basis": "code", "source": "feature page"}
 {"from": "F014-07", "rel": "blocked_by", "to": "mode:local", "evidence": ["On-device model refuses attachments (inference.ts:131)."], "basis": "code", "source": "feature page"}
 {"from": "F014-07", "rel": "available_on", "to": "surface:desktop", "evidence": ["Desktop shows the hosted web app (doc: AGENTS.md section 5); plus the local folder dialog."], "basis": "code", "source": "feature page"}
-{"from": "F014-07", "rel": "tested_by", "to": "test:apps/web/features/chat/components/Composer/ComposerFilesMenu.test.tsx", "evidence": ["Library menu tests."], "basis": "code", "source": "feature page"}
+{"from": "F014-07", "rel": "tested_by", "to": "test:apps/web/features/chat/components/Composer/LibraryFiles.test.tsx", "evidence": ["Library menu tests."], "basis": "code", "source": "feature page"}
 {"from": "F014-08", "rel": "part_of", "to": "AREA-014", "evidence": [], "basis": "code", "source": "feature registry"}
 {"from": "F014-08", "rel": "available_on", "to": "surface:web", "evidence": [], "basis": "code", "source": "capability ledger as read on 2026-12-05, rolled up from its cells; where the feature page's reading of 2026-11-24 differs on whether the feature exists on an app, existence_resolution in catalog.json names the side the catalog follows and why", "status": "missing", "ledger_status": "missing", "verification": "n/a"}
 {"from": "F014-08", "rel": "available_on", "to": "surface:desktop", "evidence": [], "basis": "code", "source": "capability ledger as read on 2026-12-05, rolled up from its cells; where the feature page's reading of 2026-11-24 differs on whether the feature exists on an app, existence_resolution in catalog.json names the side the catalog follows and why", "status": "missing", "ledger_status": "missing", "verification": "n/a"}
@@ -14764,6 +14765,7 @@
 {"from": "F015-11", "rel": "tested_by", "to": "test:apps/extension-vscode/src/__tests__/modelPickerReachability.test.ts", "evidence": ["apps/extension-vscode/src/__tests__/modelPickerReachability.test.ts"], "basis": "code", "source": "feature page"}
 {"from": "F015-11", "rel": "tested_by", "to": "test:apps/extension-vscode/src/__tests__/modelPickerTierGate.test.ts", "evidence": ["apps/extension-vscode/src/__tests__/modelPickerTierGate.test.ts"], "basis": "code", "source": "feature page"}
 {"from": "F015-11", "rel": "tested_by", "to": "test:apps/cli/src/tui/widgets/model_picker.rs", "evidence": ["apps/cli/src/tui/widgets/model_picker.rs"], "basis": "code", "source": "feature page"}
+{"from": "F015-11", "rel": "tested_by", "to": "test:apps/cli/tests/named_models.rs", "evidence": ["apps/cli/tests/named_models.rs"], "basis": "code", "source": "feature page"}
 {"from": "F015-11", "rel": "depends_on", "to": "SYS-local-inference", "evidence": [], "basis": "code", "source": "feature page"}
 {"from": "F015-11", "rel": "depends_on", "to": "SYS-execution-boundaries", "evidence": [], "basis": "code", "source": "feature page"}
 {"from": "F015-11", "rel": "depends_on", "to": "SYS-inference-providers", "evidence": [], "basis": "code", "source": "feature page"}
@@ -19666,7 +19668,7 @@
 {"from": "F024-03", "rel": "satisfies", "to": "S24.10", "evidence": [], "basis": "requirement", "source": "feature registry"}
 {"from": "F024-03", "rel": "satisfies", "to": "S24.11", "evidence": [], "basis": "requirement", "source": "feature registry"}
 {"from": "F024-03", "rel": "implemented_by", "to": "file:apps/web/features/chat/components/Composer/ChatComposerNew.tsx", "evidence": ["apps/web/features/chat/components/Composer/ChatComposerNew.tsx"], "basis": "code", "source": "capability ledger"}
-{"from": "F024-03", "rel": "implemented_by", "to": "file:apps/web/features/chat/components/Composer/ComposerFilesMenu.tsx", "evidence": ["apps/web/features/chat/components/Composer/ComposerFilesMenu.tsx"], "basis": "code", "source": "capability ledger"}
+{"from": "F024-03", "rel": "implemented_by", "to": "file:apps/web/features/chat/components/Composer/library-files.ts", "evidence": ["apps/web/features/chat/components/Composer/library-files.ts"], "basis": "code", "source": "capability ledger"}
 {"from": "F024-03", "rel": "implemented_by", "to": "file:apps/web/lib/server/media-assets.ts", "evidence": ["apps/web/lib/server/media-assets.ts"], "basis": "code", "source": "capability ledger"}
 {"from": "F024-03", "rel": "implemented_by", "to": "file:apps/mobile/src/features/library/index.tsx", "evidence": ["apps/mobile/src/features/library/index.tsx"], "basis": "code", "source": "capability ledger"}
 {"from": "F024-03", "rel": "implemented_by", "to": "file:apps/mobile/src/features/library/libraryClient.ts", "evidence": ["apps/mobile/src/features/library/libraryClient.ts"], "basis": "code", "source": "capability ledger"}
@@ -19921,13 +19923,13 @@
 {"from": "F024-08", "rel": "implemented_by", "to": "file:apps/web/features/library/components/LibraryView.tsx", "evidence": ["apps/web/features/library/components/LibraryView.tsx"], "basis": "code", "source": "capability ledger"}
 {"from": "F024-08", "rel": "implemented_by", "to": "file:apps/web/app/api/projects/[id]/knowledge-files/route.ts", "evidence": ["apps/web/app/api/projects/[id]/knowledge-files/route.ts"], "basis": "code", "source": "capability ledger"}
 {"from": "F024-08", "rel": "implemented_by", "to": "file:apps/web/features/chat/components/Composer/ChatComposerNew.tsx", "evidence": ["apps/web/features/chat/components/Composer/ChatComposerNew.tsx"], "basis": "code", "source": "capability ledger"}
-{"from": "F024-08", "rel": "implemented_by", "to": "file:apps/web/features/chat/components/Composer/ComposerFilesMenu.tsx", "evidence": ["apps/web/features/chat/components/Composer/ComposerFilesMenu.tsx"], "basis": "code", "source": "capability ledger"}
+{"from": "F024-08", "rel": "implemented_by", "to": "file:apps/web/features/chat/components/Composer/library-files.ts", "evidence": ["apps/web/features/chat/components/Composer/library-files.ts"], "basis": "code", "source": "capability ledger"}
 {"from": "F024-08", "rel": "implemented_by", "to": "file:apps/mobile/src/features/library/index.tsx", "evidence": ["apps/mobile/src/features/library/index.tsx"], "basis": "code", "source": "capability ledger"}
 {"from": "F024-08", "rel": "implemented_by", "to": "file:apps/web/app/api/library/route.ts", "evidence": ["apps/web/app/api/library/route.ts"], "basis": "code", "source": "capability ledger"}
 {"from": "F024-08", "rel": "implemented_by", "to": "file:packages/ui/unified-chat/src/components/library/LibraryView.tsx", "evidence": ["packages/ui/unified-chat/src/components/library/LibraryView.tsx"], "basis": "code", "source": "feature page"}
 {"from": "F024-08", "rel": "implemented_by", "to": "file:apps/web/features/library/components/LibraryView.tsx", "evidence": ["apps/web/features/library/components/LibraryView.tsx"], "basis": "code", "source": "feature page"}
 {"from": "F024-08", "rel": "implemented_by", "to": "file:apps/web/features/library/lib/library-chat-handoff.ts", "evidence": ["apps/web/features/library/lib/library-chat-handoff.ts"], "basis": "code", "source": "feature page"}
-{"from": "F024-08", "rel": "implemented_by", "to": "file:apps/web/features/chat/components/Composer/ComposerFilesMenu.tsx", "evidence": ["apps/web/features/chat/components/Composer/ComposerFilesMenu.tsx"], "basis": "code", "source": "feature page"}
+{"from": "F024-08", "rel": "implemented_by", "to": "file:apps/web/features/chat/components/Composer/library-files.ts", "evidence": ["apps/web/features/chat/components/Composer/library-files.ts"], "basis": "code", "source": "feature page"}
 {"from": "F024-08", "rel": "implemented_by", "to": "file:apps/web/features/projects/services/project-knowledge-upload.ts", "evidence": ["apps/web/features/projects/services/project-knowledge-upload.ts"], "basis": "code", "source": "feature page"}
 {"from": "F024-08", "rel": "implemented_by", "to": "file:apps/web/app/api/projects/[id]/knowledge-files/route.ts", "evidence": ["apps/web/app/api/projects/[id]/knowledge-files/route.ts"], "basis": "code", "source": "feature page"}
 {"from": "F024-08", "rel": "implemented_by", "to": "file:apps/web/lib/server/project-knowledge-files.ts", "evidence": ["apps/web/lib/server/project-knowledge-files.ts"], "basis": "code", "source": "feature page"}
@@ -19957,7 +19959,7 @@
 {"from": "F024-08", "rel": "depends_on", "to": "mode:cloud", "evidence": [], "basis": "code", "source": "feature page"}
 {"from": "F024-08", "rel": "implemented_by", "to": "file:apps/web/features/library/components/LibraryView.tsx", "evidence": ["Transport actions at lines 209-240"], "basis": "code", "source": "feature page"}
 {"from": "F024-08", "rel": "implemented_by", "to": "file:apps/web/features/library/lib/library-chat-handoff.ts", "evidence": ["stageLibraryItemForNewChat line 61"], "basis": "code", "source": "feature page"}
-{"from": "F024-08", "rel": "depends_on", "to": "api:GET /api/files/[id]", "evidence": ["libraryItemToFile fetches item.uri (ComposerFilesMenu.tsx:165)"], "basis": "code", "source": "feature page"}
+{"from": "F024-08", "rel": "depends_on", "to": "api:GET /api/files/[id]", "evidence": ["libraryItemToFile fetches item.uri (library-files.ts:165)"], "basis": "code", "source": "feature page"}
 {"from": "F024-08", "rel": "exposes_api", "to": "api:POST /api/projects/[id]/knowledge-files", "evidence": ["apps/web/app/api/projects/[id]/knowledge-files/route.ts:74-113"], "basis": "code", "source": "feature page"}
 {"from": "F024-08", "rel": "stores_data_in", "to": "table:project_knowledge_files", "evidence": ["project-knowledge-files.ts:394"], "basis": "code", "source": "feature page"}
 {"from": "F024-08", "rel": "governed_by_subscription", "to": "SYS-subscriptions-entitlements-and-usage", "evidence": ["file-storage.ts:63-91 reads plan allowance"], "basis": "code", "source": "feature page"}
@@ -21004,6 +21006,7 @@
 {"from": "F026-04", "rel": "tested_by", "to": "test:apps/web/features/chat/components/artifacts/ArtifactCodeEditor.externalSync.test.tsx", "evidence": ["apps/web/features/chat/components/artifacts/ArtifactCodeEditor.externalSync.test.tsx"], "basis": "code", "source": "feature page"}
 {"from": "F026-04", "rel": "tested_by", "to": "test:apps/mobile/__tests__/SafeArtifactPreviewStates.test.tsx", "evidence": ["apps/mobile/__tests__/SafeArtifactPreviewStates.test.tsx"], "basis": "code", "source": "feature page"}
 {"from": "F026-04", "rel": "tested_by", "to": "test:apps/mobile/__tests__/ArtifactsCode.test.tsx", "evidence": ["apps/mobile/__tests__/ArtifactsCode.test.tsx"], "basis": "code", "source": "feature page"}
+{"from": "F026-04", "rel": "tested_by", "to": "test:apps/web/features/chat/hooks/use-artifact-cloud-sync.reload.test.ts", "evidence": ["apps/web/features/chat/hooks/use-artifact-cloud-sync.reload.test.ts"], "basis": "code", "source": "feature page"}
 {"from": "F026-04", "rel": "depends_on", "to": "surface:web", "evidence": [], "basis": "code", "source": "feature page"}
 {"from": "F026-04", "rel": "depends_on", "to": "surface:desktop", "evidence": [], "basis": "code", "source": "feature page"}
 {"from": "F026-04", "rel": "depends_on", "to": "surface:mobile", "evidence": [], "basis": "code", "source": "feature page"}
@@ -32170,7 +32173,7 @@
 {"from": "F043-06", "rel": "implemented_by", "to": "file:apps/web/features/library/components/LibraryView.tsx", "evidence": ["apps/web/features/library/components/LibraryView.tsx"], "basis": "code", "source": "feature page"}
 {"from": "F043-06", "rel": "implemented_by", "to": "file:packages/ui/unified-chat/src/components/library/LibraryView.tsx", "evidence": ["packages/ui/unified-chat/src/components/library/LibraryView.tsx"], "basis": "code", "source": "feature page"}
 {"from": "F043-06", "rel": "implemented_by", "to": "file:apps/web/features/library/lib/library-chat-handoff.ts", "evidence": ["apps/web/features/library/lib/library-chat-handoff.ts"], "basis": "code", "source": "feature page"}
-{"from": "F043-06", "rel": "implemented_by", "to": "file:apps/web/features/chat/components/Composer/ComposerFilesMenu.tsx", "evidence": ["apps/web/features/chat/components/Composer/ComposerFilesMenu.tsx"], "basis": "code", "source": "feature page"}
+{"from": "F043-06", "rel": "implemented_by", "to": "file:apps/web/features/chat/components/Composer/library-files.ts", "evidence": ["apps/web/features/chat/components/Composer/library-files.ts"], "basis": "code", "source": "feature page"}
 {"from": "F043-06", "rel": "implemented_by", "to": "file:apps/web/features/chat/components/Composer/ChatComposerNew.tsx", "evidence": ["apps/web/features/chat/components/Composer/ChatComposerNew.tsx"], "basis": "code", "source": "feature page"}
 {"from": "F043-06", "rel": "implemented_by", "to": "file:apps/web/features/chat/components/Composer/ImageMaskDialog.tsx", "evidence": ["apps/web/features/chat/components/Composer/ImageMaskDialog.tsx"], "basis": "code", "source": "feature page"}
 {"from": "F043-06", "rel": "implemented_by", "to": "file:apps/web/features/chat/pages/WebChatPage.tsx", "evidence": ["apps/web/features/chat/pages/WebChatPage.tsx"], "basis": "code", "source": "feature page"}
@@ -32212,7 +32215,7 @@
 {"from": "F043-06", "rel": "available_on", "to": "surface:web", "evidence": ["apps/web/features/library/components/LibraryView.tsx:207-232"], "basis": "code", "source": "feature page"}
 {"from": "F043-06", "rel": "available_on", "to": "surface:mobile", "evidence": ["AddToChatSheet.tsx:399"], "basis": "code", "source": "feature page"}
 {"from": "F043-06", "rel": "tested_by", "to": "test:apps/web/features/library/lib/__tests__/library-chat-handoff.test.ts", "evidence": ["tests at lines 37-120"], "basis": "code", "source": "feature page"}
-{"from": "F043-06", "rel": "stores_data_in", "to": "SYS-files-artifacts-and-storage", "evidence": ["Library items are stored account files (ComposerFilesMenu.tsx:164-175)"], "basis": "code", "source": "feature page"}
+{"from": "F043-06", "rel": "stores_data_in", "to": "SYS-files-artifacts-and-storage", "evidence": ["Library items are stored account files (library-files.ts:164-175)"], "basis": "code", "source": "feature page"}
 {"from": "F043-06", "rel": "configured_by", "to": "file:packages/contracts/cloud-contracts/src/managed-media.ts", "evidence": ["managed-media.ts:70-86"], "basis": "code", "source": "feature page"}
 {"from": "F043-07", "rel": "part_of", "to": "AREA-043", "evidence": [], "basis": "code", "source": "feature registry"}
 {"from": "F043-07", "rel": "available_on", "to": "surface:web", "evidence": [], "basis": "code", "source": "capability ledger as read on 2026-12-05, rolled up from its cells; where the feature page's reading of 2026-11-24 differs on whether the feature exists on an app, existence_resolution in catalog.json names the side the catalog follows and why", "status": "missing", "ledger_status": "missing", "verification": "n/a"}
@@ -43595,21 +43598,18 @@
 {"from": "F060-01", "rel": "available_on", "to": "surface:mobile", "evidence": [], "basis": "code", "source": "capability ledger as read on 2026-12-05, rolled up from its cells; where the feature page's reading of 2026-11-24 differs on whether the feature exists on an app, existence_resolution in catalog.json names the side the catalog follows and why", "status": "built", "ledger_status": "built", "verification": "not seen by a person"}
 {"from": "F060-01", "rel": "available_on", "to": "surface:cli", "evidence": [], "basis": "code", "source": "capability ledger as read on 2026-12-05, rolled up from its cells; where the feature page's reading of 2026-11-24 differs on whether the feature exists on an app, existence_resolution in catalog.json names the side the catalog follows and why", "status": "partial", "ledger_status": "partial", "verification": "not seen by a person"}
 {"from": "F060-01", "rel": "available_on", "to": "surface:vscode", "evidence": [], "basis": "code", "source": "capability ledger as read on 2026-12-05, rolled up from its cells; where the feature page's reading of 2026-11-24 differs on whether the feature exists on an app, existence_resolution in catalog.json names the side the catalog follows and why", "status": "partial", "ledger_status": "partial", "verification": "not seen by a person"}
-{"from": "F060-01", "rel": "available_on", "to": "surface:chrome", "evidence": [], "basis": "code", "source": "capability ledger as read on 2026-12-05, rolled up from its cells; where the feature page's reading of 2026-11-24 differs on whether the feature exists on an app, existence_resolution in catalog.json names the side the catalog follows and why", "status": "partial", "ledger_status": "partial", "verification": "not seen by a person"}
+{"from": "F060-01", "rel": "available_on", "to": "surface:chrome", "evidence": [], "basis": "code", "source": "capability ledger as read on 2026-12-05, rolled up from its cells; where the feature page's reading of 2026-11-24 differs on whether the feature exists on an app, existence_resolution in catalog.json names the side the catalog follows and why", "status": "partial", "ledger_status": "missing", "verification": "n/a"}
 {"from": "F060-01", "rel": "satisfies", "to": "S60.01", "evidence": [], "basis": "requirement", "source": "feature registry"}
 {"from": "F060-01", "rel": "satisfies", "to": "S60.03", "evidence": [], "basis": "requirement", "source": "feature registry"}
 {"from": "F060-01", "rel": "satisfies", "to": "S60.04", "evidence": [], "basis": "requirement", "source": "feature registry"}
 {"from": "F060-01", "rel": "implemented_by", "to": "file:apps/web/features/chat/components/Composer/ChatComposerNew.tsx", "evidence": ["apps/web/features/chat/components/Composer/ChatComposerNew.tsx"], "basis": "code", "source": "capability ledger"}
-{"from": "F060-01", "rel": "implemented_by", "to": "file:apps/cli/src/tui/tui_app.rs", "evidence": ["apps/cli/src/tui/tui_app.rs"], "basis": "code", "source": "capability ledger"}
 {"from": "F060-01", "rel": "implemented_by", "to": "file:apps/web/app/api/llm/v1/chat/completions/lib/agiwork-plan.ts", "evidence": ["apps/web/app/api/llm/v1/chat/completions/lib/agiwork-plan.ts"], "basis": "code", "source": "capability ledger"}
+{"from": "F060-01", "rel": "implemented_by", "to": "file:packages/ui/unified-chat/src/components/tasks/TaskDetailPanel.tsx", "evidence": ["packages/ui/unified-chat/src/components/tasks/TaskDetailPanel.tsx"], "basis": "code", "source": "capability ledger"}
 {"from": "F060-01", "rel": "implemented_by", "to": "file:apps/mobile/src/features/tasks/components/StartWorkSheet.tsx", "evidence": ["apps/mobile/src/features/tasks/components/StartWorkSheet.tsx"], "basis": "code", "source": "capability ledger"}
 {"from": "F060-01", "rel": "implemented_by", "to": "file:apps/mobile/src/features/tasks/startWork.ts", "evidence": ["apps/mobile/src/features/tasks/startWork.ts"], "basis": "code", "source": "capability ledger"}
-{"from": "F060-01", "rel": "implemented_by", "to": "file:apps/web/app/api/llm/v1/chat/completions/lib/request-processor.ts", "evidence": ["apps/web/app/api/llm/v1/chat/completions/lib/request-processor.ts"], "basis": "code", "source": "capability ledger"}
-{"from": "F060-01", "rel": "implemented_by", "to": "file:apps/mobile/src/features/tasks/CloudTasksScreen.tsx", "evidence": ["apps/mobile/src/features/tasks/CloudTasksScreen.tsx"], "basis": "code", "source": "capability ledger"}
+{"from": "F060-01", "rel": "implemented_by", "to": "file:apps/cli/src/tui/tui_app.rs", "evidence": ["apps/cli/src/tui/tui_app.rs"], "basis": "code", "source": "capability ledger"}
 {"from": "F060-01", "rel": "implemented_by", "to": "file:apps/extension-vscode/src/features/sidebar-webview/webviewContent.ts", "evidence": ["apps/extension-vscode/src/features/sidebar-webview/webviewContent.ts"], "basis": "code", "source": "capability ledger"}
 {"from": "F060-01", "rel": "implemented_by", "to": "file:apps/extension-vscode/src/features/sidebar-webview/ChatStateManager.ts", "evidence": ["apps/extension-vscode/src/features/sidebar-webview/ChatStateManager.ts"], "basis": "code", "source": "capability ledger"}
-{"from": "F060-01", "rel": "implemented_by", "to": "file:apps/extension/src/side_panel.ts", "evidence": ["apps/extension/src/side_panel.ts"], "basis": "code", "source": "capability ledger"}
-{"from": "F060-01", "rel": "implemented_by", "to": "file:packages/ui/unified-chat/src/components/tasks/TaskDetailPanel.tsx", "evidence": ["packages/ui/unified-chat/src/components/tasks/TaskDetailPanel.tsx"], "basis": "code", "source": "capability ledger"}
 {"from": "F060-01", "rel": "implemented_by", "to": "file:apps/web/app/api/llm/v1/chat/completions/lib/agiwork-plan.ts", "evidence": ["apps/web/app/api/llm/v1/chat/completions/lib/agiwork-plan.ts"], "basis": "code", "source": "feature page"}
 {"from": "F060-01", "rel": "implemented_by", "to": "file:packages/contracts/cloud-contracts/src/cloud-agent-runs.ts", "evidence": ["packages/contracts/cloud-contracts/src/cloud-agent-runs.ts"], "basis": "code", "source": "feature page"}
 {"from": "F060-01", "rel": "implemented_by", "to": "file:apps/web/app/api/llm/v1/chat/completions/lib/request-processor.ts", "evidence": ["apps/web/app/api/llm/v1/chat/completions/lib/request-processor.ts"], "basis": "code", "source": "feature page"}
@@ -50284,6 +50284,8 @@
 {"from": "F070-02", "rel": "tested_by", "to": "test:apps/desktop/electron/__tests__/tray.test.ts", "evidence": ["apps/desktop/electron/__tests__/tray.test.ts"], "basis": "code", "source": "feature page"}
 {"from": "F070-02", "rel": "tested_by", "to": "test:apps/web/features/desktop-host/__tests__/DesktopSettingsSection.test.tsx", "evidence": ["apps/web/features/desktop-host/__tests__/DesktopSettingsSection.test.tsx"], "basis": "code", "source": "feature page"}
 {"from": "F070-02", "rel": "tested_by", "to": "test:apps/web/features/desktop-host/__tests__/HostCommands.test.tsx", "evidence": ["apps/web/features/desktop-host/__tests__/HostCommands.test.tsx"], "basis": "code", "source": "feature page"}
+{"from": "F070-02", "rel": "tested_by", "to": "test:apps/web/features/desktop-host/__tests__/SideChatPane.test.tsx", "evidence": ["apps/web/features/desktop-host/__tests__/SideChatPane.test.tsx"], "basis": "code", "source": "feature page"}
+{"from": "F070-02", "rel": "tested_by", "to": "test:apps/web/features/desktop-host/__tests__/DesktopChatTabs.test.tsx", "evidence": ["apps/web/features/desktop-host/__tests__/DesktopChatTabs.test.tsx"], "basis": "code", "source": "feature page"}
 {"from": "F070-02", "rel": "depends_on", "to": "surface:desktop", "evidence": [], "basis": "code", "source": "feature page"}
 {"from": "F070-02", "rel": "depends_on", "to": "file:apps/desktop/electron/appMenu.ts", "evidence": [], "basis": "code", "source": "feature page"}
 {"from": "F070-02", "rel": "depends_on", "to": "file:apps/desktop/electron/tray.ts", "evidence": [], "basis": "code", "source": "feature page"}
@@ -50649,6 +50651,7 @@
 {"from": "F070-09", "rel": "tested_by", "to": "test:apps/desktop/electron/__tests__/localRoutineEngine.test.ts", "evidence": ["apps/desktop/electron/__tests__/localRoutineEngine.test.ts"], "basis": "code", "source": "feature page"}
 {"from": "F070-09", "rel": "tested_by", "to": "test:apps/desktop/electron/__tests__/quitGuard.test.ts", "evidence": ["apps/desktop/electron/__tests__/quitGuard.test.ts"], "basis": "code", "source": "feature page"}
 {"from": "F070-09", "rel": "tested_by", "to": "test:apps/web/features/desktop-host/__tests__/DesktopSettingsSection.test.tsx", "evidence": ["apps/web/features/desktop-host/__tests__/DesktopSettingsSection.test.tsx"], "basis": "code", "source": "feature page"}
+{"from": "F070-09", "rel": "tested_by", "to": "test:apps/desktop/electron/__tests__/agiCodeWork.test.ts", "evidence": ["apps/desktop/electron/__tests__/agiCodeWork.test.ts"], "basis": "code", "source": "feature page"}
 {"from": "F070-09", "rel": "depends_on", "to": "surface:desktop", "evidence": [], "basis": "code", "source": "feature page"}
 {"from": "F070-09", "rel": "depends_on", "to": "SYS-observability-and-operations", "evidence": [], "basis": "code", "source": "feature page"}
 {"from": "F070-09", "rel": "depends_on", "to": "SYS-agents-tools-and-automation", "evidence": [], "basis": "code", "source": "feature page"}
@@ -51888,6 +51891,7 @@
 {"from": "F072-07", "rel": "tested_by", "to": "test:apps/cli/tests/json_events_jsonl.rs", "evidence": ["apps/cli/tests/json_events_jsonl.rs"], "basis": "code", "source": "feature page"}
 {"from": "F072-07", "rel": "tested_by", "to": "test:apps/cli/tests/broken_pipe.rs", "evidence": ["apps/cli/tests/broken_pipe.rs"], "basis": "code", "source": "feature page"}
 {"from": "F072-07", "rel": "tested_by", "to": "test:apps/cli/src/errors.rs", "evidence": ["apps/cli/src/errors.rs"], "basis": "code", "source": "feature page"}
+{"from": "F072-07", "rel": "tested_by", "to": "test:apps/cli/tests/typed_as_meant.rs", "evidence": ["apps/cli/tests/typed_as_meant.rs"], "basis": "code", "source": "feature page"}
 {"from": "F072-07", "rel": "depends_on", "to": "surface:cli", "evidence": [], "basis": "code", "source": "feature page"}
 {"from": "F072-07", "rel": "depends_on", "to": "mode:local", "evidence": [], "basis": "code", "source": "feature page"}
 {"from": "F072-07", "rel": "depends_on", "to": "mode:own-key", "evidence": [], "basis": "code", "source": "feature page"}
@@ -52030,6 +52034,7 @@
 {"from": "F072-10", "rel": "tested_by", "to": "test:apps/cli/src/secure_store.rs", "evidence": ["apps/cli/src/secure_store.rs"], "basis": "code", "source": "feature page"}
 {"from": "F072-10", "rel": "tested_by", "to": "test:apps/cli/src/lib.rs", "evidence": ["apps/cli/src/lib.rs"], "basis": "code", "source": "feature page"}
 {"from": "F072-10", "rel": "tested_by", "to": "test:apps/cli/src/claude_parity.rs", "evidence": ["apps/cli/src/claude_parity.rs"], "basis": "code", "source": "feature page"}
+{"from": "F072-10", "rel": "tested_by", "to": "test:apps/cli/tests/provider_addresses.rs", "evidence": ["apps/cli/tests/provider_addresses.rs"], "basis": "code", "source": "feature page"}
 {"from": "F072-10", "rel": "depends_on", "to": "surface:cli", "evidence": [], "basis": "code", "source": "feature page"}
 {"from": "F072-10", "rel": "depends_on", "to": "mode:local", "evidence": [], "basis": "code", "source": "feature page"}
 {"from": "F072-10", "rel": "depends_on", "to": "mode:own-key", "evidence": [], "basis": "code", "source": "feature page"}
@@ -53195,6 +53200,7 @@
 {"from": "F074-08", "rel": "tested_by", "to": "test:apps/desktop/electron/__tests__/browserBridge.test.ts", "evidence": ["apps/desktop/electron/__tests__/browserBridge.test.ts"], "basis": "code", "source": "feature page"}
 {"from": "F074-08", "rel": "tested_by", "to": "test:apps/desktop/electron/__tests__/pairingWindow.test.ts", "evidence": ["apps/desktop/electron/__tests__/pairingWindow.test.ts"], "basis": "code", "source": "feature page"}
 {"from": "F074-08", "rel": "tested_by", "to": "test:apps/web/features/desktop-host/__tests__/BrowserPairingSection.test.tsx", "evidence": ["apps/web/features/desktop-host/__tests__/BrowserPairingSection.test.tsx"], "basis": "code", "source": "feature page"}
+{"from": "F074-08", "rel": "tested_by", "to": "test:apps/extension/__tests__/desktop-pairing-labels.test.ts", "evidence": ["apps/extension/__tests__/desktop-pairing-labels.test.ts"], "basis": "code", "source": "feature page"}
 {"from": "F074-08", "rel": "depends_on", "to": "surface:chrome", "evidence": [], "basis": "code", "source": "feature page"}
 {"from": "F074-08", "rel": "depends_on", "to": "surface:desktop", "evidence": [], "basis": "code", "source": "feature page"}
 {"from": "F074-08", "rel": "depends_on", "to": "surface:cli", "evidence": [], "basis": "code", "source": "feature page"}
@@ -56201,6 +56207,7 @@
 {"from": "F081-07", "rel": "tested_by", "to": "test:apps/web/lib/services/managed-usage-request-service.test.ts", "evidence": ["apps/web/lib/services/managed-usage-request-service.test.ts"], "basis": "code", "source": "feature page"}
 {"from": "F081-07", "rel": "tested_by", "to": "test:apps/web/lib/services/__tests__/usage-limit-promotion-service.test.ts", "evidence": ["apps/web/lib/services/__tests__/usage-limit-promotion-service.test.ts"], "basis": "code", "source": "feature page"}
 {"from": "F081-07", "rel": "tested_by", "to": "test:apps/web/app/api/admin/usage-promotions/__tests__/route.test.ts", "evidence": ["apps/web/app/api/admin/usage-promotions/__tests__/route.test.ts"], "basis": "code", "source": "feature page"}
+{"from": "F081-07", "rel": "tested_by", "to": "test:apps/web/app/api/llm/v1/chat/completions/lib/credit-turn.test.ts", "evidence": ["apps/web/app/api/llm/v1/chat/completions/lib/credit-turn.test.ts"], "basis": "code", "source": "feature page"}
 {"from": "F081-07", "rel": "depends_on", "to": "SYS-subscriptions-entitlements-and-usage", "evidence": [], "basis": "code", "source": "feature page"}
 {"from": "F081-07", "rel": "depends_on", "to": "SYS-data-model-and-migrations", "evidence": [], "basis": "code", "source": "feature page"}
 {"from": "F081-07", "rel": "depends_on", "to": "SYS-api-and-contracts", "evidence": [], "basis": "code", "source": "feature page"}
@@ -56227,7 +56234,7 @@
 {"from": "F081-07", "rel": "stores_data_in", "to": "table:managed_usage_requests", "evidence": ["is_overage column (0281:51-52)"], "basis": "code", "source": "feature page"}
 {"from": "F081-07", "rel": "depends_on", "to": "SYS-subscriptions-entitlements-and-usage", "evidence": ["Entitled statuses and usage accounting (subscription-entitlement.ts:3; managed-usage-request-service.ts)"], "basis": "code", "source": "feature page"}
 {"from": "F081-07", "rel": "governed_by_subscription", "to": "plan:pro", "evidence": ["Referral trial applies to Pro only (referral-service.ts:228)"], "basis": "code", "source": "feature page"}
-{"from": "F081-07", "rel": "governed_by_subscription", "to": "plan:free", "evidence": ["Free accounts cannot buy credits (top-up/route.ts:149-152)"], "basis": "code", "source": "feature page"}
+{"from": "F081-07", "rel": "governed_by_subscription", "to": "plan:free", "evidence": ["Free accounts buy credits only once platform.pay_per_use is on (apps/web/app/api/billing/top-up/route.ts)"], "basis": "code", "source": "feature page"}
 {"from": "F081-07", "rel": "available_on", "to": "surface:web", "evidence": ["BillingSection.tsx and TopUpPanel.tsx"], "basis": "code", "source": "feature page"}
 {"from": "F081-07", "rel": "available_on", "to": "surface:desktop", "evidence": ["Public Desktop shows the hosted web app (doc: AGENTS.md section 5); Tauri CreditTopUp.tsx"], "basis": "code", "source": "feature page"}
 {"from": "F081-07", "rel": "blocked_by", "to": "surface:mobile", "evidence": ["FEATURES.billing is false (apps/mobile/lib/v1FeatureFlags.ts:6)"], "basis": "code", "source": "feature page"}
@@ -57082,6 +57089,7 @@
 {"from": "F083-01", "rel": "implemented_by", "to": "file:apps/web/lib/server/localized-pricing-service.ts", "evidence": ["apps/web/lib/server/localized-pricing-service.ts"], "basis": "code", "source": "feature page"}
 {"from": "F083-01", "rel": "implemented_by", "to": "file:apps/web/features/billing/lib/plan-card-copy.ts", "evidence": ["apps/web/features/billing/lib/plan-card-copy.ts"], "basis": "code", "source": "feature page"}
 {"from": "F083-01", "rel": "implemented_by", "to": "file:packages/contracts/types/src/billing-catalog.ts", "evidence": ["packages/contracts/types/src/billing-catalog.ts"], "basis": "code", "source": "feature page"}
+{"from": "F083-01", "rel": "implemented_by", "to": "file:apps/web/features/site/pricing/PlanComparisonTable.tsx", "evidence": ["apps/web/features/site/pricing/PlanComparisonTable.tsx"], "basis": "code", "source": "feature page"}
 {"from": "F083-01", "rel": "implemented_by", "to": "file:apps/web/features/chat/components/dialogs/UpgradePlanDialog.tsx", "evidence": ["apps/web/features/chat/components/dialogs/UpgradePlanDialog.tsx"], "basis": "code", "source": "feature page"}
 {"from": "F083-01", "rel": "implemented_by", "to": "file:apps/web/app/upgrade/UpgradeChooser.tsx", "evidence": ["apps/web/app/upgrade/UpgradeChooser.tsx"], "basis": "code", "source": "feature page"}
 {"from": "F083-01", "rel": "implemented_by", "to": "file:apps/mobile/src/features/settings/plans/index.tsx", "evidence": ["apps/mobile/src/features/settings/plans/index.tsx"], "basis": "code", "source": "feature page"}
@@ -57100,6 +57108,7 @@
 {"from": "F083-01", "rel": "tested_by", "to": "test:apps/web/app/upgrade/UpgradeChooser.test.tsx", "evidence": ["apps/web/app/upgrade/UpgradeChooser.test.tsx"], "basis": "code", "source": "feature page"}
 {"from": "F083-01", "rel": "tested_by", "to": "test:apps/web/e2e/pricing-public.spec.ts", "evidence": ["apps/web/e2e/pricing-public.spec.ts"], "basis": "code", "source": "feature page"}
 {"from": "F083-01", "rel": "tested_by", "to": "test:apps/web/e2e/checkout.spec.ts", "evidence": ["apps/web/e2e/checkout.spec.ts"], "basis": "code", "source": "feature page"}
+{"from": "F083-01", "rel": "tested_by", "to": "test:apps/web/features/site/pricing/PlanComparisonTable.test.tsx", "evidence": ["apps/web/features/site/pricing/PlanComparisonTable.test.tsx"], "basis": "code", "source": "feature page"}
 {"from": "F083-01", "rel": "tested_by", "to": "test:apps/extension-vscode/src/__tests__/planComparison.test.ts", "evidence": ["apps/extension-vscode/src/__tests__/planComparison.test.ts"], "basis": "code", "source": "feature page"}
 {"from": "F083-01", "rel": "tested_by", "to": "test:apps/mobile/__tests__/NoPurchasesBilling.test.tsx", "evidence": ["apps/mobile/__tests__/NoPurchasesBilling.test.tsx"], "basis": "code", "source": "feature page"}
 {"from": "F083-01", "rel": "depends_on", "to": "surface:web", "evidence": [], "basis": "code", "source": "feature page"}
@@ -68796,8 +68805,7 @@
 {"from": "F101-03", "rel": "satisfies", "to": "S101.09", "evidence": [], "basis": "requirement", "source": "feature registry"}
 {"from": "F101-03", "rel": "implemented_by", "to": "file:scripts/check-entitlement-entry-point.mjs", "evidence": ["scripts/check-entitlement-entry-point.mjs"], "basis": "code", "source": "capability ledger"}
 {"from": "F101-03", "rel": "implemented_by", "to": "file:apps/cli/src/cloud/workspace_policy.rs", "evidence": ["apps/cli/src/cloud/workspace_policy.rs"], "basis": "code", "source": "capability ledger"}
-{"from": "F101-03", "rel": "implemented_by", "to": "file:apps/web/app/providers/page.tsx", "evidence": ["apps/web/app/providers/page.tsx"], "basis": "code", "source": "capability ledger"}
-{"from": "F101-03", "rel": "implemented_by", "to": "file:apps/web/features/marketing/components/LandingSections.tsx", "evidence": ["apps/web/features/marketing/components/LandingSections.tsx"], "basis": "code", "source": "capability ledger"}
+{"from": "F101-03", "rel": "implemented_by", "to": "file:apps/web/lib/models/public-models.ts", "evidence": ["apps/web/lib/models/public-models.ts"], "basis": "code", "source": "capability ledger"}
 {"from": "F101-03", "rel": "implemented_by", "to": "file:apps/web/features/admin/components/RouteEconomicsPanel.tsx", "evidence": ["apps/web/features/admin/components/RouteEconomicsPanel.tsx"], "basis": "code", "source": "capability ledger"}
 {"from": "F101-03", "rel": "implemented_by", "to": "file:scripts/check-capability-consumption.mjs", "evidence": ["scripts/check-capability-consumption.mjs"], "basis": "code", "source": "capability ledger"}
 {"from": "F101-03", "rel": "implemented_by", "to": "file:apps/web/lib/services/org-entitlements.ts", "evidence": ["apps/web/lib/services/org-entitlements.ts"], "basis": "code", "source": "capability ledger"}
@@ -79404,7 +79412,7 @@
 {"from": "F014-07", "rel": "blocked_by", "to": "GAP-F014-07-02", "evidence": ["apps/cli/src/mentions.rs:468-488"], "basis": "code", "source": "feature page (code reading)"}
 {"from": "F014-07", "rel": "blocked_by", "to": "GAP-F014-07-03", "evidence": ["apps/web/features/chat/components/Composer/ComposerPlusMenu.tsx:1016"], "basis": "code", "source": "feature page (code reading)"}
 {"from": "F014-07", "rel": "blocked_by", "to": "GAP-F014-07-04", "evidence": ["brief S14.11; no code found"], "basis": "code", "source": "feature page (code reading)"}
-{"from": "F014-07", "rel": "blocked_by", "to": "GAP-F014-07-05", "evidence": ["ComposerFilesMenu.tsx:164; WebChatPage.tsx:2684"], "basis": "code", "source": "feature page (code reading)"}
+{"from": "F014-07", "rel": "blocked_by", "to": "GAP-F014-07-05", "evidence": ["library-files.ts:164; WebChatPage.tsx:2684"], "basis": "code", "source": "feature page (code reading)"}
 {"from": "F014-08", "rel": "blocked_by", "to": "GAP-F014-08-NOTBUILT", "evidence": [], "basis": "code", "source": "capability ledger"}
 {"from": "F014-08", "rel": "blocked_by", "to": "GAP-F014-08-01", "evidence": ["brief S14.09; greps found none"], "basis": "code", "source": "feature page (code reading)"}
 {"from": "F014-08", "rel": "blocked_by", "to": "GAP-F014-08-02", "evidence": ["chat-attachment-policy.json:14-33"], "basis": "code", "source": "feature page (code reading)"}
@@ -82192,7 +82200,6 @@
 {"from": "F059-10", "rel": "blocked_by", "to": "GAP-F059-10-04", "evidence": ["computerUseSession.test.ts has only stop tests"], "basis": "code", "source": "feature page (code reading)"}
 {"from": "F059-10", "rel": "blocked_by", "to": "GAP-F059-10-05", "evidence": ["computerUseSession.ts:38; runOwnership.ts:17"], "basis": "code", "source": "feature page (code reading)"}
 {"from": "F060-01", "rel": "blocked_by", "to": "GAP-F060-01-NOTBUILT", "evidence": [], "basis": "code", "source": "capability ledger"}
-{"from": "F060-01", "rel": "blocked_by", "to": "GAP-F060-01-PARTLY", "evidence": [], "basis": "code", "source": "capability ledger"}
 {"from": "F060-01", "rel": "blocked_by", "to": "GAP-F060-01-01", "evidence": ["No work_mode use in apps/extension-vscode/src or the TUI; doc: docs/product/experience-contract.md:635 says N/A"], "basis": "code", "source": "feature page (code reading)"}
 {"from": "F060-01", "rel": "blocked_by", "to": "GAP-F060-01-02", "evidence": ["startWork.ts:33-36; cloud-agent-run-service.ts:1295-1300"], "basis": "code", "source": "feature page (code reading)"}
 {"from": "F060-02", "rel": "blocked_by", "to": "GAP-F060-02-NOTBUILT", "evidence": [], "basis": "code", "source": "capability ledger"}
@@ -82844,10 +82851,9 @@
 {"from": "F070-10", "rel": "blocked_by", "to": "GAP-F070-10-01", "evidence": ["update route.ts:35 fixed 'stable'; desktopCloudUpdate.ts:19-23 feed has no channel"], "basis": "code", "source": "feature page (code reading)"}
 {"from": "F070-10", "rel": "blocked_by", "to": "GAP-F070-10-02", "evidence": ["desktopAutoUpdate.ts:17; electron-builder.yml"], "basis": "code", "source": "feature page (code reading)"}
 {"from": "F070-10", "rel": "blocked_by", "to": "GAP-F070-10-03", "evidence": ["main.ts:1631"], "basis": "code", "source": "feature page (code reading)"}
-{"from": "F070-11", "rel": "blocked_by", "to": "GAP-F070-11-01", "evidence": ["DesktopSettingsSection.tsx:186, :364-376; no test names it"], "basis": "code", "source": "feature page (code reading)"}
-{"from": "F070-11", "rel": "blocked_by", "to": "GAP-F070-11-02", "evidence": ["use-desktop-deep-links.ts:18-21"], "basis": "code", "source": "feature page (code reading)"}
-{"from": "F070-11", "rel": "blocked_by", "to": "GAP-F070-11-03", "evidence": ["storageService.ts:150-196 vs AGENTS.md section 9 (agent removals); these are user-initiated and confirmed"], "basis": "code", "source": "feature page (code reading)"}
-{"from": "F070-11", "rel": "blocked_by", "to": "GAP-F070-11-04", "evidence": ["storageService.test.ts only checks the session clear is called"], "basis": "code", "source": "feature page (code reading)"}
+{"from": "F070-11", "rel": "blocked_by", "to": "GAP-F070-11-01", "evidence": ["use-desktop-deep-links.ts:18-21"], "basis": "code", "source": "feature page (code reading)"}
+{"from": "F070-11", "rel": "blocked_by", "to": "GAP-F070-11-02", "evidence": ["storageService.ts:150-196 vs AGENTS.md section 9 (agent removals); these are user-initiated and confirmed"], "basis": "code", "source": "feature page (code reading)"}
+{"from": "F070-11", "rel": "blocked_by", "to": "GAP-F070-11-03", "evidence": ["storageService.test.ts only checks the session clear is called"], "basis": "code", "source": "feature page (code reading)"}
 {"from": "F070-12", "rel": "blocked_by", "to": "GAP-F070-12-01", "evidence": ["dispatcher.ts:2862, main.ts:1896, dispatcher.ts:3242"], "basis": "code", "source": "feature page (code reading)"}
 {"from": "F070-12", "rel": "blocked_by", "to": "GAP-F070-12-02", "evidence": ["LocalMcpSettings.tsx:35-36"], "basis": "code", "source": "feature page (code reading)"}
 {"from": "F070-12", "rel": "blocked_by", "to": "GAP-F070-12-03", "evidence": ["front-app reads only in computerUseService.ts and dictation"], "basis": "code", "source": "feature page (code reading)"}
@@ -82945,7 +82951,7 @@
 {"from": "F072-08", "rel": "blocked_by", "to": "GAP-F072-08-02", "evidence": ["apps/cli/src/lib.rs:8633-8637, 6573-6578; apps/cli/src/broken_pipe.rs:7"], "basis": "code", "source": "feature page (code reading)"}
 {"from": "F072-08", "rel": "blocked_by", "to": "GAP-F072-08-03", "evidence": ["apps/cli/src/lib.rs:6160-6167"], "basis": "code", "source": "feature page (code reading)"}
 {"from": "F072-08", "rel": "blocked_by", "to": "GAP-F072-08-04", "evidence": ["apps/cli/src/doctor.rs:49-57"], "basis": "code", "source": "feature page (code reading)"}
-{"from": "F072-08", "rel": "blocked_by", "to": "GAP-F072-08-05", "evidence": ["apps/cli/tests/ has no exit-code test"], "basis": "code", "source": "feature page (code reading)"}
+{"from": "F072-08", "rel": "blocked_by", "to": "GAP-F072-08-05", "evidence": ["apps/cli/tests/typed_as_meant.rs covers code 2 only"], "basis": "code", "source": "feature page (code reading)"}
 {"from": "F072-09", "rel": "blocked_by", "to": "GAP-F072-09-01", "evidence": ["apps/cli/src/tui/icons.rs:33-36 is the only tui read; no other NO_COLOR use under apps/cli/src/tui"], "basis": "code", "source": "feature page (code reading)"}
 {"from": "F072-09", "rel": "blocked_by", "to": "GAP-F072-09-02", "evidence": ["apps/cli/src/lib.rs:5974-5980"], "basis": "code", "source": "feature page (code reading)"}
 {"from": "F072-09", "rel": "blocked_by", "to": "GAP-F072-09-03", "evidence": ["no test found for apps/cli/src/lib.rs:8295"], "basis": "code", "source": "feature page (code reading)"}
@@ -83033,9 +83039,8 @@
 {"from": "F074-07", "rel": "blocked_by", "to": "GAP-F074-07-04", "evidence": ["computerUsePanel.ts:1190-1240, 1585-1650."], "basis": "code", "source": "feature page (code reading)"}
 {"from": "F074-07", "rel": "blocked_by", "to": "GAP-F074-07-05", "evidence": ["No result file found; only unit tests and apps/extension/e2e/smoke.mjs (not opened)."], "basis": "code", "source": "feature page (code reading)"}
 {"from": "F074-08", "rel": "blocked_by", "to": "GAP-F074-08-01", "evidence": ["storeBridgeSecret is called only from tests; error text pairing.ts:411-417 points to a field that does not exist."], "basis": "code", "source": "feature page (code reading)"}
-{"from": "F074-08", "rel": "blocked_by", "to": "GAP-F074-08-02", "evidence": ["BrowserPairingSection.tsx:14-17 says side panel, 'Connect to Desktop'; the extension has 'Pair with Desktop' in Options."], "basis": "code", "source": "feature page (code reading)"}
-{"from": "F074-08", "rel": "blocked_by", "to": "GAP-F074-08-03", "evidence": ["side_panel.ts:15646-15649 logs to console only."], "basis": "code", "source": "feature page (code reading)"}
-{"from": "F074-08", "rel": "blocked_by", "to": "GAP-F074-08-04", "evidence": ["Native host name fixed (background.ts:1389); hostInstaller.ts not read."], "basis": "code", "source": "feature page (code reading)"}
+{"from": "F074-08", "rel": "blocked_by", "to": "GAP-F074-08-02", "evidence": ["side_panel.ts:15646-15649 logs to console only."], "basis": "code", "source": "feature page (code reading)"}
+{"from": "F074-08", "rel": "blocked_by", "to": "GAP-F074-08-03", "evidence": ["Native host name fixed (background.ts:1389); hostInstaller.ts not read."], "basis": "code", "source": "feature page (code reading)"}
 {"from": "F074-09", "rel": "blocked_by", "to": "GAP-F074-09-01", "evidence": ["capabilityDocument.ts:15 (surface=web); capabilities.ts has no Chrome row."], "basis": "code", "source": "feature page (code reading)"}
 {"from": "F074-09", "rel": "blocked_by", "to": "GAP-F074-09-02", "evidence": ["voice.ts:190-200 sets interimResults false and no continuous mode."], "basis": "code", "source": "feature page (code reading)"}
 {"from": "F074-09", "rel": "blocked_by", "to": "GAP-F074-09-03", "evidence": ["spVoiceNotice, spVoiceErrorNetwork."], "basis": "code", "source": "feature page (code reading)"}
@@ -83260,11 +83265,10 @@
 {"from": "F081-07", "rel": "blocked_by", "to": "GAP-F081-07-01", "evidence": ["packages/contracts/types/src/billing-catalog.ts:150,1047-1052 and no plan entry sets it"], "basis": "code", "source": "feature page (code reading)"}
 {"from": "F081-07", "rel": "blocked_by", "to": "GAP-F081-07-02", "evidence": ["apps/web/lib/services/code-trial-expiry.ts is the only match for the code-trial name"], "basis": "code", "source": "feature page (code reading)"}
 {"from": "F081-07", "rel": "blocked_by", "to": "GAP-F081-07-03", "evidence": ["first lines of those files"], "basis": "code", "source": "feature page (code reading)"}
-{"from": "F081-07", "rel": "blocked_by", "to": "GAP-F081-07-04", "evidence": ["apps/web/features/settings/sections/UsageSection.tsx:410-411 vs packages/contracts/types/src/billing-topups.ts WEB_PURCHASED_CREDIT_EXPIRY_RULE"], "basis": "code", "source": "feature page (code reading)"}
-{"from": "F081-07", "rel": "blocked_by", "to": "GAP-F081-07-05", "evidence": ["only CreditTopUp.tsx and status labels found"], "basis": "code", "source": "feature page (code reading)"}
-{"from": "F081-07", "rel": "blocked_by", "to": "GAP-F081-07-06", "evidence": ["apps/mobile/lib/v1FeatureFlags.ts:6"], "basis": "code", "source": "feature page (code reading)"}
-{"from": "F081-07", "rel": "blocked_by", "to": "GAP-F081-07-07", "evidence": ["no matches in apps/cli, apps/extension-vscode, apps/extension beyond status text"], "basis": "code", "source": "feature page (code reading)"}
-{"from": "F081-07", "rel": "blocked_by", "to": "GAP-F081-07-08", "evidence": ["only test sources exist; no result files read"], "basis": "code", "source": "feature page (code reading)"}
+{"from": "F081-07", "rel": "blocked_by", "to": "GAP-F081-07-04", "evidence": ["only CreditTopUp.tsx and status labels found"], "basis": "code", "source": "feature page (code reading)"}
+{"from": "F081-07", "rel": "blocked_by", "to": "GAP-F081-07-05", "evidence": ["apps/mobile/lib/v1FeatureFlags.ts:6"], "basis": "code", "source": "feature page (code reading)"}
+{"from": "F081-07", "rel": "blocked_by", "to": "GAP-F081-07-06", "evidence": ["no matches in apps/cli, apps/extension-vscode, apps/extension beyond status text"], "basis": "code", "source": "feature page (code reading)"}
+{"from": "F081-07", "rel": "blocked_by", "to": "GAP-F081-07-07", "evidence": ["only test sources exist; no result files read"], "basis": "code", "source": "feature page (code reading)"}
 {"from": "F082-01", "rel": "blocked_by", "to": "GAP-F082-01-01", "evidence": ["apps/web/features/settings/sections/UsageSection.tsx:1268-1315 renders no period_start or period_end; dates are in apps/web/features/settings/sections/BillingSection.tsx:822-826."], "basis": "code", "source": "feature page (code reading)"}
 {"from": "F082-01", "rel": "blocked_by", "to": "GAP-F082-01-02", "evidence": ["apps/cli/src/usage_summary.rs:66-93."], "basis": "code", "source": "feature page (code reading)"}
 {"from": "F082-01", "rel": "blocked_by", "to": "GAP-F082-01-03", "evidence": ["doc: docs/product/surface-feature-matrix.md:249; apps/extension/src/side_panel.ts:13399-13408 only stores plan name."], "basis": "code", "source": "feature page (code reading)"}

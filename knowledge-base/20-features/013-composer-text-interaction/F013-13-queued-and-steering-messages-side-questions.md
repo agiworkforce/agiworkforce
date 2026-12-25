@@ -229,7 +229,7 @@ From reading the code. Not a test result.
 
 | What | Stored in | Synced | Kept or deleted |
 |---|---|---|---|
-| Queued message text, attachment files, tools snapshot, target conversation id (web) | Web chat store and, without the files, the chat's draft record in the browser | no | Kept in the browser with the draft of its chat, so it comes back after a reload; attached files do not come back and the row names them ('Attach again: <files>'). Removed when sent, cancelled or at sign-out. A temporary chat keeps nothing. |
+| Queued message text, attachment files, tools snapshot, target conversation id (web) | Web chat store and, without the files, the chat's draft record in the browser | no | Kept in the browser with the draft of its chat, so it comes back after a reload; attached files do not come back and the row names them ('Attach again: <files>'). Removed when sent, cancelled or at sign-out; after a session that came to its own end it waits seven days for the same account and is not sent by itself. A temporary chat keeps nothing. |
 | Queued text (mobile) | component state, mirrored into the per-chat draft store via setDraft (ChatInput.tsx:768-777) | unknown | cleared on chat identity change (ChatInput.tsx:748) |
 | Steer message {id,text,queued_at} | table:cloud_agent_runs column pending_steer | server-held; read by every app that shows the run | set to null when the executor takes it or when withdrawn (cloud-agent-run-service.ts:2869, 2884-2895) |
 | Follow-up behaviour setting | web settings store, synced via appearance settings | yes, through CloudSettingsSync | kept until changed (apps/web/features/settings/lib/appearance-namespace.ts:122) |

@@ -13,6 +13,7 @@ basis: "code inspection"
 second_reader: "not sampled: statements are code readings that nobody has re-checked"
 last_reviewed: "2026-11-24"
 revision: "f51d16e747"
+corrected_on: "2026-12-25"
 ---
 # F072-08 Exit codes and CI automation
 
@@ -104,6 +105,7 @@ From reading the code. Not a test result.
 - A closed output pipe exits 141 (apps/cli/src/broken_pipe.rs:7).
 - `--max-budget-usd` stops the tool loop when spend reaches the cap, checked after the first completion and after each continuation (crates/agiworkforce-agent-core/src/engine.rs:79-87, 282-290).
 - Teammates started by the lead get the remaining budget only (apps/cli/src/agent/chat.rs:1901-1926).
+- A wrong value for a flag ends with exit code 2 and one sentence that names what is allowed, before anything is sent (apps/cli/src/lib.rs; apps/cli/tests/typed_as_meant.rs).
 
 **Incomplete**
 
@@ -262,7 +264,7 @@ What has actually been seen by a person is in the Status table above. This secti
 - **Statuses 130, 141 and `update --check` 1 are outside the stated contract.** Affects: surface:cli scripts. Evidence: apps/cli/src/lib.rs:8633-8637, 6573-6578; apps/cli/src/broken_pipe.rs:7. Work needed: Document them or fold them into the contract.
 - **Untrusted-folder failure has no class (likely 1) though it needs user action like 78.** Affects: surface:cli CI. Evidence: apps/cli/src/lib.rs:6160-6167. Work needed: Return a CliError::Config.
 - **`agi doctor` always exits 0.** Affects: surface:cli CI health checks. Evidence: apps/cli/src/doctor.rs:49-57. Work needed: Optional strict flag.
-- **No binary-level test of exit statuses.** Affects: surface:cli. Evidence: apps/cli/tests/ has no exit-code test. Work needed: Add tests that spawn the binary.
+- **Only wrong use (code 2) has a binary-level test; the other exit statuses have none.** Affects: surface:cli. Evidence: apps/cli/tests/typed_as_meant.rs covers code 2 only. Work needed: Add tests that spawn the binary.
 
 **Depends on**
 

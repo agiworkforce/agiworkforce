@@ -164,7 +164,7 @@ From reading the code. Not a test result.
 **Inferred requirements** (not stated anywhere; reasoned from the code or from competitor parity)
 
 - [inferred] A failed send should return text to the composer, per brief S16.18; the code path for web failed sends was not opened.
-- Drafts are removed on sign-out. On the phone clearUnsentCloudWork does it; a session that ends by itself keeps them for that account for seven days instead (apps/mobile/src/features/auth/services/cloudAccountTeardown.ts; keptUnsentWork.ts).
+- Drafts are removed on sign-out. A session that ends by itself keeps them for that account for seven days instead, on the web and on the phone (apps/web/shared/stores/kept-unsent-work.ts; apps/mobile/src/features/auth/services/cloudAccountTeardown.ts; keptUnsentWork.ts).
 
 **Proposed improvements** (suggestions, not requirements)
 
@@ -210,8 +210,8 @@ From reading the code. Not a test result.
 
 | What | Stored in | Synced | Kept or deleted |
 |---|---|---|---|
-| Web draft text and revision | web_conversations.draft and draft_updated_at; also browser local storage | Yes across devices on web; non-empty drafts are not synced for temporary chats or chats with on-device turns (an empty draft is still sent so a clear reaches the server). | Overwritten by later drafts; an empty draft clears it; every save is rejected when the session or draft owner is no longer current (isCurrentDraft, use-conversation-draft-sync.ts:62-70); further sign-out handling: unknown. |
-| Queued follow-ups on web | The web chat store and, per chat, the draft record in the browser's local storage | No | Kept in the browser with the draft of its chat, so it comes back after a reload; attached files do not come back and the row names them ('Attach again: <files>'). Removed when sent, cancelled or at sign-out. A temporary chat keeps nothing. |
+| Web draft text and revision | web_conversations.draft and draft_updated_at; also browser local storage | Yes across devices on web; non-empty drafts are not synced for temporary chats or chats with on-device turns (an empty draft is still sent so a clear reaches the server). | Overwritten by later drafts; an empty draft clears it; every save is rejected when the session or draft owner is no longer current (isCurrentDraft, use-conversation-draft-sync.ts:62-70). Cleared at sign-out; after a session that came to its own end it waits seven days for the same account (apps/web/shared/stores/kept-unsent-work.ts). |
+| Queued follow-ups on web | The web chat store and, per chat, the draft record in the browser's local storage | No | Kept in the browser with the draft of its chat, so it comes back after a reload; attached files do not come back and the row names them ('Attach again: <files>'). Removed when sent, cancelled or at sign-out; after a session that came to its own end it waits seven days for the same account and is not sent by itself. A temporary chat keeps nothing. |
 | Mobile draft and attachments | on-device key-value store under 'composer-draft:' keys (draftStore.ts:5) | No | Removed when empty and on sign-out. When a session ends by itself they wait seven days for the same account; another account signing in erases them at once (apps/mobile/src/features/auth/services/keptUnsentWork.ts). |
 | Chrome draft | chrome.storage.session | No | Cleared when the browser session ends [inferred from session storage]. |
 | VS Code draft and delivery state | webview state and DOM attributes | No | Per webview state. |

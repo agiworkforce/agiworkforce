@@ -87,7 +87,7 @@ The line **Code** says what the code audit found and whether the code it pointed
 ## S11.11 Alternatives to drag-only operations.
 
 - **Expected:** Every drag operation (drop files, resize, reorder) has a non-drag alternative such as a button, menu or arrow keys.
-- **Code:** done. Evidence moved: apps/web/features/chat/components/artifacts/ArtifactsPanel.tsx:428 (quoted code not found in the file now); apps/web/features/chat/components/Composer/ChatComposerNew.tsx:3651 (quoted code not found in the file now); apps/web/features/chat/components/Composer/ComposerFilesMenu.tsx:298
+- **Code:** done. Evidence moved: apps/web/features/chat/components/artifacts/ArtifactsPanel.tsx:428 (quoted code not found in the file now); apps/web/features/chat/components/Composer/ChatComposerNew.tsx:3651 (quoted code not found in the file now); apps/web/features/chat/components/Composer/library-files.ts:298
 - **Where to find it:** Chat composer > Files menu > Upload from device (non-drag upload); artifacts panel > Resize artifacts panel (arrow keys) (labels found in the code)
 - **Needs:** a file to upload and a signed-in account
 

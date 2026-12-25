@@ -708,7 +708,7 @@ revision: "f51d16e747"
 - Kind: current behaviour differs from required (read in the code; source: feature page (code reading))
 - Features: [F014-07](../../20-features/014-attachment-intake-components/F014-07-attach-from-the-library-a-repository-or-a-folder.md)
 - Detail: Affects: Web, desktop. Work needed: Send the existing asset id instead of the bytes.
-- Evidence: ComposerFilesMenu.tsx:164; WebChatPage.tsx:2684
+- Evidence: library-files.ts:164; WebChatPage.tsx:2684
 
 ## GAP-F014-07-NOTBUILT
 

@@ -113,8 +113,9 @@ From reading the code. Not a test result.
 - `-C/--repo` resolves `~`, canonicalises, requires a directory and runs before config and trust (apps/cli/src/lib.rs:5871-5897, 5968-5972).
 - `--add-dir` registers extra roots, refuses network roots and missing folders (apps/cli/src/lib.rs:6080-6083; apps/cli/src/path_security.rs:52-100).
 - Config order: user file, then project file (narrow-only), then environment, then managed policy (apps/cli/src/config.rs:709-728).
-- A project provider with a non-loopback URL needs consent (apps/cli/src/config.rs:622-690).
+- A project's own file that sets an address or another key for a provider is asked about once per project, provider, address and key, on this computer too when a key would go there; a run without a terminal leaves the entry out (apps/cli/src/config.rs; doc: apps/cli/README.md).
 - A repository config cannot loosen permission mode or change privacy mode (apps/cli/src/config.rs:731-780).
+- A built-in provider can be sent to an address of the person's own ([providers.<name>] base_url): every request with that key goes there, or the run stops before anything is sent and names the form it needs. Ollama and LM Studio accept only this computer, and AGI Cloud has no address to set (apps/cli/src/models/endpoint.rs; doc: apps/cli/README.md).
 
 **Incomplete**
 
@@ -240,6 +241,7 @@ What has actually been seen by a person is in the Status table above. This secti
 - `apps/cli/src/secure_store.rs`: Owner-only file written whole; non-default roots own their keychain service (tests at 130-148).
 - `apps/cli/src/lib.rs`: Logout flags parse; --repo parses and resolves canonically (tests at 9943-9973, 10006-10040).
 - `apps/cli/src/claude_parity.rs`: add-dir registers a directory (test at 3305).
+- `apps/cli/tests/provider_addresses.rs`: Every built-in provider goes to the address set for it and nowhere else; an address that cannot be followed stops the run; a project cannot take a key.
 
 **Test scenarios**
 

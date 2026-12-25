@@ -1080,6 +1080,19 @@
    ]
   },
   {
+   "feature": "F060-01",
+   "name": "Start a task from a goal",
+   "app": "chrome",
+   "ledger_says": "missing",
+   "page_says": "partial",
+   "quote": "Chrome sends the goal only: no constraints, deliverable or excluded tools",
+   "items": [
+    "S60.01",
+    "S60.03",
+    "S60.04"
+   ]
+  },
+  {
    "feature": "F060-09",
    "name": "Save a task as a routine or a skill",
    "app": "mobile",
@@ -11771,7 +11784,7 @@
    "name": "Usage dashboard and limit UI",
    "app": "",
    "ledger_says": "",
-   "page_says": "Upgrade-waitlist gate: first-time buyers without a beta redemption row are refused for upgrades. The brief says this blocks buyers on CLI, VS Code and Chrome. I did not confirm the gate on the top-up path. Top-up checks only the plan and payment source.",
+   "page_says": "Upgrade-waitlist gate: first-time buyers without a beta redemption row are refused for upgrades. The brief says this blocks buyers on CLI, VS Code and Chrome. The top-up path asks the same gate when credits are bought without a plan; on a paid plan it does not.",
    "quote": "apps/web/lib/server/billing-waitlist-access.ts:42-52; apps/web/app/api/billing/top-up/route.ts:160-163",
    "items": []
   },

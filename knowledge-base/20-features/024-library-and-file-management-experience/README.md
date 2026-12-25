@@ -111,7 +111,7 @@ From reading only; not confirmed in the running app. Each line is also in the ga
 - Storage backend and the delete of stored bytes (deleteStoredMedia) were not opened.
 - persistGeneratedFileBytes (the save path for artifacts and generated files) was only partly read, through classifyGeneratedFile at apps/web/lib/server/generated-file-persist.ts:186.
 - The file viewer and file serving (/api/files/{id}), the image preview, and the text preview were not opened.
-- The brief's pointers for Recent files (ChatComposerNew.tsx:5312, ComposerFilesMenu.tsx:80) were not opened, so I cannot confirm what the composer's recent-files menu does.
+- The brief's pointers for Recent files (ChatComposerNew.tsx:5312, library-files.ts:80) were not opened, so I cannot confirm what the composer's recent-files menu does.
 - Mobile local artifact store and the mergeMobileArtifactsForGallery function were not opened.
 - Plan rules behind resolveFileStorageAllowance, resolveEntitledPlanTier and readDownloadUsage were not opened, so the actual limits per plan are unknown.
 - Whether processing status (S24.36) exists in the web or desktop shared viewer was not confirmed; no status field was found in the list item.

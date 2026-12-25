@@ -251,12 +251,12 @@ this document.
 
 ### Multi-step tasks
 
-- **web**: present. `apps/web/app/tasks/page.tsx`, reached by `apps/web/app/layout.tsx` (route). Ledger: 34 mapped (27 done, 2 partial, 5 missing). Verified: no record.
-- **desktop**: present. `apps/desktop/src/features/tasks/DesktopTasks.tsx`, reached by `apps/desktop/src/features/v3/DesktopShellV3.tsx` (import). Ledger: 34 mapped (28 done, 2 partial, 4 missing). Verified: no record.
-- **mobile**: present. `apps/mobile/app/(app)/tasks.tsx`, reached by `apps/mobile/app/(app)/_layout.tsx` (route). Ledger: 34 mapped (19 done, 12 missing, 3 n/a). Verified: partial on 2026-12-13 at 30fb0e42ba.
-- **cli**: present. `apps/cli/src/agents.rs`, reached by `apps/cli/src/lib.rs` (module). Ledger: 34 mapped (23 done, 11 missing). Verified: no record.
-- **vscode**: present. `apps/extension-vscode/src/features/cloud-tasks/cloudTasksTree.ts`, reached by `apps/extension-vscode/src/features/cloud-tasks/index.ts` (import). Ledger: 34 mapped (21 done, 13 missing). Verified: no record.
-- **chrome**: present. `apps/extension/src/features/background/scheduled-task-runs.ts`, reached by `apps/extension/src/background.ts` (import). Ledger: 34 mapped (3 done, 2 partial, 18 missing, 11 unverified). Verified: no record.
+- **web**: present. `apps/web/app/tasks/page.tsx`, reached by `apps/web/app/layout.tsx` (route). Ledger: 34 mapped (26 done, 2 partial, 5 missing, 1 n/a). Verified: no record.
+- **desktop**: present. `apps/desktop/src/features/tasks/DesktopTasks.tsx`, reached by `apps/desktop/src/features/v3/DesktopShellV3.tsx` (import). Ledger: 34 mapped (27 done, 2 partial, 4 missing, 1 n/a). Verified: no record.
+- **mobile**: present. `apps/mobile/app/(app)/tasks.tsx`, reached by `apps/mobile/app/(app)/_layout.tsx` (route). Ledger: 34 mapped (18 done, 12 missing, 4 n/a). Verified: partial on 2026-12-13 at 30fb0e42ba.
+- **cli**: present. `apps/cli/src/agents.rs`, reached by `apps/cli/src/lib.rs` (module). Ledger: 34 mapped (22 done, 11 missing, 1 n/a). Verified: no record.
+- **vscode**: present. `apps/extension-vscode/src/features/cloud-tasks/cloudTasksTree.ts`, reached by `apps/extension-vscode/src/features/cloud-tasks/index.ts` (import). Ledger: 34 mapped (20 done, 13 missing, 1 n/a). Verified: no record.
+- **chrome**: present. `apps/extension/src/features/background/scheduled-task-runs.ts`, reached by `apps/extension/src/background.ts` (import). Ledger: 34 mapped (3 done, 1 partial, 18 missing, 1 n/a, 11 unverified). Verified: no record.
 - **api**: present. `apps/web/app/api/llm/v1/chat/completions/runs/route.ts`, reached by `apps/web/app/layout.tsx` (route). Ledger: 34 mapped (34 n/a). Verified: no record.
 
 ### Settings

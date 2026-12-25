@@ -13,9 +13,9 @@ revision: "f51d16e747"
 
 ## S60.01
 
-**Work-task composer.** The user can open a dedicated entry to describe and start an agentic work task (not a plain chat turn) and it starts a real agent run.
+**Work-task composer.** Retired on 2026-12-24 (D-2026-12-24-01): there is no separate entry for a task. A task starts from the one message box (S12.15).
 
-- Status in the code (capability ledger, audit of 2026-09-26 and later updates): Web done, Desktop done, Mobile done, CLI done, VS Code done, Chrome partial
+- Status in the code (capability ledger, audit of 2026-09-26 and later updates):
 - Feature: [F060-01 Start a task from a goal](../../20-features/060-agentic-work-product/F060-01-start-a-task-from-a-goal.md)
 - Competitor trace: CAP-agent-actions-01
 

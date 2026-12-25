@@ -70,7 +70,7 @@
  "S24.08": {
   "labels": [],
   "needs": "none",
-  "note": "Searched the composer files menu (apps/web/features/chat/components/Composer/ComposerFilesMenu.tsx) and the Library view for a recent-files view. Found only fetchRecentLibraryFiles, with no visible label or section for recent files.",
+  "note": "Searched the composer files menu (apps/web/features/chat/components/Composer/library-files.ts) and the Library view for a recent-files view. Found only fetchRecentLibraryFiles, with no visible label or section for recent files.",
   "reachable": "unsure",
   "where": ""
  },

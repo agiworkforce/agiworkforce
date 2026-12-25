@@ -6,18 +6,6 @@ resolved, mark its cells `done` with evidence in `audit/ledger/ecosystem-capabil
 `pnpm audit:worklist`. The item then leaves this file, and the file is deleted when
 nothing is left.
 
-## S60.01: Work-task composer.
-
-- Done when: The user can open a dedicated entry to describe and start an agentic work task (not a plain chat turn) and it starts a real agent run.
-- Wave: 3
-- Already works on: web, desktop, mobile, cli, vscode
-
-| Surface | Status | What is left | Gap |
-| --- | --- | --- | --- |
-| chrome | partial | work mode is a toggle in the chat model menu, not a dedicated work-task composer | work mode is a toggle in the chat model menu, not a dedicated work-task composer |
-
-Code: `apps/extension/src/side_panel.ts:12679-12690`, `apps/extension/src/side_panel.ts:10591-10591`
-
 ## S60.02: Task title.
 
 - Done when: Each work task shows a readable title in the task list, and the user can set or change it.

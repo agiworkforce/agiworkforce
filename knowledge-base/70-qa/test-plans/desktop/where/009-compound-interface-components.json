@@ -6,7 +6,7 @@
     "text": "Files"
    },
    {
-    "file": "apps/web/features/chat/components/Composer/ComposerFilesMenu.tsx",
+    "file": "apps/web/features/chat/components/Composer/library-files.ts",
     "text": "Search library files"
    },
    {

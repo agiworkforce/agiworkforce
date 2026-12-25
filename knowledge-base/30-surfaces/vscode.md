@@ -291,7 +291,7 @@ Defects live in `audit/registers/known-flaws.md`; this table points to them and 
 | Right-to-left locales render left to right (VSCODE-WEBVIEW-RTL-DIR-01); new translations are unreviewed drafts (VSCODE-L10N-UNREVIEWED-DRAFTS-01); on-screen ja and ar were not captured (language packs not installed). | [code] |
 | Local mode, Windows, Linux, remote, WSL and Dev Containers were not run. | no run |
 | Not driven: hunk-level accept and reject in the diff editor, Bypass mode cards, recovery after a reload mid-turn, expiry or account switch mid-turn, a real cloud handoff, remote MCP with OAuth, `@agi` in VS Code's Chat view (needs a GitHub Copilot sign-in), screen-reader announcements. | [executed] limits of the 2026-12-13 runs |
-| Other open VS Code rows, such as VSCODE-WINDOWS-CLI-INSTALL-INSTRUCTIONS-01, VSCODE-SELECT-MODEL-ROUTE-LOCK-01, VSCODE-BYOK-PILL-WITHOUT-KEY-01, VSCODE-FREE-SEND-ON-LOCKED-AUTO-01 and VSCODE-NO-ERROR-REPORTING-01. | Register section "VS Code extension" |
+| Other open VS Code rows, such as VSCODE-WINDOWS-CLI-INSTALL-INSTRUCTIONS-01, VSCODE-SELECT-MODEL-ROUTE-LOCK-01, VSCODE-BYOK-PILL-WITHOUT-KEY-01, and VSCODE-FREE-SEND-ON-LOCKED-AUTO-01. | Register section "VS Code extension" |
 | The sidebar's plan refusal does not name the unlocking plan (named inside `VSCODE-FREE-SEND-ON-LOCKED-AUTO-01`; no row of its own). | [executed] 2026-12-04 |
 | On a paid plan, a model above the plan that the user's own key could run stays locked behind the upgrade; the picker has no per-row trust label to offer it truthfully. | [code] `isModelReachableForTier` |
 | Web search in the CLI and VS Code needs the user's own search key. | [requirement] `audit/overview.md` (2026-09-27) |

@@ -208,7 +208,6 @@ CLI: runs tools on the machine with a sandbox mode of read-only, contained (defa
 Open audit rows (document-based, not re-verified here; code wins if they disagree) in audit/registers/known-flaws.md:
 - WEB-E2B-UNSCOPED-COMPUTE-01 (High): a completion with no conversation id can run code with no sandbox quota check or billing.
 - WEB-CODE-WILDCARD-EGRESS-APEX-ONLY-01 (High): a `*.example.com` extra host resolves only the apex, so private subdomains could be allowed.
-- WEB-CODE-RUN-LEASE-SHORTER-THAN-TURN-01 (High): a Code turn may run 740 s while the session lease expires at 420 s.
 - WEB-TRIGGER-WORKSPACE-POLICY-BYPASS-01 (Medium): workspace Event triggers switch gates only creation; existing triggers keep firing.
 - WEB-DEPARTED-MEMBER-SCHEDULES-01 (Medium): removed members' schedules stay enabled and never run silently.
 - SCHEDULE-POLICY-REFUSAL-AS-SUCCESS-01 (Medium): source fixed, runtime acceptance open.
@@ -261,7 +260,7 @@ To run it for real (the owner's call, nothing here did): build the compiled web 
 | Chrome browser actions call our cloud model (never a local one), require a model with tools, vision and streaming, and have four permission modes: ask, auto (default), full, yolo; payment, purchase, publish, upload, sensitive-site and similar actions always ask. | read in the code | `apps/extension/src/features/computer-use/cloudAgentClient.ts:60-100`; `apps/extension/src/features/computer-use/askBeforeActing.ts:3-45`; `apps/extension/src/features/computer-use/approvalPolicy.ts:3-22`; `apps/extension/src/features/computer-use/crucialActions.ts:11-31` |
 | Desktop computer use works only on macOS through a signed input helper, needs the computer.use grant, and stops on a stop shortcut or any user mouse or keyboard input. | read in the code | `apps/desktop/electron/runtime/computerUseService.ts:226-231`; `apps/desktop/electron/runtime/computerUseSession.ts:96-100`; `apps/desktop/electron/runtime/computerUseSession.ts:255` |
 | Artifacts render in a separate-origin sandbox page whose CSP blocks all network connections; published artifacts live in published_artifacts under an unguessable URL. | read in the code | `infrastructure/sandbox/index.html:1-40`; `apps/web/lib/services/published-artifact-service.ts:1-40`; `apps/web/db/neon/0095_published_artifacts.sql:47` |
-| Three High audit rows are open for this area: unscoped sandbox compute with no quota check, wildcard egress resolving the apex only, and a Code lease shorter than the turn. | stated requirement | `audit/registers/known-flaws.md (WEB-E2B-UNSCOPED-COMPUTE-01, WEB-CODE-WILDCARD-EGRESS-APEX-ONLY-01, WEB-CODE-RUN-LEASE-SHORTER-THAN-TURN-01)` |
+| Two High audit rows are open for this area: unscoped sandbox compute with no quota check, and wildcard egress resolving the apex only. | stated requirement | `audit/registers/known-flaws.md (WEB-E2B-UNSCOPED-COMPUTE-01, WEB-CODE-WILDCARD-EGRESS-APEX-ONLY-01)` |
 | No document read records a real run of any ability on this page; implementation status is code-read only. | unknown | `docs/product/surface-feature-matrix.md:1-30 states a Present cell was located, not exercised` |
 
 ## Open questions

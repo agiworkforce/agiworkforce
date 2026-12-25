@@ -72,7 +72,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 **Before you start**
 
 - Chrome: the person is signed in to AGI (Managed Cloud); in-page and side panel prompts refuse with 'Sign in to use AGI Managed Cloud.' when signed out (apps/extension/src/background.ts:9135-9137). The site must be readable under the extension's site rules (apps/extension/src/side_panel.ts:6486-6510).
-- Desktop, CLI and VS Code: Chrome with the AGI extension paired to Desktop. If not paired the dialog says 'No browser is paired yet. Open Settings, Capabilities to pair the Extension with this Mac.' (BrowserToolsDialog.tsx:33-34). Pairing is done from the extension side panel with 'Connect to Desktop' and a code Desktop shows (apps/web/features/desktop-host/components/BrowserPairingSection.tsx:14-18).
+- Desktop, CLI and VS Code: Chrome with the AGI extension paired to Desktop. If not paired the dialog says 'No browser is paired yet. Open Settings, Capabilities to pair the Extension with this Mac.' (BrowserToolsDialog.tsx:33-34). Pairing is done from the menu of the extension's side panel, 'Desktop connection', then 'Pair with Desktop', with a code Desktop shows (apps/web/features/desktop-host/components/BrowserPairingSection.tsx:14-18).
 - CLI and VS Code also need the Desktop shell running; otherwise the browser tools are not offered (apps/cli/src/browser_bridge.rs:1-3, 67; apps/cli/src/platform/runtime/tool_catalog.rs:1343-1349).
 - Mobile: a link or text shared from another app.
 

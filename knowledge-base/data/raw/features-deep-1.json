@@ -11962,7 +11962,7 @@
             "id": "F003-11",
             "aliases": [
               "Browser pairing",
-              "Connect to Desktop",
+              "Desktop connection > Pair with Desktop",
               "Chrome pairing",
               "Remote Control",
               "Pair a phone",
@@ -11982,7 +11982,7 @@
                 "Stale links: pairings expire and can be removed."
               ],
               "use_cases": [
-                "A user opens the extension side panel, chooses Connect to Desktop, reads the code from Desktop and types it; Chrome can then be used from chat.",
+                "A user opens the menu of the extension's side panel, chooses Desktop connection, then Pair with Desktop, reads the code from Desktop and types it; Chrome can then be used from chat.",
                 "A user opens Desktop > Remote Control, presses 'Pair a phone', scans the QR with the phone and allows it in the dialog.",
                 "A VS Code user runs 'Code: Remote Control' and scans the panel's QR.",
                 "A user unpairs Chrome from Desktop > Chrome."
@@ -11991,7 +11991,7 @@
             "user_experience": {
               "where_to_find_it": [
                 "Desktop: Settings pane 'Chrome' (apps/web/features/desktop-host/components/BrowserPairingSection.tsx:14,114) and pane 'Remote Control' (RemoteControlSection.tsx:37).",
-                "Chrome extension: side panel 'Connect to Desktop' (as named in the Desktop text, BrowserPairingSection.tsx:17-18).",
+                "Chrome extension: side panel menu, 'Desktop connection', then 'Pair with Desktop'. Desktop names the same words, which come from one list and are held by a test (BROWSER_PAIRING_LABELS in packages/contracts/types/src/browser-bridge.ts; apps/web/features/desktop-host/components/BrowserPairingSection.tsx).",
                 "Mobile: Remote/companion screens, currently unavailable (apps/mobile/app/(app)/settings/remote-control.tsx:131).",
                 "VS Code: command 'Code: Remote Control' (package.json:272-274) opening a panel with a QR."
               ],
@@ -12005,7 +12005,7 @@
                 "Native confirm dialog before a phone connects: 'Pairing code ...' with a warning to allow only the phone you just used (remoteControlService.ts:196-210)."
               ],
               "journey": [
-                "Chrome: install the extension; in its side panel choose Connect to Desktop; Desktop opens a native dialog with an 8-character code; type it in Chrome within two minutes (three tries).",
+                "Chrome: install the extension; in the menu of its side panel choose Desktop connection, then Pair with Desktop; Desktop opens a native dialog with an 8-character code; type it in Chrome within two minutes (three tries).",
                 "Desktop shows 'Paired and answering' and a fingerprint; the browser host is registered so Chrome can reach the app.",
                 "Phone: on Desktop open Remote Control and press 'Pair a phone'; on the phone open the pairing scan screen and scan the QR; Desktop asks you to allow that phone; confirm.",
                 "To undo: Desktop > Chrome > 'Unpair', or Desktop > Remote Control > 'Disconnect phone'; to pair a different phone stop Remote Control and pair again."
@@ -12045,7 +12045,7 @@
               "not_available": [
                 "Web: no pairing screen (not applicable).",
                 "CLI: not applicable (brief).",
-                "Pairing from Chrome when Desktop is not installed: unavailable; the Chrome pane says to install the extension and start from its side panel."
+                "Pairing from Chrome when Desktop is not installed: unavailable; the Chrome pane says to install the extension and start from the menu of its side panel."
               ]
             },
             "required_behaviour": {
@@ -12415,7 +12415,7 @@
                   "name": "Chrome pair and unpair",
                   "steps": [
                     "Start Desktop, open Settings > Chrome.",
-                    "In the extension choose Connect to Desktop.",
+                    "In the menu of the extension's side panel choose Desktop connection, then Pair with Desktop.",
                     "Read the code in the Desktop dialog, type it.",
                     "Press Unpair on Desktop."
                   ],
@@ -12578,9 +12578,9 @@
               "Where the relay stores pairings and their retention.",
               "Whether a plan rule applies to Chrome-to-Desktop pairing (none found).",
               "Which plans include Remote Control (read from the billing catalog, not opened).",
-              "Exact Chrome label 'Connect to Desktop' in the extension locale file (only the Desktop text names it).",
               "Whether a live phone pairing has ever been run end to end."
-            ]
+            ],
+            "corrected_on": "2026-12-25"
           },
           {
             "id": "F003-12",
@@ -17073,7 +17073,8 @@
                 "Mobile: drawer item labelled 'AGI Code' (MOBILE_CODE_SCREEN_LABEL) opening /(app)/cloud-code (apps/mobile/src/features/drawer/components/DrawerContent.tsx:125) (packages/contracts/types/src/pairing.ts:30).",
                 "CLI: agi code with actions start, handoff, list, show, open, approvals, approve, reject (apps/cli/src/lib.rs:1163).",
                 "VS Code: cloud sessions tree and the command agi-workforce.openCloudCodeSession (apps/extension-vscode/src/features/cloud-tasks/cloudCodeSessions.ts:32).",
-                "Chrome: not available (no code reference found under apps/extension/src)."
+                "Chrome: not available (no code reference found under apps/extension/src).",
+                "Desktop: the Code tab can open AGI Code, our own app built from the T3 Code source, once the person turns 'AGI Code' on in Settings > General and confirms a native dialog. It is off by default, and an app that does not carry the program does not show the setting. 'Earlier sessions' leads to the Code screens described here (apps/web/features/code/CodeTab.tsx; docs/architecture/desktop.md, AGI Code view)."
               ],
               "prerequisites": [
                 "Signed-in account.",
@@ -17116,12 +17117,15 @@
                 "Active-session cap per plan enforced under an advisory lock (apps/web/lib/services/cloud-code-session-service.ts:1256).",
                 "Mobile list, new-session sheet, transcript, approvals, changes sheet, polling (apps/mobile/src/features/cloud-code/CloudCodeSessionScreen.tsx).",
                 "CLI start, handoff, list, show, open, approvals, approve, reject (apps/cli/src/lib.rs:1163).",
-                "VS Code session list and approval decision through the same contract client (apps/extension-vscode/src/features/cloud-tasks/cloudCodeSessions.ts:256)."
+                "VS Code session list and approval decision through the same contract client (apps/extension-vscode/src/features/cloud-tasks/cloudCodeSessions.ts:256).",
+                "AGI Code in Desktop runs in a view of its own that reaches only its own server on this computer, without camera, microphone or downloads. The page never receives its address, a token, a thread title or a path. The folders allowed in Desktop do not count there: its agent asks for each again (apps/desktop/electron/agiCode; packages/contracts/local-runtime/src/agi-code.ts).",
+                "In AGI Code, work that starts without a person asks first: a scheduled task runs in asking mode unless a person confirmed a wider permission for that task, and an agent's edit of the task ends the confirmation (D-2026-12-24-02; the rule is in AGI Code's own repository, FORK.md)."
               ],
               "incomplete": [
                 "CLI has no action to send a follow-up instruction to an existing session; only start and handoff create work (apps/cli/src/lib.rs:1163). Steering from the terminal beyond approvals is therefore unknown or absent.",
                 "VS Code surface for steering a running session was not fully read; only list, handoff and approvals were seen. Unknown.",
-                "Brief cites NewCloudCodeSessionSheet.tsx under features/cloud-code, but the file lives in cloud-code/components (apps/mobile/src/features/cloud-code/components/NewCloudCodeSessionSheet.tsx); brief line numbers for cloud-code-api.ts are stale because the file is now 70 lines."
+                "Brief cites NewCloudCodeSessionSheet.tsx under features/cloud-code, but the file lives in cloud-code/components (apps/mobile/src/features/cloud-code/components/NewCloudCodeSessionSheet.tsx); brief line numbers for cloud-code-api.ts are stale because the file is now 70 lines.",
+                "No installed Desktop app carries AGI Code yet: packaging, signing and the runs on macOS and Windows are open (docs/architecture/desktop.md, Not done)."
               ],
               "disconnected_or_disabled": [
                 "Managed Code is refused with 'Managed Code is not enabled for this deployment' when the sandbox provider is not ready, and with 'Managed compute is temporarily unavailable...' when the kill switch is off (apps/web/lib/services/cloud-code-session-open.ts:42).",
@@ -17473,6 +17477,10 @@
                 {
                   "path": "apps/cli/src/cloud/code_sessions.rs",
                   "covers": "Inline Rust tests at lines 321 and 331 (content not read)."
+                },
+                {
+                  "path": "apps/web/features/code/components/AgiCodeSurface.test.tsx",
+                  "covers": "The Code tab's screen while AGI Code starts, fails, is open elsewhere or has no room; steps aside for dialogs; opens a thread from the address."
                 }
               ],
               "scenarios": [
@@ -17655,7 +17663,8 @@
               "Which sandbox and model providers back managed turns (provider folders not inspected).",
               "Whether local code sessions on desktop need sign-in.",
               "Whether the sidebar entry for Code is visible to plans without Code."
-            ]
+            ],
+            "corrected_on": "2026-12-25"
           },
           {
             "id": "F004-08",
@@ -20412,7 +20421,7 @@
                 "Server builds the catalogue from the model registry, the managed route list, route health, plan, event promotion and free promotion, and returns it at GET /api/models/catalogue (apps/web/lib/server/model-catalogue.ts buildCatalogueEntries; apps/web/app/api/models/catalogue/route.ts).",
                 "A model with no configured executable route is dropped; a model whose routes are all degraded is returned with temporarilyUnavailable; an announced model is a non-selectable 'Coming soon' row (model-catalogue.ts toCatalogueEntry).",
                 "The wire entry removes route, provider and provider label so the client never sees suppliers (route.ts toWireEntry).",
-                "Free web usage shows only an Upgrade prompt and no meters (UsageSection.tsx:1224,1279-1328,1441-1451); test holds it (apps/web/features/settings/sections/__tests__/UsageSection.test.tsx:249).",
+                "Free web usage shows only an Upgrade prompt and no meters, plus the credit balance when the account holds bought credits (apps/web/features/settings/sections/UsageSection.tsx); test holds it (apps/web/features/settings/sections/__tests__/UsageSection.test.tsx).",
                 "Overage switch updates at once, is blocked while saving, and rolls back on failure (BillingSection.tsx:301-325).",
                 "Top-up result toast after checkout return (SettingsModalRedirect.tsx; test SettingsModalRedirect.test.tsx:61,74).",
                 "Default model row saves through the preference client and toasts on failure (GeneralSection.tsx:401-406).",
@@ -21023,7 +21032,8 @@
               "Whether mobile and web model lists agree.",
               "Retention of usage ledger rows.",
               "Live billing behaviour (no record of a run)."
-            ]
+            ],
+            "corrected_on": "2026-12-25"
           },
           {
             "id": "F004-14",
@@ -26087,7 +26097,7 @@
                 "Palette is lazy loaded and only created after the first press (CommandPaletteProvider.tsx:7-10, 31-32).",
                 "Palette offers navigation, theme, upgrade, model switch and chat search (CommandPalette.tsx imports at lines 3-62).",
                 "Shortcuts dialog is opened from the Account menu and rendered by the shell (AccountMenuItems.tsx:88-93; WebAppShell.tsx:620-624).",
-                "CLI popup filters slash commands with fuzzy match, Tab fills the composer (command_popup.rs:1-10).",
+                "CLI popup filters slash commands with fuzzy match; Tab fills the composer; Return runs a typed command name or alias exactly, else the row the person moved to or the only match. A row is marked only when Return would run it (apps/cli/src/tui/widgets/command_popup.rs; doc: docs/standards/cli-command-surface.md).",
                 "Chrome palette with ranked matching and Cmd/Ctrl+K (apps/extension/src/features/side-panel/commandPalette.ts:104-110; side_panel.ts:13634-13642)."
               ],
               "incomplete": [
@@ -26478,7 +26488,8 @@
               "Whether shortcut bindings sync across devices.",
               "Exact CLI keybinding for OpenPalette (default not read).",
               "VS Code command palette entries were not opened beyond the help menu."
-            ]
+            ],
+            "corrected_on": "2026-12-25"
           },
           {
             "id": "F005-09",
@@ -34965,7 +34976,7 @@
                 "Dockable panels on web and desktop: the brief says missing (doc: knowledge-base/data/area-briefs/007-layout-systems.md); the layout is a fixed rail plus grid."
               ],
               "disconnected_or_disabled": [
-                "Local sessions have their own panel (LocalSessionPanel) with its own side tools; whether local sessions can be split panes was not established."
+                "Local sessions have their own panel (LocalSessionPanel) with its own side tools; View > Show Changes and Show Files of the desktop app open and close its Changes and Files (apps/web/features/code/use-show-pane.ts). Whether local sessions can be split panes was not established."
               ],
               "not_available": [
                 "Mobile and Chrome have no code workspace layout (brief: not listed).",
@@ -35371,7 +35382,8 @@
               "Access rules for cloud code sessions and their plan limits.",
               "Whether the CLI TUI has any other side-by-side layout.",
               "Whether the desktop Electron app adds anything on top of the hosted Code page."
-            ]
+            ],
+            "corrected_on": "2026-12-25"
           },
           {
             "id": "F007-04",
@@ -45040,7 +45052,7 @@
               ],
               "screens_and_controls": [
                 "Web model menu: short list with Auto row, recommended rows, a catalogue disclosure with 'Search models' field, 'Back to the short list', capability chips ('Filter by capability'), Favourites and Recent rails, 'Try again' on a failed catalogue (apps/web/features/chat/components/Composer/ModelCatalogue.tsx:27-45). Typing a letter in the short list opens the catalogue on that query (ComposerFooter.tsx:971-992). Short-list search shows 'Matching <query>' and 'No models match' (ComposerFooter.tsx:1601-1611).",
-                "Web 'Add from library': six recent files, rows labelled 'Attach <file name>', and a 'Browse all' link to /library; no search field. The @ menu searches the library by name (ComposerPlusMenu.tsx:979-1065; ComposerFilesMenu.tsx:24-39).",
+                "Web 'Add from library': six recent files, rows labelled 'Attach <file name>', and a 'Browse all' link to /library; no search field. The @ menu searches the library by name (ComposerPlusMenu.tsx:979-1065; library-files.ts:24-39).",
                 "Mobile sheet: 'Search models…' field with 'Clear search', filter chips, effort slider (cloud reasoning models), favourites, close button 'Close model picker' (ModelPickerSheet.tsx:806-819, :735).",
                 "CLI overlay: search line 'type to filter by name or provider...', sections Local, Your key, Managed; Up/Down move, Tab jumps provider, Left/Right change effort, Enter selects, Esc closes (apps/cli/src/tui/widgets/model_picker.rs:693-830).",
                 "VS Code quick pick: grouped rows, locked rows listed under what unlocks them (modelConstants.ts:130-230)."
@@ -45053,7 +45065,7 @@
               ],
               "feedback_and_outputs": [
                 "Locked rows show a plan label such as '<plan> and above', a 'Coming soon' or 'Beta' label for unavailable models (ComposerFooter.tsx:214, :1215-1226).",
-                "'Add from library' shows a spinner 'Loading files', 'No files in your library yet.', 'The library could not be loaded.', and 'That file could not be added. Try again.' (ComposerFilesMenu.tsx:24-31).",
+                "'Add from library' shows a spinner 'Loading files', 'No files in your library yet.', 'The library could not be loaded.', and 'That file could not be added. Try again.' (library-files.ts:24-31).",
                 "A failed model save shows the toast 'Could not save the model for this conversation. The previous model remains active.' (ComposerFooter.tsx:1157)."
               ],
               "settings": [
@@ -45066,7 +45078,7 @@
               "working": [
                 "Web and Desktop model menu with filtering, plan locking, upgrade click-through and compatibility notice on switch (apps/web/features/chat/components/Composer/ComposerFooter.tsx:671, :1171-1190, :1260-1269).",
                 "Web unknown-plan rule: lock decisions use knownTier, which is null until billing policy is ready or the visitor is signed out, and modelLock treats a null tier as selectable (ComposerFooter.tsx:1042; apps/web/features/chat/lib/model-plan-admission.ts:25).",
-                "Web library list: 200 ms debounce, abort of the earlier request, error copy, attach failure kept visible (ComposerFilesMenu.tsx:36,165-208; ComposerPlusMenu.tsx:984-1000).",
+                "Web library list: 200 ms debounce, abort of the earlier request, error copy, attach failure kept visible (library-files.ts:36,165-208; ComposerPlusMenu.tsx:984-1000).",
                 "Mobile sheet search over name, provider, provider label, runtime label and id; download confirmation for models not on the device; selecting with an effort sets the effort (ModelPickerSheet.tsx:376-391, :516-546).",
                 "CLI overlay with fuzzy filter by id, provider label and display name, grouped by Local, Your key, Managed (model_picker.rs:109-195).",
                 "VS Code quick pick that files unreachable models under what would unlock them (modelConstants.ts:182-230; test apps/extension-vscode/src/__tests__/modelPickerTierGate.test.ts:82).",
@@ -45130,13 +45142,13 @@
               {
                 "kind": "service",
                 "name": "library file helpers",
-                "path": "apps/web/features/chat/components/Composer/ComposerFilesMenu.tsx",
+                "path": "apps/web/features/chat/components/Composer/library-files.ts",
                 "role": "Reads recent library files, wraps one as a File, and holds the texts; it renders nothing."
               },
               {
                 "kind": "hook",
                 "name": "useLibraryFiles",
-                "path": "apps/web/features/chat/components/Composer/ComposerFilesMenu.tsx",
+                "path": "apps/web/features/chat/components/Composer/library-files.ts",
                 "role": "Debounces the query 200 ms, aborts stale requests, exposes items, loading, error."
               },
               {
@@ -45268,12 +45280,12 @@
                 {
                   "what_happens": "Web library: after 200 ms of no typing the browser asks GET /api/library?q=...&limit=6&sort=...; an earlier unfinished request is aborted.",
                   "runs_on": "our servers",
-                  "evidence": "ComposerFilesMenu.tsx:82-90, :202-226; apps/web/app/api/library/route.ts:149-190"
+                  "evidence": "library-files.ts:82-90, :202-226; apps/web/app/api/library/route.ts:149-190"
                 },
                 {
                   "what_happens": "Web library: clicking a row downloads the file from its uri and wraps it as a File; the composer handles it like a dropped file.",
                   "runs_on": "our servers",
-                  "evidence": "ComposerFilesMenu.tsx:140-152; ChatComposerNew.tsx:7101"
+                  "evidence": "library-files.ts:140-152; ChatComposerNew.tsx:7101"
                 },
                 {
                   "what_happens": "Mobile: search filters the model list on the device; a locked model opens the plan or invite screen; a model not on the device asks for confirmation, downloads, then selects.",
@@ -45313,7 +45325,7 @@
                   "what": "Typed query and attach error",
                   "where_stored": "Component state only",
                   "synced": "no",
-                  "retained_or_deleted": "Cleared when the menu closes (ComposerFilesMenu.tsx:253-255; ComposerFooter.tsx:926-931)"
+                  "retained_or_deleted": "Cleared when the menu closes (library-files.ts:253-255; ComposerFooter.tsx:926-931)"
                 },
                 {
                   "what": "Attached library file",
@@ -45328,7 +45340,7 @@
               "account": "Web model picker opens for signed-out visitors too: a signed-out visitor is treated as Free (ComposerFooter.tsx:1038-1042). The library list needs a signed-in account because /api/library resolves a user-scoped database (apps/web/app/api/library/route.ts:151).",
               "permissions": "/api/library only returns the caller's own files (route.ts:151, :166).",
               "subscription": "Model locks come from the plan tier (modelLock, isModelAllowedForTier). The AGI Subscription decides eligible models; the picker shows a plan label and sends upgrade clicks to the host onUpgradeRequest. Mobile checks tier through useTierStore and the cloud waitlist (ModelPickerSheet.tsx:289-295). Chrome uses allowedAutoModes from managed access (managedModelPicker.ts:268-272).",
-              "limits_and_metering": "Library list is rate limited under the 'chat-conversation' bucket (route.ts:149). Attaching a file can be refused with a daily cap or burst limit, shown with the reset time (ComposerFilesMenu.tsx:117-138). Model rows may show a note that a model uses limits faster (ComposerFooter.tsx:692-694).",
+              "limits_and_metering": "Library list is rate limited under the 'chat-conversation' bucket (route.ts:149). Attaching a file can be refused with a daily cap or burst limit, shown with the reset time (library-files.ts:117-138). Model rows may show a note that a model uses limits faster (ComposerFooter.tsx:692-694).",
               "flags": "Free lane UI (useFreeLaneUiEnabled), free model promotion (useFreeModelPromotion) and free-quota models change what is locked (ComposerFooter.tsx:1049, :1203-1207). Mobile: NATIVE_PURCHASES_AVAILABLE decides whether a locked tap opens a plan screen (ModelPickerSheet.tsx:466).",
               "model_compatibility": "On switch, the Web picker checks the request against the target model and holds the switch behind a notice when something would be dropped (ComposerFooter.tsx:1180-1186). The mobile compatibility notice in the chat input is a separate feature.",
               "provider_restrictions": "VS Code: in own-key mode a model from a different provider than the route's key is locked with 'Add your <provider> key' (modelConstants.ts:182-205). CLI: Local and own-key rows are never tier locked (model_picker.rs:199-205).",
@@ -45353,17 +45365,17 @@
               {
                 "state": "Error (files list)",
                 "behaviour": "'The library could not be loaded.' An aborted request is ignored.",
-                "evidence": "ComposerFilesMenu.tsx:196-200"
+                "evidence": "library-files.ts:196-200"
               },
               {
                 "state": "Error (attach)",
                 "behaviour": "Message stays in the menu; a 429 names the cap or wait time.",
-                "evidence": "ComposerFilesMenu.tsx:113-131; ComposerPlusMenu.tsx:987-1000"
+                "evidence": "library-files.ts:113-131; ComposerPlusMenu.tsx:987-1000"
               },
               {
                 "state": "Cancel",
                 "behaviour": "Closing clears query and error; the effect cleanup aborts the request.",
-                "evidence": "ComposerFilesMenu.tsx:225, :253-256"
+                "evidence": "library-files.ts:225, :253-256"
               },
               {
                 "state": "Catalogue failed",
@@ -45394,7 +45406,7 @@
             "verification": {
               "existing_tests": [
                 {
-                  "path": "apps/web/features/chat/components/Composer/ComposerFilesMenu.test.tsx",
+                  "path": "apps/web/features/chat/components/Composer/LibraryFiles.test.tsx",
                   "covers": "Library query string, file wrapping, 413 and 429 handling, glyphs, debounced search, no fetch before it is enabled."
                 },
                 {
@@ -45474,7 +45486,7 @@
               "diagnostics": [
                 "Web: browser Network tab for /api/library (status, q, limit) and /api/models/catalogue.",
                 "Web: toast text 'Could not save the model for this conversation.' points to onModelChange.",
-                "API error shape 'library failed: <status>' thrown by fetchRecentLibraryFiles (ComposerFilesMenu.tsx:88).",
+                "API error shape 'library failed: <status>' thrown by fetchRecentLibraryFiles (library-files.ts:88).",
                 "CLI: tier cache read in model_picker.rs rebuild_rows; stale cache shows cloud rows as locked.",
                 "Mobile: tierGuard and installStore (apps/mobile/src/features/model-picker/)."
               ]
@@ -45538,8 +45550,8 @@
               },
               {
                 "rel": "implemented_by",
-                "to": "file:apps/web/features/chat/components/Composer/ComposerFilesMenu.tsx",
-                "evidence": "Web files picker (ComposerFilesMenu.tsx:202-345)."
+                "to": "file:apps/web/features/chat/components/Composer/library-files.ts",
+                "evidence": "Web files picker (library-files.ts:202-345)."
               },
               {
                 "rel": "implemented_by",
@@ -45583,7 +45595,7 @@
               },
               {
                 "rel": "tested_by",
-                "to": "test:apps/web/features/chat/components/Composer/ComposerFilesMenu.test.tsx",
+                "to": "test:apps/web/features/chat/components/Composer/LibraryFiles.test.tsx",
                 "evidence": "Test names at lines 79-261 of that file."
               },
               {
@@ -50324,7 +50336,7 @@
               ],
               "feedback_and_outputs": [
                 "Bar turns warning colour at 90 percent and critical colour at 95 percent (usage-vocabulary.ts:15-19; UsageSection.tsx:330-336).",
-                "'Unavailable' with 'Could not read your usage. Retry to load it.' when no data (UsageSection.tsx:301-321).",
+                "When usage could not be read the page says so with a retry, and shows nothing of a plan before it is read (UsageSection.tsx:301-321).",
                 "Billing period lapsed message 'Your billing period ended and has not renewed yet...' (UsageSection.tsx:299-300).",
                 "Error alert text on a failed first load (UsageSection.tsx:1300-1308).",
                 "Credit expiry lines for bonus and purchased credits (UsageSection.tsx:370-405)."
@@ -50338,9 +50350,9 @@
                 "Web usage page with bars, progress role, aria-label '<label> usage' and aria-valuetext of the detail text (UsageSection.tsx:325-328).",
                 "Shared fetch of /api/usage with request joining and stale marking on failure (useManagedUsageSummary.ts:67-85).",
                 "Background refresh every 300,000 ms only when the person is active, and on activity after the interval (useManagedUsageSummary.ts:22, 87-110).",
-                "Free plan shows Upgrade, not meters (UsageSection.tsx:1313-1328).",
+                "Free plan shows Upgrade, not meters; a Free account that holds bought credits also sees its balance and what the credits do on Free now (apps/web/features/settings/sections/UsageSection.tsx).",
                 "Contract priced plans show a link to workspace usage (UsageSection.tsx:1331-1340).",
-                "Credit balances card hidden for Free and contract plans (UsageSection.tsx:1445).",
+                "Credit balances card hidden for contract plans, and for Free while no bought credits are held (apps/web/features/settings/sections/UsageSection.tsx).",
                 "Bonus then purchased order is stated; expiry dates for both (UsageSection.tsx:370-405, 426).",
                 "Server route reads the summary with a rate limit (apps/web/app/api/usage/route.ts:1-45).",
                 "CLI prints per-window credit lines, purchased credits with overage state and an 'Add credits' link (apps/cli/src/usage_summary.rs:564-607, 695-706).",
@@ -59525,7 +59537,7 @@
                 {
                   "what_happens": "A chosen file from the menu or a dropped file goes through the same composer attach handler.",
                   "runs_on": "device",
-                  "evidence": "apps/web/features/chat/components/Composer/ChatComposerNew.tsx:2437; ComposerFilesMenu.tsx:150-163"
+                  "evidence": "apps/web/features/chat/components/Composer/ChatComposerNew.tsx:2437; library-files.ts:150-163"
                 },
                 {
                   "what_happens": "Where the file menu lists workspace files it fetches from our servers [inferred]; the attach step itself is local.",
@@ -59680,7 +59692,7 @@
               "surface:vscode",
               "surface:chrome",
               "file:apps/web/features/chat/components/SidePanelResizeHandle.tsx",
-              "file:apps/web/features/chat/components/Composer/ComposerFilesMenu.tsx",
+              "file:apps/web/features/chat/components/Composer/library-files.ts",
               "SYS-files-artifacts-and-storage",
               "SYS-shared-ui-and-design"
             ],
@@ -59697,7 +59709,7 @@
               },
               {
                 "rel": "implemented_by",
-                "to": "file:apps/web/features/chat/components/Composer/ComposerFilesMenu.tsx",
+                "to": "file:apps/web/features/chat/components/Composer/library-files.ts",
                 "evidence": "Attach by button."
               },
               {
@@ -69815,7 +69827,8 @@
                 "Draft is cleared when the chat is temporary (apps/web/features/chat/components/Composer/ChatComposerNew.tsx:4118).",
                 "Mobile stores draft text and attachments with provenance (local or cloud owner) in MMKV under 'composer-draft:' (apps/mobile/src/features/chat/draftStore.ts:5-13).",
                 "VS Code keeps drafts per thread in webview state (apps/extension-vscode/src/features/sidebar-webview/webviewContent.ts:4247).",
-                "Chrome keeps a draft per account, auth incarnation and conversation in session storage (apps/extension/src/side_panel.ts:10123-10145)."
+                "Chrome keeps a draft per account, auth incarnation and conversation in session storage (apps/extension/src/side_panel.ts:10123-10145).",
+                "Web drafts are cleared at sign-out. On the web, a session that came to its own end (the inactivity limit, or the end the sign-in service or this product had set) keeps them seven days for the same account, out of sight; logging out, a session ended by somebody, or another account signing in leaves none (apps/web/shared/stores/kept-unsent-work.ts)."
               ],
               "incomplete": [
                 "Chrome draft is session storage, so it does not survive a browser restart [inferred from chrome.storage.session].",
@@ -69857,8 +69870,7 @@
                 "Second tab opened as a new document does not lose the first tab's draft until a reload retires it."
               ],
               "inferred": [
-                "A draft typed while signed out of the cloud account on mobile stays under the local scope and is not shown to a cloud owner [inferred from provenance scoping].",
-                "Sign-out cleanup of web drafts is intended (comment mentions sign-out cleanup) but the code was not found [inferred; unknown]."
+                "A draft typed while signed out of the cloud account on mobile stays under the local scope and is not shown to a cloud owner [inferred from provenance scoping]."
               ],
               "proposed": [
                 "[proposed] Add a CLI input-history draft file or document why it is skipped.",
@@ -70246,7 +70258,6 @@
               }
             ],
             "unknowns": [
-              "Whether web drafts are cleared on sign-out.",
               "Whether VS Code drafts survive window reload (uses vscode.getState; durability not verified).",
               "Draft size limits.",
               "Whether desktop uses extra storage beyond the hosted web."
@@ -70883,7 +70894,7 @@
                 "Temporary chat: nothing written and any stored draft cleared (ChatComposerNew.tsx:4120-4122); server stores null for temporary chats (route.ts:223).",
                 "Failed send hands the text back and shows the restore notice (ChatComposerNew.tsx:4228-4250).",
                 "Queued messages are kept in the same browser record as the draft of their chat, without their files (F013-13; apps/web/features/chat/components/Composer/composer-draft-storage.ts).",
-                "Sign-out removes stored drafts because their keys match a cleanup pattern (apps/web/shared/stores/authentication-store.ts:213-214).",
+                "Sign-out removes stored drafts because their keys match a cleanup pattern (apps/web/shared/stores/authentication-store.ts). On the web, a session that came to its own end (the inactivity limit, or the end the sign-in service or this product had set) keeps them seven days for the same account, out of sight; logging out, a session ended by somebody, or another account signing in leaves none (apps/web/shared/stores/kept-unsent-work.ts).",
                 "Mobile: per-key, per-provenance record in MMKV, with attachments, cleared on send, Cloud drafts unreadable by another account, account-scoped drafts removed on sign-out; a session that ends by itself keeps them seven days for the same account (apps/mobile/src/features/chat/draftStore.ts, apps/mobile/src/features/auth/services/cloudAccountTeardown.ts, keptUnsentWork.ts).",
                 "Mobile failed send restores text in front of anything typed since (ChatInput.tsx:976-990).",
                 "Chrome: draft keyed by account, auth incarnation and chat in session storage, restore notice and failure notices (side_panel.ts:10104-10155).",
@@ -71081,7 +71092,7 @@
                   "what": "Web draft text and per-tab owner id",
                   "where_stored": "browser localStorage and sessionStorage",
                   "synced": "No (browser only)",
-                  "retained_or_deleted": "Tombstone when emptied; removed by sign-out cleanup (authentication-store.ts:213-214); a copy left by a closed tab is removed after seven days (ORPHAN_DRAFT_MAX_AGE_MS, apps/web/features/chat/components/Composer/composer-draft-storage.ts)"
+                  "retained_or_deleted": "Tombstone when emptied; removed by sign-out cleanup; kept seven days for the same account after a session that came to its own end (apps/web/shared/stores/kept-unsent-work.ts); a copy left by a closed tab is removed after seven days (ORPHAN_DRAFT_MAX_AGE_MS, apps/web/features/chat/components/Composer/composer-draft-storage.ts)"
                 },
                 {
                   "what": "Server draft and draft time",
@@ -71202,6 +71213,10 @@
                 {
                   "path": "apps/cli/src/tui/tui_app.rs",
                   "covers": "In-file tests: a cleared draft is recalled only in its session; Ctrl-C keeps the draft recoverable (names seen near line 10880)."
+                },
+                {
+                  "path": "apps/web/shared/stores/__tests__/authentication-store.kept-unsent-work.test.ts",
+                  "covers": "What waits after a session ended, who gets it back, and when it is erased."
                 }
               ],
               "scenarios": [
@@ -71922,7 +71937,8 @@
                 "VS Code builds menu entries from CLI commands plus its own (surfaceMenu.ts:252).",
                 "Chrome: six page commands plus saved prompt shortcuts, matched only without a space (pageCommands.ts:116-130); accepting inserts the command and a space, it does not send (side_panel.ts:14225).",
                 "Chrome skill menu from the account's own skills with a chip (side_panel.ts:15118-15180).",
-                "Mobile palette shows /image, /voice, /compare, /export filtered by availability (ChatInput.tsx:1553-1566)."
+                "Mobile palette shows /image, /voice, /compare, /export filtered by availability (ChatInput.tsx:1553-1566).",
+                "CLI: text that starts as a command never goes to the model, also when it was queued during a turn; an unknown command says so. A command that does nothing in this chat is left out of the list and answers to its own name with where it works (apps/cli/src/tui/tui_app.rs unavailable_here)."
               ],
               "incomplete": [
                 "Custom command names are not checked against built-in commands, and custom commands are looked up first, so a custom 'search' would shadow the built-in [inferred] (ChatComposerNew.tsx:3177; CustomCommandsSettings.tsx:35-50).",
@@ -72353,11 +72369,11 @@
               }
             ],
             "unknowns": [
-              "Whether the CLI popup uses Enter or Tab to choose (not read).",
               "What value TEMPORARY_CHAT_LABEL has.",
               "Whether VS Code shows user templates beyond what the CLI lists.",
               "Whether plugin commands load from our servers or the device."
-            ]
+            ],
+            "corrected_on": "2026-12-25"
           },
           {
             "id": "F013-10",
@@ -74242,7 +74258,7 @@
                   "what": "Queued message text, attachment files, tools snapshot, target conversation id (web)",
                   "where_stored": "Web chat store and, without the files, the chat's draft record in the browser",
                   "synced": "no",
-                  "retained_or_deleted": "Kept in the browser with the draft of its chat, so it comes back after a reload; attached files do not come back and the row names them ('Attach again: <files>'). Removed when sent, cancelled or at sign-out. A temporary chat keeps nothing."
+                  "retained_or_deleted": "Kept in the browser with the draft of its chat, so it comes back after a reload; attached files do not come back and the row names them ('Attach again: <files>'). Removed when sent, cancelled or at sign-out; after a session that came to its own end it waits seven days for the same account and is not sent by itself. A temporary chat keeps nothing."
                 },
                 {
                   "what": "Queued text (mobile)",
@@ -77728,7 +77744,7 @@
             },
             "user_experience": {
               "where_to_find_it": [
-                "Web and desktop (desktop shows the hosted web app, doc: AGENTS.md section 5): composer plus menu, row 'Add from library' (apps/web/features/chat/components/Composer/ComposerPlusMenu.tsx:159, :1011). The submenu lists up to 6 recent files and a 'Browse all' link to /library (apps/web/features/chat/components/Composer/ComposerFilesMenu.tsx:41).",
+                "Web and desktop (desktop shows the hosted web app, doc: AGENTS.md section 5): composer plus menu, row 'Add from library' (apps/web/features/chat/components/Composer/ComposerPlusMenu.tsx:159, :1011). The submenu lists up to 6 recent files and a 'Browse all' link to /library (apps/web/features/chat/components/Composer/library-files.ts:41).",
                 "Web and desktop: type @ in the message box and part of a file name; the menu searches the library (ChatComposerNew.tsx:3280,3414).",
                 "Desktop only: plus menu row 'Attach from local folder' (shown when a desktop host is present) opens a dialog titled 'Attach from a local folder' where one file is picked (apps/web/features/chat/components/Composer/ComposerPlusMenu.tsx:163, :1105; apps/web/features/desktop-host/components/LocalFolderAttachDialog.tsx:25, :240).",
                 "Phone: Add to Chat sheet, section 'Attach from Library' (apps/mobile/src/features/chat/components/AddToChatSheet.tsx:760).",
@@ -77743,7 +77759,7 @@
                 "CLI folder mention sends the listing only in a trusted workspace; otherwise only the path (apps/cli/src/mentions.rs:336-342)."
               ],
               "screens_and_controls": [
-                "Web plus menu submenu: loading row 'Loading files', empty row 'No files in your library yet.', error row 'The library could not be loaded.', attach failure row 'That file could not be added. Try again.' (ComposerFilesMenu.tsx:34-37; ComposerPlusMenu.tsx:1059-1066).",
+                "Web plus menu submenu: loading row 'Loading files', empty row 'No files in your library yet.', error row 'The library could not be loaded.', attach failure row 'That file could not be added. Try again.' (library-files.ts:34-37; ComposerPlusMenu.tsx:1059-1066).",
                 "Phone sheet: horizontal row of Library picks; image picks show a picture, others show a file card; 'Loading your Library'; 'Your Library could not load.' with a 'Try again' button (AddToChatSheet.tsx:760-830).",
                 "Web code: repository list rows show the full name and a private marker, with 'Manage repository access on GitHub' (code-surface.ts:295; CodeComposer.tsx:672-740).",
                 "CLI: listing block '<directory path=...>' sent to the model, capped at 200 entries (mentions.rs:30, :347)."
@@ -77751,14 +77767,14 @@
               "journey": [
                 "Web: open the plus menu, tap 'Add from library'.",
                 "The list loads from the Library (GET /api/library, 6 items).",
-                "Tap a file. The app downloads its bytes, wraps them in a File with the saved name and type, and sends it through the same intake as a device file (ComposerFilesMenu.tsx:164-176; ChatComposerNew.tsx:6011).",
+                "Tap a file. The app downloads its bytes, wraps them in a File with the saved name and type, and sends it through the same intake as a device file (library-files.ts:164-176; ChatComposerNew.tsx:6011).",
                 "The chip appears; the menu closes. If the file is refused, a notice names it and the reason.",
                 "Phone Cloud mode: open the sheet, tap a pick, the sheet closes and the item is added through the composer's normal add path with the same duplicate and limit checks (AddToChatSheet.tsx:520-528; apps/mobile/app/(app)/(tabs)/chat.tsx:1052).",
                 "CLI: type @folder/ and send; the model receives the entry names."
               ],
               "feedback_and_outputs": [
                 "A chip for the attached file; a refusal notice naming the file and reason.",
-                "Web 429 on a Library download: 'You are going a little fast. Try again in N seconds.' or the plan cap and reset time (ComposerFilesMenu.tsx:123-141).",
+                "Web 429 on a Library download: 'You are going a little fast. Try again in N seconds.' or the plan cap and reset time (library-files.ts:123-141).",
                 "CLI: skipped mentions list a reason such as 'larger than 256 KB', 'holds credentials, only the path was sent', 'workspace is not trusted, only the path was sent' (mentions.rs:340, :388-392)."
               ],
               "settings": [
@@ -77768,7 +77784,7 @@
             },
             "current_implementation": {
               "working": [
-                "Web/desktop plus-menu Library picker: fetch recent files, download the chosen file, add it through addChatAttachments so size, type and duplicate checks apply (apps/web/features/chat/components/Composer/ComposerFilesMenu.tsx:91-176; apps/web/features/chat/components/Composer/ChatComposerNew.tsx:6011, :2223).",
+                "Web/desktop plus-menu Library picker: fetch recent files, download the chosen file, add it through addChatAttachments so size, type and duplicate checks apply (apps/web/features/chat/components/Composer/library-files.ts:91-176; apps/web/features/chat/components/Composer/ChatComposerNew.tsx:6011, :2223).",
                 "Web @ menu searches the library by name and attaches the chosen file (ChatComposerNew.tsx:3280,3414).",
                 "Phone Cloud Library section: loads 12 image and file assets, skips videos, shows loading and error-with-retry states, and adds the pick through the composer (AddToChatSheet.tsx:395-436, :760-830).",
                 "Phone Library items carry an asset id, so a send does not upload them again: only attachments without an asset id are uploaded (apps/mobile/stores/chat/chatExecutionStore.ts:2478-2483).",
@@ -77780,7 +77796,7 @@
               "incomplete": [
                 "Folder attach gives names only, never contents, in the CLI (apps/cli/src/mentions.rs:468-488); '/files' refuses a directory with 'not a file' (apps/cli/src/agent/mod.rs:3013-3020).",
                 "Desktop 'Attach from local folder' attaches one file at a time, not a folder (LocalFolderAttachDialog.tsx:240).",
-                "The plus-menu Library list is capped at 6 recent files and has no search; the @ menu has it (ComposerFilesMenu.tsx:34; ComposerPlusMenu.tsx:984).",
+                "The plus-menu Library list is capped at 6 recent files and has no search; the @ menu has it (library-files.ts:34; ComposerPlusMenu.tsx:984).",
                 "Whether the selected repository is passed to the code task as context was not traced end to end; the draft holds repository and repositoryUrl (CodeComposer.tsx:175-177) [inferred]."
               ],
               "disconnected_or_disabled": [],
@@ -77828,7 +77844,7 @@
               ],
               "inferred": [
                 "A Library attach on web re-uploads the bytes at send because the draft holds a File, not an asset id [inferred from libraryItemToFile building a File and the upload happening at send in apps/web/features/chat/pages/WebChatPage.tsx:2684].",
-                "Library downloads may count against a plan download allowance, since the file route calls assertDownloadAllowance for large files and the menu has code for a 429 with a cap and reset time (apps/web/app/api/files/[id]/route.ts:173; ComposerFilesMenu.tsx:106-141)."
+                "Library downloads may count against a plan download allowance, since the file route calls assertDownloadAllowance for large files and the menu has code for a 429 with a cap and reset time (apps/web/app/api/files/[id]/route.ts:173; library-files.ts:106-141)."
               ],
               "proposed": [
                 "[proposed] Let the plus-menu Library submenu search, as the @ menu does.",
@@ -77845,8 +77861,8 @@
               },
               {
                 "kind": "component",
-                "name": "ComposerFilesMenu",
-                "path": "apps/web/features/chat/components/Composer/ComposerFilesMenu.tsx",
+                "name": "library files",
+                "path": "apps/web/features/chat/components/Composer/library-files.ts",
                 "role": "fetchRecentLibraryFiles, libraryItemToFile and useLibraryFiles, used by the plus menu and the @ menu; it renders nothing."
               },
               {
@@ -77941,8 +77957,8 @@
               },
               {
                 "kind": "test",
-                "name": "ComposerFilesMenu tests",
-                "path": "apps/web/features/chat/components/Composer/ComposerFilesMenu.test.tsx",
+                "name": "library files tests",
+                "path": "apps/web/features/chat/components/Composer/LibraryFiles.test.tsx",
                 "role": "Covers the Library menu behaviour."
               }
             ],
@@ -77951,7 +77967,7 @@
                 {
                   "what_happens": "The web composer opens the Library submenu and requests the recent list.",
                   "runs_on": "device and our servers",
-                  "evidence": "apps/web/features/chat/components/Composer/ComposerFilesMenu.tsx:91-98 (GET /api/library?limit=6)"
+                  "evidence": "apps/web/features/chat/components/Composer/library-files.ts:91-98 (GET /api/library?limit=6)"
                 },
                 {
                   "what_happens": "The server returns Library items read from the media_assets table with a file uri.",
@@ -77961,7 +77977,7 @@
                 {
                   "what_happens": "The chosen file's bytes are fetched from the file route and wrapped in a File on the device.",
                   "runs_on": "device and our servers",
-                  "evidence": "ComposerFilesMenu.tsx:164-176; apps/web/app/api/files/[id]/route.ts:194"
+                  "evidence": "library-files.ts:164-176; apps/web/app/api/files/[id]/route.ts:194"
                 },
                 {
                   "what_happens": "The File goes through the same on-device intake checks as a device file.",
@@ -78013,9 +78029,9 @@
             },
             "access_and_usage": {
               "account": "Library and repository lists need a signed-in cloud account [inferred]. CLI folder mention needs none.",
-              "permissions": "Web file downloads use the signed-in session cookie (credentials: include, ComposerFilesMenu.tsx:166). Desktop asks permission before reading an approved folder (LocalFolderAttachDialog.tsx:26). CLI paths are validated to stay in the workspace (apps/cli/src/mentions.rs:325).",
+              "permissions": "Web file downloads use the signed-in session cookie (credentials: include, library-files.ts:166). Desktop asks permission before reading an approved folder (LocalFolderAttachDialog.tsx:26). CLI paths are validated to stay in the workspace (apps/cli/src/mentions.rs:325).",
               "subscription": "Attachment size and count limits come from the plan (apps/web/features/chat/lib/composer-attachment-limits.ts:12-29). No plan gate on the Library picker itself was found.",
-              "limits_and_metering": "Menu shows 6 files (ComposerFilesMenu.tsx:41); phone shows 12 (AddToChatSheet.tsx:127). A Library file download may be refused with a 429 and a cap and reset time (ComposerFilesMenu.tsx:106-141). CLI listing capped at 200 entries (mentions.rs:30).",
+              "limits_and_metering": "Menu shows 6 files (library-files.ts:41); phone shows 12 (AddToChatSheet.tsx:127). A Library file download may be refused with a 429 and a cap and reset time (library-files.ts:106-141). CLI listing capped at 200 entries (mentions.rs:30).",
               "flags": "The web project Google Drive entry is gated by connectorsReleased (not part of this feature). No flag found for the Library picker.",
               "model_compatibility": "Attached Library images and PDFs need a model that can read them; the same conflict banner applies (apps/web/features/chat/components/Composer/ChatComposerNew.tsx:1554).",
               "provider_restrictions": "none found in the code",
@@ -78030,17 +78046,17 @@
               {
                 "state": "Library empty",
                 "behaviour": "'No files in your library yet.'; with a search, 'No library file matches that search.'",
-                "evidence": "ComposerFilesMenu.tsx:34, :56"
+                "evidence": "library-files.ts:34, :56"
               },
               {
                 "state": "Library list fails",
                 "behaviour": "Error row 'The library could not be loaded.'",
-                "evidence": "ComposerFilesMenu.tsx:36, :202-229"
+                "evidence": "library-files.ts:36, :202-229"
               },
               {
                 "state": "File fetch fails or is rate limited",
                 "behaviour": "Error row; menu stays open; 429 shows wait or cap text.",
-                "evidence": "ComposerFilesMenu.tsx:117-141; ComposerFilesMenu.test.tsx"
+                "evidence": "library-files.ts:117-141; LibraryFiles.test.tsx"
               },
               {
                 "state": "Phone Library fails",
@@ -78060,7 +78076,7 @@
               {
                 "state": "Offline",
                 "behaviour": "not handled in the code for the Library menu specifically; the fetch fails and shows the load error.",
-                "evidence": "ComposerFilesMenu.tsx:202-229"
+                "evidence": "library-files.ts:202-229"
               },
               {
                 "state": "Attachments unavailable (image or video generation mode)",
@@ -78076,7 +78092,7 @@
             "verification": {
               "existing_tests": [
                 {
-                  "path": "apps/web/features/chat/components/Composer/ComposerFilesMenu.test.tsx",
+                  "path": "apps/web/features/chat/components/Composer/LibraryFiles.test.tsx",
                   "covers": "Asks for six recent files, search through q, wraps fetched bytes in a File, rate-limit copy with Retry-After and cap, no fetch until enabled."
                 },
                 {
@@ -78180,7 +78196,7 @@
               {
                 "gap": "A Library file on web is downloaded then uploaded again, with possible download-allowance cost.",
                 "affects": "Web, desktop",
-                "evidence": "ComposerFilesMenu.tsx:164; WebChatPage.tsx:2684",
+                "evidence": "library-files.ts:164; WebChatPage.tsx:2684",
                 "work_needed": "Send the existing asset id instead of the bytes."
               }
             ],
@@ -78205,8 +78221,8 @@
             "relationships": [
               {
                 "rel": "implemented_by",
-                "to": "file:apps/web/features/chat/components/Composer/ComposerFilesMenu.tsx",
-                "evidence": "Library fetch and attach helpers (ComposerFilesMenu.tsx:91-176)."
+                "to": "file:apps/web/features/chat/components/Composer/library-files.ts",
+                "evidence": "Library fetch and attach helpers (library-files.ts:91-176)."
               },
               {
                 "rel": "implemented_by",
@@ -78226,7 +78242,7 @@
               {
                 "rel": "depends_on",
                 "to": "api:GET /api/files/{id}",
-                "evidence": "libraryItemToFile fetches item.uri (ComposerFilesMenu.tsx:164)."
+                "evidence": "libraryItemToFile fetches item.uri (library-files.ts:164)."
               },
               {
                 "rel": "stores_data_in",
@@ -78260,7 +78276,7 @@
               },
               {
                 "rel": "tested_by",
-                "to": "test:apps/web/features/chat/components/Composer/ComposerFilesMenu.test.tsx",
+                "to": "test:apps/web/features/chat/components/Composer/LibraryFiles.test.tsx",
                 "evidence": "Library menu tests."
               }
             ],
@@ -78509,7 +78525,7 @@
               {
                 "state": "Video item in the Library",
                 "behaviour": "Shown with a video glyph on web; the phone picker hides videos.",
-                "evidence": "ComposerFilesMenu.tsx:73-75; apps/mobile/src/features/chat/components/AddToChatSheet.tsx:407"
+                "evidence": "library-files.ts:73-75; apps/mobile/src/features/chat/components/AddToChatSheet.tsx:407"
               },
               {
                 "state": "Drive not configured (project panel)",
@@ -86263,7 +86279,8 @@
                 "CLI: a managed (Cloud) pick starts a managed session; a cross-mode cycle is refused (tui_app.rs:5073-5100; next_cycle_model comment around 5110-5125).",
                 "Mobile: local sheet is the default scope (ModelPickerSheet.tsx:270); on-device Auto is offered on every plan because on-device routing costs nothing (ModelPickerSheet.tsx:316-326 comment); downloads, cancel, retry (ModelRow.tsx:253-335).",
                 "VS Code: route-aware locks and boundary refusal (modelConstants.ts:182-200; commandSetup.ts:1302-1345); host reachability sections (reachability.ts:36-110).",
-                "Web (Tauri shell only): local list, grant, selection not persisted, fork dialog on leaving (use-local-models.ts:33-80; local-model-selection.ts; useLeaveLocalModel.tsx)."
+                "Web (Tauri shell only): local list, grant, selection not persisted, fork dialog on leaving (use-local-models.ts:33-80; local-model-selection.ts; useLeaveLocalModel.tsx).",
+                "CLI: NVIDIA NIM, Perplexity and Ollama Cloud have no catalog models. With their key any model they serve runs by its name (nvidia/<model>, perplexity/<model>, ollama-cloud/<model>); NVIDIA and Ollama Cloud also list theirs. Tools, context size and price of such a model are said to be unknown, and a provider that refuses tools is asked again without them (apps/cli/src/models/named.rs)."
               ],
               "incomplete": [
                 "Web local section is hidden on the Free plan, which conflicts with local inference being free of any paid plan (ComposerFooter.tsx:1721,1766).",
@@ -86584,6 +86601,10 @@
                 {
                   "path": "apps/cli/src/tui/widgets/model_picker.rs",
                   "covers": "Inline picker tests (from line ~836)."
+                },
+                {
+                  "path": "apps/cli/tests/named_models.rs",
+                  "covers": "Typed names run at the provider they name; a missing key, an unknown name and refused tools are said in words."
                 }
               ],
               "scenarios": [
@@ -86768,7 +86789,8 @@
               "Whether the CLI stores provider keys in an OS keychain or the owner-only file (secure_store.rs not read).",
               "Whether any test covers the Electron local refusal.",
               "Whether Web own-key routes exist outside the picker (none found in the picker)."
-            ]
+            ],
+            "corrected_on": "2026-12-25"
           },
           {
             "id": "F015-12",
@@ -127195,7 +127217,7 @@
               {
                 "kind": "service",
                 "name": "libraryItemToFile",
-                "path": "apps/web/features/chat/components/Composer/ComposerFilesMenu.tsx",
+                "path": "apps/web/features/chat/components/Composer/library-files.ts",
                 "role": "Fetches item.uri and builds a File (line 164)."
               },
               {
@@ -127269,7 +127291,7 @@
                 {
                   "what_happens": "The web page fetches the stored bytes from /api/files/<id> and builds a File.",
                   "runs_on": "device and our servers",
-                  "evidence": "apps/web/features/chat/components/Composer/ComposerFilesMenu.tsx:164-175"
+                  "evidence": "apps/web/features/chat/components/Composer/library-files.ts:164-175"
                 },
                 {
                   "what_happens": "For chat or Work, the File is parked in memory with the chosen mode and draft, and the browser goes to a new chat.",
@@ -127442,7 +127464,7 @@
               "diagnostics": [
                 "Server log 'Library download meter could not be read' relates to downloads, not hand-off.",
                 "HTTP 413 from /api/files/<id> triggers the too-large message.",
-                "HTTP 429 with Retry-After from the file fetch is read by LibraryFileError (ComposerFilesMenu.tsx:164-172).",
+                "HTTP 429 with Retry-After from the file fetch is read by LibraryFileError (library-files.ts:164-172).",
                 "project_knowledge_files rows for the project show whether the copy was stored."
               ]
             },
@@ -127501,7 +127523,7 @@
               {
                 "rel": "depends_on",
                 "to": "api:GET /api/files/[id]",
-                "evidence": "libraryItemToFile fetches item.uri (ComposerFilesMenu.tsx:165)"
+                "evidence": "libraryItemToFile fetches item.uri (library-files.ts:165)"
               },
               {
                 "rel": "exposes_api",
@@ -134419,7 +134441,7 @@
               "feedback_and_outputs": [
                 "The open card gets a stronger border and the button reads 'Hide' (ArtifactCard.tsx:119-125,168)",
                 "Download all shows a toast: 'Preparing artifact download…', then 'Artifact download ready', or a user message on failure (InlineArtifactCards.tsx:74-78)",
-                "Panel header shows the artifact count, 'Not saved' when browser storage is full, and 'Syncing…', 'Synced' or 'Sync retrying' (ArtifactsPanel.tsx:698-725)",
+                "Panel header shows the artifact count, 'Not saved' when browser storage is full, and 'Saving…', 'Saved' or 'Couldn’t save, retrying' (ArtifactsPanel.tsx:698-725)",
                 "Toggle badge shows the artifact count while the panel is closed (ArtifactsPanel.tsx:894-898)"
               ],
               "settings": [
@@ -134713,12 +134735,12 @@
               },
               {
                 "state": "Sync failure",
-                "behaviour": "'Sync retrying' with the error as tooltip; retry delay grows to five minutes",
+                "behaviour": "'Couldn’t save, retrying' with the error as tooltip; retry delay grows to five minutes",
                 "evidence": "ArtifactsPanel.tsx:711-724; use-artifact-cloud-sync.ts:21-23"
               },
               {
                 "state": "Offline",
-                "behaviour": "not handled in the code beyond sync retry in the files opened; cards still show from local storage",
+                "behaviour": "An edit made offline stays in the browser through a reload and is sent when the network is back; an edit that would go over a newer one asks first",
                 "evidence": "use-artifact-cloud-sync.ts:21-23; artifacts-store.ts:591"
               },
               {
@@ -134822,7 +134844,7 @@
               ],
               "diagnostics": [
                 "Web: logger lines 'Artifact persistence disabled: browser storage quota exhausted' (artifacts-store.ts:583)",
-                "Web: header status 'Sync retrying' and its tooltip (ArtifactsPanel.tsx:717)",
+                "Web: header status 'Couldn’t save, retrying' and its tooltip (ArtifactsPanel.tsx:717)",
                 "CLI: CloudError::NotManaged and SignedOut (client.rs:362-378)",
                 "Mobile: error 'Artifact persistence requires Local scope or a non-empty Cloud owner id' (store.ts:60)"
               ]
@@ -134944,7 +134966,8 @@
               "Whether mobile shows any count or cap on cards beyond what MessageBubble.tsx:2804 shows",
               "Whether web panel-open state survives reload",
               "Chrome side panel behaviour in Local mode"
-            ]
+            ],
+            "corrected_on": "2026-12-25"
           },
           {
             "id": "F026-02",
@@ -135063,7 +135086,7 @@
                 "While the React runtime loads the viewer shows loading text, and a script load failure shows 'The React runtime could not be loaded from <address>'"
               ],
               "inferred": [
-                "Failure of the cloud sync is not an artifact failure and is shown separately as 'Sync retrying' (ArtifactsPanel.tsx:711-724)"
+                "Failure of the cloud sync is not an artifact failure and is shown separately as 'Couldn’t save, retrying' (ArtifactsPanel.tsx:711-724)"
               ],
               "proposed": [
                 "[proposed] Show the same stopped banner in the Chrome side panel",
@@ -135445,7 +135468,8 @@
               "Whether Chrome shows a stopped notice",
               "Behaviour of web error panel when library hosts are blocked in the Electron Desktop window",
               "Whether the stopped banner survives a sync round trip on another device"
-            ]
+            ],
+            "corrected_on": "2026-12-25"
           },
           {
             "id": "F026-03",
@@ -136013,7 +136037,8 @@
                 "Web restore asks first and warns that unsaved edits are discarded (ArtifactPreview.tsx:1010-1036)",
                 "Mobile edit, save, undo, redo and draft recovery (ArtifactFullScreen.tsx:850-940,1937-2000)",
                 "Mobile edit only on the latest version of a stored artifact that is not a generated file (ArtifactFullScreen.tsx, canEditSource defined just before closeEditor, near line 890)",
-                "Chrome and VS Code are read-only by construction (artifactPanel.ts:759-760; artifactActions.ts:89)"
+                "Chrome and VS Code are read-only by construction (artifactPanel.ts:759-760; artifactActions.ts:89)",
+                "Web: an edit the account has not confirmed survives a reload and is sent later; two tabs keep both texts. When the artifact was deleted elsewhere the panel asks: 'Keep as a new artifact' or 'Let it go'. Saving a draft over a newer text asks 'Save over a newer version?'. Logging out names the artifacts whose changes would be erased (apps/web/features/chat/hooks/use-artifact-cloud-sync.ts; ArtifactsPanel.tsx; ArtifactPreview.tsx; apps/web/features/chat/lib/unsaved-artifact-work.ts)."
               ],
               "incomplete": [
                 "Web has no 'read-only' label; read-only is shown only by the absence of edit controls (grep of the artifacts folder found no such wording)",
@@ -136273,6 +136298,10 @@
                 {
                   "path": "apps/mobile/__tests__/ArtifactsCode.test.tsx",
                   "covers": "Mobile artifacts code view [inferred from name]"
+                },
+                {
+                  "path": "apps/web/features/chat/hooks/use-artifact-cloud-sync.reload.test.ts",
+                  "covers": "Edits through a reload, offline, two tabs, two devices, a deleted artifact, and one account after another."
                 }
               ],
               "scenarios": [
@@ -136418,7 +136447,8 @@
               "Whether the Electron Desktop edit flow differs from web",
               "Exact mobile canEditSource line numbers (read through a range, not by number)",
               "Whether web edit drafts survive in Local mode after reload"
-            ]
+            ],
+            "corrected_on": "2026-12-25"
           },
           {
             "id": "F026-05",
@@ -143000,7 +143030,7 @@
               },
               {
                 "state": "Offline / retry for sync",
-                "behaviour": "Cloud push state shows 'Syncing…', 'Sync retrying' or 'Synced' in the panel header; offline handling of restore itself not found.",
+                "behaviour": "Cloud push state shows 'Saving…', 'Couldn’t save, retrying' or 'Saved' in the panel header; offline handling of restore itself not found.",
                 "evidence": "apps/web/features/chat/components/artifacts/ArtifactsPanel.tsx:716-724"
               }
             ],
@@ -143211,7 +143241,8 @@
               "Whether the Tauri host action and the shared-panel restore are both reachable in the running app.",
               "Contents of apps/desktop/src-tauri/src/core/artifacts/tests.rs and useDesktopArtifactActions.test.ts (not opened).",
               "The mobile on-device storage key name."
-            ]
+            ],
+            "corrected_on": "2026-12-25"
           },
           {
             "id": "F027-08",

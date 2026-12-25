@@ -41,11 +41,11 @@
  "S31.04": {
   "labels": [
    {
-    "file": "apps/web/features/chat/components/Composer/ComposerFilesMenu.tsx",
+    "file": "apps/web/features/chat/components/Composer/library-files.ts",
     "text": "Files"
    },
    {
-    "file": "apps/web/features/chat/components/Composer/ComposerFilesMenu.tsx",
+    "file": "apps/web/features/chat/components/Composer/library-files.ts",
     "text": "Upload from device"
    }
   ],
@@ -57,11 +57,11 @@
  "S31.05": {
   "labels": [
    {
-    "file": "apps/web/features/chat/components/Composer/ComposerFilesMenu.tsx",
+    "file": "apps/web/features/chat/components/Composer/library-files.ts",
     "text": "Files"
    },
    {
-    "file": "apps/web/features/chat/components/Composer/ComposerFilesMenu.tsx",
+    "file": "apps/web/features/chat/components/Composer/library-files.ts",
     "text": "Upload from device"
    }
   ],
@@ -80,11 +80,11 @@
  "S31.07": {
   "labels": [
    {
-    "file": "apps/web/features/chat/components/Composer/ComposerFilesMenu.tsx",
+    "file": "apps/web/features/chat/components/Composer/library-files.ts",
     "text": "Files"
    },
    {
-    "file": "apps/web/features/chat/components/Composer/ComposerFilesMenu.tsx",
+    "file": "apps/web/features/chat/components/Composer/library-files.ts",
     "text": "Upload from device"
    }
   ],
@@ -96,11 +96,11 @@
  "S31.08": {
   "labels": [
    {
-    "file": "apps/web/features/chat/components/Composer/ComposerFilesMenu.tsx",
+    "file": "apps/web/features/chat/components/Composer/library-files.ts",
     "text": "Files"
    },
    {
-    "file": "apps/web/features/chat/components/Composer/ComposerFilesMenu.tsx",
+    "file": "apps/web/features/chat/components/Composer/library-files.ts",
     "text": "Upload from device"
    }
   ],
@@ -112,11 +112,11 @@
  "S31.09": {
   "labels": [
    {
-    "file": "apps/web/features/chat/components/Composer/ComposerFilesMenu.tsx",
+    "file": "apps/web/features/chat/components/Composer/library-files.ts",
     "text": "Files"
    },
    {
-    "file": "apps/web/features/chat/components/Composer/ComposerFilesMenu.tsx",
+    "file": "apps/web/features/chat/components/Composer/library-files.ts",
     "text": "Upload from device"
    },
    {

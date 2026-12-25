@@ -17,7 +17,7 @@ The line **Code** says what the code audit found and whether the code it pointed
 
 - **Expected:** The extension pairs with the desktop app.
 - **Code:** done. Evidence present: apps/web/features/desktop-host/components/BrowserPairingSection.tsx:151; apps/desktop/electron/runtime/dispatcher.ts:3127
-- **Where to find it:** Settings > Capabilities > Chrome. The Chrome section is shown only inside the Desktop app (it is hidden in a normal browser). Pairing starts in Chrome: open the extension side panel and choose Connect to Desktop; Desktop then opens a dialog on this Mac that shows the code. (labels found in the code)
+- **Where to find it:** Settings > Capabilities > Chrome. The Chrome section is shown only inside the Desktop app (it is hidden in a normal browser). Pairing starts in Chrome: open the menu of the extension side panel, choose Desktop connection, then Pair with Desktop; Desktop then opens a dialog on this Mac that shows the code. (labels found in the code)
 - **Needs:** a Mac with the Desktop app, Chrome with the AGI extension installed, and a signed-in account
 
 ## S74.19 Native-host connection status.

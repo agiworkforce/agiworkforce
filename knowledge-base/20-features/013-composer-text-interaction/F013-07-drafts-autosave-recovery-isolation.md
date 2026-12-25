@@ -114,7 +114,7 @@ From reading the code. Not a test result.
 - Temporary chat: nothing written and any stored draft cleared (ChatComposerNew.tsx:4120-4122); server stores null for temporary chats (route.ts:223).
 - Failed send hands the text back and shows the restore notice (ChatComposerNew.tsx:4228-4250).
 - Queued messages are kept in the same browser record as the draft of their chat, without their files (F013-13; apps/web/features/chat/components/Composer/composer-draft-storage.ts).
-- Sign-out removes stored drafts because their keys match a cleanup pattern (apps/web/shared/stores/authentication-store.ts:213-214).
+- Sign-out removes stored drafts because their keys match a cleanup pattern (apps/web/shared/stores/authentication-store.ts). On the web, a session that came to its own end (the inactivity limit, or the end the sign-in service or this product had set) keeps them seven days for the same account, out of sight; logging out, a session ended by somebody, or another account signing in leaves none (apps/web/shared/stores/kept-unsent-work.ts).
 - Mobile: per-key, per-provenance record in MMKV, with attachments, cleared on send, Cloud drafts unreadable by another account, account-scoped drafts removed on sign-out; a session that ends by itself keeps them seven days for the same account (apps/mobile/src/features/chat/draftStore.ts, apps/mobile/src/features/auth/services/cloudAccountTeardown.ts, keptUnsentWork.ts).
 - Mobile failed send restores text in front of anything typed since (ChatInput.tsx:976-990).
 - Chrome: draft keyed by account, auth incarnation and chat in session storage, restore notice and failure notices (side_panel.ts:10104-10155).
@@ -202,7 +202,7 @@ From reading the code. Not a test result.
 
 | What | Stored in | Synced | Kept or deleted |
 |---|---|---|---|
-| Web draft text and per-tab owner id | browser localStorage and sessionStorage | No (browser only) | Tombstone when emptied; removed by sign-out cleanup (authentication-store.ts:213-214); a copy left by a closed tab is removed after seven days (ORPHAN_DRAFT_MAX_AGE_MS, apps/web/features/chat/components/Composer/composer-draft-storage.ts) |
+| Web draft text and per-tab owner id | browser localStorage and sessionStorage | No (browser only) | Tombstone when emptied; removed by sign-out cleanup; kept seven days for the same account after a session that came to its own end (apps/web/shared/stores/kept-unsent-work.ts); a copy left by a closed tab is removed after seven days (ORPHAN_DRAFT_MAX_AGE_MS, apps/web/features/chat/components/Composer/composer-draft-storage.ts) |
 | Server draft and draft time | table web_conversations columns draft and draft_updated_at | Yes, to the person's other devices | Null for temporary chats; no retention rule found |
 | Mobile draft with attachments | store:mmkv composer-draft keys | No | Removed on send and on sign-out. After a session that ended by itself they wait seven days for the same account; another account signing in on the phone erases them at once (apps/mobile/src/features/auth/services/keptUnsentWork.ts) |
 | Chrome draft | chrome.storage.session | No | Per brief, lost when Chrome restarts |
@@ -252,6 +252,7 @@ What has actually been seen by a person is in the Status table above. This secti
 - `apps/mobile/src/features/chat/components/__tests__/ChatInput.draftAttachments.test.tsx`: Staged files saved with the draft and restored.
 - `apps/extension/__tests__/composer-admission-retention.test.ts`: Keeps a new draft over the previous prompt; restores earlier prompt into an empty composer.
 - `apps/cli/src/tui/tui_app.rs`: In-file tests: a cleared draft is recalled only in its session; Ctrl-C keeps the draft recoverable (names seen near line 10880).
+- `apps/web/shared/stores/__tests__/authentication-store.kept-unsent-work.test.ts`: What waits after a session ended, who gets it back, and when it is erased.
 
 **Test scenarios**
 

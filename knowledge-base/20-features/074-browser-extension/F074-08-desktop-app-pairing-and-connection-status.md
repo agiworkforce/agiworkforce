@@ -13,6 +13,7 @@ basis: "code inspection"
 second_reader: "not sampled: statements are code readings that nobody has re-checked"
 last_reviewed: "2026-11-24"
 revision: "f51d16e747"
+corrected_on: "2026-12-25"
 ---
 # F074-08 Desktop app pairing and connection status
 
@@ -83,7 +84,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 **Journey**
 
 1. In the desktop app or web block, nothing needs doing yet.
-2. In Chrome open the extension Options page, go to Account, find 'Desktop app', press 'Pair with Desktop'.
+2. In Chrome open the menu of the side panel and choose 'Desktop connection', or open the Options page, Account, 'Desktop app'; press 'Pair with Desktop'.
 3. The extension posts to the desktop bridge /pair/request; the desktop app shows the pairing code in a dialog and the status reads 'Enter the code shown in Desktop' (valid for 2 minutes, packages/contracts/types/src/browser-bridge.ts:121).
 4. Type the code and press 'Confirm Code'; the extension posts /pair/confirm and stores the issued token; the desktop host manifest is installed and the extension asks the worker to reconnect.
 5. Status reads 'Paired'; desktop web block reads 'Paired and answering'.
@@ -121,11 +122,11 @@ From reading the code. Not a test result.
 - Unpair: the worker tells Desktop while the pairing still authorises the message. If Desktop is unreachable the unpair is recorded as owed, the pairing is released here, and the notice above shows; it is retried at most every 5 minutes. Only when the debt cannot be stored is the pairing kept, with 'Desktop could not be reached, so the pairing was kept. Try again.' (background.ts:1553-1580, 5115-5122; pairing.ts:455-495). The first draft described only the kept case.
 - Desktop side: bridge routes for pair request, pair confirm and a legacy token-authorised pair; unpair removes the host registration and pairing; dispatcher commands browser_pairing_state, browser_pairing_install_host, browser_pairing_unpair (bridgeServer.ts:905-958; apps/desktop/electron/runtime/dispatcher.ts:3127-3133).
 - CLI reads the desktop bridge file and POSTs /client/state with a local token, once per session, and offers browser tools only if paired (apps/cli/src/agent/mod.rs:1097-1103; browser_bridge.rs:209-251).
+- Desktop tells the person the words the extension shows ('Desktop connection', 'Pair with Desktop'): both read one list, and a test in the extension holds its messages to it (packages/contracts/types/src/browser-bridge.ts BROWSER_PAIRING_LABELS; apps/web/features/desktop-host/components/BrowserPairingSection.tsx).
 
 **Incomplete**
 
 - The operator path with a pasted bridge token exists in code (requestPairing, storeBridgeSecret, header X-Bridge-Token) but no screen or message handler calls storeBridgeSecret; only tests do (grep of apps/extension/src). The error text still tells the person to paste the token 'here' (pairing.ts:411-417).
-- Desktop copy says to open the side panel and choose 'Connect to Desktop'; the extension has no such label. Pairing starts from Options with 'Pair with Desktop' (BrowserPairingSection.tsx:14-17 vs _locales/en/messages.json spPairingPair).
 - The side panel Reconnect button has no visible result of its own; failure only goes to the console (side_panel.ts:15646-15649).
 
 **Present but disconnected or switched off**
@@ -164,7 +165,6 @@ From reading the code. Not a test result.
 **Proposed improvements** (suggestions, not requirements)
 
 - [proposed] Add a field to Options for the operator bridge token, or remove that code path and its error message.
-- [proposed] Align the desktop copy with the extension label.
 - [proposed] Show a result on the side panel Reconnect button.
 
 ## 5. Implementation map
@@ -260,6 +260,7 @@ What has actually been seen by a person is in the Status table above. This secti
 - `apps/desktop/electron/__tests__/browserBridge.test.ts`: Desktop bridge routes.
 - `apps/desktop/electron/__tests__/pairingWindow.test.ts`: Pairing window; name only.
 - `apps/web/features/desktop-host/__tests__/BrowserPairingSection.test.tsx`: Web pairing block; name only.
+- `apps/extension/__tests__/desktop-pairing-labels.test.ts`: The menu item and the button carry the words Desktop names.
 
 **Test scenarios**
 
@@ -301,7 +302,6 @@ What has actually been seen by a person is in the Status table above. This secti
 ## 10. Gaps and dependencies
 
 - **Bridge token paste path has no screen.** Affects: Operators who cannot see the Desktop window; surface:chrome.. Evidence: storeBridgeSecret is called only from tests; error text pairing.ts:411-417 points to a field that does not exist.. Work needed: Add the field or remove the path and message.
-- **Desktop copy and extension labels disagree on where pairing starts.** Affects: People following the desktop instructions; surface:desktop and surface:chrome.. Evidence: BrowserPairingSection.tsx:14-17 says side panel, 'Connect to Desktop'; the extension has 'Pair with Desktop' in Options.. Work needed: Change one side, or add a side panel entry that opens the Options anchor.
 - **Reconnect button gives no feedback on failure.** Affects: surface:chrome side panel.. Evidence: side_panel.ts:15646-15649 logs to console only.. Work needed: Show a short result or busy state.
 - **Support for other Chromium browsers and operating systems is not shown.** Affects: Edge, Brave and non-Mac users.. Evidence: Native host name fixed (background.ts:1389); hostInstaller.ts not read.. Work needed: Read the installer and document or test each platform.
 

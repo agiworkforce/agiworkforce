@@ -1,6 +1,6 @@
 {
  "built_on": "2026-12-25",
- "built_at_commit": "8eac5dd6fc",
+ "built_at_commit": "dfa86138e0",
  "content_read_on": "2026-11-24",
  "content_read_at_commit": "f51d16e747",
  "features": [
@@ -1540,7 +1540,7 @@
    "name": "Pair the browser extension and the phone",
    "aliases": [
     "Browser pairing",
-    "Connect to Desktop",
+    "Desktop connection > Pair with Desktop",
     "Chrome pairing",
     "Remote Control",
     "Pair a phone",
@@ -44435,9 +44435,11 @@
     "mobile": "built",
     "cli": "partial",
     "vscode": "partial",
-    "chrome": "partial"
+    "chrome": "missing"
    },
-   "existence_disagrees_with_ledger_on": [],
+   "existence_disagrees_with_ledger_on": [
+    "chrome"
+   ],
    "existence_resolution": {
     "vscode": {
      "class": "spot-check-ledger-right",
@@ -44464,7 +44466,7 @@
     "mobile": "not seen by a person",
     "cli": "not seen by a person",
     "vscode": "not seen by a person",
-    "chrome": "not seen by a person"
+    "chrome": "n/a"
    },
    "available_on": [
     "web",
@@ -57916,7 +57918,7 @@
     "MANAGED_USAGE_LIMITS",
     "S81.07 S81.08 S81.15"
    ],
-   "description": "Each plan has a managed-usage allowance counted in credits over a rolling 5-hour window, a rolling week and the billing month. Paid plans state how many times more usage they give than the plan below. A separate weekly cap, 30% of the week, covers the most capable models. Ultra has no 5-hour cap.",
+   "description": "Each plan has a managed-usage allowance counted in credits over a rolling 5-hour window, a rolling week and the billing month. Paid plans state how many times more usage they give than the plan below. A separate weekly cap, half of the week, covers the most capable models. Ultra has no 5-hour cap.",
    "area": "81",
    "area_title": "Free / Basic / Pro / Max 5x / Max 20x planning structure",
    "implementation": {
@@ -58264,7 +58266,7 @@
     "S81.20 Purchased credit balances",
     "S81.21 Optional overage"
    ],
-   "description": "Four linked billing features of AGI Cloud. A plan can be a trial that ends and reverts to Free. Promotion codes and bonus credits give extra value. Bought top-up credits form a separate balance. An opt-in switch lets bought credits pay for turns after a plan limit stops you. It is built on web, and on the Tauri desktop only partly.",
+   "description": "Four linked billing features of AGI Cloud. A plan can be a trial that ends and reverts to Free. Promotion codes and bonus credits give extra value. Bought credits form a separate balance. An opt-in switch lets bought credits pay for turns after a plan limit stops you. Credits without a plan (pay per use) are built and off behind one switch. It is built on web, and on the Tauri desktop only partly.",
    "area": "81",
    "area_title": "Free / Basic / Pro / Max 5x / Max 20x planning structure",
    "implementation": {

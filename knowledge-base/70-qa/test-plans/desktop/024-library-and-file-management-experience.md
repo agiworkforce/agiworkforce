@@ -51,7 +51,7 @@ The line **Code** says what the code audit found and whether the code it pointed
 ## S24.08 Recent-files view.
 
 - **Expected:** A recent-files view surfaces the files used or added most recently.
-- **Code:** done. Evidence moved: apps/web/features/chat/components/Composer/ChatComposerNew.tsx:7094; apps/web/features/chat/components/Composer/ComposerFilesMenu.tsx:91; apps/web/lib/server/media-assets.ts:429 (quoted code not found in the file now)
+- **Code:** done. Evidence moved: apps/web/features/chat/components/Composer/ChatComposerNew.tsx:7094; apps/web/features/chat/components/Composer/library-files.ts:91; apps/web/lib/server/media-assets.ts:429 (quoted code not found in the file now)
 - **Where to find it:** Chat composer > (+) menu > Add from library (labels found in the code)
 - **Needs:** a signed-in account with a few library files
 
@@ -100,7 +100,7 @@ The line **Code** says what the code audit found and whether the code it pointed
 ## S24.28 Attach to conversation.
 
 - **Expected:** Users can attach a Library file to a conversation.
-- **Code:** done. Evidence present: packages/ui/unified-chat/src/components/library/LibraryView.tsx:685; apps/web/features/library/components/LibraryView.tsx:218; apps/web/features/chat/components/Composer/ChatComposerNew.tsx:7094; apps/web/features/chat/components/Composer/ComposerFilesMenu.tsx:91
+- **Code:** done. Evidence present: packages/ui/unified-chat/src/components/library/LibraryView.tsx:685; apps/web/features/library/components/LibraryView.tsx:218; apps/web/features/chat/components/Composer/ChatComposerNew.tsx:7094; apps/web/features/chat/components/Composer/library-files.ts:91
 - **Where to find it:** Sidebar > Library > (row) Actions for <file name> > Add to chat (labels found in the code)
 - **Needs:** a file in the Library
 

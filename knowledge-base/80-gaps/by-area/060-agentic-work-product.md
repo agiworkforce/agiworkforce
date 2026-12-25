@@ -7,7 +7,7 @@ revision: "f51d16e747"
 ---
 # Gaps: 60. Agentic work product
 
-114 open gaps that touch this area. Area page: [20-features/060-agentic-work-product](../../20-features/060-agentic-work-product/README.md).
+113 open gaps that touch this area. Area page: [20-features/060-agentic-work-product](../../20-features/060-agentic-work-product/README.md).
 
 ## CMP-C119
 
@@ -406,23 +406,13 @@ revision: "f51d16e747"
 
 ## GAP-F060-01-NOTBUILT
 
-**Start a task from a goal: not built on CLI, VS Code, Chrome**
+**Start a task from a goal: not built on CLI, VS Code**
 
 - Kind: not built on an app (read in the code; source: capability ledger)
-- Apps: CLI, VS Code, Chrome
+- Apps: CLI, VS Code
 - Features: [F060-01](../../20-features/060-agentic-work-product/F060-01-start-a-task-from-a-goal.md)
-- Requirement items: S60.03, S60.04
-- Detail: CLI: S60.04; VS Code: S60.04; Chrome: S60.03, S60.04
-
-## GAP-F060-01-PARTLY
-
-**Start a task from a goal: partly built on Chrome**
-
-- Kind: partly built (read in the code; source: capability ledger)
-- Apps: Chrome
-- Features: [F060-01](../../20-features/060-agentic-work-product/F060-01-start-a-task-from-a-goal.md)
-- Requirement items: S60.01
-- Detail: Chrome S60.01: work mode is a toggle in the chat model menu, not a dedicated work-task composer
+- Requirement items: S60.04
+- Detail: CLI: S60.04; VS Code: S60.04
 
 ## GAP-F060-02-01
 

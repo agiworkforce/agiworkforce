@@ -13,6 +13,7 @@ basis: "code inspection"
 second_reader: "not sampled: statements are code readings that nobody has re-checked"
 last_reviewed: "2026-11-24"
 revision: "f51d16e747"
+corrected_on: "2026-12-25"
 ---
 # F026-02 Lifecycle state, live updates, error and recovery panels
 
@@ -149,7 +150,7 @@ From reading the code. Not a test result.
 
 **Inferred requirements** (not stated anywhere; reasoned from the code or from competitor parity)
 
-- Failure of the cloud sync is not an artifact failure and is shown separately as 'Sync retrying' (ArtifactsPanel.tsx:711-724)
+- Failure of the cloud sync is not an artifact failure and is shown separately as 'Couldn’t save, retrying' (ArtifactsPanel.tsx:711-724)
 
 **Proposed improvements** (suggestions, not requirements)
 

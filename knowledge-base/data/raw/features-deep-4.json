@@ -80886,7 +80886,7 @@
             ],
             "summary": "Shows a person their recent Stripe invoices and receipts, lets them request a refund on a payment, and applies refunds and card disputes to the plan and credits. Simple cases refund automatically; the rest go to staff. A won dispute restores the plan and credits; a lost one ends the held plan.",
             "purpose": {
-              "what_it_does": "Lists the account's latest 24 invoices with links to the receipt and PDF; accepts customer refund requests and decides them by rule or sends them to an operator; reverses credits for refunded charges; places a hold on the plan and revokes credits when a dispute opens and restores or finalizes them when it closes.",
+              "what_it_does": "Lists the account's latest 24 invoices with links to the receipt and PDF; accepts customer refund requests and decides them by rule or sends them to an operator; reverses credits for refunded charges; places a hold on the plan and on bought credits when a dispute opens and restores or finalizes them when it closes.",
               "why_it_exists": "Customers need receipts and a fair way to get money back, laws give statutory withdrawal rights in some countries, and card disputes must not leave credits spendable that the money no longer backs (S100.18, S100.19; apps/web/lib/services/billing-refund-service.ts:389-420).",
               "who_uses_it": "Paying customers (invoices, refund request form); operations staff (refund operations page); Stripe and the card networks as event sources.",
               "problems_solved": [
@@ -80898,7 +80898,7 @@
                 "A customer opens Invoices and receipts to download a PDF for expenses.",
                 "A customer in the EEA or UK requests a refund within 14 days and is refunded in proportion to unused credits.",
                 "A customer who never used the plan asks within 7 days and is refunded automatically.",
-                "A bank dispute opens: the plan goes on hold and credits are revoked until it closes."
+                "A bank dispute opens: the plan goes on hold, its allowance is taken, and bought credits are held until it closes."
               ]
             },
             "user_experience": {
@@ -80942,7 +80942,7 @@
                 "Automatic settlement retries safely and leaves the request pending if Stripe refuses or is unfinished (billing-refund-service.ts:713-775).",
                 "Operator tools: issue a refund, decline, record a store refund, look up an account (billing-refund-service.ts:890-1181; api/admin/billing-refunds/route.ts:228-229).",
                 "On a refunded plan charge the current period's plan allowance is revoked in proportion and a full refund ends the entitlement; on a refunded top-up purchased credits are revoked (refund-events.ts:147-250, 251-342).",
-                "Dispute opened: plan moves to past_due with cancel at period end, collection is paused, credits are revoked and recorded; won disputes restore credits and lift the hold; lost disputes end the plan (dispute-events.ts:166-265, 379-451, 483-528).",
+                "Dispute opened: the plan moves to past_due with cancel at period end, collection is paused, the plan's allowance is taken and bought credits are held; a won dispute gives both back; a lost one ends the plan and takes what is left of the disputed pack, no other (apps/web/app/api/stripe-webhook/lib/dispute-events.ts, disputed-purchase.ts; doc: docs/architecture/credits.md).",
                 "Refund and dispute events arrive on the same webhook as checkout (handlers.ts:305-324).",
                 "Refunds also reverse referral rewards (handlers.ts:307, 316)."
               ],
@@ -81495,7 +81495,8 @@
               "Which countries make up the statutory list at runtime (EEA_COUNTRY_CODES plus GB; list contents not read).",
               "What happens to an Apple or Google refund notification beyond recordStoreRefund (notification services not read).",
               "Whether the refund policy page text matches the 14 and 7 day windows."
-            ]
+            ],
+            "corrected_on": "2026-12-25"
           }
         ]
       },

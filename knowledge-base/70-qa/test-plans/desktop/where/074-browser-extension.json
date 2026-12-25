@@ -11,13 +11,13 @@
    },
    {
     "file": "apps/web/features/desktop-host/components/BrowserPairingSection.tsx",
-    "text": "Connect to Desktop"
+    "text": "Pair with Desktop"
    }
   ],
   "needs": "a Mac with the Desktop app, Chrome with the AGI extension installed, and a signed-in account",
   "note": "The code is shown in a dialog opened by the Desktop app (its source is apps/desktop/electron/browser/bridgeServer.ts), not on the Settings page; the dialog's own wording was not found in the web files. The Install extension button is shown only while no pairing exists yet.",
   "reachable": "yes",
-  "where": "Settings > Capabilities > Chrome. The Chrome section is shown only inside the Desktop app (it is hidden in a normal browser). Pairing starts in Chrome: open the extension side panel and choose Connect to Desktop; Desktop then opens a dialog on this Mac that shows the code."
+  "where": "Settings > Capabilities > Chrome. The Chrome section is shown only inside the Desktop app (it is hidden in a normal browser). Pairing starts in Chrome: open the menu of the extension side panel, choose Desktop connection, then Pair with Desktop; Desktop then opens a dialog on this Mac that shows the code."
  },
  "S74.19": {
   "labels": [

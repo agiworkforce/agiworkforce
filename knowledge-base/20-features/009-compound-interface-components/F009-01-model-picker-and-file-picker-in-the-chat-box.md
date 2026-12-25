@@ -78,7 +78,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 **Screens and controls**
 
 - Web model menu: short list with Auto row, recommended rows, a catalogue disclosure with 'Search models' field, 'Back to the short list', capability chips ('Filter by capability'), Favourites and Recent rails, 'Try again' on a failed catalogue (apps/web/features/chat/components/Composer/ModelCatalogue.tsx:27-45). Typing a letter in the short list opens the catalogue on that query (ComposerFooter.tsx:971-992). Short-list search shows 'Matching <query>' and 'No models match' (ComposerFooter.tsx:1601-1611).
-- Web 'Add from library': six recent files, rows labelled 'Attach <file name>', and a 'Browse all' link to /library; no search field. The @ menu searches the library by name (ComposerPlusMenu.tsx:979-1065; ComposerFilesMenu.tsx:24-39).
+- Web 'Add from library': six recent files, rows labelled 'Attach <file name>', and a 'Browse all' link to /library; no search field. The @ menu searches the library by name (ComposerPlusMenu.tsx:979-1065; library-files.ts:24-39).
 - Mobile sheet: 'Search models…' field with 'Clear search', filter chips, effort slider (cloud reasoning models), favourites, close button 'Close model picker' (ModelPickerSheet.tsx:806-819, :735).
 - CLI overlay: search line 'type to filter by name or provider...', sections Local, Your key, Managed; Up/Down move, Tab jumps provider, Left/Right change effort, Enter selects, Esc closes (apps/cli/src/tui/widgets/model_picker.rs:693-830).
 - VS Code quick pick: grouped rows, locked rows listed under what unlocks them (modelConstants.ts:130-230).
@@ -93,7 +93,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 **What the person sees and gets**
 
 - Locked rows show a plan label such as '<plan> and above', a 'Coming soon' or 'Beta' label for unavailable models (ComposerFooter.tsx:214, :1215-1226).
-- 'Add from library' shows a spinner 'Loading files', 'No files in your library yet.', 'The library could not be loaded.', and 'That file could not be added. Try again.' (ComposerFilesMenu.tsx:24-31).
+- 'Add from library' shows a spinner 'Loading files', 'No files in your library yet.', 'The library could not be loaded.', and 'That file could not be added. Try again.' (library-files.ts:24-31).
 - A failed model save shows the toast 'Could not save the model for this conversation. The previous model remains active.' (ComposerFooter.tsx:1157).
 
 **Settings**
@@ -110,7 +110,7 @@ From reading the code. Not a test result.
 
 - Web and Desktop model menu with filtering, plan locking, upgrade click-through and compatibility notice on switch (apps/web/features/chat/components/Composer/ComposerFooter.tsx:671, :1171-1190, :1260-1269).
 - Web unknown-plan rule: lock decisions use knownTier, which is null until billing policy is ready or the visitor is signed out, and modelLock treats a null tier as selectable (ComposerFooter.tsx:1042; apps/web/features/chat/lib/model-plan-admission.ts:25).
-- Web library list: 200 ms debounce, abort of the earlier request, error copy, attach failure kept visible (ComposerFilesMenu.tsx:36,165-208; ComposerPlusMenu.tsx:984-1000).
+- Web library list: 200 ms debounce, abort of the earlier request, error copy, attach failure kept visible (library-files.ts:36,165-208; ComposerPlusMenu.tsx:984-1000).
 - Mobile sheet search over name, provider, provider label, runtime label and id; download confirmation for models not on the device; selecting with an effort sets the effort (ModelPickerSheet.tsx:376-391, :516-546).
 - CLI overlay with fuzzy filter by id, provider label and display name, grouped by Local, Your key, Managed (model_picker.rs:109-195).
 - VS Code quick pick that files unreachable models under what would unlock them (modelConstants.ts:182-230; test apps/extension-vscode/src/__tests__/modelPickerTierGate.test.ts:82).
@@ -165,8 +165,8 @@ From reading the code. Not a test result.
 
 | Kind | Name | Path | Role |
 |---|---|---|---|
-| service | library file helpers | `apps/web/features/chat/components/Composer/ComposerFilesMenu.tsx` | Reads recent library files, wraps one as a File, and holds the texts; it renders nothing. |
-| hook | useLibraryFiles | `apps/web/features/chat/components/Composer/ComposerFilesMenu.tsx` | Debounces the query 200 ms, aborts stale requests, exposes items, loading, error. |
+| service | library file helpers | `apps/web/features/chat/components/Composer/library-files.ts` | Reads recent library files, wraps one as a File, and holds the texts; it renders nothing. |
+| hook | useLibraryFiles | `apps/web/features/chat/components/Composer/library-files.ts` | Debounces the query 200 ms, aborts stale requests, exposes items, loading, error. |
 | component | ChatComposerNew | `apps/web/features/chat/components/Composer/ChatComposerNew.tsx` | Passes library files to the plus menu and the @ menu, and attaches the chosen one. |
 | component | ComposerFooter | `apps/web/features/chat/components/Composer/ComposerFooter.tsx` | Model trigger, short list, search, locked rows, compatibility notice, model commit. |
 | component | ModelCatalogue | `apps/web/features/chat/components/Composer/ModelCatalogue.tsx` | Full catalogue with search, developer rail, capability chips, retry. |
@@ -193,8 +193,8 @@ From reading the code. Not a test result.
 | Web: person types in the model search; the short list filters the bundled model list in the browser. | device | apps/web/features/chat/components/Composer/ComposerFooter.tsx:1260-1269 |
 | Web: opening the picker loads the catalogue and provider availability from the server. | our servers | apps/web/features/chat/lib/use-model-catalogue.ts:84; ComposerFooter.tsx:923-929 |
 | Web: choosing an allowed model saves it for the conversation through onModelChange and closes the menu; a failure shows a toast and keeps the old model. | device and our servers | ComposerFooter.tsx:1143-1165 |
-| Web library: after 200 ms of no typing the browser asks GET /api/library?q=...&limit=6&sort=...; an earlier unfinished request is aborted. | our servers | ComposerFilesMenu.tsx:82-90, :202-226; apps/web/app/api/library/route.ts:149-190 |
-| Web library: clicking a row downloads the file from its uri and wraps it as a File; the composer handles it like a dropped file. | our servers | ComposerFilesMenu.tsx:140-152; ChatComposerNew.tsx:7101 |
+| Web library: after 200 ms of no typing the browser asks GET /api/library?q=...&limit=6&sort=...; an earlier unfinished request is aborted. | our servers | library-files.ts:82-90, :202-226; apps/web/app/api/library/route.ts:149-190 |
+| Web library: clicking a row downloads the file from its uri and wraps it as a File; the composer handles it like a dropped file. | our servers | library-files.ts:140-152; ChatComposerNew.tsx:7101 |
 | Mobile: search filters the model list on the device; a locked model opens the plan or invite screen; a model not on the device asks for confirmation, downloads, then selects. | device | ModelPickerSheet.tsx:376-391, :473-545 |
 | Mobile downloaded model file comes from the model's download URL. | outside service | apps/mobile/app/(public)/onboarding.tsx:369-376 shows the same download mechanism; the picker's own download call was not opened (prepareModel). |
 | CLI: reads the cached subscription tier from disk (no network) and filters locally; Enter returns a Select action to the host. | device | apps/cli/src/tui/widgets/model_picker.rs:109-125, :769-800 |
@@ -206,7 +206,7 @@ From reading the code. Not a test result.
 |---|---|---|---|
 | Selected model id | Client model store; for a conversation it is saved through onModelChange (server side location not opened) | Conversation model is saved through the host callback; global store sync not established | unknown |
 | Recent and favourite models | useChatModelStore and useModelFavourites on Web; Mobile useModelStore and useFavouritesSync | Mobile has a favourites sync hook (apps/mobile/src/features/model-picker/useFavouritesSync.ts); Web not opened | unknown |
-| Typed query and attach error | Component state only | no | Cleared when the menu closes (ComposerFilesMenu.tsx:253-255; ComposerFooter.tsx:926-931) |
+| Typed query and attach error | Component state only | no | Cleared when the menu closes (library-files.ts:253-255; ComposerFooter.tsx:926-931) |
 | Attached library file | Composer attachment list in the browser, then the message | Sent with the message | The library file itself is unchanged; retention is owned by the library feature, not covered here |
 
 **Models and providers.** The picker lists models from the generated catalogue and does not name providers itself. Provider availability (degraded notices) is fetched when the picker opens (ComposerFooter.tsx:923-929). Whether a model is allowed depends on the plan through isModelAllowedForTier and getAllowedAutoModesForTier (apps/web/features/chat/lib/model-plan-admission.ts:21-30). Local models on Web/Desktop are chosen through a separate local selection path that says 'nothing leaves this Mac' (ComposerFooter.tsx:1274-1276). Own-key and managed routing is shown in CLI sections 'Your key' and 'Managed' (model_picker.rs:6-12).
@@ -218,7 +218,7 @@ From reading the code. Not a test result.
 | Account | Web model picker opens for signed-out visitors too: a signed-out visitor is treated as Free (ComposerFooter.tsx:1038-1042). The library list needs a signed-in account because /api/library resolves a user-scoped database (apps/web/app/api/library/route.ts:151). |
 | Permissions | /api/library only returns the caller's own files (route.ts:151, :166). |
 | Subscription | Model locks come from the plan tier (modelLock, isModelAllowedForTier). The AGI Subscription decides eligible models; the picker shows a plan label and sends upgrade clicks to the host onUpgradeRequest. Mobile checks tier through useTierStore and the cloud waitlist (ModelPickerSheet.tsx:289-295). Chrome uses allowedAutoModes from managed access (managedModelPicker.ts:268-272). |
-| Limits and metering | Library list is rate limited under the 'chat-conversation' bucket (route.ts:149). Attaching a file can be refused with a daily cap or burst limit, shown with the reset time (ComposerFilesMenu.tsx:117-138). Model rows may show a note that a model uses limits faster (ComposerFooter.tsx:692-694). |
+| Limits and metering | Library list is rate limited under the 'chat-conversation' bucket (route.ts:149). Attaching a file can be refused with a daily cap or burst limit, shown with the reset time (library-files.ts:117-138). Model rows may show a note that a model uses limits faster (ComposerFooter.tsx:692-694). |
 | Feature flags | Free lane UI (useFreeLaneUiEnabled), free model promotion (useFreeModelPromotion) and free-quota models change what is locked (ComposerFooter.tsx:1049, :1203-1207). Mobile: NATIVE_PURCHASES_AVAILABLE decides whether a locked tap opens a plan screen (ModelPickerSheet.tsx:466). |
 | Model compatibility | On switch, the Web picker checks the request against the target model and holds the switch behind a notice when something would be dropped (ComposerFooter.tsx:1180-1186). The mobile compatibility notice in the chat input is a separate feature. |
 | Provider restrictions | VS Code: in own-key mode a model from a different provider than the route's key is locked with 'Add your <provider> key' (modelConstants.ts:182-205). CLI: Local and own-key rows are never tier locked (model_picker.rs:199-205). |
@@ -231,9 +231,9 @@ From reading the code. Not a test result.
 | Loading (plan) | Web treats an unknown plan as unknown: no lock labels until billing policy is ready (ComposerFooter.tsx:1042; model-plan-admission.ts:25). | apps/web/features/chat/components/Composer/ComposerFooter.tsx:1038-1043 |
 | Loading (files) | Spinner and 'Loading files' while the list is empty. | ComposerPlusMenu.tsx:1027-1033 |
 | Empty (files) | 'No files in your library yet.' | ComposerPlusMenu.tsx:1034-1035 |
-| Error (files list) | 'The library could not be loaded.' An aborted request is ignored. | ComposerFilesMenu.tsx:196-200 |
-| Error (attach) | Message stays in the menu; a 429 names the cap or wait time. | ComposerFilesMenu.tsx:113-131; ComposerPlusMenu.tsx:987-1000 |
-| Cancel | Closing clears query and error; the effect cleanup aborts the request. | ComposerFilesMenu.tsx:225, :253-256 |
+| Error (files list) | 'The library could not be loaded.' An aborted request is ignored. | library-files.ts:196-200 |
+| Error (attach) | Message stays in the menu; a 429 names the cap or wait time. | library-files.ts:113-131; ComposerPlusMenu.tsx:987-1000 |
+| Cancel | Closing clears query and error; the effect cleanup aborts the request. | library-files.ts:225, :253-256 |
 | Catalogue failed | 'The model list could not be loaded.' with 'Try again'. | ModelCatalogue.tsx:36-38 |
 | Model save failed | Toast; previous model stays active. | ComposerFooter.tsx:1157-1163 |
 | Offline | not handled in the code beyond the error states above (no offline-specific branch found in files opened). | not handled in the code |
@@ -246,7 +246,7 @@ What has actually been seen by a person is in the Status table above. This secti
 
 **Existing tests**
 
-- `apps/web/features/chat/components/Composer/ComposerFilesMenu.test.tsx`: Library query string, file wrapping, 413 and 429 handling, glyphs, debounced search, no fetch before it is enabled.
+- `apps/web/features/chat/components/Composer/LibraryFiles.test.tsx`: Library query string, file wrapping, 413 and 429 handling, glyphs, debounced search, no fetch before it is enabled.
 - `apps/web/features/chat/components/Composer/ComposerFooter.modelSwitch.test.tsx`: Model switch behaviour in the footer (file exists; cases not itemised here).
 - `apps/web/features/chat/components/Composer/ComposerFooter.localModels.test.tsx`: Local model selection in the footer picker (not itemised).
 - `apps/web/features/chat/components/Composer/ChatComposerNew.freeModelPromotionSearch.test.tsx`: Promoted free model with search (not itemised).
@@ -282,7 +282,7 @@ What has actually been seen by a person is in the Status table above. This secti
 
 - Web: browser Network tab for /api/library (status, q, limit) and /api/models/catalogue.
 - Web: toast text 'Could not save the model for this conversation.' points to onModelChange.
-- API error shape 'library failed: <status>' thrown by fetchRecentLibraryFiles (ComposerFilesMenu.tsx:88).
+- API error shape 'library failed: <status>' thrown by fetchRecentLibraryFiles (library-files.ts:88).
 - CLI: tier cache read in model_picker.rs rebuild_rows; stale cache shows cloud rows as locked.
 - Mobile: tierGuard and installStore (apps/mobile/src/features/model-picker/).
 

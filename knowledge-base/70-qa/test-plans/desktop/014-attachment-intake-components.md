@@ -58,7 +58,7 @@ The line **Code** says what the code audit found and whether the code it pointed
 ## S14.10 Library-file picker.
 
 - **Expected:** The user can pick a file already in their product Library and attach it to a message.
-- **Code:** done. Evidence present: apps/web/features/chat/components/Composer/ChatComposerNew.tsx:7094; apps/web/features/chat/components/Composer/ComposerFilesMenu.tsx:261; apps/web/features/library/components/LibraryView.tsx:217; apps/web/features/chat/pages/WebChatPage.tsx:1541
+- **Code:** done. Evidence present: apps/web/features/chat/components/Composer/ChatComposerNew.tsx:7094; apps/web/features/chat/components/Composer/library-files.ts:261; apps/web/features/library/components/LibraryView.tsx:217; apps/web/features/chat/pages/WebChatPage.tsx:1541
 - **Where to find it:** More composer options > Add from library (labels found in the code)
 - **Needs:** a file already in the Library
 

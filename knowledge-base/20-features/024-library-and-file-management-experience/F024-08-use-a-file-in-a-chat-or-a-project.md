@@ -163,7 +163,7 @@ From reading the code. Not a test result.
 | component | Shared LibraryView (menu, project dialog, viewer) | `packages/ui/unified-chat/src/components/library/LibraryView.tsx` | Menu items 1800-1853, AddToProjectDialog 1892-1960, viewer Ask box 1349. |
 | component | Web LibraryView host | `apps/web/features/library/components/LibraryView.tsx` | Transport: askAboutFile 209, openConversation 215, addToChat 217, addToWork 221, addToProject 234. |
 | service | library-chat-handoff | `apps/web/features/library/lib/library-chat-handoff.ts` | Reads stored bytes into a File and stages them in the pending new chat. |
-| service | libraryItemToFile | `apps/web/features/chat/components/Composer/ComposerFilesMenu.tsx` | Fetches item.uri and builds a File (line 164). |
+| service | libraryItemToFile | `apps/web/features/chat/components/Composer/library-files.ts` | Fetches item.uri and builds a File (line 164). |
 | service | uploadProjectKnowledgeFile | `apps/web/features/projects/services/project-knowledge-upload.ts` | Uploads the bytes to the project through the managed cloud knowledge client. |
 | endpoint | POST /api/projects/[id]/knowledge-files | `apps/web/app/api/projects/[id]/knowledge-files/route.ts` | Registers the project knowledge file (lines 74-113). |
 | service | registerProjectKnowledgeFile | `apps/web/lib/server/project-knowledge-files.ts` | Enforces file count and storage allowance, stores row (lines 246-268, 299). |
@@ -180,7 +180,7 @@ From reading the code. Not a test result.
 | Step | Runs on | Source |
 |---|---|---|
 | The person picks Add to chat, Add to Work or Add to project on a row. | device | packages/ui/unified-chat/src/components/library/LibraryView.tsx:1800-1853 |
-| The web page fetches the stored bytes from /api/files/<id> and builds a File. | device and our servers | apps/web/features/chat/components/Composer/ComposerFilesMenu.tsx:164-175 |
+| The web page fetches the stored bytes from /api/files/<id> and builds a File. | device and our servers | apps/web/features/chat/components/Composer/library-files.ts:164-175 |
 | For chat or Work, the File is parked in memory with the chosen mode and draft, and the browser goes to a new chat. | device | apps/web/features/library/lib/library-chat-handoff.ts:61-70 |
 | For a project, the File is uploaded to the project knowledge endpoint; the server checks the file count and storage allowance and stores a project copy. | our servers | apps/web/features/projects/services/project-knowledge-upload.ts:42-53; apps/web/lib/server/project-knowledge-files.ts:246-268 |
 | For Open chat, the browser routes to /chat/<conversation id>. | device | apps/web/features/library/components/LibraryView.tsx:215-216 |
@@ -265,7 +265,7 @@ What has actually been seen by a person is in the Status table above. This secti
 
 - Server log 'Library download meter could not be read' relates to downloads, not hand-off.
 - HTTP 413 from /api/files/<id> triggers the too-large message.
-- HTTP 429 with Retry-After from the file fetch is read by LibraryFileError (ComposerFilesMenu.tsx:164-172).
+- HTTP 429 with Retry-After from the file fetch is read by LibraryFileError (library-files.ts:164-172).
 - project_knowledge_files rows for the project show whether the copy was stored.
 
 **Hands-on test plans**

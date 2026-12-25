@@ -107,6 +107,7 @@ From reading the code. Not a test result.
 - Mobile stores draft text and attachments with provenance (local or cloud owner) in MMKV under 'composer-draft:' (apps/mobile/src/features/chat/draftStore.ts:5-13).
 - VS Code keeps drafts per thread in webview state (apps/extension-vscode/src/features/sidebar-webview/webviewContent.ts:4247).
 - Chrome keeps a draft per account, auth incarnation and conversation in session storage (apps/extension/src/side_panel.ts:10123-10145).
+- Web drafts are cleared at sign-out. On the web, a session that came to its own end (the inactivity limit, or the end the sign-in service or this product had set) keeps them seven days for the same account, out of sight; logging out, a session ended by somebody, or another account signing in leaves none (apps/web/shared/stores/kept-unsent-work.ts).
 
 **Incomplete**
 
@@ -143,7 +144,6 @@ From reading the code. Not a test result.
 **Inferred requirements** (not stated anywhere; reasoned from the code or from competitor parity)
 
 - A draft typed while signed out of the cloud account on mobile stays under the local scope and is not shown to a cloud owner [inferred from provenance scoping].
-- Sign-out cleanup of web drafts is intended (comment mentions sign-out cleanup) but the code was not found [inferred; unknown].
 
 **Proposed improvements** (suggestions, not requirements)
 
@@ -298,7 +298,6 @@ What has actually been seen by a person is in the Status table above. This secti
 
 ## Unknown
 
-- Whether web drafts are cleared on sign-out.
 - Whether VS Code drafts survive window reload (uses vscode.getState; durability not verified).
 - Draft size limits.
 - Whether desktop uses extra storage beyond the hosted web.

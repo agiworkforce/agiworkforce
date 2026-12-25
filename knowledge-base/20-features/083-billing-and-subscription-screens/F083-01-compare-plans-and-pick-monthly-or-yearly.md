@@ -178,7 +178,7 @@ From reading the code. Not a test result.
 | service | Localized pricing service | `apps/web/lib/server/localized-pricing-service.ts` | Reads Stripe prices, caches 10 minutes, sets checkoutReady. |
 | service | Plan card copy | `apps/web/features/billing/lib/plan-card-copy.ts` | Feature lines, CTA labels, usage copy for cards. |
 | config | Billing plan catalog | `packages/contracts/types/src/billing-catalog.ts` | Plan ids, labels, USD prices, intervals, currency tax terms. |
-| component | PlanComparisonTable | apps/web/features/marketing/components/pricing/PlanComparisonTable.tsx (not found) (not found) | Renders the comparison grid. |
+| component | PlanComparisonTable | `apps/web/features/site/pricing/PlanComparisonTable.tsx` | Renders the comparison grid. |
 | component | UpgradePlanDialog | `apps/web/features/chat/components/dialogs/UpgradePlanDialog.tsx` | Chat dialog that compares plans and starts upgrade. |
 | screen | Upgrade chooser | `apps/web/app/upgrade/UpgradeChooser.tsx` | Shows current plan, next plan, what changes, proration note. |
 | screen | Mobile plans screen | `apps/mobile/src/features/settings/plans/index.tsx` | Read-only plan list; current plan only when purchases are off. |
@@ -251,7 +251,7 @@ What has actually been seen by a person is in the Status table above. This secti
 - `apps/web/app/upgrade/UpgradeChooser.test.tsx`: Recommended plan, price, renewal wording on /upgrade.
 - `apps/web/e2e/pricing-public.spec.ts`: Layout, contrast and billing toggle at several viewports.
 - `apps/web/e2e/checkout.spec.ts`: Signed-out paid click goes to sign-up and returns to pricing.
-- apps/web/features/marketing/components/pricing/PlanComparisonTable.test.tsx (not found) (not found): Comparison table rendering.
+- `apps/web/features/site/pricing/PlanComparisonTable.test.tsx`: Comparison table rendering.
 - `apps/extension-vscode/src/__tests__/planComparison.test.ts`: VS Code plan rows in catalog order.
 - `apps/mobile/__tests__/NoPurchasesBilling.test.tsx`: Mobile ships with purchases off and shows the plan without a buy control.
 

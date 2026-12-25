@@ -48380,7 +48380,7 @@
               ],
               "prerequisites": [
                 "Chrome: the person is signed in to AGI (Managed Cloud); in-page and side panel prompts refuse with 'Sign in to use AGI Managed Cloud.' when signed out (apps/extension/src/background.ts:9135-9137). The site must be readable under the extension's site rules (apps/extension/src/side_panel.ts:6486-6510).",
-                "Desktop, CLI and VS Code: Chrome with the AGI extension paired to Desktop. If not paired the dialog says 'No browser is paired yet. Open Settings, Capabilities to pair the Extension with this Mac.' (BrowserToolsDialog.tsx:33-34). Pairing is done from the extension side panel with 'Connect to Desktop' and a code Desktop shows (apps/web/features/desktop-host/components/BrowserPairingSection.tsx:14-18).",
+                "Desktop, CLI and VS Code: Chrome with the AGI extension paired to Desktop. If not paired the dialog says 'No browser is paired yet. Open Settings, Capabilities to pair the Extension with this Mac.' (BrowserToolsDialog.tsx:33-34). Pairing is done from the menu of the extension's side panel, 'Desktop connection', then 'Pair with Desktop', with a code Desktop shows (apps/web/features/desktop-host/components/BrowserPairingSection.tsx:14-18).",
                 "CLI and VS Code also need the Desktop shell running; otherwise the browser tools are not offered (apps/cli/src/browser_bridge.rs:1-3, 67; apps/cli/src/platform/runtime/tool_catalog.rs:1343-1349).",
                 "Mobile: a link or text shared from another app."
               ],
@@ -81202,7 +81202,7 @@
                 "Main window with a native title bar chrome (windowChrome.ts via titleBarChrome, main.ts:1100).",
                 "Loading overlay for the first load (loadingOverlay.ts, desktopLifecycle.test.ts 'keeps loading visible through a blank paint').",
                 "Shell screens: sign-in, offline, service unavailable and crash screens (shellScreens.ts:37, :66, :76). The crash screen heading is 'This window stopped responding' with a 'Reload' action (shellScreens.ts:76-84).",
-                "Quit prompt: a warning dialog listing running coding agent turns and local commands, with a confirm and a cancel button (quitGuard.ts:1-40, main.ts:2729-2755).",
+                "Quit prompt: a warning dialog listing running coding agent turns, local commands and AGI Code turns, with a confirm and a cancel button; when AGI Code did not say, it counts as working (apps/desktop/electron/quitGuard.ts).",
                 "Offer to move the app to the Applications folder on Mac (main.ts:1356-1371, applicationsFolder.ts)."
               ],
               "journey": [
@@ -81234,7 +81234,7 @@
                 "Renderer recovery: first fault reloads on the same page when it is ours; a second within 30 seconds shows the crash screen; an unresponsive page is only acted on after 10 seconds (rendererRecovery.ts:23, :42, :63; main.ts:895-940).",
                 "Faults are counted in desktop telemetry as domain 'crash' (main.ts:903).",
                 "Offline and 5xx recovery screens exist (main.ts:1296, :1314).",
-                "Quit guard asks before quitting with live agent turns, local commands or an active phone remote session (quitGuard.ts:1-40, main.ts:2729).",
+                "Quit guard asks before quitting with live agent turns, AGI Code turns, local commands or an active phone remote session (apps/desktop/electron/quitGuard.ts, main.ts).",
                 "Test files cover the lifecycle pieces (desktopLifecycle.test.ts, windowLifecycle.test.ts, rendererRecovery.test.ts)."
               ],
               "incomplete": [
@@ -81679,7 +81679,8 @@
               "Whether secondary windows are reopened after a relaunch.",
               "What draft text survives a reload (the crash screen claims a typed message is kept on the device; the storing code was not opened).",
               "Behaviour on Linux desktops without tray support."
-            ]
+            ],
+            "corrected_on": "2026-12-25"
           },
           {
             "id": "F070-02",
@@ -81721,11 +81722,11 @@
               "screens_and_controls": [
                 "File: New Chat, New Temporary Chat, New Project, Open Folder, Close, Close All, Quick Ask, Screenshot to Chat, Stop Computer Use, Take Over Screen Control, Hand Back Screen Control; on Windows/Linux also Settings, Launch at Login, Quit (appMenu.ts:159-232).",
                 "Edit: Undo, Redo, Cut, Copy, Paste, Select All, Find submenu, Focus Follow-up (appMenu.ts:261-281).",
-                "View: Toggle Sidebar, Search, Show/Hide Terminal, Show/Hide Side Chat, tab items, Copy URL, Show Changes, Show Files, zoom items, full screen, Reload (appMenu.ts:283-415).",
+                "View: Toggle Sidebar, Search, Show/Hide Terminal, Show/Hide Side Chat, tab items, Copy URL, Show/Hide Changes, Show/Hide Files, zoom items, full screen, Reload (apps/desktop/electron/appMenu.ts).",
                 "History: Back, Forward, Previous Chat, Next Chat (appMenu.ts:417-436).",
                 "Window: see F070-04.",
                 "Help: Help, What's New, Support, Keyboard Shortcuts, Send Feedback, Start Performance Trace, Troubleshooting (Open Logs, Copy Diagnostics, Clear Cache and Restart...), Open-Source Licenses, Check for Updates on Windows/Linux (appMenu.ts:545-577).",
-                "Tray: Open <app name>, New Chat, 'Waiting for Approval' and 'Running' session lists, 'Stop All Agents...', 'Hand Back Screen Control', 'Stop Computer Use and Revoke Access...', Quick Ask, Screenshot to Chat, Window to Chat, Dictation (each with its chord), Shortcuts submenu, 'Check for Updates...', Quit (tray.ts:141-207)."
+                "Tray: Open <app name>, New Chat, 'Waiting for Approval' and 'Running' lists, 'Stop All Agents...', 'Hand Back Screen Control', 'Stop Computer Use and Revoke Access...', Quick Ask, Screenshot to Chat, Window to Chat, Dictation (each with its chord), Shortcuts submenu, 'Check for Updates...', Quit. AGI Code's running turns stand under 'Running' as one line that opens the Code tab (apps/desktop/electron/tray.ts; agiCodeWorkLine in quitGuard.ts)."
               ],
               "journey": [
                 "Open a menu and pick an item.",
@@ -81752,14 +81753,17 @@
                 "Tray is created, destroyed and refreshed by syncTray using trayNeeded (main.ts:1858-1872).",
                 "Tray stays while an agent turn runs or computer use is granted (main.ts:1858-1864).",
                 "Tray falls back to a text-only tray if icon assets are missing (tray.ts:67-70).",
-                "Developer Tools item appears only in non-packaged builds (appMenu.ts:411-413)."
+                "Developer Tools item appears only in non-packaged builds (appMenu.ts:411-413).",
+                "Side chat (New side chat, View > Show Side Chat): a chat of its own beside the one the window shows. It sends, shows the answer, can stop it and opens as a full chat; beside a temporary chat it is temporary too, and it is not offered on a new chat (apps/web/features/desktop-host/components/SideChatPane.tsx).",
+                "Chat tabs carry the name of their chat, follow a new name and mark the one shown; a chat without a name reads 'Untitled chat' (apps/web/features/desktop-host/components/DesktopChatTabs.tsx).",
+                "A setting the app does not take answers with the reason in words, and Settings shows it: a setting that could not be saved on this computer, a shortcut that is taken, a CLI path that does not exist (apps/desktop/electron/settingRefused.ts; DesktopSettingsSection.tsx)."
               ],
               "incomplete": [
                 "Some items only send a host command to the page (for example Find, tabs); they work only if the page handles them. The page-side handler is hooks use-host-commands (DesktopHostMount.tsx:11).",
                 "The Settings page is a website; whether it disables the Menu bar switch while an agent runs was not seen (DesktopSettingsSection.tsx:355-361 shows no such disable)."
               ],
               "disconnected_or_disabled": [
-                "View > Show Terminal and Show Side Chat are disabled until the page reports the pane (main.ts:1531-1556)."
+                "View > Show Terminal, Show Side Chat, Show Changes and Show Files are disabled until the page says it has that pane, and they read Hide while it is open (apps/desktop/electron/appMenu.ts; apps/web/features/code/use-show-pane.ts). Changes and Files belong to a coding session."
               ],
               "not_available": [
                 "No tray or Dock on web, mobile, CLI, VS Code or Chrome (brief n/a).",
@@ -81965,7 +81969,7 @@
               },
               {
                 "state": "No running agents",
-                "behaviour": "Stop All Agents is disabled and no session list shows.",
+                "behaviour": "Stop All Agents is disabled and no 'Running' list shows; a turn in AGI Code counts as running.",
                 "evidence": "tray.ts:146-150"
               },
               {
@@ -82001,6 +82005,14 @@
                 {
                   "path": "apps/web/features/desktop-host/__tests__/HostCommands.test.tsx",
                   "covers": "Host commands reaching the page."
+                },
+                {
+                  "path": "apps/web/features/desktop-host/__tests__/SideChatPane.test.tsx",
+                  "covers": "Side chat: sends into a chat of its own, stops an answer, gives the words back when nothing was sent, temporary beside a temporary chat."
+                },
+                {
+                  "path": "apps/web/features/desktop-host/__tests__/DesktopChatTabs.test.tsx",
+                  "covers": "Tab names, the tab shown, closing and reopening."
                 }
               ],
               "scenarios": [
@@ -82143,7 +82155,8 @@
               "Linux tray behaviour on desktops without a status notifier.",
               "Exact values of HOST_MENU_SHORTCUTS accelerators (contract not opened).",
               "Whether menu text is localised (strings are English literals in appMenu.ts)."
-            ]
+            ],
+            "corrected_on": "2026-12-25"
           },
           {
             "id": "F070-03",
@@ -85499,7 +85512,7 @@
                 "Turning it on from Settings is confirmed in main; turning it off is not (main.ts:2185-2190).",
                 "Background list: coding runtimes tracked when the CLI starts, running shell commands, computer-use phase, Remote Control status, Chrome bridge paired flag (backgroundActivity.ts:47-67).",
                 "Stop: coding-runtime, command, computer-use and remote-control kinds (backgroundActivity.ts:69-95).",
-                "Keep-awake: holds 'prevent-app-suspension' while the preference is on and a coding turn runs, or whenever a phone is connected; released when none (main.ts:1696-1712; workKeeper.ts:28-31).",
+                "Keep-awake: holds 'prevent-app-suspension' while the preference is on and a coding turn or an AGI Code turn runs, or whenever a phone is connected; released when none (apps/desktop/electron/main.ts; workKeeper.ts:28-31; agiCodeWork.ts, which asks AGI Code for the number every five seconds).",
                 "Local routines may hold the computer awake per routine (localRoutineService.ts:102-107).",
                 "Sleep and lock reactions that do exist: the unreachable-screen retry tries again on wake (screenRetry.ts:4; main.ts:318-323); local routines cancel active runs as 'interrupted' on suspend and do not replay them, and resume scheduling on wake (localRoutineService.ts:232-233; localRoutineEngine.ts:460-474); skill capture stops on lock or suspend (skillCapture.ts:164-175); a locked screen refuses phone approvals that need the computer (remoteControlService.ts:132)."
               ],
@@ -85771,6 +85784,10 @@
                 {
                   "path": "apps/web/features/desktop-host/__tests__/DesktopSettingsSection.test.tsx",
                   "covers": "Writing launchAtLogin"
+                },
+                {
+                  "path": "apps/desktop/electron/__tests__/agiCodeWork.test.ts",
+                  "covers": "Follows AGI Code turns that start and end; a missed answer counts as work and does not end the hold on sleep."
                 }
               ],
               "scenarios": [
@@ -85916,7 +85933,8 @@
               "Behaviour of the coding runtime when the Mac sleeps",
               "Windows and Linux login item behaviour (no builds)",
               "Whether the OS login item survives app updates"
-            ]
+            ],
+            "corrected_on": "2026-12-25"
           },
           {
             "id": "F070-10",
@@ -86438,7 +86456,7 @@
             "user_experience": {
               "where_to_find_it": [
                 "Settings > Storage (desktop app group) (apps/web/features/settings/components/WebSettingsModal.tsx:254; apps/web/features/desktop-host/components/StorageSettings.tsx:23).",
-                "Settings > General: row 'Storage' with a 'Manage' button (DesktopSettingsSection.tsx:364-376).",
+                "Settings > General: row 'Storage' with 'Manage storage', which opens Settings > Storage (Electron only; apps/web/features/desktop-host/components/DesktopSettingsSection.tsx).",
                 "Settings > General > 'Permissions', and in Settings > Computer use (DesktopSettingsSection.tsx:449; ComputerUseSettings.tsx).",
                 "Help > Troubleshooting > 'Clear Cache and Restart…' (appMenu.ts:570).",
                 "Links: agiworkforce-cloud://<target>/<id> from other apps or notifications."
@@ -86479,7 +86497,6 @@
                 "Notification click with a deepLink value focuses the window and delivers the link (main.ts:565-585)."
               ],
               "incomplete": [
-                "General > Storage 'Manage' only shows the note 'Chats stay on this computer. Nothing was removed.'; it does not open the Storage pane (DesktopSettingsSection.tsx:186, :364-376).",
                 "Unroutable link: the window is focused and nothing navigates; it is not sent to a fallback page (use-desktop-deep-links.ts:18-21; main.ts:695-720)."
               ],
               "disconnected_or_disabled": [
@@ -86826,12 +86843,6 @@
             },
             "gaps": [
               {
-                "gap": "'Manage' in General > Storage does not lead to the Storage pane",
-                "affects": "surface:desktop users",
-                "evidence": "DesktopSettingsSection.tsx:186, :364-376; no test names it",
-                "work_needed": "Open the Storage pane or remove the row"
-              },
-              {
                 "gap": "Unroutable link gives no message",
                 "affects": "surface:desktop users",
                 "evidence": "use-desktop-deep-links.ts:18-21",
@@ -86915,7 +86926,8 @@
               "Windows and Linux permission and link behaviour (no builds)",
               "Whether saved permission answers sync",
               "Whether the General 'Manage' note is intended to be the whole feature"
-            ]
+            ],
+            "corrected_on": "2026-12-25"
           },
           {
             "id": "F070-12",
@@ -93174,7 +93186,8 @@
                 "Subscription screen shows plan, renewal, billing line, plan features and usage when purchases are off (apps/mobile/src/features/settings/cloud-billing/index.tsx:351-418).",
                 "Purchase, verification, acknowledgement and restore code exists, including pending approvals, account-epoch checks and replay protection by token (apps/mobile/src/features/billing/useMobileIap.ts:195-300).",
                 "Server routes for catalog, verify and store notifications exist (apps/web/app/api/mobile/iap/catalog/route.ts; apps/web/app/api/mobile/iap/verify/route.ts; apps/web/app/api/mobile/iap/apple-notifications/route.ts; apps/web/app/api/mobile/iap/google-notifications/route.ts).",
-                "The Android manifest drops the Play Billing permission when purchases are off (apps/mobile/app.config.js:313-316)."
+                "The Android manifest drops the Play Billing permission when purchases are off (apps/mobile/app.config.js:313-316).",
+                "A product or price the installed app does not know is left out of the shop and the rest stays for sale; only a catalog with nothing this version can sell is refused (apps/mobile/src/features/billing/mobileIapService.ts)."
               ],
               "incomplete": [
                 "The brief's story that no screen mounts the hook is not correct: the Subscription screen calls useMobileIap, but the exported hook is the inert version when nativePurchases is false (apps/mobile/src/features/settings/cloud-billing/index.tsx:133-135; apps/mobile/src/features/billing/useMobileIap.ts:726-727; apps/mobile/src/features/billing/storePurchases.json).",
@@ -93636,7 +93649,8 @@
               "Exact lines of the switched-on purchase screen layout beyond the ones cited.",
               "Whether other apps will show store purchases (n/a for now).",
               "Tests were not read line by line."
-            ]
+            ],
+            "corrected_on": "2026-12-25"
           },
           {
             "id": "F071-12",
@@ -97700,7 +97714,7 @@
                 "A trusted project folder: in headless use an untrusted folder stops the run with `Current project is not trusted...` (apps/cli/src/lib.rs:6160-6167)."
               ],
               "screens_and_controls": [
-                "No screen. Text mode shows a `Thinking...` spinner and rendered markdown, then a `cost:` line on stderr (apps/cli/src/lib.rs:9496-9530).",
+                "No screen. In a terminal text mode shows a `Thinking...` spinner and rendered markdown, then a `cost:` line on stderr; when the output goes to another program or a file, the answer is printed as the model wrote it (apps/cli/src/output.rs; doc: apps/cli/README.md).",
                 "`--raw`/`--print`: reply text only (apps/cli/src/lib.rs:9463-9490).",
                 "`--output-format json` or `--json`: one pretty JSON object (apps/cli/src/lib.rs:9415-9462).",
                 "`--output-format stream-json`: one JSON event per line (apps/cli/src/lib.rs:9299-9412).",
@@ -97715,7 +97729,7 @@
                 "6. The process exits; Ctrl+C cancels the turn and exits 130 (apps/cli/src/lib.rs:8633-8637)."
               ],
               "feedback_and_outputs": [
-                "Text: streamed markdown on stdout, `cost:` and `billed:` lines on stderr (apps/cli/src/output.rs:817-841).",
+                "Text: the answer on stdout, formatted in a terminal and unchanged when piped; `cost:` and `billed:` lines on stderr (apps/cli/src/output.rs).",
                 "JSON: keys type, model, response, input_tokens, output_tokens, via_subscription, cost, duration_ms, is_error, incomplete (apps/cli/src/lib.rs:601-632). On failure the error JSON (type, is_error, error, kind, hint, retry_after_seconds, reference) goes to stderr (apps/cli/src/lib.rs:9457-9460, apps/cli/src/errors.rs:459-475).",
                 "Stream-json events carry a `type`: status_update (session_start, session_end, budget_exhausted), user_message, stream_event (subtype text_delta, tool_use_start), tool_result, assistant_message, error (apps/cli/src/sdk_io/protocol.rs:12-95).",
                 "`--json-events` events carry an `event` tag: spawning, ready_for_prompt, running_tool, tool_result, message_delta, turn_usage, fallback_triggered, finished, budget_exhausted, error (apps/cli/src/agent_events.rs:20-90)."
@@ -98024,6 +98038,10 @@
                 {
                   "path": "apps/cli/src/errors.rs",
                   "covers": "Error JSON and incomplete-turn kinds (tests near lines 2205-2300)."
+                },
+                {
+                  "path": "apps/cli/tests/typed_as_meant.rs",
+                  "covers": "A piped answer is what the model wrote; wrong use ends with code 2 and reaches no model; a worktree of a trusted folder runs in a script."
                 }
               ],
               "scenarios": [
@@ -98189,7 +98207,8 @@
               "Whether `agi exec x --output-format json` is refused by clap, since --output-format is not marked global (apps/cli/src/lib.rs:280-286) [inferred].",
               "How long a non-closing stdin blocks a run.",
               "Server-side plan enforcement for managed CLI turns."
-            ]
+            ],
+            "corrected_on": "2026-12-25"
           },
           {
             "id": "F072-08",
@@ -98258,7 +98277,8 @@
                 "Ctrl+C exits 130 after killing tool processes (apps/cli/src/lib.rs:8633-8637).",
                 "A closed output pipe exits 141 (apps/cli/src/broken_pipe.rs:7).",
                 "`--max-budget-usd` stops the tool loop when spend reaches the cap, checked after the first completion and after each continuation (crates/agiworkforce-agent-core/src/engine.rs:79-87, 282-290).",
-                "Teammates started by the lead get the remaining budget only (apps/cli/src/agent/chat.rs:1901-1926)."
+                "Teammates started by the lead get the remaining budget only (apps/cli/src/agent/chat.rs:1901-1926).",
+                "A wrong value for a flag ends with exit code 2 and one sentence that names what is allowed, before anything is sent (apps/cli/src/lib.rs; apps/cli/tests/typed_as_meant.rs)."
               ],
               "incomplete": [
                 "Budget stop returns normally, so the exit status is most likely 0, not a distinct code [inferred from crates/agiworkforce-agent-core/src/engine.rs:79-87 and tests at crates/agiworkforce-agent-core/tests/turn_loop.rs:680-730]. The brief's contract names no budget code.",
@@ -98580,9 +98600,9 @@
                 "work_needed": "Optional strict flag."
               },
               {
-                "gap": "No binary-level test of exit statuses.",
+                "gap": "Only wrong use (code 2) has a binary-level test; the other exit statuses have none.",
                 "affects": "surface:cli",
-                "evidence": "apps/cli/tests/ has no exit-code test",
+                "evidence": "apps/cli/tests/typed_as_meant.rs covers code 2 only",
                 "work_needed": "Add tests that spawn the binary."
               }
             ],
@@ -98656,7 +98676,8 @@
               "Whether server-side enforcement refuses CLI use on plans below Premium.",
               "Exit status of `--json-events` runs when the error event is emitted (apps/cli/src/lib.rs:6460-6490 ends with exit_with_error, so the class code, but not run).",
               "Whether `-y` plus `dontAsk` combine as the flag help implies."
-            ]
+            ],
+            "corrected_on": "2026-12-25"
           },
           {
             "id": "F072-09",
@@ -99188,8 +99209,9 @@
                 "`-C/--repo` resolves `~`, canonicalises, requires a directory and runs before config and trust (apps/cli/src/lib.rs:5871-5897, 5968-5972).",
                 "`--add-dir` registers extra roots, refuses network roots and missing folders (apps/cli/src/lib.rs:6080-6083; apps/cli/src/path_security.rs:52-100).",
                 "Config order: user file, then project file (narrow-only), then environment, then managed policy (apps/cli/src/config.rs:709-728).",
-                "A project provider with a non-loopback URL needs consent (apps/cli/src/config.rs:622-690).",
-                "A repository config cannot loosen permission mode or change privacy mode (apps/cli/src/config.rs:731-780)."
+                "A project's own file that sets an address or another key for a provider is asked about once per project, provider, address and key, on this computer too when a key would go there; a run without a terminal leaves the entry out (apps/cli/src/config.rs; doc: apps/cli/README.md).",
+                "A repository config cannot loosen permission mode or change privacy mode (apps/cli/src/config.rs:731-780).",
+                "A built-in provider can be sent to an address of the person's own ([providers.<name>] base_url): every request with that key goes there, or the run stops before anything is sent and names the form it needs. Ollama and LM Studio accept only this computer, and AGI Cloud has no address to set (apps/cli/src/models/endpoint.rs; doc: apps/cli/README.md)."
               ],
               "incomplete": [
                 "Headless runs in an untrusted folder stop with an error instead of falling back to global config only (apps/cli/src/lib.rs:6160-6167).",
@@ -99479,6 +99501,10 @@
                 {
                   "path": "apps/cli/src/claude_parity.rs",
                   "covers": "add-dir registers a directory (test at 3305)."
+                },
+                {
+                  "path": "apps/cli/tests/provider_addresses.rs",
+                  "covers": "Every built-in provider goes to the address set for it and nowhere else; an address that cannot be followed stops the run; a project cannot take a key."
                 }
               ],
               "scenarios": [
@@ -110431,7 +110457,7 @@
               ],
               "journey": [
                 "In the desktop app or web block, nothing needs doing yet.",
-                "In Chrome open the extension Options page, go to Account, find 'Desktop app', press 'Pair with Desktop'.",
+                "In Chrome open the menu of the side panel and choose 'Desktop connection', or open the Options page, Account, 'Desktop app'; press 'Pair with Desktop'.",
                 "The extension posts to the desktop bridge /pair/request; the desktop app shows the pairing code in a dialog and the status reads 'Enter the code shown in Desktop' (valid for 2 minutes, packages/contracts/types/src/browser-bridge.ts:121).",
                 "Type the code and press 'Confirm Code'; the extension posts /pair/confirm and stores the issued token; the desktop host manifest is installed and the extension asks the worker to reconnect.",
                 "Status reads 'Paired'; desktop web block reads 'Paired and answering'.",
@@ -110463,11 +110489,11 @@
                 "Permanent errors (host not found, forbidden, not allowed) stop retries, mark Desktop unpaired and release the stored pairing (reconnect.ts:10-17; background.ts:2433-2453). The first draft only said retries stop.",
                 "Unpair: the worker tells Desktop while the pairing still authorises the message. If Desktop is unreachable the unpair is recorded as owed, the pairing is released here, and the notice above shows; it is retried at most every 5 minutes. Only when the debt cannot be stored is the pairing kept, with 'Desktop could not be reached, so the pairing was kept. Try again.' (background.ts:1553-1580, 5115-5122; pairing.ts:455-495). The first draft described only the kept case.",
                 "Desktop side: bridge routes for pair request, pair confirm and a legacy token-authorised pair; unpair removes the host registration and pairing; dispatcher commands browser_pairing_state, browser_pairing_install_host, browser_pairing_unpair (bridgeServer.ts:905-958; apps/desktop/electron/runtime/dispatcher.ts:3127-3133).",
-                "CLI reads the desktop bridge file and POSTs /client/state with a local token, once per session, and offers browser tools only if paired (apps/cli/src/agent/mod.rs:1097-1103; browser_bridge.rs:209-251)."
+                "CLI reads the desktop bridge file and POSTs /client/state with a local token, once per session, and offers browser tools only if paired (apps/cli/src/agent/mod.rs:1097-1103; browser_bridge.rs:209-251).",
+                "Desktop tells the person the words the extension shows ('Desktop connection', 'Pair with Desktop'): both read one list, and a test in the extension holds its messages to it (packages/contracts/types/src/browser-bridge.ts BROWSER_PAIRING_LABELS; apps/web/features/desktop-host/components/BrowserPairingSection.tsx)."
               ],
               "incomplete": [
                 "The operator path with a pasted bridge token exists in code (requestPairing, storeBridgeSecret, header X-Bridge-Token) but no screen or message handler calls storeBridgeSecret; only tests do (grep of apps/extension/src). The error text still tells the person to paste the token 'here' (pairing.ts:411-417).",
-                "Desktop copy says to open the side panel and choose 'Connect to Desktop'; the extension has no such label. Pairing starts from Options with 'Pair with Desktop' (BrowserPairingSection.tsx:14-17 vs _locales/en/messages.json spPairingPair).",
                 "The side panel Reconnect button has no visible result of its own; failure only goes to the console (side_panel.ts:15646-15649)."
               ],
               "disconnected_or_disabled": [
@@ -110512,7 +110538,6 @@
               ],
               "proposed": [
                 "[proposed] Add a field to Options for the operator bridge token, or remove that code path and its error message.",
-                "[proposed] Align the desktop copy with the extension label.",
                 "[proposed] Show a result on the side panel Reconnect button."
               ]
             },
@@ -110811,6 +110836,10 @@
                 {
                   "path": "apps/web/features/desktop-host/__tests__/BrowserPairingSection.test.tsx",
                   "covers": "Web pairing block; name only."
+                },
+                {
+                  "path": "apps/extension/__tests__/desktop-pairing-labels.test.ts",
+                  "covers": "The menu item and the button carry the words Desktop names."
                 }
               ],
               "scenarios": [
@@ -110873,12 +110902,6 @@
                 "affects": "Operators who cannot see the Desktop window; surface:chrome.",
                 "evidence": "storeBridgeSecret is called only from tests; error text pairing.ts:411-417 points to a field that does not exist.",
                 "work_needed": "Add the field or remove the path and message."
-              },
-              {
-                "gap": "Desktop copy and extension labels disagree on where pairing starts.",
-                "affects": "People following the desktop instructions; surface:desktop and surface:chrome.",
-                "evidence": "BrowserPairingSection.tsx:14-17 says side panel, 'Connect to Desktop'; the extension has 'Pair with Desktop' in Options.",
-                "work_needed": "Change one side, or add a side panel entry that opens the Options anchor."
               },
               {
                 "gap": "Reconnect button gives no feedback on failure.",
@@ -110975,7 +110998,8 @@
               "Whether the desktop tokens in browser-pairing.json are encrypted at rest (file mode 0600 seen; encryption not seen).",
               "Contents of tests marked name only.",
               "Exact values of MAX_PAIR_CONFIRM_ATTEMPTS and MAX_PENDING_PAIR_REQUESTS."
-            ]
+            ],
+            "corrected_on": "2026-12-25"
           },
           {
             "id": "F074-09",
@@ -131025,7 +131049,7 @@
               "MANAGED_USAGE_LIMITS",
               "S81.07 S81.08 S81.15"
             ],
-            "summary": "Each plan has a managed-usage allowance counted in credits over a rolling 5-hour window, a rolling week and the billing month. Paid plans state how many times more usage they give than the plan below. A separate weekly cap, 30% of the week, covers the most capable models. Ultra has no 5-hour cap.",
+            "summary": "Each plan has a managed-usage allowance counted in credits over a rolling 5-hour window, a rolling week and the billing month. Paid plans state how many times more usage they give than the plan below. A separate weekly cap, half of the week, covers the most capable models. Ultra has no 5-hour cap.",
             "purpose": {
               "what_it_does": "Defines credit allowances per plan and window (packages/contracts/types/src/managed-usage-limits.ts:31-87), derives the 'N times more usage than <plan>' copy from those numbers (lines 123-215), and refuses a Cloud request that would pass a window with a reset time (apps/web/lib/services/managed-usage-request-service.ts:442-460, 473).",
               "why_it_exists": "So the plans differ in a stated, checkable amount of usage, and a person who hits a limit is told which window and when it refills.",
@@ -131081,10 +131105,10 @@
             },
             "current_implementation": {
               "working": [
-                "Allowance table (credits: 5-hour / week / month): Free 200/1,500/2,000; Premium 50/500/2,000; Max 250/2,500/10,000; Ultra no cap/5,000/20,000; Team equals Premium per seat; Team Premium equals Max per seat; Enterprise unlimited (managed-usage-limits.ts:31-87)",
+                "Allowance table (credits: 5-hour / week / month): Premium 250/500/2,000; Max 1,250/2,500/10,000; Ultra no cap/5,000/20,000; Team equals Premium per seat; Team Premium and Enterprise equal Max per seat, and an organization's contract sets the Enterprise ceiling. Free has a rolling day in place of five hours: 1,500/1,800/2,000 until 2027-01-01 and 50/100/400 from then on, a fifth of Premium (packages/contracts/types/src/managed-usage-limits.ts, FREE_ALLOWANCE_CHANGES_AT).",
                 "Comparison copy is computed from the table: Max '5x more usage than Premium', Ultra '10x more weekly usage than Premium', Team 'Same usage as Premium for every seat' (managed-usage-limits.ts:158-215; test managed-usage-limits.test.ts:98-120)",
                 "A multiplier is shown only if it is a whole number that holds window by window; otherwise nothing or only the windows that qualify (managed-usage-limits.ts:179-196)",
-                "Server computes the three windows and the flagship weekly cap (30% of the weekly allowance) and passes them to the reservation (managed-usage-policy.ts:117-135; managed-usage-request-service.ts:794-798)",
+                "Server computes the three windows and the flagship weekly cap (half of the weekly allowance, FLAGSHIP_OF_WEEKLY_BUDGET_RATIO) and passes them to the reservation (managed-usage-policy.ts:117-135; managed-usage-request-service.ts:794-798)",
                 "Refusal codes and messages for 5-hour, weekly and flagship windows, each with the reset time (managed-usage-request-service.ts:442-460,473-500)",
                 "Ultra has a null 5-hour cap, passed as no session ceiling (managed-usage-policy.ts:121-125; doc: docs/product/commercial.md 'Plan Presentation And Usage Windows')",
                 "Web usage section, CLI usage and plans, VS Code usage and comparison, mobile plans usage line all read the shared table or the server usage endpoint (see implementation map)"
@@ -131134,7 +131158,7 @@
                 "Team shows 'Same usage as Premium for every seat'; Team Premium seat shows 5x the usage of a Standard seat",
                 "Spending past the 5-hour allowance on Premium returns HTTP 429 with code rolling_five_hour_limit_reached and a reset time",
                 "Ultra is never refused with rolling_five_hour_limit_reached",
-                "Spending flagship-class usage past 30% of the weekly allowance returns flagship_weekly_limit_reached with a standard-model suggestion",
+                "Spending flagship-class usage past half of the weekly allowance returns flagship_weekly_limit_reached with a standard-model suggestion",
                 "Free show no multiplier line",
                 "Web Usage on Free shows an Upgrade button and no meters"
               ],
@@ -131311,7 +131335,7 @@
               "account": "Signed-in AGI account on a Cloud plan. Local and own-key use has no AGI allowance.",
               "permissions": "Anyone on the plan can see their own usage. Team seat members see their own allowance; the workspace spend cap is set by an admin (see F081-05).",
               "subscription": "All plans from Free up have an allowance. Enterprise is unlimited under contract (managed-usage-limits.ts:84).",
-              "limits_and_metering": "Windows: 5 hours rolling, 7 days rolling, billing month; flagship weekly = 30% of weekly credits (managed-usage-limits.ts:27). Quota warnings at 80% and 95% (managed-usage-policy.ts:243-244). A reset grant can refill the 5-hour and weekly windows (UsageSection.tsx:479-482).",
+              "limits_and_metering": "Windows: 5 hours rolling, 7 days rolling, billing month; flagship weekly = half of the weekly credits (packages/contracts/types/src/managed-usage-limits.ts). Quota warnings at 80% and 95% (managed-usage-policy.ts:243-244). A reset grant can refill the 5-hour and weekly windows (UsageSection.tsx:479-482).",
               "flags": "None found in the code that turn the windows on or off per environment; extra-usage credits are a separate opt-in (see other areas).",
               "model_compatibility": "Flagship-class models are the only ones counted in the flagship weekly window; they need Max, Ultra, Team Premium or Enterprise to select (packages/contracts/types/src/model-catalog.ts:2196-2243).",
               "provider_restrictions": "None found in the code; allowances are provider agnostic.",
@@ -131424,7 +131448,7 @@
                 {
                   "name": "Flagship cap",
                   "steps": [
-                    "On a Max test account, use only a flagship-class model until about 30% of the weekly allowance is used"
+                    "On a Max test account, use only a flagship-class model until about half of the weekly allowance is used"
                   ],
                   "expected": "429 flagship_weekly_limit_reached and a prompt to choose a standard model"
                 },
@@ -131570,7 +131594,8 @@
               "Name of the table that stores per-request reservations",
               "Real INR and store ratios in production",
               "Chrome side panel usage and pricing copy"
-            ]
+            ],
+            "corrected_on": "2026-12-25"
           },
           {
             "id": "F081-03",
@@ -133346,7 +133371,7 @@
                 "Choose a plan on the pricing page or the upgrade chooser",
                 "If upgrade access is closed, join the waitlist or enter an access code",
                 "Web previews the charge: POST /api/upgrade/preview returns a signed preview",
-                "Read the charge and the new renewal date, then confirm; POST /api/upgrade applies it and the page polls until the plan changes",
+                "Read the charge and the new renewal date, agree, then confirm. The agreement belongs to the plan, period, price, currency, tax and renewal as shown: when one changes, it is asked for again. POST /api/upgrade applies it and the page polls until the plan changes.",
                 "For a downgrade open the review dialog and confirm; the change is scheduled for the end of the period",
                 "If renewal fails the plan is served as Free and the notice explains how to pay"
               ],
@@ -133366,7 +133391,7 @@
             "current_implementation": {
               "working": [
                 "Individual plans have no yearly price; Team has yearly $240 against $25 monthly per seat; the pricing page shows the saving and the toggle only when a yearly price is ready (billing-catalog.ts:200-215; apps/web/app/pricing/page.tsx:377,1020-1050)",
-                "Upgrade preview and apply routes exist; apply refuses non-upgrades and tells the person to use the billing portal or downgrade flow (apps/web/app/api/upgrade/route.ts:112-125; apps/web/app/api/upgrade/preview/route.ts:257)",
+                "Upgrade preview and apply routes exist; apply refuses non-upgrades and tells the person to use the billing portal or downgrade flow. Before it charges, the server previews once more and refuses with 'Nothing was charged' when the price moved by more than the time that passed explains (apps/web/app/api/upgrade/route.ts; apps/web/lib/server/stripe-plan-change.ts upgradeQuoteDriftCents).",
                 "Upgrade confirm dialog shows line items, tax, total due today and the renewal date (UpgradeConfirmDialog.tsx:300-385)",
                 "A downgrade is scheduled for the period end through POST /api/billing/downgrade-preview; the dialog shows the end date and nothing is charged today (apps/web/app/api/billing/downgrade-preview/route.ts:60-120; DowngradeReviewDialog.tsx:137,167)",
                 "Grace rule: statuses active and trialing are entitled; past_due, unpaid and everything else are not; Enterprise keeps access in past_due and unpaid unless collection is read-only (packages/contracts/types/src/subscription-entitlement.ts:3,19-43; doc: docs/product/commercial.md state ladder)",
@@ -133662,7 +133687,7 @@
               },
               {
                 "state": "Preview fails",
-                "behaviour": "Confirm stays disabled until a price is previewed",
+                "behaviour": "Confirm stays disabled until a price is previewed and agreed to; a price that changed is shown again with the reason (apps/web/features/billing/components/UpgradeOrderPanel.tsx).",
                 "evidence": "apps/web/features/billing/components/UpgradeConfirmDialog.tsx:239,414"
               },
               {
@@ -133988,7 +134013,8 @@
               "What the Android downgrade mode does once store purchase is on",
               "Audit log retention",
               "Whether the Electron app adds any plan screen beyond the hosted web pages"
-            ]
+            ],
+            "corrected_on": "2026-12-25"
           }
         ]
       },
@@ -134021,11 +134047,11 @@
               "S81.20 Purchased credit balances",
               "S81.21 Optional overage"
             ],
-            "summary": "Four linked billing features of AGI Cloud. A plan can be a trial that ends and reverts to Free. Promotion codes and bonus credits give extra value. Bought top-up credits form a separate balance. An opt-in switch lets bought credits pay for turns after a plan limit stops you. It is built on web, and on the Tauri desktop only partly.",
+            "summary": "Four linked billing features of AGI Cloud. A plan can be a trial that ends and reverts to Free. Promotion codes and bonus credits give extra value. Bought credits form a separate balance. An opt-in switch lets bought credits pay for turns after a plan limit stops you. Credits without a plan (pay per use) are built and off behind one switch. It is built on web, and on the Tauri desktop only partly.",
             "purpose": {
               "what_it_does": "It lets an account (1) hold a trialing plan with an end date, (2) get a discount through a promotion code or extra bonus credits, (3) buy credit top-ups that sit in a purchased balance apart from the plan allowance, and (4) switch on overage, so purchased credits fund a turn once a 5-hour, weekly or flagship-weekly plan window is used up. Overage is off by default. The trial-end job moves ended code-granted trials to Free (apps/web/lib/services/code-trial-expiry.ts:14-31).",
               "why_it_exists": "Heavy users of a capped plan need a way to keep working without moving to a bigger plan. New users need a low-risk way to try a paid plan. Operators need a way to give goodwill value. The commercial document says the plan allowance and the purchased balance are two different entitlements (doc: docs/product/commercial.md:229-246).",
-              "who_uses_it": "Paying individual subscribers billed by Stripe, Apple or Google (buy credits, switch overage). New or referred users (trial). Anyone with a promotion code. Operators (grant bonus credits, configure usage-limit promotions). A person on an organization-managed plan cannot buy or switch; the refusal names the plan manager (doc: docs/product/commercial.md:260-264).",
+              "who_uses_it": "Paying individual subscribers billed by Stripe, Apple or Google (buy credits, switch overage), and people on Free once credits without a plan are released. New or referred users (trial). Anyone with a promotion code. Operators (grant bonus credits, configure usage-limit promotions). A person on an organization-managed plan cannot buy or switch; the refusal names the plan manager (doc: docs/product/commercial.md).",
               "problems_solved": [
                 "A person who hits a rolling usage limit has no way to continue except waiting or upgrading",
                 "A trial must not turn into a free plan for ever",
@@ -134051,12 +134077,12 @@
               ],
               "prerequisites": [
                 "Signed in to AGI Cloud (mode:cloud).",
-                "Buying credits and overage need an active or trialing paid plan billed by Stripe, Apple or Google, or Free once platform.pay_per_use is on (apps/web/features/settings/sections/BillingSection.tsx:424,454; apps/web/app/api/billing/top-up/route.ts:149-158).",
+                "Buying credits and overage need an active or trialing paid plan billed by Stripe, Apple or Google, or Free once platform.pay_per_use is on, which also asks for the staged access the plans ask for (apps/web/features/settings/sections/BillingSection.tsx; apps/web/app/api/billing/top-up/route.ts:149-158).",
                 "Top-up checkout must be enabled on the server (STRIPE_CHECKOUT_ENABLED not off and a Stripe secret configured) (apps/web/app/api/billing/top-up/route.ts:92-100).",
-                "Free-plan accounts see 'Credit packs are available on paid plans.' with an upgrade prompt (apps/web/features/billing/components/TopUpPanel.tsx:88-101)."
+                "Free-plan accounts see 'Credit packs are available on paid plans.' with an upgrade prompt while credits without a plan are off (apps/web/features/billing/components/TopUpPanel.tsx)."
               ],
               "screens_and_controls": [
-                "Top-up panel: preset packs of 20, 50, 100, 250 and 1000 dollars, an 'Other' amount, and a 'Buy <credits>' button (packages/contracts/types/src/billing-topups.ts:13; TopUpPanel.tsx:228).",
+                "Top-up panel: preset packs of 10, 20, 50, 100 and 250 dollars, an 'Other' amount, and a 'Buy <credits>' button (packages/contracts/types/src/billing-topups.ts TOP_UP_PRESET_AMOUNTS_USD; TopUpPanel.tsx).",
                 "Overage switch labelled 'Keep going after a usage limit' with the text 'Spend your credits when a usage limit stops you.' and the available credits, or 'Buy credits above to use this.' (BillingSection.tsx:1212-1214).",
                 "Promotion code box on the upgrade dialog, with Remove and an inline alert for errors (UpgradePromotionCode.tsx:105-111).",
                 "Credit history table (BillingSection.tsx:1239).",
@@ -134071,10 +134097,10 @@
               ],
               "feedback_and_outputs": [
                 "Trial period row reads 'Trial ends on' with the date; status badge 'Free trial' (BillingSection.tsx:68,150).",
-                "Switch error: 'Could not update the setting.' or 'Your overage setting could not be read.' (BillingSection.tsx:321,503).",
-                "Top-up errors: 'Choose a whole-dollar top-up from $10 to $1000.', 'Top-ups are available on active paid plans. Start or restore your plan first.', daily-cap message 'You can add up to ... a day.' (apps/web/app/api/billing/top-up/route.ts:121-124,155-158,206-211).",
+                "Switch error: 'Could not update the setting.'. When the balance could not be read: 'Your credit balance could not be read. What you bought has not changed.' with 'Try again' (apps/web/features/settings/sections/BillingSection.tsx).",
+                "Top-up errors: 'Choose a whole-dollar top-up from $10 to $1000.', 'Top-ups are available on active paid plans. Start or restore your plan first.', what may still be added today or before the first payment is 7 days old, and that another credit checkout is open or still being confirmed (apps/web/app/api/billing/top-up/route.ts).",
                 "Promotion errors: 'That promotion code is not valid.', 'has ended', 'has expired', 'has been fully redeemed', 'only for a first purchase' (stripe-upgrade-subscription.ts:179,206-217).",
-                "Usage > Credit balances shows balances and expiry text: 'Purchased credits don't expire.' or the lots that expire under local law (UsageSection.tsx:402-413)."
+                "Usage > Credit balances shows balances and when bought credits expire: 12 months after a purchase on the web, 6 in Japan; credits bought in the app do not (apps/web/features/settings/sections/UsageSection.tsx)."
               ],
               "settings": [
                 "overage_enabled preference on the subscription row, default false (apps/web/db/neon/0118_managed_usage_overage.sql:51).",
@@ -134085,7 +134111,7 @@
             "current_implementation": {
               "working": [
                 "Web top-up purchase: POST /api/billing/top-up validates amount 10 to 1000 whole dollars, daily cap 2000 dollars, paid plan and USD billing, then creates a Stripe payment session (apps/web/app/api/billing/top-up/route.ts:41-46,100-236; packages/contracts/types/src/billing-topups.ts:5-14).",
-                "Volume discounts of 5, 10, 20 and 30 percent at 50, 100, 250 and 1000 dollars (billing-topups.ts:17-23).",
+                "Volume discounts of 5 percent from 50 dollars and 10 percent from 100 dollars (packages/contracts/types/src/billing-topups.ts).",
                 "Webhook credits the purchase through add_credits_microusd with type 'purchase' (apps/web/app/api/stripe-webhook/lib/db.ts:407-415; handlers.ts:79).",
                 "Purchased balance is kept apart from plan allowance in token_credits.top_up_allocated_cents and carries across renewals (apps/web/db/neon/0111_credit_top_up_carry.sql:1-8; doc: docs/product/commercial.md:229-246).",
                 "Overage GET and PUT route, with CSRF, rate limit, strict body schema and an audit event (apps/web/app/api/billing/overage/route.ts:46-91).",
@@ -134097,7 +134123,9 @@
                 "Promotion code check on an upgrade of an existing Stripe subscription, bound to the signed preview (apps/web/app/api/upgrade/route.ts:256-292).",
                 "Bonus credits: grant, 90-day expiry, daily expiry job, shown in Usage (apps/web/lib/services/bonus-credit-service.ts:7,66-90; vercel.json /api/cron/expire-bonus-credits; UsageSection.tsx:421-431).",
                 "Purchased lots bought on the web expire 12 months after purchase (6 months in Japan), with a reminder 30 days ahead (7 in Japan); store packs never expire; a daily job expires due lots (packages/contracts/types/src/billing-topups.ts WEB_PURCHASED_CREDIT_EXPIRY_RULE, PURCHASED_CREDIT_EXPIRY_RULES; vercel.json /api/cron/expire-purchased-credits; purchased-credit-expiry-service.ts; migration 0298).",
-                "Operator goodwill grants (apps/web/app/api/operator/route.ts:173) and usage-limit promotions behind the flag billing.usage_promotions (apps/web/lib/feature-flags/usage-promotions.ts:4; migration 0390)."
+                "Operator goodwill grants (apps/web/app/api/operator/route.ts:173) and usage-limit promotions behind the flag billing.usage_promotions (apps/web/lib/feature-flags/usage-promotions.ts:4; migration 0390).",
+                "Credits without a plan (D-2026-12-24-06), off until the switch platform.pay_per_use is on: credits pay on Free for a model, an image, Deep Research or a multi-step task Free does not include, and for a turn once Free's own usage is spent. Auto keeps to Free's models. AGI Code, video, schedules, storage and longer context stay with the plans. Web, Desktop and Chrome take them; the phone apps, the developer apps and the API do not (apps/web/app/api/llm/v1/chat/completions/lib/credit-turn.ts; doc: docs/architecture/credits.md).",
+                "Settlement on every paid plan and on credits: a request runs when what is left covers its expected cost, is settled in full, and never takes a balance below zero. On credits without a plan two chat turns run at a time, and a crashed one gives its place back after three minutes. A plan's request takes no bought credits while extra usage is off (apps/web/app/api/llm/v1/chat/completions/lib/step-hold.ts; apps/web/lib/services/credit-call-life.ts; apps/web/db/neon/0488_usage_credits_without_a_plan.sql)."
               ],
               "incomplete": [
                 "No plan in the catalog sets trial days: the field exists on the type but no entry sets it, so checkout trials come only from the referral program today (packages/contracts/types/src/billing-catalog.ts:150,1047-1052; a search for 'trialDays' in packages found only the type, the getter and product-plan.ts). [inferred from the search]",
@@ -134108,7 +134136,8 @@
               "disconnected_or_disabled": [
                 "Mobile top-up and trial rows are built but the billing feature is off: FEATURES.billing is false (apps/mobile/lib/v1FeatureFlags.ts:6); also server MOBILE_IAP_ENABLED (doc: brief S81.23).",
                 "Usage-limit promotions are off until an operator enables the row and the flag billing.usage_promotions (migration 0390 header; apps/web/lib/feature-flags/usage-promotions.ts:4).",
-                "Migrations 0281, 0402 and 0414 state 'NOT YET APPLIED : draft only' in their own headers (apps/web/db/neon/0281_managed_usage_overage_classification.sql:3; 0402 header; 0414 header). The current production state is unknown; a project memory note says production is at 0425 but that is not a file in this repository."
+                "Migrations 0281, 0402 and 0414 state 'NOT YET APPLIED : draft only' in their own headers (apps/web/db/neon/0281_managed_usage_overage_classification.sql:3; 0402 header; 0414 header). The current production state is unknown; a project memory note says production is at 0425 but that is not a file in this repository.",
+                "Credits without a plan are off, and an unreadable switch counts as off; migration 0488 has to be applied before the code that uses it runs (platform.pay_per_use, apps/web/lib/feature-flags/platform-levers.ts)."
               ],
               "not_available": [
                 "VS Code extension and CLI: no control to buy credits, switch overage, enter a promotion code or start a trial (CLI only prints the status 'trial', apps/cli/src/usage_summary.rs:634).",
@@ -134162,7 +134191,6 @@
               ],
               "proposed": [
                 "[proposed] Add one place that grants a code-granted trial, with an audit event, so the expiry job has a producer in the repository.",
-                "[proposed] Change the web Usage page's credit balance copy, which still says purchased credits don't expire, to the 12-month web rule (UsageSection.tsx).",
                 "[proposed] Show the overage switch state in the CLI and VS Code usage summary."
               ]
             },
@@ -134403,11 +134431,11 @@
               "models_and_providers": "The feature does not choose a model. Overage pays for managed (Cloud) turns made on provider routes chosen by routing; flagship-model caps are one of the windows overage can pass (migration 0281:224-237). Own-key and Local turns do not use plan credits [inferred; no overage rule appears in the own-key path, not traced]."
             },
             "access_and_usage": {
-              "account": "An AGI account signed in to Cloud is required. Only accounts billed by Stripe, Apple or Google can buy credits or switch overage (BillingSection.tsx:454-456; top-up/route.ts:149-158).",
+              "account": "An AGI account signed in to Cloud is required. Accounts billed by Stripe, Apple or Google can buy credits and switch overage; an account on Free can once credits without a plan are on (apps/web/features/settings/sections/BillingSection.tsx; apps/web/app/api/billing/top-up/route.ts).",
               "permissions": "Overage PUT requires a user session and a CSRF token (overage/route.ts:56-59). Top-up passes an organization policy check with resource credit_topup (top-up/route.ts:112-127). Operators need the operator or platform-admin route for grants.",
               "subscription": "Top-up and overage need an active or trialing paid plan. Free accounts see only an upgrade prompt while platform.pay_per_use is off (TopUpPanel.tsx:88-101). Trial status counts as entitled (packages/contracts/types/src/subscription-entitlement.ts:3).",
-              "limits_and_metering": "Top-up 10 to 1000 dollars per purchase, 2000 dollars per day, 80 credits per dollar (billing-topups.ts:5-8). Bonus credits expire after 90 days (bonus-credit-service.ts:7). Plan windows exclude overage-tagged spend (0281). A personal spend limit also bounds credit spend (doc: docs/product/commercial.md:251-253).",
-              "flags": "STRIPE_CHECKOUT_ENABLED (top-up and checkout), billing.usage_promotions (usage-limit promotions), FEATURES.billing and MOBILE_IAP_ENABLED (mobile). Names and purposes only.",
+              "limits_and_metering": "Top-up 10 to 1000 dollars per purchase, 2000 dollars per day, 80 credits per dollar; at most 50 dollars in all until a payment is 7 days old (packages/contracts/types/src/billing-topups.ts). Bonus credits expire after 90 days. Plan windows count what a call on the plan really cost and exclude what credits paid. A personal spend limit also bounds credit spend (doc: docs/product/commercial.md).",
+              "flags": "STRIPE_CHECKOUT_ENABLED (top-up and checkout), platform.pay_per_use (credits without a plan), billing.usage_promotions (usage-limit promotions), FEATURES.billing and MOBILE_IAP_ENABLED (mobile). Names and purposes only.",
               "model_compatibility": "None found in the code for credits or overage by model; flagship models have their own weekly cap which overage can pass (0281:224-237).",
               "provider_restrictions": "Top-ups need USD billing on Stripe and refuse other currencies (top-up/route.ts:166-174). Store-billed accounts can buy through a Stripe customer made for them (top-up/route.ts:70-95).",
               "local_mode": "Local inference is free of any paid subscription. No trial, promotion, credit or overage rule applies to Local mode: none found in the code."
@@ -134556,6 +134584,10 @@
                 {
                   "path": "apps/web/app/api/admin/usage-promotions/__tests__/route.test.ts",
                   "covers": "Admin usage-promotions route"
+                },
+                {
+                  "path": "apps/web/app/api/llm/v1/chat/completions/lib/credit-turn.test.ts",
+                  "covers": "Who pays for a turn on Free: Free itself or bought credits."
                 }
               ],
               "scenarios": [
@@ -134638,12 +134670,6 @@
                 "affects": "Web overage accuracy and purchased-credit carry",
                 "evidence": "first lines of those files",
                 "work_needed": "Confirm the applied state with the migration status command; update the headers."
-              },
-              {
-                "gap": "The web Usage page still says purchased credits don't expire, while web packs expire after 12 months",
-                "affects": "Web Usage page",
-                "evidence": "apps/web/features/settings/sections/UsageSection.tsx:410-411 vs packages/contracts/types/src/billing-topups.ts WEB_PURCHASED_CREDIT_EXPIRY_RULE",
-                "work_needed": "Use purchasedCreditLifetimeLine in UsageSection, as TopUpPanel and the mobile Usage page do."
               },
               {
                 "gap": "Tauri desktop has no overage switch or promotion box",
@@ -134742,7 +134768,7 @@
               {
                 "rel": "governed_by_subscription",
                 "to": "plan:free",
-                "evidence": "Free accounts cannot buy credits (top-up/route.ts:149-152)"
+                "evidence": "Free accounts buy credits only once platform.pay_per_use is on (apps/web/app/api/billing/top-up/route.ts)"
               },
               {
                 "rel": "available_on",
@@ -134794,7 +134820,8 @@
               "Whether the own-key mode has any overage or credit rule; not traced.",
               "Exact local-law countries beyond the Japan example in copy; not read.",
               "Mobile server flag MOBILE_IAP_ENABLED value."
-            ]
+            ],
+            "corrected_on": "2026-12-25"
           }
         ]
       },
@@ -137592,7 +137619,7 @@
               ],
               "not_available": [
                 "CLI, VS Code and Chrome: no bonus credits or expiry display.",
-                "Free plan on web and mobile: no credit balances (apps/web/features/settings/sections/UsageSection.tsx:1445)."
+                "Free plan on web: no credit balances unless the account holds bought credits (apps/web/features/settings/sections/UsageSection.tsx). Free plan on mobile: none."
               ]
             },
             "required_behaviour": {
@@ -138071,7 +138098,8 @@
               "Whether the Chrome side panel shows a balance elsewhere (searched side_panel.ts only for .balance).",
               "Current commercial status of credit sales on each surface; owner decisions on subscription sales are not in files opened here.",
               "What admin usage-promotions route test asserts."
-            ]
+            ],
+            "corrected_on": "2026-12-25"
           }
         ]
       },
@@ -150906,7 +150934,9 @@
                 "GET reports pending, canCancel, requestedAt, scheduledFor and status (route.ts:319-383); cancel is a separate POST route (apps/web/app/api/user/delete-account/cancel/route.ts:11).",
                 "Mobile edits the display name and photo and deletes the account with the same endpoint, handling the two 409 reasons (apps/mobile/src/features/settings/cloud-account/index.tsx:190-195,513-600; accountDeletionRefusal.ts:3-30).",
                 "VS Code opens the web profile page (commandSetup.ts:2527-2530).",
-                "The account deletion text on Web names uploaded files, shared links and published pages among what goes, and says that what the law or a legal hold requires is kept (apps/web/features/settings/sections/AccountSection.tsx)."
+                "The account deletion text on Web names uploaded files, shared links and published pages among what goes, and says that what the law or a legal hold requires is kept (apps/web/features/settings/sections/AccountSection.tsx).",
+                "Mobile clears the unsent words of the account only after the server confirmed the deletion, and messages waiting for other accounts on the phone stay (apps/mobile/src/features/settings/cloud-account/index.tsx; apps/mobile/services/offlineQueue.ts).",
+                "Web: the delete question names the bought credits that are left, and says they end with the account. Before the balance is read, and when it cannot be read, it says that credits are lost (apps/web/features/settings/components/RemainingCreditsNotice.tsx)."
               ],
               "incomplete": [
                 "Email is not editable inside Mobile or VS Code: Mobile shows an alert 'Change your email' that continues to the web account page (index.tsx:392-420); VS Code only opens a web link.",

@@ -94,7 +94,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 **What the person sees and gets**
 
 - Bar turns warning colour at 90 percent and critical colour at 95 percent (usage-vocabulary.ts:15-19; UsageSection.tsx:330-336).
-- 'Unavailable' with 'Could not read your usage. Retry to load it.' when no data (UsageSection.tsx:301-321).
+- When usage could not be read the page says so with a retry, and shows nothing of a plan before it is read (UsageSection.tsx:301-321).
 - Billing period lapsed message 'Your billing period ended and has not renewed yet...' (UsageSection.tsx:299-300).
 - Error alert text on a failed first load (UsageSection.tsx:1300-1308).
 - Credit expiry lines for bonus and purchased credits (UsageSection.tsx:370-405).
@@ -112,9 +112,9 @@ From reading the code. Not a test result.
 - Web usage page with bars, progress role, aria-label '<label> usage' and aria-valuetext of the detail text (UsageSection.tsx:325-328).
 - Shared fetch of /api/usage with request joining and stale marking on failure (useManagedUsageSummary.ts:67-85).
 - Background refresh every 300,000 ms only when the person is active, and on activity after the interval (useManagedUsageSummary.ts:22, 87-110).
-- Free plan shows Upgrade, not meters (UsageSection.tsx:1313-1328).
+- Free plan shows Upgrade, not meters; a Free account that holds bought credits also sees its balance and what the credits do on Free now (apps/web/features/settings/sections/UsageSection.tsx).
 - Contract priced plans show a link to workspace usage (UsageSection.tsx:1331-1340).
-- Credit balances card hidden for Free and contract plans (UsageSection.tsx:1445).
+- Credit balances card hidden for contract plans, and for Free while no bought credits are held (apps/web/features/settings/sections/UsageSection.tsx).
 - Bonus then purchased order is stated; expiry dates for both (UsageSection.tsx:370-405, 426).
 - Server route reads the summary with a rate limit (apps/web/app/api/usage/route.ts:1-45).
 - CLI prints per-window credit lines, purchased credits with overage state and an 'Add credits' link (apps/cli/src/usage_summary.rs:564-607, 695-706).

@@ -76,7 +76,7 @@ The line **Code** says what the code audit found and whether the code it pointed
 ## S8.11 Search fields.
 
 - **Expected:** A search field (search semantics, placeholder or label, filters as typed or on submit) is used in shipped UI.
-- **Code:** done. Evidence present: apps/web/features/chat/components/Composer/ModelCatalogue.tsx:639; apps/web/features/chat/components/Composer/ComposerFilesMenu.tsx:295; apps/web/features/chat/components/Composer/ComposerFilesMenu.tsx:297
+- **Code:** done. Evidence present: apps/web/features/chat/components/Composer/ModelCatalogue.tsx:639; apps/web/features/chat/components/Composer/library-files.ts:295; apps/web/features/chat/components/Composer/library-files.ts:297
 - **Earlier check in the running app:** PASS: E003 [PASS; interaction]: Searching QA_CHECKLIST_OK returned three matching messages across two conversations with highlighted matches.
 - **Where to find it:** Chat > the model name at the bottom of the composer (Models picker) > Search models (labels found in the code)
 
@@ -244,7 +244,7 @@ The line **Code** says what the code audit found and whether the code it pointed
 ## S8.38 Popovers.
 
 - **Expected:** Popovers (anchored floating panels that open from a trigger and dismiss on Escape or outside click) are used in shipped UI.
-- **Code:** done. Evidence present: apps/web/features/chat/components/Composer/ComposerFilesMenu.tsx:280; apps/web/features/chat/components/Composer/ComposerFilesMenu.tsx:274
+- **Code:** done. Evidence present: apps/web/features/chat/components/Composer/library-files.ts:280; apps/web/features/chat/components/Composer/library-files.ts:274
 - **Where to find it:** Chat composer > files button > menu (labels found in the code)
 
 ## S8.39 Hover cards.

@@ -6823,7 +6823,7 @@
               {
                 "kind": "component",
                 "name": "PlanComparisonTable",
-                "path": "apps/web/features/marketing/components/pricing/PlanComparisonTable.tsx",
+                "path": "apps/web/features/site/pricing/PlanComparisonTable.tsx",
                 "role": "Renders the comparison grid."
               },
               {
@@ -7028,7 +7028,7 @@
                   "covers": "Signed-out paid click goes to sign-up and returns to pricing."
                 },
                 {
-                  "path": "apps/web/features/marketing/components/pricing/PlanComparisonTable.test.tsx",
+                  "path": "apps/web/features/site/pricing/PlanComparisonTable.test.tsx",
                   "covers": "Comparison table rendering."
                 },
                 {
@@ -7954,7 +7954,8 @@
                 "Account with no paid Stripe charge to credit gets 409 checkout_required; the UI switches to the full checkout wording and button (preview/route.ts:223-254; UpgradeConfirmDialog.tsx:137-146,275-276).",
                 "Promotion codes: checked on the server in preview and on confirm; failures leave the plan unchanged (preview/route.ts:465-503; upgrade/route.ts:259-275).",
                 "First-purchase coupons: the hosted Checkout page has allow_promotion_codes true (apps/web/app/api/checkout/route.ts:522).",
-                "Web client waits for plan_tier to settle after the call because the webhook writes it (apps/web/app/pricing/page.tsx:278-286)."
+                "Web client waits for plan_tier to settle after the call because the webhook writes it (apps/web/app/pricing/page.tsx:278-286).",
+                "The order page ties the agreement to the terms shown and drops it when one of them changes. When the agreed price is gone the server charges nothing, the new price is shown and the person agrees again. Beside a credit for unused time the page says that it runs until the person confirms (apps/web/features/billing/components/UpgradeOrderPanel.tsx; apps/web/app/api/upgrade/route.ts)."
               ],
               "incomplete": [
                 "Mobile: the brief says the billing screen shows proration wording; no proration or 'unused time' wording was found in apps/mobile non-test source (grep), and the shipped build cannot upgrade."
@@ -8444,7 +8445,8 @@
               "Whether the chat upgrade dialog calls /upgrade or the dialog (consumer not read).",
               "Mobile store proration behaviour (Android replacement modes) was not verified in a run.",
               "How Stripe's own configuration affects the invoice (dashboard settings not in the repository)."
-            ]
+            ],
+            "corrected_on": "2026-12-25"
           },
           {
             "id": "F083-04",
@@ -9482,7 +9484,8 @@
                 "Portal is refused for store or organization billing owners with an explanation (portal/route.ts:170-172; subscription-billing-owner.ts:123,137-151).",
                 "Portal needs CSRF and a rate limit bucket 'portal' (portal/route.ts:109-117).",
                 "UI loads cards with invoices in parallel and handles loading, error, empty and ready states (BillingSection.tsx:481-545).",
-                "Desktop opens the portal in the user's browser and rereads the plan on return (apps/web/features/billing/services/stripe-payments.ts:35-46,162-190)."
+                "Desktop opens the portal in the user's browser and rereads the plan on return (apps/web/features/billing/services/stripe-payments.ts:35-46,162-190).",
+                "The billing portal leads back to the page it was opened from, and a second press while it opens does nothing (apps/web/app/api/portal/route.ts; apps/web/features/billing/services/stripe-payments.ts; UpgradeOrderPanel.tsx)."
               ],
               "incomplete": [
                 "The list shows only cards: entries without a card object (for example Link) are filtered out, so a user who paid with Link sees 'No card on file' (BillingSection.tsx:603-605)."
@@ -9945,7 +9948,8 @@
               "Retention of billing_portal_opened audit events.",
               "VS Code payment-failure handling file lines cited in the brief were not opened by this page.",
               "Whether the Electron window blocks or allows the external browser for the Stripe domain beyond the https check (only protocol check seen)."
-            ]
+            ],
+            "corrected_on": "2026-12-25"
           }
         ]
       }

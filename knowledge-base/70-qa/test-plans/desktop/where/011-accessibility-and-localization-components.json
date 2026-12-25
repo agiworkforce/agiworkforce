@@ -112,7 +112,7 @@
  "S11.11": {
   "labels": [],
   "needs": "none",
-  "note": "Not found in time: I did not open apps/web/features/chat/components/Composer/ComposerFilesMenu.tsx or the drag handling in ArtifactsPanel.tsx to get the visible menu words.",
+  "note": "Not found in time: I did not open apps/web/features/chat/components/Composer/library-files.ts or the drag handling in ArtifactsPanel.tsx to get the visible menu words.",
   "reachable": "unsure",
   "where": ""
  },

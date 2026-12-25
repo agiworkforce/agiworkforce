@@ -1,6 +1,6 @@
 {
  "built_on": "2026-12-25",
- "built_at_commit": "8eac5dd6fc",
+ "built_at_commit": "dfa86138e0",
  "content_read_on": "2026-11-24",
  "content_read_at_commit": "f51d16e747",
  "features": [
@@ -48028,7 +48028,7 @@
     "mobile": "not seen by a person",
     "cli": "not seen by a person",
     "vscode": "not seen by a person",
-    "chrome": "not seen by a person"
+    "chrome": "n/a"
    },
    "available_on": [
     "web",
@@ -48044,7 +48044,7 @@
     "mobile": "built",
     "cli": "partial",
     "vscode": "partial",
-    "chrome": "partial"
+    "chrome": "missing"
    },
    "implementation_page": {
     "web": "built",
@@ -48054,7 +48054,9 @@
     "vscode": "missing",
     "chrome": "partial"
    },
-   "status_differs": [],
+   "status_differs": [
+    "chrome"
+   ],
    "status_unfinished_noted": [
     "mobile"
    ],
@@ -63877,14 +63879,14 @@
     "S82.29",
     "S82.30"
    ],
-   "use": "Lets a paid user buy more credits when they run out, and turn on automatic top-ups when the balance drops below a set amount.",
+   "use": "Lets a person on a paid plan buy more credits when they run out, and turn on automatic top-ups when the balance drops below a set amount.",
    "how_people_use_it": [
     "On web or desktop, at a limit, click the buy extra usage action in the paywall card, or open the billing settings.",
     "Open the auto-reload panel in billing settings, set the threshold and amount, accept the consent text, and save.",
     "On the CLI, the extra-usage command prints the pricing page link. Credits are bought on web."
    ],
    "how_it_should_work": [
-    "Buying is allowed only on an active paid plan with a payment source (apps/web/app/api/billing/top-up/route.ts:160-163).",
+    "Buying needs a paid plan billed by Stripe, Apple or Google, or Free once credits without a plan are switched on (platform.pay_per_use, off; apps/web/app/api/billing/top-up/route.ts).",
     "Auto-reload runs only when the payment processor is enabled: the check reads STRIPE_CHECKOUT_ENABLED and the secret key (apps/web/lib/services/auto-reload-service.ts:159-166).",
     "The consent text is versioned and the user must accept it before saving (auto-reload-service.ts:411 saveAutoReloadSettings).",
     "A failed top-up is recorded with a failure reason so it can be shown and retried (auto-reload-service.ts:761 failAutoReloadPayment).",
@@ -78017,7 +78019,7 @@
    "how_people_use_it": [
     "A workspace admin changes a policy in workspace settings; the policy is then enforced on the server and in the CLI (apps/cli/src/cloud/workspace_policy.rs).",
     "A person on a paid plan sees a sharing or limit option turned on or off on web and desktop; the choice comes from the server.",
-    "A visitor to the web marketing page sees the provider list drawn from the catalogue (apps/web/features/marketing/components/RouteFlow.tsx:1-7)."
+    "A visitor to the web marketing page sees the providers and routes drawn from the catalogue (apps/web/features/site/home/RouteBench.tsx; apps/web/features/site/home/route-rows.ts)."
    ],
    "how_it_should_work": [
     "Plan entitlements must be resolved only through the single entry point in apps/web/lib/services/entitlement-resolution.ts. The guard fails any other module that reads a subscription row and then decides what the plan allows.",

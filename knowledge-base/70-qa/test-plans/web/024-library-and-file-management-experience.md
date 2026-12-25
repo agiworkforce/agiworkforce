@@ -56,8 +56,8 @@ The line **Code** says what the code audit found and whether the code it pointed
 ## S24.08 Recent-files view.
 
 - **Expected:** A recent-files view surfaces the files used or added most recently.
-- **Code:** done. Evidence moved: apps/web/features/chat/components/Composer/ChatComposerNew.tsx:7094; apps/web/features/chat/components/Composer/ComposerFilesMenu.tsx:91; apps/web/lib/server/media-assets.ts:429 (quoted code not found in the file now)
-- **Where to find it:** not found in the code. Searched the composer files menu (apps/web/features/chat/components/Composer/ComposerFilesMenu.tsx) and the Library view for a recent-files view. Found only fetchRecentLibraryFiles, with no visible label or section for recent files.
+- **Code:** done. Evidence moved: apps/web/features/chat/components/Composer/ChatComposerNew.tsx:7094; apps/web/features/chat/components/Composer/library-files.ts:91; apps/web/lib/server/media-assets.ts:429 (quoted code not found in the file now)
+- **Where to find it:** not found in the code. Searched the composer files menu (apps/web/features/chat/components/Composer/library-files.ts) and the Library view for a recent-files view. Found only fetchRecentLibraryFiles, with no visible label or section for recent files.
 
 ## S24.12 Grid/list toggle.
 
@@ -107,7 +107,7 @@ The line **Code** says what the code audit found and whether the code it pointed
 ## S24.28 Attach to conversation.
 
 - **Expected:** Users can attach a Library file to a conversation.
-- **Code:** done. Evidence present: packages/ui/unified-chat/src/components/library/LibraryView.tsx:685; apps/web/features/library/components/LibraryView.tsx:218; apps/web/features/chat/components/Composer/ChatComposerNew.tsx:7094; apps/web/features/chat/components/Composer/ComposerFilesMenu.tsx:91
+- **Code:** done. Evidence present: packages/ui/unified-chat/src/components/library/LibraryView.tsx:685; apps/web/features/library/components/LibraryView.tsx:218; apps/web/features/chat/components/Composer/ChatComposerNew.tsx:7094; apps/web/features/chat/components/Composer/library-files.ts:91
 - **Earlier check in the running app:** PARTIAL: E050 [PARTIAL; navigation and rejection]: Add to chat navigated from Library but active text-only model rejected attachment and advised Free Auto. New chat also retained prior QA project selection. File was not attached; retest with compatible model next.
 - **Where to find it:** Sidebar > Library > file's actions menu > Add to chat (labels found in the code)
 - **Needs:** a file in the Library and a model that accepts attachments

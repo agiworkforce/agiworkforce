@@ -124,7 +124,7 @@
  "S11.11": {
   "labels": [
    {
-    "file": "apps/web/features/chat/components/Composer/ComposerFilesMenu.tsx",
+    "file": "apps/web/features/chat/components/Composer/library-files.ts",
     "text": "Upload from device"
    },
    {

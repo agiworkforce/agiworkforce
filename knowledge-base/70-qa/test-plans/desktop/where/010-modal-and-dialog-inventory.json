@@ -242,7 +242,7 @@
     "text": "Add photos & files"
    },
    {
-    "file": "apps/web/features/chat/components/Composer/ComposerFilesMenu.tsx",
+    "file": "apps/web/features/chat/components/Composer/library-files.ts",
     "text": "Upload from device"
    }
   ],

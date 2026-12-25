@@ -523,7 +523,7 @@
    }
   ],
   "needs": "none",
-  "note": "The footer legal nav has aria-label \"Legal\" in apps/web/features/marketing/components/system/MarketingFooter.tsx.",
+  "note": "The footer legal nav has aria-label \"Legal\" in apps/web/features/site/components/SiteFooter.tsx.",
   "reachable": "yes",
   "where": "Footer > bottom legal row: \"Privacy\", \"Terms\", \"Cookies\", \"Accessibility\""
  },

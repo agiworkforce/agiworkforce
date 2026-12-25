@@ -13,6 +13,7 @@ basis: "code inspection"
 second_reader: "not sampled: statements are code readings that nobody has re-checked"
 last_reviewed: "2026-11-24"
 revision: "f51d16e747"
+corrected_on: "2026-12-25"
 ---
 # F070-09 Background work, launch at login and sleep
 
@@ -106,7 +107,7 @@ From reading the code. Not a test result.
 - Turning it on from Settings is confirmed in main; turning it off is not (main.ts:2185-2190).
 - Background list: coding runtimes tracked when the CLI starts, running shell commands, computer-use phase, Remote Control status, Chrome bridge paired flag (backgroundActivity.ts:47-67).
 - Stop: coding-runtime, command, computer-use and remote-control kinds (backgroundActivity.ts:69-95).
-- Keep-awake: holds 'prevent-app-suspension' while the preference is on and a coding turn runs, or whenever a phone is connected; released when none (main.ts:1696-1712; workKeeper.ts:28-31).
+- Keep-awake: holds 'prevent-app-suspension' while the preference is on and a coding turn or an AGI Code turn runs, or whenever a phone is connected; released when none (apps/desktop/electron/main.ts; workKeeper.ts:28-31; agiCodeWork.ts, which asks AGI Code for the number every five seconds).
 - Local routines may hold the computer awake per routine (localRoutineService.ts:102-107).
 - Sleep and lock reactions that do exist: the unreachable-screen retry tries again on wake (screenRetry.ts:4; main.ts:318-323); local routines cancel active runs as 'interrupted' on suspend and do not replay them, and resume scheduling on wake (localRoutineService.ts:232-233; localRoutineEngine.ts:460-474); skill capture stops on lock or suspend (skillCapture.ts:164-175); a locked screen refuses phone approvals that need the computer (remoteControlService.ts:132).
 
@@ -231,6 +232,7 @@ What has actually been seen by a person is in the Status table above. This secti
 - `apps/desktop/electron/__tests__/localRoutineEngine.test.ts`: Suspend and wake behaviour
 - `apps/desktop/electron/__tests__/quitGuard.test.ts`: Quit prompt
 - `apps/web/features/desktop-host/__tests__/DesktopSettingsSection.test.tsx`: Writing launchAtLogin
+- `apps/desktop/electron/__tests__/agiCodeWork.test.ts`: Follows AGI Code turns that start and end; a missed answer counts as work and does not end the hold on sleep.
 
 **Test scenarios**
 

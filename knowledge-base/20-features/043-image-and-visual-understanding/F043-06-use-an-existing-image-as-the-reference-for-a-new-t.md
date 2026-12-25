@@ -162,7 +162,7 @@ From reading the code. Not a test result.
 | component | Web LibraryView host | `apps/web/features/library/components/LibraryView.tsx` | Wires askAboutFile, addToChat, remix to staging and navigation. |
 | component | Shared LibraryView | `packages/ui/unified-chat/src/components/library/LibraryView.tsx` | Question box 'Ask about this file', 'Add to chat', 'Remix'. |
 | service | library-chat-handoff | `apps/web/features/library/lib/library-chat-handoff.ts` | stageLibraryItemForNewChat, stageLibraryItemForImageRemix, take staged files, size message. |
-| component | ComposerFilesMenu | `apps/web/features/chat/components/Composer/ComposerFilesMenu.tsx` | libraryItemToFile. |
+| component | library files | `apps/web/features/chat/components/Composer/library-files.ts` | libraryItemToFile. |
 | component | ChatComposerNew image mode | `apps/web/features/chat/components/Composer/ChatComposerNew.tsx` | Edit, Variation, Mask edit; source and mask files. |
 | component | ImageMaskDialog | `apps/web/features/chat/components/Composer/ImageMaskDialog.tsx` | Mask drawing for Mask edit (imported at ChatComposerNew.tsx:45). |
 | service | WebChatPage | `apps/web/features/chat/pages/WebChatPage.tsx` | Takes staged library attachments into the new chat. |
@@ -181,7 +181,7 @@ From reading the code. Not a test result.
 | Step | Runs on | Source |
 |---|---|---|
 | The person picks a Library image and asks, adds to chat or remixes. | device | packages/ui/unified-chat/src/components/library/LibraryView.tsx:685, 701, 1346 |
-| The web app downloads the stored bytes from the Library and turns them into a File; an over-limit file is refused with the Library message. | device and our servers | apps/web/features/library/lib/library-chat-handoff.ts:23-32; apps/web/features/chat/components/Composer/ComposerFilesMenu.tsx:164-175 |
+| The web app downloads the stored bytes from the Library and turns them into a File; an over-limit file is refused with the Library message. | device and our servers | apps/web/features/library/lib/library-chat-handoff.ts:23-32; apps/web/features/chat/components/Composer/library-files.ts:164-175 |
 | The File is parked in memory, the composer mode and draft are set, and the app navigates to a new chat which takes the staged file. | device | library-chat-handoff.ts:58-67, 88-90; apps/web/features/library/components/LibraryView.tsx:209-213 |
 | On send, the file goes through the normal upload, scan and hydration path (F043-01) or the image generation route when in image mode. | our servers | apps/web/lib/server/chat-attachment-completion.ts:397; apps/web/app/api/media/image/generate/route.ts:20-70 |
 | The edit or generation runs on a managed image model and the result returns. | outside service | apps/web/app/api/media/image/generate/route.ts:21 imports generateManagedImage; provider detail not read |
@@ -218,7 +218,7 @@ From reading the code. Not a test result.
 | File too large | Error 'This file is too large to add from the Library. Download it, then add it from your device.' | library-chat-handoff.ts:20-21, 28-32 |
 | Not an image for Remix | Error 'Only an image can be remixed.' | library-chat-handoff.ts:76-78 |
 | Unsent draft | A parked draft is kept and the new text is added after it. | library-chat-handoff.ts:34-39; library-chat-handoff.test.ts:83 |
-| Rate limited Library read | A 429 carries a limit that the composer shows; details not read. | apps/web/features/chat/components/Composer/ComposerFilesMenu.tsx:154-170 |
+| Rate limited Library read | A 429 carries a limit that the composer shows; details not read. | apps/web/features/chat/components/Composer/library-files.ts:154-170 |
 | Mobile picker loading and error | Library picker has idle, loading, ready and error states. | apps/mobile/src/features/chat/components/AddToChatSheet.tsx:168-172, 427 |
 | Too many or too large references (mobile) | Blocked with messages naming the limit. | resolveMobileImageGenerationRequest.ts:196-216 |
 | Offline (mobile) | Image requests are blocked with code offline. | resolveMobileImageGenerationRequest.ts:248 |

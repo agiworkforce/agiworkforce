@@ -13,10 +13,11 @@ basis: "code inspection"
 second_reader: "not sampled: statements are code readings that nobody has re-checked"
 last_reviewed: "2026-11-24"
 revision: "f51d16e747"
+corrected_on: "2026-12-25"
 ---
 # F081-02 Usage allowance and the multiplier baseline (5x, 15x)
 
-Each plan has a managed-usage allowance counted in credits over a rolling 5-hour window, a rolling week and the billing month. Paid plans state how many times more usage they give than the plan below. A separate weekly cap, 30% of the week, covers the most capable models. Ultra has no 5-hour cap.
+Each plan has a managed-usage allowance counted in credits over a rolling 5-hour window, a rolling week and the billing month. Paid plans state how many times more usage they give than the plan below. A separate weekly cap, half of the week, covers the most capable models. Ultra has no 5-hour cap.
 
 Area: [81. Free / Basic / Pro / Max 5x / Max 20x planning structure](README.md). Requirement items: [S81.07](../../10-requirements/capabilities/081-free-basic-pro-max-5x-max-20x-planning-structure.md#s8107), [S81.08](../../10-requirements/capabilities/081-free-basic-pro-max-5x-max-20x-planning-structure.md#s8108), [S81.15](../../10-requirements/capabilities/081-free-basic-pro-max-5x-max-20x-planning-structure.md#s8115).
 
@@ -105,10 +106,10 @@ From reading the code. Not a test result.
 
 **Working in the code**
 
-- Allowance table (credits: 5-hour / week / month): Free 200/1,500/2,000; Premium 50/500/2,000; Max 250/2,500/10,000; Ultra no cap/5,000/20,000; Team equals Premium per seat; Team Premium equals Max per seat; Enterprise unlimited (managed-usage-limits.ts:31-87)
+- Allowance table (credits: 5-hour / week / month): Premium 250/500/2,000; Max 1,250/2,500/10,000; Ultra no cap/5,000/20,000; Team equals Premium per seat; Team Premium and Enterprise equal Max per seat, and an organization's contract sets the Enterprise ceiling. Free has a rolling day in place of five hours: 1,500/1,800/2,000 until 2027-01-01 and 50/100/400 from then on, a fifth of Premium (packages/contracts/types/src/managed-usage-limits.ts, FREE_ALLOWANCE_CHANGES_AT).
 - Comparison copy is computed from the table: Max '5x more usage than Premium', Ultra '10x more weekly usage than Premium', Team 'Same usage as Premium for every seat' (managed-usage-limits.ts:158-215; test managed-usage-limits.test.ts:98-120)
 - A multiplier is shown only if it is a whole number that holds window by window; otherwise nothing or only the windows that qualify (managed-usage-limits.ts:179-196)
-- Server computes the three windows and the flagship weekly cap (30% of the weekly allowance) and passes them to the reservation (managed-usage-policy.ts:117-135; managed-usage-request-service.ts:794-798)
+- Server computes the three windows and the flagship weekly cap (half of the weekly allowance, FLAGSHIP_OF_WEEKLY_BUDGET_RATIO) and passes them to the reservation (managed-usage-policy.ts:117-135; managed-usage-request-service.ts:794-798)
 - Refusal codes and messages for 5-hour, weekly and flagship windows, each with the reset time (managed-usage-request-service.ts:442-460,473-500)
 - Ultra has a null 5-hour cap, passed as no session ceiling (managed-usage-policy.ts:121-125; doc: docs/product/commercial.md 'Plan Presentation And Usage Windows')
 - Web usage section, CLI usage and plans, VS Code usage and comparison, mobile plans usage line all read the shared table or the server usage endpoint (see implementation map)
@@ -145,7 +146,7 @@ From reading the code. Not a test result.
 2. Team shows 'Same usage as Premium for every seat'; Team Premium seat shows 5x the usage of a Standard seat
 3. Spending past the 5-hour allowance on Premium returns HTTP 429 with code rolling_five_hour_limit_reached and a reset time
 4. Ultra is never refused with rolling_five_hour_limit_reached
-5. Spending flagship-class usage past 30% of the weekly allowance returns flagship_weekly_limit_reached with a standard-model suggestion
+5. Spending flagship-class usage past half of the weekly allowance returns flagship_weekly_limit_reached with a standard-model suggestion
 6. Free show no multiplier line
 7. Web Usage on Free shows an Upgrade button and no meters
 
@@ -210,7 +211,7 @@ From reading the code. Not a test result.
 | Account | Signed-in AGI account on a Cloud plan. Local and own-key use has no AGI allowance. |
 | Permissions | Anyone on the plan can see their own usage. Team seat members see their own allowance; the workspace spend cap is set by an admin (see F081-05). |
 | Subscription | All plans from Free up have an allowance. Enterprise is unlimited under contract (managed-usage-limits.ts:84). |
-| Limits and metering | Windows: 5 hours rolling, 7 days rolling, billing month; flagship weekly = 30% of weekly credits (managed-usage-limits.ts:27). Quota warnings at 80% and 95% (managed-usage-policy.ts:243-244). A reset grant can refill the 5-hour and weekly windows (UsageSection.tsx:479-482). |
+| Limits and metering | Windows: 5 hours rolling, 7 days rolling, billing month; flagship weekly = half of the weekly credits (packages/contracts/types/src/managed-usage-limits.ts). Quota warnings at 80% and 95% (managed-usage-policy.ts:243-244). A reset grant can refill the 5-hour and weekly windows (UsageSection.tsx:479-482). |
 | Feature flags | None found in the code that turn the windows on or off per environment; extra-usage credits are a separate opt-in (see other areas). |
 | Model compatibility | Flagship-class models are the only ones counted in the flagship weekly window; they need Max, Ultra, Team Premium or Enterprise to select (packages/contracts/types/src/model-catalog.ts:2196-2243). |
 | Provider restrictions | None found in the code; allowances are provider agnostic. |
@@ -257,7 +258,7 @@ What has actually been seen by a person is in the Status table above. This secti
   1. On an Ultra test account fill what a Premium account would exhaust in 5 hours
   - Expected: Not refused by the 5-hour window; weekly cap still applies
 - **Flagship cap**
-  1. On a Max test account, use only a flagship-class model until about 30% of the weekly allowance is used
+  1. On a Max test account, use only a flagship-class model until about half of the weekly allowance is used
   - Expected: 429 flagship_weekly_limit_reached and a prompt to choose a standard model
 - **Store or INR scaling**
   1. Compare usage allowances on a USD web subscription and an INR subscription of the same plan

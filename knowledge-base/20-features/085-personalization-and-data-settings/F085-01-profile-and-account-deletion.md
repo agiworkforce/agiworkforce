@@ -112,6 +112,8 @@ From reading the code. Not a test result.
 - Mobile edits the display name and photo and deletes the account with the same endpoint, handling the two 409 reasons (apps/mobile/src/features/settings/cloud-account/index.tsx:190-195,513-600; accountDeletionRefusal.ts:3-30).
 - VS Code opens the web profile page (commandSetup.ts:2527-2530).
 - The account deletion text on Web names uploaded files, shared links and published pages among what goes, and says that what the law or a legal hold requires is kept (apps/web/features/settings/sections/AccountSection.tsx).
+- Mobile clears the unsent words of the account only after the server confirmed the deletion, and messages waiting for other accounts on the phone stay (apps/mobile/src/features/settings/cloud-account/index.tsx; apps/mobile/services/offlineQueue.ts).
+- Web: the delete question names the bought credits that are left, and says they end with the account. Before the balance is read, and when it cannot be read, it says that credits are lost (apps/web/features/settings/components/RemainingCreditsNotice.tsx).
 
 **Incomplete**
 

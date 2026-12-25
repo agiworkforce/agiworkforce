@@ -146,7 +146,7 @@
    }
   ],
   "needs": "none",
-  "note": "The search box has aria-label Search models (ModelCatalogue.tsx:640). Another search box, Search library files, sits in ComposerFilesMenu.tsx; its entry point was not confirmed.",
+  "note": "The search box has aria-label Search models (ModelCatalogue.tsx:640). Another search box, Search library files, sits in library-files.ts; its entry point was not confirmed.",
   "reachable": "yes",
   "where": "Chat > the model name at the bottom of the composer (Models picker) > Search models"
  },
@@ -409,7 +409,7 @@
  "S8.29": {
   "labels": [
    {
-    "file": "apps/web/features/chat/components/Composer/ComposerFilesMenu.tsx",
+    "file": "apps/web/features/chat/components/Composer/library-files.ts",
     "text": "Upload from device"
    }
   ],
@@ -508,7 +508,7 @@
  "S8.38": {
   "labels": [
    {
-    "file": "apps/web/features/chat/components/Composer/ComposerFilesMenu.tsx",
+    "file": "apps/web/features/chat/components/Composer/library-files.ts",
     "text": "Upload from device"
    }
   ],

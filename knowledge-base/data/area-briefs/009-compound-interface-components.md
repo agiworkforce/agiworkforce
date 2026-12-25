@@ -5,7 +5,7 @@
 ## S9.01 Searchable resource picker.
 - Should: A picker lists selectable resources (files, projects, models, skills) and narrows the list as the user types a query.
 - Status: web done, desktop done, mobile done, cli done, vscode done, chrome done
-- Code: apps/web/features/chat/components/Composer/ComposerFilesMenu.tsx:203; apps/web/features/chat/components/Composer/ComposerFilesMenu.tsx:80; apps/web/features/chat/components/Composer/ChatComposerNew.tsx:5312; apps/web/features/chat/components/Composer/ChatComposerNew.tsx:4205; apps/mobile/src/features/model-picker/components/ModelPickerSheet.tsx:535; apps/mobile/src/features/model-picker/components/ModelPickerSheet.tsx:546; apps/mobile/app/(app)/(tabs)/chat.tsx:942; apps/cli/src/tui/tui_app.rs:2507
+- Code: apps/web/features/chat/components/Composer/library-files.ts:203; apps/web/features/chat/components/Composer/library-files.ts:80; apps/web/features/chat/components/Composer/ChatComposerNew.tsx:5312; apps/web/features/chat/components/Composer/ChatComposerNew.tsx:4205; apps/mobile/src/features/model-picker/components/ModelPickerSheet.tsx:535; apps/mobile/src/features/model-picker/components/ModelPickerSheet.tsx:546; apps/mobile/app/(app)/(tabs)/chat.tsx:942; apps/cli/src/tui/tui_app.rs:2507
 
 ## S9.02 Model picker.
 - Should: A control lists the available models and switches the conversation to the one the user picks.

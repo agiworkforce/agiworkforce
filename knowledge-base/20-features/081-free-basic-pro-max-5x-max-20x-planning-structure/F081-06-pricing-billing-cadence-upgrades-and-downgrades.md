@@ -13,6 +13,7 @@ basis: "code inspection"
 second_reader: "not sampled: statements are code readings that nobody has re-checked"
 last_reviewed: "2026-11-24"
 revision: "f51d16e747"
+corrected_on: "2026-12-25"
 ---
 # F081-06 Pricing, billing cadence, upgrades and downgrades
 
@@ -90,7 +91,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 1. Choose a plan on the pricing page or the upgrade chooser
 2. If upgrade access is closed, join the waitlist or enter an access code
 3. Web previews the charge: POST /api/upgrade/preview returns a signed preview
-4. Read the charge and the new renewal date, then confirm; POST /api/upgrade applies it and the page polls until the plan changes
+4. Read the charge and the new renewal date, agree, then confirm. The agreement belongs to the plan, period, price, currency, tax and renewal as shown: when one changes, it is asked for again. POST /api/upgrade applies it and the page polls until the plan changes.
 5. For a downgrade open the review dialog and confirm; the change is scheduled for the end of the period
 6. If renewal fails the plan is served as Free and the notice explains how to pay
 
@@ -115,7 +116,7 @@ From reading the code. Not a test result.
 **Working in the code**
 
 - Individual plans have no yearly price; Team has yearly $240 against $25 monthly per seat; the pricing page shows the saving and the toggle only when a yearly price is ready (billing-catalog.ts:200-215; apps/web/app/pricing/page.tsx:377,1020-1050)
-- Upgrade preview and apply routes exist; apply refuses non-upgrades and tells the person to use the billing portal or downgrade flow (apps/web/app/api/upgrade/route.ts:112-125; apps/web/app/api/upgrade/preview/route.ts:257)
+- Upgrade preview and apply routes exist; apply refuses non-upgrades and tells the person to use the billing portal or downgrade flow. Before it charges, the server previews once more and refuses with 'Nothing was charged' when the price moved by more than the time that passed explains (apps/web/app/api/upgrade/route.ts; apps/web/lib/server/stripe-plan-change.ts upgradeQuoteDriftCents).
 - Upgrade confirm dialog shows line items, tax, total due today and the renewal date (UpgradeConfirmDialog.tsx:300-385)
 - A downgrade is scheduled for the period end through POST /api/billing/downgrade-preview; the dialog shows the end date and nothing is charged today (apps/web/app/api/billing/downgrade-preview/route.ts:60-120; DowngradeReviewDialog.tsx:137,167)
 - Grace rule: statuses active and trialing are entitled; past_due, unpaid and everything else are not; Enterprise keeps access in past_due and unpaid unless collection is read-only (packages/contracts/types/src/subscription-entitlement.ts:3,19-43; doc: docs/product/commercial.md state ladder)
@@ -243,7 +244,7 @@ From reading the code. Not a test result.
 | State | Behaviour | Source |
 |---|---|---|
 | Loading | Upgrade chooser shows 'Checking your plan…'; confirm dialog previews before enabling Confirm | apps/web/app/upgrade/UpgradeChooser.tsx:110-120; UpgradeConfirmDialog.tsx:414 |
-| Preview fails | Confirm stays disabled until a price is previewed | apps/web/features/billing/components/UpgradeConfirmDialog.tsx:239,414 |
+| Preview fails | Confirm stays disabled until a price is previewed and agreed to; a price that changed is shown again with the reason (apps/web/features/billing/components/UpgradeOrderPanel.tsx). | apps/web/features/billing/components/UpgradeConfirmDialog.tsx:239,414 |
 | Upgrade webhook lag | Page polls 6 times at 1 second for the plan to change | apps/web/app/pricing/page.tsx:73-74,277-285 |
 | Downgrade scheduling fails | 'The plan change could not be scheduled. Nothing was changed.' | apps/web/features/billing/components/DowngradeReviewDialog.tsx:140; downgrade-preview/route.ts:78-86 |
 | Past due or unpaid on self-serve | Served as Free, no grace, chats and files stay | BillingPlanNotices.tsx:152; auth-gate.ts:341-352 |
