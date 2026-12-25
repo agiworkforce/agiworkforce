@@ -17,6 +17,7 @@ All notable changes to AGI Workforce. The format follows [Keep a Changelog](http
 - Attaching a tab or selected text from a private or sensitive site now asks in the panel and then continues, instead of sending you to Extension settings.
 - After you decline a tab, sending the same message again offers the tabs again instead of going without one.
 - A site you block while AGI Extension is asking about it is no longer read or approved when you answer that question.
+- Blocking a site now takes its pages and selected text off a message you have not sent yet.
 - The question about a site on a private network now also says that the page's text is sent to AGI Cloud.
 
 ## [Unreleased, model catalog], 2026-12-24

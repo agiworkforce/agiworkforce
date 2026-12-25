@@ -36,12 +36,13 @@ const navigationFunctions = navigationProgram.statements.filter(
     ts.isFunctionDeclaration(node) &&
     [
       'clearPendingPageContext',
+      'clearAttachedPages',
       'dropPageContextOnNavigation',
       'updateActivePage',
       'setBlockedState',
     ].includes(node.name?.text ?? ''),
 );
-if (navigationFunctions.length !== 4) throw new Error('Production navigation functions missing');
+if (navigationFunctions.length !== 5) throw new Error('Production navigation functions missing');
 
 function navigationState(source: PageContextSource) {
   document.body.innerHTML = '<div id="sp-blocked"></div><textarea id="sp-input"></textarea>';
@@ -114,6 +115,7 @@ function tabContextEvents(source: PageContextSource, tabs: readonly { tabId: num
       ts.isFunctionDeclaration(node) &&
       [
         'clearPendingPageContext',
+        'clearAttachedPages',
         'attachedPageUsesTab',
         'removeBrowserTabSnapshot',
         'setBrowserTabSnapshots',

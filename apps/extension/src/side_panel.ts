@@ -294,7 +294,12 @@ import {
   type SiteAccessScope,
   type SiteAccessStatus,
 } from './features/computer-use/siteAccess';
-import { loadSitePolicyInput, readUserSiteAllowlist } from './features/site-policy/store';
+import { USER_SITE_BLOCKLIST_STORAGE_KEY } from './features/site-policy/blocklistKey';
+import {
+  ADMIN_SITE_POLICY_STORAGE_KEY,
+  loadSitePolicyInput,
+  readUserSiteAllowlist,
+} from './features/site-policy/store';
 import { isUserBlockedSite, readUserSiteBlocklist } from './features/site-policy/userBlocklist';
 import { requestReadGrant, type ReadGrant } from './features/side-panel/readGrant';
 import { readChromeLinkedPage } from './features/cloud-bridge/pageContextClient';
@@ -2203,6 +2208,10 @@ function removeBrowserTabSnapshot(tabId: number): boolean {
 function clearPendingPageContext(): void {
   tabContextIntakeAbort?.abort();
   tabContextIntakeAbort = null;
+  clearAttachedPages();
+}
+
+function clearAttachedPages(): void {
   pendingBrowserContextTabs = [];
   _ctx.pendingPageContext = null;
   _ctx.pendingPageContextSource = null;
@@ -7526,6 +7535,27 @@ async function askToReadBeforeSending(
   if (ruled) return ruled;
   await writeSensitiveReadApproval(origin);
   return null;
+}
+
+/**
+ * Takes the text of a site the person blocked, or the organization ruled out, off a message that is
+ * not sent yet. Pages from other sites stay attached.
+ */
+async function dropRuledOutPages(): Promise<void> {
+  const page = _ctx.pendingPageContextSource;
+  const tabs = pendingBrowserContextTabs;
+  const sources = page ? [page] : tabs.map(({ source }) => source);
+  const refusals = await Promise.all(sources.map(({ url }) => siteReadPolicyRefusal(url)));
+  if (page !== _ctx.pendingPageContextSource || tabs !== pendingBrowserContextTabs)
+    return dropRuledOutPages();
+  const reason = refusals.find((refusal) => refusal !== null);
+  if (!reason) return;
+  if (page) clearAttachedPages();
+  else setBrowserTabSnapshots(tabs.filter((_, index) => refusals[index] === null));
+  composerContextNotice = reason;
+  updateAttachmentPreview();
+  updateContextButton();
+  updateSendButton();
 }
 
 /**
@@ -20553,6 +20583,7 @@ async function attachSelectionForQuestion(
     await removeHandledPendingChat(pending);
     return;
   }
+  const generation = _ctx.conversationGeneration;
   try {
     const tab = await chrome.tabs.get(pending.tabId!);
     if (tab.url !== pending.url) throw new Error(PAGE_CONTEXT_CHANGED_REASON);
@@ -20569,7 +20600,12 @@ async function attachSelectionForQuestion(
       { text: pending.text, truncated: false },
       selectionUrl,
     );
-    if (!isCurrent()) return;
+    if (!isCurrent()) {
+      // The person can type while the site's question is open; an answer that does nothing says so.
+      if (generation === _ctx.conversationGeneration)
+        showSelectionNotice(t('spSelectionDraftOccupied'));
+      return;
+    }
     if (!prepared) {
       showSelectionNotice(t('spSelectionNotAvailable'));
       return;
@@ -20863,6 +20899,12 @@ chrome.storage.onChanged.addListener((changes, area) => {
     (changes[SP_SITE_ALLOWLIST_KEY] || changes[BROWSER_CONTROL_CONSENT_STORAGE_KEY])
   ) {
     refreshComputerUseSiteHook();
+  }
+  if (
+    (area === 'local' && changes[USER_SITE_BLOCKLIST_STORAGE_KEY]) ||
+    ((area === 'local' || area === 'managed') && changes[ADMIN_SITE_POLICY_STORAGE_KEY])
+  ) {
+    void dropRuledOutPages();
   }
   if (area === 'local' && changes[SHORTCUTS_STORAGE_KEY]) {
     promptShortcuts = promptShortcutsFromSaved(changes[SHORTCUTS_STORAGE_KEY].newValue);
