@@ -96,6 +96,7 @@ async function handleImageGeneration(request: NextRequest): Promise<NextResponse
     scope: callerScope,
     readBody: () => request.json(),
     idempotencyKey: request.headers.get('Idempotency-Key'),
+    surface: authenticatedRequestSurface(request),
     modelPolicyRefusal: (model) => buildManagedRouteGateResponse(userId, request, model, headers),
     assertCapabilityOpen: async (plan) =>
       assertCapabilityAvailable(

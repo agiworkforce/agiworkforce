@@ -13,6 +13,7 @@ basis: "code inspection"
 second_reader: "not sampled: statements are code readings that nobody has re-checked"
 last_reviewed: "2026-11-24"
 revision: "f51d16e747"
+corrected_on: "2026-12-25"
 ---
 # F070-11 Local storage, privacy and links
 
@@ -61,7 +62,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 **Where to find it**
 
 - Settings > Storage (desktop app group) (apps/web/features/settings/components/WebSettingsModal.tsx:254; apps/web/features/desktop-host/components/StorageSettings.tsx:23).
-- Settings > General: row 'Storage' with a 'Manage' button (DesktopSettingsSection.tsx:364-376).
+- Settings > General: row 'Storage' with 'Manage storage', which opens Settings > Storage (Electron only; apps/web/features/desktop-host/components/DesktopSettingsSection.tsx).
 - Settings > General > 'Permissions', and in Settings > Computer use (DesktopSettingsSection.tsx:449; ComputerUseSettings.tsx).
 - Help > Troubleshooting > 'Clear Cache and Restart…' (appMenu.ts:570).
 - Links: agiworkforce-cloud://<target>/<id> from other apps or notifications.
@@ -111,7 +112,6 @@ From reading the code. Not a test result.
 
 **Incomplete**
 
-- General > Storage 'Manage' only shows the note 'Chats stay on this computer. Nothing was removed.'; it does not open the Storage pane (DesktopSettingsSection.tsx:186, :364-376).
 - Unroutable link: the window is focused and nothing navigates; it is not sent to a fallback page (use-desktop-deep-links.ts:18-21; main.ts:695-720).
 
 **Present but disconnected or switched off**
@@ -277,7 +277,6 @@ What has actually been seen by a person is in the Status table above. This secti
 
 ## 10. Gaps and dependencies
 
-- **'Manage' in General > Storage does not lead to the Storage pane** Affects: surface:desktop users. Evidence: DesktopSettingsSection.tsx:186, :364-376; no test names it. Work needed: Open the Storage pane or remove the row
 - **Unroutable link gives no message** Affects: surface:desktop users. Evidence: use-desktop-deep-links.ts:18-21. Work needed: Show a notice or route to home
 - **Clean-ups delete permanently, not to Trash** Affects: surface:desktop users. Evidence: storageService.ts:150-196 vs AGENTS.md section 9 (agent removals); these are user-initiated and confirmed. Work needed: Confirm that is acceptable for user-initiated clean-ups
 - **'Clear cache' scope not tied to sign-in by a test** Affects: surface:desktop. Evidence: storageService.test.ts only checks the session clear is called. Work needed: Add an end-to-end check that sign-in survives

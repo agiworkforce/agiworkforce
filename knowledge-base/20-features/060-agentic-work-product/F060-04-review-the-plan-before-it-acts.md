@@ -5,7 +5,7 @@ title: "Review the plan before it acts"
 aliases: ["Review the plan before it acts", "Reviewable task plan", "Plan review card", "AgiWorkPlanReview", "agi_work_plan_approval", "agi_work_plan", "x_agiwork_plan", "ready_for_review"]
 area: "60 Agentic work product"
 available_on: ["web", "desktop", "mobile", "cli", "chrome"]
-implementation: {web: "built", desktop: "built", mobile: "built", cli: "built", vscode: "missing", chrome: "built"}
+implementation: {web: "built", desktop: "built", mobile: "built", cli: "built", vscode: "missing", chrome: "partial"}
 verification: {web: "not seen by a person", desktop: "not seen by a person", mobile: "not seen by a person", cli: "not seen by a person", vscode: "not seen by a person", chrome: "not seen by a person"}
 requirement_items: ["S60.13"]
 depends_on: ["SYS-chat-turn-pipeline", "SYS-agents-tools-and-automation", "SYS-sync-and-continuity", "SYS-security-and-privacy", "SYS-data-model-and-migrations", "F060-01", "F060-05", "table:work_plan_steps", "table:work_plan_revisions", "api:POST /api/llm/v1/chat/completions"]
@@ -13,10 +13,11 @@ basis: "code inspection"
 second_reader: "not sampled: statements are code readings that nobody has re-checked"
 last_reviewed: "2026-11-24"
 revision: "f51d16e747"
+corrected_on: "2026-12-25"
 ---
 # F060-04 Review the plan before it acts
 
-After a Work goal is sent, the agent first writes a 3 to 6 step plan. Web, desktop, Chrome and mobile chat stop and show it; the person edits steps, taps 'Start work' or 'Cancel'. Start sends the edited steps as a new request. The mobile New task sheet and scheduled runs skip review. CLI app-server can carry reviews.
+A task writes a 3 to 6 step plan first. In web, desktop, mobile and Chrome a task that comes from an ordinary message starts at once and shows the plan as progress. A client that asks for plan approval (the API, the CLI app-server) gets the plan back first; the person edits steps and presses 'Start work' or 'Cancel', and Start sends the edited steps as a new request.
 
 Area: [60. Agentic work product](README.md). Requirement items: [S60.13](../../10-requirements/capabilities/060-agentic-work-product.md#s6013).
 
@@ -31,7 +32,7 @@ Two separate questions: is the code there, and has a person seen it work. "Seen 
 | Mobile | partly built (this page lists unfinished parts) | built | not seen by a person |
 | CLI | partly built (this page lists unfinished parts) | built | not seen by a person |
 | VS Code | not built **(disagrees with the ledger on whether it exists)** | built | not seen by a person |
-| Chrome | built | built | not seen by a person |
+| Chrome | built (this page lists unfinished parts) | partly built | not seen by a person |
 
 The first column was derived from this page's text by a second, cheaper pass and has not been validated item by item; the ledger column is the project's own record. Neither is a test result.
 Where the two disagree on whether the feature exists on an app, the case is listed in [ledger corrections](../../90-meta/ledger-corrections.md).
@@ -42,7 +43,7 @@ Where the two disagree on whether the feature exists on an app, the case is list
 
 **Why it exists.** Long tool runs cost credits and take actions. Seeing and editing the plan first lets the person correct direction before anything runs. (doc: docs/product/requirements.md:768-780.)
 
-**Who uses it.** Work users on web, desktop (hosted web), Chrome and mobile chat.
+**Who uses it.** API callers and CLI app-server clients that ask for plan approval, and people who open a chat with a plan that still waits.
 
 **Problems it solves**
 
@@ -67,7 +68,7 @@ Where the two disagree on whether the feature exists on an app, the case is list
 
 **Before you start**
 
-- Work mode on; a plan was produced (the planning call returned parseable steps).
+- The caller asked for plan approval (an API client, the CLI app-server or a Chrome message sent as a task) and a plan was produced (the planning call returned parseable steps).
 
 **Screens and controls**
 
@@ -76,7 +77,7 @@ Where the two disagree on whether the feature exists on an app, the case is list
 
 **Journey**
 
-1. Send a Work goal.
+1. A client sends a goal and asks for plan approval.
 2. The assistant message shows 'Here is the plan. Review it, edit any step, then start the work, or cancel it.' (tool-loop.ts:2204-2205) and the plan card.
 3. Edit the steps.
 4. Tap 'Start work': the client resends the user message with agi_work_goal and agi_work_plan (edited steps), replacing the review turn (WebChatPage.tsx:6385-6410).
@@ -111,9 +112,9 @@ From reading the code. Not a test result.
 **Incomplete**
 
 - Review is not a server pause. The server finishes the turn; Start is a new request, and the first run row ends. Cancel never tells the server (WebChatPage.tsx:6312-6320). [inferred from code]
-- Mobile New task sheet does not request review (chatExecutionStore.ts:3291-3295, 3451).
 - Planning call failure with no review requested continues without a plan (tool-loop.ts:6209-6224; test tool-loop.agiwork.test.ts:140).
-- The brief says all six apps are done. VS Code and the CLI terminal UI have no plan review; Chrome and mobile chat do.
+- The brief says all six apps are done. VS Code and the CLI terminal UI have no plan review.
+- Web, desktop and mobile messages start without a plan review; the review card remains for a plan that an older or another client asked to review.
 
 **Present but disconnected or switched off**
 
@@ -133,7 +134,7 @@ From reading the code. Not a test result.
 
 **Acceptance criteria**
 
-1. A Work send from web returns a plan with awaiting_approval true and no tool step starts.
+1. A request with agi_work_plan_approval true returns a plan with awaiting_approval true and no tool step starts; an ordinary message starts the task at once.
 2. Editing a step then 'Start work' makes the next request carry exactly those steps in agi_work_plan.
 3. 'Start work' is disabled when every step is empty; 'Add a step' is absent at 6 steps.
 4. 'Cancel' marks steps cancelled and no run executes tools.
@@ -147,7 +148,6 @@ From reading the code. Not a test result.
 **Proposed improvements** (suggestions, not requirements)
 
 - [proposed] Store plan steps and edits in work_plan_steps and revisions with the author 'user' so the plan survives devices.
-- [proposed] Show the review card on the mobile New task path and in VS Code if Work is added there.
 
 ## 5. Implementation map
 
@@ -175,7 +175,7 @@ From reading the code. Not a test result.
 
 | Step | Runs on | Source |
 |---|---|---|
-| Client sends the goal with agi_work_plan_approval true. | device and our servers | useChatStream.ts:4669-4670 |
+| A caller sends the goal with agi_work_plan_approval true. The web app no longer does: its tasks start on the goal and show the plan as progress (apps/web/lib/hooks/useChatStream.ts:5347-5350). | device and our servers | useChatStream.ts:4669-4670 |
 | Server runs the planning call (no tools) on the routed provider; usage from it is merged into the turn's usage. | outside service | tool-loop.ts:6195-6205 |
 | Server emits the plan with awaiting_approval, the review note and ends the turn in ready_for_review. | our servers | tool-loop.ts:6252-6285 |
 | Person edits and taps Start; client resends the message with agi_work_plan replacing the review turn. | device | WebChatPage.tsx:6385-6410 |
@@ -235,22 +235,16 @@ What has actually been seen by a person is in the Status table above. This secti
 **Test scenarios**
 
 - **Review then start**
-  1. Send a Work goal on web.
+  1. Send a goal with agi_work_plan_approval true through the API.
   2. Edit step 2, delete step 3, add a step, tap 'Start work'.
   - Expected: The next request has agi_work_plan with the edited steps; execution begins at step 1.
 - **Cancel**
-  1. Send a Work goal, tap 'Cancel'.
+  1. Send a goal with agi_work_plan_approval true, tap 'Cancel'.
   - Expected: Steps show Stopped; no tool calls; reload keeps the cancelled state.
 - **Unusable plan**
   1. Use a model or test double that returns prose with no list.
   2. Send with review requested.
   - Expected: agi_work_plan_unavailable message and no work.
-- **Mobile sheet**
-  1. Start from 'New task' with a goal.
-  - Expected: Observe whether a plan card or immediate work appears (code predicts no review).
-- **Chrome**
-  1. Send a goal with AGI Work on in the side panel.
-  - Expected: Plan card with 'Start work' and 'Cancel'; Start runs the edited plan.
 
 **Where to look when it fails**
 
@@ -269,10 +263,8 @@ What has actually been seen by a person is in the Status table above. This secti
 ## 10. Gaps and dependencies
 
 - **Cancel and review are client-side; the server has no record of a rejected plan.** Affects: All surfaces. Evidence: WebChatPage.tsx:6312-6320. Work needed: Write a decision to the durable plan tables and the journal.
-- **Mobile New task sheet skips review.** Affects: Mobile. Evidence: chatExecutionStore.ts:3451. Work needed: Send the flag and render the card.
 - **Brief says VS Code and the CLI are done; neither terminal UI nor VS Code shows a plan review.** Affects: CLI, VS Code. Evidence: No plan review component found in apps/extension-vscode/src; docs list N/A for Work. Work needed: Correct the brief or build it.
 - **Durable plan tables not used for steps or edits.** Affects: Resume on another device, audit. Evidence: work-plan-steps.ts:29-36. Work needed: Write steps and revisions; read them for display.
-- **The review flag is sent for every Work message, even follow-ups in a running Work chat.** Affects: Web, Chrome users. Evidence: useChatStream.ts:4669-4670. Work needed: Decide whether follow-ups need review.
 - Not built on: VS Code (from the capability ledger).
 
 **Depends on**

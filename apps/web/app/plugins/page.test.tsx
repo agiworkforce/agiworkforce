@@ -8,10 +8,10 @@ const useCurrentUserMock = vi.hoisted(() => vi.fn());
 vi.mock('@/features/plugins/server/registry-source', () => ({
   loadPluginCatalog: loadPluginCatalogMock,
 }));
-vi.mock('@shared/components/layout/Header', () => ({ Header: () => <div /> }));
-vi.mock('@/features/marketing/components/MarketingFooter', () => ({
-  MarketingFooter: () => <div />,
+vi.mock('@/features/skills/server/skill-first-words', () => ({
+  loadSkillFirstWords: async () => new Map([['Code Review', 'Review code for correctness.']]),
 }));
+vi.mock('@shared/components/layout/Header', () => ({ Header: () => <div /> }));
 vi.mock('@/lib/identity/client', () => ({ useCurrentUser: useCurrentUserMock }));
 
 import {
@@ -62,6 +62,21 @@ beforeEach(() => {
   useCurrentUserMock.mockReturnValue({ isLoaded: true, isSignedIn: false, user: null });
 });
 
+describe('PluginsPage pack faces', () => {
+  it('shows what the front skill of a pack says, and nothing in place of words it cannot read', async () => {
+    loadPluginCatalogMock.mockResolvedValue({
+      status: 'ok',
+      entries: [entry(), entry({ id: 'other', name: 'Other', declaredSkills: ['Unknown Skill'] })],
+    });
+
+    render(await PluginsPage());
+
+    const known = screen.getByRole('list', { name: 'Skills in GitHub Automation' });
+    expect(known).toHaveTextContent('Code ReviewReview code for correctness.');
+    expect(screen.getByRole('list', { name: 'Skills in Other' }).textContent).toBe('Unknown Skill');
+  });
+});
+
 describe('PluginsPage heading', () => {
   it('shows its one level-one heading to sighted readers', async () => {
     loadPluginCatalogMock.mockResolvedValue({ status: 'ok', entries: [] });
@@ -70,7 +85,7 @@ describe('PluginsPage heading', () => {
 
     const heading = screen.getByRole('heading', { level: 1 });
     expect(heading).toHaveTextContent(
-      'Plugins are workflow packs that bundle skills and connectors.',
+      'Plugins add skills, commands and connections in one install',
     );
     expect(heading).not.toHaveClass('sr-only');
   });
@@ -114,10 +129,10 @@ describe('PluginsPage availability claim', () => {
 
     render(await PluginsPage());
 
-    expect(screen.getByText(/1 of 2 packs install on the web/i)).toBeInTheDocument();
     expect(
-      screen.getByText(/the other one is declared and not yet published/i),
+      screen.getByText(/one pack is ready to install from settings on the web/i),
     ).toBeInTheDocument();
+    expect(screen.getByText(/one more is listed and not available yet/i)).toBeInTheDocument();
     expect(screen.queryByText(/installable today/i)).not.toBeInTheDocument();
   });
 
@@ -136,7 +151,7 @@ describe('PluginsPage availability claim', () => {
     render(await PluginsPage());
 
     expect(screen.getByText(/no pack installs on the web yet/i)).toBeInTheDocument();
-    expect(screen.getByText(/1 is published for the CLI/i)).toBeInTheDocument();
+    expect(screen.getByText(/one is published for the CLI/i)).toBeInTheDocument();
     expect(screen.queryByText(/installable today/i)).not.toBeInTheDocument();
   });
 });
@@ -210,7 +225,6 @@ describe('PluginsPage status labels', () => {
 
     expect(screen.queryByText('Installable')).not.toBeInTheDocument();
     expect(screen.queryByText(/· Installable$/)).not.toBeInTheDocument();
-    expect(screen.getByText(pluginStatusLabel(cliPack))).toBeInTheDocument();
     expect(
       screen.getByText(`Developer · Built-in · ${pluginStatusLabel(cliPack)}`),
     ).toBeInTheDocument();

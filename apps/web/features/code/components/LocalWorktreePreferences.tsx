@@ -65,7 +65,7 @@ export function LocalWorktreePreferences({
       const next = await host.writePreferences(patch);
       setState(next);
       setPrefixDraft(next.preferences.worktreeBranchPrefix ?? '');
-      setMessage(success);
+      setMessage(next.refusal ?? success);
     } catch (cause: unknown) {
       setMessage(toUserMessage(cause, LOCAL_WORKTREE_SETTINGS_COPY.preferencesFailed));
     } finally {

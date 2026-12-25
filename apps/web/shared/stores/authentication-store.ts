@@ -2,9 +2,23 @@ import { beginPublicationCleanup } from '@features/sites/stores/published-sites-
 import { create } from 'zustand';
 import { devtools } from 'zustand/middleware';
 import { immer } from 'zustand/middleware/immer';
-import { authService, AuthUser } from '@shared/services/authentication-manager';
+import { authService, AuthUser, type AuthResponse } from '@shared/services/authentication-manager';
 import { logger } from '@shared/lib/logger';
 import { useMediaStore } from './media-store';
+import { DRAFT_DOCUMENT_OWNER_KEY, notePageAccount, pageAuthorId } from './page-account';
+import { noteSessionEnd, noteSessionLifetime } from './session-note';
+import {
+  ANONYMOUS_ACCOUNT_SEGMENT,
+  CACHE_SCOPE_STORAGE_KEY,
+  KEPT_UNSENT_WORK_KEY,
+  accountOfEntry,
+  expireKeptUnsentWork,
+  keepUnsentWork,
+  keepsUnsentWorkOf,
+  noteLoggingOut,
+  recordedAccountId,
+  settleKeptUnsentWork,
+} from './kept-unsent-work';
 import {
   clerkSessionCookieValue,
   clerkSessionEnded,
@@ -188,6 +202,10 @@ const USER_SCOPED_STORE_MODULES: ReadonlyArray<{ label: string; load: () => Prom
     load: () => import('@/features/chat/hooks/use-free-model-promotion'),
   },
   { label: 'free-trial-store', load: () => import('@/features/chat/stores/freeTrialStore') },
+  {
+    label: 'reported-responses-store',
+    load: () => import('@/features/chat/stores/reported-responses-store'),
+  },
   { label: 'last-picked-model', load: () => import('@/features/chat/lib/last-picked-model') },
 ];
 
@@ -237,13 +255,13 @@ function isClearedOnSignOut(key: string): boolean {
   return APP_STORAGE_KEY_PATTERNS.some((pattern) => pattern.test(key));
 }
 
-function purgeAppOwnedStorage(area: Storage | undefined): number {
+function purgeAppOwnedStorage(area: Storage | undefined, spared: string | null = null): number {
   if (!area) return 0;
   const doomed: string[] = [];
   try {
     for (let i = 0; i < area.length; i++) {
       const key = area.key(i);
-      if (key && isClearedOnSignOut(key)) doomed.push(key);
+      if (key && key !== spared && isClearedOnSignOut(key)) doomed.push(key);
     }
   } catch {
     return 0;
@@ -301,8 +319,14 @@ function purgeStorageKeys(area: Storage | undefined, patterns: readonly RegExp[]
  * session's next resolution, whatever its outcome (`takeUnfinishedCleanup`);
  * one for the same account has nothing of the old session to remove. Left out,
  * the cleanup runs to the end, as for every unscoped sign-out.
+ *
+ * `sparesUnsentWorkOf` names the account whose session ended by itself, or who
+ * is signing in: the one entry with its unsent work stays. Everything else, and
+ * the entry in every other cleanup, goes.
  */
-export async function cleanupAllStores(options: { isCurrent?: () => boolean } = {}): Promise<void> {
+export async function cleanupAllStores(
+  options: { isCurrent?: () => boolean; sparesUnsentWorkOf?: string | null } = {},
+): Promise<void> {
   const isCurrent = options.isCurrent ?? (() => true);
   _moduleCachesForgotten = true;
   // This fences publication work across common cleanup, not cookie/session identity.
@@ -337,8 +361,11 @@ export async function cleanupAllStores(options: { isCurrent?: () => boolean } = 
     const failedCount = results.filter((result) => result.status === 'rejected').length;
 
     if (typeof window !== 'undefined' && isCurrent()) {
-      purgeAppOwnedStorage(window.localStorage);
-      purgeAppOwnedStorage(window.sessionStorage);
+      const spared = keepsUnsentWorkOf(options.sparesUnsentWorkOf ?? null)
+        ? KEPT_UNSENT_WORK_KEY
+        : null;
+      purgeAppOwnedStorage(window.localStorage, spared);
+      purgeAppOwnedStorage(window.sessionStorage, spared && DRAFT_DOCUMENT_OWNER_KEY);
       // What other tabs wrote before this purge is gone; nothing may put it back.
       forgetOtherTabWrites();
       for (const forget of afterStorage) forget();
@@ -357,8 +384,6 @@ export async function cleanupAllStores(options: { isCurrent?: () => boolean } = 
     finishPublicationCleanup();
   }
 }
-
-const CACHE_SCOPE_STORAGE_KEY = 'agi.cache-scope';
 
 /**
  * The value each app-owned key last got from another tab, as told by its
@@ -515,10 +540,14 @@ async function loadOtherTabEntry(
  * Leaves in the shared storage only what other tabs wrote and this tab has not
  * written over: anything else holds the leaving account's state.
  */
-function keepOnlyOtherTabEntries(): void {
+function keepOnlyOtherTabEntries(leavingAccountId: string | null): void {
   for (const key of appOwnedLocalKeys()) {
+    if (key === KEPT_UNSENT_WORK_KEY) continue;
     try {
       const value = window.localStorage.getItem(key);
+      const owner = value === null ? null : accountOfEntry(key, value);
+      // A tab that slept may not have been told of the write, but the entry says whose it is.
+      if (owner !== null && leavingAccountId !== null && owner !== leavingAccountId) continue;
       if (value === null || otherTabWrites.get(key) !== value) window.localStorage.removeItem(key);
     } catch {
       logger.debug(`Could not remove the saved entry of ${key}`);
@@ -584,7 +613,13 @@ async function resetAccountStoresInMemory(reset: InMemoryReset): Promise<void> {
 
 async function resetAccountStoreModulesInMemory(reset: InMemoryReset): Promise<void> {
   _moduleCachesForgotten = true;
-  if (typeof window !== 'undefined') purgeAppOwnedStorage(window.sessionStorage);
+  if (typeof window !== 'undefined') {
+    // What is typed on after a session ended names its account, and is found by this key.
+    purgeAppOwnedStorage(
+      window.sessionStorage,
+      reset.loadNextAccount ? null : DRAFT_DOCUMENT_OWNER_KEY,
+    );
+  }
   const storeLoads: Array<(since: number) => Promise<void>> = [];
   const rawLoads: Array<() => void> = [];
   const storeNames = new Set<string>();
@@ -620,7 +655,7 @@ async function resetAccountStoreModulesInMemory(reset: InMemoryReset): Promise<v
       }
     }),
   );
-  keepOnlyOtherTabEntries();
+  keepOnlyOtherTabEntries(reset.leavingAccountId ?? pageAuthorId());
   for (const forget of afterStorage) forget();
   const since = reset.loadNextAccount ? nextAccountRecordedSince(reset.leavingAccountId) : null;
   if (since === null) return;
@@ -628,7 +663,6 @@ async function resetAccountStoreModulesInMemory(reset: InMemoryReset): Promise<v
   await Promise.allSettled(storeLoads.map((loadEntry) => loadEntry(since)));
 }
 
-const ANONYMOUS_ACCOUNT_SEGMENT = 'anonymous';
 const PERSONAL_WORKSPACE_SEGMENT = 'personal';
 
 /**
@@ -876,7 +910,7 @@ export async function applyCacheScope(
   if (previous.account === next.account) {
     await cleanupWorkspaceStores(isCurrent);
   } else {
-    await cleanupAllStores();
+    await cleanupAllStores({ sparesUnsentWorkOf: next.account });
     await resetQueryCache();
   }
   if (!isCurrent()) return false;
@@ -890,13 +924,17 @@ export interface AuthState {
   isLoading: boolean;
   isAuthenticated: boolean;
   initialized: boolean;
-  logout: (scope?: { sessionId: string }) => Promise<void>;
+  /** `endedByItself` is the inactivity limit: nobody was there to be asked about unsent work. */
+  logout: (scope?: { sessionId?: string; endedByItself?: boolean }) => Promise<void>;
   fetchUser: () => Promise<void>;
   initialize: () => Promise<void>;
   resyncSession: () => Promise<void>;
   updateUser: (user: AuthUser) => void;
   reset: () => void;
 }
+
+/** The sign-in service moves the end while the session is used. */
+const SESSION_END_NOTE_INTERVAL_MS = 15_000;
 
 const enableDevtools = process.env.NODE_ENV !== 'production';
 
@@ -1015,12 +1053,16 @@ async function dropPreviousAccountCaches(
 async function dropEndedSessionCaches(isCurrent: () => boolean): Promise<void> {
   const recorded = readRecordedCacheScope();
   const storageHoldsAnAccount = recordedScopeNamesAnAccount(recorded);
+  const endedAccountId = storageHoldsAnAccount ? cacheScopeSegments(recorded).account : null;
+  // Before anything is awaited: the page may be on its way to the sign-in screen.
+  const keptFor =
+    endedAccountId !== null && keepUnsentWork(endedAccountId, 'gone') ? endedAccountId : null;
   const ownEntries = storageHoldsAnAccount ? NO_OWN_ENTRIES : await readOwnStoreEntries();
   await retireAccountMutationsNow();
   await cancelWorkspaceBoundOperations(isCurrent);
   if (!isCurrent()) return;
   if (storageHoldsAnAccount) {
-    await cleanupAllStores({ isCurrent });
+    await cleanupAllStores({ isCurrent, sparesUnsentWorkOf: keptFor });
   } else {
     await resetAccountStoresInMemory({
       ownEntries,
@@ -1094,6 +1136,7 @@ interface SessionResolution {
   user: AuthUser | null;
   error: string | null;
   settled: boolean;
+  session?: AuthResponse['session'];
 }
 
 async function resolveSession(): Promise<SessionResolution> {
@@ -1111,7 +1154,12 @@ async function resolveSession(): Promise<SessionResolution> {
         if (!result) {
           return { user: null, error: 'Empty auth response', settled: false };
         }
-        return { user: result.user, error: result.error, settled: !result.transient };
+        return {
+          user: result.user,
+          error: result.error,
+          settled: !result.transient,
+          session: result.session,
+        };
       }),
       timeoutPromise,
     ]);
@@ -1141,6 +1189,7 @@ export const useAuthStore = create<AuthState>()(
 
       resyncSession: async () => {
         if (typeof window === 'undefined') return;
+        expireKeptUnsentWork();
 
         if (adoptSessionSubject()) set(SWITCHING_ACCOUNT_STATE);
         const token = clerkSessionCookieValue();
@@ -1210,7 +1259,7 @@ export const useAuthStore = create<AuthState>()(
             void get().resyncSession();
             return;
           }
-          const { user, error, settled } = resolved;
+          const { user, error, settled, session } = resolved;
 
           if (error) {
             logger.debug('No existing session:', error);
@@ -1237,7 +1286,13 @@ export const useAuthStore = create<AuthState>()(
             if (epoch !== _accountEpoch) return;
             await applyCacheScope({ accountId: user?.id ?? null });
             if (epoch !== _accountEpoch) return;
-            if (user) _endedSessionSweepOwed = false;
+            if (user) {
+              _endedSessionSweepOwed = false;
+              await settleKeptUnsentWork(user.id);
+              noteSessionEnd();
+              if (session) noteSessionLifetime(user.id, session);
+              if (epoch !== _accountEpoch) return;
+            }
             set({ user, isAuthenticated: !!user, isLoading: false, initialized: true });
             if (user) await readAgainForResolvedAccount();
           }
@@ -1252,10 +1307,23 @@ export const useAuthStore = create<AuthState>()(
       },
 
       logout: async (scope) => {
+        const sessionId = scope?.sessionId;
         const superseded = () =>
-          scope !== undefined && authService.isSessionSuperseded(scope.sessionId);
+          sessionId !== undefined && authService.isSessionSuperseded(sessionId);
         if (superseded()) return;
         const previousAccountId = get().user?.id ?? null;
+        const keepsWork = scope?.endedByItself === true;
+        const subject = clerkSessionSubject();
+        if (keepsWork && previousAccountId && subject && subject !== previousAccountId) {
+          // This tab is behind: the session that would end is another account's.
+          await get().resyncSession();
+          return;
+        }
+        const keptFor =
+          keepsWork && previousAccountId && keepUnsentWork(previousAccountId, 'inactivity')
+            ? previousAccountId
+            : null;
+        if (!keepsWork) noteLoggingOut(previousAccountId ?? recordedAccountId());
         // A replacement session leaves this account's data to its own resolution.
         const abandon = () => {
           markUnfinishedCleanup(previousAccountId);
@@ -1283,9 +1351,11 @@ export const useAuthStore = create<AuthState>()(
           return;
         }
 
+        // The steps before this may have taken longer than the note lasts.
+        if (!keepsWork) noteLoggingOut(previousAccountId ?? recordedAccountId());
         try {
-          const result = await (scope
-            ? authService.logout({ sessionId: scope.sessionId })
+          const result = await (sessionId !== undefined
+            ? authService.logout({ sessionId })
             : authService.logout());
           if (result?.error) {
             console.warn('[Auth] Clerk sign-out failed, proceeding with cleanup:', result.error);
@@ -1300,7 +1370,10 @@ export const useAuthStore = create<AuthState>()(
         }
 
         await retireAccountMutationsNow();
-        await cleanupAllStores(scope ? { isCurrent: () => !superseded() } : {});
+        await cleanupAllStores({
+          ...(sessionId !== undefined ? { isCurrent: () => !superseded() } : {}),
+          sparesUnsentWorkOf: keptFor,
+        });
 
         if (superseded()) {
           abandon();
@@ -1344,7 +1417,7 @@ export const useAuthStore = create<AuthState>()(
           void get().resyncSession();
           return;
         }
-        const { user, error, settled } = resolved;
+        const { user, error, settled, session } = resolved;
         if (error) {
           // A failed refetch (a rate limit, a dropped connection) is not proof
           // the session ended: only replace a previously resolved user with
@@ -1368,7 +1441,13 @@ export const useAuthStore = create<AuthState>()(
           if (epoch !== _accountEpoch) return;
           await applyCacheScope({ accountId: user?.id ?? null });
           if (epoch !== _accountEpoch) return;
-          if (user) _endedSessionSweepOwed = false;
+          if (user) {
+            _endedSessionSweepOwed = false;
+            await settleKeptUnsentWork(user.id);
+            noteSessionEnd();
+            if (session) noteSessionLifetime(user.id, session);
+            if (epoch !== _accountEpoch) return;
+          }
           set({ user, isAuthenticated: !!user, isLoading: false, initialized: true });
           if (user) await readAgainForResolvedAccount();
         }
@@ -1398,6 +1477,8 @@ export const useAuthStore = create<AuthState>()(
 if (typeof window !== 'undefined') {
   window.addEventListener('storage', recordOtherTabWrite);
   _seenSubject = clerkSessionSubject();
+  useAuthStore.subscribe((state) => notePageAccount(state.user?.id ?? null));
+  window.setInterval(noteSessionEnd, SESSION_END_NOTE_INTERVAL_MS);
   void useAuthStore.getState().initialize();
   subscribeToClerkSessionChange(() => {
     void useAuthStore.getState().resyncSession();

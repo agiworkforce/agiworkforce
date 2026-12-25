@@ -12,7 +12,8 @@ export interface SidebarSession {
   projectId?: string;
   incognito?: boolean;
   messageCount?: number;
-  hasCustomInstructions?: boolean;
+  /** The longest name the host can save for this row. */
+  titleMaxLength?: number;
   /**
    * Set while this conversation has a turn in flight, so the recents list can
    * say so (shell-04 / agentic-modes-gap-03). Undefined means "nothing known",
@@ -40,6 +41,8 @@ export interface SidebarProject {
   description?: string;
   conversationCount?: number;
   pinned?: boolean;
+  /** The caller's role; the row offers only what it allows. Left out, the caller owns the project. */
+  access?: 'owner' | 'editor' | 'viewer';
 }
 
 export type SidebarMode = 'local' | 'cloud';

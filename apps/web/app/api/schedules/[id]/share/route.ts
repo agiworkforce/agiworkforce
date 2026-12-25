@@ -15,6 +15,7 @@ import {
   type ScheduleTask,
 } from '@/lib/services/schedule-service';
 import {
+  getScheduleShare,
   saveScheduleShare,
   scheduleShareSnapshot,
   unshareSchedule,
@@ -23,6 +24,14 @@ import {
 export const runtime = 'nodejs';
 
 type RouteContext = { params: Promise<{ id: string }> };
+
+async function handleReadShare(request: NextRequest, context: RouteContext) {
+  const { db, userId } = await getUserScopedDb(request);
+  const rateLimitResponse = await withRateLimit(request, 'chat-conversation', `user:${userId}`);
+  if (rateLimitResponse) return rateLimitResponse;
+  const { id } = await context.params;
+  return NextResponse.json({ share: await getScheduleShare(db, userId, id) });
+}
 
 async function handleShare(request: NextRequest, context: RouteContext) {
   const { db, userId } = await getUserScopedDb(request);
@@ -70,5 +79,6 @@ async function handleUnshare(request: NextRequest, context: RouteContext) {
   return NextResponse.json({ success: true });
 }
 
+export const GET = withErrorHandler(handleReadShare);
 export const POST = withErrorHandler(handleShare);
 export const DELETE = withErrorHandler(handleUnshare);

@@ -18,14 +18,13 @@ export const STUDY_MODE_OFF_NOTE = 'Study mode is off. This chat and its message
 export function StudyModeBanner({ conversationId }: { conversationId: string }) {
   const colors = useThemeColors();
   const [session, setSession] = useState<StudySession | null>(null);
-  const [endedHere, setEndedHere] = useState(false);
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
     const controller = new AbortController();
     setSession(null);
-    setEndedHere(false);
+    setError(null);
     void studySessionForConversation(conversationId, controller.signal)
       .then((found) => {
         if (!controller.signal.aborted) setSession(found);
@@ -42,7 +41,6 @@ export function StudyModeBanner({ conversationId }: { conversationId: string }) 
     try {
       if (leaving) {
         setSession(await endStudySession(conversationId));
-        setEndedHere(true);
       } else {
         setSession(
           await startStudySession({
@@ -52,7 +50,6 @@ export function StudyModeBanner({ conversationId }: { conversationId: string }) 
             level: session.level,
           }),
         );
-        setEndedHere(false);
       }
     } catch (cause) {
       const settled = leaving
@@ -60,7 +57,6 @@ export function StudyModeBanner({ conversationId }: { conversationId: string }) 
         : null;
       if (settled && !isStudySessionActive(settled)) {
         setSession(settled);
-        setEndedHere(true);
       } else {
         setError(toUserMessage(cause, 'Study mode could not be changed. Try again.'));
       }
@@ -71,7 +67,6 @@ export function StudyModeBanner({ conversationId }: { conversationId: string }) 
 
   if (!session) return null;
   const active = isStudySessionActive(session);
-  if (!active && !endedHere) return null;
 
   return (
     <View testID="study-mode-banner" style={{ paddingHorizontal: 16, paddingVertical: 6, gap: 4 }}>

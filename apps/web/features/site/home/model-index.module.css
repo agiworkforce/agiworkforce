@@ -1,0 +1,140 @@
+.index {
+  display: grid;
+  gap: var(--s-beat);
+}
+
+.names {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.08em 0.5em;
+  font: 600 var(--s-t-to-48) / 1.2 var(--s-display);
+  letter-spacing: -0.042em;
+}
+
+.name {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  color: color-mix(in srgb, var(--c-medium-grey) 66%, var(--c-black));
+  cursor: pointer;
+  transition: color 260ms linear;
+}
+
+.mark {
+  --mark-size: 0.62em;
+  inline-size: 0.62em;
+  block-size: 0.62em;
+  margin-inline-end: 0.22em;
+  flex: none;
+  opacity: 0.62;
+  transition: opacity 260ms linear;
+}
+
+.name[data-on] .mark {
+  opacity: 1;
+}
+
+.name input {
+  position: absolute;
+  inset: 0;
+  inline-size: 100%;
+  block-size: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.name[data-on] {
+  color: var(--s-ink);
+}
+
+.name:has(input:checked) {
+  text-decoration: underline;
+  text-decoration-color: var(--c-blue);
+  text-decoration-thickness: 0.06em;
+  text-underline-offset: 0.14em;
+}
+
+.name:has(input:focus-visible) {
+  outline: 2px solid var(--s-mark);
+  outline-offset: 4px;
+  border-radius: var(--s-r-small);
+}
+
+.facts {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1.75rem 2rem;
+  padding-block-start: 1.75rem;
+  border-block-start: 1px solid var(--s-line);
+}
+
+.facts > div {
+  position: relative;
+  min-inline-size: 0;
+}
+
+.facts dt {
+  color: var(--s-soft);
+  font-size: var(--s-t-small);
+  line-height: 1.4;
+}
+
+.facts dd {
+  margin-block-start: 0.375rem;
+  color: var(--s-ink);
+  font-size: var(--s-t-3);
+  font-weight: 560;
+  letter-spacing: -0.02em;
+  line-height: 1.25;
+  animation: fact 420ms var(--s-out);
+}
+
+.facts dd span {
+  color: var(--s-soft);
+}
+
+.who {
+  grid-column: 1 / -1;
+}
+
+.plans {
+  text-wrap: balance;
+}
+
+.meter {
+  display: block;
+  position: relative;
+  block-size: 2px;
+  margin-block-start: 0.875rem;
+  background: var(--s-line);
+}
+
+.meter::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: var(--c-blue);
+  transform: scaleX(var(--share));
+  transform-origin: 0 50%;
+  transition: transform 620ms var(--s-out);
+}
+
+@keyframes fact {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 0.4em, 0);
+  }
+}
+
+@media (min-width: 900px) {
+  .facts {
+    grid-template-columns: 1.35fr 1fr 1fr 1.35fr;
+    gap: 3rem;
+  }
+
+  .who {
+    grid-column: auto;
+  }
+}

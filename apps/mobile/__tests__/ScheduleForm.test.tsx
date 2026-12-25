@@ -1,5 +1,5 @@
 import React from 'react';
-import { fireEvent, render } from '@testing-library/react-native';
+import { act, fireEvent, render, waitFor } from '@testing-library/react-native';
 import { ScrollView, StyleSheet } from 'react-native';
 import { READING_COLUMN_MAX_WIDTH } from '@/src/shared/layout/contentColumn';
 
@@ -91,6 +91,42 @@ describe('Mobile schedule form', () => {
       }),
     );
     expect(onSubmit.mock.calls[0]?.[0]).not.toHaveProperty('attachments');
+  });
+
+  it('counts as changed again when the save is refused, so Back asks', async () => {
+    const onDirtyChange = jest.fn();
+    let settle: (saved: boolean) => void = () => undefined;
+    const onSubmit = jest.fn(() => new Promise<boolean>((resolve) => (settle = resolve)));
+    const screen = render(
+      <ScheduleForm onSubmit={onSubmit} onCancel={jest.fn()} onDirtyChange={onDirtyChange} />,
+    );
+    fireEvent.changeText(screen.getByLabelText('Schedule Name'), 'Morning news');
+    fireEvent.changeText(screen.getByLabelText('Prompt'), 'Summarize the headlines.');
+    expect(onDirtyChange).toHaveBeenLastCalledWith(true);
+
+    fireEvent.press(screen.getByLabelText('Create Schedule'));
+    await waitFor(() => expect(onDirtyChange).toHaveBeenLastCalledWith(false));
+
+    await act(async () => settle(false));
+    expect(onDirtyChange).toHaveBeenLastCalledWith(true);
+    expect(screen.getByLabelText('Schedule Name').props.value).toBe('Morning news');
+  });
+
+  it('stays unchanged once the save went through', async () => {
+    const onDirtyChange = jest.fn();
+    const screen = render(
+      <ScheduleForm
+        onSubmit={jest.fn().mockResolvedValue(true)}
+        onCancel={jest.fn()}
+        onDirtyChange={onDirtyChange}
+      />,
+    );
+    fireEvent.changeText(screen.getByLabelText('Schedule Name'), 'Morning news');
+    fireEvent.changeText(screen.getByLabelText('Prompt'), 'Summarize the headlines.');
+    await act(async () => {
+      fireEvent.press(screen.getByLabelText('Create Schedule'));
+    });
+    expect(onDirtyChange).toHaveBeenLastCalledWith(false);
   });
 
   it('holds the form to the reading column on a wide pane', () => {

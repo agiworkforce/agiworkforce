@@ -73,7 +73,8 @@ function reservingFunctions(): string[] {
       /create\s+(?:or\s+replace\s+)?function\s+public\.([a-z0-9_]+)/gi,
     )) {
       const name = (match[1] as string).toLowerCase();
-      if (/^(reserve|extend)_managed_usage_request/.test(name)) names.add(name);
+      if (/^((reserve|extend)_managed_usage_request|cover_managed_usage_step)/.test(name))
+        names.add(name);
     }
   }
   return [...names].sort();
@@ -91,6 +92,7 @@ describe('every managed reservation passes the one admission check', () => {
       expect.arrayContaining([
         'reserve_managed_usage_request_with_limits_microusd',
         'extend_managed_usage_request_provider_step_microusd',
+        'cover_managed_usage_step_microusd',
       ]),
     );
     const callers = sources

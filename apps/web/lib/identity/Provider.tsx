@@ -16,7 +16,7 @@ const clerkLocalization = {
       title: 'Create your AGI account',
       titleCombined: 'Create or sign in to AGI',
       subtitle:
-        'Start with the Managed Cloud trial on the web, then move serious work to Local or BYOK.',
+        'Start with the Managed Cloud trial on the web, then move serious work to a local model or your own key.',
       subtitleCombined: 'Use your AGI account to continue.',
     },
   },

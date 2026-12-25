@@ -13,6 +13,7 @@ basis: "code inspection"
 second_reader: "not sampled: statements are code readings that nobody has re-checked"
 last_reviewed: "2026-11-24"
 revision: "f51d16e747"
+corrected_on: "2026-12-25"
 ---
 # F085-01 Profile and account deletion
 
@@ -52,7 +53,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 **Use cases**
 
 - A person changes their full name and uploads a photo in Settings > General on the web.
-- A mobile user opens Settings > Account > Account details, edits the display name, then later schedules deletion and signs out.
+- A mobile user opens Settings > Account > Email, edits the display name, then later schedules deletion and signs out.
 - A person who owns a plan scheduled to end deletes their account and is told the plan ends at erasure with no refund.
 - A sole owner of a workspace tries to delete and is told to hand the workspace over first.
 
@@ -110,6 +111,9 @@ From reading the code. Not a test result.
 - GET reports pending, canCancel, requestedAt, scheduledFor and status (route.ts:319-383); cancel is a separate POST route (apps/web/app/api/user/delete-account/cancel/route.ts:11).
 - Mobile edits the display name and photo and deletes the account with the same endpoint, handling the two 409 reasons (apps/mobile/src/features/settings/cloud-account/index.tsx:190-195,513-600; accountDeletionRefusal.ts:3-30).
 - VS Code opens the web profile page (commandSetup.ts:2527-2530).
+- The account deletion text on Web names uploaded files, shared links and published pages among what goes, and says that what the law or a legal hold requires is kept (apps/web/features/settings/sections/AccountSection.tsx).
+- Mobile clears the unsent words of the account only after the server confirmed the deletion, and messages waiting for other accounts on the phone stay (apps/mobile/src/features/settings/cloud-account/index.tsx; apps/mobile/services/offlineQueue.ts).
+- Web: the delete question names the bought credits that are left, and says they end with the account. Before the balance is read, and when it cannot be read, it says that credits are lost (apps/web/features/settings/components/RemainingCreditsNotice.tsx).
 
 **Incomplete**
 
@@ -268,7 +272,7 @@ What has actually been seen by a person is in the Status table above. This secti
   2. Request deletion
   - Expected: 409 sole_organization_owner with the workspace name; nothing scheduled.
 - **Mobile delete**
-  1. Open Settings > Account > Account details on the phone
+  1. Open Settings > Account > Email on the phone
   2. Choose Delete Account and confirm
   - Expected: Alert 'Account deletion scheduled' and the app signs out.
 

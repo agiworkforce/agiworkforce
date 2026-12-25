@@ -7,15 +7,12 @@ import {
 } from '@agiworkforce/compliance/service-regions';
 
 vi.mock('@shared/components/layout/Header', () => ({ Header: () => null }));
-vi.mock('@/features/marketing/components/MarketingFooter', () => ({
-  MarketingFooter: () => null,
-}));
 
 import SupportedCountriesPage from './page';
 
 function ledgerValue(label: string): string {
   const row = screen.getByText(label).closest('li');
-  return row?.querySelector('.agi-ds-ledger-value')?.textContent ?? '';
+  return row?.querySelector('[data-row-value]')?.textContent ?? '';
 }
 
 describe('SupportedCountriesPage', () => {

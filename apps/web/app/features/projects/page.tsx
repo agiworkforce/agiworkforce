@@ -1,22 +1,14 @@
 import { buildMetadata } from '@/lib/seo/metadata';
-import { PROJECT_TEMPLATES } from '@agiworkforce/types';
-import { Header } from '@shared/components/layout/Header';
-import { ProjectWindow } from '@/features/marketing/components/FeatureScenes';
-import { MarketingFooter } from '@/features/marketing/components/MarketingFooter';
-import {
-  Button,
-  ButtonRow,
-  Ledger,
-  Prose,
-  Section,
-  Stack,
-  webEntryHref,
-} from '@/features/marketing/components/system';
+import { PRODUCT_NAMES, PROJECT_TEMPLATES } from '@agiworkforce/types';
+import { webEntryHref } from '@/features/marketing/components/system/nav';
+import { SitePage } from '@/features/site/components/SitePage';
+import { Projects } from '@/features/site/features/Projects';
+import { SURFACE_STATUS } from '@/lib/marketing-constants';
 
 export const metadata = buildMetadata({
-  title: 'Projects: a home for recurring work',
+  title: 'Projects: keep AI chats and files together',
   description:
-    'AGI Projects group chats, knowledge files and standing instructions. Project chats can use selected references within access and context limits.',
+    'Group chats, files and standing instructions for one piece of work. See what a project shares with each chat, its limits and how to share it with a team.',
   path: '/features/projects',
 });
 
@@ -56,170 +48,88 @@ const BUDGET_FACTS = [
 
 export default function ProjectsFeaturePage() {
   return (
-    <div data-design="agi" className="agi-ds-page">
-      <Header />
-      <main id="main-content">
-        <section className="agi-lp-hero" aria-labelledby={IDS.hero}>
-          <div className="agi-ds-container agi-lp-hero-grid">
-            <div className="agi-lp-hero-copy">
-              <p className="agi-lp-eyebrow">Features &middot; Projects</p>
-              <h1 className="sr-only" id={IDS.hero}>
-                Project instructions, with selected reference material.
-              </h1>
-              <ButtonRow>
-                <Button href={PROJECTS_ENTRY_HREF}>Open Projects in Chat</Button>
-              </ButtonRow>
-            </div>
-            <div className="agi-lp-hero-stage">
-              <ProjectWindow />
-            </div>
-          </div>
-        </section>
-
-        <section className="agi-lp-section" aria-labelledby={IDS.templates}>
-          <div className="agi-ds-container">
-            <div className="agi-lp-heading">
-              <h2 className="agi-lp-h2" id={IDS.templates}>
-                Start blank or choose a preset.
-              </h2>
-            </div>
-            <div className="agi-lp-moments">
-              <article className="agi-lp-moment">
-                <div className="agi-lp-moment-copy">
-                  <h3 className="agi-lp-moment-title">Example project settings</h3>
-                  <p className="agi-lp-moment-body">
-                    The project dialog offers{' '}
-                    {PROJECT_TEMPLATES.map((template) => template.label).join(', ')}. Presets
-                    provide starting instructions; the settings below are an example.
-                  </p>
-                </div>
-                <ProjectWindow />
-              </article>
-            </div>
-          </div>
-        </section>
-
-        <Section id="accumulate" labelledBy={IDS.accumulate} rule ground="2">
-          <Stack gap="loose">
-            <div>
-              <h2 className="agi-ds-h2" id={IDS.accumulate}>
-                Instructions, files and chats in one project.
-              </h2>
-            </div>
-            <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-              {ACCUMULATES.map((item) => (
-                <div key={item.title} className="agi-ds-card">
-                  <h3 className="agi-ds-h3">{item.title}</h3>
-                  <Prose size="sm">{item.body}</Prose>
-                </div>
-              ))}
-            </div>
-          </Stack>
-        </Section>
-
-        <Section id="assembly" labelledBy={IDS.assembly} rule>
-          <Stack gap="loose">
-            <Stack gap="tight">
-              <h2 className="agi-ds-h2" id={IDS.assembly}>
-                How project context is assembled.
-              </h2>
-              <Prose>
-                Project chats can use saved instructions and selected passages from files and
-                earlier chats, within access and context limits. Files and past chats enter as
-                reference data.
-              </Prose>
-            </Stack>
-            <Ledger
-              caption="Project context assembly"
-              rows={[
-                {
-                  label: 'Header',
-                  value: 'The project name and available description.',
-                },
-                {
-                  label: 'Instructions',
-                  value: 'Saved project instructions within the context limit.',
-                },
-                {
-                  label: 'Files',
-                  value:
-                    'File names and available summaries, with selected readable passages when they fit.',
-                },
-                {
-                  label: 'Threads',
-                  value: 'The most relevant earlier chats, title plus a bounded recent excerpt.',
-                },
-                {
-                  label: 'Boundary',
-                  value: 'Files and past chats are passed as untrusted reference material.',
-                },
-              ]}
-            />
-          </Stack>
-        </Section>
-
-        <div className="agi-lp-factline">
-          <div className="agi-ds-container">
-            <h2 className="agi-ds-h3" style={{ marginBottom: '1rem' }}>
-              Scored against your question, then trimmed to fit.
-            </h2>
-            <ul className="agi-lp-factline-list">
-              {BUDGET_FACTS.map((fact) => (
-                <li key={fact}>{fact}</li>
-              ))}
-            </ul>
-          </div>
-        </div>
-
-        <Section id="lifecycle" labelledBy={IDS.lifecycle} rule ground="2">
-          <Stack gap="loose">
-            <div>
-              <h2 className="agi-ds-h2" id={IDS.lifecycle}>
-                Manage a project as the work changes.
-              </h2>
-            </div>
-            <Ledger
-              caption="Project lifecycle"
-              rows={[
-                {
-                  label: 'Star',
-                  value:
-                    'Star a project beside its name. Sort the gallery by starred first, last update, creation date, or name.',
-                },
-                {
-                  label: 'Copy',
-                  value:
-                    'Duplicate creates another project with its description and instructions. Export downloads project settings and available file information as JSON.',
-                },
-                {
-                  label: 'Delete',
-                  value:
-                    'Delete permanently removes the project and its knowledge files, including the uploaded file contents, and cannot be undone. Its conversations move to All Chats.',
-                },
-              ]}
-            />
-          </Stack>
-        </Section>
-
-        <section className="agi-lp-close" aria-labelledby={IDS.close}>
-          <div className="agi-ds-container">
-            <div className="agi-lp-close-inner">
-              <h2 className="agi-lp-h2" id={IDS.close}>
-                Choose which memories a project can use.
-              </h2>
-              <p className="agi-lp-lede">
-                In Project settings, turn off &ldquo;Use memories from outside this project&rdquo;
-                to limit remembered facts and past-chat search to this project when those features
-                are enabled.
-              </p>
-              <ButtonRow>
-                <Button href="/features/memory">See how memory works</Button>
-              </ButtonRow>
-            </div>
-          </div>
-        </section>
-      </main>
-      <MarketingFooter />
-    </div>
+    <SitePage>
+      <Projects
+        ids={IDS}
+        title="Projects keep chats, files and instructions together"
+        lead="Give a piece of work its own space. Every chat you start in a project can use its files and follow its instructions."
+        slate={`Project settings in ${PRODUCT_NAMES.chat} on the web. ${SURFACE_STATUS.web}. The project is an example.`}
+        open={{ href: PROJECTS_ENTRY_HREF, label: 'Open Projects in Chat' }}
+        accumulate={{
+          title: 'Instructions, files and chats in one project.',
+          items: ACCUMULATES,
+        }}
+        templates={{
+          title: 'Start blank or choose a preset.',
+          body: `The project dialog offers ${PROJECT_TEMPLATES.map((template) => template.label).join(', ')}. Presets provide starting instructions. Nothing you change here is saved.`,
+          presets: PROJECT_TEMPLATES,
+        }}
+        assembly={{
+          title: 'How project context is assembled.',
+          body: 'Project chats can use saved instructions and selected passages from files and earlier chats, within access and context limits. Files and past chats enter as reference data.',
+          ask: 'Ask the example project',
+          questions: [
+            'What market size did we agree on?',
+            'Draft the closing slide.',
+            'Who speaks first?',
+          ],
+          layers: [
+            {
+              label: 'Header',
+              value: 'The project name and available description.',
+            },
+            {
+              label: 'Instructions',
+              value: 'Saved project instructions within the context limit.',
+            },
+            {
+              label: 'Files',
+              value:
+                'File names and available summaries, with selected readable passages when they fit.',
+            },
+            {
+              label: 'Threads',
+              value: 'The most relevant earlier chats, title plus a bounded recent excerpt.',
+            },
+            {
+              label: 'Boundary',
+              value: 'Files and past chats are passed as untrusted reference material.',
+            },
+          ],
+        }}
+        budget={{
+          title: 'Scored against your question, then trimmed to fit.',
+          facts: BUDGET_FACTS,
+        }}
+        lifecycle={{
+          title: 'Manage a project as the work changes.',
+          items: [
+            {
+              id: 'star',
+              label: 'Star',
+              value:
+                'Star a project beside its name. Sort the gallery by starred first, last update, creation date, or name.',
+            },
+            {
+              id: 'copy',
+              label: 'Copy',
+              value:
+                'Duplicate creates another project with its description and instructions. Export downloads project settings and available file information as JSON.',
+            },
+            {
+              id: 'delete',
+              label: 'Delete',
+              value:
+                'Delete permanently removes the project and its knowledge files, including the uploaded file contents, and cannot be undone. Its conversations move to All Chats.',
+            },
+          ],
+        }}
+        close={{
+          title: 'Choose which memories a project can use.',
+          body: 'In Project settings, turn off “Use memories from outside this project” to limit remembered facts and past-chat search to this project when those features are enabled.',
+          action: { href: '/features/memory', label: 'See how memory works' },
+        }}
+      />
+    </SitePage>
   );
 }

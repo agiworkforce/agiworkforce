@@ -124,8 +124,10 @@ Summarised; each line names its owner.
 - **Three trust boundaries.** Local sends nothing to AGI; BYOK goes from the client to the user's
   own provider; Managed Cloud is processed by AGI and its recipients. The privacy screen assigns
   Local Mode and BYOK to the CLI `[code: apps/web/features/settings/sections/PrivacySection.tsx:495-496]`.
-- **Recipients.** Primary database and sign-in service in the United States; web hosting, object
-  storage and rate limiting with providers listed as Global edge; payments, error reports,
+- **Recipients.** From the move of D-2026-12-25-02, the app, the database and the rate-limit store
+  run on AGI's own server in the United States ([what its operator must have](server-operator-checklist.md));
+  the sign-in service is in the United States; all traffic, object storage and encrypted backups go
+  through Cloudflare, listed as Global edge; payments, error reports,
   sandbox, push and over-the-air updates, transactional mail, web search, maps,
   video generation, the model providers and gateways serving Cloud chat, and marketing-site
   analytics `[code: apps/web/app/subprocessors/page.tsx:34-209]`. One row names Singapore for a
@@ -137,8 +139,9 @@ Summarised; each line names its owner.
   yet, on purpose: a test fails if the cookies date moves while `/subprocessors` lacks a PostHog
   row under a later date `[code: apps/web/shared/lib/__tests__/posthog-disclosure.test.ts:12-14,27-37]`.
   This is a guarded hold, not an open gap. Whether CI runs that test was not checked in this review.
-- **Storage exposure.** Uploaded and generated non-video files sit in a public object bucket and
-  open without sign-in if the underlying URL is obtained `[code: apps/web/app/subprocessors/page.tsx:70]`.
+- **Storage exposure.** New uploads and generated files go to a private bucket. Profile pictures and
+  files stored before that change can be in a public bucket and open without sign-in if the storage
+  address is obtained `[code: apps/web/lib/server/media-storage.ts]`.
 - **Retention.** Account erasure scheduled 24 hours after request
   `[code: apps/web/app/privacy/page.tsx:1482]`; deleted chats, messages, artifacts and projects
   purged after 30 days only when the soft-delete purge lever is on, which it is not by default
@@ -386,7 +389,8 @@ Summarised; each line names its owner.
     `[code: apps/web/app/api/media/image/lib/image-job-executor.ts:423]`,
     `[code: apps/web/lib/server/generated-media-provenance.ts:35-48]` and a response header
     `[code: apps/web/lib/compliance/ai-act.ts:80-86]`; generated text carries no mark on any
-    surface `[code: apps/web/lib/compliance/ai-act.ts:48-51]`.
+    surface, and neither does the speech of read aloud and voice mode, which is played and not
+    stored `[code: apps/web/lib/compliance/ai-act.ts:48-56, apps/web/app/api/voice/speech/route.ts:251]`.
   - Deepfakes and published text (Article 50(4)): a deployer duty; the acceptable use policy tells
     users to label what they publish `[code: apps/web/app/acceptable-use/page.tsx:244-257]`.
   - New Article 5 bans: the acceptable use policy prohibits child sexual abuse material and

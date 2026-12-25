@@ -183,7 +183,9 @@ function describeTranscriptionFailure(error: unknown): TranscriptionFailure {
     return retryable('Could not reach transcription. Check your connection and try again.');
   }
   if (error.status === HTTP_UNAUTHORIZED || error.status === HTTP_FORBIDDEN) {
-    return retryable('Sign in again to use voice input. Your recording was not saved.');
+    return retryable(
+      'Sign in again to use voice input. Your recording is kept until you leave this page.',
+    );
   }
   if (error.code === VOICE_ALLOWANCE_USED_CODE) return refusedByPlan(VOICE_MINUTES_USED_MESSAGE);
   if (error.code === ORGANIZATION_SPEND_CAP_CODE) {
@@ -204,7 +206,7 @@ function describeTranscriptionFailure(error: unknown): TranscriptionFailure {
   }
   if (error.status >= HTTP_SERVER_ERROR) {
     return retryable(
-      'Transcription is unavailable right now. Your recording was not saved. Try again shortly.',
+      'Transcription is unavailable right now. Your recording is kept, so you can try again shortly.',
     );
   }
   return retryable('That recording could not be transcribed. Try again, or type instead.');

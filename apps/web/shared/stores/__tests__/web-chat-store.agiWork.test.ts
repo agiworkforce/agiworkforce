@@ -23,9 +23,9 @@ beforeEach(() => {
 });
 
 // The badge has two sources: the server's derived mode, which survives a new
-// device, and the persisted composer override, which exists from the first
-// keystroke, before any run row does.
-describe('is this conversation an AGI Work task', () => {
+// device, and the turn's own persisted signal, which arrives before the list
+// refetches.
+describe('did this conversation run a task', () => {
   it('carries the server derived mode onto the sidebar shape', () => {
     expect(toWebConversation(conversation({ work_mode: 'agiwork' })).workMode).toBe('agiwork');
     expect(toWebConversation(conversation()).workMode).toBeUndefined();
@@ -39,7 +39,7 @@ describe('is this conversation an AGI Work task', () => {
     expect(selectIsAgiWorkConversation('conv-1')(useChatStore.getState())).toBe(true);
   });
 
-  it('says yes from the composer override before the first run exists', () => {
+  it('says yes from the turn signal before the list knows of the run', () => {
     useChatStore.setState({ workModeByConversation: { 'conv-1': 'agiwork' } });
 
     expect(selectIsAgiWorkConversation('conv-1')(useChatStore.getState())).toBe(true);

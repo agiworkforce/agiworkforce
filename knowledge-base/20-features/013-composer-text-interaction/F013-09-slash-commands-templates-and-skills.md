@@ -13,6 +13,7 @@ basis: "code inspection"
 second_reader: "not sampled: statements are code readings that nobody has re-checked"
 last_reviewed: "2026-11-24"
 revision: "f51d16e747"
+corrected_on: "2026-12-25"
 ---
 # F013-09 Slash commands, templates and skills
 
@@ -116,6 +117,7 @@ From reading the code. Not a test result.
 - Chrome: six page commands plus saved prompt shortcuts, matched only without a space (pageCommands.ts:116-130); accepting inserts the command and a space, it does not send (side_panel.ts:14225).
 - Chrome skill menu from the account's own skills with a chip (side_panel.ts:15118-15180).
 - Mobile palette shows /image, /voice, /compare, /export filtered by availability (ChatInput.tsx:1553-1566).
+- CLI: text that starts as a command never goes to the model, also when it was queued during a turn; an unknown command says so. A command that does nothing in this chat is left out of the list and answers to its own name with where it works (apps/cli/src/tui/tui_app.rs unavailable_here).
 
 **Incomplete**
 
@@ -303,7 +305,6 @@ What has actually been seen by a person is in the Status table above. This secti
 
 ## Unknown
 
-- Whether the CLI popup uses Enter or Tab to choose (not read).
 - What value TEMPORARY_CHAT_LABEL has.
 - Whether VS Code shows user templates beyond what the CLI lists.
 - Whether plugin commands load from our servers or the device.

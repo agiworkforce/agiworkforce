@@ -24,7 +24,11 @@ const EXCLUDE_DIRS = new Set(
   ['__tests__', '.next', 'node_modules', 'scripts'].map((dir) => join(ROOT, dir)),
 );
 
-const EXCLUDE_FILES = new Set([join(ROOT, 'app', 'globals.css')]);
+// The two owners of colour values: the product's tokens and the public site's palette.
+const EXCLUDE_FILES = new Set([
+  join(ROOT, 'app', 'globals.css'),
+  join(ROOT, 'features', 'site', 'styles', 'tokens.css'),
+]);
 
 const EXCLUDE_FILE_RE = /\.(test|spec)\.(ts|tsx)$/;
 

@@ -1,0 +1,757 @@
+/*
+ * One sheet. The plans keep the same five places from the price list down through the comparison, so
+ * a plan can be read in one line of sight. Cards stand a little outside the page's column, which puts
+ * the words in the first one exactly under the title.
+ */
+.sheet {
+  --plan-inset: 1.25rem;
+  --plan-gap: 0.75rem;
+  --follow: var(--s-blue-wash);
+}
+
+:global([data-theme='dark']) .sheet {
+  --follow: color-mix(in srgb, var(--c-blue) 22%, var(--c-black));
+}
+
+.top {
+  padding-block: clamp(2rem, 1.2rem + 2vw, 3.25rem) 4rem;
+}
+
+/* ---- the name of the page, in two sizes, and who is asking ---- */
+
+.intro {
+  display: grid;
+  gap: 1.5rem 2rem;
+  padding-block-end: clamp(1.75rem, 1.4rem + 1vw, 2.5rem);
+}
+
+[data-site] .title h1 {
+  font-size: var(--s-t-to-100-2);
+  font-weight: 620;
+  line-height: 0.98;
+  letter-spacing: -0.058em;
+  text-indent: -0.05em;
+}
+
+.title p {
+  padding-block-start: 0.5rem;
+  color: var(--s-ink);
+  font-size: var(--s-t-to-32-3);
+  font-weight: 560;
+  letter-spacing: -0.038em;
+  line-height: 1.2;
+  text-wrap: balance;
+}
+
+.notice {
+  color: var(--s-ink);
+  font-size: var(--s-t-small);
+  line-height: 1.5;
+}
+
+.notice a,
+.terms a,
+.routes a,
+.answers a,
+.includes a {
+  color: var(--s-link);
+  font-weight: 540;
+}
+
+.serviceNotices {
+  display: grid;
+  gap: 0.5rem;
+}
+
+.serviceNotices:empty {
+  display: none;
+}
+
+@media (min-width: 768px) {
+  .intro {
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: end;
+  }
+
+  .intro > :not(.title, .switch) {
+    grid-column: 1 / -1;
+  }
+}
+
+/* ---- the price list: a card to a plan ---- */
+
+.offers {
+  --s-paper: var(--s-card);
+}
+
+.plan,
+.team,
+.enterprise {
+  overflow: clip;
+  border-radius: var(--s-r-box);
+  background: var(--s-card);
+  box-shadow: var(--s-lift-card);
+}
+
+.plans[hidden],
+.business[hidden],
+.picker[hidden] {
+  display: none;
+}
+
+.plan {
+  position: relative;
+  min-inline-size: 0;
+}
+
+.plan::before {
+  content: '';
+  position: absolute;
+  inset-block-start: 0;
+  inset-inline: 0;
+  block-size: 3px;
+  background: var(--s-mark);
+  transform: scaleX(0);
+  transform-origin: 0 50%;
+  transition: transform 420ms var(--s-out);
+}
+
+.name {
+  font-size: var(--s-t-3);
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  line-height: 1.3;
+}
+
+.figure {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 0.25rem;
+  color: var(--s-soft);
+  font-size: var(--s-t-small);
+  line-height: 1.4;
+}
+
+.amount {
+  color: var(--s-ink);
+  font-size: var(--s-t-to-38);
+  font-weight: 600;
+  letter-spacing: -0.05em;
+  line-height: 1.1;
+}
+
+.billed {
+  color: var(--s-soft);
+  font-size: var(--s-t-note);
+  line-height: 1.5;
+}
+
+.body {
+  color: var(--s-text);
+  font-size: var(--s-t-small);
+  line-height: 1.5;
+  text-wrap: pretty;
+}
+
+.act {
+  display: grid;
+  gap: 0.5rem;
+  align-content: start;
+}
+
+[data-site] .act :global(.s-btn) {
+  inline-size: 100%;
+  padding-inline: 0.625rem;
+}
+
+.act p {
+  font-size: var(--s-t-note);
+  line-height: 1.45;
+}
+
+.features {
+  display: grid;
+  align-content: start;
+  gap: 0.625rem;
+  color: var(--s-text);
+  font-size: var(--s-t-small);
+  letter-spacing: -0.008em;
+  line-height: 1.45;
+}
+
+.features > li:not(.lead, .footnote) {
+  display: grid;
+  grid-template-columns: 0.875rem minmax(0, 1fr);
+  gap: 0.4375rem;
+}
+
+.features svg {
+  inline-size: 0.875rem;
+  block-size: 0.875rem;
+  margin-block-start: 0.24em;
+  color: var(--s-soft);
+}
+
+.lead {
+  color: var(--s-ink);
+  font-weight: 560;
+}
+
+.footnote {
+  color: var(--s-soft);
+  font-size: var(--s-t-note);
+}
+
+/* A phone chooses a plan by its price and reads that one. */
+.picker {
+  display: none;
+}
+
+@media (max-width: 767.98px) {
+  /* The prices and the one plan being read are a single card here. */
+  .offers {
+    overflow: clip;
+    border-radius: var(--s-r-box);
+    background: var(--s-card);
+    box-shadow: var(--s-lift-card);
+  }
+
+  .plan,
+  .team,
+  .enterprise {
+    border-radius: 0;
+    box-shadow: none;
+  }
+
+  .enterprise {
+    border-block-start: 1px solid var(--s-line);
+  }
+
+  .picker {
+    display: grid;
+    grid-template-columns: repeat(4, auto);
+    border-block-end: 1px solid var(--s-line);
+  }
+
+  .picker button {
+    position: relative;
+    display: grid;
+    justify-items: start;
+    gap: 0.125rem;
+    min-block-size: 4rem;
+    padding: 0.875rem 0 0.75rem clamp(0.4375rem, 2.6vw, 0.6875rem);
+    border: 0;
+    border-inline-start: 1px solid var(--s-line);
+    background: none;
+    color: var(--s-soft);
+    font: 520 var(--s-t-tiny) / 1.3 var(--s-body);
+    letter-spacing: -0.015em;
+    text-align: start;
+    cursor: pointer;
+  }
+
+  .picker button:first-child {
+    border-inline-start: 0;
+  }
+
+  .picker button > :last-child {
+    font-size: var(--s-t-17);
+    font-weight: 600;
+    letter-spacing: -0.03em;
+  }
+
+  .picker button[aria-pressed='true'] {
+    color: var(--s-ink);
+  }
+
+  .picker button::after {
+    content: '';
+    position: absolute;
+    inset: 0 0 auto;
+    block-size: 3px;
+    background: var(--s-mark);
+    transform: scaleX(0);
+    transform-origin: 0 50%;
+    transition: transform var(--s-move) var(--s-out);
+  }
+
+  .picker button[aria-pressed='true']::after {
+    transform: none;
+  }
+
+  .plan {
+    display: grid;
+    gap: 1rem;
+    padding: 1.5rem 1.25rem 1.75rem;
+  }
+
+  .amount {
+    font-size: var(--s-t-48);
+  }
+
+  .plan + .plan {
+    border-block-start: 1px solid var(--s-line);
+  }
+}
+
+@media (max-width: 767.98px) and (scripting: enabled) {
+  .plans .plan:not([data-picked]) {
+    display: none;
+  }
+
+  .plans .plan {
+    --s-rise: 10px;
+    border-block-start: 0;
+    animation: s-rise var(--s-move) var(--s-out);
+  }
+}
+
+@media (max-width: 767.98px) and (scripting: none) {
+  .picker {
+    display: none;
+  }
+}
+
+@media (min-width: 768px) {
+  .offers,
+  .scroller {
+    margin-inline: calc(var(--plan-inset) * -1);
+  }
+
+  .plans,
+  .business {
+    display: grid;
+    gap: var(--plan-gap);
+  }
+}
+
+/* Until all four fit side by side, each plan is laid along a card of its own. */
+@media (min-width: 768px) and (max-width: 1199.98px) {
+  .plans .plan {
+    display: grid;
+    grid-template-columns: 9.5rem minmax(0, 1fr) 11.5rem;
+    grid-template-rows: auto auto 1fr;
+    gap: 0.25rem 2rem;
+    padding: 1.5rem var(--plan-inset) 1.625rem;
+  }
+
+  .plans .plan > .name {
+    grid-area: 1 / 1;
+  }
+
+  .plans .plan > .money {
+    grid-area: 2 / 1 / span 2;
+    padding-block-start: 0.375rem;
+  }
+
+  .plans .plan > .body {
+    grid-area: 1 / 2 / span 2;
+    color: var(--s-ink);
+  }
+
+  .plans .plan > .features {
+    grid-area: 3 / 2 / auto / span 2;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.5rem 1.5rem;
+    padding-block-start: 0.75rem;
+  }
+
+  .plans .plan > .features > :is(.lead, .footnote) {
+    grid-column: 1 / -1;
+  }
+
+  .plans .plan > .act {
+    grid-area: 1 / 3 / span 2;
+  }
+}
+
+@media (min-width: 1200px) {
+  .plans {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    grid-template-rows: repeat(4, auto) 1fr;
+    gap: 0 var(--plan-gap);
+  }
+
+  .plans .plan {
+    display: grid;
+    grid-row: 1 / -1;
+    grid-template-rows: subgrid;
+    padding: 1.375rem 0.875rem 1.625rem var(--plan-inset);
+  }
+
+  .plans .plan > .money {
+    padding-block: 0.5rem 1rem;
+  }
+
+  .plans .plan > .body {
+    padding-block-end: 1.25rem;
+  }
+
+  .plans .plan > .features {
+    padding-block-start: 1.5rem;
+  }
+}
+
+/* One plan, followed from its price down to its last row. */
+@media (min-width: 768px) {
+  .sheet [data-column] {
+    transition: background-color var(--s-quick) linear;
+  }
+
+  .sheet:has([data-column='0']:is(:hover, :focus-within)) [data-column='0'],
+  .sheet:has([data-column='1']:is(:hover, :focus-within)) [data-column='1'],
+  .sheet:has([data-column='2']:is(:hover, :focus-within)) [data-column='2'],
+  .sheet:has([data-column='3']:is(:hover, :focus-within)) [data-column='3'] {
+    background: var(--follow);
+  }
+
+  .sheet:has([data-column='1']:is(:hover, :focus-within)) [data-column='1'][data-differs],
+  .sheet:has([data-column='2']:is(:hover, :focus-within)) [data-column='2'][data-differs],
+  .sheet:has([data-column='3']:is(:hover, :focus-within)) [data-column='3'][data-differs] {
+    --value: var(--s-ink);
+    --value-weight: 640;
+    --value-mark: var(--s-mark);
+  }
+
+  .plan:is(:hover, :focus-within)::before {
+    transform: none;
+  }
+}
+
+/* ---- what the price covers ---- */
+
+.terms {
+  display: grid;
+  gap: 1.25rem 2.5rem;
+  padding-block-start: 1.75rem;
+  color: var(--s-text);
+  font-size: var(--s-t-small);
+  line-height: 1.55;
+}
+
+.terms p {
+  text-wrap: pretty;
+}
+
+.terms > :first-child > a {
+  display: inline-block;
+  padding-block-start: 0.5rem;
+}
+
+@media (min-width: 900px) {
+  .terms {
+    grid-template-columns: minmax(0, 1.35fr) minmax(0, 1.15fr) minmax(0, 0.8fr);
+  }
+}
+
+.compare {
+  padding-block-start: 3.5rem;
+}
+
+/* ---- teams ---- */
+
+.team,
+.enterprise {
+  padding: 1.25rem 1.25rem 2rem;
+}
+
+.enterprise {
+  display: grid;
+  align-content: start;
+  gap: 1.25rem;
+}
+
+.enterprise > .body {
+  margin-block-start: -1rem;
+}
+
+.teamHead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem 1.5rem;
+}
+
+.team > .body {
+  padding-block: 0.25rem 1.5rem;
+}
+
+.seats {
+  border-block-start: 1px solid var(--s-line);
+}
+
+.seat {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.35fr);
+  align-items: baseline;
+  gap: 0.125rem 1.5rem;
+  padding-block: 1.125rem;
+  border-block-end: 1px solid var(--s-line);
+}
+
+.seatName {
+  font-size: var(--s-t-body);
+  font-weight: 560;
+  letter-spacing: -0.015em;
+}
+
+.seatPrice {
+  color: var(--s-soft);
+  font-size: var(--s-t-small);
+}
+
+.seatAmount {
+  --s-rise: 0.4em;
+  display: inline-block;
+  color: var(--s-ink);
+  font-size: var(--s-t-28);
+  font-weight: 600;
+  letter-spacing: -0.045em;
+  line-height: 1.1;
+  animation: s-rise var(--s-move) var(--s-out);
+}
+
+.seatDetail {
+  color: var(--s-soft);
+  font-size: var(--s-t-note);
+  line-height: 1.5;
+}
+
+.seatBilling {
+  padding-block-start: 0.75rem;
+  color: var(--s-soft);
+  font-size: var(--s-t-note);
+}
+
+.order {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 1rem 1.5rem;
+  padding-block: 1.75rem 1rem;
+}
+
+.count {
+  display: grid;
+  gap: 0.5rem;
+}
+
+.count label {
+  color: var(--s-ink);
+  font-size: var(--s-t-small);
+  font-weight: 540;
+}
+
+[data-site] .count input {
+  inline-size: 7rem;
+}
+
+.orderNote {
+  max-inline-size: 18rem;
+  font-size: var(--s-t-note);
+  line-height: 1.45;
+}
+
+.total {
+  padding-block-end: 1rem;
+  color: var(--s-ink);
+  font-weight: 560;
+}
+
+.team .act {
+  max-inline-size: 18rem;
+}
+
+.includes {
+  display: grid;
+  gap: 0.875rem;
+  margin-block-start: 2rem;
+  padding-block-start: 1.25rem;
+  border-block-start: 1px solid var(--s-line);
+}
+
+@media (min-width: 640px) {
+  .team .features {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.75rem 2rem;
+  }
+
+  .team .features .lead {
+    grid-column: 1 / -1;
+  }
+
+  .enterprise .act {
+    max-inline-size: 18rem;
+  }
+}
+
+@media (min-width: 1000px) {
+  .business {
+    grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+  }
+
+  .team {
+    padding-inline-end: 2rem;
+  }
+}
+
+/* ---- the comparison ---- */
+
+.compareHead {
+  display: grid;
+  gap: 0.5rem 2.5rem;
+  padding-block-end: 1rem;
+}
+
+.compareHead > h2 {
+  scroll-margin-block-start: calc(var(--s-header) + 1.5rem);
+}
+
+.routes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.375rem 1.75rem;
+  padding-block-start: 0.5rem;
+  font-size: var(--s-t-small);
+}
+
+.compareNotes {
+  display: grid;
+  gap: 0.5rem;
+  padding-block-start: 1.5rem;
+  color: var(--s-soft);
+  font-size: var(--s-t-note);
+  line-height: 1.55;
+}
+
+.compareNotes p {
+  max-inline-size: 48rem;
+}
+
+@media (min-width: 1200px) {
+  .compareHead {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+
+  .compareHead > h2 + p {
+    grid-column: 1 / -1;
+  }
+
+  .routes {
+    grid-area: 1 / 2;
+    align-self: end;
+    justify-content: end;
+    padding-block: 0 0.25rem;
+  }
+}
+
+@media (max-width: 767.98px) {
+  .scroller {
+    margin-inline: calc(var(--s-gutter) * -1);
+    padding-inline: var(--s-gutter);
+  }
+}
+
+@media (max-width: 767.98px) and (scripting: none) {
+  .scroller {
+    position: relative;
+    overflow-x: auto;
+  }
+}
+
+/* ---- questions, already answered ---- */
+
+.questions {
+  display: grid;
+  gap: 2rem;
+  padding-block: var(--s-chapter);
+}
+
+.answers {
+  display: grid;
+  gap: 2rem 2.5rem;
+}
+
+.answers dt {
+  color: var(--s-ink);
+  font-weight: 600;
+  letter-spacing: -0.015em;
+  line-height: 1.4;
+}
+
+.answers dd {
+  padding-block-start: 0.5rem;
+  font-size: var(--s-t-small);
+  line-height: 1.55;
+  text-wrap: pretty;
+}
+
+.more {
+  display: inline-block;
+  place-self: start;
+  margin-block-start: 2rem;
+}
+
+@media (min-width: 700px) {
+  .answers {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (min-width: 1100px) {
+  .questions {
+    grid-template-columns: 14rem minmax(0, 1fr);
+    gap: 0;
+  }
+
+  .questions > h2 {
+    padding-inline-end: 1.5rem;
+  }
+
+  .questions > div {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 2.75rem;
+    padding-inline-start: var(--plan-inset);
+  }
+
+  .answers {
+    display: contents;
+  }
+
+  [data-site] .more {
+    margin-block-start: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .plan::before,
+  .plans .plan,
+  .seatAmount,
+  .picker button::after {
+    transition: none;
+    animation: none;
+  }
+}
+
+@media (hover: hover) {
+  [data-site] .plan:hover :global(.s-btn[data-kind='dark']):not(:disabled) {
+    background: var(--s-blue);
+    color: var(--s-on-blue);
+  }
+
+  [data-site] .plan :global(.s-btn[data-kind='dark']):hover:not(:disabled) {
+    background: var(--s-blue-press);
+  }
+}
+
+.errorText {
+  max-inline-size: 34rem;
+  padding-block: 1rem 1.75rem;
+}
+
+.errorText:last-child {
+  padding-block: 1.75rem 0;
+}

@@ -68,3 +68,14 @@ describe('KnowledgeFilesPanel delete', () => {
     expect(screen.queryByTestId('preview-open')).toBeNull();
   });
 });
+
+describe('KnowledgeFilesPanel drop strip', () => {
+  it('claims its own drops, so the message box behind it does not take the file too', async () => {
+    stubFetch();
+    render(<KnowledgeFilesPanel projectId="project-1" />);
+
+    expect(await screen.findByTestId('knowledge-files-drop-overlay')).toHaveAttribute(
+      'data-file-drop-zone',
+    );
+  });
+});

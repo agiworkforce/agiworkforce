@@ -24,9 +24,9 @@ Code: `packages/contracts/cloud-contracts/src/web-search-allowance.ts:1-1`, `pac
 
 | Surface | Status | What is left | Gap |
 | --- | --- | --- | --- |
-| platform | partial | partials/platform-final 7eba315679: the web marketing marquee, route diagram and admin route economics panel read the catalogue (PROVIDERS_IN_ORDER, COMPAT_CAPABILITY_SOURCES); three web entries left the check-client-inference baseline. Left: the Tauri renderer's types/provider.ts (its union carries mistral, together, fireworks, cerebras, deepinfra, cohere, ai21, sambanova, azure, llamacpp, vllm, which the shared Provider lacks), types/media.ts and OnboardingWizard key-prefix detection, and mobile providerStreamClient.ts. | surface-only |
+| platform | partial | partials/platform-final 7eba315679: the website's model lists (publicModelGroups) and the admin route economics panel (COMPAT_CAPABILITY_SOURCES) read the catalogue; three web entries left the check-client-inference baseline. Left: the Tauri renderer's types/provider.ts (its union carries mistral, together, fireworks, cerebras, deepinfra, cohere, ai21, sambanova, azure, llamacpp, vllm, which the shared Provider lacks), types/media.ts and OnboardingWizard key-prefix detection, and mobile providerStreamClient.ts. | surface-only |
 
-Code: `apps/web/features/marketing/components/RouteFlow.tsx:6-6`, `apps/web/features/marketing/components/LandingSections.tsx:3-3`, `apps/web/features/admin/components/RouteEconomicsPanel.tsx:85-85`
+Code: `apps/web/lib/models/public-models.ts:98-98`, `apps/web/features/admin/components/RouteEconomicsPanel.tsx:85-85`
 
 ## S101.11: Shared API client.
 

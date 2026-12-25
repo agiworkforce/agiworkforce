@@ -4,6 +4,7 @@ import { withRateLimit } from '@/lib/rate-limit';
 import { requireCsrfToken } from '@/lib/csrf';
 import { createError } from '@/lib/errors';
 import { logger } from '@/lib/logger';
+import { parseProjectRequest } from '@/lib/project-request-validation';
 import { getUserScopedDb } from '@/lib/server/rls-db';
 import { readFileStorageMeter } from '@/lib/server/file-storage';
 import {
@@ -82,16 +83,11 @@ async function handleCreateKnowledgeFile(request: NextRequest, context: RouteCon
   } catch {
     throw createError.validation('Invalid request body');
   }
-  const parsedBody = ManagedCloudProjectKnowledgeRegisterRequestSchema.safeParse(rawBody);
-  if (!parsedBody.success) {
-    const issue = parsedBody.error.issues[0];
-    throw createError.validation(
-      issue
-        ? `${issue.path.join('.') || 'request'}: ${issue.message}`
-        : 'Invalid project source metadata',
-    );
-  }
-  const body = parsedBody.data;
+  const body = parseProjectRequest(
+    ManagedCloudProjectKnowledgeRegisterRequestSchema,
+    rawBody,
+    'Invalid project source metadata',
+  );
   const registration = await registerProjectKnowledgeFile(
     { db, userId, organizationId, projectId },
     body,

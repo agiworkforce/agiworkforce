@@ -129,7 +129,7 @@ describe('admitting a turn to the free model promotion', () => {
 
   it('leaves paid plans and signed-out traffic alone', async () => {
     expect(await admit({ planTier: 'premium' })).toBeNull();
-    expect(await admit({ planTier: 'basic' })).toBeNull();
+    expect(await admit({ planTier: 'premium' })).toBeNull();
     expect(await admit({ planTier: null })).toBeNull();
     expect(await promotionSpend()).toBe(0);
   });

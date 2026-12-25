@@ -112,7 +112,7 @@ From reading the code. Not a test result.
 **Incomplete**
 
 - Web unread is a manual mark stored in the browser, not a 'new result' flag. It does not clear on opening and does not follow the person across devices. (apps/web/shared/stores/unread-conversations-store.ts:1-10) (apps/web/shared/hooks/use-unread-conversations.ts:11-19)
-- Mobile drawer and All chats rows show no running, needs-you or task markers; tasks live on the tasks screen. (apps/mobile/src/features/drawer/components/DrawerContent.tsx:501-556) [inferred: AGI Work opens the runs list (apps/mobile/src/features/drawer/components/DrawerContent.tsx:137-143)]
+- Mobile drawer and All chats rows show no running, needs-you or task markers; tasks live on the tasks screen. (apps/mobile/src/features/drawer/components/DrawerContent.tsx:501-556) [inferred: multi-step tasks opens the runs list (apps/mobile/src/features/drawer/components/DrawerContent.tsx:137-143)]
 - The row title, the 'Work' name and the Needs you dot cannot be read by colour alone: the dot is aria-hidden but the name carries the state. (packages/ui/ui/src/sidebar/SessionItem.tsx:154-199)
 - CLI, VS Code and Chrome rows were seen only in outline; brief line references do not match current code.
 
@@ -205,7 +205,7 @@ From reading the code. Not a test result.
 |---|---|
 | Account | Signed-in account; rows list the account's conversations. |
 | Permissions | none found at the row level; list scoping is by workspace on the server. |
-| Subscription | Needs-you and task marks only appear where the plan allows Work runs; Mobile gates AGI Work on plan and capability. (apps/mobile/src/features/drawer/components/DrawerContent.tsx:340-346) |
+| Subscription | Needs-you and task marks only appear where the plan allows Work runs; Mobile gates multi-step tasks on plan and capability. (apps/mobile/src/features/drawer/components/DrawerContent.tsx:340-346) |
 | Limits and metering | none found for row markers. |
 | Feature flags | none found for row markers. |
 | Model compatibility | Not applicable. |

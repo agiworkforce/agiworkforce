@@ -22,7 +22,7 @@ permissions:
 jobs:
   scope:
     name: Change scope
-    runs-on: ubuntu-24.04
+    runs-on: &linux ${{ github.event.repository.private == true && vars.AGI_RUNNERS == 'own' && 'agi-linux' || 'ubuntu-24.04' }}
     timeout-minutes: 10
     # Always runs and succeeds, so this release-gate workflow never concludes
     # `skipped`. scripts/production-deploy-scope.mjs owns the lane inputs: on a
@@ -48,11 +48,12 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ github.token }}
           BASE_REF: ${{ github.base_ref }}
+          REPOSITORY_PRIVATE: ${{ github.event.repository.private }}
         run: node scripts/production-deploy-scope.mjs --ci-lanes test-l1.yml >> "$GITHUB_OUTPUT"
 
   test-l1:
     name: test-l1 (${{ matrix.label }})
-    runs-on: ubuntu-24.04
+    runs-on: *linux
     needs: scope
     if: needs.scope.outputs.test_l1_changed == 'true'
     # The web suite under coverage outgrew one job's limit, so it is cut into
@@ -121,10 +122,11 @@ jobs:
           name: coverage-slice-${{ matrix.id }}
           path: coverage/slices/${{ matrix.id }}
           if-no-files-found: error
+          retention-days: ${{ github.event.repository.private == true && 1 || 90 }}
 
   coverage-merge:
     name: Coverage merge
-    runs-on: ubuntu-24.04
+    runs-on: *linux
     needs: test-l1
     # Runs after a failed slice too, so the merge names what is missing; the
     # verdict requires it whenever the test_l1 lane ran.
@@ -165,6 +167,7 @@ jobs:
             coverage/coverage-final.json
             coverage/coverage-summary.json
           if-no-files-found: error
+          retention-days: ${{ github.event.repository.private == true && 1 || 90 }}
 
       - name: Verify Boundaries
         if: always()
@@ -177,7 +180,7 @@ jobs:
   upload-coverage:
     needs: coverage-merge
     if: ${{ always() && github.event_name == 'push' && needs.coverage-merge.result == 'success' && vars.CODECOV_ENABLED == 'true' }}
-    runs-on: ubuntu-24.04
+    runs-on: *linux
     timeout-minutes: 10
     permissions:
       contents: read
@@ -204,7 +207,7 @@ jobs:
   coverage-publication-status:
     needs: coverage-merge
     if: ${{ always() && github.event_name == 'push' }}
-    runs-on: ubuntu-24.04
+    runs-on: *linux
     timeout-minutes: 2
     steps:
       - name: Report Codecov activation state
@@ -223,7 +226,7 @@ jobs:
 
   complete:
     name: Selected lanes complete
-    runs-on: ubuntu-24.04
+    runs-on: *linux
     timeout-minutes: 5
     # A job's `if:` fails open: a missing or garbled scope output skips the
     # lane, and a run whose lanes all skipped still concludes success. This

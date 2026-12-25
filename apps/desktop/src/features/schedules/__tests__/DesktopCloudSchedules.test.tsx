@@ -297,7 +297,7 @@ describe('DesktopCloudSchedules', () => {
   });
 
   it('keeps a plan without scheduled tasks disabled and names the plan that includes them', async () => {
-    const lowerTier = SELF_SERVE_INDIVIDUAL_UPGRADE_LADDER.find(
+    const lowerTier = (['free', ...SELF_SERVE_INDIVIDUAL_UPGRADE_LADDER] as const).find(
       (tier) => getPlanMaxScheduledTasks(tier) === 0,
     );
     expect(lowerTier).toBeTruthy();

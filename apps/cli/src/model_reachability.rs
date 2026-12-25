@@ -83,7 +83,8 @@ pub fn running_local_models(
         .collect()
 }
 
-/// Every catalog model with its verdict. Costly (credential and plan lookups),
+/// Every catalog model with its verdict, and the models a provider lists for
+/// the person's key. Costly (credential and plan lookups),
 /// so a host may hold it; running local models are not part of it, because
 /// they change whenever a runtime starts or stops.
 pub async fn catalog_host_models(config: &CliConfig) -> Vec<HostModelSummary> {
@@ -104,6 +105,20 @@ pub async fn catalog_host_models(config: &CliConfig) -> Vec<HostModelSummary> {
             trust_mode,
             unreachable: verdict,
         });
+    }
+
+    for listed in crate::models::named::list(config).await {
+        for model in listed.models.unwrap_or_default() {
+            if seen.insert(model.id.clone()) {
+                summaries.push(HostModelSummary {
+                    id: model.id,
+                    trust_mode: trust_mode_for(&model.provider),
+                    provider: model.provider,
+                    reachable: true,
+                    unreachable: None,
+                });
+            }
+        }
     }
 
     sort_summaries(&mut summaries);

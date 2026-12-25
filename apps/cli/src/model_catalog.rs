@@ -883,24 +883,25 @@ pub fn default_provider() -> &'static str {
 ///
 /// Do NOT hardcode model ID strings in callers, call this function instead.
 pub fn fast_completion_model(provider: &str) -> String {
-    let Some(catalog) = shared_catalog() else {
-        return pick_fallback_default_model();
-    };
-    catalog
-        .providers
-        .get(provider)
-        .and_then(|pc| {
-            pc.task_routing
-                .as_ref()
-                .and_then(|tr| tr.fast_completion.as_deref())
+    provider_fast_model(provider).unwrap_or_else(pick_fallback_default_model)
+}
+
+/// The fast model the catalog names for `provider`, and `None` for a provider
+/// it names none for, such as a local server.
+pub fn provider_fast_model(provider: &str) -> Option<String> {
+    let catalog = shared_catalog()?;
+    let provider = catalog.providers.get(provider)?;
+    provider
+        .task_routing
+        .as_ref()
+        .and_then(|routing| routing.fast_completion.as_deref())
+        .and_then(|canonical| api_model_id_for(catalog, canonical))
+        .or_else(|| {
+            provider
+                .default_model
+                .as_deref()
                 .and_then(|canonical| api_model_id_for(catalog, canonical))
-                .or_else(|| {
-                    pc.default_model
-                        .as_deref()
-                        .and_then(|canonical| api_model_id_for(catalog, canonical))
-                })
         })
-        .unwrap_or_else(pick_fallback_default_model)
 }
 
 /// Return the API model ID for the economy tier's first allowed model, as read
@@ -998,10 +999,9 @@ pub fn is_open_weight(model_id: &str) -> bool {
 /// `tierAllowedModels` slots from the same `models.json` and keeps the CLI's
 /// Premium-or-higher product gate visible in the picker:
 ///
-/// - a plan without `developer_surfaces` (Free, Basic, BYOK, Local Mode) → no
-///   managed-cloud model from the CLI. That is each plan's own catalog access,
-///   not a reading of the plan as Free: Basic includes managed chat on Web,
-///   Mobile and Desktop, and BYOK reaches providers with the user's own key in
+/// - a plan without `developer_surfaces` (Free, BYOK, Local Mode) → no
+///   managed-cloud model from the CLI. That is each plan's own catalog access:
+///   Free includes managed chat on Web, Mobile and Desktop, and BYOK reaches providers with the user's own key in
 ///   the picker's separate BYOK section.
 /// - Premium / Team → `economy` + `premium_additions`
 /// - Max / Ultra / Enterprise → all three slots
@@ -1927,15 +1927,7 @@ mod tests {
     #[test]
     fn managed_auto_routes_resolve_to_cloud_eligible_catalog_models() {
         let mut checked = 0;
-        for tier in [
-            "free",
-            "basic",
-            "premium",
-            "max",
-            "ultra",
-            "team",
-            "enterprise",
-        ] {
+        for tier in ["free", "premium", "max", "ultra", "team", "enterprise"] {
             for selection in ["auto-economy", "auto-balanced", "auto-premium"] {
                 let Ok(selected) = resolve_auto_model(
                     selection,

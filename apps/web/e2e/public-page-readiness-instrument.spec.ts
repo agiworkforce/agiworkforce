@@ -4,6 +4,7 @@ import { createServer, type Server } from 'node:http';
 import { resolve } from 'node:path';
 import {
   measurePublicFontProof,
+  PUBLIC_SITE_FONT,
   PublicReadinessFontError,
   settlePublicPage,
 } from './lib/public-page-readiness';
@@ -300,6 +301,21 @@ test('an expected font becomes painted after a bounded delayed entrance', async 
       contentType: 'application/json',
     });
   }
+});
+
+test('a typeface named by a token of the site alone is found there', async ({ page }) => {
+  await fontFixture(
+    page,
+    '<main data-site="page">ABC</main>',
+    '[data-site]{--s-body:FixtureFont,sans-serif;font-family:var(--s-body)}',
+  );
+  const report = await settlePublicPage(page, route, {
+    ...budgets,
+    expectedFonts: [PUBLIC_SITE_FONT],
+  });
+  expect(report.expectedFontProof).toContainEqual(
+    expect.objectContaining({ family: 'fixturefont', usedTextNodes: 1 }),
+  );
 });
 
 test('a permanently hidden expected font remains a failed bounded paint witness', async ({

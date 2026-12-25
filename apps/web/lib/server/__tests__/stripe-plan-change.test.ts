@@ -90,7 +90,13 @@ const MONTHLY_PREMIUM = {
   currency: 'usd',
   recurring: { interval: 'month', interval_count: 1 },
 };
-const MONTHLY_AMOUNTS: Record<string, number> = { basic: 800, premium: 2_000, max: 10_000 };
+const MONTHLY_MAX = {
+  id: 'price_max_monthly',
+  unit_amount: 10_000,
+  currency: 'usd',
+  recurring: { interval: 'month', interval_count: 1 },
+};
+const MONTHLY_AMOUNTS: Record<string, number> = { premium: 2_000, max: 10_000 };
 
 function managedOn(
   price: typeof YEARLY_PREMIUM,
@@ -135,9 +141,7 @@ describe('a yearly Premium subscription after individual plans became monthly on
 
     expect(state.price).toEqual({ amountCents: 20_000, currency: 'usd', interval: 'yearly' });
     expect(state.scheduledChange).toBeNull();
-    expect(state.downgradeTargets).toEqual([
-      { plan: 'basic', price: { amountCents: 800, currency: 'usd', interval: 'monthly' } },
-    ]);
+    expect(state.downgradeTargets).toEqual([]);
     expect(state.cadenceSwitch).toEqual({
       plan: 'premium',
       price: { amountCents: 2_000, currency: 'usd', interval: 'monthly' },
@@ -199,9 +203,24 @@ describe('a yearly Premium subscription after individual plans became monthly on
   });
 
   it('refuses the same switch for a subscription already billed monthly', async () => {
+    // Premium is the smallest paid plan, so there is nothing to switch down to.
     await expect(
       scheduleDowngrade({} as Stripe, managedOn(MONTHLY_PREMIUM), 'premium', 'key-2'),
+    ).rejects.toThrow(/already the smallest paid plan/i);
+
+    pricing.resolvePlanTier.mockReturnValue('max');
+    await expect(
+      scheduleDowngrade({} as Stripe, managedOn(MONTHLY_MAX), 'max', 'key-3'),
     ).rejects.toThrow(/not a smaller plan/i);
+  });
+
+  it('keeps a yearly subscription that is set to end from switching', async () => {
+    const ending = managedOn(YEARLY_PREMIUM);
+    ending.subscription.cancel_at_period_end = true;
+
+    await expect(scheduleDowngrade({} as Stripe, ending, 'premium', 'key-4')).rejects.toThrow(
+      /Resume it first/,
+    );
   });
 
   it('reads a scheduled switch to monthly on the same plan as a plan change', async () => {
@@ -317,7 +336,11 @@ describe('classifyPlanChange', () => {
     expect(isUpgrade('premium', 'team')).toBe(true);
     expect(isUpgrade('team', 'max')).toBe(true);
     expect(isUpgrade('max', 'team')).toBe(false);
-    expect(isUpgrade('free', 'basic')).toBe(true);
+    expect(isUpgrade('free', 'premium')).toBe(true);
+    // A row that still names the removed Basic plan upgrades like a Free one.
+    expect(isUpgrade('basic', 'premium')).toBe(true);
+    expect(isUpgrade('basic', 'free')).toBe(false);
+    expect(isUpgrade('free', 'basic')).toBe(false);
   });
 });
 

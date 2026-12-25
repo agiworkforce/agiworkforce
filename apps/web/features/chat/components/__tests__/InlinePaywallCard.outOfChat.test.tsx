@@ -4,8 +4,8 @@ import { InlinePaywallCard, paywallRecoveryLabel } from '../InlinePaywallCard';
 
 describe('recoveries that clear outside the chat', () => {
   it('names each button for what it does', () => {
-    expect(paywallRecoveryLabel('manage_billing', 'basic')).toBe('Manage billing');
-    expect(paywallRecoveryLabel('contact_support', 'basic')).toBe('Contact support');
+    expect(paywallRecoveryLabel('manage_billing', 'premium')).toBe('Manage billing');
+    expect(paywallRecoveryLabel('contact_support', 'premium')).toBe('Contact support');
   });
 
   it('does not headline a support recovery as an upgrade or badge a plan', () => {
@@ -13,7 +13,7 @@ describe('recoveries that clear outside the chat', () => {
       <InlinePaywallCard
         feature="token_cap"
         currentTier="ultra"
-        requiredTier="basic"
+        requiredTier="premium"
         recoveryAction="contact_support"
         showUpgradeCta
         onUpgrade={() => {}}

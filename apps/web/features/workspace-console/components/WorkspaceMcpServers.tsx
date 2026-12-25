@@ -206,6 +206,21 @@ export function WorkspaceMcpServers() {
     );
   };
 
+  const askToUnpublish = (server: WorkspaceMcpServer) => {
+    confirm({
+      title: `Unpublish ${server.name}?`,
+      description:
+        'Every member loses this server and its tools at once. You can publish it to everyone again from this list.',
+      confirmLabel: 'Unpublish for everyone',
+      cancelLabel: 'Keep it published',
+      destructive: true,
+      onConfirm: () =>
+        new Promise<void>((resolve) => {
+          change.mutate({ serverId: server.id, published: false }, { onSettled: () => resolve() });
+        }),
+    });
+  };
+
   const askToRetire = (server: WorkspaceMcpServer) => {
     confirm({
       title: `Retire ${server.name}?`,
@@ -275,7 +290,9 @@ export function WorkspaceMcpServers() {
                     style={{ borderColor: 'var(--settings-border)', color: 'var(--text-1)' }}
                     disabled={change.isPending}
                     onClick={() =>
-                      change.mutate({ serverId: server.id, published: !server.published })
+                      server.published
+                        ? askToUnpublish(server)
+                        : change.mutate({ serverId: server.id, published: true })
                     }
                   >
                     {server.published ? 'Unpublish' : 'Publish to everyone'}

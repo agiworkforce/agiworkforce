@@ -1,5 +1,6 @@
 import 'server-only';
 
+import { readCreditAccess } from '@/lib/services/prepaid-credit-service';
 import type { DatabaseAdapter } from '@agiworkforce/data-layer';
 import {
   canAccessModelForSubscriptionTier,
@@ -97,6 +98,7 @@ export async function getManagedUsageSummary(
 
   const isFreePlan = isFreeBillingPlanTier(planTier.toLowerCase());
   const freeUsage = isFreePlan ? await getFreeTrialPublicUsage(db, userId) : null;
+  const creditAccess = await readCreditAccess(db, userId, planTier);
   // A Free program stop (the shared daily budget) refuses the next turn while the account's own
   // windows still have room; the summary says so, so a client closes its composer on the stop.
   const programStop =
@@ -192,6 +194,8 @@ export async function getManagedUsageSummary(
           remaining: prepaid ? prepaid.purchasedCredits : null,
           overage_enabled: spendableCredits.overageEnabled,
           self_serve: spendableCredits.selfServe,
+          ...(isFreePlan && creditAccess.open ? { pays_on_free: true } : {}),
+          ...(spendableCredits.onHold ? { on_hold: true } : {}),
         },
         bonus: prepaid
           ? { remaining: prepaid.bonusCredits, next_expiry_at: prepaid.nextBonusExpiry }

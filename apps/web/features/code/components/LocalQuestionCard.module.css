@@ -1,0 +1,296 @@
+.prompt {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.panel {
+  overflow: hidden;
+  border: 1px solid var(--chat-border-strong);
+  border-radius: var(--corner-panel);
+  background: var(--chat-surface-elevated);
+  box-shadow: var(--elevation-2);
+  color: var(--chat-text-primary);
+  font-size: 14px;
+  line-height: 20px;
+}
+
+.panel:focus {
+  outline: none;
+}
+
+.panel:focus-visible {
+  border-color: var(--chat-accent-primary);
+}
+
+.header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 40px;
+  padding: 8px 10px 0 18px;
+  color: var(--chat-text-muted);
+  font-size: 13px;
+}
+
+.heading {
+  overflow: hidden;
+  min-width: 0;
+  flex: 1;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.position {
+  flex: none;
+  font-variant-numeric: tabular-nums;
+}
+
+.fold {
+  display: grid;
+  width: 32px;
+  height: 32px;
+  flex: none;
+  border-radius: var(--corner-field);
+  color: inherit;
+  place-items: center;
+}
+
+.fold:hover {
+  background: var(--chat-surface-hover);
+}
+
+.fold:focus-visible {
+  outline: 2px solid var(--chat-accent-primary);
+  outline-offset: -2px;
+}
+
+.header:has([aria-expanded='false']) {
+  padding-bottom: 8px;
+}
+
+.ask {
+  max-height: min(48vh, 480px);
+  padding-bottom: 8px;
+  overflow-y: auto;
+  border-bottom: 1px solid var(--chat-border);
+}
+
+.question {
+  margin: 0;
+  padding: 2px 18px 10px;
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 24px;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+
+.many {
+  margin: -6px 0 0;
+  padding: 0 18px 8px;
+  color: var(--chat-text-muted);
+  font-size: 13px;
+  line-height: 18px;
+}
+
+.options {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  padding: 0 8px;
+}
+
+.option {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 8px 10px;
+  border-radius: var(--corner-field);
+  cursor: pointer;
+}
+
+.option:hover,
+.option[data-selected] {
+  background: var(--chat-surface-hover);
+}
+
+.option:has(:focus-visible) {
+  outline: 2px solid var(--chat-accent-primary);
+  outline-offset: -2px;
+}
+
+.mark {
+  display: grid;
+  width: 18px;
+  height: 18px;
+  flex: none;
+  margin-top: 1px;
+  border: 1.5px solid var(--chat-text-muted);
+  border-radius: var(--corner-pill);
+  color: var(--chat-accent-on-primary);
+  place-items: center;
+}
+
+.mark[data-many] {
+  border-radius: var(--corner-compact);
+}
+
+.option[data-selected] .mark {
+  border-color: var(--chat-accent-primary);
+  background: var(--chat-accent-primary);
+}
+
+.option[data-selected] .mark:not([data-many])::after {
+  width: 7px;
+  height: 7px;
+  border-radius: var(--corner-pill);
+  background: currentcolor;
+  content: '';
+}
+
+.optionText {
+  display: flex;
+  min-width: 0;
+  flex: 1;
+  flex-direction: column;
+  overflow-wrap: anywhere;
+}
+
+.optionLabel {
+  font-weight: 500;
+}
+
+.optionDescription {
+  color: var(--chat-text-muted);
+  font-size: 13px;
+  line-height: 18px;
+}
+
+.preview {
+  max-height: 200px;
+  margin: 4px 10px 8px 40px;
+  padding: 10px 12px;
+  overflow: auto;
+  border-radius: var(--corner-field);
+  background: var(--chat-code-bg);
+  color: var(--chat-code-text);
+  font-family: var(--chat-font-mono);
+  font-size: 13px;
+  line-height: 20px;
+  white-space: pre-wrap;
+}
+
+.key {
+  display: inline-grid;
+  min-width: 20px;
+  height: 20px;
+  flex: none;
+  padding: 0 5px;
+  border: 1px solid var(--chat-border-strong);
+  border-radius: var(--corner-compact);
+  color: var(--chat-text-muted);
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 400;
+  line-height: 18px;
+  place-items: center;
+}
+
+.own {
+  display: block;
+  width: 100%;
+  min-height: 44px;
+  max-height: 160px;
+  padding: 14px 18px 6px;
+  border: 0;
+  background: transparent;
+  color: var(--chat-text-primary);
+  field-sizing: content;
+  font: inherit;
+  font-size: 15px;
+  line-height: 24px;
+  outline: none;
+  resize: none;
+}
+
+.own::placeholder {
+  color: var(--chat-text-placeholder);
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 8px 8px;
+}
+
+.spring {
+  flex: 1;
+}
+
+.quiet,
+.step {
+  height: 32px;
+  padding: 0 12px;
+  border-radius: var(--corner-field);
+  background: transparent;
+  color: var(--chat-text-primary);
+}
+
+.quiet:hover,
+.step:hover {
+  background: var(--chat-surface-hover);
+}
+
+.step.next {
+  background: var(--chat-accent-primary);
+  color: var(--chat-accent-on-primary);
+}
+
+.next .key {
+  border-color: transparent;
+  background: color-mix(in srgb, var(--chat-accent-on-primary) 18%, transparent);
+  color: inherit;
+}
+
+.waiting {
+  margin: 0;
+  padding: 0 2px;
+  color: var(--chat-text-muted);
+  font-size: 13px;
+  line-height: 18px;
+}
+
+@media (pointer: coarse) {
+  .quiet,
+  .step {
+    height: 44px;
+  }
+
+  .fold {
+    width: 44px;
+    height: 44px;
+  }
+
+  .option {
+    min-height: 44px;
+  }
+
+  .option .key,
+  .next .key {
+    display: none;
+  }
+
+  /* A smaller field makes a phone zoom the page when it takes focus. */
+  .own {
+    font-size: 16px;
+  }
+}
+
+@media (max-width: 480px) {
+  .quiet {
+    padding: 0 8px;
+  }
+}

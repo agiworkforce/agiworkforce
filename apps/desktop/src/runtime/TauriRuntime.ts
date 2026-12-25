@@ -25,7 +25,12 @@ import {
 } from '@agiworkforce/types';
 import type { AgentEvent, JsonValue } from '@agiworkforce/types/protocol';
 import type { AgentEventSource } from '@agiworkforce/types';
-import { AGENT_EVENT_SCHEMA_VERSION } from '@agiworkforce/types';
+import {
+  AGENT_EVENT_SCHEMA_VERSION,
+  AGI_WORK_MODE,
+  CLOUD_WORK_MODE_AUTO,
+} from '@agiworkforce/types';
+import { detectWorkTask } from '@agiworkforce/routing';
 import { invoke } from '../lib/tauri-mock';
 import { listen } from '../lib/tauri-mock';
 import { useSettingsStore } from '../stores/settingsStore';
@@ -532,6 +537,21 @@ function resolveModelCapabilities(modelId: string | undefined) {
   };
 }
 
+/**
+ * No server decides for a Local turn, so this does: a project or folder in
+ * scope is work on its files, and otherwise the person asks for a task in
+ * words, read by the same detector the server uses.
+ */
+function runsAsLocalTask(content: string, options: SendMessageOptions | undefined): boolean {
+  if (options?.workMode === AGI_WORK_MODE) return true;
+  if (options?.workMode !== CLOUD_WORK_MODE_AUTO) return false;
+  return (
+    Boolean(options.projectId) ||
+    Boolean(useProjectStore.getState().currentFolder) ||
+    detectWorkTask(content) !== null
+  );
+}
+
 export class TauriRuntime implements ChatRuntime {
   readonly supportsExplicitLocalWebSearch = true;
 
@@ -641,7 +661,7 @@ export class TauriRuntime implements ChatRuntime {
       options?.attachments && options.attachments.length > 0
         ? await encodeAttachmentsForIpc(options.attachments)
         : undefined;
-    const localToolScope = options?.workMode === 'agiwork' ? 'agi_work' : options?.localToolScope;
+    const localToolScope = runsAsLocalTask(content, options) ? 'agi_work' : options?.localToolScope;
     const params: SendMessageParams = {
       conversationId,
       content,

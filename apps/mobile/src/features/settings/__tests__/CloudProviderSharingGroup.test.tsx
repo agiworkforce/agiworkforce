@@ -112,7 +112,6 @@ import {
   CLOUD_PROVIDER_CONSENT_DETAILS_LABEL,
   CLOUD_PROVIDER_CONSENT_KEY,
   CLOUD_PROVIDER_CONSENT_WITHDRAWAL_KEY,
-  CLOUD_PROVIDER_LIST_URL,
   CLOUD_PROVIDER_SHARING_LABEL,
   cloudAiProviders,
   cloudProviderConsentMessage,
@@ -146,9 +145,15 @@ import {
 } from '@/src/features/siri/askIntentToken';
 import { listCloudRuns, pauseCloudRun } from '@/src/features/tasks/service';
 import { endLiveVoiceSessions } from '@/src/features/voice/hooks/useLiveVoiceSession';
+import '@/src/i18n';
 import { showToast } from '@/src/shared/components/Toast';
 import { stopEveryCloudStream } from '@/stores/chat/chatExecutionStore';
 import { TIMEOUTS } from '@/lib/constants';
+
+jest.mock('@/lib/constants', () => ({
+  ...jest.requireActual('@/lib/constants'),
+  API_URL: 'https://staging.example.test',
+}));
 
 const mockOpenInAppBrowser = openInAppBrowser as jest.Mock;
 const mockFetchSchedulePage = fetchSchedulePage as jest.Mock;
@@ -187,6 +192,18 @@ function pressAlertButton(label: string): void {
   const button = buttons.find((candidate) => candidate.text === label);
   if (!button?.onPress) throw new Error(`No "${label}" button in the consent prompt`);
   button.onPress();
+}
+
+const STOP_SHARING = 'Stop sharing';
+
+function turnOff(): void {
+  fireEvent(sharingSwitch(), 'valueChange', false);
+}
+
+function turnOffAndConfirm(): void {
+  turnOff();
+  pressAlertButton(STOP_SHARING);
+  alertSpy.mockClear();
 }
 
 async function flush(): Promise<void> {
@@ -250,11 +267,72 @@ describe('the Share with AI providers switch', () => {
     expect(sharingSwitch().props.accessibilityState).toMatchObject({ checked: false });
   });
 
-  it('withdraws when turned off, without a confirmation, and the next send asks again', async () => {
+  it('asks before it is turned off, and says what pauses and how it comes back', async () => {
+    recordCloudProviderConsent();
+    mockFetchSchedulePage.mockResolvedValue([{ id: 'schedule-1', isActive: true }]);
+    render(<CloudProviderSharingGroup />);
+
+    turnOff();
+    await flush();
+
+    expect(alertSpy).toHaveBeenCalledTimes(1);
+    const [title, message, buttons] = alertSpy.mock.calls[0]!;
+    expect(title).toBe('Stop sharing with AI providers?');
+    expect(message).toContain(
+      'Active schedules and running tasks on your account are paused on every device.',
+    );
+    expect(message).toContain('turn this switch on, then resume each schedule and task.');
+    expect(message).not.toContain('Siri');
+    expect((buttons as AlertButton[]).map((button) => button.text)).toEqual([
+      'Cancel',
+      STOP_SHARING,
+    ]);
+    expect(hasCurrentCloudProviderConsent()).toBe(true);
+    expect(sharingState()).toEqual({ on: true, disabled: true });
+    expect(mockFetchSchedulePage).not.toHaveBeenCalled();
+    expect(mockListCloudRuns).not.toHaveBeenCalled();
+    expect(mockStopEveryCloudStream).not.toHaveBeenCalled();
+
+    pressAlertButton('Cancel');
+    await flush();
+
+    expect(hasCurrentCloudProviderConsent()).toBe(true);
+    expect(sharingState()).toEqual({ on: true, disabled: false });
+    expect(mockToggleSchedule).not.toHaveBeenCalled();
+    expect(mockStopEveryCloudStream).not.toHaveBeenCalled();
+  });
+
+  it('names Ask from Siri in the question only while it is on', () => {
+    recordCloudProviderConsent();
+    mockSiriEnabled.mockReturnValue(true);
+    render(<CloudProviderSharingGroup />);
+
+    turnOff();
+
+    expect(alertSpy.mock.calls[0]![1]).toContain('Ask from Siri turns off too.');
+  });
+
+  it('asks once however often it is pressed', () => {
+    recordCloudProviderConsent();
+    render(<CloudProviderSharingGroup />);
+    let owner: ReturnType<typeof sharingSwitch> | null = sharingSwitch();
+    while (owner && typeof owner.props.onValueChange !== 'function') owner = owner.parent;
+    const onValueChange = owner?.props.onValueChange as (next: boolean) => void;
+
+    act(() => {
+      onValueChange(false);
+      onValueChange(false);
+      onValueChange(false);
+    });
+
+    expect(alertSpy).toHaveBeenCalledTimes(1);
+  });
+
+  it('withdraws once the question is answered, and the next send asks again', async () => {
     recordCloudProviderConsent();
     render(<CloudProviderSharingGroup />);
 
-    fireEvent(sharingSwitch(), 'valueChange', false);
+    turnOffAndConfirm();
     await flush();
 
     expect(alertSpy).not.toHaveBeenCalled();
@@ -311,7 +389,9 @@ describe('the Share with AI providers switch', () => {
     pressAlertButton(CLOUD_PROVIDER_CONSENT_DETAILS_LABEL);
     await flush();
 
-    expect(mockOpenInAppBrowser).toHaveBeenCalledWith(`${CLOUD_PROVIDER_LIST_URL}?from=mobile`);
+    expect(mockOpenInAppBrowser).toHaveBeenCalledWith(
+      'https://staging.example.test/subprocessors?from=mobile',
+    );
     expect(alertSpy).toHaveBeenCalledTimes(2);
     expect(sharingState().on).toBe(false);
 
@@ -445,7 +525,7 @@ describe('where the switch is on the Privacy page', () => {
     setMode('local');
     render(<CloudPrivacyScreen />);
 
-    fireEvent(sharingSwitch(), 'valueChange', false);
+    turnOffAndConfirm();
     await flush();
 
     expect(hasCurrentCloudProviderConsent()).toBe(false);
@@ -457,7 +537,7 @@ describe('where the switch is on the Privacy page', () => {
     setMode('local');
     mockAuth.isClerkSignedIn = true;
     const page = render(<CloudPrivacyScreen />);
-    fireEvent(sharingSwitch(), 'valueChange', false);
+    turnOffAndConfirm();
     await flush();
     page.unmount();
 
@@ -502,9 +582,9 @@ describe('turning the switch off', () => {
     jest.useRealTimers();
   });
 
-  async function turnOff(): Promise<void> {
+  async function renderAndTurnOff(): Promise<void> {
     render(<CloudProviderSharingGroup />);
-    fireEvent(sharingSwitch(), 'valueChange', false);
+    turnOffAndConfirm();
     await flush();
   }
 
@@ -547,7 +627,7 @@ describe('turning the switch off', () => {
       .mockResolvedValueOnce({ runs: [{ id: 'run-2' }], nextCursor: null });
     mockPauseCloudRun.mockImplementation(async (id: string) => look(`pause task ${id}`));
 
-    await turnOff();
+    await renderAndTurnOff();
 
     expect(mockFetchSchedulePage).toHaveBeenCalledWith(0, WITHDRAWAL_CONTROL);
     expect(mockToggleSchedule.mock.calls).toEqual([['brief', false, WITHDRAWAL_CONTROL]]);
@@ -582,7 +662,7 @@ describe('turning the switch off', () => {
       .mockResolvedValueOnce(fullPage)
       .mockResolvedValueOnce([{ id: 'oldest', isActive: true }]);
 
-    await turnOff();
+    await renderAndTurnOff();
 
     expect(mockFetchSchedulePage.mock.calls).toEqual([
       [0, WITHDRAWAL_CONTROL],
@@ -604,7 +684,7 @@ describe('turning the switch off', () => {
       new ManagedCloudAgentRunHttpError('Only a task that is still working can be paused.', 409),
     );
 
-    await turnOff();
+    await renderAndTurnOff();
 
     expect(hasCurrentCloudProviderConsent()).toBe(false);
     expect(mockShowToast).not.toHaveBeenCalled();
@@ -620,7 +700,7 @@ describe('turning the switch off', () => {
       );
     });
 
-    await turnOff();
+    await renderAndTurnOff();
 
     expect(recordedWhilePausing).toEqual([true]);
     expect(mockStorage.has(CLOUD_PROVIDER_CONSENT_WITHDRAWAL_KEY)).toBe(false);
@@ -631,7 +711,7 @@ describe('turning the switch off', () => {
     const marker = markerWhenRemoved();
     mockFetchSchedulePage.mockResolvedValue([{ id: 'brief', isActive: true }]);
 
-    await turnOff();
+    await renderAndTurnOff();
 
     expect(JSON.parse(marker.value ?? '{}')).toEqual(
       expect.objectContaining({ standingWorkPaused: true }),
@@ -643,7 +723,7 @@ describe('turning the switch off', () => {
     mockFetchSchedulePage.mockResolvedValue([{ id: 'brief', isActive: true }]);
     mockToggleSchedule.mockRejectedValue(new Error('offline'));
 
-    await turnOff();
+    await renderAndTurnOff();
 
     expect(JSON.parse(marker.value ?? '{}')).toEqual(
       expect.objectContaining({ standingWorkPaused: false }),
@@ -658,7 +738,7 @@ describe('turning the switch off', () => {
       nextCursor: null,
     });
 
-    await turnOff();
+    await renderAndTurnOff();
 
     expect(mockToggleSchedule).toHaveBeenCalledWith('brief', false, WITHDRAWAL_CONTROL);
     expect(mockPauseCloudRun).toHaveBeenCalledWith('run-1', undefined, WITHDRAWAL_CONTROL);
@@ -685,7 +765,7 @@ describe('turning the switch off', () => {
   it('returns the app to Local Mode and keeps it there', async () => {
     expect(useChatAppModeStore.getState().appMode).toBe('cloud');
 
-    await turnOff();
+    await renderAndTurnOff();
 
     expect(useChatAppModeStore.getState().appMode).toBe('local');
     act(() => useChatAppModeStore.getState().setAppMode('cloud'));
@@ -718,7 +798,7 @@ describe('turning the switch off', () => {
       return { runs: [], nextCursor: null };
     });
 
-    await turnOff();
+    await renderAndTurnOff();
 
     const at = (step: string) => order.indexOf(step);
     expect(order[0]).toBe('forget the Siri token');
@@ -736,7 +816,7 @@ describe('turning the switch off', () => {
     mockFetchSchedulePage.mockResolvedValue([{ id: 'brief', isActive: true }]);
     mockToggleSchedule.mockRejectedValue(new Error('offline'));
 
-    await turnOff();
+    await renderAndTurnOff();
 
     expect(hasCurrentCloudProviderConsent()).toBe(false);
     expect(useChatAppModeStore.getState().appMode).toBe('local');
@@ -750,7 +830,7 @@ describe('turning the switch off', () => {
     mockListCloudRuns.mockReturnValue(new Promise(() => undefined));
 
     render(<CloudProviderSharingGroup />);
-    fireEvent(sharingSwitch(), 'valueChange', false);
+    turnOffAndConfirm();
     await flush();
     expect(hasCurrentCloudProviderConsent()).toBe(false);
     expect(mockStorage.has(CLOUD_PROVIDER_CONSENT_WITHDRAWAL_KEY)).toBe(true);
@@ -771,7 +851,7 @@ describe('turning the switch off', () => {
     mockRevokeSiri.mockReturnValue(new Promise(() => undefined));
 
     render(<CloudProviderSharingGroup />);
-    fireEvent(sharingSwitch(), 'valueChange', false);
+    turnOffAndConfirm();
     await flush();
     act(() => {
       jest.advanceTimersByTime(TIMEOUTS.SIGN_OUT_CLEANUP);
@@ -790,7 +870,7 @@ describe('turning the switch off', () => {
     mockSiriEnabled.mockReturnValue(true);
     mockForgetSiri.mockRejectedValue(new Error('keychain locked'));
 
-    await turnOff();
+    await renderAndTurnOff();
 
     expect(hasCurrentCloudProviderConsent()).toBe(false);
     expect(mockShowToast).toHaveBeenCalledTimes(1);
@@ -802,7 +882,7 @@ describe('turning the switch off', () => {
     mockSiriEnabled.mockReturnValue(true);
     mockForgetSiri.mockRejectedValue(new Error('keychain locked'));
 
-    await turnOff();
+    await renderAndTurnOff();
 
     expect(hasCurrentCloudProviderConsent()).toBe(false);
     expect(mockShowToast).toHaveBeenCalledWith(ASK_FROM_SIRI_STILL_ON);
@@ -814,7 +894,7 @@ describe('turning the switch off', () => {
     mockSiriEnabled.mockReturnValue(true);
     mockForgetSiri.mockRejectedValue(new Error('keychain locked'));
 
-    await turnOff();
+    await renderAndTurnOff();
 
     expect(mockShowToast).toHaveBeenCalledTimes(1);
     const [message] = mockShowToast.mock.calls[0] as [string];
@@ -852,7 +932,7 @@ describe('turning the switch off', () => {
     mockEndLiveVoice.mockClear();
 
     render(<CloudProviderSharingGroup />);
-    fireEvent(sharingSwitch(), 'valueChange', false);
+    turnOffAndConfirm();
     await flush();
 
     expect(mockEndLiveVoice).toHaveBeenCalledTimes(1);
@@ -909,7 +989,7 @@ describe('turning the switch off', () => {
   it('leaves the runs to the account-wide list when the switch is turned off', async () => {
     mockStopEveryCloudStream.mockReturnValue(['run-1']);
 
-    await turnOff();
+    await renderAndTurnOff();
 
     expect(mockListCloudRuns).toHaveBeenCalled();
     expect(mockPauseCloudRun).not.toHaveBeenCalled();
@@ -921,7 +1001,7 @@ describe('turning the switch off', () => {
     mockForgetSiri.mockReturnValue(new Promise(() => undefined));
 
     render(<CloudProviderSharingGroup />);
-    fireEvent(sharingSwitch(), 'valueChange', false);
+    turnOffAndConfirm();
     await flush();
     expect(mockStopEveryCloudStream).toHaveBeenCalledTimes(1);
     expect(mockEndLiveVoice).toHaveBeenCalledTimes(1);
@@ -956,7 +1036,7 @@ describe('turning the switch off', () => {
       return remove(key);
     });
     try {
-      await turnOff();
+      await renderAndTurnOff();
 
       expect(hasCurrentCloudProviderConsent()).toBe(true);
       expect(mockShowToast).toHaveBeenCalledTimes(1);
@@ -970,7 +1050,7 @@ describe('turning the switch off', () => {
   });
 
   it('asks the question when turned on again and leaves the mode alone', async () => {
-    await turnOff();
+    await renderAndTurnOff();
     alertSpy.mockReset();
 
     fireEvent(sharingSwitch(), 'valueChange', true);

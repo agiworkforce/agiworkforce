@@ -50,7 +50,7 @@ process.stdout.write(
     desktopName: PRODUCT_NAMES.desktop,
     chatName: PRODUCT_NAMES.chat,
     codeName: PRODUCT_NAMES.code,
-    workName: PRODUCT_NAMES.work,
+    workName: 'Tasks',
     workMode: AGI_WORK_MODE,
     cloudTrustLabel: formatPrivacyModeLabel('managed'),
     light: palette(agiPalette.light),

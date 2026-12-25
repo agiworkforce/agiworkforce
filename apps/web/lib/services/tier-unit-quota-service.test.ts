@@ -32,7 +32,6 @@ describe('rounded monthly download allowances', () => {
   });
 
   it.each([
-    ['basic', 1],
     ['premium', 3],
     ['max', 15],
     ['ultra', 30],
@@ -83,7 +82,7 @@ describe('tier metered-unit allowances', () => {
     expect(FREE_POLICY.voiceMinutesPerMonth).toBe(10);
   });
 
-  it.each(['basic', 'premium', 'team', 'max', 'ultra', 'enterprise'] as const)(
+  it.each(['premium', 'team', 'max', 'ultra', 'enterprise'] as const)(
     'sets no monthly voice minute cap on %s, whose voice is paid from the usage budget',
     async (planTier) => {
       expect(getTierUnitAllowance(planTier, 'voice_minutes')).toEqual({

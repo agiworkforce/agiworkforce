@@ -1,5 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { render, screen, waitFor } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { PRODUCT_NAMES } from '@agiworkforce/types';
+import { beginBrowserSignIn } from '@/features/desktop-host/lib/browser-sign-in';
+import { hostBridgeStub } from '@/test/host-bridge-stub';
 import { DesktopSignInComplete } from './DesktopSignInComplete';
 
 const signInWithTicket = vi.hoisted(() => vi.fn(async () => null));
@@ -53,12 +56,45 @@ describe('desktop sign-in completion', () => {
     expect(window.location.hash).toBe('');
   });
 
+  it('offers no button that does nothing in an ordinary browser, and says where to go', async () => {
+    render(<DesktopSignInComplete completeUrl={COMPLETE_URL} loginUrl={LOGIN_URL} />);
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(PRODUCT_NAMES.desktop);
+    expect(screen.queryByRole('button')).toBeNull();
+    expect(screen.getByRole('link', { name: 'Sign in here instead' })).toHaveAttribute(
+      'href',
+      LOGIN_URL,
+    );
+  });
+
+  it('starts the browser again from the desktop window after a refusal, in plain words', async () => {
+    const invokeRuntime = async <T,>() => ({ ok: true as const, value: { kind: 'idle' } as T });
+    setHost(hostBridgeStub({ invokeRuntime }));
+    fetchMock.mockRejectedValueOnce(new TypeError('Failed to fetch'));
+    render(<DesktopSignInComplete completeUrl={COMPLETE_URL} loginUrl={LOGIN_URL} />);
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('Could not reach the server.');
+    fireEvent.click(screen.getByRole('button', { name: 'Continue in your browser' }));
+    expect(beginBrowserSignIn).toHaveBeenCalledTimes(1);
+  });
+
   it('refuses a grant in a host that cannot run browser sign-in', async () => {
     setHost({ shell: 'tauri' });
 
     render(<DesktopSignInComplete completeUrl={COMPLETE_URL} loginUrl={LOGIN_URL} />);
 
     expect(await screen.findByRole('alert')).toHaveTextContent('could not be finished');
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it('says inside the desktop window that a link without its grant is incomplete', async () => {
+    const invokeRuntime = async <T,>() => ({ ok: true as const, value: { kind: 'idle' } as T });
+    setHost(hostBridgeStub({ invokeRuntime }));
+    window.history.replaceState(null, '', '/auth/desktop/complete');
+
+    render(<DesktopSignInComplete completeUrl={COMPLETE_URL} loginUrl={LOGIN_URL} />);
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('This sign-in link is incomplete.');
     expect(fetchMock).not.toHaveBeenCalled();
   });
 

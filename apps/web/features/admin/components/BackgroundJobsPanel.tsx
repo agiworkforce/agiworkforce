@@ -1,7 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { Spinner } from '@agiworkforce/ui';
+import { Spinner, useConfirmAction } from '@agiworkforce/ui';
 import { addCsrfHeaders } from '@/lib/client/csrf';
 import { toUserMessage } from '@/lib/user-error-message';
 import { requestJson } from '@/shared/utils/request-json';
@@ -45,6 +45,7 @@ export default function BackgroundJobsPanel() {
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [retrying, setRetrying] = useState<string | null>(null);
+  const { confirm, dialog } = useConfirmAction();
 
   const unhealthy: JobHealthAlert[] = useMemo(
     () => (queues === null ? [] : evaluateJobHealth(queues)),
@@ -98,6 +99,7 @@ export default function BackgroundJobsPanel() {
         </p>
       </div>
 
+      {dialog}
       {error ? (
         <p role="alert" className="text-sm text-danger">
           {error}
@@ -123,7 +125,11 @@ export default function BackgroundJobsPanel() {
         </div>
       ) : null}
 
-      {queues === null ? (
+      {queues === null && error ? (
+        <button type="button" className={ACTION_CLASS} onClick={() => void load()}>
+          Try again
+        </button>
+      ) : queues === null ? (
         <div className={`${CARD_CLASS} flex items-center gap-3`}>
           <Spinner size="sm" />
           <span className="text-sm text-muted-foreground">Reading the queues…</span>
@@ -169,7 +175,7 @@ export default function BackgroundJobsPanel() {
         </div>
       )}
 
-      <div className={CARD_CLASS}>
+      <div className={CARD_CLASS} hidden={queues === null}>
         <h3 className="text-h5">Dead letters</h3>
         {dead.length === 0 ? (
           <p className="mt-1 text-sm text-muted-foreground">
@@ -208,7 +214,14 @@ export default function BackgroundJobsPanel() {
                     <td className="p-3">
                       <button
                         type="button"
-                        onClick={() => void retry(job.id)}
+                        onClick={() =>
+                          confirm({
+                            title: `Run this ${job.kind} job again?`,
+                            description: `It does its work for ${job.organizationId ?? job.userId ?? 'the platform'} on the next drain, including anything it sends or erases, and that cannot be undone from here.`,
+                            confirmLabel: 'Run again',
+                            onConfirm: () => retry(job.id),
+                          })
+                        }
                         disabled={retrying === job.id}
                         className={ACTION_CLASS}
                       >

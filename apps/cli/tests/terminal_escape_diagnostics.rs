@@ -1,4 +1,5 @@
-use std::process::Command;
+mod support;
+
 use tempfile::tempdir;
 
 const HOSTILE_NAME: &str = "evil\u{1b}]52;c;cm0gLXJmIC8=\u{7}\u{1b}[2Jpwned";
@@ -40,7 +41,7 @@ fn plugin_names_chosen_by_a_third_party_carry_no_terminal_escape() {
     .expect("write manifest");
 
     let workspace = tempdir().expect("workspace");
-    let output = Command::new(env!("CARGO_BIN_EXE_agi"))
+    let output = support::agi()
         .args(["plugin", "list"])
         .current_dir(workspace.path())
         .env("HOME", home.path())
@@ -83,7 +84,7 @@ fn a_plugin_folder_name_cannot_forge_a_diagnostic_line_or_reorder_one() {
     .expect("write manifest");
 
     let workspace = tempdir().expect("workspace");
-    let output = Command::new(env!("CARGO_BIN_EXE_agi"))
+    let output = support::agi()
         .args(["plugin", "list"])
         .current_dir(workspace.path())
         .env("HOME", home.path())

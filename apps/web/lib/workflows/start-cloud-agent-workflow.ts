@@ -87,7 +87,7 @@ function workFlagSubject(input: StartCloudAgentWorkflowExecutionInput): FlagSubj
 async function assertWorkAdmitted(input: StartCloudAgentWorkflowExecutionInput): Promise<void> {
   if (input.processed.chatRequest.work_mode !== 'agiwork') return;
   try {
-    await assertCapabilityAvailable(workFlagSubject(input), WORK_CAPABILITY, 'Work');
+    await assertCapabilityAvailable(workFlagSubject(input), WORK_CAPABILITY, 'Multi-step tasks');
   } catch (error) {
     if (isAppError(error) && error.userSafe) throw new CloudAgentCapabilityRefusedError(error);
     throw error;

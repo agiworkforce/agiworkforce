@@ -13,6 +13,7 @@ basis: "code inspection"
 second_reader: "not sampled: statements are code readings that nobody has re-checked"
 last_reviewed: "2026-11-24"
 revision: "f51d16e747"
+corrected_on: "2026-12-25"
 ---
 # F083-02 Start a paid plan (checkout, access gate, confirmation)
 
@@ -230,7 +231,7 @@ From reading the code. Not a test result.
 | Feature flags | STRIPE_CHECKOUT_ENABLED, NEXT_PUBLIC_CHECKOUT_ENABLED, AGI_BILLING_WAITLIST_OPEN, the billing upgrades operator flag, MOBILE_IAP_ENABLED, nativePurchases. |
 | Model compatibility | None found in the code; checkout does not look at models. |
 | Provider restrictions | Web checkout is Stripe only. Apple and Google subscriptions are bought only through the mobile store flow and block web checkout (subscription-billing-owner.ts:129-146). |
-| Local mode | Local and own-key need no purchase. If checkout is off the server answers 'Paid-plan checkout is not available yet. Local and BYOK are free.' (route.ts:178-182). Buying requires sign-in even though Local does not. |
+| Local mode | Local and own-key need no purchase. If checkout is off the server answers 'Paid-plan checkout is not available yet. AGI charges nothing for local models or your own key.' (route.ts:178-182). Buying requires sign-in even though Local does not. |
 
 ## 8. States and edge cases
 

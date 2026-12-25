@@ -6,6 +6,9 @@ const audit = vi.hoisted(() => ({ data: null as unknown }));
 vi.mock('../hooks/use-settings-queries', async (importOriginal) => ({
   ...(await importOriginal<HooksUseSettingsQueriesModule>()),
   useWorkspaceAudit: () => ({ data: audit.data, isLoading: false, error: null }),
+  useTeamMembers: () => ({
+    data: [{ userId: 'user_member', name: 'Ada Admin', email: 'ada@acme.test' }],
+  }),
 }));
 
 import { WorkspaceAuditSection } from './WorkspaceAuditSection';
@@ -51,6 +54,16 @@ describe('WorkspaceAuditSection table', () => {
 
     expect(screen.getByRole('table').style.tableLayout).toBe('fixed');
     expect(screen.getByText(LONG_ACTOR).style.textOverflow).toBe('ellipsis');
+  });
+
+  it('names an actor who is a member and keeps the id of one who is not', () => {
+    seed();
+    const data = audit.data as { events: Array<Record<string, unknown>> };
+    data.events.push({ ...data.events[0], id: 'event-2', actorUserId: 'user_member' });
+    render(<WorkspaceAuditSection />);
+
+    expect(screen.getByText('Ada Admin')).toBeInTheDocument();
+    expect(screen.getByText(LONG_ACTOR)).toBeInTheDocument();
   });
 
   it('makes a truncated value focusable and shows the full value in a tooltip', async () => {

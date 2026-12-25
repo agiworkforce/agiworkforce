@@ -9,7 +9,7 @@ area: "58"
 ---
 # Web · 58. MCP and interactive extension products
 
-19 items. For each one: find it in the app, do it like a person, compare what you see with **Expected**, then record the result in `results/web/results.csv` under the same ID.
+19 items. Expected behaviour and where to find it; the test steps are in [docs/qa](../../../../docs/qa/INDEX.md). Compare what you see with **Expected**, then record the result in `results/web/results.csv` under the same ID.
 
 The line **Code** says what the code audit found and whether the code it pointed to is still there today. It is not proof that the feature works.
 
@@ -19,10 +19,6 @@ The line **Code** says what the code audit found and whether the code it pointed
 - **Code:** done. Evidence moved: packages/ui/ui/src/directory/DirectoryPanel.tsx:955; apps/web/features/connectors/hooks/useConnectorsSettingsAdapter.tsx:343 (quoted code not found in the file now); apps/web/app/api/connectors/custom/route.ts:68
 - **Where to find it:** Settings > Plugins > Connectors (tabs All, Connected, Not connected) (labels found in the code)
 - **Needs:** a Free account or a paid account
-- **Steps:**
-  1. Sign in, open Settings, then open Plugins, then the Connectors filter.
-  2. Look at the connector list. Check the Connected tab.
-  3. Compare with Expected: the connectors configured for the account appear in the list, and the Connected tab shows the ones linked to it.
 
 ## S58.03 Add remote server.
 
@@ -30,11 +26,6 @@ The line **Code** says what the code audit found and whether the code it pointed
 - **Code:** done. Evidence moved: packages/ui/ui/src/settings-modal/SettingsModal.tsx:600; apps/web/features/connectors/hooks/useConnectorsSettingsAdapter.tsx:1062; apps/web/app/api/connectors/custom/route.ts:108 (quoted code not found in the file now)
 - **Where to find it:** Settings > Plugins > Connectors > Add > Add custom connector (labels found in the code)
 - **Needs:** a remote MCP server URL
-- **Steps:**
-  1. Open Settings, then Plugins, then the Connectors filter.
-  2. Click Add, then Add custom connector.
-  3. Type a name in My connector and a remote MCP server URL in Remote MCP server URL, then click Add connector.
-  4. Look for the new server in the Connectors list, and ask the assistant to use one of its tools.
 
 ## S58.06 Credential configuration.
 
@@ -42,11 +33,6 @@ The line **Code** says what the code audit found and whether the code it pointed
 - **Code:** done. Evidence moved: packages/ui/ui/src/settings-modal/SettingsModal.tsx:836; packages/ui/ui/src/settings-modal/SettingsModal.tsx:854; apps/web/app/api/connectors/custom/route.ts:186 (quoted code not found in the file now); apps/web/app/api/connectors/oauth/start/route.ts:211; apps/web/lib/connectors/mcp-discovery.ts:188; apps/web/lib/user-connector-tools.ts:1040; apps/web/features/connectors/hooks/useConnectorsSettingsAdapter.tsx:805 (quoted code not found in the file now)
 - **Where to find it:** Settings > Plugins > Connectors > Add > Add custom connector > Advanced settings (labels found in the code)
 - **Needs:** a remote MCP server that uses a token or OAuth
-- **Steps:**
-  1. Open Add custom connector as in S58.03.
-  2. Fill the required fields. Look at the Bearer token field if it is shown.
-  3. Click Advanced settings to show OAuth Client ID and OAuth Client Secret.
-  4. Check the help text: Sent only to this MCP server and never shown again. Compare with Expected.
 
 ## S58.07 Connection test.
 
@@ -61,11 +47,6 @@ The line **Code** says what the code audit found and whether the code it pointed
 - **Code:** done. Evidence moved: apps/web/features/connectors/components/ConnectorCapabilitiesPanel.tsx (text found, layout changed); apps/web/features/connectors/hooks/useConnectorsSettingsAdapter.tsx:786 (quoted code not found in the file now); apps/web/app/api/connectors/[connectorId]/capabilities/route.ts:31 (quoted code not found in the file now)
 - **Where to find it:** Settings > Plugins > Connectors > [a connected connector] > Tools (labels found in the code)
 - **Needs:** a connected MCP server
-- **Steps:**
-  1. Open Settings, then Plugins, then the Connectors filter, then Connected.
-  2. Click a connected connector.
-  3. Look for the Tools group with its list of tool names.
-  4. Compare with Expected: connecting shows the tools the server offers.
 
 ## S58.09 Resource discovery.
 
@@ -73,10 +54,6 @@ The line **Code** says what the code audit found and whether the code it pointed
 - **Code:** done. Evidence moved: apps/web/features/connectors/components/ConnectorCapabilitiesPanel.tsx:227; apps/web/features/connectors/components/ConnectorCapabilitiesPanel.tsx:233; apps/web/features/connectors/hooks/useConnectorsSettingsAdapter.tsx:786 (quoted code not found in the file now); apps/web/app/api/connectors/[connectorId]/capabilities/route.ts:31 (quoted code not found in the file now)
 - **Where to find it:** Settings > Plugins > Connectors > [a connected connector] > Resources (labels found in the code)
 - **Needs:** a connected MCP server that offers resources
-- **Steps:**
-  1. Open a connected connector as in S58.08.
-  2. Look for the Resources group.
-  3. Click a resource to attach it, then compare with Expected.
 
 ## S58.10 Prompt discovery where supported.
 
@@ -84,10 +61,6 @@ The line **Code** says what the code audit found and whether the code it pointed
 - **Code:** done. Evidence moved: apps/web/features/connectors/components/ConnectorCapabilitiesPanel.tsx:251; apps/web/features/connectors/components/ConnectorCapabilitiesPanel.tsx:345; apps/web/features/connectors/hooks/useConnectorsSettingsAdapter.tsx:786 (quoted code not found in the file now); apps/web/app/api/connectors/[connectorId]/capabilities/route.ts:31 (quoted code not found in the file now)
 - **Where to find it:** Settings > Plugins > Connectors > [a connected connector] > Prompts (labels found in the code)
 - **Needs:** a connected MCP server that offers prompts
-- **Steps:**
-  1. Open a connected connector as in S58.08.
-  2. Look for the Prompts group.
-  3. Click a prompt to run it, fill its arguments if asked, then compare with Expected.
 
 ## S58.11 Server capability inspector.
 
@@ -95,10 +68,6 @@ The line **Code** says what the code audit found and whether the code it pointed
 - **Code:** done. Evidence moved: apps/web/features/connectors/components/ConnectorCapabilitiesPanel.tsx:114 (quoted code not found in the file now); apps/web/app/api/connectors/[connectorId]/capabilities/route.ts:83; apps/web/features/connectors/hooks/useConnectorsSettingsAdapter.tsx:786 (quoted code not found in the file now)
 - **Where to find it:** Settings > Plugins > Connectors > [a connected connector] > Compatibility (labels found in the code)
 - **Needs:** a connected MCP server
-- **Steps:**
-  1. Open a connected connector as in S58.08.
-  2. Read the Protocol line and the Tools, Resources and Prompts groups.
-  3. Open the Compatibility section and compare with Expected.
 
 ## S58.12 Server health and logs.
 
@@ -106,10 +75,6 @@ The line **Code** says what the code audit found and whether the code it pointed
 - **Code:** done. Evidence present: apps/web/features/connectors/hooks/useConnectorsSettingsAdapter.tsx:1259; apps/web/features/connectors/components/ToolPermissionsPanel.tsx:377; apps/web/app/api/connectors/calls/route.ts:26
 - **Where to find it:** Settings > Plugins > Connectors > [a connected connector] > Recent calls (labels found in the code)
 - **Needs:** a connected MCP server that has been used
-- **Steps:**
-  1. Open a connected connector as in S58.08.
-  2. Find the Recent calls section at the bottom.
-  3. Use a connector tool in chat, then reopen Recent calls and compare with Expected.
 
 ## S58.13 Enable/disable server.
 
@@ -117,10 +82,6 @@ The line **Code** says what the code audit found and whether the code it pointed
 - **Code:** done. Evidence present: apps/web/features/chat/components/Composer/ComposerPluginsMenu.tsx:166; apps/web/app/api/settings/organization/mcp/route.ts:257
 - **Where to find it:** Composer + menu > Connectors > toggle the connector row (labels found in the code)
 - **Needs:** a connected MCP server
-- **Steps:**
-  1. Open the + button in the message box.
-  2. Click Connectors.
-  3. Switch the connector row off, then on, and compare with Expected.
 
 ## S58.15 Organization-approved server catalog.
 
@@ -128,11 +89,6 @@ The line **Code** says what the code audit found and whether the code it pointed
 - **Code:** done. Evidence present: apps/web/app/workspace/mcp/page.tsx:17; apps/web/features/workspace-console/components/WorkspaceMcpServers.tsx:34; apps/web/app/api/settings/organization/mcp/route.ts:131
 - **Where to find it:** Workspace > Connectors > MCP servers (labels found in the code)
 - **Needs:** a workspace admin account
-- **Steps:**
-  1. Sign in as a workspace admin and open Workspace administration.
-  2. Click MCP servers under Connectors.
-  3. Read the list under Published MCP servers and the states Published to everyone or Draft, not yet published.
-  4. Click Publish to everyone or Unpublish and compare with Expected.
 
 ## S58.17 Interactive MCP app panel.
 
@@ -140,10 +96,6 @@ The line **Code** says what the code audit found and whether the code it pointed
 - **Code:** done. Evidence present: apps/web/features/chat/components/messages/InteractiveCardBlock.tsx:48; apps/web/app/api/llm/v1/chat/completions/lib/tool-loop.ts:2983; apps/web/features/chat/components/messages/cards/McpAppCard.tsx:433
 - **Where to find it:** Chat > a message where a connected server's app tool runs (labels found in the code)
 - **Needs:** a connected MCP server that ships an app
-- **Steps:**
-  1. Send a message that asks the assistant to use a connected server's app tool.
-  2. Look for an interactive panel inside the reply.
-  3. Compare with Expected: the app panel renders in the chat.
 
 ## S58.18 Embedded app initialization.
 
@@ -165,10 +117,6 @@ The line **Code** says what the code audit found and whether the code it pointed
 - **Code:** done. Evidence present: apps/web/features/chat/components/messages/InteractiveCardBlock.tsx:48; apps/web/app/api/llm/v1/chat/completions/lib/tool-loop.ts:2983; apps/web/features/chat/components/messages/cards/McpAppCard.tsx:283; apps/web/features/chat/components/messages/cards/McpAppCard.tsx:455
 - **Where to find it:** Chat > app panel > Allow once / Deny prompt (labels found in the code)
 - **Needs:** a connected MCP server that ships an app and asks for an action
-- **Steps:**
-  1. Open an app panel in chat as in S58.17.
-  2. When the app asks for a device or tool action, read the prompt.
-  3. Click Allow once or Deny and compare with Expected.
 
 ## S58.21 Widget resizing.
 
@@ -197,7 +145,3 @@ The line **Code** says what the code audit found and whether the code it pointed
 - **Code:** done. Evidence moved: apps/web/features/connectors/components/ConnectorCapabilitiesPanel.tsx:114 (quoted code not found in the file now); apps/web/features/connectors/components/ConnectorCapabilitiesPanel.tsx:365; apps/web/app/api/connectors/[connectorId]/capabilities/route.ts:117
 - **Where to find it:** Settings > Plugins > Connectors > [a connected connector] > Compatibility (labels found in the code)
 - **Needs:** a connected MCP server with a partial or older protocol
-- **Steps:**
-  1. Open a connected connector as in S58.08.
-  2. Open the Compatibility section.
-  3. Read the Unavailable during discovery line if shown, and compare with Expected.

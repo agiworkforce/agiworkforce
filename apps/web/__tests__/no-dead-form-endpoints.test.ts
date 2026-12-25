@@ -12,7 +12,7 @@ function readPage(relPath: string): string {
 
 describe('no dead form endpoints, guard', () => {
   it('/contact page does not fetch /api/contact (route does not exist)', () => {
-    const src = readPage('app/contact/page.tsx');
+    const src = readPage('features/site/company/ContactDraft.tsx');
     expect(src).not.toMatch(/fetch\s*\(\s*['"`]\/api\/contact['"`]/);
   });
 
@@ -22,7 +22,7 @@ describe('no dead form endpoints, guard', () => {
   });
 
   it('/contact page uses mailto path as the submit mechanism', () => {
-    const src = readPage('app/contact/page.tsx');
+    const src = readPage('features/site/company/ContactDraft.tsx');
     expect(src).toContain('window.location.href = contactMailto(subject, body);');
     expect(src).not.toContain('mailto:');
     expect(src).not.toContain(CONTACT_EMAIL);

@@ -198,6 +198,7 @@ export const INCOMPLETE_TURN_CAUSE_BY_ERROR_CODE: Readonly<Record<string, Incomp
   mfa_required: 'twoFactorRequired',
   session_expired: 'sessionExpired',
   insufficient_credits: 'accountLimit',
+  usage_credits_spent: 'accountLimit',
   rolling_five_hour_limit_reached: 'accountLimit',
   rolling_weekly_limit_reached: 'accountLimit',
   flagship_weekly_limit_reached: 'accountLimit',

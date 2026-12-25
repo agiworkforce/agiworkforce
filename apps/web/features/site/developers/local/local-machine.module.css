@@ -1,0 +1,183 @@
+/* The edge of the visitor's computer. Everything the page is about happens inside it. */
+.machine {
+  position: relative;
+  margin-block-start: clamp(2.5rem, 2rem + 2vw, 4rem);
+  border: 1.5px solid var(--s-ink);
+  border-radius: var(--corner-overlay);
+  background: var(--s-paper);
+}
+
+.edge,
+.network {
+  position: absolute;
+  inset-block-start: 0;
+  display: inline-flex;
+  align-items: center;
+  min-block-size: 2.75rem;
+  padding-inline: 1rem;
+  border-radius: var(--corner-surface);
+  background: var(--s-card);
+  box-shadow: var(--s-lift-key);
+  color: var(--s-ink);
+  font: 600 var(--s-t-small) / 1.4 var(--s-body);
+  transform: translateY(-50%);
+}
+
+.edge {
+  inset-inline-start: clamp(1rem, 4vw, 4rem);
+}
+
+.network {
+  inset-inline-end: clamp(1rem, 4vw, 4rem);
+  gap: 0.625rem;
+  font-weight: 520;
+  cursor: pointer;
+}
+
+.network input {
+  appearance: none;
+  position: relative;
+  inline-size: 2.75rem;
+  block-size: 1.625rem;
+  margin: 0;
+  border-radius: var(--corner-panel);
+  background: var(--s-field);
+  cursor: pointer;
+  transition: background-color var(--s-move) linear;
+}
+
+.network input::after {
+  content: '';
+  position: absolute;
+  inset-block-start: 0.1875rem;
+  inset-inline-start: 0.1875rem;
+  inline-size: 1.25rem;
+  block-size: 1.25rem;
+  border-radius: 50%;
+  background: var(--c-white);
+  box-shadow: 0 1px 2px color-mix(in srgb, var(--c-near-black) 30%, transparent);
+  transition: transform var(--s-move) var(--s-out);
+}
+
+.network input:checked {
+  background: var(--s-blue);
+}
+
+.network input:checked::after {
+  transform: translateX(1.125rem);
+}
+
+[data-site] .network input:focus-visible {
+  border-radius: var(--corner-panel);
+}
+
+.networkState {
+  min-inline-size: 1.75rem;
+}
+
+.inside {
+  display: grid;
+  gap: clamp(2rem, 1.5rem + 2vw, 3rem);
+  padding: clamp(2.5rem, 1.75rem + 3vw, 4.5rem) clamp(0.75rem, 4vw, 4rem) clamp(0.75rem, 4vw, 4rem);
+}
+
+.session {
+  display: grid;
+  gap: 0.125em;
+  min-block-size: 20em;
+  align-content: start;
+}
+
+.offline {
+  display: grid;
+  gap: 0.125em;
+}
+
+.session > [data-kind='command']:not(:first-child),
+.session [data-kind='user'] {
+  margin-block-start: 0.875em;
+}
+
+.outside {
+  margin-block-start: 1.25rem;
+  font-size: var(--s-t-small);
+}
+
+.outside strong {
+  color: var(--s-ink);
+  font-weight: 600;
+}
+
+.setup {
+  display: grid;
+  gap: 2.5rem 5rem;
+}
+
+.setupText {
+  display: grid;
+  align-content: start;
+  gap: 1.5rem;
+}
+
+.runtime {
+  min-inline-size: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.runtime legend {
+  padding: 0 0 0.5rem;
+}
+
+[data-site] .model {
+  font-family: var(--s-code);
+  font-variant-ligatures: none;
+}
+
+.commands {
+  display: grid;
+  align-content: start;
+  gap: 1.75rem;
+  min-inline-size: 0;
+}
+
+.commands li {
+  display: grid;
+  gap: 0.625rem;
+}
+
+[data-site] .commands button {
+  inline-size: 100%;
+  min-block-size: 3.5rem;
+}
+
+.commands p {
+  font-size: var(--s-t-small);
+}
+
+/* Two labels do not fit one short edge, so the switch moves to the bottom one. */
+@media (max-width: 479px) {
+  .network {
+    inset-block: auto 0;
+    transform: translateY(50%);
+  }
+
+  .inside {
+    padding-block-end: 2.25rem;
+  }
+
+  .outside {
+    margin-block-start: 2rem;
+  }
+}
+
+@media (min-width: 1000px) {
+  .setup {
+    grid-template-columns: minmax(0, 5fr) minmax(0, 6fr);
+  }
+
+  .commands {
+    padding-block-start: 0.5rem;
+  }
+}

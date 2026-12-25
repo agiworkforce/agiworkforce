@@ -353,8 +353,8 @@ export function ReflectSection({ active = true }: { active?: boolean } = {}) {
       ) : null}
 
       <p className="text-xs leading-5 text-muted-foreground">
-        Excludes Temporary Chats and Work runs. Shows stats, topics and chat titles, never message
-        text, and uses no quota.
+        Excludes Temporary Chats and tasks. Shows stats, topics and chat titles, never message text,
+        and uses no quota.
       </p>
     </div>
   );

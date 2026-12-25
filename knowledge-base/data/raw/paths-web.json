@@ -777,7 +777,7 @@
                 "file": "apps/web/features/marketing/components/system/nav.ts"
               }
             ],
-            "note": "The footer legal nav has aria-label \"Legal\" in apps/web/features/marketing/components/system/MarketingFooter.tsx."
+            "note": "The footer legal nav has aria-label \"Legal\" in apps/web/features/site/components/SiteFooter.tsx."
           },
           {
             "id": "S2.40",
@@ -4292,7 +4292,7 @@
                 "file": "apps/web/features/chat/components/Composer/ModelCatalogue.tsx"
               }
             ],
-            "note": "The search box has aria-label Search models (ModelCatalogue.tsx:640). Another search box, Search library files, sits in ComposerFilesMenu.tsx; its entry point was not confirmed."
+            "note": "The search box has aria-label Search models (ModelCatalogue.tsx:640). Another search box, Search library files, sits in library-files.ts; its entry point was not confirmed."
           },
           {
             "id": "S8.12",
@@ -4681,7 +4681,7 @@
             "labels": [
               {
                 "text": "Upload from device",
-                "file": "apps/web/features/chat/components/Composer/ComposerFilesMenu.tsx"
+                "file": "apps/web/features/chat/components/Composer/library-files.ts"
               }
             ],
             "note": "The label of the button that opens this menu was not found in the code; the hidden file input has the accessible name File upload."
@@ -4831,7 +4831,7 @@
             "labels": [
               {
                 "text": "Upload from device",
-                "file": "apps/web/features/chat/components/Composer/ComposerFilesMenu.tsx"
+                "file": "apps/web/features/chat/components/Composer/library-files.ts"
               }
             ],
             "note": "The trigger label is not found; the menu's search and the Escape behaviour were not checked in the code."
@@ -5055,11 +5055,11 @@
             "labels": [
               {
                 "text": "Search library files",
-                "file": "apps/web/features/chat/components/Composer/ComposerFilesMenu.tsx"
+                "file": "apps/web/features/chat/components/Composer/library-files.ts"
               },
               {
                 "text": "Files",
-                "file": "apps/web/features/chat/components/Composer/ComposerFilesMenu.tsx"
+                "file": "apps/web/features/chat/components/Composer/library-files.ts"
               }
             ],
             "note": "Only library files were found in this picker; no project, model or skill search was found in it."
@@ -7008,7 +7008,7 @@
             "labels": [
               {
                 "text": "Upload from device",
-                "file": "apps/web/features/chat/components/Composer/ComposerFilesMenu.tsx"
+                "file": "apps/web/features/chat/components/Composer/library-files.ts"
               },
               {
                 "text": "Resize artifacts panel",
@@ -7457,7 +7457,7 @@
               },
               {
                 "text": "No files in your library yet.",
-                "file": "apps/web/features/chat/components/Composer/ComposerFilesMenu.tsx"
+                "file": "apps/web/features/chat/components/Composer/library-files.ts"
               }
             ],
             "note": "The library list is not labelled as recent; the code does not confirm it is ordered by recent use."
@@ -13865,7 +13865,7 @@
             "steps": [],
             "needs": "none",
             "labels": [],
-            "note": "Searched the composer files menu (apps/web/features/chat/components/Composer/ComposerFilesMenu.tsx) and the Library view for a recent-files view. Found only fetchRecentLibraryFiles, with no visible label or section for recent files."
+            "note": "Searched the composer files menu (apps/web/features/chat/components/Composer/library-files.ts) and the Library view for a recent-files view. Found only fetchRecentLibraryFiles, with no visible label or section for recent files."
           },
           {
             "id": "S24.12",
@@ -16022,11 +16022,11 @@
             "labels": [
               {
                 "text": "Files",
-                "file": "apps/web/features/chat/components/Composer/ComposerFilesMenu.tsx"
+                "file": "apps/web/features/chat/components/Composer/library-files.ts"
               },
               {
                 "text": "Upload from device",
-                "file": "apps/web/features/chat/components/Composer/ComposerFilesMenu.tsx"
+                "file": "apps/web/features/chat/components/Composer/library-files.ts"
               }
             ],
             "note": ""
@@ -16045,11 +16045,11 @@
             "labels": [
               {
                 "text": "Files",
-                "file": "apps/web/features/chat/components/Composer/ComposerFilesMenu.tsx"
+                "file": "apps/web/features/chat/components/Composer/library-files.ts"
               },
               {
                 "text": "Upload from device",
-                "file": "apps/web/features/chat/components/Composer/ComposerFilesMenu.tsx"
+                "file": "apps/web/features/chat/components/Composer/library-files.ts"
               }
             ],
             "note": ""
@@ -16081,11 +16081,11 @@
             "labels": [
               {
                 "text": "Files",
-                "file": "apps/web/features/chat/components/Composer/ComposerFilesMenu.tsx"
+                "file": "apps/web/features/chat/components/Composer/library-files.ts"
               },
               {
                 "text": "Upload from device",
-                "file": "apps/web/features/chat/components/Composer/ComposerFilesMenu.tsx"
+                "file": "apps/web/features/chat/components/Composer/library-files.ts"
               }
             ],
             "note": "There is no separate text-extraction button; it is reached by asking in chat."
@@ -16104,11 +16104,11 @@
             "labels": [
               {
                 "text": "Files",
-                "file": "apps/web/features/chat/components/Composer/ComposerFilesMenu.tsx"
+                "file": "apps/web/features/chat/components/Composer/library-files.ts"
               },
               {
                 "text": "Upload from device",
-                "file": "apps/web/features/chat/components/Composer/ComposerFilesMenu.tsx"
+                "file": "apps/web/features/chat/components/Composer/library-files.ts"
               }
             ],
             "note": "No OCR control exists; OCR runs on the server for image-only PDFs."
@@ -16127,11 +16127,11 @@
             "labels": [
               {
                 "text": "Files",
-                "file": "apps/web/features/chat/components/Composer/ComposerFilesMenu.tsx"
+                "file": "apps/web/features/chat/components/Composer/library-files.ts"
               },
               {
                 "text": "Upload from device",
-                "file": "apps/web/features/chat/components/Composer/ComposerFilesMenu.tsx"
+                "file": "apps/web/features/chat/components/Composer/library-files.ts"
               },
               {
                 "text": "Download as CSV",

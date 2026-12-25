@@ -112,6 +112,35 @@ describe('WEB-ARTIFACTS-STORE-CLOUD-SYNC-CONFLICTS-01 · panel', () => {
     expect(screen.getByTestId('artifact-preview').textContent).toBe(THEIRS);
   });
 
+  it('asks what becomes of an edit whose artifact was deleted, and confirms before erasing it', async () => {
+    act(() => {
+      const store = useArtifactsStore.getState();
+      store.addArtifactForMessage(
+        MESSAGE_ID,
+        { id: ARTIFACT_ID, type: 'html', title: 'Shared artifact', language: 'html', content: 'x' },
+        CONVERSATION_ID,
+      );
+      store.saveArtifactEdit(ARTIFACT_ID, MINE);
+      const { current } = conflictWithServerCopy().conflicts.artifacts[0]!;
+      store.applyCloudArtifactDeltas([
+        { ...current!, content: '', deleted_at: '2026-12-25T00:00:00.000Z' },
+      ]);
+      store.selectArtifact(ARTIFACT_ID);
+    });
+    render(<ArtifactsPanel />);
+
+    expect(screen.getByTestId(NOTICE).textContent).toMatch(/was deleted somewhere else/i);
+    expect(screen.getByTestId('artifact-preview').textContent).toBe(MINE);
+    fireEvent.click(screen.getByRole('button', { name: 'Let it go' }));
+    expect(screen.getByRole('alertdialog')).toHaveTextContent('It cannot be brought back.');
+    expect(useArtifactsStore.getState().artifacts).toHaveLength(1);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Keep as a new artifact' }));
+    expect(screen.queryByTestId(NOTICE)).toBeNull();
+    expect(screen.getByTestId('artifact-preview').textContent).toBe(MINE);
+  });
+
   it('stays silent for an artifact whose pushes all landed', () => {
     act(() => {
       useArtifactsStore.getState().addArtifact({

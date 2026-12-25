@@ -96,7 +96,7 @@ const CONV_B = '0190a000-0000-7000-8000-0000000000b1';
 const ENTITLED_TIER = 'max';
 const PAYWALL = {
   feature: 'token_cap',
-  requiredTier: 'basic',
+  requiredTier: 'premium',
   reason: 'Usage limit reached',
   code: 'subscription_required',
   recoveryAction: 'subscribe',

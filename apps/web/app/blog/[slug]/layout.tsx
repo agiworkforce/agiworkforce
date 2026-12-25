@@ -19,7 +19,7 @@ export default async function BlogArticleLayout({ children, params }: BlogArticl
     <>
       <JsonLd
         data={[
-          articleSchema({ ...article, path }),
+          articleSchema({ ...article, path, type: 'BlogPosting' }),
           breadcrumbSchema([
             { name: 'Home', path: '/' },
             { name: 'Blog', path: '/blog' },

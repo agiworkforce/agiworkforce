@@ -21,6 +21,8 @@ pub enum ProviderId {
     MiniMax,
     Zhipu,
     OpenRouter,
+    Nvidia,
+    OllamaCloud,
     Ollama,
     LMStudio,
     CustomOpenAICompatible,
@@ -41,6 +43,8 @@ impl ProviderId {
         ProviderId::MiniMax,
         ProviderId::Zhipu,
         ProviderId::OpenRouter,
+        ProviderId::Nvidia,
+        ProviderId::OllamaCloud,
         ProviderId::Ollama,
         ProviderId::LMStudio,
         ProviderId::CustomOpenAICompatible,
@@ -61,9 +65,9 @@ impl ProviderId {
             "minimax" => Some(ProviderId::MiniMax),
             "zhipu" | "glm" => Some(ProviderId::Zhipu),
             "openrouter" | "open-router" | "open_router" => Some(ProviderId::OpenRouter),
-            "ollama" | "ollama-local" | "ollama_local" | "ollama-cloud" | "ollama_cloud" => {
-                Some(ProviderId::Ollama)
-            }
+            "nvidia" | "nvidia-nim" | "nvidia_nim" | "nim" => Some(ProviderId::Nvidia),
+            "ollama" | "ollama-local" | "ollama_local" => Some(ProviderId::Ollama),
+            "ollama-cloud" | "ollama_cloud" | "ollamacloud" => Some(ProviderId::OllamaCloud),
             "lmstudio" | "lm-studio" | "lm_studio" => Some(ProviderId::LMStudio),
             "custom" | "custom-openai-compatible" => Some(ProviderId::CustomOpenAICompatible),
             "agi-cloud" | "agicloud" | "agi_cloud" => Some(ProviderId::AGICloud),
@@ -147,7 +151,7 @@ impl AccessMode {
     pub fn label(self) -> &'static str {
         match self {
             AccessMode::Local => "Local",
-            AccessMode::Byok => "Bring your own key",
+            AccessMode::Byok => "Your key",
             AccessMode::Cloud => "Cloud subscription",
         }
     }
@@ -170,7 +174,7 @@ impl AccessMode {
     pub fn tagline(self) -> &'static str {
         match self {
             AccessMode::Local => "on-device · private · free",
-            AccessMode::Byok => "your own provider keys",
+            AccessMode::Byok => "billed by your provider",
             AccessMode::Cloud => "managed by AGI subscription",
         }
     }
@@ -204,7 +208,8 @@ impl ProviderId {
             Provider::ManagedCloud => Some(ProviderId::AGICloud),
             Provider::Anthropic => Some(ProviderId::Anthropic),
             Provider::Google => Some(ProviderId::Google),
-            Provider::Ollama(OllamaMode::Local | OllamaMode::Cloud) => Some(ProviderId::Ollama),
+            Provider::Ollama(OllamaMode::Local) => Some(ProviderId::Ollama),
+            Provider::Ollama(OllamaMode::Cloud) => Some(ProviderId::OllamaCloud),
             Provider::OpenAICompatible { name, .. } => ProviderId::from_catalog_name(name),
             Provider::Custom { name, .. } => ProviderId::from_catalog_name(name),
         }
@@ -213,8 +218,18 @@ impl ProviderId {
 
 /// The provider's human-readable name, the one the model picker and
 /// `agi models list` print. Falls back to the endpoint's own name for a
-/// user-defined provider the catalog does not know.
+/// user-defined provider the catalog does not know. An address set in place of
+/// the provider's own is named: what answers there is not known to be the
+/// provider.
 pub fn provider_label(provider: &crate::models::Provider) -> String {
+    let name = provider_own_label(provider);
+    match crate::models::endpoint::launch_host(provider) {
+        Some(host) => format!("{name} via {host}"),
+        None => name,
+    }
+}
+
+fn provider_own_label(provider: &crate::models::Provider) -> String {
     use crate::models::Provider;
     if let Some(id) = ProviderId::for_provider(provider) {
         return provider_display(id).label.to_string();
@@ -305,6 +320,20 @@ pub fn provider_display(id: ProviderId) -> ProviderDisplay {
             id,
             label: "OpenRouter",
             brand_color: "#6467F2",
+            is_local: false,
+            supports_effort: false,
+        },
+        ProviderId::Nvidia => ProviderDisplay {
+            id,
+            label: "NVIDIA NIM",
+            brand_color: "#76B900",
+            is_local: false,
+            supports_effort: false,
+        },
+        ProviderId::OllamaCloud => ProviderDisplay {
+            id,
+            label: "Ollama Cloud",
+            brand_color: "#000000",
             is_local: false,
             supports_effort: false,
         },

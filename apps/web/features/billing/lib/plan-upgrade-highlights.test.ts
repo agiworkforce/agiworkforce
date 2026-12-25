@@ -79,26 +79,28 @@ describe('planUpgradeHighlights', () => {
     for (const tile of tiles) expect(tile.description).toBeTruthy();
   });
 
-  it('formats Basic from the catalog limits, with Deep Research on its monthly window', () => {
-    const limits = BILLING_PLAN_PRODUCT_LIMITS.basic;
-    const { tiles, alsoIncluded } = planUpgradeHighlights('basic', COMING_SOON);
+  it('formats Premium from the catalog limits, with Deep Research on its monthly window', () => {
+    const limits = BILLING_PLAN_PRODUCT_LIMITS.premium;
+    const { tiles, alsoIncluded } = planUpgradeHighlights('premium', COMING_SOON);
     const byId = Object.fromEntries(tiles.map((tile) => [tile.id, tile]));
 
     expect(tiles.map((tile) => tile.id)).toEqual([
       'deep_research',
       'image_generation',
       'agi_code',
+      'scheduled_tasks',
       'unlimited_projects',
       'file_storage',
-      'web_searches',
     ]);
     expect(byId['deep_research']?.description).toBe(
       `Up to ${limits.monthlyDeepResearch} reports a month.`,
     );
     expect(byId['image_generation']?.description).toBe(`Up to ${limits.dailyImages} images a day.`);
     expect(byId['agi_code']?.title).toBe(PRODUCT_NAMES.code);
-    expect(byId['file_storage']?.description).toBe('5 GB for your files.');
-    expect(alsoIncluded.map((item) => item.id)).toEqual(['file_uploads']);
+    expect(byId['file_storage']?.description).toBe('20 GB for your files.');
+    expect(alsoIncluded.map((item) => item.id)).toEqual(
+      expect.arrayContaining(['agi_work', 'concurrent_chats', 'web_searches', 'file_uploads']),
+    );
   });
 
   it('moves capabilities the catalog gives no number to the closing sentence', () => {

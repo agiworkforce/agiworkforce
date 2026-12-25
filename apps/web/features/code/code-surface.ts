@@ -123,8 +123,8 @@ export const CODE_LIMITS = {
   title: CLOUD_CODE_LIMITS.title,
   repositoryUrl: 500,
   repositoryBranch: 255,
-  commitMessage: 500,
-  command: 2000,
+  commitMessage: CLOUD_CODE_LIMITS.commitMessage,
+  command: CLOUD_CODE_LIMITS.command,
   task: CLOUD_CODE_LIMITS.task,
   extraHosts: 200,
   harnessCredential: 512,
@@ -148,10 +148,10 @@ export const CODE_TIMING = {
 
 export const CODE_COPY = {
   surface: 'Code',
+  loading: 'Loading Code',
   home: 'Home',
   surfaceSwitch: 'Switch between Home and Code',
   toCode: 'Code',
-  newSession: 'New',
   newSessionTitle: 'New session',
   artifacts: 'Artifacts',
   search: 'Search',
@@ -166,9 +166,10 @@ export const CODE_COPY = {
   useTerminal: 'Use the terminal',
   editorExtension: 'Open in the editor extension',
   desktop: 'Work with local code',
-  recents: 'Recents',
+  needsYou: 'Needs you',
+  cloudSessions: 'Cloud',
+  noRepository: 'No repository',
   sessionOptions: 'Session options',
-  filterSessions: 'Filter sessions',
   showClosed: 'Show closed sessions',
   hideClosed: 'Hide closed sessions',
   noSessions: 'Sessions you start show up here.',
@@ -219,6 +220,13 @@ export const CODE_COPY = {
   environmentPromotedToTrusted:
     'Cloning a repository needs Trusted hosts, so choosing one raises the tier.',
   approvalMode: 'Approval mode',
+  approvalLabels: {
+    ask_every_time: 'Ask first',
+    auto_approve_read_only: 'Ask for changes',
+    autonomous: 'Edit and run',
+  },
+  sendHint: 'Opens the session and starts the task.',
+  sendAndStayHint: 'Starts it in the background and keeps this page.',
   firstRunHint: 'Runs in the cloud. Your local files and credentials stay untouched.',
   dismissHint: 'Dismiss hint',
   changes: 'Changes',
@@ -285,10 +293,6 @@ export const CODE_COPY = {
   sortActivity: 'Last activity',
   sortCreated: 'Created',
   sortTitle: 'Title',
-  runningSession: 'Running',
-  sessionsReady: 'Ready',
-  sessionsIdle: 'Idle',
-  sessionOpenBadge: 'Open',
 
   approvalDefaultsHeading: 'Account approval defaults',
   approvalTaskHeading: 'Task mode',
@@ -378,6 +382,7 @@ export const CODE_COPY = {
   firstRunAction: 'Connect GitHub',
   wizardBack: 'Back',
   homeGreeting: 'What should we work on?',
+  homeGreetingIn: 'What should we work on in',
   homeConnectGithub: 'Connect GitHub',
   homeConnectGithubHint: 'Use your repositories',
   wizardIntroTitle: `Set up ${PRODUCT_NAMES.code}`,
@@ -659,36 +664,6 @@ export function filterAndSortSessions(
     sorted.sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
   }
   return sorted;
-}
-
-export const CODE_SESSION_GROUP_IDS = ['ready', 'idle'] as const;
-export type CodeSessionGroupId = (typeof CODE_SESSION_GROUP_IDS)[number];
-
-export const CODE_SESSION_GROUP_LABELS: Record<CodeSessionGroupId, string> = {
-  ready: CODE_COPY.sessionsReady,
-  idle: CODE_COPY.sessionsIdle,
-};
-
-export interface CodeSessionGroup {
-  id: CodeSessionGroupId;
-  label: string;
-  sessions: CloudCodeSession[];
-}
-
-const IDLE_SESSION_STATES: ReadonlySet<CloudCodeSession['state']> = new Set(['failed', 'closed']);
-
-export function codeSessionGroupId(
-  session: Pick<CloudCodeSession, 'state' | 'archivedAt'>,
-): CodeSessionGroupId {
-  return session.archivedAt || IDLE_SESSION_STATES.has(session.state) ? 'idle' : 'ready';
-}
-
-export function groupCodeSessions(sessions: readonly CloudCodeSession[]): CodeSessionGroup[] {
-  return CODE_SESSION_GROUP_IDS.map((id) => ({
-    id,
-    label: CODE_SESSION_GROUP_LABELS[id],
-    sessions: sessions.filter((session) => codeSessionGroupId(session) === id),
-  })).filter((group) => group.sessions.length > 0);
 }
 
 export type CodeStepState = 'done' | 'skipped' | 'failed';

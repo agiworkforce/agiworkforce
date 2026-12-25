@@ -1,5 +1,6 @@
 /** The recents list both web shells hand to the shared `<Sidebar>`. */
 
+import { CONVERSATION_TITLE_MAX_LENGTH } from '@agiworkforce/cloud-contracts';
 import type { SidebarSession } from '@agiworkforce/ui';
 
 export interface SidebarSessionSource {
@@ -29,6 +30,7 @@ export function toSidebarSessions<T extends SidebarSessionSource>(
     .map((conversation) => ({
       id: conversation.id,
       title: conversation.title,
+      titleMaxLength: CONVERSATION_TITLE_MAX_LENGTH,
       updatedAt: conversation.updatedAt,
       pinned: conversation.isPinned ?? false,
       starred: conversation.isStarred ?? false,

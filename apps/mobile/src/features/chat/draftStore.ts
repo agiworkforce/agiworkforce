@@ -6,6 +6,8 @@ import { stagedComposerAttachmentUris } from './composerHandoff';
 const PREFIX = 'composer-draft:';
 const DRAFT_RECORD_VERSION = 1;
 
+export const NEW_CHAT_DRAFT_KEY = 'new-chat';
+
 export type DraftProvenance = { scope: 'local' } | { scope: 'cloud'; ownerId: string };
 
 export type DraftAttachment = Omit<Attachment, 'sendFailed' | 'unavailable'>;
@@ -163,10 +165,7 @@ export function setDraft(
     if (safeProvenance.scope === 'cloud') {
       const currentAccount = captureCloudAccountEpoch();
       if (!currentAccount) return;
-      if (currentAccount.ownerId !== safeProvenance.ownerId) {
-        mmkvStorage.removeItem(storageKey);
-        return;
-      }
+      if (currentAccount.ownerId !== safeProvenance.ownerId) return;
     }
     const keptAttachments = storedAttachments(
       attachments.map(({ sendFailed: _sendFailed, unavailable: _unavailable, ...rest }) => rest),
@@ -203,15 +202,99 @@ export function clearDraft(key: string | undefined, provenance?: DraftProvenance
   }
 }
 
-export function clearAccountScopedDrafts(): void {
+interface AwaitedDraftOwner {
+  ownerId: string;
+  chatsOnlyOnThisPhone: ReadonlySet<string>;
+}
+
+let awaitedOwner: AwaitedDraftOwner | null = null;
+
+function storedCloudDraftKeys(ownerId: string): string[] {
+  const prefix = scopedStorageKey('', { scope: 'cloud', ownerId });
+  return (storage.getAllKeys?.() ?? [])
+    .filter((storageKey) => storageKey.startsWith(prefix))
+    .map((storageKey) => decodeURIComponent(storageKey.slice(prefix.length)));
+}
+
+/**
+ * Keeps the drafts of an account whose session ended without the person asking.
+ * A chat that never reached the server is gone when they sign in again, so the
+ * words written for it move to the new-chat composer.
+ */
+export function keepDraftsForReturningOwner(
+  ownerId: string,
+  chatsOnlyOnThisPhone: ReadonlySet<string>,
+): void {
+  const owner = normalizedOwnerId(ownerId);
+  if (!owner) return;
+  const chats = new Set([
+    ...(awaitedOwner?.ownerId === owner ? awaitedOwner.chatsOnlyOnThisPhone : []),
+    ...chatsOnlyOnThisPhone,
+  ]);
+  awaitedOwner = { ownerId: owner, chatsOnlyOnThisPhone: chats };
+  const provenance: DraftProvenance = { scope: 'cloud', ownerId: owner };
+  for (const key of storedCloudDraftKeys(owner)) {
+    if (!chats.has(key)) continue;
+    const storageKey = scopedStorageKey(key, provenance);
+    const record = parseStoredDraft((mmkvStorage.getItem(storageKey) as string | null) ?? '');
+    if (!record || addToDraft(key, record.text, provenance, record.attachments)) {
+      mmkvStorage.removeItem(storageKey);
+    }
+  }
+}
+
+/**
+ * Puts words that were not sent in front of what the draft already holds. It
+ * also works for the account whose session just ended, which no composer may
+ * write for, because the refusal of a send can arrive after the session ends.
+ */
+export function addToDraft(
+  key: string | undefined,
+  text: string,
+  provenance: DraftProvenance | undefined,
+  attachments: readonly DraftAttachment[] = [],
+): boolean {
+  const safeProvenance = normalizedProvenance(provenance);
+  if (!key || !safeProvenance) return false;
+  const awaited =
+    safeProvenance.scope === 'cloud' &&
+    captureCloudAccountEpoch() === null &&
+    awaitedOwner?.ownerId === safeProvenance.ownerId
+      ? awaitedOwner
+      : null;
+  if (!awaited && !provenanceIsReadable(safeProvenance)) return false;
+  const target = awaited?.chatsOnlyOnThisPhone.has(key) ? NEW_CHAT_DRAFT_KEY : key;
+  try {
+    const storageKey = scopedStorageKey(target, safeProvenance);
+    const kept = parseStoredDraft((mmkvStorage.getItem(storageKey) as string | null) ?? '');
+    const joined = [text, kept?.text ?? ''].filter((part) => part.trim()).join('\n\n');
+    const files = [...storedAttachments(attachments, safeProvenance), ...(kept?.attachments ?? [])];
+    if (!joined && files.length === 0) return true;
+    const record = JSON.stringify({
+      version: DRAFT_RECORD_VERSION,
+      text: joined,
+      provenance: safeProvenance,
+      ...(files.length > 0 ? { attachments: files } : {}),
+    } satisfies StoredDraftRecord);
+    mmkvStorage.setItem(storageKey, record);
+    return mmkvStorage.getItem(storageKey) === record;
+  } catch {
+    return false;
+  }
+}
+
+/** Without an owner every Cloud draft on the phone goes; with one, only that account's. */
+export function clearAccountScopedDrafts(ownerId?: string): void {
+  const owner = normalizedOwnerId(ownerId);
+  if (!owner || awaitedOwner?.ownerId === owner) awaitedOwner = null;
   const keys = storage.getAllKeys?.() ?? [];
   for (const storageKey of keys) {
     if (!storageKey.startsWith(PREFIX)) continue;
     const raw = mmkvStorage.getItem(storageKey) as string | null;
-    const record = raw ? parseStoredDraft(raw) : null;
-    if (!record || record.provenance.scope !== 'local') {
-      mmkvStorage.removeItem(storageKey);
-    }
+    const provenance = raw ? parseStoredDraft(raw)?.provenance : undefined;
+    if (provenance?.scope === 'local') continue;
+    if (owner && provenance && provenance.ownerId !== owner) continue;
+    mmkvStorage.removeItem(storageKey);
   }
 }
 

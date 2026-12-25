@@ -169,18 +169,6 @@ export const FROZEN_UNCLASSIFIED = {
     sites: 1,
     reason: 'test.skip when the served build does not serve the study route (routeIsServed)',
   },
-  'apps/web/e2e/marketing-mobile-nav.spec.ts': {
-    sites: 1,
-    reason: 'test.skip when the served build does not serve the marketing route (routeIsServed)',
-  },
-  'apps/web/e2e/marketing-mount-scroll.spec.ts': {
-    sites: 1,
-    reason: 'test.skip when the served build does not serve the marketing route (routeIsServed)',
-  },
-  'apps/web/e2e/marketing-stage-contrast.spec.ts': {
-    sites: 1,
-    reason: 'test.skip when the served build does not serve the stage route (routeIsServed)',
-  },
   'apps/web/e2e/rich-blocks-sticky.spec.ts': {
     sites: 3,
     reason: 'test.skip when the served build does not serve the probe route (openProbe)',

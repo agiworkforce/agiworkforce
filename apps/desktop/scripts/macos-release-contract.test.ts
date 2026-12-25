@@ -19,7 +19,7 @@ const infoPlist = fs.readFileSync(
 describe('macOS release contract', () => {
   it('builds one protected universal signed and notarized release', () => {
     expect(workflow).toContain('name: macos-release');
-    expect(workflow).toContain('runs-on: macos-15');
+    expect(workflow).toMatch(/build-macos:[\s\S]*?runs-on: [^\n]*\bmacos-15\b/u);
     expect(workflow).toContain('target: aarch64-apple-darwin,x86_64-apple-darwin');
     expect(workflow).toContain('args: --target universal-apple-darwin --bundles app,dmg');
     expect(workflow).toContain('APPLE_CERTIFICATE: ${{ secrets.APPLE_CERTIFICATE }}');

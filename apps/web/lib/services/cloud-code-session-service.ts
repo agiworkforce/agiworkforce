@@ -31,6 +31,7 @@ import {
   type NotebookCellLanguage,
   type NotebookCellOutput,
 } from '@agiworkforce/types';
+import { formatBytes } from '@agiworkforce/utils/format';
 import { logger } from '@/lib/logger';
 import { recordExternalResourceReferences } from '@/lib/server/external-resource-references';
 import { redactAuditedSecrets } from '@/lib/security/secrets-audit';
@@ -582,6 +583,7 @@ interface SessionRow extends Record<string, unknown> {
   closed_at: string | Date | null;
   share_visibility?: string | null;
   share_token?: string | null;
+  awaiting_approval?: boolean;
 }
 
 interface TerminalEntryRow extends Record<string, unknown> {
@@ -693,6 +695,9 @@ export function mapCloudCodeSession(row: SessionRow): CloudCodeSession {
     baseBranch: row.base_branch ?? null,
     pullRequestUrl: row.pull_request_url ?? null,
     pullRequestNumber: countValue(row.pull_request_number) || null,
+    ...(typeof row.awaiting_approval === 'boolean'
+      ? { awaitingApproval: row.awaiting_approval }
+      : {}),
     archivedAt: row.archived_at ? iso(row.archived_at) : null,
     contextInputTokens: countValue(row.context_input_tokens),
     contextOutputTokens: countValue(row.context_output_tokens),
@@ -1113,6 +1118,24 @@ export function asCloudCodeSessionStatusFilter(value: unknown): CloudCodeSession
   );
 }
 
+/**
+ * Whether each session has an approval its owner can still answer. The turn is
+ * matched on its own owner columns as well as its session, so a row that
+ * belongs to anyone else never counts, and one that expired or whose turn has
+ * ended does not either.
+ */
+const SESSION_READ_COLUMNS = `*, exists (
+         select 1
+           from cloud_code_agent_turns t
+           join cloud_code_agent_approvals a on a.turn_id = t.id
+          where t.session_id = cloud_code_sessions.id
+            and t.user_id = cloud_code_sessions.user_id
+            and t.organization_id is not distinct from cloud_code_sessions.organization_id
+            and t.state = '${AWAITING_APPROVAL_TURN_STATE}'
+            and a.state = 'pending'
+            and a.expires_at > now()
+       ) as awaiting_approval`;
+
 export async function listCloudCodeSessions(
   db: DatabaseAdapter,
   owner: CloudCodeOwner,
@@ -1120,7 +1143,7 @@ export async function listCloudCodeSessions(
 ): Promise<CloudCodeSession[]> {
   const scoped = ownerSql(owner, 1);
   const rows = await db.query<SessionRow>(
-    `select *
+    `select ${SESSION_READ_COLUMNS}
        from cloud_code_sessions
       where ${scoped.clause}
         and ${SESSION_STATUS_PREDICATES[status]}
@@ -1139,7 +1162,7 @@ export async function getCloudCodeSession(
   validateCloudCodeSessionId(sessionId);
   const scoped = ownerSql(owner, 2);
   const rows = await db.query<SessionRow>(
-    `select *
+    `select ${SESSION_READ_COLUMNS}
        from cloud_code_sessions
       where id = $1 and ${scoped.clause}
       limit 1`,
@@ -2386,7 +2409,9 @@ export async function writeCloudCodeNotebookFile(
   const decoded = Buffer.from(base64Content, 'base64');
   if (decoded.length === 0 || decoded.length > MAX_NOTEBOOK_UPLOAD_BYTES) {
     throw new CloudCodeValidationError(
-      `Uploaded file must be 1–${MAX_NOTEBOOK_UPLOAD_BYTES} bytes`,
+      decoded.length === 0
+        ? 'That file is empty. Add content to it and upload it again.'
+        : `That file is too large. The limit is ${formatBytes(MAX_NOTEBOOK_UPLOAD_BYTES, 0)}.`,
     );
   }
 

@@ -21,7 +21,7 @@ concurrency:
 jobs:
   public-runtime-proof:
     name: Build and observe the public runtime once
-    runs-on: ubuntu-24.04
+    runs-on: &linux ${{ github.event.repository.private == true && vars.AGI_RUNNERS == 'own' && 'agi-linux' || 'ubuntu-24.04' }}
     timeout-minutes: 120
     services:
       postgres:
@@ -50,7 +50,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       - name: Prepare memory for private-repository checks
-        if: github.event.repository.private == true
+        if: github.event.repository.private == true && runner.environment == 'github-hosted'
         uses: ./.github/actions/prepare-runner-memory
 
       - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
@@ -142,7 +142,7 @@ jobs:
   public-matrix:
     name: Public pages at ${{ matrix.width }}px
     needs: public-runtime-proof
-    runs-on: ubuntu-24.04
+    runs-on: *linux
     timeout-minutes: 240
     strategy:
       fail-fast: false
@@ -159,7 +159,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       - name: Prepare memory for private-repository checks
-        if: github.event.repository.private == true
+        if: github.event.repository.private == true && runner.environment == 'github-hosted'
         uses: ./.github/actions/prepare-runner-memory
 
       - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
@@ -209,15 +209,12 @@ jobs:
           fi
           pnpm exec playwright test e2e/matrix/public-design-standard.spec.ts --project=chromium --workers=1 --retries=0 --output=test-results/public-standard
 
-      - name: Measure the shared footer and public frontend baseline
-        if: ${{ !cancelled() && (steps.public_standard.outcome == 'success' || steps.public_standard.outcome == 'failure') }}
+      - name: Capture the public frontend baseline
+        if: ${{ !cancelled() && matrix.width == 390 && (steps.public_standard.outcome == 'success' || steps.public_standard.outcome == 'failure') }}
         env:
-          PLAYWRIGHT_HTML_OUTPUT_DIR: playwright-report/public-footer
+          PLAYWRIGHT_HTML_OUTPUT_DIR: playwright-report/public-frontend-baseline
         run: |
           set -euo pipefail
-          if [ -n "$SELECTED_ROUTES" ]; then
-            export PUBLIC_DESIGN_ROUTES="$SELECTED_ROUTES"
-          fi
           node scripts/public-runtime/serve-footer.mjs > apps/web/public-footer-runtime.log 2>&1 &
           footer_pid=$!
           stop_footer() {
@@ -243,15 +240,8 @@ jobs:
             sleep 1
           done
           test "$ready" = true
-          baseline_failed=false
-          if [ "$PUBLIC_DESIGN_WIDTHS" = 390 ]; then
-            PUBLIC_BASELINE_EXPECTED_REVISION="$GITHUB_SHA" \
-              PLAYWRIGHT_HTML_OUTPUT_DIR=playwright-report/public-frontend-baseline \
-              pnpm --filter @agiworkforce/web exec playwright test e2e/matrix/public-frontend-baseline.spec.ts --project=chromium --workers=1 --retries=0 --output=test-results/public-frontend-baseline \
-              || baseline_failed=true
-          fi
-          pnpm --filter @agiworkforce/web exec playwright test e2e/matrix/public-footer-measured.spec.ts --project=chromium --workers=1 --retries=0 --output=test-results/public-footer
-          test "$baseline_failed" = false
+          PUBLIC_BASELINE_EXPECTED_REVISION="$GITHUB_SHA" \
+            pnpm --filter @agiworkforce/web exec playwright test e2e/matrix/public-frontend-baseline.spec.ts --project=chromium --workers=1 --retries=0 --output=test-results/public-frontend-baseline
 
       - name: Remove verified owned runtime resources
         if: always()

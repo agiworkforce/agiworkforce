@@ -561,6 +561,17 @@ describe('VS Code AGI Cloud credential storage', () => {
     );
   });
 
+  it('says in plain words that the sign-in could not start without a connection', async () => {
+    vi.mocked(vscode.window.showErrorMessage).mockClear();
+    const post = vi.fn<DeviceAuthPost>().mockRejectedValue(new Error('socket hang up'));
+
+    await expect(signInToAgiCloud(createSecretStorage(), post)).resolves.toBe(false);
+
+    expect(vscode.window.showErrorMessage).toHaveBeenCalledWith(
+      'Could not start AGI Cloud sign-in: AGI Cloud could not be reached, check your connection.',
+    );
+  });
+
   it('waits through a short server fault while polling and still signs in', async () => {
     vi.mocked(vscode.window.showErrorMessage).mockClear();
     vi.mocked(vscode.window.showInformationMessage).mockClear();

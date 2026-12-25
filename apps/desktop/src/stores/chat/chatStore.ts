@@ -443,7 +443,7 @@ export const useChatMessageStore = create<ChatMessageState>()(
             });
             if (forkedMessages.length === 0) return null;
             const title =
-              options.title ?? `${sourceConversation?.title ?? 'Conversation'} (BYOK fork)`;
+              options.title ?? `${sourceConversation?.title ?? 'Conversation'} (on your key)`;
             const lastMessage =
               forkedMessages.at(-1)?.content ?? sourceConversation?.lastMessage ?? '';
 
@@ -477,10 +477,10 @@ export const useChatMessageStore = create<ChatMessageState>()(
             return forkId;
           },
 
-          createByokConversation: (title = 'New BYOK chat') => {
+          createByokConversation: (title = 'New chat on your key') => {
             if (isCloudMode()) {
               throw new Error(
-                'BYOK chats run in Local mode. Switch to Local mode to use your key.',
+                'Chats on your key run in Local mode. Switch to Local mode to use it.',
               );
             }
             const id = crypto.randomUUID();
@@ -512,7 +512,7 @@ export const useChatMessageStore = create<ChatMessageState>()(
             const state = get();
             const fork = state.conversations.find((conversation) => conversation.id === forkId);
             if (!fork || fork.executionMode !== 'byok') {
-              throw new Error('Only a BYOK fork can be saved as a BYOK conversation.');
+              throw new Error('Only a chat moved to your key can be saved this way.');
             }
             const messages = (state.messagesByConversation[forkId] ?? []).flatMap((message) =>
               message.role === 'user' || message.role === 'assistant'

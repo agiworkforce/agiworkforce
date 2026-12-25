@@ -23,24 +23,38 @@ import {
   upgradeDiscounts,
   type UpgradePromotion,
 } from '@/lib/server/stripe-upgrade-subscription';
-import { verifyUpgradePreviewToken } from '@/lib/server/stripe-upgrade-preview-token';
+import {
+  UpgradePreviewExpiredError,
+  verifyUpgradePreviewToken,
+} from '@/lib/server/stripe-upgrade-preview-token';
+import { upgradeQuoteOf, upgradeQuoteStands } from '@/lib/server/stripe-upgrade-charge';
+import { UPGRADE_QUOTE_STALE_CODE } from '@/lib/validations/checkout';
 import { recordAuditEvent } from '@/lib/security-audit';
 import {
   assertUpgradeBillingInterval,
   classifyPlanChange,
+  immediateProrationBreakdown,
   isUpgrade,
   planChangeAnchor,
   planChangeApplied,
   planChangeItems,
   planChangeProration,
   seatChangeBasis,
+  upgradeQuoteDriftCents,
   type SeatChangeBasis,
 } from '@/lib/server/stripe-plan-change';
-import { isPerSeatBillingPlan } from '@agiworkforce/types';
+import { currentPlanKey, isPerSeatBillingPlan } from '@agiworkforce/types';
 import {
   getSubscriptionBillingOwnerPolicy,
   stripeBillingOwnershipMessage,
 } from '@/lib/server/subscription-billing-owner';
+
+function staleQuoteResponse(message: string): NextResponse {
+  return NextResponse.json(
+    { error: { message, type: 'invalid_request_error', code: UPGRADE_QUOTE_STALE_CODE } },
+    { status: 409 },
+  );
+}
 
 async function handleUpgrade(request: NextRequest): Promise<NextResponse> {
   const { db, userId } = await getUserScopedDb(request, { resolveOrganization: false });
@@ -113,7 +127,7 @@ async function handleUpgrade(request: NextRequest): Promise<NextResponse> {
     );
   }
 
-  const currentTier = sub.plan_tier ?? 'free';
+  const currentTier = currentPlanKey(sub.plan_tier ?? 'free');
   const sameTierSeatChange = currentTier === targetPlan && isPerSeatBillingPlan(targetPlan);
   if (!sameTierSeatChange && !isUpgrade(currentTier, targetPlan)) {
     throw createError.validation(
@@ -275,9 +289,9 @@ async function handleUpgrade(request: NextRequest): Promise<NextResponse> {
     }
   }
 
-  let prorationDate: number;
+  let preview: ReturnType<typeof verifyUpgradePreviewToken>;
   try {
-    prorationDate = verifyUpgradePreviewToken(
+    preview = verifyUpgradePreviewToken(
       previewToken,
       {
         userId,
@@ -288,8 +302,13 @@ async function handleUpgrade(request: NextRequest): Promise<NextResponse> {
         promotionCodeId: promotion?.id ?? null,
       },
       requireEnv('STRIPE_SECRET_KEY'),
-    ).prorationDate;
-  } catch {
+    );
+  } catch (error) {
+    if (error instanceof UpgradePreviewExpiredError) {
+      return staleQuoteResponse(
+        'This price was shown more than 10 minutes ago. Nothing was charged. Check the price again, then agree to it.',
+      );
+    }
     throw createError.validation(
       'Your upgrade preview expired or no longer matches this subscription. Preview the price again.',
     );
@@ -306,6 +325,58 @@ async function handleUpgrade(request: NextRequest): Promise<NextResponse> {
     );
   }
   const newPriceId = priceSelection.priceId;
+  const { prorationDate } = preview;
+  const anchor = planChangeAnchor(planChange.kind);
+
+  let currentQuote: ReturnType<typeof upgradeQuoteOf>;
+  try {
+    const invoice = await stripe.invoices.createPreview({
+      customer:
+        typeof liveSubscription.customer === 'string'
+          ? liveSubscription.customer
+          : liveSubscription.customer.id,
+      subscription: stripeSubId,
+      subscription_details: {
+        items: planChangeItems(seatBasis, newPriceId, requestedSeats),
+        ...planChangeProration(anchor, prorationDate),
+      },
+      ...(promotion
+        ? {
+            discounts: upgradeDiscounts(liveSubscription, promotion),
+            expand: ['lines.data.discount_amounts.discount'],
+          }
+        : {}),
+    });
+    currentQuote = upgradeQuoteOf({
+      charge: immediateProrationBreakdown(invoice, anchor),
+      currency: invoice.currency,
+      price: priceSelection,
+      requestedSeats,
+      seatBasis,
+    });
+  } catch (err) {
+    logger.error({ err, userId, stripeSubId, targetPlan }, 'Upgrade price could not be confirmed');
+    throw createError
+      .serviceUnavailable(
+        'The price of this upgrade could not be confirmed. Nothing was charged; please retry.',
+      )
+      .asUserSafe();
+  }
+  const driftCents = upgradeQuoteDriftCents({
+    anchor,
+    item: stripeItem,
+    quotedAtSeconds: prorationDate,
+    nowSeconds: Math.floor(Date.now() / 1000),
+  });
+  if (!upgradeQuoteStands(preview.quote, currentQuote, driftCents)) {
+    logger.warn(
+      { userId, stripeSubId, targetPlan, agreed: preview.quote, current: currentQuote },
+      'Refused an upgrade whose price is no longer the one agreed to',
+    );
+    return staleQuoteResponse(
+      'The price of this upgrade changed after you agreed to it. Nothing was charged. Check the new price, then agree to it.',
+    );
+  }
 
   const pendingScheduleId =
     typeof liveSubscription.schedule === 'string'
@@ -334,7 +405,7 @@ async function handleUpgrade(request: NextRequest): Promise<NextResponse> {
       stripeSubId,
       {
         items: planChangeItems(seatBasis, newPriceId, requestedSeats),
-        ...planChangeProration(planChangeAnchor(planChange.kind), prorationDate),
+        ...planChangeProration(anchor, prorationDate),
         ...(promotion ? { discounts: upgradeDiscounts(liveSubscription, promotion) } : {}),
         payment_behavior: 'pending_if_incomplete',
         expand: ['latest_invoice.confirmation_secret'],

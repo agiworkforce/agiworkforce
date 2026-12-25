@@ -41,7 +41,7 @@ function fixture(routes) {
   );
   fs.writeFileSync(
     path.join(root, 'packages/contracts/types/src/billing-catalog.ts'),
-    "export const SELF_SERVE_PAID_PLAN_TIERS = ['basic', 'premium', 'max', 'ultra', 'team'] as const;\n",
+    "export const SELF_SERVE_PAID_PLAN_TIERS = ['premium', 'max', 'ultra', 'team'] as const;\n",
   );
   for (const [relative, source] of Object.entries(routes)) {
     const full = path.join(root, 'apps/web/app/api', relative);

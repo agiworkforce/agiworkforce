@@ -58,6 +58,20 @@ describe('AuthService', () => {
       expect(result.error).toBeNull();
     });
 
+    it.each([
+      ['passes on', { id: 'sess-1', ends_at: 1_800_000_000_000 }, true],
+      ['leaves out a damaged', { id: 'sess-1', ends_at: 'soon' }, false],
+    ])('%s end of the session', async (_what, session, passedOn) => {
+      mockFetch.mockResolvedValue(Response.json(mePayload({ session })));
+
+      const result = await authService.getCurrentUser();
+
+      expect(result.user?.id).toBe('1');
+      expect(result.session).toEqual(
+        passedOn ? { id: 'sess-1', endsAt: 1_800_000_000_000 } : undefined,
+      );
+    });
+
     it('should return error when not authenticated', async () => {
       mockFetch.mockResolvedValue({
         ok: false,

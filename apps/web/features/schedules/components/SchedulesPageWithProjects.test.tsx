@@ -11,10 +11,11 @@ const billing = vi.hoisted(() => ({
 }));
 const schedulePageProps = vi.hoisted(() => vi.fn());
 const routerPush = vi.hoisted(() => vi.fn());
+const routerReplace = vi.hoisted(() => vi.fn());
 const navigation = vi.hoisted(() => ({ search: '' }));
 
 vi.mock('next/navigation', () => ({
-  useRouter: () => ({ push: routerPush }),
+  useRouter: () => ({ push: routerPush, replace: routerReplace }),
   useSearchParams: () => new URLSearchParams(navigation.search),
 }));
 
@@ -55,6 +56,7 @@ beforeEach(() => {
   billing.state = { subscription: null, isLoading: true, initialized: false };
   schedulePageProps.mockClear();
   routerPush.mockClear();
+  routerReplace.mockClear();
 });
 
 describe('SchedulesPageWithProjects billing hydration', () => {
@@ -99,7 +101,7 @@ describe('SchedulesPageWithProjects billing hydration', () => {
     expect(schedulePageProps).not.toHaveBeenCalled();
 
     billing.state = {
-      subscription: { tier: 'basic' },
+      subscription: { tier: 'premium' },
       isLoading: false,
       initialized: true,
     };
@@ -174,5 +176,18 @@ describe('SchedulesPageWithProjects prompt handoff', () => {
 
     expect(lastProps().draftPrompt).toBe(prompt);
     expect(window.sessionStorage.length).toBe(0);
+  });
+});
+
+describe('SchedulesPageWithProjects shared schedule', () => {
+  it('drops fromShare from the address once the schedule is saved', () => {
+    navigation.search = 'fromShare=abc&schedule=s1';
+    billing.state = { subscription: { tier: 'premium' }, isLoading: false, initialized: true };
+    render(<SchedulesPageWithProjects />);
+
+    const [props] = schedulePageProps.mock.lastCall as [{ onSharedScheduleAdded: () => void }];
+    act(() => props.onSharedScheduleAdded());
+
+    expect(routerReplace).toHaveBeenCalledWith('/chat/schedules?schedule=s1', { scroll: false });
   });
 });

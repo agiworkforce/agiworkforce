@@ -38,6 +38,7 @@ const saved = vi.hoisted(() => ({
 
 vi.mock('@/app/settings/_lib/preferences-client', async (importOriginal) => ({
   ...(await importOriginal<PreferencesClientModule>()),
+  invalidatePreferencesSnapshot: vi.fn(),
   fetchStoredPreferenceNamespace: vi.fn(async (namespace: string) => {
     if (saved.cookieGone) throw new Error('Not authenticated');
     return saved.accounts[session.userId]?.[namespace] ?? {};

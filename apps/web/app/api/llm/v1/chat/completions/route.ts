@@ -69,6 +69,8 @@ import { isStructuredSafetyStop } from './lib/turn-completeness';
 import { ADAPTER_PROVIDERS } from './lib/adapter-providers';
 import { drainToLlmResponse } from './lib/adapter-response';
 import { createFailoverPlan, FIRST_PROVIDER_STEP } from './lib/managed-failover';
+import { handOverCreditCall } from '@/lib/services/credit-call-life';
+import { coverSingleCall, refusalForRun } from './lib/run-hold';
 import { buildCpstUsageFields } from '@/lib/cpst-telemetry';
 import { SSE_RESPONSE_HEADERS, withSseHeartbeat } from './lib/sse-heartbeat';
 import {
@@ -301,6 +303,7 @@ function durableTurnUnreachableResponse(
   run: CloudAgentRun,
   workflow: { workflowRunId: string },
 ): NextResponse {
+  handOverCreditCall(processed.managedUsage);
   logger.error(
     { requestId: processed.requestId, runId: run.id, workflowRunId: workflow.workflowRunId },
     'Durable turn stayed silent and kept the turn; not running it request-scoped',
@@ -667,6 +670,33 @@ async function dispatchChatCompletions(
     }
   }
 
+  /** The call to send, or the answer in its place when the account does not cover it. */
+  const coveredCall = async (
+    serving: ProcessedRequest,
+  ): Promise<ProcessedRequest | NextResponse> => {
+    try {
+      return await coverSingleCall(processed, serving);
+    } catch (error) {
+      const refusal = await refusalForRun(
+        managedUsageFailure(error, { phase: 'provider_call_cover', userId }),
+        processed,
+        userId,
+      );
+      await refundFailedReservation(userId, processed, 'request_failure', refusal.code);
+      return NextResponse.json(
+        {
+          error: {
+            message: refusal.message,
+            type: 'invalid_request_error',
+            code: refusal.code,
+            contract_version: refusal.contractVersion,
+          },
+        },
+        { status: refusal.status, headers: getSecurityHeaders() },
+      );
+    }
+  };
+
   markTurnTiming(TURN_TIMING_SEGMENT.providerStartMark);
   // 3. Dispatch to provider
   if (processed.chatRequest.stream) {
@@ -802,6 +832,7 @@ async function dispatchChatCompletions(
             if (!live) return durableTurnUnreachableResponse(request, processed, run, workflow);
           }
           if (!live) throw new DurableStreamStalledError(false);
+          handOverCreditCall(processed.managedUsage);
           const durableResearchHeaders: Record<string, string> = {
             ...SSE_RESPONSE_HEADERS,
             'X-AGI-Research-Loop': 'active',
@@ -1211,6 +1242,7 @@ async function dispatchChatCompletions(
           if (!live) {
             throw new DurableStreamStalledError(durableBudgetApplies);
           }
+          handOverCreditCall(processed.managedUsage);
           const durableHeaders = baseAgentHeaders();
           durableHeaders['X-AGI-Tool-Loop'] = 'durable';
           durableHeaders['X-AGI-Workflow-Run-Id'] = workflow.workflowRunId;
@@ -1541,6 +1573,9 @@ async function dispatchChatCompletions(
         processed.llmRequest.effort,
       );
       for (;;) {
+        const covered = await coveredCall(attemptProcessed);
+        if (covered instanceof NextResponse) return covered;
+        attemptProcessed = covered;
         let chunks: AsyncIterable<StreamChunk>;
         try {
           const adapter = attemptAdapterProvider.buildAdapter(attemptProcessed);
@@ -1672,6 +1707,9 @@ async function dispatchChatCompletions(
       processed.llmRequest.effort,
     );
     for (;;) {
+      const covered = await coveredCall(attemptProcessed);
+      if (covered instanceof NextResponse) return covered;
+      attemptProcessed = covered;
       let llmResponse;
       try {
         const adapter = attemptAdapterProvider.buildAdapter(attemptProcessed);

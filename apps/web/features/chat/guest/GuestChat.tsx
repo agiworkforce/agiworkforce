@@ -11,7 +11,7 @@ import {
   type KeyboardEvent,
 } from 'react';
 import { CircleAlert, RefreshCw } from '@agiworkforce/icons';
-import { AgiMark, Spinner, useUiTranslation } from '@agiworkforce/ui';
+import { AgiMark, Spinner, translateUi, useUiTranslation } from '@agiworkforce/ui';
 import { BrandedGreeting } from '@agiworkforce/unified-chat';
 import { GUEST_CHAT_ERROR_CODES } from '@/lib/guest-chat/contract';
 import { CANONICAL_POLICY_ROUTES } from '@/lib/legal-constants';
@@ -126,10 +126,24 @@ export function GuestChat({ dailyLimit, signInHref, signUpHref }: GuestChatProps
             setEntries((current) =>
               current.map((entry) => (entry.id === id ? { ...entry, content } : entry)),
             ),
+          (admitted) => {
+            if (admitted !== null) setRemaining(admitted);
+          },
         );
         if (turn.remaining !== null) setRemaining(turn.remaining);
         if (turn.failure) setFailure(turn.failure);
-        if (!turn.content) setEntries((current) => current.filter((entry) => entry.id !== id));
+        if (!turn.content) {
+          setEntries((current) => current.filter((entry) => entry.id !== id));
+          if (!turn.failure) {
+            setFailure(
+              translateUi(
+                'errors',
+                'turn.cause.emptyResponse',
+                'The model returned no response for this turn. Retry, or rephrase your message.',
+              ),
+            );
+          }
+        }
       } catch (error) {
         if (controller.signal.aborted) {
           setEntries((current) => current.filter((entry) => entry.id !== id || entry.content));
@@ -199,26 +213,7 @@ export function GuestChat({ dailyLimit, signInHref, signUpHref }: GuestChatProps
   const empty = entries.length === 0;
   const hasDraft = draft.trim().length > 0;
 
-  const input = blocked ? (
-    <div
-      role="alert"
-      className="rounded-2xl border border-[var(--chat-border-strong)] bg-[var(--chat-input-bg)] p-4"
-    >
-      <p className="text-sm text-foreground">{blocked}</p>
-      <div className="mt-3 flex flex-wrap gap-2">
-        <Link href={signInHref} className={PRIMARY_LINK_CLASS}>
-          {LOG_IN}
-        </Link>
-        <Link href={signUpHref} className={SECONDARY_LINK_CLASS}>
-          {SIGN_UP}
-        </Link>
-      </div>
-    </div>
-  ) : checkedAgainst === undefined ? (
-    <div aria-hidden className="min-h-[52px]" />
-  ) : checkedAgainst === null ? (
-    <GuestAgeStep focusOnMount={ageRefused} onChecked={confirmAge} />
-  ) : (
+  const composer = (
     <div className="flex flex-row items-end gap-2 rounded-2xl border border-[var(--chat-border-strong)] bg-[var(--chat-input-bg)] p-1.5 transition-shadow duration-quick focus-within:shadow-e2 focus-within:ring-2 focus-within:ring-[var(--chat-focus-ring)]">
       <textarea
         ref={inputRef}
@@ -233,11 +228,42 @@ export function GuestChat({ dailyLimit, signInHref, signUpHref }: GuestChatProps
       <SendButton
         mode={streaming ? 'stop' : 'send'}
         hasContent={hasDraft}
-        disabledReason={SEND_EMPTY_REASON}
+        disabled={Boolean(blocked)}
+        disabledReason={blocked ? undefined : SEND_EMPTY_REASON}
         onClick={streaming ? stop : send}
         className="shrink-0"
       />
     </div>
+  );
+
+  const blockedNotice = blocked ? (
+    <div
+      role="alert"
+      className="rounded-2xl border border-[var(--chat-border-strong)] bg-[var(--chat-input-bg)] p-4"
+    >
+      <p className="text-sm text-foreground">{blocked}</p>
+      <div className="mt-3 flex flex-wrap gap-2">
+        <Link href={signInHref} className={PRIMARY_LINK_CLASS}>
+          {LOG_IN}
+        </Link>
+        <Link href={signUpHref} className={SECONDARY_LINK_CLASS}>
+          {SIGN_UP}
+        </Link>
+      </div>
+    </div>
+  ) : null;
+
+  const input = blockedNotice ? (
+    <div className="space-y-2">
+      {blockedNotice}
+      {hasDraft ? composer : null}
+    </div>
+  ) : checkedAgainst === undefined ? (
+    <div aria-hidden className="min-h-[52px]" />
+  ) : checkedAgainst === null ? (
+    <GuestAgeStep focusOnMount={ageRefused} onChecked={confirmAge} />
+  ) : (
+    composer
   );
 
   const footer = (
@@ -344,9 +370,10 @@ export function GuestChat({ dailyLimit, signInHref, signUpHref }: GuestChatProps
                         content={entry.content}
                         isStreaming
                         announce={false}
+                        literalHtml
                       />
                     ) : (
-                      <MarkdownContent content={entry.content} />
+                      <MarkdownContent content={entry.content} literalHtml />
                     )}
                   </div>
                 ),

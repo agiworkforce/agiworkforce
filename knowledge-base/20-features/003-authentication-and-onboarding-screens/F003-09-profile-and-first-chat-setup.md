@@ -13,6 +13,7 @@ basis: "code inspection"
 second_reader: "not sampled: statements are code readings that nobody has re-checked"
 last_reviewed: "2026-11-24"
 revision: "f51d16e747"
+corrected_on: "2026-12-25"
 ---
 # F003-09 Profile and first-chat setup
 
@@ -83,7 +84,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 
 **Journey**
 
-1. Web: land on /welcome after sign-in; type the name; pick the work description; press 'Continue'.
+1. Web: right after sign-up a new account lands on /welcome, once; type the name; pick the work description; press 'Continue'. An account that followed a link to something else goes there instead (apps/web/features/auth/postAuthDestination.ts:35-38).
 2. Pick what to do first; click a starter prompt or press 'Finish'.
 3. The page saves the name, the work description and a completion time, then opens /chat; a clicked prompt arrives in the message box (not sent).
 4. Mobile: read the intro; accept the short first-run disclosure; enter name and work or skip; choose or download a local model; arrive in chat.
@@ -117,10 +118,10 @@ From reading the code. Not a test result.
 - CLI first run: trust, auth choice including Local model with no account, model and reasoning, safety notes, permission mode, memory note, bell question, wait for Enter, writes setup marker and runs the Setup hook (onboarding.rs:795-1040).
 - VS Code: six-step walkthrough whose progress VS Code saves through completion events (package.json:816-890).
 - Chrome: welcome page with sign-in, pin to toolbar, prompt-injection warning, disclosures and 'Open side panel'; completion marker markOnboardingComplete (welcome.ts).
+- A new account that asked for nothing beyond the chat goes from /signup/complete or /login/complete to /welcome once; every later sign-in goes to the chat or the requested page (apps/web/features/auth/postAuthDestination.ts:35-38; app/signup/complete/page.tsx; app/login/complete/page.tsx:143).
 
 **Incomplete**
 
-- No code was found that sends a new web account to /welcome automatically; the page exists and is a protected route, but the redirect that starts it is unknown (searched app, features, lib).
 - Mobile has no use-case question and no starter prompts; it asks only name and work.
 - CLI has no name or work question at all; 'profile' and 'role' in the brief's CLI status are not met by onboarding.rs.
 - VS Code and Chrome have no name or work step.
@@ -165,7 +166,6 @@ From reading the code. Not a test result.
 
 **Proposed improvements** (suggestions, not requirements)
 
-- [proposed] Add the automatic redirect for new accounts to /welcome, or document where it happens.
 - [proposed] Add an optional name step to the CLI first run, or change the brief to not-applicable.
 - [proposed] Add starter prompts to the mobile intro so the first chat is guided.
 
@@ -231,7 +231,7 @@ From reading the code. Not a test result.
 
 | State | Behaviour | Source |
 |---|---|---|
-| Loading seed | Name field focus waits until the saved values load. | OnboardingWizard.tsx:78-80 |
+| Loading seed | Name field focus waits until the saved values load. When they cannot be read, the name comes from the account and Finish leaves the stored work description alone. | OnboardingWizard.tsx; OnboardingWizard.test.tsx |
 | Empty name | Continue disabled; Skip for now still allowed. | OnboardingWizard.tsx:176-190 |
 | Double submit | completionAdmitted ref blocks a second finish. | OnboardingWizard.tsx:83-95 |
 | Save error | Alert text shown; button re-enabled for retry. | OnboardingWizard.tsx:99-108 |
@@ -257,11 +257,12 @@ What has actually been seen by a person is in the Status table above. This secti
 - `apps/mobile/__tests__/OnboardingPrivacyNotice.test.tsx`: Mobile first-run notice.
 - `apps/mobile/__tests__/OnboardingBackgroundDownload.test.tsx`: Model download during setup.
 - `apps/mobile/__tests__/OnboardingTier2.test.tsx`: Device tier step.
+- `apps/web/features/auth/__tests__/postAuthDestination.test.ts`: The welcome steps come only when a new account asked for nothing else.
 
 **Test scenarios**
 
 - **Wizard happy path**
-  1. Sign in as a new account and open /welcome.
+  1. Sign up as a new account; /welcome opens by itself.
   2. Enter a name, pick a work option, Continue.
   3. Pick a use case and a starter prompt.
   - Expected: /chat opens with the prompt in the composer; the account has name, work, completion time and no use case.
@@ -302,7 +303,6 @@ What has actually been seen by a person is in the Status table above. This secti
 
 ## 10. Gaps and dependencies
 
-- **No automatic route from sign-up to /welcome was found.** Affects: Web and desktop new users.. Evidence: grep for '/welcome' in app, features, lib found only the page, route list and tests.. Work needed: Find or add the redirect and cover it with a test.
 - **Brief says CLI profile and role are done; onboarding.rs has neither.** Affects: CLI.. Evidence: apps/cli/src/onboarding.rs:795-1040 (no name or work step).. Work needed: Add the steps or mark not applicable.
 - **Brief says mobile asks the same questions; mobile has no use case or starter prompts.** Affects: Mobile.. Evidence: apps/mobile/app/(public)/onboarding.tsx:593-660.. Work needed: Decide whether starters belong on mobile.
 - **No resumable checklist except VS Code.** Affects: Web, desktop, mobile, CLI, Chrome.. Evidence: Brief S3.36; no checklist code found.. Work needed: Design a shared checklist if wanted.
@@ -328,7 +328,6 @@ What has actually been seen by a person is in the Status table above. This secti
 
 ## Unknown
 
-- What sends new web accounts to /welcome.
 - Whether mobile cloud settings sync carries nickname and occupation to the account and whether local models see them.
 - Which first-chat introduction text the retained Tauri desktop build shows (not read).
 - Whether Chrome onboarding has any first-chat introduction beyond the welcome tab and tour.

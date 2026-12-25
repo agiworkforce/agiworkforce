@@ -134,7 +134,9 @@ describe('publishArtifact, origin trust-boundary cross-check', () => {
       expect(result.shareUrl).toBeNull();
       if (result.kind === 'unavailable') {
         expect(result.reason).toMatch(
-          originPrivacyMode === 'local' ? /created in Local mode/i : /created in BYOK mode/i,
+          originPrivacyMode === 'local'
+            ? /created in Local mode/i
+            : /created in a chat on your key/i,
         );
       }
     },

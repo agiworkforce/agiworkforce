@@ -171,7 +171,7 @@ const scenes: Array<[string, (className?: string) => React.ReactElement]> = [
   ['memory-controls', (className) => <MemoryScenePreview className={className} />],
   ['memory-facts', (className) => <MemoryScenePreview className={className} view="facts" />],
   ['research', (className) => <ResearchScenePreview className={className} />],
-  ['approval', (className) => <ApprovalScenePreview className={className} />],
+  ['approval', () => <ApprovalScenePreview />],
   ['console-members', (className) => <ConsoleScenePreview className={className} />],
   ['console-policy', (className) => <ConsoleScenePreview className={className} view="policy" />],
   ['console-audit', (className) => <ConsoleScenePreview className={className} view="audit" />],
@@ -196,9 +196,9 @@ function sceneRoot(container: HTMLElement): HTMLElement {
 
 describe('every feature scene is a scaled, passive picture of the product', () => {
   it.each(scenes)('%s carries the web geometry, its scene name and a label', (scene, make) => {
-    const root = sceneRoot(render(make('owner-slot')).container);
+    const root = sceneRoot(render(make()).container);
     const geometry = PREVIEW_GEOMETRY.web;
-    expect(root).toHaveClass('agi-dev', 'agi-app--web', 'owner-slot');
+    expect(root).toHaveClass('agi-dev', 'agi-app--web');
     expect(root).toHaveAttribute('data-device', 'web');
     expect(root).toHaveAttribute('data-scene', scene);
     expect(root).toHaveAttribute('data-geometry', `${geometry.width}x${geometry.height}`);
@@ -206,6 +206,13 @@ describe('every feature scene is a scaled, passive picture of the product', () =
     expect(root.style.getPropertyValue('--app-w')).toBe(String(geometry.width));
     expect(root.style.getPropertyValue('--app-h')).toBe(String(geometry.height));
   });
+
+  it.each(scenes.filter(([scene]) => scene !== 'approval'))(
+    '%s takes the class its page gives it',
+    (_scene, make) => {
+      expect(sceneRoot(render(make('owner-slot')).container)).toHaveClass('owner-slot');
+    },
+  );
 
   it.each(scenes)('%s exposes no control a visitor could try to use', (_scene, make) => {
     const { container } = render(make());
@@ -237,7 +244,7 @@ describe('the scene stylesheet keeps to the web app palette and to scale', () =>
 
   it('uses only the chat tokens the brief allows', () => {
     const allowed =
-      /^--(?:u|app-w|app-content-w|app-content-scale|corner-pill|agi-shadow|font-geist-mono|agi-scene-text-(?:meta|reading|heading)|chat-(?:bg|sidebar-bg|input-bg|surface-hover|border|border-strong|text-primary|text-secondary|text-muted|text-placeholder|user-bubble-bg|success-text|destructive-text|code-[a-z-]+))$/u;
+      /^--(?:u|app-w|app-content-w|app-content-scale|corner-pill|agi-shadow(?:-lift)?|font-geist-mono|agi-scene-text-(?:meta|reading|heading)|chat-(?:bg|sidebar-bg|input-bg|surface-hover|border|border-strong|text-primary|text-secondary|text-muted|text-placeholder|user-bubble-bg|success-text|destructive-text|code-[a-z-]+))$/u;
     const used = new Set(Array.from(css.matchAll(/var\((--[a-z0-9-]+)/gu), (match) => match[1]));
     expect(used.size).toBeGreaterThan(8);
     for (const token of used) expect(token).toMatch(allowed);
@@ -259,8 +266,10 @@ describe('the scene stylesheet keeps to the web app palette and to scale', () =>
       (match[1] ?? '').trim(),
     );
     expect(selectors.length).toBeGreaterThan(100);
-    for (const selector of selectors.flatMap((group) => group.split(',')))
-      expect(selector.trim()).toMatch(/^\[data-design='agi'\] \.agi-(?:scene|app)-/u);
+    for (const selector of selectors.flatMap((group) => group.split(/,(?![^(]*\))/u)))
+      expect(selector.trim()).toMatch(
+        /^:is\(\[data-design='agi'\], \[data-site\]\)\s+\.agi-(?:scene|app)-/u,
+      );
     const classes = new Set(Array.from(css.matchAll(/\.(agi-[a-z0-9-]+)/gu), (m) => m[1] ?? ''));
     const borrowed = [...classes].filter((name) => !name.startsWith('agi-scene-'));
     const shared = readSource('apps/web/features/marketing/components/app-preview/AppPreviews.tsx');
@@ -349,7 +358,7 @@ describe('project page with its settings dialog', () => {
     expect(texts(container, '.agi-scene-tabs span')).toEqual([
       'Chats',
       'Artifacts',
-      'Work',
+      'Tasks',
       'Sources',
       'Scheduled',
     ]);
@@ -395,7 +404,7 @@ describe('project page with its settings dialog', () => {
       "const TAB_ORDER: readonly Tab[] = ['chats', 'artifacts', 'work', 'sources', 'scheduled'];",
       "chats: 'Chats',",
       "artifacts: 'Artifacts',",
-      "work: 'Work',",
+      "work: 'Tasks',",
       "sources: 'Sources',",
       "scheduled: 'Scheduled',",
       'return translateDaysAgoLabel(d);',
@@ -788,7 +797,7 @@ describe('workspace console', () => {
     ]);
     expectSource('apps/web/app/workspace/audit/page.tsx', [
       'title="Audit"',
-      'description="Administrative, policy, and access events for this workspace. Writes go through a security-definer function, so this record cannot be edited from the application."',
+      'description="Administrative, policy, and access events for this workspace. This record cannot be edited or deleted from the app."',
     ]);
     expectSource('apps/web/features/settings/sections/TeamSection.tsx', [
       '<SectionCard title="Invite teammate" description="Invitations expire after 7 days.">',
@@ -837,7 +846,8 @@ describe('workspace console', () => {
       "{ label: 'Resource', width: '15%' },",
       "{ label: 'Surface', width: '9%' },",
       "{ label: 'Outcome', width: '16%' },",
-      "<TruncatedText text={event.actorUserId ?? 'system'} />",
+      "if (userId === null) return 'system';",
+      '<TruncatedText text={actorName(event.actorUserId)} />',
       'Showing the most recent {events.length}. Export to get every matching event.',
       '{filtered ? (',
     ]);
@@ -1358,7 +1368,7 @@ describe('memory facts correspond to the native editor', () => {
         expect(add.disabled).toBe(true);
         await waitFor(() => {
           expect(posts).toHaveLength(index + 1);
-          expect(host.querySelector('[role="alert"]')?.textContent).toBe(refusal);
+          expect(host.querySelector('[role="alert"]')?.textContent?.trim()).toBe(refusal);
           expect(add.disabled).toBe(false);
           expect(useMemoryStore.getState().facts).toHaveLength(0);
         });
@@ -2102,13 +2112,13 @@ describe('project correspondence negative controls', () => {
     );
   });
 
-  it('rejects a wire-valid name beyond the actual native input limit', async () => {
+  it('holds the native input and the wire to the same name limit', async () => {
     const draft = sceneProjectDraft();
     const native = await observeNativeProject(draft);
-    const payload = { ...draft, name: 'x'.repeat(native.nameLimit + 1) };
-    expect(readProjectDraft(payload)).toEqual(payload);
-    expect(() => requireProjectScene(projectMarkup(), payload, native)).toThrowError(
-      'The authored name must fit the native editor',
+    const longest = { ...draft, name: 'x'.repeat(native.nameLimit) };
+    expect(readProjectDraft(longest)).toEqual(longest);
+    expect(() => readProjectDraft({ ...draft, name: `${longest.name}x` })).toThrowError(
+      'The authored draft must satisfy the actual update schema',
     );
   });
 });
@@ -2414,7 +2424,7 @@ describe('the /web close-up and research steps are scaled pictures of the produc
       "studyPlaceholder ?? (threadAgent ? `Message ${threadAgent.name}` : t(isEmptyChat ? 'chat:placeholderEmpty' : 'chat:placeholder'))",
     ]);
     expectSource('apps/web/features/chat/pages/WebChatPage.tsx', [
-      '<GreetingBanner\n                      showWorkspace\n                      agiWork={composerToggles?.workMode === AGI_WORK_MODE}',
+      '<GreetingBanner showWorkspace />',
     ]);
     expectSource('packages/ui/unified-chat/src/components/BrandedGreeting.tsx', [
       "fontFamily: 'var(--chat-font-greeting)',",

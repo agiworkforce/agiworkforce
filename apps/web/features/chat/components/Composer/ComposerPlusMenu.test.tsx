@@ -1,17 +1,12 @@
 import { useRef } from 'react';
-import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { fireEvent, render, screen, within } from '@testing-library/react';
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { createInstance } from 'i18next';
 import { I18nextProvider, initReactI18next } from 'react-i18next';
 import { baseInitOptions } from '@agiworkforce/i18n';
-import {
-  billingPlanCapabilityPlanLabels,
-  interactionMode,
-  PRODUCT_NAMES,
-} from '@agiworkforce/types';
+import { billingPlanCapabilityPlanLabels, interactionMode } from '@agiworkforce/types';
 
 import { ComposerPlusMenu, type ComposerPlusMenuProps } from './ComposerPlusMenu';
-import { invalidatePalettePlugins } from '@features/chat/services/palette-plugin-catalog';
 import { useStyleStore } from '@features/chat/stores/style-store';
 
 type TypesModule = typeof import('@agiworkforce/types');
@@ -36,7 +31,6 @@ function baseProps(): Omit<ComposerPlusMenuProps, 'anchorRef' | 'contentRef'> {
     open: true,
     onRequestClose: vi.fn(),
     closeMenu: vi.fn(),
-    workPalette: false,
     onAddFiles: vi.fn(),
     onAttachLibraryFile: vi.fn(),
     mediaModeActive: false,
@@ -95,12 +89,6 @@ function baseProps(): Omit<ComposerPlusMenuProps, 'anchorRef' | 'contentRef'> {
     disabledConnectorIds: [],
     onSetConnectorEnabled: vi.fn(),
     webSearchEnabled: true,
-    showScopeRow: false,
-    scopeOpen: false,
-    scopeDisabled: false,
-    onToggleScope: vi.fn(),
-    runAsTask: null,
-    onToggleRunAsTask: vi.fn(),
     researchEnabled: false,
     researchDisabled: false,
     onToggleResearch: vi.fn(),
@@ -126,11 +114,6 @@ function baseProps(): Omit<ComposerPlusMenuProps, 'anchorRef' | 'contentRef'> {
       { name: 'ads', description: 'Plan a paid campaign', source: 'bundled' },
     ],
     onSelectSkill: vi.fn(),
-    folders: [
-      { id: 'proj-1', name: 'Website Redesign' },
-      { id: 'proj-2', name: 'Pricing Study' },
-    ],
-    onSelectFolder: vi.fn(),
   };
 }
 
@@ -164,23 +147,14 @@ function renderMenu(
   return { ...utils, props };
 }
 
-function palette() {
-  return screen.getByRole('menu', { name: `${PRODUCT_NAMES.work} tools` });
-}
-
-describe('ComposerPlusMenu, chat mode', () => {
-  it('keeps the Skills, Connectors and Plugins entries and shows no search field', () => {
+describe('ComposerPlusMenu', () => {
+  it('keeps the Skills, Connectors and Plugins entries and offers no way to choose a task', () => {
     renderMenu();
 
     expect(screen.getByRole('button', { name: 'Skills' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Connectors' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Plugins' })).toBeInTheDocument();
-    expect(
-      screen.queryByRole('menu', { name: `${PRODUCT_NAMES.work} tools` }),
-    ).not.toBeInTheDocument();
-    expect(
-      screen.queryByLabelText(`Search the ${PRODUCT_NAMES.work} palette`),
-    ).not.toBeInTheDocument();
+    expect(screen.queryByText(/\bwork\b|run as task/i)).not.toBeInTheDocument();
     expect(
       screen.queryByRole('button', { name: 'Attach from local folder' }),
     ).not.toBeInTheDocument();
@@ -212,12 +186,6 @@ describe('ComposerPlusMenu, chat mode', () => {
     expect(research.compareDocumentPosition(study) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     fireEvent.click(study);
     expect(props.closeMenu).toHaveBeenCalled();
-  });
-
-  it(`keeps the Study row out of the ${PRODUCT_NAMES.work} palette`, () => {
-    renderMenu({ workPalette: true });
-
-    expect(screen.queryByRole('link', { name: 'Study' })).not.toBeInTheDocument();
   });
 
   it('toggles per-chat memory from its own row', () => {
@@ -311,7 +279,6 @@ describe('ComposerPlusMenu, chat mode', () => {
     expect(screen.queryByRole('menu', { name: 'Connectors' })).not.toBeInTheDocument();
     const row = screen.getByRole('menuitemcheckbox', { name: 'Gmail' });
     expect(row).toBeInTheDocument();
-    // The same fragment the AGI Work bar popover asserts: one row component.
     expect(row.className).toContain('items-center gap-3 rounded-lg py-2 pe-3');
     expect(screen.getByRole('menuitem', { name: 'Manage connectors' })).toBeInTheDocument();
     expect(screen.queryByRole('menuitem', { name: 'Browse connectors' })).toBeNull();
@@ -458,187 +425,6 @@ describe('ComposerPlusMenu, chat mode', () => {
   });
 });
 
-describe(`ComposerPlusMenu, ${PRODUCT_NAMES.work} palette`, () => {
-  beforeEach(() => {
-    invalidatePalettePlugins();
-    vi.stubGlobal(
-      'fetch',
-      vi.fn(async () => ({
-        ok: true,
-        json: async () => ({
-          entries: [
-            { id: 'research-pack', name: 'Research Pack', description: 'Desk research routines' },
-            { id: 'writing-pack', name: 'Writing Pack', description: 'Long-form drafting' },
-          ],
-        }),
-      })),
-    );
-  });
-
-  afterEach(() => {
-    vi.unstubAllGlobals();
-  });
-
-  it('flattens the menu into one palette with no Skills, Connectors or Plugins submenus', () => {
-    renderMenu({ workPalette: true });
-
-    const menu = palette();
-    expect(within(menu).getByRole('menuitem', { name: /Add photos & files/ })).toBeInTheDocument();
-    expect(within(menu).getByRole('menuitem', { name: 'Create image' })).toBeInTheDocument();
-    expect(
-      within(menu).getByRole('menuitem', { name: interactionMode('research').label }),
-    ).toBeInTheDocument();
-    expect(within(menu).queryByRole('button', { name: 'Connectors' })).not.toBeInTheDocument();
-    expect(within(menu).queryByRole('button', { name: 'Plugins' })).not.toBeInTheDocument();
-    expect(within(menu).queryByText('Web search')).not.toBeInTheDocument();
-    expect(within(menu).queryByText('Run code')).not.toBeInTheDocument();
-    expect(within(menu).queryByText('Memory')).not.toBeInTheDocument();
-  });
-
-  it('gives every connected connector a row with its capability line and its mark', () => {
-    renderMenu({ workPalette: true });
-
-    const row = screen.getByTestId('composer-palette-connector-gmail');
-    expect(row).toHaveAttribute('role', 'menuitemcheckbox');
-    expect(row).toHaveAttribute('aria-checked', 'true');
-    expect(within(row).getByText('email search, reading, sending, and drafts')).toBeInTheDocument();
-    expect(screen.getByTestId('composer-palette-connector-notion')).toBeInTheDocument();
-  });
-
-  it('reads a connector disabled for this conversation as unchecked and toggles it back on', () => {
-    const { props } = renderMenu({ workPalette: true, disabledConnectorIds: ['gmail'] });
-
-    const row = screen.getByTestId('composer-palette-connector-gmail');
-    expect(row).toHaveAttribute('aria-checked', 'false');
-
-    fireEvent.click(row);
-    expect(props.onSetConnectorEnabled).toHaveBeenCalledWith('gmail', true);
-  });
-
-  it('shows a spinner while the connector list is still loading', () => {
-    renderMenu({ workPalette: true, connectorsLoading: true, connectors: [] });
-
-    expect(screen.getByRole('status', { name: 'Loading connected apps' })).toBeInTheDocument();
-    expect(screen.queryByTestId('composer-palette-connector-gmail')).not.toBeInTheDocument();
-  });
-
-  it('filters the rows above the search field as the query is typed', () => {
-    renderMenu({ workPalette: true });
-
-    fireEvent.change(screen.getByLabelText(`Search the ${PRODUCT_NAMES.work} palette`), {
-      target: { value: 'gmail' },
-    });
-
-    expect(screen.getByTestId('composer-palette-connector-gmail')).toBeInTheDocument();
-    expect(screen.queryByTestId('composer-palette-connector-notion')).not.toBeInTheDocument();
-    expect(screen.queryByRole('menuitem', { name: 'Create image' })).not.toBeInTheDocument();
-  });
-
-  it('reaches the skill, folder and plugin catalogs from the same query', async () => {
-    const { props } = renderMenu({ workPalette: true });
-
-    fireEvent.change(screen.getByLabelText(`Search the ${PRODUCT_NAMES.work} palette`), {
-      target: { value: 're' },
-    });
-
-    expect(screen.getByRole('menuitem', { name: /brand-voice/ })).toBeInTheDocument();
-    expect(screen.getByRole('menuitem', { name: /Website Redesign/ })).toBeInTheDocument();
-    await waitFor(() =>
-      expect(screen.getByRole('menuitem', { name: /Research Pack/ })).toBeInTheDocument(),
-    );
-
-    fireEvent.click(screen.getByRole('menuitem', { name: /Website Redesign/ }));
-    expect(props.onSelectFolder).toHaveBeenCalledWith('proj-1');
-  });
-
-  it('sends the typed term to the plugin route once, after the debounce', async () => {
-    const fetchMock = globalThis.fetch as unknown as ReturnType<typeof vi.fn>;
-    renderMenu({ workPalette: true });
-    const field = screen.getByLabelText(`Search the ${PRODUCT_NAMES.work} palette`);
-
-    for (const value of ['a', 'ad', 'ado', 'adob', 'adobe']) {
-      fireEvent.change(field, { target: { value } });
-    }
-
-    await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(1));
-    expect(String(fetchMock.mock.calls[0]?.[0])).toContain('search=adobe');
-  });
-
-  it('asks the route again for a different term rather than filtering one page', async () => {
-    const fetchMock = globalThis.fetch as unknown as ReturnType<typeof vi.fn>;
-    renderMenu({ workPalette: true });
-    const field = screen.getByLabelText(`Search the ${PRODUCT_NAMES.work} palette`);
-
-    fireEvent.change(field, { target: { value: 'adobe' } });
-    await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(1));
-
-    fireEvent.change(field, { target: { value: 'figma' } });
-    await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(2));
-    expect(String(fetchMock.mock.calls[1]?.[0])).toContain('search=figma');
-  });
-
-  it('asks for nothing while the field is empty', async () => {
-    const fetchMock = globalThis.fetch as unknown as ReturnType<typeof vi.fn>;
-    renderMenu({ workPalette: true });
-
-    fireEvent.change(screen.getByLabelText(`Search the ${PRODUCT_NAMES.work} palette`), {
-      target: { value: '   ' },
-    });
-
-    await new Promise((resolve) => setTimeout(resolve, 400));
-    expect(fetchMock).not.toHaveBeenCalled();
-  });
-
-  it('sets the same hash from the palette Manage in Settings row', () => {
-    window.location.hash = '';
-    const { props } = renderMenu({ workPalette: true });
-
-    fireEvent.click(screen.getByRole('menuitem', { name: 'Manage in Settings' }));
-
-    expect(window.location.hash).toBe('#settings/customize-connectors');
-    expect(props.onOpenSettings).toHaveBeenCalledWith('connectors');
-    window.location.hash = '';
-  });
-
-  it('says so when nothing matches the query', async () => {
-    renderMenu({ workPalette: true });
-
-    fireEvent.change(screen.getByLabelText(`Search the ${PRODUCT_NAMES.work} palette`), {
-      target: { value: 'zzzzz' },
-    });
-
-    await waitFor(() => expect(screen.getAllByText('No matches').length).toBeGreaterThan(0));
-  });
-
-  it('keeps the search field as the last item arrow navigation reaches', async () => {
-    renderMenu({ workPalette: true });
-
-    const menu = palette();
-    const items = Array.from(
-      menu.querySelectorAll<HTMLElement>(
-        '[role="menuitem"], [role="menuitemcheckbox"], [data-composer-palette-search]',
-      ),
-    );
-    expect(items.at(-1)).toBe(screen.getByLabelText(`Search the ${PRODUCT_NAMES.work} palette`));
-
-    await waitFor(() => expect(document.activeElement).toBe(items[0]));
-
-    fireEvent.keyDown(document, { key: 'ArrowUp' });
-    expect(document.activeElement).toBe(items.at(-1));
-  });
-
-  it('closes on Escape and puts focus back on the plus button', async () => {
-    const { props } = renderMenu({ workPalette: true });
-
-    await waitFor(() => expect(palette().contains(document.activeElement)).toBe(true));
-
-    fireEvent.keyDown(document, { key: 'Escape' });
-
-    expect(props.onRequestClose).toHaveBeenCalled();
-    expect(document.activeElement).toBe(screen.getByRole('button', { name: TRIGGER_LABEL }));
-  });
-});
-
 describe('ComposerPlusMenu, working folder row', () => {
   const FOLDER = 'acme-repo';
   const CLEAR = 'Clear working folder';
@@ -690,26 +476,6 @@ describe('ComposerPlusMenu, working folder row', () => {
 
     fireEvent.click(clear);
     expect(props.onClearFolder).toHaveBeenCalledTimes(1);
-  });
-
-  it('makes the clear control its own palette item that arrow keys reach', async () => {
-    vi.stubGlobal(
-      'fetch',
-      vi.fn(async () => ({ ok: true, json: async () => ({ entries: [] }) })),
-    );
-    invalidatePalettePlugins();
-    renderMenu({ ...folderRow, workPalette: true });
-
-    const menu = palette();
-    await waitFor(() => expect(menu.contains(document.activeElement)).toBe(true));
-    const picker = within(menu).getByRole('menuitem', { name: FOLDER });
-    const clear = within(menu).getByRole('menuitem', { name: CLEAR });
-    expect(clear.parentElement?.closest('[role="menuitem"]')).toBeNull();
-
-    picker.focus();
-    fireEvent.keyDown(document, { key: 'ArrowDown' });
-
-    expect(document.activeElement).toBe(clear);
   });
 });
 
@@ -779,19 +545,6 @@ describe('ComposerPlusMenu while connectors are coming soon', () => {
       screen.queryByRole('menuitem', { name: 'Add custom connector' }),
     ).not.toBeInTheDocument();
     expect(screen.queryByRole('menuitemcheckbox', { name: 'Gmail' })).not.toBeInTheDocument();
-  });
-
-  it(`shows the ${PRODUCT_NAMES.work} palette a locked connectors item and no manage link`, () => {
-    const { props } = renderMenu({ workPalette: true });
-
-    const item = within(palette()).getByRole('menuitem', { name: 'Connectors, Coming soon' });
-    expect(item).toHaveAttribute('aria-disabled', 'true');
-    expect(screen.queryByTestId('composer-palette-connector-gmail')).not.toBeInTheDocument();
-    expect(
-      within(palette()).queryByRole('menuitem', { name: 'Manage in Settings' }),
-    ).not.toBeInTheDocument();
-    fireEvent.click(item);
-    expect(props.onOpenSettings).not.toHaveBeenCalled();
   });
 });
 
@@ -896,12 +649,6 @@ describe('ComposerPlusMenu with selective release', () => {
     expect(screen.getByRole('menuitem', { name: 'Manage connectors' })).toBeTruthy();
     expect(screen.queryByRole('menuitem', { name: 'Add custom connector' })).toBeNull();
   });
-  it('filters unreleased connectors out of the work palette', () => {
-    renderMenu({ workPalette: true, connectors: withUnreleased });
-    expect(screen.queryByTestId('composer-palette-connector-box')).toBeNull();
-    expect(screen.getByTestId('composer-palette-connector-notion')).toBeTruthy();
-    expect(within(palette()).getByRole('menuitem', { name: 'Manage in Settings' })).toBeTruthy();
-  });
 });
 
 describe('ComposerPlusMenu, Style row', () => {
@@ -940,13 +687,5 @@ describe('ComposerPlusMenu, Style row', () => {
     renderMenu({ onOpenStyle: vi.fn() });
 
     expect(screen.getByRole('button', { name: 'Style: Concise' })).toBeInTheDocument();
-  });
-
-  it(`is reachable from the ${PRODUCT_NAMES.work} palette and by searching for it`, () => {
-    const onOpenStyle = vi.fn();
-    renderMenu({ workPalette: true, onOpenStyle });
-
-    fireEvent.click(within(palette()).getByRole('menuitem', { name: 'Style' }));
-    expect(onOpenStyle).toHaveBeenCalledOnce();
   });
 });

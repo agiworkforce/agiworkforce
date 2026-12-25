@@ -124,8 +124,13 @@ fn map_entry(entry: &serde_json::Value, cutoff_unix: i64) -> Option<Model> {
 /// Fetch OpenRouter's live model list and map recent models into catalog
 /// `Model`s. Network call; intended to run off the UI path (background task).
 pub async fn fetch_openrouter_models() -> Result<Vec<Model>> {
+    let url = super::endpoint::launch_sibling_url(
+        &super::openrouter_provider(),
+        "/models",
+        OPENROUTER_MODELS_URL,
+    )?;
     let response = reqwest::Client::new()
-        .get(OPENROUTER_MODELS_URL)
+        .get(url)
         .timeout(Duration::from_secs(12))
         .send()
         .await?

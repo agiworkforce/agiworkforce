@@ -47,7 +47,7 @@ describe('the AGI Cloud models a Free account can pick on the phone', () => {
   });
 
   it('still keeps the fast OpenAI and fast Anthropic models on a paid plan', () => {
-    for (const tier of ['basic', 'premium', 'max']) {
+    for (const tier of ['premium', 'max']) {
       const ids = cloudModels(tier).map((model) => model.id);
       expect(ids).toEqual(expect.arrayContaining([FAST_OPENAI, FAST_ANTHROPIC]));
     }

@@ -17,6 +17,7 @@ import {
   ProjectScenePreview,
   ResearchScenePreview,
 } from '@/features/marketing/components/app-preview/ScenePreviews';
+import { Window } from '@/features/site/components/Window';
 
 export const metadata: Metadata = {
   title: 'Mockup fidelity',
@@ -35,7 +36,7 @@ const PHONE = { ...FRAME, maxWidth: '22.375rem' } as const;
 const LABEL = {
   font: '600 1.0625rem/1.4 var(--font-geist-sans), sans-serif',
   margin: 0,
-  color: 'var(--agi-ink)',
+  color: 'var(--s-ink)',
 } as const;
 
 const PREVIEWS = [
@@ -66,17 +67,17 @@ const PREVIEWS = [
 
 export default function MockupFidelityRoute() {
   return (
-    <div data-design="agi" style={PAGE}>
+    <div data-site="page" style={PAGE}>
       {PREVIEWS.map(([name, preview]) => (
         <section key={name} style={FRAME} data-preview={name}>
           <p style={LABEL}>{name}</p>
-          {preview}
+          <Window>{preview}</Window>
         </section>
       ))}
       {PREVIEWS.map(([name, preview]) => (
         <section key={name} style={PHONE} data-preview={`${name} phone`}>
           <p style={LABEL}>{name}, on a 390px phone</p>
-          {preview}
+          <Window>{preview}</Window>
         </section>
       ))}
     </div>

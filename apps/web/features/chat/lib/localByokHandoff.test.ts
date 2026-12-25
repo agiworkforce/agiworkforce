@@ -116,7 +116,7 @@ describe('localByokHandoff', () => {
     const candidates = buildHandoffContextCandidates({
       conversationId: conversation.id,
       messages,
-      outgoingContent: 'Continue with BYOK',
+      outgoingContent: 'Continue on my key',
     });
 
     expect(candidates.map((candidate) => candidate.id)).toEqual([
@@ -153,7 +153,7 @@ describe('routeLocalToByokSend', () => {
       conversation,
       messages,
       targetModelId: byokModel,
-      outgoingContent: 'Continue with BYOK',
+      outgoingContent: 'Continue on my key',
       startCeremony,
       send,
     });
@@ -237,7 +237,7 @@ describe('routeLocalToByokSend', () => {
       conversation: { ...conversation, id: 'conv-untitled', model: undefined, title: '' },
       messages: [{ ...messages[0]!, model: undefined, metadata: { providerMode: 'Local' } }],
       targetModelId: byokModel,
-      outgoingContent: 'Continue with BYOK',
+      outgoingContent: 'Continue on my key',
       startCeremony,
       send,
     });
@@ -259,7 +259,7 @@ describe('resolveRegenerateBoundaryRefusal', () => {
     expect(refusal).toBeTypeOf('string');
     expect(refusal).toContain(BYOK_FIXTURE.providerLabel);
     expect(refusal).toContain('local model');
-    expect(refusal).toContain('BYOK fork');
+    expect(refusal).toContain('separate chat on your key');
   });
 
   it('allows regeneration that stays inside the conversation trust boundary', () => {

@@ -83,7 +83,7 @@ export const PROJECT_ROW_ACTIONS: readonly SurfaceRowAction[] = [
     command: 'agi-workforce.useProjectInChat',
     icon: 'rocket',
     tooltip: 'Use this project in the chat',
-    matches: matching(/^project(Archived)?$/u),
+    matches: matching(/^project(Shared)?(Archived)?$/u),
   },
   {
     command: 'agi-workforce.deleteProject',
@@ -134,13 +134,13 @@ export const SCHEDULE_ROW_ACTIONS: readonly SurfaceRowAction[] = [
     command: 'agi-workforce.runScheduleNow',
     icon: 'play-circle',
     tooltip: 'Run now',
-    matches: matching(/^schedule(Active|Paused)$/u),
+    matches: exact('scheduleActive'),
   },
   {
     command: 'agi-workforce.pauseSchedule',
     icon: 'debug-pause',
     tooltip: 'Pause this schedule',
-    matches: exact('scheduleActive'),
+    matches: exact('scheduleActive', 'scheduleHeld'),
   },
   {
     command: 'agi-workforce.resumeSchedule',
@@ -152,7 +152,7 @@ export const SCHEDULE_ROW_ACTIONS: readonly SurfaceRowAction[] = [
     command: 'agi-workforce.showScheduleRuns',
     icon: 'history',
     tooltip: 'Show recent runs',
-    matches: matching(/^schedule(Active|Paused)$/u),
+    matches: matching(/^schedule(Active|Held|Paused|Ended)$/u),
   },
 ];
 
@@ -313,7 +313,7 @@ export function openSchedulesSurface(provider: TreeSource): Promise<void> {
 
 export function openWorkSurface(cloudTasks: TreeSource, schedules: TreeSource): Promise<void> {
   return showSurfaceQuickPick({
-    title: `${PRODUCT_NAMES.code}, Work`,
+    title: `${PRODUCT_NAMES.code}, Tasks`,
     placeholder: 'Cloud tasks and schedules…',
     provider: composeSurfaceSections([
       { label: 'Cloud tasks', provider: cloudTasks },

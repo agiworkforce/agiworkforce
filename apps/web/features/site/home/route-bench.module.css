@@ -1,0 +1,89 @@
+.bench {
+  display: grid;
+  gap: clamp(1.75rem, 1rem + 2vw, 3rem);
+}
+
+.choices {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.875rem 1.25rem;
+}
+
+.line {
+  font-size: var(--s-t-small);
+  animation: value 420ms var(--s-out) both;
+}
+
+.terminal {
+  display: grid;
+}
+
+.terminal > div {
+  grid-area: 1 / 1;
+  visibility: hidden;
+  opacity: 0;
+  transition:
+    opacity 220ms linear,
+    visibility 0s linear 220ms;
+}
+
+.terminal > div[data-on] {
+  visibility: visible;
+  opacity: 1;
+  transition:
+    opacity 220ms linear,
+    visibility 0s;
+}
+
+.receipt {
+  display: grid;
+  gap: 0;
+}
+
+.receipt > div {
+  display: grid;
+  gap: 0.125rem 3rem;
+  padding-block: 1rem;
+  border-block-end: 1px solid var(--s-line);
+}
+
+.receipt dt {
+  font-size: var(--s-t-small);
+  line-height: 1.6;
+}
+
+.receipt dd {
+  color: var(--s-ink);
+  font-size: var(--s-t-body);
+  font-weight: 520;
+  letter-spacing: -0.014em;
+  line-height: 1.35;
+  text-wrap: pretty;
+  animation: value 420ms var(--s-out) both;
+}
+
+.more {
+  justify-self: start;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-block-size: 2.75rem;
+  color: var(--s-link);
+  font-weight: 560;
+  text-decoration: none;
+}
+
+@keyframes value {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 0.4em, 0);
+  }
+}
+
+@media (min-width: 800px) {
+  .receipt > div {
+    grid-template-columns: 15rem minmax(0, 1fr);
+    align-items: baseline;
+  }
+}

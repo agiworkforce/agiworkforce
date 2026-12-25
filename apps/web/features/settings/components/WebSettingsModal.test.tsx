@@ -67,6 +67,7 @@ vi.mock('../sections/TeamSection', () => ({
     );
   },
 }));
+vi.mock('../sections/WorkspaceConsolePointer', () => ({ WorkspaceConsolePointer: () => null }));
 const passwordAdmission = vi.hoisted(() => vi.fn());
 const signInAdmission = vi.hoisted(() => vi.fn());
 const twoFactorAdmission = vi.hoisted(() => vi.fn());

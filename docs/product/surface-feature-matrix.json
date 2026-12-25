@@ -260,10 +260,10 @@
           "settledBy": "apps/web/features/chat/pages/WebChatPage.tsx exists, and nothing under this surface's roots was found importing it or declaring it as a module. The file that mounts it, or a spec that reaches it through the shell, would settle this.",
           "ledger": {
             "items": 184,
-            "done": 149,
+            "done": 148,
             "partial": 3,
             "missing": 17,
-            "n/a": 12,
+            "n/a": 13,
             "unverified": 3
           },
           "verification": {
@@ -282,10 +282,10 @@
           "mount": "apps/desktop/src/features/v3/index.ts",
           "ledger": {
             "items": 184,
-            "done": 151,
+            "done": 150,
             "partial": 3,
             "missing": 16,
-            "n/a": 11,
+            "n/a": 12,
             "unverified": 3
           },
           "verification": {
@@ -304,10 +304,10 @@
           "mount": "apps/mobile/app/(app)/_layout.tsx",
           "ledger": {
             "items": 184,
-            "done": 135,
+            "done": 134,
             "partial": 1,
             "missing": 35,
-            "n/a": 11,
+            "n/a": 12,
             "unverified": 2
           },
           "verification": {
@@ -363,10 +363,10 @@
           "mount": "apps/extension/src/side_panel.ts",
           "ledger": {
             "items": 184,
-            "done": 91,
+            "done": 90,
             "partial": 3,
             "missing": 80,
-            "n/a": 10,
+            "n/a": 11,
             "unverified": 0
           },
           "verification": {
@@ -1471,7 +1471,7 @@
     },
     {
       "id": "work",
-      "label": "Work",
+      "label": "Multi-step tasks",
       "group": "core-consumer",
       "featureId": "work",
       "ledgerItems": [
@@ -1514,14 +1514,14 @@
         "web": {
           "state": "present",
           "via": "route",
-          "entry": "apps/web/app/agi-work/page.tsx",
+          "entry": "apps/web/app/tasks/page.tsx",
           "mount": "apps/web/app/layout.tsx",
           "ledger": {
             "items": 34,
-            "done": 28,
-            "partial": 1,
+            "done": 26,
+            "partial": 2,
             "missing": 5,
-            "n/a": 0,
+            "n/a": 1,
             "unverified": 0
           },
           "verification": null
@@ -1533,10 +1533,10 @@
           "mount": "apps/desktop/src/features/v3/DesktopShellV3.tsx",
           "ledger": {
             "items": 34,
-            "done": 29,
-            "partial": 1,
+            "done": 27,
+            "partial": 2,
             "missing": 4,
-            "n/a": 0,
+            "n/a": 1,
             "unverified": 0
           },
           "verification": null
@@ -1550,8 +1550,8 @@
             "items": 34,
             "done": 18,
             "partial": 0,
-            "missing": 13,
-            "n/a": 3,
+            "missing": 12,
+            "n/a": 4,
             "unverified": 0
           },
           "verification": {
@@ -1570,10 +1570,10 @@
           "mount": "apps/cli/src/lib.rs",
           "ledger": {
             "items": 34,
-            "done": 23,
+            "done": 22,
             "partial": 0,
             "missing": 11,
-            "n/a": 0,
+            "n/a": 1,
             "unverified": 0
           },
           "verification": null
@@ -1585,10 +1585,10 @@
           "mount": "apps/extension-vscode/src/features/cloud-tasks/index.ts",
           "ledger": {
             "items": 34,
-            "done": 21,
+            "done": 20,
             "partial": 0,
             "missing": 13,
-            "n/a": 0,
+            "n/a": 1,
             "unverified": 0
           },
           "verification": null
@@ -1600,10 +1600,10 @@
           "mount": "apps/extension/src/background.ts",
           "ledger": {
             "items": 34,
-            "done": 4,
+            "done": 3,
             "partial": 1,
             "missing": 18,
-            "n/a": 0,
+            "n/a": 1,
             "unverified": 11
           },
           "verification": null
@@ -2250,10 +2250,10 @@
           "mount": "apps/web/app/billing/layout.tsx",
           "ledger": {
             "items": 61,
-            "done": 59,
+            "done": 58,
             "partial": 0,
             "missing": 2,
-            "n/a": 0,
+            "n/a": 1,
             "unverified": 0
           },
           "verification": {
@@ -2270,10 +2270,10 @@
           "settledBy": "A desktop file that shows the plan status and that the surface's shell imports or routes to would settle this, naming both.",
           "ledger": {
             "items": 61,
-            "done": 58,
+            "done": 57,
             "partial": 1,
             "missing": 2,
-            "n/a": 0,
+            "n/a": 1,
             "unverified": 0
           },
           "verification": {
@@ -2292,10 +2292,10 @@
           "mount": "apps/mobile/app/(app)/_layout.tsx",
           "ledger": {
             "items": 61,
-            "done": 36,
+            "done": 35,
             "partial": 1,
             "missing": 2,
-            "n/a": 22,
+            "n/a": 23,
             "unverified": 0
           },
           "verification": {

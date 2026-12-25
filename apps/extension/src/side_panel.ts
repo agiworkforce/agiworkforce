@@ -141,6 +141,7 @@ import type {
 import { parseBrowserUploadBinding } from './features/computer-use/userFileUpload';
 import {
   PRODUCT_NAMES,
+  singleAnswerPlanNotice,
   canUseBillingPlanCapability,
   classifyManagedQuotaErrorCode,
   evaluateSitePolicy,
@@ -793,7 +794,8 @@ function conversationPersistencePresentation(
     return {
       state: 'local',
       label: 'Saved on this device',
-      detail: 'This chat includes a Local, BYOK, or unknown-provenance turn, so it stays here.',
+      detail:
+        'This chat includes a turn from a local model, your own key or an unknown source, so it stays here.',
       cloudIcon: false,
     };
   }
@@ -1127,6 +1129,8 @@ interface ChatChunk {
   errorRequestId?: string;
   errorQuota?: ManagedQuotaBlock;
   quotaWarning?: ManagedQuotaWarningSignal;
+  /** The plan has no multi-step tasks, so the server answered this one in chat. */
+  workWithheld?: true;
   agentEvent?: AgentEventEnvelope;
   durableReplay?: true;
   cloudRun?: ManagedCloudAgentRunReference;
@@ -1156,7 +1160,6 @@ export interface SharedSidePanelContext {
   /** Null until the person touches the switch; each model then starts on its own default. */
   thinkingEnabled: boolean | null;
   quickMode: boolean;
-  workMode: 'chat' | 'agiwork';
   /** Deep Research for the next turns; the server adds its research prompt and searches widely. */
   research: boolean;
   conversationId: string;
@@ -1186,7 +1189,6 @@ function createSharedSidePanelContext(): SharedSidePanelContext {
     isConnected: false,
     thinkingEnabled: null,
     quickMode: false,
-    workMode: 'chat',
     research: false,
     conversationId: createBrowserConversationId(),
     conversationScope: null,
@@ -2133,7 +2135,6 @@ function clearStoredMessages(): void {
   clearActivePersistenceState();
   persistCurrentConversationOwner();
   _ctx.selectedModel = newChatModelSelection;
-  _ctx.workMode = 'chat';
   _ctx.currentModelKey = undefined;
   _ctx.previousTaskType = undefined;
   _ctx.reasoningEffort = effortForNewChat();
@@ -2303,7 +2304,6 @@ async function transitionManagedCloudOwner(nextOwner: ManagedCloudOwner | null):
     setManagedCloudChatState('signed_out', { message: t('spGateSignedOut') });
   }
   followUpQueue.clear();
-  _ctx.workMode = 'chat';
   cloudHistoryOwnerAbort.abort();
   cloudHistoryOwnerAbort = new AbortController();
   cloudHistoryOrganizationId = undefined;
@@ -11858,7 +11858,7 @@ function dispatchTurn(userMsg: ChatMessage, payload: TurnPayload, quickMode: boo
   const saved = activePersistenceEntry;
   const workBindingPending =
     cloudMirroringEnabledSnapshot() &&
-    (_ctx.workMode === 'agiwork' || payload.agiWorkPlan !== undefined) &&
+    payload.agiWorkPlan !== undefined &&
     !(
       saved?.id === _ctx.conversationId &&
       sameManagedCloudOwner(saved.owner, owner) &&
@@ -12421,10 +12421,8 @@ function sendChatTurn(
       extendedThinking: _ctx.thinkingEnabled ?? undefined,
       modelSelection: _ctx.selectedModel,
       quickMode: quickMode || undefined,
-      ...(_ctx.workMode === 'agiwork' || payload.agiWorkPlan ? { workMode: 'agiwork' } : {}),
-      ...(payload.agiWorkPlan ? { agiWorkPlan: payload.agiWorkPlan } : {}),
+      ...(payload.agiWorkPlan ? { workMode: 'agiwork', agiWorkPlan: payload.agiWorkPlan } : {}),
       ...(_ctx.research &&
-      _ctx.workMode !== 'agiwork' &&
       !payload.agiWorkPlan &&
       capabilityAllowed(capabilityDocument, 'canUseDeepResearch')
         ? { research: true }
@@ -14385,7 +14383,7 @@ function buildUI(): void {
   modelEffortBadge.id = 'sp-model-effort-badge';
   const modelModeBadge = document.createElement('span');
   modelModeBadge.id = 'sp-model-mode-badge';
-  modelModeBadge.textContent = t('spAgiWork');
+  modelModeBadge.textContent = t('spDeepResearch');
   modelModeBadge.hidden = true;
   const modelChevron = el('span', { class: 'sp-model-chevron', 'aria-hidden': 'true' });
   modelChevron.appendChild(renderIcon(ChevronDown, 14));
@@ -14923,23 +14921,15 @@ function buildUI(): void {
       state.status === 'ready' && state.effort !== undefined ? EFFORT_LABEL[state.effort] : '';
     modelEffortBadge.textContent = state.status === 'ready' ? effortLabel : '';
     modelEffortBadge.hidden = state.status !== 'ready';
-    modelModeBadge.textContent = _ctx.research ? t('spDeepResearch') : t('spAgiWork');
-    modelModeBadge.hidden = _ctx.workMode !== 'agiwork' && !_ctx.research;
+    modelModeBadge.hidden = !_ctx.research;
     modelSelectorBtn.title = state.description;
     const modelLabel = getModelBadgeLabel(_ctx.selectedModel);
-    const menuLabel =
-      _ctx.workMode === 'agiwork'
-        ? effortLabel
-          ? t('spModelMenuAriaWork', [modelLabel, effortLabel])
-          : t('spModelMenuAriaWorkNoEffort', [modelLabel])
-        : effortLabel
-          ? t('spModelMenuAria', [modelLabel, effortLabel])
-          : t('spModelMenuAriaNoEffort', [modelLabel]);
+    const menuLabel = effortLabel
+      ? t('spModelMenuAria', [modelLabel, effortLabel])
+      : t('spModelMenuAriaNoEffort', [modelLabel]);
     modelSelectorBtn.setAttribute(
       'aria-label',
-      _ctx.research && _ctx.workMode !== 'agiwork'
-        ? t('spModelMenuAriaResearch', [menuLabel])
-        : menuLabel,
+      _ctx.research ? t('spModelMenuAriaResearch', [menuLabel]) : menuLabel,
     );
   }
   refreshEffortUI = renderModelTrigger;
@@ -15364,7 +15354,6 @@ function buildUI(): void {
         _ctx.streamTimeoutHandle = null;
       }
       returnFollowUpsToComposer();
-      _ctx.workMode = 'chat';
       _ctx.messages.length = 0;
       turnPayloadByMessageId.clear();
       editableRewrites.reset();
@@ -17034,7 +17023,6 @@ function buildUI(): void {
     renderEmptyGreeting();
     applyCapabilityGates();
     managedModelAccess = access;
-    if (!canUseBillingPlanCapability(access.subscriptionTier, 'agi_work')) _ctx.workMode = 'chat';
     applySavedModelPick(access);
     const reconciledSelection = reconcileManagedModelSelection(_ctx.selectedModel, access);
     const unavailableSelection =
@@ -19273,7 +19261,6 @@ function buildUI(): void {
     t('spDeepResearchDescription'),
     () => {
       _ctx.research = !_ctx.research;
-      if (_ctx.research) _ctx.workMode = 'chat';
       renderModelTrigger();
     },
   );
@@ -19997,6 +19984,10 @@ chrome.runtime.onMessage.addListener((msg: unknown) => {
     applyStreamQuotaWarning(chunk.quotaWarning);
   }
 
+  if (chunk.workWithheld) {
+    renderModelNotice(singleAnswerPlanNotice());
+  }
+
   if (chunk.error) {
     if (chunk.cloudRun) {
       cloudRunsByStreamId.set(chunk.id, { ...chunk.cloudRun });
@@ -20478,7 +20469,6 @@ function pendingChatInvocationCurrent(): () => boolean {
   const video = composerVideoMode;
   const skill = composerSkill;
   const model = _ctx.selectedModel;
-  const workMode = _ctx.workMode;
   const quickMode = _ctx.quickMode;
   return () =>
     (owner === null
@@ -20504,7 +20494,6 @@ function pendingChatInvocationCurrent(): () => boolean {
     video === composerVideoMode &&
     skill === composerSkill &&
     model === _ctx.selectedModel &&
-    workMode === _ctx.workMode &&
     quickMode === _ctx.quickMode;
 }
 

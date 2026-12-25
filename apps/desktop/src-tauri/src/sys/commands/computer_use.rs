@@ -469,7 +469,7 @@ fn validate_opa_execution_boundary(
     );
     match mode {
         ChatExecutionMode::LocalOnly if !is_local => Err(format!(
-            "execution_mode 'local_only' cannot use non-local provider '{}'; omit the provider or fork the task to BYOK",
+            "execution_mode 'local_only' cannot use non-local provider '{}'; omit the provider or fork the task to your own key",
             provider.as_string()
         )),
         ChatExecutionMode::Byok if is_local || provider == Provider::ManagedCloud => Err(format!(

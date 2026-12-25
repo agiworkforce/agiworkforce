@@ -122,7 +122,10 @@ export default function ContentReportQueuePanel() {
           <select
             aria-label="Queue view"
             value={view}
-            onChange={(event) => setView(event.target.value as 'open' | 'resolved')}
+            onChange={(event) => {
+              setReports([]);
+              setView(event.target.value as 'open' | 'resolved');
+            }}
             className="rounded-md border border-border bg-background px-3 py-2 text-sm text-foreground"
           >
             <option value="open">Open</option>
@@ -164,7 +167,7 @@ export default function ContentReportQueuePanel() {
           <div key={String(label)} className="rounded-md border border-border bg-card p-4">
             <p className="text-sm uppercase text-muted-foreground">{label}</p>
             <p className="mt-2 font-mono text-2xl text-foreground">
-              {loading ? '…' : (value ?? 0)}
+              {loading ? '…' : counts ? (value ?? 0) : 'Unknown'}
             </p>
           </div>
         ))}
@@ -256,7 +259,7 @@ export default function ContentReportQueuePanel() {
             )}
           </li>
         ))}
-        {!loading && reports.length === 0 ? (
+        {!loading && !loadError && reports.length === 0 ? (
           <li className="rounded-md border border-border bg-card px-4 py-8 text-center text-muted-foreground">
             {view === 'open' ? 'No content report is waiting for review.' : 'No resolved reports.'}
           </li>

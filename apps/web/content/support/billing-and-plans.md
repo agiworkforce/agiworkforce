@@ -4,7 +4,7 @@ title: Plans, upgrading, and cancelling
 path: /pricing
 category: billing
 tags: billing, plan, upgrade, downgrade, waitlist, access code, cancel, cancel subscription, invoice, receipt, payment method, card, billing portal, app store, google play, seats, renewal, charged twice, double charge, duplicate charge, unrecognised charge, charged after cancelling, plan expired, plan ended, still free, payment succeeded, refund
-updated: 2026-12-13
+updated: 2026-12-25
 description: What the Free plan includes, where billing lives, and how to upgrade, switch between monthly and yearly billing, cancel and find invoices.
 scope: public
 ---
@@ -23,8 +23,8 @@ It includes cloud chat, chat tools, projects, memory, skills, Word, Excel,
 PowerPoint, PDF and text files, connectors for the apps available now, and voice. On
 {{PLAN.free}}, Settings, Usage shows only **Upgrade**, never a meter.
 
-Deep Research is available on {{PLANS.deep_research}}. Image generation is
-available on {{PLANS.image_generation}}. Cloud access from the CLI and VS Code is
+Deep Research is available on {{PLANS.deep_research}}.
+{{AVAILABILITY.image_generation}} {{AVAILABILITY.video_generation}} Cloud access from the CLI and VS Code is
 available on {{PLANS.developer_surfaces}}.
 
 A {{PLAN.free}} account also has its own limits: usage over a day, a week and
@@ -55,7 +55,7 @@ plan, and your renewal date moves to the day you upgrade. Adding seats to a
 {{PLAN.team}} plan keeps the renewal date and charges only for the rest of the
 current period.
 
-Local mode and BYOK are free and need no plan at all. Managed cloud plans differ
+Local mode and your own key are free and need no plan at all. Managed cloud plans differ
 in usage capacity and in which features they include: projects, concurrent
 responses, sandboxes and scheduled tasks all scale with the plan, as do custom
 MCP connections and connector tools. The pricing page carries the current
@@ -83,7 +83,7 @@ your local currency. The pricing page carries the price of each seat type.
 
 ## Monthly and yearly billing
 
-{{PLAN.basic}}, {{PLAN.premium}}, {{PLAN.max}} and {{PLAN.ultra}} are billed
+{{PLAN.premium}}, {{PLAN.max}} and {{PLAN.ultra}} are billed
 monthly only; {{PLAN.team}} can be billed monthly or yearly.
 
 If you already pay yearly for {{PLAN.premium}}, nothing changes. Your subscription keeps its

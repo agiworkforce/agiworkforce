@@ -84,16 +84,16 @@ describe('subscription.plan_change_preview', () => {
       periodEnd: '2027-01-10T00:00:00.000Z',
       downgradeBlock: null,
       downgradeTargets: [
-        { plan: 'basic', price: { amountCents: 800, currency: 'usd', interval: 'monthly' } },
+        { plan: 'premium', price: { amountCents: 2_000, currency: 'usd', interval: 'monthly' } },
       ],
     };
     const outcome = await planChangePreviewTool.run(context, {
-      plan: 'basic',
+      plan: 'premium',
       billingInterval: 'monthly',
     });
     expect(outcome.findings).toMatchObject({
       direction: 'downgrade',
-      renewal_price: '$8.00 per month',
+      renewal_price: '$20.00 per month',
       starts_on: 'Jan 10, 2027',
     });
     expect(outcome.findings).not.toHaveProperty('list_price');
@@ -108,14 +108,14 @@ describe('subscription.plan_change_preview', () => {
       downgradeTargets: [],
     };
     const outcome = await planChangePreviewTool.run(context, {
-      plan: 'basic',
+      plan: 'premium',
       billingInterval: 'monthly',
     });
     expect(outcome).toMatchObject({ status: 'refused', errorCode: 'pending_cancellation' });
   });
 
   it('labels an upgrade’s price as the list price and leaves the amount due to checkout', async () => {
-    mocks.bundle = paidOn('basic');
+    mocks.bundle = paidOn('premium');
     const outcome = await planChangePreviewTool.run(context, {
       plan: 'max',
       billingInterval: 'monthly',

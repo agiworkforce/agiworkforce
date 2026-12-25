@@ -13,6 +13,7 @@ basis: "code inspection"
 second_reader: "not sampled: statements are code readings that nobody has re-checked"
 last_reviewed: "2026-11-24"
 revision: "f51d16e747"
+corrected_on: "2026-12-25"
 ---
 # F040-03 Fine-tune replies (warmth, enthusiasm, formality, length, headings, emoji, technical depth)
 
@@ -61,7 +62,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 **Where to find it**
 
 - Web and Desktop: Settings, Personalization, 'Style and tone' (Response length, Technical level, Preferred formatting) and 'Characteristics' (Warmth, Enthusiasm, Headers and lists, Emoji) (PersonalizationSection.tsx:390-471). The draft's 'Settings, General' is out of date.
-- Web composer: style menu group 'Response length' with Brief, Default, Thorough (StyleSelector.tsx:253-274; style-store.ts:338-346).
+- Web composer: plus button, 'More', then 'Style', group 'Response length' with Brief, Default, Thorough (StyleMenu.tsx:240-265; style-store.ts).
 - Mobile: Personalization screen: chips 'Response Length' (Default, Shorter, Longer), 'Technical Level', and a 'Response Style' card with a row per trait that opens a sheet (index.tsx:604-650).
 - CLI: /personalize set <warmth|enthusiasm|headings|emoji> <less|default|more>, technical, formatting, length (personalization.rs:27-118,134-140).
 - VS Code: Personalization quick pick: Technical level, Formatting, Length, and Tone items Warmth, Enthusiasm, Headers and lists, Emoji (personalization.ts:158-238).
@@ -164,7 +165,7 @@ From reading the code. Not a test result.
 | component | PersonalizationSection | `apps/web/features/settings/sections/PersonalizationSection.tsx` | Web dials. |
 | service | buildCustomInstructionsPreamble | `apps/web/lib/server/user-identity.ts` | Adds the style lines to the prompt. |
 | store | useStyleStore (length) | `apps/web/features/chat/stores/style-store.ts` | Per-conversation Brief, Default, Thorough. |
-| component | StyleSelector length group | `apps/web/features/chat/components/Composer/StyleSelector.tsx` | Response length buttons. |
+| component | StyleMenu length group | `apps/web/features/chat/components/Composer/StyleMenu.tsx` | Response length buttons. |
 | screen | Personalization (mobile) | `apps/mobile/src/features/settings/personalization/index.tsx` | Chips, trait rows and sheet. |
 | service | renderPersonalizationBlock | `apps/mobile/src/features/memory/services/personalization.ts` | Mobile Local sliders to sentences. |
 | service | cloudSettingsMapping | `apps/mobile/services/cloudSettingsMapping.ts` | Maps traits to the account namespace. |
@@ -300,4 +301,3 @@ What has actually been seen by a person is in the Status table above. This secti
 - Whether Chrome has any length or dial control: none found.
 - Whether models obey the dial text: no eval in the files read.
 - Whether Mobile pushes dial changes immediately or on the next sync cycle.
-- Exact label of the Web composer length chip beyond 'Response length' (aria-label at StyleSelector.tsx:258).

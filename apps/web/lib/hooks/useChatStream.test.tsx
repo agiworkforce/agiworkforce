@@ -1899,7 +1899,7 @@ describe('useChatStream', () => {
           entries: [
             expect.objectContaining({
               kind: 'progress',
-              summary: 'Starting AGI Work',
+              summary: 'Starting the task',
               status: 'running',
             }),
           ],

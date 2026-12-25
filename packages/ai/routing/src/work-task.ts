@@ -1,3 +1,5 @@
+import { requestsTask } from './work-task-requests';
+
 /**
  * Whether a message asks for a multi-step task rather than an answer.
  *
@@ -6,11 +8,6 @@
  * a false positive costs the person usage they did not ask to spend.
  */
 export type WorkTaskReason = 'explicit_request' | 'multi_step_deliverable';
-
-const RE_EXPLICIT_TASK_REQUEST =
-  /\b(?:run|do|handle|treat|take|start)\s+(?:this|it|that)\s+as\s+an?\s+(?:background\s+)?task\b|\bas\s+a\s+background\s+task\b|\bwork\s+on\s+(?:this|it)\s+in\s+the\s+background\b/i;
-
-const RE_NEGATED_LEAD = /\b(?:do\s+not|don['’]t|never|no\s+need\s+to|without)\s+$/i;
 
 const RE_QUESTION_LEAD =
   /^\s*(?:what|why|how|when|where|who|whom|whose|which|is|are|was|were|does|do|did|should|explain|tell\s+me\s+about)\b/i;
@@ -55,12 +52,6 @@ const RE_DELIVERABLE =
 
 const MIN_TASK_WORDS = 12;
 const MIN_TASK_ACTIONS = 3;
-
-function hasExplicitTaskRequest(message: string): boolean {
-  const match = RE_EXPLICIT_TASK_REQUEST.exec(message);
-  if (!match) return false;
-  return !RE_NEGATED_LEAD.test(message.slice(0, match.index));
-}
 
 function clauseActionVerb(clause: string): string | null {
   const rest = clause.replace(RE_CLAUSE_LEAD, '');
@@ -121,7 +112,7 @@ function isMultiStepDeliverable(message: string): boolean {
 export function detectWorkTask(message: string): WorkTaskReason | null {
   const text = message.trim();
   if (text.length === 0) return null;
-  if (hasExplicitTaskRequest(text)) return 'explicit_request';
+  if (requestsTask(text)) return 'explicit_request';
   if (isMultiStepDeliverable(text)) return 'multi_step_deliverable';
   return null;
 }

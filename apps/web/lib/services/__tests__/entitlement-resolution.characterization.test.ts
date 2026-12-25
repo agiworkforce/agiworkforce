@@ -180,7 +180,7 @@ describe('entitlement resolution characterization', () => {
 
   it('a seat whose funding subscription moved to an individual plan does not entitle', async () => {
     mocks.getSubscription.mockResolvedValue(null);
-    mocks.privilegedQuery.mockResolvedValue([seatCandidate({ funding_plan_tier: 'basic' })]);
+    mocks.privilegedQuery.mockResolvedValue([seatCandidate({ funding_plan_tier: 'premium' })]);
 
     await expect(resolveEntitlementBundle(scopedDb, 'member-1')).resolves.toMatchObject({
       plan: 'free',

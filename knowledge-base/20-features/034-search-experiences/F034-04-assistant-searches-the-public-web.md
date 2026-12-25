@@ -81,7 +81,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 **Journey**
 
 1. Ask a question. Say 'search the web for ...' or use time words such as 'this year' to make search required for that turn.
-2. The service runs up to three searches (ten for AGI Work), reads the results and writes the answer with citations.
+2. The service runs up to three searches (ten for a multi-step task), reads the results and writes the answer with citations.
 3. Citations show site, title, snippet and the publication or retrieval date when known; open the source from the chip or card.
 4. If search is unavailable the answer says so instead of inventing sources.
 5. CLI: type /search question; if no key is saved it prints how to save one.
@@ -105,13 +105,13 @@ From reading the code. Not a test result.
 
 **Working in the code**
 
-- Server tool: 5 results, 3 calls per normal turn, 10 per AGI Work turn, query cut at 400 characters, 15 second timeout, 1 retry after 400 ms on rate limit or server error (apps/web/lib/web-search/web-search-tool.ts:54-58, :39, :159-160).
+- Server tool: 5 results, 3 calls per normal turn, 10 per multi-step task turn, query cut at 400 characters, 15 second timeout, 1 retry after 400 ms on rate limit or server error (apps/web/lib/web-search/web-search-tool.ts:54-58, :39, :159-160).
 - Search service is configured from web-search-providers.json: one provider entry, api.perplexity.ai, key name PERPLEXITY_API_KEY, delivery 'indexed' (apps/web/lib/web-search/web-search-providers.json; web-search-tool.ts:37).
 - Results become canonical sources with publication, index and retrieval times (apps/web/lib/web-search/search-provider.ts:150-180).
 - Domain policy: workspace, agent and request rules are combined; rules are capped at 32; deny wins over allow; up to 20 allow rules (or deny rules as '-domain') go to the search service and every result is re-checked before the model sees it (apps/web/app/api/llm/v1/chat/completions/lib/research-sources.ts:19-60; web-search-tool.ts:144-155; request-processor.ts:5262-5290).
 - Required search: explicit mode, work mode, explicit words, freshness phrases and research tasks make search mandatory (apps/web/lib/web-search/required-search.ts:218-232).
 - Composer keeps search on whenever the model or Cloud has a search route; Free sends are blocked when the allowance is checking or exhausted (ChatComposerNew.tsx:1596-1698).
-- Budget: Free interactive turns draw on the 20 per 30 days allowance; paid plans and automated callers (api, cli, vscode, AGI Work, research, scheduled) are charged credits (apps/web/lib/web-search/search-budget.ts:32-33, :54-100, :133-142).
+- Budget: Free interactive turns draw on the 20 per 30 days allowance; paid plans and automated callers (api, cli, vscode, multi-step tasks, research, scheduled) are charged credits (apps/web/lib/web-search/search-budget.ts:32-33, :54-100, :133-142).
 - Mobile sends web_search, web_fetch and search_requested to Cloud (apps/mobile/stores/chat/chatExecutionStore.ts:3251-3262, :3388-3394).
 - CLI: Brave Search or Tavily with 5 default results, 15 second timeout, untrusted-content wrapping and workspace site rules (apps/cli/src/features/exec/tools/web/mod.rs:330-362, :391-525).
 - VS Code: 'Set up web search' runs the provider sign-in command; a gate message appears when the account lacks the capability (ChatStateManager.ts:2365-2377, :2442-2459).
@@ -222,7 +222,7 @@ From reading the code. Not a test result.
 | Account | Cloud search needs a signed-in account. CLI outside Cloud needs only a search key. VS Code needs a key for Local or own-key use. |
 | Permissions | Capability canUseWebSearch decides access (ChatComposerNew.tsx:1599; ChatStateManager.ts:2358). Workspace policy can block sites. Tool approval default lets search run unasked (doc: docs/decisions/2026-09-15-founder-decisions.md D-2026-09-15-01). |
 | Subscription | Free: 20 included calls per 30 days; paid: no included calls, charged in credits (doc: docs/decisions/2026-09-15-founder-decisions.md D-2026-09-15-16; search-budget.ts:66-68, :133-142). API, CLI, VS Code, AGI Work, research and scheduled runs are charged to credits even on Free. |
-| Limits and metering | 5 results per call; 3 calls per turn (10 for AGI Work); 400-character query; 15 second timeout; up to 32 domain rules, 20 forwarded to the provider. |
+| Limits and metering | 5 results per call; 3 calls per turn (10 for a multi-step task); 400-character query; 15 second timeout; up to 32 domain rules, 20 forwarded to the provider. |
 | Feature flags | generic_web_search billing flag (ChatComposerNew.tsx:1596); FEATURES.webSearch on Mobile (apps/mobile/lib/v1FeatureFlags.ts:22); kill switch for capabilities. |
 | Model compatibility | Needs a model with native search, or tools plus the generic backend; Auto uses the generic backend flag (ChatComposerNew.tsx:1602-1616). Free plan on its own model is offered search only when required (required-search.ts:236-246). |
 | Provider restrictions | Native search shapes depend on the model's provider route; the platform search needs PERPLEXITY_API_KEY configured (name only). |

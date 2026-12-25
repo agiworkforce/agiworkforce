@@ -14,7 +14,7 @@ impl Desktop {
             })
             && self.history_viewport.following()
     }
-    pub(super) fn new_cloud(&mut self, work: bool, window: &mut Window, cx: &mut Context<Self>) {
+    pub(super) fn new_cloud(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         if self.cloud.has_unconfirmed_turn() {
             self.cloud.error = Some("Check the unconfirmed message status or its saved conversation before leaving it or starting another conversation.".into());
             cx.notify();
@@ -42,7 +42,7 @@ impl Desktop {
         if self.cloud.workspaces.selector().is_none() {
             self.cloud.visible = true;
             self.account.visible = false;
-            self.cloud.workspaces.pending_new = Some(work);
+            self.cloud.workspaces.pending_new = true;
             self.require_cloud_workspace(cx);
             cx.notify();
             return;
@@ -110,7 +110,7 @@ impl Desktop {
                             view.cloud.turn = None;
                             view.cloud.work_visible = false;
                             view.cloud.work_selected = None;
-                            view.cloud.compose_work = work;
+                            view.cloud.compose_work = false;
                             view.cloud.pending_turn = None;
                             view.cloud.draft = Default::default();
                             view.cloud_draft_task = None;
@@ -222,23 +222,7 @@ impl Desktop {
                         .any(|model| &model.id == *id)
                 })
                 .cloned(),
-            work: if self.cloud.compose_work
-                || detail.conversation.work_mode.as_deref()
-                    == Some(self.contracts.work_mode.as_str())
-            {
-                Some(agiworkforce_protocol::account_cloud::CloudWorkRequest {
-                    mode: self.contracts.work_mode.clone(),
-                    goal: agiworkforce_protocol::account_cloud::CloudWorkGoal {
-                        goal: text.trim().to_owned(),
-                        constraints: None,
-                        deliverable: None,
-                        excluded_tools: None,
-                    },
-                    plan: None,
-                })
-            } else {
-                None
-            },
+            work: None,
             scope: detail.scope.clone(),
             conversation_id: detail.conversation.id.clone(),
             request_id: uuid::Uuid::new_v4().to_string(),

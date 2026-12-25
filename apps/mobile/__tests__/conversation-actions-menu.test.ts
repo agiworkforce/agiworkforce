@@ -171,7 +171,7 @@ describe('conversation row actions reach every action on both platforms', () => 
 
     expect(Alert.alert).toHaveBeenCalledWith(
       'Delete chat?',
-      '"Quarterly plan" is removed from every device; restore it from Recently deleted on the web.',
+      '"Quarterly plan" is removed from every device; restore it from Recently deleted on the web. Its share links stop working, and pages published from it are deleted for good.',
       expect.any(Array),
     );
   });

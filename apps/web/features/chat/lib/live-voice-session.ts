@@ -177,7 +177,7 @@ export function checkSpokenSuccessClaim(
 }
 
 const WORK_TASK_NOT_STARTED =
-  'The task did not start because the chat could not send it right now. Tell the user to type the request in the chat with Work mode on.';
+  'The task did not start because the chat could not send it right now. Tell the user to type the request in the chat and ask for it as a task.';
 
 export interface LiveVoiceSessionCallbacks {
   onStarted: () => void;
@@ -190,7 +190,7 @@ export interface LiveVoiceSessionCallbacks {
   onToolApprovals?: (approvals: readonly LiveVoicePendingApproval[]) => void;
   /** A function tool's result, so the surface can show what the voice turn got back. */
   onToolResult?: (outcome: LiveVoiceToolOutcome) => void;
-  /** Sends a spoken goal to the chat as an Work turn; false when it could not start. */
+  /** Sends a spoken goal to the chat as a task; false when it could not start. */
   onStartWorkTask?: (goal: string) => boolean;
   onTranscript: (turn: LiveTranscriptTurn) => void;
   onUsage: (seconds: number) => void;
@@ -867,7 +867,7 @@ export class LiveVoiceSession {
     const goal = liveVoiceWorkTaskGoal(request.arguments);
     if (goal && this.callbacks.onStartWorkTask?.(goal)) {
       this.appendThinking(
-        `An Work task started in the chat for: ${goal}. Its progress and result appear in the chat.`,
+        `A task started in the chat for: ${goal}. Its progress and result appear in the chat.`,
       );
       return parsed;
     }

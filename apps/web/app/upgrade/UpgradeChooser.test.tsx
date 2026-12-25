@@ -90,7 +90,7 @@ describe('UpgradeChooser usage meter', () => {
   });
 
   it('keeps the usage meter for a paid plan', () => {
-    billingState.plan = 'basic';
+    billingState.plan = 'premium';
     render(<UpgradeChooser />);
 
     expect(screen.getByTestId('upgrade-usage-percent').textContent).toBe('12%');
@@ -100,7 +100,7 @@ describe('UpgradeChooser usage meter', () => {
   const DAY_MS = 24 * 60 * 60 * 1000;
 
   it('names the window and says when the billing period resets', () => {
-    billingState.plan = 'basic';
+    billingState.plan = 'premium';
     const resetAt = Math.floor((Date.now() + 5 * DAY_MS) / 1000);
     billingState.usagePeriodEnd = new Date(resetAt * 1000).toISOString();
     render(<UpgradeChooser />);
@@ -111,7 +111,7 @@ describe('UpgradeChooser usage meter', () => {
   });
 
   it('says no reset for a period that has already ended', () => {
-    billingState.plan = 'basic';
+    billingState.plan = 'premium';
     billingState.usagePeriodEnd = new Date(Date.now() - 8 * DAY_MS).toISOString();
     render(<UpgradeChooser />);
 
@@ -120,7 +120,7 @@ describe('UpgradeChooser usage meter', () => {
   });
 
   it('says no reset for a plan that ends with its period', () => {
-    billingState.plan = 'basic';
+    billingState.plan = 'premium';
     const endsAt = Math.floor((Date.now() + 5 * DAY_MS) / 1000);
     billingState.usagePeriodEnd = new Date(endsAt * 1000).toISOString();
     billingState.subscription = {
@@ -144,8 +144,8 @@ describe('UpgradeChooser offer', () => {
     billingState.usage = null;
   });
 
-  // D-2026-12-03-01: a Free or Basic account is offered Premium and Max.
-  it.each(['free', 'basic'])('recommends Premium to %s and offers Max as the jump', (plan) => {
+  // D-2026-12-03-01: a Free account is offered Premium and Max.
+  it.each(['free'])('recommends Premium to %s and offers Max as the jump', (plan) => {
     billingState.plan = plan;
     render(<UpgradeChooser />);
 
@@ -156,24 +156,25 @@ describe('UpgradeChooser offer', () => {
     expect(screen.queryByRole('link', { name: /^Basic/ })).toBeNull();
   });
 
-  it('lists Code, image generation and AGI Work under what changes for a Free account', () => {
+  it('lists Code, image generation and multi-step tasks under what changes for a Free account', () => {
     render(<UpgradeChooser />);
 
     const section = screen.getByTestId('upgrade-recommended-premium');
     expect(within(section).getByText('What changes')).toBeTruthy();
     expect(within(section).getByText(PRODUCT_NAMES.code)).toBeTruthy();
     expect(within(section).getByText('Image generation')).toBeTruthy();
-    expect(within(section).getByText(PRODUCT_NAMES.work)).toBeTruthy();
+    expect(within(section).getByText('Multi-step tasks')).toBeTruthy();
   });
 
-  it('lists only what Premium adds over Basic for a Basic account', () => {
-    billingState.plan = 'basic';
-    render(<UpgradeChooser />);
-
-    const section = screen.getByTestId('upgrade-recommended-premium');
-    expect(within(section).getByText(PRODUCT_NAMES.work)).toBeTruthy();
-    expect(within(section).queryByText(PRODUCT_NAMES.code)).toBeNull();
-    expect(within(section).queryByText('Image generation')).toBeNull();
+  it('lists what Premium adds for a Free account, and for one left on the removed Basic plan', () => {
+    for (const plan of ['free', 'basic']) {
+      billingState.plan = plan;
+      const chooser = render(<UpgradeChooser />);
+      const section = screen.getByTestId('upgrade-recommended-premium');
+      expect(within(section).getByText('Multi-step tasks')).toBeTruthy();
+      expect(within(section).getByText('Image generation')).toBeTruthy();
+      chooser.unmount();
+    }
   });
 });
 

@@ -1,0 +1,179 @@
+.panel,
+.report,
+.providers,
+.terminal,
+.apps {
+  margin: 0;
+  padding: 1.75rem var(--s-box-inset) 0.5rem;
+  color: var(--s-text);
+  font-size: var(--s-t-small);
+  line-height: 1.5;
+  list-style: none;
+}
+
+.title {
+  color: var(--s-ink);
+  font-size: var(--s-t-3);
+  font-weight: 600;
+  letter-spacing: -0.014em;
+}
+
+.panel .title {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-block-end: 0.75rem;
+}
+
+.panel .title span {
+  color: var(--s-soft);
+  font-size: var(--s-t-tiny);
+  font-weight: 460;
+  letter-spacing: 0;
+}
+
+.panel ul,
+.report ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.panel li,
+.providers li {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  min-block-size: 3.25rem;
+  border-block-end: 1px solid var(--s-line);
+}
+
+.panel li b,
+.providers li b {
+  flex: 1;
+  min-inline-size: 0;
+  color: var(--s-ink);
+  font-weight: 540;
+}
+
+.panel li i {
+  display: grid;
+  place-items: center;
+  inline-size: 2rem;
+  block-size: 2rem;
+  border-radius: 50%;
+  background: var(--s-chip);
+  color: var(--s-ink);
+  font-size: var(--s-t-tiny);
+  font-style: normal;
+  font-weight: 600;
+}
+
+.panel > p:last-child {
+  padding-block: 0.875rem;
+  font-size: var(--s-t-tiny);
+}
+
+.report .title {
+  margin-block-end: 0.375rem;
+}
+
+.report li {
+  padding-block: 0.75rem;
+  border-block-start: 1px solid var(--s-line);
+}
+
+.report p + ul {
+  margin-block-start: 0.875rem;
+}
+
+.report li span {
+  color: var(--s-link);
+}
+
+.providers {
+  padding-block-start: 1rem;
+}
+
+.providers li > span + span {
+  margin-inline-start: -0.375rem;
+}
+
+.providers svg {
+  flex: none;
+  color: var(--s-ink);
+}
+
+.apps {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  align-content: center;
+  block-size: 100%;
+}
+
+.terminal {
+  display: grid;
+  gap: 0.75rem;
+  color: var(--s-ink);
+  font: 460 var(--s-t-tiny) / 1.6 var(--s-code);
+  font-variant-ligatures: none;
+}
+
+.terminal b {
+  color: var(--s-tone);
+  font-weight: 460;
+}
+
+.quiet {
+  color: var(--s-soft);
+}
+
+@media (min-width: 48rem) {
+  .project,
+  .research {
+    min-block-size: 25rem;
+  }
+
+  .project {
+    grid-column: span 7;
+  }
+
+  .research {
+    grid-column: span 5;
+  }
+
+  .policy {
+    grid-column: span 5;
+    min-block-size: 22rem;
+  }
+
+  .connectors {
+    grid-column: span 7;
+  }
+
+  .keys {
+    grid-column: 1 / -1;
+  }
+}
+
+@media (min-width: 64rem) {
+  [data-site] .keys:global(.s-box) {
+    flex-direction: row;
+    align-items: stretch;
+  }
+
+  .keys > :first-child {
+    flex: 7;
+    mask-image: none;
+  }
+
+  .keys > :last-child {
+    flex: 5;
+  }
+
+  .terminal {
+    padding-block: 1.75rem;
+  }
+}

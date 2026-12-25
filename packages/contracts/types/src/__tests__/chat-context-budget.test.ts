@@ -66,11 +66,10 @@ describe('plan chat context', () => {
   });
 
   it('grows the cap with each self-serve plan', () => {
-    const caps = (['free', 'basic', 'premium'] as const).map(
+    const caps = (['free', 'premium'] as const).map(
       (plan) => getPlanChatContext(plan).maxInputTokens as number,
     );
     expect(caps[0]).toBeLessThan(caps[1]!);
-    expect(caps[1]).toBeLessThan(caps[2]!);
     expect(getPlanChatContext('max').maxInputTokens).toBe('model-window');
   });
 });
@@ -161,7 +160,7 @@ describe('resolveChatContextBudget', () => {
     expect(steps.some((step) => step > ceiling)).toBe(true);
   });
 
-  it('never gives Free a longer chat than Basic on the same model', () => {
+  it('never gives Free a longer chat than Premium on the same model', () => {
     for (const modelId of reachable('free')) {
       const sized = (planTier: string) =>
         resolveChatContextBudget({
@@ -170,7 +169,7 @@ describe('resolveChatContextBudget', () => {
           maxOutputTokens: MAX_OUTPUT,
           toolSchemaTokens: TOOL_SCHEMA_TOKENS,
         })!.budgetTokens;
-      expect(sized('free'), modelId).toBeLessThanOrEqual(sized('basic'));
+      expect(sized('free'), modelId).toBeLessThanOrEqual(sized('premium'));
     }
   });
 
@@ -226,7 +225,7 @@ describe('resolveChatContextBudget', () => {
   });
 
   it('stays under the lowest price threshold on a stay-below plan and crosses it on a metered one', () => {
-    const plan = (['premium', 'basic', 'free'] as const).find((candidate) =>
+    const plan = (['premium', 'free'] as const).find((candidate) =>
       reachable(candidate).some((id) => {
         const metadata = getModelMetadataById(id);
         const threshold = metadata ? lowestLongContextPriceThreshold(metadata) : null;
@@ -234,7 +233,7 @@ describe('resolveChatContextBudget', () => {
         return threshold !== null && threshold * LONG_CONTEXT_THRESHOLD_HEADROOM < cap;
       }),
     );
-    // The catalog check behind E38 found such a model on Basic and Premium.
+    // The catalog check behind E38 found such a model on Premium.
     expect(plan).toBeDefined();
     const modelId = reachable(plan!).find((id) => {
       const metadata = getModelMetadataById(id);
@@ -261,7 +260,7 @@ describe('resolveChatContextBudget', () => {
     // times the estimate (113.1K counted against a 90K budget); the headroom
     // must cover that and a margin.
     let checked = 0;
-    for (const plan of ['basic', 'premium'] as const) {
+    for (const plan of ['premium'] as const) {
       for (const modelId of reachable(plan)) {
         const metadata = getModelMetadataById(modelId);
         const threshold = metadata ? lowestLongContextPriceThreshold(metadata) : null;
@@ -319,12 +318,11 @@ describe('context_window_full', () => {
 
 describe('getPlanContextWindowTokens', () => {
   it('states no more than the plan cap', () => {
-    // Free's largest chat is on a model with a price step, held to Basic's cap.
+    // Free's largest chat is on a model with a price step, held to its own cap.
     expect(getPlanContextWindowTokens('free')).toBe(128_000);
     expect(getPlanContextWindowTokens('free')).toBeLessThanOrEqual(
-      getPlanContextWindowTokens('basic')!,
+      getPlanContextWindowTokens('premium')!,
     );
-    expect(getPlanContextWindowTokens('basic')).toBeLessThanOrEqual(128_000);
     expect(getPlanContextWindowTokens('premium')).toBeLessThanOrEqual(256_000);
   });
 

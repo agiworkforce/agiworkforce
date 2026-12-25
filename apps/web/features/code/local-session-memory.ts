@@ -1,4 +1,5 @@
 import { createMessageQueue, type MessageQueue } from '@agiworkforce/client-runtime/queue';
+import type { LocalFinishedTurn } from './local-code';
 
 /**
  * What a local session's panel holds that the CLI does not: follow-ups waiting
@@ -13,7 +14,11 @@ export interface LocalSessionMemory {
   paused: boolean;
   draft: string;
   contextFiles: string[];
+  /** What the turns that ended here did, oldest first. */
+  finishedTurns: readonly LocalFinishedTurn[];
 }
+
+const FINISHED_TURNS_KEPT = 40;
 
 const memories = new Map<string, LocalSessionMemory>();
 
@@ -22,7 +27,13 @@ function memoryKey(rootId: string, threadId: string): string {
 }
 
 export function newLocalSessionMemory(): LocalSessionMemory {
-  return { queue: createMessageQueue(), paused: false, draft: '', contextFiles: [] };
+  return {
+    queue: createMessageQueue(),
+    paused: false,
+    draft: '',
+    contextFiles: [],
+    finishedTurns: [],
+  };
 }
 
 export function localSessionMemory(rootId: string, threadId: string): LocalSessionMemory {
@@ -32,6 +43,16 @@ export function localSessionMemory(rootId: string, threadId: string): LocalSessi
   const created = newLocalSessionMemory();
   memories.set(key, created);
   return created;
+}
+
+export function rememberFinishedTurn(
+  memory: LocalSessionMemory,
+  { turnId, reply, tools, diff, startedAt, endedAt }: LocalFinishedTurn,
+): void {
+  memory.finishedTurns = [
+    ...memory.finishedTurns.filter((known) => known.turnId !== turnId),
+    { turnId, reply, tools, diff, startedAt, endedAt },
+  ].slice(-FINISHED_TURNS_KEPT);
 }
 
 /** The thread is gone, so nothing typed for it can ever be sent. */

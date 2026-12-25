@@ -111,7 +111,7 @@ export default function PrivacyRequestsPanel() {
       return;
     }
     confirmDestructive({
-      title: 'Erase every record held against this address?',
+      title: `Erase every record held against ${contactEmail}?`,
       description:
         `Rows the waitlist, the consent ledger and the data rights log hold against this address are deleted outright, ` +
         `so any consent history and request trail for it is gone and cannot be restored from this console. ` +

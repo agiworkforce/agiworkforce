@@ -5,7 +5,7 @@ export const SUBSCRIPTION_GUIDE = {
   path: '/blog/multi-model-ai-vs-separate-subscriptions',
   title: 'One AI subscription or separate apps?',
   description:
-    'Compare multi-model workspaces, BYOK and separate AI subscriptions. Check model access, usage limits, native features and total cost before switching.',
+    'Compare multi-model workspaces, your own API key and separate AI subscriptions. Check model access, usage limits, native features and total cost before switching.',
   summary:
     'A multi-model AI workspace can replace some separate subscriptions if it supports the models, tasks and usage you need. It does not automatically include subscriptions to the providers’ own apps.',
   updated: '2026-11-07',

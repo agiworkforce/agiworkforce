@@ -156,7 +156,7 @@ From reading the code. Not a test result.
 
 | Kind | Name | Path | Role |
 |---|---|---|---|
-| screen | ChangelogPage | `apps/web/app/changelog/page.tsx` | Renders ReleaseNotesPage. |
+| screen | ChangelogPage | apps/web/app/changelog/page.tsx (not found) (not found) | Renders ReleaseNotesPage. |
 | screen | ReleaseNotesPage | `apps/web/app/release-notes/ReleaseNotesPage.tsx` | Releases, forthcoming, policy changes ledgers. |
 | screen | ReleaseAnnouncementPage | `apps/web/app/release-notes/[slug]/page.tsx` | One announcement per release. |
 | config | RELEASES | `apps/web/lib/changelog-entries.ts` | Hand-written release list, slug and path helpers. |

@@ -52,7 +52,7 @@ type OpenAiCompatibleModel = {
    * the models a free account may run, so a caller on the free plan is never
    * told that a model it can run right now requires an upgrade.
    */
-  tier: 'free' | 'basic' | 'premium' | 'max';
+  tier: NonNullable<ReturnType<typeof getMinimumRequiredTier>>;
   context_window: number;
   max_output: number;
   capabilities: Record<string, boolean | null>;

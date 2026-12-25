@@ -64,6 +64,9 @@ pub enum DeviceCodePoll {
     AccountUnavailable(crate::account_refusal::AccountRefusal),
     Denied,
     Expired,
+    /// The service answered with a failure of its own. The grant is still
+    /// live, so the caller keeps polling as [`FailingService`] says.
+    ServiceFailed(String),
 }
 
 /// Request a device code. The caller decides how to present the user code and
@@ -88,7 +91,7 @@ pub async fn start_device_code_login(api_base: &str, surface: &str) -> Result<De
     if !resp.status().is_success() {
         let status = resp.status();
         let body = resp.text().await.unwrap_or_default();
-        anyhow::bail!("{}", device_code_failure(status, &body));
+        return Err(device_code_failure(status, &body));
     }
 
     let device: DeviceCodeResponse = resp
@@ -124,9 +127,9 @@ fn verification_url(device: &DeviceCodeResponse) -> Result<String> {
 
 /// Poll the device-token endpoint once.
 ///
-/// A transport failure and any status the endpoint does not define are both
-/// reported as `Pending`: the grant is still live, and the caller's own
-/// deadline is what ends the wait.
+/// A transport failure and any status the endpoint does not define, but for a
+/// failure of the service itself, are reported as `Pending`: the grant is
+/// still live, and the caller's own deadline is what ends the wait.
 pub async fn poll_device_code(api_base: &str, device_code: &str) -> Result<DeviceCodePoll> {
     let Ok(client) = device_client(DEVICE_REQUEST_TIMEOUT) else {
         return Ok(DeviceCodePoll::Pending);
@@ -148,7 +151,7 @@ pub async fn poll_device_code(api_base: &str, device_code: &str) -> Result<Devic
 
     let status = response.status();
     if !status.is_success() {
-        let body: serde_json::Value = response.json().await.unwrap_or_default();
+        let body = response.text().await.unwrap_or_default();
         return Ok(refused_poll(status, &body));
     }
 
@@ -171,8 +174,87 @@ pub async fn poll_device_code(api_base: &str, device_code: &str) -> Result<Devic
     )))
 }
 
-fn device_code_failure(status: reqwest::StatusCode, body: &str) -> String {
-    format!(
+/// What a person reads when the account service itself fails, on every path
+/// that signs in or renews a session: nothing they did is wrong, a model on
+/// their own computer still works, and support can find the failure. `None`
+/// for any answer that is not a server failure.
+fn sign_in_unavailable(status: reqwest::StatusCode, body: &str) -> Option<String> {
+    if !status.is_server_error() {
+        return None;
+    }
+    let request_id = serde_json::from_str::<serde_json::Value>(body)
+        .ok()
+        .and_then(|body| server_sentence(&body, "requestId"))
+        .map(|id| id.split_whitespace().collect::<Vec<_>>().join(" "))
+        .filter(|id| !id.is_empty() && id.chars().count() <= MAX_REQUEST_ID_CHARS);
+    let mut sentence = String::from(
+        "Sign-in is not available right now. Try again later, or use a model on this computer with Ollama or LM Studio.",
+    );
+    if let Some(id) = request_id {
+        sentence.push_str(&format!(" For support: {}, {id}", status.as_u16()));
+    }
+    Some(sentence)
+}
+
+const MAX_REQUEST_ID_CHARS: usize = 128;
+
+/// How long a sign-in waits on a service that only fails before it says so.
+/// A short outage passes unseen; a long one is not waited out.
+const SERVICE_FAILURE_GRACE: std::time::Duration = std::time::Duration::from_secs(60);
+
+/// The account service failing while a person waits for their approval to
+/// arrive. One answer that is not a failure starts the count again.
+#[derive(Default)]
+pub struct FailingService(Option<(std::time::Instant, String)>);
+
+impl FailingService {
+    /// Take one poll into account, and say what to stop with once the service
+    /// has failed for too long.
+    pub fn after(&mut self, poll: &DeviceCodePoll) -> Option<String> {
+        self.after_within(poll, SERVICE_FAILURE_GRACE)
+    }
+
+    fn after_within(
+        &mut self,
+        poll: &DeviceCodePoll,
+        grace: std::time::Duration,
+    ) -> Option<String> {
+        let DeviceCodePoll::ServiceFailed(message) = poll else {
+            self.0 = None;
+            return None;
+        };
+        let since = self
+            .0
+            .as_ref()
+            .map_or_else(std::time::Instant::now, |(since, _)| *since);
+        self.0 = Some((since, message.clone()));
+        (since.elapsed() >= grace).then(|| message.clone())
+    }
+
+    /// Why the wait ran out, when the last answer was a failure rather than
+    /// an approval that never came.
+    pub fn last_failure(self) -> Option<String> {
+        self.0.map(|(_, message)| message)
+    }
+}
+
+/// The account service could not start a sign-in because it failed itself.
+#[derive(Debug)]
+pub struct SignInUnavailable(String);
+
+impl std::fmt::Display for SignInUnavailable {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str(&self.0)
+    }
+}
+
+impl std::error::Error for SignInUnavailable {}
+
+fn device_code_failure(status: reqwest::StatusCode, body: &str) -> anyhow::Error {
+    if let Some(sentence) = sign_in_unavailable(status, body) {
+        return SignInUnavailable(sentence).into();
+    }
+    anyhow::anyhow!(
         "Device code request failed ({}): {}",
         status,
         crate::terminal_text::sanitize_terminal_text(body)
@@ -185,7 +267,8 @@ fn server_sentence(body: &serde_json::Value, key: &str) -> Option<String> {
         .map(|text| crate::terminal_text::sanitize_terminal_text(text).into_owned())
 }
 
-fn refused_poll(status: reqwest::StatusCode, body: &serde_json::Value) -> DeviceCodePoll {
+fn refused_poll(status: reqwest::StatusCode, text: &str) -> DeviceCodePoll {
+    let body: &serde_json::Value = &serde_json::from_str(text).unwrap_or_default();
     let error = body
         .get("error")
         .and_then(|value| value.as_str())
@@ -201,7 +284,8 @@ fn refused_poll(status: reqwest::StatusCode, body: &serde_json::Value) -> Device
         }
         (_, "access_denied") => DeviceCodePoll::Denied,
         (_, "expired_token") | (_, "invalid_grant") => DeviceCodePoll::Expired,
-        _ => DeviceCodePoll::Pending,
+        _ => sign_in_unavailable(status, text)
+            .map_or(DeviceCodePoll::Pending, DeviceCodePoll::ServiceFailed),
     }
 }
 
@@ -215,6 +299,8 @@ pub enum DeviceSessionRenewal {
     /// web, replaced, or ended by a security change. Kept, it would fail every
     /// call while the account still looked signed in.
     Revoked,
+    /// The service answered with a failure of its own.
+    ServiceFailed(String),
     Unavailable,
 }
 
@@ -258,10 +344,14 @@ async fn renew_device_session_within(
             issuer: None,
         });
     }
-    if status.is_server_error() || status == reqwest::StatusCode::TOO_MANY_REQUESTS {
+    if status == reqwest::StatusCode::TOO_MANY_REQUESTS {
         return DeviceSessionRenewal::Unavailable;
     }
-    let body: serde_json::Value = response.json().await.unwrap_or_default();
+    let text = response.text().await.unwrap_or_default();
+    if let Some(sentence) = sign_in_unavailable(status, &text) {
+        return DeviceSessionRenewal::ServiceFailed(sentence);
+    }
+    let body: serde_json::Value = serde_json::from_str(&text).unwrap_or_default();
     renewal_refusal(status, &body)
 }
 
@@ -411,7 +501,8 @@ mod renewal_refusal_tests {
                 "error": "account_unavailable",
                 "error_description": "Your account has been suspended.",
                 "recovery_url": "https://agiworkforce.com/appeal",
-            }),
+            })
+            .to_string(),
         ) {
             super::DeviceCodePoll::AccountUnavailable(refusal) => {
                 assert!(refusal.render().contains("https://agiworkforce.com/appeal"));
@@ -424,14 +515,16 @@ mod renewal_refusal_tests {
     fn a_device_poll_refusal_carries_no_terminal_escape() {
         match super::refused_poll(
             StatusCode::FORBIDDEN,
-            &serde_json::json!({ "error": "account_unavailable", "error_description": HOSTILE }),
+            &serde_json::json!({ "error": "account_unavailable", "error_description": HOSTILE })
+                .to_string(),
         ) {
             super::DeviceCodePoll::AccountUnavailable(refusal) => assert_clean(refusal.sentence()),
             _ => panic!("expected the account refusal"),
         }
         match super::refused_poll(
             StatusCode::FORBIDDEN,
-            &serde_json::json!({ "error": "terms_acceptance_required", "acceptance_url": HOSTILE }),
+            &serde_json::json!({ "error": "terms_acceptance_required", "acceptance_url": HOSTILE })
+                .to_string(),
         ) {
             super::DeviceCodePoll::TermsRequired(url) => assert_clean(&url),
             _ => panic!("expected the terms refusal"),
@@ -440,16 +533,94 @@ mod renewal_refusal_tests {
 
     #[test]
     fn a_failed_device_code_request_carries_no_terminal_escape() {
-        assert_clean(&super::device_code_failure(
-            StatusCode::BAD_GATEWAY,
-            HOSTILE,
-        ));
+        let named = serde_json::json!({ "requestId": HOSTILE }).to_string();
+        for (status, body) in [
+            (StatusCode::BAD_REQUEST, HOSTILE),
+            (StatusCode::BAD_GATEWAY, named.as_str()),
+        ] {
+            assert_clean(&super::device_code_failure(status, body).to_string());
+        }
     }
 }
 
 #[cfg(test)]
 mod bounded_request_tests {
     use super::*;
+
+    const DOWN: &str = "Sign-in is not available right now. Try again later, or use a model on this computer with Ollama or LM Studio.";
+
+    /// An account service on this machine that answers everything with
+    /// `status` and `body`.
+    async fn failing(status: u16, body: &'static str) -> String {
+        let answer = move || async move {
+            (
+                axum::http::StatusCode::from_u16(status).unwrap(),
+                body.to_string(),
+            )
+        };
+        let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let base = format!("http://{}", listener.local_addr().unwrap());
+        let router = axum::Router::new().fallback(answer);
+        tokio::spawn(async move { axum::serve(listener, router).await.unwrap() });
+        base
+    }
+
+    #[tokio::test]
+    async fn a_failing_service_reads_the_same_wherever_a_sign_in_meets_it() {
+        let named = format!("{DOWN} For support: 500, req-7");
+        for (status, body, shown) in [
+            (
+                500,
+                r#"{"error":{"code":"internal_error"},"requestId":"req-7\u001b[31m"}"#,
+                named.as_str(),
+            ),
+            (503, "<html>down</html>", DOWN),
+            (502, r#"{"requestId":""}"#, DOWN),
+        ] {
+            let base = failing(status, body).await;
+            let started = start_device_code_login(&base, "cli").await.unwrap_err();
+            assert_eq!(started.to_string(), shown);
+            let DeviceCodePoll::ServiceFailed(polled) =
+                poll_device_code(&base, "code").await.unwrap()
+            else {
+                panic!("a failure of the service");
+            };
+            assert_eq!(polled, shown);
+            let DeviceSessionRenewal::ServiceFailed(renewed) =
+                renew_device_session(&base, "refresh").await
+            else {
+                panic!("a failure of the service");
+            };
+            assert_eq!(renewed, shown);
+        }
+        let base = failing(404, "no such page").await;
+        let other = start_device_code_login(&base, "cli").await.unwrap_err();
+        assert_eq!(
+            other.to_string(),
+            "Device code request failed (404 Not Found): no such page"
+        );
+        assert!(matches!(
+            poll_device_code(&base, "code").await.unwrap(),
+            DeviceCodePoll::Pending
+        ));
+    }
+
+    #[test]
+    fn a_wait_ends_on_a_long_failure_and_not_on_a_short_one() {
+        let failed = || DeviceCodePoll::ServiceFailed("down".to_string());
+        let long = std::time::Duration::from_secs(3_600);
+        let mut service = FailingService::default();
+        assert_eq!(service.after_within(&failed(), long), None);
+        assert_eq!(
+            service.after_within(&failed(), std::time::Duration::ZERO),
+            Some("down".to_string())
+        );
+        assert_eq!(service.after_within(&DeviceCodePoll::Pending, long), None);
+        assert_eq!(service.last_failure(), None);
+        let mut service = FailingService::default();
+        service.after_within(&failed(), long);
+        assert_eq!(service.last_failure(), Some("down".to_string()));
+    }
 
     #[tokio::test]
     async fn renewal_and_sign_out_give_up_on_a_server_that_never_answers() {
@@ -557,11 +728,16 @@ pub async fn device_code_login(api_base: &str) -> Result<crate::auth::AuthEntry>
     let max_attempts = (device.expires_in_secs / device.interval_secs).max(1);
     let mut interval = std::time::Duration::from_secs(device.interval_secs);
     let mut terms_shown = false;
+    let mut service = FailingService::default();
 
     for attempt in 1..=max_attempts {
         tokio::time::sleep(interval).await;
 
-        match poll_device_code(api_base, &device.device_code).await? {
+        let poll = poll_device_code(api_base, &device.device_code).await?;
+        if let Some(message) = service.after(&poll) {
+            anyhow::bail!(message);
+        }
+        match poll {
             DeviceCodePoll::SlowDown => {
                 interval += std::time::Duration::from_secs(5);
             }
@@ -590,7 +766,7 @@ pub async fn device_code_login(api_base: &str) -> Result<crate::auth::AuthEntry>
             DeviceCodePoll::Expired => {
                 anyhow::bail!(sign_in_retry("The sign-in code expired."))
             }
-            DeviceCodePoll::Pending => {
+            DeviceCodePoll::Pending | DeviceCodePoll::ServiceFailed(_) => {
                 if attempt % 6 == 0 {
                     eprintln!(
                         "  {} Still waiting... ({}s elapsed)",
@@ -602,6 +778,9 @@ pub async fn device_code_login(api_base: &str) -> Result<crate::auth::AuthEntry>
         }
     }
 
+    if let Some(message) = service.last_failure() {
+        anyhow::bail!(message);
+    }
     anyhow::bail!(sign_in_retry(&format!(
         "Authorization timed out after {}s.",
         device.expires_in_secs

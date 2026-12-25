@@ -39,10 +39,26 @@ export const RefundRequestBodySchema = z
   .strict();
 export type RefundRequestBody = z.infer<typeof RefundRequestBodySchema>;
 
+/** What holds bought credits: a warned or disputed charge, or a purchase past the first limit. */
+const CreditHoldReferenceSchema = z
+  .string()
+  .trim()
+  .regex(/^((ch|py)_[A-Za-z0-9]{8,}|limit:(cs|pi)_[A-Za-z0-9_]{4,})$/, 'not a credit hold');
+
 const OperatorNoteSchema = z.string().trim().min(1).max(1_000);
 const StatutoryOverrideSchema = OperatorNoteSchema.nullable().default(null);
 
 export const OperatorRefundActionSchema = z.discriminatedUnion('action', [
+  // Clears the fraud warning on one credit purchase after a person checked it.
+  // No money moves.
+  z
+    .object({
+      action: z.literal('release_credit_hold'),
+      userId: z.string().trim().min(1).max(200),
+      chargeId: CreditHoldReferenceSchema,
+      note: OperatorNoteSchema,
+    })
+    .strict(),
   z
     .object({
       action: z.literal('refund'),

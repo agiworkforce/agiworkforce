@@ -1,7 +1,12 @@
 import 'server-only';
 
 import type { MeBillingOwner, MeSubscriptionSource } from '@agiworkforce/cloud-contracts';
-import { isEnterprisePlanTier, isTeamPlanTier, requireBillingPlanTier } from '@agiworkforce/types';
+import {
+  isFreeBillingPlanTier,
+  isEnterprisePlanTier,
+  isTeamPlanTier,
+  requireBillingPlanTier,
+} from '@agiworkforce/types';
 import { isStripeCustomerId, isStripeSubscriptionId } from '@/lib/server/stripe-resource-ids';
 
 export type SubscriptionBillingSource = MeSubscriptionSource | 'unverified';
@@ -55,7 +60,7 @@ export function resolveSubscriptionBillingSource(
   if (hasStripeId) return 'stripe';
   if (hasAppleId) return 'apple';
   if (hasGoogleId) return 'google';
-  if ((subscription.plan_tier || '').trim().toLowerCase() === 'free') return 'none';
+  if (isFreeBillingPlanTier((subscription.plan_tier || '').trim().toLowerCase())) return 'none';
 
   if (isStripeCustomerId(subscription.stripe_customer_id)) return 'stripe';
 

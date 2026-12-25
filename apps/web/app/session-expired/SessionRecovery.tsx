@@ -2,6 +2,9 @@
 
 import { useEffect, useState } from 'react';
 import { Spinner } from '@agiworkforce/ui';
+import { clerkSessionEnded } from '@/lib/clerk-session';
+import { keptUnsentWorkSentence } from '@shared/lib/kept-unsent-work-sentence';
+import { keepUnsentWork, recordedAccountId } from '@shared/stores/kept-unsent-work';
 
 import { SessionExpiredActions } from './SessionExpiredActions';
 
@@ -111,10 +114,22 @@ async function readSessionStatus(isCancelled: () => boolean): Promise<SessionSta
   }
 }
 
+// This page has no account store, so it is the one to notice that the session is over.
+function keepUnsentWorkOfEndedSession(): void {
+  const accountId = clerkSessionEnded() ? recordedAccountId() : null;
+  if (accountId !== null) keepUnsentWork(accountId, 'gone');
+}
+
 function SessionExpiredMessage({ returnPath }: { returnPath: string | null }) {
+  const [kept, setKept] = useState<string | null>(null);
+  useEffect(() => {
+    keepUnsentWorkOfEndedSession();
+    setKept(keptUnsentWorkSentence());
+  }, []);
   return (
     <>
-      <h1 className="agi-ds-h1">Your session expired.</h1>
+      <h1 className="s-h2">Your session expired.</h1>
+      {kept ? <p>{kept}</p> : null}
       <SessionExpiredActions returnPath={returnPath} />
     </>
   );

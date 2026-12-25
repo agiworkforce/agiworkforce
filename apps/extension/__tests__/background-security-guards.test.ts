@@ -1825,6 +1825,21 @@ describe('background service worker security guards', () => {
       expect(harness.debuggerMock.sendCommand).not.toHaveBeenCalled();
     });
 
+    it('says the person blocked the site, not that it was never approved', async () => {
+      putStorage(USER_SITE_BLOCKLIST_STORAGE_KEY, [new URL(harness.tab.url).origin]);
+      const response = await dispatch({
+        type: 'AGI_START_COMPUTER_USE',
+        goal: 'read the current page',
+        tabId: RUN_TAB_ID,
+        runId: 'cu_run_blocked_site',
+      });
+
+      expect(response['success']).toBe(false);
+      expect(response['error']).toBe('spSiteBlockedByYou');
+      expect(harness.runAgentLoop).not.toHaveBeenCalled();
+      putStorage(USER_SITE_BLOCKLIST_STORAGE_KEY, []);
+    });
+
     it('refuses an unknown explicit model instead of running the tier default', async () => {
       const response = await dispatch({
         type: 'AGI_START_COMPUTER_USE',

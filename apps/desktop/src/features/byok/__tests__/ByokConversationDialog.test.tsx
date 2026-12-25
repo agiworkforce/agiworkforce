@@ -68,10 +68,10 @@ describe('ByokConversationDialog', () => {
   it('starts an empty BYOK chat only after the user chooses it', () => {
     const localId = useChatStore.getState().createConversation('Empty local chat');
     render(<ByokConversationDialog />);
-    expect(screen.queryByText('Start a BYOK chat?')).toBeNull();
+    expect(screen.queryByText('Start a chat on your key?')).toBeNull();
 
     act(() => useByokRequestStore.getState().request(localId));
-    fireEvent.click(screen.getByRole('button', { name: 'Start BYOK chat' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Start chat on your key' }));
 
     const state = useChatStore.getState();
     const active = state.conversations.find((c) => c.id === state.activeConversationId);
@@ -89,7 +89,7 @@ describe('ByokConversationDialog', () => {
     render(<ByokConversationDialog />);
 
     act(() => useByokRequestStore.getState().request(localId));
-    const confirm = await screen.findByRole('button', { name: 'Create BYOK chat' });
+    const confirm = await screen.findByRole('button', { name: 'Create chat on your key' });
     await waitFor(() => expect(confirm).toBeEnabled());
     fireEvent.click(confirm);
 

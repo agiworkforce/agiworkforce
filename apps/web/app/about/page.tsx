@@ -1,20 +1,17 @@
+import type { CSSProperties } from 'react';
+import { COMPANY_SITE_NAME, PRODUCT_NAMES } from '@agiworkforce/types';
 import Link from 'next/link';
+import { Code, Globe, Puzzle, SquareTerminal } from 'lucide-react';
 import { PRIVACY_MODE_DISPLAY } from '@agiworkforce/types';
-import { RELEASES } from '@/lib/changelog-entries';
+import { RELEASES, releasePath } from '@/lib/changelog-entries';
 import { buildMetadata } from '@/lib/seo/metadata';
-import { Header } from '@shared/components/layout/Header';
-import { MarketingFooter } from '@/features/marketing/components/MarketingFooter';
-import {
-  Button,
-  ButtonRow,
-  Ledger,
-  Prose,
-  Section,
-  Stack,
-  WEB_ENTRY_HREF,
-} from '@/features/marketing/components/system';
-import { PageHero } from '@/features/marketing/components/pages/surfaces/Shared';
-import { FounderBlock, NoteList } from '@/features/marketing/components/pages/company/Shared';
+import { WEB_ENTRY_HREF } from '@/features/marketing/components/system/nav';
+import { Action, Arrow } from '@/features/site/components/Action';
+import { Reveal } from '@/features/site/components/Reveal';
+import { SitePage } from '@/features/site/components/SitePage';
+import { MakerBoard } from '@/features/site/company/MakerBoard';
+import { Rules } from '@/features/site/company/Rules';
+import styles from '@/features/site/company/about.module.css';
 import {
   BYOK_SURFACES,
   CATALOG_AS_OF,
@@ -34,15 +31,12 @@ import {
   LEGAL_ENTITY_DESCRIPTOR,
   REGISTERED_AGENT_ADDRESS,
 } from '../../lib/legal-constants';
-import '@/features/marketing/components/pages/company/company.css';
 import { RelativeDate } from '@shared/components/RelativeDate';
 
 const CLI_CTA = surfaceCta('cli');
 
 const PROGRESS_COUNT = 5;
-const PROGRESS = RELEASES.slice(0, PROGRESS_COUNT)
-  .map((release) => ({ date: release.date, headline: release.headline }))
-  .reverse();
+const PROGRESS = RELEASES.slice(0, PROGRESS_COUNT).toReversed();
 
 const SURFACE_COUNT = SURFACE_IDS.length;
 const ALL_SURFACE_NAMES = joinSurfaceNames(SURFACE_IDS.map((surface) => SURFACE_NAMES[surface]));
@@ -55,15 +49,24 @@ const CERTIFICATION_STATUS =
   'No certifications held. No SOC 2 report exists, no auditor is engaged, and no audit is in progress.';
 
 export const metadata = buildMetadata({
-  title: 'About: multi-provider by design',
-  description: `AGI is built by ${LEGAL_ENTITY}, an independent US company. ${SURFACE_COUNT} surfaces over one contract layer, built so that you choose where inference runs: your hardware, your key, or our cloud. ${surfaceAvailabilitySummary()}`,
+  title: `About ${COMPANY_SITE_NAME}`,
+  description: `${COMPANY_SITE_NAME} is an AI workspace made by ${LEGAL_ENTITY}, an independent US company. What it is, who makes it, how it differs and what the name means.`,
   path: '/about',
 });
+
+const STANDING = ['Founder-led', 'Independent', 'Privately held'] as const;
+
+const APPS = [
+  { name: PRODUCT_NAMES.chat, where: 'On the web', href: '/web', icon: Globe },
+  { name: PRODUCT_NAMES.cli, where: 'In the terminal', href: '/cli', icon: SquareTerminal },
+  { name: PRODUCT_NAMES.code, where: 'For VS Code', href: '/vscode-extension', icon: Code },
+  { name: PRODUCT_NAMES.extension, where: 'For Chrome', href: '/chrome-extension', icon: Puzzle },
+] as const;
 
 const PRINCIPLES = [
   {
     title: 'The route is always visible.',
-    body: 'Local, BYOK, and cloud are separate trust boundaries. A Local thread stays Local. Moving work anywhere else takes a label and your consent, never a silent hand-off.',
+    body: 'Local, Your key and Cloud are separate trust boundaries. A Local thread stays Local. Moving work anywhere else takes a label and your consent, never a silent hand-off.',
   },
   {
     title: 'You bring the keys and pay the provider, with no markup.',
@@ -75,149 +78,215 @@ const PRINCIPLES = [
   },
 ];
 
+const FACTS = [
+  { label: 'Company', value: `${LEGAL_ENTITY}, ${LEGAL_ENTITY_DESCRIPTOR}` },
+  { label: 'Registered agent', value: REGISTERED_AGENT_ADDRESS },
+  { label: 'Ownership', value: 'Independent and privately held. No outside funding announced.' },
+  { label: 'License', value: 'Proprietary' },
+  {
+    label: 'Built with',
+    value: 'Rust for the CLI, TypeScript and React across the app surfaces',
+  },
+  { label: 'Surfaces', value: SURFACE_STATES },
+  {
+    label: 'Model catalog',
+    value: (
+      <>
+        {CATALOG_SCOPES.catalogueEntries.text} · {CATALOG_SCOPES.providerRecords.text}, updated{' '}
+        <RelativeDate date={CATALOG_AS_OF} inline />
+      </>
+    ),
+  },
+  {
+    label: 'Trust modes',
+    value: `${PRIVACY_MODE_DISPLAY.local.label} · ${PRIVACY_MODE_DISPLAY.byok.label} · ${PRIVACY_MODE_DISPLAY.managed.label}`,
+  },
+  { label: 'Data policy', value: POSITIONING.routeBoundary },
+  { label: 'Set in', value: 'Mona Sans, with dates in Mona Sans Mono' },
+  {
+    label: 'Compliance',
+    value: (
+      <>
+        {CERTIFICATION_STATUS}{' '}
+        <Link href="/trust" className="s-link">
+          See the full trust posture
+        </Link>
+        .
+      </>
+    ),
+  },
+];
+
 export default function AboutPage() {
   return (
-    <div data-design="agi" className="agi-ds-page agi-co">
-      <Header />
-      <main id="main-content">
-        <PageHero
-          id="agi-about-title"
-          eyebrow="About AGI"
-          title="Multi-provider, by design."
-          lede={`AGI is built by ${LEGAL_ENTITY}, ${LEGAL_ENTITY_DESCRIPTOR}. It is founder-led, independent, and privately held. It exists because being locked to one model lab is a bad position to be in. The bet is that you, not the vendor, own the keys, the data, and the choice of model.`}
-          ctas={[]}
-        />
+    <SitePage>
+      <section className={`s-wrap ${styles['hero']}`} aria-labelledby="agi-about-title">
+        <h1 className="s-hero s-arrive" id="agi-about-title">
+          {`About ${COMPANY_SITE_NAME}`}
+        </h1>
+        <p
+          className={`s-lead s-arrive ${styles['opening']}`}
+          style={{ '--s-i': 1 } as CSSProperties}
+        >
+          {`${COMPANY_SITE_NAME} is an AI workspace made by ${LEGAL_ENTITY}.`} You choose which
+          company’s model does your work, so you are never tied to one of them.
+        </p>
+        <ul
+          className={`s-chips s-arrive ${styles['standing']}`}
+          style={{ '--s-i': 2 } as CSSProperties}
+        >
+          {STANDING.map((fact) => (
+            <li key={fact} className="s-chip" data-raised>
+              {fact}
+            </li>
+          ))}
+        </ul>
+        <MakerBoard />
+      </section>
 
-        <Section id="mission" labelledBy="agi-about-mission-title" rule>
-          <Stack gap="loose">
-            <Stack gap="tight">
-              <h2 className="agi-ds-h2" id="agi-about-mission-title">
-                Model choice and data controls.
-              </h2>
-              <Prose>
-                An AI application suite across {SURFACE_COUNT} surfaces, with one difference that
-                decides the rest: it is built so that you choose whether a request runs on Local
-                models, on your own provider keys, or on Cloud. That choice is part of the
-                architecture. These are the rules the product is built around.
-              </Prose>
-            </Stack>
-            <NoteList items={PRINCIPLES} />
-          </Stack>
-        </Section>
+      <section
+        id="name"
+        className={`s-wrap ${styles['name']}`}
+        aria-labelledby="agi-about-name-title"
+      >
+        <div className={styles['head']}>
+          <h2 className="s-h1" id="agi-about-name-title">
+            What the name means
+          </h2>
+          <p className="s-lead">The apps carry the short name.</p>
+        </div>
+        <ul className={`s-boxes ${styles['apps']}`} role="list">
+          {APPS.map(({ name, where, href, icon: Icon }) => (
+            <li key={href} className="s-box">
+              <span className={styles['icon']} aria-hidden="true">
+                <Icon strokeWidth={1.6} />
+              </span>
+              <div className="s-box-words">
+                <div>
+                  <h3>
+                    <Link href={href} className="s-box-name">
+                      {name}
+                    </Link>
+                  </h3>
+                  <p>{where}</p>
+                </div>
+                <span className="s-box-go" aria-hidden="true">
+                  <Arrow />
+                </span>
+              </div>
+            </li>
+          ))}
+        </ul>
+        <p className={styles['meaning']}>
+          {COMPANY_SITE_NAME} is a product name. The product runs models made by other companies,
+          such as OpenAI, Anthropic and Google, and does not claim to be artificial general
+          intelligence. It is made by {LEGAL_ENTITY} and has no connection with AGI, Inc., Future
+          AGI or Agentic Workforce, which are different companies.
+        </p>
+      </section>
 
-        <Section id="founder" labelledBy="agi-about-founder-title" rule ground="2">
-          <FounderBlock
-            quote={<>&ldquo;You should own the choice of model.&rdquo;</>}
-            body="AGI is built on a single conviction: the person doing the work should decide where it runs and which model answers, not a vendor lock-in. Everything here follows from that, from Local Mode that keeps your conversations on your device to BYOK that keeps your keys on your machine."
-            id="agi-about-founder-title"
-            name={FOUNDER_NAME}
-            role={`${FOUNDER_ROLE}, ${LEGAL_ENTITY}`}
-          />
-        </Section>
+      <section id="mission" className="s-coal" aria-labelledby="agi-about-mission-title">
+        <div className={`s-wrap ${styles['mission']}`}>
+          <div className={styles['head']}>
+            <h2 className="s-h1" id="agi-about-mission-title">
+              Model choice and data controls.
+            </h2>
+            <p className="s-lead">
+              You choose whether a request runs on Local models, on your own provider keys, or on
+              Cloud. The product is built around three rules.
+            </p>
+          </div>
+          <Rules rules={PRINCIPLES} />
+        </div>
+      </section>
 
-        <Section id="progress" labelledBy="agi-about-progress-title" rule>
-          <div>
-            <h2 className="agi-ds-h2" id="agi-about-progress-title">
+      <section
+        id="founder"
+        className={`s-wrap ${styles['founder']}`}
+        aria-labelledby="agi-about-founder-title"
+      >
+        <Reveal className={styles['quote']}>
+          <h2 className="s-hero" id="agi-about-founder-title">
+            &ldquo;You should own the choice of model.&rdquo;
+          </h2>
+          <p className={styles['signed']}>
+            <Link href="/founder" className="s-link">
+              {FOUNDER_NAME}
+            </Link>
+            <span>
+              {FOUNDER_ROLE}, {LEGAL_ENTITY}
+            </span>
+          </p>
+        </Reveal>
+        <p className="s-lead">
+          AGI is built on a single conviction: the person doing the work should decide where it runs
+          and which model answers, not a vendor lock-in. Everything here follows from that, from
+          Local Mode that keeps your conversations on your device to your own provider key, kept on
+          your machine.
+        </p>
+        <div id="judge" className={styles['judge']}>
+          <h2 className="s-h1" id="agi-about-close-title">
+            Judge the bet on its merits.
+          </h2>
+          <p className="s-lead">
+            {`Try chat in the browser. The CLI runs local models and your own keys on your own hardware. ${CLI_AVAILABILITY_NOTE} Either way, you see where every request runs before it leaves your device.`}
+          </p>
+          <div className="s-actions">
+            <Action href={WEB_ENTRY_HREF} arrow>
+              Try chat
+            </Action>
+            <Action href={CLI_CTA.href} kind="line">
+              {CLI_CTA.label}
+            </Action>
+            <Action href="/trust" kind="text">
+              See the trust posture
+            </Action>
+          </div>
+        </div>
+      </section>
+
+      <section id="progress" className="s-mist" aria-labelledby="agi-about-progress-title">
+        <div className={`s-wrap ${styles['progress']}`}>
+          <div className={styles['head']}>
+            <h2 className="s-h1" id="agi-about-progress-title">
               The latest releases, dated.
             </h2>
-            <ol className="agi-ds-timeline">
-              {PROGRESS.map((release) => (
-                <li key={release.date}>
-                  <span className="agi-ds-timeline-date">
-                    <RelativeDate date={release.date} />
-                  </span>
-                  <span className="agi-ds-timeline-title">{release.headline}</span>
-                </li>
-              ))}
-            </ol>
-            <Link href="/release-notes" className="agi-ds-timeline-more">
+            <Link href="/release-notes" className={styles['all']}>
               All release notes
+              <Arrow />
             </Link>
           </div>
-        </Section>
+          <ol className={styles['days']}>
+            {PROGRESS.map((release) => (
+              <li key={release.date}>
+                <RelativeDate date={release.date} />
+                <Link href={releasePath(release)}>{release.headline}</Link>
+              </li>
+            ))}
+          </ol>
+        </div>
+      </section>
 
-        <Section id="colophon" labelledBy="agi-about-colophon-title" rule>
-          <Stack gap="loose">
-            <Stack gap="tight">
-              <h2 className="agi-ds-h2" id="agi-about-colophon-title">
-                Company and product facts.
-              </h2>
-              <Prose>
-                Company details, ownership and product status: the entity, the licence, and how the
-                product is put together.
-              </Prose>
-            </Stack>
-            <Ledger
-              caption="Colophon"
-              rows={[
-                { label: 'Company', value: `${LEGAL_ENTITY}, ${LEGAL_ENTITY_DESCRIPTOR}` },
-                { label: 'Registered agent', value: REGISTERED_AGENT_ADDRESS },
-                {
-                  label: 'Ownership',
-                  value: 'Independent and privately held. No outside funding announced.',
-                },
-                { label: 'License', value: 'Proprietary' },
-                {
-                  label: 'Built with',
-                  value: 'Rust for the CLI, TypeScript and React across the app surfaces',
-                },
-                {
-                  label: 'Surfaces',
-                  value: SURFACE_STATES,
-                },
-                {
-                  label: 'Model catalog',
-                  value: (
-                    <>
-                      {CATALOG_SCOPES.catalogueEntries.text} · {CATALOG_SCOPES.providerRecords.text}
-                      , updated <RelativeDate date={CATALOG_AS_OF} inline />
-                    </>
-                  ),
-                },
-                {
-                  label: 'Trust modes',
-                  value: `${PRIVACY_MODE_DISPLAY.local.label} · ${PRIVACY_MODE_DISPLAY.byok.label} · ${PRIVACY_MODE_DISPLAY.managed.label}`,
-                },
-                { label: 'Data policy', value: POSITIONING.routeBoundary },
-                { label: 'Set in', value: 'Geist' },
-                {
-                  label: 'Compliance',
-                  value: (
-                    <>
-                      {CERTIFICATION_STATUS}{' '}
-                      <Link href="/trust" className="agi-ds-link">
-                        See the full trust posture
-                      </Link>
-                      .
-                    </>
-                  ),
-                },
-              ]}
-            />
-          </Stack>
-        </Section>
-
-        <Section id="judge" labelledBy="agi-about-close-title" rule ground="2">
-          <Stack gap="loose">
-            <h2 className="agi-ds-h2" id="agi-about-close-title">
-              Judge the bet on its merits.
-            </h2>
-            <Prose>
-              {`Try chat in the browser. The CLI runs local models and your own keys on your own hardware. ${CLI_AVAILABILITY_NOTE} Either way, you see where every request runs before it leaves your device.`}
-            </Prose>
-            <ButtonRow>
-              <Button href={WEB_ENTRY_HREF}>Try chat</Button>
-              <Button href={CLI_CTA.href} variant="secondary">
-                {CLI_CTA.label}
-              </Button>
-              <Button href="/trust" variant="secondary">
-                See the trust posture
-              </Button>
-            </ButtonRow>
-          </Stack>
-        </Section>
-      </main>
-      <MarketingFooter />
-    </div>
+      <section
+        id="colophon"
+        className={`s-wrap ${styles['colophon']}`}
+        aria-labelledby="agi-about-colophon-title"
+      >
+        <h2 className="s-h1" id="agi-about-colophon-title">
+          Company and product facts.{' '}
+          <span className="s-tone">
+            The entity, the license, and how the product is put together.
+          </span>
+        </h2>
+        <dl className={styles['facts']}>
+          {FACTS.map((fact) => (
+            <div key={fact.label}>
+              <dt>{fact.label}</dt>
+              <dd>{fact.value}</dd>
+            </div>
+          ))}
+        </dl>
+      </section>
+    </SitePage>
   );
 }

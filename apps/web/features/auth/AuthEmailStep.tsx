@@ -108,7 +108,7 @@ export function AuthEmailStep({
       {startPasskey ? (
         <div
           className={
-            providers.length > 0 ? `${AUTH_PROVIDER_STACK_CLASS} mt-3` : AUTH_PROVIDER_STACK_CLASS
+            providers.length > 0 ? `${AUTH_PROVIDER_STACK_CLASS} mt-2.5` : AUTH_PROVIDER_STACK_CLASS
           }
         >
           <button

@@ -28,7 +28,7 @@ permissions:
 jobs:
   matrix-integrity:
     name: Matrices match the checklist
-    runs-on: ubuntu-24.04
+    runs-on: &linux ${{ github.event.repository.private == true && vars.AGI_RUNNERS == 'own' && 'agi-linux' || 'ubuntu-24.04' }}
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -51,7 +51,7 @@ jobs:
   covered-pairs:
     name: ${{ matrix.pair }}
     if: github.event_name != 'schedule'
-    runs-on: ubuntu-24.04
+    runs-on: *linux
     timeout-minutes: 40
     strategy:
       fail-fast: false
@@ -97,7 +97,7 @@ jobs:
   unreleased-pairs:
     name: Report pairs with missing prerequisites
     if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
-    runs-on: ubuntu-24.04
+    runs-on: *linux
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -112,7 +112,7 @@ jobs:
 
   cross-surface-chain:
     name: Cross-surface E2E chain (§110)
-    runs-on: ubuntu-24.04
+    runs-on: *linux
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1

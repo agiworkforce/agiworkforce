@@ -13,6 +13,7 @@ basis: "code inspection"
 second_reader: "not sampled: statements are code readings that nobody has re-checked"
 last_reviewed: "2026-11-24"
 revision: "f51d16e747"
+corrected_on: "2026-12-25"
 ---
 # F071-02 Writing a message in the composer
 
@@ -73,7 +74,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 
 **Screens and controls**
 
-- Text box with placeholder: 'What's on your mind?', 'Reply to AGI' while a thread is active or streaming, 'Work with AGI' in AGI Work mode, 'Type or hold to talk' when hold-to-talk is ready, an offline text when offline (ChatInput.tsx:1645-1662).
+- Text box with placeholder: 'What's on your mind?', 'Reply to AGI' while a thread is active or streaming, 'Type or hold to talk' when hold-to-talk is ready, an offline text when offline (ChatInput.tsx:1645-1662).
 - Plus control opens the Add to chat sheet.
 - Send button with states idle, streaming (acts as stop) and queued ('Sending when the upload finishes').
 - Queued follow-up rows 'Queued message N of M' with edit and cancel (ChatInput.tsx:1851-1905).
@@ -123,7 +124,7 @@ From reading the code. Not a test result.
 
 **Present but disconnected or switched off**
 
-- Sending in AGI Work mode is blocked while usage recovery is owed (usageBlocked) (ChatInput.tsx:566, 863).
+- Sending a task again is blocked while usage recovery is owed (usageBlocked) (ChatInput.tsx:566, 863).
 
 **Not available**
 
@@ -198,7 +199,7 @@ From reading the code. Not a test result.
 |---|---|
 | Account | Local: no account. Cloud: signed-in account; queueing offline needs a signed-in session (chat/[id].tsx:874-880). |
 | Permissions | None for typing. Keyboard and haptics follow the OS. |
-| Subscription | A Cloud turn can be refused by usage or plan limits; the chat screen shows a paywall sheet (chat/[id].tsx:2851-2860). The composer itself has no plan rule except usageBlocked for AGI Work. |
+| Subscription | A Cloud turn can be refused by usage or plan limits; the chat screen shows a paywall sheet (chat/[id].tsx:2851-2860). The composer itself has no plan rule except usageBlocked for multi-step tasks. |
 | Limits and metering | Cloud message length limit (cloudLatestMessageMaxChars) and a managed Cloud limit for free-quota turns are applied to pasted text (ChatInput.tsx:884-895). Offline queue has a capacity ('queue-full') (chat/[id].tsx:891-896). |
 | Feature flags | none found in the code for the composer controls |
 | Model compatibility | Effort control shows only in Cloud text mode when the model has more than one effort step (ChatInput.tsx:1536-1540). |
@@ -272,7 +273,7 @@ What has actually been seen by a person is in the Status table above. This secti
 ## 10. Gaps and dependencies
 
 - **Only one queued follow-up is released per finished reply.** Affects: Mobile users who queue several messages.. Evidence: apps/mobile/src/features/chat/components/ChatInput.tsx:1172-1180. Work needed: Confirm intent; either release all in order or tell the person.
-- **Queued follow-ups are held in memory; behaviour after the app is killed is not shown.** Affects: Mobile users when the OS ends the app during a reply.. Evidence: ChatInput.tsx:383-395, 748-780. Work needed: Verify on device; persist if lost.
+- **Queued follow-ups come back as text in the message box, not as queued rows, after the app is killed.** Affects: Mobile users when the OS ends the app during a reply.. Evidence: apps/mobile/src/features/chat/components/ChatInput.tsx:394-396,779. Work needed: Decide whether rows should come back too.
 - **The draft's cited line for the empty-send rule (1525) was wrong; the rule is at line 865.** Affects: Documentation only.. Evidence: ChatInput.tsx:865. Work needed: None.
 
 **Depends on**
@@ -290,7 +291,6 @@ What has actually been seen by a person is in the Status table above. This secti
 
 ## Unknown
 
-- Whether queued follow-ups survive the app being killed.
 - What ChatInput.test.tsx asserts in detail.
 - How long drafts are kept and whether they sync to other devices (no sync code found in draftStore.ts).
 - Where the local on-device model answers the send; owned by SYS-local-inference.

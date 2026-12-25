@@ -30,6 +30,7 @@ import {
   isCloudAccountEpochCurrent,
 } from '@/src/features/auth/services/cloudAccountSession';
 import { ApiHttpError } from '@/services/apiErrors';
+import { cloudActionError } from '@/src/shared/utils/cloudActionError';
 
 export type RecurrenceType = ManagedCloudScheduleRecurrence;
 
@@ -197,6 +198,7 @@ interface ScheduleState {
   runsErrorBySchedule: Record<string, string | null>;
   approvalPendingByRun: Record<string, boolean>;
   loading: boolean;
+  loadFailed: boolean;
   error: string | null;
 
   fetchSchedules: () => Promise<void>;
@@ -232,12 +234,13 @@ export const useScheduleStore = create<ScheduleState>()(
       runsErrorBySchedule: {},
       approvalPendingByRun: {},
       loading: false,
+      loadFailed: false,
       error: null,
 
       fetchSchedules: async () => {
         const account = captureCloudAccountEpoch();
         if (!account) return;
-        set({ loading: true, error: null });
+        set({ loading: true, loadFailed: false, error: null });
         const readStartedAt = localChangeSeq;
         try {
           const fetched = await apiFetchSchedules();
@@ -248,7 +251,10 @@ export const useScheduleStore = create<ScheduleState>()(
         } catch (error) {
           if (!isCloudAccountEpochCurrent(account)) return;
           console.warn('Failed to fetch schedules:', error);
-          set({ error: 'Could not load scheduled tasks. Check your connection and retry.' });
+          set({
+            loadFailed: true,
+            error: 'Could not load scheduled tasks. Check your connection and retry.',
+          });
         } finally {
           if (isCloudAccountEpochCurrent(account)) set({ loading: false });
         }
@@ -270,7 +276,12 @@ export const useScheduleStore = create<ScheduleState>()(
         } catch (error) {
           if (!isCloudAccountEpochCurrent(account)) return false;
           console.warn('Failed to create schedule:', error);
-          set({ error: 'Could not create this task. Check your connection and retry.' });
+          set({
+            error: cloudActionError(
+              error,
+              'Could not create this task. Check your connection and retry.',
+            ),
+          });
           throw error;
         } finally {
           if (isCloudAccountEpochCurrent(account)) set({ loading: false });
@@ -291,7 +302,12 @@ export const useScheduleStore = create<ScheduleState>()(
         } catch (error) {
           if (!isCloudAccountEpochCurrent(account)) return;
           console.warn('Failed to update schedule:', error);
-          set({ error: 'Could not save this task. Check your connection and retry.' });
+          set({
+            error: cloudActionError(
+              error,
+              'Could not save this task. Check your connection and retry.',
+            ),
+          });
           throw error;
         } finally {
           if (isCloudAccountEpochCurrent(account)) set({ loading: false });
@@ -375,7 +391,12 @@ export const useScheduleStore = create<ScheduleState>()(
               s.id === id && s.isActive === newActive ? { ...s, isActive: schedule.isActive } : s,
             ),
           }));
-          set({ error: 'Could not change this task. Check your connection and retry.' });
+          set({
+            error: cloudActionError(
+              error,
+              'Could not change this task. Check your connection and retry.',
+            ),
+          });
         }
       },
 
@@ -456,8 +477,10 @@ export const useScheduleStore = create<ScheduleState>()(
           set((state) => ({
             runsErrorBySchedule: {
               ...state.runsErrorBySchedule,
-              [scheduleId]:
-                error instanceof Error ? error.message : 'The approval could not be sent',
+              [scheduleId]: cloudActionError(
+                error,
+                'The approval could not be sent. Check your connection and retry.',
+              ),
             },
           }));
         } finally {
@@ -547,6 +570,7 @@ export const useScheduleStore = create<ScheduleState>()(
           runsErrorBySchedule: {},
           approvalPendingByRun: {},
           loading: false,
+          loadFailed: false,
           error: null,
         });
       },

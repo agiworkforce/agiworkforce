@@ -1,10 +1,11 @@
 import React from 'react';
 import { Alert, SectionList, StyleSheet } from 'react-native';
 import { READING_COLUMN_MAX_WIDTH } from '@/src/shared/layout/contentColumn';
-import { fireEvent, render, waitFor } from '@testing-library/react-native';
+import { act, fireEvent, render, waitFor } from '@testing-library/react-native';
 
 const mockPush = jest.fn();
 const mockReplace = jest.fn();
+const mockBack = jest.fn();
 const mockParams: { id?: string } = {};
 const mockListAgents = jest.fn();
 const mockGetAgent = jest.fn();
@@ -23,13 +24,15 @@ jest.mock('expo-router', () => ({
   ...jest.requireActual('@/__mocks__/expo-router.mock').expoRouterMock(),
   useRouter: () => ({
     push: mockPush,
-    back: jest.fn(),
+    back: mockBack,
     replace: mockReplace,
     navigate: jest.fn(),
     canGoBack: jest.fn(() => true),
   }),
   useLocalSearchParams: () => mockParams,
+  useFocusEffect: jest.requireActual('@/test-utils/screenFocus').useControlledFocusEffect,
 }));
+jest.mock('expo-router/react-navigation', () => ({ usePreventRemove: jest.fn() }));
 jest.mock('@clerk/expo', () => ({ getClerkInstance: () => null }));
 jest.mock('@agiworkforce/types', () => {
   const actual = jest.requireActual<typeof import('@agiworkforce/types')>('@agiworkforce/types');
@@ -98,6 +101,7 @@ import {
 } from '@/src/features/auth/services/cloudAccountSession';
 import { useAuthStore } from '@/src/features/auth/store';
 import { useChatAppModeStore } from '@/src/features/chat/store/appModeStore';
+import { leaveAndReturn } from '@/test-utils/screenFocus';
 import { AgentEditorScreen } from '../AgentEditorScreen';
 import {
   AgentsScreen,
@@ -337,6 +341,56 @@ describe('mobile agents', () => {
     );
   });
 
+  it('asks before Back drops a half-written agent, and starts empty the next time', () => {
+    mockParams.id = 'new';
+    const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => {});
+    const { getByLabelText } = render(<AgentEditorScreen />);
+    fireEvent.changeText(getByLabelText('Instructions'), 'Plan my week.');
+
+    fireEvent.press(getByLabelText('Go back'));
+    expect(alert).toHaveBeenCalledWith(
+      'Discard changes?',
+      'You have unsaved changes.',
+      expect.any(Array),
+    );
+    expect(mockBack).not.toHaveBeenCalled();
+    pressAlertButton(alert, 'Keep Editing');
+    expect(getByLabelText('Instructions').props.value).toBe('Plan my week.');
+
+    fireEvent.press(getByLabelText('Go back'));
+    act(() => pressAlertButton(alert, 'Discard'));
+    expect(mockBack).toHaveBeenCalledTimes(1);
+    expect(getByLabelText('Instructions').props.value).toBe('');
+    alert.mockRestore();
+  });
+
+  it('creates a new agent after another one was open, never saving over that one', async () => {
+    mockParams.id = AGENT.id;
+    mockGetAgent.mockResolvedValue(AGENT);
+    mockCreateAgent.mockResolvedValue({ ...AGENT, id: 'other' });
+    const screen = render(<AgentEditorScreen />);
+    await screen.findByLabelText('Save changes as a draft');
+
+    mockParams.id = 'new';
+    screen.rerender(<AgentEditorScreen />);
+    expect(screen.getByLabelText('Name').props.value).toBe('');
+    fireEvent.changeText(screen.getByLabelText('Name'), 'Second');
+    fireEvent.press(screen.getByLabelText('Create the agent'));
+
+    await waitFor(() => expect(mockCreateAgent).toHaveBeenCalledTimes(1));
+    expect(mockUpdateAgent).not.toHaveBeenCalled();
+  });
+
+  it('reads the list again when the person comes back to it', async () => {
+    mockListAgents.mockResolvedValueOnce([SHARED]);
+    const { findByText, queryByText } = render(<AgentsScreen />);
+    await findByText('Reviewer');
+    expect(queryByText('Planner')).toBeNull();
+
+    leaveAndReturn();
+    expect(await findByText('Planner')).toBeTruthy();
+  });
+
   describe('connectors in the editor', () => {
     const connectorService = () =>
       jest.requireMock('@/services/connectors') as { fetchConnectorDirectory: jest.Mock };
@@ -463,6 +517,26 @@ describe('mobile agents', () => {
     expect(mockRestoreAgentVersion).not.toHaveBeenCalled();
     expect(getByLabelText('Instructions').props.value).toBe('Unsaved instructions');
     alert.mockRestore();
+  });
+
+  it('says usage could not be read only once it could not, and reads it again', async () => {
+    const service = jest.requireMock('../service') as { getAgentUsage: jest.Mock };
+    let refuse: (error: Error) => void = () => undefined;
+    service.getAgentUsage.mockReturnValueOnce(
+      new Promise((_, reject) => {
+        refuse = reject;
+      }),
+    );
+    mockParams.id = AGENT.id;
+    mockGetAgent.mockResolvedValue(AGENT);
+    const { findByText, findAllByLabelText, queryByText } = render(<AgentEditorScreen />);
+    await findByText('Activity');
+    expect(queryByText('Usage is not available right now.')).toBeNull();
+
+    await act(async () => refuse(new Error('down')));
+    await findByText('Usage is not available right now.');
+    fireEvent.press((await findAllByLabelText('Try again')).at(-1)!);
+    expect(await findByText('Last 30 days: 3 chats, 1 people, 9 messages')).toBeTruthy();
   });
 
   it('says when sharing, files and version history could not be read, and retries each', async () => {

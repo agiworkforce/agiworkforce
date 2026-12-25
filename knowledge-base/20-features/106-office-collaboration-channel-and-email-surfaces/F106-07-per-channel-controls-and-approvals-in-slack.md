@@ -70,7 +70,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 
 - Slack app configured on the server (signing secret, client id and secret, app URL, connector token storage) (apps/web/lib/slack/slack-config.ts:71-78)
 - Installer account added the app to the workspace; requester linked their Slack account to AGI
-- A plan that includes the Slack capability; task mode also needs AGI Work (apps/web/lib/slack/slack-assistant-turn.ts:415-428)
+- A plan that includes the Slack capability; task mode also needs multi-step tasks (apps/web/lib/slack/slack-assistant-turn.ts:415-428)
 
 **Screens and controls**
 
@@ -218,7 +218,7 @@ From reading the code. Not a test result.
 |---|---|
 | Account | AGI account linked to a Slack account; the installer must be the AGI user who installed the workspace (slack-channel-policies.ts:69-82). |
 | Permissions | Installer-only write by code and row-level security (migration 0374). Approver must be the requester with an active link (slack-interactions.ts:118-120). |
-| Subscription | Slack capability needs tier pro, max, max_15x, team, team_premium or enterprise; task mode also needs the AGI Work capability on the same tiers (packages/contracts/types/src/billing-catalog.ts:341,354,360; slack-assistant-turn.ts:415-428). |
+| Subscription | Slack capability needs tier pro, max, max_15x, team, team_premium or enterprise; task mode also needs the multi-step task capability on the same tiers (packages/contracts/types/src/billing-catalog.ts:341,354,360; slack-assistant-turn.ts:415-428). |
 | Limits and metering | Slack team and user rate limits ('slack-assistant-team', 'slack-assistant-user') (slack-assistant.ts:284-293); settings rate limit 'slack-settings'; approval route uses 'llm-completion'; managed compute access check per turn (slack-assistant-turn.ts:429-437). Limit values: unknown here. |
 | Feature flags | Task availability is gated by the WORK capability kill switch and managed-compute workspace access (apps/web/lib/slack/slack-tasks.ts:45-76). Slack as a whole needs isSlackAppConfigured (slack-config.ts:71-78). |
 | Model compatibility | A resumed run needs a model that can still use tools, else 'model_cannot_resume' (slack-assistant-turn.ts:507-512). |

@@ -1,0 +1,105 @@
+.surfaces {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  justify-items: start;
+  gap: clamp(1.75rem, 1.2rem + 1.8vw, 3rem);
+}
+
+.soon {
+  color: var(--s-soft);
+  font: 460 var(--s-t-tiny) / 1 var(--s-body);
+  letter-spacing: 0;
+}
+
+.panel:not([hidden]) {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  inline-size: 100%;
+  gap: clamp(1.75rem, 1.2rem + 1.8vw, 3rem);
+}
+
+/* As tall as the tallest window, so changing app never moves the page. */
+.stage {
+  display: grid;
+  inline-size: 100%;
+  grid-template-columns: minmax(0, 1fr);
+  place-items: center;
+}
+
+.shape {
+  inline-size: 100%;
+}
+
+.text {
+  display: grid;
+  gap: 1.5rem 3rem;
+}
+
+.text p {
+  text-wrap: pretty;
+}
+
+.text h3 {
+  margin-block-end: 0.5rem;
+}
+
+.capabilities {
+  padding: 0;
+  list-style: none;
+}
+
+.capabilities li {
+  padding-block: 0.375rem;
+  border-block-end: 1px solid var(--s-line);
+  font-size: var(--s-t-small);
+}
+
+.where {
+  display: grid;
+  align-content: space-between;
+  gap: 1rem;
+  font-size: var(--s-t-small);
+}
+
+.more {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-block-size: 2.75rem;
+  color: var(--s-link);
+  font-weight: 560;
+  text-decoration: none;
+}
+
+@media (min-width: 900px) {
+  .stage {
+    aspect-ratio: 1120 / 700;
+  }
+
+  .stage[data-shape='terminal'] .shape {
+    inline-size: 82%;
+  }
+
+  .stage[data-shape='phone'] .shape {
+    inline-size: calc(100% * 700 / 1120 * 390 / 844);
+  }
+
+  .text {
+    grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr) minmax(0, 0.8fr);
+  }
+}
+
+::view-transition-group(surface-window) {
+  z-index: var(--z-control);
+  animation-duration: 560ms;
+  animation-timing-function: cubic-bezier(0.65, 0, 0.35, 1);
+}
+
+::view-transition-old(surface-window),
+::view-transition-new(surface-window) {
+  block-size: 100%;
+  overflow: clip;
+  object-fit: cover;
+  object-position: top;
+  animation-duration: 340ms;
+}

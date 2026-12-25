@@ -4,6 +4,8 @@ import {
   HOST_MENU_SHORTCUTS,
   type ComputerUsePhase,
   type HostCommand,
+  type HostPane,
+  type HostPaneState,
 } from '@agiworkforce/local-runtime-contract';
 import { PRODUCT_NAMES } from '@agiworkforce/types';
 import { isLaunchAtLoginEnabled, setLaunchAtLogin } from './launchAtLogin';
@@ -59,6 +61,7 @@ export interface AppMenuActions {
   terminalOpen: () => boolean;
   sideChatAvailable: () => boolean;
   sideChatOpen: () => boolean;
+  codePane: (pane: HostPane) => HostPaneState;
   goBack: () => void;
   goForward: () => void;
   setZoomLevel: (level: number) => void;
@@ -252,6 +255,7 @@ function findMenu(actions: AppMenuActions): MenuItemConstructorOptions {
       },
       {
         label: 'Find in Files',
+        enabled: actions.codePane('files').available,
         click: () => actions.sendHostCommand('find-in-files'),
       },
     ],
@@ -381,11 +385,13 @@ function viewMenu(actions: AppMenuActions): MenuItemConstructorOptions {
       click: () => actions.sendHostCommand('focus-eighth-tab'),
     },
     {
-      label: 'Show Changes',
+      label: actions.codePane('changes').open ? 'Hide Changes' : 'Show Changes',
+      enabled: actions.codePane('changes').available,
       click: () => actions.sendHostCommand('toggle-changes'),
     },
     {
-      label: 'Show Files',
+      label: actions.codePane('files').open ? 'Hide Files' : 'Show Files',
+      enabled: actions.codePane('files').available,
       click: () => actions.sendHostCommand('toggle-files'),
     },
     { type: 'separator' },

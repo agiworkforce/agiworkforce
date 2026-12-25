@@ -104,15 +104,20 @@ export function discardArtifactDraft(
   }
 }
 
-/** Removes every kept draft that belongs to a Cloud account or cannot be read; Local drafts stay. */
-export function clearAccountScopedArtifactDrafts(): void {
+/**
+ * Removes every kept draft that belongs to a Cloud account or cannot be read; Local drafts stay.
+ * With an owner, the drafts of every other account stay too.
+ */
+export function clearAccountScopedArtifactDrafts(ownerId?: string): void {
   try {
     const keys = storage.getAllKeys?.() ?? [];
     for (const key of keys) {
       if (!key.startsWith(PREFIX)) continue;
       const raw = mmkvStorage.getItem(key) as string | null;
-      const record = raw ? parse(raw) : null;
-      if (!record || record.provenance.scope !== 'local') mmkvStorage.removeItem(key);
+      const provenance = raw ? parse(raw)?.provenance : undefined;
+      if (provenance?.scope === 'local') continue;
+      if (ownerId && provenance && provenance.ownerId !== ownerId) continue;
+      mmkvStorage.removeItem(key);
     }
   } catch (error) {
     console.warn('[artifactDrafts] Account drafts could not be cleared:', error);

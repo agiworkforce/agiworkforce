@@ -213,6 +213,7 @@ export default function RefundOperationsPage() {
   const { withStepUp, dialog: stepUpDialog } = useStepUp();
   const [pending, setPending] = useState<PendingRefundRequestView[]>([]);
   const [loadingPending, setLoadingPending] = useState(true);
+  const [pendingError, setPendingError] = useState<string | null>(null);
   const [query, setQuery] = useState('');
   const [account, setAccount] = useState<OperatorAccountBillingView | null>(null);
   const [lookingUp, setLookingUp] = useState(false);
@@ -227,6 +228,7 @@ export default function RefundOperationsPage() {
   const [declining, setDeclining] = useState<PendingRefundRequestView | null>(null);
   const [declineNote, setDeclineNote] = useState('');
   const [declineOverride, setDeclineOverride] = useState('');
+  const [holdReason, setHoldReason] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
 
@@ -235,8 +237,9 @@ export default function RefundOperationsPage() {
     try {
       const body = await requestJson<{ pending: PendingRefundRequestView[] }>(ENDPOINT);
       setPending(body.pending);
+      setPendingError(null);
     } catch (loadError) {
-      setError(toUserMessage(loadError, 'The refund queue could not be loaded.'));
+      setPendingError(toUserMessage(loadError, 'The refund queue could not be loaded.'));
     } finally {
       setLoadingPending(false);
     }
@@ -423,6 +426,45 @@ export default function RefundOperationsPage() {
     });
   }
 
+  function releaseCreditHold(userId: string, chargeId: string) {
+    const recordedReason = holdReason.trim();
+    if (!recordedReason) {
+      setError('Write how you checked this purchase. The reason goes to the audit log.');
+      return;
+    }
+    confirm({
+      title: 'Clear this hold?',
+      description: `Bought credits can be spent again once nothing else holds them (${chargeId}). If the cardholder disputes the payment later, credits already spent cannot be taken back.`,
+      confirmLabel: 'Clear hold',
+      onConfirm: async () => {
+        setError(null);
+        try {
+          const { creditsPayAgain } = await post<{ creditsPayAgain: boolean }>(
+            {
+              action: 'release_credit_hold',
+              userId,
+              chargeId,
+              note: recordedReason,
+            },
+            chargeId,
+            'The hold was not cleared.',
+          );
+          setNotice(
+            creditsPayAgain
+              ? 'The hold is cleared and the credits can be spent again.'
+              : 'The hold is cleared. The credits stay on hold for another reason.',
+          );
+          setHoldReason('');
+          await lookUp(userId);
+        } catch (releaseError) {
+          if (!isStepUpCancelled(releaseError)) {
+            setError(toUserMessage(releaseError, 'The hold was not cleared.'));
+          }
+        }
+      },
+    });
+  }
+
   function submitDecline() {
     if (!declining) return;
     const recordedNote = declineNote.trim();
@@ -506,13 +548,26 @@ export default function RefundOperationsPage() {
             Requests waiting for a decision
           </h2>
           <div className={CARD_CLASS}>
+            {pendingError && !loadingPending ? (
+              <div className="flex flex-col items-start gap-3">
+                <p role="alert" className="text-sm text-danger">
+                  {pendingError} Someone may be waiting for a refund
+                  {pending.length > 0 ? ', and the requests below may be out of date' : ''}.
+                </p>
+                <button type="button" className={ACTION_CLASS} onClick={() => void loadPending()}>
+                  Try again
+                </button>
+              </div>
+            ) : null}
             {loadingPending ? (
               <div className="flex items-center gap-3">
                 <Spinner size="sm" />
                 <span className="text-sm text-muted-foreground">Loading the queue…</span>
               </div>
             ) : pending.length === 0 ? (
-              <p className="text-sm text-muted-foreground">No refund request is waiting.</p>
+              pendingError ? null : (
+                <p className="text-sm text-muted-foreground">No refund request is waiting.</p>
+              )
             ) : (
               <ul className="divide-y divide-border">
                 {pending.map((request) => (
@@ -662,6 +717,43 @@ export default function RefundOperationsPage() {
                     </ul>
                   )}
                 </div>
+
+                {account.creditHoldChargeIds.length > 0 ? (
+                  <div>
+                    <h3 className="text-sm font-medium text-muted-foreground">Credits on hold</h3>
+                    <p className="mt-2 text-sm text-muted-foreground">
+                      Bought credits pay for nothing while one of these is open: a purchase the card
+                      network warned about, a dispute, or a purchase past a new buyer&apos;s limit.
+                    </p>
+                    <label className="mt-3 flex flex-col gap-1 text-sm">
+                      How you checked it, for the audit log
+                      <input
+                        type="text"
+                        value={holdReason}
+                        maxLength={1000}
+                        onChange={(event) => setHoldReason(event.target.value)}
+                        className={FIELD_CLASS}
+                      />
+                    </label>
+                    <ul className="mt-2 divide-y divide-border">
+                      {account.creditHoldChargeIds.map((chargeId) => (
+                        <li
+                          key={chargeId}
+                          className="flex flex-col gap-2 py-2 text-sm md:flex-row md:items-center md:justify-between"
+                        >
+                          <span className="break-all font-mono text-sm">{chargeId}</span>
+                          <button
+                            type="button"
+                            className={ACTION_CLASS}
+                            onClick={() => releaseCreditHold(account.userId, chargeId)}
+                          >
+                            Clear hold
+                          </button>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                ) : null}
 
                 {account.disputes.length > 0 ? (
                   <div>

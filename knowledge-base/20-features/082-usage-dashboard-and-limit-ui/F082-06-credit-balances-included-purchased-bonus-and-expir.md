@@ -13,6 +13,7 @@ basis: "code inspection"
 second_reader: "not sampled: statements are code readings that nobody has re-checked"
 last_reviewed: "2026-11-24"
 revision: "f51d16e747"
+corrected_on: "2026-12-25"
 ---
 # F082-06 Credit balances: included, purchased, bonus and expiry
 
@@ -130,7 +131,7 @@ From reading the code. Not a test result.
 **Not available**
 
 - CLI, VS Code and Chrome: no bonus credits or expiry display.
-- Free plan on web and mobile: no credit balances (apps/web/features/settings/sections/UsageSection.tsx:1445).
+- Free plan on web: no credit balances unless the account holds bought credits (apps/web/features/settings/sections/UsageSection.tsx). Free plan on mobile: none.
 
 ## 4. Required behaviour
 

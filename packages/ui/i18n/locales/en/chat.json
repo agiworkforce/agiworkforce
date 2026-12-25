@@ -63,6 +63,10 @@
   "openPanels": "Panels",
   "artifactPublish": {
     "untitled": "Published artifact",
+    "publishing": "Publishing…",
+    "checkFoundNoLink": "The last check found no published link. Publish again, or check once more in a moment.",
+    "checkFoundEarlierVersion": "The last check found the earlier publication, not the new version. Publish again, or check once more in a moment.",
+    "checkFailed": "The publication status could not be checked. Check your connection and try again.",
     "publishedOn": "Published {{date}}",
     "sharedFrom": "Shared conversation",
     "sharedWithWorkspace": "Shared with your workspace",
@@ -86,8 +90,9 @@
     "saveCopyFailed": "This artifact could not be copied."
   },
   "sidebar": {
+    "nameLimit": "A name can hold {{limit}} characters.",
     "activeConversation": "Active conversation",
-    "agiWork": "Work",
+    "agiWork": "Task",
     "archive": "Archive",
     "archivedCount": "Archived ({{count}})",
     "budgetResetDays_one": "Resets in {{count}} day",
@@ -110,7 +115,6 @@
     "collapseProjects": "Collapse projects",
     "collapseSidebar": "Collapse sidebar",
     "conversationActions": "Conversation actions",
-    "customInstructions": "Custom instructions",
     "delete": "Delete",
     "deleteProject": "Delete project",
     "expandProject": "Expand project {{name}}",
@@ -152,6 +156,8 @@
     "restore": "Restore",
     "running": "Running",
     "unread": "Unread",
+    "noPinnedChats": "No pinned chats yet",
+    "noUnreadChats": "No unread chats",
     "needsYou": "Needs you",
     "searchConversations": "Search conversations",
     "searchConversationsDescription": "Search your conversation history and open a matching conversation.",
@@ -172,7 +178,6 @@
   },
   "composer": {
     "addAttachment": "Add attachment",
-    "agiWorkUnavailable": "Work is unavailable. Project chat still works.",
     "analyzeAttachedFile": "Please analyze the attached file.",
     "analyzeAttachedFiles": "Please analyze the attached files.",
     "chooseDifferentFolder": "Choose a different folder",
@@ -182,8 +187,6 @@
     "connectToChat": "Connect to start chatting",
     "findingModels": "Finding available models…",
     "messageInput": "Chat message input",
-    "mode": "Composer mode",
-    "modeChat": "Chat",
     "noProjectsYet": "No projects yet",
     "project": "Project",
     "projectOrFolder": "Project or folder",
@@ -207,9 +210,6 @@
     "voiceStopping": "Stopping voice action",
     "voiceTranscribing": "Transcribing voice",
     "voiceUnsupported": "Voice input unavailable",
-    "modeAgiWork": "Work",
-    "modeChatTitle": "Chat: quick questions and conversation",
-    "modeAgiWorkTitle": "Work: multi-step tasks with tools, files, and reviewable deliverables",
     "style": "Style",
     "styleCustom": "Custom",
     "responseStyle": "Response style",
@@ -233,7 +233,9 @@
     "voiceUnsupportedBrowser": "Voice input not supported in this browser",
     "voiceUnsupportedHint": "Voice input is not supported in this browser. Try Chrome or Edge.",
     "expandInput": "Expand message input",
-    "collapseInput": "Collapse message input"
+    "collapseInput": "Collapse message input",
+    "taskRerunTitle": "Running a past task again",
+    "taskRerunCancel": "Cancel"
   },
   "bubble": {
     "assistantSaid": "Assistant said:",
@@ -250,11 +252,6 @@
     "saveEdit": "Save",
     "toolResult": "Result",
     "userSaid": "You said:"
-  },
-  "goalHandoff": {
-    "action": "Run as task",
-    "offer": "This reads like a goal. Run it as an agent task instead?",
-    "submitted": "Sent to Agent Tasks. Track it in the Agent Tasks panel."
   },
   "header": {
     "cancelRename": "Cancel rename",
@@ -294,6 +291,7 @@
     "scrollToLatestUnread": "Scroll to latest ({{count}} new)"
   },
   "projects": {
+    "deleteConsequence": "Its instructions and files are deleted, and anyone it is shared with loses access. Its chats move to “All Chats”. This cannot be undone.",
     "none": "No projects found",
     "searchPlaceholder": "Search projects..."
   },
@@ -578,7 +576,7 @@
   "streaming": {
     "reconnecting": "Reconnecting…",
     "stopping": "Stopping…",
-    "stoppingTask": "Stopping the {{product}} task…"
+    "stoppingTask": "Stopping the task…"
   },
   "toolSummary": {
     "searchedWeb": "searched the web",
@@ -667,6 +665,16 @@
     "publicLinksOff": "Your workspace has turned off public links. You can still share this chat with your workspace.",
     "createWorkspaceFailed": "Could not share this chat with your workspace."
   },
+  "followUps": {
+    "sendNow": "Send now",
+    "editing": "Editing",
+    "attachAgain": "Attach again: {{files}}",
+    "leftWaiting": "A queued message is still waiting in the chat you left. It is not sent until you open that chat again."
+  },
+  "question": {
+    "sendFailed": "Your answer was not sent. Try again."
+  },
+  "editMessageTooLong": "Too long by {{over}}. A message can hold {{limit}} characters. Shorten it to save.",
   "reportResponse": {
     "menuItem": "Report this response",
     "reported": "Reported",
@@ -706,6 +714,8 @@
     "keptAsTextWithReason": "{{reason}} The paste stayed in your message as text."
   },
   "library": {
+    "askFailed": "That file could not be attached. Download it and attach it instead.",
+    "previewFailed": "The preview could not be loaded.",
     "unsafeFileAddress": "This file is saved at an address the library cannot open."
   }
 }

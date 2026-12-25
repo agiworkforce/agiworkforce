@@ -30,7 +30,6 @@ describe('catalog price points', () => {
 
   it('uses the owner-approved, currency-neutral keys', () => {
     expect(CATALOG_PRICE_POINTS.map((point) => point.key)).toEqual([
-      'agi_basic_monthly',
       'agi_premium_monthly',
       'agi_max_monthly',
       'agi_ultra_monthly',
@@ -51,13 +50,17 @@ describe('catalog price points', () => {
       expect(terms.catalogVersion).toBe(BILLING_PLAN_CATALOG_VERSION);
       expect(terms.unitAmountMinor).toBe(getPublishedPlanPriceCents(terms.plan, terms.interval));
     }
-    expect(catalogPriceTerms(catalogPricePointFor('basic', 'monthly')!).unitAmountMinor).toBe(800);
+    expect(catalogPriceTerms(catalogPricePointFor('premium', 'monthly')!).unitAmountMinor).toBe(
+      2_000,
+    );
   });
 
   it('finds a point by key or by plan and interval, and nothing else', () => {
     expect(catalogPricePointForKey('agi_ultra_monthly')).toMatchObject({ plan: 'ultra' });
     expect(catalogPricePointForKey('max_20x_monthly')).toBeNull();
     expect(catalogPricePointForKey('basic_monthly_usd')).toBeNull();
+    expect(catalogPricePointForKey('agi_basic_monthly')).toBeNull();
+    expect(catalogPricePointFor('basic', 'monthly')).toBeNull();
     expect(catalogPricePointFor('premium', 'yearly')).toBeNull();
   });
 });
@@ -69,13 +72,16 @@ describe('price metadata identity', () => {
   });
 
   it('resolves a stamped price, including a retired interval of a sold plan', () => {
-    expect(priceMetadataIdentity(stamp('basic', 'monthly'))).toEqual({
-      plan: 'basic',
-      interval: 'monthly',
-    });
     expect(priceMetadataIdentity(stamp('premium', 'yearly'))).toEqual({
       plan: 'premium',
       interval: 'yearly',
+    });
+  });
+
+  it('knows a price of the removed Basic plan as Free, so an event on it never grants a paid plan', () => {
+    expect(priceMetadataIdentity(stamp('basic', 'monthly'))).toEqual({
+      plan: 'free',
+      interval: 'monthly',
     });
   });
 
@@ -90,8 +96,8 @@ describe('price metadata identity', () => {
 });
 
 describe('upgrade highlights', () => {
-  it('names what Basic adds over Free from the catalog, not from credits', () => {
-    const highlights = billingPlanUpgradeHighlights('basic', 'free');
+  it('names what Premium adds over Free from the catalog, not from credits', () => {
+    const highlights = billingPlanUpgradeHighlights('premium', 'free');
     // Free has connectors since D-2026-12-07-04, so Upgrade does not sell them.
     expect(highlights).not.toContain(BILLING_PLAN_CAPABILITY_LABELS.connectors);
     expect(highlights).toEqual(
@@ -106,7 +112,7 @@ describe('upgrade highlights', () => {
   });
 
   it('names nothing a plan already has', () => {
-    expect(billingPlanUpgradeHighlights('basic', 'basic')).toEqual([]);
+    expect(billingPlanUpgradeHighlights('premium', 'premium')).toEqual([]);
     expect(billingPlanUpgradeHighlights('max', 'premium')).toEqual([]);
   });
 });

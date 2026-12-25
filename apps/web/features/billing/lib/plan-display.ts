@@ -25,6 +25,7 @@ import {
   CURRENT_RELEASE_STATE,
   planCapabilityLabel,
   planCapabilityReleased,
+  planFeatureLabel,
   type ProductReleaseState,
 } from './plan-capability-release';
 
@@ -181,7 +182,7 @@ export function summarizePlanChange(
       planCapabilityReleased(capability, release) &&
       canUseBillingPlanCapability(from, capability) &&
       !canUseBillingPlanCapability(to, capability)
-        ? [planCapabilityLabel(capability, release)]
+        ? [planFeatureLabel(capability, release)]
         : [],
     ),
   };
@@ -239,7 +240,7 @@ export function getBillingPlanDisplay(
   if (codeFeature) features.push(codeFeature);
   for (const capability of FEATURED_CAPABILITIES) {
     if (offered(capability)) {
-      features.push(planCapabilityLabel(capability, release));
+      features.push(planFeatureLabel(capability, release));
     }
   }
 

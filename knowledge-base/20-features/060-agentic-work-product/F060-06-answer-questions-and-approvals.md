@@ -13,6 +13,7 @@ basis: "code inspection"
 second_reader: "not sampled: statements are code readings that nobody has re-checked"
 last_reviewed: "2026-11-24"
 revision: "f51d16e747"
+corrected_on: "2026-12-25"
 ---
 # F060-06 Answer questions and approvals
 
@@ -66,7 +67,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 - Chrome: clarify card in the side panel (apps/extension/src/features/side-panel/interactiveCards.ts:424-450) and approvals through the free-trial client (freeTrialClient.ts handles x_tool_approval_request).
 - VS Code: Cloud task detail quick pick actions 'Approve' and 'Reject' (cloudRunDetail.ts:156-168); local agent approval card in the chat webview (apps/extension-vscode/src/__tests__/approvalCard.webview.test.ts).
 - CLI: terminal approval overlay 'Tool Approval' with Yes, No, Allow Session, Always allow, Deny All, Allow All (apps/cli/src/tui/widgets/approval_overlay.rs:1-60); `agi code approvals`, `approve`, `reject` for Cloud Code sessions (apps/cli/src/lib.rs, Code subcommands).
-- Approval policy: the composer approval-mode control in Work mode and Settings (ComposerPlusMenu.tsx:1904-1960).
+- Approval policy: the approval-mode control in the plus menu and Settings (ComposerPlusMenu.tsx:1904-1960).
 
 **Before you start**
 
@@ -107,7 +108,7 @@ From reading the code. Not a test result.
 - Workspace policy can forbid autonomous approvals and falls back to ask_every_time; read failure fails closed to ask (tool-approval-policy.ts:80-95; apps/web/app/api/llm/v1/chat/completions/lib/tool-approval-policy.ts:35-60).
 - Tasks page resolves approvals for the pending call set with optional guidance (TasksPage.tsx:470-500).
 - Connector input (MCP input_required): the loop emits input-requested, enters awaiting_input and pauses; POST /resume-input answers (tool-loop.ts:5974-6022; resume-input/route.ts:563). Mobile shows a form; web Tasks page shows no input form (no pendingInput use found in packages/ui/unified-chat or apps/web/features).
-- Clarify: tool ask_clarifying_questions offered on web, mobile and chrome surfaces when the client lists clarify.v1, research is off, tools are capable and the message warrants it; in Work mode the explicit-verb exclusion is skipped (request-processor.ts:1269-1297; clarify-tool-service.ts:49-62). The turn ends after the clarify call (tool-loop.ts:6658-6663, 7651-7655). The answer is POSTed to /api/interactive-cards/respond, saved on the message, and the client turns the settled card into the next user message (apps/web/app/api/interactive-cards/respond/route.ts:88-198; useChatStream.ts:1369-1395).
+- Clarify: tool ask_clarifying_questions offered on web, mobile and chrome surfaces when the client lists clarify.v1, research is off, tools are capable and the message warrants it; in a task the explicit-verb exclusion is skipped (request-processor.ts:1269-1297; clarify-tool-service.ts:49-62). The turn ends after the clarify call (tool-loop.ts:6658-6663, 7651-7655). The answer is POSTed to /api/interactive-cards/respond, saved on the message, and the client turns the settled card into the next user message (apps/web/app/api/interactive-cards/respond/route.ts:88-198; useChatStream.ts:1369-1395).
 - Mobile run detail has Approve/Deny and the input form wired to the cloud runs client (CloudRunDetailSheet.tsx:398-440).
 - VS Code lists Approve and Reject for a run's pending tool calls (cloudRunDetail.ts:156-168).
 - CLI approvals are for the local agent (approval overlay), with an approval broker (apps/cli/src/tui/approval_broker.rs:22 per the brief).
@@ -176,7 +177,7 @@ From reading the code. Not a test result.
 | component | ClarifyCard | `apps/web/features/chat/components/messages/cards/ClarifyCard.tsx` | Web clarify card. |
 | hook | respondToInteractiveCard and settled card turn | `apps/web/lib/hooks/useChatStream.ts` | Posts the answer and rebuilds it as a user turn (lines 1369-1395, 5183-5260). |
 | component | ToolApprovalCard | `apps/web/features/chat/components/approvals/ToolApprovalCard.tsx` | Approval card in chat. |
-| component | ComposerApprovalModeControl | `apps/web/features/chat/components/Composer/ComposerPlusMenu.tsx` | Chooses the account approval policy from the Work composer (lines 1904-1960). |
+| component | ComposerApprovalModeControl | `apps/web/features/chat/components/Composer/ComposerPlusMenu.tsx` | Chooses the account approval policy from the message box (lines 1904-1960). |
 | component | TasksPage approvals | `packages/ui/unified-chat/src/components/tasks/TasksPage.tsx` | ApprovalCard with guidance and error messages (lines 175-183, 470-500, 887-925). |
 | component | CloudRunDetailSheet and CloudRunInputForm | `apps/mobile/src/features/tasks/components/CloudRunDetailSheet.tsx` | Mobile approve, deny and input answers (lines 398-440); form in CloudRunInputForm.tsx. |
 | service | Cloud runs client resumeRun | `packages/contracts/cloud-contracts/src/managed-cloud-agent-runs-client.ts` | Client for approve and resume-input paths, maps 409 and 410 to typed errors (lines 35-36, 403-430). |

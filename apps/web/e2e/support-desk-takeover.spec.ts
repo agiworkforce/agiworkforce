@@ -22,7 +22,7 @@ import { revokeHarnessSessions } from './qa-capability-harness';
 
 const BASE_URL = process.env['PLAYWRIGHT_BASE_URL'] ?? 'http://localhost:3200';
 const SHOTS = process.env['SUPPORT_DESK_EVIDENCE_DIR'] ?? null;
-/** 'customer2' (Basic) by default; SUPPORT_J6_CUSTOMER=customer uses the Free persona. */
+/** 'customer2' (Premium) by default; SUPPORT_J6_CUSTOMER=customer uses the Free persona. */
 const CUSTOMER: SupportPersona =
   process.env['SUPPORT_J6_CUSTOMER'] === 'customer' ? 'customer' : 'customer2';
 

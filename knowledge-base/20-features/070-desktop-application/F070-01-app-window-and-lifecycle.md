@@ -13,6 +13,7 @@ basis: "code inspection"
 second_reader: "not sampled: statements are code readings that nobody has re-checked"
 last_reviewed: "2026-11-24"
 revision: "f51d16e747"
+corrected_on: "2026-12-25"
 ---
 # F070-01 App window and lifecycle
 
@@ -76,7 +77,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 - Main window with a native title bar chrome (windowChrome.ts via titleBarChrome, main.ts:1100).
 - Loading overlay for the first load (loadingOverlay.ts, desktopLifecycle.test.ts 'keeps loading visible through a blank paint').
 - Shell screens: sign-in, offline, service unavailable and crash screens (shellScreens.ts:37, :66, :76). The crash screen heading is 'This window stopped responding' with a 'Reload' action (shellScreens.ts:76-84).
-- Quit prompt: a warning dialog listing running coding agent turns and local commands, with a confirm and a cancel button (quitGuard.ts:1-40, main.ts:2729-2755).
+- Quit prompt: a warning dialog listing running coding agent turns, local commands and AGI Code turns, with a confirm and a cancel button; when AGI Code did not say, it counts as working (apps/desktop/electron/quitGuard.ts).
 - Offer to move the app to the Applications folder on Mac (main.ts:1356-1371, applicationsFolder.ts).
 
 **Journey**
@@ -114,7 +115,7 @@ From reading the code. Not a test result.
 - Renderer recovery: first fault reloads on the same page when it is ours; a second within 30 seconds shows the crash screen; an unresponsive page is only acted on after 10 seconds (rendererRecovery.ts:23, :42, :63; main.ts:895-940).
 - Faults are counted in desktop telemetry as domain 'crash' (main.ts:903).
 - Offline and 5xx recovery screens exist (main.ts:1296, :1314).
-- Quit guard asks before quitting with live agent turns, local commands or an active phone remote session (quitGuard.ts:1-40, main.ts:2729).
+- Quit guard asks before quitting with live agent turns, AGI Code turns, local commands or an active phone remote session (apps/desktop/electron/quitGuard.ts, main.ts).
 - Test files cover the lifecycle pieces (desktopLifecycle.test.ts, windowLifecycle.test.ts, rendererRecovery.test.ts).
 
 **Incomplete**

@@ -21,7 +21,7 @@ interface StoreKitProduct {
   productID: string;
   displayPrice: string;
   type: string;
-  localizations: Array<{ displayName: string }>;
+  localizations: Array<{ displayName: string; description: string }>;
 }
 
 const mobileRoot = join(__dirname, '..');
@@ -107,6 +107,9 @@ describe('the StoreKit configuration used for local purchase testing', () => {
       ]);
       expect(configured?.localizations[0]?.displayName).toBe(
         `${definition.units.toLocaleString('en-US')} credits`,
+      );
+      expect(configured?.localizations[0]?.description).toBe(
+        `Adds ${definition.units.toLocaleString('en-US')} credits to your AGI plan`,
       );
     }
   });

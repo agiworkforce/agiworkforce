@@ -166,3 +166,26 @@ describe('Sidebar project row icon tint (slice E item 7)', () => {
     expect((icon?.parentElement as HTMLElement).style.color).toBe('');
   });
 });
+
+describe('Sidebar project row menu by role', () => {
+  const menuFor = (access: SidebarProject['access']) => {
+    renderSidebar({
+      projects: [{ id: 'p1', name: 'Website Redesign', ...(access ? { access } : {}) }],
+      onProjectSettings: vi.fn(),
+      onProjectPin: vi.fn(),
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'More options for Website Redesign' }));
+    return screen.getAllByRole('menuitem').map((item) => item.textContent?.trim());
+  };
+
+  it.each([
+    [
+      undefined,
+      ['Rename project', 'Project settings', 'Project home', 'Pin project', 'Delete project'],
+    ],
+    ['editor', ['Rename project', 'Project settings', 'Project home']],
+    ['viewer', ['Project home']],
+  ] as const)('offers %s only what the server allows', (access, items) => {
+    expect(menuFor(access)).toEqual(items);
+  });
+});

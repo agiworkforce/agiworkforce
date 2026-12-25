@@ -1,0 +1,14 @@
+.film {
+  display: block;
+  transform: scale(calc(1 + var(--along) * 0.16));
+  transform-origin: 56% 66%;
+}
+
+.boat {
+  transform: translate(calc(300px + var(--along) * 560px), 488px)
+    rotate(calc((var(--along) - 0.5) * 8deg));
+}
+
+.rain {
+  transform: translate3d(calc(var(--along) * -40px), calc(var(--along) * 180px), 0);
+}

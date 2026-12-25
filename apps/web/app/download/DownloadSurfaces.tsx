@@ -4,16 +4,18 @@ import Link from 'next/link';
 import type { ReactNode } from 'react';
 import {
   Code2,
-  Download,
   Globe,
+  Plus,
   Monitor,
   PanelRight,
   Smartphone,
   SquareTerminal,
   type LucideIcon,
 } from 'lucide-react';
-import { Section, Stack } from '@/features/marketing/components/system';
 import { NAV_GROUPS, WEB_ENTRY_HREF } from '@/features/marketing/components/system/nav';
+import { Arrow } from '@/features/site/components/Action';
+import { AppBoard, type BoardRow } from '@/features/site/apps/download/AppBoard';
+import styles from '@/features/site/apps/download/download.module.css';
 import { PublicWaitlistForm } from '@/features/marketing/components/PublicWaitlistForm';
 import { SUPPORTED_BROWSERS } from '@/lib/browser-support';
 import {
@@ -89,46 +91,45 @@ function otherArchitecture(
   return offered.find((architecture) => architecture !== recommended);
 }
 
-function WebHero({ preview }: { preview: ReactNode }) {
+const HERO_ID = 'agi-download-hero-title';
+
+function WebHero() {
   const unreleased = SURFACE_IDS.filter((surface) => !isReleased(surface)).map(
     (surface) => SURFACE_NAMES[surface],
   );
   return (
-    <HeroFrame preview={preview}>
-      <p className="agi-dl-status">
-        <span className="agi-dl-dot" aria-hidden="true" />
-        {surfaceNav('web').name} is {SURFACE_STATUS.web.toLowerCase()}
-      </p>
-      <h1 className="agi-dl-title" id="agi-download-hero-title">
-        Use AGI today, in your browser
-      </h1>
-      <p className="agi-dl-lede">
+    <HeroFrame
+      status={`${surfaceNav('web').name} is ${SURFACE_STATUS.web.toLowerCase()}`}
+      title="Use AGI today, in your browser"
+      actions={
+        <>
+          <Link href={WEB_ENTRY_HREF} className="s-btn">
+            Open {PRODUCT_NAMES.chat}
+            <Arrow />
+          </Link>
+          {NOTIFY_SURFACES.length > 0 ? (
+            <a href={`#${NOTIFY_FORM_ID}`} className="s-btn" data-kind="line">
+              Get notified about the apps
+            </a>
+          ) : null}
+        </>
+      }
+    >
+      <p className="s-lead">
         Chat, projects and artifacts work in any current browser, with nothing to install.
         {unreleased.length > 0 ? ` The ${joinSurfaceNames(unreleased)} apps are on their way.` : ''}
       </p>
-      <div className="agi-ds-btn-row">
-        <Link href={WEB_ENTRY_HREF} className="agi-ds-btn" data-variant="primary">
-          Open {PRODUCT_NAMES.chat}
-        </Link>
-        {NOTIFY_SURFACES.length > 0 ? (
-          <a href={`#${NOTIFY_FORM_ID}`} className="agi-ds-btn" data-variant="secondary">
-            Get notified about the apps
-          </a>
-        ) : null}
-      </div>
-      <p className="agi-dl-fine">Works in current {BROWSER_LIST}.</p>
+      <p className={styles['fine']}>Works in current {BROWSER_LIST}.</p>
     </HeroFrame>
   );
 }
 
 function MacHero({
-  preview,
   version,
   offered,
   recommended,
   detected,
 }: {
-  preview: ReactNode;
   version: string;
   offered: MacArchitecture[];
   recommended: MacArchitecture;
@@ -136,33 +137,29 @@ function MacHero({
 }) {
   const other = otherArchitecture(offered, recommended);
   return (
-    <HeroFrame preview={preview}>
-      <p className="agi-dl-status">
-        <span className="agi-dl-dot" aria-hidden="true" />
-        {surfaceNav('desktop').name} for Mac is available · version {version}
-      </p>
-      <h1 className="agi-dl-title" id="agi-download-hero-title">
-        {PRODUCT_NAMES.desktop} for Mac
-      </h1>
-      <p className="agi-dl-lede">
+    <HeroFrame
+      status={`${surfaceNav('desktop').name} for Mac is available · version ${version}`}
+      title={`${PRODUCT_NAMES.desktop} for Mac`}
+      actions={
+        <>
+          <a
+            href={macDownloadHref(recommended, version)}
+            className="s-btn"
+            aria-describedby="agi-download-arch"
+          >
+            Download for Mac
+          </a>
+          <Link href={WEB_ENTRY_HREF} className="s-btn" data-kind="line">
+            Open {PRODUCT_NAMES.chat}
+          </Link>
+        </>
+      }
+    >
+      <p className="s-lead">
         {surfaceNav('desktop').description}. One signed and notarized installer for each Mac
         processor.
       </p>
-      <div className="agi-ds-btn-row">
-        <a
-          href={macDownloadHref(recommended, version)}
-          className="agi-ds-btn"
-          data-variant="primary"
-          aria-describedby="agi-download-arch"
-        >
-          <Download aria-hidden="true" className="agi-dl-btn-icon" />
-          Download for Mac
-        </a>
-        <Link href={WEB_ENTRY_HREF} className="agi-ds-btn" data-variant="secondary">
-          Open {PRODUCT_NAMES.chat}
-        </Link>
-      </div>
-      <p className="agi-dl-fine" id="agi-download-arch">
+      <p className={styles['fine']} id="agi-download-arch">
         {detected === recommended
           ? `Detected: ${ARCHITECTURE_LABELS[recommended]}.`
           : detected === 'unknown'
@@ -171,7 +168,7 @@ function MacHero({
         {other ? (
           <>
             {` On ${OTHER_MAC[other]}? `}
-            <a href={macDownloadHref(other, version)} className="agi-dl-link">
+            <a href={macDownloadHref(other, version)} className={`s-link ${styles['other']}`}>
               Download the {ARCHITECTURE_LABELS[other]} version
             </a>
             .
@@ -182,22 +179,28 @@ function MacHero({
   );
 }
 
-function HeroFrame({ preview, children }: { preview: ReactNode; children: ReactNode }) {
+function HeroFrame({
+  status,
+  title,
+  actions,
+  children,
+}: {
+  status: string;
+  title: string;
+  actions: ReactNode;
+  children: ReactNode;
+}) {
   return (
-    <section className="agi-lp-hero agi-dl-hero" aria-labelledby="agi-download-hero-title">
-      <div className="agi-ds-container agi-lp-hero-grid">
-        <div className="agi-lp-hero-copy agi-dl-hero-copy">{children}</div>
-        <div className="agi-lp-hero-stage">{preview}</div>
+    <section className={`s-wrap ${styles['hero']}`} aria-labelledby={HERO_ID}>
+      <p className={`s-arrive ${styles['status']}`}>{status}</p>
+      <h1 className="s-hero s-arrive" id={HERO_ID}>
+        {title}
+      </h1>
+      <div className={`s-arrive ${styles['lead']}`}>
+        <div>{children}</div>
+        <div className="s-actions">{actions}</div>
       </div>
     </section>
-  );
-}
-
-function StatusBadge({ label }: { label: string }) {
-  return (
-    <span className="agi-dl-badge" data-available={label === AVAILABLE_NOW_LABEL || undefined}>
-      {label}
-    </span>
   );
 }
 
@@ -206,13 +209,12 @@ function CliArchives({ availability }: { availability: CliAvailability }) {
   return (
     <>
       <span>Version {availability.version}</span>
-      <ul className="agi-dl-archives" aria-label="CLI archives">
+      <ul className={styles['archives']} aria-label="CLI archives">
         {availability.downloads.map((download) => (
           <li key={download.platform}>
             <a
               href={download.downloadUrl}
-              className="agi-ds-btn"
-              data-variant="secondary"
+              className="s-chip"
               rel="noreferrer"
               aria-label={`Download ${CLI_PLATFORM_LABELS[download.platform]} (${download.assetName})`}
             >
@@ -225,49 +227,15 @@ function CliArchives({ availability }: { availability: CliAvailability }) {
   );
 }
 
-function SurfaceRow({
-  surface,
-  statuses,
-  action,
-  extra,
-}: {
-  surface: SurfaceId;
-  statuses: SurfaceStatusMap;
-  action: ReactNode;
-  extra?: ReactNode;
-}) {
-  const Icon = SURFACE_ICONS[surface];
-  const nav = surfaceNav(surface);
+function RetryButton({ onClick }: { onClick: () => void }) {
   return (
-    <li className="agi-dl-row" id={SURFACE_ANCHORS[surface]} data-surface={surface}>
-      <span className="agi-dl-icon" aria-hidden="true">
-        <Icon />
-      </span>
-      <span className="agi-dl-name">
-        <Link href={SURFACE_HREFS[surface]} className="agi-dl-name-link">
-          {nav.name}
-        </Link>
-        <span className="agi-dl-platforms">{platformLine(surface)}</span>
-      </span>
-      <span className="agi-dl-what">
-        {nav.description ? <span>{nav.description}.</span> : null}
-        {extra}
-      </span>
-      <span className="agi-dl-act">
-        <StatusBadge label={statuses[surface]} />
-        {action}
-      </span>
-    </li>
+    <button type="button" className="s-btn" data-kind="line" data-size="small" onClick={onClick}>
+      Retry release check
+    </button>
   );
 }
 
-export function DownloadSurfaces({
-  webPreview,
-  desktopPreview,
-}: {
-  webPreview: ReactNode;
-  desktopPreview: ReactNode;
-}) {
+export function DownloadSurfaces({ windows }: { windows: Record<SurfaceId, ReactNode> }) {
   const desktop = useDesktopRelease();
   const cli = useCliRelease();
   const desktopRelease =
@@ -284,7 +252,7 @@ export function DownloadSurfaces({
   function actionFor(surface: SurfaceId): ReactNode {
     if (surface === 'web') {
       return (
-        <Link href={WEB_ENTRY_HREF} className="agi-ds-btn" data-variant="primary">
+        <Link href={WEB_ENTRY_HREF} className="s-btn" data-size="small">
           Open {PRODUCT_NAMES.chat}
         </Link>
       );
@@ -294,72 +262,67 @@ export function DownloadSurfaces({
         return (
           <a
             href={macDownloadHref(desktopRelease.recommended, desktopRelease.version)}
-            className="agi-ds-btn"
-            data-variant="primary"
+            className="s-btn"
+            data-size="small"
           >
             Download for Mac
           </a>
         );
       }
-      if (desktop.availability.state === 'error') {
-        return (
-          <button
-            type="button"
-            className="agi-ds-btn"
-            data-variant="secondary"
-            onClick={desktop.retry}
-          >
-            Retry release check
-          </button>
-        );
-      }
-      return null;
+      return desktop.availability.state === 'error' ? (
+        <RetryButton onClick={desktop.retry} />
+      ) : null;
     }
     if (surface === 'cli') {
-      if (cli.availability.state === 'error') {
-        return (
-          <button type="button" className="agi-ds-btn" data-variant="secondary" onClick={cli.retry}>
-            Retry release check
-          </button>
-        );
-      }
-      return null;
+      return cli.availability.state === 'error' ? (
+        <RetryButton onClick={cli.retry} />
+      ) : (
+        <Link href={SURFACE_HREFS.cli} className="s-btn" data-kind="line" data-size="small">
+          Install command
+        </Link>
+      );
     }
     const cta = surfaceCta(surface, statuses);
     return cta === NOTIFY_CTA ? (
       <a
         href={`#${NOTIFY_FORM_ID}`}
-        className="agi-ds-btn"
-        data-variant="secondary"
+        className="s-btn"
+        data-kind="line"
+        data-size="small"
         aria-label={`${cta.label} about ${surfaceNav(surface).name}`}
       >
         {cta.label}
       </a>
     ) : (
-      <Link href={cta.href} className="agi-ds-btn" data-variant="primary">
+      <Link href={cta.href} className="s-btn" data-kind="line" data-size="small">
         {cta.label}
       </Link>
     );
   }
 
-  function extraFor(surface: SurfaceId): ReactNode {
-    if (surface === 'desktop' && desktop.availability.state === 'error') {
-      return (
-        <span role="alert" className="agi-dl-note">
-          We could not check for a Desktop release.
-        </span>
-      );
-    }
-    if (surface === 'cli' && cli.availability.state === 'error') {
-      return (
-        <span role="alert" className="agi-dl-note">
-          We could not verify the CLI archives.
-        </span>
-      );
-    }
-    if (surface === 'cli') return <CliArchives availability={cli.availability} />;
-    return null;
-  }
+  const notices: Partial<Record<SurfaceId, string>> = {
+    ...(desktop.availability.state === 'error'
+      ? { desktop: 'We could not check for a Desktop release.' }
+      : {}),
+    ...(cli.availability.state === 'error' ? { cli: 'We could not verify the CLI archives.' } : {}),
+  };
+
+  const rows = SURFACE_IDS.map((surface): BoardRow => {
+    const nav = surfaceNav(surface);
+    return {
+      surface,
+      anchor: SURFACE_ANCHORS[surface],
+      icon: SURFACE_ICONS[surface],
+      name: nav.name,
+      platforms: platformLine(surface),
+      status: statuses[surface],
+      description: nav.description,
+      about: { href: SURFACE_HREFS[surface], label: `More about ${nav.name}` },
+      action: actionFor(surface),
+      notice: notices[surface],
+      extra: surface === 'cli' ? <CliArchives availability={cli.availability} /> : null,
+    };
+  });
 
   const installer =
     desktopRelease &&
@@ -371,46 +334,36 @@ export function DownloadSurfaces({
     <>
       {desktopRelease ? (
         <MacHero
-          preview={desktopPreview}
           version={desktopRelease.version}
           offered={desktop.offered}
           recommended={desktopRelease.recommended}
           detected={desktop.detected}
         />
       ) : (
-        <WebHero preview={webPreview} />
+        <WebHero />
       )}
 
-      <Section id="apps" labelledBy="agi-download-apps-title" rule>
-        <Stack gap="loose">
-          <div className="agi-dl-head">
-            <h2 className="agi-dl-h2" id="agi-download-apps-title">
-              Every way to use AGI
-            </h2>
-            <p className="agi-dl-sub">One account works across all of them.</p>
-          </div>
-          <ul className="agi-dl-list" aria-label="Every way to use AGI">
-            {SURFACE_IDS.map((surface) => (
-              <SurfaceRow
-                key={surface}
-                surface={surface}
-                statuses={statuses}
-                action={actionFor(surface)}
-                extra={extraFor(surface)}
-              />
-            ))}
-          </ul>
-        </Stack>
-      </Section>
+      <AppBoard
+        id="agi-download-apps-title"
+        title="Every way to use AGI"
+        lead="One account works across all of them."
+        rows={rows}
+        windows={windows}
+        leading={desktopRelease ? 'desktop' : 'web'}
+      />
 
       {NOTIFY_SURFACES.length > 0 ? (
-        <Section id={NOTIFY_FORM_ID} labelledBy="agi-download-notify-title" rule>
-          <div className="agi-dl-notify">
-            <div className="agi-dl-notify-copy">
-              <h2 className="agi-dl-h2" id="agi-download-notify-title">
+        <div className="s-mist s-chapter">
+          <section
+            id={NOTIFY_FORM_ID}
+            aria-labelledby="agi-download-notify-title"
+            className={`s-wrap ${styles['notify']}`}
+          >
+            <div>
+              <h2 className="s-h1" id="agi-download-notify-title">
                 Hear when an app is ready
               </h2>
-              <p className="agi-dl-sub">
+              <p className="s-copy" data-notify-lead="">
                 Leave your email and we will write when{' '}
                 {joinSurfaceNames(NOTIFY_SURFACES.map((surface) => surfaceNav(surface).name))}{' '}
                 {NOTIFY_SURFACES.length > 1 ? 'have' : 'has'} a verified installer, and for nothing
@@ -418,22 +371,29 @@ export function DownloadSurfaces({
               </p>
             </div>
             <PublicWaitlistForm source="other" ctaLabel={NOTIFY_CTA.label} />
-          </div>
-        </Section>
+          </section>
+        </div>
       ) : null}
 
       {desktopRelease ? (
-        <Section id="verify" labelledBy="agi-download-verify-title" rule>
-          <details className="agi-dl-verify">
+        <section
+          id="verify"
+          aria-labelledby="agi-download-verify-title"
+          className={`s-wrap ${styles['verify']}`}
+        >
+          <details className="s-fold">
             <summary>
-              <span id="agi-download-verify-title">Verify your download</span>
-              <span className="agi-dl-verify-hint">Checksums, signature and notarization</span>
+              <span className="s-h3" id="agi-download-verify-title">
+                Verify your download
+              </span>
+              <span className={styles['verifyHint']}>Checksums, signature and notarization</span>
+              <Plus aria-hidden="true" strokeWidth={1.5} />
             </summary>
-            <div className="agi-dl-verify-body">
+            <div className={`s-fold-body ${styles['verifyBody']}`}>
               <p>Compare the file you downloaded with the SHA-256 the release run published.</p>
               <pre>{`shasum -a 256 ~/Downloads/${installer}`}</pre>
               {desktop.checksums.length > 0 ? (
-                <ul className="agi-dl-checksums" aria-label="Installer checksums">
+                <ul className={styles['sums']} aria-label="Installer checksums">
                   {desktop.checksums.map((checksum) => (
                     <li key={checksum.name}>
                       <span>{checksum.name}</span>
@@ -449,7 +409,7 @@ export function DownloadSurfaces({
               <pre>{`codesign -dv --verbose=4 "${DESKTOP_APP_PATH}"\nxcrun stapler validate ~/Downloads/${installer}`}</pre>
             </div>
           </details>
-        </Section>
+        </section>
       ) : null}
     </>
   );

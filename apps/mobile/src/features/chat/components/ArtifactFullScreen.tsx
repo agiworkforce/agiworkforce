@@ -37,6 +37,8 @@ import { artifactReplyFormat } from '@agiworkforce/unified-chat/artifact-edit-re
 import { prefillComposer } from '@/src/features/chat/store/composerPrefillStore';
 import { isAllowedExternalUrl, openExternalUrl } from '@/lib/safeOpenURL';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useTranslation } from 'react-i18next';
+import { LoadingIndicator } from '@/components/ui/LoadingIndicator';
 import { Text } from '@/components/ui/Text';
 import { useThemeColors } from '@/src/ui/theme';
 import { spacing, typeScale } from '@/src/ui/theme/tokens';
@@ -368,7 +370,31 @@ function confirmSaveOverNewerVersion(title: string, save: () => void): void {
     ],
   );
 }
-type PublicationLookupPurpose = 'opening' | 'uncertain-publish' | 'post-unpublish';
+type PublicationLookupPurpose = 'opening' | 'uncertain-publish' | 'status-check' | 'post-unpublish';
+
+type StatusCheckResult = 'no-link' | 'earlier-version' | 'failed';
+
+/**
+ * What a lookup proves about a publish whose reply was lost. `before` is the
+ * server's date of the publication known until then, `null` when there was
+ * none; undefined means it was never read, so a link found proves nothing.
+ */
+function publishOutcome(
+  found: ArtifactPublication | null,
+  before: string | null | undefined,
+): 'landed' | StatusCheckResult | null {
+  if (!found) return 'no-link';
+  if (before === undefined) return null;
+  return before === null || Date.parse(found.updatedAt) !== Date.parse(before)
+    ? 'landed'
+    : 'earlier-version';
+}
+
+const STATUS_CHECK_SENTENCES: Record<StatusCheckResult, string> = {
+  'no-link': 'chat:artifactPublish.checkFoundNoLink',
+  'earlier-version': 'chat:artifactPublish.checkFoundEarlierVersion',
+  failed: 'chat:artifactPublish.checkFailed',
+};
 
 function publicationAccountKey(): string {
   const account = captureCloudAccountEpoch();
@@ -390,6 +416,7 @@ export function ArtifactFullScreen({
   const insets = useSafeAreaInsets();
   const router = useRouter();
   const colors = useThemeColors();
+  const { t } = useTranslation();
   const { status: copyStatus, copy } = useCopyAction();
   const [viewModeChoice, setViewModeChoice] = useState<{
     artifactId: string | undefined;
@@ -449,6 +476,8 @@ export function ArtifactFullScreen({
   );
   const uncertainRead = useRef<{ view: typeof publicationView; sequence: number } | null>(null);
   const [checkingPublication, setCheckingPublication] = useState(false);
+  const [statusCheckResult, setStatusCheckResult] = useState<StatusCheckResult | null>(null);
+  const publishedBefore = useRef<string | null | undefined>(undefined);
   const [workspaceMemberCount, setWorkspaceMemberCount] = useState<number | null>(null);
   const { status: linkCopyStatus, copy: copyLink } = useCopyAction();
   const [viewedVersionIndex, setViewedVersionIndex] = useState<number | null>(null);
@@ -497,7 +526,8 @@ export function ArtifactFullScreen({
 
   const loadPublication = useCallback(
     async (id: string, purpose: PublicationLookupPurpose = 'opening') => {
-      const uncertainPublish = purpose === 'uncertain-publish';
+      const askedByPerson = purpose === 'status-check';
+      const uncertainPublish = purpose === 'uncertain-publish' || askedByPerson;
       if (!isPublicationViewCurrent() || publicationView.account === null) return;
       if (publicationView.appMode !== 'cloud') return;
       if (uncertainPublish && uncertainRead.current?.view === publicationView) return;
@@ -507,6 +537,7 @@ export function ArtifactFullScreen({
       if (uncertainPublish) {
         uncertainRead.current = { view: publicationView, sequence };
         setCheckingPublication(true);
+        setStatusCheckResult(null);
       }
       setAbsentView(null);
       try {
@@ -517,6 +548,11 @@ export function ArtifactFullScreen({
           state.publication ? { view: publicationView, publication: state.publication } : null,
         );
         setAbsentView(state.publication || uncertainPublish ? null : publicationView);
+        if (askedByPerson) {
+          const outcome = publishOutcome(state.publication, publishedBefore.current);
+          if (outcome === 'landed') setUncertainPublishView(null);
+          else setStatusCheckResult(outcome);
+        }
         if (uncertainPublish && state.publication) {
           recordPublishedArtifactAudience(id, state.publication.visibility);
         } else if (state.publication) {
@@ -525,6 +561,7 @@ export function ArtifactFullScreen({
       } catch (error) {
         if (!isPublicationViewCurrent() || sequence !== publicationSequence.current) return;
         console.warn('[ArtifactFullScreen] publication lookup failed', error);
+        if (askedByPerson) setStatusCheckResult('failed');
       } finally {
         if (uncertainPublish && uncertainRead.current?.sequence === sequence) {
           uncertainRead.current = null;
@@ -547,6 +584,8 @@ export function ArtifactFullScreen({
     setPublished(null);
     setAbsentView(null);
     setUncertainPublishView(null);
+    setStatusCheckResult(null);
+    publishedBefore.current = undefined;
     setCheckingPublication(false);
     setWorkspaceMemberCount(null);
     setPublishing(false);
@@ -749,8 +788,10 @@ export function ArtifactFullScreen({
       return;
     }
     if (!(await confirmPublish(artifact.title))) return;
+    const known = currentPublication?.updatedAt ?? (publicationKnown ? null : undefined);
     const mutation = beginPublicationMutation();
     if (mutation === false) return;
+    if (uncertainPublishView !== publicationView) publishedBefore.current = known;
     setPublishing(true);
     try {
       const receipt = await publishArtifact({
@@ -768,6 +809,7 @@ export function ArtifactFullScreen({
         publication: {
           shareUrl: receipt.shareUrl,
           visibility: receipt.visibility,
+          updatedAt: receipt.publishedAt,
         },
       });
       setUncertainPublishView(null);
@@ -803,9 +845,12 @@ export function ArtifactFullScreen({
     activeContent,
     conversationId,
     copyLink,
+    currentPublication?.updatedAt,
     loadPublication,
     onClose,
+    publicationKnown,
     publishing,
+    uncertainPublishView,
     router,
     beginPublicationMutation,
     isPublicationMutationCurrent,
@@ -889,6 +934,7 @@ export function ArtifactFullScreen({
     activeContent.trim().length > 0;
 
   const editChanged = editDraft !== null && editDraft !== editBase;
+  const canSaveEdit = editDraft !== null && editDraft.trim().length > 0;
   const editIsStale = editDraft !== null && editBase !== null && activeContent !== editBase;
 
   const closeEditor = useCallback(() => {
@@ -957,9 +1003,9 @@ export function ArtifactFullScreen({
   }, [artifact?.title, closeEditor, editChanged, editDraft]);
 
   const handleSaveEdit = useCallback(() => {
-    if (!storedArtifact || editDraft === null) return;
+    if (!storedArtifact || editDraft === null || !canSaveEdit) return;
     const save = () => {
-      if (editDraft !== activeContent && editDraft.trim().length > 0) {
+      if (editDraft !== activeContent) {
         saveArtifactEdit({ ...storedArtifact, content: editDraft });
         preferredNotificationHaptic(Haptics.NotificationFeedbackType.Success);
       }
@@ -972,6 +1018,7 @@ export function ArtifactFullScreen({
     save();
   }, [
     activeContent,
+    canSaveEdit,
     closeEditor,
     editChanged,
     editDraft,
@@ -1326,15 +1373,24 @@ export function ArtifactFullScreen({
                   onPress={handlePublish}
                   style={{ ...ICON_TARGET, opacity: publishing ? 0.5 : 1 }}
                   accessibilityLabel={
-                    publishedUrl ? 'Republish artifact link' : 'Publish artifact to a public link'
+                    publishing
+                      ? t('chat:artifactPublish.publishing')
+                      : publishedUrl
+                        ? 'Republish artifact link'
+                        : 'Publish artifact to a public link'
                   }
                   accessibilityRole="button"
+                  accessibilityState={{ disabled: publishing, busy: publishing }}
                   disabled={publishing}
                 >
-                  <Globe
-                    size={HEADER_ICON_SIZE}
-                    color={publishedUrl ? colors.agentSuccess : colors.textSecondary}
-                  />
+                  {publishing ? (
+                    <LoadingIndicator testID="artifact-publishing" accessible={false} />
+                  ) : (
+                    <Globe
+                      size={HEADER_ICON_SIZE}
+                      color={publishedUrl ? colors.agentSuccess : colors.textSecondary}
+                    />
+                  )}
                 </PressableBox>
               ) : null}
 
@@ -1545,8 +1601,9 @@ export function ArtifactFullScreen({
             {uncertainPublishView === publicationView && isPublicationViewCurrent() ? (
               <View>
                 <Text accessibilityRole="alert" style={{ color: colors.textSecondary }}>
-                  A publish is unconfirmed. Any link shown is the last known publication and may
-                  contain an earlier version. No automatic retry was made.
+                  {statusCheckResult
+                    ? t(STATUS_CHECK_SENTENCES[statusCheckResult])
+                    : 'A publish is unconfirmed. Any link shown is the last known publication and may contain an earlier version. No automatic retry was made.'}
                 </Text>
                 {artifact && publicationView.account !== null ? (
                   <PressableBox
@@ -1556,7 +1613,7 @@ export function ArtifactFullScreen({
                     disabled={checkingPublication || publishing}
                     onPress={() => {
                       if (publicationMutation.current?.view !== publicationView) {
-                        void loadPublication(artifact.id, 'uncertain-publish');
+                        void loadPublication(artifact.id, 'status-check');
                       }
                     }}
                     style={{ minHeight: FULL_SCREEN_TOUCH_TARGET, justifyContent: 'center' }}
@@ -1645,12 +1702,16 @@ export function ArtifactFullScreen({
                 onChanged={(publication, mutation) => {
                   if (mutation === undefined || !isPublicationMutationCurrent(mutation)) return;
                   invalidatePublicationLookup();
+                  if (publishedBefore.current !== undefined) {
+                    publishedBefore.current = publication.updatedAt;
+                  }
                   setPublished({ view: publicationView, publication });
                   recordPublishedArtifactAudience(artifact.id, publication.visibility);
                 }}
                 onUnpublished={(mutation) => {
                   if (mutation === undefined || !isPublicationMutationCurrent(mutation)) return;
                   invalidatePublicationLookup();
+                  if (publishedBefore.current !== undefined) publishedBefore.current = null;
                   setPublished(null);
                   recordPublishedArtifactAudience(artifact.id, null);
                   void loadPublication(artifact.id, 'post-unpublish');
@@ -1980,9 +2041,12 @@ export function ArtifactFullScreen({
                 </Text>
                 <PressableBox
                   onPress={handleSaveEdit}
+                  disabled={!canSaveEdit}
                   accessibilityRole="button"
                   accessibilityLabel="Save as a new version"
+                  accessibilityState={{ disabled: !canSaveEdit }}
                   style={{
+                    opacity: canSaveEdit ? 1 : 0.5,
                     minHeight: FULL_SCREEN_TOUCH_TARGET,
                     justifyContent: 'center',
                     padding: 8,

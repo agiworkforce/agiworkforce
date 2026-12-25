@@ -263,6 +263,8 @@ export interface SearchReservationInput {
   chargeMicrousd: number;
   scope?: SearchChargeScope;
   attribution?: UsageAttribution;
+  /** Part of a run its plan admitted to finish, such as research. */
+  continuesAdmittedRun?: boolean;
   db: DatabaseAdapter;
 }
 
@@ -303,6 +305,7 @@ export async function reserveSearchCharge(
       isFlagship: false,
       quotaFeature: SEARCH_QUOTA_FEATURE,
       parentIdempotencyKey: input.requestId,
+      ...(input.continuesAdmittedRun ? { continuesAdmittedRun: true } : {}),
       ...(input.attribution ? { attribution: input.attribution } : {}),
     });
     return {

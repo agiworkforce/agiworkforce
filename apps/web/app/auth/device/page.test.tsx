@@ -74,10 +74,6 @@ vi.mock('@shared/components/layout/Header', () => ({
   ),
 }));
 
-vi.mock('@/features/marketing/components/MarketingFooter', () => ({
-  MarketingFooter: () => <footer>Footer</footer>,
-}));
-
 function render(ui: React.ReactElement, overrides?: Record<string, unknown>) {
   const instance = createInstance();
   void instance.use(initReactI18next).init({ ...baseInitOptions, lng: 'en' });

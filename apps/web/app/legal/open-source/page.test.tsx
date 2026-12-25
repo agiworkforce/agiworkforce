@@ -5,9 +5,6 @@ import { PRODUCT_NAMES } from '@agiworkforce/types';
 import type { ThirdPartyNotices } from './notices';
 
 vi.mock('@shared/components/layout/Header', () => ({ Header: () => null }));
-vi.mock('@/features/marketing/components/MarketingFooter', () => ({
-  MarketingFooter: () => null,
-}));
 
 const loadThirdPartyNotices = vi.hoisted(() => vi.fn<() => ThirdPartyNotices | null>());
 vi.mock('./load-notices', () => ({

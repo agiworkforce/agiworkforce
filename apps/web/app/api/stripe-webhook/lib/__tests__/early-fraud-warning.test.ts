@@ -154,6 +154,35 @@ describe('radar.early_fraud_warning.created is handled, not swallowed', () => {
     expect(logSecurityEvent.mock.calls[0]?.[0]).not.toHaveProperty('userId');
   });
 
+  it('holds bought credits when the warned charge bought them, whoever the customer row names', async () => {
+    chargesRetrieve.mockResolvedValue({
+      id: 'ch_efw',
+      customer: 'cus_unlinked',
+      metadata: { type: 'credit_topup', user_id: 'user_buyer' },
+    });
+    const { db, calls } = makeDb(() => []);
+
+    await dispatchStripeEvent(db, stripeStub, warningEvent());
+
+    const hold = calls.find((call) => call.sql.includes('usage_credits_held_at'));
+    expect(hold?.params).toEqual(['user_buyer', 'ch_efw']);
+  });
+
+  it.each([
+    ['a plan payment', { customer: 'cus_efw', metadata: {} }],
+    [
+      'a purchase already refunded',
+      { customer: 'cus_efw', refunded: true, metadata: { type: 'credit_topup' } },
+    ],
+  ])('holds nothing for %s', async (_label, charge) => {
+    chargesRetrieve.mockResolvedValue({ id: 'ch_efw', ...charge });
+    const { db, calls } = withProfile();
+
+    await dispatchStripeEvent(db, stripeStub, warningEvent());
+
+    expect(calls.some((call) => call.sql.includes('usage_credits_held_at'))).toBe(false);
+  });
+
   it('is not reported as an unhandled event type', async () => {
     const { db } = withProfile();
 

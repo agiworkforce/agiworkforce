@@ -107,7 +107,7 @@ const DISABLED_POLICY = {
 const basicSubscription = {
   id: 'sub-basic',
   user_id: 'user-pro',
-  plan_tier: 'basic',
+  plan_tier: 'premium',
   status: 'active' as const,
   current_period_start: new Date('2026-09-01T00:00:00Z'),
   current_period_end: new Date('2026-10-01T00:00:00Z'),
@@ -211,7 +211,7 @@ describe("an agent's model and the runner's plan", () => {
     );
   });
 
-  it('never dispatches a Max-only agent model on a Basic plan Auto turn', async () => {
+  it('never dispatches a Max-only agent model on a Premium plan Auto turn', async () => {
     mocks.loadAgentTurn.mockResolvedValue(agentTurn(MAX_ONLY_MODEL));
     const result = await processRequest(chatRequest('agent-model-basic'), auth());
 

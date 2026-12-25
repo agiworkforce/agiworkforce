@@ -12,6 +12,7 @@ import {
   resolveBotProtectionMode,
 } from './lib/security/bot-protection';
 import { isPlatformHosted } from './lib/server/hosting';
+import { NEWEST_MIGRATION_ENV_VAR, newestMigrationIn } from './lib/server/newest-migration';
 import { writeRouteIsolationCounts } from './lib/legal/route-isolation-counts';
 
 const configDir = path.dirname(fileURLToPath(import.meta.url));
@@ -58,10 +59,12 @@ const botProtectionMode = resolveBotProtectionMode(process.env, isPlatformHosted
 const botProtectionEnabled = botProtectionMode === BOT_PROTECTION_MODES.platform;
 
 const nextConfig: NextConfig = {
-  env:
-    process.env.NODE_ENV === 'development'
+  env: {
+    [NEWEST_MIGRATION_ENV_VAR]: newestMigrationIn(path.join(configDir, 'db/neon')),
+    ...(process.env.NODE_ENV === 'development'
       ? { [BOT_PROTECTION_PUBLIC_ENV_VAR]: botProtectionMode }
-      : {},
+      : {}),
+  },
   ...standaloneOutput,
   ...distDir,
   devIndicators: false,
@@ -179,6 +182,12 @@ const nextConfig: NextConfig = {
       { source: '/settings/skills', destination: '/skills', permanent: false },
       { source: '/connectors/new', destination: '/connectors', permanent: false },
       { source: '/resources', destination: '/help', permanent: true },
+      { source: '/ai-skills', destination: '/skills', permanent: true },
+      { source: '/changelog', destination: '/release-notes', permanent: true },
+      { source: '/solutions', destination: '/use-cases', permanent: true },
+      { source: '/business', destination: '/teams', permanent: true },
+      { source: '/features/plugins', destination: '/plugins', permanent: true },
+      { source: '/community', destination: '/contact', permanent: true },
     ];
   },
 

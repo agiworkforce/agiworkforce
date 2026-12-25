@@ -1293,7 +1293,7 @@ database, the parts route, the complete route and the session `DELETE` for
 a `chat-attachment` session succeed and "issue no statement naming a new
 table"; "aborting a chat-large-file session sets the row cancelled: client,
 refunds unstored bytes and frees the slot" (a fourth create is then
-admitted on Basic); "a chat-large-file session from a relay origin gets 409,
+admitted on Premium); "a chat-large-file session from a relay origin gets 409,
 never a relay URL" and "a listed origin gets presigned URLs"; a large
 create whose bytes plus two in-flight 500 MiB intakes pass the quota is
 refused with the storage copy;
@@ -1463,7 +1463,7 @@ credential and DLP checks that read no content of a binary type and only the
 first 256,000 bytes of an inline file; native admission capped at 25 MiB;
 small history files over the inline budget not excerpted; chat files over
 25 MiB without a backup replica (Owner decisions, L); storage held by a temporary chat's uploads that the user cannot see or free;
-attach-from-Library (`ComposerFilesMenu.tsx` `libraryItemToFile`) answering
+attach-from-Library (`library-files.ts` `libraryItemToFile`) answering
 `413` for a chat file above 30 MiB, with a message only on the Library page's
 handoffs (`readLibraryItemFile`) and the generic could-not-be-added copy from
 the composer, because it fetches the file and only a navigation is redirected; a chat file above 30 MiB not opening on the phone,
@@ -1526,7 +1526,7 @@ content_preserved`, about lines 101 to 103) and reads no object.
   `scripts/config/membership-unattended-work-baseline.json`,
   `scripts/check-legal-hold-coverage.baseline.json`: unchanged; `P2` and `P12`
   satisfy those guards in the SQL and statements themselves.
-- `apps/web/features/chat/components/Composer/ComposerFilesMenu.tsx`
+- `apps/web/features/chat/components/Composer/library-files.ts`
   (`libraryItemToFile`) reads a file with `fetch` and `res.blob()`; a fetch
   sends `Sec-Fetch-Mode: cors` and no capability token (`P16` sends the token
   on the `/api/me` request only), so `P13` answers it today's `413` for a

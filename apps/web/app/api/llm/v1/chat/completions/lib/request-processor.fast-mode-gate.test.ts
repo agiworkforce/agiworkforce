@@ -113,7 +113,7 @@ beforeEach(() => {
   vi.stubEnv('ANTHROPIC_API_KEY', 'fixture-provider-configured');
   mocks.flagQuery.mockResolvedValue([]);
   mocks.scopedQuery.mockImplementation(async (sql: string) =>
-    sql.includes('subscription.overage_enabled')
+    sql.includes('usage_credits_enabled as overage_enabled')
       ? [{ overage_enabled: true, available_microusd: 1_000_000_000 }]
       : [],
   );

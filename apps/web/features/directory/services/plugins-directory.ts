@@ -775,6 +775,10 @@ function unreviewedInstallNotice(permissions: readonly string[]): string {
   return [DIRECTORY_TRUST_COPY, permissionsNotice(permissions)].filter(Boolean).join(' ');
 }
 
+function isOwnedSource(source: PluginMarketplaceSourceSummary | undefined): boolean {
+  return source !== undefined && source.kind !== PLUGIN_SOURCE_KIND_REPOSITORY;
+}
+
 export function toUserMarketplaceEntry(
   entry: PluginMarketplaceEntry,
   source: PluginMarketplaceSourceSummary | undefined,
@@ -796,6 +800,7 @@ export function toUserMarketplaceEntry(
     ...(unreviewed ? { badges: [UNREVIEWED_BADGE] } : {}),
     sourceId: entry.sourceId,
     groupId: PLUGIN_USER_GROUP_ID,
+    ...(isOwnedSource(source) ? { deletable: true } : {}),
     installed,
     installable: true,
     statusLabel: installed ? PLUGIN_STATE_INSTALLED : PLUGIN_STATE_INSTALL,
@@ -1045,7 +1050,7 @@ export function toUserMarketplaceDetail(
 ): DirectoryPluginDetail {
   const installation = installs.byEntryId.get(entry.id);
   const authored = source?.kind === PLUGIN_SOURCE_KIND_AUTHORED;
-  const owned = source !== undefined && source.kind !== PLUGIN_SOURCE_KIND_REPOSITORY;
+  const owned = isOwnedSource(source);
   return {
     kind: 'plugin',
     id: entry.id,
@@ -1055,6 +1060,7 @@ export function toUserMarketplaceDetail(
     ...(entry.permissions.length > 0 ? { permissions: entry.permissions } : {}),
     ...(installation ? { enabled: installation.enabled } : {}),
     editable: authored,
+    ...(owned ? { deletable: true } : {}),
     customizable: installation?.enabled === true && !authored,
     submittable: owned && submission?.status !== 'pending',
     ...(owned && submission ? { submission: toSubmissionDetail(submission) } : {}),
@@ -1136,6 +1142,7 @@ export function pluginCountLabel(count: number): string {
 
 export function pluginSourceChips(
   sources: readonly PluginMarketplaceSourceSummary[],
+  entries: readonly PluginMarketplaceEntry[] = [],
 ): DirectorySourceChip[] {
   return [
     { id: DIRECTORY_SOURCE_ALL_ID, label: DIRECTORY_SOURCE_ALL_LABEL },
@@ -1148,6 +1155,9 @@ export function pluginSourceChips(
       label: source.name,
       removable: true,
       refreshable: source.kind === PLUGIN_SOURCE_KIND_REPOSITORY,
+      pluginNames: entries
+        .filter((entry) => entry.sourceId === source.id)
+        .map((entry) => entry.name),
     })),
   ];
 }
@@ -1396,7 +1406,7 @@ export function toPluginSection({
   return {
     ...initialPluginSection(),
     entries,
-    sources: pluginSourceChips(user.sources),
+    sources: pluginSourceChips(user.sources, user.entries),
     filterGroups: [
       pluginWorksWithFilter(stats),
       pluginCategoryFilter(stats),

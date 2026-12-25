@@ -237,6 +237,7 @@ export function RenameConversationModal({
   inline?: boolean;
 }) {
   const colors = useThemeColors();
+  const canSubmit = rename.text.trim().length > 0;
 
   return (
     <>
@@ -315,10 +316,17 @@ export function RenameConversationModal({
                   </Text>
                 </PressableBox>
                 <PressableBox
-                  style={{ minHeight: 44, justifyContent: 'center', paddingHorizontal: 8 }}
+                  style={{
+                    minHeight: 44,
+                    justifyContent: 'center',
+                    paddingHorizontal: 8,
+                    opacity: canSubmit ? 1 : 0.5,
+                  }}
                   onPress={rename.submit}
+                  disabled={!canSubmit}
                   accessibilityRole="button"
                   accessibilityLabel="Submit rename"
+                  accessibilityState={{ disabled: !canSubmit }}
                 >
                   <Text style={{ color: colors.teal, fontSize: typeScale.body, fontWeight: '600' }}>
                     Rename
@@ -355,6 +363,7 @@ export function InlineRenameField({ rename }: { rename: ConversationRenameState 
       autoFocus
       selectTextOnFocus
       returnKeyType="done"
+      enablesReturnKeyAutomatically
       accessibilityLabel="Chat title"
       accessibilityHint="Done saves the new title; leaving the field keeps the old one"
     />

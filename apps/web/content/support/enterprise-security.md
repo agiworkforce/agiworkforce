@@ -4,14 +4,14 @@ title: Security review of AGI for an enterprise
 path: /enterprise
 category: administration
 tags: enterprise, security review, questionnaire, soc 2, hipaa, certification, audit export, siem, trust ledger, data residency, procurement, evaluation
-updated: 2026-12-19
+updated: 2026-12-25
 description: What to evaluate before you sign: what is claimed, administrator controls, audit evidence and data residency.
 scope: public
 ---
 
 ## Evaluate before you sign anything
 
-Local mode and BYOK need no contract, no trial and no seat. They run in the
+Local mode and your own key need no contract, no trial and no seat. They run in the
 CLI, which is {{STATUS.cli}}. In Local mode on the CLI, conversations stay on
 your device and are never uploaded. A signed-in CLI may still refresh the
 managed model catalog when it is not cached.
@@ -32,7 +32,7 @@ click-through.
 
 ## Controls an administrator actually has
 
-- Local, BYOK and managed cloud allowed or refused per workspace.
+- Local, Your key and managed cloud allowed or refused per workspace.
 - Public share links and phone sync switched off server side, not by asking
   people not to use them.
 - Retention windows, enforced once the workspace turns them on, with a record
@@ -50,10 +50,12 @@ batches drained to a SIEM endpoint every thirty minutes.
 
 ## Data residency
 
-Our primary database and sign-in service are in the United States. The other
+Our primary database and sign-in service are in the United States. We run the
+database ourselves, on one server, so ask about outages and backups as well as
+about place. The other
 providers that handle hosted data, and the region each one gives, are listed on
-[/subprocessors](https://agiworkforce.com/subprocessors); several are listed as Global edge. EU and UK
-residency hosting is on the roadmap and is not available today. Local conversations never leave the device
+[/subprocessors](https://agiworkforce.com/subprocessors); some are listed as Global edge. We do not offer
+EU or UK residency hosting. Local conversations never leave the device
 in the first place, which is the residency answer for the strictest cases.
 
 Local mode runs in the CLI, which is {{STATUS.cli}}.

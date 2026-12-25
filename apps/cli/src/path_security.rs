@@ -514,6 +514,9 @@ fn names_protected_location(path: &Path) -> bool {
 /// first, and a path whose links never settle is refused as well.
 pub fn instruction_folder_refusal(named: &str, target: &Path) -> Option<String> {
     match write_landing(target) {
+        Ok(landing) if decides_folder_trust(&landing) => Some(format!(
+            "Refusing to write {named}: this folder holds which folders the user trusts and what may run there, so only the user changes it."
+        )),
         Ok(landing) if !is_agent_instruction_path(&landing) => None,
         Ok(_) => Some(format!(
             "Refusing to write {named}: this directory is loaded as trusted, always-on \
@@ -522,6 +525,30 @@ pub fn instruction_folder_refusal(named: &str, target: &Path) -> Option<String> 
         )),
         Err(refusal) => Some(refusal),
     }
+}
+
+/// Whether a write at `landing` could give a folder the trust only the user
+/// may give: the record of trusted folders at any time, and the rest of the
+/// configuration folder while the open folder is not trusted.
+fn decides_folder_trust(landing: &Path) -> bool {
+    let Some(config_dir) = crate::config::CliConfig::config_dir()
+        .ok()
+        .and_then(|dir| write_landing(&dir).ok())
+    else {
+        return false;
+    };
+    let folded = |path: &Path| agiworkforce_sandbox_policy::folded(&path.to_string_lossy());
+    let (landing, config_dir) = (folded(landing), folded(&config_dir));
+    let Some(inside) = Path::new(&landing).strip_prefix(&config_dir).ok() else {
+        return false;
+    };
+    let first = inside
+        .components()
+        .next()
+        .map(|part| part.as_os_str().to_string_lossy().into_owned())
+        .unwrap_or_default();
+    first == "projects.json"
+        || (first != "worktrees" && crate::trust::withholds_folder_content(&validation_workspace()))
 }
 
 /// Whether reading the file a tool named `named` would read one the
@@ -790,6 +817,19 @@ mod tests {
     /// every sibling.
     fn lock_roots() -> MutexGuard<'static, ()> {
         ROOTS_GUARD.lock().unwrap_or_else(|e| e.into_inner())
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn an_agent_never_writes_the_record_of_trusted_folders() {
+        let config = crate::config::CliConfig::config_dir().expect("config dir");
+        let refusal = |name: &str| instruction_folder_refusal(name, &config.join(name));
+        assert!(refusal("projects.json").is_some_and(|text| text.contains("trusts")));
+        assert!(refusal("hooks.json").is_none());
+        crate::trust::with_restricted_open(|| {
+            assert!(refusal("hooks.json").is_some());
+            assert!(refusal("worktrees/one/file.txt").is_none());
+        });
     }
 
     #[cfg(unix)]

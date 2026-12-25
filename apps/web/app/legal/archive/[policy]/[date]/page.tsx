@@ -1,11 +1,6 @@
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
-
-import { Header } from '@shared/components/layout/Header';
-import { ArchivedPolicyBody } from '@shared/components/legal/ArchivedPolicyBody';
-import { MarketingFooter } from '@/features/marketing/components/MarketingFooter';
-import { Prose, Section, Stack } from '@/features/marketing/components/system';
-import { PageHero } from '@/features/marketing/components/pages/surfaces/Shared';
+import { ArchivedPolicyBody, archivedSections } from '@shared/components/legal/ArchivedPolicyBody';
 import {
   archivedPolicyText,
   archivedVersionHref,
@@ -16,6 +11,7 @@ import {
   versionStanding,
 } from '@/lib/legal/policy-archive';
 import { buildMetadata } from '@/lib/seo/metadata';
+import { Clause, Paper, PaperBody, PaperHead } from '@/features/site/reading/Paper';
 
 type Params = Promise<{ policy: string; date: string }>;
 
@@ -55,43 +51,32 @@ export default async function ArchivedPolicyPage({ params }: { params: Params })
   const older = olderArchivedVersion(history, text.date);
 
   return (
-    <div data-design="agi" className="agi-ds-page">
-      <Header />
-      <main id="main-content">
-        <PageHero
-          id="agi-archived-policy-title"
-          eyebrow={`${history.label}, version dated ${text.date}`}
-          title={text.title}
-          lede={
-            <>
-              <strong>{versionStanding(history, text.date)}</strong>{' '}
-              <Link href={history.route} className="agi-ds-link">
-                Read the current version
-              </Link>{' '}
-              or see the{' '}
-              <Link href={policyHistoryHref(history)} className="agi-ds-link">
-                version history
-              </Link>
-              .
-            </>
-          }
-          ctas={[]}
-        />
+    <Paper>
+      <PaperHead
+        id="agi-archived-policy-title"
+        eyebrow={`${history.label}, version dated ${text.date}`}
+        title={text.title}
+        lede={
+          <>
+            <strong>{versionStanding(history, text.date)}</strong>{' '}
+            <Link href={history.route}>Read the current version</Link> or see the{' '}
+            <Link href={policyHistoryHref(history)}>version history</Link>.
+          </>
+        }
+      />
 
-        <Section id="archived-text" labelledBy="agi-archived-policy-title" rule>
-          <Stack gap="loose">
-            <ArchivedPolicyBody blocks={text.blocks} />
-            {older ? (
-              <Prose size="sm">
-                <Link href={archivedVersionHref(history, older)} className="agi-ds-link">
-                  Previous version, dated {older}
-                </Link>
-              </Prose>
-            ) : null}
-          </Stack>
-        </Section>
-      </main>
-      <MarketingFooter />
-    </div>
+      <PaperBody sections={archivedSections(text.blocks)}>
+        <Clause id="archived-text">
+          <ArchivedPolicyBody blocks={text.blocks} />
+          {older ? (
+            <p className="s-small">
+              <Link href={archivedVersionHref(history, older)}>
+                Previous version, dated {older}
+              </Link>
+            </p>
+          ) : null}
+        </Clause>
+      </PaperBody>
+    </Paper>
   );
 }

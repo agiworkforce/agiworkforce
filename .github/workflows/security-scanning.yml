@@ -45,7 +45,7 @@ env:
 jobs:
   scope:
     name: Change scope
-    runs-on: ubuntu-24.04
+    runs-on: &linux ${{ github.event.repository.private == true && vars.AGI_RUNNERS == 'own' && 'agi-linux' || 'ubuntu-24.04' }}
     timeout-minutes: 10
     # Always runs and succeeds, so this release-gate workflow never concludes
     # `skipped`. scripts/production-deploy-scope.mjs owns the lane inputs: on a
@@ -73,11 +73,12 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ github.token }}
           BASE_REF: ${{ github.base_ref }}
+          REPOSITORY_PRIVATE: ${{ github.event.repository.private }}
         run: node scripts/production-deploy-scope.mjs --ci-lanes security-scanning.yml >> "$GITHUB_OUTPUT"
 
   iac-scan:
     name: IaC and Dockerfile configuration scan
-    runs-on: ubuntu-24.04
+    runs-on: *linux
     needs: scope
     if: needs.scope.outputs.iac_scan_changed == 'true'
     timeout-minutes: 30
@@ -119,10 +120,11 @@ jobs:
           name: trivy-iac-report
           path: trivy-out/iac.json
           if-no-files-found: warn
+          retention-days: ${{ github.event.repository.private == true && 1 || 90 }}
 
   signaling-server-image-scan:
     name: Container scan, signaling server image
-    runs-on: ubuntu-24.04
+    runs-on: *linux
     needs: scope
     if: needs.scope.outputs.signaling_image_scan_changed == 'true'
     timeout-minutes: 45
@@ -162,10 +164,11 @@ jobs:
           name: trivy-signaling-report
           path: trivy-out/signaling.json
           if-no-files-found: warn
+          retention-days: ${{ github.event.repository.private == true && 1 || 90 }}
 
   web-image-scan-and-dast:
     name: Container scan and DAST, web image
-    runs-on: ubuntu-24.04
+    runs-on: *linux
     needs: scope
     if: needs.scope.outputs.web_image_scan_changed == 'true'
     timeout-minutes: 120
@@ -196,7 +199,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       - name: Prepare memory for private-repository checks
-        if: github.event.repository.private == true
+        if: github.event.repository.private == true && runner.environment == 'github-hosted'
         uses: ./.github/actions/prepare-runner-memory
 
       - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
@@ -328,6 +331,7 @@ jobs:
             zap-out/zap.json
             zap-out/zap.html
           if-no-files-found: warn
+          retention-days: ${{ github.event.repository.private == true && 1 || 90 }}
 
       - name: Report the container logs
         if: always()
@@ -339,7 +343,7 @@ jobs:
 
   complete:
     name: Selected lanes complete
-    runs-on: ubuntu-24.04
+    runs-on: *linux
     timeout-minutes: 5
     # A job's `if:` fails open: a missing or garbled scope output skips the
     # lane, and a run whose lanes all skipped still concludes success. This

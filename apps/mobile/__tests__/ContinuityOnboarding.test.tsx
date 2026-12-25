@@ -2,7 +2,6 @@
 import React from 'react';
 import { ScrollView, StyleSheet } from 'react-native';
 import { act, fireEvent, render, waitFor } from '@testing-library/react-native';
-import { PRODUCT_NAMES } from '@agiworkforce/types';
 
 const mockPush = jest.fn();
 const mockBack = jest.fn();
@@ -83,10 +82,8 @@ import {
 } from '../src/features/continuity/continuity-onboarding';
 import { useAuthStore } from '../src/features/auth/store';
 import { useChatAppModeStore } from '../src/features/chat/store/appModeStore';
-import * as cloudModeDoor from '../src/features/chat/store/cloudModeDoor';
 import { useTierStore } from '../src/features/billing/store';
 import { useWaitlistStore } from '../src/features/waitlist/store';
-import { NEW_CHAT_STYLE_KEY, useChatViewStore } from '../stores/chat/chatViewStore';
 import {
   __resetPromptQueueForTests,
   holdPrompts,
@@ -94,10 +91,6 @@ import {
 } from '../src/features/onboarding/promptCoordinator';
 
 const PLAN_REFRESHED_AT = '2026-11-14T00:00:00.000Z';
-
-function newChatRunsAsTask(): boolean {
-  return useChatViewStore.getState().runAsTaskByConversation[NEW_CHAT_STYLE_KEY] === true;
-}
 
 describe('Mobile cross-device continuity onboarding', () => {
   beforeEach(() => {
@@ -114,7 +107,6 @@ describe('Mobile cross-device continuity onboarding', () => {
     useChatAppModeStore.setState({ appMode: 'cloud' });
     useTierStore.setState({ tier: 'free', lastRefreshedAt: null });
     useWaitlistStore.setState({ cloudUnlocked: true });
-    useChatViewStore.setState({ runAsTaskByConversation: {} });
   });
 
   it('stores acknowledgement per encoded Cloud owner', () => {
@@ -199,19 +191,18 @@ describe('Mobile cross-device continuity onboarding', () => {
     useChatAppModeStore.setState({ appMode: 'local' });
     const { getByText, getByLabelText, queryByText } = render(<ContinuityOnboardingScreen />);
 
-    expect(getByText(PRODUCT_NAMES.work)).toBeTruthy();
+    expect(getByText('Tasks')).toBeTruthy();
     expect(queryByText(/beta/i)).toBeNull();
     expect(getByText("Keep Cloud work going when you're on the go")).toBeTruthy();
-    expect(getByText('Start and steer tasks from your device')).toBeTruthy();
+    expect(getByText('Ask for a task in any chat')).toBeTruthy();
     expect(getByText('Check in from any signed-in surface')).toBeTruthy();
     expect(getByText('Work continues when the app is closed')).toBeTruthy();
 
-    fireEvent.press(getByLabelText('Start a Managed Cloud task'));
+    fireEvent.press(getByLabelText('Start a chat in AGI Cloud'));
 
     expect(mockSet).toHaveBeenCalledWith('continuity-onboarding:v1:user-1', true);
     expect(useChatAppModeStore.getState().appMode).toBe('cloud');
     expect(mockReplace).toHaveBeenCalledWith('/(app)/(tabs)/chat');
-    expect(newChatRunsAsTask()).toBe(false);
   });
 
   it('names this device rather than a phone', () => {
@@ -230,64 +221,26 @@ describe('Mobile cross-device continuity onboarding', () => {
     expect(style.alignSelf).toBe('center');
   });
 
-  it('lands an owner whose plan includes Work in the Work composer', () => {
-    useTierStore.setState({ tier: 'premium' });
-    const { getByLabelText } = render(<ContinuityOnboardingScreen />);
-
-    fireEvent.press(getByLabelText('Start a Managed Cloud task'));
-
-    expect(useChatAppModeStore.getState().appMode).toBe('cloud');
-    expect(newChatRunsAsTask()).toBe(true);
-    expect(mockReplace).toHaveBeenCalledWith('/(app)/(tabs)/chat');
-  });
-
-  it('chooses Work only once Cloud is entered, when the provider question is still open', () => {
+  it('opens an ordinary Cloud chat on a plan with tasks, with nothing chosen', () => {
     useTierStore.setState({ tier: 'premium' });
     useChatAppModeStore.setState({ appMode: 'local' });
-    let enterWhenAllowed: (() => void) | undefined;
-    const entry = jest
-      .spyOn(cloudModeDoor, 'enterCloudMode')
-      .mockImplementationOnce((onEntered) => {
-        enterWhenAllowed = onEntered;
-        return false;
-      });
-    try {
-      const { getByLabelText } = render(<ContinuityOnboardingScreen />);
+    const { getByLabelText, queryByText } = render(<ContinuityOnboardingScreen />);
 
-      fireEvent.press(getByLabelText('Start a Managed Cloud task'));
+    expect(queryByText('Start a task')).toBeNull();
+    fireEvent.press(getByLabelText('Start a chat in AGI Cloud'));
 
-      expect(useChatAppModeStore.getState().appMode).toBe('local');
-      expect(newChatRunsAsTask()).toBe(false);
-      expect(mockReplace).toHaveBeenCalledWith('/(app)/(tabs)/chat');
-      act(() => {
-        useChatAppModeStore.setState({ appMode: 'cloud' });
-        enterWhenAllowed?.();
-      });
-      expect(newChatRunsAsTask()).toBe(true);
-    } finally {
-      entry.mockRestore();
-    }
-  });
-
-  it('keeps the Chat composer while Cloud access is still locked', () => {
-    useTierStore.setState({ tier: 'premium' });
-    useWaitlistStore.setState({ cloudUnlocked: false });
-    const { getByLabelText } = render(<ContinuityOnboardingScreen />);
-
-    fireEvent.press(getByLabelText('Start a Managed Cloud task'));
-
-    expect(newChatRunsAsTask()).toBe(false);
+    expect(useChatAppModeStore.getState().appMode).toBe('cloud');
     expect(mockReplace).toHaveBeenCalledWith('/(app)/(tabs)/chat');
   });
 
-  it('says Work is not in the plan, with no task or purchase step, for a plan that leaves it out', () => {
+  it('says tasks are not in the plan, with no chat or purchase step, for a plan that leaves it out', () => {
     useTierStore.setState({ tier: 'free', lastRefreshedAt: PLAN_REFRESHED_AT });
     const { getByText, getByLabelText, queryByLabelText, queryByText } = render(
       <ContinuityOnboardingScreen />,
     );
 
-    expect(getByText(`${PRODUCT_NAMES.work} isn’t included in your plan.`)).toBeTruthy();
-    expect(queryByLabelText('Start a Managed Cloud task')).toBeNull();
+    expect(getByText('Multi-step tasks aren’t included in your plan.')).toBeTruthy();
+    expect(queryByLabelText('Start a chat in AGI Cloud')).toBeNull();
     expect(queryByText(/upgrade/i)).toBeNull();
 
     fireEvent.press(getByLabelText('Close'));
@@ -313,7 +266,7 @@ describe('Mobile cross-device continuity onboarding', () => {
     });
     const { getByLabelText } = render(<ContinuityOnboardingScreen />);
 
-    fireEvent.press(getByLabelText('Start a Managed Cloud task'));
+    fireEvent.press(getByLabelText('Start a chat in AGI Cloud'));
 
     expect(mockSet).not.toHaveBeenCalled();
     expect(mockPush).toHaveBeenCalledWith({

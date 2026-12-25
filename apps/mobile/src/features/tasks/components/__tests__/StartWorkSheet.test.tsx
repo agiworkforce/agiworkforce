@@ -97,7 +97,7 @@ describe('StartWorkSheet draft lifetime', () => {
     rerender({ visible: true });
 
     fireEvent.changeText(view.getByLabelText('Task objective'), 'Second objective');
-    fireEvent.press(view.getByLabelText('Start task'));
+    fireEvent.press(view.getByLabelText('Run again'));
 
     expect(props.onSubmit).toHaveBeenCalledWith({
       goal: 'Second objective',
@@ -122,7 +122,7 @@ describe('StartWorkSheet draft lifetime', () => {
     const { view, props, rerender } = renderSheet();
     fillDraft(view);
 
-    fireEvent.press(view.getByLabelText('Close new task'));
+    fireEvent.press(view.getByLabelText('Close'));
     expect(props.onClose).toHaveBeenCalledTimes(1);
     rerender({ visible: false });
     rerender({ visible: true });

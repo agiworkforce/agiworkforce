@@ -1,12 +1,24 @@
-import type {
-  ManagedCloudProject,
-  ManagedCloudProjectKnowledgeFile,
+import {
+  managedCloudProjectAccess,
+  type ManagedCloudProject,
+  type ManagedCloudProjectAccess,
+  type ManagedCloudProjectKnowledgeFile,
 } from '@agiworkforce/cloud-contracts';
 import { currentLocale, t, tPlural } from '../../l10n';
-import { accountRefusalMessage, UNEXPLAINED_REFUSAL_SENTENCE } from '../../utils/accountRefusal';
+import {
+  accountRefusalMessage,
+  connectionFailureMessage,
+  UNEXPLAINED_REFUSAL_SENTENCE,
+} from '../../utils/accountRefusal';
 import { formatPast } from '../../utils/format';
 
 const PROJECT_FAILURE_REASON_MAX_LENGTH = 240;
+
+const SHARED_WITH_ME = {
+  owner: null,
+  editor: 'project.sharedCanEdit',
+  viewer: 'project.sharedViewOnly',
+} as const satisfies Record<ManagedCloudProjectAccess, string | null>;
 
 export function projectTitle(project: ManagedCloudProject): string {
   return project.name.trim() || 'Untitled project';
@@ -25,6 +37,8 @@ export function byteLabel(byteCount: number): string {
 
 export function projectDescription(project: ManagedCloudProject): string {
   const parts: string[] = [];
+  const shared = SHARED_WITH_ME[managedCloudProjectAccess(project)];
+  if (shared !== null) parts.push(t(shared));
   if (project.isArchived === true) parts.push(t('project.archived'));
   parts.push(tPlural('project.files', project.knowledgeFileCount ?? 0));
   parts.push(tPlural('project.chats', project.conversationCount ?? 0));
@@ -52,7 +66,8 @@ export function projectTooltipLines(project: ManagedCloudProject): string[] {
 }
 
 export function projectContextValue(project: ManagedCloudProject): string {
-  return project.isArchived === true ? 'projectArchived' : 'project';
+  const owned = managedCloudProjectAccess(project) === 'owner' ? 'project' : 'projectShared';
+  return project.isArchived === true ? `${owned}Archived` : owned;
 }
 
 export function knowledgeFileLabel(file: ManagedCloudProjectKnowledgeFile): string {
@@ -76,6 +91,8 @@ export function projectDeleteConsequence(project: ManagedCloudProject): string {
 export function describeProjectFailure(error: unknown): string {
   const refusal = accountRefusalMessage(error);
   if (refusal) return refusal;
+  const offline = connectionFailureMessage(error);
+  if (offline) return offline;
   const status = (error as { status?: unknown } | null)?.status;
   if (status === 401) return 'your AGI Cloud session expired, sign in again';
   if (status === 403) return UNEXPLAINED_REFUSAL_SENTENCE;

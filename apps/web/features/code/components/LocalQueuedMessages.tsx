@@ -1,8 +1,11 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import { ArrowUp, Check, Pencil, X } from '@agiworkforce/icons';
 import { LOCAL_CODE_COPY, type LocalQueuedMessage } from '../local-code';
-import styles from '../CloudCodePage.module.css';
+import styles from './LocalQueuedMessages.module.css';
+
+const GLYPH_SIZE = 14;
 
 export interface LocalQueuedMessagesProps {
   queued: LocalQueuedMessage[];
@@ -36,57 +39,57 @@ function QueuedRow({
   }, [editing, item.id, onEditingChange]);
 
   return (
-    <li className={styles['notice']} data-testid="local-queued-message">
+    <li className={styles['message']} data-editing={editing} data-testid="local-queued-message">
       {editing ? (
         <textarea
-          className={styles['input']}
+          className={styles['field']}
           value={draft}
           rows={2}
           aria-label={LOCAL_CODE_COPY.queuedMessage}
           onChange={(event) => setDraft(event.target.value)}
         />
       ) : (
-        <span className={styles['hintText']}>{item.text}</span>
+        <p className={styles['text']}>{item.text}</p>
       )}
-      <div className={styles['noticeActions']}>
+      <div className={styles['actions']}>
+        <button
+          type="button"
+          className={styles['action']}
+          disabled={editing || !onSendNow}
+          onClick={() => onSendNow?.(item.id)}
+        >
+          <ArrowUp size={GLYPH_SIZE} aria-hidden="true" />
+          {LOCAL_CODE_COPY.sendQueuedNow}
+        </button>
         {editing ? (
           <button
             type="button"
-            className={styles['secondaryButton']}
+            className={styles['action']}
             disabled={draft.trim() === '' && item.images.length === 0}
             onClick={() => {
               onUpdate(item.id, draft);
               setEditing(false);
             }}
           >
+            <Check size={GLYPH_SIZE} aria-hidden="true" />
             {LOCAL_CODE_COPY.saveQueued}
           </button>
         ) : (
           <button
             type="button"
-            className={styles['secondaryButton']}
+            className={styles['action']}
             onClick={() => {
               setDraft(item.text);
               setEditing(true);
             }}
           >
+            <Pencil size={GLYPH_SIZE} aria-hidden="true" />
             {LOCAL_CODE_COPY.editQueued}
           </button>
         )}
-        <button
-          type="button"
-          className={styles['secondaryButton']}
-          onClick={() => onRemove(item.id)}
-        >
+        <button type="button" className={styles['action']} onClick={() => onRemove(item.id)}>
+          <X size={GLYPH_SIZE} aria-hidden="true" />
           {LOCAL_CODE_COPY.removeQueued}
-        </button>
-        <button
-          type="button"
-          className={styles['secondaryButton']}
-          disabled={editing || !onSendNow}
-          onClick={() => onSendNow?.(item.id)}
-        >
-          {LOCAL_CODE_COPY.sendQueuedNow}
         </button>
       </div>
     </li>
@@ -105,13 +108,17 @@ export function LocalQueuedMessages({
   if (queued.length === 0) return null;
 
   return (
-    <section aria-label={LOCAL_CODE_COPY.queued(queued.length)} data-testid="local-queue">
-      <p className={styles['statusLine']}>
+    <section
+      className={styles['queue']}
+      aria-label={LOCAL_CODE_COPY.queued(queued.length)}
+      data-testid="local-queue"
+    >
+      <p className={styles['status']}>
         {paused
           ? `${LOCAL_CODE_COPY.queued(queued.length)}. ${LOCAL_CODE_COPY.queuePaused}`
           : LOCAL_CODE_COPY.queued(queued.length)}
       </p>
-      <ul className={styles['fileList']}>
+      <ul className={styles['list']}>
         {queued.map((item) => (
           <QueuedRow
             key={item.id}

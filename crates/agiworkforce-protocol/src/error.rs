@@ -115,7 +115,7 @@ pub enum AgiworkforceErr {
     #[error("Quota exceeded. Check your plan and billing details.")]
     QuotaExceeded,
     #[error(
-        "This account does not include Agiworkforce managed-cloud access. Use a local model or your own provider key (BYOK), or join the managed cloud waitlist."
+        "This account does not include Agiworkforce managed-cloud access. Use a local model or your own provider key, or join the managed cloud waitlist."
     )]
     UsageNotIncluded,
     #[error("We're currently experiencing high demand, which may cause temporary errors.")]
@@ -524,7 +524,7 @@ impl std::fmt::Display for UsageLimitReachedError {
                 | KnownPlan::Pro
                 | KnownPlan::ProLite,
             )) => format!(
-                "You've hit your usage limit. Switch to a local model or your own provider key (BYOK), or join the managed cloud waitlist{}",
+                "You've hit your usage limit. Switch to a local model or your own provider key, or join the managed cloud waitlist{}",
                 retry_suffix_after_or(self.resets_at.as_ref())
             ),
             Some(PlanType::Known(

@@ -78,9 +78,9 @@ revision: "f51d16e747"
 
 ## S18.09
 
-**Change conversation mode.** Within a conversation, the user can switch its working mode (e.g. chat vs agent/work/plan) and later turns follow it.
+**Change conversation mode.** Where the agent works on the user's own files (CLI and VS Code), the user can switch its mode (such as plan or ask first) within a conversation and later turns follow it.
 
-- Status in the code (capability ledger, audit of 2026-09-26 and later updates): Web done, Desktop done, Mobile done, CLI done, VS Code done, Chrome done
+- Status in the code (capability ledger, audit of 2026-09-26 and later updates): CLI done, VS Code done
 - Feature: [F018-99 Other items in Conversation-level controls](../../20-features/018-conversation-level-controls/F018-99-other-items.md)
 
 ## S18.10

@@ -50,6 +50,10 @@ vi.mock('@/lib/rate-limit', () => ({
   getClientIpForRateLimit: vi.fn(() => '203.0.113.7'),
 }));
 
+vi.mock('@/lib/server/desktop-sign-in', () => ({
+  readInheritedSessionStart: async () => null,
+}));
+
 vi.mock('@/lib/csrf', () => ({
   requireCsrfToken: vi.fn().mockResolvedValue(null),
 }));
@@ -102,6 +106,8 @@ vi.mock('@/lib/services/subscription-service', async (importOriginal) => {
 });
 
 import { getNeonDb } from '@/lib/server/neon-db';
+import { effectiveSessionStart } from '@/lib/auth/session-age';
+import { sessionAbsoluteLifetimeMs } from '@/lib/auth/session-policy';
 import { GET } from '../route';
 
 type TypesModule = typeof import('@agiworkforce/types');
@@ -158,6 +164,23 @@ describe('GET /api/me, shared cloud contract', () => {
     const parsed = MeResponseSchema.safeParse(await res.json());
     expect(parsed.success).toBe(true);
     if (parsed.success) expect(parsed.data.plan.current_period_end).toBeNull();
+  });
+
+  it('names the session and the end the server sets it, only once the check has found it', async () => {
+    mockGetSubscription.mockResolvedValue(null);
+    const sessionIdentity = { subject: 'subject-1', sessionId: 'sess-1' };
+    mockGetClerkAuthUser.mockResolvedValue({ userId: 'user_contract_1', sessionIdentity });
+    expect(await (await GET(makeGetRequest())).json()).not.toHaveProperty('session');
+
+    const createdAt = Date.now() - DAY_MS;
+    const getSession = vi.fn().mockResolvedValue({ id: 'sess-1', userId: 'subject-1', createdAt });
+    await effectiveSessionStart({ getSession, revokeSession: vi.fn() }, 'sess-1', 'subject-1');
+    const body = MeResponseSchema.parse(await (await GET(makeGetRequest())).json());
+    expect(body.session).toEqual({
+      id: 'sess-1',
+      ends_at: createdAt + sessionAbsoluteLifetimeMs(),
+    });
+    expect(getSession).toHaveBeenCalledTimes(1);
   });
 
   it('response for a subscribed user parses against MeResponseSchema', async () => {

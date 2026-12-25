@@ -1,9 +1,8 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import { PRODUCT_NAMES } from '@agiworkforce/types';
-import { HERO } from '../features/marketing/components/landing/landing-content';
 
 const ROUTE = '/get-started';
-const PRIMARY_ACTION = HERO.primary.label;
+const PRIMARY_ACTION = 'Try chat';
 const PRIMARY_HREF = '/login?redirectTo=%2F';
 const FIRST_STEP = `1. Open ${PRODUCT_NAMES.chat}.`;
 const LAST_STEP = '3. Send a message.';
@@ -100,10 +99,9 @@ for (const width of [320, 390]) {
       '/web',
       '/cli',
       '/mobile',
-      '/features',
       '/features/tools',
       '/enterprise',
-      '/solutions',
+      '/use-cases',
       '/api-docs',
       '/byok',
       '/teams',
@@ -125,9 +123,7 @@ for (const width of [320, 390]) {
 
         let inspected = 0;
         for (const preview of await page
-          .locator(
-            '.agi-dev, .agi-ds-codetabs, .agi-lp-console, .agi-lp-terminal, .agi-dw, .agi-ap',
-          )
+          .locator('.agi-dev, [data-code-example], [data-terminal]')
           .all()) {
           if (!(await preview.isVisible())) continue;
           await preview.scrollIntoViewIfNeeded();

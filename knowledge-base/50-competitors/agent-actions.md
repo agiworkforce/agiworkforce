@@ -71,7 +71,7 @@ Missing: Free accounts cannot start Work (plan decision); the Chrome panel is no
 
 Entry point: Composer Work switch (Premium and up) Size of the work: large.
 
-- web: Work mode in composer for Premium and up; locked press now shows an upgrade or notice (handleLockedWorkPress); Free gate follows D-2026-12-01 plan limits
+- web: The server runs a message as a multi-step task on Premium and up; on Free the reply is a single answer with a notice that names the plans (D-2026-12-24-01)
 - mobile: WorkModeSwitch
 - desktop: shows hosted web
 - cli: not checked
@@ -80,7 +80,7 @@ Entry point: Composer Work switch (Premium and up) Size of the work: large.
 
 - Code (re-traced 2026-12-12): `apps/web/features/chat/components/Composer/ChatComposerNew.tsx:2956`; `packages/contracts/types/src/billing-catalog.ts:346`; `apps/mobile/src/features/chat/components/WorkModeSwitch.tsx:20` (not found); `docs/product/requirements.md:474`
 
-**AGI requirement** (inferred; source: competitor parity; docs/product/definition.md says AGI keeps the one-home Chat and Work escalation). A Work mode on every app that has a cloud account lets the user start an agent run from an outcome and receive deliverables.
+**AGI requirement** (inferred; source: competitor parity; docs/product/definition.md says AGI keeps the one-home Chat and Work escalation). On every app with a cloud account, a message that states an outcome can run as a multi-step task and return deliverables; no switch is needed.
 
 **With different models, providers and the one subscription.** The run uses any catalog model that passes the tool-use check, and the run records the model. Runs draw on the one AGI Subscription allowance, and the plan gate comes from packages/contracts/types/src/billing-catalog.ts. In Local mode on mobile and desktop there is no cloud Work; the screen must say so and offer sign-in or Upgrade, never route silently to a server.
 

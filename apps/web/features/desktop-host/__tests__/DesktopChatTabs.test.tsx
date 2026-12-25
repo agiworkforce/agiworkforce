@@ -5,6 +5,7 @@ import { DesktopChatTabs } from '../components/DesktopChatTabs';
 import { useHostCommands } from '../hooks/use-host-commands';
 import { useOpenChatTabs } from '../hooks/use-open-chat-tabs';
 import { resetChatTabs } from '../lib/chat-tab-strip';
+import { useChatStore } from '@shared/stores/web-chat-store';
 
 const push = vi.fn();
 const pathname = vi.hoisted(() => ({ current: '/chat/one' }));
@@ -29,6 +30,12 @@ function fakeHost(): HostBridge {
   } as unknown as HostBridge;
 }
 
+function named(id: string, title: string) {
+  return { id, title, createdAt: '2026-12-01T00:00:00Z', updatedAt: '2026-12-01T00:00:00Z' };
+}
+
+const NAMES = ['one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine'];
+
 function Harness() {
   useHostCommands(fakeHost());
   useOpenChatTabs();
@@ -41,6 +48,28 @@ describe('Show Tabs on the public window', () => {
     pathname.current = '/chat/one';
     deliver = null;
     resetChatTabs();
+    useChatStore.setState({ conversations: NAMES.map((name) => named(name, name)) });
+  });
+
+  it('names each tab after its chat, follows a new name, and marks the one shown', () => {
+    pathname.current = '/chat/3b9d6f2e-8c4a-4e1b-9a7d-5f2c8e6b1a3d';
+    useChatStore.setState({ conversations: [] });
+    render(<Harness />);
+    act(() => {
+      deliver?.('toggle-chat-tabs');
+    });
+    const tab = screen.getByRole('button', { name: 'Untitled chat' });
+    expect(tab).toHaveAttribute('aria-current', 'page');
+
+    act(() => {
+      useChatStore.setState({
+        conversations: [named('3b9d6f2e-8c4a-4e1b-9a7d-5f2c8e6b1a3d', 'Trip to Lisbon')],
+      });
+    });
+
+    expect(tab).toHaveTextContent('Trip to Lisbon');
+    expect(screen.getByRole('button', { name: 'Close Trip to Lisbon' })).toBeTruthy();
+    expect(screen.queryByText(/3b9d6f2e/u)).toBeNull();
   });
 
   it('lists the chats this window has opened and opens the one that is chosen', () => {

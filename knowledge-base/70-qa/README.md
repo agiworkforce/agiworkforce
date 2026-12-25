@@ -2,12 +2,12 @@
 id: 'QA-README'
 type: 'qa'
 title: 'QA: testing the apps like a person'
-last_reviewed: '2026-12-12'
+last_reviewed: '2026-12-25'
 ---
 
 # QA: testing the apps like a person
 
-Everything a tester needs, whether a person or a model that controls apps on macOS. A feature counts as working only when it has been used in the real app and seen to work. All testing is on localhost, one app at a time.
+The checklist of what each app must do, the results and the defects. **The test steps are in [docs/qa](../../docs/qa/README.md)**: one set for people and for agents that use the screen, one file per screen ([index](../../docs/qa/INDEX.md)). No page here repeats them. A feature counts as working only when it has been used in the real app and seen to work. All testing is on localhost, one app at a time.
 
 ## Two jobs
 
@@ -19,13 +19,13 @@ Everything a tester needs, whether a person or a model that controls apps on mac
 ## Read in this order
 
 1. [start-here/rules.md](start-here/rules.md): the owner's rules.
-2. [start-here/how-to-test-like-a-human.md](start-here/how-to-test-like-a-human.md): how to run a check and record the result.
+2. [docs/qa/README.md](../../docs/qa/README.md): how to run a file of steps, the machines, the accounts and the shared steps. [start-here/how-to-test-like-a-human.md](start-here/how-to-test-like-a-human.md) keeps the bar for a pass.
 3. [start-here/controlling-apps-on-macos.md](start-here/controlling-apps-on-macos.md): what screen control can and cannot do with each app.
 4. [start-here/where-things-stand.md](start-here/where-things-stand.md): what is known today, and the single entry point to the verification record.
    - Design and improvement work: [product-improvement-plan.md](product-improvement-plan.md), current design revision [design-revision-3.md](design-revision-3.md).
    - Frontend audit: [frontend-audit/FRONTEND_AUDIT_AND_FIXES.md](frontend-audit/FRONTEND_AUDIT_AND_FIXES.md) and the competitor screenshots still needed, [frontend-audit/FRONTEND_REFERENCE_REQUESTS.md](frontend-audit/FRONTEND_REFERENCE_REQUESTS.md).
 5. [setup/](setup/): how to start each app locally, and the test accounts.
-6. [test-plans/](test-plans/README.md): what to test.
+6. [test-plans/](test-plans/README.md): what each app must do, item by item.
 
 ## Folders
 
@@ -33,7 +33,7 @@ Everything a tester needs, whether a person or a model that controls apps on mac
 | ------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `start-here`  | Rules, method, macOS control notes, today's status                                                                                                       |
 | `setup`       | One page per app, and `accounts.md`                                                                                                                      |
-| `test-plans`  | 7,200 items across six apps, one file per app and product area. Each item: what should happen, where the code is, where to find it in the app, the steps |
+| `test-plans`  | 7,200 items across six apps, one file per app and product area. Each item: what should happen, where the code is and where to find it in the app; the steps are in `docs/qa/` |
 | `results`     | `<app>/results.csv` for the tester to fill in; `web/verifications.csv`, the verification record; `basics` links to the scorecards of the 70 basic capabilities |
 | `defects`     | `found-by-testing.csv` (testers add here), problems seen in the Web app, root causes, defects found by reading code                                      |
 | `code-status` | Per app: what the code audit says is built and whether the code it cited is still there                                                                  |

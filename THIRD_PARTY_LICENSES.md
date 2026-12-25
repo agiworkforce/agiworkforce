@@ -127,6 +127,14 @@ SOFTWARE.
 - **Used by**: `apps/web/public/fonts/opendyslexic/` — self-hosted binaries backing the "Dyslexic friendly" chat font option, wired via `@font-face` in `apps/web/app/globals.css`
 - **Adoption**: Runtime font asset only; no source code was ported. Regular, Bold, Italic, and Bold-Italic styles (`.woff2` + `.woff`) are taken unmodified from the upstream GitHub release. Full OFL license text is preserved verbatim at `apps/web/public/fonts/opendyslexic/OFL.txt`.
 
+## Mona Sans Mono
+
+- **Upstream**: [github/mona-sans](https://github.com/github/mona-sans), commit `4bc6ba8`
+- **License**: OFL-1.1
+- **Copyright**: Copyright 2022 The Mona Sans Project Authors, with Reserved Font Name "Mona"
+- **Used by**: `apps/web/app/fonts/mona-sans-mono/`, the code face of the public website, loaded in `apps/web/app/layout.tsx`
+- **Adoption**: Runtime font asset only; no source code was ported. `MonaSansMono.woff2` is the upstream variable file `MonaSansMonoVF[wght].woff2`, byte for byte. Do not subset or convert it: the reserved name forbids a modified file under the name Mona. The full OFL text is at `apps/web/app/fonts/mona-sans-mono/OFL.txt`.
+
 ## pdf.js
 
 - **Upstream**: [mozilla/pdf.js](https://github.com/mozilla/pdf.js), release `6.5.438`, taken from the installed `pdfjs-dist` package (`legacy/build/pdf.min.mjs` and `pdf.worker.min.mjs`)
@@ -293,6 +301,47 @@ Twenty-seven developer-audience skills (`audience: developer` in `skills-lock.js
 MIT License
 
 Copyright (c) 2023 LobeHub
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+```
+
+## T3 Code
+
+- **Upstream**: [pingdotgg/t3code](https://github.com/pingdotgg/t3code), commit `34ac4de3`
+- **License**: MIT
+- **Copyright**: Copyright (c) 2026 T3 Tools Inc.
+- **Imported into**: `apps/web/features/code/`
+- **Files derived from T3 Code**:
+  - `apps/web/features/code/pending-user-input.ts`
+    ← `packages/client-runtime/src/state/pendingUserInput.ts` (drafts and answers to the agent's questions, without attachments and prefilled answers)
+  - `apps/web/features/code/pending-user-input.test.ts`
+    ← `packages/client-runtime/src/state/pendingUserInput.test.ts`
+  - `apps/web/features/code/components/EffortBars.tsx`
+    ← `apps/web/src/components/chat/EffortGlyph.tsx` (the rising bars, reading this product's effort ladder, without the Fast glyph)
+- **Not used**: the T3 Code name, logo, icons and other marks (its `TRADEMARK.md`).
+
+### MIT License (T3 Code)
+
+```
+MIT License
+
+Copyright (c) 2026 T3 Tools Inc.
 
 Permission is hereby granted, free of charge, to any person obtaining a copy
 of this software and associated documentation files (the "Software"), to deal

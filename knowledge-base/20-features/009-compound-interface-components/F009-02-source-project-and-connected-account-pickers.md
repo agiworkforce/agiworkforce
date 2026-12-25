@@ -13,6 +13,7 @@ basis: "code inspection"
 second_reader: "not sampled: statements are code readings that nobody has re-checked"
 last_reviewed: "2026-11-24"
 revision: "f51d16e747"
+corrected_on: "2026-12-25"
 ---
 # F009-02 Source, project and connected-account pickers
 
@@ -41,7 +42,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 
 **Why it exists.** People want answers drawn only from chosen places, chats filed in the right project, and clarity on which account a connector uses (brief S9.03, S9.04, S9.06).
 
-**Who uses it.** Paid users of research and AGI Work on Web/Desktop; project users on all six apps; connector users on Web and Mobile.
+**Who uses it.** Research users on Web/Desktop; project users on all six apps; connector users on Web and Mobile.
 
 **Problems it solves**
 
@@ -52,7 +53,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 **Use cases**
 
 - At research plan approval add 'Only this site' nature.com and 'My files', then start the run.
-- On Web click 'Project or folder' in the work bar and choose a project.
+- On Web click 'Project' in the message box and choose a project.
 - On Mobile tap 'No project' above the chat and pick a project; an existing chat moves into it.
 - In VS Code pick a project in the Projects view to apply its instructions to turns in this workspace.
 
@@ -61,7 +62,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 **Where to find it**
 
 - Web/Desktop source picker: inside the research activity row when it awaits approval (apps/web/features/chat/components/research/ResearchActivity.tsx:459, :690-691).
-- Web/Desktop project picker: work bar button labelled 'Project' or 'Project or folder' in AGI Work mode, menu titled 'Project or folder' (apps/web/features/chat/components/Composer/ChatComposerNew.tsx:7043-7165).
+- Web/Desktop project picker: button in the message box that reads 'Project' until one is chosen, menu titled 'Project or folder' (apps/web/features/chat/components/Composer/ChatComposerNew.tsx:7034-7090).
 - Mobile: pill 'No project' or 'Active project: <name>' above the chat (apps/mobile/src/features/chat/components/ProjectSelectorBar.tsx:224).
 - CLI: commands 'agi projects list/show/link', and -C/--repo for the folder (apps/cli/src/lib.rs:1287, :3821, :421).
 - VS Code: Projects tree and the project detail quick pick; applying a project stores it for this workspace (apps/extension-vscode/src/features/projects/projectActions.ts:380).
@@ -71,7 +72,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 **Before you start**
 
 - Source picker: a research run that stops for plan approval, and a surface that can start the run (apps/web/features/chat/components/research/ResearchActivity.tsx:459; test ResearchActivity.sources.test.tsx:101-121).
-- Web project picker: AGI Work mode, or a project already selected on a plan without that capability (ChatComposerNew.tsx:7043-7046).
+- Web project picker: shown in every chat that offers projects, except while making video (ChatComposerNew.tsx:7034). A folder can be chosen where the plan includes multi-step tasks.
 - Mobile project bar: at least one project; otherwise the bar is not drawn (ProjectSelectorBar.tsx:177).
 - Connected account: the connector must be connected.
 
@@ -213,7 +214,7 @@ From reading the code. Not a test result.
 |---|---|
 | Account | Source picker and project cloud lists need a signed-in account. Connector accounts need an account with the connector connected. |
 | Permissions | Connector choices in the source form list only connectors the account has connected (ResearchActivity.tsx:407-410; test ResearchActivity.sources.test.tsx:221). Web project picker shows the person's own projects. |
-| Subscription | Web project picker is shown with AGI Work mode, which needs the canUseAgiWork capability (ChatComposerNew.tsx:1062-1067). Research plan gating itself was not traced. VS Code and Chrome project clients report plan_required and policy_blocked errors (apps/extension/src/features/cloud-bridge/projectsClient.ts:28-33). |
+| Subscription | The Web project picker needs no plan. Research plan gating itself was not traced. VS Code and Chrome project clients report plan_required and policy_blocked errors (apps/extension/src/features/cloud-bridge/projectsClient.ts:28-33). |
 | Limits and metering | Research runs show a cost estimate and search counts (ResearchActivity.tsx:370-400); sources do not have a separate limit found in the code opened. VS Code truncates project instructions to 8,000 characters. |
 | Feature flags | none found in the code for the source picker. |
 | Model compatibility | none found in the code. |

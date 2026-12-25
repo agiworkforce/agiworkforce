@@ -40,13 +40,13 @@ describe('useUpgradeWaitlistStatus', () => {
   });
 
   it('reads the waitlist place and access from the server', async () => {
-    serveStatus({ joinedPlans: ['basic'], upgradeGateEnabled: true, accessGranted: false });
+    serveStatus({ joinedPlans: ['premium'], upgradeGateEnabled: true, accessGranted: false });
 
     const { result } = renderStatus();
 
     await waitFor(() =>
       expect(result.current.status).toEqual({
-        joinedPlans: ['basic'],
+        joinedPlans: ['premium'],
         upgradeGateEnabled: true,
         accessGranted: false,
       }),
@@ -71,7 +71,7 @@ describe('useUpgradeWaitlistStatus', () => {
 
   it('records redeemed access so the next upgrade goes to checkout', async () => {
     const fetchMock = serveStatus({
-      joinedPlans: ['basic'],
+      joinedPlans: ['premium'],
       upgradeGateEnabled: true,
       accessGranted: false,
     });
@@ -155,13 +155,13 @@ describe('resolveUpgradeWaitlistStatus', () => {
   it('keeps the last answer when a later read fails, instead of forgetting it', async () => {
     queryClient.setQueryData(
       queryKeys.billing.upgradeWaitlist('user-1'),
-      { joinedPlans: ['basic'], upgradeGateEnabled: true, accessGranted: true },
+      { joinedPlans: ['premium'], upgradeGateEnabled: true, accessGranted: true },
       { updatedAt: Date.now() - 120_000 },
     );
     const fetchMock = serveStatus({ error: 'rate limited' }, false);
 
     await expect(resolveUpgradeWaitlistStatus('user-1')).resolves.toEqual({
-      joinedPlans: ['basic'],
+      joinedPlans: ['premium'],
       upgradeGateEnabled: true,
       accessGranted: true,
     });

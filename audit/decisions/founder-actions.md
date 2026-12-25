@@ -2,7 +2,7 @@
 
 Status: Current
 Owner: Founder
-Last updated: 2026-12-20
+Last updated: 2026-12-24
 
 Only actions that need the founder: an account, a credential, a signature, a
 paid decision, or a call the founder reserves. Engineering work is never listed
@@ -23,6 +23,64 @@ of the UI gap campaign. Each `DEF-` or `REF-` id below is a campaign row still
 waiting on the founder; it closes when the action named beside it is done.
 Its undecided calls were answered on 2026-11-28 in
 [`docs/decisions/2026-11-28-founder-decisions.md`](../../docs/decisions/2026-11-28-founder-decisions.md).
+
+## [Billing] Credits without a plan: migration, then the switch (2026-12-24)
+
+A person on Free can buy credits and use them without a subscription (D-2026-12-24-06). It is built
+and switched off.
+
+**Exact action**
+
+1. Before the code that carries it is deployed, apply `0488_usage_credits_without_a_plan.sql` with
+   0487: `pnpm db:migrate -- apply --target production --confirm-production`. The order matters,
+   and nothing refuses a hand deploy in the wrong order (`docs/runbooks/release-rollback.md`).
+2. In Stripe, check that the live webhook endpoint sends `radar.early_fraud_warning.created`,
+   `charge.dispute.created`, `charge.dispute.closed`, `charge.refunded`,
+   `checkout.session.async_payment_succeeded`, `checkout.session.async_payment_failed` and
+   `checkout.session.expired`. Without the first, credits bought with a card the bank warned about
+   are not held; without the last, an abandoned checkout keeps counting against what the account
+   may buy. Keep the test-mode endpoint on its own address: an event whose mode
+   does not match our key is refused.
+3. At the release, when plans open and the six conditions in
+   `docs/runbooks/release-rollback.md` ("Before credits without a plan are switched on") hold, turn on
+   "Credits without a plan" in the founder console. Turning it off again keeps every balance and
+   stops it from paying on Free.
+4. A held balance is cleared in Admin > Refunds: look the account up and choose "Clear hold" on
+   the purchase, once you are sure the buyer is the cardholder.
+5. A mail "credits were paid for after the account was erased" names a Stripe payment. Refund it in
+   full in the Stripe Dashboard: the account is gone, no credits were added, and nothing refunds it
+   by itself.
+
+**Where** Neon, Stripe Dashboard, the founder console.
+**How to verify completion** `pnpm db:migrate -- verify` shows nothing pending, and a $10 test-mode
+purchase on a Free account shows 800 credits.
+**Impact** Step 1 BLOCKING for the next production deploy; the rest NON-BLOCKING until the release.
+
+## [Billing] The removed Basic plan: Stripe and the stores (2026-12-24)
+
+The code no longer has a Basic plan (D-2026-12-24-05). It reads an account left on Basic as
+Free. Only you can finish the outside part.
+
+**Exact action**
+
+1. In Stripe, in test mode and then in live mode, look for an active subscription on a price of the
+   Basic product (lookup key `agi_basic_monthly`, and the older $7 and rupee prices listed in
+   `docs/runbooks/billing-catalog-migration.md`). None was active on 2026-11-28.
+2. If there is one, cancel it, refund it and tell the person. Until then Stripe keeps charging it and
+   the account has Free. The first event on such a subscription also sends one alert to the billing
+   incident mailbox.
+3. Archive the Basic prices: `pnpm billing:stripe-sync --dry-run --archive-retired`, review, then run
+   it without `--dry-run`. It leaves a price that a live subscription uses.
+4. Take `subscription_basic_monthly` out of `MOBILE_IAP_APPLE_PRODUCT_IDS_JSON` and
+   `MOBILE_IAP_GOOGLE_PRODUCT_IDS_JSON` in Vercel, if it is there, and do not create an AGI Basic
+   product in App Store Connect or Play Console.
+5. Approve migration `0487_invite_plan_defaults_to_free.sql` with the next production migration run.
+   An invite that names no plan then gives Free, and so does an unused invite for Basic.
+
+**Where** Stripe Dashboard, Vercel Production environment, App Store Connect, Play Console.
+**How to verify completion** The dry run plans nothing for Basic, and no subscription uses a Basic
+price in live mode.
+**Impact** NON-BLOCKING while checkout is closed; do it before checkout opens.
 
 ## [Trust] Two facts the 2026-12-19 /trust review could not settle (2026-12-19)
 
@@ -72,13 +130,13 @@ Its undecided calls were answered on 2026-11-28 in
   deploy. Verify: one `soft_deleted_resources_purged` log line after the next run. Impact:
   RELEASE-BLOCKING (published privacy promise).
 
-## [Models] One paid probe before video comes back (decision 1)
+## [Models] One paid probe before Automatic makes video again (decision 1)
 
 - You chose Gemini Omni Flash for video; its adapter is merged. Veo 3.1 left the catalog on 2026-12-22
-  and the video slots are empty, so video stays off
+  and the video slots are empty, so Automatic makes no video; three models can still be picked by hand
   (`VIDEO-VEO-SLOTS-SHUTDOWN-2026-10-22` in `audit/registers/known-flaws.md`).
 - Action: approve one paid probe (3 s, 720p, text only, about $0.30, local Google key); engineering then
-  moves the slot with the probe as its gate evidence. Impact: FEATURE-BLOCKING (video generation).
+  moves the slot with the probe as its gate evidence. Impact: FEATURE-BLOCKING (video by Automatic).
 
 ## [Models] Replace the production Anthropic key
 
@@ -453,6 +511,53 @@ agent token. This entry is the configuration half of
 **Checked 2026-12-12** (read-only `gh api`). The four protected environments each show two protection rules; `macos-release` does not exist; repository secrets list only the two `TAURI_SIGNING_PRIVATE_KEY` names; the rulesets are `main-protection` and `release-tags`. The probe was not re-run.
 **Status** PARTLY DONE; FOUNDER ACTION REQUIRED (steps 3 to 6 and the next entry); the completion probe stays red until `public-repos` and the desktop tag conflict are settled
 
+## [Release] Make the source repository private (no date set, 2026-12-24)
+
+**Why founder assistance is required**
+Only you can change the visibility, the spending limit, Cloudflare and your own Mac. You approved this on
+2026-12-24 on the condition that it costs nothing (D-2026-12-24-08). Everything is prepared and switched off.
+
+**Exact action** Follow `docs/runbooks/private-repository.md`. In short:
+
+1. Any time: create the Cloudflare bucket, its address and its one token, add two secrets and two variables on
+   GitHub, and run **Publish Downloads** for `v-cli-0.0.1`. Then ask for the address to be switched.
+2. Any time: run `bash scripts/ci-mac-runner.sh check` and `prepare` on the Mac Studio, and say how many checks it
+   reports.
+3. Nothing to decide about the plan: you chose Free on 2026-12-25, so releases are signed on the Mac Studio.
+   Turn off the workflow **Release Desktop Cloud Shell** under **Actions** before the first one.
+4. The switch itself: spending limit at zero, disconnect Git in Vercel if it is connected, make the repository private,
+   `bash scripts/ci-mac-runner.sh connect`, then the repository variable `AGI_RUNNERS` with the value `own`.
+
+**Where** Cloudflare, GitHub organization and repository settings, Vercel, your Mac.
+**How to verify completion** A private browser window gets 404 for the repository, a pull request goes green with every
+Linux job on your Mac, and the desktop download starts from `downloads.agiworkforce.com`.
+**Impact** NON-BLOCKING.
+
+## [Infra] Move the live product to the Mac Studio (by January 1, 2026-12-25)
+
+**Why founder assistance is required**
+You decided it (D-2026-12-25-02). Only you can set up your Mac, open Cloudflare and Vercel, and move the address.
+Everything is written and switched off; nothing has run on a Mac yet.
+
+**Exact action** Follow `docs/MAC_STUDIO_SETUP.md`. Yours are:
+
+1. Now: step 1 (updates, FileVault, Remote Login), Xcode in step 2, the GitHub sign-in in step 3, and step 5 in
+   Cloudflare: the bucket `agi-backups` with a 7 day lock and its own key, the tunnel `agi-live`, and the switch **Add
+   visitor location headers**.
+2. Now: answer the questions of step 6 with Claude Code, and save the backup key it shows in your password manager.
+   Without that key no backup opens if the Mac is lost.
+3. When Neon answers, about January 1: its direct address for step 8, then step 11, the switch: disable the scheduled
+   jobs in Vercel, move five DNS names, watch the checks.
+4. The free monitor in step 10. Without it nobody hears that the product is down.
+5. Create a private repository for AGI Code. Its only copy is where the coding agents built it.
+6. Two calm weeks later: end Vercel Pro and the Fly.io relay. Keep the Vercel and Neon projects for the way back.
+
+**Where** Your Mac, Cloudflare, Vercel, Neon, Better Stack, GitHub.
+**Needed first** `/subprocessors`, the privacy pages and `/trust` must say where data lives before customer data moves (agent).
+**How to verify completion** `bash infrastructure/self-host/live.sh check` names no problem, `test-backup` succeeds, and
+the product returned after one real power cut.
+**Impact** NON-BLOCKING. It ends the Vercel fee, the relay's fee and the database allowance that stopped the service twice.
+
 ## [Release] Re-bind what trusts the old repository path (repository moved on 2026-12-03)
 
 **Why founder assistance is required**
@@ -490,7 +595,8 @@ are in accounts only you can open, and one of them already rejects the new repos
    export would make equal to a small allowlisted tree, deleting everything else. That name is now this repository. The
    export is off (repository variable `AGI_PUBLIC_EXPORT` is unset and `pendingOwnerApproval` is not empty); keep it off
    until you pick another name for the front repository or decide the source repository is the public front, then say
-   which and engineering changes the target.
+   which and engineering changes the target. Once the source repository is private it cannot be the front. Downloads do
+   not depend on this choice.
 8. **Check on the next signaling deploy; no action unless it fails.** `deploy-signaling-server.yml` names the image after
    the repository, so the next push creates `ghcr.io/agiworkforce/agiworkforce/signaling-server`; the old package under
    your user stays and is no longer pruned. Fly builds remotely and does not read it.
@@ -712,7 +818,7 @@ Dashboard.
 
 1. Decide go-live timing.
 2. On the CLI's live restricted key enable Products:Write and Features:Write.
-3. Create the live Team, Basic and Ultra products and prices to match
+3. Create the live Team and Ultra products and prices to match
    `packages/contracts/types/src/billing-catalog.ts`; archive the five active
    live prices that contradict it; revoke the temporary write permission.
 4. Repoint every Vercel `STRIPE_PRICE_*` variable in the same change as the
@@ -1802,7 +1908,7 @@ the work could continue, it says "taken, reversible". The steps that gate the Ap
 are under "[Mobile] First store release: the steps only you can take" above.
 
 1. **Paid allowances against Free.** Free now allows 200 credits per five hours, 1,500 a week and
-   2,000 a month, above Basic in every window and above Premium and Team per week and per five hours
+   2,000 a month, above Premium and Team per week and per five hours and equal to them per month
    (`PLAN-PAID-ALLOWANCES-BELOW-FREE-01` in `audit/registers/known-flaws.md`). Set the paid
    allowances before sales open on 2027-01-01.
 2. **The Local wellbeing instruction** (taken, reversible). It was removed from Local Mode because

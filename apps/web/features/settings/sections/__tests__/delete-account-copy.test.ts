@@ -51,6 +51,10 @@ describe('delete-account dialog matches what deletion actually does', () => {
     expect(dialog).not.toMatch(/hint="This cannot be undone\."/);
   });
 
+  it('names the files, shared links and published pages that go with the account', () => {
+    expect(dialog).toMatch(/Uploaded files, shared links\s+and published pages are deleted too\./);
+  });
+
   it('privacy policy agrees that cancellation is self-serve, not a support request', () => {
     expect(privacy).not.toMatch(/no self-serve way to cancel a scheduled deletion/i);
     expect(privacy).toMatch(/cancellation is self-serve/i);

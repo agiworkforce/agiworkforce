@@ -7,7 +7,7 @@ import {
 type ScanModule0 = typeof import('@/lib/services/bonus-credit-service');
 type EntitlementResolutionModule = typeof import('@/lib/services/entitlement-resolution');
 
-const INR_BASIC_PRICE_ID = 'price_fixture_basic_monthly_inr';
+const INR_BASIC_PRICE_ID = 'price_fixture_premium_monthly_inr';
 
 const {
   mockGetBalance,
@@ -249,10 +249,10 @@ describe('managed usage summary: plan as a share, credits only for packs (owner 
     ['an earlier rupee price', INR_BASIC_PRICE_ID],
     ['a price no catalog names', 'price_fixture_unregistered'],
   ])(
-    'meters a Basic subscriber on %s against the Basic catalog allowance',
+    'meters a Premium subscriber on %s against the Premium catalog allowance',
     async (_label, priceId) => {
       mockResolveEffectiveSubscription.mockResolvedValue({
-        ...subscription('basic'),
+        ...subscription('premium'),
         stripe_price_id: priceId,
       });
       mockGetBalance.mockResolvedValue({

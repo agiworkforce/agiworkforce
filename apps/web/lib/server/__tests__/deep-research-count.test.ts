@@ -52,19 +52,21 @@ beforeEach(() => {
 
 describe('admitDeepResearchRun', () => {
   it('counts a run in its week and its month', async () => {
-    await admitDeepResearchRun({ userId: 'user-1', plan: 'basic', now: NOW });
+    await admitDeepResearchRun({ userId: 'user-1', plan: 'premium', now: NOW });
 
     expect(store.values.get(WEEK_KEY)).toBe(1);
     expect(store.values.get(MONTH_KEY)).toBe(1);
   });
 
-  it('refuses the sixth Basic run of a week, says when runs start again, and spends nothing', async () => {
-    store.values.set(WEEK_KEY, 5);
-    store.values.set(MONTH_KEY, 5);
+  it('refuses the twenty-first Premium run of a week, says when runs start again, and spends nothing', async () => {
+    store.values.set(WEEK_KEY, 20);
+    store.values.set(MONTH_KEY, 20);
 
-    const refusal = await admitDeepResearchRun({ userId: 'user-1', plan: 'basic', now: NOW }).catch(
-      (error: unknown) => error,
-    );
+    const refusal = await admitDeepResearchRun({
+      userId: 'user-1',
+      plan: 'premium',
+      now: NOW,
+    }).catch((error: unknown) => error);
 
     expect(refusal).toBeInstanceOf(ManagedUsageRequestError);
     expect(refusal).toMatchObject({
@@ -73,17 +75,17 @@ describe('admitDeepResearchRun', () => {
       limitContext: { resetsAt: '2026-12-07T00:00:00.000Z' },
     });
     expect((refusal as Error).message).toBe(
-      'Basic plans include 5 Deep Research runs a week, and this week’s are used. More are available on Monday, 7 December at 00:00 UTC.',
+      'Premium plans include 20 Deep Research runs a week, and this week’s are used. More are available on Monday, 7 December at 00:00 UTC.',
     );
-    expect(store.values.get(WEEK_KEY)).toBe(5);
-    expect(store.values.get(MONTH_KEY)).toBe(5);
+    expect(store.values.get(WEEK_KEY)).toBe(20);
+    expect(store.values.get(MONTH_KEY)).toBe(20);
   });
 
   it('names the month when the monthly runs are the ones used up', async () => {
-    store.values.set(MONTH_KEY, 10);
+    store.values.set(MONTH_KEY, 40);
 
     await expect(
-      admitDeepResearchRun({ userId: 'user-1', plan: 'basic', now: NOW }),
+      admitDeepResearchRun({ userId: 'user-1', plan: 'premium', now: NOW }),
     ).rejects.toMatchObject({
       code: DEEP_RESEARCH_LIMIT_REACHED_CODE,
       limitContext: { resetsAt: '2027-01-01T00:00:00.000Z' },
@@ -119,7 +121,7 @@ describe('admitDeepResearchRun', () => {
 
 describe('admitDeepResearchContinuation', () => {
   const continueRun = (runId: string | undefined, userId = 'user-1') =>
-    admitDeepResearchContinuation({ userId, plan: 'basic', runId, now: NOW });
+    admitDeepResearchContinuation({ userId, plan: 'premium', runId, now: NOW });
 
   it('counts a resume with no run id as a new run', async () => {
     const run = await continueRun(undefined);
@@ -136,7 +138,7 @@ describe('admitDeepResearchContinuation', () => {
   });
 
   it('continues a counted run once per id, handing out a fresh id each time', async () => {
-    const started = await admitDeepResearchRun({ userId: 'user-1', plan: 'basic', now: NOW });
+    const started = await admitDeepResearchRun({ userId: 'user-1', plan: 'premium', now: NOW });
     const approved = await continueRun(started.runId);
 
     expect(store.values.get(WEEK_KEY)).toBe(1);
@@ -147,7 +149,7 @@ describe('admitDeepResearchContinuation', () => {
   });
 
   it("counts another user's run id as a new run", async () => {
-    const started = await admitDeepResearchRun({ userId: 'user-1', plan: 'basic', now: NOW });
+    const started = await admitDeepResearchRun({ userId: 'user-1', plan: 'premium', now: NOW });
     await continueRun(started.runId, 'user-2');
 
     expect(store.values.get('agi:research:weekly:user-2:2026-11-30')).toBe(1);
@@ -155,7 +157,7 @@ describe('admitDeepResearchContinuation', () => {
   });
 
   it('counts again once a run has used its continuations', async () => {
-    let run = await admitDeepResearchRun({ userId: 'user-1', plan: 'basic', now: NOW });
+    let run = await admitDeepResearchRun({ userId: 'user-1', plan: 'premium', now: NOW });
     for (let step = 0; step < MAX_DEEP_RESEARCH_CONTINUATIONS; step += 1) {
       run = await continueRun(run.runId);
     }
@@ -166,7 +168,7 @@ describe('admitDeepResearchContinuation', () => {
   });
 
   it('gives a continuation back, id included, when its turn never started', async () => {
-    const started = await admitDeepResearchRun({ userId: 'user-1', plan: 'basic', now: NOW });
+    const started = await admitDeepResearchRun({ userId: 'user-1', plan: 'premium', now: NOW });
     const approved = await continueRun(started.runId);
     await approved.release();
 
@@ -183,12 +185,12 @@ describe('a continuation and the plan its run holds (S-F77)', () => {
   const continueWith = (runId: string, approvedSteps: ReturnType<typeof step>[]) =>
     admitDeepResearchContinuation({
       userId: 'user-1',
-      plan: 'basic',
+      plan: 'premium',
       runId,
       approvedSteps,
       now: NOW,
     });
-  const start = () => admitDeepResearchRun({ userId: 'user-1', plan: 'basic', now: NOW });
+  const start = () => admitDeepResearchRun({ userId: 'user-1', plan: 'premium', now: NOW });
 
   it('lets the person edit the plan before it first runs, without a second count', async () => {
     const started = await start();
@@ -246,7 +248,7 @@ describe('a continuation and the plan its run holds (S-F77)', () => {
   it('binds a plan a counted resume runs, so its id cannot run another plan uncounted', async () => {
     const counted = await admitDeepResearchContinuation({
       userId: 'user-1',
-      plan: 'basic',
+      plan: 'premium',
       runId: undefined,
       approvedSteps: [step('Find prices')],
       now: NOW,
@@ -266,7 +268,7 @@ describe('a continuation and the plan its run holds (S-F77)', () => {
     const carryOn = (runId: string, description: string) =>
       admitDeepResearchContinuation({
         userId: 'user-1',
-        plan: 'basic',
+        plan: 'premium',
         runId,
         approvedSteps: [],
         priorSteps: [carried(description)],
@@ -293,9 +295,9 @@ describe('a continuation and the plan its run holds (S-F77)', () => {
 describe('a continuation and the question its run was counted for (S-F77)', () => {
   const QUESTION = 'How do solid-state batteries compare on cost?';
   const startOn = (question: string) =>
-    admitDeepResearchRun({ userId: 'user-1', plan: 'basic', question, now: NOW });
+    admitDeepResearchRun({ userId: 'user-1', plan: 'premium', question, now: NOW });
   const continueOn = (runId: string, question: string) =>
-    admitDeepResearchContinuation({ userId: 'user-1', plan: 'basic', runId, question, now: NOW });
+    admitDeepResearchContinuation({ userId: 'user-1', plan: 'premium', runId, question, now: NOW });
 
   it('counts a continuation that asks a different question', async () => {
     const started = await startOn(QUESTION);

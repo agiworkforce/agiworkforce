@@ -13,10 +13,11 @@ basis: "code inspection"
 second_reader: "not sampled: statements are code readings that nobody has re-checked"
 last_reviewed: "2026-11-24"
 revision: "f51d16e747"
+corrected_on: "2026-12-25"
 ---
 # F002-07 Pricing, plans and usage explanations
 
-The public /pricing page on the web app lists Free, Basic, Premium, Max and Ultra for individuals and Team (per seat) plus Enterprise for businesses, with a comparison table and usage notes. A signed-in visitor can start Stripe checkout, but new paid purchases are gated behind an upgrade waitlist or access code until the operator opens upgrades.
+The public /pricing page on the web app lists Free, Premium, Max and Ultra for individuals and Team (per seat) plus Enterprise for businesses, with a comparison table and usage notes. A signed-in visitor can start Stripe checkout, but new paid purchases are gated behind an upgrade waitlist or access code until the operator opens upgrades.
 
 Area: [2. Public website and acquisition screens](README.md). Requirement items: [S2.22](../../10-requirements/capabilities/002-public-website-and-acquisition-screens.md#s222), [S2.23](../../10-requirements/capabilities/002-public-website-and-acquisition-screens.md#s223), [S2.25](../../10-requirements/capabilities/002-public-website-and-acquisition-screens.md#s225), [S2.26](../../10-requirements/capabilities/002-public-website-and-acquisition-screens.md#s226).
 
@@ -74,12 +75,12 @@ The first column was derived from this page's text by a second, cheaper pass and
 **Screens and controls**
 
 - Title and a two-button group: the individual audience button and the business audience button (Team and Enterprise) (page.tsx:1006-1031).
-- Individual cards: Free, Basic, Premium, Max, Ultra, each with price per month, body text, one action button and a feature list; Ultra carries an asterisk footnote about the missing five-hour cap (page.tsx:880-960).
+- Individual cards: Free, Premium, Max, Ultra, each with price per month, body text, one action button and a feature list; Ultra carries an asterisk footnote about the missing five-hour cap (page.tsx:880-960).
 - Free card button is a link to sign-in or home (page.tsx:926-929).
 - Team band: Monthly / Annual toggle (shown only when yearly checkout is ready), Standard and Premium seat rows, seat count number input, Premium seat count input, running total, Team button, 'Contact sales' link (page.tsx:1048-1206).
 - Enterprise card: Custom price and Contact sales link to /contact-sales (page.tsx:1213-1226).
 - Plan button states: Checking account, Update payment, Current plan, Manage billing, a switch-to-plan button, Join <plan> waitlist, Enter access code (page.tsx:494-600).
-- Comparison table with groups Usage, Models, Research, Projects, Tools, Admin; footnote on Local and BYOK; link to the FAQ (page.tsx:1251-1296).
+- Comparison table with groups Usage, Models, Research, Projects, Tools, Admin; footnote on Local and Your key; link to the FAQ (page.tsx:1251-1296).
 - Dialogs: UpgradeConfirmDialog (Team change), UpgradeWaitlistDialog, DowngradeReviewDialog (page.tsx:1300-1325).
 
 **Journey**
@@ -99,7 +100,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 - Notices for loading or failed checkout availability, and a region notice per plan (localized-pricing.ts:34-40; page.tsx:960-995).
 - Alert for a failed payment with a link to Billing (page.tsx:978-987).
 - Toasts: 'Checkout is temporarily unavailable. Please try again later.', region unavailable, 'Your plan has been upgraded.' (page.tsx:632-640, 1303).
-- Server message 'Paid-plan checkout is not available yet. Local and BYOK are free.' (apps/web/app/api/checkout/route.ts:178-181).
+- Server message 'Paid-plan checkout is not available yet. AGI charges nothing for local models or your own key.' (apps/web/app/api/checkout/route.ts:178-181).
 - A 403 with 'Paid upgrades are opening in stages. Join the waitlist or enter an access code to continue.' (billing-waitlist-access.ts:20-21, 56-66).
 
 **Settings**
@@ -113,7 +114,7 @@ From reading the code. Not a test result.
 
 **Working in the code**
 
-- All plan prices, labels, seat limits and surface visibility come from the shared billing catalog: Free $0, Basic $8, Premium $20, Max $100, Ultra $200 per month, Team $25 per seat monthly or $240 yearly, Team Premium seat $125 or $1200, Enterprise contract-priced (packages/contracts/types/src/billing-catalog.ts:166-231; MIN_PURCHASABLE_SEATS=2 at :157).
+- All plan prices, labels, seat limits and surface visibility come from the shared billing catalog: Free $0, Premium $20, Max $100, Ultra $200 per month, Team $25 per seat monthly or $240 yearly, Team Premium seat $125 or $1200, Enterprise contract-priced (packages/contracts/types/src/billing-catalog.ts:166-231; MIN_PURCHASABLE_SEATS=2 at :157).
 - Individual plans are sold monthly only; only Team has a yearly option, and the toggle appears only when yearly checkout is ready (page.tsx:1051; apps/web/features/billing/lib/localized-pricing.ts:119). Checkout rejects a yearly interval for a plan that does not sell it (apps/web/lib/validations/checkout.ts:30-36).
 - Localized prices come from GET /api/pricing/localized using the trusted country header, cached 300 seconds (apps/web/app/api/pricing/localized/route.ts:9-20).
 - Comparison table cells are computed from catalog functions (canUseBillingPlanCapability, getBillingPlanProductLimits, canAccessModelForSubscriptionTier) and show 'coming soon' for unreleased capabilities (page.tsx:140-215, 745-868).
@@ -135,7 +136,7 @@ From reading the code. Not a test result.
 **Not available**
 
 - Desktop, mobile, CLI, VS Code and Chrome have no pricing page of their own (brief: n/a). Mobile has no purchase flow (doc: docs/product/commercial.md).
-- Local Mode and Local Mode + BYOK are not columns or cards; they are named in a footnote as always free (en/pricing.json:237).
+- Local Mode and Local Mode + your key are not columns or cards; they are named in a footnote as always free (en/pricing.json:237).
 
 ## 4. Required behaviour
 
@@ -185,7 +186,7 @@ From reading the code. Not a test result.
 | config | billing.upgrades_open flag | `apps/web/lib/feature-flags/billing-upgrades.ts` | Run-time flag key for opening paid upgrades. |
 | component | UpgradeWaitlistDialog / UpgradeConfirmDialog / DowngradeReviewDialog | `apps/web/features/billing/components` | Imported by the page (page.tsx:88-93); internals not opened. |
 | other | usage-and-credits article | `apps/web/content/support/usage-and-credits.md` | Public help article on usage, credits and limits. |
-| config | pricing copy strings | `packages/ui/i18n/locales/en/pricing.json` | All pricing page text, including the Local/BYOK footnote. |
+| config | pricing copy strings | `packages/ui/i18n/locales/en/pricing.json` | All pricing page text, including the Local and Your key footnote. |
 | table | subscriptions | `apps/web/db/neon/0003_subscriptions.sql` | Read by checkout for the existing plan and billing owner (route.ts:279-292). |
 | table | beta_redemptions | `apps/web/lib/server/billing-waitlist-access.ts` | Rows here mean an access code was redeemed (query at :46-50). |
 | test | pricing page tests | `apps/web/app/pricing/page.test.tsx` | Component tests for the page. |
@@ -223,7 +224,7 @@ From reading the code. Not a test result.
 | Feature flags | NEXT_PUBLIC_CHECKOUT_ENABLED (page), STRIPE_CHECKOUT_ENABLED and STRIPE_SECRET_KEY (route), billing.upgrades_open flag, AGI_BILLING_WAITLIST_OPEN, trial and referral rules (route.ts:360-380). |
 | Model compatibility | The table lists model tiers by the minimum plan; no model names are fixed in this page (built from getAllowedModelsForTier, page.tsx:215-225). |
 | Provider restrictions | Stripe checkout; prices exist per currency and region, otherwise the plan shows 'not available in your region yet' (localized-pricing.ts:34-40). Team Premium seats must use the same currency (route.ts:246-251). |
-| Local mode | Local mode has no purchase and needs no plan; the page says Local Mode and Local Mode + BYOK are always free and not part of the table (en/pricing.json:237). The page is a web page, so it does not run on a device in Local mode. |
+| Local mode | Local mode has no purchase and needs no plan; the page says Local Mode and Local Mode + your key are always free and not part of the table (en/pricing.json:237). The page is a web page, so it does not run on a device in Local mode. |
 
 ## 8. States and edge cases
 
@@ -265,14 +266,14 @@ What has actually been seen by a person is in the Status table above. This secti
 - **Flag off**
   1. Set NEXT_PUBLIC_CHECKOUT_ENABLED and STRIPE_CHECKOUT_ENABLED to 0.
   2. Open /pricing.
-  - Expected: Unavailable notice, disabled paid buttons; API returns 'Paid-plan checkout is not available yet. Local and BYOK are free.'
+  - Expected: Unavailable notice, disabled paid buttons; API returns 'Paid-plan checkout is not available yet. AGI charges nothing for local models or your own key.'
 - **Team seats and total**
   1. Open /pricing#pricing-team-title?seats=5.
   2. Set 1 Premium seat; toggle Annual if shown.
   - Expected: Seat picker shows 5; total equals 4 Standard plus 1 Premium for the interval; Premium input is capped at the seat count.
 - **Table matches catalog**
   1. Open the individual view.
-  2. Compare every row for Basic and Ultra with billing-catalog limits and the server's enforced limits.
+  2. Compare every row for Premium and Ultra with billing-catalog limits and the server's enforced limits.
   - Expected: Each cell agrees; any mismatch is a defect (this check has not been run).
 - **Region without a price**
   1. Request from a country without a price entry.

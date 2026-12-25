@@ -17,6 +17,7 @@ import {
   previewUpgrade,
   startPlanCheckout,
   upgradePlanMidCycle,
+  UpgradeQuoteStaleError,
   previewSeatReduction,
   reduceTeamSeats,
   type CheckoutTrialTerms,
@@ -37,6 +38,7 @@ import {
   formatRecurringMoney,
   formatRenewalTerms,
 } from '../lib/billing-format';
+import { unusedTimeNote } from '../lib/upgrade-line-labels';
 import { toUserMessage } from '@/lib/user-error-message';
 
 export interface UpgradeConfirmRequest {
@@ -106,6 +108,7 @@ export function UpgradeConfirmDialog({
     trial: CheckoutTrialTerms | null;
   } | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [staleQuote, setStaleQuote] = useState<string | null>(null);
   const [promotion, setPromotion] = useState<UpgradePromotionSummary | null>(null);
   const [promotionPending, setPromotionPending] = useState(false);
   const [promotionError, setPromotionError] = useState<string | null>(null);
@@ -142,6 +145,7 @@ export function UpgradeConfirmDialog({
     if (!request) {
       setAmountDue(null);
       setError(null);
+      setStaleQuote(null);
       setConfirming(false);
       setCheckoutRequired(null);
       return;
@@ -268,6 +272,7 @@ export function UpgradeConfirmDialog({
     if (!request) return;
     setConfirming(true);
     setError(null);
+    setStaleQuote(null);
     try {
       if (request.seatReduction) {
         if (!reduction) throw new Error('Preview the seat change before confirming.');
@@ -308,6 +313,12 @@ export function UpgradeConfirmDialog({
       }
       onConfirmed();
     } catch (e) {
+      if (e instanceof UpgradeQuoteStaleError) {
+        setStaleQuote(toUserMessage(e, 'The price changed. Nothing was charged. Check it again.'));
+        setPreviewKey((value) => value + 1);
+        setConfirming(false);
+        return;
+      }
       setError(
         toUserMessage(
           e,
@@ -489,6 +500,11 @@ export function UpgradeConfirmDialog({
                 </div>
               ) : null}
             </dl>
+            {unusedTimeNote(amountDue.charge, isSeatChange) ? (
+              <p className="mt-3 text-xs text-[color:var(--text-3)]">
+                {unusedTimeNote(amountDue.charge, isSeatChange)}
+              </p>
+            ) : null}
             {/*
               Always stated, date or not. What recurs afterwards is the part a
               user is most likely to be surprised by later, so it must not be
@@ -517,7 +533,11 @@ export function UpgradeConfirmDialog({
           <p className="text-sm text-[color:var(--text-2)]">{amountDue.grandfatheredNotice}</p>
         ) : null}
 
-        {error ? <p className="text-sm text-danger">{error}</p> : null}
+        {error || staleQuote ? (
+          <p role="alert" className="text-sm text-danger">
+            {error ?? staleQuote}
+          </p>
+        ) : null}
 
         <DialogFooter>
           <Button variant="outline" onClick={onCancel} disabled={confirming}>

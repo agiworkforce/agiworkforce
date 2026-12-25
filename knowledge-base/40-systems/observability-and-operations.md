@@ -6,6 +6,7 @@ basis: "code inspection and project documents"
 second_reader: "not challenged"
 last_reviewed: "2026-11-24"
 revision: "f51d16e747"
+corrected_on: "2026-12-25"
 ---
 # Observability and operations
 
@@ -55,7 +56,7 @@ Browsers send closed-vocabulary failure classes (no free text, strict schema) in
 
 ### Health and status
 - `api:GET /api/health` is public, rate limited (`health-check`, 30 per minute), `Cache-Control: no-store`. It serves a cached result (60 s render cache, stale after 120 s). A stale result triggers one shared refresh bounded to 8 s; if that fails it answers 503 with `stale: true`. `unhealthy` also answers 503; `healthy` and `degraded` answer 200 (`app/api/health/route.ts:81-111`). Public check messages are reduced to `unavailable` or `not configured` so no component name leaks.
-- `/status` (`apps/web/app/status/page.tsx`) renders the same checks plus SLO attainment, and says a passing check does not verify a model response.
+- `/status` (`apps/web/app/status/page.tsx`) renders the same checks plus what was measured for each SLO, without our objective, and says a passing check does not verify a model response.
 - Core checks (database, environment, cache) failing means `unhealthy`; Stripe, chat routing, work queues, voice routing, search, vector and identity failing means `degraded` (`apps/web/lib/server/health-check.ts:474-500`). The key-value store is core on purpose: rate limiting fails closed, so turns cannot be served without it.
 
 ### Rate limits
@@ -113,7 +114,7 @@ Max durations seen: `drain-background-jobs`, `reap-agent-runs`, `reap-code-turns
 `AGI_DB_LOW_POWER=1` makes any cron call after minute 14 of the hour return `{"skipped":"db_low_power"}` (`cron-low-power.ts`, window 15 minutes). Crons that call `lowPowerCronSkip` then run only in the first 15 minutes of each hour, so the 15-minute and 30-minute crons effectively run hourly. `docs/runbooks/capacity-and-load-testing.md` says to set it in Production on the Neon Free plan; whether it is set now is [unknown].
 
 ### Service level objectives (`apps/web/lib/server/slo/catalogue.ts`)
-Objectives are computed from named production tables over a 30-day window. Examples: authentication 99.9% (`authentication_attempts`), chat 99% (`routing_decision_traces`, served turns reaching success), first token 95% within 3000 ms, completion 95% within 120000 ms, tool execution 99% (`agent_tool_executions`), work 99% (`background_jobs`), research 95% (`research_reports`), search 99% (`search_history`), file upload and parsing 99% (`product_analytics_events`, consented accounts only), remote control 95%, notifications 99% (declared, instrument missing), billing events 99.9%. Some are `audience: 'internal'` (billing-usage, entitlement-activation) and never published. A definition may carry `missingInstrument` instead of a source.
+Objectives are computed from named production tables over a 30-day window. Examples: authentication 99.9% (`authentication_attempts`), chat 99% (`routing_decision_traces`, served turns reaching success), first token 95% within 3000 ms, completion 95% within 120000 ms, tool execution 99% (`agent_tool_executions`), work 99% (`background_jobs`), research 95% (`research_reports`), search 99% (`search_history`), file upload and parsing 99% (`product_analytics_events`, consented accounts only), remote control 95%, notifications 99% (declared, instrument missing), billing events 99.9%. They drive our alerts; no public page states a percentage. Some are `audience: 'internal'` (billing-usage, entitlement-activation) and never published. A definition may carry `missingInstrument` instead of a source.
 
 ### Stores
 - Key-value store (Upstash Redis REST, or Vercel KV names): rate limit counters (prefix `agi-rl:<bucket>`), managed turn slots (`agi-turns:<userId>`, TTL 360 s), health streak, incident state.

@@ -1,0 +1,122 @@
+.hero {
+  display: grid;
+  gap: 1.75rem 4rem;
+  padding-block: clamp(3rem, 2rem + 3.6vw, 5.5rem) 2rem;
+}
+
+.heroWords {
+  display: grid;
+  gap: 1.5rem;
+}
+
+.review {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.25rem 2rem;
+}
+
+.review a {
+  color: var(--s-link);
+  font-weight: 540;
+}
+
+.reference {
+  display: grid;
+  gap: 2.5rem 4rem;
+  padding-block: var(--s-chapter);
+}
+
+.parts {
+  display: grid;
+  gap: clamp(3.5rem, 2.5rem + 3vw, 5.5rem);
+  min-inline-size: 0;
+}
+
+.part {
+  display: grid;
+  gap: 1rem;
+  scroll-margin-block-start: calc(var(--s-header) + 2rem);
+}
+
+.part > ul {
+  margin-block-start: 0.5rem;
+}
+
+.gapsHead {
+  display: grid;
+  gap: 1rem 4rem;
+  align-items: end;
+  margin-block-end: var(--s-beat);
+}
+
+.gaps {
+  display: grid;
+  gap: 0 4rem;
+  margin: 0;
+}
+
+.gaps > div {
+  display: grid;
+  gap: 0.5rem;
+  align-content: start;
+  padding-block: 1.25rem 1.5rem;
+  border-block-start: 1px solid var(--s-line);
+}
+
+.gaps dt {
+  color: var(--s-ink);
+  font-weight: 600;
+  letter-spacing: -0.012em;
+}
+
+.gaps dd {
+  font-size: var(--s-t-small);
+  text-wrap: pretty;
+}
+
+.next {
+  padding-block: clamp(2.5rem, 2rem + 2vw, 4rem);
+}
+
+.next > div {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 1rem 2rem;
+}
+
+.next h2 {
+  flex-basis: 100%;
+}
+
+.next a {
+  display: inline-flex;
+  align-items: center;
+  min-block-size: 2.75rem;
+}
+
+@media (min-width: 48rem) {
+  .gaps {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
+@media (min-width: 64rem) {
+  .hero {
+    grid-template-columns: minmax(0, 7fr) minmax(0, 6fr);
+  }
+
+  .review {
+    grid-column: 1 / -1;
+  }
+
+  .reference {
+    grid-template-columns: 15rem minmax(0, 1fr);
+  }
+
+  .gapsHead {
+    grid-template-columns: 1fr 1fr;
+  }
+}

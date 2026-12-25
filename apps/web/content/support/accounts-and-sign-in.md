@@ -32,7 +32,7 @@ For temporary-chat history and retention, see
 Check [surface availability](https://agiworkforce.com/get-started) before using
 CLI setup instructions. A bare `agi login` starts AGI managed-cloud sign-in and
 does not prompt for a provider API key. For provider-key login and its storage
-rules, see [BYOK](https://agiworkforce.com/help/byok-provider-keys).
+rules, see [Add your own provider API key](https://agiworkforce.com/help/byok-provider-keys).
 
 ## Contacting support
 

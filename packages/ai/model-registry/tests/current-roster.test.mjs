@@ -335,18 +335,18 @@ test('selects the founder-approved roster and subscription bands', () => {
   for (const modelKey of Object.keys(currentAnthropic)) {
     assert.equal(selectableRoster.has(modelKey), true, `${modelKey} must remain selectable`);
   }
-  const basicRoster = new Set(compatibility.tierAllowedModels.economy);
-  assert.equal(basicRoster.has(currentOpenAI.economy.modelKey), true);
+  const economyRoster = new Set(compatibility.tierAllowedModels.economy);
+  assert.equal(economyRoster.has(currentOpenAI.economy.modelKey), true);
   // Placement by plan, 2026-12-01: Google's default (the gemini-flash family)
   // lasts about two hours of a five-hour window only from Premium.
-  assert.equal(basicRoster.has(compatibility.providers.google.defaultModel), false);
+  assert.equal(economyRoster.has(compatibility.providers.google.defaultModel), false);
   assert.equal(
     compatibility.tierAllowedModels.premium_additions.includes(
       compatibility.providers.google.defaultModel,
     ),
     true,
   );
-  assert.equal(basicRoster.has(currentOpenAI.balanced.modelKey), false);
+  assert.equal(economyRoster.has(currentOpenAI.balanced.modelKey), false);
   const anthropicModelKeys = new Set(registry.providerModelKeys.anthropic);
   const fastAnthropicFamilies = Object.values(registry.families).filter(
     (family) => family.provider === 'anthropic' && family.tier === 'fast',
@@ -354,18 +354,18 @@ test('selects the founder-approved roster and subscription bands', () => {
   assert.equal(fastAnthropicFamilies.length, 1);
   const fastAnthropicModelKey = fastAnthropicFamilies[0].activeModelKey;
   assert.deepEqual(
-    [...basicRoster].filter((modelKey) => anthropicModelKeys.has(modelKey)),
+    [...economyRoster].filter((modelKey) => anthropicModelKeys.has(modelKey)),
     [fastAnthropicModelKey],
     'economy carries only the fast Anthropic family, the Free plan model the owner chose on 2026-11-16',
   );
   for (const modelKey of [currentOpenAI.economy.modelKey, fastAnthropicModelKey]) {
-    assert.equal(basicRoster.has(modelKey), true, `${modelKey} must stay in economy`);
+    assert.equal(economyRoster.has(modelKey), true, `${modelKey} must stay in economy`);
     assert.equal(compatibility.models[modelKey].tierPolicy.minTier, 'free', `${modelKey} is free`);
   }
   // Perplexity's Sonar rows were retired on 2026-12-09 (the Sonar API ended 2026-09-27), so this
   // holds for whatever the provider lists again.
   for (const modelKey of registry.providerModelKeys.perplexity ?? []) {
-    assert.equal(basicRoster.has(modelKey), false);
+    assert.equal(economyRoster.has(modelKey), false);
     assert.equal(compatibility.tierAllowedModels.premium_additions.includes(modelKey), false);
     assert.equal(selectableRoster.has(modelKey), false);
   }
@@ -375,7 +375,7 @@ test('selects the founder-approved roster and subscription bands', () => {
   // routes are blocked, and no plan band lists it.
   for (const modelKey of registry.providerModelKeys.minimax) {
     assert.equal(compatibility.tierAllowedModels.premium_additions.includes(modelKey), false);
-    assert.equal(basicRoster.has(modelKey), false);
+    assert.equal(economyRoster.has(modelKey), false);
     assert.equal(selectableRoster.has(modelKey), false);
     const routes = Object.entries(registry.routes).filter(
       ([, route]) => route.modelKey === modelKey,
@@ -447,14 +447,15 @@ test('selects the founder-approved roster and subscription bands', () => {
     assert.equal(slotModels.includes(retiredModelKey), false);
   }
 
-  const basicCodingModel = registry.policies.auto.slots.coding_fast.modelKey;
-  assert.equal(basicRoster.has(basicCodingModel), true);
-  assert.ok(
-    ['free', 'basic'].includes(compatibility.models[basicCodingModel].tierPolicy.minTier),
-    `${basicCodingModel} must be reachable on Basic`,
+  const economyCodingModel = registry.policies.auto.slots.coding_fast.modelKey;
+  assert.equal(economyRoster.has(economyCodingModel), true);
+  assert.equal(
+    compatibility.models[economyCodingModel].tierPolicy.minTier,
+    'free',
+    `${economyCodingModel} must be reachable on Free`,
   );
-  assert.equal(compatibility.models[basicCodingModel].capabilities.tools, true);
-  assert.equal(compatibility.models[basicCodingModel].capabilities.codeExecution, true);
+  assert.equal(compatibility.models[economyCodingModel].capabilities.tools, true);
+  assert.equal(compatibility.models[economyCodingModel].capabilities.codeExecution, true);
 
   for (const retiredModelKey of retiredModels.retiredModelIds) {
     assert.equal(registry.models[retiredModelKey], undefined);

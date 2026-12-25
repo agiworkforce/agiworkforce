@@ -1123,7 +1123,7 @@ A longer task finishes with a file deliverable the user can open, download and r
 
 **With different models, providers and the one subscription.** Deliverables are stored as account files (Cloud); local-only work stays on the computer. Metered as agent work.
 
-**Current implementation, as this trace read it on 2026-11-24: partly built.** Web has an outputs panel and Work mode; Desktop has the same sidebar equivalent. The feature pages and the ledger may say otherwise per app; follow the item links.
+**Current implementation, as this trace read it on 2026-11-24: partly built.** Web has an outputs panel for tasks; Desktop has the same sidebar equivalent. The feature pages and the ledger may say otherwise per app; follow the item links.
 
 - Capability ledger items: none matched
 - Comparison list ids: none matched; rows without an id: W-15 in scorecard

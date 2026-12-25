@@ -6,6 +6,7 @@ import {
   cloudRunTitle,
   cloudRunTooltipLines,
 } from './cloudRunPresentation';
+import { accountRefusalMessage, connectionFailureMessage } from '../../utils/accountRefusal';
 
 export const CLOUD_TASKS_REFRESH_INTERVAL_MS = 15_000;
 const CLOUD_TASKS_PAGE_LIMIT = 25;
@@ -181,6 +182,12 @@ export class CloudTasksTreeProvider
 const CLOUD_TASK_FAILURE_REASON_MAX_LENGTH = 240;
 
 export function describeCloudTaskFailure(error: unknown): string {
+  const refusal = accountRefusalMessage(error);
+  if (refusal) return refusal;
+  const offline = connectionFailureMessage(error);
+  if (offline) return offline;
+  const status = (error as { status?: unknown } | null)?.status;
+  if (status === 401) return 'your AGI Cloud session expired, sign in again';
   const raw = error instanceof Error ? error.message.trim() : String(error).trim();
   if (raw === '') return 'AGI Cloud did not report why the listing failed.';
   return raw.length <= CLOUD_TASK_FAILURE_REASON_MAX_LENGTH

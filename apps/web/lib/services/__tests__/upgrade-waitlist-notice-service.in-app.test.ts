@@ -34,7 +34,7 @@ beforeEach(() => {
   mocks.execute.mockResolvedValue(1);
   mocks.query.mockImplementation(async (sql: string, params: unknown[]) => {
     if (sql.includes('insert into public.notifications')) return mocks.insertNotice(params);
-    return [{ user_id: 'user-1', plans: ['basic'], notified: false, email_attempts: 0 }];
+    return [{ user_id: 'user-1', plans: ['premium'], notified: false, email_attempts: 0 }];
   });
 });
 

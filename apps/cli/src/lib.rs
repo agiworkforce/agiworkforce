@@ -251,7 +251,7 @@ pub struct Cli {
     raw: bool,
 
     /// Temperature (0.0 - 1.0)
-    #[arg(short = 't', long, value_name = "TEMP")]
+    #[arg(short = 't', long, value_name = "TEMP", value_parser = parse_temperature)]
     temperature: Option<f32>,
 
     /// List available models and exit
@@ -376,16 +376,13 @@ pub struct Cli {
     #[arg(long, value_name = "MODE", value_enum)]
     permission_mode: Option<cli_options::PermissionMode>,
 
-    /// Sprint B4: short alias for `--permission-mode`. Accepts the same
-    /// values (default, plan, accept-edits, bypass-permissions, dont-ask).
-    /// When both `--mode` and `--permission-mode` are provided, `--mode`
-    /// wins (it's the more visible flag for plan-mode users).
+    /// Short form of `--permission-mode`, with the same values. When both are
+    /// given, `--mode` wins.
     #[arg(long, value_name = "MODE", value_enum)]
     mode: Option<cli_options::PermissionMode>,
 
-    /// Sprint B4: in plan mode, auto-approve the first complete plan the
-    /// model writes via `update_plan` -- intended for headless / CI runs
-    /// where there is no human at the prompt to type `/plan accept`.
+    /// In plan mode, approve the first complete plan the model writes, for
+    /// runs where nobody is there to type `/plan accept`.
     #[arg(long)]
     auto_approve_plan: bool,
 
@@ -416,7 +413,7 @@ pub struct Cli {
     /// Run this session in its own git worktree, .agiworkforce/worktrees/<NAME> on branch
     /// worktree-<NAME>, so parallel sessions never edit the same files. Without a NAME one is made
     /// up; a clean worktree with a made-up name is removed when the session ends.
-    #[arg(long = "worktree", short = 'w', value_name = "NAME", num_args = 0..=1, default_missing_value = "")]
+    #[arg(long = "worktree", short = 'w', value_name = "NAME", num_args = 0..=1, default_missing_value = "", value_parser = parse_worktree_name)]
     worktree: Option<String>,
 
     /// Operate on this repository instead of the current directory, the way
@@ -427,10 +424,6 @@ pub struct Cli {
     /// Start with a named agent definition.
     #[arg(long, value_name = "AGENT")]
     agent: Option<String>,
-
-    /// Resume or bind to a specific agent thread id.
-    #[arg(long = "agent-id", value_name = "ID")]
-    agent_id: Option<String>,
 
     /// Disable session persistence for this run.
     #[arg(long = "no-session-persistence", default_value_t = true, action = clap::ArgAction::SetFalse)]
@@ -450,12 +443,9 @@ pub struct Cli {
     #[arg(long = "screen-reader", global = true)]
     screen_reader: bool,
 
-    /// Resume a session at a specific event/turn marker.
-    #[arg(long = "resume-session-at", value_name = "MARKER")]
-    resume_session_at: Option<String>,
-
-    /// Restrict settings sources. Comma-separated and repeatable.
-    #[arg(long, value_name = "SOURCE", value_delimiter = ',')]
+    /// Settings sources to read: user, project. Accepted for scripts written for
+    /// other coding CLIs; both are always read. Comma-separated and repeatable.
+    #[arg(long, value_name = "SOURCE", value_delimiter = ',', value_parser = clap::builder::PossibleValuesParser::new(["user", "project"]))]
     settings: Vec<String>,
 
     /// Emit machine-readable JSONL agent events to stdout (one per line).
@@ -475,8 +465,8 @@ pub struct Cli {
     /// AGI picks the model for each message from the task, the tools
     /// in play, your plan and cost, and the CLI names the model that answered.
     ///
-    /// Only applies to managed-cloud sessions; BYOK and local (Ollama / LMStudio)
-    /// providers always require an explicit --model.
+    /// Only applies to managed-cloud sessions; your own provider keys and local
+    /// models (Ollama / LMStudio) always require an explicit --model.
     #[arg(long, conflicts_with_all = ["model", "provider"])]
     auto: bool,
 
@@ -491,14 +481,14 @@ pub struct Cli {
 
     /// Stop the session when total spend exceeds this many USD.
     /// Returns a `status_update` event with reason `budget_exhausted`.
-    #[arg(long = "max-budget-usd", value_name = "USD")]
+    #[arg(long = "max-budget-usd", value_name = "USD", value_parser = parse_budget_usd)]
     max_budget_usd: Option<f64>,
 
     /// Use a specific session UUID for this run. Differs from `--resume <id>`
     /// (which loads an existing session): `--session-id` sets the id at start
     /// even when no prior session exists, useful for embedder-driven flows
     /// that pre-allocate ids.
-    #[arg(long = "session-id", value_name = "UUID")]
+    #[arg(long = "session-id", value_name = "UUID", value_parser = parse_session_uuid)]
     session_id_override: Option<String>,
 
     /// Print the assembled system prompt to stdout and exit. No API call is
@@ -759,6 +749,55 @@ fn parse_cli() -> Cli {
     }
 }
 
+/// End the run the way the argument parser does, for a mistake only the run
+/// itself can see.
+fn usage_error(message: impl std::fmt::Display) -> ! {
+    cli_command()
+        .error(clap::error::ErrorKind::ValueValidation, message)
+        .exit()
+}
+
+fn parse_temperature(raw: &str) -> std::result::Result<f32, String> {
+    raw.parse::<f32>()
+        .ok()
+        .filter(|value| (0.0..=1.0).contains(value))
+        .ok_or_else(|| "a temperature is a number from 0.0 to 1.0".to_string())
+}
+
+fn parse_budget_usd(raw: &str) -> std::result::Result<f64, String> {
+    raw.parse::<f64>()
+        .ok()
+        .filter(|value| value.is_finite() && *value > 0.0)
+        .ok_or_else(|| "a budget is an amount in US dollars above 0, such as 0.50".to_string())
+}
+
+fn parse_session_uuid(raw: &str) -> std::result::Result<String, String> {
+    uuid::Uuid::parse_str(raw)
+        .ok()
+        .map(|id| id.hyphenated().to_string())
+        .ok_or_else(|| {
+            "a session id is a UUID, such as 123e4567-e89b-42d3-a456-426614174000".to_string()
+        })
+}
+
+fn parse_worktree_name(raw: &str) -> std::result::Result<String, String> {
+    if raw.is_empty() || runtime::worktree::valid_session_worktree_name(raw) {
+        return Ok(raw.to_string());
+    }
+    Err(
+        "a worktree name uses letters, digits, '-', '_' or '.', up to 64 characters, and does \
+         not start with '-' or '.'. Put a prompt before --worktree, not after it"
+            .to_string(),
+    )
+}
+
+/// Refuse a turn with nothing in it before anything is asked of a model.
+fn require_words(prompt: &str, attachments: usize) {
+    if prompt.trim().is_empty() && attachments == 0 {
+        usage_error("the prompt is empty. Write what you want to ask between the quotes");
+    }
+}
+
 fn generate_shell_completion(shell: ShellType, bin_name: &str, out: &mut impl std::io::Write) {
     let mut cmd = cli_command();
     clap_complete::generate(shell.to_clap_shell(), &mut cmd, bin_name, out);
@@ -795,8 +834,8 @@ enum Command {
         #[arg(short, long)]
         model: Option<String>,
         /// Provider override (e.g. ollama, anthropic, openai). Falls back to the
-        /// top-level --provider, then config. Required to run a local/BYOK model
-        /// that isn't the configured default.
+        /// top-level --provider, then config. Required to run a local model
+        /// or one on your own key that isn't the configured default.
         #[arg(long)]
         provider: Option<String>,
         /// Run every tool without asking, commands and file edits included. Use it
@@ -929,7 +968,9 @@ enum Command {
     ///
     /// The editor starts this process in the project folder and talks to it over
     /// stdin and stdout; nothing listens on the network. Approvals appear in the
-    /// editor. The folder must already be trusted: run `agi` there once.
+    /// editor. In a folder you have not trusted yet, commands stay off and nothing
+    /// the folder supplies is loaded until you answer the question at your first
+    /// message, or run `agi init` there.
     ///
     /// Zed: add to settings.json, then pick the agent in the Agent Panel:
     ///
@@ -1758,8 +1799,10 @@ fn run_background_command(action: &BackgroundSubcommand) -> Result<()> {
             let mode = permission_mode.and_then(|mode| {
                 clap::ValueEnum::to_possible_value(&mode).map(|value| value.get_name().to_string())
             });
+            let prompt = prompt.join(" ");
+            require_words(&prompt, 0);
             let run = background::start(background::StartRequest {
-                prompt: &prompt.join(" "),
+                prompt: &prompt,
                 resume_session: None,
                 model: model.as_deref(),
                 permission_mode: mode.as_deref(),
@@ -1861,6 +1904,23 @@ fn run_background_command(action: &BackgroundSubcommand) -> Result<()> {
         }
         BackgroundSubcommand::Supervise { id } => background::supervise(id),
     }
+}
+
+/// Whether this run opens a chat, as opposed to printing something and
+/// ending. Only a chat asks the first-run questions.
+fn opens_a_chat(cli: &Cli) -> bool {
+    let prints_and_ends = cli.completions.is_some()
+        || cli.config
+        || cli.list_models
+        || cli.search.is_some()
+        || cli.stats
+        || cli.daemon
+        || cli.init
+        || cli.cost
+        || cli.dump_system_prompt;
+    let has_a_question =
+        cli.prompt.is_some() || cli.stdin || !cli.files.is_empty() || cli.context_url.is_some();
+    cli.command.is_none() && !prints_and_ends && !has_a_question && !cli.print
 }
 
 /// The commands that diagnose or repair a config file the CLI cannot read.
@@ -4902,6 +4962,11 @@ async fn handle_models_command(
         }
         ModelsSubcommand::Set { model, provider } => {
             let provider = match provider.as_deref() {
+                Some(named) if models::provider_from_name(named).is_none() => usage_error(format!(
+                    "'{}' is not a provider. Use one of: {}",
+                    terminal_text::sanitize_single_line(named),
+                    models::provider_dispatch::selectable_provider_names().join(", ")
+                )),
                 Some(provider) => provider.to_string(),
                 None => infer_provider_for_model(config, model).await?,
             };
@@ -4929,6 +4994,9 @@ async fn infer_provider_for_model(config: &config::CliConfig, model: &str) -> Re
         );
     }
 
+    if let Some(provider) = models::named::provider_with_key_named_in(config, model) {
+        return Ok(models::endpoint::config_key(&provider).to_string());
+    }
     if let Some(provider) = model_catalog::provider_for(model) {
         return Ok(provider.to_string());
     }
@@ -5001,9 +5069,30 @@ async fn models_json_with_discovery(config: &config::CliConfig) -> serde_json::V
     let catalog = provider::model_catalog();
     let mut models: Vec<serde_json::Value> = catalog.iter().map(catalog_model_json).collect();
 
-    let (probes, gateway) = tokio::join!(
+    let (probes, gateway, named) = tokio::join!(
         local_models::discover_all(config),
         models::gateway_models::discover_gateway_models(),
+        models::named::list(config),
+    );
+    models.extend(
+        named
+            .into_iter()
+            .flat_map(|listed| listed.models.unwrap_or_default())
+            .map(|model| {
+                serde_json::json!({
+                    "id": model.id,
+                    "provider": model.provider,
+                    "source": "provider",
+                    "status": model.status,
+                    "context_window": null,
+                    "max_output_tokens": null,
+                    "input_price_per_1m": null,
+                    "output_price_per_1m": null,
+                    "supports_tools": null,
+                    "supports_vision": null,
+                    "supports_reasoning": null,
+                })
+            }),
     );
     let gateway = gateway.and_then(models::gateway_models::current_discovery);
     match gateway {
@@ -5836,6 +5925,19 @@ async fn handle_session_action(action: SessionAction) -> Result<()> {
             let source = runtime::session::ManagedSession::load_from_path(&source_resolved.path)?;
             source.require_model()?;
             source.require_routing_authority()?;
+            if let Some(turn) = at_turn {
+                let prompts = source.messages.iter().filter(|m| user_prompt(m)).count();
+                if turn >= prompts {
+                    usage_error(match prompts {
+                        0 => format!("session '{session_id}' has no turns to fork at"),
+                        1 => format!("session '{session_id}' has one turn, so --at-turn can only be 0"),
+                        _ => format!(
+                            "session '{session_id}' has {prompts} turns, so --at-turn goes from 0 to {}",
+                            prompts - 1
+                        ),
+                    });
+                }
+            }
             let messages = fork_transcript(source.messages.clone(), at_turn);
             // Derive a safe session ID from --as (slugify) or auto-generate.
             let new_id = if let Some(ref name) = as_name {
@@ -6033,6 +6135,22 @@ fn enter_repo_directory(repo: &str) -> Result<std::path::PathBuf> {
     std::env::set_current_dir(&canonical)
         .map_err(|e| anyhow::anyhow!("--repo {repo}: cannot enter directory: {e}"))?;
     Ok(canonical)
+}
+
+/// The parts of a loaded configuration the whole process shares: how commands
+/// are contained, and the user-defined `[providers.<name>]` blocks (OpenRouter,
+/// NVIDIA NIM, Groq, Together, Fireworks, etc.). Reserved provider names are
+/// ignored, see `models::register_custom_providers`.
+fn apply_launch_config(no_sandbox_requested: bool, config: &config::CliConfig) {
+    let user_sandbox_mode = config::CliConfig::load()
+        .ok()
+        .and_then(|config| config.default.sandbox_mode);
+    sandbox::set_sandbox_mode(sandbox::launch_mode(
+        no_sandbox_requested,
+        user_sandbox_mode.as_deref(),
+        config.default.sandbox_mode.as_deref(),
+    ));
+    models::register_custom_providers(config);
 }
 
 /// Main async entry point, called from `main.rs`.
@@ -6249,15 +6367,7 @@ async fn run_cli(mut cli: Cli) -> Result<()> {
             eprintln!("Warning: failed to initialize home directory: {}", e);
         }
 
-        // First-run onboarding wizard (only if interactive terminal and no subcommand).
-        // Skipped when the user is running a non-interactive read-only flag like
-        // `--dump-system-prompt`, those should never block on a TTY prompt.
-        if cli.command.is_none()
-            && cli.prompt.is_none()
-            && !cli.dump_system_prompt
-            && interactive::can_prompt()
-            && !onboarding::is_setup_complete()
-        {
+        if opens_a_chat(&cli) && interactive::can_prompt() && !onboarding::is_setup_complete() {
             match onboarding::run_onboarding().await {
                 Ok(completed) => match first_run_launch_decision(completed) {
                     FirstRunLaunchDecision::Continue => trusted_during_first_run = true,
@@ -6289,7 +6399,14 @@ async fn run_cli(mut cli: Cli) -> Result<()> {
         trust::grant_for_process(root, *consent_at)?;
     }
     let mut project_trusted = trusted_during_first_run;
-    if invocation_requires_project_trust(&cli) {
+    if matches!(cli.command, Some(Command::Acp)) {
+        // An editor starts this in folders the user has not decided about, so
+        // the decision is asked for in the editor, at the first prompt.
+        project_trusted = onboarding::is_current_directory_trusted().unwrap_or(false);
+        if !project_trusted {
+            trust::open_restricted();
+        }
+    } else if invocation_requires_project_trust(&cli) {
         if !project_trusted {
             if interactive::can_prompt() {
                 match onboarding::ensure_current_directory_trusted() {
@@ -6314,7 +6431,11 @@ async fn run_cli(mut cli: Cli) -> Result<()> {
 
     // A trusted project's own MCP file still names servers the user has not
     // approved; ask here, on the terminal, before any session can start one.
-    if project_trusted && invocation_requires_project_trust(&cli) && interactive::can_prompt() {
+    if project_trusted
+        && invocation_requires_project_trust(&cli)
+        && !matches!(cli.command, Some(Command::Acp))
+        && interactive::can_prompt()
+    {
         if let Ok(cwd) = std::env::current_dir() {
             mcp::consent::review_project_servers(&cwd);
         }
@@ -6338,20 +6459,7 @@ async fn run_cli(mut cli: Cli) -> Result<()> {
     if app_config.default.keep_history == Some(false) {
         cli_options::set_session_persistence_enabled(false);
     }
-    let user_sandbox_mode = config::CliConfig::load()
-        .ok()
-        .and_then(|config| config.default.sandbox_mode);
-    sandbox::set_sandbox_mode(sandbox::launch_mode(
-        no_sandbox_requested,
-        user_sandbox_mode.as_deref(),
-        app_config.default.sandbox_mode.as_deref(),
-    ));
-
-    // Pull any user-defined `[providers.<name>]` blocks into the runtime
-    // OpenAI-compatible registry (OpenRouter, NVIDIA NIM, Groq, Together,
-    // Fireworks, etc.). Reserved provider names are ignored, see
-    // `models::register_custom_providers`.
-    models::register_custom_providers(&app_config);
+    apply_launch_config(no_sandbox_requested, &app_config);
 
     // Validate configuration, warn but continue with defaults on failure
     if let Err(e) = app_config.validate() {
@@ -6393,6 +6501,7 @@ async fn run_cli(mut cli: Cli) -> Result<()> {
                     &exec_files.text,
                 )
                 .unwrap_or_default();
+                require_words(&exec_prompt, exec_files.images.len());
                 let exec_system_prompt = resolve_system_prompt(&cli)?;
                 let effort_max_turns = apply_run_overrides(&cli, &mut app_config);
                 // Honor an explicit model: exec-level --model first, then the
@@ -6722,22 +6831,32 @@ async fn run_cli(mut cli: Cli) -> Result<()> {
             Command::Acp => {
                 crate::tools::forbid_terminal_questions();
                 let workspace_root = std::env::current_dir()?;
-                let host = std::sync::Arc::new(
-                    app_server::CliDeveloperSessionHost::new(app_config.clone(), workspace_root)?
-                        .with_bypass_permissions_available(
-                            cli.allow_dangerously_skip_permissions
-                                || normalized_cli_options
-                                    .effective_permissions(
-                                        cli.mode,
-                                        cli.dangerously_skip_permissions,
-                                        cli.yes,
-                                        None,
-                                    )
-                                    .skip_permissions,
-                        ),
-                );
+                let offers_bypass = cli.allow_dangerously_skip_permissions
+                    || normalized_cli_options
+                        .effective_permissions(
+                            cli.mode,
+                            cli.dangerously_skip_permissions,
+                            cli.yes,
+                            None,
+                        )
+                        .skip_permissions;
+                let folder = workspace_root.clone();
+                let open = move |config: config::CliConfig| {
+                    app_server::CliDeveloperSessionHost::new(config, folder.clone())
+                        .map(|host| host.with_bypass_permissions_available(offers_bypass))
+                        .map_err(anyhow::Error::from)
+                };
+                let host = std::sync::Arc::new(open(app_config.clone())?);
                 host.prepare().await;
-                app_server::run_acp_stdio(host).await
+                let folder = app_server::CliFolderTrust::new(
+                    workspace_root,
+                    Box::new(move || {
+                        let config = config::CliConfig::load_merged()?;
+                        apply_launch_config(no_sandbox_requested, &config);
+                        open(config)
+                    }),
+                );
+                app_server::run_acp_stdio(host, offers_bypass, folder).await
             }
             Command::RemoteControl => {
                 let workspace_root = std::env::current_dir()?;
@@ -6892,18 +7011,7 @@ async fn run_cli(mut cli: Cli) -> Result<()> {
                     }
                     PluginSubcommand::Info { name } => {
                         mgr.load_all(std::env::current_dir().ok().as_deref())?;
-                        let plugin = mgr
-                            .plugins()
-                            .iter()
-                            .find(|plugin| {
-                                plugin.config_name == *name
-                                    || plugin.manifest_name.as_deref() == Some(name.as_str())
-                            })
-                            .ok_or_else(|| {
-                                anyhow::anyhow!(
-                                    "No installed plugin named '{name}'. `agi plugin list` shows them."
-                                )
-                            })?;
+                        let plugin = mgr.find(name)?;
                         let signature_policy = plugins::PluginSignaturePolicy {
                             publishers:
                                 features::plugins::signature::TrustedPublishers::configured()
@@ -7003,18 +7111,7 @@ async fn run_cli(mut cli: Cli) -> Result<()> {
                     }
                     PluginSubcommand::Login { name } => {
                         mgr.load_all(std::env::current_dir().ok().as_deref())?;
-                        let plugin = mgr
-                            .plugins()
-                            .iter()
-                            .find(|plugin| {
-                                plugin.config_name == *name
-                                    || plugin.manifest_name.as_deref() == Some(name.as_str())
-                            })
-                            .ok_or_else(|| {
-                                anyhow::anyhow!(
-                                    "No installed plugin named '{name}'. `agi plugin list` shows them."
-                                )
-                            })?;
+                        let plugin = mgr.find(name)?;
                         let shown = terminal_text::sanitize_terminal_text(name);
                         if !plugin.enabled {
                             anyhow::bail!(
@@ -8104,6 +8201,16 @@ async fn run_cli(mut cli: Cli) -> Result<()> {
     // the explicit `--auto`/managed-provider path.
     let auto_route = if cli.auto {
         let jwt = tier_cache::load_jwt();
+        if jwt.as_deref().is_none_or(|jwt| jwt.trim().is_empty()) && !cli.dump_system_prompt {
+            let reason = match tier_cache::grant_deployment_mismatch() {
+                Some((signed_in, using)) => auth::other_deployment_message(&signed_in, &using),
+                None => "--auto lets AGI Cloud choose the model for each message, and you are \
+                         not signed in. Sign in with `agi login`, or name a model with --model."
+                    .to_string(),
+            };
+            output::print_error(&reason);
+            std::process::exit(errors::ExitClass::NoPermission.code());
+        }
         let tier_resolution = tokio::time::timeout(
             std::time::Duration::from_secs(3),
             tier_cache::resolve_user_tier(jwt.as_deref()),
@@ -8284,6 +8391,7 @@ async fn run_cli(mut cli: Cli) -> Result<()> {
             });
 
     if let Some(ref prompt) = effective_prompt {
+        require_words(prompt, file_context_result.images.len());
         crate::tools::forbid_terminal_questions();
         let oneshot_resume = match cli.session.as_ref().or(cli.resume.as_ref()) {
             Some(reference) => resolve_resume_payload(reference, cli.fork_session)?.1,
@@ -9517,7 +9625,7 @@ pub async fn run_oneshot(
     if fallback_chain.primaries.len() > 1 {
         session.fallback_chain = Some(fallback_chain);
     }
-    // Sprint B4: thread the permission mode + auto-approval into the
+    // Thread the permission mode + auto-approval into the
     // session before any send. `--mode plan` here means the model sees
     // the plan-mode reminder and the dispatcher gates mutating tools.
     session.permission_mode = permission_mode.mode;
@@ -9583,6 +9691,7 @@ pub async fn run_oneshot(
 
         if max_budget_usd.is_some() {
             let budget_session_id = context.session_id.clone();
+            let access = design_system::AccessMode::for_provider(&session.provider);
             session.on_budget_exhausted = Some(agent::BudgetSink(Box::new(move |spent, limit| {
                 let _ = sdk_io::write_event_stdout(&sdk_io::SdkEvent::StatusUpdate(
                     sdk_io::StatusUpdateEvent {
@@ -9590,8 +9699,8 @@ pub async fn run_oneshot(
                         reason: sdk_io::StatusUpdateReason::BudgetExhausted,
                         detail: Some(format!(
                             "{} used of {}",
-                            cost_ledger::format_usd_as_credits(spent),
-                            cost_ledger::format_usd_as_credits(limit)
+                            cost_ledger::format_spend(spent, access),
+                            cost_ledger::format_spend(limit, access)
                         )),
                     },
                 ));
@@ -9797,7 +9906,12 @@ pub async fn run_oneshot(
     } else {
         // Streaming text mode with markdown rendering
         let spinner = output::create_spinner("Thinking...");
-        let md = std::sync::Arc::new(std::sync::Mutex::new(markdown::MarkdownRenderer::new()));
+        let renderer = if io::stdout().is_terminal() {
+            markdown::MarkdownRenderer::new()
+        } else {
+            markdown::MarkdownRenderer::as_written()
+        };
+        let md = std::sync::Arc::new(std::sync::Mutex::new(renderer));
         let md_cb = std::sync::Arc::clone(&md);
         let spinner_cb = spinner.clone();
         session.transcript_renderer = Some(std::sync::Arc::clone(&md));
@@ -10987,11 +11101,7 @@ mod tests {
             "../shared",
             "--agent",
             "planner",
-            "--agent-id",
-            "agent-123",
             "--no-session-persistence",
-            "--resume-session-at",
-            "turn-9",
             "--settings",
             "project,user",
             "fix bug",
@@ -11010,9 +11120,7 @@ mod tests {
         assert!(options.strict_mcp_config);
         assert_eq!(options.additional_dirs, vec!["../shared"]);
         assert_eq!(options.agent.as_deref(), Some("planner"));
-        assert_eq!(options.agent_id.as_deref(), Some("agent-123"));
         assert!(!options.session_persistence);
-        assert_eq!(options.resume_session_at.as_deref(), Some("turn-9"));
         assert_eq!(options.setting_sources, vec!["project", "user"]);
     }
 
@@ -11184,9 +11292,82 @@ mod tests {
 
     #[test]
     fn session_id_flag_parses() {
-        let cli = Cli::try_parse_from(["agiworkforce", "--session-id", "my-session-abc", "hello"])
+        let id = "123e4567-e89b-42d3-a456-426614174000";
+        let cli = Cli::try_parse_from(["agiworkforce", "--session-id", id, "hello"])
             .expect("--session-id should parse");
-        assert_eq!(cli.session_id_override.as_deref(), Some("my-session-abc"));
+        assert_eq!(cli.session_id_override.as_deref(), Some(id));
+    }
+
+    #[test]
+    fn a_flag_value_outside_its_range_is_refused_and_the_message_says_what_is_allowed() {
+        for (flag, wrong, allowed) in [
+            ("--temperature", "7", "from 0.0 to 1.0"),
+            ("--temperature", "NaN", "from 0.0 to 1.0"),
+            ("--session-id", "not-a-uuid", "a UUID, such as"),
+            ("--settings", "nope", "user, project"),
+            ("--settings", "user,nope", "user, project"),
+            ("--max-budget-usd", "0", "above 0"),
+            ("--max-budget-usd", "inf", "above 0"),
+            ("--worktree", "QA short", "letters, digits"),
+        ] {
+            let error = Cli::try_parse_from(["agi", flag, wrong, "hello"]).unwrap_err();
+            assert_eq!(error.exit_code(), 2, "{flag} {wrong}");
+            let said = error.to_string();
+            assert!(said.contains(allowed), "{flag} {wrong}: {said}");
+        }
+        for fine in [
+            ["--temperature", "0"],
+            ["--temperature", "1.0"],
+            ["--worktree", "fix-1"],
+        ] {
+            assert!(Cli::try_parse_from(["agi", "hello", fine[0], fine[1]]).is_ok());
+        }
+        let bare = Cli::try_parse_from(["agi", "hello", "-w"]).expect("a made-up name");
+        assert_eq!(bare.worktree.as_deref(), Some(""));
+    }
+
+    #[test]
+    fn only_a_chat_asks_the_first_run_questions() {
+        let chat = |args: &[&str]| {
+            let args = std::iter::once("agi").chain(args.iter().copied());
+            opens_a_chat(&Cli::try_parse_from(args).expect("parses"))
+        };
+        for args in [&[][..], &["--no-tui"], &["-c"], &["--model", "m"], &["-w"]] {
+            assert!(chat(args), "{args:?}");
+        }
+        for args in [
+            &["hi"][..],
+            &["--config"],
+            &["--list-models"],
+            &["--stats"],
+            &["--search", "x"],
+            &["--cost"],
+            &["--init"],
+            &["--daemon"],
+            &["--completions", "bash"],
+            &["--dump-system-prompt"],
+            &["-f", "notes.txt"],
+            &["--stdin"],
+            &["--print"],
+            &["models", "list"],
+        ] {
+            assert!(!chat(args), "{args:?}");
+        }
+    }
+
+    #[test]
+    fn help_speaks_of_the_product_and_not_of_how_it_was_built() {
+        fn walk(command: &mut clap::Command, path: &str) {
+            let help = command.render_long_help().to_string();
+            for word in ["Sprint", "Wave ", "Phase ", "TODO"] {
+                assert!(!help.contains(word), "{path} --help says {word:?}");
+            }
+            for child in command.get_subcommands_mut() {
+                let path = format!("{path} {}", child.get_name());
+                walk(child, &path);
+            }
+        }
+        walk(&mut cli_command(), "agi");
     }
 
     #[tokio::test]

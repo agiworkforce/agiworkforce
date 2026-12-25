@@ -63,7 +63,8 @@ A name starting NEXT_PUBLIC_, VITE_ or EXPO_PUBLIC_ is compiled into client code
 | VITE_CLERK_PUBLISHABLE_KEY (desktop) | Native in-app sign-in; without it desktop falls back to browser device authorization [code] (apps/desktop/.env.example) |
 | EXPO_PUBLIC_CLERK_PUBLISHABLE_KEY, EXPO_PUBLIC_AGI_AUTH_PROVIDERS (mobile) | Must be a live key for preview/production; providers list for signup buttons [code] (apps/mobile/.env.example) |
 | CLERK_PUBLISHABLE_KEY, CLERK_FRONTEND_API, CLERK_SYNC_HOST (Chrome) | Clerk extension setup; same Clerk instance as web [code] (apps/extension/.env.example) |
-| AGIWORKFORCE_JWT, AGI_AUTH_BASE, AGIWORKFORCE_NO_KEYRING (CLI) | Account token override, device-code login base (needs /api), store credentials in file not OS keyring [code] (apps/cli/.env.example) |
+| AGIWORKFORCE_API_BASE, AGI_AUTH_BASE (CLI) | The AGI deployment a run uses, sign-in included; and a separate sign-in base (ends in /api). Each must be https on agiworkforce.com or a subdomain, or a server on this computer, which may use http. `agi login` stops at any other address and never signs in elsewhere [code] (apps/cli/.env.example; apps/cli/src/app_server/account.rs sign_in_base) |
+| AGIWORKFORCE_JWT, AGIWORKFORCE_NO_KEYRING (CLI) | Account token override; store credentials in a file, not the OS keyring [code] (apps/cli/.env.example) |
 
 ### Database
 | Name | Purpose |
@@ -104,7 +105,7 @@ A name starting NEXT_PUBLIC_, VITE_ or EXPO_PUBLIC_ is compiled into client code
 |---|---|
 | STRIPE_SECRET_KEY, STRIPE_WEBHOOK_SECRET, NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY | Stripe credentials; live prefix required in production, test/live mode must match across keys [code] (scripts/env-doctor.mjs:567-600; apps/web/lib/validate-env.ts:319-370) |
 | STRIPE_CHECKOUT_ENABLED, NEXT_PUBLIC_CHECKOUT_ENABLED | Server and client checkout gates; must match [code] (scripts/env-doctor.mjs web scope) |
-| Stripe price ids | Not configured. Each plan's current Stripe price is found by its `agi_*` lookup key (`agi_basic_monthly`, `agi_premium_monthly`, `agi_max_monthly`, `agi_ultra_monthly` and the team keys), and every price resolves to its plan through the `agi_plan` and `agi_interval` metadata that `scripts/billing/stripe-catalog-sync.mjs` writes. The old `STRIPE_PRICE_*` variables are retired: setting one only produces a warning [code] (apps/web/.env.example Billing section; apps/web/lib/validate-env.ts RETIRED_BILLING_ENV_VARS; packages/contracts/types/src/billing-price-points.ts) |
+| Stripe price ids | Not configured. Each plan's current Stripe price is found by its `agi_*` lookup key (`agi_premium_monthly`, `agi_max_monthly`, `agi_ultra_monthly` and the team keys), and every price resolves to its plan through the `agi_plan` and `agi_interval` metadata that `scripts/billing/stripe-catalog-sync.mjs` writes. The old `STRIPE_PRICE_*` variables are retired: setting one only produces a warning [code] (apps/web/.env.example Billing section; apps/web/lib/validate-env.ts RETIRED_BILLING_ENV_VARS; packages/contracts/types/src/billing-price-points.ts) |
 | STRIPE_PRICE_TEAM_MONTHLY/YEARLY_USD/INR, _TEAM_PREMIUM_*_USD, STRIPE_PRICE_ENTERPRISE_MONTHLY/YEARLY, STRIPE_PRODUCT_ENTERPRISE | Team seat, Premium seat and enterprise prices; missing means that checkout fails closed [code] (apps/web/.env.example:259-276) |
 | PRICE_ID_OVERRIDES | Extra price_id,tier mapping [code] (apps/web/.env.example:278) |
 | BILLING_ALERT_EMAIL | Internal enterprise collection escalations [code] (apps/web/.env.example:264) |
@@ -213,7 +214,7 @@ Web tests must run through apps/web's own Vitest (AGENTS.md section 12). This pr
 - **Development runtimes cannot reach a non-loopback database** unless AGI_ALLOW_REMOTE_DATABASE equals the sentence the refusal prints [code] (apps/web/.env.example:78-83).
 - **OAuth callback isolation:** development must redirect to loopback; deployed must use https and the same host as NEXT_PUBLIC_APP_URL [code] (validate-env.ts:1846-1905).
 - **Sandbox origins must differ from the app origin.** NEXT_PUBLIC_SANDBOX_ORIGIN equal to the app URL is rejected. Unset in production is drift in env-doctor [code] (apps/web/.env.example:524-531 region; env-doctor.mjs web required list).
-- **WORKFLOW_NODE_HTTP=1 is required** wherever durable turns run, or on Node 24 no durable step runs and AGI Work silently falls back to the inline turn [code] (apps/web/.env.example:57 of the workflow comment; env-doctor.mjs web required lists).
+- **WORKFLOW_NODE_HTTP=1 is required** wherever durable turns run, or on Node 24 no durable step runs and a multi-step task silently falls back to the inline turn [code] (apps/web/.env.example:57 of the workflow comment; env-doctor.mjs web required lists).
 - **Mobile:** APP_ENV and EXPO_PUBLIC_APP_ENV must be equal; production APP_ENV must be production; the Clerk key must be pk_live_ in production [code] (env-doctor.mjs mobile scope).
 - **Egress allowlists:** CLI API hosts must be https and agiworkforce.com or a subdomain; a failing value is skipped, not sent. Desktop Electron main ignores AGI_CLOUD_APP_ORIGIN in a packaged build [code] (apps/cli/.env.example:14-19; apps/desktop/electron/config.ts:62-80).
 - **CLI safety opt-outs remove protections** (AGIWORKFORCE_NO_SANDBOX, AGI_A2A_ALLOW_PRIVATE, AGI_POWERSHELL_ALLOW_UNSAFE, AGIWORKFORCE_VOICE_ALLOW_CLOUD); development only [code] (apps/cli/.env.example).
@@ -235,7 +236,7 @@ Web tests must run through apps/web's own Vitest (AGENTS.md section 12). This pr
 | Free model promotion and free pools | file:apps/web/config/free-model-promotion.json, file:apps/web/config/free-pools.json |
 | Model catalog and family slots | file:packages/ai/model-registry/catalog/models.curation.json, file:packages/ai/model-registry/catalog/model-families.json |
 | VS Code user settings | `contributes.configuration` in file:apps/extension-vscode/package.json (keys under `agiWorkforce.`) |
-| CLI file config | `~/.agiworkforce/config.toml` (default, ui, providers, telemetry, updates sections) via file:apps/cli/src/config.rs; project config merges but cannot set telemetry |
+| CLI file config | `~/.agiworkforce/config.toml` (default, ui, providers, telemetry, updates sections) via file:apps/cli/src/config.rs; project config merges but cannot set telemetry. `[providers.<name>] base_url` sends a provider's requests to an address of the person's own, or stops the run; the forms are in file:apps/cli/README.md and the owner is file:apps/cli/src/models/endpoint.rs. A project that sets one, or another key, is asked about first |
 | Chrome extension managed policy | file:apps/extension/managed-schema.json and manifest.json |
 | Mobile build config | file:apps/mobile/app.config.js, file:apps/mobile/eas.json |
 | Desktop Electron main config | file:apps/desktop/electron/config.ts; packaging in file:apps/desktop/electron-builder.yml |
@@ -253,7 +254,7 @@ Web tests must run through apps/web's own Vitest (AGENTS.md section 12). This pr
 - **No single document lists feature flags.** Flag definitions are database rows, so which flags exist in production is [unknown] from the repository alone. Only key families and prefixes are in code.
 - **Release names for desktop and VS Code are scattered.** Names exist in workflows, but no one document lists them; docs/runbooks (desktop-electron-macos-release.md, vscode-marketplace-publish.md, chrome-web-store-publish.md) were not read for this page [unknown].
 - **Desktop Rust/Tauri env reads** and the CLI's full env surface beyond .env.example (names reached by constants) were not enumerated. The CLI contract pins only AGI_PLUGIN_REGISTRY_URL by hand [code] (env-doctor.mjs cli.documentedKeys).
-- **Plan naming.** The plans are Free, Basic, Premium, Max, Ultra and Team, and their ids match: `free`, `basic`, `premium`, `max`, `ultra`, `team` (with `team_premium` and `enterprise`). Stripe prices carry the lookup keys `agi_basic_monthly`, `agi_premium_monthly`, `agi_max_monthly` and `agi_ultra_monthly` [code] (packages/contracts/types/src/billing-catalog.ts; packages/contracts/types/src/billing-price-points.ts). Migration 0474 rewrites stored plan keys to these ids (docs/runbooks/billing-catalog-migration.md).
+- **Plan naming.** The plans are Free, Premium, Max, Ultra and Team, and their ids match: `free`, `premium`, `max`, `ultra`, `team` (with `team_premium` and `enterprise`). Stripe prices carry the lookup keys `agi_premium_monthly`, `agi_max_monthly` and `agi_ultra_monthly` [code] (packages/contracts/types/src/billing-catalog.ts; packages/contracts/types/src/billing-price-points.ts). Migration 0474 rewrites stored plan keys to these ids (docs/runbooks/billing-catalog-migration.md).
 
 ## Key facts
 

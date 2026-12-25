@@ -90,6 +90,8 @@ export async function publishArtifact(
 export type PublishedArtifactAudience = 'public' | 'organization' | 'invited';
 
 export interface ArtifactPublication {
+  /** When the server last changed it; a new publish always moves it. */
+  updatedAt: string;
   shareUrl: string;
   visibility: PublishedArtifactAudience;
 }
@@ -264,7 +266,9 @@ export async function fetchArtifactPublication(
     throw new Error('The publication lookup returned a different artifact.');
   }
   return {
-    publication: match ? { shareUrl: match.shareUrl, visibility: match.visibility } : null,
+    publication: match
+      ? { shareUrl: match.shareUrl, visibility: match.visibility, updatedAt: match.updatedAt }
+      : null,
     workspaceMemberCount: response.workspace?.memberCount ?? null,
   };
 }
@@ -286,7 +290,11 @@ export async function setPublishedArtifactAudience(
   if (receipt.token !== token || receipt.visibility !== visibility) {
     throw new Error('The audience change receipt did not match the requested publication change.');
   }
-  return { shareUrl: receipt.shareUrl, visibility: receipt.visibility };
+  return {
+    shareUrl: receipt.shareUrl,
+    visibility: receipt.visibility,
+    updatedAt: receipt.updatedAt,
+  };
 }
 
 export async function unpublishArtifact(shareUrl: string): Promise<void> {

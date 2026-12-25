@@ -564,7 +564,7 @@ pub async fn run_repl(
                             output::print_info(&format!(
                                 "Review the exact {} payload for provider `{provider}`. Enter sends it; editing, Ctrl-C, or EOF cancels and requires a fresh preview.",
                                 match destination {
-                                    crate::agent::PrivacyMode::Byok => "BYOK",
+                                    crate::agent::PrivacyMode::Byok => "Your key",
                                     crate::agent::PrivacyMode::Managed => "Managed Cloud",
                                     crate::agent::PrivacyMode::Local => "Local",
                                 }

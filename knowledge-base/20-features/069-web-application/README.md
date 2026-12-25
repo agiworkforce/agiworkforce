@@ -6,18 +6,19 @@ features: ["F069-01", "F069-02", "F069-03", "F069-04", "F069-05", "F069-06", "F0
 basis: "code inspection"
 last_reviewed: "2026-11-24"
 revision: "f51d16e747"
+corrected_on: "2026-12-25"
 ---
 # 69. Web application
 
-A signed-in person opens the AGI Workforce web app in a browser, chats with the assistant, and can switch the composer to Work mode for multi-step runs that use tools. The area also covers the parts that make a browser app feel finished: links that open a conversation, a layout that fits phone, tablet and desktop, browser notifications for finished runs, export, and public share pages for people who are not signed in.
+A signed-in person opens the AGI Workforce web app in a browser, chats with the assistant, and gets a multi-step run with tools when a message needs one. The area also covers the parts that make a browser app feel finished: links that open a conversation, a layout that fits phone, tablet and desktop, browser notifications for finished runs, export, and public share pages for people who are not signed in.
 
-**Who uses it.** Every signed-in person using a browser (chat page at /chat and /chat/&lt;id&gt;). Work mode is paid-plan only: the composer hides it for free-trial accounts (apps/web/features/chat/components/Composer/ChatComposerNew.tsx:1062-1066) and the server refuses it below the plan tier (apps/web/app/api/llm/v1/chat/completions/lib/request-processor.ts:1484-1500). Cloud code execution is on by default and can be switched off per account. Signed-out visitors see the marketing page at / (apps/web/proxy.ts, buildHomeResponse is only used for the signed-in path) and can open public share links (/share/[token], /shared-artifact/[token]). Browser notifications are per browser and per account. Workspace members can open organization-visible shares through the scoped database read (apps/web/app/share/[token]/page.tsx:28-47). Workspace admins and developers are not identified in this area.
+**Who uses it.** Every signed-in person using a browser (chat page at /chat and /chat/&lt;id&gt;). Multi-step tasks are on Premium and above, checked on the server (apps/web/app/api/llm/v1/chat/completions/lib/request-processor.ts:1484-1500). Cloud code execution is on by default and can be switched off per account. Signed-out visitors see the marketing page at / (apps/web/proxy.ts, buildHomeResponse is only used for the signed-in path) and can open public share links (/share/[token], /shared-artifact/[token]). Browser notifications are per browser and per account. Workspace members can open organization-visible shares through the scoped database read (apps/web/app/share/[token]/page.tsx:28-47). Workspace admins and developers are not identified in this area.
 
 ## Features in this area
 
 | ID | Feature | Web | Desktop | Mobile | CLI | VS Code | Chrome |
 |---|---|---|---|---|---|---|---|
-| [F069-01](F069-01-chat-page-and-work-mode.md) | Chat page and Work mode | built | n/a | n/a | n/a | n/a | n/a |
+| [F069-01](F069-01-chat-page.md) | Chat page | built | n/a | n/a | n/a | n/a | n/a |
 | [F069-02](F069-02-responsive-layout.md) | Responsive layout | built | n/a | n/a | n/a | n/a | n/a |
 | [F069-03](F069-03-links-history-refresh-and-other-tabs.md) | Links, history, refresh and other tabs | built | n/a | n/a | n/a | n/a | n/a |
 | [F069-04](F069-04-drag-drop-paste-and-copy.md) | Drag, drop, paste and copy | built | n/a | n/a | n/a | n/a | n/a |
@@ -34,13 +35,13 @@ Requirement items for this area: [10-requirements/capabilities/069-web-applicati
 
 ## How this area works in the code
 
-1. **1. The page loads.** A person opens /chat or /chat/<id>. The proxy stamps the real path in a header when it rewrites /agi-work to chat, and the chat page reads that header to start in Work mode. The chat itself is loaded only in the browser (no server rendering) through a dynamic import. (`apps/web/app/chat/page.tsx:7-16`, `apps/web/proxy.ts:84`, `apps/web/features/chat/components/WebChatRoot.tsx:9-31`, `apps/web/app/chat/[sessionId]/page.tsx:1-15`)
+1. **1. The page loads.** A person opens /chat or /chat/<id>. The proxy rewrites /agi-work to the chat for a signed-in person, which opens an ordinary new chat. The chat itself is loaded only in the browser (no server rendering) through a dynamic import. (`apps/web/app/chat/page.tsx:7-16`, `apps/web/proxy.ts:84`, `apps/web/features/chat/components/WebChatRoot.tsx:9-31`, `apps/web/app/chat/[sessionId]/page.tsx:1-15`)
 2. **2. The shell picks a layout.** The shell reads the window size and orientation and chooses drawer, rail or persistent sidebar. It re-checks on resize and rotation. (`apps/web/shared/components/layout/app-shell-layout.ts:24-48`, `apps/web/shared/components/layout/app-shell-layout.ts:50-70`, `apps/web/shared/components/layout/WebAppShell.tsx:196-198`, `apps/web/shared/components/layout/WebAppShell.tsx:684-700`)
 3. **3. The person writes and attaches.** Typing is saved as a draft in browser storage. Dropped files and pasted files go to the attachment intake, which applies per-plan limits and names refused files. (`apps/web/features/chat/components/Composer/ChatComposerNew.tsx:2223-2226`, `apps/web/features/chat/components/Composer/ChatComposerNew.tsx:2301-2303`, `apps/web/features/chat/components/Composer/ChatComposerNew.tsx:2372-2396`, `apps/web/features/chat/hooks/use-attachments.ts:447-448`, `apps/web/features/chat/components/Composer/composer-draft-storage.ts:207-212`)
 4. **4. Send is checked in the browser.** Sending checks for offline, for an empty message and for a pending slash command. It also warns once if the text looks like it holds a secret. Then the message goes to the streaming hook. (`apps/web/features/chat/components/Composer/ChatComposerNew.tsx:3581-3590`, `apps/web/features/chat/components/Composer/ChatComposerNew.tsx:3647-3658`, `apps/web/lib/hooks/useChatStream.ts:4149-4166`)
 5. **5. The turn is routed.** The streaming hook first checks whether the model is a local one; a local turn never reaches the server. Other turns are sent to the chat endpoint chosen for the model, with the owner's auth token. (`apps/web/lib/hooks/useChatStream.ts:4166-4170`, `apps/web/lib/hooks/useChatStream.ts:720-730`, `apps/web/lib/hooks/useChatStream.ts:4572-4580`, `apps/web/features/chat/lib/free-quota-selection.ts:43-48`)
 6. **6. The server admits the turn.** The chat route checks auth, rate limit, subscription and managed compute, then takes a turn slot and dispatches the turn. (`apps/web/app/api/llm/v1/chat/completions/route.ts:1475-1500`, `apps/web/app/api/llm/v1/chat/completions/lib/auth-gate.ts:139`, `apps/web/app/api/llm/v1/chat/completions/route.ts:396-420`)
-7. **7. Work mode and tools are set.** Work mode turns on web tools and code execution for the turn, unless the person excluded them. The plan is checked for Work. Code execution tools are added only when the sandbox is ready and the kill switch is on. The tool loop checks the user's own switch before running any code. (`apps/web/app/api/llm/v1/chat/completions/lib/request-processor.ts:1462-1472`, `apps/web/app/api/llm/v1/chat/completions/lib/request-processor.ts:1484-1500`, `apps/web/app/api/llm/v1/chat/completions/lib/request-processor.ts:6417-6421`, `apps/web/lib/e2b/execution-tools.ts:258-269`, `apps/web/app/api/llm/v1/chat/completions/lib/tool-loop.ts:2814-2836`)
+7. **7. Task and tools are set.** A task that the server chooses keeps the tools of the chat turn. The plan is checked for Work. Code execution tools are added only when the sandbox is ready and the kill switch is on. The tool loop checks the user's own switch before running any code. (`apps/web/app/api/llm/v1/chat/completions/lib/request-processor.ts:1462-1472`, `apps/web/app/api/llm/v1/chat/completions/lib/request-processor.ts:1484-1500`, `apps/web/app/api/llm/v1/chat/completions/lib/request-processor.ts:6417-6421`, `apps/web/lib/e2b/execution-tools.ts:258-269`, `apps/web/app/api/llm/v1/chat/completions/lib/tool-loop.ts:2814-2836`)
 8. **8. The answer streams back.** The browser reads the server-sent event stream, decodes frames, and updates the message, tool status, searching and code-running states. (`apps/web/lib/hooks/useChatStream.ts:2890-2892`, `apps/web/lib/hooks/useChatStream.ts:3480-3500`)
 9. **9. The address and history follow the conversation.** After the first send in a new chat, the address changes to /chat/<id>. Opening an address loads its conversation. Focus or visibility changes re-fetch the open conversation. (`apps/web/features/chat/pages/WebChatPage.tsx:5792`, `apps/web/features/chat/pages/WebChatPage.tsx:2354-2358`, `apps/web/features/chat/pages/WebChatPage.tsx:2331-2339`)
 10. **10. Background notice.** When an agent run or cloud code turn finishes, the server sends a push to the account's registered browsers; the service worker shows it and opens the run on click. (`apps/web/lib/services/agent-notification-service.ts:140-170`, `apps/web/lib/services/push-notification-service.ts:281-291`, `apps/web/lib/services/web-push-service.ts:346-389`, `apps/web/public/sw.js:61-95`)
@@ -49,7 +50,7 @@ Requirement items for this area: [10-requirements/capabilities/069-web-applicati
 
 | File | Role |
 |---|---|
-| `apps/web/app/chat/page.tsx` | Route for /chat; reads the proxy header to start in Work mode. |
+| `apps/web/app/chat/page.tsx` | Route for /chat. |
 | `apps/web/features/chat/pages/WebChatPage.tsx` | Main chat page: URL loading, history, export and share dialogs, focus refresh, message actions. |
 | `apps/web/features/chat/components/Composer/ChatComposerNew.tsx` | Composer: send checks, Chat/Work toggle, drop, paste, attachments, drafts, offline refusal, slash commands. |
 | `apps/web/lib/hooks/useChatStream.ts` | Sends a turn to the chat endpoint and reads the streamed reply and tool status. |
@@ -79,8 +80,8 @@ Requirement items for this area: [10-requirements/capabilities/069-web-applicati
 
 Plan gates, flags and settings that turn parts of this area on or off.
 
-- **AGI Work plan gate (client)**: Work toggle is hidden for free-trial accounts and for plans below the Work tier. (apps/web/features/chat/components/Composer/ChatComposerNew.tsx:1062-1066)
-- **AGI Work plan gate (server)**: Work mode below the paid tier is refused with agi_work_plan_required. (apps/web/app/api/llm/v1/chat/completions/lib/request-processor.ts:1484-1500)
+- **Multi-step tasks, no client gate**: No control in the message box chooses a task; every message carries work_mode auto. (apps/web/features/chat/components/Composer/ChatComposerNew.tsx:3132)
+- **Multi-step tasks plan gate (server)**: On a plan without the capability an auto message is answered in the chat and reported as withheld; a request that names a task gets agi_work_plan_required. (apps/web/app/api/llm/v1/chat/completions/lib/turn-work-mode.ts)
 - **Cloud code execution account setting**: Off means the model is told execution is disabled and code tools are refused; an unreadable setting also refuses. (Written by apps/web/features/settings/sections/CapabilitiesSection.tsx:116-121; read by apps/web/lib/server/code-execution-policy.ts:22-50; enforced in apps/web/app/api/llm/v1/chat/completions/lib/tool-loop.ts:2814-2836 and apps/web/app/api/chat/conversations/[id]/code-runs/route.ts:106-110)
 - **Platform kill switch canUseCloudExecution**: Turns cloud code execution off for all accounts when closed. (apps/web/app/api/llm/v1/chat/completions/lib/request-processor.ts:5236 and 6417-6419)
 - **Sandbox readiness**: Execution tools are offered only when the sandbox cut-over flag, its API key value and a priceable compute check pass. (apps/web/lib/e2b/gate.ts:20-26)

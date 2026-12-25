@@ -3,63 +3,33 @@
   "violations": [
     {
       "file": "app/api/og/Card.tsx",
-      "line": 16,
+      "line": 23,
       "rule": "hex",
       "literal": "#000000"
     },
     {
       "file": "app/api/og/Card.tsx",
-      "line": 17,
+      "line": 24,
       "rule": "hex",
       "literal": "#1f1f1f"
     },
     {
       "file": "app/api/og/Card.tsx",
-      "line": 18,
+      "line": 25,
       "rule": "hex",
       "literal": "#fafafa"
     },
     {
       "file": "app/api/og/Card.tsx",
-      "line": 19,
+      "line": 26,
       "rule": "hex",
       "literal": "#a3a3a3"
     },
     {
       "file": "app/api/og/Card.tsx",
-      "line": 20,
-      "rule": "hex",
-      "literal": "#f0a84a"
-    },
-    {
-      "file": "app/api/og/Card.tsx",
-      "line": 21,
+      "line": 27,
       "rule": "rgb",
       "literal": "rgba("
-    },
-    {
-      "file": "app/billing/UpgradeWelcome.tsx",
-      "line": 91,
-      "rule": "hex",
-      "literal": "#c8892a"
-    },
-    {
-      "file": "app/billing/UpgradeWelcome.tsx",
-      "line": 166,
-      "rule": "hex",
-      "literal": "#c8892a"
-    },
-    {
-      "file": "app/billing/UpgradeWelcome.tsx",
-      "line": 189,
-      "rule": "hex",
-      "literal": "#c8892a"
-    },
-    {
-      "file": "app/billing/UpgradeWelcome.tsx",
-      "line": 189,
-      "rule": "hex",
-      "literal": "#21808d"
     },
     {
       "file": "app/chat/library/page.tsx",
@@ -75,61 +45,49 @@
     },
     {
       "file": "app/chat/projects/[id]/page.tsx",
-      "line": 288,
+      "line": 417,
       "rule": "hsl",
       "literal": "hsl("
     },
     {
       "file": "app/chat/projects/[id]/page.tsx",
-      "line": 309,
+      "line": 438,
       "rule": "hsl",
       "literal": "hsl("
     },
     {
       "file": "app/chat/projects/[id]/page.tsx",
-      "line": 347,
+      "line": 476,
       "rule": "hsl",
       "literal": "hsl("
     },
     {
       "file": "app/chat/projects/[id]/page.tsx",
-      "line": 349,
+      "line": 518,
       "rule": "hsl",
       "literal": "hsl("
     },
     {
       "file": "app/chat/projects/[id]/page.tsx",
-      "line": 373,
+      "line": 519,
       "rule": "hsl",
       "literal": "hsl("
     },
     {
       "file": "app/chat/projects/[id]/page.tsx",
-      "line": 396,
+      "line": 543,
       "rule": "hsl",
       "literal": "hsl("
     },
     {
       "file": "app/chat/projects/[id]/page.tsx",
-      "line": 397,
+      "line": 566,
       "rule": "hsl",
       "literal": "hsl("
     },
     {
       "file": "app/chat/projects/[id]/page.tsx",
-      "line": 497,
-      "rule": "rgb",
-      "literal": "rgba("
-    },
-    {
-      "file": "app/chat/projects/[id]/page.tsx",
-      "line": 521,
-      "rule": "hsl",
-      "literal": "hsl("
-    },
-    {
-      "file": "app/chat/projects/[id]/page.tsx",
-      "line": 559,
+      "line": 567,
       "rule": "hsl",
       "literal": "hsl("
     },
@@ -141,147 +99,213 @@
     },
     {
       "file": "app/chat/projects/[id]/page.tsx",
-      "line": 843,
+      "line": 689,
       "rule": "hsl",
       "literal": "hsl("
     },
     {
       "file": "app/chat/projects/[id]/page.tsx",
-      "line": 936,
+      "line": 727,
       "rule": "hsl",
       "literal": "hsl("
     },
     {
       "file": "app/chat/projects/[id]/page.tsx",
-      "line": 1049,
+      "line": 767,
+      "rule": "hsl",
+      "literal": "hsl("
+    },
+    {
+      "file": "app/chat/projects/[id]/page.tsx",
+      "line": 876,
+      "rule": "rgb",
+      "literal": "rgba("
+    },
+    {
+      "file": "app/chat/projects/[id]/page.tsx",
+      "line": 1059,
       "rule": "hsl",
       "literal": "hsl("
     },
     {
       "file": "app/chat/projects/page.tsx",
-      "line": 171,
+      "line": 168,
       "rule": "hsl",
       "literal": "hsl("
     },
     {
       "file": "app/chat/projects/page.tsx",
-      "line": 173,
+      "line": 169,
       "rule": "hsl",
       "literal": "hsl("
     },
     {
-      "file": "app/chat/projects/page.tsx",
-      "line": 336,
+      "file": "app/gallery/GalleryClient.tsx",
+      "line": 243,
       "rule": "hex",
-      "literal": "#ebe2d1"
+      "literal": "#ffffff"
     },
     {
-      "file": "app/chat/projects/page.tsx",
-      "line": 336,
+      "file": "app/gallery/GalleryClient.tsx",
+      "line": 243,
       "rule": "hex",
-      "literal": "#1b1810"
+      "literal": "#0d0d0d"
+    },
+    {
+      "file": "app/gallery/inspiration.ts",
+      "line": 18,
+      "rule": "hex",
+      "literal": "#f8fafc"
+    },
+    {
+      "file": "app/gallery/inspiration.ts",
+      "line": 25,
+      "rule": "hex",
+      "literal": "#2563eb"
+    },
+    {
+      "file": "app/gallery/inspiration.ts",
+      "line": 25,
+      "rule": "hex",
+      "literal": "#111827"
+    },
+    {
+      "file": "app/gallery/inspiration.ts",
+      "line": 25,
+      "rule": "hex",
+      "literal": "#2563eb"
+    },
+    {
+      "file": "app/gallery/inspiration.ts",
+      "line": 27,
+      "rule": "hex",
+      "literal": "#ffffff"
+    },
+    {
+      "file": "app/gallery/inspiration.ts",
+      "line": 59,
+      "rule": "hex",
+      "literal": "#111827"
+    },
+    {
+      "file": "app/gallery/inspiration.ts",
+      "line": 60,
+      "rule": "hex",
+      "literal": "#ffffff"
+    },
+    {
+      "file": "app/gallery/inspiration.ts",
+      "line": 60,
+      "rule": "hex",
+      "literal": "#9ca3af"
+    },
+    {
+      "file": "app/gallery/inspiration.ts",
+      "line": 107,
+      "rule": "hex",
+      "literal": "#f8fafc"
+    },
+    {
+      "file": "app/gallery/inspiration.ts",
+      "line": 110,
+      "rule": "hex",
+      "literal": "#ffffff"
+    },
+    {
+      "file": "app/gallery/inspiration.ts",
+      "line": 111,
+      "rule": "hex",
+      "literal": "#e5e7eb"
+    },
+    {
+      "file": "app/gallery/inspiration.ts",
+      "line": 114,
+      "rule": "hex",
+      "literal": "#374151"
+    },
+    {
+      "file": "app/gallery/inspiration.ts",
+      "line": 117,
+      "rule": "hex",
+      "literal": "#111827"
+    },
+    {
+      "file": "app/gallery/inspiration.ts",
+      "line": 118,
+      "rule": "hex",
+      "literal": "#374151"
     },
     {
       "file": "lib/projects.ts",
-      "line": 92,
+      "line": 117,
       "rule": "hex",
       "literal": "#3b82f6"
     },
     {
       "file": "lib/services/notification-email-service.ts",
-      "line": 62,
+      "line": 12,
       "rule": "hex",
       "literal": "#666"
     },
     {
       "file": "features/chat/components/artifacts/ArtifactPreview.tsx",
-      "line": 411,
+      "line": 962,
       "rule": "rgb",
       "literal": "rgb("
     },
     {
       "file": "features/chat/components/artifacts/ArtifactPreview.tsx",
-      "line": 418,
+      "line": 969,
       "rule": "rgb",
       "literal": "rgb("
-    },
-    {
-      "file": "features/chat/components/artifacts/ArtifactPreview.tsx",
-      "line": 1074,
-      "rule": "hsl",
-      "literal": "hsl("
-    },
-    {
-      "file": "features/chat/components/artifacts/InlineArtifactCards.tsx",
-      "line": 264,
-      "rule": "hex",
-      "literal": "#fff"
-    },
-    {
-      "file": "features/chat/components/messages/MessageBubble.tsx",
-      "line": 2458,
-      "rule": "hex",
-      "literal": "#6366f1"
-    },
-    {
-      "file": "features/chat/components/share/ShareConversationDialog.tsx",
-      "line": 220,
-      "rule": "hsl",
-      "literal": "hsl("
     },
     {
       "file": "features/chat/services/conversation-export.ts",
-      "line": 87,
+      "line": 292,
+      "rule": "hex",
+      "literal": "#ddd"
+    },
+    {
+      "file": "features/chat/services/conversation-export.ts",
+      "line": 299,
       "rule": "hex",
       "literal": "#f5f5f5"
     },
     {
       "file": "features/chat/services/conversation-export.ts",
-      "line": 94,
+      "line": 306,
       "rule": "rgb",
       "literal": "rgba("
     },
     {
       "file": "features/chat/services/conversation-export.ts",
-      "line": 101,
+      "line": 313,
       "rule": "rgb",
       "literal": "rgba("
     },
     {
       "file": "features/chat/services/conversation-export.ts",
-      "line": 104,
+      "line": 316,
       "rule": "hex",
       "literal": "#e3f2fd"
     },
     {
       "file": "features/chat/services/conversation-export.ts",
-      "line": 112,
+      "line": 324,
       "rule": "hex",
       "literal": "#666"
     },
     {
-      "file": "features/chat/services/conversation-export.ts",
-      "line": 122,
-      "rule": "hex",
-      "literal": "#ddd"
-    },
-    {
       "file": "features/connectors/config/connector-logos.ts",
-      "line": 13,
+      "line": 12,
       "rule": "hex",
       "literal": "#EA4335"
     },
     {
       "file": "features/connectors/config/connector-logos.ts",
-      "line": 37,
+      "line": 41,
       "rule": "hex",
       "literal": "#0F9D58"
-    },
-    {
-      "file": "features/projects/components/AddSourcesModal.tsx",
-      "line": 144,
-      "rule": "rgb",
-      "literal": "rgba("
     },
     {
       "file": "features/projects/components/AddSourcesModal.tsx",
@@ -290,406 +314,40 @@
       "literal": "rgba("
     },
     {
-      "file": "features/projects/components/FilePreviewModal.tsx",
-      "line": 243,
+      "file": "features/projects/components/KnowledgeFilesPanel.tsx",
+      "line": 320,
       "rule": "rgb",
       "literal": "rgba("
     },
     {
       "file": "features/projects/components/KnowledgeFilesPanel.tsx",
-      "line": 235,
-      "rule": "rgb",
-      "literal": "rgba("
-    },
-    {
-      "file": "features/projects/components/KnowledgeFilesPanel.tsx",
-      "line": 236,
+      "line": 321,
       "rule": "rgb",
       "literal": "rgba("
     },
     {
       "file": "features/projects/components/SourcesPanel.tsx",
-      "line": 184,
+      "line": 401,
       "rule": "rgb",
       "literal": "rgba("
     },
     {
       "file": "features/projects/components/SourcesPanel.tsx",
-      "line": 185,
+      "line": 402,
       "rule": "rgb",
       "literal": "rgba("
     },
     {
       "file": "features/settings/sections/AccountSection.tsx",
-      "line": 607,
+      "line": 740,
       "rule": "rgb",
       "literal": "rgba("
-    },
-    {
-      "file": "features/settings/sections/BillingSection.tsx",
-      "line": 197,
-      "rule": "hex",
-      "literal": "#c8892a"
-    },
-    {
-      "file": "features/settings/sections/BillingSection.tsx",
-      "line": 207,
-      "rule": "hex",
-      "literal": "#fff"
-    },
-    {
-      "file": "features/settings/sections/BillingSection.tsx",
-      "line": 681,
-      "rule": "hex",
-      "literal": "#c8892a"
-    },
-    {
-      "file": "features/settings/sections/BillingSection.tsx",
-      "line": 684,
-      "rule": "hex",
-      "literal": "#09090b"
-    },
-    {
-      "file": "features/settings/sections/BillingSection.tsx",
-      "line": 974,
-      "rule": "hex",
-      "literal": "#c8892a"
-    },
-    {
-      "file": "features/settings/sections/BillingSection.tsx",
-      "line": 977,
-      "rule": "rgb",
-      "literal": "rgba("
-    },
-    {
-      "file": "features/settings/sections/BillingSection.tsx",
-      "line": 1025,
-      "rule": "hex",
-      "literal": "#c8892a"
-    },
-    {
-      "file": "features/settings/sections/BillingSection.tsx",
-      "line": 1104,
-      "rule": "hex",
-      "literal": "#c8892a"
-    },
-    {
-      "file": "features/settings/sections/BillingSection.tsx",
-      "line": 1133,
-      "rule": "rgb",
-      "literal": "rgba("
-    },
-    {
-      "file": "features/settings/sections/BillingSection.tsx",
-      "line": 1243,
-      "rule": "rgb",
-      "literal": "rgba("
-    },
-    {
-      "file": "features/settings/sections/GeneralSection.tsx",
-      "line": 381,
-      "rule": "hex",
-      "literal": "#c8892a"
-    },
-    {
-      "file": "features/settings/sections/GeneralSection.tsx",
-      "line": 381,
-      "rule": "hex",
-      "literal": "#21808d"
-    },
-    {
-      "file": "features/settings/sections/PrivacySection.tsx",
-      "line": 623,
-      "rule": "rgb",
-      "literal": "rgba("
-    },
-    {
-      "file": "features/settings/sections/TeamSection.tsx",
-      "line": 63,
-      "rule": "hex",
-      "literal": "#c8892a"
     },
     {
       "file": "features/settings/sections/TimeFocusSection.tsx",
-      "line": 260,
+      "line": 292,
       "rule": "hsl",
       "literal": "hsl("
-    },
-    {
-      "file": "features/settings/sections/UsageSection.tsx",
-      "line": 95,
-      "rule": "hex",
-      "literal": "#dc2626"
-    },
-    {
-      "file": "features/settings/sections/UsageSection.tsx",
-      "line": 97,
-      "rule": "hex",
-      "literal": "#d97706"
-    },
-    {
-      "file": "features/settings/sections/team/SSOPanel.tsx",
-      "line": 74,
-      "rule": "hex",
-      "literal": "#c8892a"
-    },
-    {
-      "file": "features/support/components/SupportWidget.module.css",
-      "line": 26,
-      "rule": "hex",
-      "literal": "#131109"
-    },
-    {
-      "file": "features/support/components/SupportWidget.module.css",
-      "line": 27,
-      "rule": "hex",
-      "literal": "#131109"
-    },
-    {
-      "file": "features/support/components/SupportWidget.module.css",
-      "line": 28,
-      "rule": "hex",
-      "literal": "#f5f0e6"
-    },
-    {
-      "file": "features/support/components/SupportWidget.module.css",
-      "line": 29,
-      "rule": "hex",
-      "literal": "#c4bcac"
-    },
-    {
-      "file": "features/support/components/SupportWidget.module.css",
-      "line": 30,
-      "rule": "hex",
-      "literal": "#948b79"
-    },
-    {
-      "file": "features/support/components/SupportWidget.module.css",
-      "line": 31,
-      "rule": "rgb",
-      "literal": "rgba("
-    },
-    {
-      "file": "features/support/components/SupportWidget.module.css",
-      "line": 32,
-      "rule": "hex",
-      "literal": "#f0a84a"
-    },
-    {
-      "file": "features/support/components/SupportWidget.module.css",
-      "line": 33,
-      "rule": "rgb",
-      "literal": "rgba("
-    },
-    {
-      "file": "features/support/components/SupportWidget.module.css",
-      "line": 34,
-      "rule": "hex",
-      "literal": "#f5f0e6"
-    },
-    {
-      "file": "features/support/components/SupportWidget.module.css",
-      "line": 35,
-      "rule": "hex",
-      "literal": "#0b0a08"
-    },
-    {
-      "file": "features/support/components/SupportWidget.module.css",
-      "line": 36,
-      "rule": "hex",
-      "literal": "#eb6a55"
-    },
-    {
-      "file": "features/support/components/SupportWidget.module.css",
-      "line": 37,
-      "rule": "rgb",
-      "literal": "rgba("
-    },
-    {
-      "file": "features/support/components/SupportWidget.module.css",
-      "line": 61,
-      "rule": "hsl",
-      "literal": "hsl("
-    },
-    {
-      "file": "features/support/components/SupportWidget.module.css",
-      "line": 62,
-      "rule": "hsl",
-      "literal": "hsl("
-    },
-    {
-      "file": "features/support/components/SupportWidget.module.css",
-      "line": 63,
-      "rule": "hsl",
-      "literal": "hsl("
-    },
-    {
-      "file": "features/support/components/SupportWidget.module.css",
-      "line": 64,
-      "rule": "hsl",
-      "literal": "hsl("
-    },
-    {
-      "file": "features/support/components/SupportWidget.module.css",
-      "line": 65,
-      "rule": "hsl",
-      "literal": "hsl("
-    },
-    {
-      "file": "features/support/components/SupportWidget.module.css",
-      "line": 66,
-      "rule": "hsl",
-      "literal": "hsl("
-    },
-    {
-      "file": "features/support/components/SupportWidget.module.css",
-      "line": 67,
-      "rule": "hsl",
-      "literal": "hsl("
-    },
-    {
-      "file": "features/support/components/SupportWidget.module.css",
-      "line": 68,
-      "rule": "hsl",
-      "literal": "hsl("
-    },
-    {
-      "file": "features/support/components/SupportWidget.module.css",
-      "line": 69,
-      "rule": "hsl",
-      "literal": "hsl("
-    },
-    {
-      "file": "features/support/components/SupportWidget.module.css",
-      "line": 70,
-      "rule": "hsl",
-      "literal": "hsl("
-    },
-    {
-      "file": "features/support/components/SupportWidget.module.css",
-      "line": 71,
-      "rule": "hsl",
-      "literal": "hsl("
-    },
-    {
-      "file": "features/support/components/SupportWidget.module.css",
-      "line": 72,
-      "rule": "rgb",
-      "literal": "rgba("
-    },
-    {
-      "file": "app/gallery/GalleryClient.tsx",
-      "line": 329,
-      "rule": "hex",
-      "literal": "#ffffff"
-    },
-    {
-      "file": "app/gallery/GalleryClient.tsx",
-      "line": 329,
-      "rule": "hex",
-      "literal": "#0d0d0d"
-    },
-    {
-      "file": "app/gallery/GalleryClient.tsx",
-      "line": 425,
-      "rule": "rgb",
-      "literal": "rgba("
-    },
-    {
-      "file": "app/gallery/GalleryClient.tsx",
-      "line": 591,
-      "rule": "rgb",
-      "literal": "rgba("
-    },
-    {
-      "file": "app/gallery/GalleryClient.tsx",
-      "line": 775,
-      "rule": "rgb",
-      "literal": "rgba("
-    },
-    {
-      "file": "app/gallery/inspiration.ts",
-      "line": 18,
-      "rule": "hex",
-      "literal": "#171813"
-    },
-    {
-      "file": "app/gallery/inspiration.ts",
-      "line": 25,
-      "rule": "hex",
-      "literal": "#a98248"
-    },
-    {
-      "file": "app/gallery/inspiration.ts",
-      "line": 25,
-      "rule": "hex",
-      "literal": "#d1b27a"
-    },
-    {
-      "file": "app/gallery/inspiration.ts",
-      "line": 25,
-      "rule": "hex",
-      "literal": "#a98248"
-    },
-    {
-      "file": "app/gallery/inspiration.ts",
-      "line": 27,
-      "rule": "hex",
-      "literal": "#24231e"
-    },
-    {
-      "file": "app/gallery/inspiration.ts",
-      "line": 59,
-      "rule": "hex",
-      "literal": "#1a1b17"
-    },
-    {
-      "file": "app/gallery/inspiration.ts",
-      "line": 60,
-      "rule": "hex",
-      "literal": "#b9985c"
-    },
-    {
-      "file": "app/gallery/inspiration.ts",
-      "line": 61,
-      "rule": "hex",
-      "literal": "#e7e0d2"
-    },
-    {
-      "file": "app/gallery/inspiration.ts",
-      "line": 107,
-      "rule": "hex",
-      "literal": "#171813"
-    },
-    {
-      "file": "app/gallery/inspiration.ts",
-      "line": 110,
-      "rule": "hex",
-      "literal": "#1a1b17"
-    },
-    {
-      "file": "app/gallery/inspiration.ts",
-      "line": 111,
-      "rule": "rgb",
-      "literal": "rgba("
-    },
-    {
-      "file": "app/gallery/inspiration.ts",
-      "line": 114,
-      "rule": "hex",
-      "literal": "#e7e0d2"
-    },
-    {
-      "file": "app/gallery/inspiration.ts",
-      "line": 117,
-      "rule": "hex",
-      "literal": "#b9985c"
-    },
-    {
-      "file": "app/gallery/inspiration.ts",
-      "line": 118,
-      "rule": "hex",
-      "literal": "#c8c0b2"
     }
   ]
 }

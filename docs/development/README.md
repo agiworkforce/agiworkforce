@@ -17,6 +17,8 @@ the workflow is [`agent-workflow.md`](./agent-workflow.md), the service rule [`s
 
 ## How-to guides
 
+- [`docs/MAC_STUDIO_SETUP.md`](../MAC_STUDIO_SETUP.md), a new Mac to production: tools and
+  versions, every program and port, every setting, the switch, restarts and checks.
 - [`audit/README.md`](../../audit/README.md), the index of open work: blockers,
   gaps, the plan and the live-validation queue.
 - [`audit/prior-audits/product-gaps-register.md`](../../audit/prior-audits/product-gaps-register.md), the product completeness

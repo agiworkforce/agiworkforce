@@ -32,6 +32,7 @@ import {
   type TriggerConditionDraft,
 } from '@agiworkforce/cloud-contracts';
 import { TriggerConditionsEditor } from './TriggerConditionsEditor';
+import { SignInAgain } from '@/features/settings/components/SignInAgain';
 
 interface ScheduleTriggersPanelProps {
   scheduleId: string;
@@ -125,6 +126,12 @@ function signedWebhookExampleCurl(endpoint: string, signingSecret: string): stri
   ].join('\n');
 }
 
+/** Keeps the status, so an ended session reads as one. */
+function triggerRefusal(response: Response, body: unknown): Error {
+  const message = apiErrorMessage(body, `Request failed (${response.status})`);
+  return Object.assign(new Error(message), { status: response.status });
+}
+
 function mailboxWatchNotice(trigger: EventTrigger): string | null {
   if (trigger.source !== 'gmail') return null;
   if (trigger.watchError) return trigger.watchError;
@@ -173,7 +180,7 @@ export default function ScheduleTriggersPanel({
       });
       const body = await response.json().catch(() => null);
       if (!response.ok) {
-        throw new Error(apiErrorMessage(body, `Request failed (${response.status})`));
+        throw triggerRefusal(response, body);
       }
       setTriggers(ManagedCloudEventTriggerListResponseSchema.parse(body).triggers);
     } catch (loadError) {
@@ -214,7 +221,7 @@ export default function ScheduleTriggersPanel({
       });
       const body = await response.json().catch(() => null);
       if (!response.ok) {
-        throw new Error(apiErrorMessage(body, `Request failed (${response.status})`));
+        throw triggerRefusal(response, body);
       }
       const created = ManagedCloudEventTriggerCreatedResponseSchema.parse(body);
       setCopied(false);
@@ -248,7 +255,7 @@ export default function ScheduleTriggersPanel({
       });
       if (!response.ok) {
         const body = await response.json().catch(() => null);
-        throw new Error(apiErrorMessage(body, `Request failed (${response.status})`));
+        throw triggerRefusal(response, body);
       }
       await load();
     } catch (toggleError) {
@@ -272,7 +279,7 @@ export default function ScheduleTriggersPanel({
       });
       if (!response.ok) {
         const body = await response.json().catch(() => null);
-        throw new Error(apiErrorMessage(body, `Request failed (${response.status})`));
+        throw triggerRefusal(response, body);
       }
       setEditingConditions(null);
       await load();
@@ -293,7 +300,7 @@ export default function ScheduleTriggersPanel({
       });
       if (!response.ok) {
         const body = await response.json().catch(() => null);
-        throw new Error(apiErrorMessage(body, `Request failed (${response.status})`));
+        throw triggerRefusal(response, body);
       }
       await load();
     } catch (watchError) {
@@ -322,7 +329,7 @@ export default function ScheduleTriggersPanel({
           });
           const body = await response.json().catch(() => null);
           if (!response.ok) {
-            throw new Error(apiErrorMessage(body, `Request failed (${response.status})`));
+            throw triggerRefusal(response, body);
           }
           const rotated = ManagedCloudEventTriggerSigningSecretResponseSchema.parse(body);
           setCopied(false);
@@ -365,7 +372,7 @@ export default function ScheduleTriggersPanel({
           });
           if (!response.ok) {
             const body = await response.json().catch(() => null);
-            throw new Error(apiErrorMessage(body, `Request failed (${response.status})`));
+            throw triggerRefusal(response, body);
           }
           await load();
         } catch (deleteError) {
@@ -400,7 +407,7 @@ export default function ScheduleTriggersPanel({
 
       {error ? (
         <p role="alert" className="mt-3 text-sm text-danger">
-          {error}
+          {error} <SignInAgain error={error} />
         </p>
       ) : null}
 
@@ -552,7 +559,17 @@ export default function ScheduleTriggersPanel({
         </form>
       ) : null}
 
-      {triggers === null ? (
+      {triggers === null && error ? (
+        <Button
+          type="button"
+          variant="outline"
+          size="sm"
+          className="mt-3"
+          onClick={() => void load()}
+        >
+          Retry
+        </Button>
+      ) : triggers === null ? (
         <div className="mt-4 flex items-center gap-2">
           <Spinner size="sm" />
           <span className="text-sm text-muted-foreground">Reading triggers…</span>

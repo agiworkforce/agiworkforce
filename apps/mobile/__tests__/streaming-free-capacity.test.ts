@@ -114,7 +114,7 @@ describe('free-capacity 429 handling on the stream', () => {
       {
         kind: 'paywall',
         feature: 'token_cap',
-        requiredTier: 'basic',
+        requiredTier: 'premium',
         reason: '2M tokens used this month',
       },
       '0190a000-0000-7000-8000-000000000022',
@@ -124,7 +124,7 @@ describe('free-capacity 429 handling on the stream', () => {
     expect(error).toBeInstanceOf(ApiPaywallError);
     expect(error).not.toBeInstanceOf(ApiFreeCapacityError);
     expect(error.feature).toBe('token_cap');
-    expect(error.requiredTier).toBe('basic');
+    expect(error.requiredTier).toBe('premium');
   });
 
   it('falls back to the generic http error for an unrecognised 429', async () => {

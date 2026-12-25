@@ -537,6 +537,7 @@ export function KnowledgeFilesPanel({ projectId, access = 'owner' }: Props) {
       {loadState === 'loaded' && files.length > 0 && (
         <div
           data-testid="knowledge-files-drop-overlay"
+          data-file-drop-zone=""
           onDragOver={(e) => {
             e.preventDefault();
             setIsDragging(true);

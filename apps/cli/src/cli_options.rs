@@ -61,9 +61,7 @@ pub(crate) struct CliOptions {
     pub(crate) strict_mcp_config: bool,
     pub(crate) additional_dirs: Vec<String>,
     pub(crate) agent: Option<String>,
-    pub(crate) agent_id: Option<String>,
     pub(crate) session_persistence: bool,
-    pub(crate) resume_session_at: Option<String>,
     pub(crate) setting_sources: Vec<String>,
 }
 
@@ -177,9 +175,7 @@ impl CliOptions {
             strict_mcp_config: cli.strict_mcp_config,
             additional_dirs: cli.add_dir.clone(),
             agent: cli.agent.clone(),
-            agent_id: cli.agent_id.clone(),
             session_persistence: cli.session_persistence,
-            resume_session_at: cli.resume_session_at.clone(),
             setting_sources: cli.settings.clone(),
         }
     }
@@ -417,9 +413,7 @@ mod tests {
             strict_mcp_config: false,
             additional_dirs: Vec::new(),
             agent: None,
-            agent_id: None,
             session_persistence: true,
-            resume_session_at: None,
             setting_sources: Vec::new(),
         }
     }
@@ -624,7 +618,9 @@ mod tests {
             {
                 assert!(!result.success, "ran without a sandbox: {}", result.output);
                 assert!(
-                    result.output.starts_with("Sandbox unavailable"),
+                    result
+                        .output
+                        .contains(crate::features::exec::tools::NO_SANDBOX_HERE),
                     "{}",
                     result.output
                 );

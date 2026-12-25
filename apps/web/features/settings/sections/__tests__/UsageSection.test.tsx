@@ -219,10 +219,6 @@ function renderSection(onExit = vi.fn(), onNavigate = vi.fn()) {
   );
 }
 
-function barFills(): (string | null)[] {
-  return screen.getAllByTestId('progress').map((el) => el.getAttribute('data-value'));
-}
-
 afterEach(() => {
   global.fetch = originalFetch;
   vi.restoreAllMocks();
@@ -270,6 +266,53 @@ describe('UsageSection', () => {
     expect(requested).not.toContain('/api/billing/auto-reload');
   });
 
+  it.each([
+    [
+      'while Free can spend them',
+      { self_serve: true, overage_enabled: true, pays_on_free: true },
+      /Credits pay for what Free does not include/,
+      'Buy credits',
+    ],
+    [
+      'turned off by the person',
+      { self_serve: true, overage_enabled: false },
+      /Your credits are turned off/,
+      'Buy credits',
+    ],
+    [
+      'once they are off sale on Free',
+      { self_serve: false, overage_enabled: true },
+      /Free cannot spend credits right now/,
+      'Open Billing',
+    ],
+    [
+      'while a purchase is checked',
+      { self_serve: false, overage_enabled: true, on_hold: true },
+      /on hold while we check a purchase/,
+      'Open Billing',
+    ],
+  ])('shows a Free account the credits it bought %s', async (_when, purchased, note, pill) => {
+    const summary = freeSummary();
+    stubUsageApi({
+      summary: () =>
+        answer({
+          ...summary,
+          prepaid_credits: {
+            ...summary.prepaid_credits,
+            purchased: { remaining: 640, ...purchased },
+          },
+        }),
+    });
+    renderSection();
+
+    const card = within(await screen.findByRole('region', { name: 'Credit balances' }));
+    expect(card.getByText('640 credits')).toBeTruthy();
+    expect(card.getByText(note)).toBeTruthy();
+    expect(card.getByText(pill)).toBeTruthy();
+    expect(screen.getByText('Billing history')).toBeTruthy();
+    expect(screen.queryAllByTestId('progress')).toHaveLength(0);
+  });
+
   it('says the billing period lapsed instead of showing a full allowance it will not honour', async () => {
     stubUsageApi({
       summary: () =>
@@ -297,8 +340,8 @@ describe('UsageSection', () => {
     stubUsageApi({ summary: () => FAILED });
     renderSection();
 
-    expect(await screen.findByText(/Last updated: Never/)).toBeTruthy();
-    expect(screen.getAllByText('Could not read your usage. Retry to load it.')).toHaveLength(4);
+    expect(await screen.findByText('Could not load usage')).toBeTruthy();
+    expect(screen.queryAllByTestId('progress')).toHaveLength(0);
     expect(screen.queryByText(/Not loaded/)).toBeNull();
     expect(screen.queryByText('Credit balances')).toBeNull();
   });
@@ -406,8 +449,13 @@ describe('UsageSection: the plan as a share, credits only for packs (owner decis
   it('keeps the bar fill on the percentage the server sends', async () => {
     stubPro();
     renderSection();
-    await screen.findByText(managedUsageBucketLabel('session'));
-    expect(barFills()).toEqual(['60', '40', '10', '20']);
+    const limits = within(await screen.findByRole('region', { name: 'Plan usage limits' }));
+    expect(limits.getAllByTestId('progress').map((bar) => bar.getAttribute('data-value'))).toEqual([
+      '60',
+      '40',
+      '10',
+      '20',
+    ]);
   });
 
   it('fills a bar below the warning level with the neutral ink, never the accent', async () => {

@@ -10,6 +10,7 @@ import {
   Spinner,
   Textarea,
   translateUiPlural,
+  useUiTranslation,
 } from '@agiworkforce/ui';
 import {
   TOOL_APPROVAL_DESTRUCTIVE_NOTICE,
@@ -22,7 +23,11 @@ import {
 } from '@agiworkforce/cloud-contracts';
 import { TOOL_APPROVAL_ACTION_LABELS } from '@agiworkforce/types';
 import type { Message } from '@shared/stores/web-chat-store';
-import { isApprovalTurnLive, type ToolApprovalDecision } from '@/lib/hooks/useChatStream';
+import {
+  isApprovalTurnLive,
+  isPausedAnswerUnsent,
+  type ToolApprovalDecision,
+} from '@/lib/hooks/useChatStream';
 import { humanizeToolName } from '../messages/ToolTimeline';
 import { isAwaitingToolApproval } from '../../lib/pending-approval';
 import { cn } from '@shared/lib/utils';
@@ -140,6 +145,8 @@ export function ApprovalInbox({
   const approvals = useMemo(() => collectPendingApprovals(messages), [messages]);
   const [resolvingKeys, setResolvingKeys] = useState<Set<string>>(() => new Set());
   const [guidanceByKey, setGuidanceByKey] = useState<Record<string, string>>({});
+  const [open, setOpen] = useState(false);
+  const { t } = useUiTranslation('chat');
 
   const resolve = useCallback(
     async (item: PendingApprovalItem, decision: ToolApprovalDecision) => {
@@ -148,6 +155,7 @@ export function ApprovalInbox({
       setResolvingKeys((current) => new Set(current).add(key));
       try {
         await onResolve(item.assistantMessageId, item.toolCallId, decision, guidance || undefined);
+        if (isPausedAnswerUnsent(item.assistantMessageId)) return;
         setGuidanceByKey((current) => {
           const next = { ...current };
           delete next[key];
@@ -165,7 +173,7 @@ export function ApprovalInbox({
   );
 
   return (
-    <Popover>
+    <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger asChild>
         <Button
           variant="ghost"
@@ -277,6 +285,11 @@ export function ApprovalInbox({
                         aria-label={`Guidance for ${item.label}`}
                         className="mt-3 min-h-16 resize-none text-sm"
                       />
+                      {isPausedAnswerUnsent(item.assistantMessageId) && !resolving ? (
+                        <p role="alert" className="mt-2 text-sm text-warning-text">
+                          {t('question.sendFailed', 'Your answer was not sent. Try again.')}
+                        </p>
+                      ) : null}
                       <div className="mt-2 flex items-center justify-end gap-2">
                         <Button
                           type="button"
@@ -316,7 +329,10 @@ export function ApprovalInbox({
                   {onShowMessage && (
                     <button
                       type="button"
-                      onClick={() => onShowMessage(item.assistantMessageId)}
+                      onClick={() => {
+                        setOpen(false);
+                        onShowMessage(item.assistantMessageId);
+                      }}
                       className="mt-2 flex items-center gap-1 text-sm text-muted-foreground transition-colors hover:text-foreground"
                     >
                       Show in conversation

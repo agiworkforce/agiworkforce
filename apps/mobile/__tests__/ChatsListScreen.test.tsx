@@ -225,6 +225,7 @@ jest.mock('../src/features/library/collectGeneratedImages', () => ({
   collectGeneratedImages: () => mockLibraryImages,
 }));
 
+import '../src/i18n';
 import ChatsListScreen from '../src/features/chat/ChatsListScreen';
 
 describe('ChatsListScreen', () => {
@@ -447,6 +448,24 @@ describe('ChatsListScreen', () => {
 
     expect(getByText('Local chat 2')).toBeTruthy();
     expect(queryByText('Launch checklist')).toBeNull();
+  });
+
+  it.each([
+    ['Pinned', 'No pinned chats yet'],
+    ['Unread', 'No unread chats'],
+  ])('says in a sentence that the %s filter has nothing', (label, sentence) => {
+    const conversations = mockChatState.conversations;
+    mockChatState.conversations = [];
+    try {
+      const { getByLabelText, getByText, queryByText } = render(<ChatsListScreen />);
+      fireEvent.press(getByLabelText('Filter chats. All chats'));
+      chooseActionMenuItem(label);
+
+      expect(getByText(sentence)).toBeTruthy();
+      expect(queryByText(/in this mode/)).toBeNull();
+    } finally {
+      mockChatState.conversations = conversations;
+    }
   });
 
   it('groups global results and opens the exact Library item', () => {

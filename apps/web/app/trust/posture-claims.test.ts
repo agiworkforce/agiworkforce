@@ -228,11 +228,14 @@ describe('/trust DPDP rows say what the consent centre and the subprocessor list
       expect(found, `/subprocessors lists no ${name} row`).toBeTruthy();
       return { purpose: found?.[1] ?? '', region: found?.[2] ?? '' };
     };
-    expect(entry('Neon').purpose).toContain('Primary Postgres data store');
+    expect(entry('Neon').purpose).toContain('It gets no new data.');
     expect(entry('Neon').region).toBe('United States');
+    expect(subprocessors.replace(/\s+/gu, ' ')).toContain(
+      'on one server, which we operate ourselves in the United States.',
+    );
     expect(entry('Clerk').purpose).toContain('Authentication');
     expect(entry('Clerk').region).toBe('United States');
-    expect(entry('Upstash').region).toBe('Global edge');
+    expect(entry('Cloudflare').region).toBe('Global edge');
     const regions = [...subprocessors.matchAll(/^ {4}region:\s*'([^']*)'/gmu)].map(
       (match) => match[1] ?? '',
     );
@@ -242,7 +245,7 @@ describe('/trust DPDP rows say what the consent centre and the subprocessor list
 
     const text = row(TRUST, 'DPDP (India): data residency');
     expect(text).toContain('The primary database and the sign-in service are in the United States');
-    expect(text).toContain('several of them Global edge');
+    expect(text).toContain('some of them Global edge');
     expect(text).toContain('AGI offers no Indian region');
     expect(text).not.toContain('All hosting is in the United States');
 
@@ -299,17 +302,31 @@ describe('/trust continuity rows name the restore drill that is scheduled', () =
     expect(scheduled).toEqual([]);
   });
 
-  it('says both, and never that no restore test is scheduled at all', () => {
+  it('restores each nightly copy on the server before it is encrypted and sent away', () => {
+    const host = repoText('infrastructure/self-host/host.sh');
+    expect(host).toContain('OnCalendar=*-*-* 02:35:00 UTC');
+    const backup = host.slice(host.indexOf('\nbackup() {'), host.indexOf('\nfetch_backup() {'));
+    const dump = backup.indexOf('agi-db dump /work/database.dump');
+    const restore = backup.indexOf('agi-db restore /work/database.dump agi_restore_check');
+    const encrypt = backup.indexOf('age --encrypt');
+    const send = backup.indexOf('store put');
+    expect(dump).toBeGreaterThan(-1);
+    expect(restore).toBeGreaterThan(dump);
+    expect(encrypt).toBeGreaterThan(restore);
+    expect(send).toBeGreaterThan(encrypt);
+  });
+
+  it('says one server, a day of possible loss and no measured recovery elsewhere', () => {
     const posture = row(TRUST, 'Business continuity evidence');
     const evidence = row(TRUST, 'Business continuity and disaster recovery');
 
-    expect(posture).toContain('the host-neutral one runs every week');
-    expect(posture).toContain(
-      'The point-in-time drill against the real database is run by a human',
-    );
+    expect(posture).toContain('the host-neutral drill runs every week');
+    expect(posture).toContain('the copy is restored on the same server to prove that it opens');
+    expect(posture).toContain('up to one day of data can be lost');
     for (const text of [posture, evidence]) {
-      expect(text).toContain('no scheduled restore test against the production database');
-      expect(text).not.toMatch(/no scheduled restore test(?! against the production database)/u);
+      expect(text).toContain('one server in one place');
+      expect(text).toMatch(/no measured recovery onto another machine/u);
+      expect(text).not.toMatch(/Neon|point-in-time/u);
     }
   });
 });

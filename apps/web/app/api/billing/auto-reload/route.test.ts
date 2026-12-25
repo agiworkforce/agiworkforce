@@ -156,7 +156,7 @@ describe('PUT /api/billing/auto-reload', () => {
     ['a threshold under 100 credits', { thresholdCredits: 99 }],
     ['a threshold over 100,000 credits', { thresholdCredits: 100_001 }],
     ['a fractional threshold', { thresholdCredits: 500.5 }],
-    ['an amount under $20', { amountUsd: 19 }],
+    ['an amount under $10', { amountUsd: 9 }],
     ['an amount over $1,000', { amountUsd: 1_001 }],
     ['a fractional amount', { amountUsd: 25.5 }],
     ['an enabled flag that is not a boolean', { enabled: 'yes' }],

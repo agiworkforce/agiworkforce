@@ -17,7 +17,9 @@ import {
 import { useAuthStore } from '@/src/features/auth/store';
 import { beginCloudPostAuthIntent } from '@/src/features/auth/services/postAuthIntent';
 import { useChatAppModeStore } from '@/src/features/chat/store/appModeStore';
+import { ErrorBanner } from '@/src/shared/components/cloud-screen';
 import { FeatureUnavailable } from '@/src/shared/components/FeatureUnavailable';
+import { cloudActionError } from '@/src/shared/utils/cloudActionError';
 import { useTheme, useThemeColors } from '@/src/ui/theme';
 import { radii, typeScale } from '@/src/ui/theme/tokens';
 import {
@@ -731,7 +733,7 @@ export function SkillsScreen() {
       });
       setReloadKey((key) => key + 1);
     } catch (error) {
-      setImportError(skillActionFailureMessage(error, true));
+      setImportError(cloudActionError(error, 'Could not import this skill. Try again.'));
     } finally {
       setImporting(false);
     }
@@ -888,7 +890,7 @@ export function SkillsScreen() {
                 </View>
               ) : null}
               {importError ? (
-                <CatalogRefreshError message={importError} onRetry={() => void handleImport()} />
+                <ErrorBanner message={importError} onRetry={() => void handleImport()} />
               ) : null}
               {error ? (
                 <CatalogRefreshError message={error} onRetry={() => void load('refresh')} />

@@ -1,7 +1,6 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import type { CloudAgentRun, ManagedCloudAgentRunClient } from '@agiworkforce/cloud-contracts';
-import { PRODUCT_NAMES } from '@agiworkforce/types';
 import { TasksPage } from '../TasksPage';
 
 const RUN_ID = '0190a000-0000-7000-8000-0000000000cc';
@@ -77,7 +76,7 @@ describe('a finished task can be shelved and brought back', () => {
       />,
     );
 
-    await screen.findByText(PRODUCT_NAMES.work);
+    await screen.findByText('Task');
     expect(screen.queryByRole('button', { name: /^Archive$/ })).toBeNull();
   });
 
@@ -94,7 +93,7 @@ describe('a finished task can be shelved and brought back', () => {
         }}
       />,
     );
-    await screen.findByText(PRODUCT_NAMES.work);
+    await screen.findByText('Task');
 
     fireEvent.click(screen.getByRole('button', { name: 'Archived' }));
 
@@ -152,28 +151,28 @@ describe('a finished task can be shelved and brought back', () => {
     expect(String(notifyError.mock.calls[0]?.[0])).not.toContain('Failed to fetch');
   });
 
-  it('does not offer Start Work from the archived filter', async () => {
+  it('does not offer a new chat from the archived filter', async () => {
     render(
       <TasksPage
         transport={{
           client: client([]),
           openConversation: vi.fn(),
           notifyError: vi.fn(),
-          startWork: vi.fn(),
+          newChat: vi.fn(),
           setRunArchived: vi.fn(),
         }}
       />,
     );
-    await screen.findByText('No active work sessions yet');
+    await screen.findByText('No active tasks yet');
 
     fireEvent.click(screen.getByRole('button', { name: 'Archived' }));
 
-    expect(await screen.findByText('No archived work sessions yet')).toBeTruthy();
+    expect(await screen.findByText('No archived tasks yet')).toBeTruthy();
     expect(screen.getByText(/Archived tasks stay here until you restore them/)).toBeTruthy();
-    expect(screen.queryByRole('button', { name: `Start ${PRODUCT_NAMES.work}` })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'New chat' })).toBeNull();
   });
 
-  it('is titled Work history and filters through one labelled segmented control', async () => {
+  it('is titled Tasks and filters through one labelled segmented control', async () => {
     render(
       <TasksPage
         transport={{
@@ -183,10 +182,10 @@ describe('a finished task can be shelved and brought back', () => {
         }}
       />,
     );
-    await screen.findByText('No active work sessions yet');
+    await screen.findByText('No active tasks yet');
 
-    expect(screen.getByRole('heading', { level: 1, name: 'Work history' })).toBeTruthy();
-    const filters = screen.getByRole('group', { name: 'Filter work sessions' });
+    expect(screen.getByRole('heading', { level: 1, name: 'Tasks' })).toBeTruthy();
+    const filters = screen.getByRole('group', { name: 'Filter tasks' });
     expect(filters.querySelector('[aria-pressed="true"]')?.textContent).toBe('Active');
   });
 });

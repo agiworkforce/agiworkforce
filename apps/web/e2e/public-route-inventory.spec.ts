@@ -2,6 +2,7 @@ import { test, expect } from '@playwright/test';
 import { isAuthPath, isProductPath } from '@agiworkforce/types/product-routes';
 import { docsPages } from '../features/docs/site/docs-site';
 import { supportCollectionIndex } from '../app/help/collections';
+import { COMPARISONS, comparisonPath } from '../lib/comparisons/comparisons';
 import { INSPIRATION, inspirationPath } from '../app/gallery/inspiration';
 import { blogArticlePath, publishedBlogArticles } from '../lib/blog/articles';
 import { RELEASES, releasePath } from '../lib/changelog-entries';
@@ -23,6 +24,7 @@ test('canonical content owners and their path helpers populate current generated
       .filter((route) => route.pattern === pattern)
       .map((route) => route.path)
       .sort();
+  expect(pathsFor('/compare/[slug]')).toEqual(COMPARISONS.map(comparisonPath).sort());
   expect(pathsFor('/gallery/[templateId]')).toEqual(
     INSPIRATION.map((template) => inspirationPath(template.id)).sort(),
   );

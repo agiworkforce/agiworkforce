@@ -124,6 +124,7 @@ function createApi(overrides: Partial<ScheduleApi> = {}): ScheduleApi {
       nextCursor: null,
       hasMore: false,
     })),
+    getScheduleShare: vi.fn(async () => null),
     shareSchedule: vi.fn(async () => ({
       token: 'abcdefghijklmnopqrstuvwx',
       snapshot: {
@@ -1087,6 +1088,158 @@ describe('SchedulesPage', () => {
 
     await waitFor(() => expect(createSchedule).toHaveBeenCalledTimes(1));
     expect(createSchedule.mock.calls[0]?.[0]).toMatchObject({ projectId: 'project-1' });
+  });
+});
+
+describe('SchedulesPage shared schedules and refused fields', () => {
+  beforeEach(() => {
+    vi.restoreAllMocks();
+    vi.stubGlobal(
+      'ResizeObserver',
+      class ResizeObserver {
+        observe() {}
+        unobserve() {}
+        disconnect() {}
+      },
+    );
+  });
+
+  const share = {
+    token: 'abcdefghijklmnopqrstuvwx',
+    snapshot: {
+      name: schedule.name,
+      description: null,
+      prompt: 'Summarize my priorities.',
+      model: null,
+      scheduleType: schedule.scheduleType,
+      cronExpression: null,
+      intervalMs: null,
+      recurrenceRule: null,
+      dayparts: null,
+      metadata: null,
+      missedExecutionPolicy: 'run_once' as const,
+      retryMaxAttempts: 0,
+      retryBackoffSeconds: 300,
+    },
+    createdAt: '2026-07-15T12:00:00.000Z',
+  };
+
+  async function openCreateDialog(api: ScheduleApi) {
+    const user = userEvent.setup();
+    render(<SchedulesPage api={api} onOpenChat={() => undefined} />);
+    await screen.findByText('No schedules yet');
+    await user.click(screen.getByRole('button', { name: 'New task' }));
+    return { user, dialog: await screen.findByRole('dialog') };
+  }
+
+  it.each([
+    ['Execution Limits', 'Maximum runs', '0'],
+    ['When It May Run, And What Happens If It Fails', 'Retries After A Failed Run', '7'],
+  ])('opens the fold "%s" and focuses the refused field', async (fold, label, value) => {
+    const api = createApi();
+    const { user, dialog } = await openCreateDialog(api);
+    await user.type(within(dialog).getByLabelText('Task instructions'), 'Summarize');
+    fireEvent.change(within(dialog).getByLabelText('Run at'), {
+      target: { value: '2099-01-01T09:00' },
+    });
+    const field = within(dialog).getByLabelText(label);
+    fireEvent.change(field, { target: { value } });
+
+    await user.click(within(dialog).getByRole('button', { name: 'Create schedule' }));
+
+    expect(within(dialog).getByText(fold).closest('details')).toHaveAttribute('open');
+    expect(field).toHaveFocus();
+    expect(api.createSchedule).not.toHaveBeenCalled();
+  });
+
+  it('leaves focus where the user types while another field is still refused', async () => {
+    const { user, dialog } = await openCreateDialog(createApi());
+    await user.click(within(dialog).getByRole('button', { name: 'Create schedule' }));
+    expect(within(dialog).getByLabelText('Schedule name')).toHaveFocus();
+
+    const description = within(dialog).getByLabelText('Description');
+    await user.type(description, 'Why');
+
+    expect(description).toHaveFocus();
+    expect(description).toHaveValue('Why');
+  });
+
+  it('says a shared schedule was not added when the plan has no schedules', async () => {
+    const api = createApi();
+    render(
+      <SchedulesPage
+        api={api}
+        subscriptionTier="free"
+        sharedScheduleToken={share.token}
+        onOpenChat={() => undefined}
+      />,
+    );
+
+    expect(await screen.findByText(/The shared schedule was not added\./)).toBeInTheDocument();
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+  });
+
+  it('reports the shared schedule as added once it is saved, not when it is only shown', async () => {
+    const onSharedScheduleAdded = vi.fn();
+    const daily = { productRecurrence: 'daily', timeOfDay: '09:00' };
+    const api = createApi({
+      getSharedSchedule: vi.fn(async () => ({
+        ...share,
+        snapshot: { ...share.snapshot, metadata: daily },
+      })),
+    });
+    const user = userEvent.setup();
+    render(
+      <SchedulesPage
+        api={api}
+        sharedScheduleToken={share.token}
+        onSharedScheduleAdded={onSharedScheduleAdded}
+        onOpenChat={() => undefined}
+      />,
+    );
+    const dialog = await screen.findByRole('dialog');
+    expect(onSharedScheduleAdded).not.toHaveBeenCalled();
+
+    await user.click(within(dialog).getByRole('button', { name: 'Create schedule' }));
+
+    await waitFor(() => expect(onSharedScheduleAdded).toHaveBeenCalledTimes(1));
+  });
+
+  it('asks to check the connection once when the list cannot be reached', async () => {
+    const api = createApi({
+      listSchedules: vi.fn(async () => {
+        throw new ScheduleApiError(
+          'Could not reach the schedules service. Check your connection and retry.',
+          0,
+        );
+      }),
+    });
+    render(<SchedulesPage api={api} onOpenChat={() => undefined} />);
+
+    const alert = await screen.findByRole('alert');
+    expect(alert.textContent?.match(/check your connection/gi)).toHaveLength(1);
+  });
+
+  it('shows the link a schedule already has, with Stop sharing, without publishing again', async () => {
+    const user = userEvent.setup();
+    const api = createApi({
+      listSchedules: vi.fn(async () => page([schedule])),
+      getScheduleShare: vi.fn(async () => share),
+    });
+    render(<SchedulesPage api={api} onOpenChat={() => undefined} />);
+    await user.click(
+      await screen.findByRole('button', { name: `More actions for ${schedule.name}` }),
+    );
+    await user.click(await screen.findByRole('menuitem', { name: 'Share' }));
+
+    const link = await screen.findByLabelText<HTMLInputElement>('Share link');
+    expect(link.value).toContain(`/share/schedules/${share.token}`);
+    expect(screen.getByRole('button', { name: 'Stop sharing' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Create link' })).not.toBeInTheDocument();
+    expect(api.shareSchedule).not.toHaveBeenCalled();
+
+    await user.click(screen.getByRole('button', { name: 'Update link' }));
+    expect(api.shareSchedule).toHaveBeenCalledWith(schedule.id);
   });
 });
 

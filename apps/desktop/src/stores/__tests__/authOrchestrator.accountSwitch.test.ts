@@ -232,7 +232,7 @@ describe('Managed Cloud auth account transitions', () => {
     mocks.fetchUserProfile.mockImplementationOnce(() => bCredits.promise);
     emit(
       authState('account-b', 'token-b', {
-        subscription: { plan_tier: 'basic', status: 'active' },
+        subscription: { plan_tier: 'premium', status: 'active' },
         featureFlags: { code_execution: false },
       }),
     );
@@ -246,7 +246,7 @@ describe('Managed Cloud auth account transitions', () => {
     expect(duringCreditsRefresh.creditBalance_cents).toBeNull();
 
     bCredits.resolve({ credits: { remaining_cents: 500 } });
-    await waitFor(() => useUnifiedAuthStore.getState().plan === 'basic');
+    await waitFor(() => useUnifiedAuthStore.getState().plan === 'premium');
     expect(useUnifiedAuthStore.getState().credits?.remaining_cents).toBe(500);
   });
 

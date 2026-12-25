@@ -13,6 +13,7 @@ basis: "code inspection"
 second_reader: "not sampled: statements are code readings that nobody has re-checked"
 last_reviewed: "2026-11-24"
 revision: "f51d16e747"
+corrected_on: "2026-12-25"
 ---
 # F072-07 One-shot and scripted runs with output formats
 
@@ -71,7 +72,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 
 **Screens and controls**
 
-- No screen. Text mode shows a `Thinking...` spinner and rendered markdown, then a `cost:` line on stderr (apps/cli/src/lib.rs:9496-9530).
+- No screen. In a terminal text mode shows a `Thinking...` spinner and rendered markdown, then a `cost:` line on stderr; when the output goes to another program or a file, the answer is printed as the model wrote it (apps/cli/src/output.rs; doc: apps/cli/README.md).
 - `--raw`/`--print`: reply text only (apps/cli/src/lib.rs:9463-9490).
 - `--output-format json` or `--json`: one pretty JSON object (apps/cli/src/lib.rs:9415-9462).
 - `--output-format stream-json`: one JSON event per line (apps/cli/src/lib.rs:9299-9412).
@@ -88,7 +89,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 
 **What the person sees and gets**
 
-- Text: streamed markdown on stdout, `cost:` and `billed:` lines on stderr (apps/cli/src/output.rs:817-841).
+- Text: the answer on stdout, formatted in a terminal and unchanged when piped; `cost:` and `billed:` lines on stderr (apps/cli/src/output.rs).
 - JSON: keys type, model, response, input_tokens, output_tokens, via_subscription, cost, duration_ms, is_error, incomplete (apps/cli/src/lib.rs:601-632). On failure the error JSON (type, is_error, error, kind, hint, retry_after_seconds, reference) goes to stderr (apps/cli/src/lib.rs:9457-9460, apps/cli/src/errors.rs:459-475).
 - Stream-json events carry a `type`: status_update (session_start, session_end, budget_exhausted), user_message, stream_event (subtype text_delta, tool_use_start), tool_result, assistant_message, error (apps/cli/src/sdk_io/protocol.rs:12-95).
 - `--json-events` events carry an `event` tag: spawning, ready_for_prompt, running_tool, tool_result, message_delta, turn_usage, fallback_triggered, finished, budget_exhausted, error (apps/cli/src/agent_events.rs:20-90).
@@ -239,6 +240,7 @@ What has actually been seen by a person is in the Status table above. This secti
 - `apps/cli/tests/json_events_jsonl.rs`: Runs the real binary with --json-events exec and checks every stdout line is JSON and carries message_delta and a matching session id.
 - `apps/cli/tests/broken_pipe.rs`: A reader that stops early ends the CLI quietly with the SIGPIPE status (test name).
 - `apps/cli/src/errors.rs`: Error JSON and incomplete-turn kinds (tests near lines 2205-2300).
+- `apps/cli/tests/typed_as_meant.rs`: A piped answer is what the model wrote; wrong use ends with code 2 and reaches no model; a worktree of a trusted folder runs in a script.
 
 **Test scenarios**
 

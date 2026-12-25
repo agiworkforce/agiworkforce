@@ -96,7 +96,7 @@ describe('the artifact storage notice describes what actually happens', () => {
 
   it.each([
     ['device-only storage', /leaves? this device/i],
-    ['a bring-your-own-key boundary', /\bBYOK\b/],
+    ['a bring-your-own-key boundary', /\bBYOK\b|\b(?:your|own) key\b/i],
     ['a browser as the place of storage', /this browser/i],
     ['that content is not sent', /\bnot sent\b/i],
     ['that content is never sent or uploaded', /never (sent|uploaded)/i],

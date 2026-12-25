@@ -35,6 +35,7 @@ import {
   type PricedModel,
   isFlagshipModel,
 } from '@agiworkforce/types';
+import { formatBytes } from '@agiworkforce/utils/format';
 import { providerApiUrl } from '@/lib/server/provider-endpoints';
 // reserve_managed_usage_request_with_limits refuses any caller whose
 // current_app_user_id() does not equal the userId it is passed, so the reservation has to
@@ -529,7 +530,7 @@ async function handleTranscriptions(request: NextRequest, admit?: TranscriptionA
     return NextResponse.json(
       {
         error: {
-          message: `Audio file exceeds maximum size of ${MAX_AUDIO_BYTES} bytes`,
+          message: `The recording is too large. The limit is ${formatBytes(MAX_AUDIO_BYTES, 0)}.`,
           type: 'invalid_request_error',
         },
       },

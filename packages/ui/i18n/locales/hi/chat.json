@@ -63,6 +63,10 @@
   "openPanels": "पैनल",
   "artifactPublish": {
     "untitled": "प्रकाशित आर्टिफ़ैक्ट",
+    "publishing": "प्रकाशित किया जा रहा है…",
+    "checkFoundNoLink": "पिछली जाँच में कोई प्रकाशित लिंक नहीं मिला। फिर से प्रकाशित करें या थोड़ी देर में दोबारा जाँचें।",
+    "checkFoundEarlierVersion": "पिछली जाँच में पहले वाला प्रकाशन मिला, नया संस्करण नहीं। फिर से प्रकाशित करें या थोड़ी देर में दोबारा जाँचें।",
+    "checkFailed": "प्रकाशन की स्थिति जाँची नहीं जा सकी। अपना कनेक्शन जाँचें और फिर से कोशिश करें।",
     "publishedOn": "{{date}} को प्रकाशित",
     "sharedFrom": "AGI से साझा किया गया",
     "sharedWithWorkspace": "आपके कार्यक्षेत्र के साथ साझा किया गया",
@@ -86,8 +90,9 @@
     "saveCopyFailed": "यह आर्टिफ़ैक्ट कॉपी नहीं किया जा सका।"
   },
   "sidebar": {
+    "nameLimit": "नाम में ज़्यादा से ज़्यादा {{limit}} वर्ण हो सकते हैं।",
     "activeConversation": "सक्रिय बातचीत",
-    "agiWork": "Work",
+    "agiWork": "कार्य",
     "archive": "संग्रहित करें",
     "archivedCount": "संग्रहित ({{count}})",
     "budgetResetDays_one": "{{count}} दिन में रीसेट होगा",
@@ -110,7 +115,6 @@
     "collapseProjects": "प्रोजेक्ट संक्षिप्त करें",
     "collapseSidebar": "साइडबार संक्षिप्त करें",
     "conversationActions": "बातचीत की कार्रवाइयां",
-    "customInstructions": "कस्टम निर्देश",
     "delete": "हटाएं",
     "deleteProject": "प्रोजेक्ट हटाएं",
     "expandProject": "प्रोजेक्ट {{name}} विस्तृत करें",
@@ -151,6 +155,8 @@
     "restore": "पुनर्स्थापित करें",
     "running": "चल रहा है",
     "unread": "अपठित",
+    "noPinnedChats": "अभी कोई पिन की गई चैट नहीं है",
+    "noUnreadChats": "कोई अपठित चैट नहीं है",
     "needsYou": "आपकी ज़रूरत है",
     "searchConversations": "बातचीत खोजें",
     "searchConversationsDescription": "अपने बातचीत के इतिहास में खोजें और मिलती-जुलती बातचीत खोलें।",
@@ -172,7 +178,6 @@
   },
   "composer": {
     "addAttachment": "अटैचमेंट जोड़ें",
-    "agiWorkUnavailable": "Work उपलब्ध नहीं है। प्रोजेक्ट चैट अभी भी काम कर रही है।",
     "analyzeAttachedFile": "कृपया अटैच की गई फ़ाइल का विश्लेषण करें।",
     "analyzeAttachedFiles": "कृपया अटैच की गई फ़ाइलों का विश्लेषण करें।",
     "chooseDifferentFolder": "कोई अलग फ़ोल्डर चुनें",
@@ -182,8 +187,6 @@
     "connectToChat": "चैट शुरू करने के लिए कनेक्ट करें",
     "findingModels": "उपलब्ध मॉडल खोजे जा रहे हैं…",
     "messageInput": "चैट संदेश इनपुट",
-    "mode": "कंपोज़र मोड",
-    "modeChat": "Chat",
     "noProjectsYet": "अभी तक कोई प्रोजेक्ट नहीं",
     "project": "प्रोजेक्ट",
     "projectOrFolder": "प्रोजेक्ट या फ़ोल्डर",
@@ -207,9 +210,6 @@
     "voiceStopping": "वॉइस एक्शन रोका जा रहा है",
     "voiceTranscribing": "वॉइस ट्रांसक्राइब हो रही है",
     "voiceUnsupported": "वॉइस इनपुट उपलब्ध नहीं है",
-    "modeAgiWork": "Work",
-    "modeChatTitle": "चैट: त्वरित प्रश्न और बातचीत",
-    "modeAgiWorkTitle": "Work: टूल, फ़ाइलों और समीक्षा योग्य परिणामों वाले बहु-चरणीय कार्य",
     "style": "शैली",
     "styleCustom": "कस्टम",
     "responseStyle": "उत्तर शैली",
@@ -233,7 +233,9 @@
     "voiceUnsupportedBrowser": "यह ब्राउज़र वॉइस इनपुट का समर्थन नहीं करता",
     "voiceUnsupportedHint": "यह ब्राउज़र वॉइस इनपुट का समर्थन नहीं करता। Chrome या Edge आज़माएं।",
     "expandInput": "संदेश इनपुट बड़ा करें",
-    "collapseInput": "संदेश इनपुट छोटा करें"
+    "collapseInput": "संदेश इनपुट छोटा करें",
+    "taskRerunTitle": "पिछला कार्य फिर से चलाना",
+    "taskRerunCancel": "रद्द करें"
   },
   "bubble": {
     "assistantSaid": "AGI ने कहा:",
@@ -250,11 +252,6 @@
     "saveEdit": "सहेजें",
     "toolResult": "परिणाम",
     "userSaid": "आपने कहा:"
-  },
-  "goalHandoff": {
-    "action": "टास्क के रूप में चलाएं",
-    "offer": "यह एक लक्ष्य जैसा लगता है। क्या इसे इसके बजाय एजेंट टास्क के रूप में चलाएं?",
-    "submitted": "एजेंट टास्क में भेजा गया। इसे एजेंट टास्क पैनल में ट्रैक करें।"
   },
   "header": {
     "cancelRename": "नाम बदलना रद्द करें",
@@ -294,6 +291,7 @@
     "scrollToLatestUnread": "नवीनतम पर स्क्रॉल करें ({{count}} नए)"
   },
   "projects": {
+    "deleteConsequence": "इसके निर्देश और फ़ाइलें हटा दी जाएँगी, और जिनके साथ इसे साझा किया गया है वे इसे नहीं खोल पाएँगे। इसकी चैट “सभी चैट” में चली जाएँगी। इसे वापस नहीं लाया जा सकता।",
     "none": "कोई प्रोजेक्ट नहीं मिला",
     "searchPlaceholder": "प्रोजेक्ट खोजें..."
   },
@@ -578,7 +576,7 @@
   "streaming": {
     "reconnecting": "पुनः कनेक्ट हो रहा है…",
     "stopping": "रोका जा रहा है…",
-    "stoppingTask": "{{product}} कार्य रोका जा रहा है…"
+    "stoppingTask": "कार्य रोका जा रहा है…"
   },
   "toolSummary": {
     "list": "{{items}} और {{last}}",
@@ -667,6 +665,16 @@
     "publicLinksOff": "आपके वर्कस्पेस ने सार्वजनिक लिंक बंद कर दिए हैं। आप फिर भी इस चैट को अपने वर्कस्पेस के साथ शेयर कर सकते हैं।",
     "createWorkspaceFailed": "इस चैट को आपके वर्कस्पेस के साथ शेयर नहीं किया जा सका।"
   },
+  "followUps": {
+    "sendNow": "अभी भेजें",
+    "editing": "संपादन जारी",
+    "attachAgain": "फिर से संलग्न करें: {{files}}",
+    "leftWaiting": "जिस चैट से आप निकले, उसमें एक संदेश अब भी कतार में है। वह चैट दोबारा खोलने तक यह नहीं भेजा जाएगा।"
+  },
+  "question": {
+    "sendFailed": "आपका उत्तर नहीं भेजा गया। फिर से कोशिश करें।"
+  },
+  "editMessageTooLong": "सीमा से {{over}} अधिक। एक संदेश में {{limit}} वर्ण आ सकते हैं। सहेजने के लिए इसे छोटा करें।",
   "reportResponse": {
     "menuItem": "इस जवाब की रिपोर्ट करें",
     "reported": "रिपोर्ट की गई",
@@ -706,6 +714,8 @@
     "keptAsTextWithReason": "{{reason}} पेस्ट आपके संदेश में टेक्स्ट के रूप में रखा गया है।"
   },
   "library": {
+    "askFailed": "वह फ़ाइल अटैच नहीं हो सकी। उसे डाउनलोड करके खुद अटैच करें।",
+    "previewFailed": "प्रीव्यू लोड नहीं हो सका।",
     "unsafeFileAddress": "यह फ़ाइल ऐसे पते पर सहेजी गई है जिसे लाइब्रेरी नहीं खोल सकती।"
   }
 }

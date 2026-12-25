@@ -1,7 +1,11 @@
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join, relative, sep } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { needsBrowserIdentityProvider, routeNeedsBrowserIdentity } from './browser-provider-routes';
+import {
+  identityMayStreamAhead,
+  needsBrowserIdentityProvider,
+  routeNeedsBrowserIdentity,
+} from './browser-provider-routes';
 
 const APP_ROOT = join(__dirname, '..', '..', 'app');
 const SKIPPED_DIRECTORIES = new Set(['api', '__tests__']);
@@ -101,5 +105,19 @@ describe('browser identity provider routes', () => {
       .map((file) => `${relative(APP_ROOT, file)} renders at ${routeOf(file)}`);
 
     expect(unmounted, `these read the session where no provider is mounted`).toEqual([]);
+  });
+
+  it.each(['/pricing', '/plugins/example', '/gallery/example', '/connectors', '/skills'])(
+    'lets nothing stream ahead of the public page %s',
+    (pathname) => {
+      expect(identityMayStreamAhead(pathname, [])).toBe(false);
+    },
+  );
+
+  it('lets the signed-in app and sign-in stream behind the provider, by address or by rewrite', () => {
+    expect(identityMayStreamAhead('/chat/session-1', [])).toBe(true);
+    expect(identityMayStreamAhead('/login', [])).toBe(true);
+    expect(identityMayStreamAhead('/', ['chat'])).toBe(true);
+    expect(identityMayStreamAhead('/', [])).toBe(false);
   });
 });

@@ -3,6 +3,7 @@
 import { FileText, Layers } from 'lucide-react';
 import type { ConnectorCapabilityCatalog } from '@agiworkforce/cloud-contracts';
 import { Spinner } from '@agiworkforce/ui';
+import { formatBytes } from '@agiworkforce/utils/format';
 
 import { useConnectorCapabilities } from '@/features/connectors/hooks/use-connector-capabilities';
 import { CONNECTOR_NEEDS_UPDATE_COPY } from '@/lib/connectors/mcp-endpoint-failure';
@@ -38,7 +39,7 @@ function labelOf(item: { title?: string; name: string }): string {
 function detailOf(resource: Resource): string {
   const parts = [resource.uri];
   if (resource.mimeType) parts.push(resource.mimeType);
-  if (typeof resource.size === 'number') parts.push(`${resource.size} bytes`);
+  if (typeof resource.size === 'number') parts.push(formatBytes(resource.size, 0));
   return parts.join(' · ');
 }
 

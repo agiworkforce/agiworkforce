@@ -1,5 +1,12 @@
+import { EntryCard, EntryPage } from '@/features/site/entry/EntryPage';
 import { RouteLoading } from '@shared/components/RouteLoading';
 
 export default function GitHubLoading() {
-  return <RouteLoading label="Loading GitHub connection" />;
+  return (
+    <EntryPage>
+      <EntryCard>
+        <RouteLoading label="Loading GitHub connection" inline />
+      </EntryCard>
+    </EntryPage>
+  );
 }

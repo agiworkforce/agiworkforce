@@ -1,7 +1,7 @@
 ---
 title: Local, your own key and Cloud
 description: The three places a model can run, which apps support each one, and what data goes where in each case.
-updated: 2026-12-01
+updated: 2026-12-25
 ---
 
 Every request to a model takes one of three routes. The route decides who serves the model, who pays for it, and where your words go. The apps label the route you are on and never change it without asking you.
@@ -33,7 +33,7 @@ Keys you save with `agi login <provider>` are kept in your operating system's cr
 Cloud is what the web app, Desktop and Chrome always use, and what the other apps use when you sign in and choose it.
 
 - **Your messages** go to {{NAME.company}} servers, which send each request to a provider that serves the chosen model. Auto only picks routes that meet the privacy rules for the request and your workspace.
-- **Your chats, projects, files and memory** are stored in your account so they sync between apps. Hosted data is stored in the United States.
+- **Your chats, projects, files and memory** are stored in your account so they sync between apps. The database is on a server {{NAME.company}} runs itself in the United States. Files are stored with Cloudflare.
 - **Training.** {{NAME.company}} does not use your conversations to train its own models.
 - **Usage** counts against your plan's allowance. When it runs out, Cloud requests stop until it resets. Local and your own key are not affected.
 

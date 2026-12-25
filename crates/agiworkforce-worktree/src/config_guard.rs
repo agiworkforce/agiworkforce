@@ -57,7 +57,7 @@ macro_rules! code_running_keys {
 |diff\\..*\\.(textconv|command)|diff\\.external\
 |merge\\..*\\.driver|merge\\.verifysignatures\
 |credential\\.(.*\\.)?helper\
-|hook\\..*\\.(command|event)\
+|hook\\..*\\.(command|event)|gc\\.recentobjectshook\
 |gpg\\..*|commit\\.gpgsign|tag\\.gpgsign|push\\.gpgsign|log\\.showsignature\
 |remote\\..*\\.(uploadpack|receivepack|vcs|proxy|proxyauthmethod)\
 |http\\.(.*\\.)?(sslverify|sslcainfo|sslcapath|sslcert|sslkey|sslcertpasswordprotected\
@@ -115,7 +115,8 @@ pub struct ConfigUse {
     /// ([`untrusted_settings`] adds that, with [`Self::refs`]).
     pub network: bool,
     /// Writes a ref or the index, which runs the hooks configuration
-    /// defines (`hook.<name>.command`) whatever `core.hooksPath` says.
+    /// defines (`hook.<name>.command`) whatever `core.hooksPath` says, and may
+    /// start garbage collection, which runs `gc.recentObjectsHook`.
     pub refs: bool,
     /// Makes or reads a signature: the signing program and the settings that
     /// turn signing on. Commit, tag, merge, show, log and push, which signs
@@ -200,6 +201,8 @@ impl ConfigUse {
             ("remote", name) if name.starts_with("annex-") => self.content || self.network,
             ("core" | "credential" | "remote" | "protocol" | "url" | "http", _) => self.network,
             ("hook", _) => self.refs,
+            // A ref or object write can start automatic garbage collection.
+            ("gc", _) => self.refs,
             ("gpg", _) | ("commit" | "tag" | "push", "gpgsign") | ("log", "showsignature") => {
                 self.signatures
             }
@@ -293,7 +296,8 @@ impl UntrustedRepositoryConfig {
 
 /// What a CLI user can do about a refusal.
 pub const CLI_REMEDY: &str = "Remove the setting, or, if you set it yourself, run /trust grant \
-     to trust this folder and its git settings as they are now, and try again.";
+     to trust this folder and its git settings as they are now, and try again. In an editor, run \
+     `agi init` in this folder and start a new session.";
 
 impl fmt::Display for UntrustedRepositoryConfig {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
@@ -1313,6 +1317,17 @@ mod tests {
 
     fn none() -> BTreeSet<ConfigEntry> {
         BTreeSet::new()
+    }
+
+    #[test]
+    fn a_program_garbage_collection_would_run_is_judged_with_every_ref_write() {
+        assert!(CODE_RUNNING_KEYS.contains("gc\\.recentobjectshook"));
+        for writes in [ConfigUse::COMMIT, ConfigUse::MERGE, ConfigUse::NETWORK] {
+            assert!(writes.obeys("gc.recentobjectshook"));
+        }
+        for reads in [ConfigUse::NONE, ConfigUse::LOG] {
+            assert!(!reads.obeys("gc.recentobjectshook"));
+        }
     }
 
     #[test]

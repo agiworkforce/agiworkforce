@@ -81,6 +81,8 @@ import type {
   WorktreeStartPoint,
 } from '@agiworkforce/types/protocol';
 import {
+  DEVELOPER_AGENT_MODES,
+  DEVELOPER_APPROVAL_ASK_REASONS,
   DEVELOPER_COMMAND_NEEDS_UPDATE,
   DEVELOPER_SESSION_MAX_FRAME_BYTES as MAX_FRAME_BYTES,
   DEVELOPER_UNNAMED_TURN_AGENT_MODE,
@@ -96,6 +98,7 @@ import {
   developerReviewDecision,
   normalizeDeveloperAgentMode,
   parseWorktreeRootId,
+  readDeveloperUserInputQuestions,
   sessionTitleMatches,
   worktreeRootId,
   TERMINAL_MAX_COLUMNS,
@@ -116,6 +119,7 @@ import {
 import { app } from 'electron';
 import { CLOUD_APP_ORIGIN } from '../config';
 import { rememberShellSignedCliIn, shellSignedCliIn } from './cliAccountStore';
+import { openAccountConnection, type AccountConnection } from './accountConnection';
 import { reconcileDeveloperAccount, type DeveloperAccountBridge } from './developerAccountSync';
 import { recordDesktopEvent } from './desktopTelemetryService';
 import {
@@ -635,7 +639,36 @@ function toApprovalRequest(params: Record<string, unknown>): DeveloperApprovalRe
     reversible: typeof reversible === 'boolean' ? reversible : null,
     ...(proposedCommandPrefix ? { proposedCommandPrefix } : {}),
     ...readQuestion(params['question']),
+    ...readAskFacts(params),
   };
+}
+
+/** What the CLI says about why it asks. A word this shell does not know is left out. */
+function readAskFacts(
+  params: Record<string, unknown>,
+): Pick<DeveloperApprovalRequest, 'askReason' | 'agentMode' | 'sessionAllowSaved'> {
+  const askReason = DEVELOPER_APPROVAL_ASK_REASONS.find((reason) => reason === params['askReason']);
+  const agentMode = DEVELOPER_AGENT_MODES.find((mode) => mode === params['agentMode']);
+  const saved = params['sessionAllowSaved'];
+  const sessionAllowSaved =
+    params['requiresExplicitDecision'] === true
+      ? false
+      : typeof saved === 'boolean'
+        ? saved
+        : undefined;
+  return {
+    ...(askReason ? { askReason } : {}),
+    ...(agentMode ? { agentMode } : {}),
+    ...(sessionAllowSaved === undefined ? {} : { sessionAllowSaved }),
+  };
+}
+
+function toUserInputRequest(params: Record<string, unknown>): DeveloperUserInputRequest | null {
+  const requestId = readString(params, 'requestId');
+  const question = readString(params, 'question');
+  if (!requestId || !question) return null;
+  const questions = readDeveloperUserInputQuestions(params['questions']);
+  return { requestId, question, ...(questions ? { questions } : {}) };
 }
 
 /** A multiple-choice question the agent asked, carried to the page intact. */
@@ -1046,7 +1079,7 @@ function handleNotification(server: RunningServer, method: string, rawParams: un
 
   if (method === 'turn/started') {
     server.activeTurns.add(turnId);
-    emit(server.root.id, { type: 'turn-started', threadId, turnId });
+    emit(server.root.id, { type: 'turn-started', threadId, turnId, startedAt: Date.now() });
     return;
   }
   if (method === 'turn/output_delta') {
@@ -1071,20 +1104,19 @@ function handleNotification(server: RunningServer, method: string, rawParams: un
     return;
   }
   if (method === 'userInput/requested') {
-    const requestId = readString(params, 'requestId');
-    const question = readString(params, 'question');
-    if (!requestId || !question) return;
+    const asked = toUserInputRequest(params);
+    if (!asked) return;
     server.activeTurns.add(turnId);
     if (!answersUserInput(server.root.id, threadId)) {
       void requestOrNull(server, 'userInput/respond', {
         threadId,
         turnId,
-        requestId,
+        requestId: asked.requestId,
         answer: null,
       });
       return;
     }
-    emit(server.root.id, { type: 'user-input-requested', threadId, turnId, requestId, question });
+    emit(server.root.id, { type: 'user-input-requested', threadId, turnId, ...asked });
     return;
   }
   if (method === 'turn/steered') {
@@ -1108,6 +1140,7 @@ function handleNotification(server: RunningServer, method: string, rawParams: un
     outputTokens: readNumber(params, 'outputTokens') ?? 0,
     ...(unsentSteers > 0 ? { unsentSteers } : {}),
     ...(contextTokens === undefined ? {} : { contextTokens }),
+    endedAt: Date.now(),
   });
 }
 
@@ -1206,6 +1239,19 @@ function cloudEnvironment(): Record<string, string> {
 
 function runtimeEnvironment(): NodeJS.ProcessEnv {
   return { ...withoutGuardLifting(process.env), ...cloudEnvironment() };
+}
+
+/**
+ * What AGI Code hands the agent it starts: the program this app runs coding
+ * sessions with, and the service this app is signed in to. With no program
+ * found, AGI Code looks for one itself and says so when there is none.
+ */
+export function agentProgramEnvironment(): Record<string, string> {
+  const resolved = resolveBinaryPath(selectRuntimeBinary().binary);
+  return {
+    ...cloudEnvironment(),
+    ...(resolved !== null && path.isAbsolute(resolved) ? { AGI_CODE_AGI_PATH: resolved } : {}),
+  };
 }
 
 /**
@@ -1334,6 +1380,45 @@ export function syncDeveloperAccounts(): Promise<void> {
     return accountSyncChain;
   }
   for (const server of running) queueAccountSync(server);
+  return accountSyncChain;
+}
+
+/**
+ * Signs the CLI on this computer in to the account this app shows, or out with
+ * it, for a surface that starts the CLI itself. No folder is opened: the
+ * connection serves the account and nothing else. An answer that did not come
+ * is kept for the settings page, like every other account sync.
+ */
+export function syncMachineAccount(): Promise<void> {
+  const running = [...servers.values()].some((server) => !server.closed);
+  if (running) return syncDeveloperAccounts();
+  accountSyncChain = accountSyncChain.then(async () => {
+    const bridge = accountBridge;
+    if (!bridge) return;
+    let connection: AccountConnection | null = null;
+    try {
+      const opened = openAccountConnection(
+        { name: CLIENT_NAME, title: CLIENT_TITLE },
+        PROTOCOL_VERSION,
+        (args, options) =>
+          spawnRuntime(runtimeBinary(), args, { ...options, env: runtimeEnvironment() }),
+      );
+      connection = opened;
+      await reconcileDeveloperAccount(
+        // An account-only process holds no model list to refresh.
+        (method, params, timeoutMs) =>
+          method === 'model/list' ? Promise.resolve(null) : opened.call(method, params, timeoutMs),
+        bridge,
+        shellSignedCliIn(),
+        rememberShellSignedCliIn,
+      );
+      accountSyncError = null;
+    } catch (error) {
+      accountSyncError = error instanceof Error ? error.message : String(error);
+    } finally {
+      connection?.close();
+    }
+  });
   return accountSyncChain;
 }
 
@@ -2641,9 +2726,8 @@ function toPanelActiveTurn(raw: unknown): DeveloperActiveTurn | null {
     }),
     questions: questions.flatMap((entry): DeveloperUserInputRequest[] => {
       if (!isRecord(entry)) return [];
-      const requestId = readString(entry, 'requestId');
-      const question = readString(entry, 'question');
-      return requestId && question ? [{ requestId, question }] : [];
+      const asked = toUserInputRequest(entry);
+      return asked ? [asked] : [];
     }),
   };
 }
@@ -3533,19 +3617,39 @@ export async function answerDeveloperApproval(answer: DeveloperApprovalAnswer): 
 export async function answerDeveloperUserInput(answer: DeveloperUserInputAnswer): Promise<boolean> {
   const root = await resolveRoot(answer.rootId);
   const server = await readyServer(root);
-  await request(server, 'userInput/respond', {
-    threadId: answer.threadId,
-    turnId: answer.turnId,
-    requestId: answer.requestId,
-    answer: answer.answer,
-  });
-  emit(answer.rootId, {
-    type: 'user-input-answered',
-    threadId: answer.threadId,
-    turnId: answer.turnId,
-    requestId: answer.requestId,
-    cancelled: answer.answer === null,
-  });
+  const { threadId, turnId, requestId } = answer;
+  const settled = (cancelled: boolean): void =>
+    emit(answer.rootId, { type: 'user-input-answered', threadId, turnId, requestId, cancelled });
+  try {
+    await request(server, 'userInput/respond', {
+      threadId,
+      turnId,
+      requestId,
+      ...(answer.answers
+        ? {
+            answers: Object.fromEntries(
+              Object.entries(answer.answers).map(([id, answers]) => [id, { answers }]),
+            ),
+          }
+        : { answer: answer.answer }),
+    });
+  } catch (error) {
+    // The CLI stops waiting after a while and says nothing, so a question it
+    // has given up on is taken off the page here instead of staying there with
+    // every answer refused.
+    if (error instanceof DeveloperCliRequestError) {
+      const reconnect = await requestOrNull(server, 'thread/reconnect', { threadId });
+      const waiting = isRecord(reconnect) ? toPanelActiveTurn(reconnect) : null;
+      if (
+        isRecord(reconnect) &&
+        !waiting?.questions.some((question) => question.requestId === requestId)
+      ) {
+        settled(true);
+      }
+    }
+    throw error;
+  }
+  settled(answer.answer === null && !answer.answers);
   return true;
 }
 

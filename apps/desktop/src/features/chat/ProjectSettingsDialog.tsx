@@ -48,7 +48,10 @@ import { useChatStore, type ConversationSummary } from '../../stores/chat/chatSt
 import { selectPrivacyMode, useAppModeStore } from '../../stores/appModeStore';
 import { invoke, isTauri } from '../../lib/tauri-mock';
 import { cn } from '../../lib/utils';
-import type { ManagedCloudProjectKnowledgeFile } from '@agiworkforce/cloud-contracts';
+import {
+  PROJECT_NAME_MAX_LENGTH,
+  type ManagedCloudProjectKnowledgeFile,
+} from '@agiworkforce/cloud-contracts';
 import { desktopCloudProjectKnowledge } from '../../services/desktopCloudProjectKnowledge';
 import { ProjectGitTrustSection } from './ProjectGitTrustSection';
 import { ProjectMemorySection } from './ProjectMemorySection';
@@ -637,6 +640,7 @@ export const ProjectSettingsDialog: React.FC<ProjectSettingsDialogProps> = ({
                   id="project-name"
                   value={name}
                   onChange={(e) => setName(e.target.value)}
+                  maxLength={PROJECT_NAME_MAX_LENGTH}
                   placeholder="Name your project"
                   className="h-12 rounded-xl border-border bg-background px-4 text-base text-foreground placeholder:text-muted-foreground"
                   autoFocus
@@ -780,6 +784,7 @@ export const ProjectSettingsDialog: React.FC<ProjectSettingsDialogProps> = ({
                   id="project-name"
                   value={name}
                   onChange={(e) => setName(e.target.value)}
+                  maxLength={PROJECT_NAME_MAX_LENGTH}
                   placeholder="My Awesome Project"
                   className="bg-muted border-border text-foreground"
                 />
@@ -918,7 +923,7 @@ export const ProjectSettingsDialog: React.FC<ProjectSettingsDialogProps> = ({
                   <div className="rounded-lg border border-blue-500/20 bg-blue-500/[0.06] px-3 py-2">
                     <p className="text-sm font-medium text-foreground">Managed Cloud</p>
                     <p className="mt-1 text-xs leading-5 text-muted-foreground">
-                      This project belongs to your Cloud workspace. Moving it into Local or BYOK
+                      This project belongs to your Cloud workspace. Moving it to Local or your key
                       requires an explicit redacted handoff; it cannot be changed here silently.
                     </p>
                   </div>

@@ -116,11 +116,23 @@ fi
 
 echo ""
 echo "[6/7] GitHub repository and secrets"
-if [ "$(gh repo view "$REPO" --json visibility --jq .visibility 2>/dev/null)" = "PUBLIC" ]; then
-  pass "${REPO} is public, so install.sh and agi update can download release assets"
-else
-  fail "${REPO} is not readable as public; release assets must download anonymously"
-fi
+DOWNLOADS_BASE=$(node scripts/release/downloads-base.mjs show)
+case "$DOWNLOADS_BASE" in
+  https://github.com/*)
+    if [ "$(gh repo view "$REPO" --json visibility --jq .visibility 2>/dev/null)" = "PUBLIC" ]; then
+      pass "${REPO} is public, so install.sh and agi update can download release assets"
+    else
+      fail "${REPO} is not readable as public; release assets must download anonymously"
+    fi
+    ;;
+  *)
+    if curl -fsS "$DOWNLOADS_BASE/index/v-cli.json" >/dev/null 2>&1; then
+      pass "${DOWNLOADS_BASE} offers the CLI, so install.sh and agi update can download it"
+    else
+      fail "${DOWNLOADS_BASE} does not answer with a CLI index; run the Publish Downloads workflow"
+    fi
+    ;;
+esac
 if gh secret list --repo "$REPO" --json name --jq '.[].name' 2>/dev/null | grep -qx AGI_CLI_RELEASE_SIGNING_KEY; then
   pass "repository secret AGI_CLI_RELEASE_SIGNING_KEY is set"
 else

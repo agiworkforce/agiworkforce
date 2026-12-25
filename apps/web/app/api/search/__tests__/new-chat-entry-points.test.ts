@@ -114,13 +114,13 @@ describe('GET /api/search, new chat from a result', () => {
     expect(draft).toContain('runway is eleven months');
   });
 
-  it('opens the new chat in chat mode, never in a work mode the user did not pick', async () => {
+  it('opens the new chat with no mode chosen', async () => {
     const response = await GET(new NextRequest('http://localhost/api/search?q=runway'));
     const body = (await response.json()) as { results: Array<{ newChatHref: string }> };
 
     for (const result of body.results) {
       expect(result.newChatHref).not.toContain('mode=');
-      expect(entryFor(result.newChatHref)?.workMode).toBe('chat');
+      expect(entryFor(result.newChatHref)).not.toBeNull();
     }
   });
 });

@@ -32,8 +32,11 @@ describe('paid-plan upgrade usage carry-forward', () => {
     );
 
     expect(accountId).toBe('credit-account-1');
-    expect(dbMocks.query).toHaveBeenCalledOnce();
-    const [sql, params] = dbMocks.query.mock.calls[0] as [string, unknown[]];
+    const statements = dbMocks.query.mock.calls as Array<[string, unknown[]]>;
+    const carries = statements.filter(([text]) => text.includes('upgrade_allocation_key'));
+    expect(carries).toHaveLength(1);
+    expect(statements[0]?.[0]).toContain('lock_credit_account');
+    const [sql, params] = carries[0]!;
     const normalizedSql = sql.toLowerCase().replace(/\s+/g, ' ');
 
     expect(params).toEqual([

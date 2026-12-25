@@ -373,7 +373,7 @@ describe('managed usage request service', () => {
     async (billing, overageEnabled, availableMicrousd, message) => {
       const db = {
         query: vi.fn(async (sql: string) =>
-          sql.includes('subscription.overage_enabled')
+          sql.includes('usage_credits_enabled as overage_enabled')
             ? [
                 {
                   ...(billing === 'stripe' ? STRIPE_BILLED : MANUALLY_BILLED),
@@ -454,7 +454,7 @@ describe('managed usage request service', () => {
       const oldestAt = new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString();
       const db = {
         query: vi.fn(async (sql: string) =>
-          sql.includes('subscription.overage_enabled')
+          sql.includes('usage_credits_enabled as overage_enabled')
             ? [
                 {
                   ...(billing === 'stripe' ? STRIPE_BILLED : MANUALLY_BILLED),
@@ -510,7 +510,7 @@ describe('managed usage request service', () => {
     async (billing, message, besideReset) => {
       const db = {
         query: vi.fn(async (sql: string) =>
-          sql.includes('subscription.overage_enabled')
+          sql.includes('usage_credits_enabled as overage_enabled')
             ? [
                 {
                   ...(billing === 'stripe' ? STRIPE_BILLED : MANUALLY_BILLED),
@@ -574,7 +574,7 @@ describe('managed usage request service', () => {
     async (billing, message) => {
       const db = {
         query: vi.fn(async (sql: string) =>
-          sql.includes('subscription.overage_enabled')
+          sql.includes('usage_credits_enabled as overage_enabled')
             ? [
                 {
                   ...(billing === 'stripe' ? STRIPE_BILLED : MANUALLY_BILLED),
@@ -1093,10 +1093,9 @@ describe('usage credits switch for fast mode', () => {
   it('reads the payer opt-in even when there is no purchased balance', async () => {
     const db = fakeDb([{ overage_enabled: true, available_microusd: 0 }]);
     await expect(usageCreditsEnabled(db, 'user-1')).resolves.toBe(true);
-    expect(db.query).toHaveBeenCalledWith(
-      expect.stringContaining('where subscription.user_id = $1'),
-      ['user-1'],
-    );
+    expect(db.query).toHaveBeenCalledWith(expect.stringContaining('where profile.id = $1'), [
+      'user-1',
+    ]);
   });
 
   it('does not inherit a workspace owner opt-in when the member holds no row', async () => {
@@ -1107,6 +1106,15 @@ describe('usage credits switch for fast mode', () => {
     await expect(
       usageCreditsEnabled(
         fakeDb([{ overage_enabled: enabled, available_microusd: 100_000 }]),
+        'user-1',
+      ),
+    ).resolves.toBe(false);
+  });
+
+  it('is off while a purchase is under review, although the switch is on', async () => {
+    await expect(
+      usageCreditsEnabled(
+        fakeDb([{ overage_enabled: true, on_hold: true, available_microusd: 100_000 }]),
         'user-1',
       ),
     ).resolves.toBe(false);
@@ -1924,13 +1932,13 @@ describe('modelExceedsRemainingUsageRefusal', () => {
   });
 
   it('offers an upgrade only while upgrades are open and a higher plan exists', () => {
-    const open = modelExceedsRemainingUsageRefusal({ ...base, planTier: 'basic' });
+    const open = modelExceedsRemainingUsageRefusal({ ...base, planTier: 'premium' });
     expect(open.recovery).toEqual({ action: 'upgrade', href: UPGRADE_HREF });
     expect(open.message).toContain('Switch to Light Model or upgrade.');
 
     const closed = modelExceedsRemainingUsageRefusal({
       ...base,
-      planTier: 'basic',
+      planTier: 'premium',
       upgradesOpen: false,
     });
     expect(closed.recovery).toEqual({ action: 'view_usage', href: USAGE_HREF });
@@ -2021,7 +2029,7 @@ describe('periodUsageExhaustedRefusal', () => {
   it('drops the upgrade while upgrades are closed', () => {
     const refusal = periodUsageExhaustedRefusal('monthly_limit_exceeded', {
       ...subject,
-      planTier: 'basic',
+      planTier: 'premium',
       upgradesOpen: false,
     });
     expect(refusal.message).not.toMatch(/upgrade/i);

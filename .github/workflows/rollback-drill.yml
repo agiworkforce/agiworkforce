@@ -38,7 +38,7 @@ jobs:
   # nothing never concludes `success`.
   release-rollback-drill:
     name: Rollback drill (resolve only, never acts)
-    runs-on: ubuntu-24.04
+    runs-on: ${{ github.event.repository.private == true && vars.AGI_RUNNERS == 'own' && 'agi-linux' || 'ubuntu-24.04' }}
     timeout-minutes: 10
     environment:
       name: production-web-readonly

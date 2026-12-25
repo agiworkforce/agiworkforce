@@ -1,6 +1,5 @@
 import {
   PRODUCT_NAMES,
-  billingPlanCapabilities,
   billingPlanCapabilitiesAddedOver,
   getBillingPlanPricing,
   type BillingPlanCapability,
@@ -26,7 +25,7 @@ import {
   type DocMaturity,
 } from '@/lib/support/doc-metadata';
 
-const BASIC_PLAN_LABEL = getBillingPlanPricing('basic').label;
+const FREE_PLAN_LABEL = getBillingPlanPricing('free').label;
 const PREMIUM_PLAN_LABEL = getBillingPlanPricing('premium').label;
 
 const PREMIUM_HEADLINE_CAPABILITIES: readonly BillingPlanCapability[] = [
@@ -37,26 +36,26 @@ const PREMIUM_HEADLINE_CAPABILITIES: readonly BillingPlanCapability[] = [
 
 const HEADLINE_LIST = new Intl.ListFormat('en', { style: 'long', type: 'conjunction' });
 
+/** Inside a sentence "Image generation" is lowercase, while a name such as "Deep Research" is not. */
+function withinSentence(label: string): string {
+  return /^[A-Z][a-z-]+ [a-z]/u.test(label)
+    ? label.charAt(0).toLowerCase() + label.slice(1)
+    : label;
+}
+
 function headlineCapabilities(capabilities: readonly BillingPlanCapability[]): string[] {
   return capabilities
     .filter(
       (capability) =>
         PREMIUM_HEADLINE_CAPABILITIES.includes(capability) && planCapabilityReleased(capability),
     )
-    .map((capability) => planCapabilityLabel(capability));
+    .map((capability) => withinSentence(planCapabilityLabel(capability)));
 }
 
-const BASIC_HEADLINES = headlineCapabilities(billingPlanCapabilities('basic'));
-
-const BASIC_INCLUDES =
-  BASIC_HEADLINES.length > 0
-    ? `${planCapabilityLabel('managed_chat')}, plus ${HEADLINE_LIST.format(BASIC_HEADLINES)}`
-    : planCapabilityLabel('managed_chat');
-
-const PREMIUM_ADDS_OVER_BASIC = HEADLINE_LIST.format([
-  'higher usage',
-  ...headlineCapabilities(billingPlanCapabilitiesAddedOver('premium', 'basic')),
-]);
+// No usage claim: Free's usage is compared by the catalog, never restated here (D-2026-12-02-05).
+const PREMIUM_ADDS_OVER_FREE = HEADLINE_LIST.format(
+  headlineCapabilities(billingPlanCapabilitiesAddedOver('premium', 'free')),
+);
 
 export interface FAQ {
   id: string;
@@ -113,11 +112,11 @@ export const STATIC_FAQS: FAQ[] = [
   {
     id: 'faq-003',
     category: 'billing',
-    question: `What is the difference between ${BASIC_PLAN_LABEL} and ${PREMIUM_PLAN_LABEL}?`,
-    answer: `${BASIC_PLAN_LABEL} includes ${BASIC_INCLUDES}. ${PREMIUM_PLAN_LABEL} adds ${PREMIUM_ADDS_OVER_BASIC}. The pricing page shows current availability, regional prices and per-plan limits.`,
+    question: `What is the difference between ${FREE_PLAN_LABEL} and ${PREMIUM_PLAN_LABEL}?`,
+    answer: `${FREE_PLAN_LABEL} includes ${planCapabilityLabel('managed_chat')}. ${PREMIUM_PLAN_LABEL} adds ${PREMIUM_ADDS_OVER_FREE}, and more models. The pricing page shows current availability, regional prices and per-plan limits.`,
     display_order: 3,
     is_published: true,
-    updated: '2026-10-12',
+    updated: '2026-12-24',
     maturity: 'ga',
     audience: 'user',
     applicability: { platforms: ALL_DOC_PLATFORMS, plans: CLOUD_DOC_PLANS },
@@ -182,7 +181,7 @@ export const STATIC_ARTICLES: SupportArticle[] = [
     title: 'Connecting AI providers',
     slug: 'connecting-providers',
     excerpt: 'Step-by-step guide to adding provider API keys.',
-    content: `# Connecting AI providers\n\nThe CLI supports BYOK (bring your own key) for cloud providers. ${BYOK_SURFACES.availability} ${BYOK_SURFACES.exclusion}\n\n## On the CLI\n1. Create an API key with your provider.\n2. Run "agi login <provider>" and paste it, then "agi auth-status" to inspect the saved credentials. A bare "agi login" signs in to AGI managed cloud.\n\n## In VS Code\nVS Code provider-key management requires a connected local CLI runtime and delegates key storage to that runtime. "${PRODUCT_NAMES.code}: Set API Key" and "${PRODUCT_NAMES.code}: Clear API Key" manage the AGI account API key, not a provider key.`,
+    content: `# Connecting AI providers\n\nThe CLI takes your own key for cloud providers. ${BYOK_SURFACES.availability} ${BYOK_SURFACES.exclusion}\n\n## On the CLI\n1. Create an API key with your provider.\n2. Run "agi login <provider>" and paste it, then "agi auth-status" to inspect the saved credentials. A bare "agi login" signs in to AGI managed cloud.\n\n## In VS Code\nVS Code provider-key management requires a connected local CLI runtime and delegates key storage to that runtime. "${PRODUCT_NAMES.code}: Set API Key" and "${PRODUCT_NAMES.code}: Clear API Key" manage the AGI account API key, not a provider key.`,
     views: 875,
     updated: '2026-10-12',
     maturity: 'ga',
@@ -196,7 +195,7 @@ export const STATIC_ARTICLES: SupportArticle[] = [
     slug: 'web-search',
     excerpt: 'How real-time web search reaches your conversations.',
     content:
-      '# Using web search\n\nThere is no search switch to find. Search-capable models reach the live web on their own when an answer should not come from training data alone, and the composer states whether search is on for the model you picked. Managed Cloud search follows the chat and usage policy for your plan; Local and BYOK behavior depends on the selected runtime and provider.',
+      '# Using web search\n\nThere is no search switch to find. Search-capable models reach the live web on their own when an answer should not come from training data alone, and the composer states whether search is on for the model you picked. Managed Cloud search follows the chat and usage policy for your plan; with a local model or your own key, search depends on the selected runtime and provider.',
     views: 640,
     updated: '2026-09-18',
     maturity: 'ga',

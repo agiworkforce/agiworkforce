@@ -115,9 +115,9 @@ export const DESKTOP_SETTINGS_SEARCH_INDEX: DesktopSettingSearchEntry[] = [
   {
     id: 'api-keys',
     tab: 'models-keys',
-    label: 'API keys (BYOK)',
-    description: 'Configure provider credentials for bring-your-own-key models.',
-    keywords: ['OpenAI', 'Anthropic', 'provider'],
+    label: 'Your API keys',
+    description: 'Configure provider credentials for models on your own key.',
+    keywords: ['OpenAI', 'Anthropic', 'provider', 'BYOK'],
   },
   {
     id: 'local-models',

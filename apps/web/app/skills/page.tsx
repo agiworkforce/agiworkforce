@@ -9,9 +9,9 @@ import { skillCard } from '@/features/skills/lib/public-skill-summary';
 import { SignedOutSkills, type PublicSkill } from './SignedOutSkills';
 
 export const metadata = buildMetadata({
-  title: 'Skills',
+  title: 'AI skills: reusable instructions for a task',
   description:
-    'The built-in skills every AGI account starts with: reusable instruction sets the assistant loads on demand.',
+    'Skills are saved instructions the assistant loads when a task needs them, such as a house style or a review checklist. See the built-in ones and how to add your own.',
   path: '/skills',
 });
 

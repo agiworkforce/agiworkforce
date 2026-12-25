@@ -12,9 +12,6 @@ vi.mock('next/navigation', async (importOriginal) => ({
   useSearchParams: () => new URLSearchParams(route.search),
 }));
 vi.mock('@shared/components/layout/Header', () => ({ Header: () => null }));
-vi.mock('@/features/marketing/components/MarketingFooter', () => ({
-  MarketingFooter: () => null,
-}));
 
 import { EmbeddedPageProvider } from '@shared/components/layout/EmbeddedPage';
 import { RELEASES, releaseSlug } from '@/lib/changelog-entries';

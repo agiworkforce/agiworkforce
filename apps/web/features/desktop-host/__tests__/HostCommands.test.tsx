@@ -7,12 +7,15 @@ import {
 } from '@agiworkforce/local-runtime-contract';
 import { useUIStore } from '@shared/stores/layout-store';
 import { onAppCommand } from '@shared/lib/app-commands';
-import { OpenedFolderNotice } from '../components/OpenedFolderNotice';
 import { PageFindBar } from '../components/PageFindBar';
 import { useHostCommands } from '../hooks/use-host-commands';
-import { useOpenedFolderStore } from '../lib/open-granted-folder';
 
-const { pickWorkspaceRoot } = vi.hoisted(() => ({ pickWorkspaceRoot: vi.fn() }));
+const { pickWorkspaceRoot, toast } = vi.hoisted(() => ({
+  pickWorkspaceRoot: vi.fn(),
+  toast: Object.assign(vi.fn(), { error: vi.fn() }),
+}));
+
+vi.mock('sonner', () => ({ toast }));
 
 vi.mock('../lib/runtime-client', () => ({
   pickWorkspaceRoot,
@@ -41,7 +44,6 @@ function Harness({ host }: { host: HostBridge | null }) {
     <>
       <p>alpha beta alpha</p>
       <PageFindBar />
-      <OpenedFolderNotice />
     </>
   );
 }
@@ -50,7 +52,8 @@ beforeEach(() => {
   deliver = null;
   released = 0;
   pickWorkspaceRoot.mockReset();
-  useOpenedFolderStore.getState().reset();
+  toast.mockReset();
+  toast.error.mockReset();
   useUIStore.getState().setSidebarCollapsed(false);
 });
 
@@ -264,8 +267,8 @@ describe('host commands', () => {
       deliver?.('open-folder');
     });
 
-    expect(await screen.findByText('Folder open: Notes')).toBeTruthy();
     expect(pickWorkspaceRoot).toHaveBeenCalledWith('folder');
+    expect(toast).toHaveBeenCalledWith('Folder open: Notes');
   });
 
   it('leaves the window unchanged when the folder dialog is cancelled', async () => {
@@ -279,8 +282,23 @@ describe('host commands', () => {
     });
 
     await waitFor(() => expect(pickWorkspaceRoot).toHaveBeenCalledWith('folder'));
-    expect(screen.queryByText(/Folder open/)).toBeNull();
-    expect(screen.queryByText('No folder was chosen.')).toBeNull();
+    expect(toast).not.toHaveBeenCalled();
+    expect(toast.error).not.toHaveBeenCalled();
+  });
+
+  it('says why a folder was not taken', async () => {
+    const message = 'Choose a folder inside your home folder.';
+    pickWorkspaceRoot.mockRejectedValue(
+      new DesktopRuntimeError({ code: 'invalid-arguments', message }),
+    );
+    render(<Harness host={fakeHost()} />);
+
+    await act(async () => {
+      deliver?.('open-folder');
+    });
+
+    expect(toast.error).toHaveBeenCalledWith(message);
+    expect(toast).not.toHaveBeenCalled();
   });
 
   it('releases the subscription when it unmounts', () => {

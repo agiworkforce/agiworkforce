@@ -29,7 +29,7 @@ const { isAppError } = await import('@/lib/errors');
 
 const USED_BYTES = 5_000;
 const FILE_BYTES = 1_000;
-const ALLOWANCE = { planTier: 'basic', limitBytes: USED_BYTES + FILE_BYTES } as const;
+const ALLOWANCE = { planTier: 'premium', limitBytes: USED_BYTES + FILE_BYTES } as const;
 const WAIT_LIMIT_MS = 5_000;
 
 const database = live ? new PostgresDatabaseAdapter({ connectionString: liveDatabaseUrl }) : null;

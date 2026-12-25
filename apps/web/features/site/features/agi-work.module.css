@@ -1,0 +1,391 @@
+.hero {
+  padding-block: clamp(1rem, 0.5rem + 1.6vw, 2rem) 0;
+}
+
+/* The goal is the first thing on the page, in the words someone would type. */
+.brief {
+  display: grid;
+  gap: 1.5rem;
+  justify-items: center;
+  padding-block: clamp(0.75rem, 0.2rem + 1.6vw, 1.75rem) var(--s-beat);
+  text-align: center;
+}
+
+.brief :global(.s-actions) {
+  justify-content: center;
+}
+
+.brief h1 {
+  max-inline-size: 12em;
+}
+
+.brief p {
+  max-inline-size: 40em;
+}
+
+.goal {
+  inline-size: min(100%, 52rem);
+  text-align: start;
+}
+
+/* ---- one run, row by row ---- */
+
+@media (scripting: enabled) and (prefers-reduced-motion: no-preference) {
+  .run[data-act='wait'] :global(:is(.agi-work-run-plan, .agi-work-run-rows > *)) {
+    opacity: 0;
+  }
+
+  .run[data-act='run'] :global(:is(.agi-work-run-plan, .agi-work-run-rows > *)) {
+    animation: land 480ms var(--s-out) 300ms both;
+  }
+
+  .run[data-act='run'] :global(.agi-work-run-rows > :nth-child(1)) {
+    animation-delay: 650ms;
+  }
+
+  .run[data-act='run'] :global(.agi-work-run-rows > :nth-child(2)) {
+    animation-delay: 1000ms;
+  }
+
+  .run[data-act='run'] :global(.agi-work-run-rows > :nth-child(3)) {
+    animation-delay: 1450ms;
+  }
+
+  .run[data-act='run'] :global(.agi-work-run-rows > :nth-child(4)) {
+    animation-delay: 1800ms;
+  }
+
+  .run[data-act='run'] :global(.agi-work-run-rows > :nth-child(5)) {
+    animation-delay: 2350ms;
+  }
+
+  .run[data-act='run'] :global(.agi-work-run-rows > :nth-child(6)) {
+    animation-delay: 2700ms;
+  }
+}
+
+@keyframes land {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 10px, 0);
+  }
+}
+
+/* ---- the plan is the page: four steps on one line, ticked as they pass ---- */
+
+.howTitle {
+  padding-block-end: var(--s-beat);
+}
+
+.steps {
+  position: relative;
+  display: grid;
+}
+
+.steps li {
+  position: relative;
+  display: grid;
+  gap: 0.5rem 3rem;
+  padding: 0 0 clamp(2.5rem, 2rem + 2.4vw, 4.5rem) 4rem;
+}
+
+.steps li:last-child {
+  padding-block-end: 0;
+}
+
+.steps li > span {
+  position: absolute;
+  inset-block-start: 0;
+  inset-inline-start: 0;
+  z-index: var(--z-content);
+  display: grid;
+  place-items: center;
+  inline-size: 2.25rem;
+  block-size: 2.25rem;
+  border-radius: 50%;
+  background: var(--s-blue);
+  color: var(--s-on-blue);
+}
+
+.steps li > span svg {
+  inline-size: 1.125rem;
+  block-size: 1.125rem;
+  stroke-width: 3;
+}
+
+.steps li:not(:last-child)::before,
+.steps li:not(:last-child)::after {
+  content: '';
+  position: absolute;
+  inset-block: 0;
+  inset-inline-start: calc(1.125rem - 1px);
+  inline-size: 2px;
+  background: var(--s-line);
+}
+
+.steps li:not(:last-child)::after {
+  background: var(--s-blue);
+}
+
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .steps li {
+      view-timeline: --step block;
+    }
+
+    .steps li::after {
+      transform-origin: 50% 0;
+      animation: pass linear both;
+      animation-timeline: --step;
+      animation-range: cover 38% cover 66%;
+    }
+
+    .steps li > span svg {
+      animation: tick linear both;
+      animation-timeline: --step;
+      animation-range: cover 30% cover 40%;
+    }
+
+    .steps li > span {
+      animation: fill linear both;
+      animation-timeline: --step;
+      animation-range: cover 28% cover 38%;
+    }
+  }
+}
+
+@keyframes pass {
+  from {
+    transform: scaleY(0);
+  }
+}
+
+@keyframes tick {
+  from {
+    opacity: 0;
+    transform: scale(0.4);
+  }
+}
+
+@keyframes fill {
+  from {
+    background: var(--s-paper);
+    box-shadow: inset 0 0 0 2px var(--s-line-strong);
+  }
+}
+
+/* ---- what goes through and what stops ---- */
+
+.asksTitle {
+  max-inline-size: 13em;
+  padding-block-end: var(--s-beat);
+}
+
+.sorting {
+  display: grid;
+  gap: 1px;
+  border-radius: var(--s-r-box);
+  background: var(--s-line);
+  box-shadow: var(--s-lift-card);
+  overflow: clip;
+}
+
+.sorting > div {
+  display: grid;
+  align-content: start;
+  gap: 1.25rem;
+  padding: clamp(1.5rem, 1rem + 2vw, 2.5rem);
+  background: var(--s-card);
+}
+
+.sorting li {
+  display: flex;
+  align-items: baseline;
+  gap: 0.875rem;
+  padding-block: 0.4375rem;
+  color: var(--s-ink);
+  font: 580 var(--s-t-2) / 1.25 var(--s-display);
+  letter-spacing: -0.034em;
+}
+
+.sorting li svg {
+  flex: none;
+  inline-size: 1.25rem;
+  block-size: 1.25rem;
+  color: var(--s-soft);
+  stroke-width: 2;
+}
+
+.sorting > div:first-child li svg {
+  color: var(--s-mark);
+}
+
+.asksMore {
+  max-inline-size: 44rem;
+  padding-block-start: 1.75rem;
+}
+
+/* ---- the states, placed where they happen ---- */
+
+.map {
+  display: grid;
+  gap: 1.5rem;
+  margin: 0;
+  padding: var(--s-beat) 0 0;
+  list-style: none;
+}
+
+.map li {
+  position: relative;
+  display: grid;
+  gap: 0.625rem;
+  align-content: start;
+  justify-items: start;
+}
+
+.map i {
+  inline-size: 0.5rem;
+  block-size: 0.5rem;
+  border-radius: 50%;
+  background: var(--s-line-strong);
+}
+
+[data-site] .map :global(.s-chip) {
+  min-block-size: 2.25rem;
+  padding-inline: 0.875rem;
+  font-size: var(--s-t-small);
+}
+
+.map [data-state='running'] i {
+  background: var(--s-mark);
+}
+
+.map [data-state='ready'] i {
+  background: var(--s-ink);
+}
+
+.map :is([data-state='waiting'], [data-state='paused'], [data-state='partial']) i {
+  background: none;
+  box-shadow: inset 0 0 0 1.5px var(--s-ink);
+}
+
+.close {
+  display: grid;
+  gap: 1rem;
+  justify-items: start;
+  padding-block-end: var(--s-chapter);
+}
+
+.close p {
+  max-inline-size: 46rem;
+}
+
+@media (min-width: 900px) {
+  .steps li {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr);
+  }
+
+  .steps h3 {
+    padding-block-start: 0.125rem;
+  }
+
+  .sorting {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr);
+  }
+
+  /* Left to right as a run goes; what can hold it or end it hangs beneath the place it leaves from. */
+  .map {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 2.25rem 0;
+  }
+
+  .map li {
+    padding-inline-end: 2rem;
+  }
+
+  .map [data-state='queued'] {
+    grid-area: 1 / 1;
+  }
+
+  .map [data-state='planning'] {
+    grid-area: 1 / 2;
+  }
+
+  .map [data-state='running'] {
+    grid-area: 1 / 3;
+  }
+
+  .map [data-state='ready'] {
+    grid-area: 1 / 4;
+  }
+
+  .map [data-state='waiting'] {
+    grid-area: 2 / 3;
+  }
+
+  .map [data-state='paused'] {
+    grid-area: 3 / 3;
+  }
+
+  .map [data-state='partial'] {
+    grid-area: 2 / 4;
+  }
+
+  .map [data-state='failed'] {
+    grid-area: 3 / 4;
+  }
+
+  .map [data-state='cancelled'] {
+    grid-area: 4 / 4;
+  }
+
+  .map li > :global(.s-chip) {
+    position: relative;
+    z-index: var(--z-content);
+  }
+
+  .map :is([data-state='queued'], [data-state='planning'], [data-state='running'])::after {
+    content: '';
+    position: absolute;
+    inset-block-start: 1.125rem;
+    inset-inline: 0;
+    border-block-start: 1px solid var(--s-line-strong);
+  }
+
+  .map
+    :is(
+      [data-state='waiting'],
+      [data-state='paused'],
+      [data-state='partial'],
+      [data-state='failed'],
+      [data-state='cancelled']
+    ) {
+    padding-inline-start: 1.5rem;
+  }
+
+  .map
+    :is(
+      [data-state='waiting'],
+      [data-state='paused'],
+      [data-state='partial'],
+      [data-state='failed'],
+      [data-state='cancelled']
+    )::after {
+    content: '';
+    position: absolute;
+    inset-block: -2.25rem calc(100% - 1.125rem);
+    inset-inline-start: 0.5rem;
+    inline-size: 1rem;
+    border: solid var(--s-line-strong);
+    border-width: 0 0 1px 1px;
+    border-end-start-radius: 8px;
+  }
+
+  .map :is([data-state='paused'], [data-state='failed'], [data-state='cancelled'])::before {
+    content: '';
+    position: absolute;
+    inset-block: calc(-100% - 2.25rem) 100%;
+    inset-inline-start: 0.5rem;
+    border-inline-start: 1px solid var(--s-line-strong);
+  }
+}

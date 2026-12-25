@@ -12,6 +12,8 @@ export interface CodeTurnFileChange {
   removed: number | null;
   /** True when every step that wrote the file kept how it stood before, so the turn can undo it. */
   undoable: boolean;
+  /** Every part of the file the turn wrote, in order; empty when no step said. */
+  diff: string;
 }
 
 /** One spelling of a workspace path, so "./a.ts" and "a.ts" are the same file. */
@@ -31,7 +33,9 @@ function sum(known: number | null, next: number | null): number | null {
  * touched. A file the turn deleted last is a deleted file whatever came before;
  * otherwise it keeps the verb of the first step that touched it.
  */
-export function codeTurnFileChanges(steps: readonly CloudCodeAgentStep[]): CodeTurnFileChange[] {
+export function codeTurnFileChanges(
+  steps: readonly Pick<CloudCodeAgentStep, 'change'>[],
+): CodeTurnFileChange[] {
   const byPath = new Map<string, CodeTurnFileChange>();
   for (const { change } of steps) {
     if (!change) continue;
@@ -43,6 +47,7 @@ export function codeTurnFileChanges(steps: readonly CloudCodeAgentStep[]): CodeT
         added: change.added,
         removed: change.removed,
         undoable: change.undoable === true,
+        diff: change.diff,
       });
       continue;
     }
@@ -53,6 +58,7 @@ export function codeTurnFileChanges(steps: readonly CloudCodeAgentStep[]): CodeT
       added: sum(known.added, change.added),
       removed: sum(known.removed, change.removed),
       undoable: known.undoable && change.undoable === true,
+      diff: [known.diff, change.diff].filter(Boolean).join('\n'),
     });
   }
   return [...byPath.values()];

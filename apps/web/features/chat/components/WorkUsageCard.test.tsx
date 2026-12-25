@@ -65,7 +65,7 @@ afterEach(() => {
 });
 
 describe('DEF-2332 work usage card', () => {
-  it('names the spent Work usage and opens the credit packs from Add credits', () => {
+  it('names the spent usage and opens the credit packs from Add credits', () => {
     render(<WorkUsageCard creditTopUpTier="premium" resetLabel="Resets in 2 hours" />);
 
     const card = screen.getByTestId('work-usage-card');
@@ -89,8 +89,13 @@ describe('DEF-2332 work usage card', () => {
     expect(onSelect).toHaveBeenCalledTimes(1);
   });
 
-  it('replaces the composer strip with the card in AGI Work mode', () => {
-    useChatStore.getState().setComposerToggles({ workMode: 'agiwork' }, CONVERSATION_ID);
+  it('replaces the composer strip with the card while a past task is loaded to run again', () => {
+    useChatStore
+      .getState()
+      .setComposerToggles(
+        { taskRerun: { constraints: '', deliverable: '', excludedTools: [] } },
+        CONVERSATION_ID,
+      );
     render(
       <ChatComposerNew
         onSend={vi.fn()}
@@ -109,8 +114,7 @@ describe('DEF-2332 work usage card', () => {
     expect(screen.getByRole('button', { name: WORK_USAGE_COPY.addCredits })).toBeVisible();
   });
 
-  it('keeps the compact strip in Chat mode', () => {
-    useChatStore.getState().setComposerToggles({ workMode: 'chat' }, CONVERSATION_ID);
+  it('keeps the compact strip for every other draft', () => {
     render(
       <ChatComposerNew
         onSend={vi.fn()}

@@ -52,7 +52,7 @@ export function getDesktopCloudChatPersistenceClient(): ManagedCloudChatClient {
   if (!isManagedCloudPersistenceActive()) {
     throw new Error(
       '[cloud-chat] managed-cloud persistence is unavailable: desktop is not in managed Cloud mode. ' +
-        'Local and BYOK route to the Rust runtime.',
+        'Local chats and chats on your key route to the Rust runtime.',
     );
   }
   const accountId = useAuthStore.getState().user?.id;

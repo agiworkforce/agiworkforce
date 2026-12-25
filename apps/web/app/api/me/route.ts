@@ -5,8 +5,10 @@ import { z } from 'zod';
 import { withErrorHandler } from '@/lib/error-handler';
 import { withRateLimit } from '@/lib/rate-limit';
 import { createError } from '@/lib/errors';
+import { creditsPayOnSurface, readCreditAccess } from '@/lib/services/prepaid-credit-service';
 import { logger } from '@/lib/logger';
-import { getClerkAuthUser } from '@/lib/api-auth';
+import { getClerkAuthUser, type AuthResult } from '@/lib/api-auth';
+import { knownSessionLifetimeEnd } from '@/lib/auth/session-age';
 import { requireCsrfToken } from '@/lib/csrf';
 import { getNeonDb } from '@/lib/server/neon-db';
 import { createClaimedUserScopedDb } from '@/lib/server/claimed-user-scope-db';
@@ -143,7 +145,7 @@ async function handleGetMe(request: NextRequest) {
   }
 
   try {
-    const { userId, email } = await getClerkAuthUser(request);
+    const { userId, email, sessionIdentity } = await getClerkAuthUser(request);
     await attributeReferralFromRequest(request, userId);
 
     let clerkName: string | undefined;
@@ -282,10 +284,14 @@ async function handleGetMe(request: NextRequest) {
     };
 
     const workspaceCapabilities = await workspaceCapabilityDecisions(userId, request);
+    const creditsPay =
+      creditsPayOnSurface(capabilitySurface) &&
+      (await readCreditAccess(db, userId, effectiveTier)).open;
     const capability_handshake = buildMeCapabilityHandshake({
       userId,
       tier: effectiveTier,
       catalogVersion: entitlement.catalogVersion,
+      creditsPay,
       surface: capabilitySurface,
       cloudExecutionDeploymentEnabled: feature_flags.code_execution,
       closedCapabilities: platformCapabilitiesOf([
@@ -335,12 +341,14 @@ async function handleGetMe(request: NextRequest) {
       feature_flag_variants: rolloutFlags.variants,
       routing_preferences,
       capability_handshake: toWireCapabilityHandshake(capability_handshake),
+      ...(creditsPay ? { credits_pay: true } : {}),
       disabled_features: await closedFeatures(killSwitches?.closedCapabilities ?? []),
       workspace_data_region: await workspaceDataRegion(db, membership?.organizationId ?? null),
       attachment_limits: chatAttachmentLimitsToWire(
         await chatAttachmentLimitsFor(request, userId, effectiveTier),
       ),
       message_limits: managedCloudChatMessageLimitsWire(),
+      ...sessionField(sessionIdentity),
     };
     return NextResponse.json(responseBody);
   } catch (error) {
@@ -352,6 +360,12 @@ async function handleGetMe(request: NextRequest) {
     );
     throw error;
   }
+}
+
+function sessionField(identity: AuthResult['sessionIdentity']): Pick<MeResponse, 'session'> {
+  if (!identity?.sessionId) return {};
+  const endsAt = knownSessionLifetimeEnd(identity.sessionId, identity.subject);
+  return endsAt === null ? {} : { session: { id: identity.sessionId, ends_at: endsAt } };
 }
 
 /**

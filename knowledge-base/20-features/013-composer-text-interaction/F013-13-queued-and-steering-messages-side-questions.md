@@ -13,6 +13,7 @@ basis: "code inspection"
 second_reader: "not sampled: statements are code readings that nobody has re-checked"
 last_reviewed: "2026-11-24"
 revision: "f51d16e747"
+corrected_on: "2026-12-25"
 ---
 # F013-13 Queued and steering messages, side questions
 
@@ -53,7 +54,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 **Use cases**
 
 - On web, type the next question during a streaming reply; it appears as 'Queued' and sends when the reply ends.
-- During a long AGI Work cloud task on web, press Steer on a queued row so the agent reads it at its next step.
+- During a long task on web, press Steer on a queued row so the agent reads it at its next step.
 - On mobile, open 'Message the agent' on a running task and send a change of course.
 - On the CLI, type '/btw what did we decide about X?' during a turn and get a short answer in the transcript.
 
@@ -90,14 +91,14 @@ The first column was derived from this page's text by a second, cheaper pass and
 2. 2. While it runs, type the next message in the composer and send it (Enter).
 3. 3. Web/desktop: the message appears as a 'Queued' row (ChatComposerNew.tsx:3952-3972). If Follow-up behavior is Steer and the run is a cloud run, it is steered automatically (ChatComposerNew.tsx:4494-4507); otherwise press Steer on the row.
 4. 4. Optional: press Edit (text and attachments return to the box) or Cancel (row removed).
-5. 5. When the reply ends the first queued message for that chat is sent (ChatComposerNew.tsx:4340-4382); one message is released per finished turn.
+5. 5. When the reply ends the first queued message for that chat is sent, unless it is being edited (ChatComposerNew.tsx:4853-4861); one message is released per finished turn.
 6. 6. A steered row shows 'Sent to the running reply' and disappears once the agent has read it (ChatComposerNew.tsx:4445-4454).
 7. 7. CLI: during a turn type '/btw question' and press Enter; the answer appears as a system message starting 'btw:' (tui_app.rs:4714-4731).
 
 **What the person sees and gets**
 
 - Web notices: 'This reply cannot take a message now, so yours sends when it finishes.' (ChatComposerNew.tsx:4470); 'Your message did not reach the running reply. It is still queued.' (ChatComposerNew.tsx:4465).
-- Web notice when chat is switched: 'Your queued message was not sent: you switched chats before the reply finished.' plus whether it was saved as a draft (ChatComposerNew.tsx:4401-4418).
+- The message stays queued in the chat it was written for and is not sent there or elsewhere until that chat is open again. Notice: 'A queued message is still waiting in the chat you left. It is not sent until you open that chat again.'
 - Web research: 'Your guidance is applied when the current step finishes, and the plan updates to follow it.' (ResearchActivity.tsx:604-612).
 - Mobile: 'Sent. The agent reads your message at its next step.' or errors in an alert text (RunSteerInput.tsx:84-100).
 - Server: 202 on accepted steer; 409 messages such as 'This task already has 10 messages waiting...' (apps/web/app/api/llm/v1/chat/completions/runs/[runId]/steer/route.ts:62-85).
@@ -115,7 +116,7 @@ From reading the code. Not a test result.
 
 **Working in the code**
 
-- Web composer queue with order, per-chat targeting, Edit and Cancel (apps/web/features/chat/components/Composer/ChatComposerNew.tsx:3952-3972, :4340-4430, :4509-4527).
+- Web composer queue with order, one queue per chat, Edit, Cancel and Send now; it survives a reload (apps/web/features/chat/components/Composer/ChatComposerNew.tsx:1023-1036,4783-4990,5541-5640; apps/web/features/chat/lib/queued-follow-ups.ts).
 - Web steer into a running cloud agent run via POST /runs/{id}/steer and the step-boundary read of pending_steer (ChatComposerNew.tsx:4456-4480; apps/web/lib/hooks/useChatStream.ts:5461-5478; apps/web/lib/services/cloud-agent-run-service.ts:2798-2873).
 - Web: a message with attachments is never steered (ChatComposerNew.tsx:4490); a steer refusal leaves it queued with a notice (ChatComposerNew.tsx:4465-4471).
 - Web one-time inversion with Cmd/Ctrl+Shift+Enter and the Settings default (packages/ui/unified-chat/src/queue/followUps.ts resolveFollowUpState; ChatComposerNew.tsx:4640-4646).
@@ -132,7 +133,7 @@ From reading the code. Not a test result.
 - Chrome: no steering code found in apps/extension/src (search for 'steer' returned nothing), although the brief marks Chrome steering done (brief S13.40).
 - CLI: no steer of a running turn found in apps/cli/src/tui (search for 'steer' finds only remote-control and app-server code), although the brief marks CLI steering done (brief S13.40). The CLI queue joins all queued prompts into ONE message with no per-item Edit or Cancel (tui_app.rs:7274-7275).
 - Mobile queue has no Steer button and no Settings follow-up behaviour; steering is a separate task-level control (ChatInput.tsx queue code has no steer; RunSteerInput.tsx).
-- Web: queued rows are held in React state and are lost on reload [inferred from useState at ChatComposerNew.tsx:910]; mobile persists queued text only through the draft (ChatInput.tsx:768).
+- Mobile keeps queued text only through the draft (ChatInput.tsx:779).
 - Mobile queue is cleared when the draft identity (chat) changes (ChatInput.tsx:744-750).
 
 **Present but disconnected or switched off**
@@ -162,7 +163,7 @@ From reading the code. Not a test result.
 1. Type a message during a streaming reply on web: a 'Queued' row appears with Steer (only for a cloud run), Edit and Cancel; the message is sent once when the reply ends.
 2. Queue two messages: rows read 'Queued 1 of 2' and '2 of 2'; only one is sent per finished reply.
 3. Click Edit: the text and its attachments return to the box and the row is removed or replaced on re-send; Cancel removes the row and nothing is sent.
-4. Queue a message, then switch to another chat before the reply ends: nothing is sent into the other chat, a notice explains, and the text is saved as a draft in the original chat.
+4. Queue a message, then switch to another chat before the reply ends: nothing is sent into the other chat, a notice explains, and the message is still queued when the original chat is opened again.
 5. On a running cloud task with Follow-up behavior set to Steer, an Enter-sent message without attachments shows 'Sent to the running reply' and the agent acts on it at its next step; with an attachment it stays queued.
 6. Press Cmd/Ctrl+Shift+Enter with the setting at Queue: that one message is steered instead.
 7. On mobile, 'Message the agent' on a running task sends text and shows 'Sent. The agent reads your message at its next step.'; on a finished task the control is not shown.
@@ -219,7 +220,7 @@ From reading the code. Not a test result.
 | If steering applies (setting Steer, or inverted, and a streaming cloud run exists, no attachments), the composer calls steerActiveTurn, which posts the text to the run's steer endpoint. | device and our servers | ChatComposerNew.tsx:4494-4507; apps/web/lib/hooks/useChatStream.ts:5461-5478; managed-cloud-agent-runs-client.ts:447 |
 | Server checks rate limit, CSRF, run id, message length, secret handling, then appends {id,text,queued_at} to pending_steer if the run is in a held state, not pausing or cancelling, under 10 waiting, and not a Code run; returns 202. | our servers | apps/web/app/api/llm/v1/chat/completions/runs/[runId]/steer/route.ts:35-62; apps/web/lib/services/cloud-agent-run-service.ts:2798-2833 |
 | The executor takes and clears pending_steer at its next step boundary and gives the messages to the model; the web composer drops the 'Sent to the running reply' row when the run's activity shows the steer was read. | our servers | cloud-agent-run-service.ts:2855-2875; execute-cloud-agent-invocation.ts:736; ChatComposerNew.tsx:4445-4454 |
-| When the turn ends, the composer sends the first queued message for the same conversation through the normal send path; messages queued for another conversation are returned to that chat's draft with a notice. | device | ChatComposerNew.tsx:4340-4418 |
+| When the turn ends, the composer sends the first queued message for the same conversation through the normal send path; messages queued for another conversation stay queued there. | device | ChatComposerNew.tsx:4340-4418 |
 | Mobile 'Message the agent' posts to the same steer endpoint via the cloud run client. | device and our servers | apps/mobile/src/features/tasks/cloudRunSteer.ts:11-14 |
 | VS Code steer calls the local developer runtime's steerTurn for the active turn; on a turn-ended error it queues instead. | device | apps/extension-vscode/src/features/sidebar-webview/ChatStateManager.ts:4853-4888 |
 | CLI /btw copies the conversation text, adds a short 'Side question' prompt with no tools, and streams a completion from the session's provider and model; the answer is shown as a system message. Which provider answers depends on CLI configuration (unknown). | outside service | apps/cli/src/agent/chat.rs:1724-1775; tui_app.rs:4714-4731 |
@@ -228,7 +229,7 @@ From reading the code. Not a test result.
 
 | What | Stored in | Synced | Kept or deleted |
 |---|---|---|---|
-| Queued message text, attachment files, tools snapshot, target conversation id (web) | component memory (React state/refs) in the web composer | no | removed when sent, cancelled or returned to a draft; attachments are not kept when a chat switch strands the message (ChatComposerNew.tsx:4408-4415) |
+| Queued message text, attachment files, tools snapshot, target conversation id (web) | Web chat store and, without the files, the chat's draft record in the browser | no | Kept in the browser with the draft of its chat, so it comes back after a reload; attached files do not come back and the row names them ('Attach again: <files>'). Removed when sent, cancelled or at sign-out; after a session that came to its own end it waits seven days for the same account and is not sent by itself. A temporary chat keeps nothing. |
 | Queued text (mobile) | component state, mirrored into the per-chat draft store via setDraft (ChatInput.tsx:768-777) | unknown | cleared on chat identity change (ChatInput.tsx:748) |
 | Steer message {id,text,queued_at} | table:cloud_agent_runs column pending_steer | server-held; read by every app that shows the run | set to null when the executor takes it or when withdrawn (cloud-agent-run-service.ts:2869, 2884-2895) |
 | Follow-up behaviour setting | web settings store, synced via appearance settings | yes, through CloudSettingsSync | kept until changed (apps/web/features/settings/lib/appearance-namespace.ts:122) |
@@ -253,7 +254,7 @@ From reading the code. Not a test result.
 
 | State | Behaviour | Source |
 |---|---|---|
-| Chat switched while a message is queued (web) | The message is not sent; text is merged into the original chat's draft and a notice says so; attachments are lost and the notice says to re-attach. | ChatComposerNew.tsx:4385-4418 |
+| Chat switched while a message is queued (web) | The message stays queued in the chat it was written for and is not sent there or elsewhere until that chat is open again. Notice: 'A queued message is still waiting in the chat you left. It is not sent until you open that chat again.' | ChatComposerNew.tsx:4783-4823,4853-4861; ChatComposerNew.followUpQueue.test.tsx |
 | Queued send refused or fails (web) | Row stays in the queue; only a successful current send removes it. | ChatComposerNew.tsx:4373-4380 |
 | Stop pressed (CLI) | Queued prompts go back into the composer, nothing is sent. | apps/cli/src/tui/tui_app.rs:8754-8760 |
 | Stop or failed send (mobile) | Declined or failed queued send returns text and attachments to the composer, marked unsent. | ChatInput.tsx:1128-1195 |
@@ -264,7 +265,7 @@ From reading the code. Not a test result.
 | Queue full (VS Code, Chrome) | VS Code rejects with a capacity notice; Chrome shows a 'queued full' notice with the lane cap. | ChatStateManager.ts:4675-4679; side_panel.ts:8727-8730 |
 | Offline (web, mobile) | Web refuses sending with a notice before any queueing; offline mobile text is held to send on reconnect. | ChatComposerNew.tsx:3589-3592; ChatInput.tsx:1645-1648 |
 | Accessibility | Web queue is a list with aria-label 'Queued messages' and labelled buttons; mobile rows carry accessibilityLabel 'Queued message N of M'; mobile steer input has an accessibility hint and an alert role for errors. | ChatComposerNew.tsx:5012; ChatInput.tsx:1857; RunSteerInput.tsx:48,92 |
-| Page reload with a queued web message | not handled in the code that was read (state is in memory) | ChatComposerNew.tsx:910 |
+| Page reload with a queued web message | The message comes back as queued. It goes with the reply when that is still running, otherwise the person presses 'Send now'. Attached files are named, not kept. | apps/web/features/chat/lib/queued-follow-ups.ts; apps/web/features/chat/components/Composer/ChatComposerNew.followUpQueue.test.tsx |
 | Timeout of an unread steer | not handled in the code read; the steer stays in pending_steer until read or withdrawn | cloud-agent-run-service.ts:2855-2895 |
 
 ## 9. Verification
@@ -293,7 +294,7 @@ What has actually been seen by a person is in the Status table above. This secti
   - Expected: A 'Queued: next' row shows, then 'next' is sent once after the reply ends.
 - **Web steer into a cloud task**
   1. Set Follow-up behavior to Steer.
-  2. Start an AGI Work cloud task.
+  2. Ask for a multi-step task.
   3. Send 'focus on pricing' without attachments.
   - Expected: Row reads 'Sent to the running reply'; the agent acts on it at its next step and the row disappears.
 - **Chat switch strands a queue**
@@ -338,7 +339,6 @@ What has actually been seen by a person is in the Status table above. This secti
 - **CLI queue merges all queued prompts into one message and has no Edit or Cancel per item.** Affects: CLI. Evidence: tui_app.rs:7274-7275. Work needed: List queued items individually with Edit and Cancel.
 - **Mobile chat composer has no Steer on a queued message and no Queue/Steer setting.** Affects: Mobile. Evidence: ChatInput.tsx queue code (942-955, 1851-1910) has no steer. Work needed: Add steer and the setting, or document the separate task-level control as the design.
 - **No side question outside the CLI.** Affects: Web, desktop, mobile, VS Code, Chrome. Evidence: brief S13.41. Work needed: Design and build a side-question control that does not touch the main task.
-- **Web queued messages are lost on reload.** Affects: Web, desktop. Evidence: state in useState at ChatComposerNew.tsx:910. Work needed: Persist or warn.
 - **No end-to-end test found for steer reaching the model at a step boundary.** Affects: Web cloud tasks. Evidence: test files listed only cover route and composer units. Work needed: Add an executor-level test and a live run.
 
 **Depends on**

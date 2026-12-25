@@ -49,6 +49,7 @@ jest.mock('../services/authSession', () => ({
 }));
 
 jest.mock('../src/features/chat/draftStore', () => ({
+  addToDraft: jest.fn(() => true),
   getDraft: jest.fn(() => ''),
   getDraftAttachments: jest.fn(() => []),
   setDraft: jest.fn(),

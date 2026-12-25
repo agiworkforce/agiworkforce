@@ -4,6 +4,7 @@ import {
   localPreviewUrl,
   type PreviewConsoleReport,
 } from '@agiworkforce/local-runtime-contract';
+import { isPrivatePort } from './agiCode/privatePort';
 import { PreviewConsoleBuffer } from './previewConsole';
 
 const PREVIEW_PARTITION = 'agi-local-preview';
@@ -67,6 +68,9 @@ function createPreview(): BrowserWindow {
   const previewSession = session.fromPartition(PREVIEW_PARTITION);
   previewSession.setPermissionRequestHandler((_contents, _permission, callback) => callback(false));
   previewSession.setPermissionCheckHandler(() => false);
+  previewSession.webRequest.onBeforeRequest((details, callback) =>
+    callback({ cancel: isPrivatePort(details.url) }),
+  );
   const win = new BrowserWindow({
     width: PREVIEW_WIDTH,
     height: PREVIEW_HEIGHT,

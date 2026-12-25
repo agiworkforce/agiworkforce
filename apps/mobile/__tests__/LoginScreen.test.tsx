@@ -85,6 +85,16 @@ let mockSearchParams: { postAuthIntent?: string | string[] } = {};
 let lastAuthViewProps: { mode?: string; isDismissible?: boolean; onDismiss?: () => void } = {};
 let mockIsSignedIn = false;
 let mockUserId: string | null = null;
+let mockClerkInstance: unknown = null;
+
+function clerkSignedInAs(userId: string, email: string) {
+  const session = {
+    id: `session-${userId}`,
+    status: 'active',
+    user: { id: userId, primaryEmailAddress: { emailAddress: email } },
+  };
+  return { session, client: { signedInSessions: [session] } };
+}
 let mockAgeGateConfirmed = true;
 
 jest.mock('@/src/features/auth/services/ageGate', () => ({
@@ -117,6 +127,7 @@ jest.mock('expo-linking', () => ({
 jest.mock('@clerk/expo', () => ({
   useAuth: (options?: { treatPendingAsSignedOut?: boolean }) => mockUseAuth(options),
   useClerk: () => ({ setActive: mockClerkSetActive }),
+  getClerkInstance: () => mockClerkInstance,
   useSignUp: () => ({ signUp: mockSignUp, fetchStatus: 'idle' }),
   useSignIn: () => ({ signIn: mockSignIn, fetchStatus: 'idle' }),
 }));
@@ -177,7 +188,12 @@ jest.mock('react-native-safe-area-context', () => {
   };
 });
 
+import '../src/i18n';
 import LoginScreen from '../app/(auth)/login';
+import {
+  clearEndedSessionNotice,
+  oweSignInForEndedSession,
+} from '../src/features/auth/services/endedSession';
 import { useAuthStore } from '../src/features/auth/store';
 import { useTermsAcceptanceStore } from '../src/features/auth/store/termsAcceptanceStore';
 import { useAdultEligibilityStore } from '../src/features/auth/store/adultEligibilityStore';
@@ -219,6 +235,8 @@ describe('LoginScreen', () => {
     mockAgeGateConfirmed = true;
     mockIsSignedIn = false;
     mockUserId = null;
+    mockClerkInstance = null;
+    clearEndedSessionNotice();
     mockSearchParams = {};
     clearPostAuthIntent();
     useWaitlistStore.getState().setCloudAccess(false);
@@ -1614,5 +1632,74 @@ describe('LoginScreen', () => {
     } finally {
       useTermsAcceptanceStore.setState({ accept: originalAccept });
     }
+  });
+
+  it('says why the person is signing in again after their session ended elsewhere', () => {
+    const quiet = render(<LoginScreen />);
+    expect(quiet.queryByTestId('cloud-session-ended-notice')).toBeNull();
+    quiet.unmount();
+
+    oweSignInForEndedSession();
+    const screen = render(<LoginScreen />);
+    expect(
+      screen.getByText(
+        'Your session ended. Sign in again to continue. Anything you had not sent stays on this device for 7 days, or until another account signs in here.',
+      ),
+    ).toBeTruthy();
+    screen.unmount();
+
+    expect(render(<LoginScreen />).queryByTestId('cloud-session-ended-notice')).toBeNull();
+  });
+
+  it('leads to sign-in with the email when the session is lost on the Terms after signing up', async () => {
+    const screen = render(<LoginScreen />);
+    mockSignInCreate.mockResolvedValueOnce({
+      error: { code: 'form_identifier_not_found', message: 'Identifier not found' },
+    });
+    fireEvent.changeText(screen.getByTestId('mobile-sign-in-email'), 'new@example.com');
+    fireEvent.press(screen.getByTestId('mobile-sign-in-continue'));
+    await waitFor(() => expect(mockSignUpCreate).toHaveBeenCalledTimes(1));
+
+    mockIsSignedIn = true;
+    mockUserId = 'new-person';
+    mockClerkInstance = clerkSignedInAs('new-person', 'new@example.com');
+    act(() => {
+      useAdultEligibilityStore.setState({ userId: 'new-person', status: 'confirmed' });
+      useTermsAcceptanceStore.setState({
+        userId: 'new-person',
+        status: 'required',
+        currentVersion: 'current-policy',
+      });
+    });
+    expect(screen.getByTestId('mobile-terms-review')).toBeTruthy();
+
+    mockIsSignedIn = false;
+    mockUserId = null;
+    mockClerkInstance = null;
+    act(() => useTermsAcceptanceStore.getState().reset());
+
+    expect(screen.getByTestId('mobile-custom-sign-in')).toBeTruthy();
+    expect(screen.getByTestId('mobile-sign-in-email').props.value).toBe('new@example.com');
+    expect(screen.getByText('Your session ended. Sign in again to continue.')).toBeTruthy();
+    expect(mockSignUpCreate).toHaveBeenCalledTimes(1);
+  });
+
+  it('says the Terms changed while it asks for the new version', () => {
+    mockIsSignedIn = true;
+    mockUserId = 'person-a';
+    useAdultEligibilityStore.setState({ userId: 'person-a', status: 'confirmed' });
+    useTermsAcceptanceStore.setState({
+      userId: 'person-a',
+      status: 'required',
+      currentVersion: 'next-policy',
+      error: 'The Terms changed. Review the current version before continuing.',
+    });
+
+    const screen = render(<LoginScreen />);
+
+    expect(screen.getByTestId('mobile-terms-changed').props.children).toBe(
+      'The Terms changed. Review the current version before continuing.',
+    );
+    expect(screen.getByTestId('mobile-terms-checkbox')).toBeTruthy();
   });
 });

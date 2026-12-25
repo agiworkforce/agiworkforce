@@ -13,6 +13,7 @@ basis: "code inspection"
 second_reader: "not sampled: statements are code readings that nobody has re-checked"
 last_reviewed: "2026-11-24"
 revision: "f51d16e747"
+corrected_on: "2026-12-25"
 ---
 # F015-11 Local and own-key routes
 
@@ -114,6 +115,7 @@ From reading the code. Not a test result.
 - Mobile: local sheet is the default scope (ModelPickerSheet.tsx:270); on-device Auto is offered on every plan because on-device routing costs nothing (ModelPickerSheet.tsx:316-326 comment); downloads, cancel, retry (ModelRow.tsx:253-335).
 - VS Code: route-aware locks and boundary refusal (modelConstants.ts:182-200; commandSetup.ts:1302-1345); host reachability sections (reachability.ts:36-110).
 - Web (Tauri shell only): local list, grant, selection not persisted, fork dialog on leaving (use-local-models.ts:33-80; local-model-selection.ts; useLeaveLocalModel.tsx).
+- CLI: NVIDIA NIM, Perplexity and Ollama Cloud have no catalog models. With their key any model they serve runs by its name (nvidia/<model>, perplexity/<model>, ollama-cloud/<model>); NVIDIA and Ollama Cloud also list theirs. Tools, context size and price of such a model are said to be unknown, and a provider that refuses tools is asked again without them (apps/cli/src/models/named.rs).
 
 **Incomplete**
 
@@ -249,6 +251,7 @@ What has actually been seen by a person is in the Status table above. This secti
 - `apps/extension-vscode/src/__tests__/modelPickerReachability.test.ts`: Reachable first, unreachable under one section, boundary refusal.
 - `apps/extension-vscode/src/__tests__/modelPickerTierGate.test.ts`: Byok and local tiers, locks filed by unlock action.
 - `apps/cli/src/tui/widgets/model_picker.rs`: Inline picker tests (from line ~836).
+- `apps/cli/tests/named_models.rs`: Typed names run at the provider they name; a missing key, an unknown name and refused tools are said in words.
 
 **Test scenarios**
 

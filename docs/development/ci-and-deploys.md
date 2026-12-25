@@ -2,7 +2,7 @@
 
 Status: Current
 Owner: Platform/release
-Last updated: 2026-12-20
+Last updated: 2026-12-24
 
 ## Current state
 
@@ -281,9 +281,73 @@ Lane inputs, in brief:
 | CodeQL Rust                                        | `*.rs`, `Cargo.toml`, `Cargo.lock` (JavaScript, Ruby and Actions always run)                                                            |
 
 Native lanes run on pull requests that change a native input, so a pull request proves what
-`main` will run. Runners on this public repository cost nothing. If the repository goes private,
-macOS and Windows minutes are billed, and that decision should be revisited (the conditions live in
-`decideCiLane` and `check-ci-guardrails.mjs`).
+`main` will run. GitHub's runners cost nothing while this repository is public; a private repository
+moves some lanes (next section).
+
+### Where jobs run, and what changes when the repository is private
+
+The repository is public today and nothing in this section is active. The steps to go private are in
+`docs/runbooks/private-repository.md`.
+
+**One switch.** Every Linux and macOS job carries the same `runs-on` expression, defined once per
+workflow as a YAML anchor. It names our own runner only when the event says the repository is private
+and the repository variable `AGI_RUNNERS` is `own`; anything else, a missing visibility included, gives
+GitHub's image. `scripts/lib/ci-runners.mjs` builds the expression from `scripts/config/ci-runners.json`,
+and `pnpm check:ci-guardrails` fails a job that names one of our labels any other way, or names a
+GitHub image without a reason in that file's `hostedOnly` list. That list holds Windows, the x64
+builds, and the jobs that hold a signing, store or production credential.
+
+**Lanes that move.** `whenPrivate` in `CI_LANES` owns this. Nothing is dropped except CodeQL, which
+GitHub does not offer on a private repository without a paid licence.
+
+| Check                                      | Public                | Private                                    | Why                                                                                                    |
+| ------------------------------------------ | --------------------- | ------------------------------------------ | ------------------------------------------------------------------------------------------------------ |
+| Priority Level 1 tests with coverage       | pull request and main | main                                       | runs the same suites as the JavaScript test lanes, which stay on pull requests; 140 minutes            |
+| Security scans (Semgrep, dependency audit) | pull request and main | main                                       | 40 minutes, and a release needs it green on main                                                       |
+| Web E2E and accessibility                  | pull request and main | main                                       | 35 minutes; the renderer fixtures stay on pull requests                                                |
+| Web image scan and DAST                    | pull request and main | main                                       | builds the whole container                                                                             |
+| Clippy, all features                       | pull request and main | main                                       | default-feature clippy and the Rust tests stay on pull requests                                        |
+| Mobile E2E, macOS Rust smoke               | pull request and main | main                                       | one Mac runs one macOS job at a time                                                                   |
+| Rust Security, standalone Desktop E2E      | pull request and main | main and weekly                            | `cargo deny` and a Desktop E2E lane stay on pull requests                                              |
+| Windows Rust smoke, Windows GPUI           | pull request and main | a manual CI run with lanes `windows`       | no Windows machine of ours; `--release-lanes-ready` refuses a CLI or Windows release without it        |
+| CodeQL                                     | all                   | not available                              | Semgrep, `cargo audit` and `cargo deny` remain                                                         |
+| Merge queue run                            | every group           | none                                       | GitHub offers no merge queue here once private on this plan; the main run is the full check            |
+| Signaling image after each CI run          | main                  | only with `RAILWAY_PUBLIC_URL`, or by hand | nothing pulls that image; a private one would use the 500 MB of package storage and cannot be attested |
+
+The workflows that follow a CI run (queue cleanup, failure attribution, production, staging and
+signaling) start only for runs of `main`, not for every pull request.
+
+**What it costs.** Job minutes of commit `d1b8544a49`, a pull request that selected every lane, read
+from the Actions API on 2026-12-24. Dollars are what a private repository would pay GitHub at the list
+price ($0.006 Linux, $0.062 macOS, $0.010 Windows). GitHub's private machines have two cores, not four,
+so the real "before" would be higher.
+
+| One pull request push   | Linux   | macOS  | Windows | At GitHub's prices | On our own Mac |
+| ----------------------- | ------- | ------ | ------- | ------------------ | -------------- |
+| Before                  | 547 min | 55 min | 27 min  | about $7           | not possible   |
+| Private, every input    | 233 min | 0      | 0       | about $1.40        | $0             |
+| Private, no Rust change | 195 min | 0      | 0       | about $1.17        | $0             |
+
+With three checks at once, 233 minutes is about 80 minutes of waiting at GitHub's speed. A change to one
+package runs less, because Turbo selects the affected packages. The push to `main` then runs about 480
+Linux minutes (about 160 minutes of waiting) and 55 macOS minutes, and a newer push cancels it.
+
+**Windows inside the $12.** The two Windows lanes took 27 to 61 minutes and the two Windows CLI builds
+32 minutes on GitHub's public machines. If the smaller private ones take twice as long, one CLI release
+uses at most 186 Windows minutes ($1.86) and 32 hosted Linux minutes ($0.19): about $2.05. $12 covers
+five such releases a month. The spending limit is zero, so the sixth would stop, not bill.
+
+**Storage.** A private repository on Free has 500 MB for artifacts. CI artifacts are kept for one day
+there, and the 45 MB web Playwright report is kept only when the run failed.
+
+**Deploy gate.** Required reviewers and environment rules do not apply to a private repository on Free,
+and GitHub ignores its environment secrets. `production-deploy-scope.mjs --release-ready` therefore
+refuses a private repository's commit unless the repository variable `AGI_DEPLOY_APPROVED_SHA` holds
+that exact commit; `check:deploy-gates` holds every release step to passing it. Open code scanning
+alerts still block when GitHub serves them; only GitHub's own answer that a private repository has no
+code scanning waives the read. What no code here can stop: someone with push access can change a
+workflow on a branch, so a production credential stored as a repository secret would be readable by them.
+Keep production credentials out of repository secrets.
 
 The web build (`next build`, wherever it runs) type-checks production code and the generated route
 types, not tests: `typescript.tsconfigPath` in `apps/web/next.config.ts` names
@@ -624,6 +688,13 @@ with the NOT RUN line; the rollback drill stays red after them until step 4 is p
 and creates a GitHub release after two approvals in the `cli-release` environment. A manual run
 builds and smokes only. The procedure is `docs/runbooks/cli-release.md`.
 
+Release files reach people through one address, `apps/web/lib/releases/downloads.json`, still GitHub's.
+`publish-downloads.yml` also copies each published CLI and Desktop release to our own store once
+`AGI_DOWNLOADS_BUCKET` is set (`docs/runbooks/private-repository.md`). The Sigstore signature does not
+depend on visibility: `cosign` signs with the public Sigstore instance, and the certificate still names
+this repository, the workflow and the tag. GitHub's own artifact attestations need Enterprise in a
+private repository; no installer reads them.
+
 State on 2026-12-05: `v-cli-0.0.1` was published on 2026-11-21 and is the only release;
 `apps/cli/Cargo.toml` is at 0.0.11 with no tag, so 0.0.11 is next. Tagging and approving are founder
 actions. The web deploy that serves `install.sh` must match the tagged commit's pinned key before
@@ -673,8 +744,8 @@ git diff --check <upstream>
 
 ### Remote job runner (E2B)
 
-`pnpm remote:verify` runs the Linux CI lanes of one commit in parallel E2B sandboxes before a
-push, and `scripts/dev/remote-job.sh <command>` runs one heavy command of your own there, so the
+`pnpm remote:verify` runs the Linux CI lanes of one commit in parallel E2B sandboxes (billed by E2B,
+not free) before a push, and `scripts/dev/remote-job.sh <command>` runs one heavy command of your own there, so the
 laptop stays free ([`remote-jobs.md`](./remote-jobs.md) owns the procedure, limits and key
 handling). The runner reads `ci.yml`, `test-l1.yml` and `repo-operability.yml` from the tested
 commit, so the lanes are the workflows themselves. It is a mirror run: GitHub stays the record, it

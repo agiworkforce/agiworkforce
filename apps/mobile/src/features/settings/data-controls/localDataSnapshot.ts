@@ -150,7 +150,6 @@ export function buildLocalDataExportSnapshot(): DsarSupplementalLocalData {
       haptics_enabled: settings.hapticsEnabled,
       notifications_enabled: settings.notificationsEnabled,
       voice_enabled: settings.voiceEnabled,
-      background_fetch_enabled: settings.backgroundFetchEnabled,
       reduce_sensitive_content: settings.reduceSensitiveContent,
       temporary_chat_enabled: settings.isTemporaryChat,
       personalization: {
@@ -229,7 +228,6 @@ export async function resetLocalInMemoryState(): Promise<void> {
     toolApprovalPolicy: DEFAULT_TOOL_APPROVAL_POLICY,
     hapticsEnabled: true,
     voiceEnabled: true,
-    backgroundFetchEnabled: true,
     reduceSensitiveContent: false,
     selectedVoiceId: null,
     speechRate: 1,

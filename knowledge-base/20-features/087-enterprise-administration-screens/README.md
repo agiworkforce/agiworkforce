@@ -6,6 +6,7 @@ features: ["F087-01", "F087-02", "F087-03", "F087-04", "F087-05", "F087-06", "F0
 basis: "code inspection"
 last_reviewed: "2026-11-24"
 revision: "f51d16e747"
+corrected_on: "2026-12-25"
 ---
 # 87. Enterprise administration screens
 
@@ -79,7 +80,7 @@ Requirement items for this area: [10-requirements/capabilities/087-enterprise-ad
 
 Plan gates, flags and settings that turn parts of this area on or off.
 
-- **Managed compute kill switch (product-wide)**: When off, every managed compute request is refused with a 403 and the message says to use Local or BYOK. (apps/web/lib/managed-compute-gate.ts (isManagedComputePrivateBetaEnabled check in buildManagedComputeGateResponse))
+- **Managed compute kill switch (product-wide)**: When off, every managed compute request is refused with a 403 and the message says to use a local model or your own key. (apps/web/lib/managed-compute-gate.ts (isManagedComputePrivateBetaEnabled check in buildManagedComputeGateResponse))
 - **Workspace policy (governed flag and per-rule values)**: Turns feature, privacy, audit export, external sharing, memory and other rules on or off for the workspace. An absent policy means the workspace is not governed and everything is allowed. (apps/web/lib/services/organization-policy-evaluator.ts; route comment at apps/web/app/api/settings/organization/audit/export/route.ts)
 - **Feature exceptions**: Lets one person or group keep a switched-off feature. (apps/web/features/workspace-console/components/WorkspaceFeatureControls.tsx (exceptions UI))
 - **Monthly spend limit and alert threshold**: When spent, managed usage is refused (spend_cap_exceeded). Threshold sets the alert percent. (apps/web/app/api/settings/organization/spend-limit/route.ts; apps/web/lib/services/managed-compute-access.ts)

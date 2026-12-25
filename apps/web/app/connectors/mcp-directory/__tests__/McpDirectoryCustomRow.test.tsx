@@ -8,6 +8,12 @@ const getSnapshotViewMock = vi.hoisted(() => vi.fn());
 type MemoryCacheModule = typeof import('@/lib/connectors/directory/memory-cache');
 type DirectoryPublicModule = typeof import('../directory-public');
 
+type ReactModule = typeof import('react');
+
+vi.mock('react', async (importOriginal) => ({
+  ...(await importOriginal<ReactModule>()),
+  ViewTransition: ({ children }: { children: unknown }) => children,
+}));
 vi.mock('@/lib/connectors/directory/memory-cache', async (importOriginal) => ({
   ...(await importOriginal<MemoryCacheModule>()),
   getSnapshotView: getSnapshotViewMock,
@@ -18,9 +24,7 @@ vi.mock('../directory-public', async (importOriginal) => ({
 }));
 vi.mock('../directory-visitor', () => ({ isDirectoryVisitorSignedIn: async () => false }));
 vi.mock('@shared/components/layout/Header', () => ({ Header: () => null }));
-vi.mock('@/features/marketing/components/system/MarketingFooter', () => ({
-  MarketingFooter: () => null,
-}));
+vi.mock('@/features/site/components/SiteFooter', () => ({ SiteFooter: () => null }));
 
 import McpDirectoryPage from '../page';
 

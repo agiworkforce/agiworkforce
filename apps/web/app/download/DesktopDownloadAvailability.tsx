@@ -2,10 +2,12 @@
 
 import Link from 'next/link';
 import { PRODUCT_NAMES } from '@agiworkforce/types';
-import { Prose, Section, WEB_ENTRY_HREF } from '@/features/marketing/components/system';
+import type { ReactNode } from 'react';
+import { WEB_ENTRY_HREF } from '@/features/marketing/components/system/nav';
 import { COMING_SOON_LABEL } from '@/lib/surface-status';
 import type { DetectedArchitecture, MacArchitecture } from './detect-architecture';
 import { ARCHITECTURE_LABELS, macDownloadHref, useDesktopRelease } from './use-desktop-release';
+import styles from './desktop-availability.module.css';
 
 const INSTALL_STEPS: readonly string[] = [
   'Download the installer for your Mac. The buttons above appear only for an architecture this release actually publishes.',
@@ -28,14 +30,10 @@ const UNAVAILABLE_PLATFORMS: readonly { platform: string; detail: string }[] = [
 
 function Alternatives() {
   return (
-    <p className="agi-ds-availability-links">
-      <Link href={WEB_ENTRY_HREF} className="agi-ds-link">
-        Use {PRODUCT_NAMES.chat}
-      </Link>
-      <Link href="/cli" className="agi-ds-link">
-        See CLI availability
-      </Link>
-    </p>
+    <span className={styles['links']}>
+      <Link href={WEB_ENTRY_HREF}>Use {PRODUCT_NAMES.chat}</Link>
+      <Link href="/cli">See CLI availability</Link>
+    </span>
   );
 }
 
@@ -52,8 +50,8 @@ function DownloadButton({
   return (
     <a
       href={macDownloadHref(architecture, version)}
-      className="agi-ds-btn"
-      data-variant={recommended ? 'primary' : 'secondary'}
+      className="s-btn"
+      data-kind={recommended ? 'solid' : 'line'}
       aria-describedby={recommended ? 'desktop-arch-detected' : undefined}
     >
       Download for {ARCHITECTURE_LABELS[architecture]}
@@ -62,135 +60,136 @@ function DownloadButton({
   );
 }
 
-export function DesktopDownloadAvailability() {
+export function DesktopDownloadAvailability({ children }: { children?: ReactNode }) {
   const { availability, offered, checksums: shownChecksums, detected, retry } = useDesktopRelease();
 
   return (
-    <Section id="desktop-downloads" labelledBy="desktop-downloads-title" rule>
-      <h2 id="desktop-downloads-title" className="agi-ds-h2">
-        {PRODUCT_NAMES.desktop} installer availability
-      </h2>
-      <Prose>
-        The public {PRODUCT_NAMES.desktop} release channel targets one signed and notarized macOS
-        installer per architecture. A download control appears here only once the release API
-        confirms a build for that architecture. Windows and Linux installers have not been
-        published, and no release date is available for them.
-      </Prose>
+    <section
+      id="desktop-downloads"
+      aria-labelledby="desktop-downloads-title"
+      className="s-wrap s-chapter"
+    >
+      <div className={styles['intro']}>
+        <h2 id="desktop-downloads-title" className={`s-h1 ${styles['title']}`}>
+          {PRODUCT_NAMES.desktop} installer availability
+        </h2>
+        <div className="s-copy">
+          <p>
+            The public {PRODUCT_NAMES.desktop} release channel targets one signed and notarized
+            macOS installer per architecture. Windows and Linux installers have not been published,
+            and no release date is available for them.
+          </p>
+          {children}
+        </div>
+      </div>
 
-      <ul
-        className="agi-ds-ledger agi-ds-availability"
-        aria-label={`${PRODUCT_NAMES.desktop} platforms`}
-      >
-        <li className="agi-ds-ledger-row">
-          <span className="agi-ds-ledger-label">macOS</span>
-          <span className="agi-ds-ledger-value">
-            {availability.state === 'loading' && (
-              <span
-                role="status"
-                aria-label={`Checking ${PRODUCT_NAMES.desktop} downloads`}
-                aria-live="polite"
-                aria-busy="true"
-              >
-                Checking the release channel…
+      <ul className={styles['platforms']} aria-label={`${PRODUCT_NAMES.desktop} platforms`}>
+        <li className={styles['platform']}>
+          <span className={styles['name']}>macOS</span>
+          {availability.state === 'loading' && (
+            <span
+              role="status"
+              aria-label={`Checking ${PRODUCT_NAMES.desktop} downloads`}
+              aria-live="polite"
+              aria-busy="true"
+              className={styles['waiting']}
+            >
+              Checking the release channel…
+            </span>
+          )}
+          {availability.state === 'available' && (
+            <span className={styles['ready']}>
+              <span className="s-soft">Signed and notarized · version {availability.version}</span>
+              <span className="s-actions">
+                {offered.map((architecture) => (
+                  <DownloadButton
+                    key={architecture}
+                    architecture={architecture}
+                    version={availability.version}
+                    detected={detected}
+                  />
+                ))}
               </span>
-            )}
-            {availability.state === 'available' && (
-              <span className="agi-ds-availability-ready">
-                <span className="agi-ds-muted">
-                  Signed and notarized · version {availability.version}
-                </span>
-                <span className="agi-ds-btn-row">
-                  {offered.map((architecture) => (
-                    <DownloadButton
-                      key={architecture}
-                      architecture={architecture}
-                      version={availability.version}
-                      detected={detected}
-                    />
-                  ))}
-                </span>
-                <span className="agi-ds-muted" id="desktop-arch-detected">
-                  {detected === 'unknown'
-                    ? 'We could not read this machine’s processor from the browser, so both installers are offered. Apple menu, then About This Mac, names yours.'
-                    : `This browser reports ${ARCHITECTURE_LABELS[detected]}. The other installer stays available if that is wrong.`}
-                </span>
+              <span className="s-small s-soft" id="desktop-arch-detected">
+                {detected === 'unknown'
+                  ? 'We could not read this machine’s processor from the browser, so both installers are offered. Apple menu, then About This Mac, names yours.'
+                  : `This browser reports ${ARCHITECTURE_LABELS[detected]}. The other installer stays available if that is wrong.`}
               </span>
-            )}
-            {availability.state === 'empty' && (
-              <span
-                role="status"
-                aria-label={`${PRODUCT_NAMES.desktop} downloads unavailable`}
-                aria-live="polite"
-                className="agi-ds-availability-state"
-              >
+            </span>
+          )}
+          {availability.state === 'empty' && (
+            <span
+              role="status"
+              aria-label={`${PRODUCT_NAMES.desktop} downloads unavailable`}
+              aria-live="polite"
+              className={styles['state']}
+            >
+              <span>
                 <strong>{COMING_SOON_LABEL}.</strong> No signed {PRODUCT_NAMES.desktop} installer is
                 available right now.
-                <Alternatives />
               </span>
-            )}
-            {availability.state === 'error' && (
-              <span role="alert" className="agi-ds-availability-state">
-                We could not verify the {PRODUCT_NAMES.desktop} installer.
-                <button type="button" className="agi-ds-btn" data-variant="primary" onClick={retry}>
-                  Retry release check
-                </button>
-                <Alternatives />
-              </span>
-            )}
-          </span>
+              <Alternatives />
+            </span>
+          )}
+          {availability.state === 'error' && (
+            <span role="alert" className={styles['state']}>
+              <span>We could not verify the {PRODUCT_NAMES.desktop} installer.</span>
+              <button type="button" className="s-btn" data-size="small" onClick={retry}>
+                Retry release check
+              </button>
+              <Alternatives />
+            </span>
+          )}
         </li>
 
         {UNAVAILABLE_PLATFORMS.map((row) => (
-          <li className="agi-ds-ledger-row" key={row.platform}>
-            <span className="agi-ds-ledger-label">{row.platform}</span>
-            <span className="agi-ds-ledger-value">
-              <span
-                role="status"
-                aria-label={`${row.platform} downloads unavailable`}
-                aria-live="polite"
-                className="agi-ds-availability-state"
-              >
-                {row.detail}
-                <Alternatives />
-              </span>
+          <li className={styles['platform']} key={row.platform}>
+            <span className={styles['name']}>{row.platform}</span>
+            <span
+              role="status"
+              aria-label={`${row.platform} downloads unavailable`}
+              aria-live="polite"
+            >
+              {row.detail}
             </span>
           </li>
         ))}
       </ul>
 
-      {shownChecksums.length > 0 && (
-        <div style={{ marginTop: '2rem' }}>
-          <h3 className="agi-ds-h3">Published checksums</h3>
-          <Prose size="sm">
-            Run <code>shasum -a 256</code> against the file you downloaded and compare it with the
-            SHA-256 the release run published for it.
-          </Prose>
-          <ul className="agi-ds-ledger" aria-label="Installer checksums">
-            {shownChecksums.map((checksum) => (
-              <li className="agi-ds-ledger-row" key={checksum.name}>
-                <span className="agi-ds-ledger-label">{checksum.name}</span>
-                <span className="agi-ds-ledger-value">
-                  <code>{checksum.sha256}</code>
-                </span>
-              </li>
-            ))}
-          </ul>
+      {shownChecksums.length > 0 || availability.state === 'available' ? (
+        <div className={styles['after']}>
+          {availability.state === 'available' && (
+            <div>
+              <h3 className="s-h3">Install it</h3>
+              <ol
+                className={styles['steps']}
+                aria-label={`Install ${PRODUCT_NAMES.desktop} on macOS`}
+              >
+                {INSTALL_STEPS.map((step) => (
+                  <li key={step}>{step}</li>
+                ))}
+              </ol>
+            </div>
+          )}
+          {shownChecksums.length > 0 && (
+            <div>
+              <h3 className="s-h3">Published checksums</h3>
+              <p className="s-small">
+                Run <code className="s-mono">shasum -a 256</code> against the file you downloaded
+                and compare it with the SHA-256 the release run published for it.
+              </p>
+              <ul className={styles['sums']} aria-label="Installer checksums">
+                {shownChecksums.map((checksum) => (
+                  <li key={checksum.name}>
+                    <span>{checksum.name}</span>
+                    <code>{checksum.sha256}</code>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
         </div>
-      )}
-
-      {availability.state === 'available' && (
-        <div style={{ marginTop: '2rem' }}>
-          <h3 className="agi-ds-h3">Install it</h3>
-          <ol
-            className="mt-4 list-decimal space-y-2 ps-5 text-sm"
-            aria-label={`Install ${PRODUCT_NAMES.desktop} on macOS`}
-          >
-            {INSTALL_STEPS.map((step) => (
-              <li key={step}>{step}</li>
-            ))}
-          </ol>
-        </div>
-      )}
-    </Section>
+      ) : null}
+    </section>
   );
 }

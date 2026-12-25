@@ -1,16 +1,29 @@
 'use client';
 
-import type { CSSProperties } from 'react';
 import { useOnlineStatus } from '@agiworkforce/unified-chat';
-import { ButtonRow, Prose } from '@/features/marketing/components/system';
+import { Ends } from '@/features/site/entry/LinkedCard';
+import { AGI_END, DESKTOP_END } from '@/features/site/entry/EndMarks';
+import styles from '@/features/site/entry/statement.module.css';
 
-const centeredStackStyle: CSSProperties = { alignItems: 'center' };
+/** The line between this computer and AGI, whole or broken as the browser reports it. */
+export function OfflineLine() {
+  const online = useOnlineStatus();
+
+  return (
+    <Ends
+      from={DESKTOP_END}
+      to={AGI_END}
+      state={online === null ? 'waiting' : online ? 'joined' : 'apart'}
+      className={styles['line']}
+    />
+  );
+}
 
 export function OfflineHeading() {
   const online = useOnlineStatus();
 
   return (
-    <h1 className="agi-ds-h1">
+    <h1 className="s-hero">
       {online === null
         ? 'Checking your connection.'
         : online
@@ -26,7 +39,9 @@ export function OfflineSummary() {
   const online = useOnlineStatus();
 
   return (
-    <Prose>{online === true ? KEPT_WORK : `Chat cannot reach the network. ${KEPT_WORK}`}</Prose>
+    <p className="s-lead">
+      {online === true ? KEPT_WORK : `Chat cannot reach the network. ${KEPT_WORK}`}
+    </p>
   );
 }
 
@@ -36,11 +51,11 @@ export function OfflineCaptivePortalHint() {
   if (online === true) return null;
 
   return (
-    <Prose size="sm">
+    <p className={`s-small ${styles['hint']}`}>
       A captive portal (hotel, airport, or office Wi-Fi that wants a sign-in first) looks identical
       to being offline. Open any other site to see whether it redirects you to a login page; a VPN
       or corporate proxy that blocks our domains produces the same result.
-    </Prose>
+    </p>
   );
 }
 
@@ -48,30 +63,17 @@ export function OfflineStatus() {
   const online = useOnlineStatus();
 
   return (
-    <div
-      className="agi-ds-stack"
-      data-gap="tight"
-      role="status"
-      aria-live="polite"
-      style={centeredStackStyle}
-    >
-      <p className="agi-ds-prose" data-size="sm">
+    <div role="status" aria-live="polite" className={styles['status']}>
+      <button type="button" className="s-btn" onClick={() => window.location.reload()}>
+        Retry
+      </button>
+      <p className="s-small">
         {online === null
           ? 'Checking your connection…'
           : online
             ? 'Your connection is back. Retry to pick up where you left off.'
             : 'Still no connection. This page updates on its own when the network returns.'}
       </p>
-      <ButtonRow>
-        <button
-          type="button"
-          className="agi-ds-btn"
-          data-variant="primary"
-          onClick={() => window.location.reload()}
-        >
-          Retry
-        </button>
-      </ButtonRow>
     </div>
   );
 }

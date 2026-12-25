@@ -20,7 +20,7 @@ Check [surface availability](https://agiworkforce.com/get-started) and
 The AGI CLI is a Rust developer agent. Its commands include saved-session resume,
 sandboxed execution, model review and patch application. With an installed CLI,
 use [Local mode](https://agiworkforce.com/help/local-mode) for local model setup
-or [BYOK](https://agiworkforce.com/help/byok-provider-keys) for provider-key setup
+or [Add your own provider API key](https://agiworkforce.com/help/byok-provider-keys) for provider-key setup
 and storage rules. The implemented local inference routes support Ollama and
 LM Studio.
 

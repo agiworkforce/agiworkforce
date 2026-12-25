@@ -1,14 +1,14 @@
 'use client';
 
 import { forwardRef } from 'react';
-import { ChevronDown, MessageCircle } from 'lucide-react';
+import { ChevronDown, Headset } from 'lucide-react';
 import styles from './Messenger.module.css';
 
 export const SupportLauncher = forwardRef<
   HTMLButtonElement,
   { open: boolean; panelId: string; onToggle: () => void }
 >(function SupportLauncher({ open, panelId, onToggle }, ref) {
-  const Mark = open ? ChevronDown : MessageCircle;
+  const Mark = open ? ChevronDown : Headset;
   return (
     <button
       ref={ref}

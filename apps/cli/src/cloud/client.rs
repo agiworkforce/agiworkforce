@@ -37,6 +37,9 @@ pub enum CloudError {
     /// The account itself is locked, mid-recovery, suspended or deleted. Not an
     /// ordinary 403: the heading and the page that resolves it travel with it.
     AccountUnavailable(crate::account_refusal::AccountRefusal),
+    /// The session ended, and the account service failed when asked to renew
+    /// it. The message is the whole of what a person is told.
+    ServiceFailed(String),
     Decode(String),
     LocalFile(String),
     /// The deployment refused this build's contract version. Held as the CLI
@@ -65,8 +68,8 @@ impl std::fmt::Display for CloudError {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         match self {
             CloudError::SignedOut => f.write_str(
-                "no AGI credential: your account history, projects and memory live in \
-                 your cloud account, sign in with `agi login`",
+                "this is part of AGI Cloud, and you are not signed in. Sign in with `agi login`. \
+                 Local chats and chats with your own key work without an account",
             ),
             CloudError::SessionExpired => {
                 f.write_str("your AGI session expired, sign in again with `agi login`")
@@ -98,6 +101,7 @@ impl std::fmt::Display for CloudError {
                 crate::terminal_text::sanitize_terminal_text(message)
             ),
             CloudError::AccountUnavailable(refusal) => f.write_str(&refusal.render()),
+            CloudError::ServiceFailed(message) => f.write_str(message),
             CloudError::UpgradeRequired(error) => error.fmt(f),
             CloudError::LocalFile(message) => f.write_str(message),
             CloudError::Decode(message) => {
@@ -144,6 +148,9 @@ impl CloudError {
                  Choose Cloud mode in /model to sync it.",
                 mode.trust_word()
             ),
+            CloudError::SignedOut => "you are not signed in to AGI Cloud, so this chat is not \
+                 saved to your account history. Sign in with `agi login`"
+                .to_string(),
             other => other.to_string(),
         }
     }
@@ -691,6 +698,9 @@ impl CloudClient {
                 status: 403,
                 message,
             }),
+            RejectedSessionRecovery::ServiceFailed(message) => {
+                Err(CloudError::ServiceFailed(message))
+            }
             RejectedSessionRecovery::AccountUnavailable(refusal) => {
                 Err(CloudError::AccountUnavailable(refusal))
             }
@@ -1580,7 +1590,9 @@ mod tests {
 
     #[test]
     fn the_signed_out_error_names_the_login_command() {
-        assert!(CloudError::SignedOut.to_string().contains("agi login"));
+        let signed_out = CloudError::SignedOut.to_string();
+        assert!(signed_out.contains("agi login"), "{signed_out}");
+        assert!(signed_out.contains("part of AGI Cloud"), "{signed_out}");
         assert!(CloudError::SignedOut.is_boundary());
     }
 
@@ -1611,10 +1623,13 @@ mod tests {
         let byok = CloudError::NotManaged(PrivacyMode::Byok).turn_notice();
         assert!(byok.starts_with("Your key:"), "{byok}");
         assert!(!byok.to_lowercase().contains("byok"), "{byok}");
-        assert_eq!(
-            CloudError::SignedOut.turn_notice(),
-            CloudError::SignedOut.to_string()
-        );
+        assert!(CloudError::SignedOut
+            .turn_notice()
+            .contains("this chat is not saved"));
+        assert!(matches!(
+            CloudError::SessionExpired,
+            ref other if other.turn_notice() == other.to_string()
+        ));
     }
 
     /// A 426 is not an API failure to report as one: the build is what is out

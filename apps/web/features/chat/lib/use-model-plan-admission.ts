@@ -21,6 +21,8 @@ export interface ModelPlanAdmission {
   promotionReady: boolean;
   promotion: FreeModelPromotionOffer | null;
   promotedModelId: string | null;
+  /** Bought credits pay in chat for models Free does not include. AGI Code never reads this. */
+  creditsPay: boolean;
   lockFor: (model: AIModel) => ModelLock;
 }
 
@@ -33,6 +35,7 @@ export function useModelPlanAdmission(): ModelPlanAdmission {
   const subscription = useBillingStore((s) => s.subscription);
   const billingPolicyReady = useBillingStore(isBillingPolicyReady);
   const billingUnauthenticated = useBillingStore((s) => s.unauthenticated === true);
+  const creditsPay = useBillingStore((s) => s.creditsPay);
   const tier = normalizeBillingPlanTier(subscription?.tier);
   // Free is the right answer for a signed-out visitor and for a resolved Free
   // subscription; it is a guess in every other state, and a chooser would turn
@@ -49,6 +52,7 @@ export function useModelPlanAdmission(): ModelPlanAdmission {
     promotionReady,
     promotion,
     promotedModelId,
-    lockFor: (model) => modelLock(model, knownTier, promotedModelId),
+    creditsPay,
+    lockFor: (model) => modelLock(model, knownTier, promotedModelId, creditsPay),
   };
 }

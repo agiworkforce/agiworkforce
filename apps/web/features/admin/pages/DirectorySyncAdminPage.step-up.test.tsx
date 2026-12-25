@@ -90,6 +90,7 @@ describe('DirectorySyncAdminPage role mapping step-up', () => {
     fireEvent.change(await screen.findByLabelText(/Role for Platform engineers/i), {
       target: { value: 'admin' },
     });
+    fireEvent.click(await screen.findByRole('button', { name: 'Change mapping' }));
 
     await waitFor(() => expect(mocks.withStepUp).toHaveBeenCalledTimes(1));
     expect(mocks.withStepUp.mock.calls[0]?.[1]).toBe(GROUP_ID);
@@ -110,6 +111,7 @@ describe('DirectorySyncAdminPage role mapping step-up', () => {
     fireEvent.change(await screen.findByLabelText(/Role for Platform engineers/i), {
       target: { value: 'admin' },
     });
+    fireEvent.click(await screen.findByRole('button', { name: 'Change mapping' }));
 
     await waitFor(() => expect(mocks.withStepUp).toHaveBeenCalled());
     expect(screen.queryByRole('alert')).toBeNull();

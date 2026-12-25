@@ -2,7 +2,10 @@
 
 import { lazy, Suspense } from 'react';
 import { usePathname, useSelectedLayoutSegments } from 'next/navigation';
-import { routeNeedsBrowserIdentity } from '@/lib/identity/browser-provider-routes';
+import {
+  identityMayStreamAhead,
+  routeNeedsBrowserIdentity,
+} from '@/lib/identity/browser-provider-routes';
 
 const BrowserIdentityProvider = lazy(() => import('@/lib/identity/Provider'));
 
@@ -16,9 +19,7 @@ export function BrowserIdentityBoundaryClient({
   const pathname = usePathname();
   const renderedSegments = useSelectedLayoutSegments();
   if (!routeNeedsBrowserIdentity(pathname, renderedSegments)) return children;
-  return (
-    <Suspense fallback={null}>
-      <BrowserIdentityProvider nonce={nonce}>{children}</BrowserIdentityProvider>
-    </Suspense>
-  );
+  const identified = <BrowserIdentityProvider nonce={nonce}>{children}</BrowserIdentityProvider>;
+  if (!identityMayStreamAhead(pathname, renderedSegments)) return identified;
+  return <Suspense fallback={null}>{identified}</Suspense>;
 }

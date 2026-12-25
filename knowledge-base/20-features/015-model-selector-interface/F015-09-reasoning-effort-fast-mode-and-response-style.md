@@ -13,6 +13,7 @@ basis: "code inspection"
 second_reader: "not sampled: statements are code readings that nobody has re-checked"
 last_reviewed: "2026-11-24"
 revision: "f51d16e747"
+corrected_on: "2026-12-25"
 ---
 # F015-09 Reasoning effort, fast mode and response style
 
@@ -60,7 +61,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 
 **Where to find it**
 
-- Web and Desktop: composer footer button 'Reasoning effort: <level>' opens a panel with the slider, 'Toggle extended thinking' switch, 'Use global default' button, a 'Fast mode' switch, and a separate 'Fast' pill (apps/web/features/chat/components/Composer/ComposerFooter.tsx:1889,1917,1950,2010,2013,2060). Style menu with 'Response Length' buttons Brief, Default, Thorough (apps/web/features/chat/components/Composer/StyleSelector.tsx:30-36,248-278; apps/web/features/chat/stores/style-store.ts:338-346).
+- Web and Desktop: composer footer button 'Reasoning effort: <level>' opens a panel with the slider, 'Toggle extended thinking' switch, 'Use global default' button, a 'Fast mode' switch, and a separate 'Fast' pill (apps/web/features/chat/components/Composer/ComposerFooter.tsx). Response length: plus button, 'More', then 'Style' opens the Response style menu, with 'Response length' buttons Brief, Default, Thorough (ComposerPlusMenu.tsx:817-830,1409-1417; StyleMenu.tsx:240-265; apps/web/features/chat/stores/style-store.ts).
 - Mobile: composer gauge button 'Reasoning effort: <level>' then a slider panel with 'Done' (apps/mobile/src/features/chat/components/ComposerEffort.tsx:28-58; ChatInput.tsx:1527-1532,2236-2240); in the model sheet, 'Effort' block and 'Speed' block with 'Fast' (ModelPickerSheet.tsx:836-872; components/SpeedControl.tsx:14-76); chat style sheet with Normal, Concise, Explanatory, Learning, Formal (apps/mobile/src/features/chat/components/StyleSelector.tsx:14-24).
 - CLI: in /model picker, an effort bar 'Thinking: on · Effort: <level>' (apps/cli/src/tui/widgets/model_picker.rs:600-614); /fast (apps/cli/src/tui/tui_app.rs:5825-5840); flag --effort (apps/cli/src/lib.rs:8722-8745); /output-style (tui_app.rs:5726-5751).
 - VS Code: command 'Effort' in the settings quick pick (apps/extension-vscode/src/core/commandSetup.ts:1925-1946).
@@ -180,7 +181,7 @@ From reading the code. Not a test result.
 | service | resolveFastModeAvailability | `packages/contracts/types/src/fast-mode.ts` | Shared Fast rule and block messages (1-38). |
 | store | thinking-store | `apps/web/shared/stores/thinking-store.ts` | Per-chat and global thinking, effort and fast flag, persisted under agi-thinking-store (store:agi-thinking-store). |
 | store | style-store | `apps/web/features/chat/stores/style-store.ts` | Style and length state, instruction text builder (318-380). |
-| component | StyleSelector (Web) | `apps/web/features/chat/components/Composer/StyleSelector.tsx` | Style list and Response Length buttons. |
+| component | StyleMenu (Web) | `apps/web/features/chat/components/Composer/StyleMenu.tsx` | Style list and Response Length buttons. |
 | service | request-processor Fast and effort gates | `apps/web/app/api/llm/v1/chat/completions/lib/request-processor.ts` | fastModeRefusal (1881), effort clamp (1840), Fast capability gate (3704), refusal (5780). |
 | hook | useChatStream request build | `apps/web/lib/hooks/useChatStream.ts` | Adds thinking_mode, effort, speed and style to the request (4473-4540,4668-4680). |
 | component | EffortSlider and scoped effort | `apps/mobile/src/features/model-picker/components/EffortSlider.tsx` | Effort steps, per-conversation effort (30-76). |
@@ -253,7 +254,7 @@ What has actually been seen by a person is in the Status table above. This secti
 - `apps/mobile/src/features/model-picker/__tests__/FastMode.test.tsx`: Mobile Fast UI states and sending.
 - `apps/mobile/src/features/model-picker/__tests__/fast-mode-stream.test.ts`: speed 'fast' added only for the picked model and when allowed.
 - `apps/mobile/__tests__/ComposerEffort.test.tsx`: Effort button, gauge, slider, per-conversation and default saving.
-- `apps/web/features/chat/components/Composer/StyleSelector.test.tsx`: Web style selector (titles not read).
+- `apps/web/features/chat/components/Composer/StyleMenu.test.tsx`: Web style selector (titles not read).
 - `apps/web/features/chat/stores/style-store.writing-sample.test.ts`: Style instruction with a writing sample.
 - `apps/extension/__tests__/managed-model-picker.test.ts`: Chrome picker logic; effort tests not confirmed.
 - `apps/cli/src/onboarding.rs`: Inline tests of the Fast mode cost note (lines 1192-1240).

@@ -13,7 +13,6 @@ describe('product name registry', () => {
         new RegExp(`^an? ${PRODUCT_NAMES[product]}$`),
       );
     }
-    expect(productNameWithArticle('work')).toBe('an AGI Work');
     expect(productNameWithArticle('chat')).toBe('an AGI Chat');
     expect(productNameWithArticle('cli')).toBe('an AGI CLI');
     expect(productNameWithArticle('agents')).toBe('an Agents');
@@ -27,12 +26,15 @@ describe('product name registry', () => {
       cli: 'AGI CLI',
       extension: 'AGI Extension',
       code: 'AGI Code',
-      work: 'AGI Work',
     });
     for (const product of Object.keys(PRODUCT_NAMES) as ProductKey[]) {
       if (product === 'agents') continue;
       expect(PRODUCT_NAMES[product].startsWith(`${PRODUCT_COPYRIGHT_NAME} `)).toBe(true);
     }
+  });
+
+  it('names no separate product for a task (D-2026-12-24-01)', () => {
+    expect(PRODUCT_NAMES).not.toHaveProperty('work');
   });
 
   it('names the persistent agents surface Agents', () => {

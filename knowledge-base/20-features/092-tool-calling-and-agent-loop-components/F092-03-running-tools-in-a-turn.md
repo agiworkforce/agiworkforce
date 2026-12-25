@@ -96,7 +96,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 
 **Settings**
 
-- Step limits: chat 10, AGI Work 100, caller-tool handoff 20 by default (packages/contracts/cloud-contracts/src/tool-call-limits.ts:3-5; tool-loop.ts:893-906).
+- Step limits: chat 10, multi-step task 100, caller-tool handoff 20 by default (packages/contracts/cloud-contracts/src/tool-call-limits.ts:3-5; tool-loop.ts:893-906).
 - Time: loop budget 240 s (300 s function limit minus 60 s reserve); tool call deadline 120 s (apps/web/lib/deadline-policy.ts:1-8).
 - Research loop env AGI_RESEARCH_MAX_PARALLEL_TOOL_CALLS, default 3, range 1 to 8 (research-loop.ts:184,1778-1783).
 
@@ -159,7 +159,7 @@ From reading the code. Not a test result.
 **Inferred requirements** (not stated anywhere; reasoned from the code or from competitor parity)
 
 - Order of results follows read-only first then mutating, not the model's original order [inferred from tool-loop.ts:5729-5747].
-- A tool-heavy run gets 100 steps only in AGI Work mode [inferred from tool-loop.ts:901-905].
+- A tool-heavy run gets 100 steps only in a multi-step task [inferred from tool-loop.ts:901-905].
 
 **Proposed improvements** (suggestions, not requirements)
 

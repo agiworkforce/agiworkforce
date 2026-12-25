@@ -103,7 +103,7 @@ nothing is left.
 
 ## S4.13: Work-task home.
 
-- Done when: A home for agentic work where the user states a goal for an autonomous multi-step (AGI Work) run and can reach their recent work.
+- Done when: A home for tasks where the user states a goal for an autonomous multi-step run and can reach their recent work.
 - Wave: 3
 - Already works on: web, desktop, mobile, chrome
 

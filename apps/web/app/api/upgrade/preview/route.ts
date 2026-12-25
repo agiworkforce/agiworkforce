@@ -32,128 +32,29 @@ import {
   type UpgradePromotion,
 } from '@/lib/server/stripe-upgrade-subscription';
 import { createUpgradePreviewToken } from '@/lib/server/stripe-upgrade-preview-token';
+import { upgradeQuoteOf } from '@/lib/server/stripe-upgrade-charge';
 import { resolveTrialDaysForCheckout } from '@/lib/billing/trial-policy';
-import { priceTaxBehaviorForCurrency } from '@/lib/billing/tax-policy';
 import { referralTrialDays } from '@/lib/services/referral-service';
 import {
   assertUpgradeBillingInterval,
   checkoutBillingIntervalFromStripePrice,
   classifyPlanChange,
+  immediateProrationBreakdown,
   planChangeItems,
   seatChangeBasis,
   isUpgrade,
   planChangeAnchor,
   planChangeProration,
-  type PlanChangeAnchor,
 } from '@/lib/server/stripe-plan-change';
-import { grandfatheredYearlyBillingNotice, isPerSeatBillingPlan } from '@agiworkforce/types';
+import {
+  currentPlanKey,
+  grandfatheredYearlyBillingNotice,
+  isPerSeatBillingPlan,
+} from '@agiworkforce/types';
 import {
   getSubscriptionBillingOwnerPolicy,
   stripeBillingOwnershipMessage,
 } from '@/lib/server/subscription-billing-owner';
-
-/**
- * What Stripe will actually charge the moment the upgrade is confirmed.
- *
- * NOT `preview.amount_due`. `invoices.createPreview` defaults to
- * `preview_mode: 'next'`, so its total also carries the NEXT period's recurring
- * subscription line, a line that is not billed today, so quoting it overstates
- * the charge by one full period of the new plan.
- *
- * `subscriptions.update` with `proration_behavior: 'always_invoice'` raises an
- * invoice containing the proration lines only, with no renewal line.
- *
- * Stripe's guidance is to select `parent.subscription_item_details.proration`,
- * and tax is summed per line because the figure shown must be the amount taken,
- * which is tax-inclusive.
- */
-export interface UpgradeChargeBreakdown {
-  /** One row per proration line, in Stripe's order, for an itemized receipt. */
-  lineItems: { description: string; amountCents: number }[];
-  subtotalCents: number;
-  discountCents: number;
-  taxCents: number;
-  /** Invoice total before the customer balance is applied. */
-  totalCents: number;
-  /**
-   * Stripe's customer balance, signed as Stripe signs it: positive is owed and
-   * increases what is taken, negative is credit and reduces it. Separate from
-   * the total because it is not part of the invoice, it is settled against it.
-   */
-  appliedBalanceCents: number;
-  totalDueTodayCents: number;
-  creditToBalanceCents: number;
-  /** End of the period being started, so the UI can state the renewal date. */
-  renewsAt: string | null;
-}
-
-/**
- * Under `billing_cycle_anchor: 'now'` the invoice holds two kinds of line, and
- * both are due today:
- *
- *   proration=true   -$1.05   Unused time on Basic
- *   proration=false  $20.00   1 x Premium (at $20.00 / month)
- *
- * The new plan's charge is NOT a proration line, because the cycle restarts and
- * a full period is being bought outright. Filtering to proration lines would
- * therefore show the credit and drop the charge it offsets, quoting -$1.05.
- * Every line on this preview belongs on the bill.
- */
-function isProrationLine(line: Stripe.InvoiceLineItem): boolean {
-  return (
-    line.parent?.subscription_item_details?.proration === true ||
-    line.parent?.invoice_item_details?.proration === true
-  );
-}
-
-/**
- * A seat increase co-terms: the added seats are charged only for the rest of
- * the current period and renew with the seats already held, so the renewal
- * date does not move. That preview carries the next period's recurring line
- * as well, which is not billed today, so only proration lines are due now.
- */
-function immediateProrationBreakdown(
-  preview: Stripe.Invoice,
-  anchor: PlanChangeAnchor,
-): UpgradeChargeBreakdown {
-  const allLines = preview.lines?.data ?? [];
-  const lines = anchor === 'unchanged' ? allLines.filter(isProrationLine) : allLines;
-
-  let subtotalCents = 0;
-  let discountCents = 0;
-  let taxCents = 0;
-  const lineItems = lines.map((line) => {
-    const tax = (line.taxes ?? []).reduce(
-      (sum: number, entry: { amount?: number }) => sum + (entry.amount ?? 0),
-      0,
-    );
-    subtotalCents += line.amount;
-    discountCents += (line.discount_amounts ?? []).reduce((sum, entry) => sum + entry.amount, 0);
-    taxCents += tax;
-    return { description: line.description ?? '', amountCents: line.amount };
-  });
-
-  // The charge line is the positive one; credits for unused time are negative.
-  // Its period end is the new renewal date, which the anchor reset has moved.
-  const chargeLine = lines.find((line) => line.amount > 0);
-  const periodEnd = (chargeLine as { period?: { end?: number } } | undefined)?.period?.end;
-
-  const totalCents = subtotalCents - discountCents + taxCents;
-  const appliedBalanceCents = preview.starting_balance ?? 0;
-  const netCents = totalCents + appliedBalanceCents;
-
-  return {
-    lineItems,
-    subtotalCents,
-    discountCents,
-    taxCents,
-    totalCents,
-    appliedBalanceCents,
-    totalDueTodayCents: Math.max(0, netCents),
-    creditToBalanceCents: Math.max(0, -netCents),
-    renewsAt: typeof periodEnd === 'number' ? new Date(periodEnd * 1000).toISOString() : null,
-  };
-}
 
 const DAY_MS = 86_400_000;
 
@@ -321,7 +222,7 @@ async function handleUpgradePreview(request: NextRequest): Promise<NextResponse>
     });
   }
 
-  const currentTier = sub.plan_tier ?? 'free';
+  const currentTier = currentPlanKey(sub.plan_tier ?? 'free');
   const sameTierSeatChange = currentTier === targetPlan && isPerSeatBillingPlan(targetPlan);
   if (!sameTierSeatChange && !isUpgrade(currentTier, targetPlan)) {
     throw createError.validation(
@@ -505,6 +406,13 @@ async function handleUpgradePreview(request: NextRequest): Promise<NextResponse>
 
   const charge = immediateProrationBreakdown(preview, anchor);
   const currentInterval = checkoutBillingIntervalFromStripePrice(currentPriceRecurring);
+  const quote = upgradeQuoteOf({
+    charge,
+    currency: preview.currency,
+    price: priceSelection,
+    requestedSeats,
+    seatBasis,
+  });
 
   return NextResponse.json({
     plan: targetPlan,
@@ -514,11 +422,9 @@ async function handleUpgradePreview(request: NextRequest): Promise<NextResponse>
     charge,
     grandfatheredNotice:
       currentInterval === 'yearly' ? grandfatheredYearlyBillingNotice(currentTier) : null,
-    recurringAmountCents:
-      priceSelection.amountMinor * (requestedSeats - seatBasis.premiumSeats) +
-      seatBasis.premiumRecurringCents,
-    recurringCurrency: priceSelection.currency,
-    recurringTaxBehavior: priceTaxBehaviorForCurrency(priceSelection.currency),
+    recurringAmountCents: quote.recurringAmountCents,
+    recurringCurrency: quote.recurringCurrency,
+    recurringTaxBehavior: quote.recurringTaxBehavior,
     seats: requestedSeats,
     promotion,
     replacesScheduledChange: scheduleId !== null,
@@ -531,6 +437,7 @@ async function handleUpgradePreview(request: NextRequest): Promise<NextResponse>
         seats: requestedSeats,
         promotionCodeId: promotion?.id ?? null,
         prorationDate,
+        quote,
       },
       requireEnv('STRIPE_SECRET_KEY'),
     ),

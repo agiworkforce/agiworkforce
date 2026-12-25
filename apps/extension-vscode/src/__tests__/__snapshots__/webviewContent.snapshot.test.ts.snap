@@ -1033,6 +1033,12 @@ exports[`VS Code webview structural snapshots > locks the default rendered webvi
       color: var(--agi-vscode-button-text);
     }
     .approval-card__action--danger { color: var(--error); border-color: var(--error-border); }
+    .approval-card__not-sent {
+      margin-top: 10px;
+      color: var(--error);
+      font-size: var(--type-caption-size);
+      line-height: var(--type-caption-height);
+    }
     .approval-card__outcome {
       margin-top: 10px;
       color: var(--text-secondary);
@@ -3341,7 +3347,7 @@ exports[`VS Code webview structural snapshots > locks the default rendered webvi
             data-surface="work"
           >
             <span class="codicon codicon-cloud" aria-hidden="true"></span>
-            <span>Work</span>
+            <span>Tasks</span>
           </button><button
             type="button"
             class="actions-menu-item"
@@ -3721,7 +3727,7 @@ exports[`VS Code webview structural snapshots > locks the default rendered webvi
         <span class="pm-icon codicon codicon-key" aria-hidden="true"></span>
         <span class="plus-menu-copy">
           <span class="plus-menu-title">Set up web search</span>
-          <span class="plus-menu-description">Configure a search key for Local or BYOK</span>
+          <span class="plus-menu-description">Configure a search key for Local or Your key</span>
         </span>
       </button>
       <button type="button" class="plus-menu-item" id="plusMenuPlanMode" role="menuitem">
@@ -3842,7 +3848,7 @@ exports[`VS Code webview structural snapshots > locks the default rendered webvi
   <script nonce="NONCE" src="https://mock///mock/extension/out/webview/render.js"></script>
 
   <script nonce="NONCE">
-    var L10N = {"retry":"Retry","sessionPinned":"Pinned","pinSession":"Pin session","unpinSession":"Unpin session","details":"Details","copy":"Copy","applyOpening":"Opening…","gsDone":"Done","gsNotDone":"Not done","gsProbing":"Checking the developer runtime…","gsNoFolder":"Open a folder so AGI can read your project","gsUntrusted":"Trust this workspace so AGI can read files and run tools","gsCliMissing":"Install the AGI CLI, which runs chats on this machine","gsRuntimeDown":"Start the local AGI runtime for this workspace","gsReady":"Workspace trusted and the AGI CLI is running","gsOpenFolder":"Open folder","gsManageTrust":"Manage trust","gsInstallCli":"Install AGI CLI","gsRuntimeSetup":"Open runtime setup","signInPendingCode":"Waiting for approval · code {code}","signInPendingNoCode":"Waiting for approval in your browser","modelSheetList":"Models","modelSheetFilters":"Filters","applyReviewOpened":"Review opened","copyResponse":"Copy response","copied":"Copied","copyFailed":"Copy failed","goodResponse":"Good response","badResponse":"Bad response","removeRating":"Remove rating","failed":"Failed","newerDiffReplaced":"A newer diff proposal replaced this request.","couldNotOpenDiff":"Could not open the proposed diff.","cloudSessionExpired":"Cloud session expired","localStillAvailable":"· Local and provider BYOK remain available","signInAgain":"Sign in again","accountNeedsAttention":"Account needs attention","accountNoticeSignOut":"Sign out","accountNoticeDismiss":"Dismiss","sessionExpired":"Session expired","tryAgain":"Try again","checking":"Checking…","openWorkspaceToBegin":"Open a workspace to begin","restrictedMode":"Workspace is in Restricted Mode","runtimeNeedsSetup":"Developer runtime needs setup","openFolderToBegin":"Open a folder or workspace to begin.","trustWorkspaceFirst":"Trust this workspace before AGI can use project files or tools.","cliUnavailable":"The CLI is unavailable.","openFolder":"Open folder","manageTrust":"Manage trust","installCli":"Install CLI","openSetup":"Open setup","activity":"Activity","starting":"Starting…","completed":"Completed","completedWithErrors":"Completed with errors","lineDelta":"+{added} −{removed} lines","searchingSessions":"Searching sessions…","noMatchingSessions":"No sessions match \\"{query}\\"","alwaysAllow":"Always allow","alwaysAllowHint":"Saves a rule so AGI stops asking for this in every session. Manage it under Saved approvals.","alwaysAllowedOutcome":"Always allowed. AGI will not ask again for this.","mcpAuthRequired":"{server} needs you to sign in again. AGI could not use it for this step.","mcpReconnect":"Sign in and continue","mcpReconnecting":"Signing in…","mcpReconnected":"Signed in to {server}. AGI is continuing.","resendMessage":"Resend","resendMessageLabel":"Resend this message","branchFromAnswer":"Branch from here","branchFromAnswerLabel":"Start a new session that keeps the conversation up to this answer","branchFromMessage":"Branch","branchFromMessageLabel":"Start a new session from here with this message ready to edit","approvePlan":"Approve and auto-accept edits","revisePlan":"Revise","revisePlanPlaceholder":"What should change in the plan?","sendRevision":"Send","cancelRevision":"Cancel","actions":{"locale":"en","forms":{"one":"{count} action","other":"{count} actions"}},"attachmentsOverflow":{"locale":"en","forms":{"one":"{count} more not attached: up to {max} at a time","other":"{count} more not attached: up to {max} at a time"}},"modelSheetShowMore":{"locale":"en","forms":{"one":"Show {count} more {provider} model","other":"Show {count} more {provider} models"}},"modelSheetHideMore":{"locale":"en","forms":{"one":"Hide {count} more {provider} model","other":"Hide {count} more {provider} models"}},"errors":{"locale":"en","forms":{"one":"{count} error","other":"{count} errors"}},"runningCount":{"locale":"en","forms":{"one":"{count} running","other":"{count} running"}},"completedCount":{"locale":"en","forms":{"one":"{count} completed","other":"{count} completed"}},"linesWritten":{"locale":"en","forms":{"one":"{count} line written","other":"{count} lines written"}},"contextUsedUnknownWindow":{"locale":"en","forms":{"one":"Context after the last turn: {count} token. The context window for this model is not known here.","other":"Context after the last turn: {count} tokens. The context window for this model is not known here."}},"contextUsed":{"locale":"en","forms":{"one":"Context after the last turn: {used} of {count} token ({percent}%)","other":"Context after the last turn: {used} of {count} tokens ({percent}%)"}},"answerTokens":{"locale":"en","forms":{"one":"{model} · {count} token ({input} in, {output} out)","other":"{model} · {count} tokens ({input} in, {output} out)"}},"promptCache":"Prompt cache","cacheRead":{"locale":"en","forms":{"one":"{count} token reused","other":"{count} tokens reused"}},"cacheWrite":{"locale":"en","forms":{"one":"{count} token written","other":"{count} tokens written"}},"moreLinesHidden":{"locale":"en","forms":{"one":"{count} more line not shown","other":"{count} more lines not shown"}},"sources":{"locale":"en","forms":{"one":"{count} source","other":"{count} sources"}}};
+    var L10N = {"retry":"Retry","sessionPinned":"Pinned","pinSession":"Pin session","unpinSession":"Unpin session","details":"Details","copy":"Copy","applyOpening":"Opening…","gsDone":"Done","gsNotDone":"Not done","gsProbing":"Checking the developer runtime…","gsNoFolder":"Open a folder so AGI can read your project","gsUntrusted":"Trust this workspace so AGI can read files and run tools","gsCliMissing":"Install the AGI CLI, which runs chats on this machine","gsRuntimeDown":"Start the local AGI runtime for this workspace","gsReady":"Workspace trusted and the AGI CLI is running","gsOpenFolder":"Open folder","gsManageTrust":"Manage trust","gsInstallCli":"Install AGI CLI","gsRuntimeSetup":"Open runtime setup","signInPendingCode":"Waiting for approval · code {code}","signInPendingNoCode":"Waiting for approval in your browser","modelSheetList":"Models","modelSheetFilters":"Filters","applyReviewOpened":"Review opened","copyResponse":"Copy response","copied":"Copied","copyFailed":"Copy failed","goodResponse":"Good response","badResponse":"Bad response","removeRating":"Remove rating","failed":"Failed","newerDiffReplaced":"A newer diff proposal replaced this request.","couldNotOpenDiff":"Could not open the proposed diff.","cloudSessionExpired":"Cloud session expired","localStillAvailable":"· Local models and your own key remain available","signInAgain":"Sign in again","accountNeedsAttention":"Account needs attention","accountNoticeSignOut":"Sign out","accountNoticeDismiss":"Dismiss","sessionExpired":"Session expired","tryAgain":"Try again","checking":"Checking…","openWorkspaceToBegin":"Open a workspace to begin","restrictedMode":"Workspace is in Restricted Mode","runtimeNeedsSetup":"Developer runtime needs setup","openFolderToBegin":"Open a folder or workspace to begin.","trustWorkspaceFirst":"Trust this workspace before AGI can use project files or tools.","cliUnavailable":"The CLI is unavailable.","openFolder":"Open folder","manageTrust":"Manage trust","installCli":"Install CLI","openSetup":"Open setup","activity":"Activity","starting":"Starting…","completed":"Completed","completedWithErrors":"Completed with errors","lineDelta":"+{added} −{removed} lines","searchingSessions":"Searching sessions…","noMatchingSessions":"No sessions match \\"{query}\\"","alwaysAllow":"Always allow","alwaysAllowHint":"Saves a rule so AGI stops asking for this in every session. Manage it with the command \\"AGI Code: Permissions\\".","alwaysAllowedOutcome":"Always allowed. AGI will not ask again for this.","approvalNotSent":"Your answer was not sent, and AGI is still waiting. Try again.","mcpAuthRequired":"{server} needs you to sign in again. AGI could not use it for this step.","mcpReconnect":"Sign in and continue","mcpReconnecting":"Signing in…","mcpReconnected":"Signed in to {server}. AGI is continuing.","resendMessage":"Resend","resendMessageLabel":"Resend this message","branchFromAnswer":"Branch from here","branchFromAnswerLabel":"Start a new session that keeps the conversation up to this answer","branchFromMessage":"Branch","branchFromMessageLabel":"Start a new session from here with this message ready to edit","approvePlan":"Approve and auto-accept edits","revisePlan":"Revise","revisePlanPlaceholder":"What should change in the plan?","sendRevision":"Send","cancelRevision":"Cancel","actions":{"locale":"en","forms":{"one":"{count} action","other":"{count} actions"}},"attachmentsOverflow":{"locale":"en","forms":{"one":"{count} more not attached: up to {max} at a time","other":"{count} more not attached: up to {max} at a time"}},"modelSheetShowMore":{"locale":"en","forms":{"one":"Show {count} more {provider} model","other":"Show {count} more {provider} models"}},"modelSheetHideMore":{"locale":"en","forms":{"one":"Hide {count} more {provider} model","other":"Hide {count} more {provider} models"}},"errors":{"locale":"en","forms":{"one":"{count} error","other":"{count} errors"}},"runningCount":{"locale":"en","forms":{"one":"{count} running","other":"{count} running"}},"completedCount":{"locale":"en","forms":{"one":"{count} completed","other":"{count} completed"}},"linesWritten":{"locale":"en","forms":{"one":"{count} line written","other":"{count} lines written"}},"contextUsedUnknownWindow":{"locale":"en","forms":{"one":"Context after the last turn: {count} token. The context window for this model is not known here.","other":"Context after the last turn: {count} tokens. The context window for this model is not known here."}},"contextUsed":{"locale":"en","forms":{"one":"Context after the last turn: {used} of {count} token ({percent}%)","other":"Context after the last turn: {used} of {count} tokens ({percent}%)"}},"answerTokens":{"locale":"en","forms":{"one":"{model} · {count} token ({input} in, {output} out)","other":"{model} · {count} tokens ({input} in, {output} out)"}},"promptCache":"Prompt cache","cacheRead":{"locale":"en","forms":{"one":"{count} token reused","other":"{count} tokens reused"}},"cacheWrite":{"locale":"en","forms":{"one":"{count} token written","other":"{count} tokens written"}},"moreLinesHidden":{"locale":"en","forms":{"one":"{count} more line not shown","other":"{count} more lines not shown"}},"sources":{"locale":"en","forms":{"one":"{count} source","other":"{count} sources"}}};
 
     function fillText(template, values) {
       return template.replace(/\\{([a-zA-Z]+)\\}/g, function (match, name) {
@@ -4416,7 +4422,7 @@ exports[`VS Code webview structural snapshots > locks the default rendered webvi
       sessionIdentitySeparator.hidden = true;
       sessionIdentity.setAttribute('data-boundary', 'none');
       sessionIdentity.title =
-        'Open a workspace before choosing a Local, BYOK, or Managed Cloud developer-session boundary.';
+        'Open a workspace before choosing a Local, Your key, or Managed Cloud developer-session boundary.';
       sessionIdentity.setAttribute('aria-label', sessionIdentity.title);
       sessionIdentity.style.display = 'inline-flex';
     }
@@ -4429,7 +4435,7 @@ exports[`VS Code webview structural snapshots > locks the default rendered webvi
       sessionIdentitySeparator.hidden = true;
       sessionIdentity.setAttribute('data-boundary', 'none');
       sessionIdentity.title =
-        'Workspace Trust is required before a Local, BYOK, or Managed Cloud developer session can access this project.';
+        'Workspace Trust is required before a Local, Your key, or Managed Cloud developer session can access this project.';
       sessionIdentity.setAttribute('aria-label', sessionIdentity.title);
       sessionIdentity.style.display = 'inline-flex';
     }
@@ -8263,6 +8269,38 @@ exports[`VS Code webview structural snapshots > locks the default rendered webvi
       return lines;
     }
 
+    // The answer is shown only after the host confirms it. Until then the card
+    // is busy, so a second press cannot send a second answer.
+    function setApprovalControlsBusy(card, actions, busy) {
+      if (busy) card.setAttribute('aria-busy', 'true');
+      else card.removeAttribute('aria-busy');
+      actions.querySelectorAll('button, input').forEach(function(control) {
+        control.disabled = busy;
+      });
+    }
+
+    function sendApprovalAnswer(card, actions, answer) {
+      if (card.getAttribute('aria-busy') === 'true') return;
+      var note = card.querySelector('.approval-card__not-sent');
+      if (note) note.remove();
+      setApprovalControlsBusy(card, actions, true);
+      vscode.postMessage({ type: 'respondToApproval', payload: answer });
+    }
+
+    function reopenApprovalCard(requestId) {
+      var entry = approvalCards[requestId];
+      if (!entry) return;
+      setApprovalControlsBusy(entry.el, entry.actions, false);
+      var note = document.createElement('div');
+      note.className = 'approval-card__not-sent';
+      note.setAttribute('role', 'alert');
+      note.textContent = L10N.approvalNotSent;
+      entry.el.insertBefore(note, entry.actions);
+      followTranscriptEnd(true);
+      var first = entry.actions.querySelector('.approval-card__action');
+      if (first && document.activeElement !== userInput) first.focus({ preventScroll: true });
+    }
+
     function renderApprovalCard(payload) {
       hideEmptyState();
       var card = document.createElement('section');
@@ -8358,9 +8396,9 @@ exports[`VS Code webview structural snapshots > locks the default rendered webvi
               ? APPROVE_VERB + ' ' + payload.toolLabel + ' for session'
               : action.label;
           button.addEventListener('click', function () {
-            vscode.postMessage({
-              type: 'respondToApproval',
-              payload: { requestId: payload.requestId, decision: action.decision },
+            sendApprovalAnswer(card, actions, {
+              requestId: payload.requestId,
+              decision: action.decision,
             });
           });
           actions.appendChild(button);
@@ -8374,10 +8412,7 @@ exports[`VS Code webview structural snapshots > locks the default rendered webvi
         always.textContent = L10N.alwaysAllow;
         always.title = L10N.alwaysAllowHint;
         always.addEventListener('click', function () {
-          vscode.postMessage({
-            type: 'respondToApproval',
-            payload: { requestId: payload.requestId, decision: 'always' },
-          });
+          sendApprovalAnswer(card, actions, { requestId: payload.requestId, decision: 'always' });
         });
         var denyButton = actions.querySelector('[data-decision="deny"]');
         actions.insertBefore(always, denyButton);
@@ -8392,9 +8427,10 @@ exports[`VS Code webview structural snapshots > locks the default rendered webvi
         if (event.key !== 'Enter' || event.isComposing || event.keyCode === 229) return;
         if (!guidance.value.trim()) return;
         event.preventDefault();
-        vscode.postMessage({
-          type: 'respondToApproval',
-          payload: { requestId: payload.requestId, decision: 'deny', guidance: guidance.value.trim() },
+        sendApprovalAnswer(card, actions, {
+          requestId: payload.requestId,
+          decision: 'deny',
+          guidance: guidance.value.trim(),
         });
       });
       actions.appendChild(guidance);
@@ -8440,17 +8476,9 @@ exports[`VS Code webview structural snapshots > locks the default rendered webvi
       card.appendChild(summary);
 
       function respond(decision, text) {
-        if (card.getAttribute('aria-busy') === 'true') return;
-        card.setAttribute('aria-busy', 'true');
-        actions.querySelectorAll('button, input').forEach(function(control) {
-          control.disabled = true;
-        });
-        vscode.postMessage({
-          type: 'respondToApproval',
-          payload: text
-            ? { requestId: payload.requestId, decision: decision, answer: text }
-            : { requestId: payload.requestId, decision: decision },
-        });
+        sendApprovalAnswer(card, actions, text
+          ? { requestId: payload.requestId, decision: decision, answer: text }
+          : { requestId: payload.requestId, decision: decision });
       }
 
       var actions = document.createElement('div');
@@ -8556,6 +8584,8 @@ exports[`VS Code webview structural snapshots > locks the default rendered webvi
       if (!entry) return;
       delete approvalCards[requestId];
       entry.el.removeAttribute('aria-busy');
+      var notSent = entry.el.querySelector('.approval-card__not-sent');
+      if (notSent) notSent.remove();
       entry.actions.remove();
       var outcomeEl = document.createElement('div');
       outcomeEl.className = 'approval-card__outcome';
@@ -9113,6 +9143,13 @@ exports[`VS Code webview structural snapshots > locks the default rendered webvi
       else if (msg.type === 'planUpdate') {
         removeTyping();
         upsertPlanCard(msg.payload);
+      }
+
+      else if (msg.type === 'planDecisionNotSent') {
+        if (activePlanCard) {
+          activePlanCard.decided = false;
+          renderPlanDecision();
+        }
       }
 
       else if (msg.type === 'toolCallStart') {
@@ -9696,6 +9733,10 @@ exports[`VS Code webview structural snapshots > locks the default rendered webvi
         resolveApprovalCard(msg.payload.requestId, msg.payload.outcome, msg.payload.answer, msg.payload.reason);
       }
 
+      else if (msg.type === 'approvalNotSent') {
+        reopenApprovalCard(msg.payload.requestId);
+      }
+
       else if (msg.type === 'editorContext') {
         renderEditorContext((msg.payload && msg.payload.chips) || []);
       }
@@ -9941,6 +9982,7 @@ exports[`VS Code webview structural snapshots > locks the default rendered webvi
       activePlanCard.steps = steps.length;
       activePlanCard.decided = false;
       activePlanCard.revising = false;
+      activePlanCard.feedback = '';
       var completed = steps.filter(function(item) { return item.status === 'completed'; }).length;
       activePlanCard.count.textContent = completed + '/' + steps.length + ' complete';
       activePlanCard.explanation.textContent = plan.explanation || '';
@@ -10001,11 +10043,13 @@ exports[`VS Code webview structural snapshots > locks the default rendered webvi
         feedback.maxLength = 4000;
         feedback.placeholder = L10N.revisePlanPlaceholder;
         feedback.setAttribute('aria-label', L10N.revisePlanPlaceholder);
+        feedback.value = planCard.feedback || '';
         var revisionActions = document.createElement('div');
         revisionActions.className = 'approval-card__actions';
         var send = planDecisionButton(L10N.sendRevision, true, function() {
           var text = feedback.value.trim();
           if (!text) { feedback.focus(); return; }
+          planCard.feedback = text;
           planCard.decided = true;
           renderPlanDecision();
           vscode.postMessage({ type: 'planDecision', payload: { decision: 'reject', feedback: text } });
@@ -11730,6 +11774,12 @@ exports[`VS Code webview structural snapshots > locks the rendered shape when ef
       color: var(--agi-vscode-button-text);
     }
     .approval-card__action--danger { color: var(--error); border-color: var(--error-border); }
+    .approval-card__not-sent {
+      margin-top: 10px;
+      color: var(--error);
+      font-size: var(--type-caption-size);
+      line-height: var(--type-caption-height);
+    }
     .approval-card__outcome {
       margin-top: 10px;
       color: var(--text-secondary);
@@ -14038,7 +14088,7 @@ exports[`VS Code webview structural snapshots > locks the rendered shape when ef
             data-surface="work"
           >
             <span class="codicon codicon-cloud" aria-hidden="true"></span>
-            <span>Work</span>
+            <span>Tasks</span>
           </button><button
             type="button"
             class="actions-menu-item"
@@ -14418,7 +14468,7 @@ exports[`VS Code webview structural snapshots > locks the rendered shape when ef
         <span class="pm-icon codicon codicon-key" aria-hidden="true"></span>
         <span class="plus-menu-copy">
           <span class="plus-menu-title">Set up web search</span>
-          <span class="plus-menu-description">Configure a search key for Local or BYOK</span>
+          <span class="plus-menu-description">Configure a search key for Local or Your key</span>
         </span>
       </button>
       <button type="button" class="plus-menu-item" id="plusMenuPlanMode" role="menuitem">
@@ -14539,7 +14589,7 @@ exports[`VS Code webview structural snapshots > locks the rendered shape when ef
   <script nonce="NONCE" src="https://mock///mock/extension/out/webview/render.js"></script>
 
   <script nonce="NONCE">
-    var L10N = {"retry":"Retry","sessionPinned":"Pinned","pinSession":"Pin session","unpinSession":"Unpin session","details":"Details","copy":"Copy","applyOpening":"Opening…","gsDone":"Done","gsNotDone":"Not done","gsProbing":"Checking the developer runtime…","gsNoFolder":"Open a folder so AGI can read your project","gsUntrusted":"Trust this workspace so AGI can read files and run tools","gsCliMissing":"Install the AGI CLI, which runs chats on this machine","gsRuntimeDown":"Start the local AGI runtime for this workspace","gsReady":"Workspace trusted and the AGI CLI is running","gsOpenFolder":"Open folder","gsManageTrust":"Manage trust","gsInstallCli":"Install AGI CLI","gsRuntimeSetup":"Open runtime setup","signInPendingCode":"Waiting for approval · code {code}","signInPendingNoCode":"Waiting for approval in your browser","modelSheetList":"Models","modelSheetFilters":"Filters","applyReviewOpened":"Review opened","copyResponse":"Copy response","copied":"Copied","copyFailed":"Copy failed","goodResponse":"Good response","badResponse":"Bad response","removeRating":"Remove rating","failed":"Failed","newerDiffReplaced":"A newer diff proposal replaced this request.","couldNotOpenDiff":"Could not open the proposed diff.","cloudSessionExpired":"Cloud session expired","localStillAvailable":"· Local and provider BYOK remain available","signInAgain":"Sign in again","accountNeedsAttention":"Account needs attention","accountNoticeSignOut":"Sign out","accountNoticeDismiss":"Dismiss","sessionExpired":"Session expired","tryAgain":"Try again","checking":"Checking…","openWorkspaceToBegin":"Open a workspace to begin","restrictedMode":"Workspace is in Restricted Mode","runtimeNeedsSetup":"Developer runtime needs setup","openFolderToBegin":"Open a folder or workspace to begin.","trustWorkspaceFirst":"Trust this workspace before AGI can use project files or tools.","cliUnavailable":"The CLI is unavailable.","openFolder":"Open folder","manageTrust":"Manage trust","installCli":"Install CLI","openSetup":"Open setup","activity":"Activity","starting":"Starting…","completed":"Completed","completedWithErrors":"Completed with errors","lineDelta":"+{added} −{removed} lines","searchingSessions":"Searching sessions…","noMatchingSessions":"No sessions match \\"{query}\\"","alwaysAllow":"Always allow","alwaysAllowHint":"Saves a rule so AGI stops asking for this in every session. Manage it under Saved approvals.","alwaysAllowedOutcome":"Always allowed. AGI will not ask again for this.","mcpAuthRequired":"{server} needs you to sign in again. AGI could not use it for this step.","mcpReconnect":"Sign in and continue","mcpReconnecting":"Signing in…","mcpReconnected":"Signed in to {server}. AGI is continuing.","resendMessage":"Resend","resendMessageLabel":"Resend this message","branchFromAnswer":"Branch from here","branchFromAnswerLabel":"Start a new session that keeps the conversation up to this answer","branchFromMessage":"Branch","branchFromMessageLabel":"Start a new session from here with this message ready to edit","approvePlan":"Approve and auto-accept edits","revisePlan":"Revise","revisePlanPlaceholder":"What should change in the plan?","sendRevision":"Send","cancelRevision":"Cancel","actions":{"locale":"en","forms":{"one":"{count} action","other":"{count} actions"}},"attachmentsOverflow":{"locale":"en","forms":{"one":"{count} more not attached: up to {max} at a time","other":"{count} more not attached: up to {max} at a time"}},"modelSheetShowMore":{"locale":"en","forms":{"one":"Show {count} more {provider} model","other":"Show {count} more {provider} models"}},"modelSheetHideMore":{"locale":"en","forms":{"one":"Hide {count} more {provider} model","other":"Hide {count} more {provider} models"}},"errors":{"locale":"en","forms":{"one":"{count} error","other":"{count} errors"}},"runningCount":{"locale":"en","forms":{"one":"{count} running","other":"{count} running"}},"completedCount":{"locale":"en","forms":{"one":"{count} completed","other":"{count} completed"}},"linesWritten":{"locale":"en","forms":{"one":"{count} line written","other":"{count} lines written"}},"contextUsedUnknownWindow":{"locale":"en","forms":{"one":"Context after the last turn: {count} token. The context window for this model is not known here.","other":"Context after the last turn: {count} tokens. The context window for this model is not known here."}},"contextUsed":{"locale":"en","forms":{"one":"Context after the last turn: {used} of {count} token ({percent}%)","other":"Context after the last turn: {used} of {count} tokens ({percent}%)"}},"answerTokens":{"locale":"en","forms":{"one":"{model} · {count} token ({input} in, {output} out)","other":"{model} · {count} tokens ({input} in, {output} out)"}},"promptCache":"Prompt cache","cacheRead":{"locale":"en","forms":{"one":"{count} token reused","other":"{count} tokens reused"}},"cacheWrite":{"locale":"en","forms":{"one":"{count} token written","other":"{count} tokens written"}},"moreLinesHidden":{"locale":"en","forms":{"one":"{count} more line not shown","other":"{count} more lines not shown"}},"sources":{"locale":"en","forms":{"one":"{count} source","other":"{count} sources"}}};
+    var L10N = {"retry":"Retry","sessionPinned":"Pinned","pinSession":"Pin session","unpinSession":"Unpin session","details":"Details","copy":"Copy","applyOpening":"Opening…","gsDone":"Done","gsNotDone":"Not done","gsProbing":"Checking the developer runtime…","gsNoFolder":"Open a folder so AGI can read your project","gsUntrusted":"Trust this workspace so AGI can read files and run tools","gsCliMissing":"Install the AGI CLI, which runs chats on this machine","gsRuntimeDown":"Start the local AGI runtime for this workspace","gsReady":"Workspace trusted and the AGI CLI is running","gsOpenFolder":"Open folder","gsManageTrust":"Manage trust","gsInstallCli":"Install AGI CLI","gsRuntimeSetup":"Open runtime setup","signInPendingCode":"Waiting for approval · code {code}","signInPendingNoCode":"Waiting for approval in your browser","modelSheetList":"Models","modelSheetFilters":"Filters","applyReviewOpened":"Review opened","copyResponse":"Copy response","copied":"Copied","copyFailed":"Copy failed","goodResponse":"Good response","badResponse":"Bad response","removeRating":"Remove rating","failed":"Failed","newerDiffReplaced":"A newer diff proposal replaced this request.","couldNotOpenDiff":"Could not open the proposed diff.","cloudSessionExpired":"Cloud session expired","localStillAvailable":"· Local models and your own key remain available","signInAgain":"Sign in again","accountNeedsAttention":"Account needs attention","accountNoticeSignOut":"Sign out","accountNoticeDismiss":"Dismiss","sessionExpired":"Session expired","tryAgain":"Try again","checking":"Checking…","openWorkspaceToBegin":"Open a workspace to begin","restrictedMode":"Workspace is in Restricted Mode","runtimeNeedsSetup":"Developer runtime needs setup","openFolderToBegin":"Open a folder or workspace to begin.","trustWorkspaceFirst":"Trust this workspace before AGI can use project files or tools.","cliUnavailable":"The CLI is unavailable.","openFolder":"Open folder","manageTrust":"Manage trust","installCli":"Install CLI","openSetup":"Open setup","activity":"Activity","starting":"Starting…","completed":"Completed","completedWithErrors":"Completed with errors","lineDelta":"+{added} −{removed} lines","searchingSessions":"Searching sessions…","noMatchingSessions":"No sessions match \\"{query}\\"","alwaysAllow":"Always allow","alwaysAllowHint":"Saves a rule so AGI stops asking for this in every session. Manage it with the command \\"AGI Code: Permissions\\".","alwaysAllowedOutcome":"Always allowed. AGI will not ask again for this.","approvalNotSent":"Your answer was not sent, and AGI is still waiting. Try again.","mcpAuthRequired":"{server} needs you to sign in again. AGI could not use it for this step.","mcpReconnect":"Sign in and continue","mcpReconnecting":"Signing in…","mcpReconnected":"Signed in to {server}. AGI is continuing.","resendMessage":"Resend","resendMessageLabel":"Resend this message","branchFromAnswer":"Branch from here","branchFromAnswerLabel":"Start a new session that keeps the conversation up to this answer","branchFromMessage":"Branch","branchFromMessageLabel":"Start a new session from here with this message ready to edit","approvePlan":"Approve and auto-accept edits","revisePlan":"Revise","revisePlanPlaceholder":"What should change in the plan?","sendRevision":"Send","cancelRevision":"Cancel","actions":{"locale":"en","forms":{"one":"{count} action","other":"{count} actions"}},"attachmentsOverflow":{"locale":"en","forms":{"one":"{count} more not attached: up to {max} at a time","other":"{count} more not attached: up to {max} at a time"}},"modelSheetShowMore":{"locale":"en","forms":{"one":"Show {count} more {provider} model","other":"Show {count} more {provider} models"}},"modelSheetHideMore":{"locale":"en","forms":{"one":"Hide {count} more {provider} model","other":"Hide {count} more {provider} models"}},"errors":{"locale":"en","forms":{"one":"{count} error","other":"{count} errors"}},"runningCount":{"locale":"en","forms":{"one":"{count} running","other":"{count} running"}},"completedCount":{"locale":"en","forms":{"one":"{count} completed","other":"{count} completed"}},"linesWritten":{"locale":"en","forms":{"one":"{count} line written","other":"{count} lines written"}},"contextUsedUnknownWindow":{"locale":"en","forms":{"one":"Context after the last turn: {count} token. The context window for this model is not known here.","other":"Context after the last turn: {count} tokens. The context window for this model is not known here."}},"contextUsed":{"locale":"en","forms":{"one":"Context after the last turn: {used} of {count} token ({percent}%)","other":"Context after the last turn: {used} of {count} tokens ({percent}%)"}},"answerTokens":{"locale":"en","forms":{"one":"{model} · {count} token ({input} in, {output} out)","other":"{model} · {count} tokens ({input} in, {output} out)"}},"promptCache":"Prompt cache","cacheRead":{"locale":"en","forms":{"one":"{count} token reused","other":"{count} tokens reused"}},"cacheWrite":{"locale":"en","forms":{"one":"{count} token written","other":"{count} tokens written"}},"moreLinesHidden":{"locale":"en","forms":{"one":"{count} more line not shown","other":"{count} more lines not shown"}},"sources":{"locale":"en","forms":{"one":"{count} source","other":"{count} sources"}}};
 
     function fillText(template, values) {
       return template.replace(/\\{([a-zA-Z]+)\\}/g, function (match, name) {
@@ -15113,7 +15163,7 @@ exports[`VS Code webview structural snapshots > locks the rendered shape when ef
       sessionIdentitySeparator.hidden = true;
       sessionIdentity.setAttribute('data-boundary', 'none');
       sessionIdentity.title =
-        'Open a workspace before choosing a Local, BYOK, or Managed Cloud developer-session boundary.';
+        'Open a workspace before choosing a Local, Your key, or Managed Cloud developer-session boundary.';
       sessionIdentity.setAttribute('aria-label', sessionIdentity.title);
       sessionIdentity.style.display = 'inline-flex';
     }
@@ -15126,7 +15176,7 @@ exports[`VS Code webview structural snapshots > locks the rendered shape when ef
       sessionIdentitySeparator.hidden = true;
       sessionIdentity.setAttribute('data-boundary', 'none');
       sessionIdentity.title =
-        'Workspace Trust is required before a Local, BYOK, or Managed Cloud developer session can access this project.';
+        'Workspace Trust is required before a Local, Your key, or Managed Cloud developer session can access this project.';
       sessionIdentity.setAttribute('aria-label', sessionIdentity.title);
       sessionIdentity.style.display = 'inline-flex';
     }
@@ -18960,6 +19010,38 @@ exports[`VS Code webview structural snapshots > locks the rendered shape when ef
       return lines;
     }
 
+    // The answer is shown only after the host confirms it. Until then the card
+    // is busy, so a second press cannot send a second answer.
+    function setApprovalControlsBusy(card, actions, busy) {
+      if (busy) card.setAttribute('aria-busy', 'true');
+      else card.removeAttribute('aria-busy');
+      actions.querySelectorAll('button, input').forEach(function(control) {
+        control.disabled = busy;
+      });
+    }
+
+    function sendApprovalAnswer(card, actions, answer) {
+      if (card.getAttribute('aria-busy') === 'true') return;
+      var note = card.querySelector('.approval-card__not-sent');
+      if (note) note.remove();
+      setApprovalControlsBusy(card, actions, true);
+      vscode.postMessage({ type: 'respondToApproval', payload: answer });
+    }
+
+    function reopenApprovalCard(requestId) {
+      var entry = approvalCards[requestId];
+      if (!entry) return;
+      setApprovalControlsBusy(entry.el, entry.actions, false);
+      var note = document.createElement('div');
+      note.className = 'approval-card__not-sent';
+      note.setAttribute('role', 'alert');
+      note.textContent = L10N.approvalNotSent;
+      entry.el.insertBefore(note, entry.actions);
+      followTranscriptEnd(true);
+      var first = entry.actions.querySelector('.approval-card__action');
+      if (first && document.activeElement !== userInput) first.focus({ preventScroll: true });
+    }
+
     function renderApprovalCard(payload) {
       hideEmptyState();
       var card = document.createElement('section');
@@ -19055,9 +19137,9 @@ exports[`VS Code webview structural snapshots > locks the rendered shape when ef
               ? APPROVE_VERB + ' ' + payload.toolLabel + ' for session'
               : action.label;
           button.addEventListener('click', function () {
-            vscode.postMessage({
-              type: 'respondToApproval',
-              payload: { requestId: payload.requestId, decision: action.decision },
+            sendApprovalAnswer(card, actions, {
+              requestId: payload.requestId,
+              decision: action.decision,
             });
           });
           actions.appendChild(button);
@@ -19071,10 +19153,7 @@ exports[`VS Code webview structural snapshots > locks the rendered shape when ef
         always.textContent = L10N.alwaysAllow;
         always.title = L10N.alwaysAllowHint;
         always.addEventListener('click', function () {
-          vscode.postMessage({
-            type: 'respondToApproval',
-            payload: { requestId: payload.requestId, decision: 'always' },
-          });
+          sendApprovalAnswer(card, actions, { requestId: payload.requestId, decision: 'always' });
         });
         var denyButton = actions.querySelector('[data-decision="deny"]');
         actions.insertBefore(always, denyButton);
@@ -19089,9 +19168,10 @@ exports[`VS Code webview structural snapshots > locks the rendered shape when ef
         if (event.key !== 'Enter' || event.isComposing || event.keyCode === 229) return;
         if (!guidance.value.trim()) return;
         event.preventDefault();
-        vscode.postMessage({
-          type: 'respondToApproval',
-          payload: { requestId: payload.requestId, decision: 'deny', guidance: guidance.value.trim() },
+        sendApprovalAnswer(card, actions, {
+          requestId: payload.requestId,
+          decision: 'deny',
+          guidance: guidance.value.trim(),
         });
       });
       actions.appendChild(guidance);
@@ -19137,17 +19217,9 @@ exports[`VS Code webview structural snapshots > locks the rendered shape when ef
       card.appendChild(summary);
 
       function respond(decision, text) {
-        if (card.getAttribute('aria-busy') === 'true') return;
-        card.setAttribute('aria-busy', 'true');
-        actions.querySelectorAll('button, input').forEach(function(control) {
-          control.disabled = true;
-        });
-        vscode.postMessage({
-          type: 'respondToApproval',
-          payload: text
-            ? { requestId: payload.requestId, decision: decision, answer: text }
-            : { requestId: payload.requestId, decision: decision },
-        });
+        sendApprovalAnswer(card, actions, text
+          ? { requestId: payload.requestId, decision: decision, answer: text }
+          : { requestId: payload.requestId, decision: decision });
       }
 
       var actions = document.createElement('div');
@@ -19253,6 +19325,8 @@ exports[`VS Code webview structural snapshots > locks the rendered shape when ef
       if (!entry) return;
       delete approvalCards[requestId];
       entry.el.removeAttribute('aria-busy');
+      var notSent = entry.el.querySelector('.approval-card__not-sent');
+      if (notSent) notSent.remove();
       entry.actions.remove();
       var outcomeEl = document.createElement('div');
       outcomeEl.className = 'approval-card__outcome';
@@ -19810,6 +19884,13 @@ exports[`VS Code webview structural snapshots > locks the rendered shape when ef
       else if (msg.type === 'planUpdate') {
         removeTyping();
         upsertPlanCard(msg.payload);
+      }
+
+      else if (msg.type === 'planDecisionNotSent') {
+        if (activePlanCard) {
+          activePlanCard.decided = false;
+          renderPlanDecision();
+        }
       }
 
       else if (msg.type === 'toolCallStart') {
@@ -20393,6 +20474,10 @@ exports[`VS Code webview structural snapshots > locks the rendered shape when ef
         resolveApprovalCard(msg.payload.requestId, msg.payload.outcome, msg.payload.answer, msg.payload.reason);
       }
 
+      else if (msg.type === 'approvalNotSent') {
+        reopenApprovalCard(msg.payload.requestId);
+      }
+
       else if (msg.type === 'editorContext') {
         renderEditorContext((msg.payload && msg.payload.chips) || []);
       }
@@ -20638,6 +20723,7 @@ exports[`VS Code webview structural snapshots > locks the rendered shape when ef
       activePlanCard.steps = steps.length;
       activePlanCard.decided = false;
       activePlanCard.revising = false;
+      activePlanCard.feedback = '';
       var completed = steps.filter(function(item) { return item.status === 'completed'; }).length;
       activePlanCard.count.textContent = completed + '/' + steps.length + ' complete';
       activePlanCard.explanation.textContent = plan.explanation || '';
@@ -20698,11 +20784,13 @@ exports[`VS Code webview structural snapshots > locks the rendered shape when ef
         feedback.maxLength = 4000;
         feedback.placeholder = L10N.revisePlanPlaceholder;
         feedback.setAttribute('aria-label', L10N.revisePlanPlaceholder);
+        feedback.value = planCard.feedback || '';
         var revisionActions = document.createElement('div');
         revisionActions.className = 'approval-card__actions';
         var send = planDecisionButton(L10N.sendRevision, true, function() {
           var text = feedback.value.trim();
           if (!text) { feedback.focus(); return; }
+          planCard.feedback = text;
           planCard.decided = true;
           renderPlanDecision();
           vscode.postMessage({ type: 'planDecision', payload: { decision: 'reject', feedback: text } });
@@ -22427,6 +22515,12 @@ exports[`VS Code webview structural snapshots > locks the rendered shape when me
       color: var(--agi-vscode-button-text);
     }
     .approval-card__action--danger { color: var(--error); border-color: var(--error-border); }
+    .approval-card__not-sent {
+      margin-top: 10px;
+      color: var(--error);
+      font-size: var(--type-caption-size);
+      line-height: var(--type-caption-height);
+    }
     .approval-card__outcome {
       margin-top: 10px;
       color: var(--text-secondary);
@@ -24735,7 +24829,7 @@ exports[`VS Code webview structural snapshots > locks the rendered shape when me
             data-surface="work"
           >
             <span class="codicon codicon-cloud" aria-hidden="true"></span>
-            <span>Work</span>
+            <span>Tasks</span>
           </button><button
             type="button"
             class="actions-menu-item"
@@ -25115,7 +25209,7 @@ exports[`VS Code webview structural snapshots > locks the rendered shape when me
         <span class="pm-icon codicon codicon-key" aria-hidden="true"></span>
         <span class="plus-menu-copy">
           <span class="plus-menu-title">Set up web search</span>
-          <span class="plus-menu-description">Configure a search key for Local or BYOK</span>
+          <span class="plus-menu-description">Configure a search key for Local or Your key</span>
         </span>
       </button>
       <button type="button" class="plus-menu-item" id="plusMenuPlanMode" role="menuitem">
@@ -25236,7 +25330,7 @@ exports[`VS Code webview structural snapshots > locks the rendered shape when me
   <script nonce="NONCE" src="https://mock///mock/extension/out/webview/render.js"></script>
 
   <script nonce="NONCE">
-    var L10N = {"retry":"Retry","sessionPinned":"Pinned","pinSession":"Pin session","unpinSession":"Unpin session","details":"Details","copy":"Copy","applyOpening":"Opening…","gsDone":"Done","gsNotDone":"Not done","gsProbing":"Checking the developer runtime…","gsNoFolder":"Open a folder so AGI can read your project","gsUntrusted":"Trust this workspace so AGI can read files and run tools","gsCliMissing":"Install the AGI CLI, which runs chats on this machine","gsRuntimeDown":"Start the local AGI runtime for this workspace","gsReady":"Workspace trusted and the AGI CLI is running","gsOpenFolder":"Open folder","gsManageTrust":"Manage trust","gsInstallCli":"Install AGI CLI","gsRuntimeSetup":"Open runtime setup","signInPendingCode":"Waiting for approval · code {code}","signInPendingNoCode":"Waiting for approval in your browser","modelSheetList":"Models","modelSheetFilters":"Filters","applyReviewOpened":"Review opened","copyResponse":"Copy response","copied":"Copied","copyFailed":"Copy failed","goodResponse":"Good response","badResponse":"Bad response","removeRating":"Remove rating","failed":"Failed","newerDiffReplaced":"A newer diff proposal replaced this request.","couldNotOpenDiff":"Could not open the proposed diff.","cloudSessionExpired":"Cloud session expired","localStillAvailable":"· Local and provider BYOK remain available","signInAgain":"Sign in again","accountNeedsAttention":"Account needs attention","accountNoticeSignOut":"Sign out","accountNoticeDismiss":"Dismiss","sessionExpired":"Session expired","tryAgain":"Try again","checking":"Checking…","openWorkspaceToBegin":"Open a workspace to begin","restrictedMode":"Workspace is in Restricted Mode","runtimeNeedsSetup":"Developer runtime needs setup","openFolderToBegin":"Open a folder or workspace to begin.","trustWorkspaceFirst":"Trust this workspace before AGI can use project files or tools.","cliUnavailable":"The CLI is unavailable.","openFolder":"Open folder","manageTrust":"Manage trust","installCli":"Install CLI","openSetup":"Open setup","activity":"Activity","starting":"Starting…","completed":"Completed","completedWithErrors":"Completed with errors","lineDelta":"+{added} −{removed} lines","searchingSessions":"Searching sessions…","noMatchingSessions":"No sessions match \\"{query}\\"","alwaysAllow":"Always allow","alwaysAllowHint":"Saves a rule so AGI stops asking for this in every session. Manage it under Saved approvals.","alwaysAllowedOutcome":"Always allowed. AGI will not ask again for this.","mcpAuthRequired":"{server} needs you to sign in again. AGI could not use it for this step.","mcpReconnect":"Sign in and continue","mcpReconnecting":"Signing in…","mcpReconnected":"Signed in to {server}. AGI is continuing.","resendMessage":"Resend","resendMessageLabel":"Resend this message","branchFromAnswer":"Branch from here","branchFromAnswerLabel":"Start a new session that keeps the conversation up to this answer","branchFromMessage":"Branch","branchFromMessageLabel":"Start a new session from here with this message ready to edit","approvePlan":"Approve and auto-accept edits","revisePlan":"Revise","revisePlanPlaceholder":"What should change in the plan?","sendRevision":"Send","cancelRevision":"Cancel","actions":{"locale":"en","forms":{"one":"{count} action","other":"{count} actions"}},"attachmentsOverflow":{"locale":"en","forms":{"one":"{count} more not attached: up to {max} at a time","other":"{count} more not attached: up to {max} at a time"}},"modelSheetShowMore":{"locale":"en","forms":{"one":"Show {count} more {provider} model","other":"Show {count} more {provider} models"}},"modelSheetHideMore":{"locale":"en","forms":{"one":"Hide {count} more {provider} model","other":"Hide {count} more {provider} models"}},"errors":{"locale":"en","forms":{"one":"{count} error","other":"{count} errors"}},"runningCount":{"locale":"en","forms":{"one":"{count} running","other":"{count} running"}},"completedCount":{"locale":"en","forms":{"one":"{count} completed","other":"{count} completed"}},"linesWritten":{"locale":"en","forms":{"one":"{count} line written","other":"{count} lines written"}},"contextUsedUnknownWindow":{"locale":"en","forms":{"one":"Context after the last turn: {count} token. The context window for this model is not known here.","other":"Context after the last turn: {count} tokens. The context window for this model is not known here."}},"contextUsed":{"locale":"en","forms":{"one":"Context after the last turn: {used} of {count} token ({percent}%)","other":"Context after the last turn: {used} of {count} tokens ({percent}%)"}},"answerTokens":{"locale":"en","forms":{"one":"{model} · {count} token ({input} in, {output} out)","other":"{model} · {count} tokens ({input} in, {output} out)"}},"promptCache":"Prompt cache","cacheRead":{"locale":"en","forms":{"one":"{count} token reused","other":"{count} tokens reused"}},"cacheWrite":{"locale":"en","forms":{"one":"{count} token written","other":"{count} tokens written"}},"moreLinesHidden":{"locale":"en","forms":{"one":"{count} more line not shown","other":"{count} more lines not shown"}},"sources":{"locale":"en","forms":{"one":"{count} source","other":"{count} sources"}}};
+    var L10N = {"retry":"Retry","sessionPinned":"Pinned","pinSession":"Pin session","unpinSession":"Unpin session","details":"Details","copy":"Copy","applyOpening":"Opening…","gsDone":"Done","gsNotDone":"Not done","gsProbing":"Checking the developer runtime…","gsNoFolder":"Open a folder so AGI can read your project","gsUntrusted":"Trust this workspace so AGI can read files and run tools","gsCliMissing":"Install the AGI CLI, which runs chats on this machine","gsRuntimeDown":"Start the local AGI runtime for this workspace","gsReady":"Workspace trusted and the AGI CLI is running","gsOpenFolder":"Open folder","gsManageTrust":"Manage trust","gsInstallCli":"Install AGI CLI","gsRuntimeSetup":"Open runtime setup","signInPendingCode":"Waiting for approval · code {code}","signInPendingNoCode":"Waiting for approval in your browser","modelSheetList":"Models","modelSheetFilters":"Filters","applyReviewOpened":"Review opened","copyResponse":"Copy response","copied":"Copied","copyFailed":"Copy failed","goodResponse":"Good response","badResponse":"Bad response","removeRating":"Remove rating","failed":"Failed","newerDiffReplaced":"A newer diff proposal replaced this request.","couldNotOpenDiff":"Could not open the proposed diff.","cloudSessionExpired":"Cloud session expired","localStillAvailable":"· Local models and your own key remain available","signInAgain":"Sign in again","accountNeedsAttention":"Account needs attention","accountNoticeSignOut":"Sign out","accountNoticeDismiss":"Dismiss","sessionExpired":"Session expired","tryAgain":"Try again","checking":"Checking…","openWorkspaceToBegin":"Open a workspace to begin","restrictedMode":"Workspace is in Restricted Mode","runtimeNeedsSetup":"Developer runtime needs setup","openFolderToBegin":"Open a folder or workspace to begin.","trustWorkspaceFirst":"Trust this workspace before AGI can use project files or tools.","cliUnavailable":"The CLI is unavailable.","openFolder":"Open folder","manageTrust":"Manage trust","installCli":"Install CLI","openSetup":"Open setup","activity":"Activity","starting":"Starting…","completed":"Completed","completedWithErrors":"Completed with errors","lineDelta":"+{added} −{removed} lines","searchingSessions":"Searching sessions…","noMatchingSessions":"No sessions match \\"{query}\\"","alwaysAllow":"Always allow","alwaysAllowHint":"Saves a rule so AGI stops asking for this in every session. Manage it with the command \\"AGI Code: Permissions\\".","alwaysAllowedOutcome":"Always allowed. AGI will not ask again for this.","approvalNotSent":"Your answer was not sent, and AGI is still waiting. Try again.","mcpAuthRequired":"{server} needs you to sign in again. AGI could not use it for this step.","mcpReconnect":"Sign in and continue","mcpReconnecting":"Signing in…","mcpReconnected":"Signed in to {server}. AGI is continuing.","resendMessage":"Resend","resendMessageLabel":"Resend this message","branchFromAnswer":"Branch from here","branchFromAnswerLabel":"Start a new session that keeps the conversation up to this answer","branchFromMessage":"Branch","branchFromMessageLabel":"Start a new session from here with this message ready to edit","approvePlan":"Approve and auto-accept edits","revisePlan":"Revise","revisePlanPlaceholder":"What should change in the plan?","sendRevision":"Send","cancelRevision":"Cancel","actions":{"locale":"en","forms":{"one":"{count} action","other":"{count} actions"}},"attachmentsOverflow":{"locale":"en","forms":{"one":"{count} more not attached: up to {max} at a time","other":"{count} more not attached: up to {max} at a time"}},"modelSheetShowMore":{"locale":"en","forms":{"one":"Show {count} more {provider} model","other":"Show {count} more {provider} models"}},"modelSheetHideMore":{"locale":"en","forms":{"one":"Hide {count} more {provider} model","other":"Hide {count} more {provider} models"}},"errors":{"locale":"en","forms":{"one":"{count} error","other":"{count} errors"}},"runningCount":{"locale":"en","forms":{"one":"{count} running","other":"{count} running"}},"completedCount":{"locale":"en","forms":{"one":"{count} completed","other":"{count} completed"}},"linesWritten":{"locale":"en","forms":{"one":"{count} line written","other":"{count} lines written"}},"contextUsedUnknownWindow":{"locale":"en","forms":{"one":"Context after the last turn: {count} token. The context window for this model is not known here.","other":"Context after the last turn: {count} tokens. The context window for this model is not known here."}},"contextUsed":{"locale":"en","forms":{"one":"Context after the last turn: {used} of {count} token ({percent}%)","other":"Context after the last turn: {used} of {count} tokens ({percent}%)"}},"answerTokens":{"locale":"en","forms":{"one":"{model} · {count} token ({input} in, {output} out)","other":"{model} · {count} tokens ({input} in, {output} out)"}},"promptCache":"Prompt cache","cacheRead":{"locale":"en","forms":{"one":"{count} token reused","other":"{count} tokens reused"}},"cacheWrite":{"locale":"en","forms":{"one":"{count} token written","other":"{count} tokens written"}},"moreLinesHidden":{"locale":"en","forms":{"one":"{count} more line not shown","other":"{count} more lines not shown"}},"sources":{"locale":"en","forms":{"one":"{count} source","other":"{count} sources"}}};
 
     function fillText(template, values) {
       return template.replace(/\\{([a-zA-Z]+)\\}/g, function (match, name) {
@@ -25810,7 +25904,7 @@ exports[`VS Code webview structural snapshots > locks the rendered shape when me
       sessionIdentitySeparator.hidden = true;
       sessionIdentity.setAttribute('data-boundary', 'none');
       sessionIdentity.title =
-        'Open a workspace before choosing a Local, BYOK, or Managed Cloud developer-session boundary.';
+        'Open a workspace before choosing a Local, Your key, or Managed Cloud developer-session boundary.';
       sessionIdentity.setAttribute('aria-label', sessionIdentity.title);
       sessionIdentity.style.display = 'inline-flex';
     }
@@ -25823,7 +25917,7 @@ exports[`VS Code webview structural snapshots > locks the rendered shape when me
       sessionIdentitySeparator.hidden = true;
       sessionIdentity.setAttribute('data-boundary', 'none');
       sessionIdentity.title =
-        'Workspace Trust is required before a Local, BYOK, or Managed Cloud developer session can access this project.';
+        'Workspace Trust is required before a Local, Your key, or Managed Cloud developer session can access this project.';
       sessionIdentity.setAttribute('aria-label', sessionIdentity.title);
       sessionIdentity.style.display = 'inline-flex';
     }
@@ -29657,6 +29751,38 @@ exports[`VS Code webview structural snapshots > locks the rendered shape when me
       return lines;
     }
 
+    // The answer is shown only after the host confirms it. Until then the card
+    // is busy, so a second press cannot send a second answer.
+    function setApprovalControlsBusy(card, actions, busy) {
+      if (busy) card.setAttribute('aria-busy', 'true');
+      else card.removeAttribute('aria-busy');
+      actions.querySelectorAll('button, input').forEach(function(control) {
+        control.disabled = busy;
+      });
+    }
+
+    function sendApprovalAnswer(card, actions, answer) {
+      if (card.getAttribute('aria-busy') === 'true') return;
+      var note = card.querySelector('.approval-card__not-sent');
+      if (note) note.remove();
+      setApprovalControlsBusy(card, actions, true);
+      vscode.postMessage({ type: 'respondToApproval', payload: answer });
+    }
+
+    function reopenApprovalCard(requestId) {
+      var entry = approvalCards[requestId];
+      if (!entry) return;
+      setApprovalControlsBusy(entry.el, entry.actions, false);
+      var note = document.createElement('div');
+      note.className = 'approval-card__not-sent';
+      note.setAttribute('role', 'alert');
+      note.textContent = L10N.approvalNotSent;
+      entry.el.insertBefore(note, entry.actions);
+      followTranscriptEnd(true);
+      var first = entry.actions.querySelector('.approval-card__action');
+      if (first && document.activeElement !== userInput) first.focus({ preventScroll: true });
+    }
+
     function renderApprovalCard(payload) {
       hideEmptyState();
       var card = document.createElement('section');
@@ -29752,9 +29878,9 @@ exports[`VS Code webview structural snapshots > locks the rendered shape when me
               ? APPROVE_VERB + ' ' + payload.toolLabel + ' for session'
               : action.label;
           button.addEventListener('click', function () {
-            vscode.postMessage({
-              type: 'respondToApproval',
-              payload: { requestId: payload.requestId, decision: action.decision },
+            sendApprovalAnswer(card, actions, {
+              requestId: payload.requestId,
+              decision: action.decision,
             });
           });
           actions.appendChild(button);
@@ -29768,10 +29894,7 @@ exports[`VS Code webview structural snapshots > locks the rendered shape when me
         always.textContent = L10N.alwaysAllow;
         always.title = L10N.alwaysAllowHint;
         always.addEventListener('click', function () {
-          vscode.postMessage({
-            type: 'respondToApproval',
-            payload: { requestId: payload.requestId, decision: 'always' },
-          });
+          sendApprovalAnswer(card, actions, { requestId: payload.requestId, decision: 'always' });
         });
         var denyButton = actions.querySelector('[data-decision="deny"]');
         actions.insertBefore(always, denyButton);
@@ -29786,9 +29909,10 @@ exports[`VS Code webview structural snapshots > locks the rendered shape when me
         if (event.key !== 'Enter' || event.isComposing || event.keyCode === 229) return;
         if (!guidance.value.trim()) return;
         event.preventDefault();
-        vscode.postMessage({
-          type: 'respondToApproval',
-          payload: { requestId: payload.requestId, decision: 'deny', guidance: guidance.value.trim() },
+        sendApprovalAnswer(card, actions, {
+          requestId: payload.requestId,
+          decision: 'deny',
+          guidance: guidance.value.trim(),
         });
       });
       actions.appendChild(guidance);
@@ -29834,17 +29958,9 @@ exports[`VS Code webview structural snapshots > locks the rendered shape when me
       card.appendChild(summary);
 
       function respond(decision, text) {
-        if (card.getAttribute('aria-busy') === 'true') return;
-        card.setAttribute('aria-busy', 'true');
-        actions.querySelectorAll('button, input').forEach(function(control) {
-          control.disabled = true;
-        });
-        vscode.postMessage({
-          type: 'respondToApproval',
-          payload: text
-            ? { requestId: payload.requestId, decision: decision, answer: text }
-            : { requestId: payload.requestId, decision: decision },
-        });
+        sendApprovalAnswer(card, actions, text
+          ? { requestId: payload.requestId, decision: decision, answer: text }
+          : { requestId: payload.requestId, decision: decision });
       }
 
       var actions = document.createElement('div');
@@ -29950,6 +30066,8 @@ exports[`VS Code webview structural snapshots > locks the rendered shape when me
       if (!entry) return;
       delete approvalCards[requestId];
       entry.el.removeAttribute('aria-busy');
+      var notSent = entry.el.querySelector('.approval-card__not-sent');
+      if (notSent) notSent.remove();
       entry.actions.remove();
       var outcomeEl = document.createElement('div');
       outcomeEl.className = 'approval-card__outcome';
@@ -30507,6 +30625,13 @@ exports[`VS Code webview structural snapshots > locks the rendered shape when me
       else if (msg.type === 'planUpdate') {
         removeTyping();
         upsertPlanCard(msg.payload);
+      }
+
+      else if (msg.type === 'planDecisionNotSent') {
+        if (activePlanCard) {
+          activePlanCard.decided = false;
+          renderPlanDecision();
+        }
       }
 
       else if (msg.type === 'toolCallStart') {
@@ -31090,6 +31215,10 @@ exports[`VS Code webview structural snapshots > locks the rendered shape when me
         resolveApprovalCard(msg.payload.requestId, msg.payload.outcome, msg.payload.answer, msg.payload.reason);
       }
 
+      else if (msg.type === 'approvalNotSent') {
+        reopenApprovalCard(msg.payload.requestId);
+      }
+
       else if (msg.type === 'editorContext') {
         renderEditorContext((msg.payload && msg.payload.chips) || []);
       }
@@ -31335,6 +31464,7 @@ exports[`VS Code webview structural snapshots > locks the rendered shape when me
       activePlanCard.steps = steps.length;
       activePlanCard.decided = false;
       activePlanCard.revising = false;
+      activePlanCard.feedback = '';
       var completed = steps.filter(function(item) { return item.status === 'completed'; }).length;
       activePlanCard.count.textContent = completed + '/' + steps.length + ' complete';
       activePlanCard.explanation.textContent = plan.explanation || '';
@@ -31395,11 +31525,13 @@ exports[`VS Code webview structural snapshots > locks the rendered shape when me
         feedback.maxLength = 4000;
         feedback.placeholder = L10N.revisePlanPlaceholder;
         feedback.setAttribute('aria-label', L10N.revisePlanPlaceholder);
+        feedback.value = planCard.feedback || '';
         var revisionActions = document.createElement('div');
         revisionActions.className = 'approval-card__actions';
         var send = planDecisionButton(L10N.sendRevision, true, function() {
           var text = feedback.value.trim();
           if (!text) { feedback.focus(); return; }
+          planCard.feedback = text;
           planCard.decided = true;
           renderPlanDecision();
           vscode.postMessage({ type: 'planDecision', payload: { decision: 'reject', feedback: text } });

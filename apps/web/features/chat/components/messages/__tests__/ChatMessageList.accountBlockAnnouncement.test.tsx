@@ -35,7 +35,7 @@ describe('what a screen reader hears when an account-wide block refused the turn
     useChatStore.getState().reset();
     useChatStore.getState().setAccountUsageBlock({
       feature: 'token_cap',
-      requiredTier: 'basic',
+      requiredTier: 'premium',
       reason: "Your plan's billing period ended and has not renewed yet.",
       recoveryAction: 'contact_support',
       showUpgradeCta: true,

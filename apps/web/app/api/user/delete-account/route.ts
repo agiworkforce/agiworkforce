@@ -135,7 +135,14 @@ function isPaidSubscription(
 ): subscription is SubscriptionInfo {
   if (!subscription) return false;
   const planTier = (subscription.plan_tier || 'free').trim().toLowerCase();
-  if (isFreeBillingPlanTier(planTier)) return false;
+  // A subscription to a removed plan reads as Free while Stripe can still charge
+  // for it, so its Stripe id decides, not the plan name.
+  if (
+    isFreeBillingPlanTier(planTier) &&
+    !isStripeSubscriptionId(subscription.stripe_subscription_id)
+  ) {
+    return false;
+  }
   return hasLiveBillingRelationship(subscription.status);
 }
 

@@ -135,7 +135,7 @@ From reading the code. Not a test result.
 **Inferred requirements** (not stated anywhere; reasoned from the code or from competitor parity)
 
 - [inferred] Output waiting, cancel and failure follow the chat turn pipeline since each output is a normal turn.
-- [inferred] Whether the Slide deck needs a paid AGI Work or office entitlement is not shown here; the project page comment says the composer downgrades workMode for a plan without AGI Work (page.tsx:241-243).
+- [inferred] Whether the Slide deck needs a paid multi-step tasks or office entitlement is not shown here; the project page comment says the composer downgrades workMode for a plans without multi-step tasks (page.tsx:241-243).
 
 **Proposed improvements** (suggestions, not requirements)
 

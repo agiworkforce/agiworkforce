@@ -33,7 +33,7 @@ import {
   conversationDeleteConfirm,
   conversationHref,
 } from '@shared/components/layout/sidebar-session-actions';
-import { AGI_WORK_LABEL } from '@/features/chat/lib/agi-work';
+import { TASK_LABEL } from '@/features/chat/lib/agi-work';
 import {
   TITLE_SEARCH_RATE_LIMITED_MESSAGE,
   useConversationTitleSearch,
@@ -77,7 +77,7 @@ function bulkDeleteConfirm(rows: readonly ListRow[]) {
   if (rows.length === 1) return conversationDeleteConfirm(rows[0]?.conversation.title);
   return {
     title: `Delete ${rows.length} chats?`,
-    description: `These ${rows.length} chats and their messages will be removed from your chats. This can’t be undone. Images and videos made in them stay in your library.`,
+    description: `These ${rows.length} chats and their messages move to Recently deleted in Settings, where you can restore them for 30 days. Their share links stop working and stay off if you restore them. Pages published from them are deleted for good. Images and videos made in them stay in your library.`,
     confirmLabel: 'Delete chats',
   };
 }
@@ -526,7 +526,7 @@ function ChatsAndTasksRow({
   const Icon = isTask ? ListChecks : MessageSquare;
   const hasActivity = isTask && (isRunning || needsYou || isUnread);
   const states = [
-    isTask ? AGI_WORK_LABEL : null,
+    isTask ? TASK_LABEL : null,
     needsYou ? 'Needs you' : null,
     isRunning ? 'Running' : null,
     isUnread ? 'Unread' : null,

@@ -5,7 +5,7 @@ exports[`Composer, voice scaffolding snapshots VoiceInputButton locks disabled m
   className="relative items-center justify-center"
 >
   <View
-    accessibilityHint="Tap to start or stop recording. Hold for instant push-to-talk. Long press for voice conversation mode."
+    accessibilityHint="Tap to start or stop recording. Hold to talk and release to transcribe."
     accessibilityLabel="Tap to record, hold for push-to-talk"
     accessibilityRole="button"
     accessibilityState={
@@ -69,7 +69,7 @@ exports[`Composer, voice scaffolding snapshots VoiceInputButton locks idle mic b
   className="relative items-center justify-center"
 >
   <View
-    accessibilityHint="Tap to start or stop recording. Hold for instant push-to-talk. Long press for voice conversation mode."
+    accessibilityHint="Tap to start or stop recording. Hold to talk and release to transcribe."
     accessibilityLabel="Tap to record, hold for push-to-talk"
     accessibilityRole="button"
     accessibilityState={

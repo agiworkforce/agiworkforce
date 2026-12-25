@@ -685,8 +685,15 @@ fn transport_health_checks(config: &CliConfig) -> Vec<DoctorCheck> {
     for (provider, provider_config) in &config.providers {
         if let Some(base_url) = &provider_config.base_url {
             configured_base_urls += 1;
-            if !is_http_url(base_url) {
-                invalid.push(format!("{provider}: invalid base URL `{base_url}`"));
+            let refused = if is_http_url(base_url) {
+                crate::models::provider_from_name(provider).and_then(|resolved| {
+                    crate::models::endpoint::provider_endpoint(config, &resolved).err()
+                })
+            } else {
+                Some(anyhow::anyhow!("not an http or https address"))
+            };
+            if let Some(why) = refused {
+                invalid.push(format!("{provider}: invalid base URL: {why}"));
             }
         }
     }

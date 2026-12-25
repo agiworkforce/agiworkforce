@@ -27,7 +27,6 @@ const NOTIFY_PAGES = SURFACE_PAGES.filter(([, surface]) => !isReleased(surface))
 );
 const RELEASED_PAGES = SURFACE_PAGES.filter(([, surface]) => isReleased(surface));
 const EMAIL_LABEL = 'Email address';
-const LOADING_LABEL = 'Loading download options';
 const RETRY_LABEL = 'Retry release check';
 const COOKIE_REGION_NAME = 'Cookie consent';
 const COOKIE_DISMISS_LABEL = 'Close and reject non-essential cookies';
@@ -43,12 +42,11 @@ const DOWNLOAD_SETTLE_TIMEOUT_MS = 30_000;
 
 declare global {
   interface Window {
-    __agiSawDownloadLoading?: boolean;
+    __agiSameDocument?: boolean;
   }
 }
 
-// The landing only fails when /download shows its loading state before the page,
-// and a fast local server can skip that state. A slow link forces the order.
+// A slow link gives the page time to arrive in parts, which is when a landing can go wrong.
 async function slowTheLink(page: Page) {
   const bytesPerSecond = (SLOW_LINK_KBPS * 1000) / BITS_PER_KILOBYTE;
   const cdp = await page.context().newCDPSession(page);
@@ -61,14 +59,10 @@ async function slowTheLink(page: Page) {
   });
 }
 
-async function watchForLoadingState(page: Page) {
-  await page.evaluate((label) => {
-    const showing = () => document.querySelector(`[role="status"][aria-label="${label}"]`) !== null;
-    window.__agiSawDownloadLoading = showing();
-    new MutationObserver(() => {
-      if (showing()) window.__agiSawDownloadLoading = true;
-    }).observe(document.documentElement, { childList: true, subtree: true });
-  }, LOADING_LABEL);
+async function markDocument(page: Page) {
+  await page.evaluate(() => {
+    window.__agiSameDocument = true;
+  });
 }
 
 function observeDownloadRequests(page: Page) {
@@ -128,7 +122,9 @@ function observeDownloadRequests(page: Page) {
         )
         .toEqual([]);
 
-      for (const observation of requests.values()) {
+      // A repeated check replaces the one before it, so only the last answer per address is shown.
+      const latest = new Map([...requests.values()].map((request) => [request.path, request]));
+      for (const observation of latest.values()) {
         const response = observation.response;
         if (observation.path === '/api/download/checksums') {
           expect(observation.state, 'A failed checksum request has no settled error UI').not.toBe(
@@ -147,7 +143,7 @@ function observeDownloadRequests(page: Page) {
               ((await response.json().catch(() => null)) as { released?: unknown } | null)
                 ?.released === false);
           if (answeredNoRelease) {
-            await expect(row.locator('.agi-dl-badge')).toHaveText(SURFACE_STATUS[surface]);
+            await expect(row.locator('[data-status]')).toHaveText(SURFACE_STATUS[surface]);
             await expect(row.getByRole('alert')).toHaveCount(0);
             await expect(row.getByRole('button', { name: RETRY_LABEL })).toHaveCount(0);
           } else if (observation.state === 'failed' || !response?.ok()) {
@@ -230,20 +226,20 @@ test.describe('Get notified lands on the form that takes the address', () => {
       const email = page.locator(`#${NOTIFY_FORM_ID}`).getByRole('textbox', { name: EMAIL_LABEL });
       const downloads = observeDownloadRequests(page);
       try {
-        await test.step('Follow Get notified over a slow link and witness client loading', async () => {
+        await test.step('Follow Get notified over a slow link within the same document', async () => {
           const notify = page
             .getByRole('main')
             .getByRole('link', { name: NOTIFY_CTA.label, exact: true })
             .first();
           await expect(notify).toHaveAttribute('href', NOTIFY_CTA.href);
           await slowTheLink(page);
-          await watchForLoadingState(page);
+          await markDocument(page);
           await notify.click();
           await page.waitForURL((url) => `${url.pathname}${url.hash}` === NOTIFY_CTA.href);
           await expect(email).toBeInViewport();
           expect(
-            await page.evaluate(() => window.__agiSawDownloadLoading),
-            'the page must arrive by a client-side navigation that showed the loading state first, or this proves nothing',
+            await page.evaluate(() => window.__agiSameDocument),
+            'the page must arrive by a client-side navigation, or the browser itself does the landing',
           ).toBe(true);
         });
         await test.step('Wait for all download requests and release loading states to settle', async () => {

@@ -10,6 +10,7 @@ import {
   ManagedCloudScheduleRunListResponseSchema,
   ManagedCloudScheduleRunResponseSchema,
   ManagedCloudScheduleShareResponseSchema,
+  ManagedCloudScheduleShareStateResponseSchema,
   ManagedCloudScheduleRecentRunListResponseSchema,
   managedCloudScheduleRecentRunsPath,
   managedCloudScheduleSharedPath,
@@ -92,6 +93,10 @@ export interface ScheduleApi {
   listRecentRuns(
     input: ManagedCloudScheduleRecentRunsPageInput,
   ): Promise<ManagedCloudScheduleRecentRunsPage>;
+  getScheduleShare(
+    scheduleId: string,
+    signal?: AbortSignal,
+  ): Promise<ManagedCloudScheduleShare | null>;
   shareSchedule(scheduleId: string, signal?: AbortSignal): Promise<ManagedCloudScheduleShare>;
   unshareSchedule(scheduleId: string, signal?: AbortSignal): Promise<void>;
   getSharedSchedule(token: string, signal?: AbortSignal): Promise<ManagedCloudScheduleShare>;
@@ -311,6 +316,16 @@ export function createScheduleApi(dependencies: ScheduleApiDependencies = {}): S
         'The approval returned an invalid response.',
       );
       return body.run as ScheduleRun;
+    },
+
+    async getScheduleShare(scheduleId, signal) {
+      const body = await request(
+        managedCloudScheduleSharePath(scheduleId),
+        { credentials: 'include', signal },
+        ManagedCloudScheduleShareStateResponseSchema,
+        'Reading the schedule share returned an invalid response.',
+      );
+      return body.share;
     },
 
     async shareSchedule(scheduleId, signal) {

@@ -63,6 +63,7 @@ export function MessageEditModal({
     close: discard,
     cancel: discard,
   });
+  const canSubmit = text.trim().length > 0;
   const cancelControl = chrome.cancel ?? chrome.close;
 
   return (
@@ -162,10 +163,12 @@ export function MessageEditModal({
                 </Text>
               </PressableBox>
               <PressableBox
-                style={styles.submitBtn}
+                style={[styles.submitBtn, { opacity: canSubmit ? 1 : 0.5 }]}
                 onPress={onSubmit}
+                disabled={!canSubmit}
                 accessibilityRole="button"
                 accessibilityLabel="Submit edit"
+                accessibilityState={{ disabled: !canSubmit }}
               >
                 <Text style={{ color: colors.teal, fontSize: typeScale.body, fontWeight: '600' }}>
                   Send

@@ -1,0 +1,280 @@
+/* Pages that say what happened. They stand on the paper itself; only the shut window is a card. */
+
+/* ---- offline: the line first, then the words ---- */
+
+.line {
+  margin-block-end: clamp(2.5rem, 1.5rem + 4vw, 5rem);
+}
+
+.split {
+  display: grid;
+  gap: 1.5rem 4rem;
+}
+
+.side {
+  display: grid;
+  justify-items: start;
+  align-content: start;
+  gap: 1.5rem;
+}
+
+.status {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem 1.25rem;
+}
+
+.status > p {
+  flex: 1 1 15rem;
+}
+
+.hint {
+  max-inline-size: 34rem;
+  padding-block-start: 1.25rem;
+  border-block-start: 1px solid var(--s-line);
+}
+
+@media (min-width: 60rem) {
+  .split {
+    grid-template-columns: minmax(0, 5fr) minmax(0, 6fr);
+  }
+}
+
+/* ---- maintenance: the hours on a line of time ---- */
+
+.notice {
+  display: grid;
+  gap: clamp(1.75rem, 1.25rem + 2vw, 3rem);
+}
+
+.noticeText {
+  display: grid;
+  justify-items: start;
+  gap: 1.25rem;
+}
+
+.noticeText > p {
+  max-inline-size: 40rem;
+}
+
+.hours {
+  position: relative;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0.25rem 1.5rem;
+  padding-block-start: 2.25rem;
+  color: var(--s-soft);
+  font-size: var(--s-t-small);
+  font-variant-numeric: tabular-nums;
+}
+
+.hours::before {
+  content: '';
+  position: absolute;
+  inset-block-start: 1rem;
+  inset-inline: 0;
+  block-size: 2px;
+  background: repeating-linear-gradient(
+    90deg,
+    var(--s-line-strong) 0 0.375rem,
+    transparent 0.375rem 0.75rem
+  );
+}
+
+/* The start is written under where the window starts, as far along as both times still fit. */
+.hours > span:first-of-type {
+  margin-inline-start: max(0px, min(var(--start) * 100%, 100% - 28rem));
+}
+
+.period {
+  position: absolute;
+  inset-block-start: 0.75rem;
+  inset-inline: calc(var(--start) * 100%) 0;
+  block-size: 0.625rem;
+  border-radius: var(--corner-pill);
+  background: var(--s-mark);
+  transform-origin: 0 50%;
+  animation: period-in 900ms var(--s-in-out) both;
+}
+
+@keyframes period-in {
+  from {
+    transform: scaleX(0);
+  }
+}
+
+.now {
+  position: absolute;
+  inset-block-start: 0;
+  inset-inline-start: calc(var(--now) * (100% - 3px));
+  inline-size: 3px;
+  block-size: 2.125rem;
+  border-radius: var(--corner-detail);
+  background: var(--s-ink);
+  box-shadow: 0 0 0 3px var(--s-paper);
+}
+
+/* ---- not offered in a region: words only, under one rule ---- */
+
+.ruled {
+  display: grid;
+  gap: 1.75rem;
+}
+
+.ruled > :global(.s-hero) {
+  max-inline-size: 11em;
+}
+
+.columns {
+  display: grid;
+  gap: 1rem 3rem;
+  max-inline-size: 60rem;
+  padding-block-start: 1.75rem;
+  border-block-start: 1px solid var(--s-line-strong);
+}
+
+.columns > p {
+  text-wrap: pretty;
+}
+
+@media (min-width: 45rem) {
+  .columns {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+/* ---- a payment that did not go through: which of the two it was ---- */
+
+.payment {
+  display: grid;
+  gap: 1.75rem;
+  inline-size: min(100%, 60rem);
+  margin-inline: auto;
+}
+
+.cases {
+  display: grid;
+  gap: 1px;
+  overflow: clip;
+  border-radius: var(--s-r-box);
+  background: var(--s-line);
+  box-shadow: var(--s-lift-card);
+}
+
+.cases > section {
+  display: grid;
+  grid-template-rows: auto 1fr auto;
+  justify-items: start;
+  gap: 0.75rem;
+  padding: clamp(1.5rem, 1rem + 1.6vw, 2.25rem);
+  background: var(--s-card);
+}
+
+.cases > section > a {
+  margin-block-start: 0.75rem;
+}
+
+@media (min-width: 48rem) {
+  .cases {
+    grid-template-columns: minmax(0, 5fr) minmax(0, 6fr);
+  }
+}
+
+/* ---- no access: the page's own window, shut ---- */
+
+.shut {
+  inline-size: min(100%, 64rem);
+  margin-inline: auto;
+  overflow: clip;
+  border-radius: var(--s-r-window);
+  background: var(--s-card);
+  box-shadow: var(--s-lift-window);
+}
+
+.shutBar {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 20rem) minmax(0, 1fr);
+  align-items: center;
+  gap: 1rem;
+  min-block-size: 2.75rem;
+  padding-inline: 1rem;
+  border-block-end: 1px solid var(--s-line);
+  background: var(--s-mist);
+}
+
+.lights {
+  display: flex;
+  gap: 0.5rem;
+}
+
+.lights > i {
+  inline-size: 0.75rem;
+  block-size: 0.75rem;
+  border-radius: 50%;
+  background: var(--s-light-close);
+}
+
+.lights > i:nth-child(2) {
+  background: var(--s-light-minimise);
+}
+
+.lights > i:nth-child(3) {
+  background: var(--s-light-zoom);
+}
+
+.address {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.375rem;
+  min-block-size: 1.75rem;
+  border-radius: var(--corner-field);
+  background: var(--s-chip);
+  color: var(--s-text);
+  font-size: var(--s-t-tiny);
+  font-weight: 540;
+  font-variant-numeric: tabular-nums;
+}
+
+.address svg {
+  inline-size: 0.8125rem;
+  block-size: 0.8125rem;
+}
+
+.shutBody {
+  display: grid;
+  gap: 2rem 3.5rem;
+  padding: clamp(1.75rem, 1rem + 3.4vw, 4rem) clamp(1.5rem, 1rem + 2.4vw, 3.25rem);
+}
+
+.reasons {
+  display: grid;
+  align-content: start;
+  gap: 0.75rem;
+  font-size: var(--s-t-small);
+  line-height: 1.55;
+}
+
+.reasons li {
+  padding-block: 0.625rem;
+  border-block-start: 1px solid var(--s-line);
+  color: var(--s-ink);
+}
+
+.reasons li:last-child {
+  border-block-end: 1px solid var(--s-line);
+}
+
+@media (min-width: 52rem) {
+  .shutBody {
+    grid-template-columns: minmax(0, 6fr) minmax(0, 5fr);
+  }
+}
+
+@media (max-width: 40rem) {
+  .shutBar {
+    grid-template-columns: auto minmax(0, 1fr);
+  }
+}

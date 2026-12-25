@@ -24,19 +24,20 @@ AGI runs three and never moves work to a less private one without your approval.
 **Local** runs models on your own hardware through a runtime you install. It is
 free, and inference can run offline once the runtime and model are installed.
 
-**BYOK**, "bring your own key", means you supply a provider API key and AGI
+**Your key** means you supply a provider API key and AGI
 sends your requests directly to that provider with it. By default the CLI stores
 keys in your operating system's credential store, and in owner-only files on
 Linux or when the keyring is turned off. Your provider bills the usage, and AGI
-adds no markup. BYOK is free.
+adds no markup. Using your own key is free.
 
 **Managed cloud** runs on AGI-operated provider access. It is metered, and it
-refuses BYOK credentials by design so the two trust boundaries stay separate.
+refuses your own provider keys by design so the two trust boundaries stay separate.
 
 ## Usage terms
 
 **Allowance** is the metered capacity a plan carries for managed cloud. When it
-runs out, managed requests stop until it resets; Local and BYOK are unaffected.
+runs out, managed requests stop until it resets; local models and your own
+key are unaffected.
 
 {{#purchase}}
 
@@ -92,8 +93,8 @@ without asking**, which runs reads, searches and changes inside AGI without aski
 still asks before sends, changes in connected apps, unknown tools, spending money and
 deletes that cannot be undone.
 
-**AGI Work** is the mode for a multi-step task rather than a question: the
-session plans, works, and produces files.
+**Multi-step task** is a message that asks for a job rather than an answer: the
+chat plans, works, and produces files.
 
 ## Platform and surface names
 

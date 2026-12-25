@@ -71,30 +71,37 @@ export function contactMailto(subject?: string, body?: string): string {
 }
 
 export const POLICY_LAST_UPDATED = {
-  terms: '2026-12-21',
-  privacy: '2026-12-24',
+  terms: '2026-12-25',
+  privacy: '2026-12-25',
   acceptableUse: '2026-10-08',
-  dpa: '2026-12-21',
-  cookies: '2026-12-04',
-  subprocessors: '2026-12-24',
-  security: '2026-12-08',
-  trust: '2026-12-21',
-  sla: '2026-12-21',
+  dpa: '2026-12-25',
+  cookies: '2026-12-25',
+  subprocessors: '2026-12-25',
+  security: '2026-12-25',
+  trust: '2026-12-25',
+  sla: '2026-12-25',
   refunds: '2026-12-21',
   referralTerms: '2026-11-21',
   accessibility: '2026-12-21',
   euRepresentative: '2026-10-08',
-  mobile: '2026-11-21',
+  mobile: '2026-12-25',
   copyright: '2026-10-08',
-  indiaPrivacy: '2026-12-21',
+  indiaPrivacy: '2026-12-25',
   dataRights: '2026-11-13',
-  dataUse: '2026-12-21',
+  dataUse: '2026-12-25',
   disclaimer: '2026-10-08',
   agentPermissions: '2026-12-21',
   modelLicenses: '2026-10-08',
-  supportedCountries: '2026-12-21',
+  supportedCountries: '2026-12-25',
   governmentRequests: '2026-12-21',
 } as const;
+
+// The date of the first cookie notice that names PostHog, or null while none
+// does. The banner re-asks only when the cookies date moves, so a consent given
+// under an earlier notice would otherwise carry over to a recipient it never
+// named. A notice can move its date for another reason, so the date alone never
+// turns PostHog on.
+export const FIRST_COOKIE_NOTICE_WITH_POSTHOG: string | null = null;
 
 export const CANONICAL_POLICY_ROUTES = {
   terms: '/terms',

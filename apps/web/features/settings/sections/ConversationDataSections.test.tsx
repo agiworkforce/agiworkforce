@@ -293,6 +293,28 @@ describe('Web conversation data settings', () => {
     expect(mocks.listDeleted.mock.calls[1]?.[0]).toBe(0);
   });
 
+  it('names the share links and published pages a delete takes for good', async () => {
+    render(<ArchivedChatsSection />);
+    await screen.findByText('Archived planning');
+
+    fireEvent.click(screen.getByRole('button', { name: 'Delete' }));
+    expect(screen.getByRole('alertdialog')).toHaveTextContent(
+      'Its share links stop working and stay off if you restore it, and pages published from it are deleted for good.',
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Delete all archived' }));
+    expect(screen.getByRole('alertdialog')).toHaveTextContent(
+      'Their share links stop working and stay off if you restore them, and pages published from them are deleted for good.',
+    );
+  });
+
+  it('says a restored chat comes back without its share links or published pages', () => {
+    render(<DeletedChatsSection />);
+
+    expect(screen.getByText(/without its share links or published pages/)).toBeInTheDocument();
+  });
+
   it('moves every archived chat in the current workspace only after confirmation', async () => {
     render(<ArchivedChatsSection />);
 

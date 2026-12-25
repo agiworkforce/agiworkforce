@@ -46,6 +46,7 @@ import { useUIStore } from '@shared/stores/layout-store';
 import { useBillingStore } from '@shared/stores/web-auth-store';
 import { useSettingsStore } from '@shared/stores/web-settings-store';
 import { useManagedCloudProjects, useProjectStore } from '@/features/projects';
+import { projectSourceAccess } from '@/features/projects/lib/project-source-access';
 import { SidebarWordmark } from '@shared/components/agi/SidebarWordmark';
 import { ProductNoticeHost } from '@shared/components/ProductNoticeHost';
 import { SidebarBrandRow } from '@shared/components/layout/SidebarBrandRow';
@@ -304,6 +305,7 @@ export function WebAppShell({
         iconEmoji: p.iconEmoji,
         description: p.description,
         pinned: p.starred ?? false,
+        access: projectSourceAccess(p),
       })),
     [storeProjects],
   );
@@ -689,7 +691,7 @@ export function WebAppShell({
           </header>
         )}
 
-        <ProductNoticeHost />
+        <ProductNoticeHost inFlow />
         {/* Content area, scrolls inside the shell (the outer wrapper is fixed). */}
         <div
           id="main-content"
@@ -698,7 +700,7 @@ export function WebAppShell({
           tabIndex={-1}
           data-shell-tier={shellLayout.tier}
           data-shell-orientation={shellLayout.orientation}
-          className="min-h-0 min-w-0 flex-1 overflow-auto overscroll-contain pt-[var(--agi-product-notice-inset,0px)] [scrollbar-width:thin]"
+          className="min-h-0 min-w-0 flex-1 overflow-auto overscroll-contain [scrollbar-width:thin]"
         >
           <AccountFooterProvider footer={rail ? null : footerSlot}>
             {children}

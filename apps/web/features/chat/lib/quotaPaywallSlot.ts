@@ -1,4 +1,5 @@
 import {
+  LOWEST_PAID_PLAN_TIER,
   classifyManagedQuotaErrorCode,
   isSelfServePaidPlanTier,
   quotaUpgradeTier,
@@ -92,7 +93,7 @@ export function resolveQuotaPaywallSlot(input: {
 
   return {
     feature: block.feature,
-    requiredTier: nextTier ?? 'basic',
+    requiredTier: nextTier ?? LOWEST_PAID_PLAN_TIER,
     reason: input.message || block.reason,
     recoveryAction,
     showUpgradeCta:

@@ -3,7 +3,6 @@ import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/re
 import type { SubscriptionPlan } from '@shared/stores/web-auth-store';
 
 const checkoutMocks = vi.hoisted(() => ({
-  upgradeToBasicPlan: vi.fn(async () => undefined),
   upgradeToPremiumPlan: vi.fn(async () => undefined),
   upgradeToMaxPlan: vi.fn(async () => undefined),
   upgradeToUltraPlan: vi.fn(async () => undefined),
@@ -41,7 +40,7 @@ vi.mock('@/features/chat/components/dialogs/UpgradePlanDialog', () => ({
     onOpenChange: (open: boolean) => void;
     reason?: string | null;
     waitlistApplies?: boolean;
-    onUpgrade: (plan: 'basic', action: 'checkout' | 'join-waitlist' | 'open-waitlist') => void;
+    onUpgrade: (plan: 'premium', action: 'checkout' | 'join-waitlist' | 'open-waitlist') => void;
   }) =>
     open ? (
       <div data-testid="plan-dialog" data-waitlist-applies={String(waitlistApplies)}>
@@ -49,14 +48,14 @@ vi.mock('@/features/chat/components/dialogs/UpgradePlanDialog', () => ({
         <button type="button" onClick={() => onOpenChange(false)}>
           Close plans
         </button>
-        <button type="button" onClick={() => onUpgrade('basic', 'checkout')}>
-          Upgrade to Basic
+        <button type="button" onClick={() => onUpgrade('premium', 'checkout')}>
+          Upgrade to Premium
         </button>
-        <button type="button" onClick={() => onUpgrade('basic', 'join-waitlist')}>
-          Join the Basic waitlist
+        <button type="button" onClick={() => onUpgrade('premium', 'join-waitlist')}>
+          Join the Premium waitlist
         </button>
-        <button type="button" onClick={() => onUpgrade('basic', 'open-waitlist')}>
-          Enter access code for Basic
+        <button type="button" onClick={() => onUpgrade('premium', 'open-waitlist')}>
+          Enter access code for Premium
         </button>
       </div>
     ) : null,
@@ -121,7 +120,7 @@ const FREE: SubscriptionPlan = {
   plan_name: 'Free',
 };
 
-function pickBasic(card = 'Upgrade to Basic', subscription: SubscriptionPlan | null = FREE) {
+function pickPremium(card = 'Upgrade to Premium', subscription: SubscriptionPlan | null = FREE) {
   render(<Harness subscription={subscription} />);
   fireEvent.click(screen.getByRole('button', { name: 'Upgrade' }));
   fireEvent.click(screen.getByRole('button', { name: card }));
@@ -133,50 +132,50 @@ describe('useUpgradePlanFlow', () => {
   });
 
   it('sends an account that redeemed an access code straight to checkout', async () => {
-    pickBasic('Upgrade to Basic');
+    pickPremium('Upgrade to Premium');
 
-    await waitFor(() => expect(checkoutMocks.upgradeToBasicPlan).toHaveBeenCalledWith());
-    expect(screen.queryByText(/Waitlist for basic/)).toBeNull();
+    await waitFor(() => expect(checkoutMocks.upgradeToPremiumPlan).toHaveBeenCalledWith());
+    expect(screen.queryByText(/Waitlist for premium/)).toBeNull();
   });
 
   it('joins the waitlist the plan card names, in the shared waitlist dialog', async () => {
-    pickBasic('Join the Basic waitlist');
+    pickPremium('Join the Premium waitlist');
 
-    expect(await screen.findByText('Waitlist for basic, joining on open')).toBeVisible();
-    expect(checkoutMocks.upgradeToBasicPlan).not.toHaveBeenCalled();
+    expect(await screen.findByText('Waitlist for premium, joining on open')).toBeVisible();
+    expect(checkoutMocks.upgradeToPremiumPlan).not.toHaveBeenCalled();
   });
 
   it('opens a plan the account already joined without joining it again', async () => {
-    pickBasic('Enter access code for Basic');
+    pickPremium('Enter access code for Premium');
 
-    expect(await screen.findByText('Waitlist for basic')).toBeVisible();
-    expect(checkoutMocks.upgradeToBasicPlan).not.toHaveBeenCalled();
+    expect(await screen.findByText('Waitlist for premium')).toBeVisible();
+    expect(checkoutMocks.upgradeToPremiumPlan).not.toHaveBeenCalled();
   });
 
   it('does what the card said without reading upgrade access a second time', async () => {
     waitlistMocks.resolveStatus.mockResolvedValue(null);
 
-    pickBasic('Upgrade to Basic');
-    await waitFor(() => expect(checkoutMocks.upgradeToBasicPlan).toHaveBeenCalledTimes(1));
+    pickPremium('Upgrade to Premium');
+    await waitFor(() => expect(checkoutMocks.upgradeToPremiumPlan).toHaveBeenCalledTimes(1));
     cleanup();
-    pickBasic('Join the Basic waitlist');
-    expect(await screen.findByText('Waitlist for basic, joining on open')).toBeVisible();
+    pickPremium('Join the Premium waitlist');
+    expect(await screen.findByText('Waitlist for premium, joining on open')).toBeVisible();
 
     expect(waitlistMocks.resolveStatus).not.toHaveBeenCalled();
-    expect(checkoutMocks.upgradeToBasicPlan).toHaveBeenCalledTimes(1);
+    expect(checkoutMocks.upgradeToPremiumPlan).toHaveBeenCalledTimes(1);
   });
 
   it('opens the waitlist without joining when checkout says upgrade access is required', async () => {
-    checkoutMocks.upgradeToBasicPlan.mockRejectedValueOnce(
+    checkoutMocks.upgradeToPremiumPlan.mockRejectedValueOnce(
       new UpgradeAccessRequiredError(
         'Paid upgrades are opening in stages. Join the waitlist or enter an access code to continue.',
       ),
     );
 
-    pickBasic('Upgrade to Basic');
+    pickPremium('Upgrade to Premium');
 
-    expect(await screen.findByText('Waitlist for basic')).toBeVisible();
-    expect(screen.queryByText('Waitlist for basic, joining on open')).toBeNull();
+    expect(await screen.findByText('Waitlist for premium')).toBeVisible();
+    expect(screen.queryByText('Waitlist for premium, joining on open')).toBeNull();
     expect(toastMocks.error).not.toHaveBeenCalled();
   });
 
@@ -188,11 +187,11 @@ describe('useUpgradePlanFlow', () => {
       value: { pathname: '/chat', search: '?x=1', assign },
     });
     try {
-      checkoutMocks.upgradeToBasicPlan.mockRejectedValueOnce(
+      checkoutMocks.upgradeToPremiumPlan.mockRejectedValueOnce(
         new AgeConfirmationRequiredError('Confirm your age: https://example.test/login/complete'),
       );
 
-      pickBasic('Upgrade to Basic');
+      pickPremium('Upgrade to Premium');
 
       await waitFor(() =>
         expect(assign).toHaveBeenCalledWith('/login/complete?redirectTo=%2Fchat%3Fx%3D1'),
@@ -204,12 +203,12 @@ describe('useUpgradePlanFlow', () => {
   });
 
   it('reports any other checkout failure and opens no waitlist', async () => {
-    checkoutMocks.upgradeToBasicPlan.mockRejectedValueOnce(new Error('Checkout is unavailable.'));
+    checkoutMocks.upgradeToPremiumPlan.mockRejectedValueOnce(new Error('Checkout is unavailable.'));
 
-    pickBasic('Upgrade to Basic');
+    pickPremium('Upgrade to Premium');
 
     await waitFor(() => expect(toastMocks.error).toHaveBeenCalledWith('Checkout is unavailable.'));
-    expect(screen.queryByText(/Waitlist for basic/)).toBeNull();
+    expect(screen.queryByText(/Waitlist for premium/)).toBeNull();
   });
 
   it('lets the plan dialog weigh the waitlist for an account without a paid plan', () => {
@@ -220,7 +219,7 @@ describe('useUpgradePlanFlow', () => {
   });
 
   it('never puts a paying subscriber through the waitlist', async () => {
-    pickBasic('Upgrade to Basic', {
+    pickPremium('Upgrade to Premium', {
       ...FREE,
       tier: 'premium',
       display_name: 'Premium',
@@ -228,7 +227,7 @@ describe('useUpgradePlanFlow', () => {
       subscription_source: 'stripe',
     });
 
-    expect(await screen.findByText('Confirm basic')).toBeVisible();
+    expect(await screen.findByText('Confirm premium')).toBeVisible();
     expect(waitlistMocks.resolveStatus).not.toHaveBeenCalled();
   });
 

@@ -521,6 +521,11 @@ function isWorkspaceGroup(group: DirectoryGroup): boolean {
   return group.source?.kind === 'workspace';
 }
 
+interface MemberChange {
+  userIds: string[];
+  removedIds: string[];
+}
+
 function WorkspaceGroupFields({
   group,
   members,
@@ -528,7 +533,7 @@ function WorkspaceGroupFields({
 }: {
   group: DirectoryGroup;
   members: TeamMember[];
-  onMembers: (userIds: string[] | null) => void;
+  onMembers: (change: MemberChange | null) => void;
 }) {
   const current = useWorkspaceGroupMembers(group.id, true);
   const rename = useRenameWorkspaceGroup();
@@ -548,7 +553,11 @@ function WorkspaceGroupFields({
     const dirty =
       selected !== null &&
       JSON.stringify([...selected].sort()) !== JSON.stringify([...saved].sort());
-    onMembers(dirty ? selected : null);
+    onMembers(
+      dirty
+        ? { userIds: selected, removedIds: saved.filter((id) => !selected.includes(id)) }
+        : null,
+    );
   }, [current.data, selected, onMembers]);
 
   return (
@@ -598,7 +607,7 @@ function WorkspaceGroupFields({
         <select
           multiple
           value={selected ?? []}
-          disabled={current.isPending}
+          disabled={current.data === undefined}
           onChange={(event) =>
             setSelected(Array.from(event.target.selectedOptions, (option) => option.value))
           }
@@ -660,7 +669,8 @@ function GroupRow({
   const setRoles = useSetGroupRoles();
   const setManagers = useSetGroupManagers();
   const setMembers = useSetWorkspaceGroupMembers();
-  const [memberIds, setMemberIds] = useState<string[] | null>(null);
+  const [memberChange, setMemberChange] = useState<MemberChange | null>(null);
+  const { confirm, dialog: removalDialog } = useConfirmAction();
   const workspaceGroup = isWorkspaceGroup(group);
   const rolesDraft = useServerIdDraft(group.roleIds);
   const managersDraft = useServerIdDraft(group.managerUserIds);
@@ -679,8 +689,9 @@ function GroupRow({
     if (managersDirty) {
       saves.push(() => setManagers.mutateAsync({ groupId: group.id, userIds: managerIds }));
     }
-    if (memberIds !== null) {
-      saves.push(() => setMembers.mutateAsync({ groupId: group.id, userIds: memberIds }));
+    if (memberChange !== null) {
+      const { userIds } = memberChange;
+      saves.push(() => setMembers.mutateAsync({ groupId: group.id, userIds }));
     }
     for (const save of saves) {
       try {
@@ -691,11 +702,31 @@ function GroupRow({
     }
   }
 
+  function askThenSave() {
+    const removed = memberChange?.removedIds ?? [];
+    if (removed.length === 0) {
+      void saveGroup();
+      return;
+    }
+    const names = removed.map((id) => {
+      const member = members.find((entry) => entry.userId === id);
+      return member ? member.name || member.email : id;
+    });
+    confirm({
+      title: `Remove ${names.length === 1 ? names[0] : `${names.length} members`} from ${group.displayName}?`,
+      description: `${names.join(', ')} will lose the roles and policy exceptions held through this group on their next request, and stay in the workspace.`,
+      confirmLabel: 'Remove and save',
+      destructive: true,
+      onConfirm: () => saveGroup(),
+    });
+  }
+
   return (
     <li
       className="flex flex-col gap-2 border-b px-5 py-3"
       style={{ borderColor: 'var(--settings-border)' }}
     >
+      {removalDialog}
       <p className="text-sm" style={{ color: 'var(--text-1)' }}>
         {group.displayName}
         <span className="ms-2 text-xs" style={{ color: 'var(--text-3)' }}>
@@ -707,7 +738,7 @@ function GroupRow({
       </p>
       {workspaceGroup ? (
         canManageGroups ? (
-          <WorkspaceGroupFields group={group} members={members} onMembers={setMemberIds} />
+          <WorkspaceGroupFields group={group} members={members} onMembers={setMemberChange} />
         ) : null
       ) : (
         <p className="text-xs leading-relaxed" style={{ color: 'var(--text-3)' }}>
@@ -759,7 +790,7 @@ function GroupRow({
           </select>
         </label>
       ) : null}
-      {rolesDirty || managersDirty || memberIds !== null ? (
+      {rolesDirty || managersDirty || memberChange !== null ? (
         <div className="flex flex-col gap-2">
           {draftStale ? (
             <StaleDraftNotice
@@ -776,7 +807,7 @@ function GroupRow({
               disabled={
                 setRoles.isPending || setManagers.isPending || setMembers.isPending || draftStale
               }
-              onClick={() => void saveGroup()}
+              onClick={askThenSave}
             >
               Save group
             </button>
@@ -794,6 +825,26 @@ function DirectoryGroupRoles({ data }: { data: WorkspaceRolesResult }) {
   const groups = useWorkspaceGroups();
   const members = useTeamMembers(groups.data?.canManageGroups ? data.organizationId : undefined);
   const result = groups.data;
+  if (groups.isError) {
+    return (
+      <section style={cardStyle} aria-labelledby="workspace-group-roles-heading">
+        <CardHeader id="workspace-group-roles-heading" title="Groups">
+          The groups could not be loaded, so none are listed here.
+        </CardHeader>
+        <div className="flex flex-wrap items-center gap-3 px-5 py-3">
+          <ErrorLine error={groups.error} />
+          <button
+            type="button"
+            className={secondaryButton}
+            style={{ borderColor: 'var(--settings-border)', color: 'var(--text-1)' }}
+            onClick={() => void groups.refetch()}
+          >
+            Try again
+          </button>
+        </div>
+      </section>
+    );
+  }
   if (groups.isPending || !result) return null;
   if (result.groups.length === 0 && !result.canManageGroups) return null;
 
@@ -804,6 +855,11 @@ function DirectoryGroupRoles({ data }: { data: WorkspaceRolesResult }) {
         provider.
       </CardHeader>
       {result.canManageGroups ? <CreateWorkspaceGroup /> : null}
+      {members.isError ? (
+        <div className="px-5 py-3">
+          <ErrorLine error={members.error} />
+        </div>
+      ) : null}
       <ul className="flex flex-col">
         {result.groups.map((group) => (
           <GroupRow

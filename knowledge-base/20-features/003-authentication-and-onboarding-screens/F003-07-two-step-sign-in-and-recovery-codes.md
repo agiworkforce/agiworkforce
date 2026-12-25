@@ -13,6 +13,7 @@ basis: "code inspection"
 second_reader: "not sampled: statements are code readings that nobody has re-checked"
 last_reviewed: "2026-11-24"
 revision: "f51d16e747"
+corrected_on: "2026-12-25"
 ---
 # F003-07 Two-step sign-in and recovery codes
 
@@ -251,6 +252,7 @@ From reading the code. Not a test result.
 | Offline or timeout on enrolment | not handled in the code beyond the generic request error messages shown by the panel; no offline queue found. | searched TwoFactorEnrollment.tsx |
 | Mobile second factor other than email | Hands over to the provider's native sign-in view. | MobileSignIn.tsx:223-230 |
 | Accessibility | Second-factor field uses one-time-code autocomplete, error uses role alert; backup code list has aria-label 'Backup codes'. | AuthSecondFactorStep.tsx:83-100; TwoFactorEnrollment.tsx:537 |
+| Code refused, or set-up expired | A refused code says 'That code was not accepted.' and keeps the setup key on screen; an expired set-up returns to the start and says why. A 429 or 503 still reads as an unknown outcome. | apps/web/app/api/settings/2fa/verify/route.ts; apps/web/features/settings/lib/two-factor-refusals.ts; TwoFactorEnrollment.tsx |
 
 ## 9. Verification
 

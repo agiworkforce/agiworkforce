@@ -38,7 +38,7 @@ describe('SendPreview', () => {
     });
     render(<SendPreview presentation={presentation} />);
     expect(screen.getByText('Sent to api.anthropic.com')).toBeDefined();
-    expect(screen.getByText('BYOK')).toBeDefined();
+    expect(screen.getByText('Your key')).toBeDefined();
     expect(screen.queryByText(/your API key/i)).toBeNull();
 
     fireEvent.click(screen.getByText(/Show details/i));

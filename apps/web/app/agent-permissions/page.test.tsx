@@ -21,9 +21,6 @@ vi.mock('@agiworkforce/types', async (importOriginal) => ({
 }));
 
 vi.mock('@shared/components/layout/Header', () => ({ Header: () => null }));
-vi.mock('@/features/marketing/components/MarketingFooter', () => ({
-  MarketingFooter: () => null,
-}));
 
 import AgentPermissionsPage from './page';
 import { formatDaysAgoLabel } from '@agiworkforce/utils/format';

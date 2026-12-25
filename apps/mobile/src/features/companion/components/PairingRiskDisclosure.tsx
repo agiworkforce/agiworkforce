@@ -15,13 +15,13 @@ import { useThemeColors } from '@/src/ui/theme';
  * "Audit trail"), so it is what this links to. Repoint this constant if a
  * dedicated pairing-safety page ships.
  */
-export const DISPATCH_SAFETY_URL = 'https://agiworkforce.com/security';
+export const DISPATCH_SAFETY_PATH = '/security';
 
 export function PairingRiskDisclosure({ className }: { className?: string }) {
   const colors = useThemeColors();
 
   const handleOpenSafetyGuide = useCallback(async () => {
-    const opened = await openWebContentPage(DISPATCH_SAFETY_URL);
+    const opened = await openWebContentPage(DISPATCH_SAFETY_PATH);
     if (!opened) {
       Alert.alert('Error', 'Could not open the link. Please try again.', undefined, {
         cancelable: true,

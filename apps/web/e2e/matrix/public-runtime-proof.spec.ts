@@ -8,7 +8,7 @@ import { getPublicRouteInventory } from '../lib/public-route-inventory';
 import { publicRuntimeFixtures } from '../lib/public-runtime-fixtures';
 import { publicRuntimeCases } from '../lib/public-runtime-cases';
 import { assertPublicRuntimeState, startBrowserObservation } from '../lib/public-runtime-browser';
-import { settlePublicPage } from '../lib/public-page-readiness';
+import { PUBLIC_SITE_FONT, settlePublicPage } from '../lib/public-page-readiness';
 import { startPublicRuntimeFailureDiagnostics } from '../lib/public-runtime-failure-diagnostics';
 
 test('cold public runtime proof', async ({ browser }, testInfo) => {
@@ -73,7 +73,7 @@ test('cold public runtime proof', async ({ browser }, testInfo) => {
               const readiness = await settlePublicPage(
                 page,
                 { ...route, expectedOrigin: location.origin, expectedQuery: location.search },
-                { expectedFonts: [{ cssVariable: '--font-geist-sans' }] },
+                { expectedFonts: [PUBLIC_SITE_FONT] },
               );
               await assertPublicRuntimeState(page, route);
               const browserProof = await observation.finish();

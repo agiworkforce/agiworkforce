@@ -21,6 +21,7 @@ const ASSET_TIMEOUT_MS = 15_000;
 
 const refusal = vi.hoisted(() => ({ code: null as string | null }));
 const sent = vi.hoisted(() => ({ ages: [] as number[] }));
+const turn = vi.hoisted(() => ({ reply: null as string | null, stall: false }));
 
 vi.mock('./guest-chat-stream', async (importOriginal) => {
   const original = await importOriginal<GuestChatStreamModule>();
@@ -29,8 +30,9 @@ vi.mock('./guest-chat-stream', async (importOriginal) => {
     sendGuestTurn: async (
       _messages: unknown,
       ageCheckedAgainst: number,
-      _signal: AbortSignal,
+      signal: AbortSignal,
       onText: (content: string) => void,
+      onAdmitted?: (remaining: number | null) => void,
     ) => {
       sent.ages.push(ageCheckedAgainst);
       if (refusal.code) {
@@ -39,8 +41,15 @@ vi.mock('./guest-chat-stream', async (importOriginal) => {
           refusal.code as ConstructorParameters<typeof original.GuestChatRefusal>[1],
         );
       }
-      onText(REPLY);
-      return { content: REPLY, failure: null, remaining: 4 };
+      onAdmitted?.(4);
+      if (turn.stall) {
+        await new Promise<void>((_, reject) =>
+          signal.addEventListener('abort', () => reject(new DOMException('', 'AbortError'))),
+        );
+      }
+      const reply = turn.reply ?? REPLY;
+      onText(reply);
+      return { content: reply, failure: null, remaining: 4 };
     },
   };
 });
@@ -77,6 +86,9 @@ function storedAge(): string | null {
 describe('GuestChat', () => {
   beforeEach(() => {
     sent.ages.length = 0;
+    refusal.code = null;
+    turn.reply = null;
+    turn.stall = false;
     window.localStorage.clear();
     window.localStorage.setItem(GUEST_AGE_CHECK_STORAGE_KEY, String(ACCOUNT_MINIMUM_AGE));
   });
@@ -134,7 +146,7 @@ describe('GuestChat', () => {
       expect(composer.value).toBe('Hello again');
     });
 
-    it('replaces the composer once the day’s capacity is spent', async () => {
+    it('keeps the typed words and shuts send once the day’s capacity is spent', async () => {
       refusal.code = 'guest_capacity_reached';
       const user = userEvent.setup();
       render(<GuestChat dailyLimit={5} signInHref="/login" signUpHref="/sign-up" />);
@@ -143,9 +155,49 @@ describe('GuestChat', () => {
       await user.keyboard('{Enter}');
 
       expect(await screen.findByText('Refused for now.')).toBeTruthy();
-      expect(screen.queryByRole('textbox', { name: 'Message input' })).toBeNull();
+      expect(screen.getByRole('textbox', { name: 'Message input' })).toHaveValue('Hello again');
+      expect(screen.getByRole('button', { name: 'Send message' })).toBeDisabled();
     });
   });
+
+  async function sendMessage(text: string) {
+    const user = userEvent.setup();
+    renderGuestChat();
+    await user.type(screen.getByRole('textbox', COMPOSER), `${text}{Enter}`);
+    return user;
+  }
+
+  it('counts a stopped reply as soon as the server has', async () => {
+    turn.stall = true;
+
+    const user = await sendMessage('Long one');
+    await user.click(await screen.findByRole('button', { name: 'Stop the current response' }));
+
+    expect(screen.getByText(/4 messages left today/)).toBeInTheDocument();
+  });
+
+  it('says so when the model answers with nothing', async () => {
+    turn.reply = '';
+
+    await sendMessage('Anything');
+
+    expect(await screen.findByText(/returned no response/)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Retry sending your last message' })).toBeVisible();
+  });
+
+  it(
+    'shows HTML in a reply as it was typed',
+    async () => {
+      turn.reply = 'Echo <b>bold</b>';
+
+      await sendMessage('Echo');
+
+      expect(
+        await screen.findByText(/<b>bold<\/b>/, {}, { timeout: ASSET_TIMEOUT_MS }),
+      ).toBeVisible();
+    },
+    ASSET_TIMEOUT_MS,
+  );
 });
 
 describe('GuestChat age check', () => {

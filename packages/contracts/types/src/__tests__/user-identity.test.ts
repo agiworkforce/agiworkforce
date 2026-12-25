@@ -11,7 +11,6 @@ import {
 describe('UI plan identity', () => {
   it('preserves every current managed plan instead of falling back to BYOK', () => {
     expect(normalizeUIPlanTier('free', 'free')).toBe('free');
-    expect(normalizeUIPlanTier('basic', 'free')).toBe('basic');
     expect(normalizeUIPlanTier('premium', 'free')).toBe('premium');
     expect(normalizeUIPlanTier('max', 'free')).toBe('max');
     expect(normalizeUIPlanTier('ultra', 'free')).toBe('ultra');
@@ -22,6 +21,9 @@ describe('UI plan identity', () => {
   it('normalizes the host alias and reads no retired spelling as a plan', () => {
     expect(normalizeUIPlanTier('local-only')).toBe('local');
     expect(normalizeUIPlanTier('hobby', 'free')).toBe('free');
+    // The removed Basic plan is Free whatever the caller falls back to.
+    expect(normalizeUIPlanTier('basic', 'byok')).toBe('free');
+    expect(normalizeUIPlanTier('basic', 'premium')).toBe('free');
     expect(normalizeUIPlanTier('pro_plus', 'byok')).toBe('byok');
     expect(normalizeUIPlanTier('unknown-managed-tier', 'free')).toBe('free');
     expect(normalizeUIPlanTier(undefined)).toBe('byok');
@@ -39,7 +41,7 @@ describe('UI plan identity', () => {
   it('treats Managed Free as free-priced but not as BYOK', () => {
     expect(isFreePlan('free')).toBe(true);
     expect(isFreePlan('byok')).toBe(true);
-    expect(isFreePlan('basic')).toBe(false);
+    expect(isFreePlan('premium')).toBe(false);
   });
 
   it('retains Max cross-provider switching for both Max plans and Enterprise', () => {

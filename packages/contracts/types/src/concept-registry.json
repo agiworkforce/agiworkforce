@@ -1416,19 +1416,6 @@
   "duplicateVocabularies": [
     {
       "first": {
-        "file": "packages/contracts/types/src/billing-catalog.ts",
-        "name": "BillingPlanTier"
-      },
-      "second": {
-        "file": "packages/contracts/types/src/model-catalog.ts",
-        "name": "SubscriptionAccessTier"
-      },
-      "resolution": "merge",
-      "migrateBy": "2026-12-01",
-      "why": "both spell free/pro/max, one as what the account pays for and one as what a model requires. Every predicate in billing-catalog.ts already refuses to answer for the second, which is why scripts/check-plan-tier-predicates.mjs has to exempt six files."
-    },
-    {
-      "first": {
         "file": "packages/contracts/types/src/design-system/effort.ts",
         "name": "Effort"
       },

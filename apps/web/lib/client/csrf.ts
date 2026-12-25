@@ -5,17 +5,32 @@ import {
   REQUEST_ID_HEADER,
   newRequestId,
 } from '@agiworkforce/cloud-contracts/client-request';
+import { httpStatusMessage } from '@agiworkforce/ui/network-error';
+import { translateUi } from '@agiworkforce/ui/translate';
 
 interface CsrfTokenResponse {
   token: string;
   expiresIn: number;
 }
 
+const RATE_LIMITED_STATUS = 429;
+const FIRST_SERVER_ERROR_STATUS = 500;
+
+// Every write asks for a token first, so this is the sentence a person reads when
+// the write itself was never sent. Only these two statuses say why.
+function tokenRefusalMessage(status: number): string {
+  const known = status === RATE_LIMITED_STATUS || status >= FIRST_SERVER_ERROR_STATUS;
+  return (
+    (known ? httpStatusMessage(status) : null) ??
+    translateUi('errors', 'http.notSent', 'Nothing was sent. Reload the page and try again.')
+  );
+}
+
 export class CsrfTokenError extends Error {
   readonly status: number;
 
-  constructor(status: number, statusText: string) {
-    super(`Failed to fetch CSRF token: ${statusText}`);
+  constructor(status: number) {
+    super(tokenRefusalMessage(status));
     this.name = 'CsrfTokenError';
     this.status = status;
   }
@@ -41,11 +56,12 @@ async function fetchCsrfToken(signal: AbortSignal): Promise<string> {
   signal.throwIfAborted();
 
   if (!response.ok) {
-    throw new CsrfTokenError(response.status, response.statusText);
+    throw new CsrfTokenError(response.status);
   }
 
-  const data: CsrfTokenResponse = await response.json();
+  const data = (await response.json().catch(() => null)) as CsrfTokenResponse | null;
   signal.throwIfAborted();
+  if (!data) throw new CsrfTokenError(response.status);
 
   // Cache the token with a safety margin (refresh 5 minutes before expiry)
   cachedToken = data.token;

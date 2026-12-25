@@ -110,6 +110,8 @@ capabilities hidden or clearly unavailable, never presented as working.
   subscription.
 - Why: the AGI account is the identity; another company's consumer plan is
   not.
+- Superseded for AGI Code on Desktop by D-2026-12-24-03: a person may run the
+  maker's own agent with a plan they pay for. The AGI account stays the identity.
 
 ## D-2026-09-15-06 Zero-price OpenRouter routing
 

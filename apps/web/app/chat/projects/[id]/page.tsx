@@ -51,6 +51,7 @@ import { useGuardedRouter } from '@shared/hooks/use-guarded-router';
 import {
   PROJECT_SHARE_QUERY_PARAM,
   projectHref,
+  toggleProjectPin,
 } from '@shared/components/layout/sidebar-project-actions';
 import { openUpgrade } from '@shared/lib/app-commands';
 import type {
@@ -74,7 +75,7 @@ const TAB_ORDER: readonly Tab[] = ['chats', 'artifacts', 'work', 'sources', 'sch
 const TAB_LABEL: Record<Tab, string> = {
   chats: 'Chats',
   artifacts: 'Artifacts',
-  work: 'Work',
+  work: 'Tasks',
   sources: 'Sources',
   scheduled: 'Scheduled',
 };
@@ -161,7 +162,6 @@ export default function ProjectDetailPage() {
   const addProject = useProjectStore((s) => s.addProject);
   const removeProject = useProjectStore((s) => s.removeProject);
   const setActiveProject = useProjectStore((s) => s.setActiveProject);
-  const toggleStar = useProjectStore((s) => s.toggleStar);
 
   const [sourcesRevision, setSourcesRevision] = useState(0);
   // A citation chip in a chat deep-links to the file it cited, which lives on
@@ -281,8 +281,8 @@ export default function ProjectDetailPage() {
           attachments,
           skillId,
           meta: {
-            // The composer sends 'auto' unless the person asked for a task, so
-            // the server decides; `projectId` is always this project.
+            // The server decides whether the turn runs as a task; `projectId`
+            // is always this project.
             ...(meta ?? { workMode: CLOUD_WORK_MODE_AUTO, projectId: project.id }),
             projectId: project.id,
           },
@@ -294,11 +294,11 @@ export default function ProjectDetailPage() {
         return false;
       }
       // The chat opens on the home composer's page, which starts from the
-      // shared new-chat choices: hand it the choices made here instead. Work,
-      // a skill and Deep Research belong to this one send, travel in the
+      // shared new-chat choices: hand it the choices made here instead. A
+      // skill and Deep Research belong to this one send, travel in the
       // handoff, and are cleared after it, as the composer clears its own.
       handOverComposerScope(projectComposerScope(project.id), {
-        workMode: 'chat',
+        taskRerun: null,
         selectedSkillName: null,
         researchEnabled: false,
       });
@@ -749,7 +749,9 @@ export default function ProjectDetailPage() {
                         data-testid="project-detail-menu-pin"
                         onClick={() => {
                           setMenuOpen(false);
-                          if (projectId) toggleStar(projectId);
+                          void toggleProjectPin(project, (id, starred) =>
+                            updateProject(id, { starred }),
+                          );
                         }}
                         style={{
                           display: 'flex',
@@ -1422,7 +1424,7 @@ export default function ProjectDetailPage() {
             onOpenChange={setSettingsOpen}
             project={project}
             onUpdate={updateProject}
-            onDuplicated={retryProjects}
+            onDuplicated={addProject}
             onDelete={handleDeleteProject}
           />
         )}

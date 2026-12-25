@@ -65,7 +65,7 @@ describe('useChatStream response-style instruction', () => {
     vi.restoreAllMocks();
   });
 
-  it('prepends the StyleSelector instruction as a leading system message', async () => {
+  it('prepends the response style instruction as a leading system message', async () => {
     const { result } = renderHook(() => useChatStream());
     await act(async () => {
       await result.current.sendMessage('Explain quantum computing', {
@@ -81,7 +81,7 @@ describe('useChatStream response-style instruction', () => {
     );
   });
 
-  it('lets the StyleSelector instruction take precedence over the styleMode hint', async () => {
+  it('lets the response style instruction take precedence over the styleMode hint', async () => {
     const { result } = renderHook(() => useChatStream());
     await act(async () => {
       await result.current.sendMessage('Summarize this', {

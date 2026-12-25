@@ -180,4 +180,37 @@ describe('WebPushToggle', () => {
 
     await waitFor(() => expect(screen.getByText(/blocked for this site/)).toBeInTheDocument());
   });
+
+  it.each([
+    ['not_offered', /not set up on this server/],
+    ['failed', /our server could not save this browser/],
+    ['unavailable', /this browser could not be registered/],
+    ['dismissed', /got no answer/],
+  ])('says why it stays off when turning on ends as %s', async (result, reason) => {
+    mocks.enableWebPush.mockResolvedValue(result);
+    render(<WebPushToggle />);
+    await waitFor(() => expect(screen.getByRole('switch', SWITCH)).toBeEnabled());
+
+    await userEvent.click(screen.getByRole('switch', SWITCH));
+
+    expect(await screen.findByText(reason)).toBeInTheDocument();
+    expect(screen.getByRole('switch', SWITCH)).toHaveAttribute('aria-checked', 'false');
+    expect(screen.getByRole('switch', SWITCH)).toBeEnabled();
+  });
+
+  it('keeps the reason when the window gets focus back after the permission question', async () => {
+    mocks.enableWebPush.mockResolvedValue('failed');
+    render(<WebPushToggle />);
+    await waitFor(() => expect(screen.getByRole('switch', SWITCH)).toBeEnabled());
+    await userEvent.click(screen.getByRole('switch', SWITCH));
+    await screen.findByText(/our server could not save/);
+    const reads = mocks.readNotificationWorker.mock.calls.length;
+
+    window.dispatchEvent(new Event('focus'));
+
+    await waitFor(() =>
+      expect(mocks.readNotificationWorker.mock.calls.length).toBeGreaterThan(reads),
+    );
+    expect(screen.getByText(/our server could not save/)).toBeInTheDocument();
+  });
 });

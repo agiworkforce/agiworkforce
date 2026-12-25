@@ -77,14 +77,14 @@ describe('upgrade waitlist client', () => {
     const fetchMock = vi.spyOn(global, 'fetch').mockResolvedValue({
       ok: true,
       json: async () => ({
-        joinedPlans: ['basic', 'enterprise'],
+        joinedPlans: ['premium', 'enterprise'],
         upgradeGateEnabled: true,
         accessGranted: false,
       }),
     } as Response);
 
     await expect(readUpgradeWaitlistStatus()).resolves.toEqual({
-      joinedPlans: ['basic'],
+      joinedPlans: ['premium'],
       upgradeGateEnabled: true,
       accessGranted: false,
     });

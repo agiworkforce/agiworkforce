@@ -223,7 +223,7 @@ From reading the code. Not a test result.
 |---|---|
 | Account | Local and own-key models need no AGI account. Managed models need sign-in (apps/cli/src/cloud/client.rs:375-379). |
 | Permissions | Rule edits go through the permission store; open-ended allow rules are refused; managed policy can pin the mode; bypass is never read from saved settings (apps/cli/src/repl/registry.rs:875-880, apps/cli/src/permissions.rs:356-368, apps/cli/src/cli_options.rs:29-45). |
-| Subscription | For Cloud models the CLI requires a tier of Pro or higher; Free, Basic and Byok tiers are refused for Cloud models in the CLI; flagship additions need Max, Max15x, TeamPremium or Enterprise (apps/cli/src/model_catalog.rs:938-970). Plan names are as in the code (UserTier, apps/cli/src/tier_cache.rs:184-198). |
+| Subscription | For Cloud models the CLI requires a tier of Pro or higher; Free and Byok tiers are refused for Cloud models in the CLI; flagship additions need Max, Max15x, TeamPremium or Enterprise (apps/cli/src/model_catalog.rs:938-970). Plan names are as in the code (UserTier, apps/cli/src/tier_cache.rs:184-198). |
 | Limits and metering | Usage of Cloud models is metered by the server (see F072-05). None found for switching or effort. |
 | Feature flags | --model, --provider, --auto, --mode, --permission-mode, --allowedTools, --disallowedTools, --max-budget-usd (apps/cli/src/lib.rs:366-402, 467-478, 8188-8195). |
 | Model compatibility | Effort applies only where the route supports it; otherwise a note is added (apps/cli/src/models/streaming.rs:668-675, apps/cli/src/claude_parity.rs:1711). Some models reject a configured temperature and a notice is shown at startup (apps/cli/src/tui/tui_app.rs:7068-7078). |

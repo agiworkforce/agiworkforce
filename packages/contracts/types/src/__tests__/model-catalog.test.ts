@@ -70,7 +70,7 @@ const MANAGED_CHAT_SURFACES = [
   'chrome/managed-chat',
 ] as const;
 
-const ACCESS_TIERS = ['free', 'basic', 'premium', 'max'] as const;
+const ACCESS_TIERS = ['free', 'premium', 'max'] as const;
 
 const CHAT_TYPE_OPTIONS = { modelTypes: [...CHAT_MODEL_TYPES] };
 
@@ -747,39 +747,40 @@ describe('model catalog helpers', () => {
   });
 
   it('composes subscription-tier and runtime-profile admission in one shared selector', () => {
-    // Every chat type, code included: since the owner's plan-class decision
-    // of 2026-12-01 Basic's roster names a model whose type is code.
-    const basicModels = getModelsForTierAndSurface('basic', 'mobile/cloud-chat', CHAT_TYPE_OPTIONS);
+    // Every chat type, code included: a roster can name a model whose type is code.
+    const freeModels = getModelsForTierAndSurface('free', 'mobile/cloud-chat', CHAT_TYPE_OPTIONS);
     const proModels = getModelsForTierAndSurface('premium', 'mobile/cloud-chat', CHAT_TYPE_OPTIONS);
     const maxModels = getModelsForTierAndSurface('max', 'mobile/cloud-chat', CHAT_TYPE_OPTIONS);
     const ultraModels = getModelsForTierAndSurface('ultra', 'mobile/cloud-chat', CHAT_TYPE_OPTIONS);
 
     const economyIds = new Set(getAllowedModelsForTier('economy'));
     const proAdditionIds = new Set(getAllowedModelsForTier('premium_additions'));
-    const basicIds = new Set(basicModels.map((model) => model.id));
+    const freeIds = new Set(freeModels.map((model) => model.id));
     const proIds = new Set(proModels.map((model) => model.id));
     expect(economyIds.size).toBeGreaterThan(0);
     expect(proAdditionIds.size).toBeGreaterThan(0);
-    expect([...economyIds].every((id) => basicIds.has(id))).toBe(true);
-    expect([...proAdditionIds].some((id) => !basicIds.has(id))).toBe(true);
+    expect([...economyIds].some((id) => freeIds.has(id))).toBe(true);
+    expect([...economyIds].some((id) => !freeIds.has(id))).toBe(true);
+    expect([...proAdditionIds].some((id) => freeIds.has(id))).toBe(false);
     expect([...economyIds].every((id) => proIds.has(id))).toBe(true);
     expect(ultraModels).toEqual(maxModels);
-    const desktopBasicIds = new Set(
-      getModelsForTierAndSurface('basic', 'desktop/cloud-chat', CHAT_TYPE_OPTIONS).map(
+    const desktopPremiumIds = new Set(
+      getModelsForTierAndSurface('premium', 'desktop/cloud-chat', CHAT_TYPE_OPTIONS).map(
         (model) => model.id,
       ),
     );
-    expect([...economyIds].every((id) => desktopBasicIds.has(id))).toBe(true);
-    expect(getModelsForTierAndSurface('basic', 'not-a-runtime-profile')).toEqual([]);
+    expect([...economyIds].every((id) => desktopPremiumIds.has(id))).toBe(true);
+    expect(getModelsForTierAndSurface('premium', 'not-a-runtime-profile')).toEqual([]);
   });
 
-  it('keeps Basic on the economy roster while preserving higher-tier inheritance', () => {
+  it('gives Premium the whole economy roster, and Free only the models named for it', () => {
     for (const modelId of getAllowedModelsForTier('economy')) {
-      expect(canAccessModelForSubscriptionTier(modelId, 'basic')).toBe(true);
-      expect(canAccessModelForSubscriptionTier(modelId, 'premium')).toBe(true);
+      const namedFree = getModelMetadataById(modelId)?.tierPolicy?.minTier === 'free';
+      expect(canAccessModelForSubscriptionTier(modelId, 'free'), modelId).toBe(namedFree);
+      expect(canAccessModelForSubscriptionTier(modelId, 'premium'), modelId).toBe(true);
     }
     for (const modelId of getAllowedModelsForTier('premium_additions')) {
-      expect(canAccessModelForSubscriptionTier(modelId, 'basic')).toBe(false);
+      expect(canAccessModelForSubscriptionTier(modelId, 'free')).toBe(false);
       expect(canAccessModelForSubscriptionTier(modelId, 'premium')).toBe(true);
     }
     for (const modelId of getAllowedModelsForTier('flagship_additions')) {
@@ -802,7 +803,7 @@ describe('model catalog helpers', () => {
       );
       if (isModelLive(getModelMetadataById(newer)!) && isModelLive(getModelMetadataById(older)!)) {
         expect(getMinimumRequiredTier(newer)).toBe(getMinimumRequiredTier(older));
-        for (const tier of ['free', 'basic', 'premium', 'max', 'max_plus', 'enterprise']) {
+        for (const tier of ['free', 'premium', 'max', 'max_plus', 'enterprise']) {
           expect(canAccessModelForSubscriptionTier(newer, tier)).toBe(
             canAccessModelForSubscriptionTier(older, tier),
           );
@@ -1011,7 +1012,7 @@ describe('model catalog helpers', () => {
     }
     const codingFastModel = getRoutingSlotModel('coding_fast');
     expect(getAllowedModelsForTier('economy')).toContain(codingFastModel);
-    expect(canAccessModelForSubscriptionTier(codingFastModel, 'basic')).toBe(true);
+    expect(canAccessModelForSubscriptionTier(codingFastModel, 'premium')).toBe(true);
     expect(getModelMetadataById(codingFastModel)).toMatchObject({
       capabilities: { tools: true, codeExecution: true },
     });
@@ -1020,7 +1021,6 @@ describe('model catalog helpers', () => {
     });
     expect(getModelMetadataById(getRoutingSlotModel('coding_premium'))).not.toBeNull();
     expect(canAccessManualModelSelection('free')).toBe(false);
-    expect(canAccessManualModelSelection('basic')).toBe(true);
     expect(canAccessManualModelSelection('premium')).toBe(true);
     expect(canAccessManualModelSelection('max')).toBe(true);
     expect(canAccessManualModelSelection('enterprise')).toBe(true);
@@ -1058,19 +1058,12 @@ describe('getDefaultModelFor, tier-aware default model resolution', () => {
     expect(getDefaultModelFor('free', 'voice')).toBe(getRoutingSlotModel('voice_transcription'));
   });
 
-  it('basic chat stays on the economy workhorse', () => {
-    expect(getDefaultModelFor('basic', 'chat')).toBe(getRoutingSlotModel('workhorse_general'));
-  });
-
-  it('basic fast-status stays on the economy workhorse', () => {
-    expect(getDefaultModelFor('basic', 'fast-status')).toBe(
-      getDefaultModelFor('free', 'fast-status'),
-    );
-  });
-
-  it('basic reasoning stays on the economy workhorse', () => {
-    expect(getDefaultModelFor('basic', 'reasoning')).toBe(getDefaultModelFor('free', 'reasoning'));
-  });
+  it.each(['chat', 'fast-status', 'reasoning', 'voice'] as const)(
+    'gives the removed Basic plan the default Free has for %s',
+    (kind) => {
+      expect(getDefaultModelFor('basic', kind)).toBe(getDefaultModelFor('free', kind));
+    },
+  );
 
   it('pro chat resolves to general_balanced_pro (preferred Premium slot)', () => {
     expect(getDefaultModelFor('premium', 'chat')).toBe(getRoutingSlotModel('general_balanced_pro'));

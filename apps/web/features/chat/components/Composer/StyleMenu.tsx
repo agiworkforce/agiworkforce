@@ -50,8 +50,6 @@ interface StyleMenuProps {
   open: boolean;
   anchorRef: React.RefObject<HTMLElement | null>;
   onClose: () => void;
-  /** An element whose own clicks must not count as outside, such as the trigger that toggles the menu. */
-  outsideIgnoreRef?: React.RefObject<HTMLElement | null>;
 }
 
 /** The label of a non-default style, or null while the saved default applies. */
@@ -69,7 +67,7 @@ export function useActiveStyleName(): string | null {
   return preset ? t(`composer.styles.${preset.id}`, { defaultValue: preset.label }) : null;
 }
 
-export function StyleMenu({ open, anchorRef, onClose, outsideIgnoreRef }: StyleMenuProps) {
+export function StyleMenu({ open, anchorRef, onClose }: StyleMenuProps) {
   const {
     style,
     length,
@@ -102,12 +100,12 @@ export function StyleMenu({ open, anchorRef, onClose, outsideIgnoreRef }: StyleM
     if (!open) return undefined;
     function handleClickOutside(e: MouseEvent) {
       const target = e.target as Node;
-      if (outsideIgnoreRef?.current?.contains(target) || panelRef.current?.contains(target)) return;
+      if (panelRef.current?.contains(target)) return;
       closeMenu();
     }
     document.addEventListener('mousedown', handleClickOutside);
     return () => document.removeEventListener('mousedown', handleClickOutside);
-  }, [closeMenu, open, outsideIgnoreRef]);
+  }, [closeMenu, open]);
 
   // The menu is height-clamped to the space above the composer and scrolls, so
   // opening the form at the bottom of a full list leaves its fields out of

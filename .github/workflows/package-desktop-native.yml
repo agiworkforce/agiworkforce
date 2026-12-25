@@ -29,7 +29,7 @@ concurrency:
 jobs:
   package-macos:
     name: Package native macOS app
-    runs-on: macos-15
+    runs-on: ${{ github.event.repository.private == true && vars.AGI_RUNNERS == 'own' && 'agi-macos' || 'macos-15' }}
     timeout-minutes: 120
     environment: macos-release
     steps:

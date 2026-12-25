@@ -2,7 +2,7 @@
 id: "F071-07"
 type: "feature"
 title: "Cloud tasks, agent answers and approvals"
-aliases: ["AGI Work screen", "Cloud tasks", "Tasks screen", "New task sheet", "Needs you filter", "Approve or Deny a task", "Send answer form", "Cloud run detail sheet", "Remote coding review (companion, switched off)"]
+aliases: ["Tasks screen", "Cloud tasks", "Tasks screen", "Needs you filter", "Approve or Deny a task", "Send answer form", "Cloud run detail sheet", "Remote coding review (companion, switched off)"]
 area: "71 Mobile application"
 available_on: ["mobile"]
 implementation: {web: "n/a", desktop: "n/a", mobile: "built", cli: "n/a", vscode: "n/a", chrome: "n/a"}
@@ -13,10 +13,11 @@ basis: "code inspection"
 second_reader: "not sampled: statements are code readings that nobody has re-checked"
 last_reviewed: "2026-11-24"
 revision: "f51d16e747"
+corrected_on: "2026-12-25"
 ---
 # F071-07 Cloud tasks, agent answers and approvals
 
-On the phone, a signed-in Cloud user opens the AGI Work screen, starts a cloud agent task with a goal, follows its runs in a list, answers the agent's question and approves or denies a pending action. Following a coding session on a paired desktop exists in code but is switched off.
+On the phone, a signed-in Cloud user opens the Tasks screen, follows cloud agent runs in a list, answers the agent's question and approves or denies a pending action. A new task starts from an ordinary message. Following a coding session on a paired desktop exists in code but is switched off.
 
 Area: [71. Mobile application](README.md). Requirement items: [S71.14](../../10-requirements/capabilities/071-mobile-application.md#s7114), [S71.15](../../10-requirements/capabilities/071-mobile-application.md#s7115), [S71.16](../../10-requirements/capabilities/071-mobile-application.md#s7116), [S71.17](../../10-requirements/capabilities/071-mobile-application.md#s7117).
 
@@ -41,7 +42,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 
 **Why it exists.** Agent runs can take long and pause for the person. The brief says the user must be able to start a cloud task, answer questions and approve actions from the phone (doc: knowledge-base/data/area-briefs/071-mobile-application.md S71.14, S71.15, S71.17). The in-app list is the place where blocked runs are found.
 
-**Who uses it.** Signed-in users of AGI Cloud on the Mobile app whose account has the AGI Work capability. Local-mode users do not see it (apps/mobile/src/features/tasks/CloudTasksScreen.tsx:423, 655-667).
+**Who uses it.** Signed-in users of AGI Cloud on the Mobile app whose account has the multi-step task capability. Local-mode users do not see it (apps/mobile/src/features/tasks/CloudTasksScreen.tsx:423, 655-667).
 
 **Problems it solves**
 
@@ -60,8 +61,8 @@ The first column was derived from this page's text by a second, cheaper pass and
 
 **Where to find it**
 
-- Mobile only. Side drawer item 'AGI Work' (route /(app)/tasks), shown only in Cloud mode when the plan grants the agi_work capability and the account holds canUseAgiWork (apps/mobile/src/features/drawer/components/DrawerContent.tsx:140, 339-346, 567).
-- Screen title 'AGI Work', subtitle 'AGI Cloud' (apps/mobile/src/features/tasks/CloudTasksScreen.tsx:67-68).
+- Mobile only. Side drawer item 'Tasks' (route /(app)/tasks), shown only in Cloud mode when the plan grants the agi_work capability and the account holds canUseAgiWork (apps/mobile/src/features/drawer/components/DrawerContent.tsx:140, 339-346, 567).
+- Screen title 'Tasks', subtitle 'AGI Cloud' (apps/mobile/src/features/tasks/CloudTasksScreen.tsx:67-68).
 - Tapping a push notification with a run id opens /(app)/tasks with that run (apps/mobile/services/notifications.ts:457-464, 530-533).
 - Web, Desktop, CLI, VS Code and Chrome have their own task surfaces; they are not part of this feature (doc: docs/product/surface-feature-matrix.md Work section).
 
@@ -69,19 +70,19 @@ The first column was derived from this page's text by a second, cheaper pass and
 
 - FEATURES.cloudTasks true (it is) (apps/mobile/lib/v1FeatureFlags.ts:10).
 - Cloud mode chosen and Cloud unlocked, or the screen shows 'Tasks run in AGI Cloud' with 'Switch to AGI Cloud' or 'Sign in to AGI Cloud' (apps/mobile/src/features/tasks/CloudTasksScreen.tsx:140-199, 535-541, 655-665).
-- To start a task: the capability canUseAgiWork must be granted; otherwise the New task button is not drawn (apps/mobile/src/features/tasks/CloudTasksScreen.tsx:667, 815-822).
+- To start a task: the capability canUseAgiWork must be granted; otherwise the New chat button on this screen is not drawn (apps/mobile/src/features/tasks/CloudTasksScreen.tsx:667, 815-822).
 
 **Screens and controls**
 
 - Filter chips All, Needs you, Running, Finished (apps/mobile/src/features/tasks/runPresentation.ts:19-45).
 - Search button and field, 'Load more', pull to refresh (apps/mobile/src/features/tasks/CloudTasksScreen.tsx:780-800).
-- Floating 'New task' button opens the 'New task' sheet with 'What should it accomplish?', 'Constraints (optional)', a deliverable field, optional 'Project (optional)', and 'Start task' (apps/mobile/src/features/tasks/components/StartWorkSheet.tsx:108-266).
+- Floating 'New chat' button opens an ordinary chat, where a goal that needs several steps runs as a task. 'Run again' on a past task opens a sheet with its goal, constraints, deliverable and project (apps/mobile/src/features/tasks/CloudTasksScreen.tsx; components/StartWorkSheet.tsx).
 - Run detail sheet: title, 'Close task', 'Waiting for your approval' box with Approve and Deny, the question form with 'Send answer' (or 'Continue'), 'Decline', 'Cancel', Stop, Pause, Resume, share, make routine, run again (apps/mobile/src/features/tasks/components/CloudRunDetailSheet.tsx:417-460; apps/mobile/src/features/tasks/components/CloudRunInputForm.tsx:50-53, 575-590).
 
 **Journey**
 
-1. Open AGI Work from the drawer.
-2. Tap 'New task', write the goal, optionally constraints, deliverable and project, then tap 'Start task'.
+1. Open Tasks from the drawer.
+2. Tap 'New chat', write the goal as a message and send it; or open a past task and tap Run again.
 3. The app creates a chat and sends the goal with work mode agiwork; the new run opens in the detail sheet (apps/mobile/src/features/tasks/startWork.ts:38-70; apps/mobile/src/features/tasks/CloudTasksScreen.tsx:570-585).
 4. Follow status and output in the sheet; the list refreshes every 15 seconds while a run can still change and the app is in front (apps/mobile/src/features/tasks/CloudTasksScreen.tsx:64, 463-468).
 5. If the run shows 'Waiting for your approval', tap Approve or Deny; the sheet then reopens the run to show how it went on (apps/mobile/src/features/tasks/store.ts:311-355).
@@ -114,7 +115,7 @@ From reading the code. Not a test result.
 - Questions: the detail sheet shows CloudRunInputForm for a pending input and submits answers with answerRunInput (apps/mobile/src/features/tasks/components/CloudRunDetailSheet.tsx:444-460; apps/mobile/src/features/tasks/store.ts:356-390).
 - The run list re-reads when an approval notification arrives (apps/mobile/src/features/tasks/useApprovalSignal.ts:1-27).
 - Background check: a background task polls GET /api/mobile/agent-status and schedules an 'agent_approval_needed' notification with a Review button (apps/mobile/services/backgroundFetch.ts:84-120, 153; apps/mobile/services/notificationCategories.ts:6-17).
-- Tapping an approval or task notification that carries a run id opens that run in AGI Work (apps/mobile/services/notifications.ts:457-464, 530-533).
+- Tapping an approval or task notification that carries a run id opens that run in Tasks (apps/mobile/services/notifications.ts:457-464, 530-533).
 
 **Incomplete**
 
@@ -124,7 +125,7 @@ From reading the code. Not a test result.
 **Present but disconnected or switched off**
 
 - Remote coding review and remote approval for paired desktops: code exists (CodeSessionView, remote-code service, companion screens) but FEATURES.companion and FEATURES.dispatch are both false, the code screen returns 'FeatureUnavailable' and the companion effects return early (apps/mobile/lib/v1FeatureFlags.ts:12, 16; apps/mobile/app/(app)/companion/code/[threadId].tsx:81; apps/mobile/app/(app)/companion/index.tsx:108-121).
-- The 'Open Remote' link in the AGI Work scope note shows only when companion is on (apps/mobile/src/features/tasks/CloudTasksScreen.tsx:208-228).
+- The 'Open Remote' link in the Tasks scope note shows only when companion is on (apps/mobile/src/features/tasks/CloudTasksScreen.tsx:208-228).
 
 **Not available**
 
@@ -144,7 +145,7 @@ From reading the code. Not a test result.
 
 **Acceptance criteria**
 
-1. With the capability granted, 'New task' is visible and an empty goal keeps 'Start task' disabled.
+1. With the capability granted, 'New chat' is visible; in the run-again sheet an empty goal keeps 'Run again' disabled.
 2. Starting a task with a goal creates a run that appears in the list and opens in the detail sheet.
 3. A run waiting for approval shows Approve and Deny; Approve resumes it, Deny stops that action, and a failure shows 'Your decision could not be sent'.
 4. A run asking a question shows the form; 'Send answer' submits and the run continues.
@@ -167,8 +168,8 @@ From reading the code. Not a test result.
 | Kind | Name | Path | Role |
 |---|---|---|---|
 | screen | Tasks route | `apps/mobile/app/(app)/tasks.tsx` | Route; opens a run from the runId parameter and renders the screen. |
-| screen | CloudTasksScreen | `apps/mobile/src/features/tasks/CloudTasksScreen.tsx` | List, filters, search, gate, New task button, wiring of sheets. |
-| component | StartWorkSheet | `apps/mobile/src/features/tasks/components/StartWorkSheet.tsx` | New task form. |
+| screen | CloudTasksScreen | `apps/mobile/src/features/tasks/CloudTasksScreen.tsx` | List, filters, search, gate, New chat button, wiring of sheets. |
+| component | StartWorkSheet | `apps/mobile/src/features/tasks/components/StartWorkSheet.tsx` | Run-again form. |
 | component | CloudRunDetailSheet | `apps/mobile/src/features/tasks/components/CloudRunDetailSheet.tsx` | Run detail: output, approval box, question form, stop, pause, share. |
 | component | CloudRunInputForm | `apps/mobile/src/features/tasks/components/CloudRunInputForm.tsx` | Renders the agent's question fields and Send answer, Decline, Cancel. |
 | component | CloudRunCard | `apps/mobile/src/features/tasks/components/CloudRunCard.tsx` | One row in the list. |
@@ -194,7 +195,7 @@ From reading the code. Not a test result.
 
 | Step | Runs on | Source |
 |---|---|---|
-| Person fills the New task sheet and taps Start task; the goal is trimmed and checked. | device | apps/mobile/src/features/tasks/components/StartWorkSheet.tsx:64-67; apps/mobile/src/features/tasks/agiWorkGoal.ts:6-20 |
+| Person sends the goal as a message, or changes and sends a past task in the run-again sheet; the goal is trimmed and checked. | device | apps/mobile/src/features/tasks/components/StartWorkSheet.tsx:64-67; apps/mobile/src/features/tasks/agiWorkGoal.ts:6-20 |
 | The app ends any conversation model, creates a chat, and sends the goal with work mode agiwork and the chosen cloud model. | device and our servers | apps/mobile/src/features/tasks/startWork.ts:54-70 |
 | The agent run executes in AGI Cloud and publishes state, plan, output and files. | our servers | apps/web/app/api/llm/v1/chat/completions/runs/route.ts; apps/mobile/src/features/tasks/store.ts:249-300 |
 | The phone follows the run and applies snapshots to the detail sheet. | device and our servers | apps/mobile/src/features/tasks/store.ts:272-282; apps/mobile/src/features/tasks/service.ts:57-62 |
@@ -219,7 +220,7 @@ From reading the code. Not a test result.
 |---|---|
 | Account | Signed-in AGI Cloud account and Cloud mode (apps/mobile/src/features/tasks/CloudTasksScreen.tsx:423, 655-665). |
 | Permissions | Notification permission is needed for approval alerts; without background alerts the screen shows a warning (apps/mobile/src/features/tasks/CloudTasksScreen.tsx:72-73). Review button requires device authentication and opens the app (apps/mobile/services/notificationCategories.ts:12-15). |
-| Subscription | New task and the drawer item need the plan capability agi_work and the granted capability canUseAgiWork; the server still decides (apps/mobile/src/features/drawer/components/DrawerContent.tsx:339-346; apps/mobile/src/features/tasks/CloudTasksScreen.tsx:667). The server drops canUseAgiWork when no catalog model is agentic (apps/web/lib/services/capability-handshake-service.ts:101). Plan names and limits: see SYS-subscriptions-entitlements-and-usage. |
+| Subscription | A multi-step task and the drawer item need the plan capability agi_work and the granted capability canUseAgiWork; the server still decides (apps/mobile/src/features/drawer/components/DrawerContent.tsx:339-346; apps/mobile/src/features/tasks/CloudTasksScreen.tsx:667). The server drops canUseAgiWork when no catalog model is agentic (apps/web/lib/services/capability-handshake-service.ts:101). Plan names and limits: see SYS-subscriptions-entitlements-and-usage. |
 | Limits and metering | Page size 25 runs (apps/mobile/src/features/tasks/service.ts:17). Usage metering of the task run is on the server: not opened, unknown. |
 | Feature flags | FEATURES.cloudTasks true, FEATURES.companion false, FEATURES.dispatch false (apps/mobile/lib/v1FeatureFlags.ts:10, 12, 16). A server kill switch exists for the work capability (apps/web/lib/feature-flags/kill-switches.ts:31). |
 | Model compatibility | Only cloud models can run a task; a non-cloud selection is replaced by the plan default (apps/mobile/src/features/tasks/startWork.ts:38-42). |
@@ -232,7 +233,7 @@ From reading the code. Not a test result.
 |---|---|---|
 | Loading list | Spinner with 'Loading Cloud tasks…'. | apps/mobile/src/features/tasks/CloudTasksScreen.tsx:707-712 |
 | List load error with no runs | 'Tasks could not be loaded' and a 'Try again' button. | apps/mobile/src/features/tasks/CloudTasksScreen.tsx:371-379, 713-714 |
-| Empty list | Empty state with New task if allowed or a connect-sources prompt. | apps/mobile/src/features/tasks/CloudTasksScreen.tsx:773-780 |
+| Empty list | Empty state with New chat if allowed or a connect-sources prompt. | apps/mobile/src/features/tasks/CloudTasksScreen.tsx:773-780 |
 | App in background | Foreground polling stops; the list loads only while active. | apps/mobile/src/features/tasks/CloudTasksScreen.tsx:462-468 |
 | Another device answered first | Shows 'Another device already answered this one'. | apps/mobile/src/features/tasks/service.ts:23, 89-90 |
 | Approval expired | Shows that the task cannot continue from it. | apps/mobile/src/features/tasks/service.ts:26, 91 |
@@ -241,6 +242,7 @@ From reading the code. Not a test result.
 | Stop | Confirmation 'Stop this task?' explaining the run cannot be resumed. | apps/mobile/src/features/tasks/CloudTasksScreen.tsx:623-632 |
 | Offline | not handled in the code on this screen beyond the generic error messages above. | apps/mobile/src/features/tasks/CloudTasksScreen.tsx (no network check found) |
 | Accessibility | Buttons carry labels such as 'Approve this task', 'Deny this task', 'Close task', 'Filter Cloud tasks: <name>'; the live region announces input send errors. | apps/mobile/src/features/tasks/components/CloudRunDetailSheet.tsx:424-437; apps/mobile/src/features/tasks/components/CloudRunInputForm.tsx:565-570 |
+| Runs cannot be refreshed, or a task is refused | The runs already read stay on screen with the reason; a refused task shows the server's reason, and the connection is blamed only when there is none. | apps/mobile/src/features/tasks (service.ts, store.ts and their tests) |
 
 ## 9. Verification
 
@@ -252,7 +254,7 @@ What has actually been seen by a person is in the Status table above. This secti
 - `apps/mobile/src/features/tasks/__tests__/CloudRunDetailSheetApproval.test.tsx`: Approve and Deny in the detail sheet (by name)
 - `apps/mobile/src/features/tasks/__tests__/CloudRunInputForm.test.tsx`: Question form fields and submit (by name)
 - `apps/mobile/src/features/tasks/__tests__/store.test.ts`: Store actions including approval and answers (answerRunInput is referenced)
-- `apps/mobile/src/features/tasks/components/__tests__/StartWorkSheet.test.tsx`: New task sheet
+- `apps/mobile/src/features/tasks/components/__tests__/StartWorkSheet.test.tsx`: Run-again sheet
 - `apps/mobile/__tests__/start-cloud-work-run.test.ts`: startCloudWorkRun
 - `apps/mobile/src/features/tasks/__tests__/taskActions.test.ts`: Rerun and share helpers
 - `apps/mobile/src/features/companion/components/__tests__/CodeSessionView.test.tsx`: Remote coding view (switched off in the build)
@@ -262,13 +264,13 @@ What has actually been seen by a person is in the Status table above. This secti
 **Test scenarios**
 
 - **Start a task**
-  1. Sign in, switch to Cloud, open AGI Work.
-  2. Tap New task, enter a goal, tap Start task.
+  1. Sign in, switch to Cloud, open Tasks.
+  2. Tap New chat, write a goal that needs several steps and send it.
   - Expected: The sheet closes, the run opens in the detail sheet and appears in the list.
 - **Empty goal**
-  1. Open New task.
+  1. Open a past task, tap Run again and empty the goal.
   2. Leave the goal blank.
-  - Expected: Start task is disabled; nothing is sent.
+  - Expected: Run again is disabled; nothing is sent.
 - **Approve an action**
   1. Run a task that needs approval.
   2. Open it when it shows 'Waiting for your approval'.
@@ -285,7 +287,7 @@ What has actually been seen by a person is in the Status table above. This secti
 - **Notification tap**
   1. Background the app with a pending approval and notifications on.
   2. Wait for the alert, tap it.
-  - Expected: The app opens on AGI Work with that run's detail open.
+  - Expected: The app opens on Tasks with that run's detail open.
 
 **Where to look when it fails**
 
@@ -301,7 +303,7 @@ What has actually been seen by a person is in the Status table above. This secti
 
 - **No answer from the notification; the brief allows 'notification reply or quick answer field' and only the in-app field exists.** Affects: Mobile users, both OS. Evidence: apps/mobile/services/notificationCategories.ts:11-17. Work needed: Decide whether the in-app field alone meets the requirement, and amend the brief or add a reply action.
 - **Remote coding review and remote approval are off; the brief status says 'mobile done'.** Affects: Mobile users with a paired desktop. Evidence: apps/mobile/lib/v1FeatureFlags.ts:12, 16; apps/mobile/app/(app)/companion/code/[threadId].tsx:81. Work needed: Owner decision to switch on, then live validation with a paired desktop.
-- **The drawer entry and New task depend on a capability list; a user without it sees an empty screen or no entry with no explanation.** Affects: Cloud users on plans without AGI Work. Evidence: apps/mobile/src/features/tasks/CloudTasksScreen.tsx:667, 815-822. Work needed: Check the product intent for the no-capability state.
+- **The drawer entry and New chat on the Tasks screen depend on a capability list; a user without it sees an empty screen or no entry with no explanation.** Affects: Cloud users on plans without multi-step tasks. Evidence: apps/mobile/src/features/tasks/CloudTasksScreen.tsx:667, 815-822. Work needed: Check the product intent for the no-capability state.
 - **Where a notification with several pending approvals leads is not established.** Affects: Mobile users. Evidence: apps/mobile/services/backgroundFetch.ts:107-111. Work needed: Trace handleNotificationResponse for runId-less approvals (companion off).
 
 **Depends on**

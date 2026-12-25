@@ -1,5 +1,6 @@
 import * as Linking from 'expo-linking';
 import * as WebBrowser from 'expo-web-browser';
+import { API_URL } from './constants';
 
 const ALLOWED_HOSTS_EXACT: ReadonlySet<string> = new Set([
   'agiworkforce.com',
@@ -10,6 +11,14 @@ const ALLOWED_HOSTS_EXACT: ReadonlySet<string> = new Set([
 
 const ALLOWED_HOST_SUFFIXES: ReadonlyArray<string> = ['.agiworkforce.com', '.stripe.com'];
 
+function isOwnWebOrigin(url: URL): boolean {
+  try {
+    return url.origin === new URL(API_URL).origin;
+  } catch {
+    return false;
+  }
+}
+
 export function isAllowedExternalUrl(input: unknown): boolean {
   if (typeof input !== 'string' || input.length === 0) return false;
   let parsed: URL;
@@ -18,8 +27,9 @@ export function isAllowedExternalUrl(input: unknown): boolean {
   } catch {
     return false;
   }
-  if (parsed.protocol !== 'https:') return false;
   if (parsed.username !== '' || parsed.password !== '') return false;
+  if (isOwnWebOrigin(parsed)) return true;
+  if (parsed.protocol !== 'https:') return false;
   const hostname = parsed.hostname.toLowerCase();
   if (ALLOWED_HOSTS_EXACT.has(hostname)) return true;
   for (const suffix of ALLOWED_HOST_SUFFIXES) {

@@ -4,7 +4,6 @@ import { join } from 'node:path';
 import {
   CONNECTORS_COMING_SOON_DETAIL,
   CONNECTORS_COMING_SOON_MESSAGE,
-  PRODUCT_NAMES,
   PRIVACY_MODE_DISPLAY,
 } from '@agiworkforce/types';
 
@@ -100,7 +99,7 @@ describe('landing, the Tools and Connectors card', () => {
       "const CONNECTORS_NOTE = connectorsReleased() ? '' : ` ${connectorsAvailabilityNote()}`;",
     );
     expect(source).toContain(
-      'body: `MCP servers and OAuth apps, behind explicit permissions.${CONNECTORS_NOTE}`,',
+      'words={`MCP servers and OAuth apps, behind explicit permissions.${CONNECTORS_NOTE}`}',
     );
     for (const sentence of [CONNECTORS_COMING_SOON_MESSAGE, CONNECTORS_COMING_SOON_DETAIL]) {
       expect(source).not.toContain(sentence);
@@ -123,7 +122,7 @@ describe('/features/ai-chat, the memory card', () => {
   });
 
   it('keeps the slash-command ledger to the commands the menu builds', () => {
-    const ledger = /caption="Slash commands"[\s\S]*?\]\}/u.exec(read(AI_CHAT));
+    const ledger = /label: 'Slash commands',[\s\S]*?\n {10}\],/u.exec(read(AI_CHAT));
     expect(ledger, 'slash command ledger not found').not.toBeNull();
     expect(ledger![0]).not.toMatch(/\/memory|\/plan|\/rewind|\/clear|\/model|\/help/u);
   });
@@ -217,30 +216,36 @@ describe('/agi-work, the plan', () => {
   it('does not promise a plan on every run', () => {
     const source = collapsed(AGI_WORK);
     expect(source).not.toMatch(/three to six step plan before the first tool call/iu);
-    expect(source).toContain('the run continues without a plan instead of stopping');
+    expect(source).toContain('the task continues without one instead of stopping');
   });
 
   /**
    * packages/contracts/types/src/billing-catalog.ts maps `agi_work` to
-   * PREMIUM_AND_ABOVE_TIERS, and ChatComposerNew.tsx renders the Chat | AGI Work control only
+   * PREMIUM_AND_ABOVE_TIERS, and ChatComposerNew.tsx offers Run as task only
    * when `canUseBillingPlanCapability(tier, 'agi_work')` holds.
    */
   it('keeps the plan gate on the entry paid plan and above', () => {
-    expect(collapsed(AGI_WORK)).toContain(`\${BILLING_PLAN_PRICING.premium.label} plans and above`);
+    expect(collapsed(AGI_WORK)).toContain(
+      "const TASK_PLANS = billingPlanCapabilityPlanLabels('agi_work');",
+    );
   });
 
   /**
-   * apps/web/app/chat/page.tsx preselects AGI Work only when the proxy stamps
+   * apps/web/app/chat/page.tsx preselects a task only when the proxy stamps
    * the requested path as /agi-work, so a link to /chat opens plain chat.
    */
-  it(`sends Open ${PRODUCT_NAMES.work} through sign-in back to /agi-work, not to plain chat`, () => {
-    expect(read('app/chat/page.tsx')).toMatch(/requestedPath === AGI_WORK_PATH/u);
+  it('describes one composer, with no Chat and Work switch (D-2026-12-13-01)', () => {
     const source = collapsed(AGI_WORK);
-    expect(source).toContain("const AGI_WORK_ENTRY_HREF = '/login?redirectTo=%2Fagi-work';");
-    expect(source).toContain(
-      '<Button href={AGI_WORK_ENTRY_HREF}>Open {PRODUCT_NAMES.work}</Button>',
-    );
-    expect(source).not.toMatch(/<Button href="\/chat">/u);
+    expect(source).toContain('There is no separate mode to switch to');
+    expect(source).toContain('say so: “Run this as a task.”');
+    expect(source).not.toMatch(/switch Chat to Work|segmented control|mode of the composer/iu);
+  });
+
+  it('starts in the ordinary chat, because chat decides by itself what runs as a task', () => {
+    expect(read('app/chat/page.tsx')).not.toMatch(/AGI_WORK_PATH/u);
+    const source = collapsed(AGI_WORK);
+    expect(source).toContain("{ href: WEB_ENTRY_HREF, label: 'Try chat' }");
+    expect(source).not.toMatch(/Start a task|href(?:=|: )["']\/chat["']/u);
   });
 });
 

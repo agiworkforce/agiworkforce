@@ -100,6 +100,6 @@ describe('WorkspaceDomainRetention', () => {
     render(<WorkspaceDomainRetention />);
 
     expect(screen.queryByRole('button', { name: 'Save' })).toBeNull();
-    expect(screen.getByLabelText('Enforce retention for Work runs')).toBeDisabled();
+    expect(screen.getByLabelText('Enforce retention for Tasks')).toBeDisabled();
   });
 });

@@ -15,7 +15,7 @@ permissions:
 jobs:
   logical-restore-drill:
     name: Logical restore drill (postgres:17)
-    runs-on: ubuntu-24.04
+    runs-on: ${{ github.event.repository.private == true && vars.AGI_RUNNERS == 'own' && 'agi-linux' || 'ubuntu-24.04' }}
     timeout-minutes: 30
     services:
       postgres:

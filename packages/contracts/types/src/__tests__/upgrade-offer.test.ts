@@ -17,7 +17,6 @@ describe('general Upgrade offer', () => {
     ['free', ['premium', 'max']],
     ['byok', ['premium', 'max']],
     ['local-only', ['premium', 'max']],
-    ['basic', ['premium', 'max']],
     ['premium', ['max', 'ultra']],
     ['max', ['ultra']],
     ['ultra', []],
@@ -30,7 +29,7 @@ describe('general Upgrade offer', () => {
   });
 
   it('starts a capability-gated offer at the lowest plan that has the feature', () => {
-    expect(upgradeOfferTiers('free', 'basic')).toEqual(['basic', 'premium']);
+    expect(upgradeOfferTiers('free', 'premium')).toEqual(['premium', 'max']);
     expect(upgradeOfferTiers('free', 'max')).toEqual(['max', 'ultra']);
     expect(upgradeOfferTiers('premium', 'team')).toEqual(['team']);
   });
@@ -42,7 +41,7 @@ describe('general Upgrade offer', () => {
   });
 
   it('names the lowest plan with a blocked capability, not the general offer', () => {
-    expect(capabilityUpgradeTier('image_generation')).toBe('basic');
+    expect(capabilityUpgradeTier('image_generation')).toBe('premium');
     expect(capabilityUpgradeTier('agi_work')).toBe('premium');
     expect(capabilityUpgradeTier('video_generation')).toBe('ultra');
     expect(capabilityUpgradeTier('enterprise_controls')).toBeNull();
@@ -51,9 +50,9 @@ describe('general Upgrade offer', () => {
   it('names the general offer for spent usage and the next plan for a missing model or feature', () => {
     expect(quotaUpgradeTier('free', { feature: 'token_cap' })).toBe('premium');
     expect(quotaUpgradeTier('free', { feature: 'rolling_capacity' })).toBe('premium');
-    expect(quotaUpgradeTier('free', { feature: 'model_access' })).toBe('basic');
-    expect(quotaUpgradeTier('free', { feature: 'paid_capability' })).toBe('basic');
-    expect(quotaUpgradeTier('basic', { feature: 'token_cap' })).toBe('premium');
+    expect(quotaUpgradeTier('free', { feature: 'model_access' })).toBe('premium');
+    expect(quotaUpgradeTier('free', { feature: 'paid_capability' })).toBe('premium');
+    expect(quotaUpgradeTier('premium', { feature: 'model_access' })).toBe('max');
     expect(quotaUpgradeTier('ultra', { feature: 'token_cap' })).toBeNull();
   });
 });

@@ -195,7 +195,7 @@ describe('WebChatPage account identity', () => {
   });
 
   it('does not call an unknown tier Free once the policy reports ready', () => {
-    // The live regression on 2026-08-17: Basic and Ultra accounts rendered
+    // The live regression on 2026-08-17: Premium and Ultra accounts rendered
     // "Free plan" with an Upgrade button. billingPolicyReady was true while the
     // subscription was still null, and the Free fallback filled the gap. The
     // button then started Stripe CHECKOUT rather than the in-app upgrade, and

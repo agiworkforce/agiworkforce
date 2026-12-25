@@ -49,7 +49,6 @@ only the map from each CR ID to its CX row or its closure.
 | CX-002 | No surface held back, and Cloud in CLI and VS Code paid           | Founder (open question 18)           | Yes                 |
 | CX-004 | The 30-day purge promise against a purge that is off (CR-049)     | Founder action, web                  | No (action pending) |
 | CX-005 | Paid plan project limits                                          | Founder (open question 16)           | Yes                 |
-| CX-006 | Chrome Cloud chat on Basic                                        | Founder (open question 17)           | Yes                 |
 | CX-007 | Ultra's scheduled task count                                      | Backend                              | Conditional         |
 | CX-009 | One active surface at a time against six-surface parity (CR-056)  | Founder, product                     | Yes                 |
 | CX-010 | Security report acknowledgement time                              | Security                             | No                  |
@@ -141,22 +140,12 @@ only the map from each CR ID to its CX row or its closure.
 
 ### CX-005 Paid plan project limits
 
-- **Statement A.** `docs/product/definition.md:451` to `:452`: Basic 5 and Premium 25 projects.
+- **Statement A.** The plan table in `docs/product/definition.md`: 25 projects on Premium and Team.
 - **Statement B.** `packages/contracts/types/src/billing-catalog.ts:761` and its other paid plan
-  entries: no set project limit on Basic, Premium or Team (Free is 5, `:744`).
+  entries: no set project limit on Premium or Team (Free is 5, `:744`).
 - **Evidence.** _code_ and _record_; `docs/product/definition.md:468` to `:471` names the gap.
 - **Impact.** Pricing copy and the enforced limit can disagree once checkout opens.
 - **Resolution.** Founder answers open question 16; the losing side is corrected.
-
-### CX-006 Chrome Cloud chat on Basic
-
-- **Statement A.** `docs/product/definition.md:451`: Basic has no managed developer surfaces.
-- **Statement B.** `packages/contracts/types/src/billing-catalog.ts:338` gives `managed_chat` to
-  every Cloud tier, and `apps/web/lib/free-chat-surface-policy.ts:104` to `:105` maps Chrome to
-  it, so Basic gets Chrome Cloud chat.
-- **Evidence.** _code_ and _record_ (`docs/product/definition.md:468` to `:471`).
-- **Impact.** Basic receives what the plan table withholds, while Free receives it by E35.
-- **Resolution.** Founder answers open question 17.
 
 ### CX-007 Ultra's scheduled task count
 
@@ -213,7 +202,7 @@ only the map from each CR ID to its CX row or its closure.
 - **Statement A.** `packages/contracts/types/src/feature-registry.json:194`: the Remote Control
   feature is gated on `developer_surfaces` (Premium and up).
 - **Statement B.** `packages/contracts/types/src/billing-catalog.ts:344`: `remote_control` is
-  `PAID_TIERS` (Basic and up), and the server enforces that
+  `PAID_TIERS` (Premium and up), and the server enforces that
   (`apps/web/lib/feature-flags/remote-control-gate.ts:84`); `docs/product/definition.md:473` to
   `:474` says paid plans.
 - **Evidence.** _code_. The registry gate is exposed by `featureGate()`
@@ -221,8 +210,8 @@ only the map from each CR ID to its CX row or its closure.
   `packages`; interaction modes read their own `gates.entitlement`
   (`packages/contracts/types/src/interaction-modes.ts:180`). No runtime reader of the registry
   gate (_inferred_ from search).
-- **Impact.** Two contracts own one entitlement. The risk is latent: the first consumer of the
-  registry gate would refuse Basic. The feature itself is Coming soon (E31).
+- **Impact.** Two contracts own one entitlement. Since the Basic plan was removed both give the same plans, so the risk
+  is a later change to one of them. The feature itself is Coming soon (E31).
 - **Resolution.** Contracts makes one owner for the gate and aligns the other with
   `definition.md`; no founder decision.
 

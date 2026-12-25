@@ -92,7 +92,7 @@ export function composeFirstRunDisclosure(inputs: DisclosureInputs): DisclosureC
   const summary = [
     'You are interacting with an AI system.',
     'Responses can be inaccurate. Review important output before using it.',
-    'AI-generated text, audio, image, or video is marked when you export or share it.',
+    'Images and videos made with AI carry a mark that says so. Text you copy or share, and speech read to you, do not.',
     managedCloudSentence,
     chineseHqSentence,
   ]

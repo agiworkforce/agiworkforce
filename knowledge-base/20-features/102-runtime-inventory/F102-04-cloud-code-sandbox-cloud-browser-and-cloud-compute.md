@@ -13,10 +13,11 @@ basis: "code inspection"
 second_reader: "9 of 11 sampled statements were correct; the others were corrected on this page"
 last_reviewed: "2026-11-24"
 revision: "f51d16e747"
+corrected_on: "2026-12-25"
 ---
 # F102-04 Cloud code sandbox, cloud browser and cloud computer
 
-Cloud code runs in an isolated remote sandbox, but only when the server cutover flag AGI_E2B_EXECUTION is 1, a sandbox key and a compute price are set, and the plan includes AGI Code (Basic or above). A cloud browser and a cloud virtual computer do not exist; the cloud browser is declared unavailable.
+Cloud code runs in an isolated remote sandbox, but only when the server cutover flag AGI_E2B_EXECUTION is 1, a sandbox key and a compute price are set, and the plan includes AGI Code (Premium or above). A cloud browser and a cloud virtual computer do not exist; the cloud browser is declared unavailable.
 
 Area: [102. Runtime inventory](README.md). Requirement items: [S102.08](../../10-requirements/capabilities/102-runtime-inventory.md#s10208), [S102.09](../../10-requirements/capabilities/102-runtime-inventory.md#s10209), [S102.10](../../10-requirements/capabilities/102-runtime-inventory.md#s10210).
 
@@ -51,7 +52,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 
 **Use cases**
 
-- A Basic user opens a Code session on the web and runs a repo task.
+- A Premium user opens a Code session on the web and runs a repo task.
 - A chat turn runs a Python snippet in the sandbox when the execution tool is on.
 - On a deployment where the flag is off, the code session is refused with 'Managed Code is not enabled for this deployment. Use the desktop app for local code.'
 - A user asking the agent to drive a cloud browser gets the built-in browser or the user's own Chrome instead.
@@ -85,7 +86,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 
 **What the person sees and gets**
 
-- Errors: 'Managed Code is not enabled for this deployment. Use the desktop app for local code.'; 'Managed compute is temporarily unavailable. Use Local or BYOK in the meantime, or try again shortly.'; 'Your plan does not include managed Code sessions' (cloud-code-session-service.ts:1245).
+- Errors: 'Managed Code is not enabled for this deployment. Use the desktop app for local code.'; 'Managed compute is temporarily unavailable. Use a local model or your own key in the meantime, or try again shortly.'; 'Your plan does not include managed Code sessions' (cloud-code-session-service.ts:1245).
 - Code-run route says 'Running code is not available on this deployment.' (chat code-runs route.ts:76).
 
 **Settings**
@@ -136,7 +137,7 @@ From reading the code. Not a test result.
 1. With AGI_E2B_EXECUTION unset or 0, opening a Code session returns the 'not enabled for this deployment' error.
 2. With flag 1 and key but no compute rate, provisioning is not ready and no sandbox is created.
 3. A Free-plan user is refused with 'Your plan does not include managed Code sessions'.
-4. With everything on, a Basic user can open a session and the cap on active sessions equals the plan's sandbox count.
+4. With everything on, a Premium user can open a session and the cap on active sessions equals the plan's sandbox count.
 5. With the flag off, a chat turn that calls an execution tool receives 'is not available'.
 6. The cloud browser capability reports available false with the stated reason.
 
@@ -245,8 +246,8 @@ What has actually been seen by a person is in the Status table above. This secti
   - Expected: Not ready; refused; no sandbox created.
 - **Plan**
   1. Enable everything on a test deployment.
-  2. Open a session as Free, then as Basic.
-  - Expected: Free refused with plan message; Basic opens.
+  2. Open a session as Free, then as Premium.
+  - Expected: Free refused with plan message; Premium opens.
 - **Execution tool off**
   1. With flag 0, ask chat to run code with the execution tool declared.
   - Expected: Tool result 'is not available' and the model explains.

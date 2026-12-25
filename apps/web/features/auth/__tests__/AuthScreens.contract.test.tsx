@@ -413,7 +413,7 @@ describe('the one screen, for an address no account uses', () => {
       expect(label?.textContent ?? '').not.toHaveLength(0);
     }
     for (const button of screen.getAllByRole('button')) {
-      expect(button.textContent ?? '').not.toHaveLength(0);
+      expect(button).toHaveAccessibleName();
     }
   });
 });

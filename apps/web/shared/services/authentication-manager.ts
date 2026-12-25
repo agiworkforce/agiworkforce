@@ -26,6 +26,8 @@ export interface AuthResponse {
    * failure.
    */
   transient?: boolean;
+  /** The session that was confirmed, and when the server ends it however much it is used. */
+  session?: { id: string; endsAt: number };
 }
 
 class AuthService {
@@ -53,7 +55,11 @@ class AuthService {
         role: 'user',
         plan: data.plan.tier || 'free',
       };
-      return { user: authUser, error: null };
+      return {
+        user: authUser,
+        error: null,
+        ...(data.session ? { session: { id: data.session.id, endsAt: data.session.ends_at } } : {}),
+      };
     } catch (error) {
       const message = error instanceof Error ? error.message : String(error);
       return { user: null, error: message, transient: true };

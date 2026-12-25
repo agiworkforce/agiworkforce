@@ -3,9 +3,9 @@ import { buildMetadata } from '@/lib/seo/metadata';
 import ProductRuntimeProviders from '../ProductRuntimeProviders';
 
 export const metadata = buildMetadata({
-  title: 'Connectors | Bring your tools into AGI',
+  title: 'Connectors: apps your AI chat can use',
   description:
-    'Connect the tools you already use, repositories, issue trackers, docs and MCP servers, so the assistant can read and act on them with explicit per-tool permission.',
+    'See which apps you can connect to AI chat today, what a connected app may read or change, and how to approve or refuse each action.',
   path: '/connectors',
 });
 

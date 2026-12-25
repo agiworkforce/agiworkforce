@@ -13,6 +13,7 @@ basis: "code inspection"
 second_reader: "not sampled: statements are code readings that nobody has re-checked"
 last_reviewed: "2026-11-24"
 revision: "f51d16e747"
+corrected_on: "2026-12-25"
 ---
 # F071-11 Buying plans and credits in the store
 
@@ -96,6 +97,7 @@ From reading the code. Not a test result.
 - Purchase, verification, acknowledgement and restore code exists, including pending approvals, account-epoch checks and replay protection by token (apps/mobile/src/features/billing/useMobileIap.ts:195-300).
 - Server routes for catalog, verify and store notifications exist (apps/web/app/api/mobile/iap/catalog/route.ts; apps/web/app/api/mobile/iap/verify/route.ts; apps/web/app/api/mobile/iap/apple-notifications/route.ts; apps/web/app/api/mobile/iap/google-notifications/route.ts).
 - The Android manifest drops the Play Billing permission when purchases are off (apps/mobile/app.config.js:313-316).
+- A product or price the installed app does not know is left out of the shop and the rest stays for sale; only a catalog with nothing this version can sell is refused (apps/mobile/src/features/billing/mobileIapService.ts).
 
 **Incomplete**
 

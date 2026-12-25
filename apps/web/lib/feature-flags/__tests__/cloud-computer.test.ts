@@ -52,7 +52,7 @@ describe('the cloud computer flag', () => {
   });
 
   it('never admits a Free, Premium, Local or BYOK plan, even with the override', () => {
-    for (const plan of ['free', 'premium', 'basic', 'local-only', 'byok', null]) {
+    for (const plan of ['free', 'premium', 'local-only', 'byok', null]) {
       expect(
         cloudComputerAllowed({ evaluations: evaluation('on', 'user_override'), planTier: plan }),
         String(plan),

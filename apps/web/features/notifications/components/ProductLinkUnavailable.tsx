@@ -5,7 +5,7 @@ const NOUN: Record<ProductLinkTarget, string> = {
   chat: 'chat',
   file: 'file',
   artifact: 'artifact',
-  work: 'Work session',
+  work: 'Task',
   research: 'research report',
   schedule: 'schedule',
   'browser-task': 'browser task',
@@ -15,10 +15,10 @@ const RETURN: Record<ProductLinkTarget, { href: string; label: string }> = {
   chat: { href: '/chat', label: 'Back to chats' },
   file: { href: '/chat/library', label: 'Open Library' },
   artifact: { href: '/chat/library?surface=artifact', label: 'Open Library' },
-  work: { href: '/tasks', label: 'Open Work history' },
+  work: { href: '/tasks', label: 'Open Tasks' },
   research: { href: '/chat', label: 'Back to chats' },
   schedule: { href: '/chat/schedules', label: 'Open Scheduled' },
-  'browser-task': { href: '/tasks', label: 'Open Work history' },
+  'browser-task': { href: '/tasks', label: 'Open Tasks' },
 };
 
 export function productLinkUnavailableCopy(

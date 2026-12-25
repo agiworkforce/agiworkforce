@@ -227,7 +227,7 @@ From reading the code. Not a test result.
 | Account | Sources are shown for any answer that has them. Producing them needs the managed chat service (account) or, on the CLI, a search key. Viewing them needs no extra account. |
 | Permissions | Workspace site rules can drop results: the CLI filters results the workspace administrator does not allow (apps/cli/src/features/exec/tools/web/mod.rs:462-471); the server applies allow and deny domain lists to results (web-search-tool.ts:458). |
 | Subscription | No gate on viewing sources found. Searching is metered: each search is charged as Agentic search (apps/web/public/openapi.json:762). Plan limits on search: see apps/web/lib/web-search/search-allowance.ts (not read). |
-| Limits and metering | At most 5 results per search and 3 searches per turn (10 in AGI Work) (web-search-tool.ts:54-56). Snippet clip 180 characters in hover cards and 300 in the CLI. |
+| Limits and metering | At most 5 results per search and 3 searches per turn (10 in a multi-step task) (web-search-tool.ts:54-56). Snippet clip 180 characters in hover cards and 300 in the CLI. |
 | Feature flags | None found for the display. |
 | Model compatibility | Display works for any model that returns citations or whose turn ran the search tool. |
 | Provider restrictions | Search provider is fixed per route (Perplexity on the server; Brave or Tavily on CLI own-key). |

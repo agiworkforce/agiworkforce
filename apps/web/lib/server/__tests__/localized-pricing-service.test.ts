@@ -81,9 +81,9 @@ describe('checkout price selection from the catalog lookup keys', () => {
   });
 
   it('refuses checkout when no price carries the key', async () => {
-    account([retiredStripePrice('price_fixture_basic7', 'basic', 'monthly', { active: true })]);
+    account([retiredStripePrice('price_fixture_premium7', 'premium', 'monthly', { active: true })]);
 
-    await expect(getCheckoutPriceSelection('basic', 'monthly')).resolves.toBeNull();
+    await expect(getCheckoutPriceSelection('premium', 'monthly')).resolves.toBeNull();
   });
 
   it('moves a USD subscription to the keyed price and refuses one billed in an earlier currency', async () => {
@@ -101,20 +101,20 @@ describe('published price catalog for the pricing pages', () => {
   afterEach(() => clearStripeCatalogPrices());
 
   it('shows every country the USD base price, tax-exclusive and never converted', async () => {
-    account([catalogStripePrice('agi_basic_monthly', 'price_fixture_basic')]);
+    account([catalogStripePrice('agi_premium_monthly', 'price_fixture_premium')]);
 
     for (const country of ['US', 'IN', 'GB', 'DE', 'JP', 'CA', 'AU']) {
       const catalog = await getLocalizedPricingCatalog(country);
       expect(catalog.country).toBe(country);
       expect(catalog.requestedCurrency).toBe('usd');
-      expect(catalog.plans.basic.monthly).toEqual({
-        amountMinor: getPublishedPlanPriceCents('basic', 'monthly'),
+      expect(catalog.plans.premium.monthly).toEqual({
+        amountMinor: getPublishedPlanPriceCents('premium', 'monthly'),
         currency: 'usd',
         localized: false,
         taxIncluded: false,
         checkoutReady: true,
       });
-      expect(catalog.plans.premium.monthly).toMatchObject({
+      expect(catalog.plans.max.monthly).toMatchObject({
         currency: 'usd',
         checkoutReady: false,
       });

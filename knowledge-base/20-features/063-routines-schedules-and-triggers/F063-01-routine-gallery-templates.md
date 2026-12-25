@@ -196,7 +196,7 @@ From reading the code. Not a test result.
 |---|---|
 | Account | Signed-in AGI account. Mobile also needs Cloud unlocked (apps/mobile/app/(app)/schedules/index.tsx:181-189). |
 | Permissions | Browsing needs none beyond the page. Saving is gated by the workspace 'schedules' feature policy (apps/web/app/api/schedules/route.ts:114). |
-| Subscription | Gallery shown only when the plan allows scheduled tasks: local-only, own-key and Free are 0; Basic 3; Premium 5; Max 15; Ultra 25; Team 10; Team Premium 15; Enterprise unlimited (packages/contracts/types/src/billing-catalog.ts:572-723, 816). |
+| Subscription | Gallery shown only when the plan allows scheduled tasks: local-only, own-key and Free are 0; Premium 5; Max 15; Ultra 25; Team 10; Team Premium 15; Enterprise unlimited (packages/contracts/types/src/billing-catalog.ts:572-723, 816). |
 | Limits and metering | No limit on opening templates. Saving counts against the plan's scheduled task limit (apps/web/lib/services/schedule-service.ts:877). |
 | Feature flags | Mobile FEATURES.schedules is true (apps/mobile/lib/v1FeatureFlags.ts:14). |
 | Model compatibility | Not applicable until save; save validates the model (F063-03). |
@@ -228,7 +228,7 @@ What has actually been seen by a person is in the Status table above. This secti
 **Test scenarios**
 
 - **Template only seeds a draft**
-  1. Sign in on a Basic account with no routines
+  1. Sign in on a Premium account with no routines
   2. Open /chat/schedules
   3. Click 'Weekly review'
   4. Watch the network panel
@@ -237,7 +237,7 @@ What has actually been seen by a person is in the Status table above. This secti
 - **Gallery hidden on Free**
   1. Sign in on a Free account
   2. Open /chat/schedules
-  - Expected: Text says Scheduled tasks are available on Basic and higher plans, button 'Upgrade plan', no template grid
+  - Expected: Text says Scheduled tasks are available on Premium and higher plans, button 'Upgrade plan', no template grid
 - **Mobile briefing loses recent chats**
   1. On mobile in Cloud mode choose 'Daily briefing'
   2. Save

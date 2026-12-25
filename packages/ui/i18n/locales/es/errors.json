@@ -221,12 +221,14 @@
     "unreachable": "No se pudo conectar con el servidor."
   },
   "http": {
+    "signInAgain": "Volver a iniciar sesión",
     "sessionExpired": "Tu sesión ha caducado. Inicia sesión de nuevo para continuar.",
     "forbidden": "No tienes acceso a esto.",
     "notFound": "Esto ya no está disponible.",
     "timeout": "El servidor tardó demasiado en responder. Inténtalo de nuevo.",
     "rateLimited": "Vas un poco rápido. Espera un momento e inténtalo de nuevo.",
-    "server": "Algo salió mal por nuestra parte. Inténtalo de nuevo en breve."
+    "server": "Algo salió mal por nuestra parte. Inténtalo de nuevo en breve.",
+    "notSent": "No se ha enviado nada. Vuelve a cargar la página e inténtalo de nuevo."
   },
   "boundary": {
     "title": "Algo salió mal",

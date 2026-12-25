@@ -1530,7 +1530,7 @@ describe('the card for the one approval to work on websites', () => {
     await openPanel({ hostPermission: true, page: PAGE });
     await vi.waitFor(() => expect(card().classList.contains('visible')).toBe(true));
     expect(document.getElementById('sp-access-card-body')?.textContent).toBe(
-      'AGI can read the page you are on and act when you ask.',
+      'The page you are on goes with each message you send, and AGI acts when you ask. You can take a page off above the message box.',
     );
     expect(document.getElementById('sp-access-card-title')?.textContent).toBe('');
     const allow = document.getElementById('sp-access-card-allow') as HTMLButtonElement;

@@ -371,7 +371,7 @@
     },
     {
       "name": "work",
-      "label": "Work",
+      "label": "Tasks",
       "owner": "apps/web/lib/services/work-plan-service.ts",
       "capabilities": ["canUseAgiWork"],
       "concepts": [],

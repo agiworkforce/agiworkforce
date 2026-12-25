@@ -2,21 +2,22 @@
 id: "F060-02"
 type: "feature"
 title: "Choose sources, tools, place, model and effort"
-aliases: ["Choose sources, tools, place, model and effort", "Tools this task may use", "excludedTools", "Use this computer (device steps)", "Model picker", "Effort / thinking effort", "@ mentions", "Add working folder"]
+aliases: ["Choose sources, tools, place, model and effort", "excludedTools", "Use this computer (device steps)", "Model picker", "Effort / thinking effort", "@ mentions", "Add working folder"]
 area: "60 Agentic work product"
 available_on: ["web", "desktop", "mobile", "chrome"]
-implementation: {web: "partial", desktop: "built", mobile: "partial", cli: "missing", vscode: "missing", chrome: "partial"}
-verification: {web: "not seen by a person", desktop: "not seen by a person", mobile: "n/a", cli: "not seen by a person", vscode: "not seen by a person", chrome: "not seen by a person"}
+implementation: {web: "partial", desktop: "partial", mobile: "partial", cli: "missing", vscode: "missing", chrome: "partial"}
+verification: {web: "not seen by a person", desktop: "not seen by a person", mobile: "not seen by a person", cli: "not seen by a person", vscode: "not seen by a person", chrome: "not seen by a person"}
 requirement_items: ["S60.05", "S60.06", "S60.07", "S60.08", "S60.09"]
 depends_on: ["SYS-model-catalog-and-routing", "SYS-inference-providers", "SYS-local-inference", "SYS-execution-boundaries", "SYS-connectors-plugins-and-skills", "SYS-memory-projects-and-context", "SYS-files-artifacts-and-storage", "F060-01", "surface:desktop", "mode:cloud", "plan:pro", "table:cloud_agent_runs"]
 basis: "code inspection"
 second_reader: "not sampled: statements are code readings that nobody has re-checked"
 last_reviewed: "2026-11-24"
 revision: "f51d16e747"
+corrected_on: "2026-12-25"
 ---
 # F060-02 Choose sources, tools, place, model and effort
 
-Before an AGI Work run starts, the person can pick what it may read (project, files, connectors, folder), switch web search or code execution off, pick the model and the reasoning effort. Web and desktop have all of these; mobile has only a model and a project; Chrome has model and effort. Only desktop can let the run use the computer.
+What a multi-step task may use and where it runs: project, files, connectors and folder, the model and the effort are chosen in the ordinary message box before sending. There are no separate task settings. On desktop 'Use this computer' lets the chat use approved folders and apps.
 
 Area: [60. Agentic work product](README.md). Requirement items: [S60.05](../../10-requirements/capabilities/060-agentic-work-product.md#s6005), [S60.06](../../10-requirements/capabilities/060-agentic-work-product.md#s6006), [S60.07](../../10-requirements/capabilities/060-agentic-work-product.md#s6007), [S60.08](../../10-requirements/capabilities/060-agentic-work-product.md#s6008), [S60.09](../../10-requirements/capabilities/060-agentic-work-product.md#s6009).
 
@@ -27,8 +28,8 @@ Two separate questions: is the code there, and has a person seen it work. "Seen 
 | App | In the code: this page's reading, 2026-11-24 | In the code: ledger audit, 2026-09-26 and later updates | Seen working by a person |
 |---|---|---|---|
 | Web | partly built | partly built | not seen by a person |
-| Desktop | built | built | not seen by a person |
-| Mobile | partly built **(disagrees with the ledger on whether it exists)** | not built | n/a |
+| Desktop | built (this page lists unfinished parts) | partly built | not seen by a person |
+| Mobile | partly built | partly built | not seen by a person |
 | CLI | not built **(disagrees with the ledger on whether it exists)** | partly built | not seen by a person |
 | VS Code | not built **(disagrees with the ledger on whether it exists)** | partly built | not seen by a person |
 | Chrome | partly built | partly built | not seen by a person |
@@ -62,34 +63,30 @@ Where the two disagree on whether the feature exists on an app, the case is list
 **Where to find it**
 
 - Web and Desktop sources: project picker beside the composer, '@' mention popover (apps/web/features/chat/components/Composer/ChatComposerNew.tsx:2857-2872), plus menu rows 'Add photos & files', 'Add from library', 'Connectors', 'Add working folder', 'Attach from local folder' (ComposerPlusMenu.tsx:147-163).
-- Web and Desktop tools: 'Add scope (optional)' then fieldset 'Tools this task may use' with checkboxes 'Web search and browsing' and 'Code execution' (ChatComposerNew.tsx:7298-7335; packages/ui/i18n/locales/en/v3.json agiWork.compose).
 - Desktop place: plus menu toggle 'Use this computer', hint 'Lets AGI use your approved folders, apps and browser here. Off keeps the chat in the cloud.' Shown only inside the desktop shell (ComposerPlusMenu.tsx:180-182, 1288-1297; ChatComposerNew.tsx:6019, 6033-6036).
 - Web and Desktop model and effort: model picker in the composer footer (apps/web/features/chat/components/Composer/ComposerFooter.tsx around 1615-1640); effort chosen with the thinking controls. Effort control labels: not traced.
-- Mobile: model picker (global selected model; a non-cloud selection is replaced by the tier default Cloud model at start) and 'Project (optional)' chips in the New task sheet (startWork.ts:38-42; StartWorkSheet.tsx:183-229). No tools control (apps/mobile/src/features/tasks/agiWorkGoal.ts has no excluded tools).
-- Chrome: model dropdown with effort badge next to the AGI Work toggle (side_panel.ts:11378-11395).
-- CLI: `--model`, `--effort` flags and `/effort`, `/tools`, `/model` commands, and '@' mention popup in the terminal UI (apps/cli/src/lib.rs:346-350; apps/cli/src/claude_parity.rs:178-183, 278). These drive the local CLI agent, not an AGI Work run.
-- VS Code: settings agiWorkforce.model and agiWorkforce.agent.effort (apps/extension-vscode/src/extension.ts:433-434, 465). These drive the local agent, not AGI Work.
+- Mobile: the model picker and the project choice of the chat.
+- Chrome: the model menu with its effort badge.
+- CLI and VS Code: --model, --effort, /effort, /tools, /model and the agiWorkforce.model and agiWorkforce.agent.effort settings drive the local agent, not a Cloud task.
+- A task keeps the tools of its chat turn (apps/web/app/api/llm/v1/chat/completions/lib/request-processor.ts applyWorkMode). Web: connectors are switched in the plus menu, web search has no switch there, and running a past task again carries its excluded tools. Mobile: web search, Run code and each connected app are switches in the Add-to-chat sheet.
 
 **Before you start**
 
-- Work mode on (web/desktop/Chrome) or the mobile New task sheet (see F060-01).
 - Desktop host declaration with at least one granted folder or capability for the 'Use this computer' row to have any effect (apps/web/lib/device-steps/host-headers.ts:38-54).
 
 **Screens and controls**
 
-- 'Tools this task may use' checkboxes (both on by default; unchecking adds the tool to excludedTools).
 - 'Use this computer' toggle (desktop only).
 - Model picker and effort control.
 - Project picker, '@' mention, plus menu rows.
 
 **Journey**
 
-1. Open the composer in Work mode.
-2. Choose sources: pick a project, add files or a folder, mention items with '@', keep or disable connectors.
-3. Open 'Add scope (optional)' and untick tools that must stay off.
-4. On desktop, set 'Use this computer' on or off.
-5. Pick the model and effort in the footer.
-6. Send. The request carries model, effort, excluded tools, project and device-host header.
+1. Open a Cloud chat.
+2. Choose sources: pick a project, add files or a folder, mention items with @, keep or disable connectors.
+3. On desktop, set 'Use this computer' on or off.
+4. Pick the model and effort in the footer.
+5. Write the goal and send. The server decides whether it runs as a task.
 
 **What the person sees and gets**
 
@@ -100,7 +97,6 @@ Where the two disagree on whether the feature exists on an app, the case is list
 **Settings**
 
 - Account default tool approval policy (Ask, Auto, Skip) from the Work approval-mode control (ComposerPlusMenu.tsx:1904-1960).
-- defaultWorkMode setting.
 - Per-conversation connector switches (disabled_connector_ids in the request schema).
 
 ## 3. Current implementation
@@ -129,7 +125,7 @@ From reading the code. Not a test result.
 
 **Not available**
 
-- Mobile: no tool selection, no effort, no execution place.
+- Mobile: no effort and no execution place for a task; tools are chosen for the chat, not for one task.
 - Chrome: no sources picker, no tool selection, no place.
 - CLI and VS Code: model and effort apply to the local agent; no Work run exists to scope (doc: docs/product/experience-contract.md:635).
 
@@ -138,7 +134,7 @@ From reading the code. Not a test result.
 **Established requirements**
 
 - While composing a task the user can choose which sources it may use (project, files, connectors). Brief: web, desktop, CLI, VS Code done; Chrome missing (mobile not listed). (source: capability ledger `audit/ledger/ecosystem-capability-ledger.jsonl`, item S60.05)
-- The user can choose which tools the task may use before it runs. Brief: mobile and Chrome missing. (source: capability ledger `audit/ledger/ecosystem-capability-ledger.jsonl`, item S60.06)
+- The user can choose which tools the task may use before it runs. Ledger: done on mobile (switches for the chat), CLI and VS Code; partly on web and desktop; missing on Chrome. (source: capability ledger `audit/ledger/ecosystem-capability-ledger.jsonl`, item S60.06)
 - The user can choose where the task executes (cloud sandbox versus this computer or another device). Brief: only desktop done. (source: capability ledger `audit/ledger/ecosystem-capability-ledger.jsonl`, item S60.07)
 - The user can pick the model (or profile) the task runs on, and the run records it. (source: capability ledger `audit/ledger/ecosystem-capability-ledger.jsonl`, item S60.08)
 - The user can set reasoning effort for the task and it is sent with the run. (source: capability ledger `audit/ledger/ecosystem-capability-ledger.jsonl`, item S60.09)
@@ -162,7 +158,6 @@ From reading the code. Not a test result.
 
 - [proposed] Add a per-task tool list that includes connectors and a clear 'Where it runs' choice (Cloud, this computer) on web and mobile.
 - [proposed] Record effort on the run row.
-- [proposed] Give mobile the same 'Tools this task may use' control.
 
 ## 5. Implementation map
 
@@ -170,8 +165,7 @@ From reading the code. Not a test result.
 |---|---|---|---|
 | schema | AGIWORK_EXCLUDABLE_TOOLS | `apps/web/app/api/llm/v1/chat/completions/lib/agiwork-plan.ts` | The two tool groups that can be excluded (line 19). |
 | service | applyWorkMode | `apps/web/app/api/llm/v1/chat/completions/lib/request-processor.ts` | Maps excluded tools to web_search, web_fetch and code_execution flags (lines 1463-1479). |
-| component | Scope fields and tool checkboxes | `apps/web/features/chat/components/Composer/ChatComposerNew.tsx` | 'Tools this task may use' checkboxes (lines 7298-7335) and state (885-889). |
-| component | ComposerPlusMenu | `apps/web/features/chat/components/Composer/ComposerPlusMenu.tsx` | Sources rows, 'Use this computer' toggle, scope row, approval-mode control. |
+| component | ComposerPlusMenu | `apps/web/features/chat/components/Composer/ComposerPlusMenu.tsx` | Sources rows, 'Use this computer' toggle, approval-mode control. |
 | service | readChatHostContext | `apps/web/lib/device-steps/host-headers.ts` | Declares the desktop host (surface desktop, device-host header) only when device steps are wanted and offered (lines 38-54). |
 | store | web-chat-store composer toggles | `apps/web/shared/stores/web-chat-store.ts` | Holds deviceStepsEnabled and work scope per conversation (line 104). |
 | hook | useChatStream request build | `apps/web/lib/hooks/useChatStream.ts` | Sends model, effort, web_search, code_execution, mcp_context, disabled connectors (lines 4640-4680). |
@@ -230,7 +224,7 @@ From reading the code. Not a test result.
 | Selected model unavailable (mobile) | Falls back to the tier default Cloud model. | startWork.ts:38-42 |
 | Plan changes mid-picker | Web resets to Chat when the capability disappears. | ChatComposerNew.tsx:1217-1231 |
 | Offline | Not handled specially in the controls read; unknown. | not handled in the code read (no offline branch in the scope fields or host-headers.ts) |
-| Accessibility | Tool checkboxes sit in a fieldset with a legend; toggle rows are menu items. Mobile has no tool control. | ChatComposerNew.tsx:7298-7335 |
+| Accessibility | Toggle rows in the plus menu are menu items. | ChatComposerNew.tsx:7298-7335 |
 
 ## 9. Verification
 
@@ -246,10 +240,6 @@ What has actually been seen by a person is in the Status table above. This secti
 
 **Test scenarios**
 
-- **Exclude web search**
-  1. On web in Work, open scope, untick 'Web search and browsing', send 'Find recent news'.
-  2. Inspect the request and the goal card.
-  - Expected: excludedTools holds web_search; the goal card says 'Tools off: web search'; the agent makes no search calls.
 - **Use this computer on desktop**
   1. In the desktop app grant a folder.
   2. Turn 'Use this computer' on, send a Work task that reads the folder.
@@ -259,10 +249,6 @@ What has actually been seen by a person is in the Status table above. This secti
   1. Pick a specific model in the footer and send a Work task.
   2. Open the Tasks list.
   - Expected: The row shows that model's display name.
-- **Mobile cloud model fallback**
-  1. Select a local model on mobile.
-  2. Start a task from the New task sheet.
-  - Expected: The conversation uses the tier default Cloud model.
 - **Effort reaches the server**
   1. Set a non-default effort on web and send Work.
   2. Capture the request body.
@@ -284,9 +270,7 @@ What has actually been seen by a person is in the Status table above. This secti
 ## 10. Gaps and dependencies
 
 - **No whole-task place choice: web has none, mobile none, CLI and VS Code none; desktop has a per-device-step toggle.** Affects: Web, mobile, desktop users. Evidence: ComposerPlusMenu.tsx:1288-1297 is the only place control found. Work needed: Product decision on the choice (Cloud sandbox, this computer, another device) and a shared control.
-- **Mobile has no tool selection and no effort; Chrome has no tool selection or place.** Affects: Mobile and Chrome. Evidence: agiWorkGoal.ts:1-20; freeTrialClient.ts:1594. Work needed: Add controls and send excludedTools and effort.
 - **Effort is not recorded on the run.** Affects: All surfaces. Evidence: cloud-agent-run-service.ts:98-125 has no effort column. Work needed: Store effort with the run and show it in the task detail.
-- **The brief marks CLI and VS Code done for sources, tools, model and effort, but those controls belong to the local agent, not to an AGI Work run.** Affects: CLI and VS Code. Evidence: doc: docs/product/experience-contract.md:635 N/A; no work_mode use found. Work needed: Clarify the brief.
 - **Brief evidence for place uses windowPolicy.ts, which is not a place control.** Affects: Desktop status. Evidence: apps/desktop/electron/windowPolicy.ts:70-110. Work needed: Correct the brief to cite the 'Use this computer' toggle.
 - Not built on: CLI, VS Code (from the capability ledger).
 

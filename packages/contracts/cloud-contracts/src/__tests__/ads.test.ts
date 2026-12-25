@@ -52,10 +52,7 @@ describe('closed sets', () => {
   });
 
   it('takes the candidate plans from the billing catalogue', () => {
-    expect([...ADS_CANDIDATE_PLAN_TIERS]).toEqual([
-      BILLING_PLAN_PRICING.free.id,
-      BILLING_PLAN_PRICING.basic.id,
-    ]);
+    expect([...ADS_CANDIDATE_PLAN_TIERS]).toEqual([BILLING_PLAN_PRICING.free.id]);
   });
 
   it('keeps every closed list free of duplicates', () => {

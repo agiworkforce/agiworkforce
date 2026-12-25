@@ -31,8 +31,6 @@ import * as ImagePicker from 'expo-image-picker';
 import * as DocumentPicker from 'expo-document-picker';
 import type BottomSheet from '@gorhom/bottom-sheet';
 import {
-  AGI_WORK_MODE,
-  canUseBillingPlanCapability,
   getModelMetadataById,
   summarizeSendPreview,
   type ProviderMode,
@@ -246,9 +244,6 @@ export default function ChatTabScreen() {
   const clearUnscopedError = useChatStore((s) => s.clearUnscopedError);
   const setSendError = useChatStore((s) => s.setSendError);
   const imageGenerationEnabled = useChatStore((s) => s.features.imageGen);
-  const runAsTaskOn = useChatViewStore(
-    (s) => s.runAsTaskByConversation[NEW_CHAT_STYLE_KEY] === true,
-  );
 
   const composerFocusedRef = useRef(false);
   const composerFocusGenerationRef = useRef(0);
@@ -412,18 +407,13 @@ export default function ChatTabScreen() {
   );
   const cloudChatAvailable = FEATURES.cloudChat && Boolean(DEFAULT_CLOUD_MODEL_ID);
 
-  const agiWorkRequested =
-    activeMode === 'cloud' &&
-    runAsTaskOn &&
-    canUseBillingPlanCapability(subscriptionTier, 'agi_work');
   const [composerMultiline, setComposerMultiline] = useState(false);
   const usageLimit = useWorkUsageLimit({
     metered: activeMode === 'cloud' && isClerkSignedIn,
   });
   const failedTurnRanAsWork = useChatStore((s) => s.failureCode?.work === true);
   const workUsageCardShown =
-    (agiWorkRequested || (activeMode === 'cloud' && failedTurnRanAsWork)) &&
-    usageLimit.exhaustedRecovery !== null;
+    activeMode === 'cloud' && failedTurnRanAsWork && usageLimit.exhaustedRecovery !== null;
 
   const modelForSend = useMemo(() => {
     // Until the plan is known no concrete model can be the right one, so the
@@ -846,14 +836,7 @@ export default function ChatTabScreen() {
             return false;
           }
         }
-        const runAsTask =
-          activeMode === 'cloud' &&
-          useChatViewStore.getState().runAsTaskByConversation[NEW_CHAT_STYLE_KEY] === true;
         const conversationId = await createConversation(title);
-        const settleRunAsTask = (accepted: boolean) => {
-          if (accepted && runAsTask)
-            useChatViewStore.getState().setRunAsTask(conversationId, false);
-        };
         // Files go up before the message is stored, so the chat opens only once
         // the send is accepted: a failed upload leaves the draft where it was.
         const asksToUpload = needingUpload.length > 0;
@@ -874,7 +857,6 @@ export default function ChatTabScreen() {
           ...(dispatchOptions?.onConsentDeclined
             ? { onConsentDeclined: dispatchOptions.onConsentDeclined }
             : {}),
-          ...(runAsTask ? { workMode: AGI_WORK_MODE } : {}),
           ...(planNotLoaded ? { planNotLoaded: true as const } : {}),
         };
         if (dispatchOptions?.awaitCompletion) {
@@ -887,7 +869,6 @@ export default function ChatTabScreen() {
           });
           if (accepted) openOnce();
           else discardAbandoned();
-          settleRunAsTask(accepted);
           if (accepted && skillNameForTurn) clearSelectedSkill();
           return accepted;
         }
@@ -907,7 +888,6 @@ export default function ChatTabScreen() {
         );
         if (accepted) openOnce();
         else discardAbandoned();
-        settleRunAsTask(accepted);
         if (accepted && skillNameForTurn) clearSelectedSkill();
         return accepted;
       } catch (err) {

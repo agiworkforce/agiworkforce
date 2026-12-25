@@ -1,9 +1,10 @@
 import { buildMetadata } from '@/lib/seo/metadata';
-import type { CSSProperties } from 'react';
-import { Section } from '@/features/marketing/components/system';
+import { EntryPage } from '@/features/site/entry/EntryPage';
+import styles from '@/features/site/entry/statement.module.css';
 import {
   OfflineCaptivePortalHint,
   OfflineHeading,
+  OfflineLine,
   OfflineStatus,
   OfflineSummary,
 } from './OfflineStatus';
@@ -15,33 +16,18 @@ export const metadata = buildMetadata({
   robots: { index: false, follow: false },
 });
 
-const STATEMENT_MAX_WIDTH = '30rem';
-
-const statementStyle: CSSProperties = {
-  display: 'flex',
-  flexDirection: 'column',
-  alignItems: 'center',
-  textAlign: 'center',
-  gap: 'var(--agi-space-5)',
-  maxWidth: STATEMENT_MAX_WIDTH,
-  marginInline: 'auto',
-};
-
 export default function OfflinePage() {
   return (
-    <div data-design="agi" className="agi-ds-page">
-      <main id="main-content">
-        <Section size="sm">
-          <div style={statementStyle}>
-            <div>
-              <OfflineHeading />
-            </div>
-            <OfflineSummary />
-            <OfflineStatus />
-            <OfflineCaptivePortalHint />
-          </div>
-        </Section>
-      </main>
-    </div>
+    <EntryPage>
+      <OfflineLine />
+      <div className={styles['split']}>
+        <OfflineHeading />
+        <div className={styles['side']}>
+          <OfflineSummary />
+          <OfflineStatus />
+          <OfflineCaptivePortalHint />
+        </div>
+      </div>
+    </EntryPage>
   );
 }

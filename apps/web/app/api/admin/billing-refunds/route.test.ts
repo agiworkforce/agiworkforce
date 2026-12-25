@@ -21,6 +21,7 @@ const mocks = vi.hoisted(() => ({
   issueOperatorRefund: vi.fn(),
   listPendingRefundRequests: vi.fn(),
   lookupAccountBilling: vi.fn(),
+  releaseUsageCredits: vi.fn(),
 }));
 
 vi.mock('server-only', () => ({}));
@@ -61,6 +62,12 @@ vi.mock('@/lib/services/billing-refund-service', async (importOriginal) => ({
   issueOperatorRefund: mocks.issueOperatorRefund,
   listPendingRefundRequests: mocks.listPendingRefundRequests,
   lookupAccountBilling: mocks.lookupAccountBilling,
+}));
+
+type PrepaidCreditServiceModule = typeof import('@/lib/services/prepaid-credit-service');
+vi.mock('@/lib/services/prepaid-credit-service', async (importOriginal) => ({
+  ...(await importOriginal<PrepaidCreditServiceModule>()),
+  releaseUsageCredits: mocks.releaseUsageCredits,
 }));
 
 import { MICROUSD_PER_USD } from '@agiworkforce/types';
@@ -775,5 +782,45 @@ describe('billing refunds by staff role', () => {
 
     actAs('finance');
     expect((await POST(post(body, null, { actor: 'finance' }))).status).toBe(200);
+  });
+});
+
+describe('clearing the warning on a credit purchase', () => {
+  const release = {
+    action: 'release_credit_hold',
+    userId: 'user_1',
+    chargeId: CHARGE_ID,
+    note: 'Bank statement matches the account holder',
+  };
+
+  it('releases that purchase only, moves no money and records both the request and the result', async () => {
+    actAs('ceo');
+    mocks.releaseUsageCredits.mockResolvedValue(true);
+
+    const response = await POST(post(release));
+
+    expect(response.status).toBe(200);
+    expect(await response.json()).toEqual({ creditsPayAgain: true });
+    expect(mocks.releaseUsageCredits).toHaveBeenCalledWith(DB, 'user_1', CHARGE_ID);
+    expect(mocks.issueOperatorRefund).not.toHaveBeenCalled();
+    const recorded = mocks.logSecurityEvent.mock.calls.map(([event]) => event.details.action);
+    expect(recorded).toEqual(['credit_hold_release_requested', 'credit_hold_released']);
+  });
+
+  it('lets no one clear a hold on their own account, or without a reason', async () => {
+    actAs('ceo');
+
+    expect((await POST(post({ ...release, userId: OPERATOR_ID }))).status).toBe(403);
+    expect((await POST(post({ ...release, note: ' ' }))).status).toBe(400);
+    expect(mocks.releaseUsageCredits).not.toHaveBeenCalled();
+  });
+
+  it('releases nothing without a fresh proof', async () => {
+    actAs('ceo');
+
+    const response = await POST(post(release, 'operator-refund-1', { proof: false }));
+
+    expect(response.status).toBeGreaterThanOrEqual(400);
+    expect(mocks.releaseUsageCredits).not.toHaveBeenCalled();
   });
 });

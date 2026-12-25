@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 
+import type { ReactNode } from 'react';
 import { render, screen, within } from '@testing-library/react';
 import { beforeAll, describe, expect, it, vi } from 'vitest';
 import {
@@ -16,9 +17,13 @@ import {
   interactionMode,
 } from '@agiworkforce/types';
 
+type ReactModule = typeof import('react');
+
 vi.mock('@shared/components/layout/Header', () => ({ Header: () => <div /> }));
-vi.mock('@/features/marketing/components/MarketingFooter', () => ({
-  MarketingFooter: () => <div />,
+vi.mock('@/features/site/components/SiteFooter', () => ({ SiteFooter: () => <div /> }));
+vi.mock('react', async (load) => ({
+  ...(await load<ReactModule>()),
+  ViewTransition: ({ children }: { children?: ReactNode }) => <>{children}</>,
 }));
 
 import {
@@ -27,6 +32,7 @@ import {
 } from '@/features/chat/lib/imageGenerationOptions';
 import { PREVIEW_GEOMETRY } from '@/features/marketing/components/app-preview/AppPreviews';
 import {
+  IMAGE_SCENE_CAPTION,
   IMAGE_SCENE_MODEL,
   IMAGE_SCENE_PROMPT,
   ImageScene,
@@ -47,7 +53,7 @@ const CHAT_PAGE_SOURCE = source('features/chat/pages/WebChatPage.tsx');
 const UNSHIPPED_LANGUAGE =
   /rolling out|coming soon|on the roadmap|in preview|early access|when it lands/i;
 const SECTION_HEADINGS = [
-  'Image generation',
+  'Create and edit images in a chat',
   'Start from the composer, or ask in a chat.',
   'Each request is checked before an image is made.',
   'Change the result without starting over.',
@@ -92,7 +98,7 @@ beforeAll(() => {
 });
 
 describe('ImageGenerationPage sections', () => {
-  it('renders the hero, both ledgers, the limits and the closing section', () => {
+  it('renders the hero, both lists, the limits and the closing section', () => {
     render(<ImageGenerationPage />);
 
     for (const heading of SECTION_HEADINGS) {
@@ -106,15 +112,20 @@ describe('ImageGenerationPage sections', () => {
     expect(within(revise).getAllByRole('listitem')).toHaveLength(6);
   });
 
-  it('keeps the hero to the label, the preview and the buttons', () => {
+  it('opens with a picture, a visible heading, one line and two buttons, and shows the preview where images start', () => {
     const { container } = render(<ImageGenerationPage />);
 
-    const hero = container.querySelector('section.agi-lp-hero');
-    const copy = hero?.querySelector('.agi-lp-hero-copy');
-    expect(copy?.querySelector('h1')?.className).toBe('sr-only');
-    expect(copy?.querySelectorAll('p')).toHaveLength(1);
-    expect(copy?.querySelectorAll('a')).toHaveLength(2);
-    expect(hero?.querySelector('figure.agi-dev.agi-app[data-scene="image"]')).toBeTruthy();
+    const hero = container.querySelector('section[aria-labelledby="agi-features-images-title"]');
+    expect(hero?.querySelector('h1')).not.toHaveClass('sr-only');
+    expect(hero?.querySelectorAll('.s-lead')).toHaveLength(1);
+    expect(hero?.querySelectorAll('a.s-btn')).toHaveLength(2);
+    expect(hero?.querySelector('svg[role="img"]')?.getAttribute('aria-label')).toMatch(
+      /^Drawn example: /u,
+    );
+    const create = container.querySelector(
+      'section[aria-labelledby="agi-features-images-create-title"]',
+    );
+    expect(create?.querySelector('figure.agi-dev.agi-app[data-scene="image"]')).toBeTruthy();
   });
 
   it('sends every plans link to the comparison section', () => {
@@ -191,9 +202,8 @@ describe('ImageScene preview', () => {
     expect(IMAGE_STYLE_PRESETS.some((preset) => IMAGE_SCENE_PROMPT.endsWith(preset.phrase))).toBe(
       true,
     );
-    expect(sceneText(preview, '.agi-image-caption')).toBe(
-      `Generated with ${IMAGE_SCENE_MODEL?.label}`,
-    );
+    expect(sceneText(preview, '.agi-image-caption')).toBe(IMAGE_SCENE_CAPTION);
+    expect(IMAGE_SCENE_CAPTION).not.toContain(IMAGE_SCENE_MODEL?.label ?? 'Generated');
     expect(sceneText(preview, '.agi-image-model')).toBe(IMAGE_SCENE_MODEL?.label);
     expect(SCENE_SOURCE).not.toContain(`'${IMAGE_SCENE_MODEL?.label}'`);
     expect(SCENE_SOURCE).not.toContain(`'${IMAGE_SCENE_MODEL?.id}'`);
@@ -360,8 +370,10 @@ describe('the image scene stylesheet keeps to the web app palette and to scale',
     );
 
     expect(selectors.length).toBeGreaterThan(10);
-    for (const selector of selectors.flatMap((group) => group.split(','))) {
-      expect(selector.trim()).toMatch(/^\[data-design='agi'\] \.agi-(?:image|app)-/u);
+    for (const selector of selectors.flatMap((group) => group.split(/,(?![^(]*\))/u))) {
+      expect(selector.trim()).toMatch(
+        /^:is\(\[data-design='agi'\], \[data-site\]\) \.agi-(?:image|app)-/u,
+      );
     }
   });
 });

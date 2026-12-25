@@ -181,7 +181,7 @@ revision: "f51d16e747"
 
 ## S97.25
 
-**Voice-to-durable-task handoff.** A voice request can be handed off to a durable background task (AGI Work) that continues after the call.
+**Voice-to-durable-task handoff.** A voice request can be handed off to a durable background task that continues after the call.
 
 - Status in the code (capability ledger, audit of 2026-09-26 and later updates):
 - Feature: [F097-99 Other items in Media and realtime components](../../20-features/097-media-and-realtime-components/F097-99-other-items.md)

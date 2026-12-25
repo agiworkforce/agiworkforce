@@ -13,6 +13,7 @@ basis: "code inspection"
 second_reader: "not sampled: statements are code readings that nobody has re-checked"
 last_reviewed: "2026-11-24"
 revision: "f51d16e747"
+corrected_on: "2026-12-25"
 ---
 # F007-03 Code workspace and several sessions at once
 
@@ -121,7 +122,7 @@ From reading the code. Not a test result.
 
 **Present but disconnected or switched off**
 
-- Local sessions have their own panel (LocalSessionPanel) with its own side tools; whether local sessions can be split panes was not established.
+- Local sessions have their own panel (LocalSessionPanel) with its own side tools; View > Show Changes and Show Files of the desktop app open and close its Changes and Files (apps/web/features/code/use-show-pane.ts). Whether local sessions can be split panes was not established.
 
 **Not available**
 

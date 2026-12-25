@@ -1,12 +1,12 @@
+import type { ReactNode } from 'react';
 import { readFileSync, readdirSync } from 'node:fs';
 import path from 'node:path';
 
 import { render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 
-vi.mock('@shared/components/layout/Header', () => ({ Header: () => null }));
-vi.mock('@/features/marketing/components/MarketingFooter', () => ({
-  MarketingFooter: () => null,
+vi.mock('@/features/site/components/SitePage', () => ({
+  SitePage: ({ children }: { children: ReactNode }) => <main>{children}</main>,
 }));
 
 import PrivacyPage from '../page';

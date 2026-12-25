@@ -218,8 +218,10 @@ export function createCloudMemoryController(
     authority.assertCurrent();
     if (!response.ok) {
       const message = apiErrorMessage(body, READ_FAILED);
-      if (response.status >= 400 && response.status < 500) throw new RejectedMemoryRequest(message);
-      throw new Error(message);
+      const refused = response.status >= 400 && response.status < 500;
+      throw Object.assign(refused ? new RejectedMemoryRequest(message) : new Error(message), {
+        status: response.status,
+      });
     }
     const parsed = parse(body);
     if (parsed === null) throw new Error(READ_FAILED);
@@ -457,7 +459,8 @@ export function createCloudMemoryController(
         if (!response.ok) {
           const body: unknown = await response.json().catch(() => null);
           authority.assertCurrent();
-          throw new Error(apiErrorMessage(body, 'Could not export your memories.'));
+          const message = apiErrorMessage(body, 'Could not export your memories.');
+          throw Object.assign(new Error(message), { status: response.status });
         }
         const blob = await response.blob();
         authority.assertCurrent();

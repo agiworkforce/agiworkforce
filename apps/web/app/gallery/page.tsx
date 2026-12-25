@@ -1,23 +1,18 @@
 import { buildMetadata } from '@/lib/seo/metadata';
-import { Header } from '@shared/components/layout/Header';
-import { MarketingFooter } from '@/features/marketing/components/MarketingFooter';
+import { SitePage } from '@/features/site/components/SitePage';
 import { GalleryClient } from './GalleryClient';
 
 export const metadata = buildMetadata({
-  title: 'Gallery: artifacts built with AGI',
+  title: 'AI artifact examples to build from',
   description:
-    'Browse artifacts you have built with AGI, or explore curated examples to spark your next idea.',
+    'Example documents, pages, charts and code made as artifacts. Open one to see the result and its source, then ask for one like it.',
   path: '/gallery',
 });
 
 export default function GalleryPage() {
   return (
-    <div data-design="agi" className="agi-ds-page">
-      <Header />
-      <main id="main-content">
-        <GalleryClient />
-      </main>
-      <MarketingFooter />
-    </div>
+    <SitePage>
+      <GalleryClient />
+    </SitePage>
   );
 }

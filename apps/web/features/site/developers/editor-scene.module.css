@@ -1,0 +1,132 @@
+.scene {
+  position: relative;
+}
+
+@container (min-width: 52.01rem) {
+  [data-site] .scene :global(.agi-app-window) {
+    --app-w: 1000;
+    --app-h: 625;
+  }
+}
+
+[data-site] .scene :global(.agi-app-code) {
+  position: relative;
+}
+
+[data-site] .scene :global(.agi-app-code-lines) {
+  --picture-text: calc(var(--u) * 14);
+  font-size: var(--picture-text);
+  line-height: 1.75;
+}
+
+[data-site] .scene :global(.agi-app-view-thread) {
+  --picture-text: calc(var(--u) * 13.5);
+  font-size: var(--picture-text);
+}
+
+[data-site] .scene :global([data-token='comment']) {
+  color: var(--chat-code-syntax-comment);
+}
+
+[data-site] .scene :global([data-token='number']) {
+  color: var(--chat-code-syntax-number);
+}
+
+[data-site] .scene :global(.agi-app-code-row[data-selected]) {
+  background: color-mix(in srgb, var(--c-blue) 16%, transparent);
+}
+
+/* VS Code keeps its own Chat view on the right; the extension's panel sits on the left. */
+[data-site] .scene :global(.agi-app-editor[data-chat='native']) {
+  grid-template-columns: calc(var(--u) * 52) minmax(0, 1fr) calc(var(--u) * 400);
+}
+
+[data-site] .scene :global([data-chat='native'] > .agi-app-view) {
+  order: 3;
+  border-inline: 1px solid var(--chat-border);
+}
+
+[data-site] .scene :global([data-chat='native'] > .agi-app-code) {
+  order: 2;
+}
+
+@container (min-width: 34.01rem) and (max-width: 52rem) {
+  [data-site] .scene :global(.agi-app-window) {
+    --app-w: 760;
+    --app-h: 600;
+  }
+
+  [data-site] .scene :global(.agi-app-editor),
+  [data-site] .scene :global(.agi-app-editor[data-chat='native']) {
+    grid-template-columns: minmax(0, 1fr) calc(var(--u) * 290);
+  }
+
+  [data-site] .scene :global([data-chat='panel']) {
+    grid-template-columns: calc(var(--u) * 290) minmax(0, 1fr);
+  }
+
+  [data-site] .scene :global(.agi-app-activity) {
+    display: none;
+  }
+
+  [data-site] .scene :global(.agi-app-code-lines) {
+    --picture-text: calc(var(--u) * 12.5);
+    font-size: var(--picture-text);
+  }
+
+  [data-site] .scene :global(.agi-app-code-row) {
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+  }
+}
+
+/* On a phone the file stands above the conversation about it. */
+@container (max-width: 34rem) {
+  [data-site] .scene :global(.agi-app-window) {
+    --app-w: 356;
+    --app-h: 640;
+  }
+
+  [data-site] .scene :global(.agi-app-editor),
+  [data-site] .scene :global(.agi-app-editor[data-chat='native']) {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto minmax(0, 1fr);
+  }
+
+  [data-site] .scene :global(.agi-app-activity),
+  [data-site] .scene :global(.agi-app-statusbar) {
+    display: none;
+  }
+
+  [data-site] .scene :global(.agi-app-code),
+  [data-site] .scene :global([data-chat='native'] > .agi-app-code) {
+    order: 1;
+    padding-block-end: calc(var(--u) * 12);
+    border-block-end: 1px solid var(--chat-border);
+  }
+
+  [data-site] .scene :global(.agi-app-view),
+  [data-site] .scene :global([data-chat='native'] > .agi-app-view) {
+    order: 2;
+    border-inline: 0;
+  }
+
+  [data-site] .scene :global(.agi-app-code-lines) {
+    --picture-text: calc(var(--u) * 11.5);
+    font-size: var(--picture-text);
+  }
+
+  [data-site] .scene :global(.agi-app-code-row) {
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+  }
+
+  [data-site] .scene :global(.agi-app-code-row i) {
+    inline-size: calc(var(--u) * 28);
+    padding-inline-end: calc(var(--u) * 6);
+  }
+
+  [data-site] .scene :global(.agi-app-code-row b) {
+    inline-size: calc(var(--u) * 14);
+  }
+}

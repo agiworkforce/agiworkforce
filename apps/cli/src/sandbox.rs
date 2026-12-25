@@ -876,6 +876,45 @@ fn apply_environment_policy(command: &mut tokio::process::Command, scrub: bool) 
     crate::session_browser::apply_environment(command);
 }
 
+/// Give `command`, a host git that keeps a trusted repository's hooks, the
+/// environment `run_command` gets there. A hook is the repository's code like
+/// any command, so a credential filter or a scrub that keeps a variable from
+/// commands keeps it from hooks too. Git's own search path stays as it was set.
+pub(crate) fn give_hooks_a_commands_environment(
+    command: &mut tokio::process::Command,
+    repository: &Path,
+) {
+    let policy = resolve_environment_policy(
+        scrub_environment_for(repository),
+        credential_filter_requested(),
+    );
+    set_hook_environment(
+        command,
+        policy,
+        std::env::vars_os(),
+        passed_credential_names(),
+    );
+}
+
+fn set_hook_environment(
+    command: &mut tokio::process::Command,
+    policy: EnvironmentPolicy,
+    variables: impl Iterator<Item = (std::ffi::OsString, std::ffi::OsString)>,
+    passed: &[String],
+) {
+    if policy == EnvironmentPolicy::Inherited {
+        return;
+    }
+    let set: Vec<(std::ffi::OsString, std::ffi::OsString)> = command
+        .as_std()
+        .get_envs()
+        .filter_map(|(name, value)| Some((name.to_owned(), value?.to_owned())))
+        .collect();
+    command.env_clear();
+    command.envs(environment_for_a_command(variables, policy, passed));
+    command.envs(set);
+}
+
 /// The sandbox tool by absolute path. A bare name would be looked up on
 /// `PATH`, where a project's `.venv/bin` or `node_modules/.bin` can come
 /// first, and a `sandbox-exec` or `bwrap` a sandboxed command left there
@@ -2440,6 +2479,34 @@ mod environment_and_policy_tests {
                 0,
                 "nothing is cleared or set, so the command inherits as any child does"
             );
+        }
+    }
+
+    #[test]
+    fn a_git_hook_gets_no_variable_a_command_would_not() {
+        let variables = || {
+            [("HOME", "/home/a"), ("GITHUB_TOKEN", "EXAMPLE")]
+                .into_iter()
+                .map(|(name, value)| (name.into(), value.into()))
+        };
+        let given = |policy| {
+            let mut command = tokio::process::Command::new("git");
+            command.env("PATH", "/trusted");
+            set_hook_environment(&mut command, policy, variables(), &[]);
+            let mut names: Vec<String> = command
+                .as_std()
+                .get_envs()
+                .map(|(name, _)| name.to_string_lossy().into_owned())
+                .collect();
+            names.sort();
+            names
+        };
+        assert_eq!(given(EnvironmentPolicy::Inherited), ["PATH"]);
+        for policy in [
+            EnvironmentPolicy::WithoutCredentials,
+            EnvironmentPolicy::Scrubbed,
+        ] {
+            assert_eq!(given(policy), ["HOME", "PATH"]);
         }
     }
 

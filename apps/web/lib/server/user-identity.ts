@@ -1,6 +1,7 @@
 import 'server-only';
 
 import type { DatabaseAdapter } from '@agiworkforce/data-layer';
+import { PERSONALIZATION_LIMITS } from '@agiworkforce/types';
 import { logger } from '@/lib/logger';
 import type { ProfileRow } from '@/lib/server/neon-types';
 import {
@@ -16,8 +17,6 @@ import {
 import { emailDisplayName, normalizeDisplayName } from '@agiworkforce/utils/display-name';
 
 export const USER_IDENTITY_SETTINGS_NAMESPACE = 'general';
-
-export const MAX_CUSTOM_INSTRUCTIONS_LENGTH = 2000;
 
 export interface UserIdentity {
   displayName: string | null;
@@ -111,9 +110,9 @@ export async function readUserIdentity(db: DatabaseAdapter, userId: string): Pro
 
   const instructionBlock = readInstructionBlock(namespace, 'account');
   return {
-    displayName: normalizeText(profile?.display_name, 120),
-    preferredName: normalizeText(namespace['preferredName'], 60),
-    workDescription: normalizeText(namespace['workDescription'], 120),
+    displayName: normalizeText(profile?.display_name, PERSONALIZATION_LIMITS.fullName),
+    preferredName: normalizeText(namespace['preferredName'], PERSONALIZATION_LIMITS.nickname),
+    workDescription: normalizeText(namespace['workDescription'], PERSONALIZATION_LIMITS.occupation),
     instructions: instructionBlock.text,
     instructionsEnabled: instructionBlock.enabled,
     instructionScope: instructionBlock.scope,
@@ -147,8 +146,6 @@ export function formatResponseStyleLines(namespace: Record<string, unknown>): st
   return responseStyleLines(normalizeResponseStylePreference(namespace));
 }
 
-export const MAX_ABOUT_YOU_LENGTH = 1500;
-
 export interface PersonalizationInput {
   preferredName: string | null;
   workDescription: string | null;
@@ -158,10 +155,10 @@ export interface PersonalizationInput {
 }
 
 export function formatPersonalizationBlock(input: PersonalizationInput): string | null {
-  const preferredName = normalizeText(input.preferredName, 60);
-  const workDescription = normalizeText(input.workDescription, 120);
-  const aboutYou = normalizeText(input.aboutYou, MAX_ABOUT_YOU_LENGTH);
-  const instructions = normalizeText(input.instructions, MAX_CUSTOM_INSTRUCTIONS_LENGTH);
+  const preferredName = normalizeText(input.preferredName, PERSONALIZATION_LIMITS.nickname);
+  const workDescription = normalizeText(input.workDescription, PERSONALIZATION_LIMITS.occupation);
+  const aboutYou = normalizeText(input.aboutYou, PERSONALIZATION_LIMITS.aboutYou);
+  const instructions = normalizeText(input.instructions, PERSONALIZATION_LIMITS.instructions);
   const responseStyle = input.responseStyle ?? [];
   if (
     !preferredName &&
@@ -272,14 +269,18 @@ export async function buildCustomInstructionsPreamble(
     });
   }
   return formatPersonalizationBlock({
-    preferredName: explicitTextOr(namespace['preferredName'], personalization['nickname'], 60),
+    preferredName: explicitTextOr(
+      namespace['preferredName'],
+      personalization['nickname'],
+      PERSONALIZATION_LIMITS.nickname,
+    ),
     workDescription:
-      normalizeText(namespace['workDescription'], 120) ??
-      normalizeText(personalization['occupation'], 120),
+      normalizeText(namespace['workDescription'], PERSONALIZATION_LIMITS.occupation) ??
+      normalizeText(personalization['occupation'], PERSONALIZATION_LIMITS.occupation),
     aboutYou: explicitTextOr(
       namespace['aboutYou'],
       personalization['aboutYou'],
-      MAX_ABOUT_YOU_LENGTH,
+      PERSONALIZATION_LIMITS.aboutYou,
     ),
     instructions: firstActiveInstruction(readAccountInstructionBlocks(namespace, personalization)),
     responseStyle: scope.responseStyle ? formatResponseStyleLines(personalization) : [],
@@ -307,7 +308,7 @@ export async function backfillProfileFromUpstream(
   candidateName: string | null | undefined,
   verifiedEmail?: string | null,
 ): Promise<void> {
-  const name = normalizeText(candidateName, 120);
+  const name = normalizeText(candidateName, PERSONALIZATION_LIMITS.fullName);
   const email = normalizeText(verifiedEmail, 254);
   if (!name && !email) return;
   try {
@@ -335,8 +336,8 @@ export function resolveVisibleName(
 ): string {
   return (
     identity.displayName ??
-    normalizeText(upstreamName, 120) ??
-    normalizeText(emailDisplayName(email), 120) ??
+    normalizeText(upstreamName, PERSONALIZATION_LIMITS.fullName) ??
+    normalizeText(emailDisplayName(email), PERSONALIZATION_LIMITS.fullName) ??
     'User'
   );
 }

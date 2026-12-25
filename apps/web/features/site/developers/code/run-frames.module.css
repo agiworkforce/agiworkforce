@@ -1,0 +1,31 @@
+.log {
+  display: grid;
+  gap: 1.25em;
+}
+
+.earlier,
+.now {
+  display: grid;
+  gap: 0.375em;
+}
+
+.earlier {
+  opacity: 0.62;
+}
+
+.now > [data-kind='reply'],
+.now > [data-kind='soft'] {
+  margin-block-start: 0.5em;
+}
+
+.plus {
+  color: var(--chat-success-text);
+}
+
+.minus {
+  color: var(--chat-destructive-text);
+}
+
+.editor {
+  align-self: start;
+}

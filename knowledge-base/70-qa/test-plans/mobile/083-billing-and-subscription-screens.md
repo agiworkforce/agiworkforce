@@ -9,7 +9,7 @@ area: "83"
 ---
 # Mobile · 83. Billing and subscription screens
 
-13 items. For each one: find it in the app, do it like a person, compare what you see with **Expected**, then record the result in `results/mobile/results.csv` under the same ID.
+13 items. Expected behaviour and where to find it; the test steps are in [docs/qa](../../../../docs/qa/INDEX.md). Compare what you see with **Expected**, then record the result in `results/mobile/results.csv` under the same ID.
 
 The line **Code** says what the code audit found and whether the code it pointed to is still there today. It is not proof that the feature works.
 
@@ -19,11 +19,6 @@ The line **Code** says what the code audit found and whether the code it pointed
 - **Code:** done. Evidence present: apps/mobile/src/features/settings/cloud-billing/index.tsx:550; apps/mobile/src/features/settings/plans/index.tsx:95
 - **Where to find it:** Settings > Account > Plan > What your plan includes (labels found in the code)
 - **Needs:** a signed-in account in Cloud mode
-- **Steps:**
-  1. Sign in, open the sidebar and tap Settings.
-  2. Tap Account, then tap Plan.
-  3. Tap What your plan includes.
-  4. Look at the card and its Includes list, and compare with Expected: only the signed-in plan is shown, not a side-by-side comparison of all plans.
 
 ## S83.03 Upgrade checkout.
 
@@ -53,11 +48,6 @@ The line **Code** says what the code audit found and whether the code it pointed
 - **Code:** done. Evidence moved: apps/mobile/src/features/settings/cloud-billing/index.tsx:349 (quoted code not found in the file now)
 - **Where to find it:** Settings > Account > Plan (labels found in the code)
 - **Needs:** an account on a free trial
-- **Steps:**
-  1. Sign in with an account on a free trial.
-  2. Open Settings, then Account, then Plan.
-  3. Read the row Trial ends and note its date.
-  4. Compare with Expected: only the end date is shown; the trial length and the charge after the trial are not shown on this screen in this build.
 
 ## S83.13 Purchase confirmation.
 
@@ -73,11 +63,6 @@ The line **Code** says what the code audit found and whether the code it pointed
 - **Code:** done. Evidence present: apps/mobile/src/features/settings/cloud-billing/index.tsx:167; apps/mobile/src/features/settings/cloud-billing/index.tsx:324; apps/mobile/src/features/billing/store.ts:79
 - **Where to find it:** Settings > Account > Plan (labels found in the code)
 - **Needs:** an account with a failed payment
-- **Steps:**
-  1. Sign in with an account whose payment has failed (past due or similar).
-  2. Open Settings, then Account, then Plan.
-  3. Read the summary under Your plan and the row Current plan.
-  4. Tap Help with your plan and compare with Expected: no payment-failure message or fix link is shown on this screen in this build, and Help with your plan opens Support.
 
 ## S83.23 Scheduled cancellation.
 
@@ -85,11 +70,6 @@ The line **Code** says what the code audit found and whether the code it pointed
 - **Code:** done. Evidence moved: apps/mobile/src/features/settings/cloud-billing/index.tsx:318 (quoted code not found in the file now); apps/mobile/src/features/billing/store.ts:79
 - **Where to find it:** Settings > Account > Plan (labels found in the code)
 - **Needs:** an account with a scheduled cancellation
-- **Steps:**
-  1. Sign in with an account whose paid plan is set to end at the period end.
-  2. Open Settings, then Account, then Plan.
-  3. Find the row Access ends and read its date.
-  4. Compare with Expected: the date is shown; the cancellation itself is made on the web or in the store, not on this screen.
 
 ## S83.24 End-of-term access explanation.
 
@@ -97,11 +77,6 @@ The line **Code** says what the code audit found and whether the code it pointed
 - **Code:** done. Evidence moved: apps/mobile/src/features/settings/cloud-billing/index.tsx:347 (quoted code not found in the file now)
 - **Where to find it:** Settings > Account > Plan (labels found in the code)
 - **Needs:** an account that has cancelled to end of term
-- **Steps:**
-  1. Sign in with an account that has cancelled to end of term.
-  2. Open Settings, then Account, then Plan.
-  3. Read the summary under Your plan and the row Access ends.
-  4. Compare with Expected: the end date is shown, but the screen does not say what you keep or what happens after.
 
 ## S83.25 Mobile purchase restoration.
 
@@ -117,11 +92,6 @@ The line **Code** says what the code audit found and whether the code it pointed
 - **Code:** done. Evidence present: apps/mobile/src/features/settings/cloud-billing/index.tsx:301; apps/mobile/src/features/billing/subscriptionSource.ts:45
 - **Where to find it:** Settings > Account > Plan (labels found in the code)
 - **Needs:** an account billed by Apple or Google
-- **Steps:**
-  1. Sign in with an account billed by Apple or Google.
-  2. Open Settings, then Account, then Plan.
-  3. Find the row Billing and read its value Managed where you subscribed.
-  4. Compare with Expected: the value names no store and there is no link; the store manage link is drawn only when purchases are switched on.
 
 ## S83.27 Duplicate-subscription warning.
 
@@ -136,9 +106,3 @@ The line **Code** says what the code audit found and whether the code it pointed
 - **Code:** done. Evidence present: apps/mobile/app/(app)/settings/workspace.tsx:342
 - **Where to find it:** Settings > Account > Workspace > Seats and invitations (labels found in the code)
 - **Needs:** an admin account in a team workspace
-- **Steps:**
-  1. Sign in as an admin of a team workspace.
-  2. Open Settings, then Account, then Workspace.
-  3. Find the section Seats and invitations and read the row Seats, for example 'X of Y used'.
-  4. Tap Invite by email, enter an address, and tap Send invitation.
-  5. Compare with Expected: the Seats count changes and the pending invitation is shown as holding a seat.

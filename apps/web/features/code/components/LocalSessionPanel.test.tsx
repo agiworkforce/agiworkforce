@@ -27,6 +27,7 @@ import {
   localCloudModelsPlanLine,
   withPlanModelVerdicts,
 } from '../local-code';
+import { CODE_MODELS_COPY, CODE_ROUTE_LABELS } from '../code-models';
 import { CODE_COPY } from '../code-surface';
 
 const readDeveloperSession = vi.fn();
@@ -156,6 +157,12 @@ function send(event: DeveloperSessionEvent) {
 
 function composer() {
   return within(screen.getByTestId('local-code-composer'));
+}
+
+function modelButton(model = '') {
+  return composer().getByRole('button', {
+    name: (name) => name.startsWith(`${CODE_COPY.modelControl}: ${model}`),
+  });
 }
 
 async function openSessionActions(user: ReturnType<typeof userEvent.setup>) {
@@ -297,7 +304,7 @@ describe('the empty local session', () => {
     expect(
       screen.getByRole('heading', { name: LOCAL_CODE_COPY.emptySessionHeading }),
     ).toBeVisible();
-    expect(composer().queryByRole('button', { name: LOCAL_CODE_COPY.send })).toBeNull();
+    expect(composer().getByRole('button', { name: LOCAL_CODE_COPY.send })).toBeDisabled();
     await user.click(suggestion);
 
     const input = composer().getByRole('textbox', { name: CODE_COPY.composerPlaceholder });
@@ -914,9 +921,9 @@ describe('local session approvals', () => {
     send(approval);
 
     const card = within(await screen.findByTestId('local-approval'));
-    expect(card.getAllByRole('button').map((button) => button.textContent)).toEqual([
-      'Allow once',
-      'Deny (Esc)',
+    expect(card.getAllByRole('button')).toEqual([
+      card.getByRole('button', { name: 'Deny' }),
+      card.getByRole('button', { name: 'Allow once' }),
     ]);
   });
 
@@ -929,11 +936,12 @@ describe('local session approvals', () => {
     const card = await screen.findByTestId('local-approval');
     expect(within(card).getByRole('button', { name: 'Allow once' })).toBeEnabled();
     expect(card).toHaveTextContent('pnpm build');
-    expect(card).toHaveTextContent('Folder: /work/qa-project');
+    expect(card).toHaveTextContent('Runs in qa-project.');
     expect(card).toHaveTextContent('High risk');
     expect(card).toHaveTextContent('Cannot be undone');
 
-    await user.click(within(card).getByRole('button', { name: 'Deny and stop' }));
+    await user.click(within(card).getByRole('button', { name: 'More answers' }));
+    await user.click(await screen.findByRole('menuitem', { name: /Deny and stop/ }));
     expect(answerDeveloperApproval).toHaveBeenCalledWith({
       rootId: 'root-1',
       threadId: 'thread-1',
@@ -951,7 +959,9 @@ describe('local session approvals', () => {
 
     const card = await screen.findByTestId('local-approval');
     expect(within(card).getByRole('button', { name: 'Allow once' })).toBeInTheDocument();
-    expect(within(card).queryByRole('button', { name: 'Always allow' })).toBeNull();
+    await user.click(within(card).getByRole('button', { name: 'More answers' }));
+    await screen.findByRole('menuitem', { name: /Allow for this session/ });
+    expect(screen.queryByRole('menuitem', { name: /Always allow/ })).toBeNull();
   });
 
   it('answers a question the agent asks for approval with the option chosen', async () => {
@@ -989,7 +999,8 @@ describe('local session approvals', () => {
     send(approval);
 
     const card = await screen.findByTestId('local-approval');
-    await user.click(within(card).getByRole('button', { name: 'Allow for this session' }));
+    await user.click(within(card).getByRole('button', { name: 'More answers' }));
+    await user.click(await screen.findByRole('menuitem', { name: /Allow for this session/ }));
     await waitFor(() =>
       expect(answerDeveloperApproval).toHaveBeenCalledWith(
         expect.objectContaining({
@@ -1010,7 +1021,8 @@ describe('local session approvals', () => {
     send({ ...approval, proposedCommandPrefix: ['pnpm', 'build'] });
 
     const card = await screen.findByTestId('local-approval');
-    await user.click(within(card).getByRole('button', { name: 'Always allow' }));
+    await user.click(within(card).getByRole('button', { name: 'More answers' }));
+    await user.click(await screen.findByRole('menuitem', { name: /Always allow/ }));
     const dialog = await screen.findByRole('alertdialog');
     expect(dialog).toHaveTextContent('starts with "pnpm build"');
     expect(dialog).toHaveTextContent('in every folder on this computer');
@@ -1054,6 +1066,37 @@ describe('local session questions', () => {
       turnId: 'turn-1',
       requestId: 'q-1',
       answer: 'main',
+    });
+  });
+
+  it('shows the options the agent offered and sends the answers by question', async () => {
+    const user = userEvent.setup();
+    renderPanel();
+    await startRunningTurn(user);
+    send({
+      ...asked,
+      questions: [
+        {
+          id: 'q1',
+          question: 'Which branch should I push to?',
+          options: [{ label: 'main' }, { label: 'dev' }],
+          multiSelect: false,
+        },
+      ],
+    });
+
+    const card = await screen.findByTestId('local-question');
+    await user.click(within(card).getByRole('radio', { name: 'dev' }));
+    expect(answerDeveloperUserInput).not.toHaveBeenCalled();
+    await user.click(within(card).getByRole('button', { name: 'Send answer' }));
+
+    expect(answerDeveloperUserInput).toHaveBeenCalledWith({
+      rootId: 'root-1',
+      threadId: 'thread-1',
+      turnId: 'turn-1',
+      requestId: 'q-1',
+      answer: null,
+      answers: { q1: ['dev'] },
     });
   });
 
@@ -1124,6 +1167,15 @@ describe('local session changes', () => {
         unifiedDiff: `${header}\n-old\n+new`,
         paths: [path],
       });
+      const stored = await readDeveloperSession();
+      readDeveloperSession.mockClear();
+      readDeveloperSession.mockResolvedValue({
+        ...stored,
+        messages: [
+          { role: 'user', text: 'change a', turnId: 'turn-1' },
+          { role: 'assistant', text: 'done', turnId: 'turn-1' },
+        ],
+      });
       send({
         type: 'turn-finished',
         threadId: 'thread-1',
@@ -1135,13 +1187,17 @@ describe('local session changes', () => {
         outputTokens: 0,
       });
 
-      const changes = await screen.findByTestId('local-turn-changes');
-      await waitFor(() => expect(readDeveloperSession).toHaveBeenCalledTimes(2));
+      await waitFor(() => expect(readDeveloperSession).toHaveBeenCalledTimes(1));
+      expect(await screen.findByText('done')).toBeVisible();
+      const changes = await screen.findByRole('group', { name: 'Changes from this turn' });
       expect(changes).toHaveTextContent('Changed 1 file');
-      expect(within(changes).getByRole('button', { name: 'Edited src/a.ts' })).toBeVisible();
-      expect(changes).toHaveTextContent('+new');
       expect(changes).not.toHaveTextContent('/work/qa-project');
-      expect(screen.getByTestId('local-turn-changes')).toBeInTheDocument();
+      const file = within(changes).getByRole('button', { name: /src\/a\.ts/u });
+      expect(changes).not.toHaveTextContent('+new');
+      await user.click(file);
+      expect(file).toHaveAttribute('aria-expanded', 'true');
+      expect(changes).toHaveTextContent('+new');
+      expect(screen.getAllByRole('group', { name: 'Changes from this turn' })).toHaveLength(1);
     },
   );
 });
@@ -1641,12 +1697,11 @@ describe('local session subagents', () => {
 
 describe('local session effort levels', () => {
   async function openEffort(user: ReturnType<typeof userEvent.setup>) {
-    await user.click(
-      composer().getByRole('button', {
-        name: new RegExp(`^${LOCAL_CODE_COPY.reasoningEffort}`, 'u'),
-      }),
-    );
-    return screen.getAllByRole('menuitemradio').map((item) => item.textContent);
+    await user.click(modelButton());
+    const levels = screen.getByRole('radiogroup', { name: LOCAL_CODE_COPY.reasoningEffort });
+    return within(levels)
+      .getAllByRole('radio')
+      .map((item) => item.getAttribute('aria-label'));
   }
 
   it('offers only the four levels an older CLI accepts, and sends a level it accepts', async () => {
@@ -1751,12 +1806,18 @@ describe('the models an open session can switch to', () => {
       onNewSessionWith,
     });
 
-    await user.click(composer().getByRole('button', { name: LOCAL_MODEL }));
-    const radios = screen.getAllByRole('menuitemradio').map((item) => item.textContent);
-    expect(radios).toEqual([LOCAL_MODEL]);
-    await user.click(
-      screen.getByRole('menuitem', { name: LOCAL_CODE_COPY.newSessionWith(BYOK_MODEL) }),
-    );
+    await user.click(modelButton(LOCAL_MODEL));
+    const models = within(screen.getByRole('list', { name: CODE_MODELS_COPY.models }));
+    const switches = models
+      .getAllByRole('button', { pressed: true })
+      .map((item) => item.textContent);
+    expect(switches).toHaveLength(1);
+    expect(switches[0]).toContain(LOCAL_MODEL);
+    expect(switches[0]).toContain(CODE_ROUTE_LABELS.local);
+    const keyed = models.getByRole('button', { name: LOCAL_CODE_COPY.newSessionWith(BYOK_MODEL) });
+    expect(keyed).toHaveTextContent(CODE_ROUTE_LABELS.byok);
+    expect(keyed).toHaveTextContent(CODE_MODELS_COPY.startsNewSession);
+    await user.click(keyed);
 
     expect(onNewSessionWith).toHaveBeenCalledWith(BYOK_MODEL);
     expect(startDeveloperTurn).not.toHaveBeenCalled();
@@ -1771,9 +1832,11 @@ describe('the models an open session can switch to', () => {
       runtimeModels: hostRuntime([localReady, byokReady]),
     });
 
-    await user.click(composer().getByRole('button', { name: LOCAL_MODEL }));
-    expect(screen.queryByText(LOCAL_CODE_COPY.newSessionWith(BYOK_MODEL))).toBeNull();
-    expect(screen.queryByRole('menuitemradio', { name: BYOK_MODEL })).toBeNull();
+    await user.click(modelButton(LOCAL_MODEL));
+    expect(screen.getByRole('list', { name: CODE_MODELS_COPY.models })).toHaveTextContent(
+      LOCAL_MODEL,
+    );
+    expect(screen.queryByText(BYOK_MODEL)).toBeNull();
   });
 
   it('gives a Managed session the plan refuses an upgrade and a new session, not a switch', async () => {
@@ -1814,9 +1877,13 @@ describe('the models an open session can switch to', () => {
       planTier: PLAN_WITHOUT,
     });
 
-    await user.click(composer().getByRole('button', { name: LOCAL_CODE_COPY.chooseModel }));
+    await user.click(modelButton(LOCAL_CODE_COPY.chooseModel));
     expect(screen.getByText(LOCAL_MODEL_UPGRADE_HEADING)).toBeInTheDocument();
-    expect(screen.getByRole('menuitem', { name: /Cloud/ })).toBeInTheDocument();
+    expect(
+      screen.getByRole('button', {
+        name: `${LOCAL_FAILURE_ACTION_LABELS.upgrade}: ${LOCAL_CODE_COPY.cloudModels}`,
+      }),
+    ).toBeInTheDocument();
   });
 
   it('says a model the plan leaves out is not in the plan, without telling a paid plan to pay', async () => {

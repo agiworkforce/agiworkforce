@@ -105,7 +105,7 @@ From reading the code. Not a test result.
 - Pattern extractor yields at most five candidate facts (request-processor.ts:2408-2418; MAX_AUTO_MEMORIES_PER_TURN 5 at managed-memory-context-service.ts:72).
 - Explicit remember or forget sentences are removed from passive learning so they are not saved twice (packages/ai/agent-core/src/memory.ts:214-226; apps/web/lib/services/memory-commands.ts:51-58).
 - Only a completed turn saves; failed or cancelled returns early (managed-auto-memory-service.ts:149).
-- A tool-assisted turn is skipped unless allowToolAssistedGeneration is on; research and AGI Work turns are treated as tool-assisted (request-processor.ts:2420-2423, 6451-6455; managed-auto-memory-service.ts:150-155).
+- A tool-assisted turn is skipped unless allowToolAssistedGeneration is on; research and multi-step task turns are treated as tool-assisted (request-processor.ts:2420-2423, 6451-6455; managed-auto-memory-service.ts:150-155).
 - A turn that carried Google user data saves nothing (managed-auto-memory-service.ts:101-110).
 - The project of the conversation scopes the new fact (managed-auto-memory-service.ts:111-130).
 - Failures are logged and the chat still succeeds (managed-auto-memory-service.ts:138-142).

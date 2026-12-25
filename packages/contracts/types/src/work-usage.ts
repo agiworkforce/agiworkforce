@@ -1,4 +1,5 @@
 import {
+  billingPlanCapabilityPlanLabels,
   classifyManagedQuotaErrorCode,
   getNextUpgradeTier,
   isFreeBillingPlanTier,
@@ -8,7 +9,6 @@ import type {
   ManagedUsageBonusCredits,
   ManagedUsagePurchasedCredits,
 } from './managed-usage-balance';
-import { PRODUCT_NAMES } from './product-names';
 import type { ManagedUsageBucketReading } from './usage-vocabulary';
 
 export const ACCOUNT_WIDE_USAGE_FEATURES: ReadonlySet<string> = new Set([
@@ -44,6 +44,11 @@ export function resolvePlanUsageRecovery(tier: string | null | undefined): WorkU
 export function workUsageRecoveryActionLabel(recovery: WorkUsageRecovery): string | null {
   if (recovery === 'wait') return null;
   return WORK_USAGE_COPY.action[recovery];
+}
+
+/** Said under a reply to a message that asked for a task the account's plan leaves out. */
+export function singleAnswerPlanNotice(): string {
+  return `This reply was a single answer. Longer multi-step tasks are included in ${billingPlanCapabilityPlanLabels('agi_work')}.`;
 }
 
 export interface UsageSnapshotExhaustionInput {
@@ -94,14 +99,18 @@ export function resolveExhaustedUsageRecovery(
   if (purchased.overage_enabled && purchased.remaining > 0) return null;
   const resetAt = earliestExhaustedUsageResetAt(input.readings);
   if (resetAt !== null && resetAt <= now) return null;
-  if (isFreeBillingPlanTier(input.planTier)) return 'upgrade';
+  if (isFreeBillingPlanTier(input.planTier)) {
+    return purchased.self_serve === true && purchased.remaining > 0 && purchased.on_hold !== true
+      ? 'enable_usage_credits'
+      : 'upgrade';
+  }
   if (purchased.self_serve === false) return 'wait';
   if (purchased.remaining > 0) return 'enable_usage_credits';
   return resolvePlanUsageRecovery(input.planTier);
 }
 
 export const WORK_USAGE_COPY = Object.freeze({
-  title: `You’re out of ${PRODUCT_NAMES.work} usage for now`,
+  title: 'You’re out of usage for now',
   addCredits: 'Add credits',
   upgrade: 'Upgrade',
   action: Object.freeze({

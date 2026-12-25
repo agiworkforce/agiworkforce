@@ -1,3 +1,14 @@
 {
-  "maxFrameBytes": 4194304
+  "maxFrameBytes": 4194304,
+  "userInput": {
+    "questions": 4,
+    "options": 9,
+    "idChars": 64,
+    "headerChars": 60,
+    "questionChars": 8000,
+    "labelChars": 1000,
+    "descriptionChars": 2000,
+    "previewChars": 4000,
+    "answerChars": 8000
+  }
 }

@@ -16,7 +16,6 @@ const RESTING_NAVIGATION = new Set([
   '/apps',
   '/connectors',
   '/docs',
-  '/features/plugins',
   '/help',
   '/plugins',
   '/skills',

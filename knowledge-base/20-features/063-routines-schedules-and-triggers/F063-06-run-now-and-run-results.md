@@ -222,7 +222,7 @@ From reading the code. Not a test result.
 |---|---|
 | Account | Signed-in AGI account; VS Code and CLI use account tokens; Chrome signs in through Clerk (schedulesSection.ts:340). |
 | Permissions | Routine owner only (object-level owner predicate, schedule-service.ts:1531); CSRF for browser; workspace access policy at execution through evaluateManagedComputeAccess 'schedules' (executor:889-911); approval of a paused step by the owner. |
-| Subscription | Plan limit counts routines, not runs. Execution needs the plan to still allow scheduled runs; otherwise the run is cancelled with a message. Basic and up (billing-catalog.ts:644-723). |
+| Subscription | Plan limit counts routines, not runs. Execution needs the plan to still allow scheduled runs; otherwise the run is cancelled with a message. Premium and up (billing-catalog.ts:644-723). |
 | Limits and metering | Idempotency key 8-128 characters; 40 s wait; maxDuration 60 s; sweep handles up to 50 runs per sweep; per-routine credit cap up to 1,000,000 credits and Maximum Runs up to 1,000,000 (schedule-service.ts:731-745; schedules.ts:12); usage reserved per run. |
 | Feature flags | Mobile FEATURES.schedules true. |
 | Model compatibility | As F063-03. |

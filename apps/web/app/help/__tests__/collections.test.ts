@@ -60,12 +60,14 @@ describe('the /help collection index is derived from the support corpus', () => 
 
 describe('the /help page layout', () => {
   it('puts search in the page heading instead of a separate section', () => {
-    expect(PAGE).toMatch(/<PageHero[\s\S]*<HelpSearch[^>]*\/>\s*<\/PageHero>/u);
+    expect(PAGE).toMatch(
+      /aria-labelledby="agi-help-title"[\s\S]*<HelpSearch[^>]*\/>\s*<\/section>\s*<section\s+id="collections"/u,
+    );
     expect(PAGE).not.toContain('agi-help-search-title');
   });
 
   it('lists each collection as links, not a run of middle dots', () => {
-    expect(PAGE).toContain('className="agi-ds-linkgrid"');
+    expect(PAGE).toMatch(/collection\.articles\.map\(\(article\) => \(\s*<li key/u);
     expect(PAGE).not.toContain("' · '");
   });
 

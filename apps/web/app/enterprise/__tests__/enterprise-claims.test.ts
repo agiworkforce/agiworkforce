@@ -68,16 +68,16 @@ function contractSection(): string {
 }
 
 /**
- * One control block inside the contract-coverage section, found by its eyebrow
- * and read up to the next block, lower-cased for matching.
+ * One control block inside the contract-coverage section, found by its name
+ * and read up to its end, lower-cased for matching.
  */
-function controlBlock(eyebrow: string): string {
+function controlBlock(control: string): string {
   const section = contractSection();
-  const anchor = `eyebrow="${eyebrow}"`;
+  const anchor = `control="${control}"`;
   const start = section.indexOf(anchor);
-  expect(start, `${eyebrow} control block missing`).toBeGreaterThan(-1);
+  expect(start, `${control} control block missing`).toBeGreaterThan(-1);
   const rest = section.slice(start + anchor.length);
-  const next = rest.search(/<SplitFeature|<Ledger/u);
+  const next = rest.search(/<\/ControlBand>/u);
   return (next === -1 ? rest : rest.slice(0, next)).toLowerCase();
 }
 

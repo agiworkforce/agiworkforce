@@ -1,0 +1,64 @@
+.check {
+  border-radius: var(--s-r-box);
+  background: var(--s-card);
+  box-shadow: var(--s-lift-card);
+  overflow: clip;
+}
+
+.bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem 1.25rem;
+  padding: 1.25rem clamp(1rem, 0.5rem + 2vw, 1.75rem);
+  font-size: var(--s-t-small);
+}
+
+.check dl {
+  margin: 0;
+}
+
+.check dl > div {
+  display: grid;
+  gap: 0.25rem 2rem;
+  padding: 0.75rem clamp(1rem, 0.5rem + 2vw, 1.75rem);
+  border-block-start: 1px solid var(--s-line);
+}
+
+.check dt,
+.check dd {
+  font: 460 var(--s-t-tiny) / 1.65 var(--s-code);
+  font-variant-ligatures: none;
+}
+
+.check dt {
+  color: var(--s-ink);
+}
+
+.check dd {
+  max-block-size: 10rem;
+  min-block-size: 1.35rem;
+  overflow: auto;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  transition: opacity var(--s-move) linear;
+
+  @starting-style {
+    opacity: 0;
+  }
+}
+
+.check dd[data-waiting]::before {
+  content: '';
+  display: inline-block;
+  inline-size: min(70%, 18rem);
+  block-size: 0.5rem;
+  border-radius: var(--corner-compact);
+  background: var(--s-cloud);
+}
+
+@media (min-width: 48rem) {
+  .check dl > div {
+    grid-template-columns: 15rem minmax(0, 1fr);
+  }
+}

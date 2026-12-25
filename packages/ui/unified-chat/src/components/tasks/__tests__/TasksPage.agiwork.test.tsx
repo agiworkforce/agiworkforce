@@ -3,7 +3,7 @@ import { describe, expect, it, vi } from 'vitest';
 import type { CloudAgentRun, ManagedCloudAgentRunClient } from '@agiworkforce/cloud-contracts';
 import type { AgentEventEnvelope } from '@agiworkforce/types/protocol';
 import { TasksPage } from '../TasksPage';
-import { AGENT_EVENT_SCHEMA_VERSION, PRODUCT_NAMES } from '@agiworkforce/types';
+import { AGENT_EVENT_SCHEMA_VERSION } from '@agiworkforce/types';
 
 const RUN_ID = '0190a000-0000-7000-8000-0000000000bb';
 
@@ -80,7 +80,7 @@ function client(overrides: Partial<ManagedCloudAgentRunClient> = {}): ManagedClo
 async function openDetails() {
   fireEvent.click(
     await screen.findByRole('button', {
-      name: new RegExp(`^View details for ${PRODUCT_NAMES.work},`),
+      name: /^View details for Task,/,
     }),
   );
 }

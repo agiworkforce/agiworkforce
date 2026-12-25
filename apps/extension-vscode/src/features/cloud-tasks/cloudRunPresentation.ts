@@ -50,7 +50,7 @@ const CLOUD_RUN_STATE_FACES: Record<CloudRunState, CloudRunStateFace> = {
 
 const CLOUD_RUN_WORK_MODE_TITLES: Record<CloudAgentWorkMode, string> = {
   chat: 'Cloud chat',
-  agiwork: 'AGI work task',
+  agiwork: 'Cloud task',
   research: 'Research task',
 };
 

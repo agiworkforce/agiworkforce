@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { PRODUCT_NAMES } from '@agiworkforce/types';
 import { mockAuthProvider } from './lib/mock-auth-provider';
 
 const WELL_FORMED_HANDOFF = 'A'.repeat(43);
@@ -67,7 +68,7 @@ test.describe('desktop sign-in handoff pages', () => {
     ).toBeVisible();
   });
 
-  test('/auth/desktop/complete without a grant says the sign-in did not finish', async ({
+  test('/auth/desktop/complete in a browser says the sign-in did not finish and where it does', async ({
     page,
   }) => {
     const redemptions: string[] = [];
@@ -83,7 +84,9 @@ test.describe('desktop sign-in handoff pages', () => {
       page.getByRole('heading', { level: 1, name: 'Sign-in did not finish' }),
     ).toBeVisible();
     await expect(
-      page.getByRole('alert').filter({ hasText: 'This sign-in link is incomplete.' }),
+      page.getByRole('alert').filter({
+        hasText: `This sign-in could not be finished here. It only finishes inside ${PRODUCT_NAMES.desktop}: open the app and choose Continue in your browser again.`,
+      }),
     ).toBeVisible();
     await expect(page.getByRole('link', { name: 'Sign in here instead' })).toBeVisible();
     expect(redemptions).toEqual([]);

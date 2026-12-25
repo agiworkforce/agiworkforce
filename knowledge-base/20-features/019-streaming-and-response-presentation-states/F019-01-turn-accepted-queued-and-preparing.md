@@ -13,6 +13,7 @@ basis: "code inspection"
 second_reader: "not sampled: statements are code readings that nobody has re-checked"
 last_reviewed: "2026-11-24"
 revision: "f51d16e747"
+corrected_on: "2026-12-25"
 ---
 # F019-01 Turn accepted, queued and preparing
 
@@ -92,7 +93,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 **What the person sees and gets**
 
 - Web: chip 'Queued' (one) or 'Queued 2' (several); row 'Sent to the running reply' for a message steered into a running Cloud run (ChatComposerNew.tsx:360).
-- Web notice if you switch chats with a queued message: 'Your queued message was not sent: you switched chats before the reply finished.' plus whether it was saved as a draft (ChatComposerNew.tsx:4403-4415).
+- The message stays queued in the chat it was written for and is not sent there or elsewhere until that chat is open again. Notice: 'A queued message is still waiting in the chat you left. It is not sent until you open that chat again.'
 - Mobile offline: bubble badge 'queued' (accessibility label 'Message queued offline'), or 'failed to send' with a Retry button when the offline send failed (MessageBubble.tsx:2228-2290).
 - Chrome: 'You can queue up to N messages. Wait for the answer, or cancel one.' when the lane is full; 'Your queued message was not sent because the chat changed. It is back in the composer.' (messages.json spQueuedFull, spQueuedReturned).
 
@@ -110,7 +111,7 @@ From reading the code. Not a test result.
 
 - Web: sent message and placeholder painted synchronously before the first await (useChatStream.ts:4288-4309).
 - Web: Preparing indicator shown while loading and the last message is not yet streaming (ChatMessageList.tsx:1350,2000-2008; TypingIndicator.tsx:17).
-- Web: in-memory follow-up queue per composer with Queued chip and count, Edit, Cancel, Steer into a running Cloud run, auto-flush at turn end, and stranded-queue handling when the chat changes (ChatComposerNew.tsx:302,910,3948-3972,4346-4527).
+- Web: a follow-up queue per chat with Queued chip and count, Edit, Cancel, Send now, Steer into a running Cloud run and automatic sending at turn end. It survives a reload and stays with its chat (ChatComposerNew.tsx:1023-1036,4783-4861,5541-5640; apps/web/features/chat/lib/queued-follow-ups.ts).
 - Web: Connecting to <model> and Waiting for the first token labels with elapsed seconds (turnStartProgress.ts:41-65; agentActivityLabel.ts:18-19,90-101).
 - Mobile: in-composer follow-up queue with Edit and Cancel and auto-send at stream end; a refused or failed send returns the text to the composer (ChatInput.tsx:940-955,1128-1195).
 - Mobile: separate offline queue: enqueueOfflineMessage marks the bubble isQueued, failOfflineMessage marks it queueFailed (stores/chat/chatMessageStore.ts:1140-1157,1712-1727; app/(app)/chat/[id].tsx:911).
@@ -122,7 +123,7 @@ From reading the code. Not a test result.
 **Incomplete**
 
 - Mobile: the visible waiting text is only Preparing; the text does not say which context is being read (MessageBubble.tsx:2504-2510).
-- Web and mobile queues are held in component memory; a queued message is not stored across an app restart [inferred from useState and useRef use at ChatComposerNew.tsx:910-911 and ChatInput.tsx:490-513].
+- Mobile holds its queue in component memory; its text is folded into the chat's stored draft, so an app restart brings the words back in the message box, not as queued rows (apps/mobile/src/features/chat/components/ChatInput.tsx:394-396,779).
 - VS Code: no visible 'Preparing' word was found; the typing indicator only has the accessibility label 'AGI is responding' (webviewContent.ts:5019-5033). Searched the file for Preparing: no match.
 
 **Present but disconnected or switched off**
@@ -157,7 +158,7 @@ From reading the code. Not a test result.
 
 **Inferred requirements** (not stated anywhere; reasoned from the code or from competitor parity)
 
-- A queue should survive an accidental app restart or say it will not [inferred from the brief's 'is not dropped silently' wording and the in-memory queue code].
+- A queue should survive an accidental app restart or say it will not. Web keeps the queue; mobile keeps only its words, as a draft.
 - The waiting text on every app should say what is being prepared, as the brief says only CLI says 'Preparing context' [inferred from S19.03].
 
 **Proposed improvements** (suggestions, not requirements)
@@ -192,7 +193,7 @@ From reading the code. Not a test result.
 | Step | Runs on | Source |
 |---|---|---|
 | The person presses send; the app adds the message and a waiting row to the on-screen list. | device | apps/web/lib/hooks/useChatStream.ts:4288-4309; apps/mobile/src/features/chat/components/ChatInput.tsx:940-955 |
-| If a turn is already active, the message goes into an in-memory queue instead of being sent. | device | apps/web/features/chat/components/Composer/ChatComposerNew.tsx:3948-3972; apps/cli/src/tui/tui_app.rs:8482 |
+| If a turn is already active, the message goes into a queue instead of being sent. | device | apps/web/features/chat/components/Composer/ChatComposerNew.tsx:3948-3972; apps/cli/src/tui/tui_app.rs:8482 |
 | A timer updates the Connecting to or Waiting for the first token label every second until the response starts (web only). | device | apps/web/lib/hooks/turnStartProgress.ts:53-65 |
 | The app posts the chat request to the managed chat endpoint for Cloud turns; the label stays until the first event arrives. | our servers | apps/web/lib/hooks/useChatStream.ts:4442-4690 (fetch with abort signal, response checked at 4692) |
 | For a Local model on web the turn runs through runLocalTurn on the device and the ticker is stopped at once. | device | apps/web/lib/hooks/useChatStream.ts:4460-4462,4494 |
@@ -202,7 +203,7 @@ From reading the code. Not a test result.
 
 | What | Stored in | Synced | Kept or deleted |
 |---|---|---|---|
-| Queued follow-up text and attachment handles | Component memory (web useState/useRef; mobile useState/useRef; CLI queued_prompts field; Chrome followUpQueue) | No; not sent anywhere until its turn | Removed when sent, cancelled, edited back to the composer, or the chat changes (then saved as draft text on web, attachments not kept: ChatComposerNew.tsx:4384-4416) |
+| Queued follow-up text and attachment handles | Web: chat store and the chat's draft record in the browser. Mobile: component memory, with the text in the draft. CLI: queued_prompts field. Chrome: followUpQueue | No; not sent anywhere until its turn | Removed when sent or cancelled. On web it stays with its chat across a chat switch and a reload, without its attached files, and goes at sign-out (apps/web/features/chat/components/Composer/composer-draft-storage.ts). |
 | Offline queued mobile message (isQueued, queueFailed, offlineQueueId) | store:chat-message-store-local (persist name in chatMessageStore.ts) | Sent when the connection returns; the queue is separate from any server queue | Removed after a successful send; kept with queueFailed when the send fails (chatMessageStore.ts:1700-1727) |
 
 **Models and providers.** The waiting labels do not depend on a model or provider. Web names the selected model in Connecting to <model> using the catalog name (useChatStream.ts:4443). Which route answers (Local, own key, Cloud) does not change the queue behaviour in the code opened.
@@ -226,7 +227,7 @@ From reading the code. Not a test result.
 |---|---|---|
 | Empty message | Web send button is disabled with the reason 'Send is off until you type a message or attach a file.' (SendButton.tsx:23,79). | apps/web/features/chat/components/Composer/SendButton.tsx:23-79 |
 | Send refused while queued flush | Web keeps the queued item if the send is refused; mobile returns the text to the composer with a failed mark on attachments. | ChatComposerNew.tsx:4372-4380; ChatInput.tsx:1181-1191 |
-| Chat switched while a message is queued | Web saves the text as a draft in the original chat and shows a notice; Chrome returns it to the composer with a notice. | ChatComposerNew.tsx:4384-4416; side_panel.ts:8758-8770 |
+| Chat switched while a message is queued | Web leaves the message queued in its chat and says so; Chrome returns it to the composer with a notice. | ChatComposerNew.tsx:4783-4804; side_panel.ts:8758-8770 |
 | Offline (mobile) | Message shows 'queued'; placeholder says it will send on reconnect. | ChatInput.tsx:1645-1650; MessageBubble.tsx:2228-2247 |
 | Stopped turn (CLI) | Queued text goes back to the composer and nothing is sent. | apps/cli/src/tui/tui_app.rs:8754-8760; test a_stopped_turn_returns_its_queued_prompts_to_the_composer |
 | Failed turn (Chrome) | The next queued follow-up is sent after a failure (sendNextFollowUp is called at the end of handleStreamError). | apps/extension/src/side_panel.ts:9741-9830 |
@@ -292,7 +293,7 @@ What has actually been seen by a person is in the Status table above. This secti
 ## 10. Gaps and dependencies
 
 - **Brief says CLI has no queued status but the code shows a count in the hint.** Affects: CLI; documentation accuracy. Evidence: tui_app.rs:2064-2075 versus S19.02. Work needed: Correct the brief row to done for CLI and re-run the area audit.
-- **Queue is lost on restart and the person is not told.** Affects: Web, mobile. Evidence: ChatComposerNew.tsx:910; ChatInput.tsx:490. Work needed: Decide whether to persist or to warn; not decided in any document read.
+- **On mobile, queued rows are lost on an app restart; only their words come back, in the message box, and the person is not told.** Affects: Mobile. Evidence: apps/mobile/src/features/chat/components/ChatInput.tsx:394-396,498,779. Work needed: Decide whether to persist or to warn; not decided in any document read.
 - **Preparing label does not say what is being prepared.** Affects: Web, mobile, VS Code, Chrome. Evidence: TypingIndicator.tsx:17; MessageBubble.tsx:2506; side_panel.ts:6339. Work needed: Needs the server or client to report context-read steps as events.
 - **VS Code has no visible waiting word.** Affects: VS Code. Evidence: webviewContent.ts:5019-5033. Work needed: Add a visible label next to the mark.
 - **Brief: mobile queued state is the offline queue marker only.** Affects: Mobile. Evidence: MessageBubble.tsx:2228; but ChatInput.tsx:947 shows a second, real follow-up queue. Work needed: Update the brief; both exist.

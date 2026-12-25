@@ -35,7 +35,8 @@ export const IMAGE_SCENE_MODEL =
 
 const SCENE_EDITS = supportsManagedMediaImageEdit(IMAGE_SCENE_MODEL?.imageApi);
 const SCENE_ASPECT = getImageAspectOptionsForModel(IMAGE_SCENE_MODEL?.id)[0];
-const SCENE_CAPTION = IMAGE_SCENE_MODEL ? `Generated with ${IMAGE_SCENE_MODEL.label}` : null;
+/** The product names the model here. This picture is our own drawing, so no model is credited. */
+export const IMAGE_SCENE_CAPTION = 'Example picture';
 
 function PaperBoat() {
   return (
@@ -95,9 +96,7 @@ function ImageCard() {
             <ChevronRight className="agi-image-icon" />
           </span>
         </span>
-        {SCENE_CAPTION ? (
-          <span className="agi-image-caption agi-app-end">{SCENE_CAPTION}</span>
-        ) : null}
+        <span className="agi-image-caption agi-app-end">{IMAGE_SCENE_CAPTION}</span>
       </div>
     </div>
   );

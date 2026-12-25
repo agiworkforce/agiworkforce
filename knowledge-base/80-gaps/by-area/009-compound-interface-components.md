@@ -85,12 +85,12 @@ revision: "f51d16e747"
 
 ## GAP-F009-01-01
 
-**Stored-file picker exists only on Web/Desktop and only in AGI Work mode.**
+**A stored-file picker in the message box exists only on Web and Desktop.**
 
 - Kind: current behaviour differs from required (read in the code; source: feature page (code reading))
 - Features: [F009-01](../../20-features/009-compound-interface-components/F009-01-model-picker-and-file-picker-in-the-chat-box.md)
-- Detail: Affects: Free users and all users of Mobile, CLI, VS Code, Chrome. Work needed: Decide the intended scope, then add a library picker on the other surfaces or document it as Web only.
-- Evidence: apps/web/features/chat/components/Composer/ChatComposerNew.tsx:1062, :2768; brief S9.01 gives file-picker code only for Web
+- Detail: Affects: CLI, VS Code and Chrome. Work needed: Decide the intended scope, then add a library picker on the other surfaces or document it as Web only.
+- Evidence: apps/web/features/chat/components/Composer/ComposerPlusMenu.tsx:979-1065; brief S9.01 gives file-picker code only for Web
 
 ## GAP-F009-01-02
 

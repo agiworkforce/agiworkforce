@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useSyncExternalStore } from 'react';
+import { useEffect, useRef, useSyncExternalStore } from 'react';
 import { Button, Input, Label, Spinner, Switch, Textarea } from '@agiworkforce/ui';
 import {
   MANAGED_CLOUD_SCHEDULE_DEFAULT_NOTIFICATIONS,
@@ -61,6 +61,8 @@ const FIELD_ORDER: (keyof ScheduleDraft)[] = [
   'recurrenceRule',
   'timezone',
   'expiresLocal',
+  'retryMaxAttempts',
+  'retryBackoffMinutes',
   'maxExecutions',
   'creditCap',
 ];
@@ -176,11 +178,18 @@ export function ScheduleForm({
   );
   const sweepCadence = describeSweepCadence(sweepIntervalMs);
 
+  // Focus moves only for a submit: every edit also hands down a new errors object.
+  const submittedRef = useRef(false);
   useEffect(() => {
+    if (!submittedRef.current) return;
+    submittedRef.current = false;
     const firstError = FIELD_ORDER.find((field) => errors[field]);
     if (!firstError) return;
     const target = document.getElementById(fieldId(firstError));
-    if (target instanceof HTMLElement) target.focus();
+    if (!target) return;
+    const fold = target.closest('details');
+    if (fold) fold.open = true;
+    target.focus();
   }, [errors]);
 
   const set = (patch: Partial<ScheduleDraft>) => onChange(patch);
@@ -200,6 +209,7 @@ export function ScheduleForm({
       noValidate
       onSubmit={(event) => {
         event.preventDefault();
+        submittedRef.current = true;
         onSubmit();
       }}
     >

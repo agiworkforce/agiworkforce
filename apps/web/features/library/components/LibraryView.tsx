@@ -28,7 +28,6 @@ import { downloadInWindow } from '@features/desktop-host/lib/in-window-download'
 import { createWebCloudPublisher } from '@features/chat/components/artifacts/publishArtifactClient';
 import { uploadProjectKnowledgeFile } from '@features/projects/services/project-knowledge-upload';
 import { NEW_CHAT_PATH } from '@features/chat/lib/new-chat-entry';
-import { buildWorkObjective } from '@features/work/launch';
 import {
   readLibraryItemFile,
   stageLibraryItemForImageRemix,
@@ -238,25 +237,14 @@ export function LibraryView() {
         }
         window.open(path, '_blank', 'noopener,noreferrer');
       },
-      askAboutFile: (item, message) => {
-        void stageLibraryItemForNewChat(item, { workMode: 'chat', draft: message }).then(
-          () => router.push(NEW_CHAT_PATH),
-          () => toast.error('That file could not be attached. Download it and attach it instead.'),
-        );
+      askAboutFile: async (item, message) => {
+        await stageLibraryItemForNewChat(item, { draft: message });
+        router.push(NEW_CHAT_PATH);
       },
       openConversation: (conversationId) =>
         router.push(`/chat/${encodeURIComponent(conversationId)}`),
       addToChat: async (item) => {
-        await stageLibraryItemForNewChat(item, { workMode: 'chat' });
-        router.push(NEW_CHAT_PATH);
-      },
-      addToWork: async (item) => {
-        await stageLibraryItemForNewChat(item, {
-          workMode: 'agiwork',
-          draft: buildWorkObjective({
-            source: { entryPoint: 'file', title: item.file_name, reference: item.id },
-          }),
-        });
+        await stageLibraryItemForNewChat(item);
         router.push(NEW_CHAT_PATH);
       },
       remixItem: async (item) => {

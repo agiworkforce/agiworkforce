@@ -29,6 +29,7 @@ import {
   type LocalizedPlanPrices,
 } from './localized-pricing';
 import { isReleased, SURFACE_NAMES } from '@/lib/surface-status';
+import { capabilityService } from '@/lib/served-capabilities';
 import { formatBytes } from '@shared/utils/format';
 import { planCodeFeatureLabel } from './plan-display';
 import { pricingSurfaceStatus } from '@/features/marketing/components/pricing/developer-surface-presentation';
@@ -53,16 +54,16 @@ type PlanCopyDetail = 'detailed' | 'summary';
 
 const INDIVIDUAL_PLAN_SUMMARY_KEYS = {
   free: ['cardFreeChat', 'cardFreeUploads', 'cardFreeProjects'],
-  basic: [
-    'basicFeature2',
-    'cardResearchAndImages',
+  // No usage claim: Free is more generous than Premium in its shorter windows
+  // until the plan numbers are revised (D-2026-12-02-05).
+  premium: [
+    'premiumFeature3',
+    'premiumFeature5',
     'cardExpandedProjects',
-    'cardStandardChats',
-    'basicFeature3',
+    'cardMoreChats',
+    'cardExpandedScheduling',
+    'premiumFeature4',
   ],
-  // No usage claim: Free is more generous than Basic and Premium in their
-  // shorter windows until the plan numbers are revised (D-2026-12-02-05).
-  premium: ['premiumFeature5', 'cardExpandedProjects', 'cardMoreChats', 'cardExpandedScheduling'],
   max: [
     'cardExtendedUsage',
     'cardFlagshipModels',
@@ -90,7 +91,6 @@ const ENTERPRISE_GOVERNANCE_FEATURE =
 
 const TIER_BODY_KEYS = {
   free: 'freeTierBody',
-  basic: 'basicTierBody',
   premium: 'premiumTierBody',
   max: 'maxTierBody',
   ultra: 'ultraTierBody',
@@ -211,13 +211,20 @@ function freeCardIncludes(plan: BillingPlanTier, t: PricingT): string[] {
   ]);
 }
 
+function videoFeature(t: PricingT): string {
+  const name = t('ultraFeature3');
+  return capabilityService('video') === 'none' ? t('featureNotAvailable', { feature: name }) : name;
+}
+
 export function individualPlanFeatures(
   plan: IndividualPlanCard,
   t: PricingT,
   detail: PlanCopyDetail = 'detailed',
 ): string[] {
   if (detail === 'summary') {
-    const features = INDIVIDUAL_PLAN_SUMMARY_KEYS[plan].map((key) => t(key));
+    const features = INDIVIDUAL_PLAN_SUMMARY_KEYS[plan].map((key) =>
+      key === 'ultraFeature3' ? videoFeature(t) : t(key),
+    );
     return isFreeBillingPlanTier(plan) ? [...features, ...freeCardIncludes(plan, t)] : features;
   }
   switch (plan) {
@@ -229,23 +236,16 @@ export function individualPlanFeatures(
         t('freeFeature2'),
         t('freeLocalByok', { surface: SURFACE_NAMES.cli, status: pricingSurfaceStatus('cli', t) }),
       ]);
-    case 'basic':
-      return presentCopy([
-        t('basicFeature2'),
-        projectsWithStorageFeature('basic', t),
-        concurrencyFeature('basic', 'basicFeature5', t),
-        scheduledTasksAndSandboxesFeature('basic', t),
-        planCodeFeatureLabel('basic'),
-        t('basicFeature3'),
-      ]);
     case 'premium':
       return presentCopy([
         ...usageComparisonCopy('premium', t),
+        t('premiumFeature3'),
         t('premiumFeature5'),
         projectsWithStorageFeature('premium', t),
         concurrencyFeature('premium', 'premiumFeature2', t),
         scheduledTasksAndSandboxesFeature('premium', t),
         planCodeFeatureLabel('premium'),
+        t('premiumFeature4'),
       ]);
     case 'max':
       return presentCopy([
@@ -259,7 +259,7 @@ export function individualPlanFeatures(
     case 'ultra':
       return presentCopy([
         ...usageComparisonCopy('ultra', t),
-        t('ultraFeature3'),
+        videoFeature(t),
         projectsAndStorageFeature('ultra', 'ultraFeature4', t),
         concurrencyFeature('ultra', 'ultraFeature5', t),
         scheduledTasksAndSandboxesFeature('ultra', t),
@@ -365,8 +365,6 @@ export function planFeatureLead(plan: IndividualPlanCard, t: PricingT): string |
 
 export function planCtaLabel(plan: SelfServePaidPlanTier, t: PricingT): string {
   switch (plan) {
-    case 'basic':
-      return t('basicCta');
     case 'premium':
       return t('premiumCta', { plan: BILLING_PLAN_PRICING.premium.label });
     case 'max':
@@ -384,7 +382,7 @@ export function pricingUsageExplainer(t: PricingT): string {
     freePlan: BILLING_PLAN_PRICING.free.label,
     freeHours: shortWindowHoursFor(MANAGED_USAGE_LIMITS.free),
   })} ${t('flagshipShare', {
-    baseline: BILLING_PLAN_PRICING.basic.label,
+    baseline: BILLING_PLAN_PRICING.premium.label,
     percent: Math.round(FLAGSHIP_OF_WEEKLY_BUDGET_RATIO * 100),
   })}`;
 }

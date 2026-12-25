@@ -12,9 +12,6 @@ let PlannedMobileLegalPage: MobileLegalModule['default'];
 let PublishedMobileLegalPage: MobileLegalModule['default'];
 
 vi.mock('@shared/components/layout/Header', () => ({ Header: () => null }));
-vi.mock('@/features/marketing/components/MarketingFooter', () => ({
-  MarketingFooter: () => null,
-}));
 
 const SOURCE = readFileSync(path.join(__dirname, 'page.tsx'), 'utf8');
 const MOBILE_DIR = path.join(__dirname, '..', '..', '..', '..', 'mobile');
@@ -76,7 +73,7 @@ describe('/mobile/legal EU AI Act section', () => {
   });
 
   it('reads the release flag in the AI Act section rather than in its siblings alone', () => {
-    const section = /EU AI Act disclosures\.<\/h3>([\s\S]*?)<\/Stack>/.exec(SOURCE)?.[1];
+    const section = /EU AI Act disclosures\.<\/h3>([\s\S]*?)(?:<h3>|<\/Clause>)/.exec(SOURCE)?.[1];
 
     expect(
       section,

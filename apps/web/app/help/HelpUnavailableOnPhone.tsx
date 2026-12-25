@@ -2,7 +2,7 @@ import { PageLink } from '@shared/components/layout/EmbeddedPage';
 import { CONTACT_EMAIL } from '@/lib/legal-constants';
 
 export const HELP_UNAVAILABLE_ON_PHONE_TITLE = 'Not available in the app';
-export const HELP_UNAVAILABLE_ON_PHONE_BODY = `Search the help centre or browse every collection instead. For anything else, email ${CONTACT_EMAIL}.`;
+export const HELP_UNAVAILABLE_ON_PHONE_BODY = `Search the help center or browse every collection instead. For anything else, email ${CONTACT_EMAIL}.`;
 export const HELP_UNAVAILABLE_ON_PHONE_LINK = 'Back to help';
 
 export function HelpArticleUnavailableOnPhone() {
@@ -15,7 +15,7 @@ export function HelpArticleUnavailableOnPhone() {
       </div>
       <p className="dx-desc">{HELP_UNAVAILABLE_ON_PHONE_BODY}</p>
       <p>
-        <PageLink href="/help" className="agi-ds-link">
+        <PageLink href="/help" className="s-link">
           {HELP_UNAVAILABLE_ON_PHONE_LINK}
         </PageLink>
       </p>

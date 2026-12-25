@@ -26,6 +26,8 @@ export function SafetySection() {
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [loadFailed, setLoadFailed] = useState(false);
+  const [reload, setReload] = useState(0);
   const mountedRef = useRef(true);
 
   useEffect(() => {
@@ -42,10 +44,12 @@ export function SafetySection() {
         if (!cancelled) {
           setPreferences(value);
           setError(null);
+          setLoadFailed(false);
         }
       })
       .catch((caught) => {
         if (!cancelled) {
+          setLoadFailed(true);
           setError(toUserMessage(caught, 'Failed to load safety settings'));
         }
       })
@@ -55,7 +59,7 @@ export function SafetySection() {
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [reload]);
 
   const handleChange = (enabled: boolean) => {
     const next = { reduceSensitiveContent: enabled };
@@ -135,7 +139,7 @@ export function SafetySection() {
         </div>
         <Switch
           checked={preferences.reduceSensitiveContent}
-          disabled={loading || saving}
+          disabled={loading || saving || loadFailed}
           onCheckedChange={handleChange}
           aria-label="Reduce sensitive content"
           aria-describedby="safety-reduce-sensitive-description"
@@ -153,6 +157,20 @@ export function SafetySection() {
         <p role="status" style={{ margin: 0, color: 'var(--text-3)', fontSize: 14 }}>
           Saving…
         </p>
+      ) : null}
+
+      {loadFailed && !loading ? (
+        <button
+          type="button"
+          onClick={() => {
+            setLoading(true);
+            setError(null);
+            setReload((value) => value + 1);
+          }}
+          className="self-start text-sm underline underline-offset-4"
+        >
+          Retry loading
+        </button>
       ) : null}
     </div>
   );

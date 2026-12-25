@@ -490,11 +490,11 @@ export function PrivacySection() {
               neither, app/settings/byok says so in as many words, and the
               three trust boundaries are the one thing that must not blur.
             */}
-            Local Mode and BYOK belong to the CLI. {BYOK_SURFACES.availability} In Local Mode,
-            conversations stay on your device and are never transmitted to AGI servers, and BYOK
-            conversations go directly to your chosen provider using your own API key. Hosted Web and
-            Desktop have neither mode: they store no provider keys of yours, so everything you send
-            there is a Cloud request.
+            Local Mode and your own key belong to the CLI. {BYOK_SURFACES.availability} In Local
+            Mode, conversations stay on your device and are never transmitted to AGI servers, and
+            conversations on your key go directly to your chosen provider. Hosted Web and Desktop
+            have neither mode: they store no provider keys of yours, so everything you send there is
+            a Cloud request.
           </p>
           <p style={{ margin: 0 }}>
             Cloud conversations are encrypted in transit and at rest. We do not sell your data, and
@@ -531,8 +531,8 @@ export function PrivacySection() {
             ))}
           </dl>
           <p style={{ margin: 'var(--space-2) 0 0' }}>
-            Cloud runs in the United States. The providers named here, and what each one receives,
-            are listed at{' '}
+            Cloud runs on our own server in the United States. The providers named here, and what
+            each one receives, are listed at{' '}
             <SettingsPageLink
               href="/subprocessors"
               style={{ color: 'var(--text-1)', textDecoration: 'underline' }}
@@ -874,8 +874,7 @@ export function PrivacySection() {
           Danger zone
         </p>
         <p style={{ margin: 0, fontSize: 12, lineHeight: 1.5, color: 'var(--text-3)' }}>
-          Permanently deleting your account, including all conversations and billing history, is
-          handled from{' '}
+          Permanently deleting your account, including all your conversations, is handled from{' '}
           <SettingsSectionLink
             section="account"
             style={{ color: 'var(--text-1)', textDecoration: 'underline' }}

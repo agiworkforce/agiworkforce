@@ -1283,7 +1283,11 @@ async function rejectsCleanup(state, pattern) {
 
 test('production queue cleanup is isolated, least privileged, and checks out the trusted main snapshot', () => {
   assert.doesNotMatch(cleanupStep.with.script, /\$\{\{/);
-  assert.deepEqual(queueWorkflow.on.workflow_run, { workflows: ['CI'], types: ['completed'] });
+  assert.deepEqual(queueWorkflow.on.workflow_run, {
+    workflows: ['CI'],
+    types: ['completed'],
+    branches: ['main'],
+  });
   assert.deepEqual(queueWorkflow.permissions, { contents: 'read' });
   assert.deepEqual(queueWorkflow.jobs.cleanup.permissions, { contents: 'read', actions: 'write' });
   assert.ok(queueWorkflow.jobs.cleanup['timeout-minutes'] > 0);
@@ -1892,4 +1896,26 @@ test('cleanup refuses auto-completed candidates with changed immutable identity'
       await rejectsCleanup(state, /pending run/);
     }
   }
+});
+
+test('every release check carries the commit the owner approved', () => {
+  for (const [name, job] of Object.entries(workflow.jobs)) {
+    (job.steps ?? []).forEach((step, index) => {
+      if (!step.run?.includes('--release-ready')) return;
+      const errors = errorsAfter((document) => {
+        delete document.jobs[name].steps[index].env.DEPLOY_APPROVED_SHA;
+      });
+      assert.ok(
+        errors.some((error) =>
+          error.includes(`${name}: "${step.name}" does not pass the approval`),
+        ),
+        `${name} ${step.name}`,
+      );
+    });
+  }
+  assert.ok(
+    errorsAfter(() => {}, { ownerApproval: undefined }).some((error) =>
+      error.includes('declares no owner approval'),
+    ),
+  );
 });

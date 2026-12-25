@@ -117,6 +117,20 @@ describe('WorkspaceMcpServers', () => {
     expect(screen.getByRole('button', { name: 'Publish' })).toBeDisabled();
   });
 
+  it('asks before unpublishing takes a server away from every member', async () => {
+    fetchMock.mockResolvedValue(respond(body()));
+    renderPanel();
+
+    await userEvent.click(await screen.findByRole('button', { name: 'Unpublish' }));
+
+    expect(screen.getByText('Unpublish Acme Gateway?')).toBeInTheDocument();
+    expect(fetchMock.mock.calls.some(([, init]) => init?.method === 'PATCH')).toBe(false);
+    await userEvent.click(screen.getByRole('button', { name: 'Unpublish for everyone' }));
+    await waitFor(() =>
+      expect(fetchMock.mock.calls.some(([, init]) => init?.method === 'PATCH')).toBe(true),
+    );
+  });
+
   it('names the consequence before retiring a server for everyone', async () => {
     fetchMock.mockResolvedValue(respond(body()));
     renderPanel();

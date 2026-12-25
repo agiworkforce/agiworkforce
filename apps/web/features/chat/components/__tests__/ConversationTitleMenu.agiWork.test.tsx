@@ -1,7 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, render, screen } from '@testing-library/react';
 import { ConversationTitleMenu } from '../ConversationTitleMenu';
-import { PRODUCT_NAMES } from '@agiworkforce/types';
 
 afterEach(cleanup);
 
@@ -17,14 +16,14 @@ function renderMenu(agiWork: boolean) {
   );
 }
 
-// ChatGPT tags a Work task inline in the header as "<title> · Work"; that suffix
+// ChatGPT tags a task inline in the header after the title; that suffix
 // is the only thing telling a task apart from a chat on the shared chat route.
-describe(`conversation title ${PRODUCT_NAMES.work} badge`, () => {
-  it(`suffixes the title of a task started in ${PRODUCT_NAMES.work}`, () => {
+describe('conversation title task badge', () => {
+  it('suffixes the title of a chat that ran a task', () => {
     renderMenu(true);
 
     expect(screen.getByRole('button', { name: 'Conversation options' }).textContent).toBe(
-      `Pricing research · ${PRODUCT_NAMES.work}`,
+      'Pricing research · Task',
     );
   });
 

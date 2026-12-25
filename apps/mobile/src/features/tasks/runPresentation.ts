@@ -71,13 +71,13 @@ export const CLOUD_RUN_ORIGIN_LABELS: Record<CloudAgentOriginSurface, string> = 
 
 export const CLOUD_RUN_WORK_MODE_LABELS: Record<CloudAgentWorkMode, string> = {
   chat: 'Chat',
-  agiwork: 'AGI work',
+  agiwork: 'Task',
   research: 'Research',
 };
 
 const CLOUD_RUN_WORK_MODE_TITLES: Record<CloudAgentWorkMode, string> = {
   chat: 'Cloud chat',
-  agiwork: 'AGI work task',
+  agiwork: 'Cloud task',
   research: 'Research task',
 };
 

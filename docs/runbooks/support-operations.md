@@ -95,12 +95,12 @@ a person in the messenger, the commitment they see is computed from the support
 hours settings and the case priority (section 14), which default to these
 targets:
 
-| Plan                                          | Channel and commitment                                                                                                                          |
-| --------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
-| Local, BYOK, Free, Basic, Premium, Max, Ultra | Help centre, the support assistant, and a person on request. Target first response within 24–48 business hours (Monday to Friday, Central Time) |
-| Team                                          | Email. First response within 1 business day, Central Time                                                                                       |
-| Enterprise                                    | A named contact. First response within 4 business hours for a service-down report, 1 business day otherwise                                     |
-| Premium support                               | Only as a negotiated line on an Enterprise order form                                                                                           |
+| Plan                                   | Channel and commitment                                                                                                                          |
+| -------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
+| Local, BYOK, Free, Premium, Max, Ultra | Help centre, the support assistant, and a person on request. Target first response within 24–48 business hours (Monday to Friday, Central Time) |
+| Team                                   | Email. First response within 1 business day, Central Time                                                                                       |
+| Enterprise                             | A named contact. First response within 4 business hours for a service-down report, 1 business day otherwise                                     |
+| Premium support                        | Only as a negotiated line on an Enterprise order form                                                                                           |
 
 There is no 24/7 coverage and no page may imply it. A Team or Enterprise plan
 is never queued below high priority, so it is never promised more than one

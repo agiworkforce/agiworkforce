@@ -57,7 +57,7 @@ describe('UpgradeOrderScreen', () => {
   });
 
   it('offers no capacity switch for a plan that has only one', () => {
-    render(<UpgradeOrderScreen plan="basic" />);
+    render(<UpgradeOrderScreen plan="premium" />);
 
     expect(screen.queryByRole('group', { name: 'Capacity' })).toBeNull();
   });

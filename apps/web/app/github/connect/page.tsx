@@ -1,7 +1,8 @@
 import type { Metadata } from 'next';
-import { Header } from '@shared/components/layout/Header';
-import { MarketingFooter } from '@/features/marketing/components/MarketingFooter';
-import { Section } from '@/features/marketing/components/system';
+import { EntryPage } from '@/features/site/entry/EntryPage';
+import { LinkedCard } from '@/features/site/entry/LinkedCard';
+import { AGI_END, GITHUB_END } from '@/features/site/entry/EndMarks';
+import styles from '@/features/site/entry/entry.module.css';
 import { getGitHubAppInstallUrl, isGitHubInstallationLinkingAvailable } from '@/lib/github-app';
 import { appInstallRequester } from '@/lib/github-install-app-return';
 
@@ -35,40 +36,39 @@ export default async function GitHubConnectPage({ searchParams }: Props) {
   const next = await continueTarget(typeof state === 'string' ? state : undefined);
 
   return (
-    <div data-design="agi" className="agi-ds-page">
-      <Header />
-      <main id="main-content">
-        <Section size="sm" labelledBy="github-connect-title">
-          {next ? (
-            <>
-              <h1 id="github-connect-title" className="agi-ds-h1">
-                {`Connecting GitHub to the AGI account ${next.requester}`}
-              </h1>
-              <p className="agi-ds-prose">
-                Continue only if you started this from AGI yourself. If someone sent you this link,
-                close this page: continuing would give their account access to the repositories you
-                choose.
-              </p>
-              <p>
-                <a className="agi-ds-btn" data-variant="primary" href={next.href} rel="noreferrer">
-                  Continue to GitHub
-                </a>
-              </p>
-            </>
-          ) : (
-            <>
-              <h1 id="github-connect-title" className="agi-ds-h1">
-                This GitHub link has expired
-              </h1>
-              <p className="agi-ds-prose">
-                It was already used, has timed out, or GitHub cannot be connected right now. Start
-                again from AGI.
-              </p>
-            </>
-          )}
-        </Section>
-      </main>
-      <MarketingFooter />
-    </div>
+    <EntryPage>
+      <LinkedCard
+        from={GITHUB_END}
+        to={AGI_END}
+        state={next ? 'waiting' : 'apart'}
+        labelledBy="github-connect-title"
+      >
+        {next ? (
+          <>
+            <h1 id="github-connect-title" className={`s-h2 ${styles['named']}`}>
+              {`Connecting GitHub to the AGI account ${next.requester}`}
+            </h1>
+            <p className="s-copy">
+              Continue only if you started this from AGI yourself. If someone sent you this link,
+              close this page: continuing would give their account access to the repositories you
+              choose.
+            </p>
+            <a className="s-btn" href={next.href} rel="noreferrer">
+              Continue to GitHub
+            </a>
+          </>
+        ) : (
+          <>
+            <h1 id="github-connect-title" className="s-h2">
+              This GitHub link has expired
+            </h1>
+            <p className="s-copy">
+              It was already used, has timed out, or GitHub cannot be connected right now. Start
+              again from AGI.
+            </p>
+          </>
+        )}
+      </LinkedCard>
+    </EntryPage>
   );
 }

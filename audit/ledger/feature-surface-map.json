@@ -246,6 +246,13 @@
         "S19.28",
         "S19.29"
       ],
+      "differences": [
+        {
+          "between": ["web", "mobile"],
+          "what": "Unsent words after a session ended on this device: mobile keeps them seven days for the same account however the session ended. Web, and Desktop which shows it, keeps them only when the session came to its own end (the inactivity limit, or the end the sign-in service had set) and erases them when it was gone earlier, as after 'log out everywhere' or an account deletion on another device.",
+          "reason": "The phone's storage is encrypted; the browser's is not, so a deliberate end from elsewhere has to leave nothing there."
+        }
+      ],
       "surfaces": {
         "web": {
           "settledBy": "apps/web/features/chat/pages/WebChatPage.tsx exists, and nothing under this surface's roots was found importing it or declaring it as a module. The file that mounts it, or a spec that reaches it through the shell, would settle this."
@@ -623,6 +630,13 @@
         "S26.39",
         "S26.40"
       ],
+      "differences": [
+        {
+          "between": ["web", "mobile"],
+          "what": "An unsent edit of an artifact that was deleted elsewhere: web, and Desktop which shows it, asks whether to keep the edit as a new artifact or let it go; mobile keeps it as a new artifact by itself. Both use the same derived id.",
+          "reason": "Mobile has no question for a sync conflict and must not lose the text; the person can delete the artifact it makes."
+        }
+      ],
       "surfaces": {
         "web": {
           "reach": {
@@ -944,7 +958,7 @@
     },
     {
       "id": "work",
-      "label": "Work",
+      "label": "Multi-step tasks",
       "group": "core-consumer",
       "featureId": "work",
       "ledgerItems": [
@@ -987,7 +1001,7 @@
         "web": {
           "reach": {
             "via": "route",
-            "entry": "apps/web/app/agi-work/page.tsx",
+            "entry": "apps/web/app/tasks/page.tsx",
             "mount": "apps/web/app/layout.tsx"
           }
         },

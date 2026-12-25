@@ -2,9 +2,7 @@
 
 import { useEffect } from 'react';
 import { useRouter } from 'next/navigation';
-import { Header } from '@shared/components/layout/Header';
-import { MarketingFooter } from '@/features/marketing/components/MarketingFooter';
-import { Section } from '@/features/marketing/components/system';
+import { EntryCard, EntryPage } from '@/features/site/entry/EntryPage';
 
 export default function UpdatePasswordPage() {
   const router = useRouter();
@@ -14,16 +12,10 @@ export default function UpdatePasswordPage() {
   }, [router]);
 
   return (
-    <div data-design="agi" className="agi-ds-page">
-      <Header />
-      <main id="main-content">
-        <Section size="sm">
-          <p className="agi-ds-prose" style={{ textAlign: 'center' }}>
-            Redirecting to sign in…
-          </p>
-        </Section>
-      </main>
-      <MarketingFooter />
-    </div>
+    <EntryPage>
+      <EntryCard>
+        <p>Redirecting to sign in…</p>
+      </EntryCard>
+    </EntryPage>
   );
 }

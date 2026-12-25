@@ -1,3 +1,5 @@
+import { formatBytes } from '@agiworkforce/utils/format';
+
 export const OFFICIAL_MARKETPLACE_NAME = 'claude-plugins-official';
 export const OFFICIAL_MARKETPLACE_REPOSITORY_URL =
   'https://github.com/anthropics/claude-plugins-official';
@@ -162,7 +164,7 @@ export const PLUGIN_KEY_MAX_CHARS = 128;
 export const UPLOAD_NOT_AN_ARCHIVE_MESSAGE = 'That file is not a readable zip archive.';
 export const UPLOAD_EMPTY_MESSAGE = 'The zip archive is empty.';
 export const UPLOAD_TOO_MANY_MEMBERS_MESSAGE = `The zip archive holds more than ${PLUGIN_UPLOAD_MAX_MEMBERS} files.`;
-export const UPLOAD_EXPANDS_TOO_FAR_MESSAGE = `The zip archive expands to more than ${PLUGIN_UPLOAD_MAX_TOTAL_BYTES} bytes.`;
+export const UPLOAD_EXPANDS_TOO_FAR_MESSAGE = `The zip archive expands to more than ${formatBytes(PLUGIN_UPLOAD_MAX_TOTAL_BYTES, 0)}.`;
 export const UPLOAD_NO_SKILLS_MESSAGE =
   'This plugin has no skill or command the web app can run, so there is nothing to install. A plugin needs at least one skills/<name>/SKILL.md or commands/<name>.md.';
 export const SKILL_UPLOAD_UNREADABLE_MESSAGE = 'Attach a SKILL.md file, or a zip holding one.';
@@ -183,7 +185,7 @@ export function uploadSymlinkMessage(path: string): string {
 }
 
 export function uploadMemberTooLargeMessage(path: string, limit: number): string {
-  return `"${path}" is larger than ${limit} bytes.`;
+  return `"${path}" is larger than ${formatBytes(limit, 0)}.`;
 }
 
 export function uploadNotUtf8Message(path: string): string {

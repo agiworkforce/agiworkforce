@@ -4891,7 +4891,7 @@
                 "Effort levels a plan cannot use are shown as gated, not selectable (ComposerFooter.tsx:1311-1314, splitEffortsByEntitlement).",
                 "Effort is stored per conversation, falling back to a global setting (ComposerFooter.tsx:1013-1032).",
                 "Fast mode is on only when the model has a fast tier, the user turned it on, the plan is paid, the workspace does not block it, and the usage-credit check passes (use-fast-mode-availability.ts:18-56; ComposerFooter.tsx:1332).",
-                "Response length: the style selector sets a preference that the request reads (StyleSelector.tsx:249; request-processor.ts:343 in the brief).",
+                "Response length: the Style menu (plus button, More) sets a preference that the request reads (StyleMenu.tsx:252; request-processor.ts:343 in the brief).",
                 "Fast mode on the CLI is a session toggle and not yet tied to a per-model serving tier (brief marks it partial)."
               ],
               "on_each_app": "Web: effort slider, thinking switch, fast toggle and style selector. Desktop: same as Web. Mobile: effort slider and composer effort; no fast toggle and no style in the brief. CLI: effort bar, /fast and output style. VS Code: effort in its picker. Chrome: effort control state (managedModelPicker.ts:308 getManagedEffortControlState)."
@@ -8545,7 +8545,7 @@
             "Storage backend and the delete of stored bytes (deleteStoredMedia) were not opened.",
             "persistGeneratedFileBytes (the save path for artifacts and generated files) was only partly read, through classifyGeneratedFile at apps/web/lib/server/generated-file-persist.ts:186.",
             "The file viewer and file serving (/api/files/{id}), the image preview, and the text preview were not opened.",
-            "The brief's pointers for Recent files (ChatComposerNew.tsx:5312, ComposerFilesMenu.tsx:80) were not opened, so I cannot confirm what the composer's recent-files menu does.",
+            "The brief's pointers for Recent files (ChatComposerNew.tsx:5312, library-files.ts:80) were not opened, so I cannot confirm what the composer's recent-files menu does.",
             "Mobile local artifact store and the mergeMobileArtifactsForGallery function were not opened.",
             "Plan rules behind resolveFileStorageAllowance, resolveEntitledPlanTier and readDownloadUsage were not opened, so the actual limits per plan are unknown.",
             "Whether processing status (S24.36) exists in the web or desktop shared viewer was not confirmed; no status field was found in the list item.",
@@ -14702,18 +14702,18 @@
               ],
               "use": "Pick one named style (Default, Concise, Explanatory, Learning, Formal) that governs replies, plus a reset to defaults.",
               "how_people_use_it": [
-                "In the composer, open the style menu (StyleSelector.tsx).",
+                "In the composer, open the style menu (StyleMenu.tsx).",
                 "Pick one preset. The choice is stored for the current conversation.",
                 "Choose Default to fall back to the style set in Settings.",
                 "Reset: the web store resetToDefault (apps/web/features/chat/stores/style-store.ts:225) returns style fields to defaults."
               ],
               "how_it_should_work": [
-                "Five preset ids are listed with a description each (apps/web/features/chat/components/Composer/StyleSelector.tsx:30-36).",
+                "Five preset ids are listed with a description each (apps/web/features/chat/components/Composer/StyleMenu.tsx:29-35).",
                 "Selecting a preset clears any custom style choice (style-store.ts:178).",
                 "The Learning preset must actually change replies, which the brief says is done on the web.",
                 "Waiting, failure and plan-limit behaviour: not verified in the code read."
               ],
-              "on_each_app": "Web: composer menu (StyleSelector.tsx). Mobile: apps/mobile/src/features/chat/components/StyleSelector.tsx:26, with no Learning preset (brief S40.25 says missing). CLI: built-in styles in apps/cli/src/output_styles.rs:36-89, where the learning style is named study, plus a concise, explanatory and proactive style. CLI picks a style through apps/cli/src/tui/tui_app.rs:3334. VS Code: apps/extension-vscode/src/features/personalization/personalization.ts:143 (presets only). Chrome: no style code found in the brief."
+              "on_each_app": "Web: composer menu (StyleMenu.tsx). Mobile: apps/mobile/src/features/chat/components/StyleSelector.tsx:26, with no Learning preset (brief S40.25 says missing). CLI: built-in styles in apps/cli/src/output_styles.rs:36-89, where the learning style is named study, plus a concise, explanatory and proactive style. CLI picks a style through apps/cli/src/tui/tui_app.rs:3334. VS Code: apps/extension-vscode/src/features/personalization/personalization.ts:143 (presets only). Chrome: no style code found in the brief."
             },
             {
               "name": "Fine-tune replies (warmth, enthusiasm, formality, length, headings, emoji, technical depth)",
@@ -14729,7 +14729,7 @@
               "use": "Set individual dials so replies are warmer or cooler, more or less enthusiastic, formal or casual, shorter or longer, prose or lists, with more or less emoji and technical depth.",
               "how_people_use_it": [
                 "Open Settings, then General, and set each dial.",
-                "On the composer, change the response length option (StyleSelector.tsx:253; RESPONSE_LENGTH_OPTIONS in style-store.ts)."
+                "On the composer, change the response length option (StyleMenu.tsx:253; RESPONSE_LENGTH_OPTIONS in style-store.ts)."
               ],
               "how_it_should_work": [
                 "Each dial is added to the instruction text the server sends as part of the user profile block. The server-side code is not confirmed for each dial; I only saw the generic block code (user-identity.ts:160-201).",
@@ -14796,7 +14796,7 @@
               ],
               "use": "Change the style for one conversation without changing the defaults.",
               "how_people_use_it": [
-                "Change the style in the composer for one chat (StyleSelector.tsx). The choice is stored under that conversation key."
+                "Change the style in the composer for one chat (StyleMenu.tsx). The choice is stored under that conversation key."
               ],
               "how_it_should_work": [
                 "Each conversation has its own selection record (style-store.ts:151-176, bindConversation and adoptSelection). The adopt step moves a pending choice from a temporary key to the real conversation id.",
@@ -14813,7 +14813,7 @@
               ],
               "use": "Use the user's own writing samples so replies match their voice. Connecting a source (documents, email) and reading a learned summary are not built.",
               "how_people_use_it": [
-                "Web: paste a sample of your own writing when creating a custom style (StyleSelector.tsx:370; sampleText field in style-store.ts:184-198)."
+                "Web: paste a sample of your own writing when creating a custom style (StyleMenu.tsx:370; sampleText field in style-store.ts:184-198)."
               ],
               "how_it_should_work": [
                 "A sample is stored with the custom style and used in replies (style-store.ts:202).",
@@ -14828,7 +14828,7 @@
               ],
               "use": "Create, name, edit and delete your own style with an instruction and an optional sample, then use it in chats.",
               "how_people_use_it": [
-                "In the composer style menu, create a style with a name, instruction and sample text (StyleSelector.tsx:38-48 form state).",
+                "In the composer style menu, create a style with a name, instruction and sample text (StyleMenu.tsx:38-48 form state).",
                 "Edit or delete it from the same menu."
               ],
               "how_it_should_work": [
@@ -14837,7 +14837,7 @@
                 "Delete clears the active choice if it was the one in use (style-store.ts:216-218).",
                 "The CLI keeps its own style files (apps/cli/src/output_styles.rs:135, 178, 206)."
               ],
-              "on_each_app": "Web and Desktop: done (StyleSelector.tsx:150; style-store.ts:214). CLI: done (output_styles.rs). Mobile, VS Code, Chrome: missing."
+              "on_each_app": "Web and Desktop: done (StyleMenu.tsx:150; style-store.ts:214). CLI: done (output_styles.rs). Mobile, VS Code, Chrome: missing."
             },
             {
               "name": "Goals and interests",
@@ -14880,9 +14880,9 @@
             },
             {
               "step": "Person picks a style in the composer, per conversation",
-              "detail": "The style menu lists five presets. Each choice is stored under the conversation key; a custom style can be created with a name, instruction and sample.",
+              "detail": "The style menu opens from the plus button, More, Style, and lists five presets. Each choice is stored under the conversation key; a custom style can be created with a name, instruction and sample.",
               "code": [
-                "apps/web/features/chat/components/Composer/StyleSelector.tsx:30-36",
+                "apps/web/features/chat/components/Composer/StyleMenu.tsx:29-35",
                 "apps/web/features/chat/stores/style-store.ts:151-198"
               ]
             },
@@ -14940,7 +14940,7 @@
               "role": "Web store for the chosen style, length, per-conversation selections, and custom styles, with sync to server."
             },
             {
-              "path": "apps/web/features/chat/components/Composer/StyleSelector.tsx",
+              "path": "apps/web/features/chat/components/Composer/StyleMenu.tsx",
               "role": "Composer menu: five presets (lines 30-36) and the custom-style create form."
             },
             {
@@ -15001,7 +15001,7 @@
             {
               "name": "Response-length options (RESPONSE_LENGTH_OPTIONS, default length)",
               "effect": "The list and default for the reply length choice.",
-              "where": "apps/web/features/chat/stores/style-store.ts (exported constants, imported in StyleSelector.tsx:21-28)"
+              "where": "apps/web/features/chat/stores/style-store.ts (exported constants, imported in StyleMenu.tsx:21-27)"
             }
           ],
           "shared_code": "Web and mobile each have their own preference-text code: web in apps/web/lib/server/user-identity.ts, mobile in apps/mobile/src/features/memory/services/personalContext.ts (with its own personalization service). They are separate implementations, not one shared function, as far as I read. The CLI uses its own Rust module (apps/cli/src/output_styles.rs) and a shared agent-core prompt crate (agiworkforce_agent_core::output_styles, referenced at output_styles.rs:50). Style state (style-store.ts) is web-only. The brief places the mobile and VS Code code under their own app folders, so they are per app.",
@@ -15024,11 +15024,7 @@
             },
             {
               "what": "Naming mismatch: web and mobile call the learning preset Learning; the CLI calls the same kind of style study. The brief groups them as the same item.",
-              "where": "apps/web/features/chat/components/Composer/StyleSelector.tsx:34; apps/cli/src/output_styles.rs:55-58"
-            },
-            {
-              "what": "The web preset list has no Learning-only check on mobile, and the brief marks mobile learning as missing (S40.25).",
-              "where": "apps/mobile/src/features/chat/components/StyleSelector.tsx:26"
+              "where": "apps/web/features/chat/components/Composer/StyleMenu.tsx:33; apps/cli/src/output_styles.rs:55-58"
             }
           ],
           "not_sure": [
@@ -15040,7 +15036,8 @@
             "Status for Desktop, VS Code and Chrome: the brief says done, but I did not open their code.",
             "Whether the length control on mobile is the same store as web. I saw the brief's pointers only.",
             "Contents of apps/cli/src/output_styles.rs lines 90-205 (custom style file format and delete) and the file locations used there."
-          ]
+          ],
+          "corrected_on": "2026-12-25"
         }
       },
       {
@@ -23159,7 +23156,7 @@
               "where": "resolveEntitledPlanTier and assertScheduleQuota in apps/web/lib/server/tools/schedule-tool.ts:146-154."
             },
             {
-              "name": "Work mode (agiwork)",
+              "name": "Multi-step task (work_mode agiwork)",
               "effect": "Raises the search budget from 3 to 10 calls per turn and the fetch budget likewise.",
               "where": "apps/web/app/api/llm/v1/chat/completions/lib/tool-loop.ts:4667-4671."
             },
@@ -23204,7 +23201,8 @@
             "The desktop approval UI and the device-step review list (DEVICE_REVIEWED_STEP_TOOLS, device-steps.ts:734) were not read in full.",
             "I did not run anything, as the task forbids; no test or build result is claimed.",
             "I did not open the Mobile or Chrome code paths, so the claims about their cards are from the brief only."
-          ]
+          ],
+          "corrected_on": "2026-12-25"
         }
       },
       {
@@ -24103,7 +24101,7 @@
         "slug": "060-agentic-work-product",
         "model": "haiku",
         "guide": {
-          "area": "Agentic work product (AGI Work tasks: Cloud runs the user starts, watches, steers and reviews)",
+          "area": "Agentic work product (multi-step tasks: Cloud runs the user starts, watches, steers and reviews)",
           "what_it_is_for": "A person describes a goal in plain words, and a managed agent runs it as a task in the background, with a plan, visible steps, and a result they can open, change, pause, or stop. The point is to get finished work (a report, a file, a set of actions) instead of a single chat reply. Because the task runs on the server, it can continue when the person closes the app, and the person can follow it from another device.",
           "who_uses_it": "Only users whose plan grants the agi_work capability and whose account has the canUseAgiWork switch on. The handshake removes canUseAgiWork when no agentic model is in the catalog or when the plan lacks agi_work (apps/web/lib/services/capability-handshake-service.ts:101, :121). Which plans grant agi_work was not established. Admins and developers were not seen as a separate group in this area. The Tasks list shows only runs made in agiwork mode (apps/web/app/api/llm/v1/chat/completions/runs/route.ts:67).",
           "features": [
@@ -24116,7 +24114,7 @@
               ],
               "use": "Lets the person describe a goal, optional constraints and a deliverable, then start a real agent run instead of a plain chat turn.",
               "how_people_use_it": [
-                "Turn on the AGI Work (agiwork) mode in the composer, then type the goal.",
+                "Write the goal as an ordinary Cloud message and send it.",
                 "Optionally add constraints and the deliverable they want (for example a report or a file).",
                 "Press send. On mobile the same fields are in a start-work sheet, then the run starts."
               ],
@@ -24491,7 +24489,7 @@
           "switches": [
             {
               "name": "canUseAgiWork (kill switch, subject 'work')",
-              "effect": "Turns the whole AGI Work mode on or off; when off, starting an agiwork turn is refused.",
+              "effect": "Turns multi-step tasks on or off; when off, an ordinary message is answered in the chat and a request that names a task is refused.",
               "where": "apps/web/lib/feature-flags/kill-switches.ts:31, :40; checked at apps/web/app/api/llm/v1/chat/completions/lib/request-processor.ts:5218"
             },
             {
@@ -24576,7 +24574,8 @@
             "Dependency display (S60.15): no dependency field or UI was found in the task components searched, but the search was not exhaustive.",
             "Whether the steer queue, pause and cancel are executed by a worker that was not opened.",
             "Localhost testing was not part of this read-only task: nothing was built, run or tested, as the brief requires."
-          ]
+          ],
+          "corrected_on": "2026-12-25"
         }
       },
       {
@@ -24867,7 +24866,7 @@
             },
             {
               "step": "8. Cloud task list and needs-you grouping",
-              "detail": "The cloud runs endpoint lists runs for the AGI Work mode. The shared overview groups runs into filters, and runs in awaiting-input, awaiting-approval or paused states count as needing the user.",
+              "detail": "The cloud runs endpoint lists runs for multi-step tasks (work_mode agiwork). The shared overview groups runs into filters, and runs in awaiting-input, awaiting-approval or paused states count as needing the user.",
               "code": [
                 "apps/web/app/api/llm/v1/chat/completions/runs/route.ts:110-130",
                 "packages/ui/unified-chat/src/components/tasks/TasksPage.tsx:59-80",
@@ -24926,7 +24925,7 @@
             },
             {
               "path": "apps/web/app/api/llm/v1/chat/completions/runs/route.ts",
-              "role": "Server route that lists cloud agent runs for the AGI Work mode."
+              "role": "Server route that lists cloud agent runs for multi-step tasks (work_mode agiwork)."
             },
             {
               "path": "apps/extension-vscode/src/features/cloud-tasks/cloudTasksTree.ts",
@@ -25055,7 +25054,8 @@
             "The exact empty and loading states of the shared TasksPage (only parts of the file were read).",
             "Whether the web Models page links to the comparison (the page imports the link helper, but the rendered link was not traced).",
             "Server rules for cloud task runs: who can see a run, and the plan limits on runs."
-          ]
+          ],
+          "corrected_on": "2026-12-25"
         }
       },
       {
@@ -27188,27 +27188,26 @@
         "model": "haiku",
         "guide": {
           "area": "Web application",
-          "what_it_is_for": "A signed-in person opens the AGI Workforce web app in a browser, chats with the assistant, and can switch the composer to Work mode for multi-step runs that use tools. The area also covers the parts that make a browser app feel finished: links that open a conversation, a layout that fits phone, tablet and desktop, browser notifications for finished runs, export, and public share pages for people who are not signed in.",
-          "who_uses_it": "Every signed-in person using a browser (chat page at /chat and /chat/&lt;id&gt;). Work mode is paid-plan only: the composer hides it for free-trial accounts (apps/web/features/chat/components/Composer/ChatComposerNew.tsx:1062-1066) and the server refuses it below the plan tier (apps/web/app/api/llm/v1/chat/completions/lib/request-processor.ts:1484-1500). Cloud code execution is on by default and can be switched off per account. Signed-out visitors see the marketing page at / (apps/web/proxy.ts, buildHomeResponse is only used for the signed-in path) and can open public share links (/share/[token], /shared-artifact/[token]). Browser notifications are per browser and per account. Workspace members can open organization-visible shares through the scoped database read (apps/web/app/share/[token]/page.tsx:28-47). Workspace admins and developers are not identified in this area.",
+          "what_it_is_for": "A signed-in person opens the AGI Workforce web app in a browser, chats with the assistant, and gets a multi-step run with tools when a message needs one. The area also covers the parts that make a browser app feel finished: links that open a conversation, a layout that fits phone, tablet and desktop, browser notifications for finished runs, export, and public share pages for people who are not signed in.",
+          "who_uses_it": "Every signed-in person using a browser (chat page at /chat and /chat/&lt;id&gt;). Multi-step tasks are on Premium and above, checked on the server (apps/web/app/api/llm/v1/chat/completions/lib/request-processor.ts:1484-1500). Cloud code execution is on by default and can be switched off per account. Signed-out visitors see the marketing page at / (apps/web/proxy.ts, buildHomeResponse is only used for the signed-in path) and can open public share links (/share/[token], /shared-artifact/[token]). Browser notifications are per browser and per account. Workspace members can open organization-visible shares through the scoped database read (apps/web/app/share/[token]/page.tsx:28-47). Workspace admins and developers are not identified in this area.",
           "features": [
             {
-              "name": "Chat page and Work mode",
+              "name": "Chat page",
               "ids": [
                 "S69.01"
               ],
-              "use": "The main place to chat with the assistant in a browser. Work mode (labelled Work in the composer, with a translated label key composer.modeAgiWork) runs multi-step tasks with tools on paid plans.",
+              "use": "The main place to chat with the assistant in a browser. A message that needs several steps runs as a multi-step task with tools on Premium and above; the server decides.",
               "how_people_use_it": [
                 "Sign in, open the chat page, type in the composer and press the send control.",
-                "Use the Chat / Work mode toggle in the composer to switch mode (handler: ChatComposerNew.tsx:2806-2815).",
-                "Type a slash command such as /code (ChatComposerNew.tsx:3247-3253) to turn on cloud code execution for that message."
+                "Type a slash command such as /code (ChatComposerNew.tsx:3247-3253) to turn on cloud code execution for that message.",
+                "Write a goal that needs several steps and send it; there is no switch for a task."
               ],
               "how_it_should_work": [
-                "Work mode is offered only when the plan allows it (ChatComposerNew.tsx:1062-1066). A free-trial account never sees it.",
-                "The server refuses Work mode below the paid tier with error code agi_work_plan_required and the message that Work needs a paid plan (request-processor.ts:1484-1500).",
                 "Empty state: /chat is the new-chat surface. No conversation is saved until the first send (WebChatPage.tsx:2354-2358 comment).",
                 "Waiting state: the reply streams in. Tool activity shows as tool status updates (useChatStream.ts:3488-3500).",
                 "Offline: send is refused with the notice 'You are offline. Your draft is saved here and can be sent after you reconnect.' (ChatComposerNew.tsx:717, 3588-3590).",
-                "Failure: send failures surface through the chat error state; the specific failure paths were not traced end to end."
+                "Failure: send failures surface through the chat error state; the specific failure paths were not traced end to end.",
+                "On a plan without multi-step tasks the message is answered in the chat with a notice that names the plans."
               ],
               "on_each_app": "Web only in the brief (status: web done). The brief gives no status for the other apps."
             },
@@ -27445,7 +27444,7 @@
           "how_it_works": [
             {
               "step": "1. The page loads",
-              "detail": "A person opens /chat or /chat/<id>. The proxy stamps the real path in a header when it rewrites /agi-work to chat, and the chat page reads that header to start in Work mode. The chat itself is loaded only in the browser (no server rendering) through a dynamic import.",
+              "detail": "A person opens /chat or /chat/<id>. The proxy rewrites /agi-work to the chat for a signed-in person, which opens an ordinary new chat. The chat itself is loaded only in the browser (no server rendering) through a dynamic import.",
               "code": [
                 "apps/web/app/chat/page.tsx:7-16",
                 "apps/web/proxy.ts:84",
@@ -27503,8 +27502,8 @@
               ]
             },
             {
-              "step": "7. Work mode and tools are set",
-              "detail": "Work mode turns on web tools and code execution for the turn, unless the person excluded them. The plan is checked for Work. Code execution tools are added only when the sandbox is ready and the kill switch is on. The tool loop checks the user's own switch before running any code.",
+              "step": "7. Task and tools are set",
+              "detail": "A task that the server chooses keeps the tools of the chat turn. The plan is checked for Work. Code execution tools are added only when the sandbox is ready and the kill switch is on. The tool loop checks the user's own switch before running any code.",
               "code": [
                 "apps/web/app/api/llm/v1/chat/completions/lib/request-processor.ts:1462-1472",
                 "apps/web/app/api/llm/v1/chat/completions/lib/request-processor.ts:1484-1500",
@@ -27544,7 +27543,7 @@
           "key_files": [
             {
               "path": "apps/web/app/chat/page.tsx",
-              "role": "Route for /chat; reads the proxy header to start in Work mode."
+              "role": "Route for /chat."
             },
             {
               "path": "apps/web/features/chat/pages/WebChatPage.tsx",
@@ -27635,14 +27634,14 @@
           ],
           "switches": [
             {
-              "name": "AGI Work plan gate (client)",
-              "effect": "Work toggle is hidden for free-trial accounts and for plans below the Work tier.",
-              "where": "apps/web/features/chat/components/Composer/ChatComposerNew.tsx:1062-1066"
+              "name": "Multi-step tasks, no client gate",
+              "effect": "No control in the message box chooses a task; every message carries work_mode auto.",
+              "where": "apps/web/features/chat/components/Composer/ChatComposerNew.tsx:3132"
             },
             {
-              "name": "AGI Work plan gate (server)",
-              "effect": "Work mode below the paid tier is refused with agi_work_plan_required.",
-              "where": "apps/web/app/api/llm/v1/chat/completions/lib/request-processor.ts:1484-1500"
+              "name": "Multi-step tasks plan gate (server)",
+              "effect": "On a plan without the capability an auto message is answered in the chat and reported as withheld; a request that names a task gets agi_work_plan_required.",
+              "where": "apps/web/app/api/llm/v1/chat/completions/lib/turn-work-mode.ts"
             },
             {
               "name": "Cloud code execution account setting",
@@ -27732,7 +27731,8 @@
             "Web push denied and unavailable messages in NotificationsSection.tsx were not read; only the client functions were read.",
             "The userDisabledCapabilities function (called at request-processor.ts:2312) was not opened, so how the stored switch is applied to the request is not fully confirmed beyond the tool-loop check.",
             "No model or provider names are used in this write-up on purpose; the code's provider-specific names were left out."
-          ]
+          ],
+          "corrected_on": "2026-12-25"
         }
       },
       {
@@ -32098,7 +32098,7 @@
         "guide": {
           "area": "Usage dashboard and limit UI",
           "what_it_is_for": "This area shows a person how much of their plan they have used, when each limit resets, and how many credits they have left. When a limit is reached, it explains which limit was hit and offers a way forward: wait for the reset, buy extra usage, change model, or upgrade. It matters because a user who cannot see their limits either runs out without warning or cannot tell why a request was refused.",
-          "who_uses_it": "Every signed-in user sees their own usage on every app, from the server's account data. Free-plan users see the upgrade path and no meters, and paid-plan users can also buy credits and turn on auto-reload (apps/web/app/api/billing/top-up/route.ts:160-163 requires an active paid plan with a payment source). Workspace owners and admins set a monthly spend cap (apps/web/features/workspace-console/components/WorkspaceSpendLimit.tsx). Developers read the same numbers through the API with the usage:read key scope (apps/web/app/api/usage/limits/route.ts:59).",
+          "who_uses_it": "Every signed-in user sees their own usage on every app, from the server's account data. Free-plan users see the upgrade path and no meters, and paid-plan users can also buy credits and turn on auto-reload (apps/web/app/api/billing/top-up/route.ts; on Free only once credits without a plan are switched on). Workspace owners and admins set a monthly spend cap (apps/web/features/workspace-console/components/WorkspaceSpendLimit.tsx). Developers read the same numbers through the API with the usage:read key scope (apps/web/app/api/usage/limits/route.ts:59).",
           "features": [
             {
               "name": "Plan and billing period",
@@ -32291,14 +32291,14 @@
                 "S82.29",
                 "S82.30"
               ],
-              "use": "Lets a paid user buy more credits when they run out, and turn on automatic top-ups when the balance drops below a set amount.",
+              "use": "Lets a person on a paid plan buy more credits when they run out, and turn on automatic top-ups when the balance drops below a set amount.",
               "how_people_use_it": [
                 "On web or desktop, at a limit, click the buy extra usage action in the paywall card, or open the billing settings.",
                 "Open the auto-reload panel in billing settings, set the threshold and amount, accept the consent text, and save.",
                 "On the CLI, the extra-usage command prints the pricing page link. Credits are bought on web."
               ],
               "how_it_should_work": [
-                "Buying is allowed only on an active paid plan with a payment source (apps/web/app/api/billing/top-up/route.ts:160-163).",
+                "Buying needs a paid plan billed by Stripe, Apple or Google, or Free once credits without a plan are switched on (platform.pay_per_use, off; apps/web/app/api/billing/top-up/route.ts).",
                 "Auto-reload runs only when the payment processor is enabled: the check reads STRIPE_CHECKOUT_ENABLED and the secret key (apps/web/lib/services/auto-reload-service.ts:159-166).",
                 "The consent text is versioned and the user must accept it before saving (auto-reload-service.ts:411 saveAutoReloadSettings).",
                 "A failed top-up is recorded with a failure reason so it can be shown and retried (auto-reload-service.ts:761 failAutoReloadPayment).",
@@ -32416,7 +32416,7 @@
             },
             {
               "step": "9. Buying credits and auto-reload",
-              "detail": "A top-up creates a payment through the payment processor for a paid plan. Auto-reload settings are saved with a consent version, and a reload runs when the balance falls below the threshold.",
+              "detail": "A top-up opens a checkout at the payment processor; an account has one open credit checkout at a time. Auto-reload settings are saved with a consent version, and a reload runs when the balance falls below the threshold.",
               "code": [
                 "apps/web/app/api/billing/top-up/route.ts:160-170",
                 "apps/web/lib/services/auto-reload-service.ts:159-166",
@@ -32575,7 +32575,7 @@
               "where": "apps/mobile/src/features/chat/components/UsageLimitBanner.tsx:66; apps/web/app/api/usage/reset-reminder/route.ts:18-22"
             },
             {
-              "what": "Upgrade-waitlist gate: first-time buyers without a beta redemption row are refused for upgrades. The brief says this blocks buyers on CLI, VS Code and Chrome. I did not confirm the gate on the top-up path. Top-up checks only the plan and payment source.",
+              "what": "Upgrade-waitlist gate: first-time buyers without a beta redemption row are refused for upgrades. The brief says this blocks buyers on CLI, VS Code and Chrome. The top-up path asks the same gate when credits are bought without a plan; on a paid plan it does not.",
               "where": "apps/web/lib/server/billing-waitlist-access.ts:42-52; apps/web/app/api/billing/top-up/route.ts:160-163"
             },
             {
@@ -33093,11 +33093,6 @@
               "where": "apps/web/features/settings/sections/GeneralSection.tsx:460-478 (splitEffortsByEntitlement); the server side is named in that comment"
             },
             {
-              "name": "New chats start in plan hint",
-              "effect": "Shows the plan note for Work mode.",
-              "where": "apps/web/features/settings/sections/GeneralSection.tsx:583-588"
-            },
-            {
               "name": "Sidebar hideable flag",
               "effect": "Only destinations marked hideable appear in Sidebar items; Chat is never hideable.",
               "where": "apps/web/features/settings/sections/GeneralSection.tsx:540-548 (APP_NAV_DESTINATIONS filter)"
@@ -33229,7 +33224,8 @@
             "Whether the Keyboard shortcuts sheet on web and the desktop menu accelerators stay in step was not traced beyond the lines cited.",
             "Plan limits for notification channels, quiet hours and sidebar items were not seen in the code read.",
             "Environment values that change any of these settings were not searched for."
-          ]
+          ],
+          "corrected_on": "2026-12-25"
         }
       },
       {
@@ -33291,7 +33287,7 @@
               ],
               "use": "A person gives a sample of their own writing or picks a named style, and replies copy it.",
               "how_people_use_it": [
-                "Web: in the chat composer, open the style selector (apps/web/features/chat/components/Composer/StyleSelector.tsx:138 and :333) and pick or add a style.",
+                "Web: in the chat composer, press the plus button, More, Style, and pick or add a style (apps/web/features/chat/components/Composer/StyleMenu.tsx).",
                 "Style choice is held in a client store (apps/web/features/chat/stores/style-store.ts:214)."
               ],
               "how_it_should_work": [
@@ -34757,7 +34753,7 @@
           "switches": [
             {
               "name": "Managed compute kill switch (product-wide)",
-              "effect": "When off, every managed compute request is refused with a 403 and the message says to use Local or BYOK.",
+              "effect": "When off, every managed compute request is refused with a 403 and the message says to use a local model or your own key.",
               "where": "apps/web/lib/managed-compute-gate.ts (isManagedComputePrivateBetaEnabled check in buildManagedComputeGateResponse)"
             },
             {
@@ -34843,7 +34839,8 @@
             "The brief's code list for S87.31 and S87.32 is empty and the statuses are 'missing', consistent with the code read.",
             "Plan limits per item (which plans get which control) were not fully established; only the enterprise tier checks I saw are listed.",
             "This pass was read-only: no builds, tests, installs or servers were run, and the localhost testing rule was not applied because no testing was done."
-          ]
+          ],
+          "corrected_on": "2026-12-25"
         }
       },
       {
@@ -37634,7 +37631,7 @@
                 "Providers are listed in web-search-providers.json. The list sets the order and names the key variable. Only providers with a matching adapter in code can run (search-provider.ts:131-143; web-search-tool.ts:388-397).",
                 "If no key is set, the tool says search is not configured on this server (web-search-tool.ts:399-402).",
                 "A retryable failure falls through to the next configured provider (web-search-tool.ts:404-408 comment; executeWebSearch at web-search-tool.ts:409).",
-                "Limits: 5 results per call, 3 calls per turn in chat, 10 per AGI Work turn (web-search-tool.ts:54-58).",
+                "Limits: 5 results per call, 3 calls per turn in chat, 10 per multi-step task turn (web-search-tool.ts:54-58).",
                 "Free plan: 20 search calls per 30 days (search-budget.ts:32, 66-67). Paid searches reserve and settle a charge per call (search-budget.ts:199, 404).",
                 "Results are turned into one source shape, with the provider's delivery tag so an index result is never shown as a live fetch (search-provider.ts:158-180; search-provider.ts types in packages/contracts/types/src/search-provider.ts:157-185).",
                 "Empty state: 'No results found for <query>' (web-search-tool.ts:515-516).",
@@ -37656,7 +37653,7 @@
               "how_it_should_work": [
                 "Only http and https are allowed. URLs with a user name or password are refused (guarded-fetch.ts:91-95).",
                 "Every hop is checked before it is made. Each redirect is checked again, and private or internal addresses are refused by the egress policy (guarded-fetch.ts:124, 138; egress-policy.ts:289-300).",
-                "Limits: 10 seconds, 1.5 MB of response, 20,000 characters of text returned, up to 5 redirects, 5 reads per chat turn and 15 per AGI Work turn (url-fetch-tool.ts:30-46).",
+                "Limits: 10 seconds, 1.5 MB of response, 20,000 characters of text returned, up to 5 redirects, 5 reads per chat turn and 15 per multi-step task turn (url-fetch-tool.ts:30-46).",
                 "If a page is read through a research domain policy, redirects outside the allowed sites are refused (url-fetch-tool.ts:560-570).",
                 "Empty state: 'No readable text content' (url-fetch-tool.ts:669-671).",
                 "Long pages are cut and the cut is stated in the text (url-fetch-tool.ts:673-681).",
@@ -38005,7 +38002,7 @@
             },
             {
               "name": "Per-turn caps for search and page reads",
-              "effect": "Searches per turn 3 (10 for AGI Work). Page reads per turn 5 (15 for AGI Work).",
+              "effect": "Searches per turn 3 (10 for a multi-step task). Page reads per turn 5 (15 for a multi-step task).",
               "where": "apps/web/lib/web-search/web-search-tool.ts:54-58; apps/web/lib/url-fetch/url-fetch-tool.ts:30-31"
             },
             {
@@ -38076,7 +38073,8 @@
             "Whether the Electron desktop app goes through the same web chat endpoint. The Tauri build clearly has its own path.",
             "Whether the provider list's adapter ever gets a second entry. Only one adapter exists in the code I read.",
             "How the mobile, CLI and extension apps handle citations and research progress. Only grep hits were seen."
-          ]
+          ],
+          "corrected_on": "2026-12-25"
         }
       },
       {
@@ -40630,7 +40628,7 @@
               "how_people_use_it": [
                 "A workspace admin changes a policy in workspace settings; the policy is then enforced on the server and in the CLI (apps/cli/src/cloud/workspace_policy.rs).",
                 "A person on a paid plan sees a sharing or limit option turned on or off on web and desktop; the choice comes from the server.",
-                "A visitor to the web marketing page sees the provider list drawn from the catalogue (apps/web/features/marketing/components/RouteFlow.tsx:1-7)."
+                "A visitor to the web marketing page sees the providers and routes drawn from the catalogue (apps/web/features/site/home/RouteBench.tsx; apps/web/features/site/home/route-rows.ts)."
               ],
               "how_it_should_work": [
                 "Plan entitlements must be resolved only through the single entry point in apps/web/lib/services/entitlement-resolution.ts. The guard fails any other module that reads a subscription row and then decides what the plan allows.",
@@ -44081,7 +44079,7 @@
         "guide": {
           "area": "Specialist workspaces (area 108): finance, health, legal, research, study, business and shopping/travel workspaces",
           "what_it_is_for": "Specialist workspaces give a person focused tools for one field of life or work: money, health records, legal and contract work, research with cited sources, study, sales, support, HR, marketing, shopping and travel. Most of the brief's 35 items are not built yet. Built today: the bank-accounts dashboard (web), the Health space (web, partly), deep research with cited reports (all apps), Study mode (web and mobile), and skill-driven business workflows. Each area is a separate feature, and some of them carry legal limits (US only, not in organisation workspaces, owner sign-offs still pending) that the product must enforce.",
-          "who_uses_it": "Every signed-in person for Study mode (no plan check found in apps/web/app/api/study/sessions/route.ts). Linked bank accounts need a cloud plan with the connectors capability, Free included (connectors: CLOUD_CHAT_TIERS, packages/contracts/types/src/billing-catalog.ts:351), and the bank connector released. Deep research on Basic and higher plans (deep_research: PAID_TIERS, packages/contracts/types/src/billing-catalog.ts:355) and never on a free-trial turn (apps/web/app/api/llm/v1/chat/completions/route.ts:625). The Health space only for an individual, in the United States, not inside an organisation workspace (apps/web/lib/services/health-space-service.ts:23-29). Workspace admins: no admin-only control for these features was found. Developers: the skill files under .agents/skills define the business workflows.",
+          "who_uses_it": "Every signed-in person for Study mode (no plan check found in apps/web/app/api/study/sessions/route.ts). Linked bank accounts need a cloud plan with the connectors capability, Free included (connectors: CLOUD_CHAT_TIERS, packages/contracts/types/src/billing-catalog.ts:351), and the bank connector released. Deep research on Premium and higher plans (deep_research: PAID_TIERS, packages/contracts/types/src/billing-catalog.ts:355) and never on a free-trial turn (apps/web/app/api/llm/v1/chat/completions/route.ts:625). The Health space only for an individual, in the United States, not inside an organisation workspace (apps/web/lib/services/health-space-service.ts:23-29). Workspace admins: no admin-only control for these features was found. Developers: the skill files under .agents/skills define the business workflows.",
           "features": [
             {
               "name": "Bank accounts and spending dashboard",
@@ -44523,7 +44521,7 @@
             },
             {
               "name": "Plan tier for deep research",
-              "effect": "Deep research needs Basic or higher.",
+              "effect": "Deep research needs Premium or higher.",
               "where": "packages/contracts/types/src/billing-catalog.ts:355 (deep_research: PAID_TIERS); refusal text at apps/web/app/api/llm/v1/chat/completions/lib/request-processor.ts:2229-2239."
             },
             {
@@ -44607,7 +44605,8 @@
             "Whether mobile reports or study data are cached on the device; not checked.",
             "Full details of the research synthesis and citation format; only the header comments of research-loop.ts were read.",
             "Feature-by-feature status for items the brief marks missing: searches found no code, but the search was by name only and was not exhaustive."
-          ]
+          ],
+          "corrected_on": "2026-12-25"
         }
       },
       {
@@ -45241,7 +45240,7 @@
                 "S110.07",
                 "S110.08"
               ],
-              "use": "In voice mode, a spoken request can start a background AGI Work task that is tracked in Tasks, or produce a document the user can open from the voice session.",
+              "use": "In voice mode, a spoken request can start a background multi-step task that is tracked in Tasks, or produce a document the user can open from the voice session.",
               "how_people_use_it": [
                 "Start voice mode in the web chat or the phone chat.",
                 "Speak the request, for example a task to run in the background or a document to make.",

@@ -1,11 +1,15 @@
-import { useState, useCallback, useMemo, useEffect, useRef } from 'react';
-import { Alert, View, Modal, FlatList, useWindowDimensions } from 'react-native';
+import { useState, useCallback, useMemo, useEffect, useRef, type ReactNode } from 'react';
+import { Alert, View, Modal, FlatList, Platform, useWindowDimensions } from 'react-native';
+import { useTranslation } from 'react-i18next';
 import { PressableBox as Pressable } from '@/components/ui/PressableBox';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Animated, { FadeIn } from 'react-native-reanimated';
-import { FolderOpen, ChevronDown, X, Check, FolderMinus } from 'lucide-react-native';
+import { FolderOpen, ChevronDown, X, Check, FolderMinus, Plus } from 'lucide-react-native';
 import { Text } from '@/components/ui/Text';
+import { syncNow } from '@/services/cloudSyncEngine';
+import { ProjectEditorModal } from '@/src/features/projects/components/ProjectEditorModal';
 import { useProjectStore } from '@/src/features/projects/store';
+import { useProjectEditor } from '@/src/features/projects/useProjectEditor';
 import { useCloudProjectStore } from '@/stores/projects/cloudProjectStore';
 import { useChatAppModeStore } from '@/src/features/chat/store/appModeStore';
 import { useChatStore } from '@/stores/chatStore';
@@ -82,12 +86,65 @@ function ProjectDropdownItem({ project, isActive, colors, onSelect }: ProjectDro
   );
 }
 
+interface ProjectPickerRowProps {
+  icon: ReactNode;
+  label: string;
+  textColor: string;
+  surfaceColor: string;
+  trailing?: ReactNode;
+  onPress: () => void;
+}
+
+function ProjectPickerRow({
+  icon,
+  label,
+  textColor,
+  surfaceColor,
+  trailing,
+  onPress,
+}: ProjectPickerRowProps) {
+  return (
+    <Pressable
+      onPress={onPress}
+      style={{
+        minHeight: 58,
+        flexDirection: 'row',
+        alignItems: 'center',
+        paddingHorizontal: 16,
+        paddingVertical: 10,
+      }}
+      accessibilityLabel={label}
+      accessibilityRole="menuitem"
+    >
+      <View
+        style={{
+          width: 32,
+          height: 32,
+          borderRadius: 10,
+          alignItems: 'center',
+          justifyContent: 'center',
+          marginRight: 12,
+          flexShrink: 0,
+          backgroundColor: surfaceColor,
+        }}
+      >
+        {icon}
+      </View>
+      <Text style={{ color: textColor, fontSize: typeScale.subhead, lineHeight: 19, flex: 1 }}>
+        {label}
+      </Text>
+      {trailing}
+    </Pressable>
+  );
+}
+
 interface ProjectSelectorBarProps {
   openSignal?: number;
   conversation?: { id: string; projectId?: string; executionMode: 'local' | 'cloud' };
 }
 
 export function ProjectSelectorBar({ openSignal, conversation }: ProjectSelectorBarProps = {}) {
+  const { t } = useTranslation();
   const colors = useThemeColors();
   const insets = useSafeAreaInsets();
   const { height } = useWindowDimensions();
@@ -142,6 +199,20 @@ export function ProjectSelectorBar({ openSignal, conversation }: ProjectSelector
     [conversationId, moveConversationToProject, setGlobalActiveProject],
   );
 
+  const handleCreated = useCallback(
+    async (projectId: string) => {
+      // A saved Cloud chat can only join a project the server already holds.
+      if (conversationId && isCloud) await syncNow().catch(() => undefined);
+      setActiveProject(projectId);
+    },
+    [conversationId, isCloud, setActiveProject],
+  );
+  const editor = useProjectEditor(undefined, handleCreated);
+  const { openCreate } = editor;
+  // The editor creates a project in the mode the app is in.
+  const canCreate = isCloud === appModeIsCloud && editor.scopeReady;
+  const createAfterClose = useRef(false);
+
   const [dropdownVisible, setDropdownVisible] = useState(false);
   const isSheetDriven = openSignal !== undefined;
 
@@ -157,10 +228,20 @@ export function ProjectSelectorBar({ openSignal, conversation }: ProjectSelector
   const sheetMaxHeight = Math.min(height * 0.66, 520);
   const listMaxHeight = Math.max(140, sheetMaxHeight - 132 - insets.bottom);
 
-  const handleOpenDropdown = useCallback(() => {
-    if (projects.length === 0) return;
-    setDropdownVisible(true);
-  }, [projects.length]);
+  const handleOpenDropdown = useCallback(() => setDropdownVisible(true), []);
+
+  // iOS cannot present the editor while the sheet is still on screen.
+  const handleSheetDismissed = useCallback(() => {
+    if (!createAfterClose.current) return;
+    createAfterClose.current = false;
+    openCreate();
+  }, [openCreate]);
+
+  const handleNewProject = useCallback(() => {
+    createAfterClose.current = true;
+    setDropdownVisible(false);
+    if (Platform.OS !== 'ios') setTimeout(handleSheetDismissed, 0);
+  }, [handleSheetDismissed]);
 
   const handleSelect = useCallback(
     (id: string) => {
@@ -174,7 +255,7 @@ export function ProjectSelectorBar({ openSignal, conversation }: ProjectSelector
     setActiveProject(null);
   }, [setActiveProject]);
 
-  if (projects.length === 0) return null;
+  if (projects.length === 0 && !isSheetDriven) return null;
 
   return (
     <>
@@ -233,6 +314,7 @@ export function ProjectSelectorBar({ openSignal, conversation }: ProjectSelector
         animationType="slide"
         statusBarTranslucent
         onRequestClose={() => setDropdownVisible(false)}
+        onDismiss={handleSheetDismissed}
       >
         <Pressable
           accessible={false}
@@ -345,54 +427,51 @@ export function ProjectSelectorBar({ openSignal, conversation }: ProjectSelector
                 </Pressable>
               </View>
 
-              <Pressable
-                onPress={() => {
-                  setActiveProject(null);
-                  setDropdownVisible(false);
-                }}
-                style={{
-                  minHeight: 58,
-                  flexDirection: 'row',
-                  alignItems: 'center',
-                  paddingHorizontal: 16,
-                  paddingVertical: 10,
-                  backgroundColor: colors.transparent,
-                }}
-                accessibilityLabel="No project"
-                accessibilityRole="menuitem"
-              >
-                <View
-                  style={{
-                    width: 32,
-                    height: 32,
-                    borderRadius: 10,
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    marginRight: 12,
-                    flexShrink: 0,
-                    backgroundColor: colors.neutralSurface,
-                  }}
-                >
-                  <FolderMinus size={16} color={colors.textMuted} />
-                </View>
-                <Text
-                  style={{
-                    color: colors.textMuted,
-                    fontSize: typeScale.subhead,
-                    lineHeight: 19,
-                    flex: 1,
-                  }}
-                >
-                  No project
-                </Text>
-                {!activeProjectId && <Check size={16} color={colors.textMuted} />}
-              </Pressable>
-
               <FlatList
                 data={projects}
                 keyExtractor={(item) => item.id}
                 style={{ maxHeight: listMaxHeight }}
                 contentContainerStyle={{ paddingBottom: 6 }}
+                ListHeaderComponent={
+                  <>
+                    {canCreate ? (
+                      <ProjectPickerRow
+                        icon={<Plus size={16} color={colors.textPrimary} />}
+                        label={t('chat:sidebar.newProject')}
+                        textColor={colors.textPrimary}
+                        surfaceColor={colors.neutralSurface}
+                        onPress={handleNewProject}
+                      />
+                    ) : null}
+                    {projects.length > 0 ? (
+                      <ProjectPickerRow
+                        icon={<FolderMinus size={16} color={colors.textMuted} />}
+                        label="No project"
+                        textColor={colors.textMuted}
+                        surfaceColor={colors.neutralSurface}
+                        trailing={
+                          activeProjectId ? null : <Check size={16} color={colors.textMuted} />
+                        }
+                        onPress={() => {
+                          setActiveProject(null);
+                          setDropdownVisible(false);
+                        }}
+                      />
+                    ) : null}
+                  </>
+                }
+                ListEmptyComponent={
+                  <Text
+                    style={{
+                      color: colors.textSecondary,
+                      fontSize: typeScale.subhead,
+                      paddingHorizontal: 18,
+                      paddingVertical: 14,
+                    }}
+                  >
+                    {t('chat:composer.noProjectsYet')}
+                  </Text>
+                }
                 renderItem={({ item }) => (
                   <ProjectDropdownItem
                     project={item}
@@ -415,6 +494,8 @@ export function ProjectSelectorBar({ openSignal, conversation }: ProjectSelector
           </Pressable>
         </Pressable>
       </Modal>
+
+      <ProjectEditorModal editor={editor} />
     </>
   );
 }

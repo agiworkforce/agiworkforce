@@ -13,6 +13,7 @@ basis: "code inspection"
 second_reader: "not sampled: statements are code readings that nobody has re-checked"
 last_reviewed: "2026-11-24"
 revision: "f51d16e747"
+corrected_on: "2026-12-25"
 ---
 # F012-09 Model, workspace and project for the next message
 
@@ -62,7 +63,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 
 - Web model: trigger in the composer footer showing the model name (or a local model name with a 'Local' badge) and an accessible name ending 'change model' (apps/web/features/chat/components/Composer/ComposerFooter.tsx:1460).
 - Web workspace: line under the greeting reading 'Workspace: <name>' with a building or person icon (apps/web/features/chat/components/GreetingBanner/NewChatWorkspace.tsx:22).
-- Web project: a picker chip with placeholder 'Project or folder' (or 'Project' when AGI Work is not available), a search box 'Search projects...', 'No projects yet' / 'No projects found', 'Create new project' (apps/web/features/chat/components/Composer/ChatComposerNew.tsx:2765, 7161-7229).
+- Web project: a button that reads 'Project' until one is chosen, with a menu titled 'Project or folder', a search box 'Search projects...', 'No projects yet' / 'No projects found', 'Create new project' (apps/web/features/chat/components/Composer/ChatComposerNew.tsx:2765, 7161-7229).
 - Desktop: same web composer plus 'Choose a different folder' (apps/web/features/chat/components/Composer/ChatComposerNew.tsx:7216).
 - Mobile: model button (test id chat.composer.model, label 'Model: <name>', hint 'Opens the model picker') (apps/mobile/src/features/chat/components/ModelSelectorButton.tsx:53); workspace line 'Workspace: <name>' under the empty-state (apps/mobile/app/(app)/(tabs)/chat.tsx:1328); project bar 'No project' / 'Active project: <name>. Tap to change' (apps/mobile/src/features/chat/components/ProjectSelectorBar.tsx:220); add-to-chat sheet project row (apps/mobile/src/features/chat/components/AddToChatSheet.tsx:545).
 - VS Code: model pill and an 'Active project' strip with 'Stop using this project' (apps/extension-vscode/src/features/sidebar-webview/webviewContent.ts:3295).

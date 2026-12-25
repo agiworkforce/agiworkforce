@@ -143,11 +143,9 @@ const PRIMARY_ITEMS: PrimaryItem[] = [
     route: '/(app)/schedules',
     folded: true,
   },
-  // workMode belongs to a cloud agent run, not a conversation, so AGI Work opens
-  // the runs list instead of toggling a session stance.
   {
     key: 'tasks',
-    label: 'AGI Work',
+    label: 'Tasks',
     icon: Bot,
     route: '/(app)/tasks',
     folded: true,
@@ -348,7 +346,7 @@ export function DrawerContent(props: DrawerContentComponentProps) {
   const usageOwnerId = useCloudUsageStore((s) => s.ownerId);
   const usagePlanTier = useCloudUsageStore((s) => s.snapshot?.planTier);
   // Cloud-only, and only where both the plan and the capability document grant
-  // AGI Work; the server still decides.
+  // tasks; the server still decides.
   const showAgiWork =
     appMode === 'cloud' &&
     canUseBillingPlanCapability(subscriptionTier, 'agi_work') &&

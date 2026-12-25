@@ -202,6 +202,7 @@ describe('Onboarding GGUF download outlives the screen', () => {
   beforeEach(() => {
     jest.clearAllMocks();
     useModelInstallStore.setState({ installedModelIds: [], readySystemModelIds: [], jobs: {} });
+    useModelStore.setState(useModelStore.getInitialState());
     mockDownloadModel.mockImplementation(
       () =>
         new Promise((resolve) => {
@@ -227,9 +228,12 @@ describe('Onboarding GGUF download outlives the screen', () => {
     return utils;
   }
 
-  it('Continue to chat leaves the download running and finishes quietly when it completes', async () => {
+  it('Continue to chat leaves the download running and selects the model when it is ready', async () => {
+    useModelStore.setState({
+      selectedModel: 'another-default',
+      newChatModels: { ...useModelStore.getState().newChatModels, local: 'another-default' },
+    });
     const { getByTestId } = await startDownload();
-    const selectedBefore = useModelStore.getState().selectedModel;
 
     await act(async () => {
       fireEvent.press(getByTestId('download-skip-btn'));
@@ -246,12 +250,32 @@ describe('Onboarding GGUF download outlives the screen', () => {
     });
 
     expect(mockReplace).toHaveBeenCalledTimes(1);
-    expect(useModelStore.getState().selectedModel).toBe(selectedBefore);
+    expect(useModelStore.getState().selectedModel).toBe(GGUF_MODEL_ID);
+    expect(useModelStore.getState().newChatModels.local).toBe(GGUF_MODEL_ID);
     expect(useModelInstallStore.getState().installedModelIds).toContain(GGUF_MODEL_ID);
     expect(useModelInstallStore.getState().jobs[GGUF_MODEL_ID]).toEqual({
       status: 'ready',
       progress: 1,
     });
+  });
+
+  it('keeps the model the person chose while the download was still running', async () => {
+    const { getByTestId } = await startDownload();
+    await act(async () => {
+      fireEvent.press(getByTestId('download-skip-btn'));
+      await Promise.resolve();
+    });
+    useModelStore.setState({
+      selectedModel: 'chosen-meanwhile',
+      newChatModels: { ...useModelStore.getState().newChatModels, local: 'chosen-meanwhile' },
+    });
+
+    await act(async () => {
+      finishDownload();
+      await Promise.resolve();
+    });
+
+    expect(useModelStore.getState().selectedModel).toBe('chosen-meanwhile');
   });
 
   it('activates the downloaded model and opens the app when the screen is still showing', async () => {

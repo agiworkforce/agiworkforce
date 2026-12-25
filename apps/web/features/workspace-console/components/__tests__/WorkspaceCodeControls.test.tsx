@@ -66,6 +66,18 @@ beforeEach(() => {
 });
 
 describe('WorkspaceCodeControls', () => {
+  it('says the controls could not be read instead of leaving the page empty', async () => {
+    fetchMock.mockResolvedValue({
+      ok: false,
+      status: 500,
+      json: async () => ({}),
+    } as Response);
+    renderPanel();
+
+    expect(await screen.findByRole('button', { name: 'Try again' })).toBeInTheDocument();
+    expect(screen.getByRole('alert')).toHaveTextContent('Something went wrong on our side');
+  });
+
   it('governs every Code connection the contract carries, so none is left ungovernable', async () => {
     fetchMock.mockResolvedValue(ok(response()));
     renderPanel();

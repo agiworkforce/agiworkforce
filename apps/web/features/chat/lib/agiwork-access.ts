@@ -1,5 +1,4 @@
 import {
-  PRODUCT_NAMES,
   SELF_SERVE_INDIVIDUAL_UPGRADE_LADDER,
   billingPlanCapabilityPlanLabels,
   canUseBillingPlanCapability,
@@ -7,8 +6,7 @@ import {
   type SelfServeIndividualPlanTier,
 } from '@agiworkforce/types';
 
-export const AGIWORK_DESCRIPTION =
-  'multi-step tasks with tools, files, and reviewable deliverables';
+const TASKS_DESCRIPTION = 'Multi-step tasks with tools, files, and reviewable deliverables';
 
 export function agiWorkNeedsPlan(input: {
   policyReady: boolean;
@@ -21,7 +19,7 @@ export function agiWorkNeedsPlan(input: {
 }
 
 export function agiWorkUpgradeReason(): string {
-  return `${PRODUCT_NAMES.work} handles ${AGIWORK_DESCRIPTION}, and is included in ${billingPlanCapabilityPlanLabels('agi_work')}.`;
+  return `${TASKS_DESCRIPTION} are included in ${billingPlanCapabilityPlanLabels('agi_work')}.`;
 }
 
 export function agiWorkLowestPlan(): SelfServeIndividualPlanTier | null {

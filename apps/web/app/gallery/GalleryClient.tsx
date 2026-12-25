@@ -16,6 +16,7 @@ import {
   ListChecks,
   MonitorPlay,
   Palette,
+  Search,
   SquarePen,
   type Icon,
 } from '@agiworkforce/icons';
@@ -28,7 +29,7 @@ import { useArtifactIndex } from '@/features/chat/hooks/use-artifact-index';
 import { ArtifactPreview } from '@/features/chat/components/artifacts/ArtifactPreview';
 import type { ArtifactData } from '@/features/chat/components/artifacts/ArtifactPreview';
 import { TypeIcon } from '@/features/chat/components/artifacts/ArtifactLabels';
-import { Prose } from '@/features/marketing/components/system';
+import styles from '@/features/site/library/gallery.module.css';
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -41,7 +42,6 @@ import {
 } from '@agiworkforce/ui';
 import { MermaidDiagram } from '@agiworkforce/unified-chat';
 import { useMounted } from '@shared/hooks/useMounted';
-import { buildArtifactCspMeta, escapeHTML } from '@shared/utils/html-sanitizer';
 import { buildArtifactPreviewDocument } from '@/features/chat/components/artifacts/artifact-render';
 import { INSPIRATION, inspirationPath, type InspirationCard } from './inspiration';
 import { useSharedWithYou } from './use-shared-with-you';
@@ -168,47 +168,14 @@ function matchesSearch(query: string, fields: (string | undefined)[]): boolean {
   return fields.some((field) => field?.toLowerCase().includes(query));
 }
 
+const SKELETON_CARDS = 3;
+
 function NoMatchesState({ onClear }: { onClear: () => void }) {
   return (
-    <div
-      style={{
-        display: 'flex',
-        flexDirection: 'column',
-        alignItems: 'center',
-        justifyContent: 'center',
-        gap: 'var(--space-3)',
-        padding: 'var(--space-9) var(--space-5)',
-        border: '1px dashed var(--agi-rule)',
-        borderRadius: 'var(--corner-panel)',
-        textAlign: 'center',
-      }}
-    >
-      <LibraryBig size={32} color="var(--agi-ink-faint)" />
-      <p
-        style={{
-          fontSize: 'var(--agi-text-md)',
-          fontWeight: 500,
-          color: 'var(--agi-ink-2)',
-          margin: 0,
-        }}
-      >
-        No artifacts match your search.
-      </p>
-      <button
-        type="button"
-        onClick={onClear}
-        style={{
-          fontSize: 'var(--agi-text-sm)',
-          fontWeight: 600,
-          color: 'var(--agi-ink)',
-          textDecoration: 'underline',
-          background: 'transparent',
-          border: 'none',
-          cursor: 'pointer',
-          padding: 0,
-          fontFamily: 'inherit',
-        }}
-      >
+    <div className={styles['notice']}>
+      <LibraryBig size={28} aria-hidden="true" />
+      <p className={styles['noticeTitle']}>No artifacts match your search.</p>
+      <button type="button" onClick={onClear} className="s-btn" data-kind="line" data-size="small">
         Clear filters
       </button>
     </div>
@@ -217,58 +184,10 @@ function NoMatchesState({ onClear }: { onClear: () => void }) {
 
 function SkeletonCard() {
   return (
-    <div
-      style={{
-        background: 'var(--agi-card)',
-        border: '1px solid var(--agi-rule)',
-        borderRadius: 'var(--corner-panel)',
-        padding: 'var(--space-5) var(--space-5) var(--space-4)',
-        display: 'flex',
-        flexDirection: 'column',
-        gap: 'var(--space-3)',
-      }}
-    >
-      {/* Thumbnail placeholder */}
-      <div
-        style={{
-          width: '100%',
-          height: 120,
-          borderRadius: 'var(--corner-field)',
-          background: 'var(--agi-rule)',
-          animation: 'agi-pulse 1.4s var(--curve-standard) infinite',
-        }}
-      />
-      {/* Title row */}
-      <div style={{ display: 'flex', justifyContent: 'space-between', gap: 'var(--space-2)' }}>
-        <div
-          style={{
-            height: 14,
-            width: '60%',
-            borderRadius: 'var(--corner-control)',
-            background: 'var(--agi-rule)',
-            animation: 'agi-pulse 1.4s var(--curve-standard) infinite',
-          }}
-        />
-        <div
-          style={{
-            height: 14,
-            width: '20%',
-            borderRadius: 'var(--corner-control)',
-            background: 'var(--agi-rule)',
-            animation: 'agi-pulse 1.4s var(--curve-standard) 0.2s infinite',
-          }}
-        />
-      </div>
-      {/* Subtitle */}
-      <div
-        style={{
-          height: 12,
-          width: '45%',
-          borderRadius: 'var(--corner-control)',
-          background: 'var(--agi-rule)',
-          animation: 'agi-pulse 1.4s var(--curve-standard) 0.4s infinite',
-        }}
-      />
+    <div className={styles['skeleton']} aria-hidden="true">
+      <span />
+      <span />
+      <span />
     </div>
   );
 }
@@ -278,26 +197,15 @@ type ThumbnailKind = 'frame' | 'excerpt' | 'diagram' | 'icon';
 const FRAMED_THUMBNAIL_TYPES: ReadonlyArray<ArtifactData['type']> = ['html', 'svg'];
 const VIEWER_RENDERED_DOCUMENT_LANGUAGES = new Set(['md', 'mdx', 'markdown', 'pdf', 'docx', 'doc']);
 const THUMBNAIL_SOURCE_LIMIT = 1200;
-const EXCERPT_STYLE =
-  'margin:0;overflow:hidden;font-family:ui-monospace,monospace;font-size:12px;line-height:1.5';
-
 const SCALED_FRAME_STYLE: React.CSSProperties = {
   pointerEvents: 'none',
-  width: '300%',
-  height: '300%',
-  transform: 'scale(0.333)',
+  width: '200%',
+  height: '200%',
+  transform: 'scale(0.5)',
   transformOrigin: 'top left',
   border: 'none',
   colorScheme: 'light',
   backgroundColor: 'Canvas',
-};
-
-const EXCERPT_FRAME_STYLE: React.CSSProperties = {
-  pointerEvents: 'none',
-  display: 'block',
-  width: '100%',
-  height: '100%',
-  border: 'none',
 };
 
 function showsSourceInViewer(type: ArtifactData['type'], label: string): boolean {
@@ -319,27 +227,9 @@ function thumbnailKind(
   return showsSourceInViewer(type, label) ? 'excerpt' : 'icon';
 }
 
-function excerptDocument(body: string): string {
-  return `<html><head><meta charset="UTF-8">${buildArtifactCspMeta()}<style>body{margin:0;padding:6px;font-size:8px;overflow:hidden;background:#ffffff;color:#0d0d0d}*{max-width:100%}</style></head><body>${body}</body></html>`;
-}
-
-function excerptMarkup(source: string): string {
-  return `<pre style="${EXCERPT_STYLE}">${escapeHTML(source)}</pre>`;
-}
-
 function ThumbnailIcon({ type }: { type: ArtifactData['type'] }) {
   return (
-    <div
-      data-testid="artifact-card-thumbnail-icon"
-      style={{
-        position: 'absolute',
-        inset: 0,
-        display: 'flex',
-        alignItems: 'center',
-        justifyContent: 'center',
-        color: 'var(--agi-ink-quiet)',
-      }}
-    >
+    <div data-testid="artifact-card-thumbnail-icon" className={styles['icon']}>
       <TypeIcon type={type} className="h-6 w-6" />
     </div>
   );
@@ -354,15 +244,9 @@ function DiagramThumbnail({ source }: { source: string }) {
       {drawn ? null : <ThumbnailIcon type="mermaid" />}
       {mounted ? (
         <div
-          className="agi-gallery-diagram"
+          className={styles['diagram']}
           data-testid="artifact-card-thumbnail-diagram"
-          style={{
-            position: 'absolute',
-            inset: 0,
-            padding: 'var(--space-3) var(--space-4) 0',
-            background: 'var(--chat-bg)',
-            visibility: drawn ? 'visible' : 'hidden',
-          }}
+          style={{ visibility: drawn ? 'visible' : 'hidden' }}
         >
           <MermaidDiagram
             source={source}
@@ -392,37 +276,15 @@ function ArtifactCard({ title, language, subtitle, type, content, onClick }: Art
   const framed = kind === 'frame' && mounted;
 
   return (
-    <button
-      type="button"
-      onClick={onClick}
-      className="agi-gallery-card"
-      style={{
-        background: 'var(--agi-card)',
-        borderRadius: 'var(--corner-panel)',
-        padding: '0',
-        textAlign: 'start',
-        cursor: 'pointer',
-        display: 'flex',
-        flexDirection: 'column',
-        gap: 0,
-        width: '100%',
-        overflow: 'hidden',
-      }}
-    >
-      <div
+    <button type="button" onClick={onClick} className={styles['card']}>
+      <span
         aria-hidden="true"
         data-testid="artifact-card-thumbnail"
-        style={{
-          width: '100%',
-          height: 120,
-          flexShrink: 0,
-          overflow: 'hidden',
-          background: 'var(--agi-bg-2)',
-          position: 'relative',
-          pointerEvents: 'none',
-        }}
+        className={styles['thumbnail']}
+        style={{ pointerEvents: 'none' }}
+        data-kind={kind}
       >
-        {framed || kind === 'excerpt' ? (
+        {framed ? (
           <iframe
             title={`${title} preview`}
             // An aria-hidden, pointer-events-none thumbnail of the first 1200
@@ -431,72 +293,25 @@ function ArtifactCard({ title, language, subtitle, type, content, onClick }: Art
             // about:srcdoc, the srcdoc document inherits the script-src of the
             // page, which is 'self' plus a nonce this frame cannot carry.
             sandbox=""
-            srcDoc={
-              framed
-                ? buildArtifactPreviewDocument(type, source)
-                : excerptDocument(excerptMarkup(source))
-            }
-            style={framed ? SCALED_FRAME_STYLE : EXCERPT_FRAME_STYLE}
+            srcDoc={buildArtifactPreviewDocument(type, source)}
+            style={SCALED_FRAME_STYLE}
             aria-hidden="true"
           />
         ) : null}
+        {kind === 'excerpt' ? (
+          <code className={`s-mono ${styles['excerpt']}`}>{source}</code>
+        ) : null}
         {kind === 'diagram' ? <DiagramThumbnail source={content ?? ''} /> : null}
         {kind === 'icon' || (kind === 'frame' && !mounted) ? <ThumbnailIcon type={type} /> : null}
-      </div>
+      </span>
 
-      {/* Text area */}
-      <div
-        style={{
-          padding: 'var(--space-4) var(--space-4) var(--space-4)',
-          display: 'flex',
-          flexDirection: 'column',
-          gap: 'var(--space-2)',
-        }}
-      >
-        <div
-          style={{
-            display: 'flex',
-            alignItems: 'flex-start',
-            justifyContent: 'space-between',
-            gap: 'var(--space-2)',
-          }}
-        >
-          <span
-            style={{
-              fontSize: 'var(--agi-text-sm)',
-              fontWeight: 600,
-              color: 'var(--agi-ink)',
-              lineHeight: 1.35,
-            }}
-          >
-            {title}
-          </span>
-          <span
-            style={{
-              fontSize: 'var(--agi-text-xs)',
-              fontWeight: 500,
-              color: 'var(--agi-ink-2)',
-              background: 'var(--agi-bg-2)',
-              border: '1px solid var(--agi-rule)',
-              borderRadius: 'var(--corner-control)',
-              padding: 'var(--space-1) var(--space-2)',
-              whiteSpace: 'nowrap',
-              flexShrink: 0,
-            }}
-          >
-            {languageLabel(language)}
-          </span>
-        </div>
-        <span
-          style={{
-            fontSize: 'var(--agi-text-xs)',
-            color: 'var(--agi-ink-quiet)',
-            lineHeight: 1.5,
-          }}
-        >
-          {subtitle}
+      <span className={styles['words']}>
+        <span>
+          <span className={styles['name']}>{title}</span>{' '}
+          <span className={styles['about']}>{subtitle}</span>
         </span>
-      </div>
+        <span className="s-chip">{languageLabel(language)}</span>
+      </span>
     </button>
   );
 }
@@ -512,103 +327,24 @@ function CategoryPicker({ onClose, onSelect }: CategoryPickerProps) {
 
   return (
     <>
-      <div
-        onClick={onClose}
-        style={{
-          position: 'fixed',
-          inset: 0,
-          zIndex: 'var(--z-modal)',
-          background: 'rgba(0,0,0,0.55)',
-        }}
-        aria-hidden="true"
-      />
+      <div onClick={onClose} className={styles['shade']} aria-hidden="true" />
       <div
         ref={panelRef}
         role="dialog"
         aria-modal="true"
         aria-label="Choose artifact type"
-        style={{
-          position: 'fixed',
-          top: '50%',
-          left: '50%',
-          transform: 'translate(-50%, -50%)',
-          zIndex: 'var(--z-modal)',
-          width: 'min(560px, 92vw)',
-          background: 'var(--agi-bg-2)',
-          border: '1px solid var(--agi-rule-strong)',
-          borderRadius: 'var(--corner-panel)',
-          padding: 'var(--space-6) var(--space-6) var(--space-6)',
-          display: 'flex',
-          flexDirection: 'column',
-          gap: 'var(--space-5)',
-        }}
+        className={styles['dialog']}
       >
         <div>
-          <h2
-            style={{
-              margin: 0,
-              fontSize: 'var(--agi-text-lg)',
-              fontWeight: 700,
-              color: 'var(--agi-ink)',
-              letterSpacing: '-0.01em',
-            }}
-          >
-            What do you want to create?
-          </h2>
-          <p
-            style={{
-              margin: 'var(--space-2) 0 0',
-              fontSize: 'var(--agi-text-sm)',
-              color: 'var(--agi-ink-quiet)',
-            }}
-          >
-            Pick a starting point. You can describe the details next.
-          </p>
+          <h2 className="s-h2">What do you want to create?</h2>
+          <p>Pick a starting point. You can describe the details next.</p>
         </div>
 
-        <div
-          style={{
-            display: 'grid',
-            gridTemplateColumns: 'repeat(auto-fill, minmax(152px, 1fr))',
-            gap: 'var(--space-3)',
-          }}
-        >
+        <div className={styles['starts']}>
           {ARTIFACT_CATEGORIES.map((cat) => (
-            <button
-              key={cat.id}
-              type="button"
-              onClick={() => onSelect(cat)}
-              style={{
-                display: 'flex',
-                flexDirection: 'column',
-                alignItems: 'flex-start',
-                gap: 'var(--space-2)',
-                padding: 'var(--space-4) var(--space-4) var(--space-3)',
-                background: 'var(--agi-card)',
-                border: '1px solid var(--agi-rule)',
-                borderRadius: 'var(--corner-surface)',
-                cursor: 'pointer',
-                textAlign: 'start',
-                transition: 'border-color 150ms',
-              }}
-              onMouseEnter={(e) => {
-                (e.currentTarget as HTMLElement).style.borderColor = 'var(--agi-ink)';
-              }}
-              onMouseLeave={(e) => {
-                (e.currentTarget as HTMLElement).style.borderColor = 'var(--agi-rule)';
-              }}
-            >
-              <cat.icon size={20} aria-hidden="true" style={{ color: 'var(--agi-ink)' }} />
-              <span
-                style={{
-                  fontSize: 'var(--agi-text-sm)',
-                  fontWeight: 600,
-                  color: 'var(--agi-ink)',
-                  lineHeight: 1.3,
-                }}
-              >
-                {cat.label}
-              </span>
+            <button key={cat.id} type="button" onClick={() => onSelect(cat)}>
+              <cat.icon size={20} aria-hidden="true" />
+              <span>{cat.label}</span>
             </button>
           ))}
         </div>
@@ -674,59 +410,20 @@ function CreationWizard({ category, onClose, onLaunch }: CreationWizardProps) {
 
   return (
     <>
-      <div
-        onClick={onClose}
-        style={{
-          position: 'fixed',
-          inset: 0,
-          zIndex: 'var(--z-modal)',
-          background: 'rgba(0,0,0,0.55)',
-        }}
-        aria-hidden="true"
-      />
+      <div onClick={onClose} className={styles['shade']} aria-hidden="true" />
       <div
         ref={panelRef}
         role="dialog"
         aria-modal="true"
         aria-label="Create artifact"
-        style={{
-          position: 'fixed',
-          top: '50%',
-          left: '50%',
-          transform: 'translate(-50%, -50%)',
-          zIndex: 'var(--z-modal)',
-          width: 'min(520px, 92vw)',
-          background: 'var(--agi-bg-2)',
-          border: '1px solid var(--agi-rule-strong)',
-          borderRadius: 'var(--corner-panel)',
-          padding: 'var(--space-6) var(--space-6) var(--space-6)',
-          display: 'flex',
-          flexDirection: 'column',
-          gap: 'var(--space-5)',
-        }}
+        className={styles['dialog']}
       >
-        {/* Header with step indicator */}
-        <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between' }}>
+        <div className={styles['step']}>
           <div>
-            <p
-              style={{
-                margin: '0 0 var(--space-1)',
-                fontSize: 'var(--agi-text-xs)',
-                color: 'var(--agi-ink-quiet)',
-                fontWeight: 600,
-              }}
-            >
+            <p className={styles['place']}>
               Step {currentStep + 1} of {WIZARD_STEPS.length}, {category.label}
             </p>
-            <h2
-              style={{
-                margin: 0,
-                fontSize: 'var(--agi-text-lg)',
-                fontWeight: 700,
-                color: 'var(--agi-ink)',
-                letterSpacing: '-0.01em',
-              }}
-            >
+            <h2 className="s-h2" id="gallery-wizard-step">
               {step.label}
             </h2>
           </div>
@@ -734,93 +431,33 @@ function CreationWizard({ category, onClose, onLaunch }: CreationWizardProps) {
             type="button"
             onClick={onClose}
             aria-label="Close wizard"
-            style={{
-              background: 'transparent',
-              border: 'none',
-              cursor: 'pointer',
-              color: 'var(--agi-ink-2)',
-              padding: 'var(--space-1)',
-            }}
+            className={styles['close']}
           >
             <X size={16} />
           </button>
         </div>
 
-        {/* Step dots */}
-        <div style={{ display: 'flex', gap: 'var(--space-2)' }}>
-          {WIZARD_STEPS.map((_, i) => (
-            <div
-              key={i}
-              style={{
-                height: 4,
-                flex: 1,
-                borderRadius: 'var(--corner-compact)',
-                background: i <= currentStep ? 'var(--agi-ink)' : 'var(--agi-rule)',
-                transition: 'background 200ms',
-              }}
-            />
+        <div className={styles['progress']} aria-hidden="true">
+          {WIZARD_STEPS.map((entry, i) => (
+            <span key={entry.step} data-done={i <= currentStep || undefined} />
           ))}
         </div>
 
-        {/* Text input */}
         <textarea
           value={answers[currentStep] ?? ''}
           onChange={(e) => updateAnswer(e.target.value)}
           placeholder={step.placeholder}
+          aria-labelledby="gallery-wizard-step"
           rows={4}
           autoFocus
-          style={{
-            width: '100%',
-            padding: 'var(--space-3) var(--space-4)',
-            background: 'var(--agi-card)',
-            border: '1px solid var(--agi-rule)',
-            borderRadius: 'var(--corner-menu)',
-            color: 'var(--agi-ink)',
-            fontSize: 'var(--agi-text-sm)',
-            fontFamily: 'inherit',
-            resize: 'vertical',
-            outline: 'none',
-            boxSizing: 'border-box',
-          }}
-          onFocus={(e) => {
-            (e.target as HTMLTextAreaElement).style.borderColor = 'var(--agi-ink)';
-          }}
-          onBlur={(e) => {
-            (e.target as HTMLTextAreaElement).style.borderColor = 'var(--agi-rule)';
-          }}
+          className="s-input"
         />
 
-        {/* Actions */}
-        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-          <button
-            type="button"
-            onClick={handleSkip}
-            style={{
-              background: 'transparent',
-              border: 'none',
-              cursor: 'pointer',
-              fontSize: 'var(--agi-text-sm)',
-              color: 'var(--agi-ink-quiet)',
-              textDecoration: 'underline',
-              padding: 0,
-            }}
-          >
+        <div className={styles['ends']}>
+          <button type="button" onClick={handleSkip} className={styles['plain']}>
             Skip and start now
           </button>
-          <button
-            type="button"
-            onClick={handleNext}
-            style={{
-              padding: 'var(--space-2) var(--space-5)',
-              background: 'var(--agi-ink)',
-              border: 'none',
-              borderRadius: 'var(--corner-menu)',
-              color: 'var(--agi-bg)',
-              fontSize: 'var(--agi-text-sm)',
-              fontWeight: 600,
-              cursor: 'pointer',
-            }}
-          >
+          <button type="button" onClick={handleNext} className="s-btn">
             {isLast ? 'Create' : 'Next'}
           </button>
         </div>
@@ -851,104 +488,25 @@ function ArtifactDrawer({ artifact, onClose }: ArtifactDrawerProps) {
 
   return (
     <>
-      {/* Backdrop */}
-      <div
-        onClick={onClose}
-        style={{
-          position: 'fixed',
-          inset: 0,
-          zIndex: 'var(--z-modal)',
-          background: 'rgba(0,0,0,0.6)',
-        }}
-        aria-hidden="true"
-      />
-      {/* Panel */}
+      <div onClick={onClose} className={styles['shade']} aria-hidden="true" />
       <div
         ref={panelRef}
-        style={{
-          position: 'fixed',
-          top: 0,
-          right: 0,
-          bottom: 0,
-          zIndex: 'var(--z-modal)',
-          width: 'min(680px, 92vw)',
-          background: 'var(--agi-bg-2)',
-          borderLeft: '1px solid var(--agi-rule-strong)',
-          display: 'flex',
-          flexDirection: 'column',
-          overflow: 'hidden',
-        }}
+        className={styles['drawer']}
         role="dialog"
         aria-modal="true"
         aria-label={artifact.title ?? 'Artifact detail'}
       >
-        {/* Panel header */}
-        <div
-          style={{
-            display: 'flex',
-            alignItems: 'center',
-            gap: 'var(--space-3)',
-            padding: 'var(--space-4) var(--space-5)',
-            borderBottom: '1px solid var(--agi-rule)',
-            flexShrink: 0,
-          }}
-        >
-          <Code size={15} color="var(--agi-ink-quiet)" />
-          <span
-            style={{
-              flex: 1,
-              fontSize: 'var(--agi-text-sm)',
-              fontWeight: 600,
-              color: 'var(--agi-ink)',
-              minWidth: 0,
-              overflow: 'hidden',
-              textOverflow: 'ellipsis',
-              whiteSpace: 'nowrap',
-            }}
-          >
-            {artifact.title}
-          </span>
-          <span
-            style={{
-              fontSize: 'var(--agi-text-xs)',
-              fontWeight: 500,
-              color: 'var(--agi-ink-2)',
-              background: 'var(--agi-bg-2)',
-              border: '1px solid var(--agi-rule)',
-              borderRadius: 'var(--corner-control)',
-              padding: 'var(--space-1) var(--space-2)',
-            }}
-          >
-            {languageLabel(artifact.language)}
-          </span>
+        <div className={styles['drawerBar']}>
+          <Code size={15} aria-hidden="true" />
+          <span className={styles['drawerTitle']}>{artifact.title}</span>
+          <span className="s-chip">{languageLabel(artifact.language)}</span>
           {INSPIRATION.some((card) => card.id === artifact.id) ? (
-            <Link
-              href={inspirationPath(artifact.id)}
-              style={{
-                fontSize: 'var(--agi-text-xs)',
-                fontWeight: 500,
-                color: 'var(--agi-ink)',
-                textDecoration: 'underline',
-                textUnderlineOffset: 3,
-              }}
-            >
+            <Link href={inspirationPath(artifact.id)} className="s-link">
               Open page
             </Link>
           ) : null}
           {sourceConversationId ? (
-            <Link
-              href={`/chat/${sourceConversationId}`}
-              style={{
-                fontSize: 'var(--agi-text-xs)',
-                fontWeight: 500,
-                color: 'var(--agi-ink-2)',
-                border: '1px solid var(--agi-rule)',
-                borderRadius: 'var(--corner-control)',
-                padding: 'var(--space-1) var(--space-2)',
-                textDecoration: 'none',
-                flexShrink: 0,
-              }}
-            >
+            <Link href={`/chat/${sourceConversationId}`} className="s-link">
               Open chat
             </Link>
           ) : null}
@@ -956,26 +514,12 @@ function ArtifactDrawer({ artifact, onClose }: ArtifactDrawerProps) {
             type="button"
             onClick={onClose}
             aria-label="Close artifact panel"
-            style={{
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              width: 28,
-              height: 28,
-              borderRadius: 'var(--corner-field)',
-              background: 'transparent',
-              border: 'none',
-              cursor: 'pointer',
-              color: 'var(--agi-ink-2)',
-              flexShrink: 0,
-            }}
+            className={styles['close']}
           >
-            <X size={15} />
+            <X size={16} />
           </button>
         </div>
-
-        {/* Panel body */}
-        <div style={{ flex: 1, overflowY: 'auto', padding: 'var(--space-5)' }}>
+        <div className={styles['drawerBody']}>
           <ArtifactPreview artifact={previewArtifact} />
         </div>
       </div>
@@ -993,42 +537,14 @@ function ScopeButton({
   children: React.ReactNode;
 }) {
   return (
-    <button
-      type="button"
-      aria-pressed={active}
-      onClick={onClick}
-      style={{
-        minHeight: 36,
-        padding: '0 var(--space-3)',
-        borderRadius: 'var(--corner-field)',
-        border: 'none',
-        fontFamily: 'inherit',
-        fontSize: 'var(--agi-text-sm)',
-        fontWeight: 500,
-        cursor: 'pointer',
-        background: active ? 'var(--agi-bg-3)' : 'transparent',
-        color: active ? 'var(--agi-ink)' : 'var(--agi-ink-quiet)',
-        transition: 'background 150ms ease, color 150ms ease',
-      }}
-    >
+    <button type="button" aria-pressed={active} onClick={onClick} className="s-seg-item">
       {children}
     </button>
   );
 }
 
 function SectionHeading({ children }: { children: React.ReactNode }) {
-  return (
-    <h2
-      style={{
-        fontSize: 'var(--agi-text-md)',
-        fontWeight: 500,
-        color: 'var(--agi-ink-2)',
-        margin: 'var(--space-8) 0 var(--space-4)',
-      }}
-    >
-      {children}
-    </h2>
-  );
+  return <h2 className={`s-h2 ${styles['heading']}`}>{children}</h2>;
 }
 
 type ScopeId = 'all' | 'yours' | 'shared';
@@ -1052,15 +568,13 @@ interface SharedGalleryArtifact {
 
 function SharedArtifactGrid({
   artifacts,
-  gridStyle,
   onOpen,
 }: {
   artifacts: SharedGalleryArtifact[];
-  gridStyle: React.CSSProperties;
   onOpen: (token: string) => void;
 }) {
   return (
-    <div style={gridStyle}>
+    <div className={styles['grid']}>
       {artifacts.map((artifact) => (
         <ArtifactCard
           key={artifact.token}
@@ -1085,49 +599,21 @@ function SharedNotice({
   action?: { label: string; onClick: () => void };
 }) {
   return (
-    <div
-      role="status"
-      style={{
-        display: 'flex',
-        flexDirection: 'column',
-        alignItems: 'center',
-        justifyContent: 'center',
-        gap: 'var(--space-3)',
-        padding: 'var(--space-9) var(--space-5)',
-        textAlign: 'center',
-      }}
-    >
-      <LibraryBig size={32} color="var(--agi-ink-faint)" />
-      <p
-        style={{
-          fontSize: 'var(--agi-text-md)',
-          fontWeight: 500,
-          color: 'var(--agi-ink-2)',
-          margin: 0,
-        }}
-      >
-        {title}
-      </p>
-      {detail && (
-        <p style={{ fontSize: 'var(--agi-text-sm)', color: 'var(--agi-ink-quiet)', margin: 0 }}>
-          {detail}
-        </p>
-      )}
-      {action && (
+    <div role="status" className={styles['notice']}>
+      <LibraryBig size={28} aria-hidden="true" />
+      <p className={styles['noticeTitle']}>{title}</p>
+      {detail ? <p>{detail}</p> : null}
+      {action ? (
         <button
           type="button"
           onClick={action.onClick}
-          className="agi-ds-btn"
-          style={{
-            marginTop: 'var(--space-2)',
-            borderRadius: 'var(--agi-radius-pill)',
-            background: 'var(--agi-bg-3)',
-            color: 'var(--agi-ink)',
-          }}
+          className="s-btn"
+          data-kind="line"
+          data-size="small"
         >
           {action.label}
         </button>
-      )}
+      ) : null}
     </div>
   );
 }
@@ -1153,27 +639,7 @@ interface GalleryArtifact {
 }
 
 export interface GalleryClientProps {
-  /**
-   * Which chrome this instance is mounted inside.
-   *
-   * `marketing` (default) is the public `/gallery` route: Header + MarketingFooter
-   * wrap it and the browser VIEWPORT is the scroll container, so a `100vh` floor
-   * is exactly right.
-   *
-   * `app` is `/chat/artifacts`, which mounts this SAME component inside
-   * `WebAppShell`. There the scroll container is the shell's content area, a
-   * `fixed inset-0` flex child, shorter than the viewport whenever the shell
-   * renders its narrow-viewport header, so a `100vh` floor overflows by the
-   * header's height and leaves a dead scrollable band under the content.
-   * Measured at 700x800: 800px of content in a 752px box.
-   *
-   * Two floors have to give way, not one. The inline `100vh` below is the
-   * obvious one; globals.css also applies
-   * `[data-design='agi']:not(.agi-chrome-band):not(.agi-modal-scope) { min-height: 100vh }`
-   * to this component's own root. Both switch to `100%`, which resolves against
-   * the shell's definite-height scroll box on the root (so `--agi-bg` still
-   * paints the full content area rather than stopping at the last card).
-   */
+  /** Inside the signed-in app the search takes focus on load; on the public page it does not. */
   chrome?: 'marketing' | 'app';
 }
 
@@ -1354,169 +820,139 @@ export function GalleryClient({ chrome = 'marketing' }: GalleryClientProps) {
     router.push(`/chat?starterPrompt=${encoded}`);
   };
 
-  const cardGridStyle: React.CSSProperties = {
-    display: 'grid',
-    gridTemplateColumns: 'repeat(auto-fill, minmax(280px, 1fr))',
-    gap: 'var(--space-4)',
-  };
+  const own =
+    activeScope === 'shared' ? (
+      !shared.loaded ? (
+        <div className={styles['grid']}>
+          {Array.from({ length: SKELETON_CARDS }).map((_, i) => (
+            <SkeletonCard key={i} />
+          ))}
+        </div>
+      ) : shared.error && sharedArtifacts.length === 0 ? (
+        <SharedNotice title={shared.error} action={{ label: 'Try again', onClick: shared.retry }} />
+      ) : !shared.emailVerified ? (
+        <SharedNotice
+          title="Verify your email to see artifacts shared with you."
+          detail="Sharing matches the confirmed email on your account."
+        />
+      ) : sharedArtifacts.length === 0 ? (
+        <SharedNotice
+          title="Artifacts people share with you will appear here."
+          detail="When someone invites your email to a published artifact, it shows up here."
+        />
+      ) : visibleShared.length === 0 && !shared.hasMore ? (
+        <NoMatchesState onClear={clearFilters} />
+      ) : (
+        <>
+          <SharedArtifactGrid artifacts={visibleShared} onOpen={openShared} />
+          {shared.error && (
+            <p role="alert" className={styles['more']}>
+              {shared.error}
+            </p>
+          )}
+          {shared.hasMore && (
+            <div className={styles['more']}>
+              <button
+                type="button"
+                onClick={shared.loadMore}
+                disabled={shared.loadingMore}
+                aria-busy={shared.loadingMore}
+                className="s-btn"
+                data-kind="line"
+              >
+                {shared.loadingMore ? 'Loading...' : 'Load more'}
+              </button>
+            </div>
+          )}
+        </>
+      )
+    ) : yoursLoading ? (
+      <div className={styles['grid']}>
+        {Array.from({ length: SKELETON_CARDS }).map((_, i) => (
+          <SkeletonCard key={i} />
+        ))}
+      </div>
+    ) : sortedArtifacts.length === 0 && !filtersActive ? (
+      <div className={styles['notice']}>
+        <LibraryBig size={28} aria-hidden="true" />
+        <p className={styles['noticeTitle']}>
+          Artifacts you create in conversations will appear here.
+        </p>
+        <p>Try asking AGI to build an HTML component, write a script, or create a diagram.</p>
+        <button
+          type="button"
+          onClick={() => setOverlay({ kind: 'category' })}
+          className="s-btn"
+          data-kind="line"
+          data-size="small"
+          data-testid="gallery-empty-new-artifact"
+        >
+          New artifact
+        </button>
+      </div>
+    ) : visibleArtifacts.length === 0 &&
+      (activeScope === 'yours' ||
+        (visibleInspiration.length === 0 && visibleShared.length === 0)) ? (
+      <NoMatchesState onClear={clearFilters} />
+    ) : visibleArtifacts.length > 0 ? (
+      <div className={styles['grid']}>
+        {visibleArtifacts.map((artifact) => (
+          <ArtifactCard
+            key={artifact.id}
+            title={artifact.title}
+            language={artifact.language ?? artifact.type}
+            subtitle={`Created ${relativeTime(artifact.createdAt)}`}
+            type={artifact.type}
+            content={artifact.content}
+            onClick={() => {
+              if (artifact.local) {
+                setSelectedArtifact(artifact.local);
+                return;
+              }
+              if (artifact.conversationId) {
+                router.push(`/chat/${artifact.conversationId}`);
+              }
+            }}
+          />
+        ))}
+      </div>
+    ) : null;
+
+  const examples =
+    activeScope === 'all' && visibleInspiration.length > 0 ? (
+      <section aria-label="Inspiration">
+        <SectionHeading>Inspiration</SectionHeading>
+        <div className={styles['sheet']}>
+          {visibleInspiration.map((card) => (
+            <ArtifactCard
+              key={card.id}
+              title={card.title}
+              language={card.language}
+              subtitle={card.description}
+              type={card.type}
+              content={card.content}
+              onClick={() => setSelectedArtifact(card)}
+            />
+          ))}
+        </div>
+      </section>
+    ) : null;
+
+  // A visitor with nothing of their own came for the examples, so those are what the page opens on.
+  const examplesFirst = sortedArtifacts.length === 0;
 
   return (
-    <div data-design="agi" style={chrome === 'app' ? { minHeight: '100%' } : undefined}>
-      {/* Pulse keyframes injected inline once */}
-      <style>{`
-        @keyframes agi-pulse {
-          0%, 100% { opacity: 1; }
-          50% { opacity: 0.4; }
-        }
-        .agi-gallery-card {
-          border: 1px solid var(--agi-rule);
-          transition: border-color var(--agi-dur-hover) var(--curve-standard);
-        }
-        .agi-gallery-card:hover,
-        .agi-gallery-card:focus-visible {
-          border-color: var(--agi-rule-strong);
-        }
-        .agi-gallery-diagram .mermaid-block {
-          margin: 0;
-        }
-        .agi-gallery-diagram .mermaid-diagram svg {
-          margin-inline: auto;
-        }
-      `}</style>
-
-      <div
-        style={{
-          minHeight: chrome === 'app' ? '100%' : '100vh',
-          background: 'var(--agi-bg)',
-          color: 'var(--agi-ink)',
-        }}
-      >
-        {/* Page header */}
-        <div className="agi-ds-container" style={{ paddingTop: 'var(--space-8)' }}>
-          <div
-            style={{
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'space-between',
-              gap: 'var(--space-4)',
-              flexWrap: 'wrap',
-              marginBottom: 'var(--space-2)',
-            }}
-          >
-            <div>
-              <h1 className="agi-ds-h1">Artifacts</h1>
-            </div>
-            <div
-              style={{
-                display: 'flex',
-                alignItems: 'center',
-                flexWrap: 'wrap',
-                gap: 'var(--space-2)',
-              }}
-            >
-              <DropdownMenu>
-                <DropdownMenuTrigger asChild>
-                  <button
-                    type="button"
-                    className="agi-ds-btn"
-                    aria-label={`Filter by: ${filterSummary}`}
-                    style={{ background: 'var(--agi-bg-3)', color: 'var(--agi-ink)' }}
-                  >
-                    <span style={{ color: 'var(--agi-ink-quiet)' }}>Filter by</span>
-                    <span>{filterSummary}</span>
-                    <ChevronDown size={14} aria-hidden="true" />
-                  </button>
-                </DropdownMenuTrigger>
-                <DropdownMenuContent align="end" className="min-w-[200px]">
-                  <DropdownMenuLabel>Type</DropdownMenuLabel>
-                  <DropdownMenuRadioGroup
-                    value={typeFilter}
-                    onValueChange={(value) => setTypeFilter(value as TypeFilter)}
-                  >
-                    <DropdownMenuRadioItem value="all">All types</DropdownMenuRadioItem>
-                    {typeOptions.map((type) => (
-                      <DropdownMenuRadioItem key={type} value={type}>
-                        {languageLabel(type)}
-                      </DropdownMenuRadioItem>
-                    ))}
-                  </DropdownMenuRadioGroup>
-                  <DropdownMenuSeparator />
-                  <DropdownMenuLabel>Created</DropdownMenuLabel>
-                  <DropdownMenuRadioGroup
-                    value={dateFilter}
-                    onValueChange={(value) => setDateFilter(value as DateFilter)}
-                  >
-                    {DATE_FILTER_OPTIONS.map((option) => (
-                      <DropdownMenuRadioItem key={option.value} value={option.value}>
-                        {option.label}
-                      </DropdownMenuRadioItem>
-                    ))}
-                  </DropdownMenuRadioGroup>
-                </DropdownMenuContent>
-              </DropdownMenu>
-              <button
-                type="button"
-                onClick={() => setOverlay({ kind: 'category' })}
-                className="agi-ds-btn"
-                data-variant="primary"
-              >
-                <Plus size={14} aria-hidden="true" />
-                New artifact
-              </button>
-            </div>
-          </div>
-
-          <div style={{ marginBottom: 'var(--space-6)' }}>
-            <Prose>
-              Browse artifacts you have built in conversations, or explore curated examples to spark
-              your next idea.
-            </Prose>
-          </div>
-
-          <div
-            className="agi-ds-form-row"
-            style={{ alignItems: 'center', marginBottom: 'var(--space-4)' }}
-          >
-            <input
-              ref={searchInputRef}
-              type="search"
-              value={query}
-              onChange={(e) => setQuery(e.target.value)}
-              placeholder="Search artifacts..."
-              aria-label="Search artifacts"
-              className="agi-ds-input"
-              style={{ flex: '1 1 240px', minWidth: 200, boxSizing: 'border-box' }}
-            />
-            {filtersActive && (
-              <button
-                type="button"
-                onClick={clearFilters}
-                style={{
-                  background: 'transparent',
-                  border: 'none',
-                  cursor: 'pointer',
-                  fontFamily: 'inherit',
-                  fontSize: 'var(--agi-text-sm)',
-                  color: 'var(--agi-ink-quiet)',
-                  textDecoration: 'underline',
-                  padding: 0,
-                }}
-              >
-                Clear filters
-              </button>
-            )}
-          </div>
-
-          <div
-            role="group"
-            aria-label="Show artifacts"
-            style={{
-              display: 'flex',
-              alignItems: 'center',
-              gap: 'var(--space-1)',
-              marginBottom: 'var(--space-6)',
-            }}
-          >
+    <>
+      <div className={`s-wrap ${styles['head']}`}>
+        <div className={styles['titles']}>
+          <h1 className="s-hero">Artifacts</h1>
+          <p className="s-lead">
+            Browse artifacts you have built in conversations, or explore curated examples to spark
+            your next idea.
+          </p>
+        </div>
+        <div className={styles['bar']}>
+          <div role="group" aria-label="Show artifacts" className="s-seg">
             <ScopeButton active={activeScope === 'all'} onClick={() => selectScope('all')}>
               All
             </ScopeButton>
@@ -1529,190 +965,82 @@ export function GalleryClient({ chrome = 'marketing' }: GalleryClientProps) {
               </ScopeButton>
             )}
           </div>
-        </div>
-
-        <div className="agi-ds-container" style={{ paddingBottom: 'var(--space-9)' }}>
-          {activeScope === 'shared' ? (
-            !shared.loaded ? (
-              <div style={cardGridStyle}>
-                {Array.from({ length: 6 }).map((_, i) => (
-                  <SkeletonCard key={i} />
-                ))}
-              </div>
-            ) : shared.error && sharedArtifacts.length === 0 ? (
-              <SharedNotice
-                title={shared.error}
-                action={{ label: 'Try again', onClick: shared.retry }}
-              />
-            ) : !shared.emailVerified ? (
-              <SharedNotice
-                title="Verify your email to see artifacts shared with you."
-                detail="Sharing matches the confirmed email on your account."
-              />
-            ) : sharedArtifacts.length === 0 ? (
-              <SharedNotice
-                title="Artifacts people share with you will appear here."
-                detail="When someone invites your email to a published artifact, it shows up here."
-              />
-            ) : visibleShared.length === 0 && !shared.hasMore ? (
-              <NoMatchesState onClear={clearFilters} />
-            ) : (
-              <>
-                <SharedArtifactGrid
-                  artifacts={visibleShared}
-                  gridStyle={cardGridStyle}
-                  onOpen={openShared}
-                />
-                {shared.error && (
-                  <p
-                    role="alert"
-                    style={{
-                      fontSize: 'var(--agi-text-sm)',
-                      color: 'var(--agi-ink-quiet)',
-                      margin: 'var(--space-4) 0 0',
-                      textAlign: 'center',
-                    }}
-                  >
-                    {shared.error}
-                  </p>
-                )}
-                {shared.hasMore && (
-                  <div
-                    style={{
-                      display: 'flex',
-                      justifyContent: 'center',
-                      marginTop: 'var(--space-6)',
-                    }}
-                  >
-                    <button
-                      type="button"
-                      onClick={shared.loadMore}
-                      disabled={shared.loadingMore}
-                      aria-busy={shared.loadingMore}
-                      className="agi-ds-btn"
-                      style={{
-                        borderRadius: 'var(--agi-radius-pill)',
-                        background: 'var(--agi-bg-3)',
-                        color: 'var(--agi-ink)',
-                      }}
-                    >
-                      {shared.loadingMore ? 'Loading...' : 'Load more'}
-                    </button>
-                  </div>
-                )}
-              </>
-            )
-          ) : yoursLoading ? (
-            <div style={cardGridStyle}>
-              {Array.from({ length: 6 }).map((_, i) => (
-                <SkeletonCard key={i} />
-              ))}
-            </div>
-          ) : sortedArtifacts.length === 0 && !filtersActive ? (
-            <div
-              style={{
-                display: 'flex',
-                flexDirection: 'column',
-                alignItems: 'center',
-                justifyContent: 'center',
-                gap: 'var(--space-3)',
-                padding: 'var(--space-9) var(--space-5)',
-                textAlign: 'center',
-              }}
-            >
-              <LibraryBig size={32} color="var(--agi-ink-faint)" />
-              <p
-                style={{
-                  fontSize: 'var(--agi-text-md)',
-                  fontWeight: 500,
-                  color: 'var(--agi-ink-2)',
-                  margin: 0,
-                }}
-              >
-                Artifacts you create in conversations will appear here.
-              </p>
-              <p
-                style={{
-                  fontSize: 'var(--agi-text-sm)',
-                  color: 'var(--agi-ink-quiet)',
-                  margin: 0,
-                }}
-              >
-                Try asking AGI to build an HTML component, write a script, or create a diagram.
-              </p>
-              <button
-                type="button"
-                onClick={() => setOverlay({ kind: 'category' })}
-                className="agi-ds-btn"
-                data-testid="gallery-empty-new-artifact"
-                style={{
-                  marginTop: 'var(--space-2)',
-                  borderRadius: 'var(--agi-radius-pill)',
-                  background: 'var(--agi-bg-3)',
-                  color: 'var(--agi-ink)',
-                }}
-              >
-                New artifact
+          <div className={styles['search']}>
+            <Search aria-hidden="true" />
+            <input
+              ref={searchInputRef}
+              type="search"
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              placeholder="Search artifacts..."
+              aria-label="Search artifacts"
+            />
+          </div>
+          {filtersActive && (
+            <button type="button" onClick={clearFilters} className={styles['plain']}>
+              Clear filters
+            </button>
+          )}
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <button type="button" className="s-btn" data-kind="line">
+                <span>
+                  <span className="s-soft">Filter by:</span> <span>{filterSummary}</span>
+                </span>
+                <ChevronDown size={14} aria-hidden="true" />
               </button>
-            </div>
-          ) : visibleArtifacts.length === 0 &&
-            (activeScope === 'yours' ||
-              (visibleInspiration.length === 0 && visibleShared.length === 0)) ? (
-            <NoMatchesState onClear={clearFilters} />
-          ) : visibleArtifacts.length > 0 ? (
-            <div style={cardGridStyle}>
-              {visibleArtifacts.map((artifact) => (
-                <ArtifactCard
-                  key={artifact.id}
-                  title={artifact.title}
-                  language={artifact.language ?? artifact.type}
-                  subtitle={`Created ${relativeTime(artifact.createdAt)}`}
-                  type={artifact.type}
-                  content={artifact.content}
-                  onClick={() => {
-                    if (artifact.local) {
-                      setSelectedArtifact(artifact.local);
-                      return;
-                    }
-                    if (artifact.conversationId) {
-                      router.push(`/chat/${artifact.conversationId}`);
-                    }
-                  }}
-                />
-              ))}
-            </div>
-          ) : null}
-
-          {activeScope === 'all' && visibleShared.length > 0 && (
-            <section aria-label="Shared with you">
-              <SectionHeading>Shared with you</SectionHeading>
-              <SharedArtifactGrid
-                artifacts={visibleShared}
-                gridStyle={cardGridStyle}
-                onOpen={openShared}
-              />
-            </section>
-          )}
-
-          {activeScope === 'all' && visibleInspiration.length > 0 && (
-            <section aria-label="Inspiration">
-              <SectionHeading>Inspiration</SectionHeading>
-              <div style={cardGridStyle}>
-                {visibleInspiration.map((card) => (
-                  <ArtifactCard
-                    key={card.id}
-                    title={card.title}
-                    language={card.language}
-                    subtitle={card.description}
-                    type={card.type}
-                    content={card.content}
-                    onClick={() => setSelectedArtifact(card)}
-                  />
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end" className="min-w-[200px]">
+              <DropdownMenuLabel>Type</DropdownMenuLabel>
+              <DropdownMenuRadioGroup
+                value={typeFilter}
+                onValueChange={(value) => setTypeFilter(value as TypeFilter)}
+              >
+                <DropdownMenuRadioItem value="all">All types</DropdownMenuRadioItem>
+                {typeOptions.map((type) => (
+                  <DropdownMenuRadioItem key={type} value={type}>
+                    {languageLabel(type)}
+                  </DropdownMenuRadioItem>
                 ))}
-              </div>
-            </section>
-          )}
+              </DropdownMenuRadioGroup>
+              <DropdownMenuSeparator />
+              <DropdownMenuLabel>Created</DropdownMenuLabel>
+              <DropdownMenuRadioGroup
+                value={dateFilter}
+                onValueChange={(value) => setDateFilter(value as DateFilter)}
+              >
+                {DATE_FILTER_OPTIONS.map((option) => (
+                  <DropdownMenuRadioItem key={option.value} value={option.value}>
+                    {option.label}
+                  </DropdownMenuRadioItem>
+                ))}
+              </DropdownMenuRadioGroup>
+            </DropdownMenuContent>
+          </DropdownMenu>
+          <button
+            type="button"
+            onClick={() => setOverlay({ kind: 'category' })}
+            className="s-btn"
+            data-variant="primary"
+          >
+            <Plus size={14} aria-hidden="true" />
+            New artifact
+          </button>
         </div>
+      </div>
+
+      <div className={`s-wrap ${styles['body']}`}>
+        {examplesFirst ? examples : null}
+        {own}
+
+        {activeScope === 'all' && visibleShared.length > 0 && (
+          <section aria-label="Shared with you">
+            <SectionHeading>Shared with you</SectionHeading>
+            <SharedArtifactGrid artifacts={visibleShared} onOpen={openShared} />
+          </section>
+        )}
+
+        {examplesFirst ? null : examples}
       </div>
 
       {/* Artifact detail drawer */}
@@ -1736,6 +1064,6 @@ export function GalleryClient({ chrome = 'marketing' }: GalleryClientProps) {
           onLaunch={handleLaunch}
         />
       )}
-    </div>
+    </>
   );
 }

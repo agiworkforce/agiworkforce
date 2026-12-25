@@ -157,6 +157,7 @@ export type MediaPaywallRecoveryAction = PaywallRecoveryAction;
 
 const PAYWALL_ERROR_RECOVERY: Readonly<Record<string, MediaPaywallRecoveryAction>> = {
   insufficient_credits: 'upgrade',
+  usage_credits_spent: 'top_up',
   plan_upgrade_required: 'upgrade',
   subscription_required: 'subscribe',
   subscription_inactive: 'manage_billing',

@@ -148,6 +148,7 @@ export * from './subscription-entitlement';
 
 export * from './managed-usage-balance';
 export * from './usage-limit-promotions';
+export * from './personalization-limits';
 export * from './account-usage-client';
 export * from './account-usage-wire';
 export * from './source-favicon';

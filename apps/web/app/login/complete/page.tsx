@@ -3,7 +3,7 @@ import { headers } from 'next/headers';
 import { MARKETING_EMAIL_CONSENT_PURPOSE } from '@/lib/consent-purposes';
 import { readGlobalPrivacyControlHeader } from '@/lib/consent-signals';
 import { logger } from '@/lib/logger';
-import { postAuthDestination } from '@/features/auth/postAuthDestination';
+import { newAccountDestination, postAuthDestination } from '@/features/auth/postAuthDestination';
 import { readLatestConsent } from '@/lib/server/consent-records';
 import { hasAcceptedAnyTerms, hasAcceptedCurrentTerms, mustAcceptTerms } from '@/lib/server/terms';
 import { TermsGate } from '../../signup/TermsGate';
@@ -139,7 +139,10 @@ export default async function LoginCompletePage({
           offerMarketingEmail={offerMarketingEmail}
           optedOutBySignal={optedOutBySignal}
         >
-          <RecordTermsAcceptance redirectTo={redirectTo} surface="web-login" />
+          <RecordTermsAcceptance
+            redirectTo={firstAcceptance ? newAccountDestination(redirectTo) : redirectTo}
+            surface="web-login"
+          />
         </TermsGate>
       </AuthStepFrame>
     </AuthLayout>

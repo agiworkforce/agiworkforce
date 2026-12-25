@@ -33,7 +33,7 @@ function makeProps(
   return {
     feature: 'web_search' as PaywallFeature,
     currentTier: 'free' as UserTier,
-    requiredTier: 'basic' as RequiredTier,
+    requiredTier: 'premium' as RequiredTier,
     onUpgrade: vi.fn(),
     onDismiss: vi.fn(),
     ...overrides,
@@ -59,7 +59,7 @@ describe('InlinePaywallCard', () => {
     // $99.99/month"), read via the same getBillingPlanPricing/getPlanPriceUsd
     // call the component already made for the tier label.
     const cases: Array<[PaywallFeature, RequiredTier, string]> = [
-      ['web_search', 'basic', 'Upgrade to Basic, $8/mo for web search'],
+      ['web_search', 'premium', 'Upgrade to Premium, $20/mo for web search'],
       ['video_generation', 'ultra', `Upgrade to ${PLAN_LABEL.ultra}, $200/mo for video generation`],
       ['opus_5', 'max', `Upgrade to ${PLAN_LABEL.max}, $100/mo for Opus access`],
       ['computer_use', 'premium', `Upgrade to ${PLAN_LABEL.premium}, $20/mo for computer use`],
@@ -69,11 +69,11 @@ describe('InlinePaywallCard', () => {
         'premium',
         `Upgrade to ${PLAN_LABEL.premium}, $20/mo for more image generation`,
       ],
-      // Models and features, not more usage: Free is more generous than the
-      // entry plan until the plan numbers are revised (D-2026-12-02-05).
+      // Models and features, not more usage: Free is more generous than
+      // Premium in its shorter windows until the plan numbers are revised (D-2026-12-02-05).
       // Both cards read PAYWALL_FEATURE_COPY.
-      ['token_cap', 'basic', 'Upgrade to Basic, $8/mo for more models and features'],
-      ['mcp', 'basic', 'Upgrade to Basic, $8/mo for MCP server support'],
+      ['token_cap', 'premium', 'Upgrade to Premium, $20/mo for more models and features'],
+      ['mcp', 'premium', 'Upgrade to Premium, $20/mo for MCP server support'],
     ];
 
     it.each(cases)(
@@ -98,8 +98,8 @@ describe('InlinePaywallCard', () => {
       expect(screen.queryByText(/credits per 5 hours/)).toBeNull();
     });
 
-    it('compares Basic with no plan, since Free now has more usage than Basic', () => {
-      render(<InlinePaywallCard {...makeProps({ requiredTier: 'basic' })} />);
+    it('compares Premium with no plan, since Free now has as much usage', () => {
+      render(<InlinePaywallCard {...makeProps({ requiredTier: 'premium' })} />);
       expect(screen.queryByText(/more usage/)).toBeNull();
       expect(screen.queryByText(/than Free/)).toBeNull();
     });
@@ -119,9 +119,9 @@ describe('InlinePaywallCard', () => {
   // -------------------------------------------------------------------------
 
   describe('tier badge', () => {
-    it('shows "Basic" badge for basic tier', () => {
-      render(<InlinePaywallCard {...makeProps({ requiredTier: 'basic' })} />);
-      expect(screen.getByText('Basic')).toBeInTheDocument();
+    it('shows "Premium" badge for premium tier', () => {
+      render(<InlinePaywallCard {...makeProps({ requiredTier: 'premium' })} />);
+      expect(screen.getByText('Premium')).toBeInTheDocument();
     });
 
     it(`shows "${PLAN_LABEL.max}" badge for max tier`, () => {
@@ -165,7 +165,7 @@ describe('InlinePaywallCard', () => {
       const onUpgrade = vi.fn();
       render(<InlinePaywallCard {...makeProps({ onUpgrade })} />);
 
-      const upgradeButton = screen.getByRole('button', { name: /upgrade to basic/i });
+      const upgradeButton = screen.getByRole('button', { name: /upgrade to premium/i });
       fireEvent.click(upgradeButton);
 
       expect(onUpgrade).toHaveBeenCalledTimes(1);
@@ -230,21 +230,21 @@ describe('InlinePaywallCard', () => {
     });
 
     // QA-037: an Ultra subscriber whose credit account had no allocation read
-    // as "budget exhausted", and the card answered with "Upgrade to Basic.
-    // $7/mo". The card is handed the current tier; it must use it.
+    // as "budget exhausted", and the card answered with "Upgrade to" the
+    // cheapest plan. The card is handed the current tier; it must use it.
     it('never offers a tier the subscriber already holds', () => {
       render(
         <InlinePaywallCard
           {...makeProps({
             feature: 'token_cap',
             currentTier: 'ultra',
-            requiredTier: 'basic',
+            requiredTier: 'premium',
             recoveryAction: 'upgrade',
           })}
         />,
       );
 
-      expect(screen.queryByText('Upgrade to Basic', { exact: false })).toBeNull();
+      expect(screen.queryByText('Upgrade to Premium', { exact: false })).toBeNull();
       expect(screen.getByRole('button', { name: 'View usage' })).toBeInTheDocument();
     });
 
@@ -283,7 +283,7 @@ describe('InlinePaywallCard', () => {
 
     it('does not render a pricing navigation link for the upgrade action', () => {
       render(
-        <InlinePaywallCard {...makeProps({ feature: 'web_search', requiredTier: 'basic' })} />,
+        <InlinePaywallCard {...makeProps({ feature: 'web_search', requiredTier: 'premium' })} />,
       );
 
       expect(screen.queryByRole('link', { name: /upgrade/i })).not.toBeInTheDocument();
@@ -291,9 +291,10 @@ describe('InlinePaywallCard', () => {
   });
 
   describe('untrusted paywall metadata', () => {
-    it('normalizes legacy and invalid required tiers to the shared Basic plan', () => {
-      expect(normalizeRequiredTier('hobby')).toBe('basic');
-      expect(normalizeRequiredTier('not-a-plan')).toBe('basic');
+    it('normalizes legacy and invalid required tiers, and a removed plan, to the lowest plan on sale', () => {
+      expect(normalizeRequiredTier('hobby')).toBe('premium');
+      expect(normalizeRequiredTier('not-a-plan')).toBe('premium');
+      expect(normalizeRequiredTier('basic')).toBe('premium');
       expect(normalizeRequiredTier('ultra')).toBe('ultra');
     });
 

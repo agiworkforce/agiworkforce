@@ -28,7 +28,7 @@ export class EgressBlockedError extends Error {
   constructor(host: string) {
     super(
       `egressGuard refused: outbound request to our managed-cloud host "${host}" is blocked in ` +
-        `Local mode. Local Mode is on-device + BYOK only; our servers must never see Local ` +
+        `Local mode. Local Mode runs on this device or on your own key only; our servers must never see Local ` +
         `chats, files, or telemetry. Switch to Cloud mode to use managed-cloud features.`,
     );
     this.name = 'EgressBlockedError';

@@ -566,7 +566,7 @@
             "steps": [
               "Open Settings and click Capabilities, then find the Chrome block.",
               "If it says nothing has asked to pair yet, install the extension in Chrome.",
-              "In Chrome, open the Extension side panel, choose Connect to Desktop, and type the code the app shows in its dialog.",
+              "In Chrome, open the menu of the Extension side panel, choose Desktop connection, then Pair with Desktop, and type the code the app shows in its dialog.",
               "Check that the block reads Paired and answering.",
               "Click Unpair and confirm Unpair this browser?, then compare with Expected."
             ],
@@ -4066,7 +4066,7 @@
               },
               {
                 "text": "Upload from device",
-                "file": "apps/web/features/chat/components/Composer/ComposerFilesMenu.tsx"
+                "file": "apps/web/features/chat/components/Composer/library-files.ts"
               }
             ],
             "note": "The add-button visible text was not checked; its aria-label comes from packages/ui/i18n/locales/en/chat.json key composer.addAttachmentsAndTools."
@@ -4234,11 +4234,11 @@
             "labels": [
               {
                 "text": "Upload from device",
-                "file": "apps/web/features/chat/components/Composer/ComposerFilesMenu.tsx"
+                "file": "apps/web/features/chat/components/Composer/library-files.ts"
               },
               {
                 "text": "Search library files",
-                "file": "apps/web/features/chat/components/Composer/ComposerFilesMenu.tsx"
+                "file": "apps/web/features/chat/components/Composer/library-files.ts"
               }
             ],
             "note": "The visible text of the trigger button was not found; only its aria-label Files was located."
@@ -4506,7 +4506,7 @@
               },
               {
                 "text": "Search library files",
-                "file": "apps/web/features/chat/components/Composer/ComposerFilesMenu.tsx"
+                "file": "apps/web/features/chat/components/Composer/library-files.ts"
               },
               {
                 "text": "Work",
@@ -5768,7 +5768,7 @@
               },
               {
                 "text": "Upload from device",
-                "file": "apps/web/features/chat/components/Composer/ComposerFilesMenu.tsx"
+                "file": "apps/web/features/chat/components/Composer/library-files.ts"
               }
             ],
             "note": "The + control's own label was not checked."
@@ -6562,7 +6562,7 @@
             "steps": [],
             "needs": "none",
             "labels": [],
-            "note": "Not found in time: I did not open apps/web/features/chat/components/Composer/ComposerFilesMenu.tsx or the drag handling in ArtifactsPanel.tsx to get the visible menu words."
+            "note": "Not found in time: I did not open apps/web/features/chat/components/Composer/library-files.ts or the drag handling in ArtifactsPanel.tsx to get the visible menu words."
           },
           {
             "id": "S11.12",
@@ -13274,7 +13274,7 @@
               },
               {
                 "text": "Browse all",
-                "file": "apps/web/features/chat/components/Composer/ComposerFilesMenu.tsx"
+                "file": "apps/web/features/chat/components/Composer/library-files.ts"
               }
             ],
             "note": "No separate Recent view exists in the Library; the recent list is the Add from library submenu, sorted by modified. The exact label of the + button was not confirmed in the code."
@@ -30383,11 +30383,11 @@
           {
             "id": "S74.18",
             "reachable": "yes",
-            "where": "Settings > Capabilities > Chrome. The Chrome section is shown only inside the Desktop app (it is hidden in a normal browser). Pairing starts in Chrome: open the extension side panel and choose Connect to Desktop; Desktop then opens a dialog on this Mac that shows the code.",
+            "where": "Settings > Capabilities > Chrome. The Chrome section is shown only inside the Desktop app (it is hidden in a normal browser). Pairing starts in Chrome: open the menu of the extension side panel, choose Desktop connection, then Pair with Desktop; Desktop then opens a dialog on this Mac that shows the code.",
             "steps": [
               "Open the Desktop app on the Mac and sign in. Open the app menu, choose Settings…, then open the Capabilities tab.",
               "Scroll to the Chrome section. If it says Nothing has asked to pair yet, the Install extension button is shown; that is the path to the extension setup page.",
-              "In Chrome, open the AGI extension side panel and choose Connect to Desktop. A dialog opens on the Mac showing a code.",
+              "In Chrome, open the menu of the AGI extension side panel, choose Desktop connection, then Pair with Desktop. A dialog opens on the Mac showing a code.",
               "Type the code from the Desktop dialog into the Chrome side panel.",
               "Go back to Settings > Capabilities > Chrome and look for the line Paired and answering (with a fingerprint after a dot). Compare with Expected: the extension is paired with the Desktop app."
             ],
@@ -30402,8 +30402,8 @@
                 "file": "apps/web/features/desktop-host/components/BrowserPairingSection.tsx"
               },
               {
-                "text": "Connect to Desktop",
-                "file": "apps/web/features/desktop-host/components/BrowserPairingSection.tsx"
+                "text": "Pair with Desktop",
+                "file": "packages/contracts/types/src/browser-bridge.ts"
               }
             ],
             "note": "The code is shown in a dialog opened by the Desktop app (its source is apps/desktop/electron/browser/bridgeServer.ts), not on the Settings page; the dialog's own wording was not found in the web files. The Install extension button is shown only while no pairing exists yet."
@@ -40606,7 +40606,7 @@
       "tokens": 60634,
       "toolCalls": 10,
       "durationMs": 35334,
-      "resultPreview": "{\"items\":[{\"id\":\"S74.18\",\"reachable\":\"yes\",\"where\":\"Settings > Capabilities > Chrome. The Chrome section is shown only inside the Desktop app (it is hidden in a normal browser). Pairing starts in Chrome: open the extension side panel and choose Connect to Desktop; Desktop then opens a dialog on this Mac that shows the code.\",\"steps\":[\"Open the Desktop app on the Mac and sign in. Open the app menu,…"
+      "resultPreview": "{\"items\":[{\"id\":\"S74.18\",\"reachable\":\"yes\",\"where\":\"Settings > Capabilities > Chrome. The Chrome section is shown only inside the Desktop app (it is hidden in a normal browser). Pairing starts in Chrome: open the menu of the extension side panel, choose Desktop connection, then Pair with Desktop; Desktop then opens a dialog on this Mac that shows the code.\",\"steps\":[\"Open the Desktop app on the Mac and sign in. Open the app menu,…"
     },
     {
       "type": "workflow_agent",

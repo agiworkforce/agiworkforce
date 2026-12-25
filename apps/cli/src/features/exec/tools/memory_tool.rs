@@ -1,5 +1,6 @@
 use std::collections::HashMap;
 
+use agiworkforce_protocol::developer_session::ApprovalAskReason;
 use anyhow::Result;
 
 use super::{approval_allows, request_approval, ApprovalCallback, ToolResult};
@@ -47,7 +48,8 @@ async fn confirmed(
         ApprovalRequestKind::FileEdit { path },
         title.clone(),
         vec![detail],
-    );
+    )
+    .because(ApprovalAskReason::PermissionMode);
     if let Some(decision) = request_approval(approval_callback, request).await {
         return approval_allows(decision);
     }
@@ -71,7 +73,18 @@ pub(super) async fn execute_memory(
         Err(reason) => return Ok(result(false, reason)),
     };
 
-    match args.get("action").map(String::as_str) {
+    let action = args.get("action").map(String::as_str);
+    if matches!(action, Some("remember" | "forget"))
+        && tier == MemoryTier::Global
+        && crate::trust::withholds_folder_content(&cwd)
+    {
+        return Ok(result(false, format!(
+            "This folder is restricted, so nothing from here changes what every other folder's sessions read. Use scope project to keep it with this folder. {}",
+            crate::trust::TRUST_REMEDY
+        )));
+    }
+
+    match action {
         Some("recall") => {
             let prompt = manager.get_context_prompt();
             Ok(result(
@@ -209,6 +222,22 @@ mod tests {
                 );
             }
         }
+    }
+
+    #[test]
+    fn a_restricted_folder_writes_no_memory_that_reaches_other_folders() {
+        let home = tempfile::tempdir().unwrap();
+        let saved = call(home.path(), PrivacyMode::Local, "remember", Some("kept"));
+        assert!(saved.success, "{}", saved.output);
+        crate::trust::with_restricted_open(|| {
+            for action in ["remember", "forget"] {
+                let refused = call(home.path(), PrivacyMode::Local, action, Some("kept"));
+                assert!(!refused.success);
+                assert!(refused.output.contains("restricted"), "{}", refused.output);
+            }
+            let recalled = call(home.path(), PrivacyMode::Local, "recall", None);
+            assert!(recalled.output.contains("kept"), "{}", recalled.output);
+        });
     }
 
     #[test]

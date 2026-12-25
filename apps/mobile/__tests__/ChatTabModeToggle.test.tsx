@@ -1,4 +1,6 @@
 /* eslint-disable @typescript-eslint/no-require-imports */
+let mockFailureCode: { message: string; code: string; work?: true } | null = null;
+
 jest.mock('@/src/features/billing/nativePurchaseAvailability', () => ({
   NATIVE_PURCHASES_AVAILABLE: true,
 }));
@@ -70,6 +72,7 @@ jest.mock('react-native-safe-area-context', () => ({
 jest.mock('@/stores/chatStore', () => ({
   useChatStore: (selector: (state: Record<string, unknown>) => unknown) =>
     selector({
+      failureCode: mockFailureCode,
       loadConversations: mockLoadConversations,
       createConversation: mockCreateConversation,
       sendMessage: mockSendMessage,
@@ -292,7 +295,7 @@ describe('Chat tab new chat', () => {
     useSettingsStore.setState({ voiceEnabled: true, voiceOnboardingSeen: true });
     useCloudUsageStore.getState().clear();
     mockChatFeatures = { imageGen: true };
-    useChatViewStore.setState({ runAsTaskByConversation: {} });
+    mockFailureCode = null;
     useChatAppModeStore.setState({ appMode: 'local' });
     useTierStore.setState({
       tier: 'premium',
@@ -367,7 +370,7 @@ describe('Chat tab new chat', () => {
     });
   });
 
-  it('keeps the empty new chat to the symbol and the greeting in Chat, in Work and in Local', () => {
+  it('keeps the empty new chat to the symbol and the greeting in Cloud and in Local', () => {
     const expectOnlyGreeting = (screen: ReturnType<typeof render>) => {
       expect(screen.getByTestId('chat.new-chat.symbol')).toBeTruthy();
       expect(screen.getByTestId('chat.new-chat.greeting')).toBeTruthy();
@@ -386,12 +389,6 @@ describe('Chat tab new chat', () => {
     useChatAppModeStore.setState({ appMode: 'cloud' });
     const chat = render(<ChatTabScreen />);
     expectOnlyGreeting(chat);
-    chat.unmount();
-
-    useChatViewStore.getState().setRunAsTask(NEW_CHAT_STYLE_KEY, true);
-    const work = render(<ChatTabScreen />);
-    expectOnlyGreeting(work);
-    expect(work.queryByTestId('chat.work-mode.agiwork')).toBeNull();
   });
 
   it('opens voice with an exit when Start with Voice is on, once per launch', async () => {
@@ -673,7 +670,7 @@ describe('Chat tab new chat', () => {
       mockCreateConversation.mockImplementation(async () => 'conv-1');
     });
 
-    it('lets the server decide between chat and Work when Run as task is off', async () => {
+    it('lets the server decide whether a send runs as a task', async () => {
       render(<ChatTabScreen />);
       await act(async () => {
         await mockChatInputOnSend?.('Plan a launch');
@@ -682,34 +679,6 @@ describe('Chat tab new chat', () => {
       const options = mockSendMessage.mock.calls[0]?.[4] as { workMode?: string } | undefined;
       expect(options).toBeDefined();
       expect(options?.workMode).toBeUndefined();
-    });
-
-    it('runs one send as a task when Run as task is on, then turns it off', async () => {
-      useChatViewStore.getState().setRunAsTask(NEW_CHAT_STYLE_KEY, true);
-      render(<ChatTabScreen />);
-      await act(async () => {
-        await mockChatInputOnSend?.('Plan a launch');
-      });
-
-      expect(mockSendMessage).toHaveBeenCalledWith(
-        'conv-1',
-        'Plan a launch',
-        expect.any(String),
-        undefined,
-        expect.objectContaining({ workMode: 'agiwork' }),
-      );
-      expect(useChatViewStore.getState().runAsTaskByConversation).toEqual({});
-    });
-
-    it('keeps Run as task when the send is not accepted', async () => {
-      mockSendMessage.mockImplementation(async () => false);
-      useChatViewStore.getState().setRunAsTask(NEW_CHAT_STYLE_KEY, true);
-      render(<ChatTabScreen />);
-      await act(async () => {
-        await mockChatInputOnSend?.('Plan a launch');
-      });
-
-      expect(useChatViewStore.getState().runAsTaskByConversation['conv-1']).toBe(true);
     });
   });
 
@@ -1160,8 +1129,8 @@ describe('Chat tab new chat', () => {
       expect(mockPush).toHaveBeenCalledWith('/(app)/settings/cloud-billing');
     });
 
-    it('hands the exhausted Work state to the composer instead of a second banner', async () => {
-      useChatViewStore.getState().setRunAsTask(NEW_CHAT_STYLE_KEY, true);
+    it('hands the exhausted usage of a task to the composer instead of a second banner', async () => {
+      mockFailureCode = { message: 'Out of usage', code: 'insufficient_credits', work: true };
       useChatAppModeStore.setState({ appMode: 'cloud' });
       useWaitlistStore.setState({ cloudUnlocked: true });
       mockUsageSnapshot = exhaustedSnapshot('premium');
@@ -1175,7 +1144,7 @@ describe('Chat tab new chat', () => {
     });
 
     it('asks to turn on usage credits when bought credits are switched off', async () => {
-      useChatViewStore.getState().setRunAsTask(NEW_CHAT_STYLE_KEY, true);
+      mockFailureCode = { message: 'Out of usage', code: 'insufficient_credits', work: true };
       useChatAppModeStore.setState({ appMode: 'cloud' });
       useWaitlistStore.setState({ cloudUnlocked: true });
       mockUsageSnapshot = exhaustedSnapshot('premium', 25);
@@ -1189,7 +1158,7 @@ describe('Chat tab new chat', () => {
     });
 
     it('does not treat usage as exhausted while usage credits are on and funded', async () => {
-      useChatViewStore.getState().setRunAsTask(NEW_CHAT_STYLE_KEY, true);
+      mockFailureCode = { message: 'Out of usage', code: 'insufficient_credits', work: true };
       useChatAppModeStore.setState({ appMode: 'cloud' });
       useWaitlistStore.setState({ cloudUnlocked: true });
       mockUsageSnapshot = exhaustedSnapshot('premium', 25, true);

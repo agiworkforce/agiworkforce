@@ -6,9 +6,13 @@ import { TerminalSettings } from '../components/TerminalSettings';
 const SAVED = { cursorStyle: 'block', cursorBlink: true, copyOnSelect: false, scrollback: 5_000 };
 
 function installHost(terminal: unknown = SAVED) {
-  const writePreferences = vi.fn(async (patch: { terminal: unknown }) => ({
-    preferences: { terminal: patch.terminal },
-  }));
+  const writePreferences = vi.fn(
+    async (patch: {
+      terminal: unknown;
+    }): Promise<{ preferences: { terminal: unknown }; refusal?: string }> => ({
+      preferences: { terminal: patch.terminal },
+    }),
+  );
   Object.assign(window, {
     agiHost: {
       shell: 'electron',
@@ -56,6 +60,18 @@ describe('terminal settings', () => {
         terminal: { ...SAVED, cursorStyle: 'underline', copyOnSelect: true, scrollback: 50_000 },
       }),
     );
+  });
+
+  it('shows why the app did not take a change', async () => {
+    const user = userEvent.setup();
+    const { writePreferences } = installHost();
+    const refusal = 'The setting could not be saved on this computer, so it was not changed.';
+    writePreferences.mockResolvedValueOnce({ preferences: { terminal: SAVED }, refusal });
+    render(<TerminalSettings />);
+
+    await user.selectOptions(await screen.findByLabelText('Cursor'), 'underline');
+
+    expect(await screen.findByText(refusal)).toBeInTheDocument();
   });
 
   it('states the limits the shell runs under', async () => {

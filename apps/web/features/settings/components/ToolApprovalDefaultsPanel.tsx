@@ -28,6 +28,8 @@ export function ToolApprovalDefaultsPanel() {
   const [saveError, setSaveError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const [savedAt, setSavedAt] = useState<number | null>(null);
+  const [loaded, setLoaded] = useState(false);
+  const [reload, setReload] = useState(0);
 
   useEffect(() => {
     let cancelled = false;
@@ -38,6 +40,7 @@ export function ToolApprovalDefaultsPanel() {
       .then((value) => {
         if (cancelled) return;
         setPolicy(value.defaultPolicy);
+        setLoaded(true);
         setLoadError(null);
       })
       .catch((error) => {
@@ -48,7 +51,7 @@ export function ToolApprovalDefaultsPanel() {
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [reload]);
 
   // The workspace decides this, never the client. An unreadable answer leaves
   // the option off, which matches what the tool gate would do with it anyway.
@@ -64,7 +67,7 @@ export function ToolApprovalDefaultsPanel() {
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [reload]);
 
   const persist = useCallback(
     async (next: ToolApprovalPolicy) => {
@@ -115,8 +118,23 @@ export function ToolApprovalDefaultsPanel() {
                 ? `Your saved default could not be loaded: ${loadError}`
                 : savedAt
                   ? 'Saved'
-                  : 'Synced to your account'}
+                  : loaded
+                    ? 'Synced to your account'
+                    : 'Loading account settings...'}
         </p>
+        {loadError ? (
+          <button
+            type="button"
+            onClick={() => {
+              setLoadError(null);
+              setAutonomyAvailable(null);
+              setReload((value) => value + 1);
+            }}
+            className="mt-2 rounded-md border border-border/60 px-2 py-1 text-xs text-foreground transition-colors hover:bg-muted/60"
+          >
+            Try again
+          </button>
+        ) : null}
       </div>
 
       <div role="radiogroup" aria-label="Default approval for tool actions" className="space-y-2">
@@ -133,8 +151,8 @@ export function ToolApprovalDefaultsPanel() {
                 type="radio"
                 name="tool-approval-default"
                 value={option.policy}
-                checked={appliedPolicy === option.policy}
-                disabled={loadError !== null || saving || unavailable}
+                checked={loaded && appliedPolicy === option.policy}
+                disabled={!loaded || saving || unavailable}
                 onChange={() => void persist(option.policy)}
                 className="mt-1"
               />

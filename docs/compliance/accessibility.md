@@ -51,7 +51,7 @@ motion guard runs in the repository guard chain on every CI run.
 | Web axe audit, blocking           | axe with WCAG 2.0 and 2.1 A and AA tags, reduced motion, light and dark, on the five routes in `audited-routes.json`; fails on any violation or an incomplete run; uploads the JSON report | `apps/web/scripts/a11y-audit.mjs:12-13,42,76`; `ci.yml:1388-1392,1513-1514,1630-1636` |
 | Sign-in and sign-up               | no serious or critical axe violations, field errors tied to fields, large OS text, touch targets, cookie banner clearance, step heading announced                                          | `apps/web/e2e/auth-accessibility.spec.ts:5,190-247`; `ci.yml:1546`                    |
 | Enterprise and sales pages        | axe with WCAG 2.0 and 2.1 A and AA tags on `/enterprise`, `/pricing`, `/trust`, `/security` and `/contact-sales`; fails on serious or critical violations                                  | `apps/web/e2e/enterprise-surface.spec.ts:212-232`; `ci.yml:1554`                      |
-| Header contrast while scrolling   | axe colour contrast on the public header at each scroll position, light and dark; fails on any violation or incomplete result                                                              | `apps/web/e2e/public-header-scroll.spec.ts:210-216`; `ci.yml:1574`                    |
+| Header contrast while scrolling   | axe colour contrast on the public header at each scroll position, light and dark; fails on any violation                                                                                   | `apps/web/e2e/public-header-scroll.spec.ts`; `ci.yml:1574`                            |
 | Public contrast, keyboard, motion | route contrast, stage contrast, text contrast instrument, landing keyboard, reduced motion, changelog touch targets                                                                        | `ci.yml:1549,1559,1563,1586,1593,1601`                                                |
 | Token contrast                    | unit cases for each colour token pair                                                                                                                                                      | `apps/web/shared/components/__tests__/theme-contrast.test.ts`                         |
 | Motion guard                      | every stylesheet's motion answers the operating system's reduced-motion preference and the Motion setting (`scripts/check-ui-motion.mjs:3-6`)                                              | `pnpm check:ui-motion` (`package.json:304`); guard chain at `ci.yml:187`              |
@@ -63,10 +63,9 @@ sign-in secret (`ci.yml:1516-1521`). Each signs in through `apps/web/e2e/qa-capa
 `qa-17-authenticated-contrast`, `model-picker-keyboard`, `qa-09-menu-keyboard` and
 `settings-model-accessibility` check contrast, keyboard and labels.
 
-Two public matrix specs also run axe with WCAG 2.0 and 2.1 A and AA tags,
-`matrix/public-design-standard` and `matrix/public-footer-measured`, but only when someone starts
-`.github/workflows/web-public-matrix.yml` by hand (its only trigger is `workflow_dispatch`, line 6;
-the specs run at lines 194 and 237).
+The public matrix spec `matrix/public-design-standard` also runs axe with WCAG 2.0 and 2.1 A and AA
+tags on every public page, but only when someone starts `.github/workflows/web-public-matrix.yml` by
+hand (its only trigger is `workflow_dispatch`).
 
 Last seen passing: CI run 47505799972 on `main` (commit `0db0d72b9b`), 2026-12-05, both web audit
 shards and Desktop E2E succeeded (read with `gh run view` on 2026-12-05). Evidence level: tested,

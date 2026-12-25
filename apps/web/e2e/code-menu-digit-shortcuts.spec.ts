@@ -1,10 +1,15 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
-import { TOOL_APPROVAL_POLICY_OPTIONS } from '@agiworkforce/types';
+import { TOOL_APPROVAL_POLICY_OPTIONS, type ToolApprovalPolicy } from '@agiworkforce/types';
 import { signIn } from './qa-capability-harness';
 
 const APPROVAL_MODE = 'Approval mode';
 const COMPOSER = 'Describe a task or ask a question';
 const PLAN = 'Plan';
+const APPROVAL_LABELS: Record<ToolApprovalPolicy, string> = {
+  ask_every_time: 'Ask first',
+  auto_approve_read_only: 'Ask for changes',
+  autonomous: 'Edit and run',
+};
 const PLAN_DIGIT = String(TOOL_APPROVAL_POLICY_OPTIONS.length + 1);
 
 async function openModeMenu(page: Page): Promise<Locator> {
@@ -43,13 +48,13 @@ test.describe('digit shortcuts in the Code mode menu', () => {
     await page.keyboard.press(planOffered ? PLAN_DIGIT : storedDigit);
 
     await expect(page.getByRole('menu')).toHaveCount(0);
-    await expect(trigger).toContainText(planOffered ? PLAN : stored.shortLabel);
+    await expect(trigger).toContainText(planOffered ? PLAN : APPROVAL_LABELS[stored.policy]);
 
     if (planOffered) {
       await openModeMenu(page);
       await page.keyboard.press(storedDigit);
       await expect(page.getByRole('menu')).toHaveCount(0);
-      await expect(trigger).toContainText(stored.shortLabel);
+      await expect(trigger).toContainText(APPROVAL_LABELS[stored.policy]);
     }
   });
 

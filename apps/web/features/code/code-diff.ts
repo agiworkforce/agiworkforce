@@ -100,11 +100,14 @@ export function diffLineKind(line: string): CodeDiffLineKind {
 }
 
 export function diffLineCounts(body: string): { added: number; removed: number } | null {
-  let hunk = false;
+  // The CLI's own diff has no hunk headers: what follows the file names is all change.
+  const hunkless = !body.split('\n').some((line) => line.startsWith(HUNK_MARKER));
+  let hunk = hunkless;
   let added = 0;
   let removed = 0;
   for (const line of body.split('\n')) {
     if (line.startsWith(HUNK_MARKER)) hunk = true;
+    else if (hunkless && diffLineKind(line) === 'meta') continue;
     else if (hunk && line.startsWith(ADDED_MARKER)) added += 1;
     else if (hunk && line.startsWith(REMOVED_MARKER)) removed += 1;
   }

@@ -31,6 +31,7 @@ import {
   settingsSectionPath,
   type WebSettingsContentSection,
 } from '@/features/settings/lib/web-settings-sections';
+import { confirmLogout } from '@shared/components/layout/LogoutConfirmation';
 import { WorkspaceMenuItems } from '@/features/workspaces/components/WorkspaceMenuItems';
 
 export interface AccountMenuItemsProps {
@@ -173,7 +174,10 @@ export function AccountMenuItems({
         </DropdownMenuSubContent>
       </DropdownMenuSub>
       <DropdownMenuSeparator />
-      <DropdownMenuItem onClick={onLogout} className="text-danger focus:text-danger">
+      <DropdownMenuItem
+        onClick={() => void confirmLogout(onLogout)}
+        className="text-danger focus:text-danger"
+      >
         <LogOut className="me-2 h-4 w-4" />
         {t('common:navLogOut')}
       </DropdownMenuItem>

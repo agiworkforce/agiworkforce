@@ -19,6 +19,7 @@ import {
   type RefundRequestsResponse,
   type RefundableChargeView,
 } from '@/lib/billing/refund-requests';
+import form from '@/features/site/reading/form.module.css';
 
 const ENDPOINT = '/api/billing/refund-requests';
 const SIGN_IN_HREF = '/login?redirectTo=%2Frefund-policy%23request';
@@ -101,7 +102,7 @@ function outcomeText(request: RefundRequestView): string {
 
 function RefundRequestLoading() {
   return (
-    <div className="agi-ds-stack" data-gap="tight">
+    <div className={form['answer']}>
       <Spinner size="sm" />
     </div>
   );
@@ -109,11 +110,8 @@ function RefundRequestLoading() {
 
 function RefundRequestSignIn() {
   return (
-    <p className="agi-ds-prose" data-size="sm">
-      <Link href={SIGN_IN_HREF} className="agi-ds-link">
-        Sign in
-      </Link>{' '}
-      to choose a payment and request its refund here.
+    <p className="s-small">
+      <Link href={SIGN_IN_HREF}>Sign in</Link> to choose a payment and request its refund here.
     </p>
   );
 }
@@ -231,38 +229,34 @@ function AccountRefundRequestForm() {
 
   if (loadState === 'error') {
     return (
-      <p role="alert" className="agi-ds-form-error">
+      <p role="alert" className="s-error">
         Your payments could not be loaded. Reload the page, or email us.
       </p>
     );
   }
 
   return (
-    <div className="agi-ds-stack" data-gap="loose">
+    <div className={form['answer']}>
       {dialog}
       {result ? (
-        <div className="agi-ds-stack" data-gap="tight" role="status">
-          <h3 className="agi-ds-h3">{STATUS_TEXT[result.status]}</h3>
-          <p className="agi-ds-prose" data-size="sm">
-            {outcomeText(result)}
-          </p>
+        <div className={form['answer']} role="status">
+          <h3>{STATUS_TEXT[result.status]}</h3>
+          <p className="s-small">{outcomeText(result)}</p>
         </div>
       ) : null}
 
       {eligible.length === 0 ? (
-        <p className="agi-ds-prose" data-size="sm">
-          There is no payment on this account that can still be refunded.
-        </p>
+        <p className="s-small">There is no payment on this account that can still be refunded.</p>
       ) : (
-        <form onSubmit={handleSubmit} noValidate className="agi-ds-form">
-          <div className="agi-ds-field">
-            <label htmlFor={chargeId} className="agi-ds-field-label">
+        <form onSubmit={handleSubmit} noValidate className={form['form']}>
+          <div className="s-field">
+            <label htmlFor={chargeId} className="s-label">
               Payment
             </label>
             <select
               id={chargeId}
               value={selectedCharge}
-              className="agi-ds-input"
+              className="s-input"
               onChange={(event) => setSelectedCharge(event.target.value)}
             >
               <option value="">Choose a payment…</option>
@@ -273,18 +267,18 @@ function AccountRefundRequestForm() {
               ))}
             </select>
             {charge && withdrawalHint(charge) ? (
-              <p className="agi-ds-hint">{withdrawalHint(charge)}</p>
+              <p className={form['hint']}>{withdrawalHint(charge)}</p>
             ) : null}
           </div>
 
-          <div className="agi-ds-field">
-            <label htmlFor={reasonId} className="agi-ds-field-label">
+          <div className="s-field">
+            <label htmlFor={reasonId} className="s-label">
               Reason
             </label>
             <select
               id={reasonId}
               value={reason}
-              className="agi-ds-input"
+              className="s-input"
               onChange={(event) => setReason(event.target.value as RefundRequestReason | '')}
             >
               <option value="">Choose a reason…</option>
@@ -295,15 +289,15 @@ function AccountRefundRequestForm() {
               ))}
             </select>
             {reason === 'statutory_withdrawal' && charge && !charge.withdrawalEligible ? (
-              <p className="agi-ds-hint">
+              <p className={form['hint']}>
                 This payment is more than 14 days old or was not billed to an address in the EU, EEA
                 or UK, so a person reviews the request.
               </p>
             ) : null}
           </div>
 
-          <div className="agi-ds-field">
-            <label htmlFor={detailsId} className="agi-ds-field-label">
+          <div className="s-field">
+            <label htmlFor={detailsId} className="s-label">
               Details (optional)
             </label>
             <textarea
@@ -311,19 +305,19 @@ function AccountRefundRequestForm() {
               rows={4}
               maxLength={2000}
               value={details}
-              className="agi-ds-input"
+              className="s-input"
               onChange={(event) => setDetails(event.target.value)}
             />
           </div>
 
           {error ? (
-            <p role="alert" className="agi-ds-form-error">
+            <p role="alert" className="s-error">
               {error}
             </p>
           ) : null}
 
-          <div className="agi-ds-btn-row">
-            <button type="submit" className="agi-ds-btn" data-variant="primary">
+          <div className="s-actions">
+            <button type="submit" className="s-btn">
               Request refund
             </button>
           </div>
@@ -331,9 +325,9 @@ function AccountRefundRequestForm() {
       )}
 
       {data.requests.length > 0 ? (
-        <div className="agi-ds-stack" data-gap="tight">
-          <h3 className="agi-ds-h3">Your requests</h3>
-          <ul className="agi-ds-prose" data-size="sm">
+        <div className={form['answer']}>
+          <h3>Your requests</h3>
+          <ul className={form['records']} role="list">
             {data.requests.map((request) => (
               <li key={request.id}>
                 {formatPaymentAmount(request.chargeAmountCents, request.chargeCurrency)}{' '}

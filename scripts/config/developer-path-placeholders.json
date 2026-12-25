@@ -5,7 +5,8 @@
     "user": "default account of hosted code sandboxes and generic examples",
     "runner": "CI runner account",
     "agent": "home directory of the agent account on the AGI cloud computer sandbox (CLOUD_HOST_HOME_DIRECTORY in apps/web/lib/device-steps/cloud-host.ts)",
-    "browser": "account that runs Chrome on the AGI cloud computer sandbox (apps/web/lib/e2b/agent-home-lockdown.ts)"
+    "browser": "account that runs Chrome on the AGI cloud computer sandbox (apps/web/lib/e2b/agent-home-lockdown.ts)",
+    "agi": "account of the service inside the virtual machine of the self-hosted server (infrastructure/self-host/live.sh)"
   },
   "fixtures": [
     "a",
@@ -23,6 +24,7 @@
     "me",
     "mei",
     "other",
+    "person",
     "private",
     "private-user",
     "q",

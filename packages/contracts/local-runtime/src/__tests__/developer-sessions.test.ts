@@ -6,10 +6,13 @@ import {
   DEVELOPER_RUNTIME_CAPABILITIES,
   DEVELOPER_SESSION_COMMANDS,
   DEVELOPER_TURN_LIMITS,
+  DEVELOPER_USER_INPUT_LIMITS,
   developerApprovalAllows,
   developerReviewDecision,
   developerRuntimeCapabilities,
   isDeveloperApprovalDecision,
+  readDeveloperUserInputAnswers,
+  readDeveloperUserInputQuestions,
   type DeveloperApprovalAnswer,
   type DeveloperThreadDeleteRequest,
   type DeveloperThreadForkRequest,
@@ -270,5 +273,65 @@ describe('branching a session from a turn', () => {
     expect(contract).toContain('pub through_turn_id: Option<String>,');
     expect(contract).toContain('pub fork_through_turn: bool,');
     expect(Object.keys(request)).toContain('throughTurnId');
+  });
+});
+
+describe('questions from the agent', () => {
+  const question = {
+    id: 'q1',
+    header: 'Tests',
+    question: 'Which cases should the tests cover?',
+    options: [{ label: 'One failure', description: 'The second try works.' }, { label: 'Five' }],
+    multiSelect: true,
+  };
+
+  it('reads questions with options, and one with nothing to choose from', () => {
+    expect(readDeveloperUserInputQuestions([question])).toEqual([question]);
+    expect(readDeveloperUserInputQuestions([{ id: 'q1', question: 'Why?' }])).toEqual([
+      { id: 'q1', question: 'Why?', options: [], multiSelect: false },
+    ]);
+  });
+
+  it('reads nothing at all from a request that is over a limit or malformed', () => {
+    const limits = DEVELOPER_USER_INPUT_LIMITS;
+    const options = Array.from({ length: limits.options + 1 }, (_, index) => ({
+      label: `option ${index}`,
+    }));
+    for (const questions of [
+      undefined,
+      [],
+      'Which?',
+      Array.from({ length: limits.questions + 1 }, (_, index) => ({ ...question, id: `${index}` })),
+      [question, question],
+      [{ ...question, id: '' }],
+      [{ ...question, question: 'x'.repeat(limits.questionChars + 1) }],
+      [{ ...question, header: 'x'.repeat(limits.headerChars + 1) }],
+      [{ ...question, options }],
+      [{ ...question, options: [{ label: 'main' }, { label: 'main' }] }],
+      [{ ...question, options: [{ label: 'x'.repeat(limits.labelChars + 1) }] }],
+      [{ ...question, options: [{ label: 'main', description: 4 }] }],
+      [{ ...question, multiSelect: 'yes' }],
+      [question, null],
+    ]) {
+      expect(readDeveloperUserInputQuestions(questions)).toBeNull();
+    }
+  });
+
+  it('reads answers by question and refuses ones over a limit', () => {
+    const limits = DEVELOPER_USER_INPUT_LIMITS;
+    expect(readDeveloperUserInputAnswers({ q1: ['One failure', 'Five'], q2: [] })).toEqual({
+      q1: ['One failure', 'Five'],
+      q2: [],
+    });
+    for (const answers of [
+      null,
+      ['One failure'],
+      { q1: 'One failure' },
+      { q1: ['x'.repeat(limits.answerChars + 1)] },
+      { q1: Array.from({ length: limits.options + 2 }, (_, index) => `${index}`) },
+      Object.fromEntries(Array.from({ length: limits.questions + 1 }, (_, i) => [`q${i}`, ['a']])),
+    ]) {
+      expect(readDeveloperUserInputAnswers(answers)).toBeNull();
+    }
   });
 });

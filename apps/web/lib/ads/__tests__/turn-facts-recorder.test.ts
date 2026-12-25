@@ -450,9 +450,9 @@ describe('a later save of the same answer (Continue) can only make it less eligi
   });
 
   it('a Continue on another plan or task type makes either unknown', async () => {
-    const row = await continueOver([cleanEarlierRow()], {
+    // Only Free is an ads plan, so the other plan is one an earlier version recorded.
+    const row = await continueOver([cleanEarlierRow({ plan_tier: 'basic' })], {
       ...CLEAN_INPUT,
-      planTier: 'basic',
       taskType: 'coding',
     });
 

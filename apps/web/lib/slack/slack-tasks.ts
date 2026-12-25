@@ -60,7 +60,7 @@ export async function slackTaskAvailable(
         internalStaff: false,
       },
       WORK_CAPABILITY,
-      'Work',
+      'Multi-step tasks',
     );
   } catch {
     return false;

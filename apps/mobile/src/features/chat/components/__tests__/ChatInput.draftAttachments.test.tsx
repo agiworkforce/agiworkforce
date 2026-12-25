@@ -43,6 +43,7 @@ jest.mock('@/lib/mmkv', () => ({
 const mockGetDraftAttachments = jest.fn((): unknown[] => []);
 const mockSetDraft = jest.fn();
 jest.mock('@/src/features/chat/draftStore', () => ({
+  addToDraft: jest.fn(() => true),
   getDraft: jest.fn(() => ''),
   getDraftAttachments: (...args: unknown[]) => mockGetDraftAttachments(...(args as [])),
   setDraft: (...args: unknown[]) => mockSetDraft(...args),

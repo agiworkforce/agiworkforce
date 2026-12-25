@@ -1,0 +1,111 @@
+.panel {
+  min-inline-size: 0;
+  overflow: clip;
+  border: 1px solid var(--s-coal-line);
+  border-radius: var(--s-r-window);
+  background: var(--s-coal);
+  color: var(--s-on-coal);
+  color-scheme: dark;
+}
+
+.bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.5rem;
+  border-block-end: 1px solid var(--s-coal-line);
+}
+
+.tabs {
+  min-inline-size: 0;
+}
+
+[data-site] .tabs button {
+  font-size: var(--s-t-body);
+}
+
+[data-site] .bar button:focus-visible {
+  outline-offset: -4px;
+}
+
+.copy {
+  flex: none;
+  min-block-size: 2.5rem;
+  border: 0;
+  border-radius: var(--s-r-control);
+  background: none;
+  color: var(--s-on-coal-soft);
+  font: 500 var(--s-t-body) / 1.2 var(--s-body);
+  letter-spacing: -0.01em;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-inline-size: 6rem;
+  justify-content: center;
+}
+
+.copy svg {
+  inline-size: 1rem;
+  block-size: 1rem;
+}
+
+.panel pre {
+  max-block-size: 38rem;
+  margin: 0;
+  padding: 1.25rem;
+  overflow: auto;
+  font: 440 var(--s-t-small) / 1.7 var(--s-code);
+  font-variant-ligatures: none;
+  scrollbar-color: var(--s-coal-line) transparent;
+  scrollbar-width: thin;
+}
+
+[data-site] .panel pre:focus-visible {
+  outline-offset: -3px;
+}
+
+.line {
+  display: block;
+  min-block-size: 1.7em;
+  white-space: pre;
+}
+
+.line [data-token='keyword'] {
+  color: var(--chat-code-syntax-keyword);
+}
+
+.line [data-token='string'] {
+  color: var(--chat-code-syntax-string);
+}
+
+.line [data-token='number'] {
+  color: var(--chat-code-syntax-number);
+}
+
+.line [data-token='function'] {
+  color: var(--chat-code-syntax-function);
+}
+
+.line [data-token='type'] {
+  color: var(--chat-code-syntax-type);
+}
+
+.line [data-token='comment'] {
+  color: var(--s-on-coal-soft);
+}
+
+.panel figcaption {
+  padding: 1rem 1.25rem;
+  border-block-start: 1px solid var(--s-coal-line);
+  color: var(--s-on-coal-soft);
+  font-size: var(--s-t-body);
+  line-height: 1.5;
+}
+
+@media (hover: hover) {
+  .copy:hover {
+    color: var(--s-on-coal);
+  }
+}

@@ -14,21 +14,22 @@ import {
 } from 'react-native';
 import { PressableBox } from '@/components/ui/PressableBox';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { useRouter } from 'expo-router';
+import { useFocusEffect, useRouter } from 'expo-router';
 import {
   ArrowLeft,
   BellOff,
   Bot,
   Clock3,
   Cloud,
-  Plus,
   RefreshCw,
   Search,
+  SquarePen,
 } from 'lucide-react-native';
 import { MOBILE_REMOTE_SCREEN_LABEL } from '@agiworkforce/types';
 import { Text } from '@/components/ui/Text';
 import { Button } from '@/components/ui/Button';
 import { FEATURES } from '@/lib/v1FeatureFlags';
+import { ErrorBanner } from '@/src/shared/components/cloud-screen';
 import { FeatureUnavailable } from '@/src/shared/components/FeatureUnavailable';
 import {
   FLOATING_PRIMARY_ACTION_STANDALONE_LIST_PADDING,
@@ -39,7 +40,7 @@ import { beginCloudPostAuthIntent } from '@/src/features/auth/services/postAuthI
 import { useChatAppModeStore } from '@/src/features/chat/store/appModeStore';
 import { useWaitlistStore } from '@/src/features/waitlist/store';
 import { useChatStore } from '@/stores/chatStore';
-import { useSettingsStore } from '@/stores/settingsStore';
+import { clearNewChatProjectScope } from '@/stores/projects/newChatProjectScope';
 import { useTierStore } from '@/src/features/billing/store';
 import { useTheme, useThemeColors } from '@/src/ui/theme';
 import { radii, typeScale } from '@/src/ui/theme/tokens';
@@ -57,6 +58,7 @@ import {
   CLOUD_RUN_FILTERS,
 } from './runPresentation';
 import { useCloudTaskStore } from './store';
+import { useApprovalAlertsOff } from './useApprovalAlertsOff';
 import { useCloudRunApprovalSignal } from './useApprovalSignal';
 import { canRerunCloudRun, loadRerunGoal, shareCloudRun } from './taskActions';
 import { contentColumn } from '@/src/shared/layout/contentColumn';
@@ -64,7 +66,7 @@ import { contentColumn } from '@/src/shared/layout/contentColumn';
 export const CLOUD_TASK_LIST_POLL_INTERVAL_MS = 15_000;
 export const CLOUD_TASK_SEARCH_DEBOUNCE_MS = 300;
 
-const SCREEN_TITLE = 'AGI Work';
+const SCREEN_TITLE = 'Tasks';
 const SCREEN_SUBTITLE = 'AGI Cloud';
 const SCOPE_NOTE = FEATURES.companion
   ? `Every agent run on your AGI Cloud account; paired desktops are in ${MOBILE_REMOTE_SCREEN_LABEL}.`
@@ -277,14 +279,14 @@ function EmptyState({
   searchQuery,
   scanning,
   canStartWork,
-  onNewTask,
+  onNewChat,
   onConnectSources,
 }: {
   filtered: boolean;
   searchQuery: string;
   scanning: boolean;
   canStartWork: boolean;
-  onNewTask: () => void;
+  onNewChat: () => void;
   onConnectSources: () => void;
 }) {
   const colors = useThemeColors();
@@ -331,7 +333,7 @@ function EmptyState({
   }
 
   if (!filtered && canStartWork) {
-    return <WorkIntroCard onNewTask={onNewTask} onConnectSources={onConnectSources} />;
+    return <WorkIntroCard onNewChat={onNewChat} onConnectSources={onConnectSources} />;
   }
 
   return (
@@ -352,7 +354,7 @@ function EmptyState({
         {filtered ? 'No tasks match this filter' : 'No Cloud tasks yet'}
       </Text>
       <Text style={{ color: colors.textMuted, textAlign: 'center', lineHeight: 20, marginTop: 7 }}>
-        AGI Work and research runs from any device show up here.
+        Tasks and research from any device show up here.
       </Text>
     </View>
   );
@@ -390,7 +392,7 @@ export function CloudTasksScreen() {
   const cloudUnlocked = useWaitlistStore((state) => state.cloudUnlocked);
   const clerkUserId = useAuthStore((state) => state.clerkUserId);
   const conversations = useChatStore((state) => state.conversations);
-  const backgroundFetchEnabled = useSettingsStore((state) => state.backgroundFetchEnabled);
+  const approvalAlertsOff = useApprovalAlertsOff();
 
   const filter = useCloudTaskStore((state) => state.filter);
   const searchQuery = useCloudTaskStore((state) => state.searchQuery);
@@ -457,16 +459,20 @@ export function CloudTasksScreen() {
 
   useEffect(() => reset, [clerkUserId, reset]);
 
-  useEffect(() => {
-    if (!canLoad || !isForeground) return;
-    void load('initial');
-  }, [canLoad, clerkUserId, isForeground, load]);
+  useFocusEffect(
+    useCallback(() => {
+      if (!canLoad || !clerkUserId || !isForeground) return;
+      void load('initial');
+    }, [canLoad, clerkUserId, isForeground, load]),
+  );
 
-  useEffect(() => {
-    if (!canLoad || !isForeground || !hasSteerableRuns || detail !== null) return undefined;
-    const timer = setInterval(() => void load('background'), CLOUD_TASK_LIST_POLL_INTERVAL_MS);
-    return () => clearInterval(timer);
-  }, [canLoad, detail, hasSteerableRuns, isForeground, load]);
+  useFocusEffect(
+    useCallback(() => {
+      if (!canLoad || !isForeground || !hasSteerableRuns || detail !== null) return undefined;
+      const timer = setInterval(() => void load('background'), CLOUD_TASK_LIST_POLL_INTERVAL_MS);
+      return () => clearInterval(timer);
+    }, [canLoad, detail, hasSteerableRuns, isForeground, load]),
+  );
 
   useEffect(() => {
     if (!searchOpen) return undefined;
@@ -556,10 +562,10 @@ export function CloudTasksScreen() {
     router.push('/(app)/customize' as Parameters<typeof router.push>[0]);
   }, [router]);
 
-  const handleOpenStartWork = useCallback(() => {
-    setStartWorkError(null);
-    setStartWorkVisible(true);
-  }, []);
+  const handleNewChat = useCallback(() => {
+    clearNewChatProjectScope();
+    router.push({ pathname: '/(app)/(tabs)/chat' as const });
+  }, [router]);
 
   const handleCloseStartWork = useCallback(() => {
     setStartWorkVisible(false);
@@ -743,9 +749,15 @@ export function CloudTasksScreen() {
           ListHeaderComponent={
             <View style={{ gap: 10, paddingBottom: 12 }}>
               <ScopeNote onOpenRemote={handleOpenRemote} />
-              {backgroundFetchEnabled ? null : (
+              {approvalAlertsOff ? (
                 <BackgroundAlertsNote onOpenSettings={handleOpenNotificationSettings} />
-              )}
+              ) : null}
+              {error && runs.length > 0 ? (
+                <ErrorBanner
+                  message={`${error}. Check your connection and try again.`}
+                  onRetry={() => void load('refresh')}
+                />
+              ) : null}
             </View>
           }
           renderSectionHeader={({ section }) => (
@@ -776,7 +788,7 @@ export function CloudTasksScreen() {
               searchQuery={searchQuery}
               scanning={scanningForMatches}
               canStartWork={canStartWork}
-              onNewTask={handleOpenStartWork}
+              onNewChat={handleNewChat}
               onConnectSources={handleOpenCustomize}
             />
           }
@@ -814,11 +826,11 @@ export function CloudTasksScreen() {
 
       {canStartWork ? (
         <FloatingPrimaryAction
-          label="New task"
-          icon={Plus}
+          label="New chat"
+          icon={SquarePen}
           tone="ink"
           aboveSearchBar={false}
-          onPress={handleOpenStartWork}
+          onPress={handleNewChat}
         />
       ) : null}
 

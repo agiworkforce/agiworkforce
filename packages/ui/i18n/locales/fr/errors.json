@@ -224,12 +224,14 @@
     "unreachable": "Impossible de joindre le serveur."
   },
   "http": {
+    "signInAgain": "Se reconnecter",
     "sessionExpired": "Votre session a expiré. Reconnectez-vous pour continuer.",
     "forbidden": "Vous n'avez pas accès à ceci.",
     "notFound": "Ceci n'est plus disponible.",
     "timeout": "Le serveur a mis trop de temps à répondre. Réessayez.",
     "rateLimited": "Vous allez un peu vite. Patientez un instant et réessayez.",
-    "server": "Un problème est survenu de notre côté. Réessayez dans un instant."
+    "server": "Un problème est survenu de notre côté. Réessayez dans un instant.",
+    "notSent": "Rien n'a été envoyé. Rechargez la page et réessayez."
   },
   "boundary": {
     "title": "Un problème est survenu",

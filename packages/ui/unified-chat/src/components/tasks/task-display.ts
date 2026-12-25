@@ -1,10 +1,5 @@
 import type { CloudAgentRun, CloudAgentWorkMode } from '@agiworkforce/cloud-contracts';
-import {
-  PRODUCT_NAMES,
-  agentTaskStateLabel,
-  creditsFromCents,
-  formatCreditAmount,
-} from '@agiworkforce/types';
+import { agentTaskStateLabel, creditsFromCents, formatCreditAmount } from '@agiworkforce/types';
 import type { AgentEventEnvelope } from '@agiworkforce/types/protocol';
 
 // The run-state enum isn't exported as a standalone type from cloud-contracts;
@@ -27,7 +22,7 @@ export interface AgiWorkRerunGoal {
 export function workModeLabel(mode: CloudAgentWorkMode): string {
   switch (mode) {
     case 'agiwork':
-      return PRODUCT_NAMES.work;
+      return 'Task';
     case 'research':
       return 'Research';
     case 'chat':

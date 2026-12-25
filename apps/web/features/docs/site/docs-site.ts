@@ -196,7 +196,7 @@ export function docsHomeMarkdown(): string {
     '',
     `> How the ${COMPANY_SITE_NAME} apps, models and API work. Every page is also served as Markdown by adding .md to its address.`,
     '',
-    `For account and billing problems, use the help centre: ${docsAbsoluteUrl('/help')}`,
+    `For account and billing problems, use the help center: ${docsAbsoluteUrl('/help')}`,
     '',
     sections.join('\n\n'),
     '',
@@ -250,7 +250,7 @@ export function docsShellNavigation() {
     groups: docsNavGroupsForSite(),
     searchLinks: [
       { href: DOCS_BASE_PATH, title: 'Documentation home' },
-      { href: '/help', title: 'Help centre' },
+      { href: '/help', title: 'Help center' },
     ],
     label: 'Documentation',
     search: 'docs' as const,

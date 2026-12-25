@@ -86,10 +86,6 @@ vi.mock('@shared/config/llm', async (importOriginal) => ({
   isModelAllowedForTier: () => true,
 }));
 
-vi.mock('../StyleSelector', () => ({
-  StyleSelector: () => <div data-testid="style-selector" />,
-}));
-
 vi.mock('@agiworkforce/ui', async (importOriginal) => ({
   ...(await importOriginal<ScanModule1>()),
   Popover: ({ children }: { children: React.ReactNode }) => <>{children}</>,

@@ -38,7 +38,7 @@ env:
 jobs:
   validate:
     name: Validate tagged mobile release
-    runs-on: ubuntu-24.04
+    runs-on: ${{ github.event.repository.private == true && vars.AGI_RUNNERS == 'own' && 'agi-linux' || 'ubuntu-24.04' }}
     timeout-minutes: 45
     outputs:
       tag: ${{ steps.metadata.outputs.tag }}
@@ -174,7 +174,7 @@ jobs:
     name: Device matrix E2E (${{ matrix.device }})
     needs: validate
     # Same Xcode floor as CI's Mobile E2E: clerk-ios needs Swift tools 6.2.
-    runs-on: macos-26
+    runs-on: ${{ github.event.repository.private == true && vars.AGI_RUNNERS == 'own' && 'agi-macos' || 'macos-26' }}
     timeout-minutes: 90
     strategy:
       fail-fast: false
@@ -204,9 +204,11 @@ jobs:
 
       - name: Install Detox simulator utilities
         run: |
-          brew tap wix/brew
-          brew trust --formula wix/brew/applesimutils
-          brew install applesimutils
+          if ! command -v applesimutils >/dev/null; then
+            brew tap wix/brew
+            brew trust --formula wix/brew/applesimutils
+            brew install applesimutils
+          fi
           pnpm --filter @agiworkforce/mobile exec detox build-framework-cache
 
       - name: Resolve this matrix slot to a real simulator form factor

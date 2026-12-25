@@ -81,6 +81,38 @@ describe('ProductNoticeStack', () => {
     expect(shell).toContainElement(screen.getByRole('dialog', { name: 'Artifacts' }));
   });
 
+  it('takes its own band in the page where no shell floats it, so it covers no header or title', () => {
+    const view = render(
+      <>
+        {notice}
+        <h1>Skills</h1>
+      </>,
+    );
+    const stack = screen.getByText('Incident').parentElement!;
+    expect(stack).toHaveClass('relative');
+    expect(stack.className).not.toMatch(/\b(fixed|absolute)\b/);
+    expect(stack.compareDocumentPosition(screen.getByRole('heading', { name: 'Skills' }))).toBe(
+      Node.DOCUMENT_POSITION_FOLLOWING,
+    );
+
+    view.rerender(
+      <>
+        {notice}
+        <div data-testid="column">
+          <header>Bar</header>
+          <ProductNoticeHost inFlow />
+          <h1>Library</h1>
+        </div>
+      </>,
+    );
+    const hosted = screen.getByText('Incident').parentElement!;
+    expect(screen.getByTestId('column')).toContainElement(hosted);
+    expect(hosted.className).not.toMatch(/\b(fixed|absolute)\b/);
+    expect(screen.getByTestId('column').style.getPropertyValue('--agi-product-notice-inset')).toBe(
+      '',
+    );
+  });
+
   it('stays on the page where no shell is open, and returns there when the shell closes', () => {
     const view = render(
       <>

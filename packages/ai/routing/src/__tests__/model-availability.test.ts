@@ -21,7 +21,7 @@ const registry = modelRegistry as unknown as {
   >;
 };
 
-const PLAN_TIERS = ['free', 'basic', 'premium', 'max', 'enterprise'] as const;
+const PLAN_TIERS = ['free', 'premium', 'max', 'enterprise'] as const;
 
 function managedRequest(
   subscriptionTier: string,

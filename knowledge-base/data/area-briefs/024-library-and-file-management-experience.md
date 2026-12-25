@@ -38,7 +38,7 @@
 ## S24.08 Recent-files view.
 - Should: A recent-files view surfaces the files used or added most recently.
 - Status: web done, desktop done, mobile done, cli missing, vscode missing, chrome missing
-- Code: apps/web/features/chat/components/Composer/ChatComposerNew.tsx:5312; apps/web/features/chat/components/Composer/ComposerFilesMenu.tsx:80; apps/web/lib/server/media-assets.ts:429; apps/mobile/src/features/library/index.tsx:66; apps/mobile/src/features/library/libraryClient.ts:84
+- Code: apps/web/features/chat/components/Composer/ChatComposerNew.tsx:5312; apps/web/features/chat/components/Composer/library-files.ts:80; apps/web/lib/server/media-assets.ts:429; apps/mobile/src/features/library/index.tsx:66; apps/mobile/src/features/library/libraryClient.ts:84
 
 ## S24.09 Favorites.
 - Should: Users can favorite files and view favorites.
@@ -125,7 +125,7 @@
 ## S24.28 Attach to conversation.
 - Should: Users can attach a Library file to a conversation.
 - Status: web done, desktop done, mobile done, cli missing, vscode missing, chrome missing
-- Code: packages/ui/unified-chat/src/components/library/LibraryView.tsx:1596; apps/web/features/library/components/LibraryView.tsx:195; apps/web/features/chat/components/Composer/ChatComposerNew.tsx:5312; apps/web/features/chat/components/Composer/ComposerFilesMenu.tsx:80; apps/mobile/src/features/library/index.tsx:385; apps/mobile/src/features/library/index.tsx:286
+- Code: packages/ui/unified-chat/src/components/library/LibraryView.tsx:1596; apps/web/features/library/components/LibraryView.tsx:195; apps/web/features/chat/components/Composer/ChatComposerNew.tsx:5312; apps/web/features/chat/components/Composer/library-files.ts:80; apps/mobile/src/features/library/index.tsx:385; apps/mobile/src/features/library/index.tsx:286
 
 ## S24.29 Open originating conversation.
 - Should: From a Library file, users can open the conversation it came from.

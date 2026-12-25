@@ -7,7 +7,7 @@ revision: "f51d16e747"
 ---
 # Gaps: 16. User-message components
 
-72 open gaps that touch this area. Area page: [20-features/016-user-message-components](../../20-features/016-user-message-components/README.md).
+71 open gaps that touch this area. Area page: [20-features/016-user-message-components](../../20-features/016-user-message-components/README.md).
 
 ## CMP-CP180
 
@@ -525,15 +525,6 @@ revision: "f51d16e747"
 
 ## GAP-F016-09-04
 
-**Web queue is in memory only; reload loses queued messages.**
-
-- Kind: current behaviour differs from required (read in the code; source: feature page (code reading))
-- Features: [F016-09](../../20-features/016-user-message-components/F016-09-sending-state-queued-pending-draft.md)
-- Detail: Affects: Web and hosted desktop users. Work needed: Persist or warn.
-- Evidence: ChatComposerNew.tsx:910-914
-
-## GAP-F016-09-05
-
 **Only VS Code shows a per-message sending or failed caption in the transcript.**
 
 - Kind: current behaviour differs from required (read in the code; source: feature page (code reading))
@@ -541,7 +532,7 @@ revision: "f51d16e747"
 - Detail: Affects: Web, mobile, Chrome, CLI users. Work needed: Decide whether to show delivery state elsewhere.
 - Evidence: webviewContent.ts:624-690
 
-## GAP-F016-09-06
+## GAP-F016-09-05
 
 **Tauri desktop draft is one global value, not per conversation.**
 
@@ -550,14 +541,14 @@ revision: "f51d16e747"
 - Detail: Affects: Tauri desktop users. Work needed: Confirm and fix if per-conversation is required.
 - Evidence: packages/ui/unified-chat/src/components/ChatInput.tsx:278-280
 
-## GAP-F016-09-07
+## GAP-F016-09-06
 
-**Draft sync is off for on-device model chats, so those drafts do not follow the person across devices.**
+**Draft sync is off for non-empty drafts in on-device model chats, so those drafts do not follow the person across devices.**
 
 - Kind: current behaviour differs from required (read in the code; source: feature page (code reading))
 - Features: [F016-09](../../20-features/016-user-message-components/F016-09-sending-state-queued-pending-draft.md)
 - Detail: Affects: Web users with local models. Work needed: Intentional trust boundary; document it.
-- Evidence: use-conversation-draft-sync.ts:75-84
+- Evidence: use-conversation-draft-sync.ts:73-84
 
 ## GAP-F016-09-NOTBUILT
 

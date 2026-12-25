@@ -79,10 +79,6 @@ vi.mock('@shared/config/llm', async (importOriginal) => ({
   isModelAllowedForTier: (modelId: string) => modelId !== 'fixture-locked-model',
 }));
 
-vi.mock('../StyleSelector', () => ({
-  StyleSelector: () => <div data-testid="style-selector" />,
-}));
-
 vi.mock('@agiworkforce/ui', async (importOriginal) => ({
   ...(await importOriginal<ScanModule1>()),
   Popover: ({ children }: { children: React.ReactNode }) => <>{children}</>,
@@ -178,18 +174,5 @@ describe('ComposerFooter · layout', () => {
   it('does NOT render BudgetTrackerDisplay on the composer face', () => {
     render(<ComposerFooter />);
     expect(screen.queryByTestId('budget-tracker-display')).not.toBeInTheDocument();
-  });
-
-  it('renders StyleSelector', () => {
-    render(<ComposerFooter />);
-    expect(screen.getByTestId('style-selector')).toBeInTheDocument();
-  });
-
-  it('renders model selector and style selector in the same row', () => {
-    render(<ComposerFooter />);
-    const styleSelector = screen.getByTestId('style-selector');
-    const modelBtn = screen.getByRole('button', { name: /change model/i });
-    expect(styleSelector).toBeInTheDocument();
-    expect(modelBtn).toBeInTheDocument();
   });
 });

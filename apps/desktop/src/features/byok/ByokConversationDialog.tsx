@@ -56,7 +56,7 @@ function StartByokChatDialog({ onClose }: { onClose: () => void }) {
     <AlertDialog open onOpenChange={(open) => !open && onClose()}>
       <AlertDialogContent>
         <AlertDialogHeader>
-          <AlertDialogTitle>Start a BYOK chat?</AlertDialogTitle>
+          <AlertDialogTitle>Start a chat on your key?</AlertDialogTitle>
           <AlertDialogDescription>
             A new chat opens that sends your messages straight to the provider of the model you
             pick, using the API key you saved for it. That provider bills your key and its own
@@ -76,7 +76,7 @@ function StartByokChatDialog({ onClose }: { onClose: () => void }) {
               start();
             }}
           >
-            Start BYOK chat
+            Start chat on your key
           </AlertDialogAction>
         </AlertDialogFooter>
       </AlertDialogContent>
@@ -113,7 +113,7 @@ function ForkToByokDialog({
     const selected = messages.filter((message) => selectedIds.includes(message.id));
     setPreview(null);
     if (selected.length === 0) {
-      setError('Select at least one message to carry into the BYOK chat.');
+      setError('Select at least one message to carry into the chat on your key.');
       return;
     }
     let cancelled = false;
@@ -172,13 +172,13 @@ function ForkToByokDialog({
         })),
       });
       if (!forkId) {
-        setError('None of the selected messages could be carried into the BYOK chat.');
+        setError('None of the selected messages could be carried into the chat on your key.');
         return;
       }
       await useChatStore.getState().persistByokFork(forkId);
       onClose();
     } catch (confirmError) {
-      setError(`The BYOK chat was not created: ${errorMessage(confirmError)}`);
+      setError(`The chat on your key was not created: ${errorMessage(confirmError)}`);
     } finally {
       setIsConfirming(false);
     }
@@ -199,8 +199,8 @@ function ForkToByokDialog({
       selectedContextIds={selectedIds}
       onToggleContext={toggleContext}
       target="byok"
-      confirmLabel="Create BYOK chat"
-      confirmingLabel="Creating BYOK chat..."
+      confirmLabel="Create chat on your key"
+      confirmingLabel="Creating chat on your key..."
     />
   );
 }

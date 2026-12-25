@@ -2,6 +2,8 @@
 
 import { useSyncExternalStore } from 'react';
 
+const IN_FLOW = 'flow';
+
 let host: HTMLElement | null = null;
 const listeners = new Set<() => void>();
 
@@ -33,6 +35,22 @@ export function useProductNoticeHost(): HTMLElement | null {
   );
 }
 
-export function ProductNoticeHost() {
-  return <div ref={attachHost} data-product-notice-host="" className="contents" />;
+/** True where the notices push the page down instead of floating over it. */
+export function noticesTakeTheirOwnBand(noticeHost: HTMLElement | null): boolean {
+  return noticeHost === null || noticeHost.dataset['productNoticeHost'] === IN_FLOW;
+}
+
+/**
+ * `inFlow` is for a column whose header and content follow one another: the
+ * notices take their own band between them. Without it they float below the
+ * header and the shell reserves their height through `--agi-product-notice-inset`.
+ */
+export function ProductNoticeHost({ inFlow = false }: { inFlow?: boolean }) {
+  return (
+    <div
+      ref={attachHost}
+      data-product-notice-host={inFlow ? IN_FLOW : ''}
+      className={inFlow ? 'shrink-0' : 'contents'}
+    />
+  );
 }

@@ -516,6 +516,19 @@ pub trait DeveloperSessionHost: Send + Sync {
         client: AppServerClientInfo,
     ) -> Result<ThreadSummary, DeveloperSessionHostError>;
 
+    /// [`Self::start_thread`] under an id the caller already gave its client,
+    /// so what the client keeps still names the thread after a restart. A host
+    /// that cannot choose the id starts the thread under one of its own, which
+    /// the answer names.
+    async fn start_thread_as(
+        &self,
+        _thread_id: &str,
+        params: ThreadStartParams,
+        client: AppServerClientInfo,
+    ) -> Result<ThreadSummary, DeveloperSessionHostError> {
+        self.start_thread(params, client).await
+    }
+
     async fn list_threads(
         &self,
         params: ThreadListParams,
@@ -1604,6 +1617,16 @@ impl DeveloperSessionHostError {
 
     pub fn unavailable(message: impl Into<String>) -> Self {
         Self::new(-32010, message)
+    }
+
+    /// The account service failed when asked to start a sign-in. `data.reason`
+    /// tells a client that asking the service itself, without this host, meets
+    /// the same failure, so it shows the message instead.
+    pub fn sign_in_unavailable(message: impl Into<String>) -> Self {
+        Self {
+            data: Some(serde_json::json!({ "reason": "sign_in_unavailable" })),
+            ..Self::unavailable(message)
+        }
     }
 
     pub fn internal(message: impl Into<String>) -> Self {

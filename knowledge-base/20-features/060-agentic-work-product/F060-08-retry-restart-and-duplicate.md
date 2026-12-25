@@ -13,6 +13,7 @@ basis: "code inspection"
 second_reader: "not sampled: statements are code readings that nobody has re-checked"
 last_reviewed: "2026-11-24"
 revision: "f51d16e747"
+corrected_on: "2026-12-25"
 ---
 # F060-08 Retry, restart and duplicate
 
@@ -78,7 +79,7 @@ Where the two disagree on whether the feature exists on an app, the case is list
 
 - Retry card text: '<n>. <step description> · Failed|Stopped' with the button 'Retry from this step' (AgiWorkPlanReview.tsx:65-77).
 - Web re-run toast: 'Loaded this session's goal, constraints and deliverable into a new Work chat. Edit them if you like, then send to run it again.' (apps/web/features/tasks/components/TasksPage.tsx:68-70).
-- Tauri re-run toast: 'Loaded this task into a new AGI Work chat. Edit it if you like, then send to run it again.' (DesktopTasks.tsx:34-36).
+- Tauri re-run toast: 'Loaded this task into a new chat. Edit it if you like, then send to run it again.' (DesktopTasks.tsx:34-36).
 - Mobile start sheet opens with the original request prefilled; failures show alerts 'Could not run it again' (CloudTasksScreen.tsx:600-624,831).
 
 **Journey**
@@ -91,7 +92,7 @@ Where the two disagree on whether the feature exists on an app, the case is list
 
 **What the person sees and gets**
 
-- Web re-run navigates to /chat with the draft and Work mode on and shows a success toast.
+- Web: running again opens a new chat with the goal in the message box and the past task's limits under it, for one send, and shows a success toast.
 - Mobile shows an alert if the original request cannot be found or loaded (CloudTasksScreen.tsx:609,618-621).
 - If the trial allowance is used up, web retry opens the upgrade dialog instead of sending (WebChatPage.tsx:6358-6361).
 
@@ -106,9 +107,9 @@ From reading the code. Not a test result.
 **Working in the code**
 
 - Web retry: the card appears for the first failed or cancelled plan step once the message stops streaming; the handler sends a new agiwork message with the original goal and the plan sliced from that step (AgiWorkPlanReview.tsx:51-56; apps/web/features/chat/pages/WebChatPage.tsx:6363-6378).
-- Web re-run: rerunWork writes the goal to the pending draft, sets Work mode and the scope (constraints, deliverable, excluded tools), navigates to /chat and shows a toast (apps/web/features/tasks/components/TasksPage.tsx:53-71).
+- Web re-run: rerunWork writes the goal to the pending draft, keeps constraints, deliverable and excluded tools for that one send, navigates to /chat and shows a toast (apps/web/features/tasks/components/TasksPage.tsx:59-78).
 - The goal text, 'Constraints:', 'Deliverable:' and 'Tools off:' lines are parsed from the goal journal entry (TaskDetailPanel.tsx:203-219,575).
-- Tauri re-run: builds a draft of goal plus Constraints and Deliverable lines and appends it to a new chat in Work mode (DesktopTasks.tsx:22-39; DesktopShellV3.tsx:797-802).
+- Tauri re-run: builds a draft of goal plus Constraints and Deliverable lines and puts it in a new chat (DesktopTasks.tsx:22-39; DesktopShellV3.tsx:797-802).
 - Mobile 'Run again': finds the user message nearest the run's start time across conversation pages, closes the sheet and opens the start sheet with it (apps/mobile/src/features/tasks/taskActions.ts:19-47; CloudTasksScreen.tsx:600-624).
 - CLI '/branch' and '/fork' fork the saved local session into a new managed session named by the person or branch-<time> (apps/cli/src/repl/registry.rs:1381-1426).
 
@@ -170,7 +171,7 @@ From reading the code. Not a test result.
 | screen | TasksPage (shared) | `packages/ui/unified-chat/src/components/tasks/TasksPage.tsx` | Passes onRerun only when transport.rerunWork exists and mode is agiwork (lines 663-667, 958-962). |
 | hook | web tasks transport | `apps/web/features/tasks/components/TasksPage.tsx` | rerunWork writes the draft and Work scope into the chat store. |
 | component | DesktopTasks | `apps/desktop/src/features/tasks/DesktopTasks.tsx` | Tauri transport with rerunWork. |
-| screen | DesktopShellV3 | `apps/desktop/src/features/v3/DesktopShellV3.tsx` | onRerunWork opens a new chat, appends the draft, sets Work mode. |
+| screen | DesktopShellV3 | `apps/desktop/src/features/v3/DesktopShellV3.tsx` | onRerunWork opens a new chat, appends the draft. |
 | service | mobile taskActions | `apps/mobile/src/features/tasks/taskActions.ts` | canRerunCloudRun and loadRerunGoal. |
 | screen | CloudTasksScreen | `apps/mobile/src/features/tasks/CloudTasksScreen.tsx` | handleRerun opens the start sheet. |
 | component | StartWorkSheet | `apps/mobile/src/features/tasks/components/StartWorkSheet.tsx` | Mobile sheet that receives the initial goal. |
@@ -205,7 +206,7 @@ From reading the code. Not a test result.
 |---|---|
 | Account | Signed-in account required. |
 | Permissions | Same as sending a Work message; blocked while another turn is streaming (WebChatPage.tsx:6306). |
-| Subscription | canUseAgiWork gates the Work composer; the Tauri shell shows 'AGI Work is not included in this account plan. Project chat still works.' when it is not (DesktopShellV3.tsx:256-259). The task list route itself has no plan check. |
+| Subscription | canUseAgiWork gates the Work composer; the Tauri shell shows 'Multi-step tasks are not included in this account plan. Project chat still works.' when it is not (DesktopShellV3.tsx:256-259). The task list route itself has no plan check. |
 | Limits and metering | A retry or re-run is a new Work run metered like any other; if the free trial is exhausted web opens the upgrade dialog (WebChatPage.tsx:6358-6361). Rate limits are those of the chat route (SYS-subscriptions-entitlements-and-usage). |
 | Feature flags | Mobile FEATURES.cloudTasks (apps/mobile/lib/v1FeatureFlags.ts:10). |
 | Model compatibility | none found in the code |
@@ -247,7 +248,7 @@ What has actually been seen by a person is in the Status table above. This secti
 - **Re-run keeps scope**
   1. Finish a Work task started with constraints, a deliverable and web search off.
   2. Open it in /tasks and press 'Re-run this task'.
-  - Expected: /chat opens with the goal in the draft, Work mode on, constraints and deliverable filled, web search off, and the success toast.
+  - Expected: /chat opens with the goal in the draft and the constraints, deliverable and excluded tools shown below it, and the success toast.
 - **Re-run hidden while live**
   1. Open a Running task.
   - Expected: No 'Re-run this task' or 'Save as routine' button.

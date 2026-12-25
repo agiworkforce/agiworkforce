@@ -136,7 +136,12 @@ export function WorkspaceSpendLimit() {
           enforcement === DEFAULT_ENFORCEMENT &&
           threshold === DEFAULT_ALERT_THRESHOLD_PCT,
     (state) => {
-      if (!state.configured || state.monthlyCapCredits === null) return;
+      if (!state.configured || state.monthlyCapCredits === null) {
+        setCapInput(UNSET_CAP_INPUT);
+        setEnforcement(DEFAULT_ENFORCEMENT);
+        setThreshold(DEFAULT_ALERT_THRESHOLD_PCT);
+        return;
+      }
       setCapInput(String(state.monthlyCapCredits));
       setEnforcement(state.enforcement);
       setThreshold(state.alertThresholdPct);

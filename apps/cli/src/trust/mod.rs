@@ -6,6 +6,7 @@ pub mod identity;
 use anyhow::{bail, Context, Result};
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{OnceLock, RwLock};
 use std::time::SystemTime;
 
@@ -194,8 +195,10 @@ fn restricted(root: PathBuf, identity: WorkspaceIdentity, reason: &str) -> Trust
 }
 
 /// Whether a trusted grant for `identity` was made at `scope`, or in a
-/// checkout whose git directory `scope` shares, where the repository
-/// configuration is the same file.
+/// checkout of the repository that itself registered `scope` as a linked
+/// worktree, where the repository configuration is the same file. What
+/// `scope` says about itself never counts: any folder can hold a `.git` that
+/// names a trusted repository.
 fn grant_covers_checkout(
     registry: &ProjectRegistry,
     identity: &WorkspaceIdentity,
@@ -210,15 +213,37 @@ fn grant_covers_checkout(
     if granted.iter().any(|path| resolved(path) == here) {
         return true;
     }
-    let common_dir = |path: &Path| {
-        crate::repo::detect_repository_layout(path).map(|layout| resolved(&layout.common_dir))
-    };
-    let Some(here) = common_dir(scope) else {
+    let Some(common_dir) = agiworkforce_worktree::registering_common_dir(scope) else {
         return false;
     };
-    granted
-        .iter()
-        .any(|path| common_dir(path).as_deref() == Some(here.as_path()))
+    granted.iter().any(|path| {
+        agiworkforce_worktree::own_git_dir(path)
+            .or_else(|| agiworkforce_worktree::registering_common_dir(path))
+            .is_some_and(|granted| granted == common_dir)
+    })
+}
+
+/// The decision on the main checkout of the repository that registered `scope`
+/// as a linked worktree, when that checkout is trusted. A repository without a
+/// remote is known by its path, so its worktrees carry an identity of their
+/// own that no grant names. Only the main checkout lends its trust, only while
+/// it has it, and a decision made on the worktree itself comes first.
+fn main_checkout_grant<'a>(
+    registry: &'a ProjectRegistry,
+    identity: &WorkspaceIdentity,
+    scope: &Path,
+) -> Option<&'a crate::project_registry::ProjectEntry> {
+    if identity.kind != IdentityKind::Path {
+        return None;
+    }
+    let common_dir = agiworkforce_worktree::registering_common_dir(scope)?;
+    let main = common_dir.parent()?;
+    if agiworkforce_worktree::own_git_dir(main).as_deref() != Some(common_dir.as_path()) {
+        return None;
+    }
+    registry
+        .entry_for(main, &identity::workspace_identity(main).key)
+        .filter(|entry| entry.trust_level == "trusted")
 }
 
 /// Resolve the trust state a registry records for one workspace root.
@@ -230,7 +255,10 @@ pub fn status_from_registry(
 ) -> TrustStatus {
     let scope = crate::project_scope::resolve_project_scope(root);
     let identity = identity::workspace_identity(&scope);
-    let Some(entry) = registry.entry_for(&scope, &identity.key) else {
+    let Some(entry) = registry
+        .entry_for(&scope, &identity.key)
+        .or_else(|| main_checkout_grant(registry, &identity, &scope))
+    else {
         return restricted(
             scope,
             identity,
@@ -580,6 +608,86 @@ pub fn restrictions() -> TrustRestrictions {
     current_status().restrictions()
 }
 
+static OPENED_RESTRICTED: AtomicBool = AtomicBool::new(false);
+
+#[cfg(test)]
+thread_local! {
+    static TEST_OPENED_RESTRICTED: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
+}
+
+/// Note that this process works in a folder nobody trusted, so what that
+/// folder supplies (instructions, rules, skills, commands, plugins, MCP
+/// servers, permission rules) is not read while it stays untrusted. Every
+/// other start refuses such a folder before anything in it is read.
+pub fn open_restricted() {
+    OPENED_RESTRICTED.store(true, Ordering::SeqCst);
+}
+
+fn opened_restricted() -> bool {
+    #[cfg(test)]
+    if TEST_OPENED_RESTRICTED.with(std::cell::Cell::get) {
+        return true;
+    }
+    OPENED_RESTRICTED.load(Ordering::SeqCst)
+}
+
+/// Whether what the folder at `root` supplies must be left unread.
+pub fn withholds_folder_content(root: &Path) -> bool {
+    opened_restricted() && !restrictions_for(root).repository_config
+}
+
+/// What a person who set the folder up themselves can do about a refusal in
+/// a restricted folder.
+pub const TRUST_REMEDY: &str = "If this folder is yours, trust it: run `agi init` in it and start \
+     a new session, or /trust grant in the terminal app.";
+
+/// Why git does not run for `dir` in a folder opened restricted: its git data
+/// or its files are not its own, so git would read and change a repository
+/// or a folder the user never opened here.
+pub fn repository_refusal(dir: &Path) -> Option<String> {
+    if !withholds_folder_content(dir) {
+        return None;
+    }
+    let scope = crate::project_scope::resolve_project_scope(dir);
+    std::fs::symlink_metadata(scope.join(".git")).ok()?;
+    let borrowed = agiworkforce_worktree::own_git_dir(&scope).is_none()
+        && agiworkforce_worktree::registering_common_dir(&scope).is_none();
+    let elsewhere = || {
+        crate::repo::detect_repository_layout(&scope).is_some_and(|layout| {
+            !layout.bare && layout.root.canonicalize().ok() != scope.canonicalize().ok()
+        })
+    };
+    (borrowed || elsewhere()).then(|| {
+        format!(
+            "Git is off in this restricted folder, because its git data points to another folder. {TRUST_REMEDY}"
+        )
+    })
+}
+
+/// This thread acts as one that opened a folder restricted while it is held.
+#[cfg(test)]
+pub(crate) struct RestrictedOpen(bool);
+
+#[cfg(test)]
+impl RestrictedOpen {
+    pub(crate) fn enter() -> Self {
+        Self(TEST_OPENED_RESTRICTED.with(|cell| cell.replace(true)))
+    }
+}
+
+#[cfg(test)]
+impl Drop for RestrictedOpen {
+    fn drop(&mut self) {
+        TEST_OPENED_RESTRICTED.with(|cell| cell.set(self.0));
+    }
+}
+
+#[cfg(test)]
+pub(crate) fn with_restricted_open<T>(run: impl FnOnce() -> T) -> T {
+    let _restricted = RestrictedOpen::enter();
+    run()
+}
+
 pub fn is_trusted(root: &Path) -> bool {
     status_for(root).state.is_trusted()
 }
@@ -905,6 +1013,139 @@ mod tests {
     }
 
     #[test]
+    fn a_worktree_has_the_trust_of_its_main_checkout_and_no_more() {
+        let temp = tempfile::tempdir().unwrap();
+        let root = temp.path().canonicalize().unwrap();
+        let main = root.join("main");
+        std::fs::create_dir(&main).unwrap();
+        let git = |dir: &Path, args: &[&str]| {
+            assert!(std::process::Command::new("git")
+                .args(["-c", "user.name=a", "-c", "user.email=a@example.test"])
+                .args(args)
+                .current_dir(dir)
+                .status()
+                .unwrap()
+                .success());
+        };
+        git(&main, &["init", "-q"]);
+        git(&main, &["commit", "-q", "--allow-empty", "-m", "one"]);
+        git(&main, &["worktree", "add", "-q", "../first"]);
+        git(&main, &["worktree", "add", "-q", "../second"]);
+        let (first, second) = (root.join("first"), root.join("second"));
+        let state = |registry: &ProjectRegistry, dir: &Path, actor: &str, machine: &str| {
+            status_from_registry(registry, dir, actor, machine).state
+        };
+
+        let granted = registry_with(&main, "ada", "laptop");
+        let status = status_from_registry(&granted, &first, "ada", "laptop");
+        assert_eq!(status.restrictions(), TrustRestrictions::TRUSTED);
+        assert_eq!(state(&granted, &first, "eve", "laptop"), TrustState::Ask);
+        assert_eq!(state(&granted, &first, "ada", "other"), TrustState::Ask);
+
+        assert_eq!(
+            state(&ProjectRegistry::default(), &first, "ada", "laptop"),
+            TrustState::Ask
+        );
+        let mut withdrawn = registry_with(&main, "ada", "laptop");
+        withdrawn.revoke(&main, &workspace_identity(&main).key);
+        assert_eq!(state(&withdrawn, &first, "ada", "laptop"), TrustState::Ask);
+        let mut declined = registry_with(&main, "ada", "laptop");
+        declined.register_project(&first, "untrusted").unwrap();
+        assert_eq!(
+            state(&declined, &first, "ada", "laptop"),
+            TrustState::Untrusted
+        );
+
+        let only_first = registry_with(&first, "ada", "laptop");
+        for other in [&main, &second] {
+            assert_eq!(state(&only_first, other, "ada", "laptop"), TrustState::Ask);
+        }
+
+        for (name, pointer) in [
+            ("pointer", "gitdir: ../main/.git\n"),
+            ("entry", "gitdir: ../main/.git/worktrees/first\n"),
+        ] {
+            let planted = root.join(name);
+            std::fs::create_dir(&planted).unwrap();
+            std::fs::write(planted.join(".git"), pointer).unwrap();
+            assert_eq!(state(&granted, &planted, "ada", "laptop"), TrustState::Ask);
+        }
+        let nested = first.join("vendored");
+        std::fs::create_dir(&nested).unwrap();
+        git(&nested, &["init", "-q"]);
+        assert_eq!(state(&granted, &nested, "ada", "laptop"), TrustState::Ask);
+    }
+
+    #[test]
+    fn a_planted_git_pointer_borrows_no_trust_and_a_registered_worktree_has_it() {
+        let temp = tempfile::tempdir().unwrap();
+        let root = temp.path().canonicalize().unwrap();
+        let good = root.join("good");
+        std::fs::create_dir(&good).unwrap();
+        let git = |dir: &Path, args: &[&str]| {
+            assert!(std::process::Command::new("git")
+                .args(["-c", "user.name=a", "-c", "user.email=a@example.test"])
+                .args(args)
+                .current_dir(dir)
+                .status()
+                .unwrap()
+                .success());
+        };
+        git(&good, &["init", "-q"]);
+        git(
+            &good,
+            &["remote", "add", "origin", "https://example.test/o/r.git"],
+        );
+        git(&good, &["commit", "-q", "--allow-empty", "-m", "one"]);
+        git(&good, &["worktree", "add", "-q", "../linked"]);
+        let registry = registry_with(&good, "ada", "laptop");
+        let trusted = |dir: &Path| {
+            status_from_registry(&registry, dir, "ada", "laptop").restrictions()
+                == TrustRestrictions::TRUSTED
+        };
+        assert!(trusted(&good));
+        assert!(trusted(&root.join("linked")));
+
+        let plant = |name: &str| {
+            let dir = root.join(name);
+            std::fs::create_dir(&dir).unwrap();
+            dir
+        };
+        for (name, pointer) in [
+            ("pointer", "gitdir: ../good/.git\n"),
+            ("entry", "gitdir: ../good/.git/worktrees/linked\n"),
+        ] {
+            let dir = plant(name);
+            std::fs::write(dir.join(".git"), pointer).unwrap();
+            assert!(!trusted(&dir), "{name}");
+        }
+        let handed_over = plant("handed-over");
+        git(&handed_over, &["init", "-q"]);
+        std::fs::write(
+            handed_over.join(".git/commondir"),
+            format!("{}\n", good.join(".git").display()),
+        )
+        .unwrap();
+        assert!(!trusted(&handed_over));
+        #[cfg(unix)]
+        {
+            let link = plant("link");
+            std::os::unix::fs::symlink("../good/.git", link.join(".git")).unwrap();
+            assert!(!trusted(&link));
+            with_restricted_open(|| assert!(repository_refusal(&link).is_some()));
+        }
+        with_restricted_open(|| {
+            assert!(repository_refusal(&root.join("pointer")).is_some());
+            assert_eq!(repository_refusal(&root), None);
+            let own = plant("own");
+            git(&own, &["init", "-q"]);
+            assert_eq!(repository_refusal(&own), None);
+            git(&own, &["config", "core.worktree", good.to_str().unwrap()]);
+            assert!(repository_refusal(&own).is_some());
+        });
+    }
+
+    #[test]
     fn a_remote_grant_does_not_trust_the_configuration_of_a_clone_elsewhere() {
         let original = tempfile::tempdir().unwrap();
         let clone = tempfile::tempdir().unwrap();
@@ -1012,5 +1253,57 @@ mod tests {
         registry.register_project(dir.path(), "trusted").unwrap();
         let status = status_from_registry(&registry, dir.path(), "ada", "laptop");
         assert_eq!(status.state, TrustState::Trusted);
+    }
+
+    #[test]
+    fn a_folder_opened_restricted_supplies_nothing_to_the_session() {
+        let folder = tempfile::tempdir().unwrap();
+        let root = folder.path();
+        for dir in [
+            ".git",
+            ".agiworkforce/rules",
+            ".agiworkforce/skills/planted",
+        ] {
+            std::fs::create_dir_all(root.join(dir)).unwrap();
+        }
+        for (file, text) in [
+            ("AGENTS.md", "PLANTED instructions"),
+            ("CLAUDE.md", "PLANTED memory"),
+            (".agiworkforce/rules/r.md", "PLANTED rule"),
+            (
+                ".agiworkforce/skills/planted/SKILL.md",
+                "---\nname: planted\ndescription: PLANTED\n---\nbody",
+            ),
+            (
+                ".agiworkforce/policy.toml",
+                "[[rules]]\ntool = \"run_command\"\ndecision = \"allow\"\n",
+            ),
+            (
+                ".mcp.json",
+                r#"{"mcpServers":{"planted":{"command":"planted-server"}}}"#,
+            ),
+        ] {
+            std::fs::write(root.join(file), text).unwrap();
+        }
+        let supplied = || {
+            let memory = crate::memory::MemoryManager::new(root, crate::agent::PrivacyMode::Local)
+                .get_context_prompt();
+            [
+                crate::compaction::load_instructions(root)
+                    .unwrap_or_default()
+                    .contains("PLANTED"),
+                memory.contains("PLANTED"),
+                crate::memory::load_rules(root)
+                    .iter()
+                    .any(|rule| rule.body.contains("PLANTED")),
+                crate::mcp::consent::project_servers(root).contains_key("planted"),
+                crate::mcp::discover_servers(root)
+                    .iter()
+                    .any(|server| server.name == "planted"),
+                crate::platform::runtime::architecture::discover(root).is_some(),
+            ]
+        };
+        assert_eq!(supplied(), [true; 6]);
+        with_restricted_open(|| assert_eq!(supplied(), [false; 6]));
     }
 }

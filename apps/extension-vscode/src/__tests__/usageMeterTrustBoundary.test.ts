@@ -135,13 +135,13 @@ describe('usage meter trust boundary (SIX-02)', () => {
 
     const meter = lastMeter(harness.posted);
     expect(meter.source).toBe('user-api-key');
-    expect(meter.usageLabel).toBe('BYOK mode - no AGI-managed quota is active');
+    expect(meter.usageLabel).toBe('On your key - no AGI-managed quota is active');
     expect(meter.showUpgrade).toBe(false);
     expect(meter.remaining).toBeNull();
   });
 
   it('marks the meter as an own route when the host runs the model on the user key', async () => {
-    vi.mocked(fetchTierInfo).mockResolvedValue({ tier: 'basic', usagePercentage: 10 });
+    vi.mocked(fetchTierInfo).mockResolvedValue({ tier: 'premium', usagePercentage: 10 });
     const harness = makeHarness();
     harness.runtime.listLocalModels.mockResolvedValue({
       models: [],
@@ -160,7 +160,7 @@ describe('usage meter trust boundary (SIX-02)', () => {
   });
 
   it('leaves the own-route mark off a Cloud model on a plan without editor access', async () => {
-    vi.mocked(fetchTierInfo).mockResolvedValue({ tier: 'basic', usagePercentage: 10 });
+    vi.mocked(fetchTierInfo).mockResolvedValue({ tier: 'free', usagePercentage: 10 });
     const harness = makeHarness();
 
     await harness.manager.handleMessage({ type: 'ready' });

@@ -204,7 +204,7 @@ function modelOnPlanOnly(included: string, excluded: string): string {
 }
 
 const MAX_ONLY_MODEL = modelOnPlanOnly('max', 'premium');
-const BASIC_MODEL = modelOnPlanOnly('basic', 'free');
+const PREMIUM_MODEL = modelOnPlanOnly('premium', 'free');
 
 describe('applyAgentTurnConfig', () => {
   it('adds the instructions, turns off what the agent disables and pins its model over Auto', () => {
@@ -217,13 +217,13 @@ describe('applyAgentTurnConfig', () => {
     };
     applyAgentTurnConfig(
       request as Parameters<typeof applyAgentTurnConfig>[0],
-      agentTurn(agentConfig({ webSearch: false, codeExecution: false, model: BASIC_MODEL }), {
+      agentTurn(agentConfig({ webSearch: false, codeExecution: false, model: PREMIUM_MODEL }), {
         files: [{ name: 'guide "v2".md', content: 'Use sentence case.' }],
       }),
-      'basic',
+      'premium',
     );
     expect(request).toMatchObject({
-      model: BASIC_MODEL,
+      model: PREMIUM_MODEL,
       web_search: false,
       web_fetch: false,
       code_execution: false,
@@ -245,15 +245,15 @@ describe('applyAgentTurnConfig', () => {
     };
     applyAgentTurnConfig(
       request as Parameters<typeof applyAgentTurnConfig>[0],
-      agentTurn(agentConfig({ model: BASIC_MODEL })),
-      'basic',
+      agentTurn(agentConfig({ model: PREMIUM_MODEL })),
+      'premium',
     );
     expect(request).toMatchObject({
       model: 'picked-model',
       web_search: true,
       code_execution: true,
     });
-    expect(agentModelFor(undefined, { model: null }, 'basic')).toBeUndefined();
+    expect(agentModelFor(undefined, { model: null }, 'premium')).toBeUndefined();
   });
 
   it('keeps Auto when the plan lacks the agent model', () => {
@@ -261,7 +261,7 @@ describe('applyAgentTurnConfig', () => {
     applyAgentTurnConfig(
       request as Parameters<typeof applyAgentTurnConfig>[0],
       agentTurn(agentConfig({ model: MAX_ONLY_MODEL })),
-      'basic',
+      'premium',
     );
     expect(request.model).toBe('auto');
     expect(agentModelFor(null, { model: MAX_ONLY_MODEL }, 'premium')).toBeNull();

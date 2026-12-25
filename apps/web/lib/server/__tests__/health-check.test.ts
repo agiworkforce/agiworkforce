@@ -335,10 +335,10 @@ describe('overall status', () => {
 });
 
 describe('billing health', () => {
-  const BASIC = 'price_fixture_basic8';
+  const BASIC = 'price_fixture_premium8';
 
   function stripeAnswering({
-    prices = [catalogStripePrice('agi_basic_monthly', BASIC)],
+    prices = [catalogStripePrice('agi_premium_monthly', BASIC)],
     apiDown = false,
     listDown = false,
   }: {
@@ -375,7 +375,7 @@ describe('billing health', () => {
   it('does not count a catalog point that has no price yet, or a retired price, against billing', async () => {
     mocks.getStripeClientOrNull.mockReturnValue(
       stripeAnswering({
-        prices: [retiredStripePrice('price_fixture_basic7', 'basic', 'monthly')],
+        prices: [retiredStripePrice('price_fixture_premium7', 'premium', 'monthly')],
       }),
     );
 
@@ -387,7 +387,7 @@ describe('billing health', () => {
   it('calls billing blocked when a keyed price cannot be sold at the catalog terms', async () => {
     mocks.getStripeClientOrNull.mockReturnValue(
       stripeAnswering({
-        prices: [catalogStripePrice('agi_basic_monthly', BASIC, { unit_amount: 700 })],
+        prices: [catalogStripePrice('agi_premium_monthly', BASIC, { unit_amount: 700 })],
       }),
     );
 

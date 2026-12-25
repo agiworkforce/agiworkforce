@@ -9,7 +9,7 @@ area: "16"
 ---
 # CLI · 16. User-message components
 
-9 items. For each one: find it in the app, do it like a person, compare what you see with **Expected**, then record the result in `results/cli/results.csv` under the same ID.
+9 items. Expected behaviour and where to find it; the test steps are in [docs/qa](../../../../docs/qa/INDEX.md). Compare what you see with **Expected**, then record the result in `results/cli/results.csv` under the same ID.
 
 The line **Code** says what the code audit found and whether the code it pointed to is still there today. It is not proof that the feature works.
 
@@ -18,20 +18,12 @@ The line **Code** says what the code audit found and whether the code it pointed
 - **Expected:** The author of each turn is distinguishable visually (avatar, name, alignment/bubble style or terminal marker) AND announced to assistive tech (R-n).
 - **Code:** done. Evidence present: apps/cli/src/tui/tui_app.rs:2882; apps/cli/src/tui/tui_app.rs:8147; apps/cli/src/lib.rs:8321
 - **Where to find it:** agi (the chat screen), then type a message and press Enter (labels found in the code)
-- **Steps:**
-  1. Start the app with `agi`.
-  2. Type a short message and press Enter.
-  3. Look at your message in the transcript: it starts with a '  > ' marker. There is no avatar or name in the code; compare with Expected, which also asks for a screen-reader announcement (none was found in the code).
 
 ## S16.02 Message text.
 
 - **Expected:** The text the user sent is shown in their message in the transcript.
 - **Code:** done. Evidence present: apps/cli/src/tui/tui_app.rs:2939; apps/cli/src/tui/tui_app.rs:8148; apps/cli/src/lib.rs:8321
 - **Where to find it:** agi (the chat screen), then type a message and press Enter (labels found in the code)
-- **Steps:**
-  1. Start the app with `agi`.
-  2. Type a unique sentence, such as 'test line one', and press Enter.
-  3. Look at the transcript: the sentence appears under the '  > ' marker, indented four spaces, as the text you sent.
 
 ## S16.03 Attachment group.
 
@@ -71,11 +63,6 @@ The line **Code** says what the code audit found and whether the code it pointed
 - **Code:** done. Evidence present: apps/cli/src/tui/tui_app.rs:4469
 - **Where to find it:** agi, then type /voice (labels found in the code)
 - **Needs:** a microphone
-- **Steps:**
-  1. Start the app with `agi`.
-  2. Type /voice and press Enter, then speak one sentence.
-  3. End the voice session when the app offers it (the exact key was not checked in the code).
-  4. Look at your message after 'Voice session ended.': it starts with '(spoken)'. Compare with Expected: no 'Transcribed' text or mic badge was found.
 
 ## S16.20 Imported-message attribution.
 

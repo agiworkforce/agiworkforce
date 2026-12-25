@@ -20,7 +20,7 @@ import {
   getCloudWebOrigin,
   setAccountToken,
 } from '../../utils/api';
-import { boundedRefusalText } from '../../utils/accountRefusal';
+import { boundedRefusalText, connectionFailureMessage } from '../../utils/accountRefusal';
 import { getExtensionUserAgent } from '../../platform/version';
 import { describeRemoteEnvironment } from '../../platform/remoteEnvironment';
 import { presentDeviceCode } from './deviceCodeActions';
@@ -279,8 +279,13 @@ export async function signInToAgiCloud(
   try {
     authorization = await requestDeviceAuthorization(origin, post);
   } catch (error) {
+    const offline = connectionFailureMessage(error);
     vscode.window.showErrorMessage(
-      error instanceof Error ? error.message : 'Could not start AGI Cloud sign-in.',
+      offline !== undefined
+        ? `Could not start AGI Cloud sign-in: ${offline}.`
+        : error instanceof Error
+          ? error.message
+          : 'Could not start AGI Cloud sign-in.',
     );
     return false;
   }

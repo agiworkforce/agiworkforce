@@ -1,6 +1,6 @@
 # Basic plan price, 2026-11-28
 
-Status: Current (the regional parts are superseded by `2026-11-28-global-usd-catalog.md`)
+Status: Superseded by `2026-12-24-basic-plan-removed.md` (D-2026-12-24-05); the plan no longer exists
 Owner: Founder, recorded by the pricing work
 Last updated: 2026-11-29
 

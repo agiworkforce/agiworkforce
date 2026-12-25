@@ -313,11 +313,14 @@ export async function resetUserUsage(
     `select id, credits_used_cents, credits_used_microusd
        from public.token_credits
       where user_id = $1 and period_end > now()
+        and subscription_id is not null
       order by period_end desc
       limit 1`,
     [userId],
   );
 
+  // A period with no plan holds only bought credits: there is no allowance to
+  // give back, and what was used there was paid for.
   if (!current) return { reset: false, clearedCredits: 0 };
 
   // The reset row is written even when the period counter is already 0 (a
@@ -374,7 +377,7 @@ export async function previewBulkUsageReset(): Promise<BulkResetPreview> {
     `select count(*)::text as affected,
             coalesce(sum(credits_used_microusd), 0)::text as cleared
        from public.token_credits
-      where period_end > now() and credits_used_cents > 0`,
+      where period_end > now() and credits_used_cents > 0 and subscription_id is not null`,
   );
   return {
     affectedUsers: Number(row?.affected ?? 0),
@@ -395,7 +398,7 @@ export async function resetAllUsersUsage(
     `with before as (
        select id, user_id, credits_used_cents, credits_used_microusd
          from public.token_credits
-        where period_end > now() and credits_used_cents > 0
+        where period_end > now() and credits_used_cents > 0 and subscription_id is not null
           for update
      )
      update public.token_credits tc

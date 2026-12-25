@@ -924,7 +924,7 @@ describe('429 with paywall payload', () => {
     const paywallBody = {
       kind: 'paywall',
       feature: 'token_cap',
-      requiredTier: 'basic',
+      requiredTier: 'premium',
       reason: '2M tokens used this month',
     };
     jest.spyOn(globalThis, 'fetch').mockResolvedValueOnce(makeResponse(429, paywallBody));
@@ -939,7 +939,7 @@ describe('429 with paywall payload', () => {
     expect(caught).toBeInstanceOf(ApiPaywallError);
     const paywallErr = caught as ApiPaywallError;
     expect(paywallErr.feature).toBe('token_cap');
-    expect(paywallErr.requiredTier).toBe('basic');
+    expect(paywallErr.requiredTier).toBe('premium');
     expect(paywallErr.reason).toBe('2M tokens used this month');
     expect(paywallErr.name).toBe('ApiPaywallError');
   });
@@ -958,7 +958,7 @@ describe('429 with paywall payload', () => {
     );
   });
 
-  it('uses "token_cap" and canonical "basic" defaults when fields are missing', async () => {
+  it('uses "token_cap" and canonical "premium" defaults when fields are missing', async () => {
     const paywallBody = { kind: 'paywall' };
     jest.spyOn(globalThis, 'fetch').mockResolvedValueOnce(makeResponse(429, paywallBody));
 
@@ -972,7 +972,7 @@ describe('429 with paywall payload', () => {
     expect(caught).toBeInstanceOf(ApiPaywallError);
     const paywallErr = caught as ApiPaywallError;
     expect(paywallErr.feature).toBe('token_cap');
-    expect(paywallErr.requiredTier).toBe('basic');
+    expect(paywallErr.requiredTier).toBe('premium');
     expect(paywallErr.reason).toBe('');
   });
 
@@ -1167,10 +1167,10 @@ describe('non-429 errors pass through', () => {
   });
 
   it('2xx responses still return parsed JSON', async () => {
-    jest.spyOn(globalThis, 'fetch').mockResolvedValueOnce(makeResponse(200, { tier: 'basic' }));
+    jest.spyOn(globalThis, 'fetch').mockResolvedValueOnce(makeResponse(200, { tier: 'premium' }));
 
     const result = await api.get<{ tier: string }>('/api/auth/me');
-    expect(result.tier).toBe('basic');
+    expect(result.tier).toBe('premium');
   });
 });
 
@@ -1258,12 +1258,12 @@ describe('403 subscription feature classification', () => {
 
 describe('ApiPaywallError class', () => {
   it('is an instance of Error', () => {
-    const err = new ApiPaywallError('token_cap', 'basic', 'reason');
+    const err = new ApiPaywallError('token_cap', 'premium', 'reason');
     expect(err).toBeInstanceOf(Error);
   });
 
   it('is an instance of ApiPaywallError', () => {
-    const err = new ApiPaywallError('token_cap', 'basic', '');
+    const err = new ApiPaywallError('token_cap', 'premium', '');
     expect(err).toBeInstanceOf(ApiPaywallError);
   });
 

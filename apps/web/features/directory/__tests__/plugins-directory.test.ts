@@ -917,6 +917,24 @@ describe('a source the account supplied is read honestly by every consumer', () 
     expect(uploaded).toMatchObject({ removable: true, refreshable: false });
   });
 
+  it('offers delete only on the account’s own plugins, and names what a source holds', () => {
+    expect(toUserMarketplaceDetail(uploadedEntry(), uploadedSource(), installs()).deletable).toBe(
+      true,
+    );
+    expect(
+      toUserMarketplaceDetail(
+        { ...uploadedEntry(), sourceId: 'source-9' },
+        userSource(),
+        installs(),
+      ).deletable,
+    ).toBeUndefined();
+    const entry = uploadedEntry();
+    const chip = pluginSourceChips([uploadedSource()], [entry]).find(
+      (candidate) => candidate.id === 'source-upload',
+    );
+    expect(chip?.pluginNames).toEqual([entry.name]);
+  });
+
   it('shows no repository link on its detail', () => {
     const detail = toUserMarketplaceDetail(uploadedEntry(), uploadedSource(), installs());
     expect(detail.repositoryUrl).toBeNull();

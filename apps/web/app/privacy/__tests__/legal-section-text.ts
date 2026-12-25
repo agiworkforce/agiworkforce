@@ -3,8 +3,8 @@ const BREAKING = new Set(['BR', 'LI', 'TR', 'TD', 'TH', 'P', 'H2', 'UL', 'TABLE'
 function isBreaking(element: Element): boolean {
   return (
     BREAKING.has(element.tagName) ||
-    element.classList.contains('agi-ds-ledger-label') ||
-    element.classList.contains('agi-ds-ledger-value')
+    element.hasAttribute('data-row-label') ||
+    element.hasAttribute('data-row-value')
   );
 }
 

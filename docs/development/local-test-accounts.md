@@ -2,7 +2,7 @@
 
 Status: Current
 Owner: Platform lead
-Last updated: 2026-12-12
+Last updated: 2026-12-25
 
 `pnpm dev:accounts` makes a named set of accounts on the local stack, one per
 plan and one per lane, so a feature can be tried on any plan without touching
@@ -27,12 +27,23 @@ reset; only what an account has used, bought and chosen goes back.
 `apps/web/scripts/dev-accounts/catalog.ts` from the plan catalog, so a plan
 added there gets an account.
 
-- One per plan: `free`, `basic`, `premium`, `max`, `ultra`, and `team`, which
+- One per plan: `free`, `premium`, `max`, `ultra`, and `team`, which
   owns a two-seat workspace, with `team-member` holding the second seat.
+- `team-premium`: the owner of a two-seat Team workspace who holds a Premium seat, which is what Team
+  Premium is. `enterprise` owns a two-seat Enterprise workspace.
+- `with-password` signs in with a password or a code; `with-second-factor` with a password and then an
+  authenticator code. `list` prints the password and the code of the moment. Both are worked out from the
+  development Clerk key, so they are in no file; the authenticator needs that factor to be on in the
+  Clerk development instance.
+- `suspended`: a Free account that staff suspended. A reset puts any other account back to active.
 - `extra-usage`: Premium, extra usage on, the smallest top-up of usage credits as
   its cap, auto-reload off.
 - `window-full-extra-usage`: Premium with the five-hour window used up and extra usage on with the
   smallest top-up, so the next message runs on extra usage.
+- `free-at-cap`: Free with the short window used up. `free-week-full`: Free with the week used up and today's
+  window open. `free-month-full`: Free with the month used up. The last two spend through the Free meter one
+  day at a time and move those days into the past, together with the account's start, so each lands inside
+  one account month. A full window empties again as days pass: reset the account on the day you use it.
 - `window-nearly-full`: Premium with the five-hour window 95% used, so the next
   turns reach the limit.
 - `stripe-premium`: Premium billed by a real Stripe test-mode subscription.

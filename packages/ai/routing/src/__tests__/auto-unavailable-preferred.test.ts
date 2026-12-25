@@ -173,7 +173,7 @@ describe('describeUnavailableAutoRoute', () => {
 
   it('names the missing capability for a plan that has no model with it', () => {
     const decision = atReviewDay(() =>
-      resolveAutoRoute(request({ taskType: 'image_generation', subscriptionTier: 'basic' })),
+      resolveAutoRoute(request({ taskType: 'image_generation', subscriptionTier: 'free' })),
     );
     expect(decision.status).toBe('unavailable');
     if (decision.status !== 'unavailable') return;

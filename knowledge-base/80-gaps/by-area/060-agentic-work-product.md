@@ -7,7 +7,7 @@ revision: "f51d16e747"
 ---
 # Gaps: 60. Agentic work product
 
-119 open gaps that touch this area. Area page: [20-features/060-agentic-work-product](../../20-features/060-agentic-work-product/README.md).
+113 open gaps that touch this area. Area page: [20-features/060-agentic-work-product](../../20-features/060-agentic-work-product/README.md).
 
 ## CMP-C119
 
@@ -146,7 +146,7 @@ revision: "f51d16e747"
 - Kind: partly there compared with Claude or ChatGPT (competitor evidence; source: comparison of 2026-11-22)
 - Apps: Mobile
 - Features: [F060-03](../../20-features/060-agentic-work-product/F060-03-spend-time-and-completion-limits.md), [F061-04](../../20-features/061-persistent-agents-and-agent-rosters/F061-04-shared-tools-skills-and-per-agent-limits.md), [F063-02](../../20-features/063-routines-schedules-and-triggers/F063-02-create-a-routine-from-a-prompt-from-a-chat-turn-fr.md), [F063-04](../../20-features/063-routines-schedules-and-triggers/F063-04-when-it-runs-one-time-repeating-time-zone-advanced.md), [F063-06](../../20-features/063-routines-schedules-and-triggers/F063-06-run-now-and-run-results.md), [F063-07](../../20-features/063-routines-schedules-and-triggers/F063-07-pause-resume-edit-delete-share.md), [F063-08](../../20-features/063-routines-schedules-and-triggers/F063-08-cost-and-safety-controls-caps-notifications-approv.md), [F063-09](../../20-features/063-routines-schedules-and-triggers/F063-09-missed-runs-retries-and-held-runs.md)
-- Detail: Free users cannot schedule at all Caps come from the plan catalog: Free 0, Basic 3, Pro 5, Max 25, Team 10. Free users cannot schedule at all.
+- Detail: Free users cannot schedule at all Caps come from the plan catalog (maxScheduledTasks): Free 0; every paid plan has its own cap. Free users cannot schedule at all.
 - Evidence: packages/contracts/types/src/billing-catalog.ts:617; :644; :663; :683; apps/mobile/app/(app)/schedules/index.tsx:62
 
 ## CMP-VP31
@@ -176,7 +176,7 @@ revision: "f51d16e747"
 - Kind: partly there compared with Claude or ChatGPT (competitor evidence; source: comparison of 2026-11-22)
 - Apps: Web
 - Features: [F060-03](../../20-features/060-agentic-work-product/F060-03-spend-time-and-completion-limits.md), [F061-04](../../20-features/061-persistent-agents-and-agent-rosters/F061-04-shared-tools-skills-and-per-agent-limits.md), [F063-02](../../20-features/063-routines-schedules-and-triggers/F063-02-create-a-routine-from-a-prompt-from-a-chat-turn-fr.md), [F063-04](../../20-features/063-routines-schedules-and-triggers/F063-04-when-it-runs-one-time-repeating-time-zone-advanced.md), [F063-06](../../20-features/063-routines-schedules-and-triggers/F063-06-run-now-and-run-results.md), [F063-07](../../20-features/063-routines-schedules-and-triggers/F063-07-pause-resume-edit-delete-share.md), [F063-08](../../20-features/063-routines-schedules-and-triggers/F063-08-cost-and-safety-controls-caps-notifications-approv.md), [F063-09](../../20-features/063-routines-schedules-and-triggers/F063-09-missed-runs-retries-and-held-runs.md)
-- Detail: Limits are Free 0 (paid only), Basic 3, Pro 5, Max 15, Max 15x 25, Team 10 Limits are Free 0 (paid only), Basic 3, Pro 5, Max 15, Max 15x 25, Team 10.
+- Detail: Limits are Free 0 (paid only); each paid plan has its own cap (maxScheduledTasks) Limits are Free 0 (paid only); each paid plan has its own cap (maxScheduledTasks).
 - Evidence: packages/contracts/types/src/billing-catalog.ts:593; packages/contracts/types/src/billing-catalog.ts:683
 
 ## CMP-WP120
@@ -266,7 +266,7 @@ revision: "f51d16e747"
 - Kind: partly there compared with Claude or ChatGPT (competitor evidence; source: comparison of 2026-11-22)
 - Apps: Chrome
 - Features: [F060-01](../../20-features/060-agentic-work-product/F060-01-start-a-task-from-a-goal.md), [F060-10](../../20-features/060-agentic-work-product/F060-10-results-deliverables-and-partial-outcome.md), [F060-11](../../20-features/060-agentic-work-product/F060-11-task-list-history-sharing-and-handoff.md)
-- Detail: Documents, sheets and decks were not checked AGI Work runs multi-step tasks with tools and files and code runs show in the reply; plan-gated; documents, sheets and decks were not checked.
+- Detail: Documents, sheets and decks were not checked Multi-step tasks run with tools and files and code runs show in the reply; plan-gated; documents, sheets and decks were not checked.
 - Evidence: apps/extension/src/side_panel.ts:10432; apps/extension/src/features/side-panel/bubbles.ts:695
 
 ## GAP-AREA060-LW05
@@ -388,32 +388,14 @@ revision: "f51d16e747"
 
 ## GAP-F060-01-01
 
-**Mobile New task sheet skips plan review while web, desktop and Chrome always review.**
-
-- Kind: current behaviour differs from required (read in the code; source: feature page (code reading))
-- Features: [F060-01](../../20-features/060-agentic-work-product/F060-01-start-a-task-from-a-goal.md)
-- Detail: Affects: Mobile users. Work needed: Decide the intended behaviour, then send agi_work_plan_approval from the sheet path and show the review card in the run detail. Verify by running.
-- Evidence: apps/mobile/stores/chat/chatExecutionStore.ts:3291-3295 and 3451 set agi_work_plan_approval only when the goal came from the composer, not from options.agiWorkGoal passed by startWork.ts:64-69
-
-## GAP-F060-01-02
-
-**Chrome sends only the goal.**
-
-- Kind: current behaviour differs from required (read in the code; source: feature page (code reading))
-- Features: [F060-01](../../20-features/060-agentic-work-product/F060-01-start-a-task-from-a-goal.md)
-- Detail: Affects: Chrome users. Work needed: Add constraints, deliverable and tool exclusions to the side panel and request.
-- Evidence: freeTrialClient.ts:1594
-
-## GAP-F060-01-03
-
-**No Work start on CLI terminal UI or VS Code.**
+**No Cloud task start from the CLI terminal UI or VS Code.**
 
 - Kind: current behaviour differs from required (read in the code; source: feature page (code reading))
 - Features: [F060-01](../../20-features/060-agentic-work-product/F060-01-start-a-task-from-a-goal.md)
 - Detail: Affects: CLI and VS Code users. Work needed: Product decision: keep N/A or add; the brief marks them done, which the code does not support.
 - Evidence: No work_mode use in apps/extension-vscode/src or the TUI; doc: docs/product/experience-contract.md:635 says N/A
 
-## GAP-F060-01-04
+## GAP-F060-01-02
 
 **Run title rule not shared: mobile cuts the goal to 60 characters, web title source not traced, run row has no title.**
 
@@ -422,34 +404,15 @@ revision: "f51d16e747"
 - Detail: Affects: All surfaces. Work needed: Trace the web title source; store one title with the run.
 - Evidence: startWork.ts:33-36; cloud-agent-run-service.ts:1295-1300
 
-## GAP-F060-01-05
-
-**Brief line references drifted (many cited lines no longer match the code), so the brief cannot be used as a code map.**
-
-- Kind: current behaviour differs from required (read in the code; source: feature page (code reading))
-- Features: [F060-01](../../20-features/060-agentic-work-product/F060-01-start-a-task-from-a-goal.md)
-- Detail: Affects: Engineers and testers. Work needed: Regenerate the brief against current code.
-- Evidence: apps/desktop/electron/windowPolicy.ts:86 is URL navigation policy, not a Work feature
-
 ## GAP-F060-01-NOTBUILT
 
-**Start a task from a goal: not built on CLI, VS Code, Chrome**
+**Start a task from a goal: not built on CLI, VS Code**
 
 - Kind: not built on an app (read in the code; source: capability ledger)
-- Apps: CLI, VS Code, Chrome
+- Apps: CLI, VS Code
 - Features: [F060-01](../../20-features/060-agentic-work-product/F060-01-start-a-task-from-a-goal.md)
-- Requirement items: S60.03, S60.04
-- Detail: CLI: S60.04; VS Code: S60.04; Chrome: S60.03, S60.04
-
-## GAP-F060-01-PARTLY
-
-**Start a task from a goal: partly built on Chrome**
-
-- Kind: partly built (read in the code; source: capability ledger)
-- Apps: Chrome
-- Features: [F060-01](../../20-features/060-agentic-work-product/F060-01-start-a-task-from-a-goal.md)
-- Requirement items: S60.01
-- Detail: Chrome S60.01: work mode is a toggle in the chat model menu, not a dedicated work-task composer
+- Requirement items: S60.04
+- Detail: CLI: S60.04; VS Code: S60.04
 
 ## GAP-F060-02-01
 
@@ -462,15 +425,6 @@ revision: "f51d16e747"
 
 ## GAP-F060-02-02
 
-**Mobile has no tool selection and no effort; Chrome has no tool selection or place.**
-
-- Kind: current behaviour differs from required (read in the code; source: feature page (code reading))
-- Features: [F060-02](../../20-features/060-agentic-work-product/F060-02-choose-sources-tools-place-model-and-effort.md)
-- Detail: Affects: Mobile and Chrome. Work needed: Add controls and send excludedTools and effort.
-- Evidence: agiWorkGoal.ts:1-20; freeTrialClient.ts:1594
-
-## GAP-F060-02-03
-
 **Effort is not recorded on the run.**
 
 - Kind: current behaviour differs from required (read in the code; source: feature page (code reading))
@@ -478,16 +432,7 @@ revision: "f51d16e747"
 - Detail: Affects: All surfaces. Work needed: Store effort with the run and show it in the task detail.
 - Evidence: cloud-agent-run-service.ts:98-125 has no effort column
 
-## GAP-F060-02-04
-
-**The brief marks CLI and VS Code done for sources, tools, model and effort, but those controls belong to the local agent, not to an AGI Work run.**
-
-- Kind: current behaviour differs from required (read in the code; source: feature page (code reading))
-- Features: [F060-02](../../20-features/060-agentic-work-product/F060-02-choose-sources-tools-place-model-and-effort.md)
-- Detail: Affects: CLI and VS Code. Work needed: Clarify the brief.
-- Evidence: doc: docs/product/experience-contract.md:635 N/A; no work_mode use found
-
-## GAP-F060-02-05
+## GAP-F060-02-03
 
 **Brief evidence for place uses windowPolicy.ts, which is not a place control.**
 
@@ -498,13 +443,23 @@ revision: "f51d16e747"
 
 ## GAP-F060-02-NOTBUILT
 
-**Choose sources, tools, place, model and effort: not built on Web, CLI, VS Code, Chrome**
+**Choose sources, tools, place, model and effort: not built on Web, Mobile, CLI, VS Code, Chrome**
 
 - Kind: not built on an app (read in the code; source: capability ledger)
-- Apps: Web, CLI, VS Code, Chrome
+- Apps: Web, Mobile, CLI, VS Code, Chrome
 - Features: [F060-02](../../20-features/060-agentic-work-product/F060-02-choose-sources-tools-place-model-and-effort.md)
 - Requirement items: S60.05, S60.06, S60.07, S60.08, S60.09
-- Detail: Web: S60.07; CLI: S60.05, S60.06, S60.07, S60.08, S60.09; VS Code: S60.05, S60.06, S60.07, S60.08, S60.09; Chrome: S60.05, S60.06, S60.07
+- Detail: Web: S60.07; Mobile: S60.07; CLI: S60.05, S60.06, S60.07, S60.08, S60.09; VS Code: S60.05, S60.06, S60.07, S60.08, S60.09; Chrome: S60.05, S60.06, S60.07
+
+## GAP-F060-02-PARTLY
+
+**Choose sources, tools, place, model and effort: partly built on Web, Desktop**
+
+- Kind: partly built (read in the code; source: capability ledger)
+- Apps: Web, Desktop
+- Features: [F060-02](../../20-features/060-agentic-work-product/F060-02-choose-sources-tools-place-model-and-effort.md)
+- Requirement items: S60.06
+- Detail: Web S60.06: The tool fields went with the AGI Work composer (D-2026-12-24-01 (docs/decisions/2026-12-13-chat-and-work-are-one.md)). A task keeps the tools of its chat turn, so connectors are chosen in the plus menu, but no control in the message box keeps web search out of one task; only running a past task again carries excluded tools. | Desktop S60.06: The tool fields went with the AGI Work composer (D-2026-12-24-01 (docs/decisions/2026-12-13-chat-and-work-are-one.md)). A task keeps the tools of its chat turn, so connectors are chosen in the plus menu, but no control in the message box keeps web search out of one task; only running a past task again carries excluded tools.
 
 ## GAP-F060-03-01
 
@@ -572,15 +527,6 @@ revision: "f51d16e747"
 
 ## GAP-F060-04-02
 
-**Mobile New task sheet skips review.**
-
-- Kind: current behaviour differs from required (read in the code; source: feature page (code reading))
-- Features: [F060-04](../../20-features/060-agentic-work-product/F060-04-review-the-plan-before-it-acts.md)
-- Detail: Affects: Mobile. Work needed: Send the flag and render the card.
-- Evidence: chatExecutionStore.ts:3451
-
-## GAP-F060-04-03
-
 **Brief says VS Code and the CLI are done; neither terminal UI nor VS Code shows a plan review.**
 
 - Kind: current behaviour differs from required (read in the code; source: feature page (code reading))
@@ -588,7 +534,7 @@ revision: "f51d16e747"
 - Detail: Affects: CLI, VS Code. Work needed: Correct the brief or build it.
 - Evidence: No plan review component found in apps/extension-vscode/src; docs list N/A for Work
 
-## GAP-F060-04-04
+## GAP-F060-04-03
 
 **Durable plan tables not used for steps or edits.**
 
@@ -596,15 +542,6 @@ revision: "f51d16e747"
 - Features: [F060-04](../../20-features/060-agentic-work-product/F060-04-review-the-plan-before-it-acts.md)
 - Detail: Affects: Resume on another device, audit. Work needed: Write steps and revisions; read them for display.
 - Evidence: work-plan-steps.ts:29-36
-
-## GAP-F060-04-05
-
-**The review flag is sent for every Work message, even follow-ups in a running Work chat.**
-
-- Kind: current behaviour differs from required (read in the code; source: feature page (code reading))
-- Features: [F060-04](../../20-features/060-agentic-work-product/F060-04-review-the-plan-before-it-acts.md)
-- Detail: Affects: Web, Chrome users. Work needed: Decide whether follow-ups need review.
-- Evidence: useChatStream.ts:4669-4670
 
 ## GAP-F060-04-NOTBUILT
 
@@ -615,6 +552,16 @@ revision: "f51d16e747"
 - Features: [F060-04](../../20-features/060-agentic-work-product/F060-04-review-the-plan-before-it-acts.md)
 - Requirement items: S60.13
 - Detail: VS Code: S60.13
+
+## GAP-F060-04-PARTLY
+
+**Review the plan before it acts: partly built on Chrome**
+
+- Kind: partly built (read in the code; source: capability ledger)
+- Apps: Chrome
+- Features: [F060-04](../../20-features/060-agentic-work-product/F060-04-review-the-plan-before-it-acts.md)
+- Requirement items: S60.13
+- Detail: Chrome S60.13: The side panel asks for approval in the chat; no test shows the plan steps of a task there. Add one, or see it in a run.
 
 ## GAP-F060-05-01
 

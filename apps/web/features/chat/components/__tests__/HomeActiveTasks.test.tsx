@@ -190,9 +190,6 @@ describe('HomeActiveTasks', () => {
 
     const section = await screen.findByTestId('home-active-tasks');
     expect(within(section).getAllByRole('listitem')).toHaveLength(HOME_ACTIVE_VISIBLE_LIMIT);
-    expect(within(section).getByRole('link', { name: 'Work history' })).toHaveAttribute(
-      'href',
-      '/tasks',
-    );
+    expect(within(section).getByRole('link', { name: 'Tasks' })).toHaveAttribute('href', '/tasks');
   });
 });

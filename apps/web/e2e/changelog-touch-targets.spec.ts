@@ -1,22 +1,29 @@
-import { expect, test } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
 
 const PHONE = { width: 390, height: 844 };
 const MIN_TARGET_PX = 44;
 const MAX_UNDERLINE_GAP_PX = 5;
 const HIT_STEP_PX = 0.5;
-const LEDGERS = ['Releases', 'Policy changes'];
+const LISTS = {
+  Releases: (page: Page) => page.getByRole('region', { name: 'Releases, newest first.' }),
+  'Policy changes': (page: Page) => page.locator('#policy-changes').getByRole('list'),
+};
 
 for (const colorScheme of ['light', 'dark'] as const) {
-  test.describe(`/changelog ledger links on a touch screen, ${colorScheme} theme`, () => {
+  test.describe(`/release-notes ledger links on a touch screen, ${colorScheme} theme`, () => {
     test.use({ viewport: PHONE, hasTouch: true, isMobile: true, colorScheme });
 
     test('each link takes a 44px tap and draws its underline under its words', async ({ page }) => {
-      const response = await page.goto('/changelog');
+      const response = await page.goto('/release-notes');
       expect(response?.status()).toBe(200);
       expect(await page.evaluate(() => matchMedia('(pointer: coarse)').matches)).toBe(true);
 
-      for (const caption of LEDGERS) {
-        const links = page.getByRole('list', { name: caption }).getByRole('link');
+      await page.evaluate(() => {
+        for (const month of document.querySelectorAll('details')) month.open = true;
+      });
+
+      for (const [caption, list] of Object.entries(LISTS)) {
+        const links = list(page).getByRole('link');
         const count = await links.count();
         expect(count, caption).toBeGreaterThan(0);
 
@@ -40,14 +47,12 @@ for (const colorScheme of ['light', 'dark'] as const) {
               inside,
               tapHeight: bottom - top,
               underlineGap: box.bottom - words.getBoundingClientRect().bottom,
-              underlineImage: style.backgroundImage,
-              underlinePosition: style.backgroundPositionY,
+              underline: style.textDecorationLine,
             };
           }, HIT_STEP_PX);
 
           expect(geometry.inside, where).toBe(true);
-          expect(geometry.underlineImage, where).toMatch(/^linear-gradient\(/);
-          expect(geometry.underlinePosition, where).toBe('100%');
+          expect(geometry.underline, where).toBe('underline');
           expect(geometry.tapHeight, where).toBeGreaterThanOrEqual(MIN_TARGET_PX);
           expect(geometry.underlineGap, where).toBeLessThanOrEqual(MAX_UNDERLINE_GAP_PX);
         }

@@ -8,6 +8,7 @@ import {
   resolveProjectIcon,
   useMenuKeyboard,
 } from '@agiworkforce/ui';
+import { PROJECT_NAME_MAX_LENGTH } from '@agiworkforce/cloud-contracts';
 import { cn } from '../lib/utils';
 import { toUserMessage } from '../lib/network-error';
 import { useProjectStore } from '../stores/projectStore';
@@ -294,7 +295,8 @@ export function ProjectGallery({
               autoFocus
               type="text"
               value={newName}
-              onChange={(e) => setNewName(e.target.value.slice(0, 80))}
+              onChange={(e) => setNewName(e.target.value)}
+              maxLength={PROJECT_NAME_MAX_LENGTH}
               placeholder="Project name"
               data-testid="project-create-name-input"
               className="flex-1 rounded-md border-0 bg-transparent px-2 py-1 text-sm text-[var(--chat-text-primary)] placeholder:text-[var(--chat-text-placeholder)] focus:outline-none focus:ring-2 focus:ring-[var(--chat-focus-ring)]"

@@ -6,7 +6,7 @@
 //! ┌─ Models  Local · Your key · Managed ────────────────────────────────────────────┐
 //! │/ type to filter by name or provider...                                    │
 //! │───────────────────────────────────────────────────────────────────────────│
-//! │Bring your own key · your own provider keys                                │
+//! │Your key · billed by your provider                                         │
 //! │  Anthropic                                                                │
 //! │  ● catalog-selected-model        Balanced      200K ctx                   │
 //! │    another-catalog-model         Balanced      200K ctx                   │
@@ -473,7 +473,11 @@ fn render_detail(frame: &mut ratatui::Frame, area: Rect, state: &ModelPickerStat
     let Some(model) = state.selected_model() else {
         return;
     };
-    let text = model_detail_text(&model.id, &model.status);
+    let text = if facts_unknown(model) {
+        format!(" {}", crate::models::named::FACTS_UNKNOWN)
+    } else {
+        model_detail_text(&model.id, &model.status)
+    };
     frame.render_widget(
         Paragraph::new(Line::from(Span::styled(
             sanitize_terminal_text(&text).into_owned(),
@@ -481,6 +485,12 @@ fn render_detail(frame: &mut ratatui::Frame, area: Rect, state: &ModelPickerStat
         ))),
         area,
     );
+}
+
+fn facts_unknown(model: &Model) -> bool {
+    model.context_window == 0
+        && crate::models::provider_from_name(&model.provider)
+            .is_some_and(|provider| crate::models::named::facts_unknown(&provider, &model.id))
 }
 
 fn model_detail_text(model_id: &str, status: &str) -> String {
@@ -600,7 +610,9 @@ fn render_list(
                 let bullet = if is_current { "●" } else { " " };
                 let tier = capability_for_model(&model.id);
                 let unlock;
-                let tier_label = if locked {
+                let tier_label = if facts_unknown(model) {
+                    ""
+                } else if locked {
                     unlock = unlock_plan_label(&model.id);
                     unlock.as_str()
                 } else {
@@ -663,9 +675,8 @@ fn render_effort_bar(frame: &mut ratatui::Frame, area: Rect, state: &ModelPicker
     frame.render_widget(Paragraph::new(line), area);
 }
 
-const PLAN_UNLOCK_LADDER: [crate::tier_cache::UserTier; 6] = [
+const PLAN_UNLOCK_LADDER: [crate::tier_cache::UserTier; 5] = [
     crate::tier_cache::UserTier::Free,
-    crate::tier_cache::UserTier::Basic,
     crate::tier_cache::UserTier::Premium,
     crate::tier_cache::UserTier::Max,
     crate::tier_cache::UserTier::Ultra,
@@ -1088,6 +1099,30 @@ mod tests {
     }
 
     #[test]
+    fn models_a_provider_lists_for_your_key_stand_under_your_key_with_what_is_not_known() {
+        for (key, label) in [("nvidia", "NVIDIA NIM"), ("ollama-cloud", "Ollama Cloud")] {
+            let listed = crate::models::named::unknown_model_of(key, "vendor/model-x").expect(key);
+            let mut state = ModelPickerState::default();
+            state.open(&[listed], "");
+            assert_eq!(mode_headers(&state), vec![AccessMode::Byok], "{key}");
+            state.cursor_down();
+            let backend = ratatui::backend::TestBackend::new(90, 20);
+            let mut terminal = ratatui::Terminal::new(backend).expect("terminal");
+            terminal
+                .draw(|frame| render(frame, frame.area(), &state, ""))
+                .expect("draw");
+            let shown = terminal.backend().to_string();
+            assert!(shown.contains(label), "{shown}");
+            assert!(shown.contains("vendor/model-x"), "{shown}");
+            assert!(
+                shown.contains(crate::models::named::FACTS_UNKNOWN),
+                "{shown}"
+            );
+            assert!(!shown.contains("Balanced"), "{shown}");
+        }
+    }
+
+    #[test]
     fn rebuild_lists_openrouter_models_under_byok() {
         // Mirrors the live path: catalog models + OpenRouter models (as
         // openrouter_models::load_cached_models() produces, provider="openrouter").
@@ -1314,9 +1349,9 @@ mod tests {
     }
 
     /// The CLI composes the model roster with the Premium-or-higher developer
-    /// surface gate. Free, Basic, and BYOK therefore reach no managed model.
+    /// surface gate. Free and BYOK therefore reach no managed model.
     #[test]
-    fn free_basic_and_byok_tiers_reach_no_managed_cloud_model() {
+    fn free_and_byok_tiers_reach_no_managed_cloud_model() {
         use crate::model_catalog::can_access_model_for_tier;
         use crate::tier_cache::UserTier;
 
@@ -1328,10 +1363,6 @@ mod tests {
             assert!(
                 !can_access_model_for_tier(&economy_id, &UserTier::Byok),
                 "BYOK must not reach managed-cloud model {economy_id}"
-            );
-            assert!(
-                !can_access_model_for_tier(&economy_id, &UserTier::Basic),
-                "Basic must not reach CLI managed-cloud model {economy_id}"
             );
         }
     }

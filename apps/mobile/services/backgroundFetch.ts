@@ -3,7 +3,6 @@ import * as TaskManager from 'expo-task-manager';
 import * as Notifications from 'expo-notifications';
 import { api } from './api';
 import { getAuthToken } from './authSession';
-import { useSettingsStore } from '@/stores/settingsStore';
 import { notificationAllowed, vibrationAllowed } from './notificationGate';
 import {
   immediateNotificationTrigger,
@@ -54,10 +53,6 @@ function approvalNotificationKey(approvals: AgentStatusResponse['pendingApproval
 }
 
 TaskManager.defineTask(BACKGROUND_FETCH_TASK, async () => {
-  const settings = useSettingsStore.getState?.();
-  if (!settings?.backgroundFetchEnabled) {
-    return BackgroundTask.BackgroundTaskResult.Success;
-  }
   const appMode = useChatAppModeStore.getState?.()?.appMode ?? 'local';
   if (appMode !== 'cloud') {
     return BackgroundTask.BackgroundTaskResult.Success;

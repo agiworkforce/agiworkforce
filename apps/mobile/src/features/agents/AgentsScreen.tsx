@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Alert, RefreshControl, SectionList, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { useRouter } from 'expo-router';
+import { useFocusEffect, useRouter } from 'expo-router';
 import * as DocumentPicker from 'expo-document-picker';
 import { readAsStringAsync } from 'expo-file-system/legacy';
 import { Bot, MoreHorizontal } from 'lucide-react-native';
@@ -363,14 +363,17 @@ export function AgentsScreen() {
   );
 
   useEffect(() => {
-    if (!access.ready) {
-      setAgents([]);
-      return;
-    }
-    const controller = new AbortController();
-    void load('initial', controller.signal);
-    return () => controller.abort();
-  }, [access.ready, load]);
+    if (!access.ready) setAgents([]);
+  }, [access.ready]);
+
+  useFocusEffect(
+    useCallback(() => {
+      if (!access.ready) return undefined;
+      const controller = new AbortController();
+      void load('initial', controller.signal);
+      return () => controller.abort();
+    }, [access.ready, load]),
+  );
 
   const openAgent = useCallback(
     (agent: ManagedCloudAgent) =>

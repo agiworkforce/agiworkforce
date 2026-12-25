@@ -17,6 +17,10 @@ import { getIdentityProvider } from '@/lib/server/identity';
 import { rememberMfaEnrollment } from '@/lib/mfa-policy-gate';
 import { announceTwoFactorChange } from '@/lib/server/two-factor-security-events';
 import { requireAuthenticatorEnrollment } from '@/lib/authenticator-enrollment';
+import {
+  TWO_FACTOR_CODE_REJECTED_CODE,
+  TWO_FACTOR_SETUP_EXPIRED_CODE,
+} from '@/features/settings/lib/two-factor-refusals';
 
 async function registerSignInFactor(
   userId: string,
@@ -68,16 +72,25 @@ async function handleVerify2FA(request: NextRequest) {
   );
 
   if (!row) {
-    throw createError
-      .badRequest('Start the authenticator setup again to get a fresh setup key.')
-      .asUserSafe();
+    return NextResponse.json(
+      {
+        error: {
+          code: TWO_FACTOR_SETUP_EXPIRED_CODE,
+          message: 'Start the authenticator setup again to get a fresh setup key.',
+        },
+      },
+      { status: 400 },
+    );
   }
 
   const secret = openTotpSecret(row.totp_secret_enc);
   if (!(await verifyTOTPCode(secret, code))) {
     logger.warn({ userId }, '2FA verify: invalid TOTP code');
     await logAuthFailure(request, 'invalid_totp_code', userId);
-    throw createError.unauthorized('Invalid TOTP code');
+    return NextResponse.json(
+      { error: { code: TWO_FACTOR_CODE_REJECTED_CODE, message: 'That code was not accepted.' } },
+      { status: 401 },
+    );
   }
 
   const backupCodes = generateBackupCodes();

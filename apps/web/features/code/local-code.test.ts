@@ -1,9 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { modelsCatalog } from '@agiworkforce/types';
-import type {
-  DeveloperRuntimeModels,
-  DeveloperSessionGroup,
-  LocalDeveloperSession,
+import {
+  DEVELOPER_APPROVAL_ASK_REASONS,
+  type DeveloperRuntimeModels,
+  type DeveloperSessionGroup,
+  type LocalDeveloperSession,
 } from '@agiworkforce/local-runtime-contract';
 
 /** A real catalog entry, read at run time so no concrete id is pinned here. */
@@ -17,6 +18,7 @@ import {
   LOCAL_CODE_COPY,
   detectTestCommand,
   localApprovalDecisions,
+  localApprovalFacts,
   localFileChangeLabel,
   localSessionMarker,
   localTurnChanges,
@@ -445,7 +447,7 @@ describe('local code surface', () => {
     expect(items[3]).toMatchObject({ stopReason: null });
   });
 
-  it('reads a queued call as waiting, a command as its command line, and lists what it wrote', () => {
+  it('leaves out a call that has not started, and reads a command as its command line', () => {
     const items = localTranscriptItems([], {
       ...EMPTY_LOCAL_TURN,
       turnId: 'turn-1',
@@ -482,8 +484,79 @@ describe('local code surface', () => {
       label: 'pnpm build --filter web',
       output: 'built\nCreated dist/index.js',
     });
-    expect(steps.steps[1]?.label).toBe('Queued · write_file');
-    expect(steps.steps).toHaveLength(2);
+    expect(steps.steps).toHaveLength(1);
+    expect(steps.runningStep).toBe(0);
+  });
+
+  it('gives a stored turn the steps, times and changes it had while the page was open', () => {
+    const kept = {
+      turnId: 'turn-1',
+      reply: 'Done.',
+      startedAt: '2026-12-24T10:00:00.000Z',
+      endedAt: '2026-12-24T10:02:14.000Z',
+      tools: [
+        {
+          toolCallId: 'call-1',
+          name: 'edit_file',
+          summary: '/work/qa-project/src/a.ts',
+          output: '',
+          isError: false,
+          state: 'finished' as const,
+          command: null,
+          files: [{ path: '/work/qa-project/src/a.ts', change: 'modified' as const }],
+        },
+      ],
+      diff: {
+        unifiedDiff:
+          '--- a//work/qa-project/src/a.ts\n+++ b//work/qa-project/src/a.ts\n-old\n+new\n+more',
+        paths: ['/work/qa-project/src/a.ts'],
+      },
+    };
+    const change = { path: 'src/a.ts', kind: 'edited', added: 2, removed: 1 };
+    const record = { workspace: '/work/qa-project', finished: [kept] };
+    for (const messages of [
+      [
+        { role: 'user', text: 'fix it', turnId: 'turn-1' },
+        { role: 'assistant', text: 'Done.', turnId: 'turn-1' },
+      ],
+      [
+        { role: 'user', text: 'fix it' },
+        { role: 'assistant', text: 'Done.' },
+      ],
+    ]) {
+      const items = localTranscriptItems(messages, EMPTY_LOCAL_TURN, undefined, record);
+      expect(items.map((item) => item.kind)).toEqual(['task', 'steps', 'reply']);
+      expect(items[1]).toMatchObject({
+        startedAt: kept.startedAt,
+        endedAt: kept.endedAt,
+        steps: [{ change }],
+        files: [change],
+      });
+    }
+    const other = [{ role: 'assistant', text: 'Something else.' }];
+    expect(localTranscriptItems(other, EMPTY_LOCAL_TURN, undefined, record)).toHaveLength(1);
+  });
+
+  it('says a stopped turn was stopped even when it had said nothing', () => {
+    const items = localTranscriptItems([], {
+      ...EMPTY_LOCAL_TURN,
+      turnId: 'turn-1',
+      prompt: 'build it',
+      outcome: 'interrupted',
+      tools: [
+        {
+          toolCallId: 'call-1',
+          name: 'run_command',
+          summary: 'pnpm build',
+          output: '',
+          isError: false,
+          state: 'finished',
+          command: 'pnpm build',
+          files: [],
+        },
+      ],
+    });
+    expect(items.at(-1)).toMatchObject({ kind: 'reply', text: '', stopReason: 'cancelled' });
   });
 
   it('renders a failed turn as the sentence, not the CLI line', () => {
@@ -810,6 +883,44 @@ describe('local approvals', () => {
     expect(localApprovalDecisions({ ...fileWrite, kind: 'FileWrite', command: null })).toEqual([
       'approve_once',
       'approve_for_session',
+      'deny',
+      'deny_and_stop',
+    ]);
+  });
+});
+
+describe('why an approval is on screen', () => {
+  const approval = {
+    turnId: 'turn-1',
+    requestId: 'ask-1',
+    kind: 'FileEdit',
+    summary: 'Allow this edit?',
+    detail: 'src/a.ts',
+    command: null,
+    riskLevel: 'medium' as const,
+    reversible: null,
+  };
+
+  it('has words for every reason the CLI can give', () => {
+    for (const askReason of DEVELOPER_APPROVAL_ASK_REASONS) {
+      const [reason] = localApprovalFacts(
+        { ...approval, askReason, agentMode: 'ask' },
+        '/work/orders-api',
+      );
+      expect(reason, askReason).toMatch(/^(Asks because|The agent asked)/);
+    }
+  });
+
+  it('does not say a change stays in the folder, only where the session works', () => {
+    expect(localApprovalFacts(approval, 'C:\\work\\orders-api\\')).toEqual([
+      'The session works in orders-api.',
+      'Medium risk.',
+    ]);
+  });
+
+  it('leaves out a session grant the CLI would not keep', () => {
+    expect(localApprovalDecisions({ ...approval, sessionAllowSaved: false })).toEqual([
+      'approve_once',
       'deny',
       'deny_and_stop',
     ]);

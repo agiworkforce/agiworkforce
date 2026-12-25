@@ -2,7 +2,8 @@
 
 import { useCallback, useMemo, useRef, useState, type ReactNode, type SyntheticEvent } from 'react';
 import { Spinner } from '@agiworkforce/ui';
-import { Section, Stack } from '@/features/marketing/components/system';
+import { Clause, ClauseTitle } from '@/features/site/reading/Paper';
+import styles from '@/features/site/reading/notices.module.css';
 import {
   NOTICE_SOURCE_LABEL,
   groupByLicense,
@@ -48,26 +49,26 @@ function PackageRow({
     return number === undefined ? [] : [number];
   });
   return (
-    <li className="agi-oss-package">
+    <li className={styles['package']}>
       {pkg.url ? (
-        <a href={pkg.url} className="agi-ds-link" rel="noopener noreferrer" target="_blank">
+        <a href={pkg.url} rel="noopener noreferrer" target="_blank">
           {label}
         </a>
       ) : (
         <span>{label}</span>
       )}
       {showSources ? (
-        <span className="agi-oss-meta">
+        <span className={styles['meta']}>
           {pkg.sources.map((source) => NOTICE_SOURCE_LABEL[source]).join(', ')}
         </span>
       ) : null}
       {numbers.map((number) => (
-        <a key={number} href={`#${textAnchor(number)}`} className="agi-oss-meta agi-ds-link">
+        <a key={number} href={`#${textAnchor(number)}`} className={styles['meta']}>
           Text {number}
         </a>
       ))}
       {pkg.copyright.length > 0 ? (
-        <span className="agi-oss-copyright">{pkg.copyright.join('\n')}</span>
+        <span className={styles['copyright']}>{pkg.copyright.join('\n')}</span>
       ) : null}
     </li>
   );
@@ -97,21 +98,27 @@ function NoticeDetails({
     if (next) onOpen();
   };
   return (
-    <details className="agi-oss-group" id={id} onToggle={handleToggle}>
-      <summary className="agi-oss-summary">
-        <span className="agi-oss-summary-title">{title}</span>
-        <span className="agi-oss-meta">{packageCount(count)}</span>
+    <details className={styles['group']} id={id} onToggle={handleToggle}>
+      <summary className={styles['summary']}>
+        <span className={styles['title']}>{title}</span>
+        <span className={styles['meta']}>{packageCount(count)}</span>
       </summary>
       {open && state === 'ready' ? children() : null}
       {open && (state === 'loading' || state === 'idle') ? (
-        <div className="agi-oss-status">
+        <div className={styles['status']}>
           <Spinner size="sm" />
         </div>
       ) : null}
       {open && state === 'failed' ? (
-        <div className="agi-oss-status">
-          <p className="agi-oss-meta">The notices could not be loaded.</p>
-          <button type="button" className="agi-ds-btn" data-variant="secondary" onClick={onRetry}>
+        <div className={styles['status']}>
+          <p className={styles['meta']}>The notices could not be loaded.</p>
+          <button
+            type="button"
+            className="s-btn"
+            data-kind="line"
+            data-size="small"
+            onClick={onRetry}
+          >
             Try again
           </button>
         </div>
@@ -157,61 +164,53 @@ export function OpenSourceNotices({ summary, url }: { summary: NoticesSummary; u
 
   return (
     <>
-      <Section id="packages" labelledBy="agi-open-source-packages-title" rule>
-        <Stack gap="loose">
-          <h2 className="agi-ds-h2" id="agi-open-source-packages-title">
-            Packages by license.
-          </h2>
-          <div className="agi-oss-groups">
-            {summary.groups.map((group) => (
-              <NoticeDetails
-                key={group.license}
-                title={group.license}
-                count={group.count}
-                state={state.status}
-                onOpen={load}
-                onRetry={load}
-              >
-                {() => (
-                  <ul className="agi-oss-packages">
-                    {loaded?.groups.get(group.license)?.packages.map((pkg) => (
-                      <PackageRow
-                        key={`${pkg.ecosystem}:${pkg.name}@${pkg.version}`}
-                        pkg={pkg}
-                        textNumbers={loaded.textNumbers}
-                        showSources={showSources}
-                      />
-                    ))}
-                  </ul>
-                )}
-              </NoticeDetails>
-            ))}
-          </div>
-        </Stack>
-      </Section>
+      <Clause id="packages" labelledBy="agi-open-source-packages-title">
+        <ClauseTitle id="agi-open-source-packages-title">Packages by license.</ClauseTitle>
+        <div className={styles['groups']}>
+          {summary.groups.map((group) => (
+            <NoticeDetails
+              key={group.license}
+              title={group.license}
+              count={group.count}
+              state={state.status}
+              onOpen={load}
+              onRetry={load}
+            >
+              {() => (
+                <ul className={styles['packages']}>
+                  {loaded?.groups.get(group.license)?.packages.map((pkg) => (
+                    <PackageRow
+                      key={`${pkg.ecosystem}:${pkg.name}@${pkg.version}`}
+                      pkg={pkg}
+                      textNumbers={loaded.textNumbers}
+                      showSources={showSources}
+                    />
+                  ))}
+                </ul>
+              )}
+            </NoticeDetails>
+          ))}
+        </div>
+      </Clause>
 
-      <Section id="license-texts" labelledBy="agi-open-source-texts-title" rule>
-        <Stack gap="loose">
-          <h2 className="agi-ds-h2" id="agi-open-source-texts-title">
-            License texts.
-          </h2>
-          <div className="agi-oss-groups">
-            {summary.texts.map((text) => (
-              <NoticeDetails
-                key={text.number}
-                id={textAnchor(text.number)}
-                title={`Text ${text.number}. ${text.title}`}
-                count={text.usedBy}
-                state={state.status}
-                onOpen={load}
-                onRetry={load}
-              >
-                {() => <pre className="agi-oss-text">{loaded?.texts.get(text.number)}</pre>}
-              </NoticeDetails>
-            ))}
-          </div>
-        </Stack>
-      </Section>
+      <Clause id="license-texts" labelledBy="agi-open-source-texts-title">
+        <ClauseTitle id="agi-open-source-texts-title">License texts.</ClauseTitle>
+        <div className={styles['groups']}>
+          {summary.texts.map((text) => (
+            <NoticeDetails
+              key={text.number}
+              id={textAnchor(text.number)}
+              title={`Text ${text.number}. ${text.title}`}
+              count={text.usedBy}
+              state={state.status}
+              onOpen={load}
+              onRetry={load}
+            >
+              {() => <pre className={styles['text']}>{loaded?.texts.get(text.number)}</pre>}
+            </NoticeDetails>
+          ))}
+        </div>
+      </Clause>
     </>
   );
 }

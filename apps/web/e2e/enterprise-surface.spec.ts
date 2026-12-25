@@ -24,7 +24,6 @@ test.beforeEach(async ({ page }) => {
 /** The buyer's path: what it is, what it costs, and whether it survives review. */
 const ENTERPRISE_ROUTES = [
   '/enterprise',
-  '/business',
   '/teams',
   '/pricing',
   '/trust',
@@ -43,7 +42,7 @@ const ENTERPRISE_ROUTES = [
   '/refund-policy',
   '/contact-sales',
   '/customers',
-  '/solutions',
+  '/use-cases',
   '/download',
 ] as const;
 
@@ -91,6 +90,29 @@ function watch(page: Page): PageFailures {
 }
 
 /**
+ * Walks the page to its end and back, so no part still waits hidden for a visitor to reach it. Axe
+ * skips what is hidden, and an audit of a page nobody scrolled would pass over most of its text.
+ * The header marks itself as scrolled only once the page's scripts run.
+ */
+async function bringEveryPartIn(page: Page): Promise<void> {
+  const atEnd = page.locator('header[data-site][data-scrolled]');
+  await expect(async () => {
+    await page.evaluate(async () => {
+      const frame = () => new Promise((resolve) => requestAnimationFrame(() => resolve(null)));
+      const step = window.innerHeight / 2;
+      for (let y = 0; y < document.documentElement.scrollHeight; y += step) {
+        window.scrollTo({ top: y, behavior: 'instant' });
+        await frame();
+        await frame();
+      }
+    });
+    await expect(atEnd).toHaveCount(1, { timeout: 1_000 });
+    await expect(page.locator('[data-reveal="wait"]')).toHaveCount(0, { timeout: 1_000 });
+  }).toPass({ timeout: 30_000 });
+  await page.evaluate(() => window.scrollTo({ top: 0, behavior: 'instant' }));
+}
+
+/**
  * Waits until the theme's custom properties have actually painted.
  *
  * Axe compares computed colours. Run it before the token stylesheet applies and
@@ -111,22 +133,21 @@ async function settleTheme(page: Page): Promise<void> {
   await page.evaluate(async () => {
     await document.fonts?.ready;
   });
-  await page.waitForFunction(() =>
-    [...document.querySelectorAll('.agi-reveal')].every(
-      (node) =>
-        node.classList.contains('agi-reveal-armed') || node.classList.contains('is-revealed'),
-    ),
-  );
+  await bringEveryPartIn(page);
+  // The consent banner fades in late; measured halfway, its text has only part of its contrast.
+  await expect(page.getByRole('region', { name: 'Cookie consent', exact: true })).toBeVisible();
   await page.evaluate(
     () =>
       new Promise<void>((resolve) =>
         requestAnimationFrame(() => requestAnimationFrame(() => resolve())),
       ),
   );
+  // An animation tied to scrolling follows the page and never finishes, so it is not waited for.
   await page.waitForFunction(() =>
     document.getAnimations().every((animation) => {
       const timing = animation.effect?.getComputedTiming();
       return (
+        !(animation.timeline instanceof DocumentTimeline) ||
         timing?.iterations === Infinity ||
         animation.playState === 'finished' ||
         animation.playState === 'idle'
@@ -224,7 +245,10 @@ test.describe('enterprise surface accessibility', () => {
         (v) => v.impact === 'serious' || v.impact === 'critical',
       );
       expect(
-        blocking.map((v) => `${v.impact}: ${v.id} (${v.nodes.length} nodes), ${v.help}`),
+        blocking.map(
+          (v) =>
+            `${v.impact}: ${v.id}, ${v.help}: ${v.nodes.map((node) => node.target.join(' ')).join(', ')}`,
+        ),
         `${route} accessibility`,
       ).toEqual([]);
     });

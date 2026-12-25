@@ -366,9 +366,12 @@ pub fn recording_approval_callback(
                 summary: request.summary.clone(),
                 detail: Vec::new(),
                 proposal: None,
+                file_changes: Vec::new(),
                 saves_always_allow: request.saves_always_allow,
                 tool_subject: None,
                 requires_explicit_decision: request.requires_explicit_decision,
+                ask_reason: request.ask_reason,
+                saves_session_allow: request.saves_session_allow,
             };
             let decision = inner(request).await;
             if let Ok(mut activity) = activity.lock() {
@@ -727,7 +730,9 @@ mod tests {
         let callback = recording_approval_callback(activity.clone(), inner);
         let (_, notes) = crate::tools::collect_approval_notes(callback(ApprovalRequest::new(
             ApprovalRequestKind::Question {
+                header: None,
                 question: "When should we release?".to_string(),
+                multi_select: false,
                 options: Vec::new(),
             },
             "When should we release?",

@@ -290,6 +290,19 @@ describe('TeamSection', () => {
     vi.clearAllMocks();
   });
 
+  it('does not send a workspace name made of spaces', () => {
+    render(<TeamSection />);
+
+    fireEvent.change(screen.getByLabelText('Workspace name'), { target: { value: '   ' } });
+    fireEvent.change(screen.getByLabelText('Workspace slug'), { target: { value: 'demo-team' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Create workspace' }));
+
+    expect(state.create).not.toHaveBeenCalled();
+    expect((screen.getByLabelText('Workspace name') as HTMLInputElement).validity.valid).toBe(
+      false,
+    );
+  });
+
   it('lets an entitled user create their one real workspace', () => {
     render(<TeamSection />);
 

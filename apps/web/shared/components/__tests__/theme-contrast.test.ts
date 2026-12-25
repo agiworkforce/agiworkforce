@@ -845,7 +845,7 @@ describe('WCAG 2.1 AA contrast ratios · large text and graphics (>= 3:1)', () =
   }
 });
 
-describe('the marketing design-system palette clears AA in both themes', () => {
+describe('the [data-design] palette clears AA in both themes', () => {
   const designBlock = (selector: string, mustDeclare: string): string => {
     for (
       let at = globalsCss.indexOf(selector);
@@ -875,38 +875,7 @@ describe('the marketing design-system palette clears AA in both themes', () => {
   };
 
   const GROUNDS = ['--agi-ground', '--agi-ground-2', '--agi-ground-3'] as const;
-  const TEXTS = ['--agi-ink', '--agi-ink-2', '--agi-ink-3', '--agi-accent-text'] as const;
-  const LANES = ['local', 'byok', 'cloud'] as const;
-
-  const FLAGSHIP_THEMES = THEMES;
-
-  it('the landing inherits the public palette without a route-specific accent override', () => {
-    expect(globalsCss).not.toMatch(/body:has\(\[data-public-palette='flagship'\]\)/);
-  });
-
-  for (const [theme, block] of Object.entries(FLAGSHIP_THEMES)) {
-    for (const name of GROUNDS) {
-      for (const text of TEXTS) {
-        it(`landing ${theme}: ${text} on ${name} >= 4.5:1`, () => {
-          expect(
-            contrastRatio(colorToken(block, text), colorToken(block, name)),
-          ).toBeGreaterThanOrEqual(WCAG_AA_NORMAL);
-        });
-      }
-    }
-
-    it(`landing ${theme}: the primary CTA draws --agi-ground on --agi-ink at >= 4.5:1`, () => {
-      expect(
-        contrastRatio(colorToken(block, '--agi-ground'), colorToken(block, '--agi-ink')),
-      ).toBeGreaterThanOrEqual(WCAG_AA_NORMAL);
-    });
-
-    it(`landing ${theme}: --agi-amber on the --agi-ink fill stays below AA`, () => {
-      expect(
-        contrastRatio(colorToken(block, '--agi-amber'), colorToken(block, '--agi-ink')),
-      ).toBeLessThan(WCAG_AA_NORMAL);
-    });
-  }
+  const TEXTS = ['--agi-ink', '--agi-ink-2', '--agi-ink-3'] as const;
 
   for (const [theme, block] of Object.entries(THEMES)) {
     const ground = colorToken(block, '--agi-ground');
@@ -922,39 +891,17 @@ describe('the marketing design-system palette clears AA in both themes', () => {
           );
         });
       }
-
-      for (const lane of LANES) {
-        it(`${theme}: --agi-lane-${lane}-text on ${name} >= 4.5:1`, () => {
-          expect(
-            contrastRatio(colorToken(block, `--agi-lane-${lane}-text`), surface),
-          ).toBeGreaterThanOrEqual(WCAG_AA_NORMAL);
-        });
-      }
     }
 
     it(`${theme}: the primary CTA draws --agi-ground on --agi-ink at >= 4.5:1`, () => {
       expect(contrastRatio(ground, ink)).toBeGreaterThanOrEqual(WCAG_AA_NORMAL);
     });
 
-    for (const fill of ['--agi-accent', '--agi-accent-hover'] as const) {
-      it(`${theme}: --agi-accent-ink on ${fill} >= 4.5:1`, () => {
+    for (const name of GROUNDS) {
+      it(`${theme}: --agi-choice reads as text on ${name} (>= 4.5:1)`, () => {
         expect(
-          contrastRatio(colorToken(block, '--agi-accent-ink'), colorToken(block, fill)),
+          contrastRatio(colorToken(block, '--agi-choice'), colorToken(block, name)),
         ).toBeGreaterThanOrEqual(WCAG_AA_NORMAL);
-      });
-    }
-
-    for (const lane of LANES) {
-      const fill = colorToken(block, `--agi-lane-${lane}`);
-
-      it(`${theme}: --agi-lane-${lane}-on-primary on --agi-lane-${lane} >= 4.5:1`, () => {
-        expect(
-          contrastRatio(colorToken(block, `--agi-lane-${lane}-on-primary`), fill),
-        ).toBeGreaterThanOrEqual(WCAG_AA_NORMAL);
-      });
-
-      it(`${theme}: the --agi-lane-${lane} mark stays visible on --agi-ground (>= 3:1)`, () => {
-        expect(contrastRatio(fill, ground)).toBeGreaterThanOrEqual(WCAG_AA_LARGE);
       });
     }
 
@@ -965,7 +912,7 @@ describe('the marketing design-system palette clears AA in both themes', () => {
     });
   }
 
-  it('light: public pages sit on white, with neutral near-white panels', () => {
+  it('light: a page sits on white, with neutral near-white panels', () => {
     expect(colorToken(THEMES.light, '--agi-ground')).toBe('#ffffff');
     expect(colorToken(THEMES.light, '--agi-card')).toBe('#ffffff');
     for (const name of ['--agi-ground-2', '--agi-ground-3'] as const) {
@@ -981,20 +928,6 @@ describe('the marketing design-system palette clears AA in both themes', () => {
     expect(token(BASE, '--agi-button-ink')).toBe('var(--agi-ground)');
     expect(THEMES.light).not.toMatch(/--agi-button-(bg|ink)/);
   });
-
-  for (const [theme, block] of Object.entries(THEMES)) {
-    it(`${theme}: --agi-button-ink resolves to --agi-ground and clears AA on the --agi-ink fill`, () => {
-      expect(
-        contrastRatio(colorToken(block, '--agi-ground'), colorToken(block, '--agi-ink')),
-      ).toBeGreaterThanOrEqual(WCAG_AA_NORMAL);
-    });
-
-    it(`${theme}: --agi-amber on the --agi-ink fill stays below AA, so the accent cannot label the selected toggle`, () => {
-      expect(
-        contrastRatio(colorToken(block, '--agi-amber'), colorToken(block, '--agi-ink')),
-      ).toBeLessThan(WCAG_AA_NORMAL);
-    });
-  }
 });
 
 describe('contrastRatio utility', () => {
@@ -2119,4 +2052,117 @@ describe('plain source text clears AA on the code surface it is drawn on', () =>
       }
     });
   }
+});
+
+describe('the AGI Code look clears AA on every ground it paints', () => {
+  const look = {
+    light: braceBody(chatCss, ':root:has([data-code-look]) {'),
+    dark: braceBody(chatCss, 'html.dark:has([data-code-look]) {'),
+  };
+  const withFallback = (theme: 'light' | 'dark', name: string): string =>
+    new RegExp(`^\\s*${name}:`, 'm').test(look[theme])
+      ? colorToken(look[theme], name)
+      : colorToken(chat[theme], name);
+  const GROUNDS = [
+    '--chat-bg',
+    '--chat-surface-elevated',
+    '--chat-surface-overlay',
+    '--chat-surface-hover',
+    '--chat-surface-selected',
+    '--chat-sidebar-bg',
+    '--chat-input-bg',
+    '--chat-code-bg',
+    '--chat-user-bubble-bg',
+  ];
+  const LINK_GROUNDS = GROUNDS.filter((name) => name !== '--chat-surface-selected');
+
+  for (const theme of ['light', 'dark'] as const) {
+    for (const text of [
+      '--chat-text-primary',
+      '--chat-text-secondary',
+      '--chat-text-muted',
+      '--chat-text-placeholder',
+      '--chat-badge-neutral',
+      '--chat-code-text',
+      '--chat-destructive-text',
+      '--chat-success-text',
+    ]) {
+      it(`${theme}: ${text} >= 4.5:1 on every surface, the selected row included`, () => {
+        for (const ground of GROUNDS) {
+          expect(
+            contrastRatio(withFallback(theme, text), withFallback(theme, ground)),
+            `${text} on ${ground}`,
+          ).toBeGreaterThanOrEqual(WCAG_AA_NORMAL);
+        }
+      });
+    }
+
+    it(`${theme}: a link reads on every surface except the selected row`, () => {
+      const link = colorToken(look[theme], '--accent-swatch-default-text');
+      for (const ground of LINK_GROUNDS) {
+        expect(contrastRatio(link, withFallback(theme, ground)), ground).toBeGreaterThanOrEqual(
+          WCAG_AA_NORMAL,
+        );
+      }
+    });
+
+    it(`${theme}: a tick stays visible on the selected row`, () => {
+      expect(
+        contrastRatio(
+          colorToken(look[theme], '--accent-swatch-default-text'),
+          colorToken(look[theme], '--chat-surface-selected'),
+        ),
+      ).toBeGreaterThanOrEqual(WCAG_AA_LARGE);
+    });
+
+    it(`${theme}: the primary action label reads on its fill`, () => {
+      expect(
+        contrastRatio(
+          colorToken(look[theme], '--accent-swatch-default-on'),
+          colorToken(look[theme], '--accent-swatch-default'),
+        ),
+      ).toBeGreaterThanOrEqual(WCAG_AA_NORMAL);
+    });
+
+    for (const role of ['keyword', 'string', 'comment', 'number', 'function', 'type']) {
+      it(`${theme}: --chat-code-syntax-${role} reads on the code ground`, () => {
+        expect(
+          contrastRatio(
+            colorToken(chat[theme], `--chat-code-syntax-${role}`),
+            colorToken(look[theme], '--chat-code-bg'),
+          ),
+        ).toBeGreaterThanOrEqual(WCAG_AA_NORMAL);
+      });
+    }
+
+    it(`${theme}: menu text and its hint read on the menu and on its focused row`, () => {
+      for (const ground of ['--popover', '--accent', '--card', '--background']) {
+        for (const text of ['--popover-foreground', '--accent-foreground', '--muted-foreground']) {
+          expect(
+            contrastRatio(colorToken(look[theme], text), colorToken(look[theme], ground)),
+            `${text} on ${ground}`,
+          ).toBeGreaterThanOrEqual(WCAG_AA_NORMAL);
+        }
+      }
+    });
+  }
+
+  it('the dark page is pure black', () => {
+    expect(colorToken(look.dark, '--background')).toBe('#000000');
+    expect(colorToken(look.dark, '--chat-sidebar-bg')).toBe('#000000');
+  });
+
+  it('names only faces layout.tsx registers, and turns joined characters off', () => {
+    const layout = readFileSync(resolve(repoRoot, 'apps/web/app/layout.tsx'), 'utf8');
+    for (const [name, face] of [
+      ['--chat-font-sans', '--font-mona'],
+      ['--chat-font-mono', '--font-mona-mono'],
+    ] as const) {
+      expect(token(look.light, name)).toContain(`var(${face},`);
+      expect(layout).toContain(`variable: '${face}'`);
+    }
+    const features = braceBody(chatCss, ':root:has([data-code-look]) body {');
+    expect(features).toMatch(/'calt' 0/);
+    expect(features).toMatch(/'liga' 0/);
+  });
 });

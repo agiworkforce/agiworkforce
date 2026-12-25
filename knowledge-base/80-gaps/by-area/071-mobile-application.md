@@ -297,12 +297,12 @@ revision: "f51d16e747"
 
 ## GAP-F071-02-02
 
-**Queued follow-ups are held in memory; behaviour after the app is killed is not shown.**
+**Queued follow-ups come back as text in the message box, not as queued rows, after the app is killed.**
 
 - Kind: current behaviour differs from required (read in the code; source: feature page (code reading))
 - Features: [F071-02](../../20-features/071-mobile-application/F071-02-writing-a-message-in-the-composer.md)
-- Detail: Affects: Mobile users when the OS ends the app during a reply.. Work needed: Verify on device; persist if lost.
-- Evidence: ChatInput.tsx:383-395, 748-780
+- Detail: Affects: Mobile users when the OS ends the app during a reply.. Work needed: Decide whether rows should come back too.
+- Evidence: apps/mobile/src/features/chat/components/ChatInput.tsx:394-396,779
 
 ## GAP-F071-02-03
 
@@ -468,11 +468,11 @@ revision: "f51d16e747"
 
 ## GAP-F071-07-03
 
-**The drawer entry and New task depend on a capability list; a user without it sees an empty screen or no entry with no explanation.**
+**The drawer entry and New chat on the Tasks screen depend on a capability list; a user without it sees an empty screen or no entry with no explanation.**
 
 - Kind: current behaviour differs from required (read in the code; source: feature page (code reading))
 - Features: [F071-07](../../20-features/071-mobile-application/F071-07-cloud-tasks-agent-answers-and-approvals.md)
-- Detail: Affects: Cloud users on plans without AGI Work. Work needed: Check the product intent for the no-capability state.
+- Detail: Affects: Cloud users on plans without multi-step tasks. Work needed: Check the product intent for the no-capability state.
 - Evidence: apps/mobile/src/features/tasks/CloudTasksScreen.tsx:667, 815-822
 
 ## GAP-F071-07-04

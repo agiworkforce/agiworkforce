@@ -110,7 +110,7 @@ From reading the code. Not a test result.
 **Working in the code**
 
 - Web server web_search: Perplexity Search call, 5 results per call ceiling, 15 second timeout (apps/web/lib/web-search/web-search-tool.ts:37-39, :54).
-- Per-turn limits: 3 searches, 10 in an AGI Work turn; 5 fetches, 15 in an AGI Work turn (apps/web/lib/web-search/web-search-tool.ts:56-57) (apps/web/lib/url-fetch/url-fetch-tool.ts:30-31). Over the limit returns a not-an-error message (apps/web/app/api/llm/v1/chat/completions/lib/tool-loop.ts:5514-5538).
+- Per-turn limits: 3 searches, 10 in a multi-step task turn; 5 fetches, 15 in a multi-step task turn (apps/web/lib/web-search/web-search-tool.ts:56-57) (apps/web/lib/url-fetch/url-fetch-tool.ts:30-31). Over the limit returns a not-an-error message (apps/web/app/api/llm/v1/chat/completions/lib/tool-loop.ts:5514-5538).
 - Repeated identical query is withheld with a message (apps/web/app/api/llm/v1/chat/completions/lib/tool-loop.ts:5524-5531).
 - url_fetch: 10 second timeout, 1.5 MiB page cap, 20,000 character content cap, up to 5 redirects, document cap 10 MiB (apps/web/lib/url-fetch/url-fetch-tool.ts:41-47).
 - url_fetch has PDF and Office text extraction in code (apps/web/lib/url-fetch/url-fetch-tool.ts:501-515).
@@ -193,8 +193,8 @@ From reading the code. Not a test result.
 |---|---|---|
 | The app sends the chat turn to the AGI completions endpoint with web search enabled (Mobile sets web_search and web_fetch flags). | device | apps/mobile/stores/chat/chatExecutionStore.ts:3388-3393 |
 | The server decides which tools to offer, then the model asks for web_search. | our servers | apps/web/app/api/llm/v1/chat/completions/lib/tool-loop.ts:5440-5530 |
-| The server checks the per-turn budget (3, or 10 in AGI Work) and withholds a repeated query. | our servers | apps/web/app/api/llm/v1/chat/completions/lib/tool-loop.ts:4670-4676, :5514-5531 |
-| The server decides how the call is paid: Free plan counts against 20 per 30 days; paid plans and automated callers (API, CLI, VS Code, AGI Work, research, scheduled) are charged to credits. | our servers | apps/web/lib/web-search/search-budget.ts:52-70, :133-143 |
+| The server checks the per-turn budget (3, or 10 in a multi-step task) and withholds a repeated query. | our servers | apps/web/app/api/llm/v1/chat/completions/lib/tool-loop.ts:4670-4676, :5514-5531 |
+| The server decides how the call is paid: Free plan counts against 20 per 30 days; paid plans and automated callers (API, CLI, VS Code, multi-step tasks, research, scheduled) are charged to credits. | our servers | apps/web/lib/web-search/search-budget.ts:52-70, :133-143 |
 | The server calls the search provider and gets results. | outside service | apps/web/lib/web-search/web-search-tool.ts:297 |
 | Results are wrapped as untrusted content, turned into sources, and sent to the model and to the client as cards. | our servers | apps/web/lib/web-search/web-search-tool.ts:10 (fenceUntrustedContent import) |
 | url_fetch downloads one page through a guarded fetch, extracts text or PDF or Office text, and returns up to 20,000 characters. | our servers | apps/web/lib/url-fetch/url-fetch-tool.ts:41-47, :501-515 |
@@ -217,7 +217,7 @@ From reading the code. Not a test result.
 | Account | Web, Desktop, Mobile, Chrome and API need a signed-in account to reach the server. CLI own-key mode needs no AGI account for search (own Brave or Tavily key) [inferred from mod.rs:420]. |
 | Permissions | Workspace website allow and deny rules filter sources and fetches (apps/web/lib/web-search/web-search-tool.ts:116-130). CLI fetch follows only hosts the user approved for redirects (apps/cli/src/features/exec/tools/web/mod.rs:200). |
 | Subscription | Free plan: 20 searches per rolling 30 days; other plans and automated callers are charged to credits (apps/web/lib/web-search/search-budget.ts:32, :133-143). Whether any paid plan name has a search ceiling: none found in the files read. |
-| Limits and metering | 5 results per call, 15 s per call, 3 searches per turn (10 AGI Work), 5 fetches (15 AGI Work), 10 s per fetch, 20,000 characters of page text (cites above). Billing key space is search:<requestId>:<call> (apps/web/lib/web-search/search-budget.ts:~170). |
+| Limits and metering | 5 results per call, 15 s per call, 3 searches per turn (10 multi-step tasks), 5 fetches (15 multi-step tasks), 10 s per fetch, 20,000 characters of page text (cites above). Billing key space is search:<requestId>:<call> (apps/web/lib/web-search/search-budget.ts:~170). |
 | Feature flags | Tool description version 2 is on the internal channel (routing-policies.json:157-163). Search kill switches: none read; a general capability gate exists (apps/web/app/api/llm/v1/chat/completions/lib/request-processor.ts:543-545) (unknown whether search is covered). |
 | Model compatibility | Needs a tool-capable model for web_search, or a model with native search. The composer turns search off otherwise (ChatComposerNew.tsx:1690). |
 | Provider restrictions | Server search uses one provider registered in web-search-providers.json; native search depends on the model provider. CLI supports Brave and Tavily only (mod.rs:444-448). |

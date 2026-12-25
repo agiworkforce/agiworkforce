@@ -1,31 +1,24 @@
+import { COMPANY_SITE_NAME } from '@agiworkforce/types';
 import { PageLink } from '@shared/components/layout/EmbeddedPage';
 import { redirect } from 'next/navigation';
 
 import { buildMetadata } from '@/lib/seo/metadata';
-import { Header } from '@shared/components/layout/Header';
-import { MarketingFooter } from '@/features/marketing/components/MarketingFooter';
-import {
-  Button,
-  ButtonRow,
-  Ledger,
-  Prose,
-  Section,
-  Stack,
-} from '@/features/marketing/components/system';
-import { PageHero } from '@/features/marketing/components/pages/surfaces/Shared';
 import { HelpSearch } from '@/features/support/components/HelpSearch';
 import { MessageSupportButton } from '@/features/support/components/MessageSupportButton';
 import { MessageSupportLink } from '@/features/support/components/MessageSupportLink';
 import { CONTACT_EMAIL, contactMailto } from '@/lib/legal-constants';
-import { BYOK_SURFACES } from '@/lib/marketing-constants';
 import { embeddedPageHref } from '@/lib/embedded-page';
 import { readTopicParam, resolveDocTopic } from '@/lib/support/doc-topics';
 import { supportCollectionIndex } from './collections';
 import { hasPhoneMarker, type HelpSearchParams } from './phone-request';
+import { SitePage } from '@/features/site/components/SitePage';
+import { DocAction, DocActions } from '@/features/site/reading/Paper';
+import styles from '@/features/site/reading/help.module.css';
 
 export const metadata = buildMetadata({
-  title: 'Help: every collection in the help centre',
-  description: 'Search the help centre, or browse every collection we have written.',
+  title: `${COMPANY_SITE_NAME} help center`,
+  description:
+    'Step-by-step answers about accounts, plans, chats, files, models, connected apps, the command line and privacy, grouped by topic.',
   path: '/help',
 });
 
@@ -47,103 +40,86 @@ export default async function HelpPage({
   const { collections, articleCount } = supportCollectionIndex(view);
 
   return (
-    <div data-design="agi" className="agi-ds-page">
-      <Header />
-      <main id="main-content">
-        <PageHero
-          id="agi-help-title"
-          eyebrow="Help"
-          title="Get unstuck, fast."
-          lede={
-            fromPhone ? (
-              `Search every help article, or browse the help centre by collection. For anything else, email ${CONTACT_EMAIL}.`
+    <SitePage>
+      <section className={`s-wrap ${styles['ask']}`} aria-labelledby="agi-help-title">
+        <div className={styles['words']}>
+          <h1 className="s-hero" id="agi-help-title">
+            Help center
+          </h1>
+          <p>
+            {fromPhone ? (
+              `Search every help article, or browse the help center by collection. For anything else, email ${CONTACT_EMAIL}.`
             ) : (
               <>
-                Search every help article, or browse the help centre by collection. For anything
+                Search every help article, or browse the help center by collection. For anything
                 else, <MessageSupportLink>message support</MessageSupportLink>. Contracted plan
-                terms are on the{' '}
-                <PageLink href="/sla" className="agi-ds-link">
-                  service level page
-                </PageLink>
-                .
+                terms are on the <PageLink href="/sla">service level page</PageLink>.
               </>
-            )
-          }
-          ctas={[]}
-        >
-          <HelpSearch initialQuery={initialQuery} />
-        </PageHero>
-
-        <Section id="collections" labelledBy="agi-help-collections-title" rule>
-          <Stack gap="loose">
-            <h2 className="agi-ds-h2" id="agi-help-collections-title">
-              Browse every collection.
-            </h2>
-            <Prose>
-              {`${articleCount} articles across ${collections.length} collections, grouped the way the product is. Where a surface differs, the collection says so: bring your own provider keys on ${BYOK_SURFACES.label}. ${BYOK_SURFACES.availability} ${BYOK_SURFACES.exclusion}`}
-            </Prose>
-            {collections.length > 0 ? (
-              <Ledger
-                caption="Help collections"
-                rows={collections.map((collection) => ({
-                  label: (
-                    <PageLink href={`/help/collections/${collection.id}`} className="agi-ds-link">
-                      {collection.label}
-                    </PageLink>
-                  ),
-                  value: (
-                    <ul className="agi-ds-linkgrid">
-                      {collection.articles.map((article) => (
-                        <li key={article.docId}>
-                          <PageLink href={article.href} className="agi-ds-link">
-                            {article.title}
-                          </PageLink>
-                        </li>
-                      ))}
-                    </ul>
-                  ),
-                }))}
-              />
-            ) : (
-              <Prose>
-                The collection index is not loading right now. Email {CONTACT_EMAIL} for support.
-              </Prose>
             )}
-          </Stack>
-        </Section>
+          </p>
+        </div>
+        <HelpSearch initialQuery={initialQuery} />
+      </section>
 
-        <Section id="more" labelledBy="agi-help-more-title" rule ground="2">
-          <Stack>
-            <h2 className="agi-ds-h2" id="agi-help-more-title">
-              Still stuck? Contact support.
-            </h2>
-            <Prose>
-              {fromPhone
-                ? 'Contact support from the support page or by email. Both reach the same inbox.'
-                : 'The support assistant answers right away and can bring in a person from the support team. The FAQ covers the questions that come up most.'}
-            </Prose>
-            <ButtonRow>
-              {fromPhone ? (
-                <Button href="/faq">Read the FAQ</Button>
-              ) : (
-                <>
-                  <MessageSupportButton />
-                  <Button href="/faq" variant="secondary">
-                    Read the FAQ
-                  </Button>
-                </>
-              )}
-              <Button href="/support" variant="secondary">
-                Get support
-              </Button>
-              <Button href={contactMailto()} variant="secondary">
-                Email us
-              </Button>
-            </ButtonRow>
-          </Stack>
-        </Section>
-      </main>
-      <MarketingFooter />
-    </div>
+      <section
+        id="collections"
+        className={`s-wrap ${styles['shelf']}`}
+        aria-labelledby="agi-help-collections-title"
+      >
+        <div className={styles['shelfHead']}>
+          <h2 className="s-h2" id="agi-help-collections-title">
+            Browse every collection.
+          </h2>
+          <p>
+            {`${articleCount} articles across ${collections.length} collections. Pick the part of the product your question is about.`}
+          </p>
+        </div>
+        {collections.length > 0 ? (
+          <ul className={styles['index']} role="list" aria-label="Help collections">
+            {collections.map((collection) => (
+              <li key={collection.id}>
+                <h3>
+                  <PageLink href={`/help/collections/${collection.id}`}>
+                    {collection.label}
+                  </PageLink>
+                </h3>
+                <ul role="list">
+                  {collection.articles.map((article) => (
+                    <li key={article.docId}>
+                      <PageLink href={article.href}>{article.title}</PageLink>
+                    </li>
+                  ))}
+                </ul>
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <p>The collection index is not loading right now. Email {CONTACT_EMAIL} for support.</p>
+        )}
+      </section>
+
+      <section
+        id="more"
+        className={`s-wrap ${styles['stuck']}`}
+        aria-labelledby="agi-help-more-title"
+      >
+        <div>
+          <h2 className="s-h2" id="agi-help-more-title">
+            Still stuck? Contact support.
+          </h2>
+          <p>
+            {fromPhone
+              ? 'Contact support from the support page or by email. Both reach the same inbox.'
+              : 'The support assistant answers right away and can bring in a person from the support team. The FAQ covers the questions that come up most.'}
+          </p>
+        </div>
+        <DocActions>
+          {fromPhone ? null : <MessageSupportButton />}
+          <DocAction href="/faq">Read the FAQ</DocAction>
+          <DocAction href="/support">Get support</DocAction>
+          <DocAction href={contactMailto()}>Email us</DocAction>
+        </DocActions>
+      </section>
+    </SitePage>
   );
 }

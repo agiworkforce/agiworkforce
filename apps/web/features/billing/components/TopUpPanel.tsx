@@ -5,6 +5,8 @@ import Link from 'next/link';
 import { Button } from '@agiworkforce/ui';
 import {
   DAILY_TOP_UP_LIMIT_USD,
+  FIRST_TOP_UP_LIMIT_USD,
+  FIRST_TOP_UP_SETTLED_DAYS,
   MAX_TOP_UP_AMOUNT_USD,
   MIN_TOP_UP_AMOUNT_USD,
   SELF_SERVE_INDIVIDUAL_UPGRADE_LADDER,
@@ -14,7 +16,6 @@ import {
   getBillingPlanPricing,
   getPlanCreditAllowance,
   getPlanPriceUsd,
-  isBasicPlanTier,
   isFreeBillingPlanTier,
   isPremiumPlanTier,
   purchasedCreditLifetimeLine,
@@ -45,7 +46,7 @@ function planCreditsPerDollar(plan: SelfServeIndividualPlanTier): number | null 
 }
 
 function betterValuePlan(tier: string, quote: TopUpQuote): BetterValuePlan | null {
-  if (!isBasicPlanTier(tier) && !isPremiumPlanTier(tier)) return null;
+  if (!isPremiumPlanTier(tier)) return null;
   const ladder: readonly string[] = SELF_SERVE_INDIVIDUAL_UPGRADE_LADDER;
   let best: { plan: SelfServeIndividualPlanTier; rate: number } | null = null;
   for (const plan of SELF_SERVE_INDIVIDUAL_UPGRADE_LADDER.slice(ladder.indexOf(tier) + 1)) {
@@ -63,7 +64,7 @@ function formatHighlights(highlights: readonly string[]): string {
 }
 
 /**
- * Free is more generous than the entry plan until the plan numbers are revised
+ * Free's usage is not less than the next plan's until the plan numbers are revised
  * (D-2026-12-02-05), so a Free account is told what the offered plan adds,
  * never that it carries more usage.
  */
@@ -149,6 +150,15 @@ export function TopUpPanel({ tier, canBuy }: { tier: string; canBuy: boolean }) 
           </Link>{' '}
           or the law says otherwise. Up to {formatUsdAmount(DAILY_TOP_UP_LIMIT_USD)} a day.
         </p>
+        {isFreeBillingPlanTier(tier) ? (
+          <p className="mt-1 text-[13px] text-muted-foreground">
+            You stay on Free and nothing renews. Buying turns credits on: they pay when you pick a
+            model, an image, Deep Research or a multi-step task that Free does not include, and when
+            your Free usage is used up. You can turn them off below. Until your first payment is{' '}
+            {FIRST_TOP_UP_SETTLED_DAYS} days old, you can add up to{' '}
+            {formatUsdAmount(FIRST_TOP_UP_LIMIT_USD)} in total.
+          </p>
+        ) : null}
       </div>
 
       <fieldset className="flex flex-col gap-2">

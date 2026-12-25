@@ -32,8 +32,7 @@ The 5-hour and weekly figures are rolling sums over the trailing 5 and 168 hours
 
 | plan         | 5-hour   | weekly   | monthly           |
 | ------------ | -------- | -------- | ----------------- |
-| Free         | 200      | 1,500    | 2,000             |
-| Basic        | 10       | 100      | 400               |
+| Free         | 50 a day | 100      | 400               |
 | Premium      | 50       | 500      | 2,000             |
 | Max          | 250      | 2,500    | 10,000            |
 | Ultra        | none     | 5,000    | 20,000            |
@@ -41,20 +40,110 @@ The 5-hour and weekly figures are rolling sums over the trailing 5 and 168 hours
 | Team Premium | 250      | 2,500    | 10,000 (per seat) |
 | Enterprise   | contract | contract | contract          |
 
-Where a plan has a 5-hour window it is 10% of the week, except Free (about 13%).
+Free's figures start on 2027-01-01 (`FREE_ALLOWANCE_CHANGES_AT`); until then, while people are
+testing, Free has 1,500 a day, 1,800 a week and 2,000 a month, and a month that began before the
+date keeps its 2,000. From then on Free is a fifth of Premium in every window, over 24 hours where
+Premium has 5 (D-2026-12-24-06). A paid plan's 5-hour window is 10% of its week.
 Ultra has no 5-hour window. On every paid plan, proprietary models (closed
 weights, other than the everyday models Auto uses) may use at most 50% of the
 weekly allowance; past that they run only on usage credits that are turned on,
 and Auto turns to open models. Open-weight models keep the whole allowance.
 `isFlagshipModel` in `packages/contracts/types/src/model-catalog.ts` names the set.
 
+### What Free's 50 a day carries
+
+Calculated on 2026-12-24 from the list prices in the model catalog, not measured on real turns.
+One hour of 20 messages, 500 tokens answered each time, the history growing by 700 tokens a message,
+on the three models Free offers:
+
+| The hour                                                          | Credits    |
+| ----------------------------------------------------------------- | ---------- |
+| Chat, 6,000 tokens of fixed instructions                          | 6 to 9     |
+| The same with one 15,000-token file, read again with each message | 12 to 17.5 |
+| The same with the file and 10 web searches                        | 22 to 46   |
+| Worst case: Free's full 32,000 tokens and three calls a message   | 39 to 59   |
+
+Web search counts against the allowance (`settleFreeTrialRequest` charges the turn's tool cost with
+its tokens): 1 credit for a search through the search service and 2.8 through Google grounding. A
+first hour of normal chat with a file fits; an hour in which every message also searches through
+Google grounding does not. When little is left, a turn reserves what remains with a shorter answer cap instead of being
+refused.
+
 ## Consumption order
 
 A request draws on the plan windows first, then bonus credits (soonest expiry
 first), then purchased credits once a plan limit is reached and extra usage is
-on. Bonus credits expire 90 days after they are granted. Purchased credits
-never expire, except where local law requires it: credits bought in Japan
-expire six months after purchase, with a reminder seven days before.
+on. Bonus credits expire 90 days after they are granted. Credits bought on the web
+expire 12 months after purchase and those bought in Japan after six; store packs
+do not expire (`billing-topups.ts`). A reminder comes before, for an
+account whose plan has ended too: the daily job first reopens a balance an ended
+plan left behind.
+
+## Credits without a plan
+
+A person on Free may buy credits and spend them without subscribing
+(D-2026-12-24-06). It is off until the release: the founder console's "Credits
+without a plan" switch (`platform.pay_per_use`, `PAY_PER_USE_ENABLED`) opens it,
+the staged access that gates plans gates it too, and an unreadable switch is off.
+
+- Who pays is decided once, before a turn reserves anything (`credit-turn.ts`).
+  Credits pay for a model, an image, deep research or a multi-step task that
+  Free does not include, and for a turn Free would refuse because its own usage
+  is spent. Auto keeps to Free's models. AGI Code, video, scheduled tasks,
+  storage and longer context stay with the plans.
+- Free's own allowance stays in the Free ledger. The period the paid ledger opens
+  for bought credits (`open_prepaid_credit_period`, 0488) has an allowance of 0,
+  so it is never given twice. A plan's period replaces it and takes the balance.
+- `profiles.usage_credits_enabled` is the one switch. The first purchase turns it
+  on, and the purchase screen says so.
+- An early fraud warning on a credit purchase, or a dispute on any payment, holds
+  the balance: nothing pays and nothing moves until that payment is refunded, the
+  dispute is won, or staff clear it in Admin > Refunds. Each reason is cleared by
+  itself, never on one's own account, with a written reason in the audit log. A
+  lost dispute takes what is left of the disputed pack and no other.
+- A buyer without a card payment at Stripe that is 7 days old and still stands may
+  buy at most $50 of credits, pays by card only (no Link), and confirms the card with
+  the bank (3-D Secure).
+  Each payment is judged by its own age (`credit-purchase-service.ts`).
+- An account has one open credit checkout. The checkout, auto reload and the
+  webhook that credits the payment ask the same limits, and what is on its way
+  counts as bought. A purchase that passes the limit all the same, or a card that
+  passes it across several accounts, is credited and held until it is a week old. So
+  is a payment that names no card, unless the buyer has a settled payment. When Stripe
+  cannot say whether there is one, the event fails and comes again.
+  The card is known by a keyed hash, never by Stripe's fingerprint.
+- Every provider call is held first, on a plan and on bought credits alike, at what it
+  is expected to cost: admission's estimate of the text, pictures and pages by their
+  provider's published rule (`imageInput.tokenRule` in the model catalog), the output cap
+  that is sent, a cache write when the request asks for one, and the searches the
+  provider may run (`step-hold.ts` owns the rule). When less is left, what is left is
+  held. `cover_managed_usage_step_microusd` (0488) compares that with the hold and the
+  spend of the request row, so a run that goes on in another process, or after a failure,
+  continues from what it has spent.
+- On credits a call runs while the balance covers what it is expected to cost, and a round
+  of research keeps room for the report. On a plan a call runs while there is room for
+  what admission estimated, and research that was admitted is finished with its report
+  although a window or the month fills up on the way.
+- What a call really cost is settled in full. A plan's windows count all of it, so one call
+  may pass a limit, and the next waits. A call on a plan is paid by the plan's own room:
+  bought and granted credits are taken only while extra usage is on, and as far as the
+  person's own limit for it allows. Credits go down to exactly zero, never below; what is
+  left over is recorded as not collected (`managed_usage_shortfall_uncollected`).
+- On credits without a plan at most two chat turns run at once, so that the one-time
+  overrun cannot be multiplied. What a turn starts, such as a search or a picture, and
+  pictures of their own do not count. A turn counts while the process that runs it signs
+  its row, once a minute (`credit-call-life.ts`): one not seen for three minutes is lost
+  and gives its place back, and a server of our own gives back what it held when it
+  starts again. The hold of a lost turn stays until its lease ends.
+- Extra usage on a plan has no such limit, because the released product allows as many
+  turns there as the plan does (`maxConcurrentTurns` in the billing catalog). Its ceiling
+  is therefore one overrun for each of those turns, once, after which the balance is zero.
+- When the room does not pay for every search a provider may run, Anthropic and OpenAI are
+  sent a lower limit and the answer says so. Google takes no limit: its search is offered
+  or left out.
+- The order in which the ledger's locks are taken is written at `lockCreditAccount`.
+- The web, the desktop app and the Chrome extension take them. The phone apps, the
+  developer apps and the API do not.
 
 ## Usage-limit promotions
 
@@ -84,9 +173,9 @@ when it carries `bonus_credit_event`, `purchased_credit_event` or `dispute_id`.
 Allocation, reset, plan-refund and unmarked adjustment rows (an upgrade's extra
 allocation, an operator's correction of an allowance) stay out. Every entry
 is sent with one plain `label` and never the ledger's own description, which can
-hold a receipt, a dispute id or an operator's note. A dispute revokes the whole
-balance, the plan's allowance included, so its entry shows only the purchased share
-the revocation recorded. The restoration is given that share from its revocation
+hold a receipt, a dispute id or an operator's note. A dispute takes the plan's
+allowance and only holds bought credits; one opened before migration 0488 took the
+whole balance, so its entry shows the purchased share the revocation recorded. The restoration is given that share from its revocation
 (capped at what it put back), so a won dispute nets to zero; a restoration into a
 later billing period put back purchased credits alone and lists its own amount. A
 dispute entry with no recorded purchased share moved plan allowance only and is
@@ -94,12 +183,15 @@ left out of the list.
 
 ## Top-ups
 
-Bought through Stripe, for Stripe-, Apple- and Google-billed paid plans, at 50 credits per $1 of pack size: $20 (no discount),
-$50 (5% off), $100 (10% off), $250 (20% off) and $1,000 (30% off), or any whole
-dollar amount from $20 to $1,000 at its bracket's discount. Auto-reload takes
-a further 5% off. A purchase is at most $1,000 and a user's top-ups at most
-$2,000 a day. The ledger is funded with the provider-cost value of the credits
-sold, so a $20 pack of 1,000 credits funds $5.
+Bought through Stripe, on a plan billed by Stripe, Apple or Google and, once
+released, on Free, at 80 credits per $1 of pack size: $10 and $20 (no discount), $50 (5% off), $100 and $250
+(10% off), or any whole dollar amount from $10 to $1,000 at its bracket's
+discount. Auto-reload takes a further 5% off. A purchase is at most $1,000 and a
+user's top-ups at most $2,000 a day. The ledger is funded with the provider-cost
+value of the credits sold, so a $10 pack of 800 credits funds $4. Every plan gives
+more for the money than every pack, and `billing-topups.test.ts` fails when a
+price change turns that round. A checkout opened at the earlier 50 credits per $1
+is still credited at the rate it was sold at.
 
 ## Ownership
 

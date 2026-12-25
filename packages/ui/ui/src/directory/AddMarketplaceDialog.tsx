@@ -24,7 +24,6 @@ import {
   ADD_MARKETPLACE_INTRO,
   ADD_MARKETPLACE_LABEL,
   ADD_MARKETPLACE_REF_LABEL,
-  ADD_MARKETPLACE_REMOVE_CONFIRM_BODY,
   ADD_MARKETPLACE_REMOVE_CONFIRM_TITLE,
   ADD_MARKETPLACE_REMOVE_LABEL,
   ADD_MARKETPLACE_REPOSITORY_BODY,
@@ -35,6 +34,7 @@ import {
   DIRECTORY_TRUST_COPY,
   MARKETPLACE_REMOVE_FAILED_COPY,
   MARKETPLACE_SYNC_FAILED_COPY,
+  marketplaceRemovalDescription,
 } from './constants';
 import { DETAIL_NOTICE, DIRECTORY_FOCUS_RING } from './styles';
 import type { DirectoryMarketplaceInput, DirectoryMarketplaceResult } from './types';
@@ -127,7 +127,7 @@ export function AddMarketplaceDialog({
     const sourceId = result.id;
     confirm({
       title: ADD_MARKETPLACE_REMOVE_CONFIRM_TITLE,
-      description: ADD_MARKETPLACE_REMOVE_CONFIRM_BODY,
+      description: marketplaceRemovalDescription(result.entries.map((entry) => entry.name)),
       confirmLabel: ADD_MARKETPLACE_REMOVE_LABEL,
       destructive: true,
       onConfirm: async () => {

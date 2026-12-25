@@ -1,0 +1,224 @@
+/* ---- a wall of names with nobody on it ---- */
+
+.hero {
+  display: grid;
+  gap: 3rem;
+  padding-block: clamp(3rem, 2rem + 4vw, 5.5rem) clamp(4rem, 3rem + 4vw, 7rem);
+}
+
+.heroWords {
+  display: grid;
+  align-content: center;
+  justify-items: start;
+  gap: 1.25rem;
+}
+
+.wall {
+  display: grid;
+  align-content: center;
+  gap: 1.5rem;
+}
+
+.places {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 0.625rem;
+  padding: 0;
+  list-style: none;
+}
+
+.places > li {
+  display: grid;
+  place-items: center;
+  aspect-ratio: 1;
+  border-radius: var(--corner-panel);
+  box-shadow: inset 0 0 0 1px var(--s-line-strong);
+}
+
+.places > li[data-yours] {
+  grid-column: span 2;
+  aspect-ratio: auto;
+  background: var(--s-card);
+  box-shadow:
+    inset 0 0 0 1.5px var(--s-mark),
+    var(--s-lift-panel);
+}
+
+.places span {
+  max-inline-size: 100%;
+  padding-inline: 0.75rem;
+  overflow: hidden;
+  color: var(--s-ink);
+  font-size: var(--s-t-to-22);
+  font-weight: 600;
+  letter-spacing: -0.03em;
+  line-height: 1.15;
+  text-align: center;
+  text-overflow: ellipsis;
+}
+
+/* Until something is written the place holds a caret, the way an empty field does. */
+.places li[data-yours] > span:empty {
+  inline-size: 2px;
+  block-size: 1.75rem;
+  padding: 0;
+  background: var(--s-mark);
+}
+
+.signRow {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 0.625rem;
+  margin-block: 0.5rem 0.625rem;
+}
+
+.signNote {
+  color: var(--s-soft);
+  font-size: var(--s-t-tiny);
+}
+
+@media (min-width: 62rem) {
+  .hero {
+    grid-template-columns: minmax(0, 6fr) minmax(0, 5fr);
+    gap: 5rem;
+  }
+}
+
+@media (max-width: 30rem) {
+  .signRow {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* ---- three situations ---- */
+
+.intro {
+  display: grid;
+  gap: 1.5rem 4rem;
+  padding-block-end: 2.5rem;
+}
+
+.introWords {
+  display: grid;
+  gap: 0.875rem;
+  max-inline-size: 42rem;
+}
+
+@media (min-width: 62rem) {
+  .intro {
+    grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+  }
+}
+
+.terminal {
+  padding-block-end: clamp(3.5rem, 2.5rem + 3vw, 6rem);
+}
+
+.case {
+  padding-block: clamp(3rem, 2.25rem + 3vw, 5.5rem);
+  border-block-start: 1px solid var(--s-line);
+}
+
+.caseInner {
+  display: grid;
+  gap: 2rem 4rem;
+}
+
+.caseHead {
+  display: grid;
+  align-content: start;
+  justify-items: start;
+  gap: 1rem;
+}
+
+.caseHead > a {
+  margin-block-start: 0.5rem;
+}
+
+.caseFacts dl > div {
+  display: grid;
+  gap: 0.25rem 2rem;
+  padding-block: 1.125rem;
+  border-block-start: 1px solid var(--s-line);
+}
+
+.caseFacts dl > div:first-child {
+  padding-block-start: 0;
+  border: 0;
+}
+
+.caseFacts dt {
+  color: var(--s-ink);
+  font-weight: 560;
+}
+
+.caseFacts dd {
+  text-wrap: pretty;
+}
+
+/* The limit is said at the size of the facts, on its own ground, so it is not the small print. */
+.limit {
+  margin-block-start: 0.75rem;
+  padding: 1.25rem 1.5rem;
+  border-radius: var(--s-r-box);
+  background: var(--s-card);
+  box-shadow: var(--s-lift-card);
+  text-wrap: pretty;
+}
+
+.limit strong {
+  color: var(--s-ink);
+  font-weight: 600;
+}
+
+@media (min-width: 48rem) {
+  .caseFacts dl > div {
+    grid-template-columns: 9.5rem minmax(0, 1fr);
+  }
+}
+
+@media (min-width: 62rem) {
+  .caseInner {
+    grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+  }
+
+  /* The situation stays in view while its facts are read. */
+  .caseHead {
+    position: sticky;
+    inset-block-start: calc(var(--s-header) + 1.5rem);
+    align-self: start;
+  }
+}
+
+/* ---- the rule about names ---- */
+
+.policy {
+  padding-block: var(--s-chapter);
+  border-block: 1px solid var(--s-line);
+  background: var(--s-mist);
+}
+
+.policyInner {
+  display: grid;
+  gap: 1.75rem 4rem;
+}
+
+.close {
+  display: grid;
+  gap: 1.5rem 4rem;
+  padding-block: var(--s-chapter);
+}
+
+.closeWords {
+  display: grid;
+  justify-items: start;
+  gap: 1.25rem;
+  max-inline-size: 40rem;
+}
+
+@media (min-width: 62rem) {
+  .policyInner,
+  .close {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+}

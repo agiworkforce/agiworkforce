@@ -168,8 +168,6 @@ describe('DOC-024, every route page, certification honesty', () => {
       '/about',
       '/press',
       '/teams',
-      '/solutions',
-      '/business',
       '/contact-sales',
       '/use-cases/it-providers',
     ]) {

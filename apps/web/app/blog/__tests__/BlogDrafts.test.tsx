@@ -4,7 +4,6 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { BlogArticle } from '@/lib/blog/articles';
 
 vi.mock('@shared/components/layout/Header', () => ({ Header: () => null }));
-vi.mock('@/features/marketing/components/MarketingFooter', () => ({ MarketingFooter: () => null }));
 vi.mock('@shared/components/seo/JsonLd', () => ({
   JsonLd: ({ data }: { data: Record<string, unknown>[] }) =>
     data.map((block, index) => (
@@ -107,7 +106,7 @@ describe('blog drafts in a production build', () => {
     const html = await renderArticle(fixture.published.slug);
     expect(html).toContain(fixture.published.title);
     expect(html).toContain('Fixture approved article body.');
-    expect(html).toContain('"@type":"Article"');
+    expect(html).toContain('"@type":"BlogPosting"');
   });
 
   it('keeps a draft out of the XML sitemap', () => {

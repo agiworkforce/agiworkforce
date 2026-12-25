@@ -86,7 +86,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 **What the person sees and gets**
 
 - Progress bar and text 'X of Y used this month', ' · over the limit' or 'past the N% alert'.
-- Empty state 'No settled Cloud usage in this window' and 'Local and BYOK activity is not included' (WorkspaceUsageAnalytics.tsx:340).
+- Empty state 'No settled Cloud usage in this window' and 'Activity on local models or your own key is not included.' (WorkspaceUsageAnalytics.tsx:346).
 - Non-admin text 'You do not administer this workspace' (240).
 - Refusal in chat: 'This workspace has reached its monthly spend limit...' (spend-limit-service.ts:186) or HTTP 402 organization_spend_cap_reached (managed-usage-request-service.ts:399).
 - Alert emails and in-app notices to owners and admins, once per month per kind (spend-alert-service.ts:40).
@@ -112,7 +112,7 @@ From reading the code. Not a test result.
 **Incomplete**
 
 - Two overlapping workspace caps (Policy 'Monthly spend cap' and Usage 'Monthly spend limit') with different failure behaviour and codes; the screen does not explain the difference (WorkspacePolicySection.tsx:630; WorkspaceSpendLimit.tsx:190).
-- Usage is Cloud only; Local and BYOK never appear (WorkspaceUsageAnalytics.tsx:340).
+- Usage is Cloud only; Local and BYOK never appear (WorkspaceUsageAnalytics.tsx:346).
 
 **Present but disconnected or switched off**
 
@@ -206,7 +206,7 @@ From reading the code. Not a test result.
 | Feature flags | Policy cap is null by default (no cap). |
 | Model compatibility | none found in the code |
 | Provider restrictions | none found in the code |
-| Local mode | Local and own-key usage is excluded from usage and caps (WorkspaceUsageAnalytics.tsx:340); caps do not limit them. |
+| Local mode | Local and own-key usage is excluded from usage and caps (WorkspaceUsageAnalytics.tsx:346); caps do not limit them. |
 
 ## 8. States and edge cases
 
@@ -214,7 +214,7 @@ From reading the code. Not a test result.
 |---|---|---|
 | Loading, error | Loading state and 'Try again' button. | WorkspaceUsageAnalytics.tsx:225 |
 | Not admin | 'You do not administer this workspace' (not totals). | WorkspaceUsageAnalytics.tsx:240 |
-| Empty window | 'No settled Cloud usage in this window'. | WorkspaceUsageAnalytics.tsx:340 |
+| Empty window | 'No settled Cloud usage in this window'. | WorkspaceUsageAnalytics.tsx:346 |
 | Unsettled requests | Notice says final usage is excluded. | WorkspaceUsageAnalytics.tsx:318 |
 | Limit read fails (Usage limit) | Request treated as ungoverned: fails OPEN with a log. | spend-limit-service.ts:177 |
 | Policy cap read fails | Fails CLOSED with 503 billing_unavailable. | managed-usage-request-service.ts:300-306,360-366 |

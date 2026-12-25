@@ -12,16 +12,6 @@ describe('PLAN_CREDIT_ALLOWANCES', () => {
     });
   });
 
-  it('pins the public basic allowance', () => {
-    expect(getPlanCreditAllowance('basic')).toEqual({
-      monthly: 800,
-      weekly: 200,
-      fiveHour: 100,
-      flagshipWeekly: 100,
-      unlimited: false,
-    });
-  });
-
   it('pins the public pro allowance', () => {
     expect(getPlanCreditAllowance('premium')).toEqual({
       monthly: 2_000,
@@ -92,7 +82,6 @@ describe('PLAN_CREDIT_ALLOWANCES', () => {
         'local-only',
         'byok',
         'free',
-        'basic',
         'premium',
         'max',
         'ultra',

@@ -2,7 +2,7 @@ import { PRODUCT_BRAND } from '@agiworkforce/types';
 import * as vscode from 'vscode';
 import { getAccountToken, getCloudWebOrigin } from '../../utils/api';
 import { accountRequestSignal, platformRequestHeaders } from '../../platform/platformHeaders';
-import { readAccountRefusal } from '../../utils/accountRefusal';
+import { connectionFailureMessage, readAccountRefusal } from '../../utils/accountRefusal';
 import { getExtensionUserAgent, getExtensionVersion } from '../../platform/version';
 
 export type FeedbackKind = 'bug' | 'feature' | 'general';
@@ -65,7 +65,9 @@ async function sendFeedbackRequest(
   } catch (error) {
     return {
       status: 'failed',
-      reason: error instanceof Error ? error.message : `${PRODUCT_BRAND} could not be reached`,
+      reason:
+        connectionFailureMessage(error) ??
+        (error instanceof Error ? error.message : `${PRODUCT_BRAND} could not be reached`),
     };
   }
 }

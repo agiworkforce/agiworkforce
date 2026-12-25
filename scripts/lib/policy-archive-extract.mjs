@@ -39,11 +39,13 @@ const BLOCK_TAGS = new Set([
   'BLOCKQUOTE',
 ]);
 
-const ACTION_CLASS = /\bagi-ds-btn(-row)?\b/;
+const ACTION_CLASS = /\b(agi-ds-btn(-row)?|s-btn)\b/;
 const LINK_ROW_CLASS = /(^|\s)agi-ds-btn-row(\s|$)/;
+const LINK_ROW_ATTRIBUTE = 'data-paper-actions';
 const CONCEALED = '[aria-hidden="true"], [hidden]';
-const PAGE_HERO = '.agi-ds-pagehead';
+const PAGE_HERO = '.agi-ds-pagehead, [data-paper-head]';
 const LABEL_CLASS = /\bagi-ds-(eyebrow|pagehead-label)\b/;
+const LABEL_ATTRIBUTE = 'data-paper-label';
 
 function classOf(element) {
   return element.getAttribute('class') ?? '';
@@ -53,9 +55,16 @@ function concealed(element) {
   return element.getAttribute('aria-hidden') === 'true' || element.hasAttribute('hidden');
 }
 
+function linkRow(element) {
+  return LINK_ROW_CLASS.test(classOf(element)) || element.hasAttribute(LINK_ROW_ATTRIBUTE);
+}
+
 function skipped(element) {
   return (
-    SKIP_TAGS.has(element.tagName) || concealed(element) || ACTION_CLASS.test(classOf(element))
+    SKIP_TAGS.has(element.tagName) ||
+    concealed(element) ||
+    ACTION_CLASS.test(classOf(element)) ||
+    linkRow(element)
   );
 }
 
@@ -134,7 +143,7 @@ function content(node) {
 }
 
 function linkRowItems(element) {
-  if (!LINK_ROW_CLASS.test(classOf(element)) || concealed(element)) return [];
+  if (!linkRow(element) || concealed(element)) return [];
   if (element.closest(PAGE_HERO)) return [];
   return Array.from(element.querySelectorAll('a[href]'))
     .filter((link) => !link.closest(CONCEALED))
@@ -196,12 +205,18 @@ export function extract(root) {
           ...(headingAnchor ? { anchor: headingAnchor } : {}),
           content: segments,
         });
+      } else if (child.hasAttribute(LABEL_ATTRIBUTE)) {
+        const segments = content(child);
+        if (segments.length > 0) blocks.push({ type: 'eyebrow', content: segments });
       } else if (tag === 'P') {
         paragraph(child);
-      } else if ((tag === 'UL' || tag === 'OL') && /\bagi-ds-ledger\b/.test(className)) {
+      } else if (
+        (tag === 'UL' || tag === 'OL') &&
+        (/\bagi-ds-ledger\b/.test(className) || child.hasAttribute('data-rows'))
+      ) {
         const rows = Array.from(child.querySelectorAll(':scope > li')).map((row) => ({
-          label: content(row.querySelector('.agi-ds-ledger-label') ?? row),
-          value: content(row.querySelector('.agi-ds-ledger-value') ?? row),
+          label: content(row.querySelector('.agi-ds-ledger-label, [data-row-label]') ?? row),
+          value: content(row.querySelector('.agi-ds-ledger-value, [data-row-value]') ?? row),
         }));
         const caption = child.getAttribute('aria-label');
         blocks.push(caption ? { type: 'rows', caption, rows } : { type: 'rows', rows });

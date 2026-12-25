@@ -60,11 +60,12 @@
     "enableThinking": "开启思考模式",
     "functionToolsCapability": "函数工具",
     "local": "本地",
+    "yourKey": "你的密钥",
     "localCatalogFailed": "无法刷新本地模型",
     "manageApiKeys": "管理 API 密钥",
     "manageLocalModels": "管理本地模型",
     "model": "模型",
-    "noByokModels": "未配置 BYOK 模型",
+    "noByokModels": "未配置使用你的密钥的模型",
     "noByokModelsHint": "在“模型与密钥”中添加提供商 API 密钥。",
     "noLocalModels": "未检测到本地模型",
     "noLocalModelsHint": "启动本地运行时并下载一个模型。",
@@ -84,7 +85,7 @@
     "thinkingState": "思考：{{state}}",
     "unavailable": "不可用",
     "useYourApiKey": "使用你的 API 密钥调用模型",
-    "useYourApiKeyHint": "将打开一个单独的 BYOK 对话。此本地对话仍保留在本设备上。",
+    "useYourApiKeyHint": "将打开一个使用你的密钥的单独对话。此本地对话仍保留在本设备上。",
     "visionCapability": "视觉"
   },
   "counts": {

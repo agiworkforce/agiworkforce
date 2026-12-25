@@ -4,6 +4,8 @@ import { useId, useState, type FormEvent } from 'react';
 
 import { addCsrfHeaders } from '@/lib/client/csrf';
 import { SuccessState } from '@shared/components/SuccessState';
+import { responseErrorMessage } from '@shared/utils/api-error';
+import styles from '@/features/site/apps/lists/lists.module.css';
 
 const ROLES = [
   'Software engineering',
@@ -26,6 +28,7 @@ const SURFACES = [
 ] as const;
 
 const MAX_USE_CASE = 1500;
+const NOT_RECORDED = 'Your application was not recorded, so nothing was stored.';
 
 export function BetaApplicationForm() {
   const nameId = useId();
@@ -44,7 +47,7 @@ export function BetaApplicationForm() {
   const [useCase, setUseCase] = useState('');
   const [discordHandle, setDiscordHandle] = useState('');
   const [submitting, setSubmitting] = useState(false);
-  const [errorMsg, setErrorMsg] = useState('');
+  const [errorMessage, setErrorMessage] = useState('');
   const [recorded, setRecorded] = useState<{ alreadyReviewed: boolean } | null>(null);
 
   function toggleSurface(id: string) {
@@ -58,24 +61,24 @@ export function BetaApplicationForm() {
     if (submitting) return;
 
     if (!fullName.trim()) {
-      setErrorMsg('Tell us what to call you.');
+      setErrorMessage('Tell us what to call you.');
       return;
     }
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) {
-      setErrorMsg('Enter an email address we can reply to.');
+      setErrorMessage('Enter an email address we can reply to.');
       return;
     }
     if (!role) {
-      setErrorMsg('Choose the closest description of your work.');
+      setErrorMessage('Choose the closest description of your work.');
       return;
     }
     if (surfaces.length === 0) {
-      setErrorMsg('Pick at least one surface you would test.');
+      setErrorMessage('Pick at least one surface you would test.');
       return;
     }
 
     setSubmitting(true);
-    setErrorMsg('');
+    setErrorMessage('');
     try {
       const headers = await addCsrfHeaders({ 'Content-Type': 'application/json' });
       const res = await fetch('/api/beta/apply', {
@@ -94,20 +97,10 @@ export function BetaApplicationForm() {
       });
 
       if (!res.ok) {
-        const body = (await res.json().catch(() => ({}))) as {
-          error?: string;
-          message?: string;
-        };
-        const message =
-          typeof (body as { message?: unknown }).message === 'string'
-            ? (body as { message: string }).message
-            : null;
-        setErrorMsg(
+        setErrorMessage(
           res.status === 429
             ? 'Too many applications from this network. Try again later.'
-            : (message ??
-                body.error ??
-                'Your application was not recorded, so nothing was stored.'),
+            : await responseErrorMessage(res, NOT_RECORDED),
         );
         return;
       }
@@ -115,7 +108,7 @@ export function BetaApplicationForm() {
       const body = (await res.json()) as { alreadyReviewed?: boolean };
       setRecorded({ alreadyReviewed: body.alreadyReviewed === true });
     } catch {
-      setErrorMsg('Your application was not recorded, so nothing was stored.');
+      setErrorMessage(NOT_RECORDED);
     } finally {
       setSubmitting(false);
     }
@@ -123,109 +116,110 @@ export function BetaApplicationForm() {
 
   if (recorded) {
     return (
-      <SuccessState
-        title={recorded.alreadyReviewed ? 'Application updated.' : 'Application received.'}
-        description={
-          recorded.alreadyReviewed
-            ? 'We already reviewed an application from this address, so we updated your details rather than starting again. That earlier decision still stands.'
-            : 'One application per email address: submitting again updates this one. If you are picked we email the address you gave us.'
-        }
-      />
+      <div className={styles['sheet']}>
+        <SuccessState
+          title={recorded.alreadyReviewed ? 'Application updated.' : 'Application received.'}
+          description={
+            recorded.alreadyReviewed
+              ? 'We already reviewed an application from this address, so we updated your details rather than starting again. That earlier decision still stands.'
+              : 'One application per email address: submitting again updates this one. If you are picked we email the address you gave us.'
+          }
+        />
+      </div>
     );
   }
 
   return (
-    <form onSubmit={handleSubmit} noValidate className="agi-ds-form">
-      <div className="agi-ds-field">
-        <label htmlFor={nameId} className="agi-ds-field-label">
-          Your name
-        </label>
-        <input
-          id={nameId}
-          name="fullName"
-          type="text"
-          required
-          maxLength={120}
-          value={fullName}
-          onChange={(e) => setFullName(e.target.value)}
-          autoComplete="name"
-          className="agi-ds-input"
-        />
+    <form onSubmit={handleSubmit} noValidate aria-busy={submitting} className={styles['sheet']}>
+      <div className={styles['pair']}>
+        <div className="s-field">
+          <label htmlFor={nameId}>Your name</label>
+          <input
+            id={nameId}
+            name="fullName"
+            type="text"
+            required
+            maxLength={120}
+            value={fullName}
+            onChange={(e) => setFullName(e.target.value)}
+            autoComplete="name"
+            className="s-input"
+          />
+        </div>
+
+        <div className="s-field">
+          <label htmlFor={emailId}>Email</label>
+          <input
+            id={emailId}
+            name="email"
+            type="email"
+            required
+            maxLength={254}
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
+            autoComplete="email"
+            className="s-input"
+          />
+        </div>
       </div>
 
-      <div className="agi-ds-field">
-        <label htmlFor={emailId} className="agi-ds-field-label">
-          Email
-        </label>
-        <input
-          id={emailId}
-          name="email"
-          type="email"
-          required
-          maxLength={254}
-          value={email}
-          onChange={(e) => setEmail(e.target.value)}
-          autoComplete="email"
-          className="agi-ds-input"
-        />
-      </div>
+      <div className={styles['pair']}>
+        <div className="s-field">
+          <label htmlFor={roleId}>What best describes your work?</label>
+          <select
+            id={roleId}
+            name="role"
+            required
+            value={role}
+            onChange={(e) => setRole(e.target.value)}
+            className="s-input"
+          >
+            <option value="">Select…</option>
+            {ROLES.map((entry) => (
+              <option key={entry} value={entry}>
+                {entry}
+              </option>
+            ))}
+          </select>
+        </div>
 
-      <div className="agi-ds-field">
-        <label htmlFor={roleId} className="agi-ds-field-label">
-          What best describes your work?
-        </label>
-        <select
-          id={roleId}
-          name="role"
-          required
-          value={role}
-          onChange={(e) => setRole(e.target.value)}
-          className="agi-ds-input"
-        >
-          <option value="">Select…</option>
-          {ROLES.map((entry) => (
-            <option key={entry} value={entry}>
-              {entry}
-            </option>
-          ))}
-        </select>
-      </div>
-
-      <div className="agi-ds-field">
-        <label htmlFor={companyId} className="agi-ds-field-label">
-          Company <span>(optional)</span>
-        </label>
-        <input
-          id={companyId}
-          name="company"
-          type="text"
-          maxLength={120}
-          value={company}
-          onChange={(e) => setCompany(e.target.value)}
-          autoComplete="organization"
-          className="agi-ds-input"
-        />
-      </div>
-
-      <fieldset className="agi-ds-fieldset">
-        <legend className="agi-ds-fieldset-legend">Which would you use?</legend>
-        {SURFACES.map((surface) => (
-          <label key={surface.id} className="agi-ds-consent-item-label">
-            <input
-              type="checkbox"
-              name="surfaces"
-              value={surface.id}
-              checked={surfaces.includes(surface.id)}
-              onChange={() => toggleSurface(surface.id)}
-              className="agi-ds-checkbox"
-            />
-            {surface.label}
+        <div className="s-field">
+          <label htmlFor={companyId}>
+            Company <span>(optional)</span>
           </label>
-        ))}
+          <input
+            id={companyId}
+            name="company"
+            type="text"
+            maxLength={120}
+            value={company}
+            onChange={(e) => setCompany(e.target.value)}
+            autoComplete="organization"
+            className="s-input"
+          />
+        </div>
+      </div>
+
+      <fieldset className={styles['surfaces']}>
+        <legend className="s-label">Which would you use?</legend>
+        <div>
+          {SURFACES.map((surface) => (
+            <label key={surface.id} className={`s-chip ${styles['surface']}`}>
+              <input
+                type="checkbox"
+                name="surfaces"
+                value={surface.id}
+                checked={surfaces.includes(surface.id)}
+                onChange={() => toggleSurface(surface.id)}
+              />
+              {surface.label}
+            </label>
+          ))}
+        </div>
       </fieldset>
 
-      <div className="agi-ds-field">
-        <label htmlFor={useCaseId} className="agi-ds-field-label">
+      <div className="s-field">
+        <label htmlFor={useCaseId}>
           What would you use it for? <span>(optional)</span>
         </label>
         <textarea
@@ -235,12 +229,12 @@ export function BetaApplicationForm() {
           maxLength={MAX_USE_CASE}
           value={useCase}
           onChange={(e) => setUseCase(e.target.value)}
-          className="agi-ds-input"
+          className="s-input"
         />
       </div>
 
-      <div className="agi-ds-field">
-        <label htmlFor={discordId} className="agi-ds-field-label">
+      <div className="s-field">
+        <label htmlFor={discordId}>
           Discord handle <span>(optional)</span>
         </label>
         <input
@@ -250,17 +244,17 @@ export function BetaApplicationForm() {
           maxLength={64}
           value={discordHandle}
           onChange={(e) => setDiscordHandle(e.target.value)}
-          className="agi-ds-input"
+          className="s-input"
         />
       </div>
 
-      {errorMsg ? (
-        <p id={errorId} role="alert" className="agi-ds-form-error">
-          {errorMsg}
+      {errorMessage ? (
+        <p id={errorId} role="alert" className="s-error">
+          {errorMessage}
         </p>
       ) : null}
 
-      <button type="submit" className="agi-ds-btn" data-variant="primary" disabled={submitting}>
+      <button type="submit" className="s-btn" disabled={submitting}>
         {submitting ? 'Sending…' : 'Apply to test'}
       </button>
     </form>

@@ -1,34 +1,13 @@
-import { BILLING_PLAN_PRICING } from '@agiworkforce/types';
+import { BILLING_PLAN_PRICING, COMPANY_SITE_NAME } from '@agiworkforce/types';
 import { buildMetadata } from '@/lib/seo/metadata';
-import '@/features/marketing/components/system/public-reference.css';
 import QueryRuntimeProvider from '../QueryRuntimeProvider';
 
-const TITLE = 'Pricing: what each plan and each route costs';
-const LISTED_PLANS = [
-  BILLING_PLAN_PRICING.free.label,
-  BILLING_PLAN_PRICING.basic.label,
-  BILLING_PLAN_PRICING.premium.label,
-  BILLING_PLAN_PRICING.max.label,
-  BILLING_PLAN_PRICING.ultra.label,
-  BILLING_PLAN_PRICING.team.label,
-].join(', ');
-const DESCRIPTION = `AGI public alpha pricing for ${LISTED_PLANS}, and ${BILLING_PLAN_PRICING.enterprise.label}, with Local and BYOK choices kept separate from cloud.`;
+const { free, premium, max, ultra, team } = BILLING_PLAN_PRICING;
 
 export const metadata = buildMetadata({
-  title: TITLE,
-  description: DESCRIPTION,
+  title: `Pricing: ${free.label}, ${premium.label}, ${max.label}, ${ultra.label}, ${team.label}`,
+  description: `${COMPANY_SITE_NAME} plans compared: ${free.label} at $${free.monthlyPriceUsd}, ${premium.label} $${premium.monthlyPriceUsd}, ${max.label} $${max.monthlyPriceUsd} and ${ultra.label} $${ultra.monthlyPriceUsd} a month, and ${team.label} seats from $${team.monthlyPriceUsd}.`,
   path: '/pricing',
-  imageAlt: 'AGI pricing plans',
-  keywords: [
-    'AI pricing',
-    'AI agent plans',
-    'AGI pricing',
-    'AI automation cost',
-    'BYOK AI',
-    'AI subscription',
-    'AI for teams',
-    'enterprise AI',
-  ],
 });
 
 export default function PricingLayout({ children }: { children: React.ReactNode }) {

@@ -238,8 +238,8 @@ export function CloudReflectSection() {
       ) : null}
 
       <p className="text-xs leading-5 text-muted-foreground">
-        Temporary Chats and AGI Work runs are excluded. Reflect reads Managed Cloud activity only.
-        Local Mode chats on this device are never part of a recap.
+        Temporary Chats and tasks are excluded. Reflect reads Managed Cloud activity only. Local
+        Mode chats on this device are never part of a recap.
       </p>
     </div>
   );

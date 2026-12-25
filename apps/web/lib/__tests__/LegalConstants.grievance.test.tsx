@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { render } from '@testing-library/react';
+import { render, screen } from '@testing-library/react';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
@@ -11,7 +11,7 @@ import {
   LEGAL_ENTITY,
   grievanceOfficerLabel,
 } from '../legal-constants';
-import { MarketingFooter } from '@/features/marketing/components/MarketingFooter';
+import { SiteFooter } from '@/features/site/components/SiteFooter';
 
 const webRoot = join(__dirname, '..', '..');
 
@@ -49,10 +49,11 @@ describe('published grievance officer', () => {
   });
 
   it('leaves the officer to the policy pages rather than the footer', () => {
-    const { container } = render(<MarketingFooter />);
-    const text = container.querySelector('.agi-ds-footer-legal')?.textContent ?? '';
+    render(<SiteFooter />);
+    const footer = screen.getByRole('contentinfo');
 
-    expect(text).not.toMatch(new RegExp(GRIEVANCE_OFFICER_ROLE, 'i'));
+    expect(footer).toContainElement(screen.getByRole('navigation', { name: 'Legal' }));
+    expect(footer.textContent).not.toMatch(new RegExp(GRIEVANCE_OFFICER_ROLE, 'i'));
   });
 
   it.each(GRIEVANCE_SURFACES)('reads the officer from the seam in %s', (relative) => {

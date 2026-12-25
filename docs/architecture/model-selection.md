@@ -45,24 +45,22 @@ drift with line numbers.
 All of this is catalog data in `packages/ai/model-registry/catalog/routing-policies.json` (the
 `auto` block) read by `packages/ai/routing`; none of it is restated in surface code. **code**
 
-- **Plan to routing tier.** Routing knows six tiers: `free`, `basic`, `pro`, `max`, `enterprise`
-  and `byok`. The Premium plan's stored key is `pro` (labels in
-  `packages/contracts/types/src/billing-catalog.ts:179-219`), and Ultra, Team and Team Premium
-  route as `max`, `pro` and `max` (`packages/ai/routing/src/auto.ts:740-743`).
+- **Plan to routing tier.** Routing knows five tiers: `free`, `premium`, `max`, `enterprise`
+  and `byok` (labels in `BILLING_PLAN_PRICING`,
+  `packages/contracts/types/src/billing-catalog.ts`), and Ultra, Team and Team Premium
+  route as `max`, `premium` and `max` (`packages/ai/routing/src/auto.ts:740-743`).
 - **Slots a plan reaches.** `tierAllowedSlots` lists them per tier; Free has four: two slots on the
   OpenAI fast family, one on the Anthropic fast family and one open-weight flash slot
-  (`routing-policies.json:662`); Basic has six (`routing-policies.json:663-670`). `pickOnlySlots`
+  (`tierAllowedSlots` in `routing-policies.json`). `pickOnlySlots`
   keeps the two Qwen pick-only slots (`fast_qwen`, open-weight, and `advanced_qwen`, not
   open-weight in `models.curation.json`) out of Auto (`routing-policies.json:748`), so Free reaches
-  the open-weight family only by picking it (D-2026-12-01-04). The knowledge-base page still says
-  three slots for Free and five for Basic (`model-catalog-and-routing.md:167`); a correction to
-  four and six is proposed to its owner.
+  the open-weight family only by picking it (D-2026-12-01-04).
 - **Family slots.** A slot names a `family:<provider>/<family>` reference, and
   `packages/ai/model-registry/catalog/model-families.json` owns which model is live in each family,
   its promotion record and its fallback chain. A family change therefore reaches every slot,
   plan and surface at once, with no surface edit.
 - **Auto and its bands.** The aliases are Auto plus one per band (economy, balanced, premium,
-  `profileOrder`), and `tierMaximumProfiles` caps the band per tier: economy for Free and Basic,
+  `profileOrder`), and `tierMaximumProfiles` caps the band per tier: economy for Free,
   balanced for Premium, premium for Max, Enterprise and BYOK.
 - **Choices under Auto.** `packages/contracts/types/src/routing-profile-choice.ts` defines Auto,
   Fast (`speed`, the economy band), Best (`quality`, the premium band) and Economy (`cost`, the

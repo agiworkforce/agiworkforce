@@ -36,6 +36,7 @@ import {
   RESPONSE_STOPPED_MESSAGE,
 } from './stream-announcement';
 import {
+  LOWEST_PAID_PLAN_TIER,
   formatUsageResetIn,
   getPlanMaxScheduledTasks,
   isFreeBillingPlanTier,
@@ -757,7 +758,7 @@ const MessageRow = memo(function MessageRow({
 }: MessageRowProps) {
   const meta = getMeta(message);
   const paywall = meta?.paywall;
-  const requiredTier = normalizeRequiredTier(paywall?.requiredTier ?? 'basic');
+  const requiredTier = normalizeRequiredTier(paywall?.requiredTier ?? LOWEST_PAID_PLAN_TIER);
 
   const timestamp = useMemo(
     () => (message.createdAt ? new Date(message.createdAt) : UNKNOWN_MESSAGE_TIMESTAMP),
@@ -1731,7 +1732,12 @@ const ChatMessageListComponent = ({
 
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
-      if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'f') {
+      if (
+        (event.metaKey || event.ctrlKey) &&
+        !event.shiftKey &&
+        !event.altKey &&
+        event.key.toLowerCase() === 'f'
+      ) {
         event.preventDefault();
         setSearchOpen(true);
         return;

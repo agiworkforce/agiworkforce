@@ -68,18 +68,6 @@ describe('AuthCodeStep', () => {
     expect(screen.getByLabelText('Code')).toHaveAttribute('autocomplete', 'one-time-code');
   });
 
-  it('says why a code is asked for when the account has no password to check', () => {
-    renderStep({ purpose: 'passwordless' });
-
-    expect(screen.getByRole('heading', { name: 'Check your inbox' })).toBeInTheDocument();
-    expect(
-      screen.getByText(`This account does not use a password, so we emailed a code to ${EMAIL}`),
-    ).toBeInTheDocument();
-    expect(screen.queryByText(`We sent a code to ${EMAIL}`)).toBeNull();
-    expect(screen.getByRole('button', { name: 'Edit' })).toBeEnabled();
-    expect(screen.getByLabelText('Code')).toHaveAttribute('autocomplete', 'one-time-code');
-  });
-
   it('submits on the last digit without a click', async () => {
     const props = renderStep();
 

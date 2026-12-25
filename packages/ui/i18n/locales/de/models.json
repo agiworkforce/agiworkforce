@@ -60,11 +60,12 @@
     "enableThinking": "Denkmodus aktivieren",
     "functionToolsCapability": "Funktionswerkzeuge",
     "local": "Lokal",
+    "yourKey": "Dein Schlüssel",
     "localCatalogFailed": "Lokale Modelle konnten nicht aktualisiert werden",
     "manageApiKeys": "API-Schlüssel verwalten",
     "manageLocalModels": "Lokale Modelle verwalten",
     "model": "Modell",
-    "noByokModels": "Keine BYOK-Modelle konfiguriert",
+    "noByokModels": "Keine Modelle mit deinem Schlüssel konfiguriert",
     "noByokModelsHint": "Füge einen Anbieter-API-Schlüssel unter Modelle & Schlüssel hinzu.",
     "noLocalModels": "Keine lokalen Modelle erkannt",
     "noLocalModelsHint": "Starte eine lokale Laufzeit und lade ein Modell herunter.",
@@ -84,7 +85,7 @@
     "thinkingState": "Denken: {{state}}",
     "unavailable": "Nicht verfügbar",
     "useYourApiKey": "Ein Modell mit deinem API-Schlüssel verwenden",
-    "useYourApiKeyHint": "Öffnet einen separaten BYOK-Chat. Dieser lokale Chat bleibt auf diesem Gerät.",
+    "useYourApiKeyHint": "Öffnet einen separaten Chat mit deinem Schlüssel. Dieser lokale Chat bleibt auf diesem Gerät.",
     "visionCapability": "Vision"
   },
   "counts": {

@@ -10,15 +10,17 @@ import { NEW_CHAT_PATH } from '@/features/chat/lib/new-chat-entry';
 import { onAppCommand } from '@shared/lib/app-commands';
 import { useUIStore } from '@shared/stores/layout-store';
 import { DesktopHostMount } from '../components/DesktopHostMount';
-import { useOpenedFolderStore } from '../lib/open-granted-folder';
 
-const { pickWorkspaceRoot, push, historyGo } = vi.hoisted(() => ({
+const { pickWorkspaceRoot, push, historyGo, toast } = vi.hoisted(() => ({
+  toast: Object.assign(vi.fn(), { error: vi.fn() }),
   pickWorkspaceRoot: vi.fn(),
   push: vi.fn(),
   historyGo: vi.fn(async () => undefined),
 }));
 
 const historyState = { canGoBack: false, canGoForward: false };
+
+vi.mock('sonner', () => ({ toast }));
 
 vi.mock('next/navigation', () => ({
   useRouter: () => ({ push, replace: vi.fn(), back: vi.fn() }),
@@ -107,11 +109,12 @@ function publishedZoom(): string {
 
 beforeEach(() => {
   pickWorkspaceRoot.mockReset();
+  toast.mockReset();
+  toast.error.mockReset();
   push.mockReset();
   historyGo.mockClear();
   historyState.canGoBack = false;
   historyState.canGoForward = false;
-  useOpenedFolderStore.getState().reset();
   useUIStore.getState().setSidebarCollapsed(false);
   setViewport(1280, 1280);
   document.documentElement.style.removeProperty('--agi-window-zoom');
@@ -146,7 +149,7 @@ describe('the public window mount', () => {
       deliver?.('open-folder');
     });
 
-    expect(await screen.findByText('Folder open: Notes')).toBeTruthy();
+    await waitFor(() => expect(toast).toHaveBeenCalledWith('Folder open: Notes'));
     expect(pickWorkspaceRoot).toHaveBeenCalledWith('folder');
   });
 
@@ -161,8 +164,8 @@ describe('the public window mount', () => {
     });
 
     await waitFor(() => expect(pickWorkspaceRoot).toHaveBeenCalledWith('folder'));
-    expect(screen.queryByText(/Folder open/)).toBeNull();
-    expect(screen.queryByText('No folder was chosen.')).toBeNull();
+    expect(toast).not.toHaveBeenCalled();
+    expect(toast.error).not.toHaveBeenCalled();
   });
 
   it('hides and restores the sidebar when Toggle Sidebar reaches the public window', async () => {

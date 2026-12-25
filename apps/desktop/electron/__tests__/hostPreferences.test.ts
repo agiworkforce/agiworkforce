@@ -1,3 +1,4 @@
+import { SettingRefused } from '../settingRefused';
 import { PRODUCT_NAMES } from '@agiworkforce/types';
 import { chmodSync, mkdtempSync, writeFileSync } from 'node:fs';
 import os from 'node:os';
@@ -127,6 +128,7 @@ vi.mock('../settingsStore', () => ({
       sound: true,
     },
     dictateIntoFocusedApp: storedSettings['dictateIntoFocusedApp'] === true,
+    agiCode: storedSettings['agiCode'] === true,
     preventSleepWhileRunning: storedSettings['preventSleepWhileRunning'] !== false,
   }),
   saveSettings: vi.fn((patch: Record<string, unknown>) => {
@@ -135,7 +137,9 @@ vi.mock('../settingsStore', () => ({
   }),
   saveSettingsDurably: vi.fn((patch: Record<string, unknown>) => {
     if (diskRefusesWrites) {
-      throw new Error('The setting could not be saved on this computer, so it was not changed.');
+      throw new SettingRefused(
+        'The setting could not be saved on this computer, so it was not changed.',
+      );
     }
     storedSettings = { ...storedSettings, ...patch };
     return storedSettings;
@@ -150,6 +154,13 @@ vi.mock('../tray', () => ({
   refreshTrayMenu: vi.fn(),
 }));
 
+const agiCode = vi.hoisted(() => ({ carried: false, turns: 0 as number | null, stop: vi.fn() }));
+vi.mock('../agiCode', async (importOriginal) => ({
+  ...(await importOriginal<object>()),
+  agiCodeAvailable: () => agiCode.carried,
+  agiCodeRunningTurns: async () => agiCode.turns,
+  stopAgiCode: agiCode.stop,
+}));
 vi.mock('../browser/bridgeServer', () => ({
   startBrowserBridge: vi.fn(),
   stopBrowserBridge: vi.fn(),
@@ -195,7 +206,15 @@ function invoke(payload: unknown): Promise<unknown> {
 type State = {
   preferences: Record<string, unknown>;
   shortcutStatus: Record<string, string>;
+  refusal?: string;
 };
+
+/** What the page can show of a write the shell did not take; the call itself must not reject. */
+async function refusalOf(patch: Record<string, unknown>): Promise<string> {
+  const answer = (await invoke(patch)) as State;
+  expect(answer.preferences).toBeDefined();
+  return answer.refusal ?? '';
+}
 
 beforeEach(() => {
   storedSettings = {};
@@ -275,8 +294,8 @@ describe('the AGI CLI path', () => {
   });
 
   it('refuses a path with no runnable program before asking anything', async () => {
-    await expect(invoke({ cliPath: '/nonexistent/agi-cli' })).rejects.toThrow(/No program/u);
-    await expect(invoke({ cliPath: 'relative/agi' })).rejects.toThrow(/full path/u);
+    expect(await refusalOf({ cliPath: '/nonexistent/agi-cli' })).toMatch(/No program/u);
+    expect(await refusalOf({ cliPath: 'relative/agi' })).toMatch(/full path/u);
     expect(showMessageBox).not.toHaveBeenCalled();
     expect(storedSettings['cliPath']).toBeUndefined();
   });
@@ -300,7 +319,7 @@ describe('the AGI CLI path', () => {
     expect(options.defaultId).toBe(0);
     expect(options.detail).toContain('Program in use now: /opt/agi/bin/agi');
 
-    await expect(invoke({ cliPath: '' })).rejects.toThrow(/was not asked again/u);
+    expect(await refusalOf({ cliPath: '' })).toMatch(/was not asked again/u);
     expect(showMessageBox).toHaveBeenCalledTimes(1);
 
     resetNativeQuestions();
@@ -406,6 +425,46 @@ describe('the host preferences channel', () => {
     expect(storedSettings['dictateIntoFocusedApp']).not.toBe(true);
   });
 
+  describe('AGI Code', () => {
+    beforeEach(() => {
+      agiCode.carried = true;
+      agiCode.turns = 0;
+      agiCode.stop.mockClear();
+    });
+    afterEach(() => {
+      agiCode.carried = false;
+    });
+
+    it('is not offered or turned on by an app that does not carry it', async () => {
+      agiCode.carried = false;
+      const state = (await invoke({ agiCode: true })) as State;
+      expect(state.preferences).not.toHaveProperty('agiCode');
+      expect(storedSettings['agiCode']).not.toBe(true);
+      expect(showMessageBox).not.toHaveBeenCalled();
+    });
+
+    it('is off until the user says yes here', async () => {
+      showMessageBox.mockResolvedValueOnce({ response: 0, checkboxChecked: false });
+      expect(((await invoke({ agiCode: true })) as State).preferences['agiCode']).toBe(false);
+
+      resetNativeQuestions();
+      showMessageBox.mockResolvedValueOnce({ response: 1, checkboxChecked: false });
+      expect(((await invoke({ agiCode: true })) as State).preferences['agiCode']).toBe(true);
+    });
+
+    it('stops when turned off, asking first only when a turn runs', async () => {
+      storedSettings = { ...storedSettings, agiCode: true };
+      agiCode.turns = 1;
+      showMessageBox.mockResolvedValueOnce({ response: 0, checkboxChecked: false });
+      expect(((await invoke({ agiCode: false })) as State).preferences['agiCode']).toBe(true);
+      expect(agiCode.stop).not.toHaveBeenCalled();
+
+      agiCode.turns = 0;
+      expect(((await invoke({ agiCode: false })) as State).preferences['agiCode']).toBe(false);
+      expect(agiCode.stop).toHaveBeenCalledOnce();
+    });
+  });
+
   it('re-registers the global shortcuts when one changes', async () => {
     const chosen = HOST_SHORTCUT_CHOICES.quickAsk[2] as string;
 
@@ -437,7 +496,7 @@ describe('the host preferences channel', () => {
   it('refuses a menu bar change the settings file could not keep, and leaves the item as it was', async () => {
     diskRefusesWrites = true;
 
-    await expect(invoke({ showInMenuBar: false })).rejects.toThrow(/could not be saved/u);
+    expect(await refusalOf({ showInMenuBar: false })).toMatch(/could not be saved/u);
 
     expect(trayCalls).toEqual([]);
     expect(storedSettings['showInMenuBar']).toBeUndefined();
@@ -448,7 +507,7 @@ describe('the host preferences channel', () => {
     const before = [...registeredAccelerators];
     diskRefusesWrites = true;
 
-    await expect(invoke({ voiceShortcut: HOST_SHORTCUT_CHOICES.voice[1] })).rejects.toThrow(
+    expect(await refusalOf({ voiceShortcut: HOST_SHORTCUT_CHOICES.voice[1] })).toMatch(
       /could not be saved/u,
     );
 
@@ -461,7 +520,7 @@ describe('the host preferences channel', () => {
     systemOpensAtLogin = true;
     diskRefusesWrites = true;
 
-    await expect(invoke({ launchAtLogin: false })).rejects.toThrow(/could not be saved/u);
+    expect(await refusalOf({ launchAtLogin: false })).toMatch(/could not be saved/u);
 
     expect(loginItem).not.toHaveBeenCalled();
     expect(storedSettings['launchAtLogin']).toBe(true);
@@ -503,7 +562,7 @@ describe('the host preferences channel', () => {
   ])(
     'refuses to set Stop Agents to %s, and changes nothing else in that write',
     async (_, chord) => {
-      await expect(invoke({ stopShortcut: chord, showInMenuBar: false })).rejects.toThrow(
+      expect(await refusalOf({ stopShortcut: chord, showInMenuBar: false })).toMatch(
         chord === NO_HOST_SHORTCUT
           ? /Stop Agents keeps a shortcut/u
           : /Stop Agents takes only one of the listed shortcuts/u,
@@ -525,7 +584,7 @@ describe('the host preferences channel', () => {
     ['voiceShortcut', 'Return'],
     ['screenshotShortcut', 'x'],
   ])('refuses to set %s to %s, a chord the shell does not offer for it', async (key, chord) => {
-    await expect(invoke({ [key]: chord, showInMenuBar: false })).rejects.toThrow(
+    expect(await refusalOf({ [key]: chord, showInMenuBar: false })).toMatch(
       /takes only one of the listed shortcuts/u,
     );
 
@@ -560,7 +619,7 @@ describe('the host preferences channel', () => {
     await invoke({ stopShortcut: working });
     heldByAnotherApp = [held];
 
-    await expect(invoke({ stopShortcut: held, launchAtLogin: true })).rejects.toThrow(
+    expect(await refusalOf({ stopShortcut: held, launchAtLogin: true })).toMatch(
       /Stop Agents could not take that shortcut: it is already in use by another app\. The shortcut it had is kept/u,
     );
 
@@ -605,7 +664,7 @@ describe('the host preferences channel', () => {
   it('refuses to give another shortcut the chord Stop Agents holds', async () => {
     const stop = HOST_SHORTCUT_CHOICES.stop[0] as string;
 
-    await expect(invoke({ quickAskShortcut: stop })).rejects.toThrow(
+    expect(await refusalOf({ quickAskShortcut: stop })).toMatch(
       /Quick Ask takes only one of the listed shortcuts/u,
     );
 

@@ -293,17 +293,27 @@ export function validateAndBuildScheduleRequest(
       : draft.daypartPreset === 'custom'
         ? draft.customDayparts
         : daypartsForPreset(draft.daypartPreset);
-  const retryMaxAttempts = Number(draft.retryMaxAttempts || '0');
+  // An event task does not show the retry fields, so it must not be refused for them.
+  const retryFieldsShown = draft.recurrence !== 'event';
+  let retryMaxAttempts = Number(draft.retryMaxAttempts || '0');
   if (!Number.isInteger(retryMaxAttempts) || retryMaxAttempts < 0 || retryMaxAttempts > 5) {
-    addError(errors, 'retryMaxAttempts', 'Use a whole number of retries from 0 to 5.');
+    if (retryFieldsShown) {
+      addError(errors, 'retryMaxAttempts', 'Use a whole number of retries from 0 to 5.');
+    } else {
+      retryMaxAttempts = 0;
+    }
   }
-  const retryBackoffMinutes = Number(draft.retryBackoffMinutes || '5');
+  let retryBackoffMinutes = Number(draft.retryBackoffMinutes || '5');
   if (
     !Number.isInteger(retryBackoffMinutes) ||
     retryBackoffMinutes < 1 ||
     retryBackoffMinutes > 1_440
   ) {
-    addError(errors, 'retryBackoffMinutes', 'Wait between 1 minute and 24 hours before a retry.');
+    if (retryFieldsShown) {
+      addError(errors, 'retryBackoffMinutes', 'Wait between 1 minute and 24 hours before a retry.');
+    } else {
+      retryBackoffMinutes = 5;
+    }
   }
   const conditionUrl = draft.conditionUrl.trim();
   let condition: ScheduleMutation['condition'] = null;

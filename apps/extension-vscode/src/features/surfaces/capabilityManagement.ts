@@ -121,13 +121,16 @@ function pickOnce(surface: ManagedSurface, noun: string): Promise<ManagedFollowU
   };
 
   return new Promise<ManagedFollowUp | undefined>((resolve) => {
+    let running = false;
     pick.onDidAccept(async () => {
+      if (running) return;
       const item = pick.selectedItems[0];
       if (item?.followUp !== undefined) {
         close(item.followUp);
         return;
       }
       if (item?.run === undefined) return;
+      running = true;
       pick.busy = true;
       try {
         reportFailure(await item.run());
@@ -136,6 +139,7 @@ function pickOnce(surface: ManagedSurface, noun: string): Promise<ManagedFollowU
           `${PRODUCT_NAMES.code}: ${error instanceof Error ? error.message : String(error)}`,
         );
       }
+      running = false;
       await render();
     });
     pick.onDidTriggerItemButton((event) => {

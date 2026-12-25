@@ -207,7 +207,7 @@ test('emits separated registry records and cross-language artifacts', () => {
     false,
     'Auto must never route a turn to the fast Anthropic slot; it serves explicit picks only',
   );
-  // Owner decisions of 2026-12-01: Free may pick Qwen Flash and Basic Qwen Plus
+  // Owner decisions of 2026-12-01: Free may pick Qwen Flash and Premium Qwen Plus
   // through slots declared pick-only, so no Auto path may name them and the
   // compiler refuses one that does.
   assert.deepEqual(registry.policies.auto.pickOnlySlots, ['fast_qwen', 'advanced_qwen']);
@@ -226,14 +226,14 @@ test('emits separated registry records and cross-language artifacts', () => {
   }
   for (const slotId of ['advanced_qwen']) {
     assert.ok(
-      registry.policies.auto.tierAllowedSlots.basic.includes(slotId),
-      `basic must admit an explicit pick through ${slotId}`,
+      registry.policies.auto.tierAllowedSlots.premium.includes(slotId),
+      `premium must admit an explicit pick through ${slotId}`,
     );
     const modelKey = registry.policies.auto.slots[slotId].modelKey;
     assert.equal(
       catalog.models[modelKey].tierPolicy?.minTier,
-      'basic',
-      `${slotId} carries ${modelKey}, which must be a Basic-floor model`,
+      'premium',
+      `${slotId} carries ${modelKey}, which must be a Premium-floor model`,
     );
   }
   for (const slotId of registry.policies.auto.tierAllowedSlots.free) {
@@ -246,7 +246,7 @@ test('emits separated registry records and cross-language artifacts', () => {
   }
   assert.equal(
     registry.policies.auto.aliases.auto.tierPolicy?.minTier,
-    'basic',
+    'premium',
     'Auto is a paid offering and must declare the plan that may select it',
   );
   for (const tier of Object.keys(registry.policies.auto.tierAllowedSlots)) {

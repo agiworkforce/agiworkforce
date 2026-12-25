@@ -111,6 +111,8 @@ import {
 import { applyRoutingChoice, savedModelForNewChat } from '@features/chat/lib/routing-choice';
 import { recordPickedModel, selectWithoutPicking } from '@features/chat/lib/last-picked-model';
 import {
+  canUseCapabilityWithCredits,
+  LOWEST_PAID_PLAN_TIER,
   extraUsageCreditsOf,
   isAutoModeModelId,
   paywallLimitHeadline,
@@ -226,7 +228,6 @@ import {
   type ProviderMode,
   type RoutingProfileChoice,
   type SendPreviewPresentation,
-  canUseBillingPlanCapability,
   hasSelfServeUpgradePath,
   isFreeBillingPlanTier,
 } from '@agiworkforce/types';
@@ -327,7 +328,6 @@ import {
   type ComposerAttachmentUploadAttempt,
   type ComposerSendResult,
   type ComposerStarterRequest,
-  type ComposerWorkMode,
 } from '../components/Composer/ChatComposerNew';
 import { GreetingBanner } from '../components/GreetingBanner/GreetingBanner';
 import { HomeActiveTasks } from '../components/HomeActiveTasks';
@@ -392,7 +392,7 @@ import {
   ConversationTitlePlaceholder,
 } from '../components/ConversationTitleMenu';
 import { AgiWorkAutonomyNotice } from '../components/work-session/AgiWorkAutonomyNotice';
-import { AGI_WORK_LABEL, AGI_WORK_TITLE_SUFFIX } from '../lib/agi-work';
+import { AGI_WORK_TITLE_SUFFIX } from '../lib/agi-work';
 import { resolveTurnFailureNotice } from '../lib/turn-failure-notice';
 import { useTurnErrorNotice } from '../hooks/use-turn-error-notice';
 import {
@@ -561,7 +561,7 @@ const IMAGE_DONE_TITLE = 'Your image is ready';
 const VIDEO_DONE_TITLE = 'Your video is ready';
 
 type SendMeta = {
-  /** 'agiwork' when the person asked for a task; 'auto' lets the server decide. */
+  /** 'auto' lets the server decide; 'agiwork' only for a task already under way or run again. */
   workMode?: CloudWorkModeRequest;
   /** Project scoping the send; threads into createConversation → project_id. */
   projectId?: string | null;
@@ -577,7 +577,7 @@ type SendMeta = {
   researchEnabled?: boolean;
   /** Output style hint (concise / formal / explanatory / normal). Omitted = normal. */
   styleMode?: string;
-  /** Resolved Response-Style instruction (preset or custom) from StyleSelector. */
+  /** Resolved Response-Style instruction (preset or custom) from StyleMenu. */
   styleInstruction?: string;
   /** Hidden output contract for an explicitly requested structured artifact. */
   artifactInstruction?: string;
@@ -588,7 +588,7 @@ type SendMeta = {
   mcpContext?: McpContextSelection;
   disabledConnectorIds?: string[];
   connectorToolsEnabled?: boolean;
-  /** Structured Work goal captured by the composer. */
+  /** The goal of a task the turn must run. */
   agiWorkGoal?: AgiWorkGoalInput;
   /** Per-chat Memory override. False skips injecting and writing account memories for this turn. */
   memoryEnabled?: boolean;
@@ -1221,14 +1221,6 @@ const AgentThreadPanel = dynamic(
 
 interface WebChatPageProps {
   compact?: boolean;
-  /**
-   * Set only by `/chat/page.tsx` reading the `x-agi-pathname` header the proxy
-   * stamps on its /agi-work rewrite (see apps/web/proxy.ts). A query param
-   * would not survive that rewrite: `useSearchParams()` reflects the browser's
-   * actual address bar, which the rewrite leaves showing /agi-work, not the
-   * internal /chat target it renders.
-   */
-  initialWorkMode?: ComposerWorkMode;
 }
 
 function renderContinuedFromLink({ href, className, children }: ContinuedFromLinkProps) {
@@ -1239,7 +1231,7 @@ function renderContinuedFromLink({ href, className, children }: ContinuedFromLin
   );
 }
 
-export default function WebChatPage({ compact = false, initialWorkMode }: WebChatPageProps) {
+export default function WebChatPage({ compact = false }: WebChatPageProps) {
   useArtifactCloudSync();
 
   const { confirm: confirmDestructive, dialog: destructiveConfirmDialog } = useConfirmAction();
@@ -1419,14 +1411,17 @@ export default function WebChatPage({ compact = false, initialWorkMode }: WebCha
   const billingSubscription = useBillingStore((s) => s.subscription);
   const billingPolicyReady = useBillingStore(isBillingPolicyReady);
   const subscriptionTier = billingSubscription?.tier ?? 'free';
+  const creditsPay = useBillingStore((state) => state.creditsPay);
   const knownPlanTier = billingPolicyReady ? subscriptionTier : null;
   // Never temporarily downgrade a signed-in paid user while /api/me is still
   // hydrating, or a persisted Auto/paid selection would be replaced with the
   // Free workhorse after reload.
-  const isWebsiteFreeTrial = billingPolicyReady && isFreeBillingPlanTier(subscriptionTier);
+  const onFreePlan = billingPolicyReady && isFreeBillingPlanTier(subscriptionTier);
+  // Free's own limits bind the page only while no bought credits can pay past them.
+  const isWebsiteFreeTrial = onFreePlan && !creditsPay;
   const freeTrialModelId = getBestAutoModeForTier('free');
   const { ready: freeModelPromotionReady, promotion: freeModelPromotion } =
-    useFreeModelPromotion(isWebsiteFreeTrial);
+    useFreeModelPromotion(onFreePlan);
   const selectableOnFree = (modelId: string): boolean =>
     isAutoModeModelId(modelId) ||
     Boolean(freeQuotaSelection(modelId)) ||
@@ -1495,20 +1490,6 @@ export default function WebChatPage({ compact = false, initialWorkMode }: WebCha
     url.searchParams.delete('starterPrompt');
     router.replace(url.pathname + url.search);
   }, [starterPromptParam, router]);
-
-  // Work has no page of its own, it is the composer's work-mode toggle;
-  // /chat/page.tsx passes initialWorkMode down when the proxy rewrote a
-  // signed-in visit to /agi-work here (see apps/web/proxy.ts). This lands the
-  // new-chat composer already switched to it; the toggle's own billing-
-  // capability effect corrects back to 'chat' if the account is not entitled.
-  // Applied once: a later manual switch back to Chat must stick even though
-  // this prop value never changes across the page's lifetime.
-  const initialWorkModeAppliedRef = useRef(false);
-  useEffect(() => {
-    if (!initialWorkMode || initialWorkModeAppliedRef.current) return;
-    initialWorkModeAppliedRef.current = true;
-    useChatStore.getState().setComposerToggles({ workMode: initialWorkMode }, null);
-  }, [initialWorkMode]);
 
   const pendingEditRollbackRef = useRef<PendingEditRollback | null>(null);
   const sendReplacingMessagesRef = useRef<
@@ -1844,6 +1825,7 @@ export default function WebChatPage({ compact = false, initialWorkMode }: WebCha
         description: p.description,
         // Use starred as the pinned signal (no dedicated pinned field on Project)
         pinned: p.starred ?? false,
+        access: projectSourceAccess(p),
       })),
     [storeProjects],
   );
@@ -2002,11 +1984,19 @@ export default function WebChatPage({ compact = false, initialWorkMode }: WebCha
    * changes. The stream hook clears it the moment a send is accepted.
    */
   const accountUsageBlock = useChatStore((state) => state.accountUsageBlock);
+  const refreshBillingUser = useBillingStore((state) => state.refreshUser);
+  // A refusal while credits pay means the balance ended: read it again, so what
+  // it opened closes on the page too.
+  useEffect(() => {
+    if (accountUsageBlock && creditsPay) void refreshBillingUser();
+  }, [accountUsageBlock, creditsPay, refreshBillingUser]);
   const composerUsageBlock = useMemo(() => {
     if (!accountUsageBlock) return undefined;
     const resetAt =
       accountUsageBlock.showResetTime && accountUsageBlock.resetAt ? accountUsageBlock.resetAt : '';
-    const requiredTier = normalizeRequiredTier(accountUsageBlock.requiredTier || 'basic');
+    const requiredTier = normalizeRequiredTier(
+      accountUsageBlock.requiredTier || LOWEST_PAID_PLAN_TIER,
+    );
     const recoveryAction = accountUsageBlock.recoveryAction ?? 'upgrade';
     return {
       reason: accountUsageBlock.reason || paywallLimitHeadline(accountUsageBlock.feature),
@@ -2155,7 +2145,6 @@ export default function WebChatPage({ compact = false, initialWorkMode }: WebCha
   }).thinkingEnabled;
   const sendPreviewToolNames = useMemo(() => {
     const names: string[] = [];
-    if (composerToggles?.workMode === AGI_WORK_MODE) names.push(AGI_WORK_LABEL);
     if (composerToggles?.webSearchEnabled) names.push('Web search');
     if (composerToggles?.researchEnabled) names.push('Deep Research');
     if (composerToggles?.codeExecutionEnabled) names.push('Run code');
@@ -2519,8 +2508,8 @@ export default function WebChatPage({ compact = false, initialWorkMode }: WebCha
 
   // Notification banner: never on an empty conversation (hasMessages gates
   // it), shown at most once per browser, and only once a turn is either a
-  // task type that runs long by nature (Deep Research, an Work agent
-  // run, or an image/video generation job) or has been streaming past
+  // task type that runs long by nature (Deep Research, a multi-step
+  // task, or an image/video generation job) or has been streaming past
   // TimeoutPresets.LONG_RUNNING. Dismissing it, resolving the Notification
   // permission, or simply having shown it once all persist to localStorage
   // so it never reappears in this browser.
@@ -2532,10 +2521,7 @@ export default function WebChatPage({ compact = false, initialWorkMode }: WebCha
     ),
   );
   const isLongRunningTaskType =
-    composerToggles?.researchEnabled === true ||
-    composerToggles?.workMode === 'agiwork' ||
-    isAgiWorkConversation ||
-    hasPendingMediaJob;
+    composerToggles?.researchEnabled === true || isAgiWorkConversation || hasPendingMediaJob;
   const isTurnActive = isStreaming || hasPendingMediaJob;
 
   useEffect(() => {
@@ -3136,7 +3122,6 @@ export default function WebChatPage({ compact = false, initialWorkMode }: WebCha
           const state = useChatStore.getState();
           const reply = (state.messagesByConversation[finishedIn] ?? []).at(-1);
           const heading = completionNotificationTitle({
-            workMode: options.meta?.workMode,
             research: options.meta?.researchEnabled,
             reply,
             conversationTitle: state.conversations.find((c) => c.id === finishedIn)?.title,
@@ -3389,9 +3374,6 @@ export default function WebChatPage({ compact = false, initialWorkMode }: WebCha
 
       projectHandoffInFlightRef.current = handoff.id;
       let committed = false;
-      if (handoff.meta.workMode === AGI_WORK_MODE) {
-        useChatStore.getState().setComposerToggles({ workMode: AGI_WORK_MODE }, null);
-      }
       void sendContent(handoff.content, {
         userMessageId: handoff.userMessageId,
         assistantMessageId: handoff.assistantMessageId,
@@ -4895,7 +4877,7 @@ export default function WebChatPage({ compact = false, initialWorkMode }: WebCha
           !freeQuotaSelection(targetModelId) &&
           // A plan without image generation sends the turn as chat, where the
           // reply says where it starts and offers what the plan can do.
-          canUseBillingPlanCapability(subscriptionTier, 'image_generation') &&
+          canUseCapabilityWithCredits(subscriptionTier, 'image_generation', creditsPay) &&
           IMAGE_MODELS.length > 0
         ) {
           // No model is named: the server runs the account's Settings choice,
@@ -4972,6 +4954,7 @@ export default function WebChatPage({ compact = false, initialWorkMode }: WebCha
       if (lastSendGuardBlockedRef.current) return SEND_GUARD_BLOCKED;
     },
     [
+      creditsPay,
       captureSessionSnapshot,
       localModelSelection,
       displayedConversation,
@@ -5032,7 +5015,7 @@ export default function WebChatPage({ compact = false, initialWorkMode }: WebCha
         toast.error('Your plan could not be checked. Please retry.');
         return false;
       }
-      if (canUseBillingPlanCapability(subscriptionTier, 'image_generation')) {
+      if (canUseCapabilityWithCredits(subscriptionTier, 'image_generation', creditsPay)) {
         return handleSend(content, attachments, skillId, meta);
       }
       const session = captureSessionSnapshot();
@@ -5064,6 +5047,7 @@ export default function WebChatPage({ compact = false, initialWorkMode }: WebCha
       });
     },
     [
+      creditsPay,
       activeModelId,
       displayedConversationId,
       displayedMessages,
@@ -5161,7 +5145,7 @@ export default function WebChatPage({ compact = false, initialWorkMode }: WebCha
       .catch((error) => {
         if (!cancelled) {
           setHandoffPreview(null);
-          setHandoffError(toUserMessage(error, 'Could not build BYOK preview'));
+          setHandoffError(toUserMessage(error, 'Could not build the preview'));
         }
       })
       .finally(() => {
@@ -5196,7 +5180,7 @@ export default function WebChatPage({ compact = false, initialWorkMode }: WebCha
 
   const handleConfirmHandoff = useCallback(() => {
     setHandoffError(
-      'Direct BYOK is not available on web. Nothing was sent. Your draft and attachments are unchanged.',
+      'Using your own key is not available on web. Nothing was sent. Your draft and attachments are unchanged.',
     );
   }, []);
 
@@ -7272,8 +7256,7 @@ export default function WebChatPage({ compact = false, initialWorkMode }: WebCha
       })),
     [chatMessages],
   );
-  const showWorkSession =
-    hasMessages || hasWorkSession(displayedMessages, composerToggles?.workMode);
+  const showWorkSession = hasMessages || hasWorkSession(displayedMessages);
   useEffect(() => {
     if (!showWorkSession) setWorkSessionPanelOpen(false);
   }, [showWorkSession, setWorkSessionPanelOpen]);
@@ -7335,7 +7318,7 @@ export default function WebChatPage({ compact = false, initialWorkMode }: WebCha
   const showHomeStarters =
     !threadAgent &&
     !temporaryChatActive &&
-    composerToggles?.workMode !== AGI_WORK_MODE &&
+    !composerToggles?.taskRerun &&
     !isUserTyping &&
     !cloudUsageBlock;
   const homeStarters = showHomeStarters ? (
@@ -7568,7 +7551,6 @@ export default function WebChatPage({ compact = false, initialWorkMode }: WebCha
         inline
         className="min-w-0 shrink"
         showModelSelector
-        showStyleSelector={false}
         lockModelSelector={false}
         onUpgradeRequest={handleOpenUpgradeDialog}
         onModelChange={handleConversationModelChange}
@@ -7894,6 +7876,14 @@ export default function WebChatPage({ compact = false, initialWorkMode }: WebCha
     setMobileNavOpen(false);
     openSettings('usage');
   }, [openSettings]);
+  const handleShowApprovalMessage = useCallback(
+    (messageId: string) => {
+      const url = new URL(window.location.href);
+      url.searchParams.set('highlightMessage', messageId);
+      router.replace(url.pathname + url.search, { scroll: false });
+    },
+    [router],
+  );
   const handleReviewApprovals = useCallback(() => {
     openSettings('capabilities');
   }, [openSettings]);
@@ -8245,7 +8235,11 @@ export default function WebChatPage({ compact = false, initialWorkMode }: WebCha
                 )}
               >
                 {hasMessages && (
-                  <ApprovalInbox messages={displayedMessages} onResolve={resolveToolApproval} />
+                  <ApprovalInbox
+                    messages={displayedMessages}
+                    onResolve={resolveToolApproval}
+                    onShowMessage={handleShowApprovalMessage}
+                  />
                 )}
                 {threadAgent ? (
                   <AgentThreadPanelToggle
@@ -8254,7 +8248,7 @@ export default function WebChatPage({ compact = false, initialWorkMode }: WebCha
                     onToggle={() => toggleSecondaryPanel('agent')}
                   />
                 ) : null}
-                {isWebsiteFreeTrial && !hasMessages && !voiceModeActive && (
+                {onFreePlan && !hasMessages && !voiceModeActive && (
                   <HeaderUpgradeButton
                     onClick={() => handleOpenUpgradeDialog()}
                     testId="header-upgrade-pill-narrow"
@@ -8298,7 +8292,11 @@ export default function WebChatPage({ compact = false, initialWorkMode }: WebCha
 
               <div className="hidden shrink-0 items-center gap-1.5 pointer-coarse:[&_button]:min-h-11 pointer-coarse:[&_button]:min-w-11 @min-[40rem]:flex">
                 {hasMessages && !voiceModeActive && (
-                  <ApprovalInbox messages={displayedMessages} onResolve={resolveToolApproval} />
+                  <ApprovalInbox
+                    messages={displayedMessages}
+                    onResolve={resolveToolApproval}
+                    onShowMessage={handleShowApprovalMessage}
+                  />
                 )}
                 {!voiceModeActive && threadAgent ? (
                   <AgentThreadPanelToggle
@@ -8344,7 +8342,7 @@ export default function WebChatPage({ compact = false, initialWorkMode }: WebCha
                     }
                   />
                 )}
-                {isWebsiteFreeTrial && (
+                {onFreePlan && (
                   <HeaderUpgradeButton
                     onClick={() => handleOpenUpgradeDialog()}
                     testId="header-upgrade-pill"
@@ -8460,10 +8458,7 @@ export default function WebChatPage({ compact = false, initialWorkMode }: WebCha
                   threadAgent ? (
                     <AgentThreadIntro agent={threadAgent} onStarter={setComposerPrefill} />
                   ) : (
-                    <GreetingBanner
-                      showWorkspace
-                      agiWork={composerToggles?.workMode === AGI_WORK_MODE}
-                    />
+                    <GreetingBanner showWorkspace />
                   )
                 ) : null
               ) : (
@@ -8563,7 +8558,7 @@ export default function WebChatPage({ compact = false, initialWorkMode }: WebCha
                     )}
                     {unavailableModelNotice}
                     <AgiWorkAutonomyNotice
-                      active={composerToggles?.workMode === AGI_WORK_MODE || isAgiWorkConversation}
+                      active={Boolean(composerToggles?.taskRerun) || isAgiWorkConversation}
                       onReviewApprovals={handleReviewApprovals}
                     />
                     {studyModeIndicator}

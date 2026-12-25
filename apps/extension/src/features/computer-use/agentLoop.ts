@@ -381,7 +381,7 @@ async function resolveCredential(options: AgentLoopOptions): Promise<string> {
   if (!token) {
     throw new Error(
       'agentLoop: no authenticated AGI Cloud session is available. ' +
-        'Sign in from the extension drawer before starting computer use.',
+        'Sign in from the side panel before starting computer use.',
     );
   }
   return token;

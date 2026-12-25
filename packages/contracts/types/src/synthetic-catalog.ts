@@ -27,8 +27,8 @@ export interface SyntheticModelSpec {
 
 /** Prices are chosen far from every plan ceiling, before and after a promotion ends. */
 export const SYNTHETIC_MODELS = {
-  basicBand: {
-    id: 'synthetic-basic-band-chat',
+  economyBand: {
+    id: 'synthetic-economy-band-chat',
     inputCost: 0.5,
     outputCost: 1,
     modelType: 'chat',

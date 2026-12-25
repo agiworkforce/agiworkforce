@@ -1,8 +1,10 @@
 //! `CommandPopup`: fuzzy slash-command picker overlay.
 //!
 //! Char keys append to an inline filter; Backspace removes the last char;
-//! ↑↓ navigate the filtered set; Enter runs the highlighted command and Tab
-//! fills the composer with it instead, for a command still owed arguments.
+//! ↑↓ navigate the filtered set and Tab fills the composer with the choice, for
+//! a command still owed arguments. Enter runs what was typed when it is a
+//! command's name or alias, else the row the person moved to, else the one
+//! command the typed text begins. A row is marked only when Enter would run it.
 //! A space separates the command name from its arguments, fuzzy matching runs
 //! on the name token only (text before the first space), and Enter carries any
 //! typed arguments through so `/privacy-mode local` fills as typed rather than
@@ -15,12 +17,18 @@ use crate::tui::{display_width, pad_to_cols, truncate_cols};
 const POPUP_TITLE: &str = "Commands";
 const POPUP_EMPTY: &str = "(no matching commands)";
 const POPUP_HINT: &str = "Type to filter   ↑↓ navigate   Enter select   Esc cancel";
+const POPUP_HINT_UNDECIDED: &str = "Keep typing, or pick one with ↑↓ or Tab   Esc cancel";
 
 #[derive(Debug, Clone)]
 pub struct RegistryCommand {
     /// Canonical slash name, e.g. `"plan"` (rendered as `/plan`).
     pub name: String,
     pub description: String,
+    pub aliases: Vec<String>,
+    /// Why the command does nothing in this chat, worded to follow its name. It
+    /// is left out of the list and still answers to its own name, so nothing
+    /// else runs in its place.
+    pub unavailable: Option<String>,
 }
 
 impl RegistryCommand {
@@ -28,7 +36,29 @@ impl RegistryCommand {
         Self {
             name: name.into(),
             description: description.into(),
+            aliases: Vec::new(),
+            unavailable: None,
         }
+    }
+
+    pub fn with_aliases(mut self, aliases: &[impl AsRef<str>]) -> Self {
+        self.aliases = aliases.iter().map(|a| a.as_ref().to_string()).collect();
+        self
+    }
+
+    fn words(&self) -> impl Iterator<Item = &str> {
+        std::iter::once(self.name.as_str()).chain(self.aliases.iter().map(String::as_str))
+    }
+
+    fn is_called(&self, typed: &str) -> bool {
+        self.words().any(|word| word.eq_ignore_ascii_case(typed))
+    }
+
+    fn begins_with(&self, typed: &str) -> bool {
+        self.words().any(|word| {
+            word.get(..typed.len())
+                .is_some_and(|start| start.eq_ignore_ascii_case(typed))
+        })
     }
 }
 
@@ -57,6 +87,8 @@ pub struct CommandPopup {
     pub all: Vec<RegistryCommand>,
     pub filter: String,
     state: SelectionState,
+    /// Whether the person moved to a row since the typed name last changed.
+    chosen: bool,
     done: bool,
     /// The canonical slash name chosen by the user.
     pub selected_command: Option<String>,
@@ -69,6 +101,7 @@ impl CommandPopup {
             all: commands,
             filter: String::new(),
             state: SelectionState::new(len),
+            chosen: false,
             done: false,
             selected_command: None,
         }
@@ -84,25 +117,39 @@ impl CommandPopup {
         }
     }
 
+    /// The command Enter runs without a row being picked: the one called what
+    /// was typed, or the only one what was typed begins.
+    fn typed_command(&self) -> Option<&RegistryCommand> {
+        let typed = self.name_query();
+        if typed.is_empty() {
+            return None;
+        }
+        self.all
+            .iter()
+            .find(|command| command.is_called(typed))
+            .or_else(|| {
+                let mut beginning = self.all.iter().filter(|c| c.begins_with(typed));
+                let only = beginning.next()?;
+                beginning.next().is_none().then_some(only)
+            })
+    }
+
     fn filtered(&self) -> Vec<&RegistryCommand> {
         let q = self.name_query();
+        let listed = self.all.iter().filter(|c| c.unavailable.is_none());
         if q.is_empty() {
-            return self.all.iter().collect();
+            return listed.collect();
         }
         // Fuzzy match + rank (best-first). Name matches outrank description-only
         // matches; ties break by shorter, then alphabetical name.
-        let mut scored: Vec<(i32, &RegistryCommand)> = self
-            .all
-            .iter()
+        let mut scored: Vec<(i32, &RegistryCommand)> = listed
             .filter_map(|c| {
-                let name = crate::tui::fuzzy::fuzzy_score(q, &c.name);
+                let name = c
+                    .words()
+                    .filter_map(|word| crate::tui::fuzzy::fuzzy_score(q, word))
+                    .max();
                 let desc = crate::tui::fuzzy::fuzzy_score(q, &c.description).map(|s| s - 50);
-                match (name, desc) {
-                    (Some(a), Some(b)) => Some((a.max(b), c)),
-                    (Some(a), None) => Some((a, c)),
-                    (None, Some(b)) => Some((b, c)),
-                    (None, None) => None,
-                }
+                name.max(desc).map(|score| (score, c))
             })
             .collect();
         scored.sort_by(|a, b| {
@@ -110,35 +157,75 @@ impl CommandPopup {
                 .then_with(|| a.1.name.len().cmp(&b.1.name.len()))
                 .then_with(|| a.1.name.cmp(&b.1.name))
         });
-        scored.into_iter().map(|(_, c)| c).collect()
+        let mut commands: Vec<&RegistryCommand> = scored.into_iter().map(|(_, c)| c).collect();
+        if let Some(typed) = self.typed_command() {
+            commands.retain(|command| command.name != typed.name);
+            commands.insert(0, typed);
+        }
+        commands
     }
 
-    fn sync_state_len(&mut self) {
+    fn marked(&self) -> Option<usize> {
+        if self.chosen {
+            return Some(self.state.cursor());
+        }
+        self.typed_command().map(|_| 0)
+    }
+
+    fn name_changed(&mut self) {
         let len = self.filtered().len();
-        self.state.set_len(len);
+        self.state = SelectionState::new(len);
+        self.chosen = false;
     }
 
-    /// Hand the highlighted command to the host under `prefix`, carrying any
-    /// typed arguments (the text after the first space) through with it.
-    fn commit(&mut self, prefix: &str) -> ViewAction {
-        let Some(name) = self
-            .filtered()
-            .get(self.state.cursor())
-            .map(|cmd| cmd.name.clone())
-        else {
-            return ViewAction::Continue;
-        };
+    /// Hand `name` to the host under `prefix`, carrying any typed arguments
+    /// (the text after the first space) through with it.
+    fn commit(&mut self, prefix: &str, name: String) -> ViewAction {
         let args = self
             .filter
             .split_once(' ')
             .map(|(_, rest)| rest.trim())
             .filter(|a| !a.is_empty());
-        self.selected_command = Some(name.clone());
-        self.done = true;
-        ViewAction::SideAction(match args {
+        let action = ViewAction::SideAction(match args {
             Some(a) => format!("{prefix}:{name} {a}"),
             None => format!("{prefix}:{name}"),
-        })
+        });
+        self.selected_command = Some(name);
+        self.done = true;
+        action
+    }
+
+    fn row_name(&self, row: usize) -> Option<String> {
+        self.filtered().get(row).map(|command| command.name.clone())
+    }
+
+    fn enter(&mut self) -> ViewAction {
+        let typed = self.name_query().to_string();
+        let name = if self.chosen {
+            self.row_name(self.state.cursor())
+        } else if self.all.iter().any(|command| command.is_called(&typed)) {
+            Some(typed)
+        } else {
+            self.typed_command().map(|command| command.name.clone())
+        };
+        match name {
+            Some(name) => self.commit("slash", name),
+            None => ViewAction::Continue,
+        }
+    }
+
+    fn navigate(&mut self, key: KeyAction) -> ViewAction {
+        if self.state.is_empty() {
+            return ViewAction::Continue;
+        }
+        let first_move = self.marked().is_none();
+        self.chosen = true;
+        if first_move && matches!(key, KeyAction::Down | KeyAction::PageDown) {
+            return ViewAction::Continue;
+        }
+        self.state
+            .handle_list_key(key)
+            .unwrap_or(ViewAction::Continue)
     }
 }
 
@@ -152,21 +239,31 @@ impl InteractiveView for CommandPopup {
         if items.is_empty() {
             out.push_str(&popup_row(&format!(" {POPUP_EMPTY}")));
         } else {
+            let marked = self.marked();
             for (i, cmd) in items.iter().enumerate() {
-                let cursor = if i == self.state.cursor() {
-                    "❯ "
-                } else {
-                    "  "
+                let cursor = if marked == Some(i) { "❯ " } else { "  " };
+                let typed = self.name_query();
+                let called = cmd
+                    .aliases
+                    .iter()
+                    .find(|alias| alias.eq_ignore_ascii_case(typed))
+                    .map(|alias| format!(" (/{alias})"))
+                    .unwrap_or_default();
+                let about = match &cmd.unavailable {
+                    Some(reason) => format!(" {reason}"),
+                    None => format!(", {}", cmd.description),
                 };
-                out.push_str(&popup_row(&format!(
-                    "{cursor}/{}, {}",
-                    cmd.name, cmd.description
-                )));
+                out.push_str(&popup_row(&format!("{cursor}/{}{called}{about}", cmd.name)));
             }
         }
 
         out.push_str(&popup_row(""));
-        out.push_str(&popup_row(&format!(" {POPUP_HINT}")));
+        let hint = if self.marked().is_some() || self.filter.is_empty() {
+            POPUP_HINT
+        } else {
+            POPUP_HINT_UNDECIDED
+        };
+        out.push_str(&popup_row(&format!(" {hint}")));
         out.push_str(&format!("└{}┘\n", "─".repeat(POPUP_BORDER_WIDTH)));
         out
     }
@@ -180,17 +277,26 @@ impl InteractiveView for CommandPopup {
                 if c == ' ' && self.filter.is_empty() {
                     return ViewAction::Continue;
                 }
+                let in_arguments = c == ' ' || self.filter.contains(' ');
                 self.filter.push(c);
-                self.sync_state_len();
+                if !in_arguments {
+                    self.name_changed();
+                }
                 ViewAction::Continue
             }
             KeyAction::Backspace => {
+                let in_arguments = self.filter.contains(' ');
                 self.filter.pop();
-                self.sync_state_len();
+                if !in_arguments {
+                    self.name_changed();
+                }
                 ViewAction::Continue
             }
-            KeyAction::Enter => self.commit("slash"),
-            KeyAction::Tab => self.commit("complete"),
+            KeyAction::Enter => self.enter(),
+            KeyAction::Tab => match self.row_name(self.state.cursor()) {
+                Some(name) => self.commit("complete", name),
+                None => ViewAction::Continue,
+            },
             KeyAction::Esc => {
                 self.done = true;
                 ViewAction::Close
@@ -203,10 +309,7 @@ impl InteractiveView for CommandPopup {
                     | KeyAction::PageUp
                     | KeyAction::PageDown
                     | KeyAction::Home
-                    | KeyAction::End => self
-                        .state
-                        .handle_list_key(other)
-                        .unwrap_or(ViewAction::Continue),
+                    | KeyAction::End => self.navigate(other),
                     _ => ViewAction::Continue,
                 }
             }
@@ -272,6 +375,7 @@ mod tests {
     #[test]
     fn enter_submits_selected_command() {
         let mut popup = make_popup();
+        popup.handle_key(KeyAction::Down); // marks "plan"
         popup.handle_key(KeyAction::Down); // move to "exec"
         let action = popup.handle_key(KeyAction::Enter);
         assert_eq!(action, ViewAction::SideAction("slash:exec".to_string()));
@@ -365,7 +469,7 @@ mod tests {
     #[test]
     fn cursor_resets_when_filter_shrinks_result_set() {
         let mut popup = make_popup();
-        for _ in 0..3 {
+        for _ in 0..4 {
             popup.handle_key(KeyAction::Down);
         }
         assert_eq!(popup.state.cursor(), 3);
@@ -376,9 +480,90 @@ mod tests {
 
     #[test]
     fn render_shows_cursor_marker_on_selected_row() {
-        let popup = make_popup();
-        let text = popup.render();
-        assert!(text.contains("❯ /plan"), "expected cursor on first item");
+        let mut popup = make_popup();
+        assert!(!popup.render().contains('❯'), "nothing is chosen yet");
+        popup.handle_key(KeyAction::Down);
+        assert!(popup.render().contains("❯ /plan"));
+    }
+
+    fn typed(popup: &mut CommandPopup, text: &str) {
+        for c in text.chars() {
+            popup.handle_key(KeyAction::Char(c));
+        }
+    }
+
+    fn popup_with_a_hidden_command() -> CommandPopup {
+        let mut image = RegistryCommand::new("image", "Generate an image");
+        image.unavailable = Some("works in a Cloud chat".to_string());
+        CommandPopup::new(vec![
+            RegistryCommand::new("exit", "Quit").with_aliases(&["quit", "q"]),
+            RegistryCommand::new("powerup", "Quick interactive lessons"),
+            RegistryCommand::new("plan", "Toggle plan mode"),
+            image,
+            RegistryCommand::new("attach", "Attach an image"),
+        ])
+    }
+
+    fn enter_after(text: &str) -> ViewAction {
+        let mut popup = popup_with_a_hidden_command();
+        typed(&mut popup, text);
+        popup.handle_key(KeyAction::Enter)
+    }
+
+    #[test]
+    fn enter_runs_a_typed_name_or_alias_as_typed_and_never_a_lookalike() {
+        for text in ["quit", "q", "plan", "Plan", "image", "image a cat"] {
+            assert_eq!(
+                enter_after(text),
+                ViewAction::SideAction(format!("slash:{text}"))
+            );
+        }
+    }
+
+    #[test]
+    fn enter_runs_a_suggestion_only_when_the_text_begins_one_command() {
+        assert_eq!(
+            enter_after("pow"),
+            ViewAction::SideAction("slash:powerup".into())
+        );
+        assert_eq!(
+            enter_after("qui"),
+            ViewAction::SideAction("slash:exit".into())
+        );
+        for undecided in ["", "p", "interactive", "teractv", "zzz"] {
+            assert_eq!(enter_after(undecided), ViewAction::Continue, "{undecided}");
+        }
+    }
+
+    #[test]
+    fn a_row_picked_with_the_arrows_runs_until_the_name_changes() {
+        let mut popup = popup_with_a_hidden_command();
+        typed(&mut popup, "p");
+        assert!(popup.render().contains(POPUP_HINT_UNDECIDED));
+        popup.handle_key(KeyAction::Down);
+        let picked = popup.row_name(0).expect("a first row");
+        typed(&mut popup, " on");
+        assert!(popup.render().contains(&format!("❯ /{picked}")));
+        assert_eq!(
+            popup.handle_key(KeyAction::Enter),
+            ViewAction::SideAction(format!("slash:{picked} on"))
+        );
+
+        let mut popup = popup_with_a_hidden_command();
+        popup.handle_key(KeyAction::Down);
+        typed(&mut popup, "p");
+        assert_eq!(popup.handle_key(KeyAction::Enter), ViewAction::Continue);
+    }
+
+    #[test]
+    fn a_hidden_command_is_listed_only_under_its_own_name_with_its_reason() {
+        let mut popup = popup_with_a_hidden_command();
+        assert!(!popup.render().contains("/image"));
+        typed(&mut popup, "image");
+        assert!(popup.render().contains("❯ /image works in a Cloud chat"));
+        let mut popup = popup_with_a_hidden_command();
+        typed(&mut popup, "quit");
+        assert!(popup.render().contains("❯ /exit (/quit), Quit"));
     }
 
     #[test]

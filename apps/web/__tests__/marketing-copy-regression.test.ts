@@ -93,8 +93,8 @@ describe('public marketing copy regressions', () => {
     expect(cliInstall, 'cli page must not advertise the unverified brew tap').not.toContain(
       'brew install',
     );
-    expect(cliInstall, 'cli page must read its status from the registry').toContain(
-      'SURFACE_STATUS.cli',
+    expect(cliInstall, 'cli page must show the published release status').toContain(
+      '<CliReleaseStatus />',
     );
   });
 
@@ -183,7 +183,7 @@ describe('public marketing copy regressions', () => {
     );
     expect(upgradeWelcome).not.toMatch(/\bCLI\b|VS Code/);
     expect(faq).toContain(
-      `Moving between Local, BYOK, and ${CLOUD} is not an ordinary model switch`,
+      `Moving between Local, Your key and ${CLOUD} is not an ordinary model switch`,
     );
   });
 
@@ -214,7 +214,7 @@ describe('public marketing copy regressions', () => {
   });
 
   it('does not promise unverified contact or enterprise sales guarantees', () => {
-    const contact = readWebFile('app/contact/page.tsx');
+    const contact = `${readWebFile('app/contact/page.tsx')}${readWebFile('features/site/company/ContactDraft.tsx')}`;
     const sales = readWebFile('app/contact-sales/page.tsx');
     const pricing = readWebFile('../../packages/ui/i18n/locales/en/pricing.json');
     const matrix = readWebFile('lib/marketing-constants.ts');
@@ -283,8 +283,9 @@ describe('public marketing copy regressions', () => {
 
   it('presents managed cloud as open by default, not waitlist-gated (WEB-12)', () => {
     const home = [
-      'features/marketing/components/landing/LandingPage.tsx',
-      'features/marketing/components/landing/landing-content.ts',
+      'features/marketing/components/MarketingLanding.tsx',
+      'features/site/home/HomeHero.tsx',
+      'features/site/home/route-rows.ts',
     ]
       .map(readWebFile)
       .join('\n');
@@ -301,7 +302,7 @@ describe('public marketing copy regressions', () => {
     expect(waitlist).not.toContain('Managed cloud remains waitlist-only');
     expect(waitlist).not.toContain('rolling out by invite');
     expect(waitlist).not.toContain('private beta');
-    expect(waitlist).toContain('open by default');
+    expect(waitlist.replace(/\s+/g, ' ')).toContain('open by default');
     expect(waitlist).toContain('const TEAM_PLAN = BILLING_PLAN_PRICING.team.label;');
     expect(waitlist).toContain('self-serve {TEAM_PLAN}');
   });
@@ -365,7 +366,9 @@ describe('public marketing copy regressions', () => {
 
     expect(matrix).not.toContain('Cloud by invite');
     expect(matrix).not.toContain('Higher hosted cloud is invite-only');
-    expect(matrix).not.toContain('Hosted web trial. Local and BYOK for serious work.');
+    expect(matrix).not.toMatch(
+      /Hosted web trial\. Local (?:and BYOK|models and your own key) for serious work\./u,
+    );
     expect(matrix).toContain('open by default, not invite-only');
   });
 
@@ -375,8 +378,6 @@ describe('public marketing copy regressions', () => {
     expect(teams).not.toContain('invite-only managed cloud');
     expect(teams).not.toContain('Cloud · by invite');
     expect(teams).not.toContain('AGI Cloud invite');
-    expect(teams).toContain(`integrations on ${CLOUD.toLowerCase()}`);
-    expect(teams).toContain('Cloud · hosted by us');
   });
 
   it('does not call managed cloud private-beta/waitlist-to-use on the pricing page (PA-5)', () => {
@@ -393,7 +394,6 @@ describe('public marketing copy regressions', () => {
     expect(es).not.toContain('por invitación');
     expect(es).toContain('alfa pública');
     expect(layout).not.toContain('open by waitlist invite');
-    expect(layout).toContain('public alpha');
   });
 
   it('describes web search as ambient, not a manual toggle the composer does not have (DOCS-14)', () => {

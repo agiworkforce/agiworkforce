@@ -9,9 +9,7 @@ import { IMAGE_MODELS } from '../../lib/imageGenerationOptions';
 import { __resetComposerDraftStorageForTests } from './composer-draft-storage';
 import { RESEARCH_MIN_CONTEXT_WINDOW } from '@features/chat/lib/research-capability-gate';
 import {
-  PRODUCT_NAMES,
   billingPlanCapabilityPartOfLine,
-  billingPlanCapabilityUpgradeMessage,
   lowestSelfServePlanWith,
   getModelMetadataById,
   getModels,
@@ -19,7 +17,6 @@ import {
   getVideoQualityOptionsForModel,
   isExecutableVideoModel,
   isModelLive,
-  type CapabilityDocumentWireView,
   type VideoQualityOption,
 } from '@agiworkforce/types';
 import {
@@ -37,7 +34,6 @@ import { CapabilityProvider, LARGE_PASTE_THRESHOLD } from '@agiworkforce/unified
 import { onePixelPng } from '@features/chat/lib/__tests__/picture-fixtures';
 import { WEB_SETTINGS_NAV_GROUPS } from '@features/settings/components/web-settings-navigation';
 import { hostBridgeStub } from '@/test/host-bridge-stub';
-import { agiWorkLowestPlan, agiWorkUpgradeReason } from '@features/chat/lib/agiwork-access';
 
 function expandPlusMenuMore(): void {
   const more = screen.queryByRole('button', { name: 'More' });
@@ -190,18 +186,8 @@ vi.mock('./SendButton', () => ({
 }));
 
 vi.mock('./ComposerFooter', () => ({
-  ComposerFooter: ({
-    showStyleSelector = true,
-    showModelSelector = false,
-  }: {
-    showStyleSelector?: boolean;
-    showModelSelector?: boolean;
-  }) => (
-    <div
-      data-testid="composer-footer"
-      data-show-style-selector={String(showStyleSelector)}
-      data-show-model-selector={String(showModelSelector)}
-    />
+  ComposerFooter: ({ showModelSelector = false }: { showModelSelector?: boolean }) => (
+    <div data-testid="composer-footer" data-show-model-selector={String(showModelSelector)} />
   ),
 }));
 
@@ -236,11 +222,12 @@ function longestPromotionalOffering(protocol: 'image-sync' | 'video-async') {
   return entry!;
 }
 
-function turnOnRunAsTask() {
-  fireEvent.click(screen.getByRole('button', { name: /add attachments and tools/i }));
-  expandPlusMenuMore();
-  fireEvent.click(screen.getByRole('button', { name: PRODUCT_NAMES.work }));
-}
+const TASK_NAME = /\bwork\b|run as (a )?task/i;
+const PAST_TASK = {
+  constraints: 'Public sources only',
+  deliverable: 'A CSV',
+  excludedTools: ['web_search' as const],
+};
 
 function expectWholeModelName(menuLabel: string, name: string) {
   const menu = screen.getByRole('dialog', { name: menuLabel });
@@ -263,6 +250,7 @@ describe('ChatComposerNew', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     window.localStorage.clear();
+    useChatStore.setState({ queuedFollowUpsByConversation: {} });
     window.sessionStorage.clear();
     __resetComposerDraftStorageForTests();
     chatComposerMocks.skillResult.skills = [
@@ -431,9 +419,6 @@ describe('ChatComposerNew', () => {
     expect(controls.contains(pickers)).toBe(true);
     expect(footer.contains(pickers)).toBe(false);
     expect(pickers).toHaveAttribute('data-show-model-selector', 'true');
-    expect(pickers).toHaveAttribute('data-show-style-selector', 'false');
-    expect(within(footer).queryByRole('button', { name: 'Response style' })).toBeNull();
-    expect(footer.querySelector('.chat-composer-style-selector')).toBeNull();
   });
 
   it('insets the footer row from the card padding token, not from a pixel value', () => {
@@ -722,9 +707,8 @@ describe('ChatComposerNew', () => {
       />,
     );
 
-    expect(screen.queryByTestId('composer-work-mode')).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Chat' })).not.toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: PRODUCT_NAMES.work })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: TASK_NAME })).not.toBeInTheDocument();
 
     const textarea = screen.getByRole('textbox', { name: /message input/i });
     await userEvent.type(textarea, 'What is our launch date?');
@@ -740,36 +724,40 @@ describe('ChatComposerNew', () => {
     });
   });
 
-  it('runs one message as a task from the + menu, then lets the server decide again', async () => {
+  it('runs a past task again with its limits once, then lets the server decide again', async () => {
+    useChatStore.getState().setComposerToggles({ taskRerun: PAST_TASK }, null);
     const onSendMock = vi.fn();
-    render(
-      <ChatComposerNew
-        onSend={onSendMock}
-        emptyState
-        projectPicker={{
-          projects: [{ id: 'proj-2', name: 'Mobile App' }],
-          activeProjectId: 'proj-2',
-          onSelectProject: vi.fn(),
-          onCreateProject: vi.fn(),
-        }}
-      />,
-    );
+    render(<ChatComposerNew onSend={onSendMock} emptyState />);
 
-    turnOnRunAsTask();
-    expect(useChatStore.getState().getComposerToggles(null).workMode).toBe('agiwork');
+    const panel = screen.getByTestId('composer-task-rerun');
+    expect(within(panel).getByRole('textbox', { name: /constraints/i })).toHaveValue(
+      'Public sources only',
+    );
+    fireEvent.change(within(panel).getByRole('textbox', { name: /deliverable/i }), {
+      target: { value: 'A spreadsheet' },
+    });
 
     const textarea = screen.getByRole('textbox', { name: /message input/i });
-    await userEvent.type(textarea, 'test');
+    await userEvent.type(textarea, 'Watch prices');
     fireEvent.keyDown(textarea, { key: 'Enter', metaKey: true });
 
     await waitFor(() => {
       expect(onSendMock).toHaveBeenCalledWith(
-        'test',
+        'Watch prices',
         undefined,
         undefined,
-        expect.objectContaining({ workMode: 'agiwork', projectId: 'proj-2' }),
+        expect.objectContaining({
+          workMode: 'agiwork',
+          agiWorkGoal: {
+            goal: 'Watch prices',
+            constraints: 'Public sources only',
+            deliverable: 'A spreadsheet',
+            excludedTools: ['web_search'],
+          },
+        }),
       );
     });
+    expect(screen.queryByTestId('composer-task-rerun')).toBeNull();
 
     await userEvent.type(textarea, 'next');
     fireEvent.keyDown(textarea, { key: 'Enter', metaKey: true });
@@ -779,9 +767,29 @@ describe('ChatComposerNew', () => {
         'next',
         undefined,
         undefined,
-        expect.objectContaining({ workMode: 'auto', projectId: 'proj-2' }),
+        expect.objectContaining({ workMode: 'auto', agiWorkGoal: undefined }),
       );
     });
+  });
+
+  it('sends the draft as an ordinary message once running the past task again is cancelled', async () => {
+    useChatStore.getState().setComposerToggles({ taskRerun: PAST_TASK }, null);
+    const onSendMock = vi.fn();
+    render(<ChatComposerNew onSend={onSendMock} emptyState />);
+
+    fireEvent.click(
+      within(screen.getByTestId('composer-task-rerun')).getByRole('button', { name: /cancel/i }),
+    );
+    expect(screen.queryByTestId('composer-task-rerun')).toBeNull();
+
+    const textarea = screen.getByRole('textbox', { name: /message input/i });
+    await userEvent.type(textarea, 'Watch prices');
+    fireEvent.keyDown(textarea, { key: 'Enter', metaKey: true });
+    await waitFor(() =>
+      expect(onSendMock.mock.calls[0]?.[3]).toEqual(
+        expect.objectContaining({ workMode: 'auto', agiWorkGoal: undefined }),
+      ),
+    );
   });
 
   it('turns Office files on when a skill that needs it is picked', async () => {
@@ -1390,7 +1398,7 @@ describe('ChatComposerNew', () => {
       });
 
       expect(screen.getByTestId('free-model-turn-note-project')).toHaveTextContent(
-        "Free models can use this project's instructions and relevant file excerpts. Excerpts from its other chats are sent only when Search past chats is on in Settings, Memory.",
+        "Free models can use this project's instructions and relevant file excerpts. Excerpts from its other chats are sent only when Search past chats is on in Settings > Personalization.",
       );
     });
 
@@ -1485,16 +1493,8 @@ describe('ChatComposerNew', () => {
   it('offers the response style picker on Free and sends the chosen style', async () => {
     const onSend = vi.fn();
     useStyleStore.setState({ style: 'concise' });
-    const { container } = render(
-      <ChatComposerNew onSend={onSend} freeTrial={{ enabled: true, limitReached: false }} />,
-    );
+    render(<ChatComposerNew onSend={onSend} freeTrial={{ enabled: true, limitReached: false }} />);
 
-    expect(screen.getByTestId('composer-footer')).toHaveAttribute(
-      'data-show-style-selector',
-      'false',
-    );
-    const footer = container.querySelector('.chat-composer-footer') as HTMLElement;
-    expect(footer.querySelector('.chat-composer-style-selector')).toBeNull();
     await userEvent.click(screen.getByRole('button', { name: /add attachments and tools/i }));
     await userEvent.click(screen.getByRole('button', { name: 'More' }));
     expect(screen.getByRole('button', { name: 'Style: Concise' })).toBeInTheDocument();
@@ -1525,8 +1525,7 @@ describe('ChatComposerNew', () => {
       />,
     );
 
-    expect(screen.queryByTestId('composer-work-mode')).not.toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: PRODUCT_NAMES.work })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: TASK_NAME })).not.toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Project: Free Project' })).toHaveTextContent(
       'Free Project',
     );
@@ -1537,7 +1536,6 @@ describe('ChatComposerNew', () => {
     ).toBeInTheDocument();
     expect(within(tab).queryByRole('button', { name: 'Files' })).not.toBeInTheDocument();
     expect(within(tab).queryByRole('button', { name: 'Connectors' })).not.toBeInTheDocument();
-    expect(screen.queryByTestId('composer-work-bar')).not.toBeInTheDocument();
 
     const textarea = screen.getByRole('textbox', { name: /message input/i });
     await userEvent.type(textarea, 'Project chat');
@@ -1618,7 +1616,7 @@ describe('ChatComposerNew', () => {
     });
     useChatStore.getState().setComposerToggles(
       {
-        workMode: 'agiwork',
+        taskRerun: PAST_TASK,
         researchEnabled: true,
         codeExecutionEnabled: true,
         officeCreationEnabled: true,
@@ -1637,7 +1635,7 @@ describe('ChatComposerNew', () => {
 
     await waitFor(() => {
       expect(useChatStore.getState().getComposerToggles(conversationId)).toMatchObject({
-        workMode: 'agiwork',
+        taskRerun: PAST_TASK,
         researchEnabled: true,
         codeExecutionEnabled: true,
         officeCreationEnabled: true,
@@ -2047,123 +2045,32 @@ describe('ChatComposerNew', () => {
     expect(onStop).not.toHaveBeenCalled();
   });
 
-  describe('the Work row in the + menu', () => {
-    const picker = {
-      projects: [{ id: 'proj-1', name: 'Website Redesign' }],
-      activeProjectId: null,
-      onSelectProject: vi.fn(),
-      onCreateProject: vi.fn(),
-    };
-    const workDocument = (granted: boolean): CapabilityDocumentWireView => ({
-      granted: granted ? ['canUseAgiWork'] : [],
-      deniedBy: {},
-      sources: { model: 'test', tier: 'test', surface: 'test', settings: 'test' },
-    });
-    const renderWithDocument = (
-      document: CapabilityDocumentWireView,
-      props: Partial<React.ComponentProps<typeof ChatComposerNew>> = {},
-    ) =>
+  it.each(['free', 'premium', 'max'] as const)(
+    'offers no way to choose a task on %s, on the face or in the + menu',
+    (tier) => {
+      useBillingStore.setState({ subscription: { ...PREMIUM_SUBSCRIPTION, tier } });
       render(
-        <CapabilityProvider platform="web" document={document}>
-          <ChatComposerNew onSend={vi.fn()} emptyState projectPicker={picker} {...props} />
-        </CapabilityProvider>,
+        <ChatComposerNew
+          onSend={vi.fn()}
+          emptyState
+          onUpgradeRequest={vi.fn()}
+          projectPicker={{
+            projects: [{ id: 'proj-1', name: 'Website Redesign' }],
+            activeProjectId: null,
+            onSelectProject: vi.fn(),
+            onCreateProject: vi.fn(),
+          }}
+        />,
       );
-    const openPlusMenu = () => {
       fireEvent.click(screen.getByRole('button', { name: /add attachments and tools/i }));
       expandPlusMenuMore();
-    };
-    expandPlusMenuMore();
 
-    it.each(['free', 'basic'] as const)(
-      'is locked on %s and asks to upgrade to the lowest plan with Work without turning on',
-      (tier) => {
-        useBillingStore.setState({ subscription: { ...PREMIUM_SUBSCRIPTION, tier } });
-        const onUpgradeRequest = vi.fn();
-        const onSend = vi.fn();
-        renderWithDocument(workDocument(false), { onUpgradeRequest, onSend });
-
-        expect(screen.queryByTestId('composer-work-mode')).not.toBeInTheDocument();
-        openPlusMenu();
-        const work = screen.getByRole('button', { name: PRODUCT_NAMES.work });
-        expect(work).toHaveAttribute('aria-pressed', 'false');
-        expect(work).toHaveAttribute('title', agiWorkUpgradeReason());
-
-        fireEvent.click(work);
-
-        expect(onUpgradeRequest).toHaveBeenCalledTimes(1);
-        expect(onUpgradeRequest).toHaveBeenCalledWith(agiWorkLowestPlan(), {
-          reason: agiWorkUpgradeReason(),
-        });
-        expect(useChatStore.getState().getComposerToggles(null).workMode).toBe('chat');
-        expect(onSend).not.toHaveBeenCalled();
-      },
-    );
-
-    it('is locked on a project page composer too', () => {
-      useBillingStore.setState({ subscription: FREE_SUBSCRIPTION });
-      const onUpgradeRequest = vi.fn();
-      render(
-        <CapabilityProvider platform="web" document={workDocument(false)}>
-          <ChatComposerNew
-            onSend={vi.fn()}
-            emptyState
-            projectId="proj-1"
-            onUpgradeRequest={onUpgradeRequest}
-          />
-        </CapabilityProvider>,
-      );
-
-      expect(screen.queryByTestId('composer-work-mode')).not.toBeInTheDocument();
-      openPlusMenu();
-      fireEvent.click(screen.getByRole('button', { name: PRODUCT_NAMES.work }));
-
-      expect(onUpgradeRequest).toHaveBeenCalledTimes(1);
-      expect(onUpgradeRequest.mock.calls[0]?.[0]).toBe(agiWorkLowestPlan());
-    });
-
-    it('says the plan message in place when the surface has no upgrade flow', () => {
-      useBillingStore.setState({ subscription: FREE_SUBSCRIPTION });
-      renderWithDocument(workDocument(false));
-
-      openPlusMenu();
-      fireEvent.click(screen.getByRole('button', { name: PRODUCT_NAMES.work }));
-
-      expect(screen.getByText(billingPlanCapabilityUpgradeMessage('agi_work'))).toBeVisible();
-    });
-
-    it('turns on for a plan with Work, with no lock', () => {
-      useBillingStore.setState({ subscription: PREMIUM_SUBSCRIPTION });
-      const onUpgradeRequest = vi.fn();
-      renderWithDocument(workDocument(true), { onUpgradeRequest });
-
-      openPlusMenu();
-      fireEvent.click(screen.getByRole('button', { name: PRODUCT_NAMES.work }));
-
-      expect(useChatStore.getState().getComposerToggles(null).workMode).toBe('agiwork');
-      expect(onUpgradeRequest).not.toHaveBeenCalled();
-    });
-
-    it('is absent when a plan with Work is denied for another reason', () => {
-      useBillingStore.setState({ subscription: PREMIUM_SUBSCRIPTION });
-      renderWithDocument(workDocument(false), { onUpgradeRequest: vi.fn() });
-
-      openPlusMenu();
-      expect(screen.queryByRole('button', { name: PRODUCT_NAMES.work })).not.toBeInTheDocument();
-    });
-
-    it('is absent before the plan is known', () => {
-      useBillingStore.setState({
-        subscription: null,
-        initialized: false,
-        isLoading: true,
-        error: null,
-      });
-      renderWithDocument(workDocument(false));
-
-      openPlusMenu();
-      expect(screen.queryByRole('button', { name: PRODUCT_NAMES.work })).not.toBeInTheDocument();
-    });
-  });
+      expect(screen.queryByRole('button', { name: 'Chat' })).toBeNull();
+      expect(screen.queryByRole('button', { name: TASK_NAME })).toBeNull();
+      expect(screen.queryByRole('menuitem', { name: TASK_NAME })).toBeNull();
+      expect(screen.queryByTestId('composer-task-rerun')).toBeNull();
+    },
+  );
 
   it('asks the surface to edit the last message on ArrowUp in an empty composer', () => {
     const onEditLastMessage = vi.fn();
@@ -2190,70 +2097,6 @@ describe('ChatComposerNew', () => {
     expect(screen.getByRole('textbox', { name: /message input/i })).toBeDisabled();
   });
 
-  it('renders no Chat or Work control on the composer face', () => {
-    render(<ChatComposerNew onSend={vi.fn()} />);
-    expect(screen.queryByRole('button', { name: 'Chat' })).not.toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: PRODUCT_NAMES.work })).not.toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: /toggle web search/i })).not.toBeInTheDocument();
-  });
-
-  it('offers Work only as one row in the + menu, never on the composer face', () => {
-    render(
-      <ChatComposerNew
-        onSend={vi.fn()}
-        emptyState
-        placeholder="How can I help you today?"
-        projectPicker={{
-          projects: [{ id: 'proj-1', name: 'Website Redesign' }],
-          activeProjectId: null,
-          onSelectProject: vi.fn(),
-          onCreateProject: vi.fn(),
-        }}
-      />,
-    );
-    expect(screen.queryByTestId('composer-work-mode')).not.toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: 'Chat' })).not.toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: PRODUCT_NAMES.work })).not.toBeInTheDocument();
-
-    fireEvent.click(screen.getByRole('button', { name: /add attachments and tools/i }));
-
-    expandPlusMenuMore();
-    const rows = screen.getAllByRole('button', { name: PRODUCT_NAMES.work });
-    expect(rows).toHaveLength(1);
-    expect(rows[0]).toHaveAttribute(
-      'title',
-      'Run this message as a task: multi-step tasks with tools, files, and reviewable deliverables',
-    );
-    fireEvent.click(rows[0]!);
-
-    expect(screen.getByRole('textbox', { name: /message input/i })).toHaveAttribute(
-      'placeholder',
-      'How can I help you today?',
-    );
-  });
-
-  it('keeps the typed draft when the task row is turned on', () => {
-    render(
-      <ChatComposerNew
-        onSend={vi.fn()}
-        conversationId="conv-1"
-        projectPicker={{
-          projects: [{ id: 'proj-1', name: 'Website Redesign' }],
-          activeProjectId: null,
-          onSelectProject: vi.fn(),
-          onCreateProject: vi.fn(),
-        }}
-      />,
-    );
-    const textarea = screen.getByRole('textbox', { name: /message input/i });
-    fireEvent.change(textarea, { target: { value: 'Keep this draft' } });
-
-    turnOnRunAsTask();
-
-    expect(useChatStore.getState().getComposerToggles('conv-1').workMode).toBe('agiwork');
-    expect(screen.getByRole('textbox', { name: /message input/i })).toHaveValue('Keep this draft');
-  });
-
   it('sends the typed draft from the public composer', async () => {
     const onSend = vi.fn();
     render(<ChatComposerNew onSend={onSend} />);
@@ -2269,31 +2112,8 @@ describe('ChatComposerNew', () => {
     expect(textarea).toHaveValue('');
   });
 
-  it('shows no Chat or Work control on a project page composer, only the + menu row', () => {
-    render(<ChatComposerNew onSend={vi.fn()} emptyState projectId="proj-1" />);
-
-    expect(screen.queryByTestId('composer-work-mode')).not.toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: 'Chat' })).not.toBeInTheDocument();
-    fireEvent.click(screen.getByRole('button', { name: /add attachments and tools/i }));
-    expandPlusMenuMore();
-    expect(screen.getByRole('button', { name: PRODUCT_NAMES.work })).toBeInTheDocument();
-  });
-
-  describe('a project page composer keeps its own mode (WEB-PROJECT-COMPOSER-MODE-CARRYOVER-01)', () => {
+  describe('a project page composer keeps its own choices (WEB-PROJECT-COMPOSER-MODE-CARRYOVER-01)', () => {
     const PROJECT_SCOPE = 'project-new-chat:proj-1';
-
-    it('leaves the home composer pill to the skill when Work is on, since the Work greeting shows Work there', () => {
-      render(<ChatComposerNew onSend={vi.fn()} emptyState />);
-
-      turnOnRunAsTask();
-      act(() => {
-        useChatStore.getState().setComposerToggles({ selectedSkillName: 'Doc Writer' }, null);
-      });
-
-      expect(
-        screen.getByRole('status', { name: 'Active options: Skill: Doc Writer' }),
-      ).toBeInTheDocument();
-    });
 
     it('sends with its own connector opt-outs and Memory, not the home composer ones', async () => {
       act(() => {
@@ -2352,8 +2172,8 @@ describe('ChatComposerNew', () => {
       expect(await screen.findByTestId('memory-indicator')).toHaveTextContent('Memory off');
     });
 
-    it('does not take Work from the home composer', async () => {
-      useChatStore.getState().setComposerToggles({ workMode: 'agiwork' }, null);
+    it('does not take a past task loaded in the home composer', async () => {
+      useChatStore.getState().setComposerToggles({ taskRerun: PAST_TASK }, null);
       const onSend = vi.fn();
       render(
         <ChatComposerNew
@@ -2371,30 +2191,6 @@ describe('ChatComposerNew', () => {
 
       await waitFor(() => expect(onSend).toHaveBeenCalled());
       expect(onSend.mock.calls[0]?.[3]).toEqual(expect.objectContaining({ workMode: 'auto' }));
-    });
-
-    it('shows Work is on once the + menu row turns it on, without touching the home composer', () => {
-      render(
-        <ChatComposerNew
-          onSend={vi.fn()}
-          emptyState
-          projectId="proj-1"
-          toggleScope={PROJECT_SCOPE}
-        />,
-      );
-
-      turnOnRunAsTask();
-
-      expect(
-        screen.getByRole('status', { name: `Active options: ${PRODUCT_NAMES.work}` }),
-      ).toBeInTheDocument();
-      expect(
-        screen.getByRole('button', {
-          name: /add attachments and tools: 1 active/i,
-        }),
-      ).toBeInTheDocument();
-      expect(useChatStore.getState().getComposerToggles(PROJECT_SCOPE).workMode).toBe('agiwork');
-      expect(useChatStore.getState().getComposerToggles(null).workMode).toBe('chat');
     });
   });
 
@@ -2456,31 +2252,6 @@ describe('ChatComposerNew', () => {
     expect(cardControls?.lastElementChild).toBe(document.querySelector('.chat-composer-send'));
   });
 
-  it('opens the AGI Work scope panel from the "+" menu rather than a pill under the card', () => {
-    render(
-      <ChatComposerNew
-        onSend={vi.fn()}
-        emptyState
-        projectPicker={{
-          projects: [{ id: 'proj-1', name: 'Website Redesign' }],
-          activeProjectId: null,
-          onSelectProject: vi.fn(),
-          onCreateProject: vi.fn(),
-        }}
-      />,
-    );
-
-    turnOnRunAsTask();
-    expect(screen.queryByRole('button', { name: /scope/i })).not.toBeInTheDocument();
-
-    fireEvent.click(screen.getByRole('button', { name: /add attachments and tools/i }));
-
-    expandPlusMenuMore();
-    fireEvent.click(screen.getByRole('menuitem', { name: /scope/i }));
-
-    expect(document.querySelectorAll('input[type="text"]').length).toBeGreaterThan(0);
-  });
-
   it('shows no Chat or Work control inside an existing chat', () => {
     render(
       <ChatComposerNew
@@ -2495,11 +2266,11 @@ describe('ChatComposerNew', () => {
       />,
     );
 
-    expect(screen.queryByTestId('composer-work-mode')).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Chat' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: TASK_NAME })).not.toBeInTheDocument();
   });
 
-  it('keeps one plain project control in the footer in Chat and Work, with no attached bar', () => {
+  it('keeps one plain project control in the footer, with no attached bar', () => {
     render(
       <ChatComposerNew
         onSend={vi.fn()}
@@ -2516,18 +2287,16 @@ describe('ChatComposerNew', () => {
     const footer = document.querySelector('.chat-composer-footer') as HTMLElement;
     expect(footer.contains(screen.getByRole('button', { name: /project or folder/i }))).toBe(true);
 
-    turnOnRunAsTask();
-
     // R3-3: files and connectors come from +; no permanent row beside Project.
-    expect(footer.contains(screen.getByRole('button', { name: /project or folder/i }))).toBe(true);
     expect(screen.queryByRole('button', { name: 'Files' })).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Connectors' })).not.toBeInTheDocument();
   });
 
-  it('never turns an open project conversation into Work on its own', () => {
+  it('never turns an open project conversation into a task on its own', async () => {
+    const onSend = vi.fn();
     render(
       <ChatComposerNew
-        onSend={vi.fn()}
+        onSend={onSend}
         conversationId="conv-project-chat"
         projectPicker={{
           projects: [{ id: 'proj-1', name: 'Website Redesign' }],
@@ -2538,8 +2307,12 @@ describe('ChatComposerNew', () => {
       />,
     );
 
-    expect(useChatStore.getState().getComposerToggles('conv-project-chat').workMode).toBe('chat');
-    expect(screen.queryByTestId('composer-work-mode')).not.toBeInTheDocument();
+    const textarea = screen.getByRole('textbox', { name: /message input/i });
+    fireEvent.change(textarea, { target: { value: 'summarise the brief' } });
+    fireEvent.keyDown(textarea, { key: 'Enter', metaKey: true });
+    await waitFor(() =>
+      expect(onSend.mock.calls[0]?.[3]).toEqual(expect.objectContaining({ workMode: 'auto' })),
+    );
   });
 
   it('names the picked project on the bar and still sends it in the meta', () => {
@@ -2851,13 +2624,6 @@ describe('ChatComposerNew', () => {
       expect(screen.queryByRole('button', { name: 'Project or folder' })).not.toBeInTheDocument();
     });
 
-    it('is in the footer and stays there when the task row is on', () => {
-      render(<ChatComposerNew onSend={vi.fn()} emptyState projectPicker={makePicker()} />);
-      expect(screen.getByRole('button', { name: 'Project or folder' })).toBeInTheDocument();
-      turnOnRunAsTask();
-      expect(screen.getByRole('button', { name: 'Project or folder' })).toBeInTheDocument();
-    });
-
     it('opens a searchable popover listing the real projects', () => {
       render(<ChatComposerNew onSend={vi.fn()} emptyState projectPicker={makePicker()} />);
       fireEvent.click(screen.getByRole('button', { name: 'Project or folder' }));
@@ -2884,11 +2650,10 @@ describe('ChatComposerNew', () => {
       expect(onSend).not.toHaveBeenCalled();
     });
 
-    it('a preselected project (URL entry) shows on the chip and leaves the task row off', () => {
+    it('a preselected project (URL entry) shows on the chip', () => {
       const picker = makePicker({ activeProjectId: 'proj-1' });
       const onSend = vi.fn();
       render(<ChatComposerNew onSend={onSend} emptyState projectPicker={picker} />);
-      expect(useChatStore.getState().getComposerToggles(null).workMode).toBe('chat');
       // WCAG 2.5.3: the accessible name carries the visible chip text, so a
       // voice-control user can say what they can read and a screen reader
       // announces WHICH project is scoped, not just that a picker exists.

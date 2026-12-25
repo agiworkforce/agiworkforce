@@ -14,17 +14,6 @@ export type PublicMaskPaint =
 
 export type PublicMaskPaintResolver = (element: Element) => PublicMaskPaint;
 
-export const PUBLIC_APPROVED_FADES = {
-  figure: {
-    image: /^linear-gradient\(rgb\(\d+, \d+, \d+\) 58%, rgba\(0, 0, 0, 0\) 100%\)$/u,
-    opaqueShare: 0.58,
-  },
-  bento: {
-    image: /^linear-gradient\(rgb\(\d+, \d+, \d+\) 50%, rgba\(0, 0, 0, 0\) 96%\)$/u,
-    opaqueShare: 0.5,
-  },
-} as const;
-
 // Serialized into the page by evaluateHandle: it may not reference module scope.
 export function createPublicMaskPaintResolver(): PublicMaskPaintResolver {
   const minimumPaintedPx = 2;

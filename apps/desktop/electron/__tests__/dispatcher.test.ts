@@ -14,6 +14,7 @@ import {
   DESKTOP_RUNTIME_EVENT_CHANNEL,
   DEVELOPER_SESSION_COMMANDS,
   STORAGE_COMMANDS,
+  AGI_CODE_COMMANDS,
   BROWSER_PANE_COMMANDS,
   DEVICE_HOST_COMMANDS,
   DEVICE_REGISTRY_PROFILE_COMMAND,
@@ -96,7 +97,8 @@ vi.mock('../runtime/permissionManager', () => ({
   permissionRevision: () => 1,
   describePermission: (capability: string, scope: PermissionScope) =>
     `${capability} in ${scope.target ?? 'this Mac'}`,
-  describePermissionDecision: vi.fn(),
+  describePermissionDecision: (decision: PermissionDecision & { label?: string }) =>
+    `${decision.capability} in ${decision.label ?? decision.scope.target ?? 'this Mac'}`,
   getPermissionState,
   listPermissions,
   recordDecision,
@@ -1505,6 +1507,27 @@ describe('recorded permissions', () => {
     });
     expect(cleared).toEqual({ ok: true, value: REVIEW });
     expect(revokePermission).toHaveBeenCalledWith('shell.execute', folder);
+  });
+
+  it('names the app whose refusal is cleared, as the review lists it', async () => {
+    const scope = { kind: 'application' as const, target: 'com.apple.Notes' };
+    listPermissions.mockReturnValue([
+      {
+        capability: 'application.control',
+        scope,
+        state: 'denied',
+        duration: 'always',
+        decidedAtMs: 1,
+        label: 'Notes',
+      } as PermissionDecision,
+    ]);
+
+    await dispatch(window, 'permission_revoke', { capability: 'application.control', scope });
+
+    const options = (showMessageBox.mock.calls[0] as unknown[])[1] as { message: string };
+    expect(options.message).toBe(
+      `Let ${PRODUCT_NAMES.desktop} ask again to application.control in Notes?`,
+    );
   });
 
   it('stops computer use or Remote Control a withdrawn grant was keeping alive', async () => {
@@ -3560,6 +3583,33 @@ describe('dispatch, developer turns', () => {
     ]);
     expect(refused).toMatchObject({ ok: false });
   });
+
+  it('passes answers by question, and refuses ones that are oversized or not answers', async () => {
+    const ids = { ...turn, turnId: 'turn-1', requestId: 'q-1', answer: null };
+
+    await dispatch(window, 'developer_user_input_answer', { ...ids, answers: { q1: ['main'] } });
+    for (const answers of [
+      { q1: 'main' },
+      { q1: [3] },
+      { q1: ['x'.repeat(1_000_000)] },
+      Object.fromEntries(Array.from({ length: 50 }, (_, index) => [`q${index}`, ['main']])),
+      ['main'],
+      null,
+    ]) {
+      expect(
+        await dispatch(window, 'developer_user_input_answer', { ...ids, answers }),
+      ).toMatchObject({ ok: false });
+    }
+    expect(
+      await dispatch(window, 'developer_user_input_answer', {
+        ...ids,
+        answer: 'main',
+        answers: { q1: ['main'] },
+      }),
+    ).toMatchObject({ ok: false });
+
+    expect(answerDeveloperUserInput.mock.calls).toEqual([[{ ...ids, answers: { q1: ['main'] } }]]);
+  });
 });
 
 describe('skill capture', () => {
@@ -3841,6 +3891,7 @@ describe('the commands the contract lists', () => {
     ...DEVELOPER_SESSION_COMMANDS,
     ...STORAGE_COMMANDS,
     ...BROWSER_PANE_COMMANDS,
+    ...AGI_CODE_COMMANDS,
     ...SIMULATOR_COMMANDS,
     ...DEVICE_STEP_TOOLS.map(deviceStepCommand),
     DEVICE_REGISTRY_PROFILE_COMMAND,

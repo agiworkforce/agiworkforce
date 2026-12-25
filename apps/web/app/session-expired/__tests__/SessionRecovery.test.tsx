@@ -373,3 +373,39 @@ describe('arriving on the session-expired page', () => {
     await expectTheMessage();
   });
 });
+
+describe('unsent work of the session that ended', () => {
+  const KEPT = /Anything you had not sent stays on this device for 7 days/;
+
+  beforeEach(() => {
+    localStorage.clear();
+    localStorage.setItem('agi.cache-scope', 'user-1/personal');
+  });
+
+  it('is set aside here, and the page says so', async () => {
+    localStorage.setItem(
+      'agi.session-note',
+      JSON.stringify({ accountId: 'user-1', endsAt: Date.now() - 1_000 }),
+    );
+    localStorage.setItem(
+      'agi.artifact-draft:a1',
+      JSON.stringify({
+        format: 'agi-artifact-draft/1',
+        accountId: 'user-1',
+        text: 'half a sentence',
+        base: '',
+      }),
+    );
+    arrive(undefined);
+
+    expect(await screen.findByText(KEPT)).toBeInTheDocument();
+    expect(localStorage.getItem('agi.artifact-draft:a1')).toBeNull();
+    expect(localStorage.getItem('agi.unsent-work-kept:v1')).toContain('half a sentence');
+  });
+
+  it('is not promised when there is none', async () => {
+    arrive(undefined);
+    await expectTheMessage();
+    expect(screen.queryByText(KEPT)).toBeNull();
+  });
+});

@@ -51,7 +51,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 **Use cases**
 
 - Direct message AGI in Slack to summarise a thread.
-- Mention AGI in a channel and get a threaded answer or an AGI Work task.
+- Mention AGI in a channel and get a threaded answer or a multi-step task.
 - Approve a tool step on the web page while Slack waits (apps/web/app/api/slack/runs/[runId]/approval/route.ts).
 
 ## 2. User experience

@@ -61,16 +61,6 @@
           "path": "packages/platform/data-layer/src/__tests__/neon-ws-proxy.test.ts",
           "owner": false,
           "reason": "verifies the driver's websocket proxy transport, which only the driver client can exercise."
-        },
-        {
-          "path": "services/signaling-server/src/db.ts",
-          "owner": false,
-          "reason": "a separate service outside apps/web that needs its own Neon client rather than the web app's port instance."
-        },
-        {
-          "path": "services/signaling-server/__tests__/fixtures/db-timeout-check.ts",
-          "owner": false,
-          "reason": "independently verifies the actual Neon driver through disposable PostgreSQL and transaction-pooled PgBouncer, including transport timeouts and pool cleanup; importing the service's configured client would initialize it before the local fixture is ready."
         }
       ]
     },
@@ -102,6 +92,16 @@
           "path": "apps/web/scripts/managed-usage-lease-probe.mjs",
           "owner": false,
           "reason": "the independent check on the managed-usage lease lifecycle SQL, for the same reason as the RLS probe beside it: routing it through the adapter would make it confirm the premise it exists to test, and it never runs inside a request."
+        },
+        {
+          "path": "services/signaling-server/src/db.ts",
+          "owner": false,
+          "reason": "a separate service outside apps/web with its own small connection pool and timeouts, built and deployed without the web app's workspace packages."
+        },
+        {
+          "path": "services/signaling-server/__tests__/fixtures/db-timeout-check.ts",
+          "owner": false,
+          "reason": "independently verifies the actual database driver through disposable PostgreSQL and transaction-pooled PgBouncer, including transport timeouts and pool cleanup; importing the service's configured client would initialize it before the local fixture is ready."
         }
       ]
     }

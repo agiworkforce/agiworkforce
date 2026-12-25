@@ -338,9 +338,13 @@ function clauseHolds([, key, quoted, digits], matrix) {
   return undefined;
 }
 
+// Prepares memory on GitHub's small private machines, so a laptop never needs it.
+const PRIVATE_HOSTED_RUNNER =
+  "github.event.repository.private == true && runner.environment == 'github-hosted'";
+
 function stepRuns(condition, matrix) {
   if (condition === undefined) return true;
-  if (condition === 'github.event.repository.private == true') return false;
+  if (condition === PRIVATE_HOSTED_RUNNER) return false;
   // Only a conjunction of matrix comparisons is read; anything else, `||`,
   // parentheses or a quoted `&&` included, leaves a clause that does not match.
   const clauses = typeof condition === 'string' ? condition.split(' && ') : [];

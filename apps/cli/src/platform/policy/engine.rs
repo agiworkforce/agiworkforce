@@ -209,7 +209,7 @@ impl PolicyEngine {
         }
         layers.push(CompiledLayer {
             layer: PolicyLayer::Workspace,
-            rules: compile_policy_file(&workspace_policy_path(workspace_root))?,
+            rules: workspace_layer_rules(workspace_root)?,
         });
         Ok(Self { layers })
     }
@@ -272,7 +272,7 @@ impl PolicyEngine {
         Ok(Self {
             layers: vec![CompiledLayer {
                 layer: PolicyLayer::Workspace,
-                rules: compile_policy_file(&workspace_policy_path(workspace_root))?,
+                rules: workspace_layer_rules(workspace_root)?,
             }],
         })
     }
@@ -451,6 +451,13 @@ pub fn user_mcp_rules() -> Result<Vec<(String, PolicyDecision)>> {
             (rule.tool, decision)
         })
         .collect())
+}
+
+fn workspace_layer_rules(workspace_root: &Path) -> Result<Vec<CompiledRule>> {
+    if crate::trust::withholds_folder_content(workspace_root) {
+        return Ok(Vec::new());
+    }
+    compile_policy_file(&workspace_policy_path(workspace_root))
 }
 
 fn workspace_policy_path(workspace_root: &Path) -> PathBuf {

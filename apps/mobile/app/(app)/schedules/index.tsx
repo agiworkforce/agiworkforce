@@ -36,6 +36,7 @@ import {
   type ScheduleSort,
   type ScheduleStatusFilter,
 } from '@/src/features/schedules/sort';
+import { MOBILE_SCHEDULES_EMPTY_NOTE } from '@/src/features/schedules/policy';
 import { confirmScheduleDeletion } from '@/src/features/schedules/deleteConfirmation';
 import { contentColumn } from '@/src/shared/layout/contentColumn';
 
@@ -60,8 +61,16 @@ export default function SchedulesScreen() {
   const scheduledTaskLimit = getPlanMaxScheduledTasks(tier);
   const canCreateSchedule = scheduledTaskLimit === null || scheduledTaskLimit > 0;
 
-  const { schedules, loading, error, fetchSchedules, toggleSchedule, deleteSchedule, clearError } =
-    useScheduleStore();
+  const {
+    schedules,
+    loading,
+    loadFailed,
+    error,
+    fetchSchedules,
+    toggleSchedule,
+    deleteSchedule,
+    clearError,
+  } = useScheduleStore();
 
   const [refreshing, setRefreshing] = useState(false);
   const [filter, setFilter] = useState<ScheduleStatusFilter>('all');
@@ -210,6 +219,32 @@ export default function SchedulesScreen() {
               </View>
             </View>
           ))}
+        </View>
+      </SafeAreaView>
+    );
+  }
+
+  if (loadFailed && schedules.length === 0) {
+    return (
+      <SafeAreaView className="flex-1" style={{ backgroundColor: colors.surfaceBase }}>
+        <Header
+          onBackPress={handleBack}
+          onRunsPress={handleOpenRuns}
+          onCreatePress={canCreateSchedule ? handleCreate : undefined}
+        />
+        <View className="flex-1 items-center justify-center px-8">
+          <Text variant="heading" className="text-center">
+            Scheduled tasks could not be loaded
+          </Text>
+          <Text className="mt-2 text-center text-sm leading-5 text-white/50">
+            Check your connection and try again.
+          </Text>
+          <Button
+            title="Try Again"
+            onPress={() => void fetchSchedules()}
+            className="mt-6 min-w-[180px]"
+            accessibilityLabel="Retry loading scheduled tasks"
+          />
         </View>
       </SafeAreaView>
     );
@@ -512,7 +547,7 @@ function EmptyState({
           </Text>
           <Text className="text-white/50 text-center text-sm leading-5">
             {canCreateSchedule
-              ? 'Recurring tasks that run in the daily AGI Cloud scheduling window.'
+              ? MOBILE_SCHEDULES_EMPTY_NOTE
               : NATIVE_PURCHASES_AVAILABLE
                 ? 'Upgrade to create unattended Cloud tasks. Free Cloud chat remains available.'
                 : 'Free Cloud chat remains available.'}

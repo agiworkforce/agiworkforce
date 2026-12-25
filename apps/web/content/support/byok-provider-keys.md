@@ -1,18 +1,19 @@
 ---
 id: byok-provider-keys
-title: Add your own provider API key (BYOK)
+title: Add your own provider API key
 path: /byok
 category: providers
 tags: byok, api key, provider key, anthropic, openai, google, bring your own key, add key, encrypted
 platforms: cli, vscode
-updated: 2026-11-16
+updated: 2026-12-24
 description: How to add your own provider API key, where it is stored and how to use a custom OpenAI-compatible endpoint.
 scope: public
 ---
 
-## What BYOK means here
+## What "Your key" means here
 
-BYOK means "bring your own key". Check [surface availability](https://agiworkforce.com/get-started)
+"Your key" means you bring your own provider API key. You add it in the CLI or VS
+Code. Web, Mobile, Desktop and Chrome do not accept provider keys. Check [surface availability](https://agiworkforce.com/get-started)
 before installing the CLI or VS Code extension. Review your provider's charges
 and data-use terms before using a key.
 

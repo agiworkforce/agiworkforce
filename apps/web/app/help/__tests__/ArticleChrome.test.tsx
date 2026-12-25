@@ -36,7 +36,7 @@ async function renderArticleWithLayout(slug: string) {
 }
 
 describe('help article page chrome', () => {
-  it('describes the visible article and breadcrumb with the same canonical identity', async () => {
+  it('describes the visible article and its place in the site with the same canonical identity', async () => {
     const { container } = await renderArticleWithLayout(ARTICLE_ID);
     const blocks = Array.from(container.querySelectorAll('script[type="application/ld+json"]')).map(
       (script) => JSON.parse(script.textContent ?? '{}') as Record<string, unknown>,
@@ -77,15 +77,15 @@ describe('help article page chrome', () => {
     expect(container.textContent).toBe('child');
   });
 
-  it('ends the breadcrumb with the unlinked article title', async () => {
+  it('opens with its heading, with no trail above it, and ends with one way back to help', async () => {
     const { container } = await renderArticle(ARTICLE_ID);
-    const crumbs = Array.from(container.querySelectorAll('nav[aria-label="Breadcrumb"] li'));
-    const last = crumbs.at(-1);
+    const article = container.querySelector('article');
 
-    expect(crumbs.length).toBeGreaterThanOrEqual(3);
-    expect(last?.textContent).toBe(getHelpArticle(ARTICLE_ID)?.title);
-    expect(last?.getAttribute('aria-current')).toBe('page');
-    expect(last?.querySelector('a')).toBeNull();
+    expect(container.querySelector('nav[aria-label="Breadcrumb"]')).toBeNull();
+    expect(article?.firstElementChild?.querySelector('h1')?.textContent).toBe(
+      getHelpArticle(ARTICLE_ID)?.title,
+    );
+    expect(container.querySelector('.dx-back a')?.getAttribute('href')).toBe('/help');
   });
 
   it('renders the article description as the lede between the title and the meta line', async () => {

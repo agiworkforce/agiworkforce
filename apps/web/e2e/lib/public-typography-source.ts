@@ -177,7 +177,9 @@ function localInitializer(node: ts.Identifier): ts.Expression | null | undefined
   return binding && ts.isImportDeclaration(binding) ? null : binding;
 }
 
-const CSS_MODULE_SPECIFIER = /^\.{1,2}\/.*\.module\.css$/;
+const WEB_ROOT = path.resolve(__dirname, '../..');
+const ROOT_ALIAS = '@/';
+const CSS_MODULE_SPECIFIER = /^(?:\.{1,2}|@)\/.*\.module\.css$/;
 
 function cssModuleSpecifier(statement: ts.ImportDeclaration): string | null {
   const specifier = statement.moduleSpecifier;
@@ -218,7 +220,10 @@ export function publicCssModuleImports(source: string, filename: string): string
   );
   const modules = file.statements.flatMap((statement) => {
     const specifier = ts.isImportDeclaration(statement) ? cssModuleSpecifier(statement) : null;
-    return specifier ? [path.resolve(path.dirname(filename), specifier)] : [];
+    if (!specifier) return [];
+    return specifier.startsWith(ROOT_ALIAS)
+      ? [path.join(WEB_ROOT, specifier.slice(ROOT_ALIAS.length))]
+      : [path.resolve(path.dirname(filename), specifier)];
   });
   return [...new Set(modules)];
 }

@@ -609,8 +609,10 @@ describe('the privacy policy additions', () => {
 });
 
 describe('dated labels', () => {
-  // The space before a component may be written as {' '} when the line wraps.
-  const page = (path: string) => prose(path).replaceAll("{' '}", '').replace(/\s+/gu, ' ');
+  // The space before a component may be written as {' '} when the line wraps, and a line break
+  // before the full stop after one is no space on the page.
+  const page = (path: string) =>
+    prose(path).replaceAll("{' '}", '').replace(/\s+/gu, ' ').replaceAll('/> .', '/>.');
 
   it('prints last updated, not reviewed, on the three ledger pages', () => {
     const dated = (constant: string) => `Last updated <RelativeDate date={${constant}} inline />.`;

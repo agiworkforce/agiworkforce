@@ -78,7 +78,8 @@ export function BillingSettings() {
           Billing
         </h2>
         <p className="mt-1 text-sm text-muted-foreground">
-          Your plan and subscription. Local and BYOK are free; managed cloud is metered usage.
+          Your plan and subscription. AGI charges nothing for local models or your own key; managed
+          cloud is metered usage.
         </p>
       </div>
 

@@ -18,7 +18,7 @@ export function DesktopTasks({ onOpenConversation, onStartChat, onRerunWork }: D
       client: createDesktopCloudAgentRunClient(),
       openConversation: onOpenConversation,
       notifyError: (message) => toast.error(message),
-      startWork: onStartChat,
+      newChat: onStartChat,
       ...(onRerunWork
         ? {
             rerunWork: (goal) => {
@@ -32,7 +32,7 @@ export function DesktopTasks({ onOpenConversation, onStartChat, onRerunWork }: D
                   .join('\n'),
               );
               toast.success(
-                'Loaded this task into a new AGI Work chat. Edit it if you like, then send to run it again.',
+                'Loaded this task into a new chat. Edit it if you like, then send to run it again.',
               );
             },
           }

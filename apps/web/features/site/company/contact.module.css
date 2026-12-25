@@ -1,0 +1,234 @@
+/* ---- an email being written, beside the ways around it ---- */
+
+.desk {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 2.5rem clamp(2rem, 5vw, 5rem);
+  padding-block: clamp(3rem, 2rem + 3.6vw, 5.5rem) var(--s-chapter);
+}
+
+.words {
+  display: grid;
+  align-content: start;
+  gap: 1.5rem;
+}
+
+.leave {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1rem;
+  padding-block-start: 2rem;
+  border-block-start: 1px solid var(--s-line-strong);
+}
+
+.composer {
+  min-inline-size: 0;
+}
+
+.mail {
+  --edge: clamp(1.25rem, 0.75rem + 1.6vw, 2rem);
+  border-radius: var(--s-r-box);
+  background: var(--s-card);
+  box-shadow: var(--s-lift-card), var(--s-lift-panel);
+}
+
+.mailHead {
+  display: grid;
+  gap: 0.375rem;
+  padding: var(--edge) var(--edge) 1.25rem;
+}
+
+.mailHead p {
+  font-size: var(--s-t-small);
+  line-height: 1.5;
+  text-wrap: pretty;
+}
+
+.line {
+  display: grid;
+  grid-template-columns: 4.5rem minmax(0, 1fr);
+  align-items: center;
+  min-block-size: 3.25rem;
+  padding-inline: var(--edge);
+  border-block-start: 1px solid var(--s-line);
+  transition: box-shadow var(--s-quick) linear;
+}
+
+.line:has(input:focus) {
+  box-shadow: inset 2px 0 0 var(--s-mark);
+}
+
+.line :is(label, span) {
+  color: var(--s-soft);
+  font-size: var(--s-t-small);
+}
+
+.line strong {
+  color: var(--s-ink);
+  font-weight: 540;
+  overflow-wrap: anywhere;
+}
+
+[data-site] .mail :is(input, textarea) {
+  inline-size: 100%;
+  min-inline-size: 0;
+  min-block-size: 3.25rem;
+  border: 0;
+  border-radius: 0;
+  outline: 0;
+  background: transparent;
+  color: var(--s-ink);
+  font: 480 var(--s-t-body)/1.5 var(--s-body);
+}
+
+[data-site] .mail input:focus-visible {
+  outline: 0;
+  box-shadow: none;
+}
+
+.routes {
+  display: grid;
+  gap: 0.625rem;
+  padding: 0.25rem var(--edge) 1.25rem;
+}
+
+.routes > p {
+  color: var(--s-soft);
+  font-size: var(--s-t-tiny);
+}
+
+[data-site] .routes button {
+  border: 0;
+  cursor: pointer;
+  transition: background-color var(--s-quick) linear;
+}
+
+[data-site] .routes button[aria-pressed='true'] {
+  background: var(--s-solid);
+  color: var(--s-on-solid);
+}
+
+[data-site] .mail textarea {
+  display: block;
+  padding: 1.125rem var(--edge);
+  border-block-start: 1px solid var(--s-line);
+  resize: vertical;
+}
+
+[data-site] .mail textarea:focus-visible {
+  outline: 0;
+  box-shadow: inset 2px 0 0 var(--s-mark);
+}
+
+.mail textarea::placeholder {
+  color: var(--s-soft);
+}
+
+.mail :global(.s-error) {
+  padding: 0.75rem var(--edge);
+}
+
+.send {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem 1.25rem;
+  padding: 1rem var(--edge) var(--edge);
+}
+
+.opened {
+  display: grid;
+  align-content: center;
+  justify-items: start;
+  gap: 0.75rem;
+  min-block-size: 24rem;
+  padding: var(--edge);
+  border-block-start: 1px solid var(--s-line);
+  animation: s-rise 320ms var(--s-out);
+  --s-rise: 8px;
+}
+
+.opened > button {
+  margin-block-start: 0.75rem;
+}
+
+/* ---- how soon ---- */
+
+.response {
+  display: grid;
+  gap: var(--s-beat);
+  padding-block-end: var(--s-chapter);
+}
+
+.response dl {
+  margin: 0;
+  border-block-end: 1px solid var(--s-line);
+}
+
+.response dl > div {
+  display: grid;
+  gap: 0.25rem 2rem;
+  padding-block: 1.125rem;
+  border-block-start: 1px solid var(--s-line);
+}
+
+.response dt {
+  color: var(--s-ink);
+  font-weight: 580;
+  letter-spacing: -0.012em;
+}
+
+.response dd {
+  max-inline-size: 46rem;
+  text-wrap: pretty;
+}
+
+@media (hover: hover) {
+  [data-site] .routes button:hover:not([aria-pressed='true']) {
+    background: var(--s-line);
+  }
+}
+
+@media (pointer: coarse) {
+  [data-site] .routes button {
+    min-block-size: 2.75rem;
+  }
+}
+
+@media (min-width: 48rem) {
+  .from {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .from > :last-child {
+    border-inline-start: 1px solid var(--s-line);
+  }
+
+  .response dl > div {
+    grid-template-columns: minmax(0, 4fr) minmax(0, 8fr);
+  }
+}
+
+@media (min-width: 64rem) {
+  .desk {
+    grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+    grid-template-rows: auto 1fr;
+  }
+
+  .composer {
+    grid-column: 2;
+    grid-row: 1 / span 2;
+  }
+
+  .leave {
+    align-self: start;
+    margin-block-start: 1rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .opened {
+    animation: none;
+  }
+}

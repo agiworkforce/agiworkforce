@@ -84,6 +84,9 @@ export const UpgradePreviewRequestSchema = SeatedPlanRequestSchema.safeExtend({
   promotionCode: PromotionCodeSchema.optional(),
 });
 
+/** An order whose agreed price expired or is no longer what would be charged. */
+export const UPGRADE_QUOTE_STALE_CODE = 'upgrade_quote_stale';
+
 export const UpgradeApplyRequestSchema = SeatedPlanRequestSchema.safeExtend({
   previewToken: z.string().min(1).max(4096),
   promotionCode: PromotionCodeSchema.optional(),

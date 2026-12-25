@@ -11,6 +11,7 @@ use agiworkforce_agent_core::{
     Prepared, PreparedCall, ResultBlock, RunawayTracker, StreamEvent, ToolCancellation, ToolClass,
     TurnEvent, TurnHost, TurnParams, TurnPhase, MAX_AGENTIC_ITERATIONS,
 };
+use agiworkforce_protocol::developer_session::ApprovalAskReason;
 use anyhow::{Context as _, Result};
 use async_trait::async_trait;
 use colored::Colorize;
@@ -223,7 +224,7 @@ fn tool_event_summary(name: &str, args: &serde_json::Value) -> String {
     let one_line = raw.replace('\n', " ");
     let length = one_line.chars().count();
     if one_line.trim().is_empty() {
-        format!("Running {}", name.replace(['_', '-'], " "))
+        crate::runtime::tool_catalog::tool_activity(name)
     } else if length > 80 && shown_path.as_deref() == Some(raw.as_str()) {
         format!(
             "…{}",
@@ -1695,7 +1696,11 @@ message -- revise and call `update_plan` again.\n\n",
                 }
                 counts.into_iter().collect()
             };
-            if !tool_counts.is_empty() {
+            // A learned skill reaches every folder, so none is learned in a
+            // restricted one.
+            let restricted = std::env::current_dir()
+                .is_ok_and(|cwd| crate::trust::withholds_folder_content(&cwd));
+            if !tool_counts.is_empty() && !restricted {
                 let session_id = self.session_name.as_deref().unwrap_or("anonymous");
                 if let Some(skill) = crate::skill_learner::SkillLearner::analyze_session(
                     &home,
@@ -2104,7 +2109,8 @@ impl TurnHostAdapter<'_> {
             crate::tui::approval_broker::ApprovalRequestKind::LoopDetection { repeated_action },
             question,
             Vec::new(),
-        );
+        )
+        .because(ApprovalAskReason::RepeatedAction);
         if let Some(decision) = crate::tools::request_approval(approval.as_ref(), request).await {
             return crate::tools::approval_allows(decision);
         }
@@ -3854,10 +3860,10 @@ impl TurnHost for TurnHostAdapter<'_> {
             } => {
                 narrate!(
                     "\n{}",
-                    ts::warning(format!(
-                        "  Budget cap reached: {} used of {}. Stopping agent loop.",
-                        crate::cost_ledger::format_usd_as_credits(*cumulative_usd),
-                        crate::cost_ledger::format_usd_as_credits(*cap_usd)
+                    ts::warning(budget_cap_notice(
+                        *cumulative_usd,
+                        *cap_usd,
+                        &self.session.provider
                     ))
                 );
                 // Emit the machine-readable event via the injected callback.
@@ -3874,6 +3880,15 @@ impl TurnHost for TurnHostAdapter<'_> {
             | TurnEvent::TurnComplete { .. } => {}
         }
     }
+}
+
+fn budget_cap_notice(spent_usd: f64, cap_usd: f64, provider: &crate::models::Provider) -> String {
+    let access = crate::design_system::AccessMode::for_provider(provider);
+    format!(
+        "  Budget cap reached: {} used of {}. Stopping agent loop.",
+        crate::cost_ledger::format_spend(spent_usd, access),
+        crate::cost_ledger::format_spend(cap_usd, access)
+    )
 }
 
 async fn settle_document(
@@ -3997,6 +4012,16 @@ mod tests {
         let window = crate::model_catalog::context_window(&model);
         assert!(window > 0, "the default catalog model has a context window");
         (model, window)
+    }
+
+    #[test]
+    fn a_reached_budget_is_told_in_the_money_it_was_set_in() {
+        use crate::models::Provider;
+        let own_key = budget_cap_notice(0.52, 0.5, &Provider::Anthropic);
+        assert!(own_key.contains("$0.52 used of $0.50"), "{own_key}");
+        assert!(!own_key.contains("credit"), "{own_key}");
+        let cloud = budget_cap_notice(0.52, 0.5, &Provider::ManagedCloud);
+        assert!(cloud.contains("104 credits used of 100 credits"), "{cloud}");
     }
 
     #[test]
@@ -4386,6 +4411,13 @@ mod tests {
         assert_eq!(
             tool_event_summary("custom_connector", &serde_json::json!({})),
             "Running custom connector"
+        );
+        assert_eq!(
+            tool_event_summary(
+                "ask_user",
+                &serde_json::json!({ "question": "Which branch?" })
+            ),
+            "Asking you a question"
         );
     }
 

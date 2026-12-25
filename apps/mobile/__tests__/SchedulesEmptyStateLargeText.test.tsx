@@ -89,6 +89,7 @@ jest.mock('../stores/settingsStore', () => ({
 import SchedulesScreen from '../app/(app)/schedules';
 import { useChatAppModeStore } from '../src/features/chat/store/appModeStore';
 import { useWaitlistStore } from '../src/features/waitlist/store';
+import { MOBILE_SCHEDULES_EMPTY_NOTE } from '../src/features/schedules/policy';
 import { useScheduleStore } from '../src/features/schedules/store';
 import { useTierStore } from '../src/features/billing/store';
 
@@ -170,8 +171,8 @@ describe('Schedules empty state at large text sizes', () => {
       .getAllByText(/.+/)
       .map((node) => [node.props.children].flat().join(''));
     const order = (label: string) => texts.findIndex((text) => text.startsWith(label));
-    expect(order('Recurring tasks that run')).toBeGreaterThanOrEqual(0);
-    expect(order('How schedules work')).toBeGreaterThan(order('Recurring tasks that run'));
+    expect(order(MOBILE_SCHEDULES_EMPTY_NOTE)).toBeGreaterThanOrEqual(0);
+    expect(order('How schedules work')).toBeGreaterThan(order(MOBILE_SCHEDULES_EMPTY_NOTE));
     expect(order('Try a template')).toBeGreaterThan(order('How schedules work'));
 
     fireEvent.press(link);

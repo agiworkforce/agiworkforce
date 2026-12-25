@@ -94,9 +94,9 @@ export interface FreeLaneActivation {
  * only source of the slot preference.
  *
  * Mode and preference are computed together on purpose. The resolver cannot
- * defend itself here: `normalizeTier` folds `basic`, `hobby` and every
- * unrecognised or absent tier into the `free` ceiling, so at the resolver a
- * paying Basic request IS free-tier and the preference would move it. The
+ * defend itself here: `normalizeTier` reads an absent plan and Local Mode as the
+ * `free` ceiling, so at the resolver such a request IS free-tier and the
+ * preference would move it. The
  * protection is entirely this gate, so it is one function with one test rather
  * than an expression repeated at a call site.
  *

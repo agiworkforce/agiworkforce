@@ -6,7 +6,6 @@ import { getPublishedPlanPriceCents, type SelfServePaidPlanTier } from '@agiwork
 import type { SubscriptionPlan } from '@shared/stores/web-auth-store';
 
 const checkoutMocks = vi.hoisted(() => ({
-  upgradeToBasicPlan: vi.fn(async () => undefined),
   upgradeToPremiumPlan: vi.fn(async () => undefined),
   upgradeToMaxPlan: vi.fn(async () => undefined),
   upgradeToUltraPlan: vi.fn(async () => undefined),
@@ -73,7 +72,7 @@ function Harness() {
   });
   return (
     <>
-      <button type="button" onClick={() => openUpgradeDialog('basic')}>
+      <button type="button" onClick={() => openUpgradeDialog('premium')}>
         Open upgrade
       </button>
       {upgradeDialogs}
@@ -81,7 +80,7 @@ function Harness() {
   );
 }
 
-const PAID_PLANS: readonly SelfServePaidPlanTier[] = ['basic', 'premium', 'max', 'ultra', 'team'];
+const PAID_PLANS: readonly SelfServePaidPlanTier[] = ['premium', 'max', 'ultra', 'team'];
 
 function readyPrice(plan: SelfServePaidPlanTier) {
   return {
@@ -155,14 +154,14 @@ describe('the plan card does what it says', () => {
     openUpgrade();
 
     expect(
-      await screen.findByRole('button', { name: 'Checking upgrade access for Basic' }),
+      await screen.findByRole('button', { name: 'Checking upgrade access for Premium' }),
     ).toBeDisabled();
-    expect(screen.queryByRole('button', { name: 'Join the Basic waitlist' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Join the Premium waitlist' })).toBeNull();
 
     answerStatus({ joinedPlans: [], upgradeGateEnabled: true, accessGranted: true });
-    fireEvent.click(await screen.findByRole('button', { name: 'Get Basic' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Get Premium' }));
 
-    await waitFor(() => expect(checkoutMocks.upgradeToBasicPlan).toHaveBeenCalledTimes(1));
+    await waitFor(() => expect(checkoutMocks.upgradeToPremiumPlan).toHaveBeenCalledTimes(1));
     expect(joins).toEqual([]);
   });
 
@@ -175,26 +174,28 @@ describe('the plan card does what it says', () => {
     serve('rate-limited');
     openUpgrade();
 
-    fireEvent.click(await screen.findByRole('button', { name: 'Get Basic' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Get Premium' }));
 
-    await waitFor(() => expect(checkoutMocks.upgradeToBasicPlan).toHaveBeenCalledTimes(1));
+    await waitFor(() => expect(checkoutMocks.upgradeToPremiumPlan).toHaveBeenCalledTimes(1));
     expect(joins).toEqual([]);
-    expect(screen.queryByText(/when you can upgrade to Basic/)).toBeNull();
+    expect(screen.queryByText(/when you can upgrade to Premium/)).toBeNull();
   });
 
   it('joins instead of opening checkout when upgrade access cannot be read', async () => {
     serve('rate-limited');
     openUpgrade();
 
-    fireEvent.click(await screen.findByRole('button', { name: 'Join the Basic waitlist' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Join the Premium waitlist' }));
 
     expect(
-      await screen.findByText('We’ll let you know in Notifications when you can upgrade to Basic.'),
+      await screen.findByText(
+        'We’ll let you know in Notifications when you can upgrade to Premium.',
+      ),
     ).toBeVisible();
     expect(joins).toEqual([
-      { plan: 'basic', billingInterval: 'monthly', source: 'billing-upgrade' },
+      { plan: 'premium', billingInterval: 'monthly', source: 'billing-upgrade' },
     ]);
-    expect(checkoutMocks.upgradeToBasicPlan).not.toHaveBeenCalled();
+    expect(checkoutMocks.upgradeToPremiumPlan).not.toHaveBeenCalled();
   });
 
   it('joins from a Join card and confirms the place, without opening checkout', async () => {
@@ -208,14 +209,14 @@ describe('the plan card does what it says', () => {
     });
     openUpgrade();
 
-    fireEvent.click(await screen.findByRole('button', { name: 'Join the Basic waitlist' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Join the Premium waitlist' }));
 
     expect(
-      await screen.findByText('We’ll email ada@example.com when you can upgrade to Basic.'),
+      await screen.findByText('We’ll email ada@example.com when you can upgrade to Premium.'),
     ).toBeVisible();
     expect(joins).toEqual([
-      { plan: 'basic', billingInterval: 'monthly', source: 'billing-upgrade' },
+      { plan: 'premium', billingInterval: 'monthly', source: 'billing-upgrade' },
     ]);
-    expect(checkoutMocks.upgradeToBasicPlan).not.toHaveBeenCalled();
+    expect(checkoutMocks.upgradeToPremiumPlan).not.toHaveBeenCalled();
   });
 });

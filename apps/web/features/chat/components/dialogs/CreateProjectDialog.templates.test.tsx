@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { PROJECT_NAME_MAX_LENGTH } from '@agiworkforce/cloud-contracts';
 
 const createProject = vi.hoisted(() => vi.fn());
 
@@ -39,6 +40,15 @@ describe('CreateProjectDialog, templates', () => {
 
     const blank = await screen.findByRole('button', { name: 'Blank' });
     expect(blank).toHaveAttribute('aria-pressed', 'true');
+  });
+
+  it('takes a name as long as the project contract allows', async () => {
+    open();
+
+    expect(await screen.findByLabelText('Project name')).toHaveAttribute(
+      'maxLength',
+      String(PROJECT_NAME_MAX_LENGTH),
+    );
   });
 
   it('fills the name when the field is untouched', async () => {

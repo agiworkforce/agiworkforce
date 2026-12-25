@@ -194,3 +194,18 @@ describe('a Recents row can be renamed in place', () => {
     expect(screen.getByText('Quarterly revenue model')).toBeTruthy();
   });
 });
+
+describe('renaming a row', () => {
+  it('stops at the name limit and says what it is', () => {
+    renderRow({ titleMaxLength: 25 });
+    fireEvent.doubleClick(screen.getByRole('link', { name: /Quarterly revenue model/ }));
+    const field = screen.getByRole('textbox', { name: 'Chat name' });
+
+    expect(field.getAttribute('maxlength')).toBe('25');
+    expect(screen.queryByText('A name can hold 25 characters.')).toBeNull();
+
+    fireEvent.change(field, { target: { value: 'n'.repeat(25) } });
+
+    expect(screen.getByText('A name can hold 25 characters.')).toBeDefined();
+  });
+});

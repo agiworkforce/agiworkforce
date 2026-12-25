@@ -125,6 +125,8 @@ export const MeResponseSchema = z.object({
   feature_flag_variants: z.record(z.string(), z.string()).optional(),
   routing_preferences: MeRoutingPreferencesSchema,
   capability_handshake: EffectiveCapabilityDocumentSchema.optional(),
+  /** On Free: bought credits pay now for what Free does not include. */
+  credits_pay: z.boolean().optional(),
   disabled_features: z.array(MeDisabledFeatureSchema).optional(),
   workspace_data_region: MeWorkspaceDataRegionSchema.nullable().optional(),
   /**
@@ -139,6 +141,11 @@ export const MeResponseSchema = z.object({
    * reads as absent and the client keeps the limit it was built with.
    */
   message_limits: ManagedCloudChatMessageLimitsWireSchema.optional().catch(undefined),
+  /**
+   * The session that asked, and when the server ends it however much it is used
+   * (milliseconds since the epoch). Absent when the server does not know.
+   */
+  session: z.object({ id: z.string(), ends_at: z.number() }).optional().catch(undefined),
 });
 
 export type MePlan = z.infer<typeof MePlanSchema>;

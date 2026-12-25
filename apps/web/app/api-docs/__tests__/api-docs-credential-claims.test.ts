@@ -23,7 +23,7 @@ const WEB_ROOT = path.resolve(APP_DIR, '../..');
 const SPEC_PATH = path.join(WEB_ROOT, 'public/openapi.json');
 const GATEWAY_DIR = path.join(WEB_ROOT, 'app/api/llm/v1');
 
-const pageSource = fs.readFileSync(path.join(APP_DIR, 'page.tsx'), 'utf8');
+const pageSource = fs.readFileSync(path.join(APP_DIR, 'page.tsx'), 'utf8').replace(/\s+/gu, ' ');
 
 function specPaths(): Set<string> {
   const spec = JSON.parse(fs.readFileSync(SPEC_PATH, 'utf8')) as { paths: Record<string, unknown> };

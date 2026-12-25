@@ -4,8 +4,11 @@ use std::io::IsTerminal;
 use anyhow::Result;
 
 use super::common::print_tool_status;
+use super::user_questions::{self, UserInputReply};
 use super::ToolResult;
-use crate::tui::approval_broker::{ApprovalRequest, ApprovalRequestKind};
+use crate::tui::approval_broker::{ApprovalDecision, ApprovalRequest, ApprovalRequestKind};
+use agiworkforce_protocol::developer_session::{ApprovalAskReason, UserInputQuestion};
+use agiworkforce_protocol::request_user_input::RequestUserInputAnswer;
 
 // ---------------------------------------------------------------------------
 // Privacy guard for the advisor tool (M24)
@@ -239,6 +242,7 @@ fn schedule_approval(
         detail,
     )
     .with_tool_subject(tool_name, serde_json::to_value(args).unwrap_or_default())
+    .because(ApprovalAskReason::PermissionMode)
     .requiring_explicit_decision()
 }
 
@@ -452,7 +456,7 @@ pub(super) async fn execute_advisor(
             success: false,
             output: "advisor is unavailable in Local privacy mode: \
                      context must not leave this device. \
-                     Switch to BYOK or Managed mode to use the advisor tool."
+                     Switch to Your key or Managed mode to use the advisor tool."
                 .into(),
         });
     }
@@ -571,19 +575,6 @@ pub(super) async fn execute_ask_user(
     approval_callback: Option<&super::ApprovalCallback>,
     user_input: Option<&super::UserInputCallback>,
 ) -> Result<ToolResult> {
-    let question = match args
-        .get("question")
-        .filter(|question| !question.trim().is_empty())
-    {
-        Some(q) => q,
-        None => {
-            return Ok(ToolResult {
-                tool_name: "ask_user".into(),
-                success: false,
-                output: "Missing required argument: question".into(),
-            });
-        }
-    };
     let answer = |success: bool, output: String| ToolResult {
         tool_name: "ask_user".into(),
         success,
@@ -591,13 +582,20 @@ pub(super) async fn execute_ask_user(
     };
 
     if args.get("kind").map(String::as_str) == Some("approval") {
-        let request = crate::tui::approval_broker::ApprovalRequest::new(
-            crate::tui::approval_broker::ApprovalRequestKind::AskUser {
+        let Some(question) = args
+            .get("question")
+            .filter(|question| !question.trim().is_empty())
+        else {
+            return Ok(answer(false, "Missing required argument: question".into()));
+        };
+        let request = ApprovalRequest::new(
+            ApprovalRequestKind::AskUser {
                 question: question.clone(),
             },
             question.clone(),
             Vec::new(),
-        );
+        )
+        .because(ApprovalAskReason::AgentRequest);
         let approved = match super::request_approval(approval_callback, request).await {
             Some(decision) => super::approval_allows(decision),
             None if super::terminal_questions_allowed() => {
@@ -619,156 +617,169 @@ pub(super) async fn execute_ask_user(
         ));
     }
 
-    let options = question_options(args.get("options"));
+    let questions = match user_questions::parse_questions(args) {
+        Ok(questions) => questions,
+        Err(problem) => return Ok(answer(false, problem)),
+    };
     if let Some(callback) = user_input {
         let reply = callback(super::UserInputRequest {
-            question: question.clone(),
+            question: user_questions::questions_as_text(&questions),
+            questions: questions.clone(),
         })
         .await;
-        return Ok(match reply {
-            Some(reply) => answer(true, format!("User responded: {reply}")),
-            None => answer(false, QUESTION_NOT_ANSWERED.into()),
-        });
-    }
-
-    if approval_callback.is_some() && super::interactive_questions_enabled() {
-        let request = crate::tui::approval_broker::ApprovalRequest::new(
-            crate::tui::approval_broker::ApprovalRequestKind::Question {
-                question: question.clone(),
-                options: options.clone(),
+        return Ok(
+            match reply.and_then(|reply| user_questions::reply_for_agent(&questions, reply)) {
+                Some(reply) => answer(true, reply),
+                None => answer(false, QUESTION_NOT_ANSWERED.into()),
             },
-            question.clone(),
-            options.iter().map(|option| option.label.clone()).collect(),
         );
-        let (decision, mut notes) =
-            super::collect_approval_notes(super::request_approval(approval_callback, request))
-                .await;
-        return Ok(match (decision, notes.pop()) {
-            (Some(decision), Some(reply)) if super::approval_allows(decision) => {
-                answer(true, format!("User responded: {reply}"))
-            }
-            _ => answer(
-                false,
-                "The user closed the question without answering. Carry on with your best judgment, or ask again in your reply if you cannot."
-                    .into(),
-            ),
-        });
     }
 
-    if approval_callback.is_some() || !super::terminal_questions_allowed() {
+    let mut given = HashMap::new();
+    if approval_callback.is_some() && super::interactive_questions_enabled() {
+        for (index, question) in questions.iter().enumerate() {
+            let request = question_request(question, index, questions.len());
+            let (decision, mut notes) =
+                super::collect_approval_notes(super::request_approval(approval_callback, request))
+                    .await;
+            match (decision, notes.pop()) {
+                (Some(decision), Some(reply)) if super::approval_allows(decision) => {
+                    given.insert(question.id.clone(), surface_answer(question, &reply));
+                }
+                (Some(ApprovalDecision::Timeout) | None, _) => break,
+                _ => {}
+            }
+        }
+    } else if approval_callback.is_some() || !super::terminal_questions_allowed() {
         return Ok(answer(
             false,
             "A typed answer cannot be collected mid-turn here. Ask the question in your reply and end the turn; the user will answer in their next message."
                 .into(),
         ));
-    }
-
-    if !options.is_empty() {
-        eprintln!(
-            "\n{} {}",
-            crate::terminal_style::accent_header("Agent asks:"),
-            question
-        );
-        let mut items: Vec<_> = options.iter().map(|option| option.label.clone()).collect();
-        items.push("Type your own answer".to_string());
-        let picked = crate::output::choose_option("", &items, 0);
-        match picked {
-            Some(index) if index < options.len() => {
-                return Ok(answer(
-                    true,
-                    format!("User responded: {}", options[index].label),
-                ));
-            }
-            Some(_) => {}
-            None => {
-                return Ok(answer(
-                    false,
-                    "The user closed the question without answering. Carry on with your best judgment, or ask again in your reply if you cannot."
-                        .into(),
-                ));
+    } else {
+        for (index, question) in questions.iter().enumerate() {
+            if let Some(reply) = ask_at_terminal(question, index, questions.len()) {
+                given.insert(question.id.clone(), reply);
             }
         }
-        let reply = dialoguer::Input::<String>::new()
-            .with_prompt("Your answer")
-            .interact_text()
-            .unwrap_or_else(|_| "(no answer)".to_string());
-        return Ok(answer(true, format!("User responded: {reply}")));
     }
+    Ok(
+        match user_questions::reply_for_agent(&questions, UserInputReply::Answers(given)) {
+            Some(reply) => answer(true, reply),
+            None => answer(false, QUESTION_CLOSED.into()),
+        },
+    )
+}
 
+const QUESTION_CLOSED: &str =
+    "The user closed the question without answering. Carry on with your best judgment, or ask again in your reply if you cannot.";
+
+fn question_request(question: &UserInputQuestion, index: usize, count: usize) -> ApprovalRequest {
+    let position = (count > 1).then(|| format!("{} of {count}", index + 1));
+    let header = [question.header.clone(), position]
+        .into_iter()
+        .flatten()
+        .collect::<Vec<_>>()
+        .join(", ");
+    ApprovalRequest::new(
+        ApprovalRequestKind::Question {
+            header: (!header.is_empty()).then_some(header),
+            question: question.question.clone(),
+            options: question.options.clone(),
+            multi_select: question.multi_select,
+        },
+        question.question.clone(),
+        question
+            .options
+            .iter()
+            .map(|option| option.label.clone())
+            .collect(),
+    )
+}
+
+/// A surface answers a question with one line of text per chosen option. A
+/// question that takes one answer keeps the whole reply as that answer.
+fn surface_answer(question: &UserInputQuestion, reply: &str) -> RequestUserInputAnswer {
+    let answers = if question.multi_select {
+        let mut answers: Vec<String> = Vec::new();
+        for line in reply.lines().map(str::trim).filter(|line| !line.is_empty()) {
+            if !answers.iter().any(|answer| answer == line) {
+                answers.push(line.to_owned());
+            }
+        }
+        answers
+    } else {
+        vec![reply.trim().to_owned()]
+    };
+    RequestUserInputAnswer { answers }
+}
+
+/// Ask one question on the plain terminal. `None` means it was skipped.
+fn ask_at_terminal(
+    question: &UserInputQuestion,
+    index: usize,
+    count: usize,
+) -> Option<RequestUserInputAnswer> {
+    use crate::terminal_text::sanitize_terminal_text;
+
+    let heading = if count > 1 {
+        format!("Agent asks ({} of {count}):", index + 1)
+    } else {
+        "Agent asks:".to_string()
+    };
     eprintln!(
         "\n{} {}",
-        crate::terminal_style::accent_header("Agent asks:"),
-        question
+        crate::terminal_style::accent_header(&heading),
+        sanitize_terminal_text(&question.question)
     );
-
-    let reply = dialoguer::Input::<String>::new()
-        .with_prompt("Your answer")
-        .interact_text()
-        .unwrap_or_else(|_| "(no answer)".to_string());
-
-    Ok(answer(true, format!("User responded: {reply}")))
-}
-
-fn question_options(
-    raw: Option<&String>,
-) -> Vec<agiworkforce_protocol::developer_session::ApprovalQuestionOption> {
-    use agiworkforce_protocol::developer_session::ApprovalQuestionOption;
-
-    let label_only = |label| ApprovalQuestionOption {
-        label,
-        description: None,
-        preview: None,
+    eprintln!(
+        "{}",
+        crate::terminal_style::muted(user_questions::NEVER_A_SECRET)
+    );
+    let typed = |prompt: &str| {
+        dialoguer::Input::<String>::new()
+            .with_prompt(prompt)
+            .allow_empty(true)
+            .interact_text()
+            .ok()
+            .map(|reply| reply.trim().to_owned())
+            .filter(|reply| !reply.is_empty())
     };
-    let Some(raw) = raw.map(|raw| raw.trim()).filter(|raw| !raw.is_empty()) else {
-        return Vec::new();
+    let one = |reply: String| RequestUserInputAnswer {
+        answers: vec![reply],
     };
-    let parsed: Vec<_> = match serde_json::from_str::<Vec<serde_json::Value>>(raw) {
-        Ok(values) => values
-            .into_iter()
-            .filter_map(|value| match value {
-                serde_json::Value::String(text) => Some(label_only(text)),
-                serde_json::Value::Object(map) => Some(ApprovalQuestionOption {
-                    label: map.get("label")?.as_str()?.to_owned(),
-                    description: map
-                        .get("description")
-                        .and_then(serde_json::Value::as_str)
-                        .and_then(|text| question_option_text(text, 2_000)),
-                    preview: map
-                        .get("preview")
-                        .and_then(serde_json::Value::as_str)
-                        .filter(|text| {
-                            !text.trim().is_empty() && text.encode_utf16().count() <= 4_000
-                        })
-                        .map(str::to_owned),
-                }),
-                _ => None,
-            })
-            .collect(),
-        Err(_) => raw
-            .lines()
-            .map(|line| label_only(line.to_owned()))
-            .collect(),
-    };
-    let mut labels = std::collections::HashSet::new();
-    parsed
-        .into_iter()
-        .filter_map(|mut option| {
-            option.label = question_option_text(&option.label, 1_000)?;
-            labels.insert(option.label.clone()).then_some(option)
-        })
-        .take(MAX_QUESTION_OPTIONS)
-        .collect()
-}
-
-fn question_option_text(text: &str, limit: usize) -> Option<String> {
-    let trimmed = text.trim();
-    if trimmed.is_empty() || trimmed.encode_utf16().count() > limit {
-        return None;
+    if question.options.is_empty() {
+        return typed("Your answer").map(one);
     }
-    Some(trimmed.to_owned())
+    let labels: Vec<String> = question
+        .options
+        .iter()
+        .map(|option| {
+            let shown = match &option.description {
+                Some(description) => format!("{}: {description}", option.label),
+                None => option.label.clone(),
+            };
+            sanitize_terminal_text(&shown).into_owned()
+        })
+        .collect();
+    if question.multi_select {
+        for (number, label) in labels.iter().enumerate() {
+            eprintln!("  {}. {label}", number + 1);
+        }
+        let reply = typed("Numbers separated by commas, or your own answer")?;
+        return Some(RequestUserInputAnswer {
+            answers: user_questions::options_by_number(question, &reply)
+                .unwrap_or_else(|| vec![reply]),
+        });
+    }
+    let mut items = labels;
+    items.push("Type your own answer".to_string());
+    let picked = crate::output::choose_option("", &items, 0)?;
+    match question.options.get(picked) {
+        Some(option) => Some(one(option.label.clone())),
+        None => typed("Your answer").map(one),
+    }
 }
-
-const MAX_QUESTION_OPTIONS: usize = 6;
 
 // ---------------------------------------------------------------------------
 // M36: LSP tools
@@ -1283,7 +1294,7 @@ mod ask_user_tests {
                 .lock()
                 .expect("record")
                 .push(request.question.clone());
-            Box::pin(async { Some("main".to_string()) })
+            Box::pin(async { Some(UserInputReply::Text("main".to_string())) })
         });
 
         let result = execute_ask_user(&question("Which branch?"), None, Some(&callback))
@@ -1294,8 +1305,62 @@ mod ask_user_tests {
         assert_eq!(result.output, "User responded: main");
         assert_eq!(
             *seen.lock().expect("read"),
-            vec!["Which branch?".to_string()]
+            vec![format!("Which branch?\n{}", user_questions::NEVER_A_SECRET)]
         );
+    }
+
+    #[tokio::test]
+    async fn several_questions_reach_the_surface_and_each_answer_reaches_the_agent() {
+        let seen = Arc::new(Mutex::new(None));
+        let recorded = seen.clone();
+        let callback: super::super::UserInputCallback = Arc::new(move |request| {
+            *recorded.lock().expect("record") = Some(request);
+            Box::pin(async {
+                Some(UserInputReply::Answers(HashMap::from([(
+                    "q2".to_string(),
+                    RequestUserInputAnswer {
+                        answers: vec!["unit".to_string(), "e2e".to_string()],
+                    },
+                )])))
+            })
+        });
+        let args = HashMap::from([(
+            "questions".to_string(),
+            r#"[{"question":"Which branch?","options":["main","dev"]},
+                {"question":"Which suites?","options":["unit","e2e"],"multi_select":true}]"#
+                .to_string(),
+        )]);
+
+        let result = execute_ask_user(&args, None, Some(&callback))
+            .await
+            .expect("ask_user result");
+
+        let request = seen.lock().expect("read").clone().expect("asked");
+        assert_eq!(request.questions.len(), 2);
+        assert!(request.question.contains("1. main"), "{}", request.question);
+        assert!(result.success);
+        assert!(
+            result.output.contains(r#"["unit","e2e"]"#),
+            "{}",
+            result.output
+        );
+        assert!(result.output.contains("skipped"), "{}", result.output);
+    }
+
+    #[tokio::test]
+    async fn a_request_past_the_limits_never_reaches_the_surface() {
+        let callback: super::super::UserInputCallback =
+            Arc::new(|_request| panic!("nothing is asked"));
+        let many = serde_json::json!(vec![serde_json::json!({ "question": "Why?" }); 50]);
+        let result = execute_ask_user(
+            &HashMap::from([("questions".to_string(), many.to_string())]),
+            None,
+            Some(&callback),
+        )
+        .await
+        .expect("ask_user result");
+        assert!(!result.success);
+        assert!(result.output.contains("at most"), "{}", result.output);
     }
 
     #[tokio::test]

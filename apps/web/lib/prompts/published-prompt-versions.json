@@ -62,6 +62,7 @@
     "chat.system@37": "sha256:8f954b89202add8892f9e292eda46e2470716ecc5a7ab3277230ae50aa369b82",
     "chat.system@38": "sha256:2879b01337c5564d39f9c472d9919d2a07a3b0d814f58d216c39ac51b1c6b90d",
     "chat.system@39": "sha256:52a8ac8d477eec0beabffa555f2a0b05dfa40332d70c5b9faec71d8998df5ddb",
-    "chat.system@40": "sha256:ccdec614e86d41b488f509397a042f1cc8bdb0ccf5dee506b579a24cbb5dc7a8"
+    "chat.system@40": "sha256:ccdec614e86d41b488f509397a042f1cc8bdb0ccf5dee506b579a24cbb5dc7a8",
+    "chat.system@41": "sha256:93b0e096a1ea699a9fa63c0fbbe1f171e190df363c4924a80fc248b2d616d95d"
   }
 }

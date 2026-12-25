@@ -45,7 +45,7 @@ works on files on disk.
 The model picker groups models under **On this device**, **Your providers** and
 **Managed Cloud**. The first lists models that Ollama or LM Studio is running on
 your computer, and the second lists models on a provider key you added; see
-[BYOK](https://agiworkforce.com/help/byok-provider-keys).
+[Add your own provider API key](https://agiworkforce.com/help/byok-provider-keys).
 
 On a {{PLAN.free}} account the editor chat cannot use Managed Cloud models or
 Auto, and the picker shows them locked, but models on your computer and on your

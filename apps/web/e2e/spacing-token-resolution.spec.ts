@@ -272,9 +272,7 @@ test('shared stacking tokens and utilities resolve in the browser', async ({ pag
     .toBe('20');
 
   await page.goto('/pricing', { waitUntil: 'domcontentloaded' });
-  const marketingHeader = page
-    .locator("[data-design='agi'] .agi-top, [data-design='agi'] .agi-ds-header")
-    .first();
+  const marketingHeader = page.getByRole('banner');
   await expect(marketingHeader).toBeAttached({ timeout: 15_000 });
   await expect
     .poll(() => marketingHeader.evaluate((element) => getComputedStyle(element).zIndex))

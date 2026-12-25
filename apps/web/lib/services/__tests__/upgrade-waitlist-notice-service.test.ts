@@ -94,7 +94,7 @@ beforeEach(() => {
   mocks.email.mockResolvedValue({ delivered: true, providerMessageId: 'msg-1' });
   mocks.record.mockResolvedValue({ recorded: true });
   mocks.execute.mockResolvedValue(1);
-  waitlisted({ user_id: 'user-1', plans: ['premium', 'basic'] });
+  waitlisted({ user_id: 'user-1', plans: ['max', 'premium'] });
 });
 
 afterEach(() => vi.unstubAllEnvs());
@@ -114,8 +114,8 @@ describe('notifyUpgradeWaitlist', () => {
 
   it('notifies only the account whose current upgrade switch is open', async () => {
     waitlisted(
-      { user_id: 'open-account', plans: ['basic'] },
-      { user_id: 'closed-account', plans: ['basic'] },
+      { user_id: 'open-account', plans: ['premium'] },
+      { user_id: 'closed-account', plans: ['premium'] },
     );
     mocks.upgradesOpen.mockImplementation(async (userId: string) => userId === 'open-account');
     await notifyUpgradeWaitlist(db, 100);
@@ -137,7 +137,7 @@ describe('notifyUpgradeWaitlist', () => {
       emailChannel: 'available',
     });
 
-    const joinedPlans = `${getBillingPlanPricing('basic').label} or ${getBillingPlanPricing('premium').label}`;
+    const joinedPlans = `${getBillingPlanPricing('premium').label} or ${getBillingPlanPricing('max').label}`;
     const notice = mocks.record.mock.calls[0]?.[1];
     expect(notice).toMatchObject({
       userId: 'user-1',
@@ -218,7 +218,7 @@ describe('notifyUpgradeWaitlist', () => {
   });
 
   it('pauses email for the run when the provider is busy, and still tells every account in the app', async () => {
-    waitlisted({ user_id: 'user-1', plans: ['basic'] }, { user_id: 'user-2', plans: ['premium'] });
+    waitlisted({ user_id: 'user-1', plans: ['premium'] }, { user_id: 'user-2', plans: ['max'] });
     mocks.email.mockResolvedValueOnce(refused(429));
 
     await expect(notifyUpgradeWaitlist(db, 100)).resolves.toMatchObject({
@@ -233,7 +233,7 @@ describe('notifyUpgradeWaitlist', () => {
   });
 
   it('retries an address whose send collided with another, without pausing the run', async () => {
-    waitlisted({ user_id: 'user-1', plans: ['basic'] }, { user_id: 'user-2', plans: ['premium'] });
+    waitlisted({ user_id: 'user-1', plans: ['premium'] }, { user_id: 'user-2', plans: ['max'] });
     mocks.email.mockResolvedValueOnce(refused(409));
 
     await expect(notifyUpgradeWaitlist(db, 100)).resolves.toMatchObject({
@@ -247,7 +247,7 @@ describe('notifyUpgradeWaitlist', () => {
   });
 
   it('gives up on an address the provider refuses for good, and keeps the in-app notice', async () => {
-    waitlisted({ user_id: 'user-1', plans: ['basic'] }, { user_id: 'user-2', plans: ['premium'] });
+    waitlisted({ user_id: 'user-1', plans: ['premium'] }, { user_id: 'user-2', plans: ['max'] });
     mocks.email.mockResolvedValueOnce(refused(422));
 
     await expect(notifyUpgradeWaitlist(db, 100)).resolves.toMatchObject({
@@ -264,7 +264,7 @@ describe('notifyUpgradeWaitlist', () => {
   });
 
   it('gives up on an account with no usable address, and keeps the in-app notice', async () => {
-    waitlisted({ user_id: 'user-1', plans: ['basic'] }, { user_id: 'user-2', plans: ['max'] });
+    waitlisted({ user_id: 'user-1', plans: ['premium'] }, { user_id: 'user-2', plans: ['max'] });
     mocks.email
       .mockResolvedValueOnce(null)
       .mockResolvedValueOnce({ delivered: false, reason: 'invalid_recipient', detail: 'invalid' });
@@ -280,7 +280,7 @@ describe('notifyUpgradeWaitlist', () => {
   });
 
   it('stops emailing when the provider refuses the sender, and marks no account for it', async () => {
-    waitlisted({ user_id: 'user-1', plans: ['basic'] }, { user_id: 'user-2', plans: ['premium'] });
+    waitlisted({ user_id: 'user-1', plans: ['premium'] }, { user_id: 'user-2', plans: ['max'] });
     mocks.email.mockResolvedValueOnce(refused(403));
 
     await expect(notifyUpgradeWaitlist(db, 100)).resolves.toMatchObject({
@@ -330,7 +330,7 @@ describe('notifyUpgradeWaitlist', () => {
   });
 
   it('works through one batch per run and says when more are waiting', async () => {
-    waitlisted({ user_id: 'user-1', plans: ['basic'] }, { user_id: 'user-2', plans: ['premium'] });
+    waitlisted({ user_id: 'user-1', plans: ['premium'] }, { user_id: 'user-2', plans: ['max'] });
 
     await expect(notifyUpgradeWaitlist(db, 1)).resolves.toMatchObject({
       notified: 1,
@@ -343,7 +343,7 @@ describe('notifyUpgradeWaitlist', () => {
   describe('when earlier accounts are still closed', () => {
     const closed = Array.from({ length: 100 }, (_, index) => ({
       user_id: `closed-${index + 1}`,
-      plans: ['basic'],
+      plans: ['premium'],
       notified: false,
       email_attempts: 0,
     }));
@@ -464,7 +464,7 @@ describe('notifyUpgradeWaitlist', () => {
 
   it('still tells open accounts when the closed accounts cannot be recorded', async () => {
     waitlisted(
-      { user_id: 'closed-account', plans: ['basic'] },
+      { user_id: 'closed-account', plans: ['premium'] },
       { user_id: 'open-account', plans: ['premium'] },
     );
     mocks.upgradesOpen.mockImplementation(async (userId: string) => userId === 'open-account');
@@ -483,7 +483,7 @@ describe('notifyUpgradeWaitlist', () => {
   });
 
   it('carries on with the next account when one fails', async () => {
-    waitlisted({ user_id: 'user-1', plans: ['basic'] }, { user_id: 'user-2', plans: ['premium'] });
+    waitlisted({ user_id: 'user-1', plans: ['premium'] }, { user_id: 'user-2', plans: ['max'] });
     mocks.email.mockRejectedValueOnce(new Error('profile read failed'));
 
     await expect(notifyUpgradeWaitlist(db, 100)).resolves.toMatchObject({

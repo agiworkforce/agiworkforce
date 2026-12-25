@@ -21,7 +21,28 @@ export const GUEST_CHAT_ERROR_CODES = {
 export type GuestChatErrorCode =
   (typeof GUEST_CHAT_ERROR_CODES)[keyof typeof GUEST_CHAT_ERROR_CODES];
 
-export function guestChatRequestSchema(limits: { maxMessages: number; maxMessageChars: number }) {
+interface GuestChatTextLimits {
+  maxMessages: number;
+  maxMessageChars: number;
+  maxHistoryChars: number;
+}
+
+function newestWithinHistory<T extends { role: string; content: string }>(
+  messages: T[],
+  maxChars: number,
+): T[] {
+  let start = messages.length - 1;
+  let total = messages[start]?.content.length ?? 0;
+  while (start > 0 && total + messages[start - 1]!.content.length <= maxChars) {
+    start -= 1;
+    total += messages[start]!.content.length;
+  }
+  while (start < messages.length - 1 && messages[start]!.role !== 'user') start += 1;
+  return messages.slice(start);
+}
+
+export function guestChatRequestSchema(limits: GuestChatTextLimits) {
+  const replyChars = Math.max(limits.maxMessageChars, limits.maxHistoryChars);
   return z
     .object({
       messages: z
@@ -29,15 +50,28 @@ export function guestChatRequestSchema(limits: { maxMessages: number; maxMessage
           z
             .object({
               role: z.enum(['user', 'assistant']),
-              content: z.string().trim().min(1).max(limits.maxMessageChars),
+              content: z.string().trim().min(1).max(replyChars),
             })
-            .strict(),
+            .strict()
+            .refine(
+              (message) =>
+                message.role !== 'user' || message.content.length <= limits.maxMessageChars,
+              { message: 'A visitor’s message is too long.' },
+            ),
         )
         .min(1)
         .max(limits.maxMessages)
         .refine((messages) => messages.at(-1)?.role === 'user', {
           message: 'The last message must be the visitor’s.',
-        }),
+        })
+        // The accepted body is bounded here; what reaches the model is bounded by the trim below.
+        .refine(
+          (messages) =>
+            messages.reduce((total, message) => total + message.content.length, 0) <=
+            limits.maxMessages * limits.maxMessageChars,
+          { message: 'The conversation is too long.' },
+        )
+        .transform((messages) => newestWithinHistory(messages, limits.maxHistoryChars)),
       ageCheckedAgainst: z.number().optional().catch(undefined),
     })
     .strict();

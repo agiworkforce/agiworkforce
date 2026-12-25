@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   cloudCodeChangeTotals,
   cloudCodeStepKind,
-  cloudCodeStepSentence,
+  cloudCodeStepWords,
   cloudCodeTurnSummary,
   type CloudCodeAgentStep,
   type CloudCodeStepChange,
@@ -37,38 +37,71 @@ describe('cloudCodeStepKind', () => {
   });
 });
 
-describe('cloudCodeStepSentence', () => {
+describe('cloudCodeStepWords', () => {
   it('says what a file step did to the file', () => {
-    expect(cloudCodeStepSentence(WRITE)).toBe('Wrote hello.py');
+    expect(cloudCodeStepWords(WRITE)).toMatchObject({
+      verb: 'Wrote',
+      text: 'hello.py',
+      isLiteral: true,
+    });
     expect(
-      cloudCodeStepSentence(step({ toolName: 'write_file', change: change({ kind: 'created' }) })),
-    ).toBe('Created hello.py');
+      cloudCodeStepWords(step({ toolName: 'write_file', change: change({ kind: 'created' }) })),
+    ).toMatchObject({ verb: 'Created', text: 'hello.py' });
   });
 
-  it('says a command showed its output only when it printed something', () => {
-    expect(cloudCodeStepSentence(RUN)).toBe('Ran python3 hello.py and showed its output');
-    expect(cloudCodeStepSentence(step({ label: 'mkdir out', output: '[exit 0]' }))).toBe(
-      'Ran mkdir out',
+  it('gives a command its first line, done and still running', () => {
+    expect(cloudCodeStepWords(step({ label: 'make\nmake test' }))).toEqual({
+      verb: 'Ran',
+      doing: 'Running',
+      text: 'make',
+      isLiteral: true,
+    });
+    expect(cloudCodeStepWords(step({ label: null }))).toMatchObject({
+      verb: 'Ran',
+      text: 'a command',
+      isLiteral: false,
+    });
+  });
+
+  it('reads the cloud agent and the CLI the same, whether or not the label repeats the tool', () => {
+    expect(cloudCodeStepWords(step({ toolName: 'read_file', label: 'read_file a/b.ts' }))).toEqual(
+      cloudCodeStepWords(step({ toolName: 'read_file', label: 'a/b.ts' })),
     );
+    expect(cloudCodeStepWords(step({ toolName: 'grep_files', label: 'retry' }))).toMatchObject({
+      verb: 'Searched',
+      text: 'retry',
+    });
+    expect(cloudCodeStepWords(step({ toolName: 'list_directory', label: 'src' }))).toMatchObject({
+      verb: 'Listed',
+      text: 'src',
+    });
   });
 
-  it('says a failed command failed', () => {
+  it('keeps the name of a tool it does not know and gives it no verb', () => {
+    expect(cloudCodeStepWords(step({ toolName: 'lsp_diagnostics' }))).toEqual({
+      verb: null,
+      doing: null,
+      text: 'lsp_diagnostics',
+      isLiteral: true,
+    });
     expect(
-      cloudCodeStepSentence(step({ label: 'make', output: 'oops\n[exit 2]', isError: true })),
-    ).toBe('Ran make, which failed');
-  });
-
-  it('names a read and falls through for a tool it does not know', () => {
-    expect(cloudCodeStepSentence(step({ toolName: 'read_file', label: 'read_file a/b.ts' }))).toBe(
-      'Read a/b.ts',
-    );
-    expect(cloudCodeStepSentence(step({ toolName: 'apply_patch' }))).toBeNull();
+      cloudCodeStepWords(step({ toolName: 'lsp_diagnostics', label: 'Running lsp diagnostics' })),
+    ).toMatchObject({ verb: null, text: 'lsp_diagnostics' });
   });
 });
 
 describe('cloudCodeTurnSummary', () => {
   it('folds a write and a command into one line', () => {
     expect(cloudCodeTurnSummary([WRITE, RUN])).toBe('Wrote hello.py, ran a command');
+  });
+
+  it('counts what was looked up on the web apart from the files', () => {
+    expect(
+      cloudCodeTurnSummary([
+        step({ toolName: 'grep_files', label: 'retry' }),
+        step({ toolName: 'web_search', label: 'backoff' }),
+      ]),
+    ).toBe('Looked at a file, looked on the web');
   });
 
   it('counts commands and names at most two files', () => {

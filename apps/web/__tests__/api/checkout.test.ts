@@ -281,7 +281,7 @@ describe('POST /api/checkout', () => {
     const response = await POST(
       new NextRequest('http://localhost/api/checkout', {
         method: 'POST',
-        body: JSON.stringify({ plan: 'basic', billingInterval: 'yearly' }),
+        body: JSON.stringify({ plan: 'premium', billingInterval: 'yearly' }),
       }),
     );
 

@@ -87,8 +87,8 @@ Effort: S is days, M is one to three weeks, L is longer or needs a purchase or a
 - **Intended.** S87.09, S87.10, S87.11. D-2026-12-01-12: Enterprise SSO on a paid identity tier
   is labelled Coming soon on every surface and refused by the server.
 - **Gap.** (a) SSO now has a release state (`ENTERPRISE_SSO_RELEASE_STATE`, `coming_soon`; Code
-  `packages/contracts/types/src/sso-release.ts`), the Coming soon label on `/enterprise` and
-  `/business` (Code `apps/web/app/enterprise/page.tsx`, `apps/web/app/business/page.tsx`) and a
+  `packages/contracts/types/src/sso-release.ts`), the Coming soon label on `/enterprise`
+  (Code `apps/web/app/enterprise/page.tsx`; `/business` redirects to `/teams`) and a
   403 `sso_coming_soon` refusal on the admin SSO routes before the provider is called (Code
   `apps/web/lib/server/sso/sso-route-guard.ts`); recorded as CX-012 in
   `audit/registers/contradictions.md`. Whether the workspace console shows the label was not
@@ -350,7 +350,7 @@ Effort: S is days, M is one to three weeks, L is longer or needs a purchase or a
 **Before the first pilot (all S or M):**
 
 1. SSO matches D-2026-12-01-12 in the console too: the release state, the label on `/enterprise`
-   and `/business` and the server refusal before the provider is called exist; confirm the
+   and the server refusal before the provider is called exist; confirm the
    label in the console, and lift the state when the identity tier is bought (1.1). Pilots run
    invite-only until then.
 2. The Enterprise plan on the pilot workspace through the operator-created Enterprise

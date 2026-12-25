@@ -15,7 +15,7 @@ import type { FileEntry } from '@agiworkforce/local-runtime-contract';
 import { listWorkspaceFiles } from '@/features/desktop-host';
 import { toUserMessage } from '@/lib/user-error-message';
 import { LOCAL_CODE_COPY } from '../local-code';
-import { menuCollisionPadding } from './LocalModelChip';
+import { menuCollisionPadding } from './menu-collision-padding';
 import styles from '../CloudCodePage.module.css';
 
 const GLYPH_SIZE = 15;

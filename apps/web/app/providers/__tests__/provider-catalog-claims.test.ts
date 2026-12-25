@@ -4,10 +4,7 @@ import { createElement } from 'react';
 import { render, screen } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 
-import {
-  ProviderGrid,
-  type ProviderTile,
-} from '@/features/marketing/components/system/ProviderGrid';
+import { ProviderRoster, type RosterProvider } from '@/features/site/models/ProviderRoster';
 
 const appDir = join(__dirname, '..', '..');
 const read = (relative: string) => readFileSync(join(appDir, relative), 'utf8');
@@ -15,7 +12,7 @@ const cliDir = join(appDir, '..', '..', 'cli', 'src');
 const readCli = (relative: string) => readFileSync(join(cliDir, relative), 'utf8');
 const sample = (source: string) => source.replace(/\\n/gu, ' ').replace(/\s+/gu, ' ');
 
-function privacyModeText(method: 'label' | 'description', mode: string): string {
+function privacyModeText(method: 'label' | 'description' | 'trust_word', mode: string): string {
   const body = new RegExp(
     `pub fn ${method}\\(self\\) -> &'static str \\{([\\s\\S]*?)\\n    \\}`,
     'u',
@@ -36,37 +33,45 @@ describe('provider catalog claims', () => {
     },
   );
 
-  it('prints no currency amount and labels billing on every tile', () => {
-    const tiles: ProviderTile[] = [
+  it('prints no currency amount and labels billing on every provider', () => {
+    const providers: RosterProvider[] = [
       {
         id: 'cloud',
         label: 'Cloud',
         defaultModel: 'cloud-default',
-        modelCount: 3,
+        models: ['One', 'Two', 'Three'],
         billing: 'Billed by provider',
         kind: 'cloud',
+        command: 'agi --provider cloud --model cloud-default',
       },
       {
         id: 'gateway',
         label: 'Gateway',
         defaultModel: 'gateway-default',
-        modelCount: 1,
+        models: ['One'],
         billing: 'Billed by provider',
         kind: 'gateway',
+        command: 'agi --provider gateway --model gateway-default',
       },
       {
         id: 'local',
         label: 'Local',
         defaultModel: '',
-        modelCount: 0,
+        models: [],
         billing: 'No key, no meter',
         kind: 'local',
+        command: 'agi --provider local --model <model>',
       },
     ];
-    const { container } = render(createElement(ProviderGrid, { tiles, label: 'Providers' }));
+    const { container } = render(
+      createElement(ProviderRoster, { providers, label: 'Providers', group: 'provider' }),
+    );
     expect(container.textContent).not.toMatch(/[$€£]\s?\d/);
     expect(screen.getAllByText('Billed by provider')).toHaveLength(2);
     expect(screen.queryByText('Provider rates')).toBeNull();
+    expect(
+      [...container.querySelectorAll('[data-part="count"]')].map((count) => count.textContent),
+    ).toEqual(['3 models', '1 model', 'Lists its own models']);
   });
 
   it('integrations hero primary action opens the public connector directory', () => {
@@ -88,13 +93,21 @@ describe('terminal samples are the lines the CLI prints', () => {
     expect(report).toContain('"    - {}\\n"');
     expect(report).toContain('const OLLAMA_DEFAULT_BASE_URL: &str = "http://localhost:11434";');
 
-    for (const page of [read('providers/page.tsx'), read('local/page.tsx')]) {
-      expect(page).toContain('Local model servers');
-      expect(page).toContain('ollama  running  http://localhost:11434');
-      expect(page).toContain('  models:');
-      expect(page).toContain('    - <model>');
-      expect(page).not.toMatch(/· 1 model/u);
-    }
+    const page = read('providers/page.tsx');
+    expect(page).toContain('Local model servers');
+    expect(page).toContain('ollama  running  http://localhost:11434');
+    expect(page).toContain('  models:');
+    expect(page).toContain('    - <model>');
+
+    // /local prints the same report row by row, so it can change with the runtime.
+    const machine = read('../features/site/developers/local/LocalMachine.tsx');
+    expect(read('local/page.tsx')).toContain('LocalMachine');
+    expect(machine).toContain('<Row>Local model servers</Row>');
+    expect(sample(machine)).toContain("{runtime.id} {' '}running{' '} <i>{runtime.url}</i>");
+    expect(machine).toContain('<Row indent={2}>models:</Row>');
+    expect(machine).toContain('<Row indent={4}>- {model}</Row>');
+
+    for (const shown of [page, machine]) expect(shown).not.toMatch(/· 1 model/u);
     expect(local).toContain('agi models scan');
   });
 
@@ -118,23 +131,23 @@ describe('terminal samples are the lines the CLI prints', () => {
       '<model>',
       '<Provider>',
       privacyModeText('description', 'Byok'),
-      privacyModeText('label', 'Byok'),
-      '/continue-with-byok',
+      privacyModeText('trust_word', 'Byok'),
+      '/continue-with-your-key',
     ];
     const printed = template![1]!.replace(/\{(?::\?)?\}/gu, () => values.shift() ?? '');
 
     expect(values).toEqual([]);
-    expect(readCli('agent/mod.rs')).toContain('PrivacyMode::Byok => "/continue-with-byok"');
+    expect(readCli('agent/mod.rs')).toContain('PrivacyMode::Byok => "/continue-with-your-key"');
     expect(providers).toContain(printed);
     expect(providers).not.toMatch(/Refused: this session's authority is local/u);
   });
 
   it('describes a Local session as switching model and stopping at the next send', () => {
     const switchModel =
-      /pub fn switch_model\(&mut self, model: &str\) -> Result<\(\)> \{([\s\S]*?)\n {4}\}\n/u.exec(
+      /fn switch_to_route\(&mut self, model: &str, next_provider: Provider\) -> Result<\(\)> \{([\s\S]*?)\n {4}\}\n/u.exec(
         readCli('agent/mod.rs'),
       );
-    expect(switchModel, 'switch_model moved').not.toBeNull();
+    expect(switchModel, 'switch_to_route moved').not.toBeNull();
     expect(switchModel![1]).toContain(
       'if self.privacy_mode != PrivacyMode::Local && next_provider_mode != self.privacy_mode {',
     );

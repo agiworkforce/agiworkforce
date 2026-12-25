@@ -135,8 +135,9 @@ export default function Article50Screen() {
               marginTop: 12,
             }}
           >
-            Chat text you copy or share by any other route is not marked, and AGI does not generate
-            audio.
+            Chat text you copy or share by any other route is not marked. Read aloud and voice mode
+            make audio with AI or with your phone&apos;s own voice. It is played to you, not kept,
+            and it is not marked either.
           </Text>
         </Section>
 

@@ -1,4 +1,5 @@
 import JSZip from 'jszip';
+import { formatBytes } from '@agiworkforce/utils/format';
 import { describe, expect, it } from 'vitest';
 
 import {
@@ -169,7 +170,9 @@ describe('readPluginArchive rejections', () => {
     const error = await rejectionOf(
       await zipOf({ 'skills/a/SKILL.md': 'x'.repeat(PLUGIN_MARKETPLACE_MAX_MANIFEST_BYTES + 1) }),
     );
-    expect(error.message).toContain(`larger than ${PLUGIN_MARKETPLACE_MAX_MANIFEST_BYTES} bytes`);
+    expect(error.message).toContain(
+      `larger than ${formatBytes(PLUGIN_MARKETPLACE_MAX_MANIFEST_BYTES, 0)}`,
+    );
   });
 
   it('refuses an archive that expands past the total ceiling', async () => {

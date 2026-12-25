@@ -2,7 +2,7 @@
  * The support messenger and its launcher.
  *
  * THEMING. Fixed chrome mounted outside every themed page subtree, so the root
- * carries `data-design="agi"` and reads the public page tokens; the
+ * carries `data-design="agi"` and reads those tokens; the
  * `[data-theme='light'] [data-design='agi']` rule in globals.css supplies the
  * light values. Every colour is a token, so the `prefers-contrast: more` and
  * `forced-colors: active` blocks in globals.css keep applying.
@@ -24,7 +24,6 @@
   --msg-on-fill: var(--agi-button-ink);
   --msg-soft: color-mix(in srgb, var(--agi-ink) 9%, transparent);
   --msg-error: var(--agi-error);
-  --msg-success: var(--agi-success);
   --msg-shadow: var(--agi-shadow);
   --msg-focus: var(--agi-ink);
   --msg-dur: var(--duration-quick);
@@ -1443,14 +1442,14 @@
    the footer keeps room for it while a launcher is shown. The launcher class
    keeps this rule local to the module (CSS Modules refuse a purely global
    selector). e2e/support-messenger-placement.spec.ts measures it. */
-:global(body):has(.launcher) :global(.agi-ds-footer)::after {
+:global(body):has(.launcher) :global(footer[data-site='part'])::after {
   content: '';
   display: block;
   block-size: calc(52px + 2 * 20px);
 }
 
 @media print {
-  :global(body):has(.launcher) :global(.agi-ds-footer)::after {
+  :global(body):has(.launcher) :global(footer[data-site='part'])::after {
     display: none;
   }
 }
@@ -1562,15 +1561,6 @@
 /* Help categories arrive as lowercase slugs; show them in sentence case. */
 .articleMeta::first-letter {
   text-transform: uppercase;
-}
-
-/* The public pages' `[data-design='agi'] .agi-mark` wordmark rule (a 34px
-   minimum height, inline-flex) also matches the shared spinner's mark, which
-   then overflows its masked box and shows blank. A spinner here is never the
-   wordmark. */
-.root :global(.agi-mark-motion > .agi-mark-spin) {
-  display: block;
-  min-height: 0;
 }
 
 .startButton[data-secondary] {

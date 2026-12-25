@@ -29,7 +29,7 @@ env:
 jobs:
   package:
     name: Verify and package VS Code extension
-    runs-on: ubuntu-24.04
+    runs-on: ${{ github.event.repository.private == true && vars.AGI_RUNNERS == 'own' && 'agi-linux' || 'ubuntu-24.04' }}
     timeout-minutes: 30
     outputs:
       tag: ${{ steps.metadata.outputs.tag }}

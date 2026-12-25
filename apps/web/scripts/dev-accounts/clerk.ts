@@ -1,4 +1,5 @@
 import { BILLING_PLAN_PRICING } from '@agiworkforce/types';
+import { devAccountPassword, devAccountTotpSecret } from './sign-in-secrets';
 import { devAccountEmail, devAccountExternalId, type DevAccountSpec } from './catalog';
 
 const CLERK_API = 'https://api.clerk.com/v1';
@@ -65,4 +66,27 @@ export async function ensureDevAccountUser(
     },
   });
   return { userId: created.id, created: true };
+}
+
+/**
+ * Gives the account the password and the authenticator its spec asks for. Setting them again
+ * is harmless, so a reset also undoes what a tester changed.
+ */
+export async function setSignInMethods(
+  secretKey: string,
+  account: DevAccountSpec,
+  userId: string,
+): Promise<void> {
+  if (!account.password && !account.secondFactor) return;
+  await clerkRequest(secretKey, `/users/${userId}`, {
+    method: 'PATCH',
+    body: {
+      ...(account.password
+        ? { password: devAccountPassword(secretKey, account.name), skip_password_checks: true }
+        : {}),
+      ...(account.secondFactor
+        ? { totp_secret: devAccountTotpSecret(secretKey, account.name) }
+        : {}),
+    },
+  });
 }

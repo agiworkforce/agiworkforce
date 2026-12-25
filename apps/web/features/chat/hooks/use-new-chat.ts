@@ -32,7 +32,7 @@ export function useNewChatEntry(): NewChatEntry | null {
     if (appliedRef.current) return;
     appliedRef.current = true;
     const store = useChatStore.getState();
-    store.setComposerToggles({ workMode: entry.workMode }, PENDING_CONVERSATION_KEY);
+    store.setComposerToggles({ taskRerun: null }, PENDING_CONVERSATION_KEY);
     if (entry.draft) store.setDraftContent(entry.draft, PENDING_CONVERSATION_KEY);
     const surfaceRoot =
       pathname === QUICK_ASK_PATH || pathname?.startsWith(`${QUICK_ASK_PATH}/`)

@@ -1,0 +1,194 @@
+.hero {
+  padding-block: clamp(2.5rem, 1.5rem + 2vw, 3.5rem) var(--s-chapter);
+}
+
+.status {
+  margin-block-end: 1rem;
+  color: var(--s-ink);
+  font-size: var(--s-t-3);
+  font-weight: 580;
+  letter-spacing: -0.014em;
+}
+
+[data-site] .title {
+  font-size: var(--s-t-to-52);
+  text-wrap: pretty;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 1rem;
+}
+
+.actions > p {
+  inline-size: 100%;
+}
+
+[data-site] .quiet {
+  padding-inline: 0;
+  background: transparent;
+  box-shadow: none;
+  color: var(--s-ink);
+}
+
+/* ---- two modes and the line ---- */
+
+.above {
+  padding-block: var(--s-chapter) clamp(7rem, 5rem + 6vw, 11rem);
+}
+
+.below {
+  padding-block: clamp(7rem, 5rem + 6vw, 11rem) var(--s-chapter);
+  border-block: 1px solid var(--s-line);
+}
+
+.lineTitle {
+  max-inline-size: 15em;
+}
+
+.lineLead {
+  margin-block: 1rem var(--s-chapter);
+}
+
+.territory {
+  display: grid;
+  gap: 1.5rem 3rem;
+}
+
+.mode {
+  color: var(--s-ink);
+  font-size: var(--s-t-to-56);
+  font-weight: 600;
+  letter-spacing: -0.05em;
+  line-height: 1;
+}
+
+.territoryWords {
+  display: grid;
+  align-content: start;
+  justify-items: start;
+  gap: 0.5rem;
+}
+
+.points {
+  display: grid;
+  align-content: start;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.points li {
+  padding-block: 0.6875rem;
+  border-block-start: 1px solid var(--s-line-strong);
+  color: var(--s-ink);
+  font-size: var(--s-t-small);
+  line-height: 1.45;
+}
+
+.line {
+  position: relative;
+  z-index: var(--z-content);
+  block-size: 0;
+}
+
+.lineCard {
+  display: grid;
+  gap: 1.25rem 3rem;
+  padding: clamp(1.5rem, 1rem + 1.6vw, 2.25rem);
+  border-radius: var(--s-r-box);
+  background: var(--s-card);
+  box-shadow: var(--s-lift-card-near);
+  transform: translate3d(0, -50%, 0);
+}
+
+.lineCard > div {
+  display: grid;
+  justify-items: start;
+  gap: 0.375rem;
+}
+
+.lineCard ul {
+  display: grid;
+  gap: 0.75rem 2rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  color: var(--s-ink);
+  font-size: var(--s-t-small);
+  line-height: 1.45;
+}
+
+@media (min-width: 900px) {
+  .territory {
+    grid-template-columns: 14rem minmax(0, 1fr) minmax(0, 1fr);
+  }
+
+  .lineCard {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr);
+    align-items: center;
+  }
+
+  .lineCard ul {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 899px) {
+  .above {
+    padding-block-end: 16rem;
+  }
+
+  .below {
+    padding-block-start: 16.5rem;
+  }
+}
+
+/* ---- the planned features ---- */
+
+.featuresTitle {
+  max-inline-size: 13em;
+}
+
+.features {
+  display: grid;
+  gap: 0.75rem;
+  margin-block-start: var(--s-beat);
+}
+
+.features > div {
+  display: grid;
+  min-inline-size: 0;
+}
+
+@media (min-width: 640px) and (max-width: 999px) {
+  .features {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (min-width: 640px) {
+  [data-site] .features :global(.s-box-show) {
+    flex: none;
+    block-size: 15.5rem;
+  }
+}
+
+@media (min-width: 1000px) {
+  .features {
+    grid-template-columns: 5fr 4fr 3.4fr;
+  }
+
+  .features > div:nth-child(n + 4) {
+    grid-row: 2;
+  }
+}
+
+@media (hover: hover) {
+  [data-site] .quiet:hover {
+    background: transparent;
+    color: var(--s-link);
+  }
+}

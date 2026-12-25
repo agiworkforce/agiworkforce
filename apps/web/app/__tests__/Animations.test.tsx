@@ -192,38 +192,3 @@ describe('framer-motion mock coverage', () => {
     });
   });
 });
-
-describe('CSS animation classes compile correctly', () => {
-  it('animate-fade-in class does not break rendering', () => {
-    render(
-      <div className="animate-fade-in" data-testid="fade-element">
-        Content
-      </div>,
-    );
-    expect(screen.getByTestId('fade-element')).toBeInTheDocument();
-  });
-
-  it('animate-fade-in-up utility class renders without error', () => {
-    render(
-      <div className="animate-fade-in-up" data-testid="fade-up-element">
-        Content
-      </div>,
-    );
-    expect(screen.getByTestId('fade-up-element')).toBeInTheDocument();
-  });
-
-  it('stagger-item class renders with correct opacity initial state concept', () => {
-    render(
-      <ul>
-        <li className="stagger-item" data-testid="stagger-1">
-          Item 1
-        </li>
-        <li className="stagger-item" data-testid="stagger-2">
-          Item 2
-        </li>
-      </ul>,
-    );
-    expect(screen.getByTestId('stagger-1')).toBeInTheDocument();
-    expect(screen.getByTestId('stagger-2')).toBeInTheDocument();
-  });
-});

@@ -222,7 +222,7 @@ From reading the code. Not a test result.
 |---|---|
 | Account | Signed-in account required on every path. CLI account commands refuse Local and own-key modes (apps/cli/src/lib.rs:2617 and 7378). |
 | Permissions | Rows are scoped to the user through getUserScopedDb; CSRF and workspace access gate apply (route.ts:880-897). An admin-shared organization connector is a separate path not read here. |
-| Subscription | The connectors capability is on every cloud plan, Free included (CLOUD_CHAT_TIERS: free, basic, premium, max, ultra, team, team_premium and enterprise (packages/contracts/types/src/billing-catalog.ts:315-324, 351)); own-key and local-only plans lack it. The DELETE handler reads no plan or release check (route.ts:880-897). |
+| Subscription | The connectors capability is on every cloud plan, Free included (CLOUD_CHAT_TIERS: free, premium, max, ultra, team, team_premium and enterprise (packages/contracts/types/src/billing-catalog.ts:315-324, 351)); own-key and local-only plans lack it. The DELETE handler reads no plan or release check (route.ts:880-897). |
 | Limits and metering | Rate limit bucket on the DELETE route (route.ts:886-887). No usage metering for disconnect found. |
 | Feature flags | Global connector release state is coming_soon with a selective list of released ids (packages/contracts/types/src/connector-release.ts:14; SELECTIVELY_RELEASED_CONNECTOR_IDS, packages/contracts/types/src/connector-release.ts:16-34); the web connect path and tools are gated, disconnect is not. |
 | Model compatibility | none found in the code |

@@ -63,6 +63,10 @@
   "openPanels": "Paneles",
   "artifactPublish": {
     "untitled": "Artefacto publicado",
+    "publishing": "Publicando…",
+    "checkFoundNoLink": "La última comprobación no encontró ningún enlace publicado. Publica de nuevo o vuelve a comprobarlo en un momento.",
+    "checkFoundEarlierVersion": "La última comprobación encontró la publicación anterior, no la versión nueva. Publica de nuevo o vuelve a comprobarlo en un momento.",
+    "checkFailed": "No se pudo comprobar el estado de la publicación. Revisa tu conexión e inténtalo de nuevo.",
     "publishedOn": "Publicado el {{date}}",
     "sharedFrom": "Compartido desde AGI",
     "sharedWithWorkspace": "Compartido con tu espacio de trabajo",
@@ -86,8 +90,9 @@
     "saveCopyFailed": "No se pudo copiar este artefacto."
   },
   "sidebar": {
+    "nameLimit": "Un nombre puede tener como máximo {{limit}} caracteres.",
     "activeConversation": "Conversación activa",
-    "agiWork": "Work",
+    "agiWork": "Tarea",
     "archive": "Archivar",
     "archivedCount": "Archivadas ({{count}})",
     "budgetResetDays_one": "Se restablece en {{count}} día",
@@ -110,7 +115,6 @@
     "collapseProjects": "Contraer proyectos",
     "collapseSidebar": "Contraer barra lateral",
     "conversationActions": "Acciones de la conversación",
-    "customInstructions": "Instrucciones personalizadas",
     "delete": "Eliminar",
     "deleteProject": "Eliminar proyecto",
     "expandProject": "Expandir proyecto {{name}}",
@@ -151,6 +155,8 @@
     "restore": "Restaurar",
     "running": "En ejecución",
     "unread": "No leído",
+    "noPinnedChats": "Aún no hay chats fijados",
+    "noUnreadChats": "No hay chats sin leer",
     "needsYou": "Te necesita",
     "searchConversations": "Buscar conversaciones",
     "searchConversationsDescription": "Busca tu historial de conversaciones y abre la conversación coincidente.",
@@ -172,7 +178,6 @@
   },
   "composer": {
     "addAttachment": "Añadir archivo adjunto",
-    "agiWorkUnavailable": "Work no está disponible. El chat del proyecto sigue funcionando.",
     "analyzeAttachedFile": "Por favor, analiza el archivo adjunto.",
     "analyzeAttachedFiles": "Por favor, analiza los archivos adjuntos.",
     "chooseDifferentFolder": "Elegir una carpeta diferente",
@@ -182,8 +187,6 @@
     "connectToChat": "Conéctate para empezar a chatear",
     "findingModels": "Buscando modelos disponibles…",
     "messageInput": "Campo de mensaje de chat",
-    "mode": "Modo del compositor",
-    "modeChat": "Chat",
     "noProjectsYet": "Aún no hay proyectos",
     "project": "Proyecto",
     "projectOrFolder": "Proyecto o carpeta",
@@ -207,9 +210,6 @@
     "voiceStopping": "Deteniendo acción de voz",
     "voiceTranscribing": "Transcribiendo voz",
     "voiceUnsupported": "Entrada de voz no disponible",
-    "modeAgiWork": "Work",
-    "modeChatTitle": "Chat: preguntas rápidas y conversación",
-    "modeAgiWorkTitle": "Work: tareas de varios pasos con herramientas, archivos y entregables revisables",
     "style": "Estilo",
     "styleCustom": "Personalizado",
     "responseStyle": "Estilo de respuesta",
@@ -233,7 +233,9 @@
     "voiceUnsupportedBrowser": "La entrada de voz no es compatible con este navegador",
     "voiceUnsupportedHint": "La entrada de voz no es compatible con este navegador. Prueba Chrome o Edge.",
     "expandInput": "Ampliar el campo de mensaje",
-    "collapseInput": "Contraer el campo de mensaje"
+    "collapseInput": "Contraer el campo de mensaje",
+    "taskRerunTitle": "Repetir una tarea anterior",
+    "taskRerunCancel": "Cancelar"
   },
   "bubble": {
     "assistantSaid": "AGI dijo:",
@@ -250,11 +252,6 @@
     "saveEdit": "Guardar",
     "toolResult": "Resultado",
     "userSaid": "Tú dijiste:"
-  },
-  "goalHandoff": {
-    "action": "Ejecutar como tarea",
-    "offer": "Esto suena como un objetivo. ¿Ejecutarlo como tarea de agente en su lugar?",
-    "submitted": "Enviado a Tareas del agente. Haz seguimiento en el panel de Tareas del agente."
   },
   "header": {
     "cancelRename": "Cancelar cambio de nombre",
@@ -294,6 +291,7 @@
     "scrollToLatestUnread": "Desplazarse a lo más reciente ({{count}} nuevos)"
   },
   "projects": {
+    "deleteConsequence": "Se eliminan sus instrucciones y archivos, y las personas con quienes lo compartiste pierden el acceso. Sus chats pasan a «Todos los chats». Esta acción no se puede deshacer.",
     "none": "No se encontraron proyectos",
     "searchPlaceholder": "Buscar proyectos..."
   },
@@ -578,7 +576,7 @@
   "streaming": {
     "reconnecting": "Reconectando…",
     "stopping": "Deteniendo…",
-    "stoppingTask": "Deteniendo la tarea de {{product}}…"
+    "stoppingTask": "Deteniendo la tarea…"
   },
   "toolSummary": {
     "list": "{{items}} y {{last}}",
@@ -667,6 +665,16 @@
     "publicLinksOff": "Tu espacio de trabajo ha desactivado los enlaces públicos. Aun así puedes compartir este chat con tu espacio de trabajo.",
     "createWorkspaceFailed": "No se pudo compartir este chat con tu espacio de trabajo."
   },
+  "followUps": {
+    "sendNow": "Enviar ahora",
+    "editing": "Editando",
+    "attachAgain": "Vuelve a adjuntar: {{files}}",
+    "leftWaiting": "Un mensaje en cola sigue esperando en el chat que dejaste. No se enviará hasta que vuelvas a abrir ese chat."
+  },
+  "question": {
+    "sendFailed": "Tu respuesta no se envió. Inténtalo de nuevo."
+  },
+  "editMessageTooLong": "Sobran {{over}}. Un mensaje admite {{limit}} caracteres. Acórtalo para guardarlo.",
   "reportResponse": {
     "menuItem": "Denunciar esta respuesta",
     "reported": "Denunciada",
@@ -706,6 +714,8 @@
     "keptAsTextWithReason": "{{reason}} Lo que pegaste se quedó en tu mensaje como texto."
   },
   "library": {
+    "askFailed": "No se pudo adjuntar ese archivo. Descárgalo y adjúntalo tú.",
+    "previewFailed": "No se pudo cargar la vista previa.",
     "unsafeFileAddress": "Este archivo está guardado en una dirección que la biblioteca no puede abrir."
   }
 }

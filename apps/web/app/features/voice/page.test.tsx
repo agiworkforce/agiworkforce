@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 
+import type { ReactNode } from 'react';
 import { render, screen } from '@testing-library/react';
 import { beforeAll, describe, expect, it, vi } from 'vitest';
 import {
@@ -12,9 +13,13 @@ import {
 } from '@agiworkforce/types';
 import { LIVE_VOICES } from '@agiworkforce/types/live-voices';
 
+type ReactModule = typeof import('react');
+
 vi.mock('@shared/components/layout/Header', () => ({ Header: () => <div /> }));
-vi.mock('@/features/marketing/components/MarketingFooter', () => ({
-  MarketingFooter: () => <div />,
+vi.mock('@/features/site/components/SiteFooter', () => ({ SiteFooter: () => <div /> }));
+vi.mock('react', async (load) => ({
+  ...(await load<ReactModule>()),
+  ViewTransition: ({ children }: { children?: ReactNode }) => <>{children}</>,
 }));
 
 import { VOICE_SCENE_COPY } from '@/features/marketing/components/scenes/VoiceScene';
@@ -64,7 +69,9 @@ describe('VoiceFeaturePage sections', () => {
   it('renders the hero, dictation, voice mode, settings and plan sections', () => {
     render(<VoiceFeaturePage />);
 
-    expect(screen.getByRole('heading', { level: 1, name: 'Voice' })).toBeTruthy();
+    expect(
+      screen.getByRole('heading', { level: 1, name: 'Talk to AI, or dictate a message' }),
+    ).toBeTruthy();
     for (const name of [
       'Dictate a message into the composer.',
       'A spoken conversation that stays in the chat.',
@@ -76,19 +83,18 @@ describe('VoiceFeaturePage sections', () => {
     expect(screen.getByRole('list', { name: 'Controls in a voice session' })).toBeTruthy();
   });
 
-  it('keeps the hero to the label, the preview and the buttons', () => {
+  it('opens with a visible heading, one line, two buttons and the preview', () => {
     const { container } = render(<VoiceFeaturePage />);
 
-    const hero = container.querySelector('section.agi-lp-hero');
-    const copy = hero?.querySelector('.agi-lp-hero-copy');
-    expect(copy?.querySelector('h1')?.className).toBe('sr-only');
-    expect(copy?.querySelectorAll('p')).toHaveLength(1);
-    expect(copy?.querySelectorAll('a')).toHaveLength(2);
+    const hero = container.querySelector('section[aria-labelledby="agi-features-voice-title"]');
+    expect(hero?.querySelector('h1')).not.toHaveClass('sr-only');
+    expect(hero?.querySelectorAll('.s-lead')).toHaveLength(1);
+    expect(hero?.querySelectorAll('a.s-btn')).toHaveLength(2);
+    expect(hero?.querySelector('figure.agi-dev.agi-app[data-scene="voice-session"]')).toBeTruthy();
     expect(
-      hero?.querySelector('.agi-lp-hero-stage figure.agi-dev.agi-app[data-scene="voice-session"]'),
-    ).toBeTruthy();
-    expect(
-      container.querySelector('.agi-lp-moment figure[data-scene="voice-dictation"]'),
+      container.querySelector(
+        'section[aria-labelledby="agi-features-voice-dictation-title"] figure[data-scene="voice-dictation"]',
+      ),
     ).toBeTruthy();
   });
 

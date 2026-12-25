@@ -21,7 +21,6 @@ const LOCALIZED_PRICING = {
   country: 'US',
   requestedCurrency: 'usd',
   plans: {
-    basic: {},
     premium: {},
     max: {},
     ultra: {},
@@ -76,7 +75,11 @@ test.describe('/pricing Team billing toggle', () => {
           const luminance = (c: { r: number; g: number; b: number }) =>
             0.2126 * channel(c.r) + 0.7152 * channel(c.g) + 0.0722 * channel(c.b);
 
-          const fill = parse(getComputedStyle(button).backgroundColor);
+          // The chosen place shows the track's own sliding key where the browser can anchor to it.
+          const own = parse(getComputedStyle(button).backgroundColor);
+          const track = button.parentElement ?? button;
+          const fill =
+            own.a === 1 ? own : parse(getComputedStyle(track, '::before').backgroundColor);
           const text = parse(getComputedStyle(button).color);
           const a = luminance(text);
           const b = luminance(fill);
@@ -90,7 +93,7 @@ test.describe('/pricing Team billing toggle', () => {
       const resting = await measure();
       expect(resting).not.toBeNull();
       expect(resting?.fillAlpha).toBe(1);
-      expect(resting?.fontSize).toBe('14px');
+      expect(resting?.fontSize).toBe('15px');
       expect(resting?.ratio).toBeGreaterThanOrEqual(PUBLIC_SMALL_TEXT_CONTRAST);
 
       await annual.hover();
@@ -136,23 +139,23 @@ test.describe('/pricing Team card prices each seat type in its own row', () => {
 
       const card = page.locator('article').filter({ has: page.locator('#pricing-team-title') });
       const seatRow = (name: string) =>
-        card.locator('.agi-tier-seat-row').filter({ has: page.getByRole('heading', { name }) });
+        card.locator('[data-part="seat-row"]').filter({ has: page.getByRole('heading', { name }) });
       const standard = seatRow('Standard seat');
       const premium = seatRow('Premium seat');
 
-      await expect(card.locator('.agi-tier-seat-row')).toHaveCount(2);
-      await expect(standard.locator('.agi-tier-seat-price')).toHaveText('$20 per seat / month');
+      await expect(card.locator('[data-part="seat-row"]')).toHaveCount(2);
+      await expect(standard.locator('[data-part="seat-price"]')).toHaveText('$20 per seat / month');
       await expect(standard).toContainText('$25 per seat / month when billed monthly');
-      await expect(premium.locator('.agi-tier-seat-price')).toHaveText('$100 per seat / month');
+      await expect(premium.locator('[data-part="seat-price"]')).toHaveText('$100 per seat / month');
       await expect(premium).toContainText('$125 per seat / month when billed monthly');
       await expect(premium).toContainText(copy.cardPremiumSeatUsage);
       await expect(card).toContainText(copy.seatTypesNote);
       expect(await pageOverflow(page)).toBe(0);
 
       await card.getByRole('button', { name: /^Monthly/ }).click();
-      await expect(standard.locator('.agi-tier-seat-price')).toHaveText('$25 per seat / month');
+      await expect(standard.locator('[data-part="seat-price"]')).toHaveText('$25 per seat / month');
       await expect(standard).toContainText('$20 per seat / month when billed yearly');
-      await expect(premium.locator('.agi-tier-seat-price')).toHaveText('$125 per seat / month');
+      await expect(premium.locator('[data-part="seat-price"]')).toHaveText('$125 per seat / month');
       await expect(card.getByRole('spinbutton', { name: 'Seats', exact: true })).toBeVisible();
       await expect(card.getByRole('button', { name: 'Get Team' })).toBeVisible();
       expect(await pageOverflow(page)).toBe(0);
@@ -160,12 +163,9 @@ test.describe('/pricing Team card prices each seat type in its own row', () => {
   }
 });
 
+// The answers stand under their questions, so every plan fits from a tablet up with no scroll box.
 const TABLE_VIEWPORTS = [
   { width: 1440, height: 900 },
-  { width: 1100, height: 757 },
-] as const;
-
-const SCROLL_BOX_VIEWPORTS = [
   { width: 1099, height: 757 },
   { width: 768, height: 1024 },
 ] as const;
@@ -197,7 +197,8 @@ const COMPARISON_GROUPS = [
   'Tools and automation',
   'Admin and data',
 ];
-const RUNNING_TEXT_MIN = 17;
+// The public type scale sets interface text at 15px (docs/standards/public-site-design.md).
+const RUNNING_TEXT_MIN = 15;
 const FOOTNOTE_TEXT_MIN = 14;
 
 async function openPricing(page: Page, hash = '') {
@@ -211,7 +212,7 @@ async function openPricing(page: Page, hash = '') {
 
 async function openPricingComparison(page: Page) {
   await openPricing(page, '#pricing-compare-title');
-  const section = page.locator('section[aria-labelledby="pricing-compare-title"]');
+  const section = page.locator('section:has(#pricing-compare-title)');
   await expect(section.getByRole('heading', { name: 'Compare plans' })).toBeVisible();
   return {
     section,
@@ -234,7 +235,7 @@ async function expectOnlyTheScrollBox(section: Locator) {
   await expect(section.getByText(/scroll sideways/i)).toHaveCount(0);
 }
 
-test.describe('/pricing shows five plan cards, then Team', () => {
+test.describe('/pricing shows a card for every individual plan, then Team', () => {
   for (const viewport of CARD_VIEWPORTS) {
     test(`cards, band and running text at ${viewport.width}x${viewport.height}`, async ({
       page,
@@ -242,39 +243,59 @@ test.describe('/pricing shows five plan cards, then Team', () => {
       await page.setViewportSize(viewport);
       await openPricing(page);
 
-      const cards = page.locator('.agi-tier-grid--plans > article');
-      await expect(cards.locator('.agi-tier-name')).toHaveText(CARD_PLANS);
-      await expect(page.locator('.agi-tier-badge, .agi-tier--featured')).toHaveCount(0);
+      const cards = page.locator('#pricing-individual-plans > article');
+      await expect(cards.locator('[data-part="plan-name"]')).toHaveText(CARD_PLANS);
+      await expect(page.locator('[data-badge], [data-featured]')).toHaveCount(0);
       await expect(page.getByRole('group', { name: 'Billing audience' })).toHaveCount(0);
+      // A phone shows the price of every plan and reads one plan at a time.
+      const picker = page
+        .getByRole('group', { name: copy.compareColPlan, exact: true })
+        .getByRole('button');
+      const onePlanAtATime = viewport.width < 768;
+      const show = async (index: number) => {
+        if (!onePlanAtATime) return;
+        await expect(picker).toHaveCount(CARD_PLANS.length);
+        await picker.nth(index).click();
+        await expect(cards.filter({ visible: true })).toHaveCount(1);
+      };
+      const maxCard = INDIVIDUAL_TIERS.indexOf('max');
+      await show(maxCard);
       await expect(
-        cards.nth(3).getByRole('button', { name: getCta(copy.maxCta, 'max') }),
+        cards.nth(maxCard).getByRole('button', { name: getCta(copy.maxCta, 'max') }),
       ).toBeVisible();
+      const ultraCard = INDIVIDUAL_TIERS.indexOf('ultra');
+      await show(ultraCard);
       await expect(
-        cards.nth(4).getByRole('button', { name: getCta(copy.ultraCta, 'ultra') }),
+        cards.nth(ultraCard).getByRole('button', { name: getCta(copy.ultraCta, 'ultra') }),
       ).toBeVisible();
       await expect(
         page.locator('article').filter({ has: page.locator('#pricing-team-title') }),
       ).toContainText(fill(copy.everythingInPlan, { plan: BILLING_PLAN_PRICING.premium.label }));
 
       const fills = await cards
-        .locator('.agi-tier-cta-group > .agi-tier-cta')
+        .locator('[data-part="plan-action"] > .s-btn')
         .evaluateAll((buttons) =>
           buttons.map((button) => getComputedStyle(button).backgroundColor),
         );
       expect(fills).toHaveLength(CARD_PLANS.length);
       const [freeFill, ...paidFills] = fills;
       expect(new Set(paidFills).size).toBe(1);
-      expect(freeFill).toBe('rgba(0, 0, 0, 0)');
+      const paper = await page
+        .locator('[data-site="page"]')
+        .evaluate((root) => getComputedStyle(root).backgroundColor);
+      expect(freeFill).toBe(paper);
       expect(paidFills[0]).not.toBe(freeFill);
 
       const smallest = await page
-        .locator('.agi-tier-features li:not(.agi-tier-usage-note), .agi-tier-body')
+        .locator(
+          '[data-part="plan-features"] li:not(#pricing-ultra-usage-note), [data-part="plan-body"]',
+        )
         .evaluateAll((nodes) =>
           Math.min(...nodes.map((node) => Number.parseFloat(getComputedStyle(node).fontSize))),
         );
       expect(smallest).toBeGreaterThanOrEqual(RUNNING_TEXT_MIN);
       const footnotes = await page
-        .locator('.agi-tier-usage-note')
+        .locator('#pricing-ultra-usage-note')
         .evaluateAll((nodes) =>
           nodes.map((node) => Number.parseFloat(getComputedStyle(node).fontSize)),
         );
@@ -283,55 +304,9 @@ test.describe('/pricing shows five plan cards, then Team', () => {
 
       if (viewport.width >= 1280) {
         for (const card of await cards.all()) {
-          await expect(card.locator('.agi-tier-cta-group > .agi-tier-cta')).toBeInViewport();
+          await expect(card.locator('[data-part="plan-action"] > .s-btn')).toBeInViewport();
         }
       }
-    });
-  }
-});
-
-test.describe('/pricing comparison scrolls inside one box under 1100px', () => {
-  for (const viewport of SCROLL_BOX_VIEWPORTS) {
-    test(`plan labels and row labels stay in view inside the box at ${viewport.width}x${viewport.height}`, async ({
-      page,
-    }) => {
-      await page.setViewportSize(viewport);
-      const { section, box, table } = await openPricingComparison(page);
-
-      await expect(box).toBeVisible();
-      await expect(table).toBeVisible();
-      await expectOnlyTheScrollBox(section);
-      await expect(table.locator('thead th .agi-compare-plan-name')).toHaveText(COMPARED_PLANS);
-      await expect(table.locator('tr.agi-compare-group th')).toHaveText(COMPARISON_GROUPS);
-      expect(await pageOverflow(page)).toBe(0);
-
-      const geometry = await box.evaluate((element) => {
-        element.scrollTop = element.scrollHeight;
-        element.scrollLeft = element.scrollWidth;
-        const bounds = element.getBoundingClientRect();
-        const header = element.querySelector('thead th');
-        const rowLabel = element.querySelector('tbody tr:last-child th[scope="row"]');
-        if (!header || !rowLabel) throw new Error('comparison table is missing');
-        const headerBounds = header.getBoundingClientRect();
-        const labelBounds = rowLabel.getBoundingClientRect();
-        return {
-          scrollsSideways: element.scrollWidth > element.clientWidth,
-          boxTop: bounds.top,
-          boxLeft: bounds.left,
-          boxRight: bounds.right,
-          headerTop: headerBounds.top,
-          labelLeft: labelBounds.left,
-          viewport: document.documentElement.clientWidth,
-        };
-      });
-      expect(geometry.boxRight).toBeLessThanOrEqual(geometry.viewport);
-      if (viewport.width < 1000) expect(geometry.scrollsSideways).toBe(true);
-      expect(Math.abs(geometry.headerTop - geometry.boxTop)).toBeLessThanOrEqual(2);
-      expect(Math.abs(geometry.labelLeft - geometry.boxLeft)).toBeLessThanOrEqual(2);
-
-      await box.focus();
-      await expect(box).toBeFocused();
-      expect(await pageOverflow(page)).toBe(0);
     });
   }
 });
@@ -352,7 +327,7 @@ test.describe('/pricing comparison is one plan at a time under 768px', () => {
       await expect(table).toHaveCount(0);
       await expect(plans).toHaveText(COMPARED_PLANS);
       await expect(plans.first()).toHaveAttribute('aria-pressed', 'true');
-      await expect(list.locator('.agi-compare-list-heading')).toHaveText(COMPARISON_GROUPS);
+      await expect(list.locator('[data-part="compare-group"]')).toHaveText(COMPARISON_GROUPS);
       await expect(section.locator('details, select')).toHaveCount(0);
       await expect(section.getByText(/scroll sideways/i)).toHaveCount(0);
 
@@ -361,10 +336,10 @@ test.describe('/pricing comparison is one plan at a time under 768px', () => {
         await plans.nth(index).click();
         await expect(plans.nth(index)).toHaveAttribute('aria-pressed', 'true');
         await expect(list.locator('button[aria-pressed="true"]')).toHaveCount(1);
-        await expect(list.locator('.agi-compare-list-price .agi-compare-plan-name')).toHaveText(
-          name,
-        );
-        valuesByPlan.push(await list.locator('.agi-compare-list-row dd').allTextContents());
+        await expect(
+          list.locator('[data-part="picked-plan"] [data-part="compare-plan-name"]'),
+        ).toHaveText(name);
+        valuesByPlan.push(await list.locator('[data-part="compare-row"] dd').allTextContents());
         expect(await pageOverflow(page)).toBe(0);
       }
       expect(new Set(valuesByPlan.map((values) => values.join('|'))).size).toBe(
@@ -384,7 +359,7 @@ test.describe('/pricing comparison is one plan at a time under 768px', () => {
   }
 });
 
-test.describe('/pricing comparison is one table from 1100px', () => {
+test.describe('/pricing comparison is one table from 768px', () => {
   for (const viewport of TABLE_VIEWPORTS) {
     test(`plans run across the top with no sideways scroll at ${viewport.width}x${viewport.height}`, async ({
       page,
@@ -396,15 +371,29 @@ test.describe('/pricing comparison is one table from 1100px', () => {
       await expect(page.locator('table')).toHaveCount(1);
       await expectOnlyTheScrollBox(section);
 
-      const planNames = table.locator('thead th .agi-compare-plan-name');
+      const planNames = table.locator('thead th [data-part="compare-plan-name"]');
       await expect(planNames).toHaveText(COMPARED_PLANS);
       for (const header of await table.locator('thead th').all()) {
-        await expect(header.locator('.agi-compare-plan-price').first()).toContainText(/\/\s?month/);
+        await expect(header.locator('[data-part="compare-plan-price"]').first()).toContainText(
+          /\/\s?month/,
+        );
       }
-      await expect(table.locator('tr.agi-compare-group th')).toHaveText(COMPARISON_GROUPS);
+      await expect(table.locator('tr[data-part="compare-group"] th')).toHaveText(COMPARISON_GROUPS);
       await expect(table.locator('tbody th[scope="row"]').first()).toContainText(
         planCapabilityLabel('managed_chat'),
       );
+
+      if (viewport.width >= 1200) {
+        const lefts = (locator: Locator) =>
+          locator.evaluateAll((nodes) => nodes.map((node) => node.getBoundingClientRect().left));
+        const cards = await lefts(page.locator('#pricing-individual-plans > article'));
+        const columns = await lefts(table.locator('thead th'));
+        const answers = await lefts(table.locator('tbody tr').last().locator('td'));
+        for (const [index, left] of cards.entries()) {
+          expect(Math.abs((columns[index] ?? 0) - left)).toBeLessThanOrEqual(1);
+          expect(Math.abs((answers[index] ?? 0) - left)).toBeLessThanOrEqual(1);
+        }
+      }
 
       const fits = () =>
         table.evaluate((element) => {
@@ -458,10 +447,10 @@ test.describe('/pricing comparison is one table from 1100px', () => {
 
       const lastRow = table.locator('tbody tr').last();
       await lastRow.evaluate((row) => row.scrollIntoView({ block: 'center' }));
-      await expect(page.locator('.agi-ds-header')).toHaveAttribute('data-scrolled', 'true');
+      await expect(page.locator('header[data-site]')).toHaveAttribute('data-scrolled', '');
 
       const pinned = await table.evaluate((element) => {
-        const siteHeader = document.querySelector('.agi-ds-header-surface');
+        const siteHeader = document.querySelector('header[data-site]');
         const headers = [...element.querySelectorAll('thead th')];
         const rows = element.querySelectorAll('tbody tr');
         const last = rows[rows.length - 1];
@@ -472,6 +461,7 @@ test.describe('/pricing comparison is one table from 1100px', () => {
           siteHeaderBottom: siteHeader.getBoundingClientRect().bottom,
           lastRowTop: last.getBoundingClientRect().top,
           tableTop: element.getBoundingClientRect().top,
+          rowOfNames: getComputedStyle(element.querySelector('thead')!).position,
           headers: headers.map((header) => {
             const bounds = header.getBoundingClientRect();
             const hit = document.elementFromPoint(
@@ -481,7 +471,6 @@ test.describe('/pricing comparison is one table from 1100px', () => {
             return {
               top: bounds.top,
               bottom: bounds.bottom,
-              position: getComputedStyle(header).position,
               onTop: hit !== null && header.contains(hit),
             };
           }),
@@ -489,8 +478,8 @@ test.describe('/pricing comparison is one table from 1100px', () => {
       });
 
       expect(pinned.tableTop).toBeLessThan(0);
+      expect(pinned.rowOfNames).toBe('sticky');
       for (const header of pinned.headers) {
-        expect(header.position).toBe('sticky');
         expect(Math.abs(header.top - pinned.siteHeaderBottom)).toBeLessThanOrEqual(1);
         expect(header.onTop).toBe(true);
         expect(pinned.lastRowTop).toBeGreaterThanOrEqual(header.bottom);
@@ -539,21 +528,20 @@ test.describe('/pricing comparison is one table from 1100px', () => {
         const texts = [
           ...element.querySelectorAll(
             [
-              '.agi-compare-plan-name',
-              '.agi-compare-plan-price',
-              '.agi-compare-group th',
-              '.agi-compare-row-label',
-              '.agi-compare-row-note',
-              '.agi-compare-value--text',
-              '.agi-compare-value--excluded',
-              '.agi-compare-value--included svg',
+              '[data-part="compare-plan-name"]',
+              '[data-part="compare-plan-price"]',
+              '[data-part="compare-group"] th',
+              '[data-part="row-label"]',
+              '[data-part="row-note"]',
+              '[data-value="text"]',
+              '[data-value="excluded"]',
+              '[data-value="included"] svg',
             ].join(', '),
           ),
         ];
         return {
-          pinned: [...element.querySelectorAll('thead th, thead td')].map((cell) => ({
-            position: getComputedStyle(cell).position,
-            fillAlpha: parse(getComputedStyle(cell).backgroundColor).a,
+          pinned: [...element.querySelectorAll('thead, thead th')].map((part) => ({
+            fillAlpha: parse(getComputedStyle(part).backgroundColor).a,
           })),
           texts: texts.map((node) => {
             const style = getComputedStyle(node);
@@ -572,7 +560,6 @@ test.describe('/pricing comparison is one table from 1100px', () => {
 
       expect(measured.pinned.length).toBeGreaterThan(1);
       for (const cell of measured.pinned) {
-        expect(cell.position).toBe('sticky');
         expect(cell.fillAlpha).toBe(1);
       }
       expect(measured.texts.length).toBeGreaterThan(50);

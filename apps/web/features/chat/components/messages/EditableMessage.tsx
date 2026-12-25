@@ -1,8 +1,9 @@
 'use client';
 
-import React, { useCallback, useEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useId, useRef, useState } from 'react';
+import { MANAGED_CLOUD_CHAT_MAX_MESSAGE_LENGTH } from '@agiworkforce/cloud-contracts';
 import { Check, X } from '@agiworkforce/icons';
-import { Button } from '@agiworkforce/ui';
+import { Button, useUiTranslation } from '@agiworkforce/ui';
 import { isImeComposingKey } from '@agiworkforce/ui/ime-composition';
 import { cn } from '@shared/lib/utils';
 
@@ -10,20 +11,17 @@ export interface EditableMessageProps {
   message: { id: string; content: string };
   onSave: (newContent: string) => void;
   onCancel: () => void;
-  maxLength?: number;
   className?: string;
 }
 
-export function EditableMessage({
-  message,
-  onSave,
-  onCancel,
-  maxLength = 20000,
-  className,
-}: EditableMessageProps) {
+export function EditableMessage({ message, onSave, onCancel, className }: EditableMessageProps) {
   const [content, setContent] = useState(message.content);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const [isSaving, setIsSaving] = useState(false);
+  const tooLongId = useId();
+  const { t } = useUiTranslation('chat');
+  const overLimit = content.trim().length - MANAGED_CLOUD_CHAT_MAX_MESSAGE_LENGTH;
+  const tooLong = overLimit > 0;
 
   const adjustHeight = useCallback(() => {
     const textarea = textareaRef.current;
@@ -50,6 +48,7 @@ export function EditableMessage({
 
   const handleSave = useCallback(() => {
     const trimmed = content.trim();
+    if (trimmed.length > MANAGED_CLOUD_CHAT_MAX_MESSAGE_LENGTH) return;
     if (!trimmed || trimmed === message.content.trim()) {
       onCancel();
       return;
@@ -74,27 +73,20 @@ export function EditableMessage({
     [handleSave, onCancel],
   );
 
-  const handleChange = useCallback(
-    (e: React.ChangeEvent<HTMLTextAreaElement>) => {
-      if (e.target.value.length <= maxLength) {
-        setContent(e.target.value);
-      }
-    },
-    [maxLength],
-  );
-
   const hasChanges = content.trim() !== message.content.trim();
-  const isNearLimit = content.length > maxLength * 0.9;
+  const isNearLimit = content.length > MANAGED_CLOUD_CHAT_MAX_MESSAGE_LENGTH * 0.9;
 
   return (
     <div className={cn('w-full space-y-2', className)}>
       <textarea
         ref={textareaRef}
         value={content}
-        onChange={handleChange}
+        onChange={(event) => setContent(event.target.value)}
         onKeyDown={handleKeyDown}
         placeholder="Edit your message..."
         disabled={isSaving}
+        aria-invalid={tooLong || undefined}
+        aria-describedby={tooLong ? tooLongId : undefined}
         className={cn(
           'w-full resize-none rounded-lg border bg-background px-3 py-2 text-sm',
           'placeholder:text-muted-foreground',
@@ -105,12 +97,26 @@ export function EditableMessage({
         )}
       />
 
+      {tooLong ? (
+        <p id={tooLongId} role="alert" className="text-sm text-danger-text">
+          {t(
+            'editMessageTooLong',
+            'Too long by {{over}}. A message can hold {{limit}} characters. Shorten it to save.',
+            {
+              over: overLimit.toLocaleString(),
+              limit: MANAGED_CLOUD_CHAT_MAX_MESSAGE_LENGTH.toLocaleString(),
+            },
+          )}
+        </p>
+      ) : null}
+
       {/* Footer: hints and action buttons */}
       <div className="flex items-center justify-between gap-2">
         <div className="flex items-center gap-2 text-xs text-muted-foreground">
-          {isNearLimit && (
+          {isNearLimit && !tooLong && (
             <span className="tabular-nums text-warning-text">
-              {content.length.toLocaleString()} / {maxLength.toLocaleString()}
+              {content.length.toLocaleString()} /{' '}
+              {MANAGED_CLOUD_CHAT_MAX_MESSAGE_LENGTH.toLocaleString()}
             </span>
           )}
           <span className="max-sm:hidden pointer-coarse:hidden">
@@ -141,7 +147,7 @@ export function EditableMessage({
             variant="default"
             size="sm"
             onClick={handleSave}
-            disabled={isSaving || !content.trim()}
+            disabled={isSaving || tooLong || !content.trim()}
             className={cn('h-8 gap-1.5 text-xs', hasChanges && 'ring-2 ring-primary/30')}
           >
             <Check className="h-3.5 w-3.5" />

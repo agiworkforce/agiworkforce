@@ -173,7 +173,7 @@ describe('suite contracts, trust boundaries', () => {
   it('locks visible Local/BYOK/Managed display copy for every surface', () => {
     const expectedPrivacyLabels: Record<PrivacyMode, string> = {
       local: 'Local',
-      byok: 'BYOK',
+      byok: 'Your key',
       managed: 'Cloud',
     };
 
@@ -182,7 +182,7 @@ describe('suite contracts, trust boundaries', () => {
       expect(getPrivacyModeDisplay(privacyMode).description.length).toBeGreaterThan(20);
     }
 
-    expect(PRIVACY_MODE_DISPLAY.byok.shortLabel).toBe('BYOK');
+    expect(PRIVACY_MODE_DISPLAY.byok.shortLabel).toBe('Your key');
     expect(PRIVACY_MODE_DISPLAY.managed.shortLabel).toBe('Cloud');
   });
 
@@ -203,7 +203,7 @@ describe('suite contracts, trust boundaries', () => {
   it('locks provider execution labels to their privacy boundaries', () => {
     const expectedProviderLabels: Record<ProviderMode, string> = {
       Local: 'Local',
-      DirectByok: 'BYOK',
+      DirectByok: 'Your key',
       ManagedGateway: 'Cloud gateway',
       ManagedNative: 'Cloud service',
     };
@@ -221,7 +221,7 @@ describe('suite contracts, trust boundaries', () => {
 
   it('locks chat execution modes to privacy and provider defaults', () => {
     expect(formatChatExecutionModeLabel('local_only')).toBe('Local Mode + Local LLMs');
-    expect(formatChatExecutionModeLabel('byok')).toBe('Local Mode + BYOK');
+    expect(formatChatExecutionModeLabel('byok')).toBe('Local Mode + your key');
     expect(formatChatExecutionModeLabel('cloud_managed')).toBe('Cloud');
 
     expect(chatExecutionModeToPrivacyMode('local_only')).toBe('local');
@@ -867,7 +867,7 @@ describe('summarizeSendPreview', () => {
 
   it('falls back to a generic BYOK label when destinationHost is omitted', () => {
     const out = summarizeSendPreview({ providerMode: 'DirectByok' });
-    expect(out.destinationLabel).toBe('Sent to your BYOK provider');
+    expect(out.destinationLabel).toBe('Sent to your provider, on your key');
     expect(out.bannerCopy).toMatch(/your configured provider/);
   });
 
@@ -949,7 +949,7 @@ describe('summarizeSendPreview', () => {
 
   it('keeps the modelLabel falling back to the provider-mode label when omitted', () => {
     const out = summarizeSendPreview({ providerMode: 'DirectByok' });
-    expect(out.modelLabel).toBe('BYOK');
+    expect(out.modelLabel).toBe('Your key');
   });
 });
 
@@ -1055,7 +1055,7 @@ describe('summarizeProjectHeader', () => {
       project: { ...baseProject, defaultPrivacyMode: 'byok', defaultProviderMode: 'DirectByok' },
     });
     expect(byok.staysLocal).toBe(false);
-    expect(byok.privacyLabel).toContain('BYOK');
+    expect(byok.privacyLabel).toContain('Your key');
 
     const managed = summarizeProjectHeader({
       project: {

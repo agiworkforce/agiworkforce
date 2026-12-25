@@ -46,7 +46,7 @@ const DRAFT_NAME_CHARS = 60;
 
 export function scheduleDraftFromPrompt(
   prompt: string,
-  model: string | undefined,
+  model?: string,
 ): Pick<Schedule, 'name' | 'prompt' | 'model' | 'recurrence' | 'timeOfDay'> {
   const text = prompt.trim();
   const firstLine = text.split('\n', 1)[0]?.trim() ?? '';

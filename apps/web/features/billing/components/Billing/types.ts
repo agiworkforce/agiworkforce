@@ -4,7 +4,6 @@ export type PlanTier = Exclude<BillingPlanTier, 'local-only' | 'byok'>;
 
 const BILLABLE_PLAN_TIERS: Record<PlanTier, true> = {
   free: true,
-  basic: true,
   premium: true,
   max: true,
   ultra: true,

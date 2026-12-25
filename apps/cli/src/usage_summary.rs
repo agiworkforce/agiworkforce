@@ -16,7 +16,7 @@ const USAGE_PATH: &str = "/api/usage";
 const USAGE_HISTORY_PATH: &str = "/api/usage/history";
 const USAGE_TURNS_PATH: &str = "/api/usage/turns/";
 const TURN_SETTLEMENT_POLL_DELAYS_MS: [u64; 4] = [0, 500, 1_000, 2_000];
-const BILLING_PATH: &str = "/settings/billing";
+pub(crate) const BILLING_PATH: &str = "/settings/billing";
 pub(crate) const PRICING_PATH: &str = "/pricing";
 const USAGE_SETTINGS_PATH: &str = "/settings/usage";
 const FLAGSHIP_LIMIT_CODE: &str = "flagship_weekly_limit_reached";
@@ -25,7 +25,7 @@ const PAYMENT_FAILED_SUBSCRIPTION_STATUSES: [&str; 3] = ["past_due", "unpaid", "
 const HISTORY_MODEL_LIMIT: usize = 8;
 const USAGE_WORKLOAD_LABELS: [(&str, &str); 6] = [
     ("chat", "Chat"),
-    ("work", "AGI Work"),
+    ("work", "Tasks"),
     ("research", "Deep Research"),
     ("code", "AGI Code"),
     ("browser", "Browser"),
@@ -40,6 +40,15 @@ pub struct PurchasedCredits {
     pub remaining: Option<f64>,
     #[serde(default)]
     pub overage_enabled: bool,
+    /// The account holder buys credits and turns them on in Settings > Billing.
+    #[serde(default)]
+    pub self_serve: bool,
+    /// On Free: bought credits pay now for what Free does not include.
+    #[serde(default)]
+    pub pays_on_free: bool,
+    /// A purchase is under review, so the balance pays for nothing meanwhile.
+    #[serde(default)]
+    pub on_hold: bool,
 }
 
 /// Bought and given credits, the only credits a client is shown (owner
@@ -406,8 +415,7 @@ pub fn usage_mode() -> UsageMode {
     match cached_tier {
         Some(UserTier::Byok) => {
             return UsageMode::LocalOnly(
-                "this account runs in BYOK mode, so provider spend is billed by the provider"
-                    .into(),
+                "this account runs on your own keys, so your provider bills what you use".into(),
             )
         }
         Some(UserTier::LocalOnly) => {
@@ -423,10 +431,7 @@ pub fn usage_mode() -> UsageMode {
             Some((signed_in, using)) => UsageMode::LocalOnly(
                 crate::auth::other_deployment_message(&signed_in, &using).into(),
             ),
-            None => UsageMode::LocalOnly(
-                "no AGI credential, so this session runs local or BYOK, run `agi login` to see account usage"
-                    .into(),
-            ),
+            None => UsageMode::LocalOnly(crate::cloud::CloudError::SignedOut.to_string().into()),
         },
     }
 }
@@ -778,13 +783,17 @@ pub fn render_account_usage(usage: &AccountUsage, now: DateTime<Utc>) -> Vec<Str
 
     lines.extend(subscription_lines(usage.subscription_status.as_deref()));
 
-    // Free shows the plan and Upgrade only: no meters, no credit figures, no
-    // history (D-2026-12-02-06), like the web and VS Code Free usage screens.
+    // Free shows the plan and Upgrade only: no meters, no allowance, no history
+    // (D-2026-12-02-06), like the web and VS Code Free usage screens. Credits
+    // the person bought without a plan are theirs to see (D-2026-12-24-06).
     // A limit notice still names when usage resets (D-2026-12-01-06).
     if usage.is_free() {
         let pricing = web_link(PRICING_PATH);
         if !lines.iter().any(|line| line.contains(&pricing)) {
             lines.push(format!("  Upgrade: {pricing}"));
+        }
+        if let Some(purchased) = usage.purchased() {
+            lines.extend(credits_on_free_lines(purchased));
         }
         return lines;
     }
@@ -903,6 +912,31 @@ fn percent_line(
         "  {label}: {percentage:.0}% used{}",
         reset_suffix(reset_at, now)
     )
+}
+
+/// What credits bought without a plan are worth here: the balance, what it does
+/// now, and that it does not open Cloud in the CLI.
+fn credits_on_free_lines(purchased: &PurchasedCredits) -> Vec<String> {
+    let Some(remaining) = purchased.remaining.filter(|remaining| *remaining > 0.0) else {
+        return Vec::new();
+    };
+    let state = if purchased.on_hold {
+        "On hold while a purchase is checked, so they pay for nothing now."
+    } else if purchased.pays_on_free {
+        "They pay for what Free does not include. Cloud in the CLI and VS Code needs Premium or higher."
+    } else if purchased.self_serve && !purchased.overage_enabled {
+        "Turned off, so they pay for nothing now. Turn them on in Billing."
+    } else {
+        return Vec::new();
+    };
+    vec![
+        format!("  Purchased credits: {}", format_credits(remaining)),
+        format!("  {state}"),
+        format!(
+            "  Buy or manage credits in your browser: {}",
+            web_link(BILLING_PATH)
+        ),
+    ]
 }
 
 fn purchased_line(purchased: &PurchasedCredits) -> String {
@@ -1340,6 +1374,43 @@ mod tests {
     }
 
     #[test]
+    fn a_free_account_that_bought_credits_sees_the_balance_and_what_it_does_now() {
+        let screen = |purchased: serde_json::Value| {
+            let usage = free_usage(|body| {
+                body["prepaid_credits"]["purchased"] = purchased;
+            });
+            render_account_usage(&usage, fixture_now()).join("\n")
+        };
+        let mut credits = serde_json::json!({
+            "remaining": 1000, "overage_enabled": true, "self_serve": true, "pays_on_free": true,
+        });
+        let paying = screen(credits.clone());
+        assert!(paying.contains("Plan: Free"), "{paying}");
+        assert!(
+            paying.contains("Purchased credits: 1,000 credits"),
+            "{paying}"
+        );
+        assert!(
+            paying.contains("pay for what Free does not include"),
+            "{paying}"
+        );
+        assert!(paying.contains("needs Premium or higher"), "{paying}");
+        assert!(paying.contains(&web_link(BILLING_PATH)), "{paying}");
+        assert!(
+            !paying.contains("% used") && !paying.contains("resets"),
+            "{paying}"
+        );
+
+        credits["on_hold"] = serde_json::json!(true);
+        assert!(screen(credits).contains("On hold"));
+        let off =
+            serde_json::json!({ "remaining": 5, "overage_enabled": false, "self_serve": true });
+        assert!(screen(off).contains("Turned off"));
+        let none = serde_json::json!({ "remaining": 0, "overage_enabled": true, "self_serve": true, "pays_on_free": true });
+        assert!(!screen(none).contains("credits"));
+    }
+
+    #[test]
     fn a_free_account_sees_no_meter_credit_or_allowance_figure() {
         let usage = free_usage(|body| {
             body["has_usage_remaining"] = serde_json::json!(false);
@@ -1401,7 +1472,7 @@ mod tests {
 
     #[test]
     fn a_paid_plan_is_metered_and_never_read_as_free() {
-        for tier in ["basic", "premium", "ultra"] {
+        for tier in ["premium", "max", "ultra"] {
             let usage = free_usage(|body| body["plan_tier"] = serde_json::json!(tier));
             assert!(!usage.is_free(), "{tier}");
             let rendered = render_account_usage(&usage, fixture_now()).join("\n");
@@ -1583,7 +1654,7 @@ mod tests {
     #[test]
     fn an_exhausted_plan_says_so() {
         let usage = AccountUsage {
-            plan_tier: "basic".to_string(),
+            plan_tier: "premium".to_string(),
             effective_plan_tier: None,
             usage_percentage: 100.0,
             has_usage_remaining: false,
@@ -1914,7 +1985,7 @@ mod tests {
                 "Usage history, last 30 days: 1,234.5 credits, 42 requests",
                 "  By product area:",
                 "    Chat: 1,000 credits, 30 requests",
-                "    AGI Work: 200.5 credits, 10 requests",
+                "    Tasks: 200.5 credits, 10 requests",
                 "    Other: 30 credits, 1 request",
                 "    Spreadsheets: 4 credits, 1 request",
                 "  By model:",

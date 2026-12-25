@@ -55,7 +55,7 @@
 ## S8.11 Search fields.
 - Should: A search field (search semantics, placeholder or label, filters as typed or on submit) is used in shipped UI.
 - Status: web done, desktop done, mobile done, cli done, vscode done, chrome done
-- Code: apps/web/features/chat/components/Composer/ModelCatalogue.tsx:349; apps/web/features/chat/components/Composer/ComposerFilesMenu.tsx:204; apps/web/features/chat/components/Composer/ComposerFilesMenu.tsx:206; apps/mobile/src/features/chat/ChatsListScreen.tsx:512; apps/mobile/src/features/model-picker/components/ModelPickerSheet.tsx:554; apps/mobile/src/features/chat/ChatsListScreen.tsx:511; apps/cli/src/tui/widgets/model_picker.rs:423; apps/cli/src/tui/widgets/model_picker.rs:110
+- Code: apps/web/features/chat/components/Composer/ModelCatalogue.tsx:349; apps/web/features/chat/components/Composer/library-files.ts:204; apps/web/features/chat/components/Composer/library-files.ts:206; apps/mobile/src/features/chat/ChatsListScreen.tsx:512; apps/mobile/src/features/model-picker/components/ModelPickerSheet.tsx:554; apps/mobile/src/features/chat/ChatsListScreen.tsx:511; apps/cli/src/tui/widgets/model_picker.rs:423; apps/cli/src/tui/widgets/model_picker.rs:110
 
 ## S8.12 Password fields.
 - Should: Secret entry (passwords, API keys, tokens) uses a masked field in shipped UI.
@@ -189,7 +189,7 @@
 ## S8.38 Popovers.
 - Should: Popovers (anchored floating panels that open from a trigger and dismiss on Escape or outside click) are used in shipped UI.
 - Status: web done, desktop done, cli done, vscode done, chrome done
-- Code: apps/web/features/chat/components/Composer/ComposerFilesMenu.tsx:189; apps/web/features/chat/components/Composer/ComposerFilesMenu.tsx:183; apps/cli/src/tui/widgets/effort_picker.rs:150; apps/cli/src/tui/tui_app.rs:1191; apps/extension-vscode/src/features/sidebar-webview/webviewContent.ts:2444; apps/extension-vscode/src/features/sidebar-webview/webviewContent.ts:913; apps/extension-vscode/src/core/chatSetup.ts:60; apps/extension/src/side_panel.ts:3836
+- Code: apps/web/features/chat/components/Composer/library-files.ts:189; apps/web/features/chat/components/Composer/library-files.ts:183; apps/cli/src/tui/widgets/effort_picker.rs:150; apps/cli/src/tui/tui_app.rs:1191; apps/extension-vscode/src/features/sidebar-webview/webviewContent.ts:2444; apps/extension-vscode/src/features/sidebar-webview/webviewContent.ts:913; apps/extension-vscode/src/core/chatSetup.ts:60; apps/extension/src/side_panel.ts:3836
 
 ## S8.39 Hover cards.
 - Should: Hover cards (a rich preview that appears when hovering a link, mention or citation) are used in shipped UI.

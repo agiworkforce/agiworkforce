@@ -1,6 +1,9 @@
 import { MINIMUM_SUPPORTED_RUNTIME_VERSION } from '@agiworkforce/types';
 import { getActiveWorkspaceFolder } from '../../platform/workspaceFolders';
-import type { AppServerCapabilities } from '../../integrations/localRuntimeClient';
+import {
+  LocalRuntimeProtocolError,
+  type AppServerCapabilities,
+} from '../../integrations/localRuntimeClient';
 import { type LocalRuntimePool } from '../../integrations/localRuntimePool';
 
 export const CLI_CAPABILITY_REQUIREMENT = `Needs AGI CLI ${MINIMUM_SUPPORTED_RUNTIME_VERSION}`;
@@ -171,10 +174,24 @@ export function cliCapabilityNotOffered(capability: CliCapability): string {
   return `The AGI CLI for this workspace does not offer ${CLI_FAMILY_LABELS[CLI_CAPABILITY_FAMILIES[capability]]}.`;
 }
 
+function isSignInUnavailable(error: unknown): boolean {
+  return (
+    error instanceof LocalRuntimeProtocolError &&
+    typeof error.data === 'object' &&
+    error.data !== null &&
+    (error.data as { reason?: unknown }).reason === 'sign_in_unavailable'
+  );
+}
+
 export type CliCapabilityResult<T> =
   | { status: 'ok'; value: T }
   | { status: 'unavailable'; reason: string }
-  | { status: 'failed'; reason: string };
+  | {
+      status: 'failed';
+      reason: string;
+      /** The account service failed, so signing in without the CLI meets the same failure. */
+      signInUnavailable?: true;
+    };
 
 export interface CliCapabilityEntry {
   label: string;
@@ -312,7 +329,11 @@ export class CliCapabilityAdapter {
       )) as T;
       return { status: 'ok', value };
     } catch (error) {
-      return { status: 'failed', reason: error instanceof Error ? error.message : String(error) };
+      return {
+        status: 'failed',
+        reason: error instanceof Error ? error.message : String(error),
+        ...(isSignInUnavailable(error) ? { signInUnavailable: true as const } : {}),
+      };
     }
   }
 

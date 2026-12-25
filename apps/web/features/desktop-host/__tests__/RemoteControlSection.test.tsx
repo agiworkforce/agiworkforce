@@ -88,14 +88,14 @@ describe('Remote Control on the Free plan', () => {
     render(<RemoteControlSection />);
 
     const upgrade = await screen.findByRole('link', { name: 'Upgrade' });
-    expect(upgrade).toHaveAttribute('href', '/upgrade/basic');
+    expect(upgrade).toHaveAttribute('href', '/upgrade/premium');
     expect(screen.getByRole('status')).toHaveTextContent('Remote Control comes with paid plans.');
     expect(screen.queryByRole('button', { name: 'Pair a phone' })).toBeNull();
     expect(fetchMock).not.toHaveBeenCalled();
   });
 
   it('lets a paid account pair', async () => {
-    signedInOn('basic');
+    signedInOn('premium');
     render(<RemoteControlSection />);
 
     expect(await screen.findByRole('button', { name: 'Pair a phone' })).toBeEnabled();
@@ -106,7 +106,7 @@ describe('Remote Control on the Free plan', () => {
     fetchMock.mockResolvedValue({
       ok: false,
       json: async () => ({
-        error: 'Your plan does not include Remote Control. Upgrade to Basic to use it.',
+        error: 'Your plan does not include Remote Control. Upgrade to Premium to use it.',
         code: 'plan_upgrade_required',
       }),
     });

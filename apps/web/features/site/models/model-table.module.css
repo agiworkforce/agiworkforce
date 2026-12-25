@@ -1,0 +1,353 @@
+.index {
+  --tier: 15rem;
+  --cells: minmax(0, 1.5fr) 7rem minmax(0, 1.2fr) 8.5rem 9.25rem;
+}
+
+/* ---- what the columns are, kept in sight ---- */
+
+.bar {
+  position: sticky;
+  inset-block-start: calc(var(--s-header) - var(--s-bar-gap));
+  z-index: var(--z-content-raised);
+  display: grid;
+  align-items: center;
+  gap: 0 2rem;
+  border-block-end: 1px solid var(--s-ink);
+  background: var(--s-paper);
+}
+
+/* At rest the page's squared paper shows through; once stuck it covers the rows passing beneath. */
+@supports (container-type: scroll-state) {
+  .bar {
+    container-type: scroll-state;
+    background: transparent;
+  }
+
+  .bar::before {
+    content: '';
+    position: absolute;
+    z-index: var(--z-behind);
+    inset: 0;
+  }
+
+  @container scroll-state(stuck: top) {
+    .bar::before {
+      inset-block-start: calc(-1 * var(--s-header));
+      background: var(--s-paper);
+    }
+  }
+}
+
+.status {
+  padding-block: 0.75rem;
+  color: var(--s-text);
+  font-size: var(--s-t-note);
+  line-height: 1.4;
+  text-wrap: pretty;
+}
+
+.status strong {
+  color: var(--s-ink);
+  font-weight: 600;
+}
+
+.status button {
+  position: relative;
+  margin-inline-start: 0.5rem;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--s-link);
+  font: inherit;
+  font-weight: 560;
+  cursor: pointer;
+}
+
+.status button::before {
+  content: '';
+  position: absolute;
+  inset: -0.75rem;
+}
+
+.columns {
+  display: none;
+  color: var(--s-soft);
+  font-size: var(--s-t-note);
+  line-height: 1.35;
+}
+
+/* ---- one plan's group ---- */
+
+.group {
+  display: grid;
+  gap: 1rem 2rem;
+  padding-block: 2.25rem;
+  scroll-margin-block-start: calc(var(--s-header) + 3rem);
+}
+
+.group + .group {
+  border-block-start: 1px solid var(--s-line-strong);
+}
+
+.tier {
+  font-size: var(--s-t-small);
+  line-height: 1.5;
+}
+
+.tier p {
+  max-inline-size: 26rem;
+  text-wrap: pretty;
+}
+
+.tier .plans {
+  padding-block-start: 0.5rem;
+  color: var(--s-ink);
+  font-weight: 540;
+}
+
+.table,
+.table tbody {
+  display: grid;
+  align-content: start;
+}
+
+.table tr {
+  position: relative;
+  display: grid;
+  border-block-end: 1px solid var(--s-line);
+  transition: background-color var(--s-quick) linear;
+}
+
+/* The rule under a row is its output price, every row drawn to one scale. */
+.table tr::after {
+  content: '';
+  position: absolute;
+  inset: auto 0 -2px;
+  z-index: var(--z-content);
+  block-size: 3px;
+  background: var(--s-ink);
+  transform: scaleX(var(--share));
+  transform-origin: 0 50%;
+  transition: background-color var(--s-quick) linear;
+  pointer-events: none;
+}
+
+.table tr[data-measure] {
+  background: var(--s-blue-wash);
+}
+
+.table tr[data-measure]::before {
+  content: '';
+  position: absolute;
+  inset-block: 0;
+  inset-inline-start: 0;
+  inline-size: 2px;
+  background: var(--s-mark);
+}
+
+.table th {
+  display: flex;
+  align-items: start;
+  gap: 0.875rem;
+  color: var(--s-ink);
+  font-weight: 400;
+  text-align: start;
+}
+
+.mark {
+  flex: none;
+  margin-block-start: 0.15rem;
+}
+
+.table th button {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: 600 var(--s-t-body) / 1.4 var(--s-body);
+  letter-spacing: -0.02em;
+  min-block-size: 0;
+  text-align: start;
+  cursor: pointer;
+}
+
+/* The whole row is the button. */
+.table th button::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+}
+
+.table th button:focus-visible {
+  outline: 0;
+}
+
+.table tr:has(button:focus-visible) {
+  outline: 2px solid var(--s-mark);
+  outline-offset: -2px;
+}
+
+.developer {
+  display: block;
+  color: var(--s-soft);
+  font-size: var(--s-t-note);
+  line-height: 1.4;
+}
+
+.table td {
+  color: var(--s-text);
+  font-size: var(--s-t-small);
+  line-height: 1.5;
+}
+
+.money {
+  color: var(--s-ink);
+}
+
+.price {
+  position: relative;
+  font-weight: 560;
+  letter-spacing: -0.01em;
+}
+
+.times {
+  margin-inline-end: 0.625rem;
+  color: var(--s-link);
+  font-size: var(--s-t-tiny);
+  font-weight: 560;
+  display: inline-block;
+  animation: times 320ms var(--s-out);
+}
+
+@keyframes times {
+  from {
+    opacity: 0;
+    transform: translate3d(0.5rem, 0, 0);
+  }
+}
+
+.table tr[data-measure]::after {
+  background: var(--s-mark);
+}
+
+@media (hover: hover) {
+  .table tr:not([data-measure]):hover {
+    background: var(--s-mist);
+  }
+
+  .table tr:hover::after {
+    background: var(--s-mark);
+  }
+}
+
+/* ---- phones and tablets: a name, then its figures on one line ---- */
+
+@media (max-width: 1039.98px) {
+  .table tr {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 0.75rem 1rem;
+    padding: 1.125rem 0 1.375rem;
+  }
+
+  .table tr[data-measure] {
+    margin-inline: -0.75rem;
+    padding-inline: 0.75rem;
+  }
+
+  .table th {
+    grid-column: 1 / -1;
+  }
+
+  .reads {
+    grid-row: 2;
+    grid-column: 1 / -1;
+    margin-block-start: -0.5rem;
+    padding-inline-start: 2.125rem;
+  }
+
+  .reads::before {
+    content: 'Reads ';
+  }
+
+  .unit {
+    display: block;
+    color: var(--s-soft);
+    font-size: var(--s-t-tiny);
+    font-weight: 440;
+  }
+
+  .times {
+    display: block;
+    margin: 0;
+  }
+}
+
+@media (min-width: 700px) and (max-width: 1039.98px) {
+  .table tr {
+    grid-template-columns: minmax(0, 1fr) repeat(3, 7rem);
+  }
+
+  .table th {
+    grid-area: 1 / 1;
+  }
+
+  .table :is(.context, .money) {
+    grid-row: 1;
+  }
+}
+
+@media (min-width: 1040px) {
+  .bar {
+    grid-template-columns: var(--tier) minmax(0, 1fr);
+  }
+
+  .columns {
+    display: grid;
+    grid-template-columns: var(--cells);
+    align-items: end;
+    gap: 1.25rem;
+    padding-inline: 0.875rem;
+  }
+
+  .columns > :nth-child(n + 4) {
+    text-align: end;
+  }
+
+  .group {
+    grid-template-columns: var(--tier) minmax(0, 1fr);
+    padding-block: 1.5rem 2.5rem;
+  }
+
+  .tier {
+    position: sticky;
+    inset-block-start: calc(var(--s-header) + 5rem);
+    align-self: start;
+    padding-block-start: 0.875rem;
+  }
+
+  .tier p {
+    padding-block-start: 0.25rem;
+  }
+
+  .table tr {
+    grid-template-columns: var(--cells);
+    align-items: center;
+    gap: 1.25rem;
+    min-block-size: 4.375rem;
+    padding: 0.75rem 0.875rem;
+  }
+
+  .unit {
+    display: none;
+  }
+
+  .money {
+    text-align: end;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .times {
+    animation: none;
+  }
+}

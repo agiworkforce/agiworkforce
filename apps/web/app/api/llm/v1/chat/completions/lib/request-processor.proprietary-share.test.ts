@@ -14,7 +14,7 @@ import { withProprietaryShareSpent } from './request-processor';
 import { buildWebCloudAutoRoutingRequest } from '@/lib/server/managed-cloud-routing/routing-request';
 
 const TASKS = Object.keys(modelRegistry.policies.auto.tasks) as RoutingTaskType[];
-const PAID_TIERS = ['basic', 'premium', 'max', 'ultra', 'team'] as const;
+const PAID_TIERS = ['premium', 'max', 'ultra', 'team'] as const;
 
 /**
  * Owner rule of 2026-12-01: once a paid plan's proprietary share is spent, Auto

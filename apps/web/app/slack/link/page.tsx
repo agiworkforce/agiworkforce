@@ -1,6 +1,6 @@
 'use client';
 
-import { Suspense, useEffect, useState } from 'react';
+import { Suspense, useEffect, useState, type CSSProperties, type ReactNode } from 'react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 
@@ -11,10 +11,12 @@ import {
   type ManagedCloudSlackLinkPreview,
 } from '@agiworkforce/cloud-contracts';
 
-import { Header } from '@shared/components/layout/Header';
-import { SuccessState } from '@shared/components/SuccessState';
-import { MarketingFooter } from '@/features/marketing/components/MarketingFooter';
-import { Prose, Stack } from '@/features/marketing/components/system';
+import { Arrow } from '@/features/site/components/Action';
+import { EntryPage } from '@/features/site/entry/EntryPage';
+import { LinkedCard, type LinkState } from '@/features/site/entry/LinkedCard';
+import { AGI_END } from '@/features/site/entry/EndMarks';
+import { Settled } from '@/features/site/entry/Settled';
+import styles from '@/features/site/entry/entry.module.css';
 import { webEntryHref, webSignInHref } from '@/features/marketing/components/system/nav';
 import { useCurrentUser } from '@/lib/identity/client';
 import {
@@ -25,6 +27,11 @@ import {
 import { toUserMessage } from '@/lib/user-error-message';
 import { apiErrorMessage } from '@/shared/utils/api-error';
 
+const SLACK_END = (
+  <span className="s-initial" style={{ '--mark-size': '28px' } as CSSProperties}>
+    <span>S</span>
+  </span>
+);
 const SETTINGS_PATH = '/chat?settings=slack';
 const LOOKUP_FAILED =
   'This link could not be checked. Send AGI a message in Slack to get a new one.';
@@ -131,176 +138,167 @@ function SlackLinkForm() {
     }
   }
 
-  const cardStyle = { maxWidth: '30rem', width: '100%', marginInline: 'auto' } as const;
+  const card = (state: LinkState, children: ReactNode, busy?: boolean) => (
+    <LinkedCard
+      from={SLACK_END}
+      to={AGI_END}
+      state={state}
+      labelledBy="slack-link-title"
+      busy={busy}
+    >
+      {children}
+    </LinkedCard>
+  );
 
   if (result === 'linked') {
-    return (
-      <section aria-labelledby="slack-link-title" style={cardStyle}>
+    return card(
+      'joined',
+      <>
         <h1 id="slack-link-title" className="sr-only">
           Slack account connected
         </h1>
-        <SuccessState
+        <Settled
           title="Your Slack account is connected"
           description="Go back to Slack and send AGI a message. It answers in the thread, as the app."
-          action={{ label: 'Manage in Settings', onClick: () => router.push(SETTINGS_PATH) }}
-        />
-      </section>
+        >
+          <button
+            type="button"
+            className="s-btn"
+            data-kind="line"
+            onClick={() => router.push(SETTINGS_PATH)}
+          >
+            Manage in Settings
+            <Arrow />
+          </button>
+        </Settled>
+      </>,
     );
   }
 
   if (result && !token) {
-    return (
-      <section aria-labelledby="slack-link-title" style={cardStyle}>
-        <Stack gap="loose">
-          <div>
-            <h1 className="agi-ds-h1" id="slack-link-title">
-              Slack was not connected
-            </h1>
-          </div>
-          <p role="alert" style={{ fontSize: 'var(--agi-text-sm)', color: 'var(--agi-error)' }}>
-            {RESULT_MESSAGE[result]}
-          </p>
-          <p style={{ fontSize: 'var(--agi-text-sm)', textAlign: 'center' }}>
-            <Link href={SETTINGS_PATH} className="agi-ds-link">
-              Open Slack settings
-            </Link>
-          </p>
-        </Stack>
-      </section>
+    return card(
+      'apart',
+      <>
+        <h1 className="s-h2" id="slack-link-title">
+          Slack was not connected
+        </h1>
+        <p role="alert" className="s-copy">
+          {RESULT_MESSAGE[result]}
+        </p>
+        <Link href={SETTINGS_PATH} className="s-btn" data-kind="line">
+          Open Slack settings
+        </Link>
+      </>,
     );
   }
 
-  return (
-    <section
-      aria-labelledby="slack-link-title"
-      aria-busy={lookup.kind === 'loading' || connecting}
-      style={cardStyle}
-    >
-      <Stack gap="loose">
-        <div>
-          <h1 className="agi-ds-h1" id="slack-link-title">
-            Connect Slack to AGI
-          </h1>
-        </div>
-        <Prose>
-          AGI answers your Slack messages as the app, on your account: your plan and credits, your
-          workspace&apos;s policies, and your approval settings. Anything that needs your approval
-          waits for you here on the web or in the desktop app.
-        </Prose>
+  return card(
+    token ? 'waiting' : 'apart',
+    <>
+      <h1 className="s-h2" id="slack-link-title">
+        Connect Slack to AGI
+      </h1>
+      <p className="s-copy">
+        AGI answers your Slack messages as the app, on your account: your plan and credits, your
+        workspace&apos;s policies, and your approval settings. Anything that needs your approval
+        waits for you here on the web or in the desktop app.
+      </p>
 
-        {!token ? (
-          <p role="alert" style={{ fontSize: 'var(--agi-text-sm)', color: 'var(--agi-error)' }}>
-            This link is missing its code. Send AGI a message in Slack to get a new one.
-          </p>
-        ) : null}
+      {!token ? (
+        <p role="alert" className="s-error">
+          This link is missing its code. Send AGI a message in Slack to get a new one.
+        </p>
+      ) : null}
 
-        {token && isLoaded && !isSignedIn ? (
-          <p role="alert" style={{ fontSize: 'var(--agi-text-sm)', color: 'var(--agi-error)' }}>
+      {token && isLoaded && !isSignedIn ? (
+        <div role="alert" className={styles['panel']}>
+          <p>
             Sign in to the AGI account Slack should answer as.{' '}
-            <Link href={signInHref} className="agi-ds-link">
+            <Link href={signInHref} className="s-link">
               Sign in
             </Link>{' '}
             or{' '}
-            <Link href={signUpHref} className="agi-ds-link">
+            <Link href={signUpHref} className="s-link">
               create an account
             </Link>
             .
           </p>
-        ) : null}
+        </div>
+      ) : null}
 
-        {lookup.kind === 'loading' ? (
-          <p role="status" style={{ fontSize: 'var(--agi-text-sm)', color: 'var(--agi-ink-2)' }}>
-            Checking the link…
-          </p>
-        ) : null}
+      {lookup.kind === 'loading' ? (
+        <p role="status" className="s-small s-soft">
+          Checking the link…
+        </p>
+      ) : null}
 
-        {lookup.kind === 'failed' ? (
-          <p role="alert" style={{ fontSize: 'var(--agi-text-sm)', color: 'var(--agi-error)' }}>
-            {lookup.message}
-          </p>
-        ) : null}
+      {lookup.kind === 'failed' ? (
+        <p role="alert" className="s-error">
+          {lookup.message}
+        </p>
+      ) : null}
 
-        {preview ? (
-          <section
-            aria-labelledby="slack-link-request-title"
-            style={{
-              display: 'grid',
-              gap: 'var(--agi-space-1)',
-              padding: 'var(--agi-space-2) var(--agi-space-3)',
-              border: '1px solid var(--agi-rule)',
-              borderRadius: 'var(--agi-radius-frame)',
-            }}
-          >
-            <span style={{ fontSize: 'var(--agi-text-xs)', color: 'var(--agi-ink-2)' }}>
-              Slack account
-            </span>
-            <h2 id="slack-link-request-title" className="agi-ds-h3">
-              {preview.slackUserName
-                ? `${preview.slackUserName} in ${preview.teamName}`
-                : `A Slack account in ${preview.teamName}`}
-            </h2>
-            <p style={{ fontSize: 'var(--agi-text-sm)', color: 'var(--agi-ink-2)' }}>
-              Answers as {accountLabel ?? 'your account'}.
+      {preview ? (
+        <section aria-labelledby="slack-link-request-title" className={styles['panel']}>
+          <span className={styles['kicker']}>Slack account</span>
+          <h2 id="slack-link-request-title" className="s-h3">
+            {preview.slackUserName
+              ? `${preview.slackUserName} in ${preview.teamName}`
+              : `A Slack account in ${preview.teamName}`}
+          </h2>
+          <p>Answers as {accountLabel ?? 'your account'}.</p>
+          {preview.workspaces.length > 1 ? (
+            <div className="s-field">
+              <label htmlFor="slack-link-workspace">Workspace answers run in</label>
+              <select
+                id="slack-link-workspace"
+                value={workspace?.id ?? ''}
+                onChange={(event) => setWorkspaceId(event.target.value || null)}
+                className="s-input"
+              >
+                {preview.workspaces.map((candidate) => (
+                  <option key={candidate.id ?? 'personal'} value={candidate.id ?? ''}>
+                    {candidate.name}
+                  </option>
+                ))}
+              </select>
+            </div>
+          ) : preview.workspaces.length === 0 ? (
+            <p role="alert" className="s-error">
+              This account has no workspace that can answer in Slack.
             </p>
-            {preview.workspaces.length > 1 ? (
-              <div className="agi-ds-field">
-                <label htmlFor="slack-link-workspace" className="agi-ds-field-label">
-                  Workspace answers run in
-                </label>
-                <select
-                  id="slack-link-workspace"
-                  value={workspace?.id ?? ''}
-                  onChange={(event) => setWorkspaceId(event.target.value || null)}
-                  className="agi-ds-input"
-                >
-                  {preview.workspaces.map((candidate) => (
-                    <option key={candidate.id ?? 'personal'} value={candidate.id ?? ''}>
-                      {candidate.name}
-                    </option>
-                  ))}
-                </select>
-              </div>
-            ) : preview.workspaces.length === 0 ? (
-              <p role="alert" style={{ fontSize: 'var(--agi-text-sm)', color: 'var(--agi-error)' }}>
-                This account has no workspace that can answer in Slack.
-              </p>
-            ) : (
-              <p style={{ fontSize: 'var(--agi-text-sm)', color: 'var(--agi-ink-2)' }}>
-                Answers run in your {workspace?.name ?? 'Personal'} workspace.
-              </p>
-            )}
-          </section>
-        ) : null}
+          ) : (
+            <p>Answers run in your {workspace?.name ?? 'Personal'} workspace.</p>
+          )}
+        </section>
+      ) : null}
 
-        {preview && workspace && !workspace.planAllowed ? (
-          <p role="alert" style={{ fontSize: 'var(--agi-text-sm)', color: 'var(--agi-error)' }}>
-            AGI in Slack is available on {preview.requiredPlans} plans.{' '}
-            <Link href="/pricing" className="agi-ds-link">
-              See plans
-            </Link>
-          </p>
-        ) : null}
+      {preview && workspace && !workspace.planAllowed ? (
+        <p role="alert" className="s-error">
+          AGI in Slack is available on {preview.requiredPlans} plans.{' '}
+          <Link href="/pricing" className="s-link">
+            See plans
+          </Link>
+        </p>
+      ) : null}
 
-        {preview ? (
-          <p
-            id="slack-link-connect-hint"
-            style={{ fontSize: 'var(--agi-text-sm)', color: 'var(--agi-ink-2)' }}
-          >
-            Messages from this Slack account will run as you, using your plan and memory. Slack asks
-            you to sign in next, so only the Slack account that asked for this link can connect it.
-          </p>
-        ) : null}
+      {preview ? (
+        <p id="slack-link-connect-hint" className="s-small">
+          Messages from this Slack account will run as you, using your plan and memory. Slack asks
+          you to sign in next, so only the Slack account that asked for this link can connect it.
+        </p>
+      ) : null}
 
-        {message ? (
-          <p role="alert" style={{ fontSize: 'var(--agi-text-sm)', color: 'var(--agi-error)' }}>
-            {message}
-          </p>
-        ) : null}
+      {message ? (
+        <p role="alert" className="s-error">
+          {message}
+        </p>
+      ) : null}
 
+      <div className={styles['pair']}>
         <button
           type="button"
-          className="agi-ds-btn"
-          data-variant="primary"
+          className="s-btn"
           aria-disabled={connectBlocked}
           aria-describedby={preview ? 'slack-link-connect-hint' : undefined}
           onClick={() => {
@@ -309,34 +307,21 @@ function SlackLinkForm() {
         >
           {connecting ? 'Opening Slack…' : 'Continue with Slack'}
         </button>
-        <p style={{ fontSize: 'var(--agi-text-sm)', textAlign: 'center' }}>
-          <Link href="/" className="agi-ds-link">
-            Cancel
-          </Link>
-        </p>
-      </Stack>
-    </section>
+        <Link href="/" className="s-btn" data-kind="line">
+          Cancel
+        </Link>
+      </div>
+    </>,
+    lookup.kind === 'loading' || connecting,
   );
 }
 
 export default function SlackLinkPage() {
   return (
-    <div data-design="agi" className="agi-ds-page">
-      <Header minimal />
-      <main id="main-content">
-        <div
-          style={{
-            display: 'grid',
-            placeItems: 'center',
-            padding: 'var(--agi-section-y-md) var(--agi-gutter)',
-          }}
-        >
-          <Suspense fallback={null}>
-            <SlackLinkForm />
-          </Suspense>
-        </div>
-      </main>
-      <MarketingFooter />
-    </div>
+    <EntryPage>
+      <Suspense fallback={null}>
+        <SlackLinkForm />
+      </Suspense>
+    </EntryPage>
   );
 }

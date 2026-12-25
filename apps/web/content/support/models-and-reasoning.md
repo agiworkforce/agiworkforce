@@ -48,7 +48,7 @@ conversation; the provider label updates before the next request. The control
 warns that switching here starts a new prompt cache, so the next message is
 processed fresh.
 
-Continuing a Local chat on a BYOK provider is different: it is an explicit
+Continuing a Local chat on your own provider key is different: it is an explicit
 continuation with context selection, a payload preview, your consent, and a
 label naming the destination provider.
 

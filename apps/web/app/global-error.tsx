@@ -2,6 +2,7 @@
 
 import { type CSSProperties, useEffect, useSyncExternalStore } from 'react';
 import { getFriendlyError } from '@agiworkforce/utils';
+import { AgiMark } from '@agiworkforce/ui/agi-mark';
 import { useUiTranslation } from '@agiworkforce/ui/i18n';
 import { languageFor } from '@agiworkforce/i18n/languages';
 import i18n from '@/app/i18n/index';
@@ -44,135 +45,90 @@ export default function GlobalError({
   const errorTheme = {
     '--global-error-bg': 'black',
     '--global-error-fg': 'white',
-    '--global-error-muted': 'darkgray',
-    '--global-error-quiet': 'gray',
-    '--global-error-border': 'dimgray',
-    '--global-error-panel': 'color-mix(in srgb, black 88%, white)',
-    '--global-error-danger': 'crimson',
-    '--global-error-danger-bg': 'color-mix(in srgb, crimson 12%, transparent)',
+    '--global-error-muted': 'lightgray',
+    '--global-error-quiet': 'darkgray',
+    '--global-error-line': 'color-mix(in srgb, black 93%, white)',
+    '--global-error-border': 'color-mix(in srgb, black 77%, white)',
+    '--global-error-panel': 'color-mix(in srgb, black 94%, white)',
     '--global-error-primary': 'royalblue',
     '--global-error-link': 'lightskyblue',
   } as CSSProperties;
 
+  const button = {
+    display: 'inline-flex',
+    minHeight: '2.75rem',
+    alignItems: 'center',
+    justifyContent: 'center',
+    boxSizing: 'border-box',
+    padding: '0.625rem 1.125rem',
+    border: '1px solid transparent',
+    borderRadius: '10px',
+    font: 'inherit',
+    fontSize: '0.9375rem',
+    fontWeight: 560,
+    lineHeight: 1.2,
+    color: 'var(--global-error-fg)',
+    textDecoration: 'none',
+    cursor: 'pointer',
+  } satisfies CSSProperties;
+
+  // The root layout and its stylesheets are what failed, so this page carries all it needs.
   return (
     <html lang={language} dir={languageFor(language)?.rtl ? 'rtl' : 'ltr'}>
       <body
         style={{
           ...errorTheme,
           margin: 0,
+          boxSizing: 'border-box',
           backgroundColor: 'var(--global-error-bg)',
+          backgroundImage:
+            'linear-gradient(var(--global-error-line) 1px, transparent 1px), linear-gradient(90deg, var(--global-error-line) 1px, transparent 1px)',
+          backgroundSize: '2.5rem 2.5rem',
+          backgroundPosition: '50% -1px',
           color: 'var(--global-error-fg)',
           fontFamily: 'ui-sans-serif, system-ui, sans-serif',
-          display: 'flex',
+          display: 'grid',
           minHeight: '100vh',
           alignItems: 'center',
-          justifyContent: 'center',
-          padding: '1rem',
+          justifyItems: 'center',
+          padding: '3rem 1.25rem',
         }}
       >
-        <div
-          style={{
-            width: '100%',
-            maxWidth: '28rem',
-            textAlign: 'center',
-          }}
-        >
-          <div
-            style={{
-              width: '5rem',
-              height: '5rem',
-              borderRadius: '9999px',
-              backgroundColor: 'var(--global-error-danger-bg)',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              margin: '0 auto 1.5rem',
-            }}
-          >
-            <svg
-              width={40}
-              height={40}
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="var(--global-error-danger)"
-              strokeWidth={1.5}
-              strokeLinecap="round"
-              aria-hidden="true"
-              focusable="false"
-            >
-              <path d="M12 9v4M12 17h.01M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0Z" />
-            </svg>
-          </div>
+        <main id="main-content" style={{ width: '100%', maxWidth: '40rem' }}>
+          <AgiMark size={40} />
 
           <h1
             style={{
-              fontSize: '1.5rem',
-              fontWeight: 700,
-              marginBottom: '0.75rem',
+              margin: '1.5rem 0 1rem',
+              fontSize: 'clamp(2.25rem, 1.5rem + 3vw, 3.75rem)',
+              fontWeight: 600,
+              letterSpacing: '-0.045em',
+              lineHeight: 1.05,
+              textWrap: 'balance',
             }}
           >
             {friendly.title}
           </h1>
 
-          <p
-            style={{
-              color: 'var(--global-error-muted)',
-              marginBottom: '0.5rem',
-              fontSize: '0.875rem',
-            }}
-          >
-            {friendly.message}
-          </p>
-
-          {friendly.suggestion && (
+          {[friendly.message, friendly.suggestion].filter(Boolean).map((line) => (
             <p
+              key={line}
               style={{
+                margin: '0 0 0.5rem',
                 color: 'var(--global-error-muted)',
-                marginBottom: '0.5rem',
-                fontSize: '0.875rem',
+                fontSize: '1.125rem',
+                lineHeight: 1.5,
               }}
             >
-              {friendly.suggestion}
+              {line}
             </p>
-          )}
+          ))}
 
-          {error.digest && (
-            <p
-              style={{
-                color: 'var(--global-error-quiet)',
-                fontSize: '0.75rem',
-                marginBottom: '1.5rem',
-              }}
-            >
-              {t('boundary.errorId', 'Error ID: {{reference}}', { reference: error.digest })}
-            </p>
-          )}
-
-          <div
-            style={{
-              display: 'flex',
-              flexDirection: 'column',
-              gap: '0.75rem',
-              justifyContent: 'center',
-              marginTop: '1.5rem',
-            }}
-          >
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.75rem', marginTop: '1.75rem' }}>
             <button
+              type="button"
               onClick={reset}
-              style={{
-                display: 'inline-flex',
-                height: '2.5rem',
-                alignItems: 'center',
-                justifyContent: 'center',
-                borderRadius: '9999px',
-                backgroundColor: 'var(--global-error-primary)',
-                padding: '0 1.5rem',
-                fontSize: '0.875rem',
-                fontWeight: 500,
-                color: 'var(--global-error-fg)',
-                border: 'none',
-                cursor: 'pointer',
-              }}
+              style={{ ...button, backgroundColor: 'var(--global-error-primary)' }}
             >
               {t('boundary.tryAgain', 'Try again')}
             </button>
@@ -180,18 +136,9 @@ export default function GlobalError({
               <a
                 href="/"
                 style={{
-                  display: 'inline-flex',
-                  height: '2.5rem',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  borderRadius: '9999px',
+                  ...button,
                   border: '1px solid var(--global-error-border)',
                   backgroundColor: 'var(--global-error-panel)',
-                  padding: '0 1.5rem',
-                  fontSize: '0.875rem',
-                  fontWeight: 500,
-                  color: 'var(--global-error-fg)',
-                  textDecoration: 'none',
                 }}
               >
                 {t('boundary.goHome', 'Go home')}
@@ -199,24 +146,38 @@ export default function GlobalError({
             )}
           </div>
 
-          {linksAllowed && (
-            <div
+          {error.digest && (
+            <p
               style={{
-                marginTop: '3rem',
-                paddingTop: '1.5rem',
-                borderTop: '1px solid var(--global-error-border)',
+                margin: '1.75rem 0 0',
+                color: 'var(--global-error-quiet)',
+                fontFamily: 'ui-monospace, monospace',
+                fontSize: '0.8125rem',
+                overflowWrap: 'anywhere',
               }}
             >
-              <p style={{ color: 'var(--global-error-quiet)', fontSize: '0.875rem' }}>
-                {t('boundary.keepsHappening', 'If this keeps happening,')}{' '}
-                <a href="/contact" style={{ color: 'var(--global-error-link)' }}>
-                  {t('boundary.contactSupport', 'contact support')}
-                </a>
-                .
-              </p>
-            </div>
+              {t('boundary.errorId', 'Error ID: {{reference}}', { reference: error.digest })}
+            </p>
           )}
-        </div>
+
+          {linksAllowed && (
+            <p
+              style={{
+                margin: '3rem 0 0',
+                paddingTop: '1.25rem',
+                borderTop: '1px solid var(--global-error-border)',
+                color: 'var(--global-error-quiet)',
+                fontSize: '0.875rem',
+              }}
+            >
+              {t('boundary.keepsHappening', 'If this keeps happening,')}{' '}
+              <a href="/contact" style={{ color: 'var(--global-error-link)' }}>
+                {t('boundary.contactSupport', 'contact support')}
+              </a>
+              .
+            </p>
+          )}
+        </main>
       </body>
     </html>
   );

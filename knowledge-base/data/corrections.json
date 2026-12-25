@@ -1,66 +1,6 @@
 {
  "note": "Corrections made by hand to pages the build renders (steps 2 to 4), kept as input so a rebuild reproduces them. Each hunk replaces the lines the build renders (from) with the corrected lines (to); tools/kb_lib.write() applies them before the page is written and stops when a hunk's lines are not found exactly once, so a change in the data behind a page is re-reviewed, not overwritten. When the data behind a page is corrected in data/raw/, delete its entry. A page whose hand correction covers the whole page belongs in data/hand-maintained.json instead.",
  "pages": {
-  "10-requirements/established-requirements.md": {
-   "why": "Basic plan price follows the billing catalog ($8)",
-   "hunks": [
-    {
-     "from": [
-      "| REQ-plan-catalog | Public plan names and prices are owned by billing-catalog.ts. Plan IDs: local-only, byok, free, basic ($7), pro (label Premium, $20), max (label Max, $100), max_15x (label Ultra, $200), team ($25 per seat, $240 yearly), team_premium ($125 per seat), enterprise (contract). Display names changed while stored IDs stayed. | [requirement] commercial.md Plan Presentation | [code] packages/contracts/types/src/billing-catalog.ts:167-231 (BILLING_PLAN_PRICING). Relationship names: plan:local-only, plan:byok, plan:free, plan:basic, plan:pro, plan:max, plan:max_15x, plan:team, plan:team_premium, plan:enterprise. |"
-     ],
-     "to": [
-      "| REQ-plan-catalog | Public plan names and prices are owned by billing-catalog.ts. Plan IDs: local-only, byok, free, basic ($8), pro (label Premium, $20), max (label Max, $100), max_15x (label Ultra, $200), team ($25 per seat, $240 yearly), team_premium ($125 per seat), enterprise (contract). Display names changed while stored IDs stayed. | [requirement] commercial.md Plan Presentation | [code] packages/contracts/types/src/billing-catalog.ts:167-231 (BILLING_PLAN_PRICING). Relationship names: plan:local-only, plan:byok, plan:free, plan:basic, plan:pro, plan:max, plan:max_15x, plan:team, plan:team_premium, plan:enterprise. |"
-     ]
-    }
-   ]
-  },
-  "20-features/002-public-website-and-acquisition-screens/F002-07-pricing-plans-and-usage-explanations.md": {
-   "why": "Basic plan price follows the billing catalog ($8)",
-   "hunks": [
-    {
-     "from": [
-      "- All plan prices, labels, seat limits and surface visibility come from the shared billing catalog: Free $0, Basic $7, Premium $20, Max $100, Ultra $200 per month, Team $25 per seat monthly or $240 yearly, Team Premium seat $125 or $1200, Enterprise contract-priced (packages/contracts/types/src/billing-catalog.ts:166-231; MIN_PURCHASABLE_SEATS=2 at :157)."
-     ],
-     "to": [
-      "- All plan prices, labels, seat limits and surface visibility come from the shared billing catalog: Free $0, Basic $8, Premium $20, Max $100, Ultra $200 per month, Team $25 per seat monthly or $240 yearly, Team Premium seat $125 or $1200, Enterprise contract-priced (packages/contracts/types/src/billing-catalog.ts:166-231; MIN_PURCHASABLE_SEATS=2 at :157)."
-     ]
-    }
-   ]
-  },
-  "20-features/081-free-basic-pro-max-5x-max-20x-planning-structure/F081-01-plan-catalog-and-plan-lineup.md": {
-   "why": "Basic plan price follows the billing catalog ($8)",
-   "hunks": [
-    {
-     "from": [
-      "- Catalog defines 10 tiers with labels and prices: Free $0; Basic $7; Premium $20; Max $100; Ultra $200 (INR 399/1999/9999/19999); Team $25 per seat monthly or $240 yearly; Team Premium $125 monthly or $1200 yearly; Enterprise contract-priced (packages/contracts/types/src/billing-catalog.ts:166-232)"
-     ],
-     "to": [
-      "- Catalog defines 10 tiers with labels and prices: Free $0; Basic $8; Premium $20; Max $100; Ultra $200 (INR 399/1999/9999/19999); Team $25 per seat monthly or $240 yearly; Team Premium $125 monthly or $1200 yearly; Enterprise contract-priced (packages/contracts/types/src/billing-catalog.ts:166-232)"
-     ]
-    },
-    {
-     "from": [
-      "  - Expected: Labels read Free, Basic, Premium, Max, Ultra; web prices equal the catalog ($7, $20, $100, $200); CLI and VS Code list the same labels in the same order"
-     ],
-     "to": [
-      "  - Expected: Labels read Free, Basic, Premium, Max, Ultra; web prices equal the catalog ($8, $20, $100, $200); CLI and VS Code list the same labels in the same order"
-     ]
-    }
-   ]
-  },
-  "50-competitors/subscriptions-and-plans.md": {
-   "why": "Basic plan price follows the billing catalog ($8)",
-   "hunks": [
-    {
-     "from": [
-      "**Current implementation, as this trace read it on 2026-11-24: built.** Basic $7, Premium $20, Max $100, Ultra $200 defined once; shown on web pricing, desktop and mobile plan lists. Purchase is closed by the waitlist gate. The feature pages and the ledger may say otherwise per app; follow the item links."
-     ],
-     "to": [
-      "**Current implementation, as this trace read it on 2026-11-24: built.** Basic $8, Premium $20, Max $100, Ultra $200 defined once; shown on web pricing, desktop and mobile plan lists. Purchase is closed by the waitlist gate. The feature pages and the ledger may say otherwise per app; follow the item links."
-     ]
-    }
-   ]
-  },
   "20-features/022-rich-answers-and-structured-result-widgets/F022-04-maps-and-places.md": {
    "why": "Code file renamed or removed; the page cites the file that exists",
    "hunks": [
@@ -323,49 +263,6 @@
      "to": [
       "- Web: when a paid period ended and has not renewed, the period meter says 'Your billing period ended and has not renewed yet, so there is no plan usage available. Check Billing.' (apps/web/features/settings/sections/UsageSection.tsx:299-300, 1211-1214, 1393-1395)."
      ]
-    }
-   ]
-  },
-  "20-features/012-new-chat-experience/F012-04-task-shortcuts-and-mode-explanation.md": {
-   "why": "Web has a Work toggle in the + menu, no Chat | Work switch",
-   "hunks": [
-    {
-     "from": [
-      "One-step ways to set up the next message and explanations of the modes. Web and Desktop have the Chat | Work switch with hover explanations and a slash menu with descriptions and examples. CLI explains each permission mode. Chrome has page action chips. Mobile has no task chips file; modes sit in the Add to chat sheet."
-     ],
-     "to": [
-      "One-step ways to set up the next message and explanations of the modes. Web and Desktop have no Chat | Work switch (the server decides chat or work per turn), a Work toggle in the + menu, and a slash menu with descriptions and examples. CLI explains each permission mode. Chrome has page action chips. Mobile has no task chips file; modes sit in the Add to chat sheet."
-     ]
-    },
-    {
-     "from": [
-      "- Web and Desktop (Electron): segmented control 'Chat' | 'Work' on the composer; slash menu by typing / (ChatComposerNew.tsx:6169-6200; SlashCommandMenu.tsx)."
-     ],
-     "to": [
-      "- Web and Desktop (Electron): no mode switch on the composer; a Work toggle in the + menu; slash menu by typing / (ChatComposerNew.tsx; SlashCommandMenu.tsx)."
-     ]
-    },
-    {
-     "from": [
-      "- Web Chat | Work switch with titles and placeholder (ChatComposerNew.tsx:326-342,6169-6200)."
-     ],
-     "to": [
-      "- Web Work toggle in the + menu (ChatComposerNew.tsx handleToggleRunAsTask; ComposerPlusMenu.tsx)."
-     ]
-    },
-    {
-     "from": [
-      "| component | ChatComposerNew mode switch | `apps/web/features/chat/components/Composer/ChatComposerNew.tsx` | Chat / Work segmented control, titles, placeholders. |"
-     ],
-     "to": [
-      "| component | ChatComposerNew run-as-task toggle | `apps/web/features/chat/components/Composer/ChatComposerNew.tsx` | The composer has no Chat / Work switch; the server decides chat or work per turn, and the + menu carries a Work toggle. |"
-     ]
-    },
-    {
-     "from": [
-      "| component | AgiWorkIntroDialog | `apps/web/features/chat/components/AgiWorkIntroDialog.tsx` (not found) | Intro dialog shown in Work mode on the empty chat. |"
-     ],
-     "to": []
     }
    ]
   },
@@ -1400,10 +1297,10 @@
     },
     {
      "from": [
-      "| Subscription | Pages are open to every plan. Content describes plan gating: API keys need managed_api tiers (plan:pro, plan:max, plan:max_15x, plan:team, plan:team_premium, plan:enterprise); a key on other plans is refused with managed_api_plan_required (page.tsx:200-212; request-surface.ts:59-63). Support terms by plan: Team and Enterprise have response targets; plan:free, plan:basic, plan:pro, plan:max, plan:max_15x have none (support-content.ts:15-40). |"
+      "| Subscription | Pages are open to every plan. Content describes plan gating: API keys need managed_api tiers (plan:pro, plan:max, plan:max_15x, plan:team, plan:team_premium, plan:enterprise); a key on other plans is refused with managed_api_plan_required (page.tsx:200-212; request-surface.ts:59-63). Support terms by plan: Team and Enterprise have response targets; plan:free, plan:pro, plan:max, plan:max_15x have none (support-content.ts:15-40). |"
      ],
      "to": [
-      "| Subscription | Pages are open to every plan. Content describes plan gating: API keys need managed_api tiers (plan:premium, plan:max, plan:ultra, plan:team, plan:team_premium, plan:enterprise); a key on other plans is refused with managed_api_plan_required (page.tsx:200-212; request-surface.ts:59-63). Support terms by plan: Team and Enterprise have response targets; plan:free, plan:basic, plan:premium, plan:max, plan:ultra have none (support-content.ts:15-40). |"
+      "| Subscription | Pages are open to every plan. Content describes plan gating: API keys need managed_api tiers (plan:premium, plan:max, plan:ultra, plan:team, plan:team_premium, plan:enterprise); a key on other plans is refused with managed_api_plan_required (page.tsx:200-212; request-surface.ts:59-63). Support terms by plan: Team and Enterprise have response targets; plan:free, plan:premium, plan:max, plan:ultra have none (support-content.ts:15-40). |"
      ]
     },
     {
@@ -1425,14 +1322,14 @@
    ]
   },
   "60-engineering/configuration.md": {
-   "why": "Stripe prices are found by their agi_* lookup keys and plan metadata, so no price id is configured or needed at boot, and the plans are Free, Basic, Premium, Max, Ultra and Team (494f90033d, ec30a4164a); the AGI_SUPPORT_LIVE_HANDOFF_ENABLED kill switch left with the live handoff routes",
+   "why": "Stripe prices are found by their agi_* lookup keys and plan metadata, so no price id is configured or needed at boot, and the plans are Free, Premium, Max, Ultra and Team (494f90033d, ec30a4164a); the AGI_SUPPORT_LIVE_HANDOFF_ENABLED kill switch left with the live handoff routes",
    "hunks": [
     {
      "from": [
       "| STRIPE_PRICE_BASIC_MONTHLY_USD/_INR, _PRO_MONTHLY(_INR), _MAX_MONTHLY(_INR), _MAX_20X_MONTHLY(_INR), _PRO_YEARLY (retired, kept for renewals) | Individual-plan Price IDs [code] (apps/web/.env.example:235-252) |"
      ],
      "to": [
-      "| Stripe price ids | Not configured. Each plan's current Stripe price is found by its `agi_*` lookup key (`agi_basic_monthly`, `agi_premium_monthly`, `agi_max_monthly`, `agi_ultra_monthly` and the team keys), and every price resolves to its plan through the `agi_plan` and `agi_interval` metadata that `scripts/billing/stripe-catalog-sync.mjs` writes. The old `STRIPE_PRICE_*` variables are retired: setting one only produces a warning [code] (apps/web/.env.example Billing section; apps/web/lib/validate-env.ts RETIRED_BILLING_ENV_VARS; packages/contracts/types/src/billing-price-points.ts) |"
+      "| Stripe price ids | Not configured. Each plan's current Stripe price is found by its `agi_*` lookup key (`agi_premium_monthly`, `agi_max_monthly`, `agi_ultra_monthly` and the team keys), and every price resolves to its plan through the `agi_plan` and `agi_interval` metadata that `scripts/billing/stripe-catalog-sync.mjs` writes. The old `STRIPE_PRICE_*` variables are retired: setting one only produces a warning [code] (apps/web/.env.example Billing section; apps/web/lib/validate-env.ts RETIRED_BILLING_ENV_VARS; packages/contracts/types/src/billing-price-points.ts) |"
      ]
     },
     {
@@ -1456,7 +1353,7 @@
       "- **Plan naming.** Env names use basic, pro, max, max_20x, team, enterprise; how these map to the customer-facing plan names is not stated in the config files [unknown]."
      ],
      "to": [
-      "- **Plan naming.** The plans are Free, Basic, Premium, Max, Ultra and Team, and their ids match: `free`, `basic`, `premium`, `max`, `ultra`, `team` (with `team_premium` and `enterprise`). Stripe prices carry the lookup keys `agi_basic_monthly`, `agi_premium_monthly`, `agi_max_monthly` and `agi_ultra_monthly` [code] (packages/contracts/types/src/billing-catalog.ts; packages/contracts/types/src/billing-price-points.ts). Migration 0474 rewrites stored plan keys to these ids (docs/runbooks/billing-catalog-migration.md)."
+      "- **Plan naming.** The plans are Free, Premium, Max, Ultra and Team, and their ids match: `free`, `premium`, `max`, `ultra`, `team` (with `team_premium` and `enterprise`). Stripe prices carry the lookup keys `agi_premium_monthly`, `agi_max_monthly` and `agi_ultra_monthly` [code] (packages/contracts/types/src/billing-catalog.ts; packages/contracts/types/src/billing-price-points.ts). Migration 0474 rewrites stored plan keys to these ids (docs/runbooks/billing-catalog-migration.md)."
      ]
     },
     {

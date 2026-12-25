@@ -15,6 +15,7 @@ import {
   readAccountPreferences,
   type PreferenceNamespace,
 } from '../../utils/accountPreferences';
+import { connectionFailureMessage } from '../../utils/accountRefusal';
 
 const PERSONALIZATION_NAMESPACE = 'personalization';
 const IDENTITY_NAMESPACE = 'general';
@@ -22,6 +23,12 @@ const TRAIT_LOW = 0;
 const TRAIT_HIGH = 100;
 
 type Namespace = PreferenceNamespace;
+
+function failureReason(error: unknown): string {
+  return (
+    connectionFailureMessage(error) ?? (error instanceof Error ? error.message : String(error))
+  );
+}
 
 interface ChoiceItem extends vscode.QuickPickItem {
   value: unknown;
@@ -250,7 +257,7 @@ export async function managePersonalization(secrets: vscode.SecretStorage): Prom
       ]);
     } catch (error) {
       void vscode.window.showErrorMessage(
-        `${PRODUCT_NAMES.code}: personalization could not be loaded, ${error instanceof Error ? error.message : String(error)}.`,
+        `${PRODUCT_NAMES.code}: personalization could not be loaded, ${failureReason(error)}.`,
       );
       return;
     }
@@ -276,7 +283,7 @@ export async function managePersonalization(secrets: vscode.SecretStorage): Prom
       await patchAccountPreferences(secrets, edit.namespace, edit.patch);
     } catch (error) {
       void vscode.window.showErrorMessage(
-        `${PRODUCT_NAMES.code}: that change was not saved, ${error instanceof Error ? error.message : String(error)}.`,
+        `${PRODUCT_NAMES.code}: that change was not saved, ${failureReason(error)}.`,
       );
       return;
     }

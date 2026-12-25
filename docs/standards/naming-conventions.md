@@ -21,7 +21,7 @@ Use these stable conventions where they fit:
 
 - Product family name: `AGI` (`PRODUCT_COPYRIGHT_NAME`). Every app is named with it in front
   (D-2026-12-02-15): `AGI Chat`, `AGI Code`, `AGI Desktop`, `AGI Mobile`, `AGI CLI`,
-  `AGI Extension` and `AGI Work`. `PRODUCT_NAMES` in
+  and `AGI Extension`. `PRODUCT_NAMES` in
   `packages/contracts/types/src/product-names.ts` holds each full name; use it whole and never
   put the family name in front of it again. `check:product-names` holds the app manifests to it
   and fails a retired spelling or a doubled family name.
@@ -45,9 +45,10 @@ User-facing surface and mode labels use the AGI-prefixed family. Never ship Clau
 
 - Surfaces: the `PRODUCT_NAMES` values above. `AGI Web`, `AGI for Chrome` and `AGI for VS Code`
   are retired spellings (`RETIRED_SPELLINGS` in `scripts/check-product-names.mjs`).
-- Modes and product lines: `AGI Work` (agentic scheduled / dispatch / local-file work; replaces the former "Cowork" label), `AGI Code` (coding surface and the VS Code extension, whose Command Palette titles start `AGI Code:`), `AGI Cloud` (managed cloud), `Agents` (persistent agents, a feature inside the apps, `PRODUCT_NAMES.agents`).
+- A run that works through several steps is a `task` ("Task failed", "Task in progress"); plan lists say `Multi-step tasks` and usage lists say `Tasks`. `AGI Work` and `Work mode` are retired names (D-2026-12-24-01): a chat is one thing, and the server decides whether a turn runs as a task.
+- Modes and product lines: `AGI Code` (coding surface and the VS Code extension, whose Command Palette titles start `AGI Code:`), `AGI Cloud` (managed cloud), `Agents` (persistent agents, a feature inside the apps, `PRODUCT_NAMES.agents`).
 - `Cowork` is a Claude product term. Do not use it as an AGI surface, mode, route, or marketing name. It may appear ONLY as an explicit, attributed competitor reference (for example "vs Claude Cowork"), never as our own feature name.
-- This rule applies to UI strings, marketing copy, page titles/metadata, public routes, and docs. Internal identifiers (file paths, component names, store keys) are not required to change for branding alone (see Product And CLI Names), but new code should prefer the AGI Work naming.
+- This rule applies to UI strings, marketing copy, page titles/metadata, public routes, and docs. Internal identifiers (file paths, component names, store keys) are not required to change for branding alone (see Product And CLI Names), but new code should name a run a task.
 
 ## Root Control Files
 

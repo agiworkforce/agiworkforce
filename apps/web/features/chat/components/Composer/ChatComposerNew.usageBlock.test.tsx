@@ -490,7 +490,7 @@ describe('WEB-CHAT-MESSAGE-LIST-ACCOUNT-WIDE-QUOTA-01 · composer', () => {
     function accountBlock(resetAt: Date): AccountUsageBlock {
       return {
         feature: 'token_cap',
-        requiredTier: 'basic',
+        requiredTier: 'premium',
         reason: REASON,
         resetAt: resetAt.toISOString(),
         showResetTime: true,

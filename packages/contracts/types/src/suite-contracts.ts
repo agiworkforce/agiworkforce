@@ -71,8 +71,8 @@ export const PRIVACY_MODE_DISPLAY = {
     description: 'Runs on this device or workspace without cloud execution.',
   },
   byok: {
-    label: 'BYOK',
-    shortLabel: 'BYOK',
+    label: 'Your key',
+    shortLabel: 'Your key',
     description: 'Uses the user-owned provider key; payloads go to that provider account.',
   },
   managed: {
@@ -84,7 +84,7 @@ export const PRIVACY_MODE_DISPLAY = {
 
 export const PRIVACY_MODE_USAGE_IMPLICATION = {
   local: 'Local runs use this device and count for no plan usage.',
-  byok: 'BYOK requests are billed by the provider on your own key and count for no plan usage.',
+  byok: 'Requests on your own key are billed by the provider and count for no plan usage.',
   managed: 'Cloud requests count toward your plan usage.',
 } as const satisfies Readonly<Record<PrivacyMode, string>>;
 
@@ -96,8 +96,8 @@ export const PROVIDER_MODE_DISPLAY = {
     description: 'Model execution stays on the local device, workspace, or local host.',
   },
   DirectByok: {
-    label: 'BYOK',
-    shortLabel: 'BYOK',
+    label: PRIVACY_MODE_DISPLAY.byok.label,
+    shortLabel: PRIVACY_MODE_DISPLAY.byok.shortLabel,
     privacyMode: 'byok',
     description: 'Requests use a user-owned provider key without Cloud model credits.',
   },
@@ -121,11 +121,12 @@ export const CHAT_EXECUTION_MODE_DISPLAY = {
     shortLabel: 'Local LLMs',
     privacyMode: 'local',
     defaultProviderMode: 'Local',
-    description: 'Runs local or on-device models and must not call Cloud or direct BYOK providers.',
+    description:
+      'Runs local or on-device models and must not call Cloud or a provider on your own key.',
   },
   byok: {
-    label: 'Local Mode + BYOK',
-    shortLabel: 'Local + BYOK',
+    label: 'Local Mode + your key',
+    shortLabel: 'Local + your key',
     privacyMode: 'byok',
     defaultProviderMode: 'DirectByok',
     description: 'Keeps the app local while requests go directly to the user-owned provider key.',
@@ -963,20 +964,20 @@ export function validateGeneratedFileTrustBoundary(
     if (artifactManifest.storageScope !== 'direct_byok_provider') {
       addViolation(
         'byok-storage-scope-mismatch',
-        'BYOK generated files must use direct_byok_provider storage scope.',
+        'Generated files on your own key must use direct_byok_provider storage scope.',
       );
     }
     if (input.transfer?.targetPrivacyMode === 'byok') {
       if (!input.transfer.previewAccepted || !input.transfer.previewHashSha256) {
         addViolation(
           'byok-transfer-preview-required',
-          'Transferring generated files into BYOK requires an accepted preview with hash evidence.',
+          'Transferring generated files to your own key requires an accepted preview with hash evidence.',
         );
       }
       if (!input.transfer.approved || !input.transfer.approvedAt) {
         addViolation(
           'byok-transfer-approval-required',
-          'Transferring generated files into BYOK requires explicit approval evidence.',
+          'Transferring generated files to your own key requires explicit approval evidence.',
         );
       }
     }
@@ -1498,7 +1499,7 @@ export function summarizeSendPreview(input: SendPreviewInput): SendPreviewPresen
   } else if (input.destinationHost) {
     destinationLabel = `Sent to ${input.destinationHost}`;
   } else if (providerMode === 'DirectByok') {
-    destinationLabel = 'Sent to your BYOK provider';
+    destinationLabel = 'Sent to your provider, on your key';
   } else {
     destinationLabel = 'Sent through Cloud gateway';
   }
@@ -1538,7 +1539,7 @@ export function summarizeSendPreview(input: SendPreviewInput): SendPreviewPresen
   const bannerCopy = staysLocal
     ? 'Local turn. The model runs on your device and nothing is uploaded to the cloud or third-party providers.'
     : providerMode === 'DirectByok'
-      ? `BYOK turn. The request, attachments, and system prompt go directly to ${input.destinationHost ?? 'your configured provider'} via your API key. We do not receive a copy of the payload.`
+      ? `On your own key. The request, attachments, and system prompt go directly to ${input.destinationHost ?? 'your configured provider'} via your API key. We do not receive a copy of the payload.`
       : `Cloud turn. The request, attachments, and system prompt go through ${input.destinationHost ?? 'a Cloud gateway'} subject to the Cloud retention and access controls.`;
 
   return {

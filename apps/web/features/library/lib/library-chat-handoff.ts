@@ -3,12 +3,10 @@ import {
   type LibraryItem,
   type ManagedMediaImageAspectRatio,
 } from '@agiworkforce/cloud-contracts';
-import { libraryItemToFile } from '@features/chat/components/Composer/ComposerFilesMenu';
+import { libraryItemToFile } from '@features/chat/components/Composer/library-files';
 import { readPersistedDraft } from '@features/chat/components/Composer/composer-draft-storage';
 import { composerTextWithIncoming } from '@agiworkforce/utils/composer-incoming';
 import { PENDING_CONVERSATION_KEY, useChatStore } from '@shared/stores/web-chat-store';
-
-export type LibraryHandoffMode = 'chat' | 'agiwork';
 
 let stagedAttachments: File[] | null = null;
 
@@ -45,12 +43,11 @@ async function readImageAspectRatio(image: Blob): Promise<ManagedMediaImageAspec
 
 export async function stageLibraryItemForNewChat(
   item: LibraryItem,
-  options: { workMode: LibraryHandoffMode; draft?: string },
+  options: { draft?: string } = {},
 ): Promise<void> {
   const file = await readLibraryItemFile(item);
   stagedAttachments = [file];
-  const store = useChatStore.getState();
-  store.setComposerToggles({ workMode: options.workMode }, PENDING_CONVERSATION_KEY);
+  useChatStore.getState().setComposerToggles({ taskRerun: null }, PENDING_CONVERSATION_KEY);
   if (options.draft) stageNewChatDraft(options.draft);
 }
 
@@ -71,7 +68,7 @@ export async function stageLibraryItemForImageRemix(item: LibraryItem): Promise<
   const store = useChatStore.getState();
   store.setComposerToggles(
     {
-      workMode: 'chat',
+      taskRerun: null,
       imageMode: true,
       videoMode: false,
       pendingImageSettings: { modelId: item.model, aspectRatio: await readImageAspectRatio(file) },

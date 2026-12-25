@@ -25,6 +25,11 @@ const SURFACES = [
     source: ['apps/web', 'packages/ui'],
     stylesheets: [
       'apps/web/app/globals.css',
+      'apps/web/features/site/styles/tokens.css',
+      'apps/web/features/site/styles/base.css',
+      'apps/web/features/site/styles/surfaces.css',
+      'apps/web/features/site/styles/motion.css',
+      'apps/web/features/marketing/components/app-preview/app-preview.css',
       'packages/ui/design-tokens/src/chat.css',
       'packages/ui/design-tokens/src/foundation.css',
       'packages/ui/design-tokens/src/tailwind.css',
@@ -153,6 +158,25 @@ function declaredTokens(files) {
     }
   }
   return { declared, hslTriplets };
+}
+
+const tokensByDirectory = new Map();
+
+/**
+ * Tokens declared by the stylesheets beside a file. A component's CSS module may set a token that the
+ * modules of its own parts read, and they are always loaded together. A token from any other folder
+ * has to come from a stylesheet the surface loads.
+ */
+function tokensBeside(file) {
+  const directory = path.dirname(file);
+  if (!tokensByDirectory.has(directory)) {
+    const beside = fs
+      .readdirSync(path.join(root, directory))
+      .filter((name) => name.endsWith('.css'))
+      .map((name) => path.join(directory, name));
+    tokensByDirectory.set(directory, declaredTokens(beside).declared);
+  }
+  return tokensByDirectory.get(directory);
 }
 
 const PORTAL_OVERLAYS = [
@@ -348,18 +372,11 @@ function checkDesignTokenLadderOwnership() {
     '--radius-3xl': 'var(--corner-hero)',
   };
   const expectedMarketing = {
-    '--agi-radius-control': 'var(--corner-compact)',
-    '--agi-radius-frame': 'var(--corner-field)',
-    '--agi-radius-window': 'var(--corner-menu)',
-    '--agi-radius-pill': 'var(--corner-pill)',
+    '--agi-radius-control': 'var(--corner-field)',
+    '--agi-radius-frame': 'var(--corner-surface)',
     '--agi-dur-fast': 'var(--duration-quick)',
-    '--agi-dur-base': 'var(--duration-moved)',
-    '--agi-dur-slow': 'var(--duration-reveal)',
     '--agi-dur-hover': 'var(--duration-quick)',
-    '--agi-dur-hero': 'var(--duration-reveal)',
-    '--agi-dur-fade': 'var(--duration-quick)',
     '--agi-ease-out': 'var(--curve-standard)',
-    '--agi-ease-expo': 'var(--curve-reveal)',
   };
   const expectedMotion = {
     '--transition-duration-instant': 'var(--duration-instant)',
@@ -429,6 +446,7 @@ for (const surface of SURFACES) {
         const token = m[1];
         if (EXTERNALLY_PROVIDED.some((re) => re.test(token))) continue;
         if (runtimeDefined.has(token)) continue;
+        if (file.endsWith('.css') && tokensBeside(file).has(token)) continue;
         if (m[0].includes(',')) continue;
         referenced += 1;
 

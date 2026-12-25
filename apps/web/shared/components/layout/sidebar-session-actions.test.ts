@@ -98,6 +98,12 @@ describe('conversationDeleteConfirm (WEB-84)', () => {
     );
   });
 
+  it('says pages published from the chat are deleted for good', () => {
+    expect(conversationDeleteConfirm('Trip plan').description).toContain(
+      'Pages published from it are deleted for good.',
+    );
+  });
+
   it('points to Recently deleted instead of saying the delete cannot be undone', () => {
     const { description } = conversationDeleteConfirm('Trip plan');
 

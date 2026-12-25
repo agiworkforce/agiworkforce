@@ -2,11 +2,11 @@ import { describe, expect, it, vi } from 'vitest';
 
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import robots from '@/app/robots';
+import robots, { SEARCH_CRAWLERS, TRAINING_CRAWLERS, USER_FETCHERS } from '@/app/robots';
 import sitemap from '@/app/sitemap';
 import { buildMetadata } from '@/lib/seo/metadata';
 import { OG_IMAGE, SITE_URL } from '@/lib/seo/site';
-import { COMPANY_SITE_NAME, PRODUCT_BRAND } from '@agiworkforce/types';
+import { BILLING_PLAN_PRICING, COMPANY_SITE_NAME, PRODUCT_BRAND } from '@agiworkforce/types';
 import {
   AUTH_ROUTE_PREFIXES,
   PRODUCT_ROUTE_PREFIXES,
@@ -17,9 +17,9 @@ import { BLOG_POSTS } from '@/lib/blog-posts';
 import {
   articleSchema,
   breadcrumbSchema,
-  faqPageSchema,
   organizationSchema,
   softwareApplicationSchema,
+  pageGraph,
   webSiteSchema,
 } from '@/lib/seo/structured-data';
 import {
@@ -28,7 +28,6 @@ import {
   SURFACE_PLATFORMS,
   UNRELEASED_SURFACES,
   releasedPlatforms,
-  surfaceAvailabilitySummary,
 } from '@/lib/surface-status';
 
 vi.mock('@/features/marketing/components/MarketingLanding', () => ({
@@ -157,25 +156,33 @@ describe('robots', () => {
     Array.isArray(r.userAgent) ? r.userAgent : [r.userAgent],
   );
 
-  const AI_BOTS = [
-    'GPTBot',
-    'ChatGPT-User',
-    'OAI-SearchBot',
-    'ClaudeBot',
-    'Claude-SearchBot',
-    'Claude-User',
-    'anthropic-ai',
-    'PerplexityBot',
-    'Perplexity-User',
-    'Google-Extended',
-    'Applebot-Extended',
-    'Meta-ExternalAgent',
-  ];
+  const NAMED_BOTS = [...SEARCH_CRAWLERS, ...USER_FETCHERS, ...TRAINING_CRAWLERS];
 
-  it.each(AI_BOTS)('preserves public access for crawler or fetcher %s', (bot) => {
-    const rule = rules.find((r) => r.userAgent === bot);
-    expect(rule, `${bot} rule missing`).toBeDefined();
-    expect(rule?.allow).toBe('/');
+  it('gives every named crawler the same group as everyone else', () => {
+    const shared = rules.find((r) => asList(r.userAgent).includes('*'));
+    for (const bot of NAMED_BOTS) {
+      expect(asList(shared?.userAgent), `${bot} has rules of its own`).toContain(bot);
+      expect(rules.filter((r) => asList(r.userAgent).includes(bot))).toHaveLength(1);
+    }
+  });
+
+  it.each([
+    'OAI-SearchBot',
+    'Claude-SearchBot',
+    'PerplexityBot',
+    'Googlebot',
+    'bingbot',
+    'ChatGPT-User',
+    'Claude-User',
+  ])('lets %s read public pages', (bot) => {
+    for (const path of ['/', '/pricing', '/compare', '/help/chat-basics']) {
+      expect(crawlable(rules, bot, path), path).toBe(true);
+    }
+  });
+
+  it('sends no directive a crawler ignores', () => {
+    expect(result).not.toHaveProperty('host');
+    for (const rule of rules) expect(rule).not.toHaveProperty('crawlDelay');
   });
 
   it('blocks CCBot (Common Crawl) entirely', () => {
@@ -184,7 +191,7 @@ describe('robots', () => {
     expect(agentNames).toContain('CCBot');
   });
 
-  it.each(['*', ...AI_BOTS, 'Googlebot', 'bingbot', 'Applebot'])(
+  it.each(['*', ...NAMED_BOTS])(
     'keeps %s out of the signed-in product, the sign-in flow behind its entry pages and non-page paths',
     (bot) => {
       const signInFlow = AUTH_ROUTE_PREFIXES.filter(
@@ -201,7 +208,7 @@ describe('robots', () => {
     },
   );
 
-  it.each(['*', ...AI_BOTS, 'Googlebot', 'bingbot', 'Applebot'])(
+  it.each(['*', ...NAMED_BOTS])(
     'lets %s fetch the sign-in links on every marketing page, so it reads their noindex',
     (bot) => {
       for (const path of [WEB_ENTRY_HREF, SIGN_IN_HREF, '/login', '/signup']) {
@@ -219,9 +226,7 @@ describe('robots', () => {
       });
     const redirects = (route: string) => nextConfig.includes(`source: '${route}',`);
     const crawlableSignIn = AUTH_ROUTE_PREFIXES.filter((prefix) =>
-      ['*', ...AI_BOTS, 'Googlebot', 'bingbot', 'Applebot'].some((bot) =>
-        crawlable(rules, bot, prefix),
-      ),
+      ['*', ...NAMED_BOTS].some((bot) => crawlable(rules, bot, prefix)),
     );
     expect(crawlableSignIn).toContain('/login');
     for (const route of crawlableSignIn) {
@@ -244,21 +249,16 @@ describe('robots', () => {
   it('lets every allowed crawler fetch every address the sitemap lists', () => {
     const listed = sitemap().map((entry) => entry.url.replace(SITE_URL, '') || '/');
     expect(listed.length).toBeGreaterThan(100);
-    for (const bot of ['*', ...AI_BOTS, 'Googlebot', 'bingbot', 'Applebot']) {
+    for (const bot of ['*', ...NAMED_BOTS]) {
       const blocked = listed.filter((path) => !crawlable(rules, bot, path));
       expect(blocked, `${bot} is blocked from listed pages`).toEqual([]);
     }
   });
 
   it('lets every allowed crawler fetch the share image and nothing else under /api/', () => {
-    const shareRule = rules.find((r) => Array.isArray(r.userAgent));
-    const allow = (shareRule?.allow ?? []) as string[];
-    const group = shareRule?.userAgent as string[];
+    const shareRule = rules.find((r) => asList(r.userAgent).includes('*'));
+    const allow = asList(shareRule?.allow).filter((pattern) => pattern !== '/');
     expect(allow).toEqual(['/api/og$', '/api/og?']);
-    for (const bot of ['*', ...AI_BOTS, 'Googlebot', 'bingbot', 'Applebot']) {
-      expect(group, `${bot} should get the share image allow`).toContain(bot);
-    }
-    expect(group).not.toContain('CCBot');
 
     const longestMatch = (patterns: string[], path: string) =>
       Math.max(
@@ -269,7 +269,7 @@ describe('robots', () => {
           )
           .map((pattern) => pattern.length),
       );
-    const disallow = (rules.find((r) => r.userAgent === '*')?.disallow ?? []) as string[];
+    const disallow = asList(shareRule?.disallow);
     const shareUrl = new URL(OG_IMAGE.url, SITE_URL);
     const sharePath = `${shareUrl.pathname}${shareUrl.search}`;
     expect(longestMatch(allow, sharePath)).toBeGreaterThan(longestMatch(disallow, sharePath));
@@ -289,7 +289,7 @@ describe('sitemap', () => {
   const entries = sitemap();
   const paths = entries.map((e) => e.url.replace(SITE_URL, '') || '/');
 
-  it.each(['/faq', '/features/agents', '/features/tools', '/apps', '/skills', '/get-started'])(
+  it.each(['/faq', '/features/agents', '/features/tools', '/ai-models', '/compare', '/skills'])(
     'includes indexable public route %s',
     (route) => {
       expect(paths).toContain(route);
@@ -308,9 +308,22 @@ describe('sitemap', () => {
     for (const post of BLOG_POSTS) expect(paths).toContain(post.path);
   });
 
-  it('lists the homepage at priority 1.0', () => {
-    const home = entries.find((e) => e.url === SITE_URL);
-    expect(home?.priority).toBe(1.0);
+  it('lists the homepage first', () => {
+    expect(paths[0]).toBe('/');
+  });
+
+  it('carries no field that search engines ignore', () => {
+    for (const entry of entries) {
+      expect(entry).not.toHaveProperty('priority');
+      expect(entry).not.toHaveProperty('changeFrequency');
+    }
+  });
+
+  it('dates only pages whose content owns a date', () => {
+    const dated = entries.filter((entry) => entry.lastModified);
+    expect(dated.length).toBeGreaterThan(50);
+    for (const entry of dated) expect(entry.lastModified).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+    expect(entries.find((entry) => entry.url === SITE_URL)?.lastModified).toBeUndefined();
   });
 });
 
@@ -336,12 +349,16 @@ describe('pages opened from a link that carries a token or a device code', () =>
   });
 });
 
-describe('homepage description', () => {
-  it('states release status from the surface registry, not a surface count', async () => {
+describe('homepage metadata', () => {
+  it('names the company, says what the product is and fits a result', async () => {
     const { metadata } = await import('@/app/page');
+    const title = (metadata.title as { absolute: string }).absolute;
     const description = String(metadata.description);
-    expect(description).toContain(surfaceAvailabilitySummary());
-    expect(description).not.toMatch(/\bsix\b/i);
+    expect(title).toContain(COMPANY_SITE_NAME);
+    expect(title.length).toBeLessThanOrEqual(65);
+    expect(description).toMatch(/AI workspace/);
+    expect(description.length).toBeLessThanOrEqual(165);
+    expect(metadata.alternates?.canonical).toBe(SITE_URL);
   });
 });
 
@@ -358,7 +375,8 @@ describe('structured data', () => {
       mainEntityOfPage: `${SITE_URL}/help/models-and-reasoning`,
       dateModified: '2026-10-12',
     });
-    for (const field of ['datePublished', 'author', 'aggregateRating', 'description']) {
+    expect(article['author']).toMatchObject({ '@type': 'Organization', name: COMPANY_SITE_NAME });
+    for (const field of ['datePublished', 'aggregateRating', 'description']) {
       expect(article).not.toHaveProperty(field);
     }
   });
@@ -376,28 +394,30 @@ describe('structured data', () => {
     expect(schema['url']).toBe(SITE_URL);
   });
 
-  it('Organization schema lists no social profile, since none is confirmed as ours', () => {
-    const serialized = JSON.stringify(organizationSchema());
-    expect(organizationSchema()).not.toHaveProperty('sameAs');
-    expect(serialized).not.toMatch(/twitter\.com|x\.com|github\.com/);
+  it('Organization schema links only the profiles confirmed as ours', () => {
+    expect(organizationSchema()['sameAs']).toEqual(['https://github.com/agiworkforce']);
   });
 
-  it.each([organizationSchema, webSiteSchema])(
-    'uses canonical brand names and their alias',
-    (build) => {
-      expect(build()).toMatchObject({ name: PRODUCT_BRAND, alternateName: COMPANY_SITE_NAME });
-    },
-  );
+  it.each([organizationSchema, webSiteSchema])('uses the name people search for', (build) => {
+    const schema = build();
+    expect(schema['name']).toBe(COMPANY_SITE_NAME);
+    expect([schema['alternateName']].flat()).toContain(PRODUCT_BRAND);
+  });
 
   it('does not advertise unreleased connectors in organization structured data', () => {
     expect(organizationSchema()['description']).not.toMatch(/connectors/i);
   });
 
-  it('SoftwareApplication carries no offers, rating, download or install claims', () => {
+  it('SoftwareApplication offers only the free plan and claims no rating or download', () => {
     const schema = softwareApplicationSchema();
-    for (const key of ['offers', 'aggregateRating', 'review', 'downloadUrl', 'installUrl']) {
+    for (const key of ['aggregateRating', 'review', 'downloadUrl', 'installUrl']) {
       expect(schema[key], key).toBeUndefined();
     }
+    expect(schema['offers']).toMatchObject({
+      name: BILLING_PLAN_PRICING.free.label,
+      price: 0,
+      priceCurrency: 'USD',
+    });
   });
 
   it('SoftwareApplication schema is well-formed', () => {
@@ -421,11 +441,8 @@ describe('structured data', () => {
     }
   });
 
-  it.each([
-    ['Organization', organizationSchema],
-    ['SoftwareApplication', softwareApplicationSchema],
-  ])('%s description names only released surfaces', (_type, build) => {
-    const description = build()['description'] as string;
+  it('SoftwareApplication description names only released surfaces', () => {
+    const description = softwareApplicationSchema()['description'] as string;
 
     for (const surface of RELEASED_SURFACES) {
       expect(description).toContain(SURFACE_NAMES[surface]);
@@ -435,21 +452,6 @@ describe('structured data', () => {
         new RegExp(`\\b${SURFACE_NAMES[surface]}\\b`, 'i'),
       );
     }
-  });
-
-  it('FAQPage schema maps Q/A pairs to Question/Answer nodes', () => {
-    const schema = faqPageSchema([{ q: 'Is it free?', a: 'Local and BYOK are free.' }]);
-    expect(schema['@type']).toBe('FAQPage');
-    const entities = schema['mainEntity'] as {
-      '@type': string;
-      name: string;
-      acceptedAnswer: { text: string };
-    }[];
-    const first = entities[0];
-    expect(first).toBeDefined();
-    expect(first?.['@type']).toBe('Question');
-    expect(first?.name).toBe('Is it free?');
-    expect(first?.acceptedAnswer.text).toBe('Local and BYOK are free.');
   });
 
   it('BreadcrumbList builds ordered, absolute crumbs', () => {
@@ -481,5 +483,22 @@ describe('public token pages are never indexable', () => {
       noindexMarks.length,
       `${relativePath}: ${metadataReturns.length} metadata branches but ${noindexMarks.length} marked noindex, a shared conversation must never reach a search index`,
     ).toBeGreaterThanOrEqual(metadataReturns.length);
+  });
+
+  it('describes the product only where a page is about it, and breadcrumbs every deeper page', () => {
+    const types = (path: string) =>
+      (pageGraph(path)['@graph'] as { '@type': string }[]).map((node) => node['@type']);
+    expect(types('/')).toEqual(['Organization', 'WebSite', 'SoftwareApplication']);
+    expect(types('/privacy')).toEqual(['Organization', 'WebSite', 'BreadcrumbList']);
+    expect(types('/founder')).toContain('ProfilePage');
+    expect(types('/login?redirectTo=%2F')).toEqual(['Organization', 'WebSite']);
+    const crumbs = (pageGraph('/features/memory')['@graph'] as Record<string, unknown>[]).find(
+      (node) => node['@type'] === 'BreadcrumbList',
+    );
+    expect((crumbs?.['itemListElement'] as { name: string }[]).map((item) => item.name)).toEqual([
+      'Home',
+      'Features',
+      'Memory',
+    ]);
   });
 });

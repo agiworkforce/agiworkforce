@@ -343,7 +343,7 @@
       "cycle1": "in-scope",
       "automation": "manual",
       "collectors": ["repo.subprocessors"],
-      "gap": "Carving out the physical criteria to the subservice organizations needs their SOC 2 reports on file and complementary controls named. No vendor report has been collected yet (VM-02).",
+      "gap": "False from the day the service moves to the company's own server (D-2026-12-25-02): that machine holds production data, so physical security is the company's own and docs/compliance/server-operator-checklist.md lists what is missing. For what stays with vendors, carving out the physical criteria to the subservice organizations needs their SOC 2 reports on file and complementary controls named. No vendor report has been collected yet (VM-02).",
       "implementation": ["apps/web/app/subprocessors/page.tsx"]
     },
     {

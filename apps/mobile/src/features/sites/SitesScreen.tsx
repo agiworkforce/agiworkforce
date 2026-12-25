@@ -1,7 +1,7 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useRef, useState } from 'react';
 import { FlatList, RefreshControl, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { useRouter } from 'expo-router';
+import { useFocusEffect, useRouter } from 'expo-router';
 import { Globe, Plus } from 'lucide-react-native';
 
 import { Button } from '@/components/ui/Button';
@@ -87,7 +87,7 @@ export function SitesScreen() {
     !!visible && view.isCurrent() && displayed.current === visible && visible.isCurrentRead();
 
   const load = useCallback(
-    async (cursor: string | null = null, refreshing = false) => {
+    async (cursor: string | null = null, refreshing = false, quiet = false) => {
       const retained = displayed.current?.view === view ? displayed.current.page : null;
       const read = view.beginRead();
       if (!read) return;
@@ -96,7 +96,7 @@ export function SitesScreen() {
           ? {
               view,
               page: retained,
-              pending: { cursor, refreshing },
+              pending: quiet && retained ? null : { cursor, refreshing },
               failure: null,
               isCurrentRead: read.isCurrent,
             }
@@ -136,10 +136,13 @@ export function SitesScreen() {
     [view],
   );
 
-  useEffect(() => {
-    void load();
-    return () => view.cancelRead();
-  }, [load, view]);
+  useFocusEffect(
+    useCallback(() => {
+      const shown = displayed.current?.view === view ? displayed.current.page : null;
+      void load(shown?.cursor ?? null, false, true);
+      return () => view.cancelRead();
+    }, [load, view]),
+  );
 
   const siteCount = page?.list.sites.length ?? 0;
   const sitesWord = siteCount === 1 ? 'site' : 'sites';

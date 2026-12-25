@@ -14,6 +14,7 @@ import {
   endSessionPastIdleLimit,
   isSessionPastAbsoluteLifetime,
   isSessionPastPickedIdleLimit,
+  knownSessionLifetimeEnd,
   readSessionStarts,
   recordSessionHeartbeat,
   resetSessionStartCache,
@@ -58,6 +59,16 @@ describe('session start lookup', () => {
 
   afterEach(() => {
     vi.unstubAllEnvs();
+  });
+
+  it('names the end of the lifetime from the check alone, earlier for a session handed on', async () => {
+    const identity = createIdentity();
+    identity.getSession.mockResolvedValue(session());
+    grants.readInheritedSessionStart.mockResolvedValue(NOW - HOUR_MS / 2);
+    expect(knownSessionLifetimeEnd(SESSION, SUBJECT)).toBeNull();
+    await isSessionPastAbsoluteLifetime(identity, SESSION, SUBJECT, NOW);
+    expect(knownSessionLifetimeEnd(SESSION, SUBJECT)).toBe(NOW + HOUR_MS / 2);
+    expect(identity.getSession).toHaveBeenCalledTimes(1);
   });
 
   it('measures the age on the next request after a failed lookup', async () => {

@@ -4,7 +4,6 @@ import { EMBEDDED_PAGE_PARAM, EMBEDDED_PAGE_PARAM_VALUE } from '@agiworkforce/ty
 
 type NavigationModule = typeof import('next/navigation');
 type AgiMarkModule = typeof import('@shared/components/agi/AgiMark');
-type MarketingFooterModule = typeof import('@/features/marketing/components/MarketingFooter');
 type HelpSearchModule = typeof import('@/features/support/components/HelpSearch');
 
 const route = vi.hoisted(() => ({ search: '' }));
@@ -17,10 +16,6 @@ vi.mock('next/navigation', async (importOriginal) => ({
 vi.mock('@shared/components/agi/AgiMark', async (importOriginal) => ({
   ...(await importOriginal<AgiMarkModule>()),
   AgiMark: () => null,
-}));
-vi.mock('@/features/marketing/components/MarketingFooter', async (importOriginal) => ({
-  ...(await importOriginal<MarketingFooterModule>()),
-  MarketingFooter: () => null,
 }));
 vi.mock('@/features/support/components/HelpSearch', async (importOriginal) => ({
   ...(await importOriginal<HelpSearchModule>()),

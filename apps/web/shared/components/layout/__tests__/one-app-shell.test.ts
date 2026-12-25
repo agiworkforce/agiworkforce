@@ -61,13 +61,13 @@ describe('one application shell', () => {
 
   it('hosts product notices in the main column, never over the sidebar or rail', () => {
     expect(appShell).toMatch(
-      /className="relative flex min-h-0 min-w-0 flex-1 flex-col"[\s\S]*?<\/header>\s*\)\}\s*<ProductNoticeHost \/>\s*\{\/\* Content area/,
+      /className="relative flex min-h-0 min-w-0 flex-1 flex-col"[\s\S]*?<\/header>\s*\)\}\s*<ProductNoticeHost inFlow \/>\s*\{\/\* Content area/,
     );
     expect(chatShell).toMatch(
       /className="relative flex min-h-0 min-w-0 flex-1 overflow-hidden"[^>]*>\s*<ProductNoticeHost \/>/,
     );
     for (const source of [appShell, chatShell]) {
-      expect(source).not.toMatch(/className="fixed inset-0 [^"]*"\s*>\s*<ProductNoticeHost \/>/);
+      expect(source).not.toMatch(/className="fixed inset-0 [^"]*"\s*>\s*<ProductNoticeHost\b/);
     }
   });
 

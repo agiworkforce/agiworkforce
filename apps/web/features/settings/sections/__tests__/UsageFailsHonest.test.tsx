@@ -1,5 +1,5 @@
 import { describe, expect, it, vi, beforeEach } from 'vitest';
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 
 const hookState = {
   usage: null as unknown,
@@ -24,29 +24,51 @@ beforeEach(() => {
   hookState.usage = null;
   hookState.loading = false;
   hookState.error = null;
+  hookState.refresh.mockReset();
 });
 
 /**
- * An absent percentage normalises to 0 used, so the bars rendered `100 - 0` and
- * told the user they had their entire allowance left, during an outage. A
- * quota meter must never fail optimistic.
+ * Loading, failed and known are three different things, and the plan is unknown until the usage
+ * that names it is read: neither a meter nor one plan's layout may show before that.
  */
-describe('usage bars when the server figure cannot be read', () => {
-  it('does not claim a full allowance when the fetch failed', () => {
+describe('the usage page before the server figure is read', () => {
+  function showsNoPlan() {
+    expect(screen.queryByText(/% (left|used)/i)).toBeNull();
+    expect(screen.queryByText('Unavailable')).toBeNull();
+    expect(screen.queryByText('Plan usage limits')).toBeNull();
+    expect(screen.queryByText('Upgrade for more models and features')).toBeNull();
+    expect(screen.queryByRole('link', { name: 'Billing history' })).toBeNull();
+    expect(screen.queryByRole('progressbar')).toBeNull();
+  }
+
+  it.each([
+    ['before the first read starts', false],
+    ['while it runs', true],
+  ])('says it is loading %s, and claims neither a failure nor a plan', (_when, loading) => {
+    hookState.loading = loading;
+    render(<UsageSection />);
+
+    expect(screen.getByRole('status')).toHaveTextContent('Loading your usage');
+    expect(screen.queryByRole('alert')).toBeNull();
+    showsNoPlan();
+  });
+
+  it('says it failed, claims no allowance and no plan, and tries again when asked', () => {
     hookState.error = 'Could not load usage.';
     render(<UsageSection />);
-    expect(screen.queryByText(/100% left/i)).toBeNull();
-    expect(screen.getAllByText('Unavailable').length).toBeGreaterThan(0);
+
+    expect(screen.getByRole('alert')).toHaveTextContent('Could not load usage.');
+    showsNoPlan();
+    fireEvent.click(screen.getByRole('button', { name: 'Try again' }));
+    expect(hookState.refresh).toHaveBeenCalledTimes(1);
   });
 
-  it('does not claim a full allowance while still loading', () => {
+  it('reads as loading again, not as failed, while it tries once more', () => {
+    hookState.error = 'Could not load usage.';
     hookState.loading = true;
     render(<UsageSection />);
-    expect(screen.queryByText(/100% left/i)).toBeNull();
-  });
 
-  it('marks the bars unavailable to assistive tech, not merely visually', () => {
-    render(<UsageSection />);
-    expect(screen.getAllByLabelText(/usage unavailable/i).length).toBeGreaterThan(0);
+    expect(screen.getByRole('status')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Try again' })).toBeNull();
   });
 });

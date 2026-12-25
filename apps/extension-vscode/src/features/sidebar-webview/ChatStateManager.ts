@@ -113,6 +113,7 @@ import {
   cliAcquisitionHint,
   CLI_NOT_FOUND_MARKER,
   LocalRuntimeProtocolError,
+  RUNTIME_NOT_FOUND_CODE,
   MANAGE_WORKSPACE_TRUST_COMMAND,
   MAX_DEVELOPER_CHILD_TASKS,
   readMcpAuthRequired,
@@ -285,6 +286,7 @@ import {
   type ApprovalAnswer,
 } from '../remote-control/approvalAnswers';
 import { t, tPlural } from '../../l10n';
+import { connectionFailureMessage } from '../../utils/accountRefusal';
 import { hasUnsavedNotebook, openTurnChanges, writtenFilePath } from './turnChanges';
 import { openPathReference, openWorkspaceFileDiff, type PathReferenceTarget } from '../path-links';
 import { buildCustomInstructionInput } from '../instructions';
@@ -353,7 +355,6 @@ const RUNTIME_SETUP_REFUSAL: ChatErrorHint = { category: 'runtime', action: 'ope
 const PLAN_REFUSAL: ChatErrorHint = { category: 'subscription', action: 'upgrade-plan' };
 const SIGN_IN_REFUSAL: ChatErrorHint = { category: 'sign-in', action: 'sign-in-account' };
 const MODEL_UNAVAILABLE: ChatErrorHint = { category: 'provider', action: 'switch-model' };
-const RUNTIME_NOT_FOUND_CODE = -32004;
 
 const MANAGE_TRUST_LABEL = 'Manage Trust';
 const REWIND = 'Rewind';
@@ -742,6 +743,7 @@ export type ExtToWebviewMessage =
       };
     }
   | { type: 'planUpdate'; payload: PlanVisualization }
+  | { type: 'planDecisionNotSent' }
   | { type: 'sourceList'; payload: { sources: AgentEventSource[] } }
   | {
       type: 'toolCallStart';
@@ -813,6 +815,7 @@ export type ExtToWebviewMessage =
         reason?: string;
       };
     }
+  | { type: 'approvalNotSent'; payload: { requestId: string } }
   | { type: 'attachmentsConsumed'; payload: { ids: string[] } }
   | { type: 'attachmentsReleased'; payload: { ids: string[] } }
   | {
@@ -858,6 +861,7 @@ type ConversationLoadedPayload = Extract<
   { type: 'conversationLoaded' }
 >['payload'];
 type ApprovalRequestedMessage = Extract<ExtToWebviewMessage, { type: 'approvalRequested' }>;
+type RuntimeApprovalDecision = 'approved' | 'approved-for-session' | 'denied' | 'cancelled';
 type SubagentViewTask = DeveloperChildTask & { canStop?: boolean; stopping?: boolean };
 
 function visibleReferenceToken(reference: WorkspaceFileReference): string {
@@ -1064,7 +1068,9 @@ interface DeveloperThreadState {
 }
 
 function describeError(error: unknown): string {
-  return error instanceof Error ? error.message : String(error);
+  return (
+    connectionFailureMessage(error) ?? (error instanceof Error ? error.message : String(error))
+  );
 }
 
 interface ConversationNavigation {
@@ -1228,9 +1234,12 @@ export class ChatStateManager {
       identity: string;
       label: string;
       sessionScope: boolean;
+      card: ApprovalRequestedMessage;
       resolving?: boolean;
+      settledWhileResolving?: RuntimeApprovalDecision;
       questionCard?: ApprovalRequestedMessage;
       proposed?: { filePath: string; content: string };
+      editedContent?: string;
       notebookFile?: string;
     }
   >();
@@ -1842,7 +1851,7 @@ export class ChatStateManager {
       }
 
       case 'planDecision': {
-        await this._decidePlan(msg.payload);
+        if (!(await this._decidePlan(msg.payload))) this._post({ type: 'planDecisionNotSent' });
         break;
       }
 
@@ -1995,7 +2004,7 @@ export class ChatStateManager {
         const noted =
           decision === 'deny' &&
           guidance !== undefined &&
-          (await pending.runtime.offers('approvalNotes'));
+          (await pending.runtime.offers('approvalNotes').catch(() => false));
         if (this._pendingApprovals.get(requestId) !== pending || this._activeTurn !== owner) break;
         const resolved = await this._resolveApproval(
           requestId,
@@ -2023,7 +2032,11 @@ export class ChatStateManager {
         const pending = this._pendingApprovals.get(msg.payload.requestId);
         const proposed = pending?.proposed;
         if (pending === undefined || proposed === undefined || pending.resolving) break;
-        await openProposedChange(msg.payload.requestId, proposed.filePath, proposed.content);
+        await openProposedChange(
+          msg.payload.requestId,
+          proposed.filePath,
+          pending.editedContent ?? proposed.content,
+        );
         if (this._pendingApprovals.get(msg.payload.requestId) !== pending || pending.resolving) {
           await discardProposedChange(msg.payload.requestId);
         }
@@ -2815,7 +2828,7 @@ export class ChatStateManager {
         payload: {
           source,
           rows: [],
-          unavailable: error instanceof Error ? error.message : 'Cloud chats are unavailable.',
+          unavailable: `Cloud chats could not be loaded: ${describeError(error)}`,
         },
       });
     }
@@ -3952,6 +3965,7 @@ export class ChatStateManager {
       return this._resolveApproval(requestId, 'once', automatic, note);
     }
     pending.resolving = true;
+    let stillAsking = false;
     try {
       const approvalRequested =
         decision === 'once' || decision === 'session' || decision === 'always';
@@ -3962,14 +3976,20 @@ export class ChatStateManager {
       if (!ownsTurn() || this._pendingApprovals.get(requestId) !== pending) return false;
       const outcome = notebookBlocked ? 'deny' : decision;
       const allowing = approvalRequested && !notebookBlocked;
-      const editedContent =
+      const reviewedContent =
         pending.proposed === undefined
           ? undefined
           : allowing
             ? await finishProposedChange(requestId)
             : await discardProposedChange(requestId).then(() => undefined);
       if (!ownsTurn() || this._pendingApprovals.get(requestId) !== pending) return false;
+      // The review tab closes with this answer, so an answer that does not go through
+      // has to carry the person's edits into the next one.
+      if (reviewedContent !== undefined) pending.editedContent = reviewedContent;
+      const editedContent = allowing ? pending.editedContent : undefined;
       if (decision === 'abort') {
+        this._pendingApprovals.delete(requestId);
+        this._post({ type: 'approvalResolved', payload: { requestId, outcome: 'abort' } });
         await this._interruptActiveTurn();
         return true;
       }
@@ -4011,29 +4031,34 @@ export class ChatStateManager {
       return false;
     } catch (error) {
       if (!ownsTurn() || this._pendingApprovals.get(requestId) !== pending) return false;
-      this._post({ type: 'approvalResolved', payload: { requestId, outcome: 'expired' } });
       if (error instanceof LocalRuntimeProtocolError && error.code === RUNTIME_NOT_FOUND_CODE) {
+        this._post({ type: 'approvalResolved', payload: { requestId, outcome: 'expired' } });
         return false;
       }
-      this._postError(
-        error instanceof Error ? error.message : t('chatNotice.approvalFailed'),
-        RUNTIME_FAILURE,
-      );
-      await this._interruptActiveTurn();
+      console.warn(`[${PRODUCT_NAMES.code}] an approval answer was not sent:`, error);
+      stillAsking = true;
+      pending.resolving = false;
+      if (pending.settledWhileResolving !== undefined) {
+        this._approvalResolvedByRuntime(requestId, pending.settledWhileResolving);
+        return false;
+      }
+      if (automatic) this._post(pending.card);
+      this._post({ type: 'approvalNotSent', payload: { requestId } });
       return false;
     } finally {
-      if (this._pendingApprovals.get(requestId) === pending) {
+      if (!stillAsking && this._pendingApprovals.get(requestId) === pending) {
         this._pendingApprovals.delete(requestId);
       }
     }
   }
 
-  private _approvalResolvedByRuntime(
-    requestId: string,
-    decision: 'approved' | 'approved-for-session' | 'denied' | 'cancelled',
-  ): void {
+  private _approvalResolvedByRuntime(requestId: string, decision: RuntimeApprovalDecision): void {
     const pending = this._pendingApprovals.get(requestId);
-    if (pending === undefined || pending.resolving === true) return;
+    if (pending === undefined) return;
+    if (pending.resolving === true) {
+      pending.settledWhileResolving = decision;
+      return;
+    }
     this._pendingApprovals.delete(requestId);
     if (pending.proposed !== undefined) void discardProposedChange(requestId);
     this._post({
@@ -6328,11 +6353,11 @@ export class ChatStateManager {
       void vscode.window.showWarningMessage(t('messageActions.stopFirst'));
       return false;
     }
-    if (!(await thread.runtime.offers('planDecisions'))) {
-      void vscode.window.showWarningMessage(t('plan.needsUpdate'));
-      return false;
-    }
     try {
+      if (!(await thread.runtime.offers('planDecisions'))) {
+        void vscode.window.showWarningMessage(t('plan.needsUpdate'));
+        return false;
+      }
       if (decision.decision === 'approve') {
         await thread.runtime.decidePlan(thread.id, 'approve');
       } else {
@@ -7603,6 +7628,7 @@ export class ChatStateManager {
         identity,
         label,
         sessionScope,
+        card,
         ...(question === undefined ? {} : { questionCard: card }),
         ...(proposed === undefined ? {} : { proposed }),
         ...(notebookFile === undefined ? {} : { notebookFile }),

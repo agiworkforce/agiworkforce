@@ -71,7 +71,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 **Before you start**
 
 - Signed in with an AGI account. [code] (apps/mobile/src/features/settings/cloud-connectors/index.tsx:849-861)
-- A cloud plan: the 'connectors' capability is granted to free, basic, premium, max, ultra, team, team_premium and enterprise. [code] (packages/contracts/types/src/billing-catalog.ts:315-324, 351)
+- A cloud plan: the 'connectors' capability is granted to free, premium, max, ultra, team, team_premium and enterprise. [code] (packages/contracts/types/src/billing-catalog.ts:315-324, 351)
 - Cloud mode (our managed service). Own-key and Local sessions are not offered account connectors. [code] (apps/cli/src/claude_parity.rs:2786-2795, availability(); apps/mobile/src/features/settings/cloud-connectors/index.tsx:438, 524)
 - The connector must be released. Gmail is in the released list today; Outlook is not. [code] (packages/contracts/types/src/connector-release.ts:14, 22-40)
 - The operator must have added the gmail (or outlook) entry and client id and secret to the deployment. [doc: docs/runbooks/connector-oauth-apps.md]
@@ -234,7 +234,7 @@ From reading the code. Not a test result.
 |---|---|
 | Account | Signed-in AGI account required. [code] (apps/mobile/src/features/settings/cloud-connectors/index.tsx:849-861) |
 | Permissions | Google scopes gmail.readonly, gmail.compose, gmail.send (Outlook: Mail.Read, Mail.Send). Re-consent is required when a grant lacks gmail.compose. [code] (connector-scopes.ts:41, 63-67; apps/web/lib/connectors/__tests__/oauth-scope-allowlist.test.ts:67) |
-| Subscription | 'connectors' capability for free, basic, premium, max, ultra, team, team_premium and enterprise; not own-key or local-only. [code] (billing-catalog.ts:315-324, 351) |
+| Subscription | 'connectors' capability for free, premium, max, ultra, team, team_premium and enterprise; not own-key or local-only. [code] (billing-catalog.ts:315-324, 351) |
 | Limits and metering | Connector tool count has a plan ceiling; mail size limits are 5 attachments and 10 MB to read, 5 attachments and 20 MB to attach, 20 recipients, 100000 body characters. [code] (user-connector-tools.ts:2642; gmail-actions.ts:37-47) No separate metering for mail actions found: none found in the code. |
 | Feature flags | Release state 'coming_soon', kill switch canUseConnectors, workspace connector policy, per-chat disabled connector ids, mobile FEATURES.connectors. [code] (connector-capability.ts:33-48; apps/mobile/lib/v1FeatureFlags.ts:18) |
 | Model compatibility | Needs a model with tool support and a no-training provider for Google data. [code] (route.ts:792-793; google-user-data.ts:41-49) |

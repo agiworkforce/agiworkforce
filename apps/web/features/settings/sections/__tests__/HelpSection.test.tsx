@@ -71,7 +71,8 @@ describe('HelpSection link targets', () => {
     const [pathname, fragment] = href.split('#');
     expect(pathname).toBe('/support');
     const page = readFileSync(path.join(APP, 'support', 'page.tsx'), 'utf8');
-    expect(page).toContain(`<Section id="${fragment}" labelledBy="agi-support-bugs-title"`);
+    expect(fragment).toBe('bugs');
+    expect(page).toMatch(/<section id="bugs"[^>]*aria-labelledby="agi-support-bugs-title"/);
   });
 
   it('lists the account holder\u2019s support conversations, which the contact page sends them to', async () => {

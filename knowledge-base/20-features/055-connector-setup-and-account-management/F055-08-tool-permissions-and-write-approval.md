@@ -13,10 +13,11 @@ basis: "code inspection"
 second_reader: "not sampled: statements are code readings that nobody has re-checked"
 last_reviewed: "2026-11-24"
 revision: "f51d16e747"
+corrected_on: "2026-12-25"
 ---
 # F055-08 Tool permissions and write approval
 
-Each tool of a connected app can be set to Allow, Ask or Deny. The server checks that setting before every connector call. Tools are grouped as Read-only tools and Write and delete tools. There is no single read-only switch. Destructive tools always ask. Mobile uses per-tool controls and the label Block.
+Each tool of a connected app can be set to Allow, Ask or Deny. The server checks that setting before every connector call. Tools are grouped as Read-only tools and Write and delete tools. There is no single read-only switch. Destructive tools always ask. Mobile has the same three words, for one tool or for a group.
 
 Area: [55. Connector setup and account management](README.md). Requirement items: [S55.26](../../10-requirements/capabilities/055-connector-setup-and-account-management.md#s5526), [S55.27](../../10-requirements/capabilities/055-connector-setup-and-account-management.md#s5527).
 
@@ -76,7 +77,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 
 - Web dialog: legend Allow ('Always run without asking'), Ask ('Needs approval each time'), Deny ('Never run this tool'); a group row per category with 'Allow all', 'Ask all', 'Deny all' (read-only and write); one row per tool with three buttons; 'Always asks: destructive' text on critical tools with Allow disabled; Recent calls log; 'Reset all to default' button (apps/web/features/connectors/components/ToolPermissionsPanel.tsx:52-100, 246-404).
 - Reset confirmation: 'Reset every tool permission?' with the sentence that unrecognised tools go back to asking and that the action cannot be undone; confirm label 'Reset permissions' (ToolPermissionsPanel.tsx:53-62).
-- Mobile: groups 'Read-only tools' and 'Write and delete tools', each tool row has Allow, Ask, Block and a per-tool reset button; no confirmation on reset, no group buttons (ConnectorDetailScreen.tsx:91-98, 120-123, 1086-1156).
+- Mobile: groups 'Read-only tools' and 'Write and delete tools', a row that sets the whole group and a row per tool, each with Allow, Ask and Deny from the shared labels (apps/mobile/src/features/settings/cloud-connectors/ConnectorDetailScreen.tsx:91-98,120-123).
 - CLI prints for example '<tool> now asks before it runs' and notes that managed rules come first (apps/cli/src/lib.rs:5337-5357).
 
 **Journey**
@@ -122,7 +123,6 @@ From reading the code. Not a test result.
 
 - There is no single 'read-only mode' switch. The nearest control is Deny all on the 'Write and delete tools' group (web) [inferred]. Brief S55.26 lists web and desktop done, CLI missing.
 - The read-only grouping is based on built-in tool metadata only (apps/web/app/api/connectors/[connectorId]/capabilities/route.ts:93-94), so unknown tools sit in the write group.
-- Mobile labels the deny level 'Block', has per-tool controls only, and no confirmation before reset; web labels it 'Deny' (ConnectorDetailScreen.tsx:91-98).
 - The draft statement 'a tool the app does not recognise defaults to Ask even if set to Allow' is not what the code does: an explicit Allow for an undeclared tool is honoured; the code asks only when no verdict is saved, or the tool is critical, or injection escalation applies.
 
 **Present but disconnected or switched off**
@@ -163,7 +163,6 @@ From reading the code. Not a test result.
 **Proposed improvements** (suggestions, not requirements)
 
 - [proposed] Add a one-tap 'Read only' control that sets Deny on the write group and shows it as a single state.
-- [proposed] Use the same label (Deny or Block) on every surface.
 - [proposed] Add confirmation to mobile per-tool reset and a reset-all.
 
 ## 5. Implementation map
@@ -221,7 +220,7 @@ From reading the code. Not a test result.
 |---|---|
 | Account | Signed-in account required. Rows are per user. Mobile needs Cloud mode. |
 | Permissions | Workspace policy can forbid autonomous approvals; workspace Deny beats user Allow in the CLI; lockdown denies all connector tools. |
-| Subscription | Connectors capability: every cloud plan, Free included (CLOUD_CHAT_TIERS: free, basic, premium, max, ultra, team, team_premium and enterprise (packages/contracts/types/src/billing-catalog.ts:315-324, 351)); not own-key or local-only. The permissions routes read no plan check [inferred from route.ts:42-131]. |
+| Subscription | Connectors capability: every cloud plan, Free included (CLOUD_CHAT_TIERS: free, premium, max, ultra, team, team_premium and enterprise (packages/contracts/types/src/billing-catalog.ts:315-324, 351)); not own-key or local-only. The permissions routes read no plan check [inferred from route.ts:42-131]. |
 | Limits and metering | Rate limit bucket chat-conversation on the permission routes; a maximum number of tools per write (CONNECTOR_TOOL_PERMISSIONS_MAX_TOOLS_PER_WRITE). No usage metering found. |
 | Feature flags | Connector release state coming_soon with a selective list of released ids; kill switch canUseConnectors withholds connector tools (connectorSwitchOpen, apps/web/lib/connectors/connector-capability.ts:37-48). |
 | Model compatibility | Applied only when the selected model supports tool calls (apps/web/app/api/llm/v1/chat/completions/lib/tool-approval-policy.ts:84-99). |
@@ -304,7 +303,7 @@ What has actually been seen by a person is in the Status table above. This secti
 
 - **No single read-only control; the brief expects a connector-level read-only mode.** Affects: Web, Desktop, Mobile, CLI. Evidence: ToolPermissionsPanel.tsx:56-57, 262-285; brief S55.26. Work needed: Add a named read-only state backed by Deny on the write group.
 - **CLI has no read-only grouping or read-only mode.** Affects: CLI. Evidence: apps/cli/src/lib.rs:2126-2200 (only per-server or per-tool rules). Work needed: Add a group rule or document the gap.
-- **Mobile has no group controls, no reset-all and no confirmation on reset; label differs (Block).** Affects: Mobile. Evidence: ConnectorDetailScreen.tsx:91-98, 1086-1156. Work needed: Match web behaviour.
+- **Mobile has no reset-all, and a reset of one tool does not ask first.** Affects: Mobile. Evidence: apps/mobile/src/features/settings/cloud-connectors/ConnectorDetailScreen.tsx:276,532-547. Work needed: Match web behaviour.
 - **Classification of read tools depends on static metadata, so unknown connector tools appear as write tools.** Affects: Custom and new connectors. Evidence: apps/web/app/api/connectors/[connectorId]/capabilities/route.ts:93-94; tool-metadata.ts:876. Work needed: Use server-provided hints as a tightening-only input or document it.
 - **Brief and draft line citations for the mobile settings (98, 481) and CLI policy (327, 350) do not match the behaviour described.** Affects: Documentation. Evidence: engine.rs:327-350 are rule helpers; mobile lines 91-98 are the option list. Work needed: Refresh citations.
 

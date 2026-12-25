@@ -13,7 +13,7 @@ import {
   ServerSentEventFrameLimitError,
   type ServerSentEvent,
 } from '@agiworkforce/client-runtime';
-import type { CloudWorkMode } from '@agiworkforce/types';
+import type { CloudWorkModeRequest } from '@agiworkforce/types';
 import {
   parseManagedUsageSummaryResponse,
   type ManagedUsageSummaryResponse,
@@ -847,7 +847,7 @@ export async function sendCloudMessage(
   idempotencyKey?: string,
   requestOptions?: {
     research?: boolean;
-    workMode?: CloudWorkMode;
+    workMode?: CloudWorkModeRequest;
     skillName?: string;
     effort?: string;
     assistantMessageId?: string;

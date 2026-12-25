@@ -1,0 +1,353 @@
+/* ---- the desk a journalist needs: who to write to, and the words to paste ---- */
+
+.hero {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 2.5rem clamp(2rem, 5vw, 4.5rem);
+  padding-block: clamp(3rem, 2rem + 3.6vw, 5.5rem) var(--s-chapter);
+}
+
+.words {
+  display: grid;
+  align-content: start;
+  justify-items: start;
+  gap: 1.5rem;
+}
+
+[data-site] .words h1 {
+  font-size: var(--s-t-to-58);
+}
+
+.boilerplate {
+  display: grid;
+  align-content: start;
+  gap: 1rem;
+  min-inline-size: 0;
+}
+
+.sheet {
+  border-radius: var(--s-r-box);
+  background: var(--s-card);
+  box-shadow: var(--s-lift-card);
+}
+
+.sheetBar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.875rem;
+  border-block-end: 1px solid var(--s-line);
+}
+
+.lengths {
+  padding: clamp(1.25rem, 0.75rem + 2vw, 2.25rem);
+  color: var(--s-ink);
+  font-size: var(--s-t-lead);
+  line-height: 1.55;
+  letter-spacing: -0.008em;
+  text-wrap: pretty;
+}
+
+.sheet:has(input[value='Short']:checked) [data-length='Long'],
+.sheet:has(input[value='Long']:checked) [data-length='Short'] {
+  display: none;
+}
+
+.lengths > p {
+  animation: s-rise 320ms var(--s-out);
+  --s-rise: 6px;
+}
+
+.note {
+  max-inline-size: 44rem;
+  color: var(--s-soft);
+  font-size: var(--s-t-small);
+  text-wrap: pretty;
+}
+
+/* ---- the files, each on the ground it is meant for ---- */
+
+.assets {
+  display: grid;
+  gap: var(--s-beat);
+  padding-block-end: var(--s-chapter);
+}
+
+.assetsHead {
+  display: grid;
+  gap: 1rem 4rem;
+}
+
+.assetsHead p {
+  max-inline-size: 38rem;
+  text-wrap: pretty;
+}
+
+.plates {
+  display: grid;
+  gap: 0.75rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.plates li {
+  position: relative;
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) auto;
+  overflow: clip;
+  border-radius: var(--s-r-box);
+  box-shadow: var(--s-lift-card);
+}
+
+.plates li[data-ground='white'] {
+  background: var(--c-white);
+  color: var(--c-near-black);
+}
+
+.plates li[data-ground='black'] {
+  background: var(--c-black);
+  color: var(--c-white);
+}
+
+.plates li[data-ground='card'] {
+  background: var(--s-card);
+  color: var(--s-ink);
+}
+
+.plates img {
+  place-self: center;
+  inline-size: 42%;
+  max-inline-size: 11rem;
+  block-size: auto;
+  margin-block: clamp(2.5rem, 5vw, 4.5rem);
+}
+
+.plates li[data-ground='card'] img {
+  inline-size: 100%;
+  max-inline-size: none;
+  block-size: 100%;
+  min-block-size: 0;
+  margin: 0;
+  object-fit: cover;
+  object-position: 0 50%;
+}
+
+.plates a {
+  display: flex;
+  align-items: center;
+  min-block-size: 3.5rem;
+  padding: 0.75rem 1.25rem;
+  color: inherit;
+  font-size: var(--s-t-small);
+  font-weight: 560;
+  text-decoration: none;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.25em;
+}
+
+.plates a::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+}
+
+.plates a:focus-visible {
+  outline-offset: -4px;
+}
+
+.plates li[data-ground='black'] a:focus-visible {
+  outline-color: var(--c-white);
+}
+
+/* ---- the record: two sheets of facts, every row can be taken ---- */
+
+.record {
+  display: grid;
+  gap: var(--s-chapter);
+  padding-block-end: var(--s-chapter);
+}
+
+.recordHead {
+  display: grid;
+  gap: 0.75rem;
+  padding-block-end: 1.5rem;
+}
+
+.recordHead p {
+  max-inline-size: 46rem;
+  text-wrap: pretty;
+}
+
+.facts {
+  margin: 0;
+  border-block-end: 1px solid var(--s-line);
+}
+
+.facts > div {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 0.25rem 1rem;
+  padding-block: 1rem;
+  border-block-start: 1px solid var(--s-line);
+}
+
+.facts dt {
+  align-self: center;
+  color: var(--s-ink);
+  font-size: var(--s-t-small);
+  font-weight: 580;
+}
+
+.facts dd {
+  max-inline-size: 46rem;
+  font-size: var(--s-t-small);
+  line-height: 1.55;
+  text-wrap: pretty;
+}
+
+.facts dd:not(.take) {
+  grid-column: 1 / -1;
+  grid-row: 2;
+}
+
+.record .note {
+  margin-block-start: 1.25rem;
+}
+
+/* ---- what is not claimed ---- */
+
+.not {
+  display: grid;
+  gap: clamp(2.5rem, 2rem + 3vw, 4.5rem);
+  padding-block: var(--s-chapter);
+}
+
+[data-site] .not h2 {
+  max-inline-size: 21em;
+  text-wrap: pretty;
+}
+
+.not ul {
+  display: grid;
+  gap: 2.25rem 4rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.not li {
+  max-inline-size: 30rem;
+  font-size: var(--s-t-small);
+  text-wrap: pretty;
+}
+
+.not strong {
+  display: block;
+  margin-block-end: 0.5rem;
+  color: var(--s-ink);
+  font-size: var(--s-t-3);
+  font-weight: 600;
+  line-height: 1.35;
+  letter-spacing: -0.018em;
+}
+
+/* ---- a person to ask ---- */
+
+.contact {
+  display: grid;
+  gap: 1.5rem 4rem;
+  padding-block: var(--s-chapter);
+}
+
+.contact :global(.s-actions) {
+  margin-block-start: 1.75rem;
+}
+
+@media (hover: hover) {
+  .plates a:hover {
+    text-decoration-line: underline;
+  }
+
+  .take {
+    opacity: 0;
+    transition: opacity var(--s-quick) linear;
+  }
+
+  .facts > div:is(:hover, :focus-within) .take {
+    opacity: 1;
+  }
+}
+
+@media (min-width: 48rem) {
+  .plates {
+    grid-template-columns: 5fr 4fr;
+  }
+
+  .plates li[data-ground='card'] {
+    grid-column: 1 / -1;
+  }
+
+  .facts > div {
+    grid-template-columns: 12rem minmax(0, 1fr) 5.5rem;
+    align-items: start;
+  }
+
+  .facts dt {
+    align-self: start;
+    line-height: 1.55;
+  }
+
+  .facts dd:not(.take) {
+    grid-column: 2;
+    grid-row: 1;
+  }
+
+  .take {
+    margin-block: -0.4375rem;
+  }
+
+  .not ul {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (min-width: 64rem) {
+  .hero {
+    grid-template-columns: minmax(0, 5fr) minmax(0, 6fr);
+  }
+
+  .state {
+    grid-column: 1 / -1;
+  }
+
+  .assetsHead {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr);
+    align-items: start;
+  }
+
+  .plates {
+    grid-template-columns: 4fr 3fr 6fr;
+    grid-auto-rows: 21rem;
+  }
+
+  .plates li[data-ground='card'] {
+    grid-column: auto;
+  }
+
+  .facts > div {
+    grid-template-columns: minmax(0, 3fr) minmax(0, 8fr) 5.5rem;
+  }
+
+  .contact {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lengths > p {
+    animation: none;
+  }
+}

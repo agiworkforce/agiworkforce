@@ -81,9 +81,7 @@ describe('/skills is decided on the server', () => {
     expect(body.querySelector(`a[href="${SIGN_IN_HREF}"]`)?.textContent).toBe(
       'Sign in to use skills',
     );
-    expect(body.querySelector('main a[href="/features/plugins"]')?.textContent).toBe(
-      'What plugins can do',
-    );
+    expect(body.querySelector('main a[href="/plugins"]')?.textContent).toBe('What plugins can do');
     expect(body.querySelector('[data-testid="settings-redirect"]')).toBeNull();
     expect(mocks.logger.error).not.toHaveBeenCalled();
   });

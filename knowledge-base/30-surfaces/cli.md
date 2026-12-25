@@ -28,10 +28,10 @@ The cli app is `agi`, a Rust terminal coding agent (crate `agiworkforce-cli`, pr
 | Free usage screen | `agi usage` and `/usage` show a Free account its plan and an Upgrade link to the pricing page only, with no meter, credit figure, history or session credit estimate. Seen on a release build in the visual QA re-shoot of 2026-12-06 (plain and full-screen, 120x36 and 80x24; no Free frame shows a credit figure); a Free sign-in is labelled Managed with the plan notice, not Your key. Not seen: an aged tier cache, a real light terminal. | S72.18, S72.10 (pass) |
 | Cloud in the CLI for Free | Open founder question 18; option A (Premium and up) is what runs today. | audit/decisions/open-questions.md:98 |
 | Local-model memory limit | Local Ollama turns send no `num_ctx`. | CLI-OLLAMA-CONTEXT-WINDOW-01 |
-| Command-safety classifier | The quoted find, ripgrep, sed and base64 bypasses and the later find `-exec` are fixed in the security fix branch of 2026-12-05 (unit-tested, not yet released). Still open: git effects and file names that exist only at run time. | CLI-GIT-EFFECT-LABELED-READ-01, CLI-SAFE-RUNTIME-PROC-ENVIRON-01, known-flaws.md |
+| Command-safety classifier | The quoted find, ripgrep, sed and base64 bypasses and the later find `-exec` are fixed in the security fix branch of 2026-12-05 (unit-tested, not yet released). Still open: file names that exist only at run time. | CLI-SAFE-RUNTIME-PROC-ENVIRON-01, known-flaws.md |
 | No Windows sandbox, no platform code signing | Documented limits, not defects of this page. | CLI-WINDOWS-COMMAND-APPROVAL-UNAVAILABLE-01; docs/runbooks/cli-release.md |
 
-The register holds 102 open rows whose ID starts with `CLI-` (counted 2026-12-06); search it by ID, do not read it whole.
+The register holds 127 open rows whose ID starts with `CLI-` (counted 2026-12-25); search it by ID, do not read it whole.
 
 ## Release state (updated 2026-12-05)
 
@@ -58,7 +58,7 @@ A Free account never reaches a Managed model from the CLI. Three paths exist:
 | Own provider key (`agi login <provider>`) | Allowed; never gated by plan. One Anthropic turn on a Free account ran on the key and no chat request reached the web app. | seen working, local | S15.28 (2026-12-05) |
 | Managed Cloud (default route or `--provider managed_cloud`) | Refused by the CLI before any request: exit 78 and "Your Free plan does not include Cloud in the CLI and VS Code; Premium and higher plans do." with the own-key and Local alternatives, `agi plans` and the pricing link. | seen working, local | S78.19 (2026-12-05: four attempts, zero chat requests at a counting proxy and in the server log); sentence built by `plan_refusal` (apps/cli/src/plans.rs:190-199), asserted at apps/cli/src/models/provider_dispatch.rs:1170 |
 
-**Server side.** The capability is `developer_surfaces` ("Cloud in the CLI and VS Code"), granted to `pro`, `max`, `max_15x`, `team`, `team_premium` and `enterprise` (packages/contracts/types/src/billing-catalog.ts:333, 351, 423; apps/cli/src/plans.rs:100, 123, 147). `managedCloudSurfaceRefusal` answers a request from a CLI or VS Code credential on a plan without it with HTTP 403 and `{"error":{"code":"developer_surface_plan_required","requiredTier":"pro",...}}` (apps/web/app/api/llm/v1/chat/completions/lib/request-surface.ts:53-87). The test file auth-gate-free-surfaces.test.ts asserts the 403 and the code for `cli` and `vscode` on Free and Basic (lines 151-170) [tested, not run for this page]. The CLI's shared LLM crate maps that code to a paywall notice carrying the capability and the required tier (`MANAGED_PLAN_REFUSAL_CODES` and `parse_plan_refusal_body`, crates/agiworkforce-llm/src/error.rs:225-250; unit tests at 506-548), and `errors.rs` renders it as a plan notice with `--provider ollama` and own-key hints, not as a spent quota (apps/cli/src/errors.rs:1581-1605) [tested, not run]. The server gate was seen once: on 2026-12-04 a local 0.0.2 debug build given `--provider managed_cloud` on a Free account reached the server and got the 403 before any model call, then printed it as a generic API error (S78.19, cli, 2026-12-04). The paywall mapping above is newer and was not seen live. On 0.0.11 the CLI refuses first, so the server gate was not reached (S78.19, cli, 2026-12-05). The 150 percent quota paywall for paid users is a separate server body (apps/cli/src/models/streaming.rs:309).
+**Server side.** The capability is `developer_surfaces` ("Cloud in the CLI and VS Code"), granted to `pro`, `max`, `max_15x`, `team`, `team_premium` and `enterprise` (packages/contracts/types/src/billing-catalog.ts:333, 351, 423; apps/cli/src/plans.rs:100, 123, 147). `managedCloudSurfaceRefusal` answers a request from a CLI or VS Code credential on a plan without it with HTTP 403 and `{"error":{"code":"developer_surface_plan_required","requiredTier":"pro",...}}` (apps/web/app/api/llm/v1/chat/completions/lib/request-surface.ts:53-87). The test file auth-gate-free-surfaces.test.ts asserts the 403 and the code for `cli` and `vscode` on Free (lines 151-170) [tested, not run for this page]. The CLI's shared LLM crate maps that code to a paywall notice carrying the capability and the required tier (`MANAGED_PLAN_REFUSAL_CODES` and `parse_plan_refusal_body`, crates/agiworkforce-llm/src/error.rs:225-250; unit tests at 506-548), and `errors.rs` renders it as a plan notice with `--provider ollama` and own-key hints, not as a spent quota (apps/cli/src/errors.rs:1581-1605) [tested, not run]. The server gate was seen once: on 2026-12-04 a local 0.0.2 debug build given `--provider managed_cloud` on a Free account reached the server and got the 403 before any model call, then printed it as a generic API error (S78.19, cli, 2026-12-04). The paywall mapping above is newer and was not seen live. On 0.0.11 the CLI refuses first, so the server gate was not reached (S78.19, cli, 2026-12-05). The 150 percent quota paywall for paid users is a separate server body (apps/cli/src/models/streaming.rs:309).
 
 **Open question 18** (audit/decisions/open-questions.md:98) asks whether Free should get Cloud in the CLI and VS Code: (A) keep Premium and up, as today; (B) open it to Free under Free's usage windows; (C) a narrow Free allowance. E35 (Chrome stays on Free, docs/decisions/2026-12-04-engineering-decisions.md) does not settle it. Until it is answered, docs/product/commercial.md (Free On Each Surface) states what the server enforces, and this page follows that. Option B or C needs the catalog and the CLI paywall to change together (apps/cli/src/plans.rs mirrors the catalog and is checked against it).
 
@@ -67,7 +67,6 @@ A Free account never reaches a Managed model from the CLI. Three paths exist:
 | Plan | Local | Own key | Managed Cloud in the CLI |
 |---|---|---|---|
 | Free (`free`) | yes | yes | no (refused) |
-| Basic (`basic`) | yes | yes | no (refused) |
 | Premium (`pro`), Team (`team`), Max (`max`), Ultra (`max_15x`), Team Premium (`team_premium`), Enterprise (`enterprise`) | yes | yes | yes, with the roster each slot allows |
 
 [implemented] (apps/cli/src/model_catalog.rs `can_access_model_for_tier`; apps/cli/src/plans.rs; billing-catalog.ts:351). Plan names are the display names; the keys are plan identifiers, not model IDs.
@@ -115,7 +114,7 @@ The model list is not in the CLI. `apps/cli/src/model_catalog.rs` compiles the g
 ## Sign-in
 
 1. **AGI account (device code).** `agi login` runs `login_agiworkforce`, which calls `oauth::device_code_login` against `/api/auth/device/code`, `/token` and `/refresh` on the web origin, then sends a device heartbeat. The user approves the code at `/auth/device`. The browser target must be a trusted AGI host. [code] (apps/cli/src/auth.rs:1046-1053; apps/cli/src/oauth.rs). Seen working locally on a Free account: sign-in, `auth-status` ("agiworkforce AGI OAuth active"), `agi usage` ("Plan: Free"), logout (server logout 200, credential file emptied, later managed attempt reports no session with no request sent). [seen working, local] (S72.10, 2026-12-05; the TUI `/login` and `/logout` were not exercised)
-2. **Own provider key.** `agi login <provider>` prompts for a key; the accepted list is `API_KEY_PROVIDERS` (auth.rs:1062), plus Brave or Tavily for web search. GitHub Copilot sign-in is refused as unavailable. [code]
+2. **Own provider key.** `agi login <provider>` prompts for a key; the accepted list is `API_KEY_PROVIDERS` (auth.rs:1062), plus Brave or Tavily for web search. GitHub Copilot sign-in is refused as unavailable. [code] NVIDIA NIM, Perplexity and Ollama Cloud have no catalog models: a model runs by the name the person types (`nvidia/<model>`), and the first and last also list theirs for the key. [code] (apps/cli/src/models/named.rs)
 
 Plan tier comes from `GET /api/me`, cached 5 minutes in `~/.agiworkforce/cache/tier.toml` with a 3-second timeout, sent only to an `agiworkforce.com` host over HTTPS or to a loopback host (`localhost`, `127.0.0.1`, `[::1]`). [code] (apps/cli/src/tier_cache.rs:43, 47, 641-663). The managed token comes from `AGIWORKFORCE_JWT`, then the keyring, then a legacy auth file. `agi logout --all` also removes saved provider keys after confirmation.
 
@@ -126,7 +125,7 @@ The CLI names its three trust boundaries `PrivacyMode::{Local, Byok, Managed}` (
 | Mode | Meaning | Who can use it |
 |---|---|---|
 | Local | no prompt, chat or file context leaves the device; Ollama, LM Studio or a keyless local custom endpoint | any user, no plan |
-| Own key | selected context goes directly to the user's configured provider | any user with a key; never plan-gated |
+| Own key | selected context goes to the user's configured provider, or to the `base_url` set under `[providers.<name>]` (followed or refused, apps/cli/src/models/endpoint.rs) | any user with a key; never plan-gated |
 | Managed | context goes through AGI managed cloud: `POST /api/llm/v1/chat/completions` with a bearer token and an `Idempotency-Key` header, to a trusted AGI HTTPS host only | Premium or higher |
 
 [code] (session.rs; apps/cli/src/models/streaming.rs:529, 566). Account commands (`usage`, `invite`, `library`, `projects`) run only in Managed and refuse in Local and own-key before any request; a Local chat is not saved to account history. [code] (apps/cli/src/cloud/mod.rs). `-m a,b,c` lists a fallback chain that moves on at 429, network, 5xx or stream disconnect. A chain cannot leave Local: before each fallback call the agent switches provider, runs `validate_privacy_boundary`, and on a Local session routed to own key or Managed restores the previous model and stops fail-closed, pointing to `/continue-with-cloud` or `/continue-with-byok`; an unrecognized fallback model is refused, not routed. [implemented, tests present, not run for this page] (apps/cli/src/agent/chat.rs:2166-2190; apps/cli/src/agent/mod.rs:1821; tests at chat.rs:4616 and 4663)
@@ -174,11 +173,11 @@ First-run setup saves each answer as it is given (`.setup_progress.json` in the 
 
 Quote a row from `audit/registers/known-flaws.md` by ID before reporting anything new. The families that matter for launch:
 
-- Approval and command safety: CLI-NEVER-RUN-FLOOR-SPELLINGS-01, CLI-SAFE-RUNTIME-PROC-ENVIRON-01, CLI-GIT-EFFECT-LABELED-READ-01, CLI-ALLOW-ALL-RATES-GIT-MEDIUM-01, CLI-BYPASS-MODE-DENY-PRECEDENCE-01, CLI-WINDOWS-COMMAND-APPROVAL-UNAVAILABLE-01.
+- Approval and command safety: CLI-NEVER-RUN-FLOOR-SPELLINGS-01, CLI-SAFE-RUNTIME-PROC-ENVIRON-01, CLI-WINDOWS-COMMAND-APPROVAL-UNAVAILABLE-01.
 - Free and plan display: CLI-MANAGED-DEFAULT-MODEL-PLAN-01, CLI-CLOSED-TOPUP-RECOVERY-COPY-01.
 - Local models: CLI-OLLAMA-CONTEXT-WINDOW-01.
 - Release and install: WEB-CLI-DISTRIBUTION-STATUS-COPY-01, WEB-CLI-ARCHIVE-INTEGRITY-UX-01, WEB-CLI-ARCHIVE-SMOKE-COVERAGE-01, CLI-RELEASE-MANIFEST-VERSION-UNBOUND-01, CLI-UPDATE-INSTALL-METHOD-01.
-- Data safety: CLI-FILE-WRITE-TRUNCATES-FIRST-01, CLI-CLEAR-OVERWRITES-SAVED-SESSION-01, CLI-MEMORY-SECRET-REDACTION-01, CLI-REVIEW-STAGED-SECRET-01.
+- Data safety: CLI-FILE-WRITE-TRUNCATES-FIRST-01, CLI-MEMORY-SECRET-REDACTION-01.
 - Dependencies: RUST-DEPENDENCY-ADVISORIES-01.
 
 ## Verification record (surface cli)

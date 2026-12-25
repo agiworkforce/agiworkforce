@@ -1,12 +1,10 @@
-import { PRODUCT_NAMES } from '@agiworkforce/types';
+export const TASK_LABEL = 'Task';
 
-export const AGI_WORK_LABEL = PRODUCT_NAMES.work;
+export const TASKS_PAGE_LABEL = 'Tasks';
 
-export const WORK_HISTORY_LABEL = 'Work history';
+export const TASKS_PAGE_ROUTE = '/tasks';
 
-export const WORK_HISTORY_ROUTE = '/tasks';
-
-export const AGI_WORK_TITLE_SUFFIX = ` · ${AGI_WORK_LABEL}`;
+export const AGI_WORK_TITLE_SUFFIX = ` · ${TASK_LABEL}`;
 
 export const AGI_WORK_AUTONOMY_NOTICE_BODY = 'Some tools run without asking.';
 
@@ -16,15 +14,15 @@ export const AGI_WORK_AUTONOMY_NOTICE_ACTION_LABEL = 'Review approvals';
 
 export const AGI_WORK_AUTONOMY_NOTICE_DISMISS = 'Dismiss automatic approval notice';
 
-export const AGI_WORK_FEEDBACK_LABEL = 'Work feedback';
+export const AGI_WORK_FEEDBACK_LABEL = 'Task feedback';
 
-export const TASK_DOCK_LABEL = 'Work';
+export const TASK_DOCK_LABEL = TASK_LABEL;
 
 export const TASK_DOCK_ARTIFACTS_LABEL = 'Artifacts';
 
-export const TASK_DOCK_PANEL_LABEL = `${AGI_WORK_LABEL} session dock`;
+export const TASK_DOCK_PANEL_LABEL = 'Task details';
 
-export const TASK_DOCK_FALLBACK_TITLE = `${AGI_WORK_LABEL} session`;
+export const TASK_DOCK_FALLBACK_TITLE = 'This task';
 
 const UNTITLED_CONVERSATION_TITLE = 'new chat';
 
@@ -61,8 +59,7 @@ export const TASK_DOCK_CONTEXT_EMPTY = 'Tools and files this session uses show u
 export const DELIVERABLES_LABEL = 'Files this session produced';
 
 /**
- * A plain chat is not an Work session, and the dock in one must not claim
- * to be. Both leaders title the dock with the chat and hold two sections in it.
+ * A plain chat ran no task, and the dock in one must not claim it did. Both leaders title the dock with the chat and hold two sections in it.
  */
 export const CHAT_DOCK_PANEL_LABEL = 'Chat details';
 

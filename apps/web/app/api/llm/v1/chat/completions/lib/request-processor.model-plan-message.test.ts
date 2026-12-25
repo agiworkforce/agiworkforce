@@ -45,7 +45,6 @@ interface DeniedBody {
 }
 
 const CASES = [
-  { callerPlan: 'basic', requiredTier: 'premium', additions: 'premium_additions' },
   { callerPlan: 'premium', requiredTier: 'max', additions: 'flagship_additions' },
 ] as const;
 

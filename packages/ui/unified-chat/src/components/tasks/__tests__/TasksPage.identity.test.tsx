@@ -1,7 +1,6 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import type { CloudAgentRun, ManagedCloudAgentRunClient } from '@agiworkforce/cloud-contracts';
-import { PRODUCT_NAMES } from '@agiworkforce/types';
 import { TasksPage } from '../TasksPage';
 
 const RUN_ID = '0190a000-0000-7000-8000-0000000000a1';
@@ -55,7 +54,7 @@ describe('Tasks run identity', () => {
     renderTasks(client(runs));
 
     expect(await screen.findByText('Orchard Calculator and CSV Generator')).toBeTruthy();
-    expect(screen.getByText(PRODUCT_NAMES.work)).toBeTruthy();
+    expect(screen.getByText('Task')).toBeTruthy();
     expect(
       screen.getByRole('button', {
         name: 'View details for Orchard Calculator and CSV Generator, Ready for review',
@@ -91,7 +90,7 @@ describe('Tasks run identity', () => {
 
     expect(
       await screen.findByRole('button', {
-        name: `View details for ${PRODUCT_NAMES.work}, Ready for review`,
+        name: 'View details for Task, Ready for review',
       }),
     ).toBeTruthy();
   });
@@ -111,7 +110,7 @@ describe('Tasks run identity', () => {
     await waitFor(() => expect(screen.getByText('Orchard Calculator')).toBeTruthy());
     expect(
       screen.queryByRole('button', {
-        name: new RegExp(`^View details for ${PRODUCT_NAMES.work},`),
+        name: /^View details for Task,/,
       }),
     ).toBeNull();
   });

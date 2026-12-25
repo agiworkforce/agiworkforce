@@ -24,7 +24,6 @@ export const STANDING_CLOUD_WORK_MAY_STILL_RUN = `Scheduled or running tasks may
 
 interface CloudEntryRequest {
   readonly ownerId: string;
-  onEntered: (() => void) | null;
 }
 
 let pendingEntry: CloudEntryRequest | null = null;
@@ -70,26 +69,14 @@ function askWhenReady(): void {
       }
       pendingEntry = null;
       useChatAppModeStore.getState().setAppMode(allowed && sharingCurrent() ? 'cloud' : 'local');
-      if (useChatAppModeStore.getState().appMode === 'cloud') request.onEntered?.();
     });
 }
 
 function requestCloudEntry(): void {
   const ownerId = recordedCloudAccountOwnerId();
   if (ownerId === null) return;
-  if (pendingEntry?.ownerId === ownerId) pendingEntry.onEntered = null;
-  else pendingEntry = { ownerId, onEntered: null };
+  if (pendingEntry?.ownerId !== ownerId) pendingEntry = { ownerId };
   void Promise.resolve().then(askWhenReady);
-}
-
-export function enterCloudMode(onEntered: () => void): boolean {
-  useChatAppModeStore.getState().setAppMode('cloud');
-  if (useChatAppModeStore.getState().appMode === 'cloud') {
-    onEntered();
-    return true;
-  }
-  if (pendingEntry) pendingEntry.onEntered = onEntered;
-  return false;
 }
 
 function admitAppMode(requested: MobileChatAppMode): MobileChatAppMode {

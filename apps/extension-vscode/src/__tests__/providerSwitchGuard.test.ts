@@ -16,7 +16,6 @@ const TIER_LADDER = [
   'local',
   'byok',
   'free',
-  'basic',
   'premium',
   'team',
   'max',
@@ -48,17 +47,7 @@ describe('extractProvider', () => {
 });
 
 describe('guardProviderSwitch, same-provider switches are always allowed', () => {
-  const TIERS = [
-    'local',
-    'byok',
-    'free',
-    'basic',
-    'premium',
-    'team',
-    'max',
-    'ultra',
-    'enterprise',
-  ] as const;
+  const TIERS = ['local', 'byok', 'free', 'premium', 'team', 'max', 'ultra', 'enterprise'] as const;
 
   for (const tier of TIERS) {
     it(`allows Anthropic→Anthropic on tier=${tier}`, () => {
@@ -72,17 +61,7 @@ describe('guardProviderSwitch, same-provider switches are always allowed', () =>
 });
 
 describe('guardProviderSwitch, auto-mode switches are always allowed', () => {
-  const TIERS = [
-    'local',
-    'byok',
-    'free',
-    'basic',
-    'premium',
-    'team',
-    'max',
-    'ultra',
-    'enterprise',
-  ] as const;
+  const TIERS = ['local', 'byok', 'free', 'premium', 'team', 'max', 'ultra', 'enterprise'] as const;
 
   for (const tier of TIERS) {
     it(`allows Anthropic→auto-balanced on tier=${tier}`, () => {
@@ -96,7 +75,7 @@ describe('guardProviderSwitch, auto-mode switches are always allowed', () => {
 });
 
 describe('guardProviderSwitch, cross-provider switch gating', () => {
-  const BLOCKED_TIERS = ['local', 'byok', 'free', 'basic', 'premium', 'team'] as const;
+  const BLOCKED_TIERS = ['local', 'byok', 'free', 'premium', 'team'] as const;
   const ALLOWED_TIERS = ['max', 'ultra', 'enterprise'] as const;
 
   for (const tier of BLOCKED_TIERS) {

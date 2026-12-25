@@ -70,6 +70,12 @@ export const webManagedCloudProjects = {
   ): Promise<Project> {
     return toWebProject(await client.updateProject(projectId, input));
   },
+  async duplicateProject(
+    projectId: string,
+  ): Promise<{ project: Project; copiedKnowledgeFiles: number }> {
+    const copy = await client.duplicateProject(projectId);
+    return { ...copy, project: toWebProject(copy.project) };
+  },
   async deleteProject(projectId: string): Promise<void> {
     await client.deleteProject(projectId);
     forgetComposerScope(projectComposerScope(projectId));

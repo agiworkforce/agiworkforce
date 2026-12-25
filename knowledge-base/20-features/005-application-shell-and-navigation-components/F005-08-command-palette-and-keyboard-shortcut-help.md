@@ -13,6 +13,7 @@ basis: "code inspection"
 second_reader: "not sampled: statements are code readings that nobody has re-checked"
 last_reviewed: "2026-11-24"
 revision: "f51d16e747"
+corrected_on: "2026-12-25"
 ---
 # F005-08 Command palette and keyboard shortcut help
 
@@ -106,7 +107,7 @@ From reading the code. Not a test result.
 - Palette is lazy loaded and only created after the first press (CommandPaletteProvider.tsx:7-10, 31-32).
 - Palette offers navigation, theme, upgrade, model switch and chat search (CommandPalette.tsx imports at lines 3-62).
 - Shortcuts dialog is opened from the Account menu and rendered by the shell (AccountMenuItems.tsx:88-93; WebAppShell.tsx:620-624).
-- CLI popup filters slash commands with fuzzy match, Tab fills the composer (command_popup.rs:1-10).
+- CLI popup filters slash commands with fuzzy match; Tab fills the composer; Return runs a typed command name or alias exactly, else the row the person moved to or the only match. A row is marked only when Return would run it (apps/cli/src/tui/widgets/command_popup.rs; doc: docs/standards/cli-command-surface.md).
 - Chrome palette with ranked matching and Cmd/Ctrl+K (apps/extension/src/features/side-panel/commandPalette.ts:104-110; side_panel.ts:13634-13642).
 
 **Incomplete**

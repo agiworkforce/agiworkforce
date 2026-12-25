@@ -3,8 +3,8 @@ id: voice
 title: Talk to AGI: voice mode and dictation
 path: /chat
 category: voice
-tags: voice, voice mode, dictation, microphone, speech to text, transcript, voices, marin, mute, microphone denied, speak
-updated: 2026-09-19
+tags: voice, voice mode, dictation, microphone, speech to text, transcript, voices, marin, mute, microphone denied, speak, read aloud
+updated: 2026-12-25
 description: The difference between dictation and voice mode, and what to check when voice will not start.
 scope: public
 ---
@@ -34,6 +34,11 @@ be left on **Auto-detect**. When the chat is on Auto and your plan includes Auto
 **Chat intelligence** also appears; it sets the model tier for the chat's typed
 replies, not for the spoken turns. Choose from the voices available in the voice
 settings.
+
+## Hearing a reply read out
+
+**Read message aloud** is in the menu under a reply. {{AVAILABILITY.read_aloud}}
+Settings, General sets the device voice and the speed.
 
 ## When voice will not start
 

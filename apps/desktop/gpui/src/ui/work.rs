@@ -63,7 +63,7 @@ impl Desktop {
         cx.spawn(async move |view, cx| {
             let result = task
                 .await
-                .context("Loading Work stopped")
+                .context("Loading tasks stopped")
                 .and_then(|result| result.map_err(Into::into));
             let _ = view.update(cx, |view, cx| {
                 if view.cloud.generation != generation {
@@ -77,7 +77,7 @@ impl Desktop {
                         }
                     }
                     Err(error) => {
-                        view.cloud.error = Some(format!("Work could not be loaded: {error:#}"))
+                        view.cloud.error = Some(format!("Tasks could not be loaded: {error:#}"))
                     }
                 }
                 cx.notify();
@@ -98,7 +98,8 @@ impl Desktop {
         }
         if self.has_unsaved_cloud_draft(cx) {
             self.cloud.error = Some(
-                "Save or resolve this draft before opening a Work run. You can also copy and clear it.".into(),
+                "Save or resolve this draft before opening a task. You can also copy and clear it."
+                    .into(),
             );
             cx.notify();
             return;
@@ -131,7 +132,7 @@ impl Desktop {
         cx.spawn_in(window, async move |view, cx| {
             let result = task
                 .await
-                .context("Opening the Work run stopped")
+                .context("Opening the task stopped")
                 .and_then(|result| result.map_err(Into::into));
             let _ = view.update_in(cx, |view, window, cx| {
                 if view.cloud.generation != generation {
@@ -154,13 +155,12 @@ impl Desktop {
                     }
                     Ok(_) => {
                         view.cloud.error = Some(
-                            "The returned run changed identity or account scope. Refresh Work."
+                            "The returned run changed identity or account scope. Refresh tasks."
                                 .into(),
                         )
                     }
                     Err(error) => {
-                        view.cloud.error =
-                            Some(format!("This Work run could not be opened: {error:#}"))
+                        view.cloud.error = Some(format!("This task could not be opened: {error:#}"))
                     }
                 }
                 cx.notify();
@@ -200,7 +200,7 @@ impl Desktop {
         cx.spawn_in(window, async move |view, cx| {
             let result = task
                 .await
-                .context("Leaving the Work view stopped")
+                .context("Leaving the task view stopped")
                 .and_then(|result| result.map_err(Into::into));
             let _ = view.update_in(cx, |view, window, cx| {
                 if view.cloud.generation != generation {
@@ -259,7 +259,7 @@ impl Desktop {
             );
         }
         if self.cloud.work_loading {
-            panel = panel.child(gpui::text!("Loading Work…"));
+            panel = panel.child(gpui::text!("Loading tasks…"));
         }
         if let Some(run) = &self.cloud.work_selected {
             if let Some(turn) = &self.cloud.turn {
@@ -302,7 +302,7 @@ impl Desktop {
             if !self.cloud.work_loading {
                 panel = panel.child(self.button(
                     "back-work",
-                    "Back to Work",
+                    "Back to tasks",
                     UiAction::LeaveWork,
                     palette,
                     cx,
@@ -317,9 +317,9 @@ impl Desktop {
                         .is_some_and(|caps| caps.cloud_work_start)
                 {
                     panel = panel.child(self.button(
-                        "new-work",
-                        format!("New {}", self.contracts.work_name),
-                        UiAction::NewWork,
+                        "new-chat-from-tasks",
+                        "New chat",
+                        UiAction::NewCloud,
                         palette,
                         cx,
                     ));
@@ -364,7 +364,7 @@ impl Desktop {
             }
             if self.cloud.work_windowed {
                 panel = panel.child(gpui::text!(
-                    "Showing a window of loaded Work. Refresh to return to the first page."
+                    "Showing a window of loaded tasks. Refresh to return to the first page."
                 ));
             }
             for run in &self.cloud.work_runs {
@@ -408,7 +408,7 @@ impl Desktop {
                 && !self.cloud.work_windowed
             {
                 panel = panel.child(gpui::text!(
-                    "No Work runs match this filter. Work started in your account appears here."
+                    "No tasks match this filter. Tasks from your chats appear here."
                 ));
             }
             if self.cloud.work_next_cursor.is_some() && !self.cloud.work_loading {

@@ -10,6 +10,7 @@ const mocks = vi.hoisted(() => ({
   identity: vi.fn(),
   email: vi.fn(),
   adultEligibility: vi.fn(),
+  acceptedAny: vi.fn(async () => true),
 }));
 
 vi.mock('@clerk/nextjs', () => ({
@@ -34,6 +35,10 @@ vi.mock('@/lib/auth/email-confirmation', async (importOriginal) => ({
 vi.mock('@/lib/server/adult-eligibility', async (importOriginal) => ({
   ...(await importOriginal()),
   readAdultEligibilityState: (userId: string) => mocks.adultEligibility(userId),
+}));
+vi.mock('@/lib/server/terms', async (importOriginal) => ({
+  ...(await importOriginal()),
+  hasAcceptedAnyTerms: () => mocks.acceptedAny(),
 }));
 vi.mock('../../login/complete/TermsReviewSignOut', () => ({
   TermsReviewSignOut: () => <button type="button">Sign out</button>,
@@ -208,6 +213,15 @@ describe('signup terms recorder', () => {
     await waitFor(() => expect(mocks.replace).toHaveBeenCalledTimes(1));
     first.unmount();
     render(<ContinueWithCurrentTerms redirectTo="/chat" />);
+    expect(await screen.findByRole('link', { name: 'Open chat' })).toHaveAttribute('href', '/chat');
+    expect(mocks.replace).toHaveBeenCalledTimes(1);
+  });
+
+  it('stops the same way when the welcome steps send the tab back', async () => {
+    const first = render(<ContinueWithCurrentTerms redirectTo="/welcome" />);
+    await waitFor(() => expect(mocks.replace).toHaveBeenCalledWith('/welcome'));
+    first.unmount();
+    render(<ContinueWithCurrentTerms redirectTo="/welcome" />);
     expect(await screen.findByRole('link', { name: 'Open chat' })).toHaveAttribute('href', '/chat');
     expect(mocks.replace).toHaveBeenCalledTimes(1);
   });
@@ -468,6 +482,22 @@ describe('/signup/complete agreement record', () => {
     await waitFor(() => expect(mocks.replace).toHaveBeenCalledWith('/chat'));
     expect(globalThis.fetch).toHaveBeenCalledWith('/api/terms/accept', expect.anything());
     expect(mocks.adultEligibility).toHaveBeenCalledWith('new-user');
+  });
+
+  it('leads an account that never agreed to any terms to the welcome steps first', async () => {
+    window.localStorage.setItem('agi.terms-accepted-version', POLICY_LAST_UPDATED.terms);
+    mocks.acceptedAny.mockResolvedValueOnce(false);
+    await renderComplete();
+
+    await waitFor(() => expect(mocks.replace).toHaveBeenCalledWith('/welcome'));
+  });
+
+  it('goes on to the chat when it cannot be told whether the account is new', async () => {
+    window.localStorage.setItem('agi.terms-accepted-version', POLICY_LAST_UPDATED.terms);
+    mocks.acceptedAny.mockRejectedValueOnce(new Error('database unavailable'));
+    await renderComplete();
+
+    await waitFor(() => expect(mocks.replace).toHaveBeenCalledWith('/chat'));
   });
 
   it('asks a new account its age, once, before recording anything', async () => {

@@ -47,7 +47,6 @@ function resetDeviceStore() {
     toolApprovalPolicy: DEFAULT_TOOL_APPROVAL_POLICY,
     hapticsEnabled: true,
     voiceEnabled: true,
-    backgroundFetchEnabled: true,
     reduceSensitiveContent: false,
     selectedVoiceId: null,
     speechRate: 1.0,
@@ -170,6 +169,12 @@ describe('settingsStore (device-global)', () => {
       expect(migrated).not.toHaveProperty('ttsProvider');
       expect(migrated).not.toHaveProperty('capabilities');
       expect(migrated.speechRate).toBe(1.5);
+    });
+
+    it('drops a background alerts switch an older build turned off, which nothing can turn on', () => {
+      expect(migratePersistedSettings({ backgroundFetchEnabled: false }, 3)).not.toHaveProperty(
+        'backgroundFetchEnabled',
+      );
     });
 
     it('tolerates null/undefined persisted state', () => {

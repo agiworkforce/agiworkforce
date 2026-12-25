@@ -20,6 +20,7 @@ jest.mock('expo-router', () => ({
     canGoBack: jest.fn(() => true),
   }),
   useLocalSearchParams: () => mockParams,
+  useFocusEffect: jest.requireActual('@/test-utils/screenFocus').useControlledFocusEffect,
 }));
 jest.mock('@clerk/expo', () => ({ getClerkInstance: () => null }));
 jest.mock('react-native-safe-area-context', () => ({
@@ -52,6 +53,7 @@ import {
 } from '@/src/features/auth/services/cloudAccountSession';
 import { useAuthStore } from '@/src/features/auth/store';
 import { useChatAppModeStore } from '@/src/features/chat/store/appModeStore';
+import { leaveAndReturn } from '@/test-utils/screenFocus';
 import { SiteDetailScreen } from '../SiteDetailScreen';
 import { SitesScreen } from '../SitesScreen';
 import { Button } from '@/components/ui/Button';
@@ -503,6 +505,29 @@ describe('published sites on mobile', () => {
     } finally {
       alert.mockRestore();
     }
+  });
+
+  it('drops a site taken down on its own page when the person comes back to the list', async () => {
+    const { findByText, queryByText } = render(<SitesScreen />);
+    await findByText('Pricing calculator');
+
+    mockGet.mockResolvedValue({ artifacts: [], workspace: null });
+    leaveAndReturn();
+    expect(await findByText('Nothing published')).toBeTruthy();
+    expect(queryByText('Pricing calculator')).toBeNull();
+  });
+
+  it('reads the site again each time its page is opened', async () => {
+    const { findByLabelText, findByDisplayValue } = render(<SiteDetailScreen />);
+    await findByLabelText('Site name');
+
+    mockGet.mockImplementation((path: string) =>
+      path === DETAIL_PATH
+        ? Promise.resolve({ artifact: { ...SITE, title: 'Renamed' }, workspace: null })
+        : routeGet(path),
+    );
+    leaveAndReturn();
+    expect(await findByDisplayValue('Renamed')).toBeTruthy();
   });
 
   it('lists what is published with who can open it', async () => {

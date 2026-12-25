@@ -1208,9 +1208,6 @@ const PINNED_UNCLASSIFIED_SITES = {
   'apps/web/app/api/llm/v1/chat/completions/lib/request-processor.route-health.test.ts': 1,
   'apps/web/e2e/auth-scene-privacy.spec.ts': 1,
   'apps/web/e2e/dev-design-studies.spec.ts': 1,
-  'apps/web/e2e/marketing-mobile-nav.spec.ts': 1,
-  'apps/web/e2e/marketing-mount-scroll.spec.ts': 1,
-  'apps/web/e2e/marketing-stage-contrast.spec.ts': 1,
   'apps/web/e2e/rich-blocks-sticky.spec.ts': 3,
   'apps/web/lib/services/mobile-iap-store-purchases.live.test.ts': 2,
 };

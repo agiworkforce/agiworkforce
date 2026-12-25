@@ -6,6 +6,10 @@ import {
 import { API_URL } from '@/lib/constants';
 import { openExternalUrl, openInAppBrowser } from '@/lib/safeOpenURL';
 
+export function webPageUrl(path: string): string {
+  return new URL(path, API_URL).toString();
+}
+
 export function webContentPageUrl(pathOrUrl: string): string {
   const url = new URL(pathOrUrl, API_URL);
   url.searchParams.set(EMBEDDED_PAGE_PARAM, EMBEDDED_PAGE_PARAM_VALUE);

@@ -56,21 +56,36 @@ describe('price tier mapping', () => {
     expect(isPriceIdRegistered('price_liveabc123')).toBe(false);
   });
 
-  it('keeps an earlier price resolvable after its key moved, including the $7 Basic and rupee prices', () => {
+  it('keeps an earlier price resolvable after its key moved, including rupee prices', () => {
     installStripeCatalogPrices([
-      catalogStripePrice('agi_basic_monthly', 'price_fixture_basic8'),
-      retiredStripePrice('price_fixture_basic7', 'basic', 'monthly'),
-      retiredStripePrice('price_fixture_basic_inr', 'basic', 'monthly', {
+      catalogStripePrice('agi_premium_monthly', 'price_fixture_premium20'),
+      retiredStripePrice('price_fixture_premium_old', 'premium', 'monthly'),
+      retiredStripePrice('price_fixture_premium_inr', 'premium', 'monthly', {
         currency: 'inr',
         unit_amount: 39_900,
         tax_behavior: 'inclusive',
       }),
     ]);
 
-    for (const id of ['price_fixture_basic8', 'price_fixture_basic7', 'price_fixture_basic_inr']) {
-      expect(getPlanTierFromPriceId(id)).toBe('basic');
+    for (const id of [
+      'price_fixture_premium20',
+      'price_fixture_premium_old',
+      'price_fixture_premium_inr',
+    ]) {
+      expect(getPlanTierFromPriceId(id)).toBe('premium');
     }
-    expect(getConfiguredStripePriceIds()).toEqual(['price_fixture_basic8']);
+    expect(getConfiguredStripePriceIds()).toEqual(['price_fixture_premium20']);
+  });
+
+  it('maps a price of the removed Basic plan to Free, known to the webhook and sold to no one', () => {
+    installStripeCatalogPrices([
+      catalogStripePrice('agi_premium_monthly', 'price_fixture_premium20'),
+      retiredStripePrice('price_fixture_basic8', 'basic', 'monthly', { active: true }),
+    ]);
+
+    expect(isPriceIdRegistered('price_fixture_basic8')).toBe(true);
+    expect(getPlanTierFromPriceId('price_fixture_basic8')).toBe('free');
+    expect(getConfiguredStripePriceIds()).toEqual(['price_fixture_premium20']);
   });
 
   it('keeps the retired yearly Premium price resolvable and grandfathered', () => {

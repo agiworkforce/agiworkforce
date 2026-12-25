@@ -6,6 +6,7 @@ import { Text } from '@/components/ui/Text';
 import { useThemeColors } from '@/src/ui/theme';
 import { typeScale } from '@/src/ui/theme/tokens';
 import { contentColumn } from '@/src/shared/layout/contentColumn';
+import { confirmDiscardChanges } from '@/src/shared/hooks/useUnsavedChangesGuard';
 import { toUserMessage } from '@/services/userMessage';
 import { createPersonalSkill, updatePersonalSkill, type SkillDraftInput } from './service';
 import { keyboardAvoidingBehavior } from '@/src/features/chat/chrome/keyboardSafeComposer';
@@ -50,6 +51,15 @@ export function NewSkillSheet({
     onClose();
   }, [onClose]);
 
+  const changed =
+    name !== (initialDraft?.name ?? '') ||
+    description !== (initialDraft?.description ?? '') ||
+    body !== (initialDraft?.body ?? '');
+  const requestClose = useCallback(() => {
+    if (changed && !saving) confirmDiscardChanges(close);
+    else close();
+  }, [changed, close, saving]);
+
   const save = useCallback(async () => {
     const session = sessionRef.current;
     setSaving(true);
@@ -88,7 +98,7 @@ export function NewSkillSheet({
       transparent
       animationType="slide"
       statusBarTranslucent
-      onRequestClose={close}
+      onRequestClose={requestClose}
     >
       <KeyboardAvoidingView
         accessibilityViewIsModal
@@ -156,7 +166,7 @@ export function NewSkillSheet({
           ) : null}
           <View style={{ flexDirection: 'row', justifyContent: 'flex-end', gap: 8 }}>
             <Pressable
-              onPress={close}
+              onPress={requestClose}
               accessibilityRole="button"
               accessibilityLabel="Cancel"
               style={{ minHeight: 44, paddingHorizontal: 16, justifyContent: 'center' }}

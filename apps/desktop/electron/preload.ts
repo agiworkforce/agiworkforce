@@ -20,6 +20,8 @@ import {
   type HostNavigation,
   type HostNavigationDirection,
   type HostNavigationState,
+  type HostPane,
+  type HostPaneState,
   type HostPreferences,
   type HostPreferencesState,
   type HostRestartOutcome,
@@ -134,6 +136,10 @@ const hostBridge: HostBridge = {
 
   setSideChatState(state: { available: boolean; open: boolean }): void {
     ipcRenderer.send(ELECTRON_IPC_CHANNELS.sideChatState, state);
+  },
+
+  setPaneState(pane: HostPane, state: HostPaneState): void {
+    ipcRenderer.send(ELECTRON_IPC_CHANNELS.paneState, pane, state);
   },
 
   onHostCommand(callback: (command: HostCommand) => void): () => void {

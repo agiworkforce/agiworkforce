@@ -6,12 +6,13 @@ features: ["F108-01", "F108-02", "F108-03", "F108-04", "F108-05", "F108-06", "F1
 basis: "code inspection"
 last_reviewed: "2026-11-24"
 revision: "f51d16e747"
+corrected_on: "2026-12-25"
 ---
 # 108. Specialist workspaces
 
 Specialist workspaces give a person focused tools for one field of life or work: money, health records, legal and contract work, research with cited sources, study, sales, support, HR, marketing, shopping and travel. Most of the brief's 35 items are not built yet. Built today: the bank-accounts dashboard (web), the Health space (web, partly), deep research with cited reports (all apps), Study mode (web and mobile), and skill-driven business workflows. Each area is a separate feature, and some of them carry legal limits (US only, not in organisation workspaces, owner sign-offs still pending) that the product must enforce.
 
-**Who uses it.** Every signed-in person for Study mode (no plan check found in apps/web/app/api/study/sessions/route.ts). Linked bank accounts need a cloud plan with the connectors capability, Free included (connectors: CLOUD_CHAT_TIERS, packages/contracts/types/src/billing-catalog.ts:351), and the bank connector released. Deep research on Basic and higher plans (deep_research: PAID_TIERS, packages/contracts/types/src/billing-catalog.ts:355) and never on a free-trial turn (apps/web/app/api/llm/v1/chat/completions/route.ts:625). The Health space only for an individual, in the United States, not inside an organisation workspace (apps/web/lib/services/health-space-service.ts:23-29). Workspace admins: no admin-only control for these features was found. Developers: the skill files under .agents/skills define the business workflows.
+**Who uses it.** Every signed-in person for Study mode (no plan check found in apps/web/app/api/study/sessions/route.ts). Linked bank accounts need a cloud plan with the connectors capability, Free included (connectors: CLOUD_CHAT_TIERS, packages/contracts/types/src/billing-catalog.ts:351), and the bank connector released. Deep research on Premium and higher plans (deep_research: PAID_TIERS, packages/contracts/types/src/billing-catalog.ts:355) and never on a free-trial turn (apps/web/app/api/llm/v1/chat/completions/route.ts:625). The Health space only for an individual, in the United States, not inside an organisation workspace (apps/web/lib/services/health-space-service.ts:23-29). Workspace admins: no admin-only control for these features was found. Developers: the skill files under .agents/skills define the business workflows.
 
 ## Features in this area
 
@@ -81,7 +82,7 @@ Plan gates, flags and settings that turn parts of this area on or off.
 - **FEATURES.bankLinking (mobile)**: Hides bank linking UI on mobile. Value is false. (apps/mobile/lib/v1FeatureFlags.ts:30; used in apps/mobile/src/features/settings/cloud-connectors/index.tsx:633 and apps/mobile/app/(app)/connectors/[id].tsx:11.)
 - **FEATURES.research (mobile)**: Shows the Research toggle on mobile. Value is true. (apps/mobile/lib/v1FeatureFlags.ts:24; used at apps/mobile/src/features/chat/components/AddToChatSheet.tsx:230.)
 - **Plan tier for connectors**: Connectors (including bank accounts) need a cloud plan: free, basic, premium, max, ultra, team, team_premium, enterprise. (packages/contracts/types/src/billing-catalog.ts:351 (connectors: CLOUD_CHAT_TIERS).)
-- **Plan tier for deep research**: Deep research needs Basic or higher. (packages/contracts/types/src/billing-catalog.ts:355 (deep_research: PAID_TIERS); refusal text at apps/web/app/api/llm/v1/chat/completions/lib/request-processor.ts:2229-2239.)
+- **Plan tier for deep research**: Deep research needs Premium or higher. (packages/contracts/types/src/billing-catalog.ts:355 (deep_research: PAID_TIERS); refusal text at apps/web/app/api/llm/v1/chat/completions/lib/request-processor.ts:2229-2239.)
 - **Free trial**: A free-trial turn does not enter the research loop. (apps/web/app/api/llm/v1/chat/completions/route.ts:567.)
 - **Research bounds**: Maximum gathering rounds (6), searches (12), time budget (4 minutes), parallel tool calls (3), query rewrites (4). (apps/web/app/api/llm/v1/chat/completions/lib/research-loop.ts:178-227.)
 - **CONNECTOR_OAUTH_PROVIDERS_JSON and the OAuth redirect base URL**: Lists the OAuth connectors that are configured. The Health space is unavailable ('not_configured') until HealthEx is in this list. (apps/web/lib/connectors/oauth-registry.ts:22-23, 138, 198-205.)

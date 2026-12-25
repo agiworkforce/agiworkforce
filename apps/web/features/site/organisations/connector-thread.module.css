@@ -1,0 +1,107 @@
+[data-site] .reply {
+  display: grid;
+  gap: calc(var(--u) * 10);
+}
+
+[data-site] .reply p {
+  color: var(--chat-text-primary);
+}
+
+.logo {
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  inline-size: calc(var(--u) * 22);
+  block-size: calc(var(--u) * 22);
+}
+
+.logo svg {
+  inline-size: calc(var(--u) * 16);
+  block-size: calc(var(--u) * 16);
+}
+
+[data-site] .press {
+  position: relative;
+  background-clip: padding-box;
+  color: inherit;
+  font-family: inherit;
+  cursor: pointer;
+  transition: transform var(--s-move) var(--s-out);
+}
+
+[data-site] .press[data-ink] {
+  background: var(--chat-text-primary);
+  color: var(--chat-bg);
+}
+
+[data-site] .press::before {
+  content: '';
+  position: absolute;
+  inset: calc(var(--u) * -9) calc(var(--u) * -2);
+}
+
+[data-site] .press:active {
+  transform: scale(0.96);
+}
+
+@media (hover: hover) {
+  [data-site] .press:hover:not([data-ink]) {
+    border-color: var(--chat-text-primary);
+  }
+}
+
+[data-site] .request {
+  white-space: pre-wrap;
+}
+
+.ending {
+  transition:
+    opacity var(--s-move) linear,
+    transform var(--s-move) var(--s-out);
+
+  @starting-style {
+    opacity: 0;
+    transform: translate3d(0, 6px, 0);
+  }
+}
+
+.again {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--chat-text-secondary);
+  font: inherit;
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+  cursor: pointer;
+}
+
+@container (max-width: 34rem) {
+  [data-site]
+    .window[data-kind='window']
+    :global(figure.agi-app--web[data-scene='approval'] .agi-app-window) {
+    --app-w: 400;
+    --app-h: 800;
+  }
+
+  [data-site] .reply :global(.agi-scene-tool-bar) {
+    block-size: auto;
+    min-block-size: calc(var(--u) * 32);
+  }
+
+  [data-site] .banner {
+    flex-wrap: wrap;
+  }
+
+  [data-site] .banner :global(.agi-scene-tool-actions) {
+    flex-basis: 100%;
+    flex-wrap: wrap;
+  }
+
+  [data-site] .press[data-size='xs'] {
+    min-block-size: calc(var(--u) * 40);
+    padding-inline: calc(var(--u) * 12);
+    --picture-text: calc(var(--u) * 13);
+    font-size: var(--picture-text);
+  }
+}

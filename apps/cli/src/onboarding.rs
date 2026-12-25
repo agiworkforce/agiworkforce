@@ -369,6 +369,7 @@ pub fn ensure_current_directory_trusted() -> Result<bool> {
             Ok(false)
         }
         TrustChoice::OpenRestricted => {
+            crate::trust::open_restricted();
             if let Err(err) = crate::trust::decline(&target) {
                 eprintln!(
                     "  {} Failed to record trust decision: {}",
@@ -699,7 +700,12 @@ fn model_picker_providers_after_key(
     current: Vec<&'static str>,
 ) -> Vec<&'static str> {
     match saved {
-        Some(provider) if is_catalog_provider(provider) => {
+        Some(provider)
+            if is_catalog_provider(provider)
+                || model_catalog::models_for(provider).is_empty()
+                    && crate::models::provider_from_name(provider)
+                        .is_some_and(|named| crate::models::named::runs_named_models(&named)) =>
+        {
             model_picker_providers_for_auth_choice(&AuthChoice::ApiKeyProvider(provider))
         }
         _ => current,
@@ -822,6 +828,24 @@ fn select_model_for_providers(providers: &[&str]) -> Result<(String, String, boo
         ts::muted("Access other models by running /model or in your config.toml")
     );
     let onboarding_models = onboarding_models(providers);
+    if let ([provider], true) = (providers, onboarding_models.is_empty()) {
+        if let Some(named) = crate::models::provider_from_name(provider)
+            .filter(crate::models::named::runs_named_models)
+        {
+            let label = crate::design_system::provider_label(&named);
+            let typed: String = dialoguer::Input::new()
+                .with_prompt(format!(
+                    "  Name of the model to run at {label}, as {label} writes it"
+                ))
+                .interact_text()
+                .context("Failed to read the model name")?;
+            return Ok((
+                crate::models::named::session_name(&named, &typed),
+                (*provider).to_string(),
+                false,
+            ));
+        }
+    }
     if onboarding_models.is_empty() {
         bail!(
             "No active onboarding models are available for {}",
@@ -1357,7 +1381,7 @@ pub async fn run_onboarding() -> Result<bool> {
         "\n  {}\n  {}",
         ts::accent_header("Memory"),
         ts::muted(format!(
-            "Lasting instructions live in {} (one file per mode: Local, BYOK and Managed) and a project's AGENTS.md or CLAUDE.md. Ask the agent to remember something and it saves it there; /memory shows what this session loads.",
+            "Lasting instructions live in {} (one file per mode: Local, Your key and Managed) and a project's AGENTS.md or CLAUDE.md. Ask the agent to remember something and it saves it there; /memory shows what this session loads.",
             config_folder_label()
         ))
     );

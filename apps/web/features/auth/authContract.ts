@@ -8,7 +8,7 @@ export type AuthFieldName = 'email' | 'password' | 'code';
 
 export type AuthCodePurpose = 'sign_in' | 'sign_up' | 'reset' | 'device';
 
-export type AuthCodeScreen = AuthCodePurpose | 'confirm_email' | 'passwordless';
+export type AuthCodeScreen = AuthCodePurpose | 'confirm_email';
 
 export type AuthPasswordPurpose = 'reset' | 'sign_up';
 

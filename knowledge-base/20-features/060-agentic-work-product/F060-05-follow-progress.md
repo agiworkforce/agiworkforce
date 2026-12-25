@@ -39,7 +39,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 
 **What it does.** Streams plan and tool events and renders them: step list, which step is running, and parallel tool groups, in the chat message, the Tasks detail, and mobile and VS Code run views.
 
-**Why it exists.** People leave long tasks running and need to see what is happening and how far along they are. (doc: docs/product/requirements.md lists approval state and durable AGI Work task surfaces, lines 683, 1139.)
+**Why it exists.** People leave long tasks running and need to see what is happening and how far along they are. (doc: docs/product/requirements.md lists approval state and durable multi-step task surfaces, lines 683, 1139.)
 
 **Who uses it.** Anyone running Work on web, desktop, mobile, VS Code Cloud tasks view, Chrome.
 

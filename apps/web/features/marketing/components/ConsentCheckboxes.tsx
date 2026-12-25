@@ -5,17 +5,21 @@ import { useId } from 'react';
 
 import { CANONICAL_POLICY_ROUTES, POLICY_LAST_UPDATED } from '@/lib/legal-constants';
 import type { ConsentDecision, ConsentPurpose } from '@/lib/consent-purposes';
+import styles from './public-waitlist-form.module.css';
 
 export function ConsentCheckboxes({
   purposes,
   value,
   onChange,
   disabled = false,
+  onPage = false,
 }: {
   purposes: readonly ConsentPurpose[];
   value: readonly string[];
   onChange: (next: string[]) => void;
   disabled?: boolean;
+  /** In the form of a public page, not in the enterprise dialog. */
+  onPage?: boolean;
 }) {
   const groupId = useId();
 
@@ -25,14 +29,19 @@ export function ConsentCheckboxes({
   };
 
   return (
-    <fieldset className="agi-ds-fieldset" aria-describedby={`${groupId}-notice`}>
-      <legend className="agi-ds-fieldset-legend">What you are agreeing to</legend>
+    <fieldset
+      className={onPage ? styles['agreement'] : 'agi-ds-fieldset'}
+      aria-describedby={`${groupId}-notice`}
+    >
+      <legend className={onPage ? styles['legend'] : 'agi-ds-fieldset-legend'}>
+        What you are agreeing to
+      </legend>
 
       {purposes.map((purpose) => {
         const inputId = `${groupId}-${purpose.id}`;
         return (
-          <div key={purpose.id} className="agi-ds-consent-item">
-            <label htmlFor={inputId} className="agi-ds-consent-item-label">
+          <div key={purpose.id} className={onPage ? styles['item'] : 'agi-ds-consent-item'}>
+            <label htmlFor={inputId} className={onPage ? undefined : 'agi-ds-consent-item-label'}>
               {/* `.agi-ds-checkbox` is a 16x16 box with no hit-area
                   expansion, under the 24x24 target minimum. The wrapping
                   `<label>` already extends the click target sideways across
@@ -49,28 +58,30 @@ export function ConsentCheckboxes({
                   checked={value.includes(purpose.id)}
                   disabled={disabled}
                   onChange={(event) => toggle(purpose.id, event.target.checked)}
-                  className="agi-ds-checkbox"
+                  className={onPage ? styles['box'] : 'agi-ds-checkbox'}
                 />
               </span>
               <span>
                 {purpose.label}{' '}
-                <span className="agi-ds-consent-optionality">
+                <span className={onPage ? styles['optional'] : 'agi-ds-consent-optionality'}>
                   {purpose.necessaryForRequest ? '(required for this request)' : '(optional)'}
                 </span>
               </span>
             </label>
-            <p className="agi-ds-consent-item-description">{purpose.description}</p>
+            <p className={onPage ? styles['description'] : 'agi-ds-consent-item-description'}>
+              {purpose.description}
+            </p>
           </div>
         );
       })}
 
-      <p id={`${groupId}-notice`} className="agi-ds-consent-notice">
+      <p id={`${groupId}-notice`} className={onPage ? styles['notice'] : 'agi-ds-consent-notice'}>
         Read what we collect and why in the{' '}
         <Link
           href={CANONICAL_POLICY_ROUTES.privacy}
           target="_blank"
           rel="noopener noreferrer"
-          className="agi-ds-link"
+          className={onPage ? undefined : 'agi-ds-link'}
         >
           privacy notice
         </Link>{' '}
@@ -79,7 +90,7 @@ export function ConsentCheckboxes({
           href="/privacy/india"
           target="_blank"
           rel="noopener noreferrer"
-          className="agi-ds-link"
+          className={onPage ? undefined : 'agi-ds-link'}
         >
           /privacy/india
         </Link>
@@ -88,7 +99,7 @@ export function ConsentCheckboxes({
           href="/privacy/requests"
           target="_blank"
           rel="noopener noreferrer"
-          className="agi-ds-link"
+          className={onPage ? undefined : 'agi-ds-link'}
         >
           /privacy/requests
         </Link>{' '}

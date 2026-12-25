@@ -169,6 +169,16 @@ describe('unsaved artifact edits', () => {
     expect(openArtifact().queryByLabelText('Artifact source')).toBeNull();
   });
 
+  it('offers no Save for an artifact emptied of words', () => {
+    const screen = openArtifact();
+    startEditing(screen, '  ');
+
+    expect(screen.getByLabelText('Save as a new version')).toBeDisabled();
+    fireEvent.press(screen.getByLabelText('Save as a new version'));
+    expect(screen.getByLabelText('Artifact source')).toBeTruthy();
+    expect(useArtifactStore.getState().artifacts[0]?.content).toBe(DOC_V1);
+  });
+
   it('hides the editor with the full screen and keeps the edit for next time', () => {
     const screen = openArtifact();
     startEditing(screen, 'Ship on Tuesday.');

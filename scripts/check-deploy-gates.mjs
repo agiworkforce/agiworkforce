@@ -320,6 +320,27 @@ function checkRelayGates({ repoRoot, contract, errors }) {
   }
 }
 
+function checkOwnerApproval({ repoRoot, contract, errors }) {
+  const approval = contract.ownerApproval;
+  if (!approval?.env || !approval.value) {
+    errors.push(`${CONTRACT_PATH}: declares no owner approval.`);
+    return;
+  }
+  for (const file of [contract.workflow, contract.releaseReadiness?.relay?.workflow]) {
+    if (!file) continue;
+    for (const [name, job] of jobs(readWorkflow(repoRoot, file))) {
+      for (const step of steps(job)) {
+        if (!step.run?.includes('production-deploy-scope.mjs --release-ready')) continue;
+        if (step.env?.[approval.env] !== approval.value) {
+          errors.push(
+            `${file}:${name}: "${step.name}" does not pass the approval. ${approval.why}`,
+          );
+        }
+      }
+    }
+  }
+}
+
 function checkRollback({ document, contract, workflow, errors }) {
   const byName = new Map(jobs(document));
   const job = byName.get(contract.rollback.job);
@@ -469,6 +490,7 @@ export function checkDeployGates(repoRoot = REPO_ROOT) {
   checkCanaryDeployment({ document, contract, workflow, errors });
   checkRelayGates({ repoRoot, contract, errors });
   checkRollback({ document, contract, workflow, errors });
+  checkOwnerApproval({ repoRoot, contract, errors });
   checkStagingGates({ repoRoot, errors });
   checkReleaseWorkflowTriggers({ repoRoot, contract, errors });
 

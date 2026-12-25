@@ -78,8 +78,6 @@ const declaredPack = (id: string) => entry({ id });
 
 const ok = (entries: PluginRegistryEntry[]) => ({ status: 'ok' as const, entries });
 
-const WEB_TAIL = 'from the plugins section of Settings.';
-
 describe('pluginAvailabilityClaim', () => {
   it.each(MAPS)('keeps the unavailable, empty and declared-only sentences under %s', (_, map) => {
     expect(pluginAvailabilityClaim({ status: 'unavailable' }, map)).toBe(
@@ -93,10 +91,10 @@ describe('pluginAvailabilityClaim', () => {
 
   it.each(MAPS)('states an all-web registry in web terms under %s', (_, map) => {
     expect(pluginAvailabilityClaim(ok([webPack('a')]), map)).toBe(
-      `The 1 pack in the registry installs on the web, ${WEB_TAIL}`,
+      'One pack is ready to install from Settings on the web.',
     );
     expect(pluginAvailabilityClaim(ok([webPack('a'), webPack('b'), webPack('c')]), map)).toBe(
-      `All 3 packs in the registry install on the web, ${WEB_TAIL}`,
+      'All three packs are ready to install from Settings on the web.',
     );
   });
 
@@ -104,7 +102,7 @@ describe('pluginAvailabilityClaim', () => {
     'counts web packs against the rows read and names the remainder under %s',
     (_, map) => {
       expect(pluginAvailabilityClaim(ok([webPack('a'), declaredPack('b')]), map)).toBe(
-        `1 of 2 packs install on the web, ${WEB_TAIL} The other one is declared and not yet published.`,
+        'One pack is ready to install from Settings on the web. One more is listed and not available yet.',
       );
       expect(
         pluginAvailabilityClaim(
@@ -112,7 +110,7 @@ describe('pluginAvailabilityClaim', () => {
           map,
         ),
       ).toBe(
-        `1 of 4 packs install on the web, ${WEB_TAIL} The other 3 are declared and not yet published.`,
+        'One pack is ready to install from Settings on the web. Three more are listed and not available yet.',
       );
     },
   );
@@ -120,27 +118,27 @@ describe('pluginAvailabilityClaim', () => {
   it('puts CLI-published packs in their own sentence with the registry status word', () => {
     const entries = [webPack('a'), cliPack('b'), declaredPack('c')];
     expect(pluginAvailabilityClaim(ok(entries), UNRELEASED_CLIENTS)).toBe(
-      `1 of 3 packs install on the web, ${WEB_TAIL} 1 more is published for the CLI, which is coming soon. The other one is declared and not yet published.`,
+      'One pack is ready to install from Settings on the web. One more is published for the CLI, which is coming soon. One more is listed and not available yet.',
     );
     expect(pluginAvailabilityClaim(ok(entries), RELEASED_CLI)).toBe(
-      `1 of 3 packs install on the web, ${WEB_TAIL} 1 more is published for the CLI. The other one is declared and not yet published.`,
+      'One pack is ready to install from Settings on the web. One more is published for the CLI. One more is listed and not available yet.',
     );
   });
 
   it('says no pack installs on the web when only the CLI has one', () => {
     const entries = [cliPack('a'), cliPack('b'), declaredPack('c')];
     expect(pluginAvailabilityClaim(ok(entries), UNRELEASED_CLIENTS)).toBe(
-      'No pack installs on the web yet. 2 are published for the CLI, which is coming soon. The other one is declared and not yet published.',
+      'No pack installs on the web yet. Two are published for the CLI, which is coming soon. One more is listed and not available yet.',
     );
     expect(pluginAvailabilityClaim(ok([cliPack('a')]), RELEASED_CLI)).toBe(
-      'No pack installs on the web yet. 1 is published for the CLI.',
+      'No pack installs on the web yet. One is published for the CLI.',
     );
   });
 
   it.each(MAPS)('does not call deprecated, suspended or draft rows declared under %s', (_, map) => {
     expect(
       pluginAvailabilityClaim(ok([webPack('a'), entry({ id: 'b', status: 'deprecated' })]), map),
-    ).toBe(`1 of 2 packs install on the web, ${WEB_TAIL} The other one is not installable.`);
+    ).toBe('One pack is ready to install from Settings on the web. One more cannot be installed.');
     expect(
       pluginAvailabilityClaim(
         ok([
@@ -151,7 +149,9 @@ describe('pluginAvailabilityClaim', () => {
         ]),
         map,
       ),
-    ).toBe(`1 of 4 packs install on the web, ${WEB_TAIL} The other 3 are not installable.`);
+    ).toBe(
+      'One pack is ready to install from Settings on the web. Three more cannot be installed.',
+    );
   });
 
   it.each(MAPS)('never says installable today and always names the web under %s', (_, map) => {
@@ -166,7 +166,8 @@ describe('pluginAvailabilityClaim', () => {
       expect(claim).not.toMatch(/installable today/i);
       const clauses = claim.split(/[.;()]\s*/).filter(Boolean);
       for (const clause of clauses) {
-        if (/\binstalls? on\b/.test(clause)) expect(clause).toMatch(/\bthe web\b/);
+        if (/\b(installs? on|ready to install)\b/.test(clause))
+          expect(clause).toMatch(/\bthe web\b/);
         if (/\b(CLI|Desktop)\b/.test(clause) && !map.cli.includes('Available')) {
           expect(clause).not.toMatch(/\b(today|released|available now)\b/i);
         }

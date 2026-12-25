@@ -4,6 +4,8 @@ import { PRODUCT_NAMES } from '@agiworkforce/types';
 export interface LiveWork {
   shellRuns: number;
   agentTurns: number;
+  /** Turns running in AGI Code; null when it did not say, which counts as work in progress. */
+  agiCodeTurns: number | null;
   remoteControl: Pick<RemoteControlState, 'status' | 'phoneName'>;
 }
 
@@ -28,6 +30,13 @@ function remoteControlLive(work: LiveWork): boolean {
   return work.remoteControl.status === 'connected' || work.remoteControl.status === 'waiting';
 }
 
+/** What AGI Code is doing, or null while it does nothing. */
+export function agiCodeWorkLine(turns: number | null): string | null {
+  if (turns === null) return 'AGI Code may still be working';
+  if (turns === 0) return null;
+  return `${plural(turns, 'AGI Code turn', 'AGI Code turns')} still running`;
+}
+
 export function liveWorkLines(work: LiveWork): string[] {
   const lines: string[] = [];
   if (work.agentTurns > 0) {
@@ -35,6 +44,8 @@ export function liveWorkLines(work: LiveWork): string[] {
       `${plural(work.agentTurns, 'coding agent turn', 'coding agent turns')} still running`,
     );
   }
+  const agiCode = agiCodeWorkLine(work.agiCodeTurns);
+  if (agiCode !== null) lines.push(agiCode);
   if (work.shellRuns > 0) {
     lines.push(`${plural(work.shellRuns, 'local command', 'local commands')} still running`);
   }
@@ -79,11 +90,15 @@ export function stopAgentsPrompt(work: LiveWork): GuardPrompt | null {
     remoteControl: { status: 'idle', phoneName: null },
   });
   if (lines.length === 0) return null;
+  const agiCode =
+    work.agiCodeTurns === 0
+      ? ''
+      : ' AGI Code itself stops too, with every thread in it. The threads and the changes they already made are kept, and Try again in the Code tab opens it again.';
   return {
     type: 'warning',
     title: 'Stop all agents?',
     message: 'This stops every agent working on this computer.',
-    detail: `${lines.map((line) => `• ${line}`).join('\n')}\n\nA stopped turn keeps what it already did but does not finish; ask again to continue. Screen control also returns to you, and stays yours until you choose Hand Back Screen Control in the File menu or the menu bar icon.`,
+    detail: `${lines.map((line) => `• ${line}`).join('\n')}\n\nA stopped turn keeps what it already did but does not finish; ask again to continue.${agiCode} Screen control also returns to you, and stays yours until you choose Hand Back Screen Control in the File menu or the menu bar icon.`,
     buttons: ['Cancel', 'Stop All'],
     defaultId: 0,
     cancelId: 0,
@@ -100,7 +115,11 @@ export function withdrawFolderPrompt(
   folder: string,
   work: Pick<LiveWork, 'shellRuns' | 'agentTurns'>,
 ): GuardPrompt | null {
-  const lines = liveWorkLines({ ...work, remoteControl: { status: 'idle', phoneName: null } });
+  const lines = liveWorkLines({
+    ...work,
+    agiCodeTurns: 0,
+    remoteControl: { status: 'idle', phoneName: null },
+  });
   if (lines.length === 0) return null;
   return {
     type: 'warning',

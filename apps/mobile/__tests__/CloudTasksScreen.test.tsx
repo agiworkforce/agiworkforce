@@ -1,5 +1,6 @@
 import React from 'react';
 import { act, fireEvent, render, waitFor } from '@testing-library/react-native';
+import * as Notifications from 'expo-notifications';
 import { AppState, ScrollView, SectionList, StyleSheet, type AppStateStatus } from 'react-native';
 import { READING_COLUMN_MAX_WIDTH } from '@/src/shared/layout/contentColumn';
 
@@ -25,6 +26,7 @@ jest.mock('expo-router', () => ({
     replace: mockReplace,
     canGoBack: jest.fn(() => true),
   }),
+  useFocusEffect: jest.requireActual('@/test-utils/screenFocus').useControlledFocusEffect,
 }));
 
 jest.mock('react-native-safe-area-context', () => ({
@@ -71,10 +73,11 @@ import {
   CLOUD_TASK_LIST_POLL_INTERVAL_MS,
   useCloudTaskStore,
 } from '../src/features/tasks';
+import { leaveAndReturn } from '../test-utils/screenFocus';
 import { useChatAppModeStore } from '../src/features/chat/store/appModeStore';
 import { useWaitlistStore } from '../src/features/waitlist/store';
 import { useChatStore } from '../stores/chatStore';
-import { useSettingsStore } from '../stores/settingsStore';
+import { useNotificationPrefsStore } from '../stores/notificationPrefsStore';
 import { useCloudSettingsStore } from '../stores/settings/cloudSettingsStore';
 import { colors as darkColors, lightColors } from '../src/ui/theme/tokens';
 import { useTierStore } from '../src/features/billing/store';
@@ -132,7 +135,9 @@ describe('Mobile Cloud tasks screen', () => {
     appStateListener = undefined;
     useChatAppModeStore.setState({ appMode: 'cloud' });
     useWaitlistStore.setState({ cloudUnlocked: true });
-    useSettingsStore.setState({ backgroundFetchEnabled: true });
+    useCloudSettingsStore.setState({ notificationsEnabled: true });
+    useNotificationPrefsStore.getState().setCategoryEnabled('tasks', true);
+    (Notifications.getPermissionsAsync as jest.Mock).mockResolvedValue({ status: 'granted' });
     useChatStore.setState({
       conversations: [
         {
@@ -232,7 +237,7 @@ describe('Mobile Cloud tasks screen', () => {
     );
 
     const { getByLabelText, queryByLabelText } = render(<CloudTasksScreen />);
-    const label = 'Open AGI work task. Waiting for input. Started on Mobile';
+    const label = 'Open Cloud task. Waiting for input. Started on Mobile';
     await waitFor(() => expect(getByLabelText(label)).toBeTruthy());
 
     await act(async () => {
@@ -261,6 +266,56 @@ describe('Mobile Cloud tasks screen', () => {
     expect(screen.queryByText('Audit the launch checklist')).toBeNull();
   });
 
+  it('lists a task started elsewhere when the person comes back to the screen', async () => {
+    mockListRuns.mockResolvedValueOnce({ runs: [], nextCursor: null });
+    const { findByText, queryByText } = render(<CloudTasksScreen />);
+    await waitFor(() => expect(mockListRuns).toHaveBeenCalledTimes(1));
+    expect(queryByText('Audit the launch checklist')).toBeNull();
+
+    leaveAndReturn();
+    expect(await findByText('Audit the launch checklist')).toBeTruthy();
+  });
+
+  it('says so when a list on screen could not be read again', async () => {
+    const { findByText, getByLabelText, queryByText } = render(<CloudTasksScreen />);
+    await findByText('Audit the launch checklist');
+    mockListRuns.mockRejectedValueOnce(new Error('down'));
+    leaveAndReturn();
+
+    const words = 'Cloud tasks could not be loaded. Check your connection and try again.';
+    expect(await findByText(words)).toBeTruthy();
+    expect(await findByText('Audit the launch checklist')).toBeTruthy();
+    const readsBefore = mockListRuns.mock.calls.length;
+    fireEvent.press(getByLabelText('Try again'));
+    await waitFor(() => expect(mockListRuns.mock.calls.length).toBeGreaterThan(readsBefore));
+    await waitFor(() => expect(useCloudTaskStore.getState().error).toBeNull());
+    await waitFor(() => expect(queryByText(words)).toBeNull());
+  });
+
+  describe('the note about approval alerts', () => {
+    const NOTE = 'Approval alerts are off. Paused tasks wait silently while the app is closed.';
+
+    it('stays away while alerts can reach this phone', async () => {
+      const { findByText, queryByText } = render(<CloudTasksScreen />);
+      await findByText('Audit the launch checklist');
+      expect(queryByText(NOTE)).toBeNull();
+    });
+
+    it('shows when the person turned task alerts off, and opens where they turn on', async () => {
+      useNotificationPrefsStore.getState().setCategoryEnabled('tasks', false);
+      const { findByText, getByLabelText } = render(<CloudTasksScreen />);
+      expect(await findByText(NOTE)).toBeTruthy();
+      fireEvent.press(getByLabelText('Open notification settings'));
+      expect(mockPush).toHaveBeenCalledWith('/(app)/settings/notifications');
+    });
+
+    it('shows when the phone blocks notifications', async () => {
+      (Notifications.getPermissionsAsync as jest.Mock).mockResolvedValue({ status: 'denied' });
+      const { findByText } = render(<CloudTasksScreen />);
+      expect(await findByText(NOTE)).toBeTruthy();
+    });
+  });
+
   it('opens the schedules screen from the header clock', async () => {
     const { getByLabelText } = render(<CloudTasksScreen />);
     await waitFor(() => expect(mockListRuns).toHaveBeenCalledTimes(1));
@@ -270,27 +325,30 @@ describe('Mobile Cloud tasks screen', () => {
     expect(mockPush).toHaveBeenCalledWith('/(app)/schedules');
   });
 
-  it('floats a labelled New task pill for entitled accounts and opens the start sheet', async () => {
+  it('floats a labelled New chat pill for entitled accounts and opens an ordinary chat', async () => {
     useTierStore.setState({ grantedCapabilities: ['canUseAgiWork'] });
-    const { getByLabelText, getByText, getAllByLabelText } = render(<CloudTasksScreen />);
+    const { getByLabelText, getByText, getAllByLabelText, queryByLabelText } = render(
+      <CloudTasksScreen />,
+    );
     await waitFor(() => expect(mockListRuns).toHaveBeenCalledTimes(1));
 
-    expect(getAllByLabelText('New task')).toHaveLength(1);
-    expect(getByText('New task')).toBeTruthy();
-    expect(StyleSheet.flatten(getByLabelText('New task').props.style).position).toBe('absolute');
+    expect(getAllByLabelText('New chat')).toHaveLength(1);
+    expect(getByText('New chat')).toBeTruthy();
+    expect(StyleSheet.flatten(getByLabelText('New chat').props.style).position).toBe('absolute');
 
-    fireEvent.press(getByLabelText('New task'));
+    fireEvent.press(getByLabelText('New chat'));
 
-    await waitFor(() => expect(getByLabelText('Task objective')).toBeTruthy());
+    expect(mockPush).toHaveBeenCalledWith({ pathname: '/(app)/(tabs)/chat' });
+    expect(queryByLabelText('Task objective')).toBeNull();
     useTierStore.setState({ grantedCapabilities: [] });
   });
 
-  it('offers no New task pill to accounts without the work entitlement', async () => {
+  it('offers no New chat pill to accounts without the work entitlement', async () => {
     useTierStore.setState({ grantedCapabilities: [] });
     const { queryByLabelText } = render(<CloudTasksScreen />);
     await waitFor(() => expect(mockListRuns).toHaveBeenCalledTimes(1));
 
-    expect(queryByLabelText('New task')).toBeNull();
+    expect(queryByLabelText('New chat')).toBeNull();
   });
 
   it('uses semantic filters backed by the server state query', async () => {

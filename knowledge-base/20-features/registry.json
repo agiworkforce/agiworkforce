@@ -1,6 +1,6 @@
 {
- "built_on": "2026-12-20",
- "built_at_commit": "457a19fc46",
+ "built_on": "2026-12-25",
+ "built_at_commit": "dfa86138e0",
  "content_read_on": "2026-11-24",
  "content_read_at_commit": "f51d16e747",
  "features": [
@@ -1779,7 +1779,7 @@
     "Web: go to /chat for a new chat, or click a chat in the sidebar to go to /chat/<id>.",
     "Mobile: tap New chat or pick a chat from the drawer.",
     "CLI: start the TUI for a new chat, or resume a session with --session <id>.",
-    "/agi-work opens the same /chat page with AGI Work mode already on."
+    "/agi-work opens an ordinary new chat."
    ],
    "how_it_should_work": [
     "Both web routes render the same chat root, so a link and the sidebar land in the same place.",
@@ -2090,8 +2090,8 @@
    "area": "4",
    "area_slug": "004-signed-in-application-destinations",
    "area_title": "Signed-in application destinations",
-   "name": "AGI Work tasks, approvals and details",
-   "slug": "agi-work-tasks-approvals-and-details",
+   "name": "Tasks, approvals and details",
+   "slug": "tasks-approvals-and-details",
    "items": [
     "S4.13",
     "S4.14",
@@ -2100,10 +2100,10 @@
    ],
    "use": "Give the assistant a goal it carries out in many steps, then watch the runs, read what happened and answer anything it needs from you.",
    "how_people_use_it": [
-    "Web: switch the composer to AGI Work mode on /chat (or go to /agi-work), or click Start work on /tasks.",
+    "Web: write a goal that needs several steps in the chat; the server decides whether it runs as a task.",
     "On /tasks use the filters Active, Needs you, All, Archived and the List or Board layout. Click a run to open its detail.",
     "In a run that waits, click Approve or Reject (optionally with guidance).",
-    "Mobile: AGI Work in the drawer opens the runs list and a detail sheet."
+    "Mobile: Tasks in the drawer opens the runs list and a detail sheet."
    ],
    "how_it_should_work": [
     "Runs come from the cloud runs route. 'Needs you' shows runs waiting for input, approval or paused.",
@@ -2111,7 +2111,7 @@
     "Archive is only shown where the surface can reach the archive route.",
     "The layout choice is remembered in the browser."
    ],
-   "on_each_app": "Web, desktop, mobile done. VS Code has task trees and approvals. CLI missing. Chrome side panel has the work home; the rest is unverified. Mobile gates AGI Work on the cloudTasks flag.",
+   "on_each_app": "Web, desktop, mobile done. VS Code has task trees and approvals. CLI missing. Chrome side panel has the work home; the rest is unverified. Mobile gates multi-step tasks on the cloudTasks flag.",
    "implementation": {
     "web": "built",
     "desktop": "built",
@@ -12762,7 +12762,7 @@
     "Effort levels a plan cannot use are shown as gated, not selectable (ComposerFooter.tsx:1311-1314, splitEffortsByEntitlement).",
     "Effort is stored per conversation, falling back to a global setting (ComposerFooter.tsx:1013-1032).",
     "Fast mode is on only when the model has a fast tier, the user turned it on, the plan is paid, the workspace does not block it, and the usage-credit check passes (use-fast-mode-availability.ts:18-56; ComposerFooter.tsx:1332).",
-    "Response length: the style selector sets a preference that the request reads (StyleSelector.tsx:249; request-processor.ts:343 in the brief).",
+    "Response length: the Style menu (plus button, More) sets a preference that the request reads (StyleMenu.tsx:252; request-processor.ts:343 in the brief).",
     "Fast mode on the CLI is a session toggle and not yet tied to a per-model serving tier (brief marks it partial)."
    ],
    "on_each_app": "Web: effort slider, thinking switch, fast toggle and style selector. Desktop: same as Web. Mobile: effort slider and composer effort; no fast toggle and no style in the brief. CLI: effort bar, /fast and output style. VS Code: effort in its picker. Chrome: effort control state (managedModelPicker.ts:308 getManagedEffortControlState).",
@@ -14669,7 +14669,7 @@
     "platform": "n/a"
    },
    "verification": {
-    "web": "partly seen (6 of 21)",
+    "web": "partly seen (6 of 20)",
     "desktop": "not seen by a person",
     "mobile": "not seen by a person",
     "cli": "not seen by a person",
@@ -26966,7 +26966,7 @@
     "API: send research_sources.allow_domains and deny_domains with the chat request."
    ],
    "how_it_should_work": [
-    "Each search returns up to 5 results (title, link, snippet, date when known); at most 3 searches per normal answer and 10 for AGI Work turns; queries over 400 characters are cut.",
+    "Each search returns up to 5 results (title, link, snippet, date when known); at most 3 searches per normal answer and 10 for multi-step task turns; queries over 400 characters are cut.",
     "One retry on a rate limit or server error, 15 second timeout.",
     "Allowed and denied sites (up to 32 each) are passed to the search provider when 20 or fewer, and every result is checked again before the model sees it; a denied site wins over an allowed one.",
     "Results show publication date and retrieval date when known.",
@@ -31735,18 +31735,18 @@
    ],
    "use": "Pick one named style (Default, Concise, Explanatory, Learning, Formal) that governs replies, plus a reset to defaults.",
    "how_people_use_it": [
-    "In the composer, open the style menu (StyleSelector.tsx).",
+    "In the composer, open the style menu (StyleMenu.tsx).",
     "Pick one preset. The choice is stored for the current conversation.",
     "Choose Default to fall back to the style set in Settings.",
     "Reset: the web store resetToDefault (apps/web/features/chat/stores/style-store.ts:225) returns style fields to defaults."
    ],
    "how_it_should_work": [
-    "Five preset ids are listed with a description each (apps/web/features/chat/components/Composer/StyleSelector.tsx:30-36).",
+    "Five preset ids are listed with a description each (apps/web/features/chat/components/Composer/StyleMenu.tsx:29-35).",
     "Selecting a preset clears any custom style choice (style-store.ts:178).",
     "The Learning preset must actually change replies, which the brief says is done on the web.",
     "Waiting, failure and plan-limit behaviour: not verified in the code read."
    ],
-   "on_each_app": "Web: composer menu (StyleSelector.tsx). Mobile: apps/mobile/src/features/chat/components/StyleSelector.tsx:26, with no Learning preset (brief S40.25 says missing). CLI: built-in styles in apps/cli/src/output_styles.rs:36-89, where the learning style is named study, plus a concise, explanatory and proactive style. CLI picks a style through apps/cli/src/tui/tui_app.rs:3334. VS Code: apps/extension-vscode/src/features/personalization/personalization.ts:143 (presets only). Chrome: no style code found in the brief.",
+   "on_each_app": "Web: composer menu (StyleMenu.tsx). Mobile: apps/mobile/src/features/chat/components/StyleSelector.tsx:26, with no Learning preset (brief S40.25 says missing). CLI: built-in styles in apps/cli/src/output_styles.rs:36-89, where the learning style is named study, plus a concise, explanatory and proactive style. CLI picks a style through apps/cli/src/tui/tui_app.rs:3334. VS Code: apps/extension-vscode/src/features/personalization/personalization.ts:143 (presets only). Chrome: no style code found in the brief.",
    "implementation": {
     "web": "built",
     "desktop": "built",
@@ -31821,7 +31821,7 @@
    "use": "Set individual dials so replies are warmer or cooler, more or less enthusiastic, formal or casual, shorter or longer, prose or lists, with more or less emoji and technical depth.",
    "how_people_use_it": [
     "Open Settings, then General, and set each dial.",
-    "On the composer, change the response length option (StyleSelector.tsx:253; RESPONSE_LENGTH_OPTIONS in style-store.ts)."
+    "On the composer, change the response length option (StyleMenu.tsx:253; RESPONSE_LENGTH_OPTIONS in style-store.ts)."
    ],
    "how_it_should_work": [
     "Each dial is added to the instruction text the server sends as part of the user profile block. The server-side code is not confirmed for each dial; I only saw the generic block code (user-identity.ts:160-201).",
@@ -32103,7 +32103,7 @@
    ],
    "use": "Change the style for one conversation without changing the defaults.",
    "how_people_use_it": [
-    "Change the style in the composer for one chat (StyleSelector.tsx). The choice is stored under that conversation key."
+    "Change the style in the composer for one chat (StyleMenu.tsx). The choice is stored under that conversation key."
    ],
    "how_it_should_work": [
     "Each conversation has its own selection record (style-store.ts:151-176, bindConversation and adoptSelection). The adopt step moves a pending choice from a temporary key to the real conversation id.",
@@ -32171,7 +32171,7 @@
    ],
    "use": "Use the user's own writing samples so replies match their voice. Connecting a source (documents, email) and reading a learned summary are not built.",
    "how_people_use_it": [
-    "Web: paste a sample of your own writing when creating a custom style (StyleSelector.tsx:370; sampleText field in style-store.ts:184-198)."
+    "Web: paste a sample of your own writing when creating a custom style (StyleMenu.tsx:370; sampleText field in style-store.ts:184-198)."
    ],
    "how_it_should_work": [
     "A sample is stored with the custom style and used in replies (style-store.ts:202).",
@@ -32235,7 +32235,7 @@
    ],
    "use": "Create, name, edit and delete your own style with an instruction and an optional sample, then use it in chats.",
    "how_people_use_it": [
-    "In the composer style menu, create a style with a name, instruction and sample text (StyleSelector.tsx:38-48 form state).",
+    "In the composer style menu, create a style with a name, instruction and sample text (StyleMenu.tsx:38-48 form state).",
     "Edit or delete it from the same menu."
    ],
    "how_it_should_work": [
@@ -32244,7 +32244,7 @@
     "Delete clears the active choice if it was the one in use (style-store.ts:216-218).",
     "The CLI keeps its own style files (apps/cli/src/output_styles.rs:135, 178, 206)."
    ],
-   "on_each_app": "Web and Desktop: done (StyleSelector.tsx:150; style-store.ts:214). CLI: done (output_styles.rs). Mobile, VS Code, Chrome: missing.",
+   "on_each_app": "Web and Desktop: done (StyleMenu.tsx:150; style-store.ts:214). CLI: done (output_styles.rs). Mobile, VS Code, Chrome: missing.",
    "implementation": {
     "web": "built",
     "desktop": "built",
@@ -47998,7 +47998,7 @@
    ],
    "use": "Lets the person describe a goal, optional constraints and a deliverable, then start a real agent run instead of a plain chat turn.",
    "how_people_use_it": [
-    "Turn on the AGI Work (agiwork) mode in the composer, then type the goal.",
+    "Write the goal as an ordinary Cloud message and send it.",
     "Optionally add constraints and the deliverable they want (for example a report or a file).",
     "Press send. On mobile the same fields are in a start-work sheet, then the run starts."
    ],
@@ -48028,7 +48028,7 @@
     "mobile": "not seen by a person",
     "cli": "not seen by a person",
     "vscode": "not seen by a person",
-    "chrome": "not seen by a person"
+    "chrome": "n/a"
    },
    "available_on": [
     "web",
@@ -48044,7 +48044,7 @@
     "mobile": "built",
     "cli": "partial",
     "vscode": "partial",
-    "chrome": "partial"
+    "chrome": "missing"
    },
    "implementation_page": {
     "web": "built",
@@ -48054,7 +48054,9 @@
     "vscode": "missing",
     "chrome": "partial"
    },
-   "status_differs": [],
+   "status_differs": [
+    "chrome"
+   ],
    "status_unfinished_noted": [
     "mobile"
    ],
@@ -48095,7 +48097,7 @@
    "on_each_app": "Sources: web, desktop, CLI, VS Code done; Chrome missing. Tools: web, desktop, CLI, VS Code done; mobile missing; Chrome missing. Execution location: only desktop done; web, mobile, CLI, VS Code, Chrome missing. Model: web, desktop, CLI, VS Code done; Chrome missing. Effort: web, desktop, CLI, VS Code done; Chrome missing.",
    "implementation": {
     "web": "partial",
-    "desktop": "built",
+    "desktop": "partial",
     "mobile": "partial",
     "cli": "missing",
     "vscode": "missing",
@@ -48108,7 +48110,7 @@
    "verification": {
     "web": "not seen by a person",
     "desktop": "not seen by a person",
-    "mobile": "n/a",
+    "mobile": "not seen by a person",
     "cli": "not seen by a person",
     "vscode": "not seen by a person",
     "chrome": "not seen by a person"
@@ -48121,8 +48123,8 @@
    ],
    "implementation_ledger": {
     "web": "partial",
-    "desktop": "built",
-    "mobile": "missing",
+    "desktop": "partial",
+    "mobile": "partial",
     "cli": "partial",
     "vscode": "partial",
     "chrome": "partial"
@@ -48136,11 +48138,12 @@
     "chrome": "partial"
    },
    "status_differs": [
-    "mobile",
     "cli",
     "vscode"
    ],
-   "status_unfinished_noted": [],
+   "status_unfinished_noted": [
+    "desktop"
+   ],
    "status_quotes": {
     "mobile": "Web and Desktop have all of these; mobile has only a model and a project",
     "cli": "CLI and VS Code: model and effort apply to the local agent; no Work run exists to scope",
@@ -48242,7 +48245,7 @@
     "mobile": "built",
     "cli": "built",
     "vscode": "missing",
-    "chrome": "built"
+    "chrome": "partial"
    },
    "server": {
     "api": "n/a",
@@ -48269,7 +48272,7 @@
     "mobile": "built",
     "cli": "built",
     "vscode": "built",
-    "chrome": "built"
+    "chrome": "partial"
    },
    "implementation_page": {
     "web": "built",
@@ -48284,7 +48287,8 @@
    ],
    "status_unfinished_noted": [
     "mobile",
-    "cli"
+    "cli",
+    "chrome"
    ],
    "status_quotes": {
     "mobile": "Mobile New task sheet does not request review",
@@ -54794,24 +54798,23 @@
    "area": "69",
    "area_slug": "069-web-application",
    "area_title": "Web application",
-   "name": "Chat page and Work mode",
-   "slug": "chat-page-and-work-mode",
+   "name": "Chat page",
+   "slug": "chat-page",
    "items": [
     "S69.01"
    ],
-   "use": "The main place to chat with the assistant in a browser. Work mode (labelled Work in the composer, with a translated label key composer.modeAgiWork) runs multi-step tasks with tools on paid plans.",
+   "use": "The main place to chat with the assistant in a browser. A message that needs several steps runs as a multi-step task with tools on Premium and above; the server decides.",
    "how_people_use_it": [
     "Sign in, open the chat page, type in the composer and press the send control.",
-    "Use the Chat / Work mode toggle in the composer to switch mode (handler: ChatComposerNew.tsx:2806-2815).",
-    "Type a slash command such as /code (ChatComposerNew.tsx:3247-3253) to turn on cloud code execution for that message."
+    "Type a slash command such as /code (ChatComposerNew.tsx:3247-3253) to turn on cloud code execution for that message.",
+    "Write a goal that needs several steps and send it; there is no switch for a task."
    ],
    "how_it_should_work": [
-    "Work mode is offered only when the plan allows it (ChatComposerNew.tsx:1062-1066). A free-trial account never sees it.",
-    "The server refuses Work mode below the paid tier with error code agi_work_plan_required and the message that Work needs a paid plan (request-processor.ts:1484-1500).",
     "Empty state: /chat is the new-chat surface. No conversation is saved until the first send (WebChatPage.tsx:2354-2358 comment).",
     "Waiting state: the reply streams in. Tool activity shows as tool status updates (useChatStream.ts:3488-3500).",
     "Offline: send is refused with the notice 'You are offline. Your draft is saved here and can be sent after you reconnect.' (ChatComposerNew.tsx:717, 3588-3590).",
-    "Failure: send failures surface through the chat error state; the specific failure paths were not traced end to end."
+    "Failure: send failures surface through the chat error state; the specific failure paths were not traced end to end.",
+    "On a plan without multi-step tasks the message is answered in the chat with a notice that names the plans."
    ],
    "on_each_app": "Web only in the brief (status: web done). The brief gives no status for the other apps.",
    "implementation": {
@@ -63876,14 +63879,14 @@
     "S82.29",
     "S82.30"
    ],
-   "use": "Lets a paid user buy more credits when they run out, and turn on automatic top-ups when the balance drops below a set amount.",
+   "use": "Lets a person on a paid plan buy more credits when they run out, and turn on automatic top-ups when the balance drops below a set amount.",
    "how_people_use_it": [
     "On web or desktop, at a limit, click the buy extra usage action in the paywall card, or open the billing settings.",
     "Open the auto-reload panel in billing settings, set the threshold and amount, accept the consent text, and save.",
     "On the CLI, the extra-usage command prints the pricing page link. Credits are bought on web."
    ],
    "how_it_should_work": [
-    "Buying is allowed only on an active paid plan with a payment source (apps/web/app/api/billing/top-up/route.ts:160-163).",
+    "Buying needs a paid plan billed by Stripe, Apple or Google, or Free once credits without a plan are switched on (platform.pay_per_use, off; apps/web/app/api/billing/top-up/route.ts).",
     "Auto-reload runs only when the payment processor is enabled: the check reads STRIPE_CHECKOUT_ENABLED and the secret key (apps/web/lib/services/auto-reload-service.ts:159-166).",
     "The consent text is versioned and the user must accept it before saving (auto-reload-service.ts:411 saveAutoReloadSettings).",
     "A failed top-up is recorded with a failure reason so it can be shown and retried (auto-reload-service.ts:761 failAutoReloadPayment).",
@@ -66063,7 +66066,7 @@
    ],
    "use": "A person gives a sample of their own writing or picks a named style, and replies copy it.",
    "how_people_use_it": [
-    "Web: in the chat composer, open the style selector (apps/web/features/chat/components/Composer/StyleSelector.tsx:138 and :333) and pick or add a style.",
+    "Web: in the chat composer, press the plus button, More, Style, and pick or add a style (apps/web/features/chat/components/Composer/StyleMenu.tsx).",
     "Style choice is held in a client store (apps/web/features/chat/stores/style-store.ts:214)."
    ],
    "how_it_should_work": [
@@ -73407,7 +73410,7 @@
     "Providers are listed in web-search-providers.json. The list sets the order and names the key variable. Only providers with a matching adapter in code can run (search-provider.ts:131-143; web-search-tool.ts:388-397).",
     "If no key is set, the tool says search is not configured on this server (web-search-tool.ts:399-402).",
     "A retryable failure falls through to the next configured provider (web-search-tool.ts:404-408 comment; executeWebSearch at web-search-tool.ts:409).",
-    "Limits: 5 results per call, 3 calls per turn in chat, 10 per AGI Work turn (web-search-tool.ts:54-58).",
+    "Limits: 5 results per call, 3 calls per turn in chat, 10 per multi-step task turn (web-search-tool.ts:54-58).",
     "Free plan: 20 search calls per 30 days (search-budget.ts:32, 66-67). Paid searches reserve and settle a charge per call (search-budget.ts:199, 404).",
     "Results are turned into one source shape, with the provider's delivery tag so an index result is never shown as a live fetch (search-provider.ts:158-180; search-provider.ts types in packages/contracts/types/src/search-provider.ts:157-185).",
     "Empty state: 'No results found for <query>' (web-search-tool.ts:515-516).",
@@ -73482,7 +73485,7 @@
    "how_it_should_work": [
     "Only http and https are allowed. URLs with a user name or password are refused (guarded-fetch.ts:91-95).",
     "Every hop is checked before it is made. Each redirect is checked again, and private or internal addresses are refused by the egress policy (guarded-fetch.ts:124, 138; egress-policy.ts:289-300).",
-    "Limits: 10 seconds, 1.5 MB of response, 20,000 characters of text returned, up to 5 redirects, 5 reads per chat turn and 15 per AGI Work turn (url-fetch-tool.ts:30-46).",
+    "Limits: 10 seconds, 1.5 MB of response, 20,000 characters of text returned, up to 5 redirects, 5 reads per chat turn and 15 per multi-step task turn (url-fetch-tool.ts:30-46).",
     "If a page is read through a research domain policy, redirects outside the allowed sites are refused (url-fetch-tool.ts:560-570).",
     "Empty state: 'No readable text content' (url-fetch-tool.ts:669-671).",
     "Long pages are cut and the cut is stated in the text (url-fetch-tool.ts:673-681).",
@@ -78016,7 +78019,7 @@
    "how_people_use_it": [
     "A workspace admin changes a policy in workspace settings; the policy is then enforced on the server and in the CLI (apps/cli/src/cloud/workspace_policy.rs).",
     "A person on a paid plan sees a sharing or limit option turned on or off on web and desktop; the choice comes from the server.",
-    "A visitor to the web marketing page sees the provider list drawn from the catalogue (apps/web/features/marketing/components/RouteFlow.tsx:1-7)."
+    "A visitor to the web marketing page sees the providers and routes drawn from the catalogue (apps/web/features/site/home/RouteBench.tsx; apps/web/features/site/home/route-rows.ts)."
    ],
    "how_it_should_work": [
     "Plan entitlements must be resolved only through the single entry point in apps/web/lib/services/entitlement-resolution.ts. The guard fails any other module that reads a subscription row and then decides what the plan allows.",
@@ -85558,7 +85561,7 @@
     "S110.07",
     "S110.08"
    ],
-   "use": "In voice mode, a spoken request can start a background AGI Work task that is tracked in Tasks, or produce a document the user can open from the voice session.",
+   "use": "In voice mode, a spoken request can start a background multi-step task that is tracked in Tasks, or produce a document the user can open from the voice session.",
    "how_people_use_it": [
     "Start voice mode in the web chat or the phone chat.",
     "Speak the request, for example a task to run in the background or a document to make.",

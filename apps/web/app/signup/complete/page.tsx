@@ -8,9 +8,16 @@ import { readPrimaryEmailState } from '@/lib/auth/email-confirmation';
 import { readAdultEligibilityState } from '@/lib/server/adult-eligibility';
 import { IDENTITY_SIGN_IN_LOOKUP_TIMEOUT_MS } from '@/lib/server/identity-timeouts';
 import { getRequestIdentity } from '@/lib/server/identity';
-import { postAuthDestination } from '@/features/auth/postAuthDestination';
+import { hasAcceptedAnyTerms } from '@/lib/server/terms';
+import { newAccountDestination, postAuthDestination } from '@/features/auth/postAuthDestination';
 import { TermsReviewSignOut } from '../../login/complete/TermsReviewSignOut';
 import { RecordTermsAcceptance } from './RecordTermsAcceptance';
+
+// Someone who already had an account reaches this page through a provider too.
+async function destinationAfterSignUp(userId: string, redirectTo: string): Promise<string> {
+  const known = await hasAcceptedAnyTerms(userId).catch(() => true);
+  return known ? redirectTo : newAccountDestination(redirectTo);
+}
 
 export default async function SignupCompletePage({
   searchParams,
@@ -20,6 +27,7 @@ export default async function SignupCompletePage({
   const params = await searchParams;
   const redirectTo = postAuthDestination(params.redirectTo);
   const { subject: userId } = await getRequestIdentity();
+  let destination = redirectTo;
   if (userId) {
     if (!(await readPrimaryEmailState(userId, IDENTITY_SIGN_IN_LOOKUP_TIMEOUT_MS)).confirmed) {
       redirect(buildLoginCompleteUrl({ redirectTo, desktopSurface: false, authRetry: false }));
@@ -40,16 +48,12 @@ export default async function SignupCompletePage({
         </AuthLayout>
       );
     }
+    destination = await destinationAfterSignUp(userId, redirectTo);
   }
 
   return (
-    <main
-      id="main-content"
-      className="mx-auto flex min-h-[60vh] w-full max-w-md items-center justify-center p-6"
-    >
-      <div className="w-full">
-        <RecordTermsAcceptance redirectTo={redirectTo} />
-      </div>
-    </main>
+    <AuthLayout scene>
+      <RecordTermsAcceptance redirectTo={destination} />
+    </AuthLayout>
   );
 }

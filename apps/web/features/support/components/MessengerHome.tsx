@@ -17,16 +17,9 @@ import { closeSupportMessenger } from '../lib/messenger-store';
 import { MessengerClaimable } from './MessengerClaimable';
 import { ASSISTANT_NAME } from './MessengerMessage';
 import { MESSENGER_SHEET_QUERY } from '../lib/layout';
+import { SUPPORT_SUGGESTED_QUESTIONS } from '../lib/suggested-questions';
 import styles from './Messenger.module.css';
 import { translateDaysAgo } from '@agiworkforce/ui';
-
-/** Requests the assistant is built to resolve (spec "Goal"), sent as the first message. */
-export const SUPPORT_SUGGESTED_QUESTIONS = [
-  'I cannot sign in to my account',
-  'How do I cancel my subscription?',
-  'I was charged and want a refund',
-  'Something is not working as expected',
-] as const;
 
 const HOME_RECENT_COUNT = 3;
 

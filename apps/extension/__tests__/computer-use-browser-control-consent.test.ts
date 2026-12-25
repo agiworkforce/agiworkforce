@@ -236,8 +236,12 @@ describe('computer-use start refuses an unconfirmed origin', () => {
 
   it('fails closed when the consent record cannot be verified', () => {
     expect(startHandler).toContain(
-      'AGI_START_COMPUTER_USE: browser control consent could not be verified',
+      'Browser control consent could not be verified. Please try again.',
     );
+  });
+
+  it('refuses in words for a person, never with the name of the internal message', () => {
+    expect(startHandler).not.toContain('AGI_START_COMPUTER_USE: ');
   });
 });
 

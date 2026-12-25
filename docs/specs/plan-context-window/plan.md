@@ -127,7 +127,7 @@ reverting the release; the down file is needed only to remove the columns.
 - **Free attachments shrink.** The attachment turn budget becomes a share of the effective budget,
   so a Free turn admits less attached text than today. The policy ceiling and the cents cap are
   unchanged.
-- **Plan limits.** D-2026-12-02-05 keeps Free more generous than Basic in usage until 2027-01-01.
+- **Plan limits.** D-2026-12-02-05 keeps Free at least as generous as Premium in usage until 2027-01-01.
   The cap is a feature limit, which E38 records; if the founder reads it as usage, raise Free's cap
   in configuration.
 

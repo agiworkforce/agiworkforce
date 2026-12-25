@@ -76,7 +76,6 @@
     },
     "modes": {
       "chat": "Chat",
-      "work": "Work",
       "code": "Code"
     },
     "nav": {
@@ -84,7 +83,7 @@
       "artifacts": "Artifacts",
       "code": "Code",
       "library": "资料库",
-      "tasks": "工作",
+      "tasks": "任务",
       "customize": "Customize",
       "scheduled": "Scheduled",
       "liveArtifacts": "Live artifacts",
@@ -193,7 +192,7 @@
     "language": "Language",
     "privacySecurity": "Privacy & security",
     "viewAllPlans": "View all plans",
-    "byokLocal": "BYOK & local models",
+    "byokLocal": "你的密钥和本地模型",
     "appsExtensions": "Apps & extensions",
     "giftAGI": "Gift AGI",
     "helpSupport": "Help & support",
@@ -312,24 +311,8 @@
   },
   "agiWork": {
     "home": {
-      "headline": "Let's knock something off your list",
-      "learnLink": "Learn how to use Work safely.",
-      "placeholder": "How can I help you today?",
-      "startTask": "Start task",
-      "kbdHint": "to start a task and keep going",
       "active": "Active",
-      "clearActive": "Clear active",
-      "onboardingTitle": "Get to know Work",
-      "onboarding": {
-        "startTitle": "Start your first task",
-        "startDesc": "Describe a recurring work job above and let your AI team handle it.",
-        "connectTitle": "Connect a project",
-        "connectDesc": "Link a project to give tasks context, emails, docs, CRM, repo.",
-        "scheduleTitle": "Schedule a recurring task",
-        "scheduleDesc": "Run tasks automatically on a cron schedule, even while you sleep.",
-        "phoneTitle": "Send a task from your phone",
-        "phoneDesc": "Install the mobile app and dispatch work from anywhere via Dispatch."
-      }
+      "clearActive": "Clear active"
     },
     "dispatch": {
       "title": "Dispatch",
@@ -401,26 +384,13 @@
       "ranLate": "上次运行延迟：原定于 {{when}}。"
     },
     "compose": {
-      "scopeAdd": "添加范围（可选）",
-      "scopeHide": "隐藏范围",
       "constraintsLabel": "约束",
       "constraintsPlaceholder": "边界、需避免的内容、优先来源…",
       "deliverableLabel": "交付物",
       "deliverablePlaceholder": "你期望的具体产出（文件、表格、摘要等）",
       "toolsLabel": "此任务可使用的工具",
       "toolWebSearch": "网页搜索与浏览",
-      "toolCodeExecution": "代码执行",
-      "palette": {
-        "label": "AGI Work 工具",
-        "searchPlaceholder": "搜索插件、文件夹和技能",
-        "searchLabel": "搜索 AGI Work 面板",
-        "connectorsHeading": "已连接应用",
-        "connectorsLoading": "正在加载已连接应用",
-        "skillsHeading": "技能",
-        "foldersHeading": "文件夹",
-        "pluginsHeading": "插件",
-        "noMatches": "没有匹配项"
-      }
+      "toolCodeExecution": "代码执行"
     }
   },
   "time": {

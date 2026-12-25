@@ -7,7 +7,7 @@ revision: "f51d16e747"
 ---
 # Gaps: 70. Desktop application
 
-79 open gaps that touch this area. Area page: [20-features/070-desktop-application](../../20-features/070-desktop-application/README.md).
+78 open gaps that touch this area. Area page: [20-features/070-desktop-application](../../20-features/070-desktop-application/README.md).
 
 ## CMP-C374
 
@@ -665,15 +665,6 @@ revision: "f51d16e747"
 
 ## GAP-F070-11-01
 
-**'Manage' in General > Storage does not lead to the Storage pane**
-
-- Kind: current behaviour differs from required (read in the code; source: feature page (code reading))
-- Features: [F070-11](../../20-features/070-desktop-application/F070-11-local-storage-privacy-and-links.md)
-- Detail: Affects: surface:desktop users. Work needed: Open the Storage pane or remove the row
-- Evidence: DesktopSettingsSection.tsx:186, :364-376; no test names it
-
-## GAP-F070-11-02
-
 **Unroutable link gives no message**
 
 - Kind: current behaviour differs from required (read in the code; source: feature page (code reading))
@@ -681,7 +672,7 @@ revision: "f51d16e747"
 - Detail: Affects: surface:desktop users. Work needed: Show a notice or route to home
 - Evidence: use-desktop-deep-links.ts:18-21
 
-## GAP-F070-11-03
+## GAP-F070-11-02
 
 **Clean-ups delete permanently, not to Trash**
 
@@ -690,7 +681,7 @@ revision: "f51d16e747"
 - Detail: Affects: surface:desktop users. Work needed: Confirm that is acceptable for user-initiated clean-ups
 - Evidence: storageService.ts:150-196 vs AGENTS.md section 9 (agent removals); these are user-initiated and confirmed
 
-## GAP-F070-11-04
+## GAP-F070-11-03
 
 **'Clear cache' scope not tied to sign-in by a test**
 

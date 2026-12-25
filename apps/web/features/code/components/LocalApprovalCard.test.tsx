@@ -1,29 +1,31 @@
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, fireEvent, render, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { CloudApprovalCard } from './CloudApprovalCard';
 import { LOCAL_APPROVAL_CONFIRM_HINT_MS, LocalApprovalCard } from './LocalApprovalCard';
 import { LOCAL_CODE_COPY, type LocalApproval } from '../local-code';
+import { PROMPT_KEY_GUARD_MS } from '../prompt-keys';
 
 const approval = {
-  type: 'approval-requested',
-  threadId: 'thread-1',
   turnId: 'turn-1',
   requestId: 'ask-1',
   kind: 'Exec',
-  summary: 'Run the build',
+  summary: 'Allow this command?',
   detail: '',
   command: 'pnpm build',
   riskLevel: 'high',
   reversible: false,
-} as LocalApproval;
+} satisfies LocalApproval;
 
-function renderCard(waiting = 0) {
+function renderCard(waiting = 0, overrides: Partial<LocalApproval> = {}) {
   const onDecide = vi.fn(async () => {});
+  const shown = { ...approval, ...overrides };
   render(
     <div>
       <textarea aria-label="Composer" />
       <LocalApprovalCard
-        approval={approval}
-        folder="/work"
+        approval={shown}
+        folder="/work/orders-api"
         waiting={waiting}
         allDecisions
         onDecide={onDecide}
@@ -33,46 +35,149 @@ function renderCard(waiting = 0) {
   return onDecide;
 }
 
-describe('LocalApprovalCard keyboard', () => {
-  it('labels Deny with its key and no allow action with one', () => {
-    renderCard();
+const pastTheGuard = () => act(() => vi.advanceTimersByTime(PROMPT_KEY_GUARD_MS));
 
-    expect(screen.getByRole('button', { name: 'Deny (Esc)' })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Allow once' })).toBeInTheDocument();
+describe('LocalApprovalCard keyboard', () => {
+  beforeEach(() => {
+    vi.useFakeTimers();
+  });
+  afterEach(() => {
+    vi.useRealTimers();
   });
 
   it('denies on Escape when it is the only pending approval', () => {
     const onDecide = renderCard();
-
+    pastTheGuard();
     fireEvent.keyDown(document.body, { key: 'Escape' });
-
     expect(onDecide).toHaveBeenCalledWith(approval, 'deny');
   });
 
-  it('never allows on Enter', () => {
+  it.each([{ metaKey: true }, { ctrlKey: true }])('allows once on Enter with %o', (modifier) => {
     const onDecide = renderCard();
+    pastTheGuard();
+    fireEvent.keyDown(document.body, { key: 'Enter', ...modifier });
+    expect(onDecide).toHaveBeenCalledTimes(1);
+    expect(onDecide).toHaveBeenCalledWith(approval, 'approve_once');
+  });
 
+  it('never allows on Enter alone', () => {
+    const onDecide = renderCard();
+    pastTheGuard();
     fireEvent.keyDown(screen.getByTestId('local-approval'), { key: 'Enter' });
-
     expect(onDecide).not.toHaveBeenCalled();
   });
 
-  it('leaves Escape in the composer alone', () => {
+  it('leaves the keys to the message box while the reader is in it', () => {
     const onDecide = renderCard();
-
-    fireEvent.keyDown(screen.getByRole('textbox', { name: 'Composer' }), { key: 'Escape' });
-
+    pastTheGuard();
+    const composer = screen.getByRole('textbox', { name: 'Composer' });
+    fireEvent.keyDown(composer, { key: 'Escape' });
+    fireEvent.keyDown(composer, { key: 'Enter', metaKey: true });
+    fireEvent.keyDown(composer, { key: 'Enter', ctrlKey: true });
     expect(onDecide).not.toHaveBeenCalled();
   });
 
-  it('ignores Escape elsewhere on the page while more approvals wait', () => {
-    const onDecide = renderCard(2);
-
+  it('is not answered by a key pressed as it appears, or by one held down since before', () => {
+    const onDecide = renderCard();
+    fireEvent.keyDown(document.body, { key: 'Enter', metaKey: true });
     fireEvent.keyDown(document.body, { key: 'Escape' });
+    pastTheGuard();
+    fireEvent.keyDown(document.body, { key: 'Enter', metaKey: true, repeat: true });
+    expect(onDecide).not.toHaveBeenCalled();
+  });
+
+  it('answers only from inside the card while more approvals wait', () => {
+    const onDecide = renderCard(2);
+    pastTheGuard();
+    fireEvent.keyDown(document.body, { key: 'Escape' });
+    fireEvent.keyDown(document.body, { key: 'Enter', metaKey: true });
     expect(onDecide).not.toHaveBeenCalled();
 
     fireEvent.keyDown(screen.getByRole('button', { name: 'Allow once' }), { key: 'Escape' });
     expect(onDecide).toHaveBeenCalledWith(approval, 'deny');
+  });
+
+  it('does not take the focus from where the reader is', () => {
+    render(<textarea aria-label="Elsewhere" />);
+    const elsewhere = screen.getByRole('textbox', { name: 'Elsewhere' });
+    elsewhere.focus();
+    renderCard();
+    expect(elsewhere).toHaveFocus();
+  });
+});
+
+describe('LocalApprovalCard answers', () => {
+  const openMenu = async () => {
+    const user = userEvent.setup();
+    await user.click(screen.getByRole('button', { name: 'More answers' }));
+    await screen.findByRole('menu');
+    return user;
+  };
+
+  it('keeps two answers on the card and explains the rest in the menu', async () => {
+    const onDecide = renderCard(0, { proposedCommandPrefix: ['pnpm', 'build'] });
+    expect(screen.queryByRole('button', { name: 'Allow for this session' })).toBeNull();
+
+    const user = await openMenu();
+    expect(screen.getAllByRole('menuitem').map((item) => item.textContent)).toEqual([
+      expect.stringMatching(/^Allow for this session.*any that starts with it/),
+      expect.stringMatching(/^Always allow.*starts with "pnpm build".*in every folder/),
+      expect.stringMatching(/^Deny and stop.*ends the turn/),
+    ]);
+    await user.click(screen.getByRole('menuitem', { name: /Deny and stop/ }));
+    expect(onDecide).toHaveBeenCalledWith(expect.anything(), 'deny_and_stop');
+  });
+
+  it('closes the menu on Escape without denying', async () => {
+    const onDecide = renderCard();
+    const user = await openMenu();
+    await user.keyboard('{Escape}');
+    expect(onDecide).not.toHaveBeenCalled();
+  });
+
+  it('offers neither a rule the CLI did not propose nor a session grant it would not keep', async () => {
+    renderCard(0, { sessionAllowSaved: false });
+    await openMenu();
+    expect(screen.getAllByRole('menuitem')).toHaveLength(1);
+    expect(screen.getByRole('menuitem', { name: /Deny and stop/ })).toBeInTheDocument();
+  });
+});
+
+describe('LocalApprovalCard words', () => {
+  const card = () => screen.getByTestId('local-approval');
+
+  it('says why it asks when the CLI said so', () => {
+    renderCard(0, { askReason: 'permission_mode', agentMode: 'ask', riskLevel: 'medium' });
+    expect(card()).toHaveTextContent(
+      'Asks because permissions are set to Ask first. Runs in orders-api. Medium risk.',
+    );
+  });
+
+  it('names no reason an older CLI did not give', () => {
+    renderCard();
+    expect(card()).not.toHaveTextContent('Asks because');
+    expect(card()).toHaveTextContent('Runs in orders-api. High risk. Cannot be undone.');
+  });
+
+  it('gives the mode as a fact, not as the reason, when only the mode is known', () => {
+    renderCard(0, { agentMode: 'auto' });
+    expect(card()).toHaveTextContent('Permissions are set to Edit and run.');
+    expect(card()).not.toHaveTextContent('Asks because');
+  });
+
+  it.each([
+    ['git push --set-upstream origin main', 'Push to the remote repository?'],
+    ['git push && rm -rf build', 'Run this command?'],
+    ['pnpm build', 'Run this command?'],
+  ])('titles %s as %s', (command, title) => {
+    renderCard(0, { command });
+    expect(screen.getByRole('group', { name: title })).toBeInTheDocument();
+    expect(card()).toHaveTextContent(command);
+  });
+
+  it("keeps the CLI's own sentence when it warns of more than the title says", () => {
+    renderCard(0, { summary: 'This command could be destructive. Allow it?' });
+    expect(card()).toHaveTextContent('This command could be destructive.');
   });
 });
 
@@ -99,16 +204,20 @@ describe('LocalApprovalCard while an answer is on its way', () => {
     return { onDecide, finish: () => finish() };
   }
 
-  it('holds the allow buttons but keeps a denial one press away', async () => {
+  it('holds the allow answers but keeps a denial one press away', async () => {
+    const user = userEvent.setup();
     const { onDecide, finish } = renderPending();
 
-    fireEvent.click(screen.getByRole('button', { name: 'Allow once' }));
+    await user.click(screen.getByRole('button', { name: 'Allow once' }));
 
     expect(screen.getByRole('button', { name: 'Allow once' })).toBeDisabled();
-    expect(screen.getByRole('button', { name: 'Allow for this session' })).toBeDisabled();
-    expect(screen.getByRole('button', { name: 'Deny (Esc)' })).toBeEnabled();
-    expect(screen.getByRole('button', { name: 'Deny and stop' })).toBeEnabled();
-    fireEvent.click(screen.getByRole('button', { name: 'Deny and stop' }));
+    expect(screen.getByRole('button', { name: 'Deny' })).toBeEnabled();
+    await user.click(screen.getByRole('button', { name: 'More answers' }));
+    expect(await screen.findByRole('menuitem', { name: /Allow for this session/ })).toHaveAttribute(
+      'aria-disabled',
+      'true',
+    );
+    await user.click(screen.getByRole('menuitem', { name: /Deny and stop/ }));
     expect(onDecide).toHaveBeenLastCalledWith(approval, 'deny_and_stop');
 
     await act(async () => finish());
@@ -135,5 +244,27 @@ describe('LocalApprovalCard while an answer is on its way', () => {
   it('shows why its own last answer was not sent', () => {
     renderPending('You chose Cancel for this request at this computer.');
     expect(screen.getByRole('alert')).toHaveTextContent('You chose Cancel');
+  });
+});
+
+describe('CloudApprovalCard', () => {
+  it('shows the reason the server gave and sends a yes or a no', () => {
+    const onDecide = vi.fn();
+    const asked = {
+      turnId: 'turn-1',
+      stepIndex: 2,
+      command: 'pnpm install',
+      reason: 'This command installs packages.',
+      goal: 'Fix the build',
+    };
+    render(<CloudApprovalCard approval={asked} waiting={0} busy={false} onDecide={onDecide} />);
+    expect(screen.getByTestId('cloud-approval')).toHaveTextContent(asked.reason);
+    expect(screen.queryByRole('button', { name: 'More answers' })).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Allow once' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Deny' }));
+    expect(onDecide.mock.calls).toEqual([
+      [asked, 'approve'],
+      [asked, 'reject'],
+    ]);
   });
 });

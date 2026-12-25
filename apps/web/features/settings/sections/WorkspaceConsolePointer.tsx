@@ -2,6 +2,8 @@
 
 import { SettingsPageLink } from '../components/SettingsSectionLink';
 import { ChevronRight } from 'lucide-react';
+import { isOrganizationAdminRole } from '@agiworkforce/types';
+import { useOrganizationOverview } from '../hooks/use-settings-queries';
 
 /**
  * Administration lives at `/workspace`, not here.
@@ -12,6 +14,11 @@ import { ChevronRight } from 'lucide-react';
  * promotional card.
  */
 export function WorkspaceConsolePointer() {
+  const overview = useOrganizationOverview().data;
+  const administers = overview?.organization
+    ? isOrganizationAdminRole(overview.organization.currentUserRole)
+    : overview?.workspaces.some((workspace) => isOrganizationAdminRole(workspace.role)) === true;
+  if (!administers) return null;
   return (
     <SettingsPageLink
       href="/workspace"

@@ -215,7 +215,9 @@ describe('account usage in the editor', () => {
     const calls = vi.mocked(vscode.window.showQuickPick).mock.calls;
     const items = (calls.at(-1)?.[0] ?? []) as Item[];
     for (const item of items) {
-      expect(`${item.label} ${item.description ?? ''}`).not.toMatch(/BYOK|Your provider bills/);
+      expect(`${item.label} ${item.description ?? ''}`).not.toMatch(
+        /BYOK|your key|Your provider bills/i,
+      );
     }
     expect((calls.at(-1)?.[1] as vscode.QuickPickOptions | undefined)?.title).toBe(
       'AGI Code, Account & Usage',
@@ -328,7 +330,7 @@ describe('compare plans command', () => {
     expect(items.find((item) => item.label === 'Enterprise')?.detail).toBe(
       `${BILLING_PLAN_CAPABILITY_LABELS.team_admin}, ${BILLING_PLAN_CAPABILITY_LABELS.enterprise_controls}`,
     );
-    for (const plan of ['free', 'basic', 'premium', 'max', 'ultra'] as const) {
+    for (const plan of ['free', 'premium', 'max', 'ultra'] as const) {
       expect(items.some((item) => item.label === BILLING_PLAN_PRICING[plan].label)).toBe(false);
     }
   });

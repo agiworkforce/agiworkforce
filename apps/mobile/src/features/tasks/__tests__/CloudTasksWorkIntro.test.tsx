@@ -67,7 +67,7 @@ import { useChatStore } from '@/stores/chatStore';
 import { CloudTasksScreen } from '../CloudTasksScreen';
 import { useCloudTaskStore } from '../store';
 
-describe('AGI Work empty state', () => {
+describe('Tasks empty state', () => {
   beforeAll(() => {
     Object.defineProperty(AppState, 'currentState', { configurable: true, value: 'active' });
     jest
@@ -96,18 +96,16 @@ describe('AGI Work empty state', () => {
     useTierStore.setState({ grantedCapabilities: [] });
   });
 
-  it('hands off a task from an empty list with no filter, and opens the new task sheet', async () => {
-    const { findByText, getAllByLabelText, findByLabelText, queryByText } = render(
-      <CloudTasksScreen />,
-    );
+  it('points an empty list with no filter at a chat, and opens one', async () => {
+    const { findByText, getAllByLabelText, queryByText } = render(<CloudTasksScreen />);
 
-    expect(await findByText('Hand off a task')).toBeTruthy();
+    expect(await findByText('Ask for a task in a chat')).toBeTruthy();
     expect(queryByText('No Cloud tasks yet')).toBeNull();
 
-    const newTaskControls = getAllByLabelText('New task');
-    expect(newTaskControls).toHaveLength(2);
-    fireEvent.press(newTaskControls[0] as never);
-    expect(await findByLabelText('Task objective')).toBeTruthy();
+    const newChatControls = getAllByLabelText('New chat');
+    expect(newChatControls).toHaveLength(2);
+    fireEvent.press(newChatControls[0] as never);
+    expect(mockPush).toHaveBeenCalledWith({ pathname: '/(app)/(tabs)/chat' });
   });
 
   it('opens Customize from the connect control', async () => {
@@ -121,7 +119,7 @@ describe('AGI Work empty state', () => {
     mockSources = { offered: true, needsConnect: false };
     const { findByText, queryByLabelText } = render(<CloudTasksScreen />);
 
-    expect(await findByText('Hand off a task')).toBeTruthy();
+    expect(await findByText('Ask for a task in a chat')).toBeTruthy();
     expect(queryByLabelText('Connect email and calendar')).toBeNull();
   });
 
@@ -130,7 +128,7 @@ describe('AGI Work empty state', () => {
     const { findByText, queryByText, queryByLabelText } = render(<CloudTasksScreen />);
 
     expect(await findByText('No tasks match this filter')).toBeTruthy();
-    expect(queryByText('Hand off a task')).toBeNull();
+    expect(queryByText('Ask for a task in a chat')).toBeNull();
     expect(queryByLabelText('Connect email and calendar')).toBeNull();
   });
 
@@ -139,8 +137,8 @@ describe('AGI Work empty state', () => {
     const { findByText, queryByText, queryByLabelText } = render(<CloudTasksScreen />);
 
     expect(await findByText('No Cloud tasks yet')).toBeTruthy();
-    expect(queryByText('Hand off a task')).toBeNull();
-    expect(queryByLabelText('New task')).toBeNull();
+    expect(queryByText('Ask for a task in a chat')).toBeNull();
+    expect(queryByLabelText('New chat')).toBeNull();
     expect(queryByLabelText('Connect email and calendar')).toBeNull();
     await waitFor(() => expect(mockListRuns).toHaveBeenCalled());
   });

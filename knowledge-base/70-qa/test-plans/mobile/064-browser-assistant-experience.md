@@ -9,7 +9,7 @@ area: "64"
 ---
 # Mobile · 64. Browser-assistant experience
 
-4 items. For each one: find it in the app, do it like a person, compare what you see with **Expected**, then record the result in `results/mobile/results.csv` under the same ID.
+4 items. Expected behaviour and where to find it; the test steps are in [docs/qa](../../../../docs/qa/INDEX.md). Compare what you see with **Expected**, then record the result in `results/mobile/results.csv` under the same ID.
 
 The line **Code** says what the code audit found and whether the code it pointed to is still there today. It is not proof that the feature works.
 
@@ -25,13 +25,6 @@ The line **Code** says what the code audit found and whether the code it pointed
 - **Code:** done. Evidence present: apps/mobile/native/ios/AGIShareExtension/ShareViewController.swift:369
 - **Where to find it:** Safari > Share button > Share with AGI > Save for AGI Review > open AGI Mobile > Send to Chat (labels found in the code)
 - **Needs:** a signed-in account or local mode; an iPhone with Safari; the iOS app build with the share extension
-- **Steps:**
-  1. In Safari, select some text on a web page.
-  2. Tap the Share button and choose the AGI share extension, titled Share with AGI.
-  3. Tap Save for AGI Review.
-  4. Open AGI Mobile. The share preview screen shows the selected text.
-  5. Tap Send to Chat.
-  6. Look in the chat that opens: the assistant's reply should use the selected text as context.
 
 ## S64.05 Page summary.
 
@@ -39,12 +32,6 @@ The line **Code** says what the code audit found and whether the code it pointed
 - **Code:** done. Evidence moved: apps/mobile/src/features/share-preview/index.tsx:126 (quoted code not found in the file now)
 - **Where to find it:** Safari > Share button > Share with AGI > Save for AGI Review > open AGI Mobile > Summarize this page (labels found in the code)
 - **Needs:** a signed-in account or local mode; an iPhone with Safari; the iOS app build with the share extension
-- **Steps:**
-  1. In Safari, open a web page, tap the Share button and choose Share with AGI.
-  2. Tap Save for AGI Review, then open AGI Mobile.
-  3. On the share preview screen, find the two buttons under the shared text.
-  4. Tap Summarize this page.
-  5. Look in the new chat: a reply starting from the prompt 'Summarize this page.' should appear, with the page link in the message.
 
 ## S64.06 Question about page.
 
@@ -52,9 +39,3 @@ The line **Code** says what the code audit found and whether the code it pointed
 - **Code:** done. Evidence present: apps/mobile/src/features/share-preview/index.tsx:234; apps/mobile/stores/chat/chatExecutionStore.ts:3295
 - **Where to find it:** Safari > Share button > Share with AGI > Save for AGI Review > open AGI Mobile > Ask about this page (labels found in the code)
 - **Needs:** a signed-in account or local mode (the button is disabled otherwise); an iPhone with Safari; the iOS app build with the share extension
-- **Steps:**
-  1. In Safari, open a web page, tap the Share button and choose Share with AGI.
-  2. Tap Save for AGI Review, then open AGI Mobile.
-  3. On the share preview screen, tap Ask about this page.
-  4. The chat opens with the shared text placed in the message box. Type your own question after it.
-  5. Send the question and look at the reply: it should answer using the page's content that was shared.

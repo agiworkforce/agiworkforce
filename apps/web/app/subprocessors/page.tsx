@@ -1,20 +1,19 @@
 import { buildMetadata } from '@/lib/seo/metadata';
 import { PageLink } from '@shared/components/layout/EmbeddedPage';
-import { Header } from '@shared/components/layout/Header';
-import { MarketingFooter } from '@/features/marketing/components/MarketingFooter';
-import {
-  Ledger,
-  Prose,
-  Section,
-  Stack,
-  type LedgerRow,
-} from '@/features/marketing/components/system';
-import { PageHero } from '@/features/marketing/components/pages/surfaces/Shared';
-import { NoteList } from '@/features/marketing/components/pages/company/Shared';
-import { POLICY_LAST_UPDATED } from '@/lib/legal-constants';
+import { LEGAL_ENTITY, POLICY_LAST_UPDATED } from '@/lib/legal-constants';
 import { PolicyVersionsLink } from '@shared/components/legal/PolicyVersionsLink';
 
 import { CHANGELOG_FEED_LINKS } from '../release-notes/changelog-feed';
+import {
+  Clause,
+  ClauseTitle,
+  Notes,
+  Paper,
+  PaperBody,
+  PaperHead,
+  type LedgerRow,
+  Terms,
+} from '@/features/site/reading/Paper';
 import { RelativeDate } from '@shared/components/RelativeDate';
 
 export const metadata = buildMetadata({
@@ -35,7 +34,8 @@ interface Subprocessor {
 const SUBS: Subprocessor[] = [
   {
     name: 'Neon',
-    purpose: 'Primary Postgres data store for account, chat, and application data.',
+    purpose:
+      'Held our database until we moved it to a server we run ourselves. It gets no new data. It still keeps the copy from the day of the move, so that we can go back if the new server fails. When that copy is deleted, this row goes.',
     region: 'United States',
     registryProviderIds: [],
   },
@@ -48,16 +48,9 @@ const SUBS: Subprocessor[] = [
   {
     name: 'Vercel',
     purpose:
-      'Two roles. (1) Hosting and edge delivery for the web surface (agiworkforce.com). (2) Vercel AI Gateway: an inference route that can serve a Cloud chat request, sending your prompt and any attached content to the gateway, which forwards it to the provider that serves the model. That route carries a request only when AGI has configured a gateway credential for it and it is the cheapest admissible route for the model you picked, so it is neither every request nor every model. Vercel states the gateway keeps no prompts or outputs, deletes user data immediately after a request completes, and does not use prompts or responses for training (checked 2026-09-06). What happens to the content after the gateway hands it on is the serving provider’s practice, not the gateway’s. On the same condition of a configured credential, two other things can travel through this gateway: the text of files and notes when they are indexed for search, which is sent to be turned into embeddings, and, where response assessment is switched on, a shortened copy of a message that our routing sends to a small model to judge what kind of task it is.',
+      'Vercel ran our web app until we moved it to our own server. It no longer does, and its logs from that time are deleted on its own schedule. One role is left. Vercel AI Gateway: an inference route that can serve a Cloud chat request, sending your prompt and any attached content to the gateway, which forwards it to the provider that serves the model. That route carries a request only when AGI has configured a gateway credential for it and it is the cheapest admissible route for the model you picked, so it is neither every request nor every model. Vercel states the gateway keeps no prompts or outputs, deletes user data immediately after a request completes, and does not use prompts or responses for training (checked 2026-09-06). What happens to the content after the gateway hands it on is the serving provider’s practice, not the gateway’s. On the same condition of a configured credential, two other things can travel through this gateway: the text of files and notes when they are indexed for search, which is sent to be turned into embeddings, and, where response assessment is switched on, a shortened copy of a message that our routing sends to a small model to judge what kind of task it is.',
     region: 'Global edge',
     registryProviderIds: ['vercel_gateway'],
-  },
-  {
-    name: 'Fly.io',
-    purpose:
-      'Runtime for a service we operate ourselves: the real-time signaling server used by collaborative and multi-device sessions.',
-    region: 'United States (San Jose)',
-    registryProviderIds: [],
   },
   {
     name: 'Stripe',
@@ -68,7 +61,7 @@ const SUBS: Subprocessor[] = [
   {
     name: 'Cloudflare',
     purpose:
-      'Three roles. (1) Cloudflare R2 object storage: files you upload and files the model generates are stored here. AGI serves catalogued files through a signed-in, active-workspace-scoped app route and does not return raw storage URLs in normal responses. Generated videos use a private bucket; images and other non-video files remain in a public bucket and can be opened without AGI sign-in if their underlying URL is obtained. (2) Edge delivery and DDoS protection for the marketing site. (3) Workers AI: an inference route that can serve a Cloud chat request on Cloudflare’s own hosting of open-weight models. Your prompt and any attached content go to api.cloudflare.com when an operator has turned gateway routing on, has configured this gateway’s endpoint and key, and this is the cheapest admissible route for the model you picked. It reaches Workers AI directly rather than through Cloudflare’s AI Gateway proxy, so no gateway request log sits in that path. Cloudflare states that content sent to Workers AI is stored only where the customer pairs it with a storage service, and that it does not use that content to train any model on Workers AI or to improve any Cloudflare or third-party service without explicit consent (checked 2026-09-06).',
+      'Five roles. (1) All traffic: every request to our website, app and API passes through Cloudflare on its way to our server. Cloudflare ends the encrypted connection from your device and sends the request on to us through an encrypted tunnel, so it can technically see what passes. It works out your country, region and approximate location from your network address and tells us. (2) Cloudflare R2 file storage: files you upload and files the model generates are stored here. We serve them through a signed-in, active-workspace-scoped app route. New uploads and generated files go to a private bucket. Profile pictures, and files stored before we made that change, can be in a public bucket, where anyone who has the storage address can open them without signing in. (3) Cloudflare R2 backups: an encrypted copy of our database every night. We encrypt it before it leaves our server, with a key Cloudflare does not have. (4) The separate address that shows artifacts. (5) Workers AI: an inference route that can serve a Cloud chat request on Cloudflare’s own hosting of open-weight models. Your prompt and any attached content go to api.cloudflare.com when an operator has turned gateway routing on, has configured this gateway’s endpoint and key, and this is the cheapest admissible route for the model you picked. It reaches Workers AI directly rather than through Cloudflare’s AI Gateway proxy, so no gateway request log sits in that path. Cloudflare states that content sent to Workers AI is stored only where the customer pairs it with a storage service, and that it does not use that content to train any model on Workers AI or to improve any Cloudflare or third-party service without explicit consent (checked 2026-09-06).',
     region: 'Global edge',
     registryProviderIds: ['workers_ai'],
   },
@@ -96,7 +89,7 @@ const SUBS: Subprocessor[] = [
   {
     name: 'Model providers (Cloud)',
     purpose:
-      'Inference for Cloud chat: Anthropic, OpenAI, Google and xAI. Your prompt and any attached content are sent to the provider serving the model you select; on the Free plan the default model is an OpenAI model, a Qwen model you pick goes through OpenRouter to Alibaba Cloud, as the Qwen row below says, and for the support assistant AGI chooses an Anthropic model, which receives what you write to support, the recent messages of that support conversation (including the support team’s replies) and the account facts the assistant looks up to answer you, never card details. DeepSeek and Moonshot are configured here too, but Cloud sends nothing to their own services today, because their operators are in a country on our exclusion list. Their models reach you through OpenRouter, as that row says. This applies to Cloud only: in Local Mode nothing is sent, and under BYOK you contract with the provider directly.',
+      'Inference for Cloud chat: Anthropic, OpenAI, Google and xAI. Your prompt and any attached content are sent to the provider serving the model you select; on the Free plan the default model is an OpenAI model, a Qwen model you pick goes through OpenRouter to Alibaba Cloud, as the Qwen row below says, and for the support assistant AGI chooses an Anthropic model, which receives what you write to support, the recent messages of that support conversation (including the support team’s replies) and the account facts the assistant looks up to answer you, never card details. DeepSeek and Moonshot are configured here too, but Cloud sends nothing to their own services today, because their operators are in a country on our exclusion list. Their models reach you through OpenRouter, as that row says. Making images and video works the same way: your prompt, and any image you supply, go to OpenAI or Google for an image, whichever developed the model that makes it, and to Google for a video made with a Gemini model. This applies to Cloud only: in Local Mode nothing is sent, and under BYOK you contract with the provider directly.',
     region: 'United States and other regions, per provider',
     registryProviderIds: ['anthropic', 'openai', 'google', 'xai', 'deepseek', 'moonshot'],
   },
@@ -137,12 +130,6 @@ const SUBS: Subprocessor[] = [
     registryProviderIds: ['experientiallabs', 'experientiallabs_anthropic'],
   },
   {
-    name: 'Upstash',
-    purpose: 'Rate limiting and ephemeral request state.',
-    region: 'Global edge',
-    registryProviderIds: [],
-  },
-  {
     name: 'Expo',
     purpose:
       'Two roles for the iOS and Android apps. (1) Push delivery: notification titles and bodies (including the names you give scheduled tasks) are relayed through Expo on their way to Apple and Google. (2) Over-the-air updates: every app launch requests an update manifest from Expo, which sees the device IP and build fingerprint.',
@@ -159,7 +146,7 @@ const SUBS: Subprocessor[] = [
   {
     name: 'Runway',
     purpose:
-      'Video generation. The prompt text you type is sent to Runway when you generate a video with one of its models (app/api/media/video/generate/route.ts). Only reachable when an operator has configured a Runway key; otherwise the route refuses rather than silently choosing another provider.',
+      'Video generation with a Runway model. Runway receives nothing from Cloud today: AGI holds its models back, and a request for one is refused rather than passed to another provider (lib/server/video-provider-release-policy.ts). It stays on this list because the connection is built, and your prompt would go to Runway if AGI released those models.',
     region: 'United States',
     registryProviderIds: [],
   },
@@ -207,7 +194,7 @@ function subRows(): LedgerRow[] {
       <>
         {s.purpose}
         <br />
-        <span style={{ color: 'var(--agi-ink-2)' }}>{s.region}</span>
+        <span className="s-soft">{s.region}</span>
       </>
     ),
   }));
@@ -255,115 +242,110 @@ const CORRECTIONS = [
 
 export default function SubprocessorsPage() {
   return (
-    <div data-design="agi" className="agi-ds-page">
-      <Header />
-      <main id="main-content">
-        <PageHero
-          id="agi-subprocessors-title"
-          eyebrow="Legal"
-          title="Subprocessors."
-          lede={
-            <>
-              Third parties that process customer data on our behalf.{' '}
-              <strong>
-                This page is Annex III to our{' '}
-                <PageLink href="/dpa" className="agi-ds-link">
-                  data processing addendum
-                </PageLink>
-                . When the list changes we update it here and record the change on{' '}
-                <PageLink href="/changelog" className="agi-ds-link">
-                  /changelog
-                </PageLink>
-                , and customers have 30 days from publication to object.
-              </strong>{' '}
-              Last updated: <RelativeDate date={POLICY_LAST_UPDATED.subprocessors} />.{' '}
-              <PolicyVersionsLink policy="subprocessors" />
-            </>
-          }
-          ctas={[]}
-        />
+    <Paper>
+      <PaperHead
+        id="agi-subprocessors-title"
+        eyebrow="Legal"
+        title="Subprocessors."
+        lede={
+          <>
+            Third parties that process customer data on our behalf.{' '}
+            <strong>
+              This page is Annex III to our{' '}
+              <PageLink href="/dpa">data processing addendum</PageLink>. When the list changes we
+              update it here and record the change on{' '}
+              <PageLink href="/release-notes">/changelog</PageLink>, and customers have 30 days from
+              publication to object.
+            </strong>{' '}
+            Last updated: <RelativeDate date={POLICY_LAST_UPDATED.subprocessors} />.{' '}
+            <PolicyVersionsLink policy="subprocessors" />
+          </>
+        }
+      />
 
-        <Section id="current" labelledBy="agi-subprocessors-current-title" rule>
-          <Stack gap="loose">
-            <h2 className="agi-ds-h2" id="agi-subprocessors-current-title">
-              Current subprocessors.
-            </h2>
-            <Ledger caption="Subprocessors" rows={subRows()} />
-          </Stack>
-        </Section>
+      <PaperBody>
+        <Clause id="current" labelledBy="agi-subprocessors-current-title">
+          <ClauseTitle id="agi-subprocessors-current-title">Current subprocessors.</ClauseTitle>
+          <Terms caption="Subprocessors" rows={subRows()} />
+        </Clause>
 
-        <Section id="changes" labelledBy="agi-subprocessors-changes-title" rule ground="2">
-          <Stack gap="loose">
-            <h2 className="agi-ds-h2" id="agi-subprocessors-changes-title">
-              How you find out about a change.
-            </h2>
-            <Prose>
-              Additions and replacements are published on this page and recorded on{' '}
-              <PageLink href="/changelog" className="agi-ds-link">
-                /changelog
-              </PageLink>
-              , which you can subscribe to. <strong>We do not promise emailed notice.</strong> The
-              product sends email to one address at a time, the messages listed in the Resend row
-              above, and none of those paths mails an arbitrary list of customers. Until something
-              can, a commitment to email you about a subprocessor change is one we could not
-              perform. To object to a new subprocessor on reasonable data protection grounds, write
-              to us within 30 days of publication. The objection and termination route is in section
-              05 of the{' '}
-              <PageLink href="/dpa#s-05" className="agi-ds-link">
-                DPA
-              </PageLink>
-              .
-            </Prose>
-          </Stack>
-        </Section>
+        <Clause id="own-server" labelledBy="agi-subprocessors-own-server-title">
+          <ClauseTitle id="agi-subprocessors-own-server-title">
+            What runs on our own server.
+          </ClauseTitle>
+          <p>
+            {LEGAL_ENTITY} runs the web app, the database, the store that counts request limits and
+            their logs on one server, which we operate ourselves in the United States. It is not in
+            a commercial data centre. We are not our own subprocessor, so it has no row above. What
+            that means for security and for outages is on{' '}
+            <PageLink href="/security">/security</PageLink>.
+          </p>
+          <p>
+            <strong>What the move changed.</strong> No new company receives your data because of it.
+            Upstash and Fly.io have left the list. Neon gets no new data. Vercel no longer runs the
+            app. Cloudflare, which was already here, now carries all of our traffic and keeps our
+            encrypted backups. If you object to that, write to us within 30 days of the date at the
+            top of this page, and section 05 of the <PageLink href="/dpa#s-05">DPA</PageLink>{' '}
+            applies as it does for a new subprocessor.
+          </p>
+          <p>
+            The outside alarm that tells us when the server stops gets a short signal from it, with
+            no customer data.
+          </p>
+        </Clause>
 
-        <Section id="corrections" labelledBy="agi-subprocessors-corrections-title" rule>
-          <Stack gap="loose">
-            <div>
-              <h2 className="agi-ds-h2" id="agi-subprocessors-corrections-title">
-                Corrections, most recent first.
-              </h2>
-              <Prose>
-                Four reviews of what actually leaves this product, on 14 August, 12 September, 21
-                September and 29 November, found this page had been wrong in both directions. Each
-                correction is listed below.
-              </Prose>
-            </div>
-            <NoteList items={CORRECTIONS} />
-          </Stack>
-        </Section>
+        <Clause id="changes" labelledBy="agi-subprocessors-changes-title">
+          <ClauseTitle id="agi-subprocessors-changes-title">
+            How you find out about a change.
+          </ClauseTitle>
+          <p>
+            Additions and replacements are published on this page and recorded on{' '}
+            <PageLink href="/release-notes">/changelog</PageLink>, which you can subscribe to.{' '}
+            <strong>We do not promise emailed notice.</strong> The product sends email to one
+            address at a time, the messages listed in the Resend row above, and none of those paths
+            mails an arbitrary list of customers. Until something can, a commitment to email you
+            about a subprocessor change is one we could not perform. To object to a new subprocessor
+            on reasonable data protection grounds, write to us within 30 days of publication. The
+            objection and termination route is in section 05 of the{' '}
+            <PageLink href="/dpa#s-05">DPA</PageLink>.
+          </p>
+        </Clause>
 
-        <Section id="llm-providers" labelledBy="agi-subprocessors-llm-title" rule ground="2">
-          <Stack gap="loose">
-            <h2 className="agi-ds-h2" id="agi-subprocessors-llm-title">
-              What about LLM providers?
-            </h2>
-            <Prose>
-              When you BYOK against Anthropic, OpenAI, Google, or any other provider, that provider
-              becomes a processor of <em>your</em> data, on <em>your</em> contract, not ours. We do
-              not process those prompts; the request goes from your client to the provider you
-              targeted, and no row in the table above is in that path.
-            </Prose>
-            <Prose>
-              <strong>Which surface that applies to, precisely.</strong> BYOK is a capability of the
-              CLI, including developer sessions the VS Code extension starts through that CLI.{' '}
-              <strong>
-                The web app at agiworkforce.com and Desktop chat have no user-supplied-key path; a
-                Desktop local coding session runs the CLI and can use a key you set up there.
-              </strong>{' '}
-              Every model request you make in a browser is a Cloud request on our keys, through the
-              recipients listed above. We used to state the BYOK posture here without naming the
-              surface, which invited exactly the wrong inference on the one surface where it does
-              not hold. See{' '}
-              <PageLink href="/byok" className="agi-ds-link">
-                BYOK
-              </PageLink>{' '}
-              for the full posture.
-            </Prose>
-          </Stack>
-        </Section>
-      </main>
-      <MarketingFooter />
-    </div>
+        <Clause id="corrections" labelledBy="agi-subprocessors-corrections-title">
+          <ClauseTitle id="agi-subprocessors-corrections-title">
+            Corrections, most recent first.
+          </ClauseTitle>
+          <p>
+            Four reviews of what actually leaves this product, on 14 August, 12 September, 21
+            September and 29 November, found this page had been wrong in both directions. Each
+            correction is listed below.
+          </p>
+
+          <Notes items={CORRECTIONS} />
+        </Clause>
+
+        <Clause id="llm-providers" labelledBy="agi-subprocessors-llm-title">
+          <ClauseTitle id="agi-subprocessors-llm-title">What about LLM providers?</ClauseTitle>
+          <p>
+            When you BYOK against Anthropic, OpenAI, Google, or any other provider, that provider
+            becomes a processor of <em>your</em> data, on <em>your</em> contract, not ours. We do
+            not process those prompts; the request goes from your client to the provider you
+            targeted, and no row in the table above is in that path.
+          </p>
+          <p>
+            <strong>Which surface that applies to, precisely.</strong> BYOK is a capability of the
+            CLI, including developer sessions the VS Code extension starts through that CLI.{' '}
+            <strong>
+              The web app at agiworkforce.com and Desktop chat have no user-supplied-key path; a
+              Desktop local coding session runs the CLI and can use a key you set up there.
+            </strong>{' '}
+            Every model request you make in a browser is a Cloud request on our keys, through the
+            recipients listed above. We used to state the BYOK posture here without naming the
+            surface, which invited exactly the wrong inference on the one surface where it does not
+            hold. See <PageLink href="/byok">BYOK</PageLink> for the full posture.
+          </p>
+        </Clause>
+      </PaperBody>
+    </Paper>
   );
 }

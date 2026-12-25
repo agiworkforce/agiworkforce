@@ -2,7 +2,6 @@ import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testi
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { useChatStore } from '@shared/stores/web-chat-store';
 import { ChatsAndTasksList, formatListTime } from '../ChatsAndTasksList';
-import { PRODUCT_NAMES } from '@agiworkforce/types';
 
 type UseConversationsModule = typeof import('@/lib/hooks/useConversations');
 type UseConversationTitleSearchModule = typeof import('../../hooks/use-conversation-title-search');
@@ -209,16 +208,16 @@ describe('Chats and tasks page', () => {
     render(<ChatsAndTasksList />);
 
     const recent = screen.getByRole('link', { name: /Compile vendor list/ });
-    expect(recent.textContent).toContain(`${PRODUCT_NAMES.work}`);
+    expect(recent.textContent).toContain('Task');
     expect(recent.textContent).toContain('Needs you');
     expect(screen.getByTestId('chats-activity-task-recent')).toBeTruthy();
 
     const quiet = screen.getByRole('link', { name: /Draft launch email/ });
-    expect(quiet.textContent).toContain(`${PRODUCT_NAMES.work}`);
+    expect(quiet.textContent).toContain('Task');
     expect(screen.queryByTestId('chats-activity-task-quiet')).toBeNull();
 
     const chat = screen.getByRole('link', { name: /Greeting/ });
-    expect(chat.textContent).not.toContain(`${PRODUCT_NAMES.work}`);
+    expect(chat.textContent).not.toContain('Task');
     expect(chat.getAttribute('href')).toBe('/chat/chat-greeting');
   });
 
@@ -396,7 +395,7 @@ describe('Chats and tasks page', () => {
     expect(screen.queryByRole('button', { name: 'Move to project' })).toBeNull();
   });
 
-  it('asks before deleting selected rows, naming that it cannot be undone', async () => {
+  it('asks before deleting selected rows, naming that they can be restored', async () => {
     render(<ChatsAndTasksList />);
     fireEvent.click(screen.getByRole('button', { name: 'Select' }));
     fireEvent.click(screen.getByRole('checkbox', { name: /Greeting/ }));
@@ -405,7 +404,8 @@ describe('Chats and tasks page', () => {
 
     const confirm = await screen.findByRole('alertdialog');
     expect(confirm.textContent).toContain('Delete 2 chats?');
-    expect(confirm.textContent).toContain('This can’t be undone.');
+    expect(confirm.textContent).toContain('restore them for 30 days');
+    expect(confirm.textContent).not.toContain('be undone');
     expect(state.deleteConversation).not.toHaveBeenCalled();
 
     state.deleteConversation.mockResolvedValueOnce(false);

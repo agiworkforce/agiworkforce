@@ -72,7 +72,7 @@ function isCatalogSelectable(model: ModelMetadata, kind: MediaKind): boolean {
   return isExecutableVideoModel(model);
 }
 
-function adapterProvider(model: ModelMetadata, kind: MediaKind): string | null {
+export function mediaAdapterProvider(model: ModelMetadata, kind: MediaKind): string | null {
   if (kind === 'image') {
     return model.imageApi ? (IMAGE_API_PROVIDER[model.imageApi] ?? null) : null;
   }
@@ -168,7 +168,7 @@ export function resolveMediaModelAvailability(
     }).filter((model) => isCatalogSelectable(model, kind));
 
     for (const model of candidates) {
-      const provider = adapterProvider(model, kind);
+      const provider = mediaAdapterProvider(model, kind);
       const storageConfigured = kind === 'image' ? imageStorageConfigured : videoStorageConfigured;
       models.push({
         model_id: model.id,

@@ -5,15 +5,25 @@ import { useId, useState, type FormEvent } from 'react';
 import { Spinner } from '@agiworkforce/ui';
 
 import { addCsrfHeaders } from '@/lib/client/csrf';
+import { toUserMessage } from '@/lib/user-error-message';
 
 import {
   AUTH_ERROR_CLASS,
   AUTH_HINT_CLASS,
   AUTH_INPUT_CLASS,
   AUTH_LABEL_CLASS,
+  AUTH_OPTION_CLASS,
   AUTH_PRIMARY_BUTTON_CLASS,
+  AUTH_TEXTAREA_CLASS,
 } from './authStyles';
-import { SUPPORT_RECOVERY_PATH } from '@agiworkforce/cloud-contracts/support';
+import {
+  MAX_TICKET_MESSAGE_CHARS,
+  SUPPORT_RECOVERY_PATH,
+} from '@agiworkforce/cloud-contracts/support';
+
+const EMAIL_SHAPE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const EMAIL_PROBLEM = 'Check the email addresses. Each one needs a name, an @ and a domain.';
+const NOT_SENT = 'Your request was not sent. Try again.';
 
 export type RecoveryLoss = 'password' | 'email' | 'factor';
 
@@ -22,9 +32,6 @@ const LOSSES: ReadonlyArray<{ id: RecoveryLoss; label: string }> = [
   { id: 'email', label: 'Access to the email address on the account' },
   { id: 'factor', label: 'My two-factor device and backup codes' },
 ];
-
-const TEXTAREA_CLASS =
-  'auth-field mt-2 w-full rounded-2xl border border-rule bg-transparent px-4 py-3 text-base text-text-primary placeholder:text-text-muted';
 
 export function AccountRecoveryForm({ initialLoss }: { initialLoss: RecoveryLoss }) {
   const accountId = useId();
@@ -40,7 +47,7 @@ export function AccountRecoveryForm({ initialLoss }: { initialLoss: RecoveryLoss
 
   if (received) {
     return (
-      <p role="status" className={`${AUTH_HINT_CLASS} mt-8`}>
+      <p role="status" className={AUTH_HINT_CLASS}>
         If that address belongs to an account, your request is recorded. A person checks that the
         account is yours before restoring access and replies to the address you gave, and the
         account owner is told a recovery was requested. An account with Advanced Account Security
@@ -55,6 +62,10 @@ export function AccountRecoveryForm({ initialLoss }: { initialLoss: RecoveryLoss
     const reply = (lost === 'email' ? contactEmail : contactEmail || accountEmail).trim();
     if (!accountEmail.trim() || !reply || !details.trim()) {
       setError('Fill in every field so a person can verify the account is yours.');
+      return;
+    }
+    if (!EMAIL_SHAPE.test(accountEmail.trim()) || !EMAIL_SHAPE.test(reply)) {
+      setError(EMAIL_PROBLEM);
       return;
     }
     setSending(true);
@@ -76,25 +87,27 @@ export function AccountRecoveryForm({ initialLoss }: { initialLoss: RecoveryLoss
         setError(
           response.status === 429
             ? 'Too many requests from this network. Wait a while and try again.'
-            : 'Your request was not sent. Check the email addresses and try again.',
+            : response.status === 400
+              ? EMAIL_PROBLEM
+              : NOT_SENT,
         );
         return;
       }
       setReceived(true);
-    } catch {
-      setError('Your request was not sent. Check your connection and try again.');
+    } catch (cause) {
+      setError(toUserMessage(cause, NOT_SENT));
     } finally {
       setSending(false);
     }
   }
 
   return (
-    <form onSubmit={handleSubmit} noValidate className="mt-8 flex flex-col gap-6">
+    <form onSubmit={handleSubmit} noValidate className="flex flex-col gap-5">
       <fieldset>
         <legend className={AUTH_LABEL_CLASS}>What have you lost?</legend>
-        <div className="mt-3 flex flex-col gap-2">
+        <div className="auth-options mt-2">
           {LOSSES.map((option) => (
-            <label key={option.id} className="flex items-start gap-2 text-base text-text-primary">
+            <label key={option.id} className={AUTH_OPTION_CLASS}>
               <input
                 type="radio"
                 name="lost"
@@ -102,7 +115,7 @@ export function AccountRecoveryForm({ initialLoss }: { initialLoss: RecoveryLoss
                 checked={lost === option.id}
                 disabled={sending}
                 onChange={() => setLost(option.id)}
-                className="mt-1"
+                className="auth-radio"
               />
               {option.label}
             </label>
@@ -143,11 +156,12 @@ export function AccountRecoveryForm({ initialLoss }: { initialLoss: RecoveryLoss
         <textarea
           id={detailsId}
           rows={5}
+          maxLength={MAX_TICKET_MESSAGE_CHARS}
           value={details}
           disabled={sending}
           placeholder="Roughly when you signed up, your plan, the last chat you remember"
           onChange={(event) => setDetails(event.target.value)}
-          className={TEXTAREA_CLASS}
+          className={AUTH_TEXTAREA_CLASS}
         />
       </div>
       {error ? (

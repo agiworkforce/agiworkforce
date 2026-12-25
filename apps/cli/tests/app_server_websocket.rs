@@ -1,3 +1,5 @@
+mod support;
+
 use agiworkforce_protocol::developer_session::DEVELOPER_SESSION_PROTOCOL_VERSION;
 use futures_util::{SinkExt, StreamExt};
 use serde_json::{json, Value};
@@ -15,7 +17,7 @@ async fn cli_websocket_uses_the_full_typed_developer_session() {
     trust_workspace(workspace.path(), home.path()).await;
     let port = available_loopback_port();
     let token = "app-server-test-secret";
-    let mut child = Command::new(env!("CARGO_BIN_EXE_agi"))
+    let mut child = Command::from(support::agi())
         .arg("app-server")
         .arg("--listen")
         .arg(format!("127.0.0.1:{port}"))
@@ -90,7 +92,7 @@ async fn cli_websocket_requires_an_explicit_token_instead_of_printing_one() {
     let workspace = tempdir().expect("workspace");
     let home = tempdir().expect("home");
     trust_workspace(workspace.path(), home.path()).await;
-    let output = Command::new(env!("CARGO_BIN_EXE_agi"))
+    let output = Command::from(support::agi())
         .arg("app-server")
         .arg("--listen")
         .arg(format!("127.0.0.1:{}", available_loopback_port()))
@@ -142,7 +144,7 @@ async fn every_connected_client_sees_a_thread_another_client_deleted() {
 
     let port = available_loopback_port();
     let token = "app-server-readers-secret";
-    let mut child = Command::new(env!("CARGO_BIN_EXE_agi"))
+    let mut child = Command::from(support::agi())
         .arg("app-server")
         .arg("--listen")
         .arg(format!("127.0.0.1:{port}"))
@@ -222,7 +224,7 @@ async fn trust_workspace(workspace: &std::path::Path, home: &std::path::Path) {
     // WebSocket is a headless developer entry point just like stdio. Reach the
     // transport assertions only after exercising the supported explicit trust
     // action; never weaken the production gate in a test fixture.
-    let output = Command::new(env!("CARGO_BIN_EXE_agi"))
+    let output = Command::from(support::agi())
         .arg("init")
         .current_dir(workspace)
         .env("HOME", home)
@@ -337,7 +339,7 @@ async fn a_vscode_connection_turn_is_labelled_cli_until_the_gateway_offers_it_co
     trust_workspace(workspace.path(), home.path()).await;
     let port = available_loopback_port();
     let token = "app-server-surface-secret";
-    let mut child = Command::new(env!("CARGO_BIN_EXE_agi"))
+    let mut child = Command::from(support::agi())
         .arg("app-server")
         .arg("--listen")
         .arg(format!("127.0.0.1:{port}"))

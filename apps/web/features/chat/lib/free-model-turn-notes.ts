@@ -46,7 +46,7 @@ export function freeModelTurnNotes(input: {
       ? [
           {
             id: 'project' as const,
-            text: "Free models can use this project's instructions and relevant file excerpts. Excerpts from its other chats are sent only when Search past chats is on in Settings, Memory.",
+            text: "Free models can use this project's instructions and relevant file excerpts. Excerpts from its other chats are sent only when Search past chats is on in Settings > Personalization.",
           },
         ]
       : []),

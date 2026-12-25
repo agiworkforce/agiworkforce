@@ -108,7 +108,7 @@ describe('cloud run labels', () => {
 
   it('prefers the conversation title and falls back to the work mode', () => {
     expect(cloudRunTitle(cloudRun(), 'Quarterly review')).toBe('Quarterly review');
-    expect(cloudRunTitle(cloudRun(), '   ')).toBe('AGI work task');
+    expect(cloudRunTitle(cloudRun(), '   ')).toBe('Cloud task');
     expect(cloudRunTitle(cloudRun({ workMode: 'research' }))).toBe('Research task');
   });
 });

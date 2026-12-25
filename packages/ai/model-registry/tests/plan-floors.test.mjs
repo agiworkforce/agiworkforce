@@ -58,7 +58,7 @@ test('names the tier tables first and derives an unnamed chat model from price',
   assert.equal(period.from, null);
   assert.deepEqual(period.floors, {
     'fixture-free': 'free',
-    'fixture-cheap': 'basic',
+    'fixture-cheap': 'premium',
     'fixture-mid': 'premium',
     'fixture-top': 'max',
     'fixture-unnamed': 'premium',
@@ -88,7 +88,7 @@ test('starts a new period where an ended promotion moves a derived floor', () =>
   assert.deepEqual(
     periods.map((period) => [period.from, period.floors['fixture-unnamed']]),
     [
-      [null, 'basic'],
+      [null, 'premium'],
       [PROMO_END, 'max'],
     ],
   );

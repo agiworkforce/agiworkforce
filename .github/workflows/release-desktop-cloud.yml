@@ -46,7 +46,7 @@ concurrency:
 
 jobs:
   prepare-release:
-    runs-on: ubuntu-22.04
+    runs-on: &linux-22 ${{ github.event.repository.private == true && vars.AGI_RUNNERS == 'own' && 'agi-linux' || 'ubuntu-22.04' }}
     timeout-minutes: 15
     outputs:
       version: ${{ steps.meta.outputs.version }}
@@ -136,7 +136,7 @@ jobs:
             --notes-file "$NOTES_FILE"
 
   validate:
-    runs-on: ubuntu-22.04
+    runs-on: *linux-22
     timeout-minutes: 30
     needs: prepare-release
     steps:
@@ -159,7 +159,7 @@ jobs:
           pnpm --filter @agiworkforce/desktop test
 
   build-macos:
-    runs-on: macos-15
+    runs-on: ${{ github.event.repository.private == true && vars.AGI_RUNNERS == 'own' && 'agi-macos' || 'macos-15' }}
     timeout-minutes: 90
     needs: [prepare-release, validate]
     environment: macos-release
@@ -258,7 +258,7 @@ jobs:
             "$out/SHA256SUMS"
 
   publish-release:
-    runs-on: ubuntu-22.04
+    runs-on: *linux-22
     timeout-minutes: 10
     needs: [prepare-release, build-macos]
     steps:
@@ -271,8 +271,20 @@ jobs:
           TAG: ${{ needs.prepare-release.outputs.tag }}
         run: gh release edit "$TAG" --draft=false
 
+  downloads:
+    name: Offer the release from the downloads address
+    needs: [prepare-release, publish-release]
+    permissions:
+      contents: read
+    uses: ./.github/workflows/publish-downloads.yml
+    with:
+      tag: ${{ needs.prepare-release.outputs.tag }}
+    secrets:
+      AGI_DOWNLOADS_ACCESS_KEY_ID: ${{ secrets.AGI_DOWNLOADS_ACCESS_KEY_ID }}
+      AGI_DOWNLOADS_SECRET_ACCESS_KEY: ${{ secrets.AGI_DOWNLOADS_SECRET_ACCESS_KEY }}
+
   cleanup-on-failure:
-    runs-on: ubuntu-22.04
+    runs-on: *linux-22
     timeout-minutes: 10
     needs: [prepare-release, validate, build-macos, publish-release]
     # A cancelled/skipped downstream job can still leave the draft created by

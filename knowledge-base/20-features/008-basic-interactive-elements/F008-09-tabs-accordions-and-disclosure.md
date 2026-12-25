@@ -13,6 +13,7 @@ basis: "code inspection"
 second_reader: "11 of 13 sampled statements were correct; the others were corrected on this page"
 last_reviewed: "2026-11-24"
 revision: "f51d16e747"
+corrected_on: "2026-12-25"
 ---
 # F008-09 Tabs, accordions and disclosure
 
@@ -113,7 +114,7 @@ From reading the code. Not a test result.
 
 **Incomplete**
 
-- Web ResearchPanel tabs set aria-selected but the file does not use the arrow-key hook or tab panels (ResearchPanel.tsx has no ArrowRight or useTablistKeyboard match), so keyboard moves rely on Tab. The hook is used only in marketing CodeTabs among the apps searched (apps/web/features/marketing/components/system/CodeTabs.tsx).
+- Web ResearchPanel tabs set aria-selected but the file does not use the arrow-key hook or tab panels (ResearchPanel.tsx has no ArrowRight or useTablistKeyboard match), so keyboard moves rely on Tab. The hook is used by tab lists of the website and the support desk (for example apps/web/features/site/models/CodeDeck.tsx).
 - Mobile project tabs have no keyboard or arrow handling (apps/mobile/app/(app)/projects/[id].tsx:245-275) [source: review of F008-09].
 - VS Code session toggle: whether arrow keys work was not checked.
 - No accordion primitive exists; accordion behaviour is built from the Collapsible primitive per screen (packages/ui/ui/src/primitives/Collapsible.tsx:1-9).

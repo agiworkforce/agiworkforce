@@ -64,6 +64,7 @@ import {
   resolveVisibleThread,
 } from '@agiworkforce/cloud-contracts';
 import {
+  CLOUD_WORK_MODE_AUTO,
   findRoutingSlotModel,
   getModelMetadataById,
   getRoutingSlotModel,
@@ -1329,7 +1330,7 @@ export class CloudRuntime implements ChatRuntime {
         }),
         {
           ...(options?.research ? { research: true } : {}),
-          ...(options?.workMode ? { workMode: options.workMode } : {}),
+          workMode: options?.workMode ?? CLOUD_WORK_MODE_AUTO,
           ...(options?.skillName ? { skillName: options.skillName } : {}),
           ...(options?.effort ? { effort: options.effort } : {}),
           assistantMessageId,

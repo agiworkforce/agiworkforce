@@ -15,7 +15,7 @@ export default function WorkspaceAuditPage() {
     <ConsolePage
       help={{ docId: 'enterprise-security', label: 'How audit evidence works' }}
       title="Audit"
-      description="Administrative, policy, and access events for this workspace. Writes go through a security-definer function, so this record cannot be edited from the application."
+      description="Administrative, policy, and access events for this workspace. This record cannot be edited or deleted from the app."
     >
       <div className="flex flex-col gap-6">
         <WorkspaceAuditSection />

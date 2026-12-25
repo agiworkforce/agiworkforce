@@ -204,6 +204,7 @@ describe('settings helper copy', () => {
     for (const heading of headings) {
       expect(sentences(heading.querySelector('p')?.textContent)).toBe(1);
     }
+    expect(headings[1]?.querySelector('p')?.textContent).toContain('AGI Cloud account');
 
     const hooks = document.getElementById('section-hooks')!;
     expect(hooks.querySelector('h3')?.textContent).toBe('Local automation');

@@ -1,0 +1,132 @@
+.desk {
+  display: grid;
+  gap: 2.5rem;
+}
+
+.providers {
+  min-inline-size: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.providers legend {
+  padding: 0 0 0.875rem;
+  color: var(--s-ink);
+  font: 600 var(--s-t-body) / 1.4 var(--s-body);
+  letter-spacing: -0.014em;
+}
+
+.providers > div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+[data-site] .providers label {
+  position: relative;
+  gap: 0.5625rem;
+  min-block-size: 2.75rem;
+  padding-inline: 0.8125rem 0.9375rem;
+  border-radius: var(--corner-surface);
+  font-size: var(--s-t-small);
+  cursor: pointer;
+  transition:
+    background-color var(--s-quick) linear,
+    box-shadow var(--s-quick) linear,
+    transform var(--s-move) var(--s-out);
+}
+
+[data-site] .providers label svg {
+  inline-size: 1.125rem;
+  block-size: 1.125rem;
+}
+
+[data-site] .providers label:active {
+  transform: scale(0.975);
+}
+
+.providers input {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+[data-site] .providers label:has(:checked) {
+  box-shadow:
+    0 0 0 1.5px var(--s-ink),
+    0 6px 14px -8px color-mix(in srgb, var(--c-near-black) 30%, transparent);
+}
+
+.providers label:has(:focus-visible) {
+  outline: 2px solid var(--s-mark);
+  outline-offset: 2px;
+}
+
+.key {
+  display: grid;
+  gap: 1.25rem;
+  min-inline-size: 0;
+}
+
+.session {
+  display: grid;
+  gap: 0.5em;
+  min-block-size: 8.5em;
+  align-content: start;
+}
+
+.done {
+  color: var(--chat-success-text);
+  font-weight: 640;
+}
+
+.copies {
+  display: grid;
+  gap: 0.75rem;
+}
+
+[data-site] .copies button {
+  inline-size: 100%;
+}
+
+.bill {
+  border-block-start: 2px solid var(--s-ink);
+}
+
+.bill > div {
+  display: grid;
+  gap: 0.125rem 2rem;
+  padding-block: 1.25rem;
+  border-block-end: 1px solid var(--s-line);
+}
+
+.bill dt {
+  font-size: var(--s-t-body);
+}
+
+.bill dd {
+  color: var(--s-ink);
+  font: 600 var(--s-t-2) / 1.2 var(--s-display);
+  letter-spacing: -0.034em;
+}
+
+@media (min-width: 700px) {
+  .copies {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .bill > div {
+    grid-template-columns: 1fr 2fr;
+    align-items: baseline;
+  }
+}
+
+@media (hover: hover) {
+  [data-site] .providers label:not(:has(:checked)):hover {
+    background: var(--s-card);
+    box-shadow: var(--s-lift-key);
+  }
+}

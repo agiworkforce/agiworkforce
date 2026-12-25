@@ -10,7 +10,7 @@ import {
   resolveDevAccountNames,
   type DevAccountSpec,
 } from './catalog';
-import { ensureDevAccountUser, findDevAccountUserId } from './clerk';
+import { ensureDevAccountUser, findDevAccountUserId, setSignInMethods } from './clerk';
 import type { Print } from './cli';
 import type { LocalTestEnvironment } from './environment';
 import { seedLocalHouseCreatives } from './house-creatives';
@@ -22,6 +22,8 @@ import {
   provisionDevAccount,
   readDevAccountState,
 } from './provision';
+import { devAccountPassword, devAccountTotpSecret, totpCode } from './sign-in-secrets';
+import { provisionStanding } from './standing';
 
 const CLERK_TEST_CODE = '424242';
 
@@ -51,6 +53,17 @@ async function withDatabase<T>(work: () => Promise<T>): Promise<T> {
   }
 }
 
+async function provision(
+  { clerkSecretKey }: LocalTestEnvironment,
+  account: DevAccountSpec,
+  userId: string,
+  userIds: Map<string, string>,
+): Promise<void> {
+  await provisionDevAccount(account, userId, ownerResolver(userIds), clerkSecretKey);
+  await provisionStanding(localDatabase(), account, userId);
+  await setSignInMethods(clerkSecretKey, account, userId);
+}
+
 export async function seed(
   environment: LocalTestEnvironment,
   selector: string,
@@ -66,12 +79,7 @@ export async function seed(
         print(`${account.name}: already seeded (${userId}); reset it to start over`);
         continue;
       }
-      await provisionDevAccount(
-        account,
-        userId,
-        ownerResolver(userIds),
-        environment.clerkSecretKey,
-      );
+      await provision(environment, account, userId, userIds);
       print(`${account.name}: seeded (${userId})`);
     }
     const creatives = await seedLocalHouseCreatives(localDatabase());
@@ -97,12 +105,7 @@ export async function reset(
         print(`${account.name}: not seeded yet; run seed first`);
         continue;
       }
-      await provisionDevAccount(
-        account,
-        userId,
-        ownerResolver(userIds),
-        environment.clerkSecretKey,
-      );
+      await provision(environment, account, userId, userIds);
       print(`${account.name}: reset to its seed (${userId})`);
     }
   });
@@ -132,11 +135,18 @@ export async function list(environment: LocalTestEnvironment, print: Print): Pro
       print(
         `  state:   ${label} (${state.plan}), ${state.status}, ` +
           `billed by ${state.billingSource}; five-hour ${state.fiveHourPercent}%, ` +
-          `month ${state.monthlyPercent}%; extra usage ${state.extraUsage ? 'on' : 'off'}, usage credits ${credits}`,
+          `week ${state.weeklyPercent}%, month ${state.monthlyPercent}%; extra usage ${state.extraUsage ? 'on' : 'off'}, usage credits ${credits}`,
       );
       print(`  user:    ${userId}`);
       print(`  sign in: await signInAsDevAccount(page, '${account.name}')`);
       print(`  by hand: /login with ${devAccountEmail(account.name)}, code ${CLERK_TEST_CODE}`);
+      if (account.password) {
+        print(`  password: ${devAccountPassword(environment.clerkSecretKey, account.name)}`);
+      }
+      if (account.secondFactor) {
+        const secret = devAccountTotpSecret(environment.clerkSecretKey, account.name);
+        print(`  authenticator: code ${totpCode(secret)} until the half minute ends`);
+      }
     }
   });
 }

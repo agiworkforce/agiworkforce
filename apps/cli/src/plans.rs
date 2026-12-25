@@ -1,8 +1,9 @@
+use chrono::{DateTime, Utc};
+
 use crate::tier_cache::{self, UserTier};
 
-const PLAN_ORDER: [&str; 8] = [
+const PLAN_ORDER: [&str; 7] = [
     "free",
-    "basic",
     "premium",
     "max",
     "ultra",
@@ -32,7 +33,36 @@ fn contract_credits(value: &str) -> Option<u32> {
 /// the contract, as the web, VS Code and mobile lists do (`isContractPricedPlan`).
 const CONTRACT_PRICED_PLANS: [&str; 1] = ["enterprise"];
 
+/// Free's allowance changes on a date the contract states, so its row there is a
+/// function of the time and names one of two constants.
+fn free_usage_constant(at: DateTime<Utc>) -> Option<&'static str> {
+    let changes_at = USAGE_LIMITS_CONTRACT
+        .split_once("export const FREE_ALLOWANCE_CHANGES_AT = '")?
+        .1
+        .split('\'')
+        .next()?;
+    let changes_at = DateTime::parse_from_rfc3339(changes_at).ok()?;
+    Some(if at < changes_at {
+        "FREE_USAGE_WHILE_TESTING"
+    } else {
+        "FREE_USAGE"
+    })
+}
+
+/// The object a shared constant such as `TEAM_PREMIUM_SEAT_USAGE` is declared as.
+fn usage_constant(constant: &str) -> Option<&'static str> {
+    let declaration = format!("const {constant}: ManagedUsageLimit = Object.freeze({{");
+    Some(&USAGE_LIMITS_CONTRACT[USAGE_LIMITS_CONTRACT.find(&declaration)?..])
+}
+
 fn plan_window_credits(plan: &str) -> Option<WindowCredits> {
+    plan_window_credits_at(plan, Utc::now())
+}
+
+fn plan_window_credits_at(plan: &str, at: DateTime<Utc>) -> Option<WindowCredits> {
+    if plan == "free" {
+        return window_credits(usage_constant(free_usage_constant(at)?)?);
+    }
     let table = &USAGE_LIMITS_CONTRACT
         [USAGE_LIMITS_CONTRACT.find("export const MANAGED_USAGE_LIMITS:")?..];
     let inline = format!("{plan}: {{");
@@ -46,10 +76,12 @@ fn plan_window_credits(plan: &str) -> Option<WindowCredits> {
     let block = if row == inline {
         &table[table.find(&inline)?..]
     } else {
-        let constant = row[named.len()..].trim_end_matches(',');
-        let declaration = format!("const {constant}: ManagedUsageLimit = Object.freeze({{");
-        &USAGE_LIMITS_CONTRACT[USAGE_LIMITS_CONTRACT.find(&declaration)?..]
+        usage_constant(row[named.len()..].trim_end_matches(','))?
     };
+    window_credits(block)
+}
+
+fn window_credits(block: &str) -> Option<WindowCredits> {
     let mut lines = block.lines().skip_while(|line| line.trim().is_empty());
     lines.next()?;
     let (mut five_hour, mut weekly, mut monthly) = (None, None, None);
@@ -99,9 +131,13 @@ fn whole_multiple(subject: u32, against: u32) -> Option<u32> {
 /// `managedUsageComparisonLines` words it for the web, desktop, mobile and
 /// VS Code plan lists.
 fn usage_comparison(plan: &str) -> Option<String> {
+    usage_comparison_at(plan, Utc::now())
+}
+
+fn usage_comparison_at(plan: &str, at: DateTime<Utc>) -> Option<String> {
     let baseline = usage_baseline(plan)?;
-    let subject = plan_window_credits(plan)?;
-    let against = plan_window_credits(baseline)?;
+    let subject = plan_window_credits_at(plan, at)?;
+    let against = plan_window_credits_at(baseline, at)?;
     let against_five_hour = against.five_hour.filter(|credits| *credits > 0)?;
     if against.weekly == 0 || against.monthly == 0 {
         return None;
@@ -142,7 +178,6 @@ const PER_SEAT_PLANS: [&str; 2] = ["team", "team_premium"];
 
 const CLOUD_CHAT_TIERS: &[&str] = &[
     "free",
-    "basic",
     "premium",
     "max",
     "ultra",
@@ -152,16 +187,6 @@ const CLOUD_CHAT_TIERS: &[&str] = &[
 ];
 
 const PAID_TIERS: &[&str] = &[
-    "basic",
-    "premium",
-    "max",
-    "ultra",
-    "team",
-    "team_premium",
-    "enterprise",
-];
-
-const PREMIUM_AND_ABOVE_TIERS: &[&str] = &[
     "premium",
     "max",
     "ultra",
@@ -179,14 +204,14 @@ const PLAN_CAPABILITY_TIERS: [(&str, &[&str]); 18] = [
     ("connectors", CLOUD_CHAT_TIERS),
     ("remote_control", PAID_TIERS),
     ("cloud_sync", CLOUD_CHAT_TIERS),
-    ("agi_work", PREMIUM_AND_ABOVE_TIERS),
+    ("agi_work", PAID_TIERS),
     ("deep_research", PAID_TIERS),
     ("image_generation", PAID_TIERS),
     ("video_generation", &["ultra", "enterprise"]),
-    ("managed_api", PREMIUM_AND_ABOVE_TIERS),
-    ("developer_surfaces", PREMIUM_AND_ABOVE_TIERS),
-    ("slack_app", PREMIUM_AND_ABOVE_TIERS),
-    ("artifact_connectors", PREMIUM_AND_ABOVE_TIERS),
+    ("managed_api", PAID_TIERS),
+    ("developer_surfaces", PAID_TIERS),
+    ("slack_app", PAID_TIERS),
+    ("artifact_connectors", PAID_TIERS),
     ("team_admin", &["team", "team_premium", "enterprise"]),
     ("enterprise_controls", &["enterprise"]),
 ];
@@ -203,7 +228,7 @@ const PLAN_CAPABILITY_LABELS: [(&str, &str); 18] = [
     ("connectors", "Connectors"),
     ("remote_control", "Remote Control"),
     ("cloud_sync", "Sync across devices"),
-    ("agi_work", "AGI Work"),
+    ("agi_work", "Multi-step tasks"),
     ("deep_research", "Deep Research"),
     ("image_generation", "Image generation"),
     ("video_generation", "Video generation"),
@@ -478,7 +503,6 @@ mod tests {
             headings,
             [
                 "Free",
-                "Basic",
                 "Premium",
                 "Max",
                 "Ultra",
@@ -512,11 +536,11 @@ mod tests {
                 format!("    Includes: {}", labels(&plan_capabilities("free"))).as_str(),
             )
         );
-        assert_eq!(rows[2].0, "  Premium");
-        assert_eq!(rows[4].0, "  Ultra: no 5-hour limit");
-        assert_eq!(rows[5].0, "  Team: per seat");
-        assert_eq!(rows[6].0, "  Team Premium: per seat");
-        assert_eq!(rows[7].0, "  Enterprise: usage set by your contract");
+        assert_eq!(rows[1].0, "  Premium");
+        assert_eq!(rows[3].0, "  Ultra: no 5-hour limit");
+        assert_eq!(rows[4].0, "  Team: per seat");
+        assert_eq!(rows[5].0, "  Team Premium: per seat");
+        assert_eq!(rows[6].0, "  Enterprise: usage set by your contract");
         for (heading, detail) in rows {
             assert!(!heading.contains("(your plan)"), "{heading}");
             assert!(
@@ -535,32 +559,32 @@ mod tests {
     fn each_paid_row_names_the_plan_it_builds_on_and_what_it_adds() {
         let lines = render_plans(None);
         let rows = plan_rows(&lines);
-        assert_eq!(
-            rows[1].1,
-            format!(
-                "    Everything in Free, plus {}",
-                labels(&["remote_control", "deep_research", "image_generation"])
-            )
-        );
         assert!(
-            rows[2].1.starts_with("    Everything in Basic, plus "),
+            rows[1].1.starts_with("    Everything in Free, plus "),
             "{}",
-            rows[2].1
+            rows[1].1
         );
-        assert!(rows[2].1.contains(capability_label(DEVELOPER_SURFACES)));
+        for added in [
+            "remote_control",
+            "deep_research",
+            "image_generation",
+            DEVELOPER_SURFACES,
+        ] {
+            assert!(rows[1].1.contains(capability_label(added)), "{}", rows[1].1);
+        }
         assert_eq!(
-            rows[5].1,
+            rows[4].1,
             format!(
                 "    Everything in Premium, plus {}; same usage as Premium for every seat",
                 capability_label("team_admin")
             )
         );
         assert!(
-            rows[7].1.starts_with("    Everything in Team, plus "),
+            rows[6].1.starts_with("    Everything in Team, plus "),
             "{}",
-            rows[7].1
+            rows[6].1
         );
-        assert!(rows[7].1.contains(capability_label("enterprise_controls")));
+        assert!(rows[6].1.contains(capability_label("enterprise_controls")));
     }
 
     #[test]
@@ -609,9 +633,9 @@ mod tests {
     fn an_ultra_account_sees_itself_marked_under_its_catalog_label() {
         let lines = render_plans(Some(&UserTier::Ultra));
         let rows = plan_rows(&lines);
-        assert_eq!(rows[4].0, "  Ultra (your plan): no 5-hour limit");
+        assert_eq!(rows[3].0, "  Ultra (your plan): no 5-hour limit");
         assert_eq!(
-            rows[4].1,
+            rows[3].1,
             format!(
                 "    Everything in Premium, plus {}; 10x more weekly usage than Premium",
                 capability_label("video_generation")
@@ -635,6 +659,32 @@ mod tests {
         assert!(plan_window_credits("free")
             .and_then(|credits| credits.five_hour)
             .is_some());
+    }
+
+    #[test]
+    fn premium_is_said_to_give_more_than_free_only_once_free_has_the_smaller_allowance() {
+        let at = |time: &str| {
+            DateTime::parse_from_rfc3339(time)
+                .expect("time")
+                .with_timezone(&Utc)
+        };
+        let testing = at("2026-12-31T23:59:59Z");
+        let after = at("2027-01-01T00:00:00Z");
+        assert_eq!(usage_baseline("premium"), Some("free"));
+        assert_eq!(usage_comparison_at("premium", testing), None);
+        assert_eq!(
+            usage_comparison_at("premium", after).as_deref(),
+            Some("5x more usage than Free")
+        );
+        let (before, smaller) = (
+            plan_window_credits_at("free", testing).expect("testing allowance"),
+            plan_window_credits_at("free", after).expect("later allowance"),
+        );
+        assert!(smaller.monthly < before.monthly && smaller.weekly < before.weekly);
+        assert_eq!(
+            plan_window_credits_at("premium", testing),
+            plan_window_credits_at("premium", after)
+        );
     }
 
     #[test]
@@ -709,12 +759,7 @@ mod tests {
                     .to_string()
             ))
         );
-        for tier in [
-            UserTier::Free,
-            UserTier::Basic,
-            UserTier::Byok,
-            UserTier::LocalOnly,
-        ] {
+        for tier in [UserTier::Free, UserTier::Byok, UserTier::LocalOnly] {
             assert!(
                 plan_refusal(&tier, DEVELOPER_SURFACES).is_some(),
                 "{tier:?}"

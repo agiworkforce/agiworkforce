@@ -451,6 +451,22 @@ describe('voiceInputStore', () => {
       expect(useVoiceInputStore.getState().transcript).toBe('retried');
     });
 
+    it.each([401, 503])(
+      'says the recording is kept after a %i, since Try again sends it',
+      async (status) => {
+        installCapture();
+        stubFetch(() => ({ ok: false, status, json: async () => ({}) }));
+        await useVoiceInputStore.getState().startListening(owner);
+        currentMockRecorder.ondataavailable?.({ data: audio(1_000) });
+        await useVoiceInputStore.getState().stopListening(owner);
+
+        const { canRetryTranscription, error } = useVoiceInputStore.getState();
+        expect(canRetryTranscription).toBe(true);
+        expect(error).toContain('Your recording is kept');
+        expect(error).not.toContain('not saved');
+      },
+    );
+
     it('clears the flag for the next recording', async () => {
       installCapture();
       stubFetch(() => ({ ok: true, json: async () => ({ text: 'x' }), text: async () => '' }));

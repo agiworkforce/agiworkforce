@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { describe, expect, it, vi, beforeEach } from 'vitest';
 import { fireEvent, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
@@ -202,7 +204,7 @@ describe('GalleryClient scope', () => {
     expect(screen.queryByText('Animated gradient button')).not.toBeInTheDocument();
   });
 
-  it('shows the empty state with a pill New artifact button above the examples', async () => {
+  it('shows the empty state with a New artifact button above the examples', async () => {
     const user = userEvent.setup();
     storeArtifacts = [];
     render(<GalleryClient />);
@@ -212,9 +214,8 @@ describe('GalleryClient scope', () => {
     ).toBeInTheDocument();
     const cta = screen.getByTestId('gallery-empty-new-artifact');
     expect(cta).toHaveTextContent('New artifact');
-    expect(cta).toHaveClass('agi-ds-btn');
-    expect(cta.style.textDecoration).toBe('');
-    expect(cta.style.borderRadius).toBe('var(--agi-radius-pill)');
+    expect(cta).toHaveClass('s-btn');
+    expect(cta.getAttribute('style')).toBeNull();
     expect(within(inspirationSection()).getByText('Animated gradient button')).toBeInTheDocument();
 
     await user.click(cta);
@@ -326,14 +327,15 @@ describe('GalleryClient card thumbnails', () => {
     expect(within(thumbnail).getByTestId('mermaid-diagram')).not.toBeVisible();
   });
 
-  it('shows a code card its source excerpt in a frame that can run nothing', () => {
+  it('shows a code card the start of its source as text, in no frame', () => {
     render(<GalleryClient />);
 
-    const frame = thumbnailOf('Payroll script').querySelector('iframe');
+    const thumbnail = thumbnailOf('Payroll script');
 
-    expect(frame).not.toBeNull();
-    expect(frame).toHaveAttribute('sandbox', '');
-    expect(frame!.getAttribute('srcdoc')).toContain('rate = hours &lt; 40');
+    expect(thumbnail.querySelector('iframe')).toBeNull();
+    expect(thumbnail).toHaveTextContent('rate = hours < 40');
+    expect(thumbnail).toHaveTextContent('<script>alert(1)</script>');
+    expect(thumbnail.querySelector('script')).toBeNull();
   });
 
   it('frames an html card through the sanitized preview document, under the artifact policy', () => {
@@ -395,23 +397,6 @@ describe('GalleryClient card thumbnails', () => {
     expect(within(thumbnail).getByTestId('artifact-card-thumbnail-icon')).toBeInTheDocument();
   });
 
-  it('gives a source excerpt the artifact policy too', () => {
-    render(<GalleryClient />);
-
-    const srcdoc = thumbnailOf('Payroll script').querySelector('iframe')!.getAttribute('srcdoc');
-
-    expect(srcdoc).toContain('http-equiv="Content-Security-Policy"');
-  });
-
-  it('escapes markup in a code excerpt so the frame shows it as text', () => {
-    render(<GalleryClient />);
-
-    const srcdoc = thumbnailOf('Payroll script').querySelector('iframe')!.getAttribute('srcdoc');
-
-    expect(srcdoc).toContain('&lt;script&gt;alert(1)&lt;&#x2F;script&gt;');
-    expect(srcdoc).not.toContain('<script');
-  });
-
   it('gives a card whose content is on another device the same thumbnail box with a type icon', () => {
     indexedArtifacts = [
       {
@@ -440,20 +425,19 @@ describe('GalleryClient card thumbnails', () => {
     }
   });
 
-  it('leaves border emphasis on hover and focus to the stylesheet', () => {
-    const { container } = render(<GalleryClient />);
+  it('leaves emphasis on hover and focus to the stylesheet', () => {
+    render(<GalleryClient />);
 
     const card = screen.getByRole('button', { name: /Payroll script/ });
-    const styles = [...container.querySelectorAll('style')].map((s) => s.textContent).join('\n');
+    const styles = readFileSync(
+      join(process.cwd(), 'features/site/library/gallery.module.css'),
+      'utf8',
+    );
 
-    expect(card).toHaveClass('agi-gallery-card');
-    expect(card.style.transition).toBe('');
-    expect(styles).toMatch(
-      /\.agi-gallery-card\s*\{[^}]*transition:\s*border-color var\(--agi-dur-hover\) var\(--curve-standard\)/,
-    );
-    expect(styles).toMatch(
-      /\.agi-gallery-card:hover,\s*\.agi-gallery-card:focus-visible\s*\{\s*border-color:\s*var\(--agi-rule-strong\)/,
-    );
+    expect(card.getAttribute('style')).toBeNull();
+    expect(card.className).toMatch(/card/);
+    expect(styles).toMatch(/\.card\s*\{[^}]*transition:\s*box-shadow var\(--s-move\) linear/);
+    expect(styles).toMatch(/\.card:hover\s*\{\s*box-shadow:\s*var\(--s-lift-card-near\)/);
   });
 });
 

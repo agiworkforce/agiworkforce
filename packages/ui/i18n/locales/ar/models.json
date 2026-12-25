@@ -60,11 +60,12 @@
     "enableThinking": "تفعيل وضع التفكير",
     "functionToolsCapability": "أدوات الوظائف",
     "local": "محلي",
+    "yourKey": "مفتاحك",
     "localCatalogFailed": "تعذّر تحديث النماذج المحلية",
     "manageApiKeys": "إدارة مفاتيح API",
     "manageLocalModels": "إدارة النماذج المحلية",
     "model": "النموذج",
-    "noByokModels": "لا توجد نماذج BYOK مهيأة",
+    "noByokModels": "لا توجد نماذج مهيأة بمفتاحك",
     "noByokModelsHint": "أضف مفتاح API للمزود في النماذج والمفاتيح.",
     "noLocalModels": "لم يتم اكتشاف نماذج محلية",
     "noLocalModelsHint": "ابدأ بيئة تشغيل محلية وقم بتنزيل نموذج.",
@@ -84,7 +85,7 @@
     "thinkingState": "التفكير: {{state}}",
     "unavailable": "غير متاح",
     "useYourApiKey": "استخدم نموذجًا بمفتاح API الخاص بك",
-    "useYourApiKeyHint": "يفتح محادثة BYOK منفصلة. تبقى هذه المحادثة المحلية على هذا الجهاز.",
+    "useYourApiKeyHint": "يفتح محادثة منفصلة بمفتاحك. تبقى هذه المحادثة المحلية على هذا الجهاز.",
     "visionCapability": "الرؤية"
   },
   "counts": {

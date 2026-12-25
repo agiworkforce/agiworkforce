@@ -2,19 +2,79 @@
 
 Status: Current
 Owner: Platform lead
-Last updated: 2026-12-12
+Last updated: 2026-12-25
 
-Neon's point-in-time branch is the recovery mechanism today; there is no
-separate `pg_dump` schedule, and until this document existed no restore had
-ever been exercised end to end. Section 3 of `docs/security/security.md`
-already describes what a restore needs from the encryption key ring; this
-document describes the restore itself. Two drills prove it works:
-`scripts/db-restore-drill.mjs` exercises Neon's own branch-from-timestamp API
-and only ever runs against Neon, and `scripts/db-restore-drill-logical.mjs`
-exercises the host-neutral path (`pg_dump` / `pg_restore`) that has to work
-regardless of which Postgres host is behind `AGI_DATABASE_URL`. The Neon drill
-proves Neon recovery; the logical drill proves the database is not welded to
-Neon.
+The database runs on the Mac Studio (D-2026-12-25-02). **What recovers it is the nightly encrypted
+copy in Cloudflare R2**, and the first section below is the procedure. Everything from "Back on Neon"
+on describes the hosted database we can return to: its point-in-time branches, the two drills
+(`scripts/db-restore-drill.mjs` for Neon's own API, `scripts/db-restore-drill-logical.mjs` for any
+PostgreSQL), and moving between hosts. Section 3 of `docs/security/security.md` says what a restore
+needs from the encryption key ring.
+
+## On the Mac Studio
+
+**What is kept.** Each night at 02:35 UTC the machine copies the database at one moment, restores the copy
+beside the live one and compares every table, right and rule, encrypts it with a key it does not hold,
+sends it to the bucket `agi-backups` and reads it back. The copy also holds the app's settings, unfinished
+work and the access log. Seven days and four weeks are kept. Three things make old copies go: the script
+deletes what is not to be kept and tries again each night until it is gone, a rule in the bucket deletes
+everything after 30 days, and `live.sh check` says so when a copy is older than the 35 days the privacy
+page promises. The bucket itself says which copies there are; the script's own file, `index/backups.json`, only
+adds checksums, so losing it costs nothing. Nothing is deleted while the bucket's listing is incomplete, and a file
+the script did not make is only named.
+**When tonight's backup is less than half as big as an earlier one**, the database may be damaged. All copies stay,
+`live.sh check` says so, and the backup alarm rings because it is not told that all is well. Look within a few days,
+because the bucket's own rule still deletes at 30 days: if data is missing, restore an earlier copy (below); if
+the smaller size is right, `live.sh accept-small-backup`. **At most one day of data is lost. Files in R2 are not in the copy.**
+
+**When to restore.** The machine or its disk is gone, or the data is damaged and cannot be repaired by the
+app. Not for a bad release: that is `live.sh update` with the earlier commit.
+
+1. **Say that it is an incident** and note the time: `docs/runbooks/incident-response.md`. A loss of data is also a
+   personal data breach: `docs/runbooks/personal-data-breach.md`.
+2. On a new machine: steps 1 to 7 of `docs/MAC_STUDIO_SETUP.md`, with the backup key from the password manager in
+   the keychain first. On the same machine: `live.sh backup` if it still works, so today's state is kept too.
+3. ```sh
+   bash infrastructure/self-host/live.sh recover
+   ```
+
+   It fetches the newest copy, opens it with your key, restores it beside the live database, compares it, marks
+   everybody who deleted their account since, **shuts the tunnel**, and only then puts it in place. If it cannot
+   learn who was deleted, or the copy is older than the list of deleted accounts can answer for, it says so, stops and
+   changes nothing. To take an earlier copy than the newest, add its name, which `live.sh list-backups` shows. The replaced database is kept for seven days.
+
+4. ```sh
+   bash infrastructure/self-host/live.sh update <the commit that ran>
+   ```
+
+   It starts the app with the door still shut, lets the app delete those accounts again, and opens the door when none
+   of them has data left. If one will not go, the product stays shut and says so.
+
+5. Run the two billing checks of "After promotion: billing and entitlements" from the machine:
+   `live.sh scheduled reconcile-billed-plans` and `live.sh scheduled reconcile-credits`.
+6. Write the date, the copy used and how long it took into the drill log below.
+
+**How deleted people stay deleted.** Every ten minutes the machine writes the accounts and workspaces that were deleted, and those
+whose deletion is planned, to `erasures/list.json` in the bucket: outside the database, so no restore takes it back.
+The list holds keyed hashes and no account id; the key is on the machine and inside the encrypted copies
+(`infrastructure/self-host/erasures.mjs`). A line leaves the list 60 days after the deletion, if every stored copy was made
+after it; while the bucket does not answer, or an older copy is still there, it stays. The list remembers from when it can
+answer, so a file from before that, kept elsewhere, is refused. A lost list is made again within ten minutes, but it answers
+only for copies made after that: make one at once with `live.sh backup`. If the machine and the list are both lost, `recover`
+stops, and no way around that is built.
+The database keeps its own table of deleted account ids, `erasure_tombstones`, without an end date. After a restore each account in the copy is compared with it. A match gets an
+open entry in `erasure_tombstones` again, which is what makes the app's own job delete the account with its data, files
+and sign-in (`apps/web/app/api/cron/purge-deleted-accounts/route.ts`, `reEraseTombstonedAccount`). What it cannot cover: an
+account or workspace whose deletion was asked for in the last ten minutes before a machine died, and single chats, which come back.
+`live.sh status` warns when the list was not written for two hours.
+
+**Proven** on 2026-12-25 on Linux: the clearing of old copies and of the list over simulated months, the marking and the deletion on a database with all 486 migrations, the shut door and
+the order of steps with stand-ins for Docker, and that a store which refuses a deletion for seven days still ends empty.
+Not proven: a real R2 bucket, and a restore on the Mac. **Run `live.sh test-backup` once a month** and note it below.
+
+## Back on Neon
+
+What follows is for the hosted database, before the move or after a return to it.
 
 ## What Neon actually retains
 
@@ -336,6 +396,8 @@ scratch database. Record every real run here.
 | ---------- | ------- | --------------------------------------------------------------------------- | ---------------------------------------------------------------------------- | ---------------------- |
 | 2026-09-19 | Neon    | production at `2026-09-19T07:37:44.535Z` → disposable branch                | PASS, all five core tables readable with expected row counts; branch deleted | Codex release engineer |
 | 2026-09-05 | Logical | local Postgres 17, `agiworkforce_dev` → scratch database on the same server | PASS, 1457 ms, all `CORE_TABLES` and the migration ledger (168 rows) matched | Claude Code (Sonnet 5) |
+
+On the Mac Studio, `live.sh test-backup` each month is the drill; add a row with "Mac" as the drill.
 
 The first Neon drill ran through an authenticated operator session on
 2026-09-19. The project reported a 21,600-second history-retention window at

@@ -1,4 +1,4 @@
-import { Button, ButtonRow } from '@/features/marketing/components/system';
+import { Action } from '@/features/site/components/Action';
 
 const FALLBACK_RETURN_PATH = '/chat';
 
@@ -6,10 +6,8 @@ export function SessionExpiredActions({ returnPath }: { returnPath: string | nul
   const returnTo = returnPath ?? FALLBACK_RETURN_PATH;
 
   return (
-    <ButtonRow>
-      <Button href={`/login/complete?redirectTo=${encodeURIComponent(returnTo)}`}>
-        Sign in again
-      </Button>
-    </ButtonRow>
+    <Action href={`/login/complete?redirectTo=${encodeURIComponent(returnTo)}`}>
+      Sign in again
+    </Action>
   );
 }

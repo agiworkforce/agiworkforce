@@ -12,8 +12,8 @@ import {
 import { formatBytes } from '@shared/utils/format';
 import {
   CURRENT_RELEASE_STATE,
-  planCapabilityLabel,
   planCapabilityReleased,
+  planFeatureLabel,
   type ProductReleaseState,
 } from './plan-capability-release';
 import { COMPARED_LIMIT_LABELS, formatCount } from './plan-display';
@@ -80,7 +80,7 @@ function capabilityHighlight(
   plan: BillingPlanTier,
   release: ProductReleaseState,
 ): PlanHighlight {
-  const title = planCapabilityLabel(capability, release);
+  const title = planFeatureLabel(capability, release);
   const limits = getBillingPlanProductLimits(plan);
   if (capability === 'deep_research') {
     const reports = positive(toEnforceableBillingPlanLimit(limits?.monthlyDeepResearch));

@@ -65,6 +65,7 @@ export function TerminalSettings() {
     try {
       const next = await host.writePreferences({ terminal: { ...terminal, ...patch } });
       setTerminal(normalizeTerminalPreferences(next.preferences.terminal, terminal));
+      setFailure(next.refusal ?? null);
     } catch (cause: unknown) {
       setFailure(toUserMessage(cause, SAVE_FAILED));
     }

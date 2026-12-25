@@ -3,7 +3,7 @@ import path from 'node:path';
 
 import { describe, expect, it } from 'vitest';
 
-import { policySectionId } from '@shared/components/legal/PolicyContents';
+import { policySectionId } from '@/features/site/reading/sections';
 
 const APP_DIR = path.join(__dirname, '..');
 
@@ -41,7 +41,7 @@ function sectionId(section: DeclaredSection): string {
 }
 
 function renderedIds(source: string): string[] {
-  return [...source.matchAll(/<Section\s+id="(s-[^"]+)"/g)].map((m) => m[1] as string);
+  return [...source.matchAll(/<Clause\s+id="(s-[^"]+)"/g)].map((m) => m[1] as string);
 }
 
 /**
@@ -72,8 +72,8 @@ function decodeEntities(text: string): string {
 }
 
 function renderedEyebrows(source: string): string[] {
-  return [...source.matchAll(/<h2 className="agi-ds-h2" id="[^"]*">\s*([\s\S]*?)\s*<\/h2>/g)].map(
-    (m) => decodeEntities((m[1] as string).replace(/\s+/g, ' ').trim()),
+  return [...source.matchAll(/<ClauseTitle id="[^"]*">\s*([\s\S]*?)\s*<\/ClauseTitle>/g)].map((m) =>
+    decodeEntities((m[1] as string).replace(/\s+/g, ' ').trim()),
   );
 }
 

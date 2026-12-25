@@ -13,7 +13,7 @@ const registry = modelRegistry as unknown as {
 };
 
 const TRUST_MODES = ['managed_cloud', 'byok'] as const;
-const PLAN_TIERS = ['free', 'basic', 'premium', 'max', 'enterprise'] as const;
+const PLAN_TIERS = ['free', 'premium', 'max', 'enterprise'] as const;
 const AUTO_SELECTIONS = ['auto', 'auto-economy', 'auto-balanced', 'auto-premium'] as const;
 
 const heldModels = Object.entries(registry.models)

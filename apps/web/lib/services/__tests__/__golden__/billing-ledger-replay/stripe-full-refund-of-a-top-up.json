@@ -22,16 +22,16 @@
     "billing_disputes": [],
     "credit_transactions": [
       {
-        "amount_cents": -1250,
-        "amount_microusd": -12500000,
+        "amount_cents": -2000,
+        "amount_microusd": -20000000,
         "credit_account_id": "<id 1>",
         "description": "Refund for charge ch_ledgerReplayTopUp",
         "id": "<id 2>",
         "metadata": {
-          "balance_revoked_cents": 1250,
-          "balance_revoked_microusd": 12500000,
-          "purchase_retired_cents": 1250,
-          "purchase_retired_microusd": 12500000,
+          "balance_revoked_cents": 2000,
+          "balance_revoked_microusd": 20000000,
+          "purchase_retired_cents": 2000,
+          "purchase_retired_microusd": 20000000,
           "top_up_refund": true
         },
         "transaction_type": "refund"
@@ -46,12 +46,14 @@
         "transaction_type": "allocation"
       },
       {
-        "amount_cents": 1250,
-        "amount_microusd": 12500000,
+        "amount_cents": 2000,
+        "amount_microusd": 20000000,
         "credit_account_id": "<id 1>",
         "description": "Credit top-up purchase cs_test_ledgerReplayTopUp",
         "id": "<id 4>",
         "metadata": {
+          "card_hash": "f54e61a93d55b060b0ddc6dc1aabfaed",
+          "charge_id": "ch_ledgerReplayTopUp",
           "charged_cents": 4750,
           "charged_currency": "usd",
           "purchase_country": "US",
@@ -68,13 +70,20 @@
         "expired_at": null,
         "expires_at": "T0+12mo",
         "purchase_country": "US",
-        "purchased_microusd": 12500000,
+        "purchased_microusd": 20000000,
         "reference": "Credit top-up purchase cs_test_ledgerReplayTopUp",
-        "remaining_microusd": 12500000,
+        "remaining_microusd": 20000000,
         "reminded_at": null
       }
     ],
     "mobile_iap_transactions": [],
+    "profiles": [
+      {
+        "usage_credits_enabled": false,
+        "usage_credits_held_at": null,
+        "usage_credits_hold_references": []
+      }
+    ],
     "subscriptions": [
       {
         "apple_original_transaction_id": null,
@@ -85,7 +94,7 @@
         "google_purchase_token": null,
         "id": "<id 5>",
         "last_stripe_event_at": "T0",
-        "plan_catalog_version": 5,
+        "plan_catalog_version": 6,
         "plan_tier": "premium",
         "status": "active",
         "stripe_customer_id": "cus_ledgerReplay",
@@ -96,14 +105,14 @@
     "token_credits": [
       {
         "bonus_granted_cents": 0,
-        "credits_allocated_cents": 2250,
-        "credits_allocated_microusd": 22500000,
-        "credits_used_cents": 1250,
-        "credits_used_microusd": 12500000,
+        "credits_allocated_cents": 3000,
+        "credits_allocated_microusd": 30000000,
+        "credits_used_cents": 2000,
+        "credits_used_microusd": 20000000,
         "id": "<id 1>",
         "period_end": "T0+20d",
         "period_start": "T0-10d",
-        "plan_catalog_version": 5,
+        "plan_catalog_version": 6,
         "subscription_id": "<id 5>",
         "top_up_allocated_cents": 0,
         "top_up_allocated_microusd": 0

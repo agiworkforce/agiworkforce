@@ -320,7 +320,7 @@ Same pills as 1440.
 Tests that pin the old footer will need their expectations moved, not weakened:
 `apps/web/e2e/composer-resting-geometry.spec.ts:175-180` (today it expects Project and approvals as
 symbols only at 375 or less; it becomes words at 375 and the approvals symbol at 320),
-`ChatComposerNew.mobileFooter.test.tsx`, `StyleSelector.test.tsx`, `ComposerPlusMenu.test.tsx`,
+`ChatComposerNew.mobileFooter.test.tsx`, `StyleMenu.test.tsx`, `ComposerPlusMenu.test.tsx`,
 `SlashCommandMenu.test.tsx` and the `NewChatConnectorSuggestions` tests under `NewChat/__tests__`.
 
 ## 6. Acceptance (seeded Free and paid accounts, local build)
@@ -422,8 +422,7 @@ models. Where the code differs from the text above, the code wins:
   and then removed. Suggested skills are the same on every plan, office file skills included.
 - **Style.** `StyleMenu` in `StyleMenu.tsx` is the preset and custom list without its trigger.
   The composer mounts it outside the + menu, anchored to the + button, so the delete confirmation
-  survives a press inside it. The zero-prop `StyleSelector` stays for `ComposerFooter` and keeps its single export, so the
-  footer tests that mock it are unaffected.
+  survives a press inside it. That row is the only way in: the footer's own `StyleSelector` button is gone.
 - **Ledger.** The feature-surface-map row is `home-starters`, mapped to S12.04. The Chrome side
   panel has its own prompt suggestions, acknowledged as a ledger disagreement.
 - **Connector copy.** `common:newChat.connectors.optionalLink` is removed in all 12 locales;

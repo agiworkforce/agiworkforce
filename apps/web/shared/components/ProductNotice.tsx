@@ -3,7 +3,7 @@
 import { useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { X, type LucideIcon } from 'lucide-react';
-import { useProductNoticeHost } from './ProductNoticeHost';
+import { noticesTakeTheirOwnBand, useProductNoticeHost } from './ProductNoticeHost';
 
 export type ProductNoticeTone = 'danger' | 'warning' | 'info';
 
@@ -13,21 +13,29 @@ const ICON_TONE: Readonly<Record<ProductNoticeTone, string>> = {
   info: 'text-info-text',
 };
 
+const FLOATING = 'absolute inset-x-0 top-14';
+const IN_THE_COLUMN = 'relative py-2 empty:hidden';
+const AT_THE_TOP_OF_THE_PAGE =
+  'relative pb-2 pt-[max(0.5rem,var(--agi-window-title-strip,0px))] empty:hidden';
+
 export function ProductNoticeStack({ children }: { children: ReactNode }) {
   const host = useProductNoticeHost();
   const stackRef = useRef<HTMLDivElement>(null);
+  const ownBand = noticesTakeTheirOwnBand(host);
 
   useLayoutEffect(() => {
     const stack = stackRef.current;
-    const shell = host?.parentElement;
-    if (!stack || !shell) return;
+    const shell = ownBand ? null : host?.parentElement;
+    if (!stack) return;
     const updateInset = () => {
-      const header = shell.querySelector('[data-app-header], [data-quick-ask-header]');
       const bottom = stack.childElementCount ? stack.getBoundingClientRect().bottom : 0;
-      const inset = bottom
-        ? Math.max(0, bottom - (header?.getBoundingClientRect().bottom ?? 0))
-        : 0;
-      shell.style.setProperty('--agi-product-notice-inset', `${Math.ceil(inset)}px`);
+      if (shell) {
+        const header = shell.querySelector('[data-app-header], [data-quick-ask-header]');
+        const inset = bottom
+          ? Math.max(0, bottom - (header?.getBoundingClientRect().bottom ?? 0))
+          : 0;
+        shell.style.setProperty('--agi-product-notice-inset', `${Math.ceil(inset)}px`);
+      }
       document.documentElement.style.setProperty(
         '--agi-product-notice-bottom',
         `${Math.ceil(bottom)}px`,
@@ -40,16 +48,17 @@ export function ProductNoticeStack({ children }: { children: ReactNode }) {
     return () => {
       observer.disconnect();
       window.removeEventListener('resize', updateInset);
-      shell.style.removeProperty('--agi-product-notice-inset');
+      shell?.style.removeProperty('--agi-product-notice-inset');
       document.documentElement.style.removeProperty('--agi-product-notice-bottom');
     };
-  }, [host]);
+  }, [host, ownBand]);
 
+  const place = !host ? AT_THE_TOP_OF_THE_PAGE : ownBand ? IN_THE_COLUMN : FLOATING;
   const stack = (
     <div
       ref={stackRef}
       data-product-notice-stack=""
-      className={`pointer-events-none ${host ? 'absolute' : 'fixed'} inset-x-0 top-14 z-[var(--z-banner)] flex max-h-[max(0px,calc(40dvh-3.5rem))] flex-col items-center gap-2 overflow-y-auto overscroll-contain px-4 [scrollbar-width:thin]`}
+      className={`pointer-events-none z-[var(--z-banner)] flex max-h-[max(0px,calc(40dvh-3.5rem))] flex-col items-center gap-2 overflow-y-auto overscroll-contain px-4 [scrollbar-width:thin] ${place}`}
     >
       {children}
     </div>

@@ -16,6 +16,7 @@ const TRANSACTIONAL_SENDERS = [
   'lib/server/free-quota-renewal.ts',
   'lib/server/incident/dispatch.ts',
   'lib/services/auto-reload-service.ts',
+  'lib/services/billing-fault-alert.ts',
   'lib/services/billing-notice-service.ts',
   'lib/services/notification-email-service.ts',
   'lib/services/role-grant-escalation-alert.ts',

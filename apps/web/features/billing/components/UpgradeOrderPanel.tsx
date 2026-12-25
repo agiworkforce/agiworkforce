@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { Button } from '@agiworkforce/ui';
 import { useAuthStore } from '@shared/stores/authentication-store';
@@ -18,6 +18,7 @@ import {
   previewUpgrade,
   startPlanCheckout,
   upgradePlanMidCycle,
+  UpgradeQuoteStaleError,
   type CheckoutTrialTerms,
   type SavedPaymentMethod,
   type UpgradeChargeBreakdown,
@@ -26,7 +27,7 @@ import {
 } from '../services/stripe-payments';
 import { getBillingPlanDisplay, formatCatalogPrice } from '../lib/plan-display';
 import { UpgradePromotionCode } from './UpgradePromotionCode';
-import { describeUpgradeLine } from '../lib/upgrade-line-labels';
+import { describeUpgradeLine, unusedTimeNote } from '../lib/upgrade-line-labels';
 import {
   describePaymentMethod,
   formatBillingDate,
@@ -85,6 +86,20 @@ export interface UpgradeOrderPanelProps {
   onUpgraded?: () => void;
 }
 
+interface MidCycleTerms {
+  cents: number;
+  currency: string;
+  previewToken: string;
+  charge: UpgradeChargeBreakdown | null;
+  recurring: UpgradeRecurringTerms;
+}
+
+interface CheckoutTerms {
+  cents: number;
+  currency: string;
+  trial: CheckoutTrialTerms | null;
+}
+
 function formatMoney(cents: number, currency: string): string {
   return formatBillingMoney(cents, currency);
 }
@@ -93,23 +108,47 @@ function formatRenewalDate(iso: string): string {
   return formatBillingDate(iso) ?? '';
 }
 
+/** Names everything the order shows that is agreed to, so agreement never outlives a change of it. */
+function shownTermsOf(
+  plan: SelfServeIndividualPlanTier,
+  midCycle: MidCycleTerms | null,
+  checkout: CheckoutTerms | null,
+): string | null {
+  if (checkout) {
+    const { cents, currency, trial } = checkout;
+    return JSON.stringify([
+      plan,
+      'monthly',
+      currency,
+      cents,
+      trial ? [trial.days, trial.amountCents, formatRenewalDate(trial.convertsAt)] : null,
+    ]);
+  }
+  if (!midCycle) return null;
+  const { cents, currency, charge, recurring } = midCycle;
+  return JSON.stringify([
+    plan,
+    'monthly',
+    currency,
+    cents,
+    charge
+      ? { ...charge, renewsAt: charge.renewsAt ? formatRenewalDate(charge.renewsAt) : null }
+      : null,
+    recurring,
+  ]);
+}
+
 export function UpgradeOrderPanel({ plan, returnPath, onUpgraded }: UpgradeOrderPanelProps) {
-  const [amountDue, setAmountDue] = useState<{
-    cents: number;
-    currency: string;
-    previewToken: string;
-    charge: UpgradeChargeBreakdown | null;
-    recurring: UpgradeRecurringTerms;
-  } | null>(null);
+  const [amountDue, setAmountDue] = useState<MidCycleTerms | null>(null);
   const [previewing, setPreviewing] = useState(true);
   const [confirming, setConfirming] = useState(false);
-  const [checkoutRequired, setCheckoutRequired] = useState<{
-    cents: number;
-    currency: string;
-    trial: CheckoutTrialTerms | null;
-  } | null>(null);
+  const [checkoutRequired, setCheckoutRequired] = useState<CheckoutTerms | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [agreed, setAgreed] = useState(false);
+  const [staleQuote, setStaleQuote] = useState<{ plan: string; message: string } | null>(null);
+  const [agreedTerms, setAgreedTerms] = useState<string | null>(null);
+  const [portalPending, setPortalPending] = useState(false);
+  const portalRequested = useRef(false);
+  const orderRun = useRef(0);
   const [paymentMethod, setPaymentMethod] = useState<SavedPaymentMethod | null>(null);
   const [paymentMethodsLoaded, setPaymentMethodsLoaded] = useState(false);
   const [paymentMethodError, setPaymentMethodError] = useState<string | null>(null);
@@ -163,9 +202,15 @@ export function UpgradeOrderPanel({ plan, returnPath, onUpgraded }: UpgradeOrder
   useEffect(() => {
     if (!ordering) return;
     let cancelled = false;
+    orderRun.current += 1;
     setPreviewing(true);
     setError(null);
     setPromotion(null);
+    setPromotionError(null);
+    setPromotionPending(false);
+    setAmountDue(null);
+    setCheckoutRequired(null);
+    setAgreedTerms(null);
     previewUpgrade({ plan, billingInterval: 'monthly' })
       .then((r) => {
         if (cancelled) return;
@@ -235,14 +280,23 @@ export function UpgradeOrderPanel({ plan, returnPath, onUpgraded }: UpgradeOrder
   }, [ordering]);
 
   const changePaymentMethod = useCallback(async () => {
+    if (portalRequested.current) return;
+    portalRequested.current = true;
+    setPortalPending(true);
+    const release = () => {
+      portalRequested.current = false;
+      setPortalPending(false);
+    };
     try {
-      await openBillingPortal(returnPath);
+      if ((await openBillingPortal(returnPath)) === 'handed-off') release();
     } catch (e) {
       setError(toUserMessage(e, 'Could not open the billing portal.'));
+      release();
     }
   }, [returnPath]);
 
   async function applyPromotion(code: string) {
+    const run = orderRun.current;
     setPromotionPending(true);
     setPromotionError(null);
     try {
@@ -251,6 +305,7 @@ export function UpgradeOrderPanel({ plan, returnPath, onUpgraded }: UpgradeOrder
         billingInterval: 'monthly',
         promotionCode: code,
       });
+      if (run !== orderRun.current) return;
       setAmountDue({
         cents: result.amountDueNowCents,
         currency: result.currency,
@@ -261,9 +316,10 @@ export function UpgradeOrderPanel({ plan, returnPath, onUpgraded }: UpgradeOrder
       setReplacesScheduledChange(result.replacesScheduledChange);
       setPromotion(result.promotion);
     } catch (cause) {
+      if (run !== orderRun.current) return;
       setPromotionError(toUserMessage(cause, 'That promotion code could not be applied.'));
     } finally {
-      setPromotionPending(false);
+      if (run === orderRun.current) setPromotionPending(false);
     }
   }
 
@@ -273,9 +329,14 @@ export function UpgradeOrderPanel({ plan, returnPath, onUpgraded }: UpgradeOrder
     setPreviewKey((value) => value + 1);
   }
 
+  const shownTerms = previewing ? null : shownTermsOf(plan, amountDue, checkoutRequired);
+  const agreed = shownTerms !== null && agreedTerms === shownTerms;
+
   async function handleSubscribe() {
+    if (!agreed) return;
     setConfirming(true);
     setError(null);
+    setStaleQuote(null);
     try {
       if (checkoutRequired) {
         const outcome = await startPlanCheckout({ plan, billingInterval: 'monthly' });
@@ -295,17 +356,30 @@ export function UpgradeOrderPanel({ plan, returnPath, onUpgraded }: UpgradeOrder
       }
       onUpgraded?.();
     } catch (e) {
-      setError(toUserMessage(e, 'Upgrade failed. Your current plan is unchanged.'));
+      if (e instanceof UpgradeQuoteStaleError) {
+        setStaleQuote({
+          plan,
+          message: toUserMessage(
+            e,
+            'The price changed. Nothing was charged. Check it again, then agree to it.',
+          ),
+        });
+        setPreviewKey((value) => value + 1);
+      } else {
+        setError(toUserMessage(e, 'Upgrade failed. Your current plan is unchanged.'));
+      }
       setConfirming(false);
     }
   }
 
   const charge = amountDue?.charge ?? null;
+  const creditNote = charge ? unusedTimeNote(charge) : null;
   const currency = amountDue?.currency ?? 'usd';
   const renewalPrice = amountDue
     ? formatRenewalTerms(amountDue.recurring, 'monthly')
     : `${formatCatalogPrice(recurringUsd)}/month + tax`;
   const waitingForSession = !authInitialized;
+  const staleNotice = staleQuote?.plan === plan ? staleQuote.message : null;
 
   return (
     <div className="flex flex-col gap-4">
@@ -470,6 +544,9 @@ export function UpgradeOrderPanel({ plan, returnPath, onUpgraded }: UpgradeOrder
             No charge could be calculated for this plan right now.
           </p>
         )}
+        {access === 'order' && !previewing && creditNote ? (
+          <p className="mt-3 text-xs text-muted-foreground">{creditNote}</p>
+        ) : null}
       </section>
 
       {access === 'order' ? (
@@ -532,16 +609,25 @@ export function UpgradeOrderPanel({ plan, returnPath, onUpgraded }: UpgradeOrder
                     </p>
                   )}
                 </div>
-                <Button variant="outline" size="sm" onClick={() => void changePaymentMethod()}>
-                  {paymentMethodsLoaded && !paymentMethod && !paymentMethodError ? 'Add' : 'Change'}
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => void changePaymentMethod()}
+                  disabled={portalPending}
+                >
+                  {portalPending
+                    ? 'Opening…'
+                    : paymentMethodsLoaded && !paymentMethod && !paymentMethodError
+                      ? 'Add'
+                      : 'Change'}
                 </Button>
               </div>
             </section>
           )}
 
-          {error ? (
+          {error || staleNotice ? (
             <p role="alert" className="text-sm text-danger">
-              {error}
+              {error ?? staleNotice}
             </p>
           ) : null}
 
@@ -554,7 +640,11 @@ export function UpgradeOrderPanel({ plan, returnPath, onUpgraded }: UpgradeOrder
             <input
               type="checkbox"
               checked={agreed}
-              onChange={(event) => setAgreed(event.target.checked)}
+              disabled={shownTerms === null || promotionPending || confirming}
+              onChange={(event) => {
+                setAgreedTerms(event.target.checked ? shownTerms : null);
+                setStaleQuote(null);
+              }}
               className="mt-0.5 h-4 w-4 shrink-0 accent-primary"
             />
             <span>
@@ -581,13 +671,7 @@ export function UpgradeOrderPanel({ plan, returnPath, onUpgraded }: UpgradeOrder
           <Button
             size="lg"
             onClick={() => void handleSubscribe()}
-            disabled={
-              waitingForSession ||
-              previewing ||
-              confirming ||
-              !agreed ||
-              (!amountDue && !checkoutRequired)
-            }
+            disabled={waitingForSession || previewing || confirming || promotionPending || !agreed}
           >
             {confirming
               ? 'Subscribing…'

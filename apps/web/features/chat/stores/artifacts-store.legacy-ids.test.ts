@@ -205,7 +205,10 @@ describe('artifacts saved under the previous fence parser', () => {
 
     useArtifactsStore
       .getState()
-      .applyCloudArtifactDeltas([cloudRow(), cloudRow({ id: CURRENT_ID, server_version: '42' })]);
+      .applyCloudArtifactDeltas([
+        cloudRow({ content: PAGE }),
+        cloudRow({ id: CURRENT_ID, content: PAGE, server_version: '42' }),
+      ]);
 
     const state = useArtifactsStore.getState();
     expect(state.getMessageArtifacts(MESSAGE_ID)).toEqual([
@@ -221,14 +224,14 @@ describe('artifacts saved under the previous fence parser', () => {
     ]);
   });
 
-  it('names the conflict when the new id synced later than the edit saved here', () => {
+  it('names the conflict when the new id holds a text the edit saved here never saw', () => {
     saveUnderPreviousId(UNPUSHED);
 
     useArtifactsStore
       .getState()
       .applyCloudArtifactDeltas([
         cloudRow(),
-        cloudRow({ id: CURRENT_ID, server_version: '42', updated_at: '2999-01-01T00:00:00.000Z' }),
+        cloudRow({ id: CURRENT_ID, server_version: '42', updated_at: '2000-01-01T00:00:00.000Z' }),
       ]);
 
     const state = useArtifactsStore.getState();

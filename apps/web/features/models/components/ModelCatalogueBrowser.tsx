@@ -128,14 +128,17 @@ export function ModelCatalogueBrowser({
   };
 
   const favourites = new Set(favouriteModelIds);
+  const countsKnown = status === 'ready' || entries.length > 0;
 
   return (
     <div className="mx-auto w-full max-w-5xl px-4 py-6 sm:px-6">
       <header>
         <h1 className="text-h2 text-foreground max-md:text-display max-md:font-medium">Models</h1>
-        <p className="mt-1 text-sm text-muted-foreground">
-          {`${entries.length} models from ${developers.length} developers${planLabel ? ` on ${planLabel}` : ''}.`}
-        </p>
+        {countsKnown ? (
+          <p className="mt-1 text-sm text-muted-foreground">
+            {`${entries.length} models from ${developers.length} developers${planLabel ? ` on ${planLabel}` : ''}.`}
+          </p>
+        ) : null}
       </header>
 
       <section className="mt-4 flex items-start gap-3 rounded-xl border border-[var(--chat-border)] bg-[var(--chat-surface-elevated)] p-4">
@@ -174,7 +177,7 @@ export function ModelCatalogueBrowser({
             onClick={() => setDeveloper(null)}
             className={chipClass(developer === null)}
           >
-            {`All developers (${entries.length})`}
+            {countsKnown ? `All developers (${entries.length})` : 'All developers'}
           </button>
           {developers.map((option) => (
             <button
@@ -247,9 +250,11 @@ export function ModelCatalogueBrowser({
         </div>
       </div>
 
-      <p role="status" className="mt-4 text-xs text-muted-foreground">
-        {`${visible.length} of ${entries.length} models`}
-      </p>
+      {countsKnown ? (
+        <p role="status" className="mt-4 text-xs text-muted-foreground">
+          {`${visible.length} of ${entries.length} models`}
+        </p>
+      ) : null}
 
       {status === 'error' && entries.length === 0 ? (
         <div role="alert" className="mt-6 flex flex-col items-start gap-2">

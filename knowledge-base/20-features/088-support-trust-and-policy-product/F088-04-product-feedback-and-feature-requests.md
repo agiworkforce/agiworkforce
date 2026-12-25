@@ -37,7 +37,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 
 ## 1. Purpose and user value
 
-**What it does.** Collects a typed message (and on web an optional screenshot) plus app version, platform and page, and stores it as a row in public.feedback (apps/web/app/api/feedback/route.ts:37-38,260-279). The same route also stores response ratings, AGI Work task feedback and safety-refusal reports.
+**What it does.** Collects a typed message (and on web an optional screenshot) plus app version, platform and page, and stores it as a row in public.feedback (apps/web/app/api/feedback/route.ts:37-38,260-279). The same route also stores response ratings, multi-step task feedback and safety-refusal reports.
 
 **Why it exists.** Users must be able to send general feedback and feature requests from inside the product and have them stored for the team (doc: knowledge-base/data/area-briefs/088-support-trust-and-policy-product.md, S88.05 and S88.06).
 
@@ -59,7 +59,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 
 **Where to find it**
 
-- Web: account menu, 'Get help' submenu, 'Send feedback' (apps/web/shared/components/layout/AccountMenuItems.tsx:105-108, apps/web/shared/components/layout/WebAppShell.tsx:515). The dialog is mounted with a hidden trigger at apps/web/shared/components/layout/WebAppShell.tsx:619 and apps/web/features/chat/pages/WebChatPage.tsx:7217. The message-level controls open the 'task' variant (AGI Work feedback) (apps/web/features/chat/components/messages/MessageBubble.tsx:3826) and the safety-refusal variant 'Report issue' (apps/web/features/chat/components/messages/ChatMessageList.tsx:1973).
+- Web: account menu, 'Get help' submenu, 'Send feedback' (apps/web/shared/components/layout/AccountMenuItems.tsx:105-108, apps/web/shared/components/layout/WebAppShell.tsx:515). The dialog is mounted with a hidden trigger at apps/web/shared/components/layout/WebAppShell.tsx:619 and apps/web/features/chat/pages/WebChatPage.tsx:7217. The message-level controls open the 'task' variant (multi-step tasks feedback) (apps/web/features/chat/components/messages/MessageBubble.tsx:3826) and the safety-refusal variant 'Report issue' (apps/web/features/chat/components/messages/ChatMessageList.tsx:1973).
 - Desktop: Help menu, 'Send Feedback' sends the host command that opens the same dialog (apps/desktop/electron/appMenu.ts:557, apps/web/features/desktop-host/hooks/use-host-commands.ts:65-67).
 - Mobile: Settings, Support, 'Report App Issue' (also in About) (apps/mobile/src/features/settings/index.tsx:875-885, apps/mobile/app/(app)/about.tsx:283-310).
 - CLI: slash commands /feedback, /feedback feature, /bug (apps/cli/src/claude_parity.rs:194-212).

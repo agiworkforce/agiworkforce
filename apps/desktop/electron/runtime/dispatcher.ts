@@ -26,6 +26,7 @@ import {
   ShellCommandRefused,
   approvedRootId,
   developerApprovalAllows,
+  readDeveloperUserInputAnswers,
   isBackgroundWorkKind,
   isDesktopCapability,
   isSshEnvironmentId,
@@ -60,6 +61,7 @@ import {
   type DeveloperSessionList,
   type DeveloperThreadRevertRequest,
   SIMULATOR_UNAVAILABLE_MESSAGES,
+  type PermissionDecision,
   type PermissionScope,
   type RefusableApplication,
   type ShellPolicy,
@@ -83,6 +85,7 @@ import {
   STORAGE_READ_COMMAND,
   OLD_ARCHIVE_AGE_DAYS,
   isStorageCleanup,
+  AGI_CODE_COMMANDS,
   BROWSER_PANE_COMMANDS,
   type BrowserPaneBounds,
 } from '@agiworkforce/local-runtime-contract';
@@ -116,6 +119,13 @@ import {
 } from './applicationLaunch';
 import { openInEditor, openWithDefaultApplication, revealInFileManager } from './appsService';
 import { openLocalPreview, readPreviewConsoleErrors } from '../previewWindow';
+import {
+  AgiCodeRefused,
+  actOnAgiCode,
+  hideAgiCode,
+  openAgiCodeThread,
+  showAgiCode,
+} from '../agiCode';
 import {
   BrowserPaneRefused,
   blockBrowserSite,
@@ -357,7 +367,7 @@ import {
 } from './storageService';
 import {
   consumeSingleUse,
-  describePermission,
+  describePermissionDecision,
   getPermissionState,
   permissionRevision,
   listPermissions,
@@ -1249,7 +1259,7 @@ async function revokeGrant(
     (decision) =>
       decision.capability === capability && permissionScopeKey(decision.scope) === scopeKey,
   );
-  if (inForce?.state === 'denied') await confirmClearRefusal(window, capability, scope);
+  if (inForce?.state === 'denied') await confirmClearRefusal(window, inForce);
   if (capability === AGENT_CAPABILITY && scope.kind === 'workspace') {
     for (const root of listRoots()) {
       if (root.path !== scope.target) continue;
@@ -1307,17 +1317,17 @@ async function refuseApplication(
  */
 async function confirmClearRefusal(
   window: BrowserWindow | null,
-  capability: DesktopCapability,
-  scope: PermissionScope,
+  refusal: PermissionDecision,
 ): Promise<void> {
-  const subject = { group: 'clear-refusal', key: `${capability} ${permissionScopeKey(scope)}` };
+  const key = `${refusal.capability} ${permissionScopeKey(refusal.scope)}`;
+  const subject = { group: 'clear-refusal', key };
   const cleared = await confirmInMain(window, subject, {
     type: 'question',
     buttons: ['Cancel', 'Clear Refusal'],
     defaultId: 0,
     cancelId: 0,
     title: 'Clear this refusal?',
-    message: `Let ${PRODUCT_NAMES.desktop} ask again to ${describePermission(capability, scope)}?`,
+    message: `Let ${PRODUCT_NAMES.desktop} ask again to ${describePermissionDecision(refusal)}?`,
     detail:
       'You refused this earlier. Clearing the refusal allows nothing by itself: the next time it is needed you are asked again, and can refuse again.',
     noLink: true,
@@ -1535,7 +1545,7 @@ async function openMcpConfig(): Promise<boolean> {
 
 function requirePaneWindow(window: BrowserWindow | null): BrowserWindow {
   if (!window || window.isDestroyed()) {
-    throw new InvalidArguments('The browser pane opens inside an app window.');
+    throw new InvalidArguments('This opens inside an app window.');
   }
   return window;
 }
@@ -2563,6 +2573,14 @@ async function execute(
     case 'browser_pane_clear_data':
       await clearBrowserPaneData();
       return true;
+    case 'agi_code_show':
+      return showAgiCode(requirePaneWindow(window), requireBounds(args), args['focus'] === true);
+    case 'agi_code_hide':
+      return hideAgiCode(requirePaneWindow(window));
+    case 'agi_code_open_thread':
+      return openAgiCodeThread(requirePaneWindow(window), requireBounds(args), args['threadId']);
+    case 'agi_code_act':
+      return actOnAgiCode(requirePaneWindow(window), args['action']);
     case 'simulator_supported':
       return simulatorSupported();
     case 'simulator_status':
@@ -3154,12 +3172,18 @@ async function execute(
       if (answer !== null && typeof answer !== 'string') {
         throw new InvalidArguments('"answer" must be a string, or null to cancel.');
       }
+      const answers =
+        args['answers'] === undefined ? undefined : readDeveloperUserInputAnswers(args['answers']);
+      if (answers === null || (answers && answer !== null)) {
+        throw new InvalidArguments('"answers" must be a list of answers for each question.');
+      }
       return answerDeveloperUserInput({
         rootId: requireString(args, 'rootId'),
         threadId: requireString(args, 'threadId'),
         turnId: requireString(args, 'turnId'),
         requestId: requireString(args, 'requestId'),
         answer,
+        ...(answers ? { answers } : {}),
       });
     }
     case 'developer_account_report': {
@@ -3233,6 +3257,7 @@ function toFailure(error: unknown): DesktopRuntimeResponse<never> {
   if (error instanceof DeveloperAgentNotAllowedError) {
     return runtimeFailure('permission-denied', error.message);
   }
+  if (error instanceof AgiCodeRefused) return runtimeFailure('runtime-unavailable', error.message);
   if (error instanceof DeveloperRuntimeUnavailableError) {
     return runtimeFailure('runtime-unavailable', `${error.message} ${error.hint}`);
   }
@@ -3311,6 +3336,7 @@ const UNGATED_COMMANDS: ReadonlySet<string> = new Set([
   STORAGE_READ_COMMAND,
   STORAGE_CLEAN_COMMAND,
   ...BROWSER_PANE_COMMANDS,
+  ...AGI_CODE_COMMANDS,
   BROWSER_SIGN_IN_START,
   BROWSER_SIGN_IN_CANCEL,
   BROWSER_SIGN_IN_STATE,

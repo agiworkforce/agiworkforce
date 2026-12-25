@@ -954,7 +954,7 @@ const DesktopShell = () => {
         const modelStore = useChatModelStore.getState();
         const message =
           currentMode === 'local'
-            ? 'No verified local or BYOK model is reachable. Start a local runtime or configure a provider in Settings.'
+            ? 'No verified local model or model on your key is reachable. Start a local runtime or configure a provider in Settings.'
             : 'The managed model catalog is unavailable. Retry after the connection recovers.';
         modelStore.failModelCatalogLoad(message, clearForBoundaryChange);
         setModelCatalogError(message);

@@ -33,9 +33,7 @@ pub enum ScheduleError {
 impl std::fmt::Display for ScheduleError {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         match self {
-            ScheduleError::SignedOut => f.write_str(
-                "no AGI credential: schedules live in your cloud account, sign in with `agi login`",
-            ),
+            ScheduleError::SignedOut => write!(f, "{}", crate::cloud::CloudError::SignedOut),
             ScheduleError::SessionExpired => {
                 f.write_str("your AGI session expired, sign in again with `agi login`")
             }

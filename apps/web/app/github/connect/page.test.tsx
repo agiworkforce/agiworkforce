@@ -1,7 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { renderToStaticMarkup } from 'react-dom/server';
 type ScanModule0 = typeof import('@shared/components/layout/Header');
-type ScanModule1 = typeof import('@/features/marketing/components/MarketingFooter');
 type ScanModule2 = typeof import('@/lib/github-app');
 type ScanModule3 = typeof import('@/lib/github-install-app-return');
 
@@ -14,10 +13,6 @@ vi.mock('server-only', () => ({}));
 vi.mock('@shared/components/layout/Header', async (importOriginal) => ({
   ...(await importOriginal<ScanModule0>()),
   Header: () => null,
-}));
-vi.mock('@/features/marketing/components/MarketingFooter', async (importOriginal) => ({
-  ...(await importOriginal<ScanModule1>()),
-  MarketingFooter: () => null,
 }));
 vi.mock('@/lib/github-app', async (importOriginal) => ({
   ...(await importOriginal<ScanModule2>()),

@@ -352,11 +352,3 @@ export function segmentsOf(slo: SloDefinition): readonly SloSegment[] {
 export function segmentableSlos(segment: SloSegment): readonly SloDefinition[] {
   return SLO_CATALOGUE.filter((slo) => segmentColumn(slo, segment) !== undefined);
 }
-
-const PERCENT = 100;
-const OBJECTIVE_DECIMALS = 3;
-
-export function formatObjective(objective: number): string {
-  const percent = objective * PERCENT;
-  return `${Number(percent.toFixed(OBJECTIVE_DECIMALS))}%`;
-}

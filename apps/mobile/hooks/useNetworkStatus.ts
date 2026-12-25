@@ -65,7 +65,6 @@ export function useNetworkStatus(): NetworkStatus {
             try {
               await sendMessage(msg.conversationId, msg.content, msg.model, undefined, {
                 ...(msg.skillName ? { skillName: msg.skillName } : {}),
-                ...(msg.workMode ? { workMode: msg.workMode } : {}),
                 ...(msg.replayIdentity ? { offlineReplayIdentity: msg.replayIdentity } : {}),
                 onOfflineReplayBusy: () => {
                   busy = true;
@@ -78,13 +77,6 @@ export function useNetworkStatus(): NetworkStatus {
                     (msg.provenance.scope === 'local' || isCloudAccountEpochCurrent(account))
                   ) {
                     resolveOfflineMessage(msg.conversationId, msg.id);
-                    if (msg.workMode) {
-                      // Required on use: the view store restores itself from storage when loaded.
-                      const { useChatViewStore } =
-                        // eslint-disable-next-line @typescript-eslint/no-require-imports
-                        require('@/stores/chat/chatViewStore') as typeof import('@/stores/chat/chatViewStore');
-                      useChatViewStore.getState().setRunAsTask(msg.conversationId, false);
-                    }
                   }
                 },
               });

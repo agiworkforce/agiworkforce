@@ -1,0 +1,124 @@
+.queue {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 8px;
+  margin-top: 20px;
+}
+
+.status {
+  margin: 0;
+  color: var(--chat-text-muted);
+  font-size: 13px;
+  line-height: 18px;
+}
+
+.list {
+  display: flex;
+  width: 100%;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* Dashed while the message waits: it is not part of the conversation yet. */
+.message {
+  max-width: 75%;
+  min-width: min(260px, 100%);
+  padding: 10px 16px 6px;
+  border: 1px dashed var(--chat-text-muted);
+  border-radius: var(--corner-panel);
+  color: var(--chat-text-secondary);
+}
+
+.message[data-editing='true'] {
+  width: 75%;
+}
+
+.text {
+  margin: 0;
+  font-size: 15px;
+  line-height: 24px;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+
+.field {
+  display: block;
+  width: 100%;
+  max-height: 220px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--chat-text-primary);
+  font: inherit;
+  font-size: 15px;
+  line-height: 24px;
+  resize: none;
+  field-sizing: content;
+}
+
+.field:focus-visible {
+  outline: 2px solid var(--chat-focus-ring);
+  outline-offset: 4px;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 2px;
+  margin: 4px -8px 0 0;
+}
+
+.action {
+  display: inline-flex;
+  height: 28px;
+  align-items: center;
+  gap: 6px;
+  padding: 0 8px;
+  border: 0;
+  border-radius: var(--chat-radius-md);
+  background: transparent;
+  color: var(--chat-text-secondary);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.action:hover:where(:not(:disabled)) {
+  background: var(--chat-surface-hover);
+  color: var(--chat-text-primary);
+}
+
+.action:disabled {
+  color: var(--chat-text-muted);
+  cursor: not-allowed;
+}
+
+.action:focus-visible {
+  outline: 2px solid var(--chat-focus-ring);
+  outline-offset: -2px;
+}
+
+@media (max-width: 640px) {
+  .message,
+  .message[data-editing='true'] {
+    width: auto;
+    max-width: 100%;
+  }
+}
+
+@media (pointer: coarse) {
+  .action {
+    height: 44px;
+  }
+
+  .field {
+    font-size: 16px;
+  }
+}

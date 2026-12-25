@@ -5,12 +5,10 @@ import { z } from 'zod';
 import {
   BILLING_BASE_CURRENCY,
   BILLING_BASE_PRICE_TAX_BEHAVIOR,
-  DAILY_TOP_UP_LIMIT_USD,
+  FIRST_TOP_UP_SETTLED_DAYS,
   MAX_TOP_UP_AMOUNT_USD,
   MIN_TOP_UP_AMOUNT_USD,
   TOP_UP_CONVERSION,
-  TOP_UP_UNITS_PER_USD,
-  creditsFromMicrousd,
   formatCredits,
   isEntitledSubscriptionStatus,
   isFreeBillingPlanTier,
@@ -40,7 +38,22 @@ import { getUserScopedDb, type UserScopedDb } from '@/lib/server/rls-db';
 import { resolveBillingCustomerId, type BillingOwnerRow } from '@/lib/server/billing-owner-row';
 import { isStripeCustomerId, isStripeSubscriptionId } from '@/lib/server/stripe-resource-ids';
 import { getStripeClient } from '@/lib/server/stripe-client';
-import { resolveSubscriptionBillingSource } from '@/lib/server/subscription-billing-owner';
+import {
+  getSubscriptionBillingOwnerPolicy,
+  resolveSubscriptionBillingSource,
+} from '@/lib/server/subscription-billing-owner';
+import {
+  hasBillingWaitlistAccess,
+  waitlistAccessRequiredResponse,
+} from '@/lib/server/billing-waitlist-access';
+import { resolveEntitledPlanTier } from '@/lib/services/entitlement-resolution';
+import {
+  claimCreditCheckout,
+  clearCreditCheckout,
+  isCreditPurchaseApplied,
+  recordCreditCheckout,
+} from '@/lib/services/credit-purchase-service';
+import { payPerUseReleased } from '@/lib/services/prepaid-credit-service';
 
 const TopUpRequestSchema = z
   .object({
@@ -48,12 +61,12 @@ const TopUpRequestSchema = z
   })
   .strict();
 
-async function resolveStoreBilledTopUpCustomer(
+async function resolveTopUpCustomer(
   db: UserScopedDb['db'],
   userId: string,
-  billing: BillingOwnerRow,
+  billing: BillingOwnerRow | undefined,
 ): Promise<string> {
-  const existing = await resolveBillingCustomerId(db, userId, billing);
+  const existing = await resolveBillingCustomerId(db, userId, billing ?? null);
   if (existing) return existing;
   try {
     const [profile] = await db.query<{ email: string | null }>(
@@ -77,6 +90,47 @@ async function resolveStoreBilledTopUpCustomer(
       )
       .asUserSafe();
   }
+}
+
+const NO_PLAN_MESSAGE =
+  'Top-ups are available on active paid plans. Start or restore your plan first.';
+
+/** On Free, or on a plan that has fully ended: credits are bought without a plan. */
+function buysWithoutPlan(billing: BillingOwnerRow | undefined): boolean {
+  if (!billing) return true;
+  const owner = getSubscriptionBillingOwnerPolicy(billing);
+  return owner.ownershipVerified && owner.terminal;
+}
+
+const CHECKOUT_BUSY_MESSAGES = {
+  opening: 'Another credit checkout is being opened for your account. Try again in a moment.',
+  settling:
+    'Your last credit purchase is still being confirmed. Nothing new was charged. Try again once its credits are in your balance.',
+  finished:
+    'This purchase is complete and its credits are in your balance. Start a new one to buy more.',
+} as const;
+
+/**
+ * A buyer whose payments are not settled yet pays with a card and nothing else,
+ * because only a card can be counted across accounts. Leaving Link out needs its
+ * own switch: a session that takes cards may offer it however the list reads.
+ */
+const CARD_ONLY_CHECKOUT = {
+  payment_method_types: ['card' as const],
+  payment_method_options: { card: { request_three_d_secure: 'any' as const } },
+  wallet_options: { link: { display: 'never' as const } },
+};
+
+function topUpLimitMessage(roomUsd: number, hasSettledPayment: boolean): string {
+  const room = Math.floor(roomUsd);
+  if (hasSettledPayment) {
+    return room >= MIN_TOP_UP_AMOUNT_USD
+      ? `You can add up to $${room} more today. Choose a smaller amount or try again tomorrow.`
+      : 'You have reached the most you can add in a day. Try again tomorrow.';
+  }
+  return room >= MIN_TOP_UP_AMOUNT_USD
+    ? `Until your first payment is ${FIRST_TOP_UP_SETTLED_DAYS} days old, you can add up to $${room}. Choose a smaller amount.`
+    : `You can add more once your first payment is ${FIRST_TOP_UP_SETTLED_DAYS} days old.`;
 }
 
 async function handleTopUp(request: NextRequest): Promise<NextResponse> {
@@ -131,48 +185,57 @@ async function handleTopUp(request: NextRequest): Promise<NextResponse> {
   );
 
   const billingSource = resolveSubscriptionBillingSource(billing);
-  if (
+  const withoutPlan = buysWithoutPlan(billing);
+  if (withoutPlan) {
+    if (!(await payPerUseReleased())) throw createError.validation(NO_PLAN_MESSAGE);
+    // A seat in someone else's plan is a plan: whoever manages it decides on credits.
+    if (!isFreeBillingPlanTier(await resolveEntitledPlanTier(db, userId))) {
+      throw createError.validation(NO_PLAN_MESSAGE);
+    }
+    // Credits open when plans do: the same staged access the plans ask for.
+    if (!(await hasBillingWaitlistAccess(db, userId))) return waitlistAccessRequiredResponse();
+  } else if (
     !billing ||
     isFreeBillingPlanTier(billing.plan_tier) ||
     !isEntitledSubscriptionStatus(billing.status) ||
     !['stripe', 'apple', 'google'].includes(billingSource)
   ) {
-    throw createError.validation(
-      'Top-ups are available on active paid plans. Start or restore your plan first.',
-    );
+    throw createError.validation(NO_PLAN_MESSAGE);
   }
 
   let customerId: string;
-  if (billingSource === 'apple' || billingSource === 'google') {
-    customerId = await resolveStoreBilledTopUpCustomer(db, userId, billing);
+  if (withoutPlan || billingSource === 'apple' || billingSource === 'google') {
+    customerId = await resolveTopUpCustomer(db, userId, billing);
   } else {
     if (
+      !billing ||
       !isStripeCustomerId(billing.stripe_customer_id) ||
       !isStripeSubscriptionId(billing.stripe_subscription_id)
     ) {
-      throw createError.validation(
-        'Top-ups are available on active paid plans. Start or restore your plan first.',
-      );
+      throw createError.validation(NO_PLAN_MESSAGE);
     }
     customerId = billing.stripe_customer_id;
   }
 
-  const [purchasedToday] = await db.query<{ purchased_microusd: string | number | null }>(
-    `select coalesce(sum(amount_microusd), 0) as purchased_microusd
-       from credit_transactions
-      where user_id = $1
-        and transaction_type = 'purchase'
-        and created_at >= date_trunc('day', now() at time zone 'utc') at time zone 'utc'`,
-    [userId],
-  );
-  const dailyCredits = DAILY_TOP_UP_LIMIT_USD * TOP_UP_UNITS_PER_USD;
-  const purchasedTodayCredits = creditsFromMicrousd(
-    Number(purchasedToday?.purchased_microusd ?? 0),
-  );
-  if (purchasedTodayCredits + topUpUnits > dailyCredits) {
-    throw createError.validation(
-      `You can add up to ${formatCredits(dailyCredits)} a day. Choose a smaller amount or try again tomorrow.`,
-    );
+  const stripe = getStripeClient();
+  const claim = await claimCreditCheckout({
+    db,
+    stripe,
+    userId,
+    customerId,
+    amountUsd,
+    key: idempotencyKey,
+  }).catch((error: unknown) => {
+    logger.error({ error, userId }, 'Top-up refused: the credit checkout could not be opened');
+    throw createError
+      .serviceUnavailable('Your checkout could not be opened. Nothing was charged. Try again.')
+      .asUserSafe();
+  });
+  if (claim.status === 'over_limit') {
+    throw createError.validation(topUpLimitMessage(claim.roomUsd, claim.hasSettledPayment));
+  }
+  if (claim.status !== 'claimed') {
+    throw createError.conflict(CHECKOUT_BUSY_MESSAGES[claim.status]).asUserSafe();
   }
 
   const metadata = {
@@ -185,10 +248,12 @@ async function handleTopUp(request: NextRequest): Promise<NextResponse> {
     credit_amount_cents: String(quote.budgetCents),
     top_up_units: String(topUpUnits),
     auto_reload: 'false',
+    attempt: idempotencyKey,
+    ...(withoutPlan ? { turns_on_usage_credits: 'true' } : {}),
     ...withdrawalConsentMetadata(),
   };
   const appUrl = resolveCheckoutReturnOrigin(request);
-  const session = await getStripeClient().checkout.sessions.create(
+  const session = await stripe.checkout.sessions.create(
     {
       mode: 'payment',
       locale: 'auto',
@@ -215,6 +280,7 @@ async function handleTopUp(request: NextRequest): Promise<NextResponse> {
       cancel_url: `${appUrl}/settings/billing?topup=cancelled`,
       metadata,
       payment_intent_data: { metadata },
+      ...(claim.hasSettledPayment ? {} : CARD_ONLY_CHECKOUT),
       consent_collection: { terms_of_service: 'required' },
       custom_text: { terms_of_service_acceptance: { message: withdrawalConsentMessage() } },
       ...buildCheckoutTaxParams({ hasExistingCustomer: true }),
@@ -224,6 +290,19 @@ async function handleTopUp(request: NextRequest): Promise<NextResponse> {
       idempotencyKey: `topup:${userId}:${amountUsd}:${idempotencyKey}`,
     },
   );
+
+  const checkout = { key: idempotencyKey, amountUsd, sessionId: session.id };
+  if (!(await recordCreditCheckout(db, userId, checkout))) {
+    // Stripe answers a repeated request with the session as it was first made, so
+    // whether that one is still open has to be asked.
+    const current = await stripe.checkout.sessions.retrieve(session.id);
+    if (current.status === 'open') await stripe.checkout.sessions.expire(session.id);
+    if (await isCreditPurchaseApplied(db, userId, session.id)) {
+      await clearCreditCheckout(db, userId, { key: idempotencyKey, amountUsd });
+      throw createError.conflict(CHECKOUT_BUSY_MESSAGES.finished).asUserSafe();
+    }
+    throw createError.conflict(CHECKOUT_BUSY_MESSAGES.opening).asUserSafe();
+  }
 
   if (!session.url) throw createError.internal('Failed to generate top-up checkout URL.');
 

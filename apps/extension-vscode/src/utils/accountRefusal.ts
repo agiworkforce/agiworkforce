@@ -1,4 +1,5 @@
 import { ErrorCode } from '@agiworkforce/types';
+import { t } from '../l10n';
 import { reportAccountStandingFromBody } from '../features/account-notice/accountStanding';
 
 export type AccountRefusalKind = 'account' | 'policy' | 'plan' | 'unavailable';
@@ -114,4 +115,17 @@ export function accountRefusalMessage(error: unknown): string | undefined {
       : undefined;
   }
   return serverTextOf(candidate);
+}
+
+const CONNECTION_FAILURE =
+  /\b(?:ECONNRESET|ECONNREFUSED|ENOTFOUND|EAI_AGAIN|ETIMEDOUT)\b|fetch failed|socket hang up|timed out/iu;
+
+/** One clause for a request that never reached AGI Cloud, in place of the transport's own words. */
+export function connectionFailureMessage(error: unknown): string | undefined {
+  if (!(error instanceof Error) || Number((error as { status?: unknown }).status) > 0) {
+    return undefined;
+  }
+  return error.name === 'TimeoutError' || CONNECTION_FAILURE.test(error.message)
+    ? t('cloud.unreachable')
+    : undefined;
 }

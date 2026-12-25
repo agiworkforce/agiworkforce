@@ -201,7 +201,7 @@ From reading the code. Not a test result.
 |---|---|
 | Account | Signed-in cloud account; routes use getUserScopedDb (route.ts:31). |
 | Permissions | User-scoped database access (row filter task.user_id at schedule-service.ts:1442). Workspace approval actions need rights to the schedule [inferred]. |
-| Subscription | Viewing: no plan check in the route. Creating schedules: free 0, byok 0, basic 3, pro 5, team 10 (billing-catalog.ts:600-701); web copy 'Scheduled tasks are available on Basic and higher plans.' (SchedulesPage.tsx:1076). |
+| Subscription | Viewing: no plan check in the route. Creating schedules: free 0, byok 0, basic 3, pro 5, team 10 (billing-catalog.ts:600-701); web copy 'Scheduled tasks are available on Premium and higher plans.' (SchedulesPage.tsx:1076). |
 | Limits and metering | Page size default 20, max 100 (schedules.ts:9-10); rate limit bucket 'chat-conversation' per user (route.ts:32). Credits per run are displayed from usage rows. |
 | Feature flags | Mobile FEATURES.schedules (v1FeatureFlags.ts:14) and cloudUnlocked (runs.tsx:79). |
 | Model compatibility | Not applicable to listing. |

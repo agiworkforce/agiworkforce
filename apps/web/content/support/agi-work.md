@@ -1,21 +1,21 @@
 ---
 id: agi-work
-title: Run a task with AGI Work
+title: Run a multi-step task
 path: /agi-work
 category: work
-tags: agi work, work, agent, task, autonomous, session dock, outputs, progress, sources, approvals, work history, deliverables
-updated: 2026-11-16
-description: How AGI Work runs a multi-step task, shows progress, asks for approvals and keeps past sessions.
+tags: agi work, work, multi-step, agent, task, autonomous, session dock, outputs, progress, sources, approvals, work history, deliverables
+updated: 2026-12-24
+description: How a chat runs a multi-step task, shows progress, asks for approvals and keeps past sessions.
 scope: public
 ---
 
-## What AGI Work is
+## What a multi-step task is
 
-AGI Work is the mode for a task rather than a question: you describe a
-multi-step job and what it should deliver, and the session plans, works and
-produces files. The composer switches between **Chat**, for quick questions and
-conversation, and **Work**, where the placeholder asks you to describe a
-multi-step task and what it should deliver.
+A chat can take on a task as well as a question: you describe a multi-step job
+and what it should deliver, and the session plans, works and produces files.
+There is no separate mode. Write the goal in the ordinary composer and a message
+that needs several steps can run as a task by itself. To ask for one directly,
+write **Run this as a task** in your message.
 
 ## Watching a session
 
@@ -29,7 +29,7 @@ A running session opens a dock beside the conversation with four sections:
 - **Context**: the connectors the session used, empty until one is called.
 
 A plain chat gets the same dock titled **Chat details**, listing the files
-created in that chat, and does not claim to be a Work session.
+created in that chat, and does not claim to be a task.
 
 ## Approvals during a session
 
@@ -44,18 +44,18 @@ restrictions still apply.
 ## Finding past sessions
 
 **Work history** at the tasks page lists previous sessions. Opening one and
-choosing to run it again loads that session's goal into a new AGI Work chat for
+choosing to run it again loads that session's goal into a new chat for
 you to review and send, rather than re-running it unattended.
 
 ## Availability
 
 {{#purchase}}
 
-AGI Work is a paid-plan feature, included on {{PLANS.agi_work}}.
+Multi-step tasks are a paid-plan feature, included on {{PLANS.agi_work}}.
 
 {{/purchase}}
 
-A workspace administrator can turn AGI Work off for a managed workspace.
+A workspace administrator can turn multi-step tasks off for a managed workspace.
 
 {{#purchase}}
 

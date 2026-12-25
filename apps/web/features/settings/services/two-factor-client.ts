@@ -2,6 +2,10 @@ import { z } from 'zod';
 import type { RequestAuthority } from '@/lib/identity/request-authority';
 import { getCsrfToken } from '@/lib/client/csrf';
 import { generateOTPAuthURL, TOTP_CONFIG, type TwoFactorStatus } from './user-preferences';
+import {
+  TWO_FACTOR_CODE_REJECTED_CODE,
+  TWO_FACTOR_SETUP_EXPIRED_CODE,
+} from '../lib/two-factor-refusals';
 
 export type TwoFactorAction = 'setup' | 'verify' | 'disable' | 'regenerate';
 const codes = z
@@ -37,6 +41,24 @@ const status = z.object({
   backup_codes_ready: z.boolean(),
   enrollment_available: z.boolean(),
 });
+const refusal = z.object({
+  error: z.object({
+    code: z.enum([TWO_FACTOR_CODE_REJECTED_CODE, TWO_FACTOR_SETUP_EXPIRED_CODE]),
+    message: z.string().min(1),
+  }),
+});
+
+/** The server answered that it changed nothing, so the outcome is not in doubt. */
+export class TwoFactorRefusedError extends Error {
+  constructor(
+    message: string,
+    readonly setupExpired: boolean,
+  ) {
+    super(message);
+    this.name = 'TwoFactorRefusedError';
+  }
+}
+
 export type TwoFactorReceipt =
   { secret: string; otpauth_url: string } | { backup_codes: string[] } | { success: true };
 
@@ -82,8 +104,17 @@ export async function readTwoFactorReceipt(
   action: TwoFactorAction,
 ): Promise<TwoFactorReceipt> {
   request.assertCurrent();
-  if (!response.ok)
+  if (!response.ok) {
+    const refused =
+      action === 'verify' ? refusal.safeParse(await response.json().catch(() => null)) : null;
+    request.assertCurrent();
+    if (refused?.success)
+      throw new TwoFactorRefusedError(
+        refused.data.error.message,
+        refused.data.error.code === TWO_FACTOR_SETUP_EXPIRED_CODE,
+      );
     throw new Error('The complete two-factor change outcome could not be confirmed.');
+  }
   const body: unknown = await response.json();
   request.assertCurrent();
   if (action === 'setup') return setup.parse(body);

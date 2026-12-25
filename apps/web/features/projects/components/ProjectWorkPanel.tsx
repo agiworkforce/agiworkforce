@@ -49,7 +49,7 @@ interface WorkState {
 }
 
 /**
- * The Work runs this project produced.
+ * The tasks this project's chats ran.
  *
  * A run stores no project of its own; the server resolves the association
  * through the conversation the run belongs to, so the list follows a chat that
@@ -93,7 +93,7 @@ export function ProjectWorkPanel({
         setState({
           runs: [],
           loaded: true,
-          error: toUserMessage(error, 'Could not load this project’s work'),
+          error: toUserMessage(error, 'Could not load this project’s tasks'),
         });
       }
     })();
@@ -107,7 +107,7 @@ export function ProjectWorkPanel({
   if (!state.loaded) {
     return (
       <p role="status" style={{ color: 'var(--agi-ink-2)', fontSize: 13, textAlign: 'center' }}>
-        Loading work...
+        Loading tasks...
       </p>
     );
   }
@@ -126,7 +126,7 @@ export function ProjectWorkPanel({
             margin: '0 0 var(--space-2)',
           }}
         >
-          Work is not on your plan
+          Tasks are not on your plan
         </p>
         <p
           style={{
@@ -172,7 +172,7 @@ export function ProjectWorkPanel({
             margin: '0 0 var(--space-2)',
           }}
         >
-          No work yet
+          No tasks yet
         </p>
         <p
           style={{

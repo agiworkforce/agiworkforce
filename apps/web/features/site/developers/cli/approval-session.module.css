@@ -1,0 +1,135 @@
+.head {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.125rem 0;
+  padding-block-end: 0.75em;
+  border-block-end: 1px solid var(--s-coal-line);
+  color: var(--term-soft);
+}
+
+.head > span:first-child {
+  color: var(--s-on-coal);
+  font-weight: 640;
+}
+
+.head > span:nth-child(-n + 2) {
+  margin-inline-end: 1.5ch;
+  padding-inline-end: 1.5ch;
+  border-inline-end: 1px solid var(--s-coal-line);
+}
+
+.count {
+  margin-inline-start: auto;
+}
+
+.log {
+  display: grid;
+  gap: 0.125em;
+}
+
+.head + .log {
+  padding-block: 1em 1.5em;
+}
+
+.log > :first-child:not(:only-child) {
+  margin-block-end: 0.5em;
+}
+
+.log > :last-child {
+  margin-block-start: 0.5em;
+}
+
+/* Both answers fit the space of the prompt, so answering never moves the page. */
+.turn {
+  min-block-size: 19.75em;
+}
+
+.choices {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25em 0.75ch;
+  margin: 1em -0.75ch 0.75em;
+}
+
+.choices button {
+  min-block-size: 2.1em;
+  padding: 0 0.75ch;
+  border: 0;
+  border-radius: var(--corner-compact);
+  background: transparent;
+  color: var(--s-on-coal);
+  font: inherit;
+  cursor: pointer;
+}
+
+.choices button[data-on] {
+  background: var(--term-accent);
+  color: var(--s-coal);
+}
+
+[data-site] .choices button:focus-visible {
+  outline-color: var(--s-on-coal);
+  outline-offset: 2px;
+}
+
+.choices button:active {
+  transform: scale(0.975);
+}
+
+.plus {
+  color: var(--chat-success-text);
+}
+
+.minus {
+  color: var(--chat-destructive-text);
+}
+
+.again {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-block-size: 2.75rem;
+  margin-inline-end: -0.5rem;
+  padding-inline: 0.5rem;
+  border: 0;
+  background: none;
+  color: var(--s-on-coal);
+  font: 460 var(--s-t-tiny) / 1.2 var(--s-code);
+  font-variant-ligatures: none;
+  cursor: pointer;
+  opacity: 0;
+  visibility: hidden;
+  transition:
+    opacity var(--s-move) linear,
+    visibility 0s var(--s-move);
+}
+
+.again[data-shown] {
+  opacity: 1;
+  visibility: visible;
+  transition:
+    opacity var(--s-move) linear,
+    visibility 0s;
+}
+
+.again svg {
+  inline-size: 0.875rem;
+  block-size: 0.875rem;
+}
+
+@media (pointer: coarse) {
+  .choices button {
+    min-block-size: 2.75rem;
+  }
+}
+
+@container (max-width: 40rem) {
+  .count {
+    flex-basis: 100%;
+    margin-inline-start: 0;
+  }
+
+  .turn {
+    min-block-size: 34em;
+  }
+}

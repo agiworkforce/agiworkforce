@@ -26,7 +26,7 @@ const WAVEFORM_LEVELS = Array.from({ length: WAVEFORM_BAR_COUNT }, (_, index) =>
 
 // A new conversation opens with captions on, as the voice surface does; these
 // two lines are an authored exchange, not a recording.
-const SESSION_CAPTIONS = [
+export const VOICE_SCENE_CAPTIONS = [
   { speaker: 'You', text: 'What should I pack for three days in Lisbon?' },
   { speaker: 'Assistant', text: 'Light layers, comfortable shoes and a jacket for the evenings.' },
 ] as const;
@@ -49,7 +49,7 @@ function VoiceSession() {
           <i />
         </span>
         <div className="agi-voice-captions">
-          {SESSION_CAPTIONS.map((line) => (
+          {VOICE_SCENE_CAPTIONS.map((line) => (
             <p key={line.speaker} data-speaker={line.speaker === 'You' ? 'you' : 'assistant'}>
               <span className="agi-voice-caption-speaker">{line.speaker}</span>
               {line.text}

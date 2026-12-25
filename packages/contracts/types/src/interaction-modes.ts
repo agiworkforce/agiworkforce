@@ -26,11 +26,11 @@ export type ModelCapabilityKey = keyof ModelCapabilities;
 export type InteractionModeDraft = 'carried' | 'dropped';
 
 export interface InteractionModeSelector {
-  /** Where the control that enters this mode lives. */
+  /** Where the control that enters this mode lives, or the server decision when no control does. */
   file: string;
-  /** A declaration in that file the guard resolves the control by. */
+  /** A declaration in that file the guard resolves the entry by. */
   marker: string;
-  /** The copy that control renders; absent when the mode is the default and has no control. */
+  /** The copy that control renders; absent when the mode has no control. */
   label?: string;
 }
 

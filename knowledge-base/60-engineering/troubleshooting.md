@@ -69,8 +69,8 @@ Use this page to go from a symptom to a cause, a file and a fix without explorin
 | Free account reads 'You have reached the free usage limit on your account' | Free-lane message `FREE_USAGE_LIMIT_REACHED_MESSAGE` (upstream-error-copy.ts:109). Mobile builds the matching text in `freeUsageLimitMessage` | failureCopy.ts | Per owner decision, Free screens show only Upgrade and no meters [requirement: R-05 in docs/decisions/2026-11-28-recorded-founder-instructions.md] |
 | Free conversation too long for a promotional message | `FREE_MODEL_PROMOTION_LIMIT_MESSAGE` | upstream-error-copy.ts:115 | New chat or shorter message |
 | 429 plain `Too many requests` | Route rate limit (`withRateLimit`), not a plan limit | apps/web/lib/rate-limit.ts, rate-limit-headers.ts | Wait for Retry-After |
-| 'Free allowances look larger than Basic' | Known: Free is above Basic in several windows | register PLAN-PAID-ALLOWANCES-BELOW-FREE-01; managed-usage-limits.ts | Owner decision pending |
-| A plan name in docs differs from the code tier | Tier ids in code are `free`, `basic`, `pro`, `max`, `max_15x`, `team`, `team_premium`, and others | managed-usage-limits.ts | Read the catalog, not prose [inferred] |
+| 'Free allowances look larger than Premium' | Known: Free is above Premium in the 5-hour and weekly windows | register PLAN-PAID-ALLOWANCES-BELOW-FREE-01; managed-usage-limits.ts | Owner decision pending |
+| A plan name in docs differs from the code tier | Tier ids in code are `free`, `pro`, `max`, `max_15x`, `team`, `team_premium`, and others | managed-usage-limits.ts | Read the catalog, not prose [inferred] |
 
 ### C. Provider failures
 
@@ -101,7 +101,7 @@ The table shows what `classifyError` categories become (upstream-error-copy.ts `
 
 Rules inside this table: the user sentence changes with context. A request already on Auto is told to 'pick a specific model', never 'choose Auto'. A Free-plan default model gets shorter copy [code].
 
-Other provider points: the idle watchdog does not abort the upstream fetch (register PKG-STREAM-WATCHDOG-NO-UPSTREAM-ABORT-01). An Anthropic PDF page cap in the catalog differs from the provider page (PROVIDER-ANTHROPIC-PDF-PAGE-CAP-01). A quota 429 on the CLI is shown as a rate limit and retried (CLI-QUOTA-429-AS-RATE-LIMIT-01). A background call that fails after the provider started records no cost row (BILLING-BACKGROUND-FAILURE-COST-ROW-01).
+Other provider points: the idle watchdog does not abort the upstream fetch (register PKG-STREAM-WATCHDOG-NO-UPSTREAM-ABORT-01). An Anthropic PDF page cap in the catalog differs from the provider page (PROVIDER-ANTHROPIC-PDF-PAGE-CAP-01). A quota 429 on the CLI is shown as a rate limit and retried (CLI-QUOTA-429-AS-RATE-LIMIT-01).
 
 ### D. Upload failures
 
@@ -245,7 +245,7 @@ Related pages of this knowledge base (ids assumed from the naming scheme, not ch
 | Managed usage refusals: 402 insufficient_credits, 402 extra_usage_required, 429 artifact_runtime_limit_reached, 429 rolling_five_hour_limit_reached, 429 rolling_weekly_limit_reached, 429 flagship_weekly_limit_reached, 503 billing_unavailable, and 409 idempotency_in_progress, idempotency_replay and idempotency_conflict. | read in the code | `apps/web/lib/services/managed-usage-request-service.ts:400-470` |
 | Clients decide what a quota code looks like (upgrade button, reset time, suggest standard model, cleared by credits) through classifyManagedQuotaErrorCode and the MANAGED_QUOTA_BLOCKS table. | read in the code | `packages/contracts/types/src/billing-catalog.ts:884`; `packages/contracts/types/src/billing-catalog.ts:991` |
 | Managed allowances come from MANAGED_USAGE_LIMITS per plan tier. The local-only and byok tiers have zero managed credits, so usage-limit errors apply only to managed cloud turns. | read in the code | `packages/contracts/types/src/managed-usage-limits.ts:31` |
-| Free allowance sits above Basic in several windows. This is an open owner decision. | stated requirement | `audit/registers/known-flaws.md (PLAN-PAID-ALLOWANCES-BELOW-FREE-01)`; `packages/contracts/types/src/managed-usage-limits.ts` |
+| Free allowance sits above Premium in the 5-hour and weekly windows. This is an open owner decision. | stated requirement | `audit/registers/known-flaws.md (PLAN-PAID-ALLOWANCES-BELOW-FREE-01)`; `packages/contracts/types/src/managed-usage-limits.ts` |
 | Stated waits in user copy are only used when a provider or server supplied Retry-After; values under 1 second or over 86,400 seconds are dropped. | read in the code | `apps/web/app/api/llm/v1/chat/completions/lib/upstream-error-copy.ts:133-140`; `apps/mobile/services/failureCopy.ts:13-18` |
 | A failure after answer text has started (connection, timeout, server error, unknown) is shown as stream_interrupted with the text 'The response stopped part way through...'. | read in the code | `apps/web/app/api/llm/v1/chat/completions/lib/upstream-error-copy.ts:92-101` |
 | The adapter's structured classification is read before any message text, so a user-chosen file name cannot decide whether a turn is retried or rotated. | read in the code | `apps/web/app/api/llm/v1/chat/completions/lib/adapter-errors.ts:11-30`; `packages/contracts/types/src/provider-adapter.ts:353` |
@@ -275,7 +275,7 @@ Related pages of this knowledge base (ids assumed from the naming scheme, not ch
 - How do the Chrome extension and the Electron Desktop show sign-in, limit and local-model failures? Only web, mobile, VS Code (partly), CLI (partly) and retained Tauri code were read.
 - Which of the register rows marked 'source-corrected' have since been checked live? None were run by me.
 - Do the 'closed-lane' completion failures really occur when the key-value provider is down? Only the document says so.
-- Product choice left open: Free allowances above Basic (PLAN-PAID-ALLOWANCES-BELOW-FREE-01), and billing upgrade rule differences between web and store paths (BILLING-UPGRADE-RULE-DIVERGES-01).
+- Product choice left open: Free allowances above Premium (PLAN-PAID-ALLOWANCES-BELOW-FREE-01).
 - Product choice left open: whether a quota 429 on CLI should stop retrying (CLI-QUOTA-429-AS-RATE-LIMIT-01).
 - Which workspace commands in docs/agent-context/commands.json cover each troubleshooting check? I did not read that file.
 

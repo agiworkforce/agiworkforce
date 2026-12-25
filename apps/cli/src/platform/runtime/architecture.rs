@@ -59,6 +59,9 @@ fn instruction_files(root: &Path) -> Vec<String> {
 /// Read what this workspace is. An empty answer means nothing was found, and
 /// is returned as `None` so a receiver can tell it from "not looked at".
 pub fn discover(root: &Path) -> Option<HandoffArchitecture> {
+    if crate::trust::withholds_folder_content(root) {
+        return None;
+    }
     let cwd = root.to_string_lossy();
     let architecture = HandoffArchitecture {
         project_type: crate::context::detect_project_type(&cwd),

@@ -183,6 +183,59 @@ describe('policy archive extractor', () => {
     ]);
   });
 
+  it('reads a page of the document layout: head, contents, numbered clause, rows and links', () => {
+    expect(
+      blocksOf(
+        `<section data-paper-head="" aria-labelledby="agi-terms-title">
+          <p data-paper-label="">Legal</p>
+          <div>
+            <h1 id="agi-terms-title">Terms of service.</h1>
+            <p>These terms govern your use.</p>
+            <div class="s-actions" data-paper-actions=""><a class="s-btn" href="/report">Report</a></div>
+          </div>
+        </section>
+        <div>
+          <div>
+            <nav aria-label="Contents"><p>Contents</p><ol><li><a href="#s-01">01 · Parties</a></li></ol></nav>
+            <div><button type="button">Print</button></div>
+          </div>
+          <div>
+            <section id="s-01">
+              <h2 id="agi-terms-s01"><span>01<span> · </span></span>Parties</h2>
+              <p class="s-small">Between you and us.</p>
+              <ul role="list" aria-label="Definitions" data-rows="">
+                <li><div data-row-label="">You</div><div data-row-value="">The person who <strong>accepts</strong>.</div></li>
+              </ul>
+              <nav aria-label="Related legal pages" data-paper-actions=""><a class="s-btn" href="/privacy">Privacy</a></nav>
+            </section>
+          </div>
+        </div>`,
+      ),
+    ).toEqual([
+      { type: 'eyebrow', content: [{ text: 'Legal' }] },
+      {
+        type: 'heading',
+        level: 1,
+        anchor: 'agi-terms-title',
+        content: [{ text: 'Terms of service.' }],
+      },
+      { type: 'paragraph', content: [{ text: 'These terms govern your use.' }] },
+      { type: 'heading', level: 2, anchor: 's-01', content: [{ text: '01 · Parties' }] },
+      { type: 'paragraph', content: [{ text: 'Between you and us.' }] },
+      {
+        type: 'rows',
+        caption: 'Definitions',
+        rows: [
+          {
+            label: [{ text: 'You' }],
+            value: [{ text: 'The person who ' }, { text: 'accepts', strong: true }, { text: '.' }],
+          },
+        ],
+      },
+      { type: 'list', items: [[{ text: 'Privacy', href: '/privacy' }]] },
+    ]);
+  });
+
   it('leaves block-level buttons, forms, navigation and concealed content out', () => {
     const blocks = blocksOf(
       `<h2>Your choices.</h2>

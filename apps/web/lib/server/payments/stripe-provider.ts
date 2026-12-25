@@ -154,6 +154,10 @@ const PAYMENT_STATUSES: ReadonlySet<string> = new Set<NormalizedPaymentStatus>([
   'canceled',
 ]);
 
+function stripeReferenceOf(value: string | { id: string } | null | undefined): string | null {
+  return typeof value === 'string' ? value : (value?.id ?? null);
+}
+
 export function normalizeStripePaymentIntent(
   paymentIntent: Stripe.PaymentIntent,
 ): NormalizedPayment {
@@ -173,6 +177,8 @@ export function normalizeStripePaymentIntent(
     metadata: { ...(paymentIntent.metadata ?? {}) },
     failureCode: paymentIntent.last_payment_error?.code ?? null,
     declineCode: paymentIntent.last_payment_error?.decline_code ?? null,
+    customerReference: stripeReferenceOf(paymentIntent.customer),
+    chargeReference: stripeReferenceOf(paymentIntent.latest_charge),
   };
 }
 
@@ -180,7 +186,12 @@ function normalizeCard(
   method: string | Stripe.PaymentMethod | null | undefined,
 ): NormalizedCard | null {
   if (!method || typeof method === 'string' || method.type !== 'card' || !method.card) return null;
-  return { reference: method.id, brand: method.card.brand, last4: method.card.last4 };
+  return {
+    reference: method.id,
+    brand: method.card.brand,
+    last4: method.card.last4,
+    fingerprint: method.card.fingerprint ?? null,
+  };
 }
 
 function liveCustomer(
@@ -310,6 +321,43 @@ export async function listStripeCustomerPayments(
     ...(createdSince ? { created: { gte: Math.floor(createdSince.getTime() / 1000) } } : {}),
   });
   return page.data.map(normalizeStripePaymentIntent);
+}
+
+const SETTLED_CHARGE_PAGES = 5;
+
+/**
+ * Whether the customer has a card payment from before `before` that still
+ * stands. Each payment is judged by itself: one that was refunded in full or
+ * disputed proves nothing, and takes nothing away from another.
+ */
+export async function customerHasSettledCharge(
+  stripe: Stripe,
+  customerReference: string,
+  before: Date,
+): Promise<boolean> {
+  let startingAfter: string | undefined;
+  for (let page = 0; page < SETTLED_CHARGE_PAGES; page += 1) {
+    const charges = await stripe.charges.list({
+      customer: customerReference,
+      created: { lt: Math.floor(before.getTime() / 1000) },
+      limit: 100,
+      ...(startingAfter ? { starting_after: startingAfter } : {}),
+    });
+    if (
+      charges.data.some(
+        (charge) =>
+          charge.status === 'succeeded' &&
+          charge.amount > 0 &&
+          charge.amount_refunded < charge.amount &&
+          !charge.disputed,
+      )
+    ) {
+      return true;
+    }
+    startingAfter = charges.data.at(-1)?.id;
+    if (!charges.has_more || !startingAfter) return false;
+  }
+  return false;
 }
 
 const COST_ACTIVITY_PAGE = 100;

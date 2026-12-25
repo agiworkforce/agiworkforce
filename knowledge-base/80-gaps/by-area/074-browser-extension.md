@@ -7,7 +7,7 @@ revision: "f51d16e747"
 ---
 # Gaps: 74. Browser extension
 
-50 open gaps that touch this area. Area page: [20-features/074-browser-extension](../../20-features/074-browser-extension/README.md).
+49 open gaps that touch this area. Area page: [20-features/074-browser-extension](../../20-features/074-browser-extension/README.md).
 
 ## CMP-X20
 
@@ -323,15 +323,6 @@ revision: "f51d16e747"
 
 ## GAP-F074-08-02
 
-**Desktop copy and extension labels disagree on where pairing starts.**
-
-- Kind: current behaviour differs from required (read in the code; source: feature page (code reading))
-- Features: [F074-08](../../20-features/074-browser-extension/F074-08-desktop-app-pairing-and-connection-status.md)
-- Detail: Affects: People following the desktop instructions; surface:desktop and surface:chrome.. Work needed: Change one side, or add a side panel entry that opens the Options anchor.
-- Evidence: BrowserPairingSection.tsx:14-17 says side panel, 'Connect to Desktop'; the extension has 'Pair with Desktop' in Options.
-
-## GAP-F074-08-03
-
 **Reconnect button gives no feedback on failure.**
 
 - Kind: current behaviour differs from required (read in the code; source: feature page (code reading))
@@ -339,7 +330,7 @@ revision: "f51d16e747"
 - Detail: Affects: surface:chrome side panel.. Work needed: Show a short result or busy state.
 - Evidence: side_panel.ts:15646-15649 logs to console only.
 
-## GAP-F074-08-04
+## GAP-F074-08-03
 
 **Support for other Chromium browsers and operating systems is not shown.**
 

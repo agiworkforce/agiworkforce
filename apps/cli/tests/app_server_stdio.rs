@@ -1,3 +1,5 @@
+mod support;
+
 use agiworkforce_protocol::developer_session::DEVELOPER_SESSION_PROTOCOL_VERSION;
 use serde_json::{json, Value};
 use std::process::Stdio;
@@ -10,7 +12,7 @@ fn init_binds_workspace_trust_to_the_persistent_device_id() {
     let workspace = tempdir().expect("workspace");
     let home = tempdir().expect("home");
     let config = home.path().join(".agiworkforce");
-    let result = std::process::Command::new(env!("CARGO_BIN_EXE_agi"))
+    let result = support::agi()
         .arg("init")
         .current_dir(workspace.path())
         .env("HOME", home.path())
@@ -44,7 +46,7 @@ async fn thread_start_does_not_wait_for_a_stalled_mcp_server() {
     // App-server is a headless developer entry point and must fail closed for
     // an untrusted workspace. Establish trust through the same explicit `init`
     // action documented for users before exercising the stdio protocol.
-    let initialized_project = Command::new(env!("CARGO_BIN_EXE_agi"))
+    let initialized_project = Command::from(support::agi())
         .arg("init")
         .current_dir(workspace.path())
         .env("HOME", home.path())
@@ -77,7 +79,7 @@ async fn thread_start_does_not_wait_for_a_stalled_mcp_server() {
     )
     .expect("write MCP config");
 
-    let mut child = Command::new(env!("CARGO_BIN_EXE_agi"))
+    let mut child = Command::from(support::agi())
         .arg("app-server")
         .current_dir(workspace.path())
         .env("HOME", home.path())
@@ -238,7 +240,7 @@ async fn thread_start_does_not_wait_for_a_stalled_mcp_server() {
 async fn every_line_the_stdio_transport_writes_is_json() {
     let workspace = tempdir().expect("workspace");
     let home = tempdir().expect("home");
-    let initialized_project = Command::new(env!("CARGO_BIN_EXE_agi"))
+    let initialized_project = Command::from(support::agi())
         .arg("init")
         .current_dir(workspace.path())
         .env("HOME", home.path())
@@ -259,7 +261,7 @@ async fn every_line_the_stdio_transport_writes_is_json() {
     std::fs::write(workspace.path().join("README.md"), "# QA project\n").expect("write README");
     init_git_repository(workspace.path());
 
-    let mut child = Command::new(env!("CARGO_BIN_EXE_agi"))
+    let mut child = Command::from(support::agi())
         .arg("app-server")
         .current_dir(workspace.path())
         .env("HOME", home.path())

@@ -13,6 +13,7 @@ basis: "code inspection"
 second_reader: "not sampled: statements are code readings that nobody has re-checked"
 last_reviewed: "2026-11-24"
 revision: "f51d16e747"
+corrected_on: "2026-12-25"
 ---
 # F061-02 Create and manage agents
 
@@ -252,6 +253,7 @@ From reading the code. Not a test result.
 | Share before publish or in a personal space | Refused with a plain message. | apps/web/lib/services/custom-agent-service.ts:569-578 |
 | Busy action in the web Manage panel | All buttons are disabled while one runs; failures show a toast. | apps/web/features/agents/components/AgentManagePanel.tsx:192-206 |
 | Offline or retry | not handled in the code beyond error toasts and Try again on the list. | apps/web/features/agents/components/AgentManagePanel.tsx:192-206 |
+| Mobile editor left half-written | Back asks before it drops a new agent, and the next New agent starts empty. | apps/mobile/src/features/agents (editor tests) |
 
 ## 9. Verification
 

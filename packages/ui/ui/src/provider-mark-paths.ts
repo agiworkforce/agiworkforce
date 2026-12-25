@@ -51,3 +51,16 @@ export function providerMarkPath(providerKey: string | undefined | null): string
   if (key === 'openai') return OPENAI_PATH;
   return ICON_BY_PROVIDER[key]?.path;
 }
+
+const DARKEST_VISIBLE_CHANNEL = 0x40;
+
+/**
+ * The company's own colour for its mark, or undefined where that colour is black, so the mark takes
+ * the ink of the surface and stays visible on a dark one.
+ */
+export function providerMarkColor(providerKey: string | undefined | null): string | undefined {
+  const hex = providerKey ? ICON_BY_PROVIDER[providerKey.toLowerCase()]?.hex : undefined;
+  if (!hex) return undefined;
+  const channels = [0, 2, 4].map((at) => Number.parseInt(hex.slice(at, at + 2), 16));
+  return channels.some((channel) => channel >= DARKEST_VISIBLE_CHANNEL) ? `#${hex}` : undefined;
+}

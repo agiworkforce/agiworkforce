@@ -1,213 +1,372 @@
-/* The turn summary, its steps and the change chip of the Code transcript. */
+/* How a turn reads: its live line, its folded line, a row for each step and the files it changed. */
 
-.summary {
+.work {
   display: flex;
+  min-width: 0;
   flex-direction: column;
-  gap: 2px;
 }
 
-.summaryRow {
-  display: flex;
+.fold,
+.live {
+  display: inline-flex;
+  max-width: 100%;
+  min-height: 32px;
   align-items: center;
-  gap: 6px;
-  min-height: 28px;
+  align-self: flex-start;
+  gap: 8px;
+  margin: 0;
   padding: 0;
   border: 0;
+  border-radius: var(--chat-radius-sm);
   background: transparent;
   color: var(--chat-text-muted);
   font: inherit;
   font-size: 14px;
-  text-align: left;
-  cursor: pointer;
+  line-height: 20px;
+  text-align: start;
 }
 
-.summaryRow:hover {
+.live {
+  gap: 10px;
   color: var(--chat-text-secondary);
 }
 
-.summaryRowFailed {
-  color: var(--chat-destructive-text);
+button.fold,
+button.live {
+  cursor: pointer;
 }
 
-.summaryText {
-  min-width: 0;
-  overflow-wrap: anywhere;
+button.fold:hover,
+button.live:hover {
+  color: var(--chat-text-primary);
+}
+
+.fold:focus-visible,
+.live:focus-visible,
+button.stepLine:focus-visible,
+button.file:focus-visible,
+.openFile:focus-visible,
+.moreButton:focus-visible,
+.cardAction:focus-visible {
+  outline: 2px solid var(--chat-focus-ring);
+  outline-offset: 1px;
+}
+
+.liveTime {
+  flex: none;
+  color: var(--chat-text-muted);
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+
+.spinner {
+  width: 10px;
+  height: 10px;
+  flex: none;
+  border: 2px solid var(--chat-border-strong);
+  border-block-start-color: var(--chat-text-primary);
+  border-inline-end-color: var(--chat-text-primary);
+  border-radius: 50%;
+  animation: turn-spin 0.9s linear infinite;
+}
+
+@keyframes turn-spin {
+  to {
+    transform: rotate(360deg);
+  }
 }
 
 .chevron {
   display: grid;
-  flex: 0 0 auto;
+  flex: none;
   place-items: center;
+  color: var(--chat-text-muted);
   transition: transform var(--duration-quick) var(--curve-standard);
 }
 
-.chevronOpen {
+.chevron:dir(rtl) {
+  transform: scaleX(-1);
+}
+
+.chevronOpen,
+.chevronOpen:dir(rtl) {
   transform: rotate(90deg);
+}
+
+.steps,
+.files {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.steps {
+  margin: 2px -8px 0;
+}
+
+.step {
+  min-width: 0;
+}
+
+.stepLine,
+.file {
+  display: flex;
+  width: 100%;
+  min-width: 0;
+  min-height: 28px;
+  align-items: center;
+  gap: 10px;
+  padding: 0 8px;
+  border: 0;
+  border-radius: var(--corner-control);
+  background: transparent;
+  color: var(--chat-text-secondary);
+  font: inherit;
+  font-size: 14px;
+  line-height: 20px;
+  text-align: start;
+}
+
+.file {
+  min-height: 32px;
+  border-radius: var(--chat-radius-md);
+}
+
+button.stepLine,
+button.file {
+  cursor: pointer;
+}
+
+button.stepLine:hover,
+button.file:hover {
+  background: var(--chat-surface-hover);
+}
+
+.stepFailed,
+button.stepFailed:hover {
+  background: color-mix(in srgb, var(--chat-destructive) 9%, transparent);
+}
+
+:global(html.dark) .stepFailed,
+:global(html.dark) button.stepFailed:hover {
+  background: color-mix(in srgb, var(--chat-destructive) 18%, transparent);
+}
+
+.glyph {
+  flex: none;
+  color: var(--chat-text-muted);
+}
+
+.stepFailed .glyph {
+  color: var(--chat-destructive-text);
+}
+
+.verb,
+.fileVerb {
+  flex: none;
+  color: var(--chat-text-muted);
+}
+
+.verb {
+  min-width: 62px;
+}
+
+.fileVerb {
+  min-width: 54px;
+  font-size: 13px;
+}
+
+.object,
+.words {
+  overflow: hidden;
+  min-width: 0;
+  flex: 0 1 auto;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.object {
+  color: var(--chat-text-primary);
+  font-family: var(--chat-font-mono);
+  font-size: 13px;
+}
+
+.result {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 8px;
+  margin-inline-start: auto;
+  color: var(--chat-text-primary);
+  font-size: 13px;
+  font-weight: 500;
 }
 
 .counts {
   display: inline-flex;
-  flex: 0 0 auto;
+  flex: none;
   gap: 6px;
   font-family: var(--chat-font-mono);
-  font-size: 14px;
+  font-size: 12px;
+  font-weight: 400;
 }
 
 .added {
-  color: var(--chat-success);
+  color: var(--chat-success-text);
 }
 
 .removed {
   color: var(--chat-destructive-text);
 }
 
-.steps {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  margin: 4px 0 0;
-  padding: 0 0 0 12px;
-  border-left: 1px solid var(--chat-border-subtle);
-  list-style: none;
-}
-
-.step {
-  display: flex;
-  flex-direction: column;
-}
-
 .detail {
   display: flex;
+  min-width: 0;
   flex-direction: column;
-  gap: 8px;
-  margin-top: 4px;
+  gap: 6px;
+  margin-block: 4px 8px;
+  margin-inline: 33px 8px;
 }
 
 .output {
+  max-height: 360px;
   margin: 0;
   padding: 10px 12px;
-  overflow-x: auto;
-  border: 1px solid var(--chat-code-border);
-  border-radius: var(--chat-radius-lg);
+  overflow: auto;
+  border-radius: var(--chat-radius-md);
   background: var(--chat-code-bg);
   color: var(--chat-text-secondary);
+  direction: ltr;
   font-family: var(--chat-font-mono);
-  font-size: 14px;
-  line-height: 1.55;
-  white-space: pre-wrap;
+  font-size: 12px;
+  line-height: 18px;
   overflow-wrap: anywhere;
+  text-align: left;
+  white-space: pre-wrap;
 }
 
-.outputFailed {
-  color: var(--chat-destructive-text);
-}
-
-.openFile {
+.openFile,
+.moreButton {
   align-self: flex-start;
+  min-height: 24px;
   padding: 0;
   border: 0;
   background: transparent;
   color: var(--chat-accent-primary-text);
   font: inherit;
-  font-size: 14px;
+  font-size: 13px;
+  text-align: start;
   cursor: pointer;
 }
 
-.openFile:hover {
+.moreButton {
+  margin-inline-start: 25px;
+}
+
+.openFile:hover,
+.moreButton:hover {
   text-decoration: underline;
 }
 
-.chip {
+.card {
   display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px 14px;
-  padding: 8px 12px;
+  min-width: 0;
+  flex-direction: column;
+  padding: 6px;
   border: 1px solid var(--chat-border-subtle);
-  border-radius: var(--chat-radius-lg);
+  border-radius: var(--corner-surface);
   background: var(--chat-surface-elevated);
-  font-size: 14px;
 }
 
-.chipFiles {
+.cardHead {
   display: flex;
-  min-width: 0;
-  flex: 1 1 auto;
-  flex-wrap: wrap;
-  gap: 4px 14px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.chipFile {
-  display: inline-flex;
-  min-width: 0;
+  min-height: 32px;
   align-items: center;
-  gap: 8px;
-}
-
-.chipName {
-  max-width: 100%;
-  overflow: hidden;
-  padding: 0;
-  border: 0;
-  background: transparent;
-  color: var(--chat-text-primary);
-  font-family: var(--chat-font-mono);
-  font-size: 14px;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  cursor: pointer;
-}
-
-.chipName:hover {
-  text-decoration: underline;
-}
-
-.chipNote {
-  color: var(--chat-text-muted);
-}
-
-.chipAction {
-  flex: 0 0 auto;
-  min-height: 28px;
+  gap: 10px;
   padding: 0 8px;
+  color: var(--chat-text-primary);
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 20px;
+}
+
+.card .moreButton {
+  margin: 4px 8px 6px;
+}
+
+.cardAction {
+  min-height: 28px;
+  flex: none;
+  margin-inline-start: auto;
+  padding: 0 10px;
   border: 0;
-  border-radius: var(--chat-radius-sm);
+  border-radius: var(--chat-radius-md);
   background: transparent;
   color: var(--chat-text-secondary);
   font: inherit;
-  font-size: 14px;
+  font-size: 13px;
+  font-weight: 500;
   cursor: pointer;
 }
 
-.chipAction:hover:not(:disabled) {
+.cardAction:hover:where(:not(:disabled)) {
   background: var(--chat-surface-hover);
   color: var(--chat-text-primary);
 }
 
-.chipAction:disabled {
+.cardAction:disabled {
   color: var(--chat-text-muted);
   cursor: default;
 }
 
-.chipHeading {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
+.cardNote {
+  margin-inline-start: auto;
+  color: var(--chat-text-muted);
+  font-size: 13px;
+  font-weight: 400;
+}
+
+.cardAction + .cardNote,
+.cardNote:empty {
+  margin: 0;
+}
+
+.fileDiff {
+  padding: 0 8px 8px;
 }
 
 @media (pointer: coarse) {
-  .summaryRow,
-  .chipAction {
+  .fold,
+  .live,
+  .stepLine,
+  .file,
+  .cardAction,
+  .openFile,
+  .moreButton {
     min-height: 44px;
   }
 }
 
-@media (max-width: 480px) {
-  .chip {
-    padding: 8px 10px;
+@media (max-width: 600px) {
+  .verb,
+  .fileVerb {
+    min-width: 0;
+  }
+
+  .detail {
+    margin-inline: 8px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .spinner {
+    animation: none;
+  }
+
+  .chevron {
+    transition: none;
   }
 }

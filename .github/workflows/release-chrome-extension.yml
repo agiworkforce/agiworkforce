@@ -29,7 +29,7 @@ env:
 jobs:
   package:
     name: Verify and package Chrome extension
-    runs-on: ubuntu-24.04
+    runs-on: &linux ${{ github.event.repository.private == true && vars.AGI_RUNNERS == 'own' && 'agi-linux' || 'ubuntu-24.04' }}
     timeout-minutes: 30
     outputs:
       tag: ${{ steps.metadata.outputs.tag }}
@@ -187,7 +187,7 @@ jobs:
   sentry:
     name: Register the Sentry release and upload the extension sourcemaps
     needs: package
-    runs-on: ubuntu-24.04
+    runs-on: *linux
     timeout-minutes: 15
     permissions:
       contents: read

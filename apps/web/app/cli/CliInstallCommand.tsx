@@ -11,6 +11,8 @@ import {
   type ReactNode,
 } from 'react';
 import { Spinner } from '@agiworkforce/ui';
+import { CopyLine } from '@/features/site/components/CopyLine';
+import styles from '@/features/site/developers/cli/cli.module.css';
 import { SITE_URL } from '@/lib/seo/site';
 import { SURFACE_STATUS } from '@/lib/surface-status';
 
@@ -93,21 +95,16 @@ export function CliInstallCommand() {
 
   if (release.state === 'published') {
     return (
-      <div className="agi-terminal">
-        <div className="agi-terminal-bar">
-          agi {release.version} · macOS, Linux, and Windows through Git Bash or WSL
-        </div>
-        <pre className="agi-terminal-pre">
-          <span className="agi-terminal-prompt">$ </span>
-          {INSTALL_COMMAND}
-        </pre>
+      <div className={styles['published']}>
+        <CopyLine command={INSTALL_COMMAND} label="Copy the install command" />
+        <p>agi {release.version} · macOS, Linux, and Windows through Git Bash or WSL</p>
       </div>
     );
   }
 
   if (release.state === 'unpublished') {
     return (
-      <p className="agi-fl-section-lede" role="status">
+      <p role="status">
         No signed release is published yet, so there is no install command to run. It appears here
         as soon as the first one is.
       </p>
@@ -118,13 +115,9 @@ export function CliInstallCommand() {
   if (!failed) return null;
 
   return (
-    <div role="status">
-      <p className="agi-fl-section-lede">We could not check the CLI release channel.</p>
-      <button
-        type="button"
-        className="agi-fl-cta agi-fl-cta--secondary"
-        onClick={() => void checkRelease()}
-      >
+    <div role="status" className={styles['failed']}>
+      <p>We could not check the CLI release channel.</p>
+      <button type="button" className="s-btn" data-kind="line" onClick={() => void checkRelease()}>
         Check again
       </button>
     </div>

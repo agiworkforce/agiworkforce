@@ -1,3 +1,4 @@
+import { BROWSER_PAIRING_LABELS } from '@agiworkforce/types';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { render, screen, fireEvent } from '@testing-library/react';
 import type { BrowserPairingState } from '@agiworkforce/local-runtime-contract';
@@ -83,6 +84,17 @@ describe('BrowserPairingSection', () => {
 
   // The code is what a person reads off the app and types into the extension.
   // A page that showed it could read it, and confirm a pairing by itself.
+  it('names the steps as the extension does', async () => {
+    readBrowserPairing.mockResolvedValue({ ...NOT_LISTENING, bridgeListening: true });
+
+    render(<BrowserPairingSection />);
+
+    const steps = await screen.findByText(/Nothing has asked to pair yet/u);
+    expect(steps).toHaveTextContent(BROWSER_PAIRING_LABELS.menuItem);
+    expect(steps).toHaveTextContent(BROWSER_PAIRING_LABELS.pair);
+    expect(screen.queryByText(/Connect to Desktop/u)).not.toBeInTheDocument();
+  });
+
   it('says a pairing is waiting and where its code is, without showing a code', async () => {
     readBrowserPairing.mockResolvedValue({
       ...NOT_LISTENING,

@@ -199,13 +199,38 @@ function CreatedSecrets({ created }: { created: ManagedCloudEventTriggerCreated 
   );
 }
 
+// The drawer keeps this screen mounted. A new view for each schedule and visit
+// keeps one schedule's triggers and signing secret from showing under another.
 export function ScheduleTriggersScreen() {
-  const colors = useThemeColors();
   const { id, name } = useLocalSearchParams<{ id?: string; name?: string }>();
   const scheduleId = typeof id === 'string' ? id : '';
-  const scheduleName = typeof name === 'string' && name ? name : 'this schedule';
-  const access = useCloudFeatureAccess();
+  const [visit, setVisit] = useState(0);
   const goBack = useGoBack('/(app)/schedules');
+  const leave = useCallback(() => {
+    setVisit((current) => current + 1);
+    goBack();
+  }, [goBack]);
+  return (
+    <ScheduleTriggers
+      key={`${scheduleId}|${visit}`}
+      scheduleId={scheduleId}
+      scheduleName={typeof name === 'string' && name ? name : 'this schedule'}
+      onLeave={leave}
+    />
+  );
+}
+
+function ScheduleTriggers({
+  scheduleId,
+  scheduleName,
+  onLeave,
+}: {
+  scheduleId: string;
+  scheduleName: string;
+  onLeave: () => void;
+}) {
+  const colors = useThemeColors();
+  const access = useCloudFeatureAccess();
   const [triggers, setTriggers] = useState<ManagedCloudEventTrigger[] | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [adding, setAdding] = useState(false);
@@ -331,7 +356,7 @@ export function ScheduleTriggersScreen() {
         feature="Triggers"
         description="Event triggers run in AGI Cloud; switching won’t upload your local chats."
         signedIn={access.signedIn}
-        onBack={goBack}
+        onBack={onLeave}
         onContinue={access.continueToCloud}
       />
     );
@@ -341,7 +366,7 @@ export function ScheduleTriggersScreen() {
     <SafeAreaView style={{ flex: 1, backgroundColor: colors.surfaceBase }}>
       <ScreenHeader
         title={`Triggers for ${scheduleName}`}
-        onBack={goBack}
+        onBack={onLeave}
         trailing={
           <Button
             title={adding ? 'Cancel' : 'Add'}
@@ -359,7 +384,12 @@ export function ScheduleTriggersScreen() {
         <MetaText>
           An event from these sources starts this task and is attached to the run.
         </MetaText>
-        {error ? <ErrorBanner message={error} /> : null}
+        {error ? (
+          <ErrorBanner
+            message={error}
+            onRetry={triggers === null ? () => void load() : undefined}
+          />
+        ) : null}
         {created ? <CreatedSecrets created={created} /> : null}
         {adding ? (
           <SectionCard title="New trigger">
@@ -423,7 +453,9 @@ export function ScheduleTriggersScreen() {
           </SectionCard>
         ) : null}
         {triggers === null ? (
-          <LoadingRows count={2} />
+          error ? null : (
+            <LoadingRows count={2} />
+          )
         ) : triggers.length === 0 && !adding ? (
           <MetaText>No triggers yet. This schedule runs only on its timer.</MetaText>
         ) : (

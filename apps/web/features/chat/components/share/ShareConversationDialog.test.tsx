@@ -162,6 +162,31 @@ describe('ShareConversationDialog', () => {
     ).toBeInTheDocument();
   });
 
+  it('sends an expired session to sign in again instead of saying the link failed', async () => {
+    vi.spyOn(global, 'fetch').mockResolvedValueOnce(
+      new Response(JSON.stringify({ error: 'Authentication required' }), { status: 401 }),
+    );
+
+    render(
+      <ShareConversationDialog
+        open
+        onOpenChange={vi.fn()}
+        conversationId="conv-1"
+        conversationTitle="Private plan"
+      />,
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'Create public link · 7 days' }));
+
+    expect(
+      await screen.findByText('Your session has expired. Sign in again to continue.'),
+    ).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Sign in again' })).toHaveAttribute(
+      'href',
+      '/session-expired?redirectTo=%2Fchat%2Fconv-1%3Fshare%3Dtrue',
+    );
+    expect(screen.queryByRole('button', { name: /Create public link/ })).toBeNull();
+  });
+
   it('revokes the chat’s link from the result state', async () => {
     useChatStore.setState({ activeConversationId: '5d7f3c1a-9b2e-4f6d-8a1c-3e5b7d9f0a2c' });
     const fetchMock = vi

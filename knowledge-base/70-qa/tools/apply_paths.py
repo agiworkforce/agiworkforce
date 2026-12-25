@@ -37,7 +37,7 @@ for arg in sys.argv[1:]:
         f = d / f"{chunk['slug']}.json"
         cur = json.loads(f.read_text()) if f.exists() else {}
         for it in chunk["items"]:
-            cur[it["id"].strip()] = {k: v for k, v in it.items() if k != "id"}; tally[f"{chunk['app']}:{it['reachable']}"] += 1
+            cur[it["id"].strip()] = {k: v for k, v in it.items() if k not in ("id", "steps")}; tally[f"{chunk['app']}:{it['reachable']}"] += 1
         f.write_text(json.dumps(cur, indent=1, sort_keys=True))
         if len(chunk["items"]) != chunk.get("asked", len(chunk["items"])): tally[f"{chunk['app']}:short-areas"] += 1
     for s in res.get("setup", []): setup_page(s)

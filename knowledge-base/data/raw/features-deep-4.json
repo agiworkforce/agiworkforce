@@ -104,7 +104,8 @@
                 "Mobile: Archived chats list, restore, delete one, delete all archived, archive all, delete all cloud chats, all through the same endpoints (apps/mobile/src/features/archived-chats/service.ts:19-157).",
                 "Mobile Local mode: Delete all local chats removes each local conversation and its draft (apps/mobile/src/features/settings/data-controls/deleteLocalChats.ts:11-24).",
                 "CLI lists archived local sessions and can archive, unarchive and delete them (apps/cli/src/lib.rs:5588-5625, :5760-5790).",
-                "VS Code: archived session picker with Restore, Delete and Restore all (apps/extension-vscode/src/features/trees/sessionPickers.ts:145-185)."
+                "VS Code: archived session picker with Restore, Delete and Restore all (apps/extension-vscode/src/features/trees/sessionPickers.ts:145-185).",
+                "The delete questions say that share links stop working and that pages published from the chat are deleted for good; a restored chat comes back without both (apps/web/features/settings/sections/DeletedChatsSection.tsx; ArchivedChatsSection.tsx; apps/mobile delete all archived chats)."
               ],
               "incomplete": [
                 "The permanent purge of chats after 30 days only runs when SOFT_DELETED_RESOURCE_PURGE_ENABLED is true; the route returns 'Soft-deleted resource purge is disabled' otherwise (apps/web/app/api/cron/purge-soft-deleted-resources/route.ts:14-17, :27-30). Project documents say production does not set it (doc: docs/security/security.md:1184; docs/compliance/soc2-controls.json:652). So today deleted chats are not purged on schedule, while the privacy page says a daily job deletes them (apps/web/app/privacy/page.tsx:734).",
@@ -676,7 +677,8 @@
               "Whether Mobile Cloud bulk actions target the personal workspace only or the active workspace.",
               "Whether production currently has SOFT_DELETED_RESOURCE_PURGE_ENABLED set; documents say it does not, no deployment was checked.",
               "Whether the POST restore and bulk routes are exercised by any browser test; only unit tests were listed."
-            ]
+            ],
+            "corrected_on": "2026-12-25"
           },
           {
             "id": "F085-08",
@@ -11859,6 +11861,11 @@
                 "state": "Offline / retry",
                 "behaviour": "not handled beyond Try again.",
                 "evidence": "WorkspaceRoles.tsx:814-826 shows only a refetch button"
+              },
+              {
+                "state": "Groups or members cannot be read",
+                "behaviour": "Web says that they could not be loaded and offers 'Try again'; it does not show an empty list, and the member selection stays closed. A selection that takes somebody out of a group asks first and names them.",
+                "evidence": "apps/web/features/workspace-console/components (tests of the groups and roles panels)"
               }
             ],
             "verification": {
@@ -11971,12 +11978,6 @@
                 "work_needed": "Product decision."
               },
               {
-                "gap": "Empty and failure states for groups not confirmed.",
-                "affects": "Web",
-                "evidence": "not read",
-                "work_needed": "Check WorkspaceRoles groups section."
-              },
-              {
                 "gap": "The brief names 'sync groups'; sync is only through the SCIM endpoint, with no console sync button found.",
                 "affects": "Admins",
                 "evidence": "groups/route.ts has create; sync via scim/v2/Groups/route.ts",
@@ -12068,7 +12069,8 @@
               "Empty-state copy for groups and roles.",
               "Whether the Members screen role select blocks 'owner' in the UI.",
               "Test assertions were not opened."
-            ]
+            ],
+            "corrected_on": "2026-12-25"
           },
           {
             "id": "F087-04",
@@ -13614,6 +13616,11 @@
                 "state": "Offline",
                 "behaviour": "CLI: unread policy keeps MCP servers off with a message. Web: not handled beyond errors.",
                 "evidence": "workspace_policy.rs:386-390 (unread_mcp_policy_refusal); web components searched, no offline handling found"
+              },
+              {
+                "state": "Controls or exceptions cannot be read",
+                "behaviour": "Web says so with 'Try again', and says that no exceptions are listed because they could not be loaded. Unpublishing a server for everyone, or hiding a plugin from everyone, asks first.",
+                "evidence": "apps/web/features/workspace-console/components (WorkspaceFeatureControls and the MCP server and plugin panels)"
               }
             ],
             "verification": {
@@ -13874,7 +13881,8 @@
               "Exact set of model routes covered by the model gate beyond those found.",
               "How the chat route handles a connector-policy read error (the read is not wrapped in the function seen).",
               "Test assertions were not opened."
-            ]
+            ],
+            "corrected_on": "2026-12-25"
           }
         ]
       },
@@ -14250,7 +14258,7 @@
               "existing_tests": [
                 {
                   "path": "apps/web/lib/services/__tests__/connector-policy-gate.test.ts",
-                  "covers": "Refuses blocked, unlisted and custom connectors; allows empty policy; refuses on unreadable policy, unconfirmed email and an own-key plan; lets Free, Basic, Team and Enterprise reach the connector decision (lines 182-215)"
+                  "covers": "Refuses blocked, unlisted and custom connectors; allows empty policy; refuses on unreadable policy, unconfirmed email and an own-key plan; lets Free, Premium, Team and Enterprise reach the connector decision (lines 182-215)"
                 },
                 {
                   "path": "apps/web/lib/services/__tests__/connector-policy-evaluator.test.ts",
@@ -16200,7 +16208,7 @@
               ],
               "feedback_and_outputs": [
                 "Progress bar and text 'X of Y used this month', ' · over the limit' or 'past the N% alert'.",
-                "Empty state 'No settled Cloud usage in this window' and 'Local and BYOK activity is not included' (WorkspaceUsageAnalytics.tsx:340).",
+                "Empty state 'No settled Cloud usage in this window' and 'Activity on local models or your own key is not included.' (WorkspaceUsageAnalytics.tsx:346).",
                 "Non-admin text 'You do not administer this workspace' (240).",
                 "Refusal in chat: 'This workspace has reached its monthly spend limit...' (spend-limit-service.ts:186) or HTTP 402 organization_spend_cap_reached (managed-usage-request-service.ts:399).",
                 "Alert emails and in-app notices to owners and admins, once per month per kind (spend-alert-service.ts:40)."
@@ -16221,7 +16229,7 @@
               ],
               "incomplete": [
                 "Two overlapping workspace caps (Policy 'Monthly spend cap' and Usage 'Monthly spend limit') with different failure behaviour and codes; the screen does not explain the difference (WorkspacePolicySection.tsx:630; WorkspaceSpendLimit.tsx:190).",
-                "Usage is Cloud only; Local and BYOK never appear (WorkspaceUsageAnalytics.tsx:340)."
+                "Usage is Cloud only; Local and BYOK never appear (WorkspaceUsageAnalytics.tsx:346)."
               ],
               "disconnected_or_disabled": [
                 "Personal spend limits exist for self-set limits by the member (spend-limit-service.ts:290-360; api /api/settings/spend-limit) but are not admin-set per-member limits."
@@ -16429,7 +16437,7 @@
               "flags": "Policy cap is null by default (no cap).",
               "model_compatibility": "none found in the code",
               "provider_restrictions": "none found in the code",
-              "local_mode": "Local and own-key usage is excluded from usage and caps (WorkspaceUsageAnalytics.tsx:340); caps do not limit them."
+              "local_mode": "Local and own-key usage is excluded from usage and caps (WorkspaceUsageAnalytics.tsx:346); caps do not limit them."
             },
             "states_and_edge_cases": [
               {
@@ -16445,7 +16453,7 @@
               {
                 "state": "Empty window",
                 "behaviour": "'No settled Cloud usage in this window'.",
-                "evidence": "WorkspaceUsageAnalytics.tsx:340"
+                "evidence": "WorkspaceUsageAnalytics.tsx:346"
               },
               {
                 "state": "Unsettled requests",
@@ -18964,7 +18972,7 @@
             ],
             "summary": "A person sends general feedback, a bug or a feature request from inside web, desktop, mobile, CLI or VS Code. The web and CLI send to /api/feedback, mobile Cloud to /api/mobile/feedback; both store a row in the feedback table. Chrome has none. Mobile in Local or own-key mode opens an email instead.",
             "purpose": {
-              "what_it_does": "Collects a typed message (and on web an optional screenshot) plus app version, platform and page, and stores it as a row in public.feedback (apps/web/app/api/feedback/route.ts:37-38,260-279). The same route also stores response ratings, AGI Work task feedback and safety-refusal reports.",
+              "what_it_does": "Collects a typed message (and on web an optional screenshot) plus app version, platform and page, and stores it as a row in public.feedback (apps/web/app/api/feedback/route.ts:37-38,260-279). The same route also stores response ratings, multi-step task feedback and safety-refusal reports.",
               "why_it_exists": "Users must be able to send general feedback and feature requests from inside the product and have them stored for the team (doc: knowledge-base/data/area-briefs/088-support-trust-and-policy-product.md, S88.05 and S88.06).",
               "who_uses_it": "Any user, signed in or not on the web route (getOptionalAuthUser: apps/web/app/api/feedback/route.ts:356); the product team reads the table.",
               "problems_solved": [
@@ -18980,7 +18988,7 @@
             },
             "user_experience": {
               "where_to_find_it": [
-                "Web: account menu, 'Get help' submenu, 'Send feedback' (apps/web/shared/components/layout/AccountMenuItems.tsx:105-108, apps/web/shared/components/layout/WebAppShell.tsx:515). The dialog is mounted with a hidden trigger at apps/web/shared/components/layout/WebAppShell.tsx:619 and apps/web/features/chat/pages/WebChatPage.tsx:7217. The message-level controls open the 'task' variant (AGI Work feedback) (apps/web/features/chat/components/messages/MessageBubble.tsx:3826) and the safety-refusal variant 'Report issue' (apps/web/features/chat/components/messages/ChatMessageList.tsx:1973).",
+                "Web: account menu, 'Get help' submenu, 'Send feedback' (apps/web/shared/components/layout/AccountMenuItems.tsx:105-108, apps/web/shared/components/layout/WebAppShell.tsx:515). The dialog is mounted with a hidden trigger at apps/web/shared/components/layout/WebAppShell.tsx:619 and apps/web/features/chat/pages/WebChatPage.tsx:7217. The message-level controls open the 'task' variant (multi-step tasks feedback) (apps/web/features/chat/components/messages/MessageBubble.tsx:3826) and the safety-refusal variant 'Report issue' (apps/web/features/chat/components/messages/ChatMessageList.tsx:1973).",
                 "Desktop: Help menu, 'Send Feedback' sends the host command that opens the same dialog (apps/desktop/electron/appMenu.ts:557, apps/web/features/desktop-host/hooks/use-host-commands.ts:65-67).",
                 "Mobile: Settings, Support, 'Report App Issue' (also in About) (apps/mobile/src/features/settings/index.tsx:875-885, apps/mobile/app/(app)/about.tsx:283-310).",
                 "CLI: slash commands /feedback, /feedback feature, /bug (apps/cli/src/claude_parity.rs:194-212).",
@@ -21232,7 +21240,7 @@
               "where_to_find_it": [
                 "Web: /privacy/requests, page title \"Data rights and consent\". (apps/web/app/privacy/requests/page.tsx:33-37)",
                 "Web: cookie banner titled \"Cookies on this site\", buttons \"Necessary only\", \"Allow analytics\", \"Customise\"; dialog button \"Save preferences\". (apps/web/shared/components/CookieConsent.tsx:191-308)",
-                "Web: footer button labelled with COOKIE_PREFERENCES_LABEL (\"Cookie preferences\") and /cookies page button \"Change your cookie preferences\". (apps/web/shared/lib/cookie-consent.ts:15; apps/web/features/marketing/components/system/MarketingFooter.tsx:71; apps/web/app/cookies/CookiePreferencesButton.tsx:7)",
+                "Web: footer button labelled with COOKIE_PREFERENCES_LABEL (\"Cookie preferences\") and /cookies page button \"Change your cookie preferences\". (apps/web/shared/lib/cookie-consent.ts:15; apps/web/features/site/components/SiteFooter.tsx:58; apps/web/app/cookies/CookiePreferencesButton.tsx:7)",
                 "Web: /privacy/india (title \"India: DPDP notice\"), /legal/eu-representative (title \"EU representative\"), /legal index, /supported-countries. (apps/web/app/privacy/india/page.tsx:33; apps/web/app/legal/eu-representative/page.tsx:17-21; apps/web/app/legal/page.tsx:105)",
                 "Desktop: shows the hosted web app; the cookie banner is not shown in the desktop host but the preferences dialog can still open. (apps/web/shared/components/CookieConsent.tsx:70; apps/web/shared/components/__tests__/CookieConsent.test.tsx:138-170)",
                 "Mobile: row \"Data rights requests\" under helpful resources in cloud privacy; opens the web page in the in-app browser. (apps/mobile/src/features/settings/cloud-privacy/index.tsx:147-151)",
@@ -36518,7 +36526,7 @@
                 "Signed in to the account that owns the item."
               ],
               "screens_and_controls": [
-                "Unavailable screen with a title, a sentence and one button: 'Back to chats', 'Open Library', 'Open Work history' or 'Open Scheduled'. (apps/web/features/notifications/components/ProductLinkUnavailable.tsx:14-22,56-80)"
+                "Unavailable screen with a title, a sentence and one button: 'Back to chats', 'Open Library', 'Open Tasks' or 'Open Scheduled'. (apps/web/features/notifications/components/ProductLinkUnavailable.tsx:14-22,56-80)"
               ],
               "journey": [
                 "Person opens /open/chat/<uuid>.",
@@ -36965,7 +36973,8 @@
               "Whether iOS universal links list the /open/ path in the site association file (not read).",
               "How Chrome side panel uses /open links beyond building chat links.",
               "Whether Electron Desktop handles /open links natively or only through the hosted page."
-            ]
+            ],
+            "corrected_on": "2026-12-25"
           }
         ]
       },
@@ -37497,7 +37506,7 @@
             "unknowns": [
               "Whether the CLI and the Rust CLI read the compiled catalog.",
               "Whether web shows retirement text from the retired-model record.",
-              "Which plan label text the billing catalog gives each tier (plan ids are free, basic, pro, max, enterprise in code).",
+              "Which plan label text the billing catalog gives each tier (plan ids are free, pro, max, enterprise in code).",
               "Whether the free tier policy lists the local surface.",
               "The api:GET /api/models response shape (handler not opened)."
             ]
@@ -42959,7 +42968,7 @@
                 "Timeout: 'Tool X timed out after Ns and was abandoned.' or, for writes, an unknown-outcome message (tool-loop.ts:1702-1745)."
               ],
               "settings": [
-                "Step limits: chat 10, AGI Work 100, caller-tool handoff 20 by default (packages/contracts/cloud-contracts/src/tool-call-limits.ts:3-5; tool-loop.ts:893-906).",
+                "Step limits: chat 10, multi-step task 100, caller-tool handoff 20 by default (packages/contracts/cloud-contracts/src/tool-call-limits.ts:3-5; tool-loop.ts:893-906).",
                 "Time: loop budget 240 s (300 s function limit minus 60 s reserve); tool call deadline 120 s (apps/web/lib/deadline-policy.ts:1-8).",
                 "Research loop env AGI_RESEARCH_MAX_PARALLEL_TOOL_CALLS, default 3, range 1 to 8 (research-loop.ts:184,1778-1783)."
               ]
@@ -43034,7 +43043,7 @@
               ],
               "inferred": [
                 "Order of results follows read-only first then mutating, not the model's original order [inferred from tool-loop.ts:5729-5747].",
-                "A tool-heavy run gets 100 steps only in AGI Work mode [inferred from tool-loop.ts:901-905]."
+                "A tool-heavy run gets 100 steps only in a multi-step task [inferred from tool-loop.ts:901-905]."
               ],
               "proposed": [
                 "[proposed] Show the person why a run is serial (route lacks parallel support).",
@@ -45175,11 +45184,11 @@
               "S92.25 checkpoint store",
               "S92.30 runtime recovery manager"
             ],
-            "summary": "On our servers, each Cloud agent turn is saved as a run with its ordered events, tool and model results, approval checkpoints and (in Work mode) a plan. The turn runs in a durable workflow, so it can outlive the connection. A sweep every 15 minutes ends runs whose worker has gone, marking them failed or cancelled with a reason.",
+            "summary": "On our servers, each Cloud agent turn is saved as a run with its ordered events, tool and model results, approval checkpoints and (for a multi-step task) a plan. The turn runs in a durable workflow, so it can outlive the connection. A sweep every 15 minutes ends runs whose worker has gone, marking them failed or cancelled with a reason.",
             "purpose": {
               "what_it_does": "Keeps the state of a Managed Cloud agent turn on the server instead of in the open request. It stores the run row (state, model, last event number, cancel request), every event in order, a receipt for each model call and tool call (including its result), versioned approval checkpoints that hold messages and pending tool calls, and a Work plan row. A reaper then settles runs that nothing is driving any more. (apps/web/db/neon/0061_cloud_agent_runs.sql:9-39; apps/web/db/neon/0063_cloud_agent_execution_operations.sql:19-39; apps/web/db/neon/0062_cloud_agent_approval_checkpoints.sql:9-35; apps/web/lib/services/cloud-agent-run-reaper.ts:90)",
               "why_it_exists": "A long agent task must not die when a tab closes, a phone loses signal or a server invocation ends. Events are stored by sequence number so Web, Desktop and Mobile can reconnect and replay the same activity. (apps/web/db/neon/0061_cloud_agent_runs.sql:1-7) Operation receipts stop a retried step from repeating a paid or changing action. (apps/web/db/neon/0063_cloud_agent_execution_operations.sql:1-7)",
-              "who_uses_it": "A person using Cloud (managed) agent turns in chat or Work mode on the web app, and the other apps that follow a run through the shared run client. Engineers and support read the tables when a run looks stuck. (packages/contracts/cloud-contracts/src/managed-cloud-agent-runs-client.ts:528; apps/web/lib/hooks/useChatStream.ts:3095)",
+              "who_uses_it": "A person using Cloud (managed) agent turns in chat or for a multi-step task on the web app, and the other apps that follow a run through the shared run client. Engineers and support read the tables when a run looks stuck. (packages/contracts/cloud-contracts/src/managed-cloud-agent-runs-client.ts:528; apps/web/lib/hooks/useChatStream.ts:3095)",
               "problems_solved": [
                 "A closed tab or dropped connection does not end the turn: the durable workflow keeps running and the client can follow it again from the last event number it saw (apps/web/app/api/llm/v1/chat/completions/runs/[runId]/route.ts:50-58).",
                 "A crash leaves a run in a live state; the reaper moves it to failed (or cancelled if the person had asked to stop) and writes an error event saying why (apps/web/lib/services/cloud-agent-run-reaper.ts:110-125, 56-70).",
@@ -45210,7 +45219,7 @@
               "journey": [
                 "1. The person sends an agent turn; the server creates the run row keyed by the request idempotency key (apps/web/app/api/llm/v1/chat/completions/route.ts:899-901; apps/web/db/neon/0061_cloud_agent_runs.sql:23-25).",
                 "2. The server starts the durable workflow and waits for its first event; if that fails it falls back to a request-scoped stream (route.ts:946-1018).",
-                "3. In Work mode a plan row is opened first (apps/web/lib/workflows/cloud-agent-workflow.ts:74-76).",
+                "3. For a multi-step task a plan row is opened first (apps/web/lib/workflows/cloud-agent-workflow.ts:74-76).",
                 "4. Each model call and tool call is claimed, run and stored as an operation receipt; events are appended in order (apps/web/lib/workflows/cloud-agent-operation-executor.ts:238-338).",
                 "5. If the connection drops, the client calls the run endpoint with the last event number and replays what it missed (apps/web/app/api/llm/v1/chat/completions/runs/[runId]/route.ts:50-58).",
                 "6. If the turn needs approval, a checkpoint is saved and the run waits; the workflow continues in a new invocation when a turn passes the invocation limit (apps/web/lib/workflows/cloud-agent-workflow.ts:81-85).",
@@ -45236,7 +45245,7 @@
                 "Durable workflow loop that continues in new invocations until the turn settles (apps/web/lib/workflows/cloud-agent-workflow.ts:77-91).",
                 "Reaper: runs in states queued, planning, running, resuming idle for 1100 seconds (800 s invocation limit + 300 s lease) go to failed, or cancelled if a stop was requested; also cancels the workflow run; batches of 200, up to 25 batches, 240 s budget (apps/web/lib/services/cloud-agent-run-reaper.ts:13-18, 28, 110-125; apps/web/lib/deadline-policy.ts:16; apps/web/lib/services/cloud-agent-execution-service.ts:23).",
                 "Cron route with secret check, scheduled at minutes 10, 25, 40, 55 of each hour (apps/web/app/api/cron/reap-agent-runs/route.ts:13-31; vercel.json:70-71).",
-                "Work plan row opened for Work mode runs and settled at the end (apps/web/lib/workflows/steps/work-plan-steps.ts:18-65)."
+                "Work plan row opened for multi-step task runs and settled at the end (apps/web/lib/workflows/steps/work-plan-steps.ts:18-65)."
               ],
               "incomplete": [
                 "Plan steps are not written during the run. The workflow opens the plan with no steps and only settles its status; no caller creates steps or revises the plan (apps/web/lib/workflows/steps/work-plan-steps.ts:29-36; apps/web/lib/services/work-plan-service.ts:365-370; search found no other caller of createWorkPlan outside the service). The in-run step list is still tracked in the tool loop (apps/web/app/api/llm/v1/chat/completions/lib/tool-loop.ts:3880).",
@@ -45286,7 +45295,7 @@
                 "A completed operation replayed with the same key returns the stored result and does not run the tool again.",
                 "A second approval checkpoint can be saved for the same run only after the first is resolved (one active per run).",
                 "With AGI_DURABLE_INITIAL_TURNS set to off, a turn still answers but runs request-scoped.",
-                "Work mode run ends with its plan row settled (completed, failed or cancelled)."
+                "A multi-step task ends with its plan row settled (completed, failed or cancelled)."
               ],
               "inferred": [
                 "The run should be listed and re-openable after a reload on every app that shows cloud tasks [inferred from the shared run client in several apps].",
@@ -45676,7 +45685,7 @@
             "gaps": [
               {
                 "gap": "Plan steps are not stored or updated while a run proceeds; only an empty plan and its final status are written.",
-                "affects": "Web Work mode; any app that would read the stored plan",
+                "affects": "Web tasks; any app that would read the stored plan",
                 "evidence": "apps/web/lib/workflows/steps/work-plan-steps.ts:29-36; apps/web/lib/services/work-plan-service.ts:365-370",
                 "work_needed": "Write steps and status changes from the tool loop; add tests."
               },
@@ -46362,7 +46371,7 @@
                 "Chrome extension page lists 'Scheduled tasks' (apps/web/app/chrome-extension/page.tsx:74)."
               ],
               "prerequisites": [
-                "A plan with a non-zero scheduled task limit; otherwise the page shows 'Scheduled tasks are available on Basic and higher plans.' (SchedulesPage.tsx:306, 1076).",
+                "A plan with a non-zero scheduled task limit; otherwise the page shows 'Scheduled tasks are available on Premium and higher plans.' (SchedulesPage.tsx:306, 1076).",
                 "Managed compute access for schedules must allow the run (apps/web/lib/services/scheduled-agent-executor.ts:915-935)."
               ],
               "screens_and_controls": [
@@ -50467,7 +50476,7 @@
             "purpose": {
               "what_it_does": "On Cloud turns, the server gives the model a web_search tool (or the provider's own built-in search), decides whether a search is mandatory for the message, runs the search through the configured provider adapter, and returns up to 5 results as fenced, untrusted, numbered sources [apps/web/lib/web-search/web-search-tool.ts:54-58, 493-550; apps/web/lib/web-search/required-search.ts:186-262].",
               "why_it_exists": "Models answer from training data that goes stale. Search gives current, citable facts, and the per-call limits and charges keep the cost of a bought search call bounded [apps/web/lib/web-search/search-budget.ts:25-31 comment].",
-              "who_uses_it": "Anyone chatting with Cloud models on web, mobile, Chrome and the Desktop window that shows the web app; also automated callers (API, CLI, VS Code in Cloud mode, AGI Work, Deep Research, scheduled runs), which are billed differently [apps/web/lib/web-search/search-budget.ts:45-64].",
+              "who_uses_it": "Anyone chatting with Cloud models on web, mobile, Chrome and the Desktop window that shows the web app; also automated callers (API, CLI, VS Code in Cloud mode, multi-step tasks, Deep Research, scheduled runs), which are billed differently [apps/web/lib/web-search/search-budget.ts:45-64].",
               "problems_solved": [
                 "Stale or invented answers on recent events",
                 "Answers with no sources on turns whose point is current information (required search) [apps/web/lib/web-search/required-search.ts:210-216 comment]",
@@ -50477,7 +50486,7 @@
               "use_cases": [
                 "Ask 'who is the current head of a company' and get a sourced answer; the office-holder pattern forces a search [apps/web/lib/web-search/required-search.ts:110-125]",
                 "Type /search followed by a question to force a search on the web composer [apps/web/features/chat/components/Composer/ChatComposerNew.tsx:3190-3205]",
-                "Run an AGI Work task that needs outside facts; search is mandatory there [apps/web/lib/web-search/required-search.ts:190]",
+                "Run a multi-step task that needs outside facts; search is mandatory there [apps/web/lib/web-search/required-search.ts:190]",
                 "A model without built-in search still searches through the platform tool [apps/web/app/api/llm/v1/chat/completions/lib/request-processor.ts:2520-2530 comment]"
               ]
             },
@@ -50527,7 +50536,7 @@
                 "One adapter exists, for Perplexity search over HTTP, with a 15 s timeout [apps/web/lib/web-search/web-search-tool.ts:37-39, 388-397].",
                 "Not-configured message: 'Web search is not configured on this server (no key for ...)' [web-search-tool.ts:399-402, 426].",
                 "Every non-cancelled provider failure moves to the next configured provider; a cancelled call stops [web-search-tool.ts:436-456]. (Only one provider is declared today, so this fall-through has nothing to fall to [web-search-providers.json:1-9].)",
-                "Limits: 5 results per call, 3 calls per chat turn, 10 per AGI Work turn, query cut at 400 characters [web-search-tool.ts:54-58; tool-loop.ts:4668-4672, 5515-5518].",
+                "Limits: 5 results per call, 3 calls per chat turn, 10 per multi-step task turn, query cut at 400 characters [web-search-tool.ts:54-58; tool-loop.ts:4668-4672, 5515-5518].",
                 "Required-search classification: explicit mode, work mode, explicit intent, research task, freshness patterns; politeness and transformation requests (write, translate...) do not force a search [required-search.ts:186-262].",
                 "Free plan: 20 calls per rolling 30 days; automated callers and paid plans are charged; a call whose count cannot be read is refused [search-budget.ts:32-33, 133-142].",
                 "Paid and automated calls reserve a charge before the call, then settle or release it; a refused reserve (HTTP 402 or 429) stops the call; any other hold failure lets the call run and queues the charge [search-budget.ts:199-272, 404-428; tool-loop.ts:5020-5075].",
@@ -50579,7 +50588,7 @@
               "acceptance_criteria": [
                 "With a configured backend and a search-capable model, a question that needs current facts returns an answer with numbered sources.",
                 "With no search key on the server, the model is told search is not configured and the composer does not offer search [web-search-tool.ts:399-402; ChatComposerNew.tsx:1596-1608].",
-                "A fourth web_search call in one chat turn is refused with a budget message; an AGI Work turn allows 10 [tool-loop.ts:5515-5518].",
+                "A fourth web_search call in one chat turn is refused with a budget message; a multi-step task turn allows 10 [tool-loop.ts:5515-5518].",
                 "A Free account that has used 20 searches in 30 days gets no further searches and the model says so [search-budget.ts:133-142; web-search-tool.ts:552-559].",
                 "A message asking to write, translate or reformat given text does not force a search [required-search.ts:164-184].",
                 "Search result text containing a fake closing tag cannot escape the untrusted fence [web-search-tool.ts:539-549].",
@@ -50798,7 +50807,7 @@
               "account": "Signed-in Cloud account; the server gate runs per user [request-processor.ts:5199-5240].",
               "permissions": "Capability canUseWebSearch, a kill switch, and the tool-approval policy; search and fetch are treated as actions that can send data out [request-processor.ts:5224-5238; doc: docs/decisions/2026-09-10-managed-gateway-routes.md:44-51].",
               "subscription": "Free plan can search (contract expectation: allowed) within 20 calls per 30 days; on Free the tool is offered only when the turn needs it for the plan's own model [packages/contracts/cloud-contracts/src/capability-handshake.ts:57-59; search-budget.ts:32-33; required-search.ts:229-246]. Paid plans are charged per call to managed credits [search-budget.ts:133-136]. Per-tier allowSearch values were not enumerated (unknown) [packages/contracts/types/src/model-catalog.ts:1092].",
-              "limits_and_metering": "5 results per call; 3 calls per chat turn, 10 per AGI Work turn; 15 s timeout; 400-character query; reservation lease 300 s; Free 20 per 30 days [web-search-tool.ts:39, 54-58; search-budget.ts:196-197, 32-33]. Provider-native search has its own max-uses and a Google grounding pool [request-processor.ts:2542-2561; apps/web/lib/web-search/grounding-pool.ts].",
+              "limits_and_metering": "5 results per call; 3 calls per chat turn, 10 per multi-step task turn; 15 s timeout; 400-character query; reservation lease 300 s; Free 20 per 30 days [web-search-tool.ts:39, 54-58; search-budget.ts:196-197, 32-33]. Provider-native search has its own max-uses and a Google grounding pool [request-processor.ts:2542-2561; apps/web/lib/web-search/grounding-pool.ts].",
               "flags": "generic_web_search (from /api/me), kill switch for canUseWebSearch, mobile FEATURES.webSearch, tier policy allowSearch [apps/web/app/api/me/route.ts:283; apps/mobile/stores/chat/chatExecutionStore.ts:3253].",
               "model_compatibility": "A model needs native search or tools support; unknown models default to allowed on the server tool path [request-processor.ts:2630-2640 comment region; web-search-support.ts:32-43].",
               "provider_restrictions": "Generic search provider needs its key variable (PERPLEXITY_API_KEY) set on the server [web-search-providers.json:5; web-search-tool.ts:392-393]. Native search exists only on providers that implement the harness feature.",
@@ -50869,7 +50878,7 @@
                 },
                 {
                   "path": "apps/web/lib/web-search/required-search.test.ts",
-                  "covers": "47 cases: when search is offered versus forced, AGI Work, intent, freshness, transformation requests"
+                  "covers": "47 cases: when search is offered versus forced, multi-step tasks, intent, freshness, transformation requests"
                 },
                 {
                   "path": "apps/web/lib/web-search/search-budget.test.ts",
@@ -50912,7 +50921,7 @@
                     "Ask a broad multi-part question that tempts many searches",
                     "Count web_search calls in the turn"
                   ],
-                  "expected": "No more than 3 calls (10 in AGI Work); later calls get a budget message."
+                  "expected": "No more than 3 calls (10 in a multi-step task); later calls get a budget message."
                 },
                 {
                   "name": "Free allowance",
@@ -51158,7 +51167,7 @@
                 "Only http and https; embedded user name or password is refused; cookie and authorization headers are never sent [apps/web/lib/url-fetch/guarded-fetch.ts:67, 91-95].",
                 "Each hop is resolved and checked as public before the request; redirects are followed manually up to 5, each re-checked [guarded-fetch.ts:107-205].",
                 "Private and internal addresses refused by the egress policy, which also pins the checked addresses for the request [apps/web/lib/egress-policy.ts:271-300].",
-                "Limits: 10 s, 1.5 MB (10 MB for documents), 20,000 characters returned, 5 redirects; 5 reads per chat turn, 15 per AGI Work turn [url-fetch-tool.ts:30-46; tool-loop.ts:4673-4677].",
+                "Limits: 10 s, 1.5 MB (10 MB for documents), 20,000 characters returned, 5 redirects; 5 reads per chat turn, 15 per multi-step task turn [url-fetch-tool.ts:30-46; tool-loop.ts:4673-4677].",
                 "Content types: HTML, XHTML, plain text, Markdown, JSON; PDF and Word, Excel or PowerPoint files go through a document reader [url-fetch-tool.ts:46-55, 499-512, 601-628].",
                 "Title, description and publication date are read from the page's own metadata for HTML [url-fetch-tool.ts:684-700].",
                 "Domain policy: a URL outside allowed sites is refused, and a redirect that leaves the allowed sites is refused with a clear message [url-fetch-tool.ts:560-570, 588-600].",
@@ -51335,7 +51344,7 @@
               "account": "Signed-in Cloud account.",
               "permissions": "Same gate as web search (canUseWebSearch clears web_fetch) and the tool-approval policy [request-processor.ts:5249-5252; doc: docs/decisions/2026-09-10-managed-gateway-routes.md:44-51].",
               "subscription": "none found in the code for fetch itself; the voice tools offer url_fetch only when the tier policy allows search [apps/web/lib/voice/live-voice-tools.ts:398].",
-              "limits_and_metering": "5 per chat turn, 15 per AGI Work turn; 10 s; 1.5 MB or 10 MB for documents; 20,000 characters; 5 redirects [url-fetch-tool.ts:30-46]. No metering found.",
+              "limits_and_metering": "5 per chat turn, 15 per multi-step task turn; 10 s; 1.5 MB or 10 MB for documents; 20,000 characters; 5 redirects [url-fetch-tool.ts:30-46]. No metering found.",
               "flags": "web_fetch request flag, kill switch shared with web search [request-processor.ts:710, 5249-5252].",
               "model_compatibility": "Needs a tools-capable model and a streaming request [request-processor.ts:2625-2634].",
               "provider_restrictions": "none found in the code besides the native-fetch substitution above.",
@@ -69548,7 +69557,7 @@
               ],
               "incomplete": [
                 "Interruption: the client lists a 'response.cancelled' event, but no code in the web or mobile client was found that stops playback on user speech; the provider session may do it itself (apps/web/features/chat/lib/live-voice-session.ts:224). Status stays unverified (S97.23).",
-                "Provenance marking covers images and video bytes; the compliance table itself says audio is unmarked and chat text carries no mark (apps/web/lib/compliance/ai-act.ts:50-56). That table says web ships no audio route, but /api/voice/speech exists (apps/web/app/api/voice/speech/route.ts:196) [inferred: the table text is stale].",
+                "Provenance marking covers images and video bytes. Chat text and spoken answers carry no mark; the compliance table records the speech of /api/voice/speech and voice mode as an open gap: it is played, not stored and not marked (apps/web/lib/compliance/ai-act.ts:48-56).",
                 "The header of the image job migration says 'NOT YET APPLIED : draft only' (apps/web/db/neon/0226_durable_image_generation_jobs.sql:3); the code uses the table, so the comment may be stale. Applied status: unknown.",
                 "The brief cites generate/route.ts:588 and :703 for edit and mask code, but that file has 128 lines; the logic is in managed-image-generation.ts:534-677 (apps/web/app/api/media/image/generate/route.ts)."
               ],
@@ -69561,7 +69570,7 @@
                 "Image post-processing: resize, upscale, background removal (S97.10); no code found, brief says missing.",
                 "Video transcoding (S97.11) and thumbnails or contact sheets (S97.12): missing.",
                 "Likeness and voice-consent store (S97.15): missing.",
-                "Voice-to-durable-task handoff to AGI Work (S97.25): missing in the brief; the voice runner only has tools and delegation lists.",
+                "Voice-to-durable-task handoff to multi-step tasks (S97.25): missing in the brief; the voice runner only has tools and delegation lists.",
                 "Audio and video sync (S97.27), audio overview generator (S97.29), music generation (S97.30): missing.",
                 "Reference-asset manager (S97.03), subtitle generation (S97.13), ephemeral credentials (S97.19), voice activity detection (S97.21), turn-detection coordinator (S97.22): brief says not applicable. For S97.19 the code confirms the design: the server holds the key and relays the SDP answer, so the client gets no key (apps/web/app/api/voice/live/sessions/route.ts:612-619). Turn detection and activity detection are left to the provider session [inferred]."
               ]
@@ -70146,7 +70155,7 @@
                 "work_needed": "Design consent records before such a feature ships."
               },
               {
-                "gap": "No hand-off from a voice request to a durable AGI Work task",
+                "gap": "No hand-off from a voice request to a durable multi-step task",
                 "affects": "Web and mobile live voice users",
                 "evidence": "Brief S97.25 says missing",
                 "work_needed": "Add a voice tool that creates a durable task and reports back."
@@ -70164,9 +70173,9 @@
                 "work_needed": "Wire frames to the session or remove the control."
               },
               {
-                "gap": "Speech output is not marked as AI-generated and the compliance table says no audio route exists",
+                "gap": "Speech output (read aloud and voice mode) carries no mark that it is made with AI; the product says so in its AI Act page.",
                 "affects": "Read-aloud users on web and mobile",
-                "evidence": "apps/web/lib/compliance/ai-act.ts:50-56; apps/web/app/api/voice/speech/route.ts:196",
+                "evidence": "apps/web/lib/compliance/ai-act.ts:48-56; apps/web/app/api/voice/speech/route.ts; packages/contracts/compliance/src/article50-disclosure.ts; apps/mobile/app/legal/article-50.tsx",
                 "work_needed": "Mark audio and correct the table."
               },
               {
@@ -70319,7 +70328,8 @@
               "Whether Local mode dictation or read-aloud needs sign-in on mobile and desktop.",
               "Mobile and desktop use of image and video routes: not checked beyond the product matrix.",
               "Which video cron or workflow trigger runs reconcileDueVideoGenerationJobs; no cron path for video was found in vercel.json."
-            ]
+            ],
+            "corrected_on": "2026-12-25"
           }
         ]
       },
@@ -70378,7 +70388,7 @@
               "prerequisites": [
                 "Signed in (Clerk session) (callback/route.ts:54-64).",
                 "Confirmed account email (connector-policy-gate.ts:118-137).",
-                "A plan that includes the 'connectors' capability: free, basic, premium, max, ultra, team, team_premium or enterprise; own-key and local-only plans are not in the list (packages/contracts/types/src/billing-catalog.ts:315-324, 351; connector-policy-gate.ts:174-189).",
+                "A plan that includes the 'connectors' capability: free, premium, max, ultra, team, team_premium or enterprise; own-key and local-only plans are not in the list (packages/contracts/types/src/billing-catalog.ts:315-324, 351; connector-policy-gate.ts:174-189).",
                 "The connector id is released: all connectors are 'coming_soon' except the ids in SELECTIVELY_RELEASED_CONNECTOR_IDS, packages/contracts/types/src/connector-release.ts:16-34.",
                 "The deployment has secure token storage and, for OAuth, a redirect base URL and the vendor's client settings (oauth/start/route.ts:222-224; docs/development/connectors-setup.md)."
               ],
@@ -71852,7 +71862,7 @@
             "access_and_usage": {
               "account": "Signed in (getUserScopedDb) (mcp/route.ts:40).",
               "permissions": "Per-tool deny/ask/allow, critical-risk always asks, workspace connector policy, outbound content screening (mcp/route.ts:49-59; user-connector-tools.ts:2780-2795).",
-              "subscription": "'connectors' capability is on every cloud plan, Free included; own-key and local-only plans get no connector tools (connector-capability.ts:23-31; billing-catalog.ts:351). Free carries up to 25 connector tools a turn and Basic 50 (billing-catalog.ts:860, 878). Artifact use of connectors needs Premium or above (billing-catalog.ts:361).",
+              "subscription": "'connectors' capability is on every cloud plan, Free included; own-key and local-only plans get no connector tools (connector-capability.ts:23-31; billing-catalog.ts:351). Free carries up to 25 connector tools a turn and Premium 150 (billing-catalog.ts:860, 878). Artifact use of connectors needs Premium or above (billing-catalog.ts:361).",
               "limits_and_metering": "60 calls per minute per connector, circuit after 3 failures, payload size cap CONNECTOR_MCP_OPERATION_MAX_BYTES, route rate limit bucket chat-conversation (mcp/route.ts:31-38; health.ts:33-38). Calls recorded as infrastructure cost (health.ts:290).",
               "flags": "CONNECTOR_RELEASE_STATE, selective ids, canUseConnectors kill switch, GitHub and Plaid availability checks (user-connector-tools.ts:2456, 2484-2486).",
               "model_compatibility": "Tools are passed as normal tool definitions; model-specific support is not checked in the files read.",
@@ -72070,7 +72080,7 @@
               },
               {
                 "rel": "governed_by_subscription",
-                "to": "plan:basic",
+                "to": "plan:premium",
                 "evidence": "billing-catalog.ts:351"
               },
               {
@@ -77718,7 +77728,7 @@
               "plan tier",
               "sellability"
             ],
-            "summary": "One shared catalog names every plan (Local Mode, Local Mode + BYOK, Free, Basic, Premium, Max, Ultra, Team, Team Premium, Enterprise), how it is sold, and its price. One server resolver then answers what an account may use right now. Checkout, usage limits and every app read these two sources.",
+            "summary": "One shared catalog names every plan (Local Mode, Local Mode + your key, Free, Premium, Max, Ultra, Team, Team Premium, Enterprise), how it is sold, and its price. One server resolver then answers what an account may use right now. Checkout, usage limits and every app read these two sources.",
             "purpose": {
               "what_it_does": "Defines each plan tier, its label, its USD and INR price and interval, whether it can be bought self-serve, by seat upgrade, by contract, or not at all, and the catalog version a subscription was sold under (packages/contracts/types/src/billing-catalog.ts:166-231; packages/contracts/types/src/billing-plan-catalog.ts:18-29). A server resolver combines the account's own subscription row, a workspace seat and the payment status into one answer: plan, entitled yes or no, source, and a denial reason (apps/web/lib/services/entitlement-resolution.ts:211-228, 384-413).",
               "why_it_exists": "So that checkout, pricing pages, usage limits and every app agree on what a plan is and what an account holds. A subscriber keeps the catalog version they bought under, so a later reprice is visible and never silent (billing-plan-catalog.ts:12-18; doc: docs/product/commercial.md section Grandfathered Plans And Catalog Versions).",
@@ -77772,7 +77782,7 @@
             },
             "current_implementation": {
               "working": [
-                "Catalog of ten tiers (local-only, byok, free, basic, pro, max, max_15x, team, team_premium, enterprise) with labels Local Mode, Local Mode + BYOK, Free, Basic, Premium, Max, Ultra, Team, Team Premium, Enterprise (billing-catalog.ts:5-14, 166-231).",
+                "Catalog of ten tiers (local-only, byok, free, pro, max, max_15x, team, team_premium, enterprise) with labels Local Mode, Local Mode + your key, Free, Premium, Max, Ultra, Team, Team Premium, Enterprise (billing-catalog.ts:5-14, 166-231).",
                 "Sellability is computed per plan: withdrawn, contract_only, seat_upgrade, self_serve or free_of_charge (billing-plan-catalog.ts:61-67). Catalog version is 4 (billing-plan-catalog.ts:18).",
                 "Pro yearly billing is withdrawn for new sales as of 2026-09-27 and existing yearly subscribers are grandfathered (billing-plan-catalog.ts:43-59).",
                 "Legacy tier names hobby and pro_plus fold into basic and max (billing-catalog.ts:1029-1041).",
@@ -78032,7 +78042,7 @@
               "flags": "Paid purchase is gated by the billing-upgrades-open flag and AGI_BILLING_WAITLIST_OPEN (billing-waitlist-access.ts:28-40; apps/web/lib/feature-flags/billing-upgrade-gate.ts:15-38). STRIPE_CHECKOUT_ENABLED can switch checkout off (checkout/route.ts:58-62).",
               "model_compatibility": "none found in the code: the catalog does not list models. Model access by plan is handled elsewhere (see SYS-model-catalog-and-routing).",
               "provider_restrictions": "Plan prices are tied to Stripe price ids; app-store plans use store product ids from environment variables (see F100-05).",
-              "local_mode": "The plans local-only (Local Mode) and byok (Local Mode + BYOK) exist at price 0 with unlimited product limits (billing-catalog.ts:167-177; BILLING_PLAN_PRODUCT_LIMITS local-only and byok entries at billing-catalog.ts:583-615). Checkout says 'Local and BYOK are free' (checkout/route.ts:178-182). Whether a local-mode turn ever calls the resolver is unknown; see SYS-local-inference."
+              "local_mode": "The plans local-only (Local Mode) and byok (Local Mode + your key) exist at price 0 with unlimited product limits (billing-catalog.ts:167-177; BILLING_PLAN_PRODUCT_LIMITS local-only and byok entries at billing-catalog.ts:583-615). Checkout says 'AGI charges nothing for local models or your own key' (checkout/route.ts:178-182). Whether a local-mode turn ever calls the resolver is unknown; see SYS-local-inference."
             },
             "states_and_edge_cases": [
               {
@@ -78289,7 +78299,8 @@
               "The exact status lists inside isEntitledSubscriptionStatus and isEntitledSubscriptionStatusForTier.",
               "Whether VS Code has any plan or purchase entry.",
               "How long capability denial events are kept."
-            ]
+            ],
+            "corrected_on": "2026-12-25"
           },
           {
             "id": "F100-02",
@@ -79615,7 +79626,7 @@
               "feedback_and_outputs": [
                 "'Paid upgrades are opening in stages. Join the waitlist or enter an access code to continue.' when gated (billing-waitlist-access.ts:11-12).",
                 "'This account already has an active subscription with our payment provider. Open Billing to manage it...' on a double-billing refusal (checkout/route.ts:70-71).",
-                "'Paid-plan checkout is not available yet. Local and BYOK are free.' when switched off (checkout/route.ts:178-182).",
+                "'Paid-plan checkout is not available yet. AGI charges nothing for local models or your own key.' when switched off (checkout/route.ts:178-182).",
                 "A notification 'Your payment did not go through' on a failed invoice (handlers.ts:57-66)."
               ],
               "settings": [
@@ -79941,7 +79952,7 @@
               "flags": "STRIPE_CHECKOUT_ENABLED, STRIPE_SECRET_KEY, STRIPE_WEBHOOK_SECRET, AGI_BILLING_WAITLIST_OPEN, the upgrades-open flag, STRIPE_PRICE_* price ids.",
               "model_compatibility": "none found in the code.",
               "provider_restrictions": "Payment only through Stripe on web. A subscription owned by a store cannot be bought again through Stripe.",
-              "local_mode": "Checkout is for Cloud plans only. The route states 'Local and BYOK are free' when checkout is off (checkout/route.ts:178-182); no payment is needed for Local or own-key use, and sign-in requirements are separate (see SYS-authentication-and-identity)."
+              "local_mode": "Checkout is for Cloud plans only. The route states 'AGI charges nothing for local models or your own key' when checkout is off (checkout/route.ts:178-182); no payment is needed for Local or own-key use, and sign-in requirements are separate (see SYS-authentication-and-identity)."
             },
             "states_and_edge_cases": [
               {
@@ -80249,7 +80260,8 @@
               "Whether the Stripe account holds tax registrations for the regions customers buy from (the code states it keeps no jurisdiction list).",
               "Whether the daily reconcile email recipient inbox is monitored.",
               "How the redeem-an-access-code route (not read) writes beta_redemptions."
-            ]
+            ],
+            "corrected_on": "2026-12-25"
           },
           {
             "id": "F100-05",
@@ -80874,7 +80886,7 @@
             ],
             "summary": "Shows a person their recent Stripe invoices and receipts, lets them request a refund on a payment, and applies refunds and card disputes to the plan and credits. Simple cases refund automatically; the rest go to staff. A won dispute restores the plan and credits; a lost one ends the held plan.",
             "purpose": {
-              "what_it_does": "Lists the account's latest 24 invoices with links to the receipt and PDF; accepts customer refund requests and decides them by rule or sends them to an operator; reverses credits for refunded charges; places a hold on the plan and revokes credits when a dispute opens and restores or finalizes them when it closes.",
+              "what_it_does": "Lists the account's latest 24 invoices with links to the receipt and PDF; accepts customer refund requests and decides them by rule or sends them to an operator; reverses credits for refunded charges; places a hold on the plan and on bought credits when a dispute opens and restores or finalizes them when it closes.",
               "why_it_exists": "Customers need receipts and a fair way to get money back, laws give statutory withdrawal rights in some countries, and card disputes must not leave credits spendable that the money no longer backs (S100.18, S100.19; apps/web/lib/services/billing-refund-service.ts:389-420).",
               "who_uses_it": "Paying customers (invoices, refund request form); operations staff (refund operations page); Stripe and the card networks as event sources.",
               "problems_solved": [
@@ -80886,7 +80898,7 @@
                 "A customer opens Invoices and receipts to download a PDF for expenses.",
                 "A customer in the EEA or UK requests a refund within 14 days and is refunded in proportion to unused credits.",
                 "A customer who never used the plan asks within 7 days and is refunded automatically.",
-                "A bank dispute opens: the plan goes on hold and credits are revoked until it closes."
+                "A bank dispute opens: the plan goes on hold, its allowance is taken, and bought credits are held until it closes."
               ]
             },
             "user_experience": {
@@ -80930,7 +80942,7 @@
                 "Automatic settlement retries safely and leaves the request pending if Stripe refuses or is unfinished (billing-refund-service.ts:713-775).",
                 "Operator tools: issue a refund, decline, record a store refund, look up an account (billing-refund-service.ts:890-1181; api/admin/billing-refunds/route.ts:228-229).",
                 "On a refunded plan charge the current period's plan allowance is revoked in proportion and a full refund ends the entitlement; on a refunded top-up purchased credits are revoked (refund-events.ts:147-250, 251-342).",
-                "Dispute opened: plan moves to past_due with cancel at period end, collection is paused, credits are revoked and recorded; won disputes restore credits and lift the hold; lost disputes end the plan (dispute-events.ts:166-265, 379-451, 483-528).",
+                "Dispute opened: the plan moves to past_due with cancel at period end, collection is paused, the plan's allowance is taken and bought credits are held; a won dispute gives both back; a lost one ends the plan and takes what is left of the disputed pack, no other (apps/web/app/api/stripe-webhook/lib/dispute-events.ts, disputed-purchase.ts; doc: docs/architecture/credits.md).",
                 "Refund and dispute events arrive on the same webhook as checkout (handlers.ts:305-324).",
                 "Refunds also reverse referral rewards (handlers.ts:307, 316)."
               ],
@@ -81483,7 +81495,8 @@
               "Which countries make up the statutory list at runtime (EEA_COUNTRY_CODES plus GB; list contents not read).",
               "What happens to an Apple or Google refund notification beyond recordStoreRefund (notification services not read).",
               "Whether the refund policy page text matches the 14 and 7 day windows."
-            ]
+            ],
+            "corrected_on": "2026-12-25"
           }
         ]
       },
@@ -86034,14 +86047,14 @@
                 "An admin turns off MCP servers for the workspace; the CLI refuses to start one (apps/cli/src/cloud/workspace_policy.rs:371-378)",
                 "A team on a plan with team_admin shares an artifact with the workspace; a plan without it gets a plan-labelled message (apps/web/lib/services/org-entitlements.ts:133-144)",
                 "An admin shares a project; a limit of zero says the plan does not include shared projects (apps/web/lib/services/org-entitlements.ts:155-161)",
-                "A visitor to the marketing page sees the provider list drawn from the catalogue (apps/web/features/marketing/components/RouteFlow.tsx:1-8)"
+                "A visitor to the marketing page sees the provider list drawn from the catalogue (apps/web/app/providers/page.tsx:3)"
               ]
             },
             "user_experience": {
               "where_to_find_it": [
                 "Web workspace console: components WorkspaceFeatureControls, WorkspaceCodeControls, WorkspaceConnectorPolicy, WorkspacePolicyDiagnostics (apps/web/features/workspace-console/components)",
                 "Connector policy choices 'Member decides', 'Always allow', 'Needs approval', 'Blocked' (apps/web/features/workspace-console/components/WorkspaceConnectorPolicy.tsx:420-423)",
-                "Web marketing route diagram (apps/web/features/marketing/components/RouteFlow.tsx)",
+                "Web providers page (apps/web/app/providers/page.tsx)",
                 "CLI: refusal text when an MCP server is blocked (apps/cli/src/cloud/workspace_policy.rs:371)",
                 "Desktop: hook apps/desktop/src/features/v3/useWorkspacePolicy.ts"
               ],
@@ -86081,7 +86094,7 @@
                 "Effective policy route returns governed true with revision, controls and code controls, or an ungoverned body (apps/web/app/api/settings/organization/policy/effective/route.ts:35-58)",
                 "Shared poller with cache, ETag and a stale flag (packages/client/client-runtime/src/workspacePolicy.ts:12-60)",
                 "CLI keeps a sealed local policy copy, valid 7 days, and refuses an MCP server unless allowed (apps/cli/src/cloud/workspace_policy.rs:20,168,371-378)",
-                "Web marketing and admin panel read the shared catalogue (apps/web/features/marketing/components/RouteFlow.tsx:1; apps/web/features/admin/components/RouteEconomicsPanel.tsx:4)"
+                "Web marketing and admin panel read the shared catalogue (apps/web/app/providers/page.tsx:3; apps/web/features/admin/components/RouteEconomicsPanel.tsx:4)"
               ],
               "incomplete": [
                 "The Tauri renderer keeps its own Provider union (apps/desktop/src/types/provider.ts:1-27). The brief names also types/media.ts, OnboardingWizard key-prefix detection and a Mobile providerStreamClient.ts; the Mobile file was not found by name (search of apps)",
@@ -86215,9 +86228,9 @@
               },
               {
                 "kind": "component",
-                "name": "Marketing route diagram",
-                "path": "apps/web/features/marketing/components/RouteFlow.tsx",
-                "role": "Reads PROVIDERS_IN_ORDER"
+                "name": "Providers page",
+                "path": "apps/web/app/providers/page.tsx",
+                "role": "Reads the model catalog"
               },
               {
                 "kind": "component",
@@ -86304,7 +86317,7 @@
                   "retained_or_deleted": "valid 7 days; older needs a fresh read (apps/cli/src/cloud/workspace_policy.rs:20,60-95,168)"
                 }
               ],
-              "models_and_providers": "The plan decides which models and routes are offered; that table is owned by SYS-model-catalog-and-routing. The files opened here only read provider lists (RouteFlow.tsx:1-8)."
+              "models_and_providers": "The plan decides which models and routes are offered; that table is owned by SYS-model-catalog-and-routing. The files opened here only read provider lists (apps/web/app/providers/page.tsx:3)."
             },
             "access_and_usage": {
               "account": "Signed-in account required for entitlements and policy; a signed-out CLI is ungoverned (apps/cli/src/cloud/workspace_policy.rs:107-112).",
@@ -86547,7 +86560,7 @@
               {
                 "rel": "depends_on",
                 "to": "SYS-model-catalog-and-routing",
-                "evidence": "apps/web/features/marketing/components/RouteFlow.tsx:1"
+                "evidence": "apps/web/app/providers/page.tsx:3"
               },
               {
                 "rel": "configured_by",
@@ -90686,11 +90699,11 @@
               "S102.05",
               "S102.06"
             ],
-            "summary": "Agent turns that use tools or AGI Work, and approved deep-research runs, start as durable Workflow runs so they can outlive the browser request. A reaper cron ends runs whose worker vanished. If the durable path fails, the turn degrades to a request-scoped stream. Deep Research needs Premium or above.",
+            "summary": "Agent turns that use tools or run as multi-step tasks, and approved deep-research runs, start as durable Workflow runs so they can outlive the browser request. A reaper cron ends runs whose worker vanished. If the durable path fails, the turn degrades to a request-scoped stream. Deep Research needs Premium or above.",
             "purpose": {
               "what_it_does": "Runs long Cloud agent turns as durable workflows. The run is journaled, can be followed again, can be cancelled, can wait for a sleeping desktop, and is cleaned up by a reaper if its worker is lost. Deep Research is a bounded loop of plan, search, fetch and report.",
               "why_it_exists": "A normal HTTP request dies when the tab closes. Agent and research turns take minutes and cost money, so they must survive disconnects, settle usage exactly once, and never leave a run stuck forever.",
-              "who_uses_it": "Paid users running tool turns, AGI Work or Deep Research on the web or any client that starts a Cloud agent turn; operators who watch the reaper.",
+              "who_uses_it": "Paid users running tool turns, multi-step tasks or Deep Research on the web or any client that starts a Cloud agent turn; operators who watch the reaper.",
               "problems_solved": [
                 "Turns lost when the browser closes.",
                 "Runs stuck in a working state that block a conversation.",
@@ -90699,7 +90712,7 @@
               ],
               "use_cases": [
                 "A Premium user turns on Research for a question, closes the tab, and returns to a finished cited report.",
-                "A user starts an AGI Work task and stops it from the chat; the server records the cancellation and the run ends.",
+                "A user starts a multi-step task and stops it from the chat; the server records the cancellation and the run ends.",
                 "A run whose worker crashed is ended with a plain message by the reaper within about 18 minutes.",
                 "A task that needs the user's desktop waits up to 60 minutes for it to wake, then continues without device tools."
               ]
@@ -90713,8 +90726,8 @@
               ],
               "prerequisites": [
                 "Signed-in account.",
-                "For Deep Research: plan tier pro (shown as Premium), max, max_15x (Ultra), team, team_premium or enterprise (packages/contracts/types/src/billing-catalog.ts:341, :355). Free and Basic are refused with plan_upgrade_required, HTTP 403 (apps/web/app/api/llm/v1/chat/completions/lib/request-processor.ts:1503-1523).",
-                "For AGI Work: the same PRO_TIERS list (billing-catalog.ts:354) and the Work capability switch must be on (apps/web/lib/workflows/start-cloud-agent-workflow.ts:~75-92)."
+                "For Deep Research: plan tier pro (shown as Premium), max, max_15x (Ultra), team, team_premium or enterprise (packages/contracts/types/src/billing-catalog.ts:341, :355). Free are refused with plan_upgrade_required, HTTP 403 (apps/web/app/api/llm/v1/chat/completions/lib/request-processor.ts:1503-1523).",
+                "For multi-step tasks: the same PRO_TIERS list (billing-catalog.ts:354) and the Work capability switch must be on (apps/web/lib/workflows/start-cloud-agent-workflow.ts:~75-92)."
               ],
               "screens_and_controls": [
                 "Research toggle in the attachment menu; plan card where the user picks sources and clarifying answers (apps/web/features/chat/utils/research-plan.ts).",
@@ -90722,7 +90735,7 @@
                 "Research report view and reports gallery (apps/web/features/chat/components/research/)."
               ],
               "journey": [
-                "1. The user sends a tool turn, an AGI Work task or a Research turn.",
+                "1. The user sends a tool turn, a multi-step task or a Research turn.",
                 "2. The server creates a run row and tries to start the durable workflow (route.ts:946-990).",
                 "3. The first stream frame must arrive within a budget or the durable start is cancelled and the turn runs request-scoped (route.ts:967-980).",
                 "4. The workflow loops: wait for a device if needed, run one invocation, repeat until terminal, settle the work plan, close the stream (cloud-agent-workflow.ts:69-100).",
@@ -90764,7 +90777,7 @@
                 "When AGI_DB_LOW_POWER is 1, the reaper cron is skipped after minute 15 of each hour (apps/web/lib/server/cron-low-power.ts:3-17)."
               ],
               "not_available": [
-                "Deep Research for Free and Basic plans (billing-catalog.ts:341, :355).",
+                "Deep Research for Free plans (billing-catalog.ts:341, :355).",
                 "Reaper has no route test file (apps/web/app/api/cron/reap-agent-runs contains only route.ts); the service has one (cloud-agent-run-reaper.test.ts)."
               ]
             },
@@ -90779,7 +90792,7 @@
                   "source": "(doc: knowledge-base/data/area-briefs/102-runtime-inventory.md S102.06)"
                 },
                 {
-                  "statement": "Deep Research is a Premium-and-above capability; AGI Work likewise.",
+                  "statement": "Deep Research is a Premium-and-above capability; multi-step tasks likewise.",
                   "source": "(packages/contracts/types/src/billing-catalog.ts:354-355)"
                 },
                 {
@@ -90791,13 +90804,13 @@
                 "A Premium user's tool turn returns header X-AGI-Tool-Loop: durable and an X-AGI-Workflow-Run-Id.",
                 "Closing the tab during a durable run does not stop it; the run can be read by GET runs/[runId] afterward.",
                 "POST to runs/[runId] returns 202 and the run reaches a terminal state; the UI confirms within 30 seconds or reports not stopped.",
-                "A Free or Basic user sending research:true receives HTTP 403 with code plan_upgrade_required.",
+                "A Free user sending research:true receives HTTP 403 with code plan_upgrade_required.",
                 "A run in a worker-held state with no update for over 1100 seconds is set to failed (or cancelled if a cancel was requested) by the reaper and gets an explanatory message.",
                 "With the kill switch set, the same turn runs request-scoped and logs the kill-switch warning.",
                 "If the device is asleep the run reports waiting, and after 60 minutes continues without device tools."
               ],
               "inferred": [
-                "Plain chat turns without tools are not detachable by design (route.ts:~880-935 enters the durable block only when the tool loop should run or the turn is AGI Work) [inferred]."
+                "Plain chat turns without tools are not detachable by design (route.ts:~880-935 enters the durable block only when the tool loop should run or the turn is a multi-step task) [inferred]."
               ],
               "proposed": [
                 "[proposed] Make first-time Deep Research runs detachable as the brief states, or change the brief to match the code.",
@@ -90995,7 +91008,7 @@
             "access_and_usage": {
               "account": "Signed-in account.",
               "permissions": "Tool approvals default to manual; auto only when requested; connector permissions and workspace policy gates run before a transport is chosen (start-cloud-agent-workflow.ts doc comment).",
-              "subscription": "Deep Research and AGI Work need pro, max, max_15x, team, team_premium or enterprise (billing-catalog.ts:341, :354-355). Label for pro is Premium and for max_15x is Ultra (billing-catalog.ts:193-205).",
+              "subscription": "Deep Research and multi-step tasks need pro, max, max_15x, team, team_premium or enterprise (billing-catalog.ts:341, :354-355). Label for pro is Premium and for max_15x is Ultra (billing-catalog.ts:193-205).",
               "limits_and_metering": "Each durable turn carries a managed or free reservation across the workflow boundary (start-cloud-agent-workflow.ts doc comment AGI-126); research bounds listed above; reaper age 1100 s.",
               "flags": "AGI_DURABLE_INITIAL_TURNS; AGI_DB_LOW_POWER; the Work capability switch (canUseAgiWork, apps/web/lib/feature-flags/kill-switches.ts:31).",
               "model_compatibility": "Research requires a model that supports research (request-processor.ts:60 modelSupportsResearch); tool turns need tool-capable models.",
@@ -91105,7 +91118,7 @@
                 {
                   "name": "Close the tab during a run",
                   "steps": [
-                    "As a Premium user start an AGI Work task.",
+                    "As a Premium user start a multi-step task.",
                     "Note the run id from the X-AGI-Workflow-Run-Id header.",
                     "Close the tab for 2 minutes.",
                     "GET /api/llm/v1/chat/completions/runs/<id>."
@@ -91727,7 +91740,7 @@
                 {
                   "name": "Schedule fires",
                   "steps": [
-                    "As a Basic user create a schedule due in 5 minutes.",
+                    "As a Premium user create a schedule due in 5 minutes.",
                     "Wait for the next */15 cron."
                   ],
                   "expected": "A scheduled_task_runs row ends success; completion notification job runs."
@@ -91838,7 +91851,7 @@
               },
               {
                 "rel": "governed_by_subscription",
-                "to": "plan:basic",
+                "to": "plan:premium",
                 "evidence": "maxScheduledTasks 3 (billing-catalog.ts:644)"
               },
               {
@@ -91894,7 +91907,7 @@
               "S102.09",
               "S102.10"
             ],
-            "summary": "Cloud code runs in an isolated remote sandbox, but only when the server cutover flag AGI_E2B_EXECUTION is 1, a sandbox key and a compute price are set, and the plan includes AGI Code (Basic or above). A cloud browser and a cloud virtual computer do not exist; the cloud browser is declared unavailable.",
+            "summary": "Cloud code runs in an isolated remote sandbox, but only when the server cutover flag AGI_E2B_EXECUTION is 1, a sandbox key and a compute price are set, and the plan includes AGI Code (Premium or above). A cloud browser and a cloud virtual computer do not exist; the cloud browser is declared unavailable.",
             "purpose": {
               "what_it_does": "Provides managed isolated sandboxes where the model runs code and where coding sessions run, billed by compute seconds. It also records that a cloud browser and a cloud computer are not built.",
               "why_it_exists": "Running untrusted code needs isolation, metering and limits. Users without a local setup still want code execution in the cloud.",
@@ -91905,7 +91918,7 @@
                 "Keeping credentials out of the sandbox (egress proxy rules)."
               ],
               "use_cases": [
-                "A Basic user opens a Code session on the web and runs a repo task.",
+                "A Premium user opens a Code session on the web and runs a repo task.",
                 "A chat turn runs a Python snippet in the sandbox when the execution tool is on.",
                 "On a deployment where the flag is off, the code session is refused with 'Managed Code is not enabled for this deployment. Use the desktop app for local code.'",
                 "A user asking the agent to drive a cloud browser gets the built-in browser or the user's own Chrome instead."
@@ -91987,7 +92000,7 @@
                 "With AGI_E2B_EXECUTION unset or 0, opening a Code session returns the 'not enabled for this deployment' error.",
                 "With flag 1 and key but no compute rate, provisioning is not ready and no sandbox is created.",
                 "A Free-plan user is refused with 'Your plan does not include managed Code sessions'.",
-                "With everything on, a Basic user can open a session and the cap on active sessions equals the plan's sandbox count.",
+                "With everything on, a Premium user can open a session and the cap on active sessions equals the plan's sandbox count.",
                 "With the flag off, a chat turn that calls an execution tool receives 'is not available'.",
                 "The cloud browser capability reports available false with the stated reason."
               ],
@@ -92267,9 +92280,9 @@
                   "name": "Plan",
                   "steps": [
                     "Enable everything on a test deployment.",
-                    "Open a session as Free, then as Basic."
+                    "Open a session as Free, then as Premium."
                   ],
-                  "expected": "Free refused with plan message; Basic opens."
+                  "expected": "Free refused with plan message; Premium opens."
                 },
                 {
                   "name": "Execution tool off",
@@ -92366,7 +92379,7 @@
               },
               {
                 "rel": "governed_by_subscription",
-                "to": "plan:basic",
+                "to": "plan:premium",
                 "evidence": "planIncludesAgiCode (billing-catalog.ts:836-839)"
               },
               {
@@ -100655,7 +100668,7 @@
               ],
               "prerequisites": [
                 "Signed in.",
-                "Connectors need a cloud plan: capability 'connectors' is granted to free, basic, premium, max, ultra, team, team_premium, enterprise (packages/contracts/types/src/billing-catalog.ts:315-324, 351).",
+                "Connectors need a cloud plan: capability 'connectors' is granted to free, premium, max, ultra, team, team_premium, enterprise (packages/contracts/types/src/billing-catalog.ts:315-324, 351).",
                 "API keys need pro or higher (managed_api, packages/contracts/types/src/billing-catalog.ts:358).",
                 "Server must have the connector token encryption key configured, else connector authorization is refused (apps/web/lib/custom-connector-crypto.ts:32-41; apps/web/app/api/connectors/route.ts:415)."
               ],
@@ -101193,7 +101206,7 @@
               },
               {
                 "rel": "governed_by_subscription",
-                "to": "plan:basic",
+                "to": "plan:premium",
                 "evidence": "packages/contracts/types/src/billing-catalog.ts:351 (connectors on every cloud tier, Free included)"
               },
               {
@@ -101933,7 +101946,7 @@
                 "Account erasure removes the subscriber's credit rows but keeps provider cost records without the subject."
               ],
               "inferred": [
-                "Plan names are the catalog tiers free, basic, pro, max, max_15x, team, team_premium, enterprise [inferred from packages/contracts/types/src/billing-catalog.ts:5-15]."
+                "Plan names are the catalog tiers free, pro, max, max_15x, team, team_premium, enterprise [inferred from packages/contracts/types/src/billing-catalog.ts:5-15]."
               ],
               "proposed": [
                 "[proposed] Add a retention rule or an explicit reason for organization_billing_invoices.",
@@ -107112,7 +107125,7 @@
               ],
               "prerequisites": [
                 "Signed in with a Managed Cloud account.",
-                "For Work mode, the Work capability must be admitted (start-cloud-agent-workflow.ts:84-92).",
+                "For a multi-step task, the Work capability must be admitted (start-cloud-agent-workflow.ts:84-92).",
                 "Durable start must not be switched off (durable-initial-turns.ts:1-20)."
               ],
               "screens_and_controls": [
@@ -107386,7 +107399,7 @@
             "access_and_usage": {
               "account": "Cloud runs need a signed-in account; the drain needs cron auth, not a user (drain-background-jobs/route.ts:21).",
               "permissions": "Runs are keyed to user_id with foreign keys (0061_cloud_agent_runs.sql:9-50); job handlers use claimed user-scoped databases (job-handlers.ts:280-300).",
-              "subscription": "Work mode is gated by a capability check (start-cloud-agent-workflow.ts:84-92); Work and cloud agent availability for a plan: unknown.",
+              "subscription": "A multi-step task is gated by a capability check (start-cloud-agent-workflow.ts:84-92); Work and cloud agent availability for a plan: unknown.",
               "limits_and_metering": "Per-queue concurrency and attempts (job-queues.ts:19-100); drain budget 250 s and 12 in flight (route.ts:17-18); device wait 60 minutes (cloud-agent-workflow.ts:14-15); agent usage is reserved and settled (cloud-agent-workflow.metering.test.ts exists).",
               "flags": "AGI_DURABLE_INITIAL_TURNS kill switch (durable-initial-turns.ts:3-18); AGI_DB_LOW_POWER (cron-low-power.ts:9); WORK_CAPABILITY kill switch (start-cloud-agent-workflow.ts:87).",
               "model_compatibility": "Any model admitted for the run; no queue dependence on model.",
@@ -108265,7 +108278,7 @@
                 "Admin: choose provider, key URI and region; the server tests the key and wraps a data key."
               ],
               "feedback_and_outputs": [
-                "Checkout refusals: 'Paid-plan checkout is not available yet. Local and BYOK are free.' (checkout/route.ts:178-181).",
+                "Checkout refusals: 'Paid-plan checkout is not available yet. AGI charges nothing for local models or your own key.' (checkout/route.ts:178-181).",
                 "Key errors: 'Managing your own encryption key requires an active Enterprise plan...' (keys-access.ts:31-37).",
                 "/api/me returns plan, flags, capability handshake (me/route.ts:197-340)."
               ],
@@ -108823,7 +108836,8 @@
               "Plan names that include each capability.",
               "Retention of error events in the observability platform.",
               "Windows and mobile signing outcomes (workflows read, runs not read)."
-            ]
+            ],
+            "corrected_on": "2026-12-25"
           },
           {
             "id": "F104-99",
@@ -113443,7 +113457,7 @@
                 "The CLI budget event is written only when JSON events or JSON-line output is on (apps/cli/src/lib.rs:9244-9251, :9277)."
               ],
               "not_available": [
-                "Workspace cap on Free, Basic, Pro, Max (team_admin tiers are team, team_premium, enterprise, billing-catalog.ts:362).",
+                "Workspace cap on Free, Pro, Max (team_admin tiers are team, team_premium, enterprise, billing-catalog.ts:362).",
                 "Per-key rate limit settings: no match found.",
                 "Mobile, VS Code, Chrome: n/a per brief; no code found for spend-limit in apps/mobile, apps/extension, apps/extension-vscode."
               ]
@@ -114955,7 +114969,7 @@
             "access_and_usage": {
               "account": "None found for reading the public pages. A ticket needs an account (support/page.tsx:107-110).",
               "permissions": "none found in the code",
-              "subscription": "Pages are open to every plan. Content describes plan gating: API keys need managed_api tiers (plan:pro, plan:max, plan:max_15x, plan:team, plan:team_premium, plan:enterprise); a key on other plans is refused with managed_api_plan_required (page.tsx:200-212; request-surface.ts:59-63). Support terms by plan: Team and Enterprise have response targets; plan:free, plan:basic, plan:pro, plan:max, plan:max_15x have none (support-content.ts:15-40).",
+              "subscription": "Pages are open to every plan. Content describes plan gating: API keys need managed_api tiers (plan:pro, plan:max, plan:max_15x, plan:team, plan:team_premium, plan:enterprise); a key on other plans is refused with managed_api_plan_required (page.tsx:200-212; request-surface.ts:59-63). Support terms by plan: Team and Enterprise have response targets; plan:free, plan:pro, plan:max, plan:max_15x have none (support-content.ts:15-40).",
               "limits_and_metering": "none found for the pages. Sample calls use the gateway limits described in F105-08.",
               "flags": "none found in the code",
               "model_compatibility": "Docs state the gateway speaks the OpenAI chat format and lists which parameters are passed or ignored (page.tsx:297-308).",
@@ -118137,14 +118151,14 @@
               "S106.16",
               "S106.21"
             ],
-            "summary": "A person mentions the AGI app in a Slack channel it was invited to. It answers in the thread, or, when the person can use AGI Work and the channel allows it, runs the mention as a task with a link to the task. It posts as the app, not as the person. Web service only; setup needed.",
+            "summary": "A person mentions the AGI app in a Slack channel it was invited to. It answers in the thread, or, when the person can use multi-step tasks and the channel allows it, runs the mention as a task with a link to the task. It posts as the app, not as the person. Web service only; setup needed.",
             "purpose": {
-              "what_it_does": "Reads app mentions in channels, builds thread context, applies the channel's mode and tool allow-list, runs an answer or an AGI Work task on the mentioner's account, and replies in the thread as the Slack app (apps/web/lib/slack/slack-assistant.ts:349-417; slack-channel-policies.ts:60-67; slack-tasks.ts:147-241).",
+              "what_it_does": "Reads app mentions in channels, builds thread context, applies the channel's mode and tool allow-list, runs an answer or a multi-step task on the mentioner's account, and replies in the thread as the Slack app (apps/web/lib/slack/slack-assistant.ts:349-417; slack-channel-policies.ts:60-67; slack-tasks.ts:147-241).",
               "why_it_exists": "Briefs S106.14, S106.16 and S106.21 require a channel agent, mention-to-task and a bot identity distinct from the human. Replies read by a whole channel need stricter safety than a DM, so the code treats other people's messages as information, not instructions (slack-assistant-turn.ts:109-112).",
               "who_uses_it": "Teams in Slack. Installers set channel modes; any linked member can mention the app.",
               "problems_solved": [
                 "Getting work done where the team already talks.",
-                "Keeping a record: task mentions become AGI Work tasks the person can review.",
+                "Keeping a record: task mentions become multi-step tasks the person can review.",
                 "Clear authorship: the app posts, with a footer naming who asked."
               ],
               "use_cases": [
@@ -118163,7 +118177,7 @@
               ],
               "prerequisites": [
                 "App installed in the workspace and the app invited to the channel.",
-                "The mentioner has linked their Slack account (same as F106-05) and is on a plan with Chat in Slack; task mode also needs a plan with AGI Work (slack-assistant-turn.ts:422-428).",
+                "The mentioner has linked their Slack account (same as F106-05) and is on a plan with Chat in Slack; task mode also needs a plan with multi-step tasks (slack-assistant-turn.ts:422-428).",
                 "For task mode: the Work capability is available and managed compute access allows it (slack-tasks.ts:45-76)."
               ],
               "screens_and_controls": [
@@ -118179,14 +118193,14 @@
                 "4. The app reads the thread, or the last 10 channel messages, as context information (slack-config.ts:34-41).",
                 "5. With no saved policy, the run is a task if tasks are available, else an answer; with a saved mode the mode decides (slack-channel-policies.ts:60-67).",
                 "6. The reply is posted in the thread (the mention's own thread if it was top level) with a footer 'For @requester' and a model name.",
-                "7. In task mode a 'View task' button opens the task in AGI Work."
+                "7. In task mode a 'View task' button opens the task in Tasks."
               ],
               "feedback_and_outputs": [
                 "Thread reply as the app, text split into blocks of at most 2,900 characters, 4 sections per message (slack-messages.ts:26-28, 159-184).",
                 "'AGI is turned off in this channel by the person who added it to Slack. You can still message it directly.' shown privately to the asker when the mode is off (slack-assistant.ts:61-62, 363-365).",
                 "'You stopped this task in AGI, so it has no answer to post.' if the task was stopped (slack-assistant.ts:63).",
                 "The failure notice and rate limit notice as in DMs, sent privately (ephemeral) in channels (slack-assistant.ts:80-97).",
-                "A task conversation and run appear in AGI Work (slack-tasks.ts:167-192)."
+                "A task conversation and run appear in Tasks (slack-tasks.ts:167-192)."
               ],
               "settings": [
                 "Channel mode and tool allow-list per channel, stored per installation and channel (slack_channel_policies, migrations 0374 and 0385).",
@@ -118243,7 +118257,7 @@
                 "@AGI in an invited channel gets a reply in the thread, authored by the app.",
                 "A channel set to Off replies privately with the off notice and runs nothing.",
                 "A channel set to 'Answers only' never creates a task.",
-                "With no policy and an eligible plan the mention creates an AGI Work task and the reply has a 'View task' button.",
+                "With no policy and an eligible plan the mention creates a multi-step task and the reply has a 'View task' button.",
                 "A follow-up in the same thread continues the same task conversation.",
                 "A message in the channel without a mention gets no reply.",
                 "With 'Run code' unchecked the run is not offered code tools.",
@@ -118280,7 +118294,7 @@
                 "kind": "service",
                 "name": "Tasks",
                 "path": "apps/web/lib/slack/slack-tasks.ts",
-                "role": "Creates AGI Work task, conversation, run journal; thread reuse; settle."
+                "role": "Creates multi-step task, conversation, run journal; thread reuse; settle."
               },
               {
                 "kind": "service",
@@ -118444,7 +118458,7 @@
                 {
                   "what": "Task conversation and messages",
                   "where_stored": "tables web_conversations and its messages; run state in cloud_agent_runs",
-                  "synced": "Server; visible in the AGI Work page on web and through the hosted web app on desktop",
+                  "synced": "Server; visible on the Tasks page on web and through the hosted web app on desktop",
                   "retained_or_deleted": "Tasks stay in the person's tasks after Disconnect (SlackSection.tsx disconnect text); normal conversation deletion rules apply."
                 },
                 {
@@ -118471,7 +118485,7 @@
             "access_and_usage": {
               "account": "The mentioner must have a linked AGI account; the app identity is the Slack bot, not the person (slack-api.ts:175-197).",
               "permissions": "Only the installer can read or change channel policies (slack-channel-policies.ts:69-82). Only the asker can approve (slack-interactions.ts:88-89). Tools offered are limited by the channel allow-list (slack-assistant-turn.ts:489-503).",
-              "subscription": "Chat in Slack plan tiers for any run; AGI Work plan tiers additionally for task mode (billing-catalog.ts:341,358,360; slack-assistant-turn.ts:415-428). Task mode needs the Work capability and workspace compute access (slack-tasks.ts:45-76).",
+              "subscription": "Chat in Slack plan tiers for any run; multi-step task plan tiers additionally for task mode (billing-catalog.ts:341,358,360; slack-assistant-turn.ts:415-428). Task mode needs the Work capability and workspace compute access (slack-tasks.ts:45-76).",
               "limits_and_metering": "Same rate limits as DMs (120 per workspace and 12 per user per minute, rate-limit.ts:479-488). Usage workload is 'work' for tasks and 'chat' for answers (slack-assistant-turn.ts:581). Time budget 240 seconds (slack-assistant.ts:234). Approvals expire after 24 hours.",
               "flags": "Work capability kill switch via WORK_CAPABILITY (slack-tasks.ts:8, 50-62). Same Slack setup settings as F106-05.",
               "model_compatibility": "Any admitted model; resume after approval needs a model that can still use tools (slack-assistant-turn.ts:506-511).",
@@ -118590,10 +118604,10 @@
                 {
                   "name": "Task mode",
                   "steps": [
-                    "Use an account with AGI Work and no channel policy.",
+                    "Use an account with multi-step tasks and no channel policy.",
                     "Mention the app with a multi-step request."
                   ],
-                  "expected": "Reply has a View task button; the task shows in AGI Work as ready for review."
+                  "expected": "Reply has a View task button; the task shows in Tasks as ready for review."
                 },
                 {
                   "name": "Answers-only channel",
@@ -118749,7 +118763,8 @@
               "How the channel policy endpoint validates inputs; the channels route was not read in depth.",
               "Where results mirror in the main app beyond the Work link (brief S106.24 cites other files; not part of this feature).",
               "Retention of task conversations after a Slack workspace is removed; not read."
-            ]
+            ],
+            "corrected_on": "2026-12-25"
           }
         ]
       },
@@ -118804,7 +118819,7 @@
               "prerequisites": [
                 "Slack app configured on the server (signing secret, client id and secret, app URL, connector token storage) (apps/web/lib/slack/slack-config.ts:71-78)",
                 "Installer account added the app to the workspace; requester linked their Slack account to AGI",
-                "A plan that includes the Slack capability; task mode also needs AGI Work (apps/web/lib/slack/slack-assistant-turn.ts:415-428)"
+                "A plan that includes the Slack capability; task mode also needs multi-step tasks (apps/web/lib/slack/slack-assistant-turn.ts:415-428)"
               ],
               "screens_and_controls": [
                 "Intro text: 'Choose what AGI may do in each channel of <team>. Channels you have not set answer and run tasks as usual. Direct messages are not affected.' (apps/web/features/slack/components/SlackChannelPolicies.tsx:230-233)",
@@ -119080,7 +119095,7 @@
             "access_and_usage": {
               "account": "AGI account linked to a Slack account; the installer must be the AGI user who installed the workspace (slack-channel-policies.ts:69-82).",
               "permissions": "Installer-only write by code and row-level security (migration 0374). Approver must be the requester with an active link (slack-interactions.ts:118-120).",
-              "subscription": "Slack capability needs tier pro, max, max_15x, team, team_premium or enterprise; task mode also needs the AGI Work capability on the same tiers (packages/contracts/types/src/billing-catalog.ts:341,354,360; slack-assistant-turn.ts:415-428).",
+              "subscription": "Slack capability needs tier pro, max, max_15x, team, team_premium or enterprise; task mode also needs the multi-step task capability on the same tiers (packages/contracts/types/src/billing-catalog.ts:341,354,360; slack-assistant-turn.ts:415-428).",
               "limits_and_metering": "Slack team and user rate limits ('slack-assistant-team', 'slack-assistant-user') (slack-assistant.ts:284-293); settings rate limit 'slack-settings'; approval route uses 'llm-completion'; managed compute access check per turn (slack-assistant-turn.ts:429-437). Limit values: unknown here.",
               "flags": "Task availability is gated by the WORK capability kill switch and managed-compute workspace access (apps/web/lib/slack/slack-tasks.ts:45-76). Slack as a whole needs isSlackAppConfigured (slack-config.ts:71-78).",
               "model_compatibility": "A resumed run needs a model that can still use tools, else 'model_cannot_resume' (slack-assistant-turn.ts:507-512).",
@@ -120445,7 +120460,7 @@
               ],
               "prerequisites": [
                 "Task mode run in a channel (answer mode is not mirrored) (slack-assistant.ts:401)",
-                "Account allowed to use AGI Work and Slack (slack-assistant-turn.ts:415-428)"
+                "Account allowed to use multi-step tasks and Slack (slack-assistant-turn.ts:415-428)"
               ],
               "screens_and_controls": [
                 "Conversation titled from the first line of the request, up to 80 characters, or 'Task from Slack' (slack-tasks.ts:26,39-43)",
@@ -120670,7 +120685,7 @@
             "access_and_usage": {
               "account": "Linked AGI account; conversation owned by that user (slack-tasks.ts:83-88).",
               "permissions": "The organization is copied from the link; reads in the Slack path are scoped to user and organization (slack-tasks.ts:135-143).",
-              "subscription": "Slack and AGI Work capabilities on pro, max, max_15x, team, team_premium, enterprise (billing-catalog.ts:354,360; slack-assistant-turn.ts:415-428).",
+              "subscription": "Slack and multi-step tasks capabilities on pro, max, max_15x, team, team_premium, enterprise (billing-catalog.ts:354,360; slack-assistant-turn.ts:415-428).",
               "limits_and_metering": "Managed compute access check for work (slack-assistant-turn.ts:429-437); rate limits per Slack message (slack-assistant.ts:284-293). Values unknown.",
               "flags": "WORK capability kill switch (slack-tasks.ts:45-65).",
               "model_compatibility": "none found in the code specific to mirroring.",
@@ -126043,7 +126058,7 @@
             "access_and_usage": {
               "account": "Signed in with an active account; confirmed email required to link (overview/route.ts:21-22; connector-policy-gate.ts:155-158).",
               "permissions": "Workspace connector policy can block bank-accounts at link time (link/route.ts:42-50; tests link route test 177-198). Linking is refused inside no organisation rule specifically beyond that policy. Bank rows are per user with row-level security (0350 migration).",
-              "subscription": "Connectors capability on every cloud tier: free, basic, premium, max, ultra, team, team_premium, enterprise (billing-catalog.ts:315-324, 351; connector-policy-gate.ts:182-189). Overview and items reads do not check the plan (overview/route.ts:20-36).",
+              "subscription": "Connectors capability on every cloud tier: free, premium, max, ultra, team, team_premium, enterprise (billing-catalog.ts:315-324, 351; connector-policy-gate.ts:182-189). Overview and items reads do not check the plan (overview/route.ts:20-36).",
               "limits_and_metering": "Rate limit bucket 'chat-conversation' for link, exchange and items; 'finance-overview' per user for the overview (link/route.ts:28,33; overview/route.ts:23). Up to 20 account ids and 500 transactions per tool call; overview reads at most 2,000 transactions (bank-accounts.ts:51-53,828-829). Plaid bills the balance call per use (doc: docs/development/connectors-setup.md:610-615). No credit or quota counter found in the code for this feature.",
               "flags": "Connector release state (connector-release.ts:14), env PLAID_CLIENT_ID, PLAID_SECRET, PLAID_ENV, kill switch canUseConnectors read by connectorsAllowedWithoutRequest (connector-capability.ts:29-93), mobile FEATURES.bankLinking false.",
               "model_compatibility": "Any model that can call tools; models flagged without tools get none. No model identifier is named in the code for this feature.",
@@ -129022,7 +129037,7 @@
               "prerequisites": [
                 "Signed in on web.",
                 "Managed Code enabled on the deployment and priceable: AGI_E2B_EXECUTION on, a sandbox provider key set and a compute rate present (apps/web/lib/e2b/gate.ts:20-27).",
-                "Managed compute private beta not switched off (apps/web/lib/managed-compute-gate.ts:40-58; error 'Managed compute is temporarily unavailable. Use Local or BYOK in the meantime, or try again shortly.' execute/route.ts:52-56).",
+                "Managed compute private beta not switched off (apps/web/lib/managed-compute-gate.ts:40-58; error 'Managed compute is temporarily unavailable. Use a local model or your own key in the meantime, or try again shortly.' execute/route.ts:52-56).",
                 "A Code session created on the notebook template and in state ready (cloud-code-session-service.ts:1781-1800)."
               ],
               "screens_and_controls": [
@@ -129302,7 +129317,7 @@
               },
               {
                 "state": "Beta gate off",
-                "behaviour": "capabilityUnavailable with Use Local or BYOK message.",
+                "behaviour": "capabilityUnavailable with the same message.",
                 "evidence": "execute/route.ts:52-56"
               },
               {
@@ -129540,7 +129555,8 @@
               "Whether notebooks work in desktop's Electron window beyond the hosted page.",
               "Whether Local code sessions can run notebooks.",
               "Retention of sandbox files."
-            ]
+            ],
+            "corrected_on": "2026-12-25"
           },
           {
             "id": "F108-09",
@@ -135196,7 +135212,7 @@
               },
               {
                 "rel": "governed_by_subscription",
-                "to": "plan:basic",
+                "to": "plan:premium",
                 "evidence": "remote_control allowed on PAID_TIERS starting with basic (billing-catalog.ts:332-353)"
               },
               {
@@ -137183,7 +137199,7 @@
               ],
               "use_cases": [
                 "Direct message AGI in Slack to summarise a thread.",
-                "Mention AGI in a channel and get a threaded answer or an AGI Work task.",
+                "Mention AGI in a channel and get a threaded answer or a multi-step task.",
                 "Approve a tool step on the web page while Slack waits (apps/web/app/api/slack/runs/[runId]/approval/route.ts)."
               ]
             },
@@ -140309,9 +140325,9 @@
               "S110.07",
               "S110.08"
             ],
-            "summary": "In live voice, the voice model can hand a goal to the chat as an AGI Work task, or make a Word, PowerPoint, Excel, PDF or CSV file that appears as an 'Open' link or card. Works on web (and desktop through the hosted app) and on the phone in Cloud mode. CLI voice only turns speech into a typed prompt.",
+            "summary": "In live voice, the voice model can hand a goal to the chat as a multi-step task, or make a Word, PowerPoint, Excel, PDF or CSV file that appears as an 'Open' link or card. Works on web (and desktop through the hosted app) and on the phone in Cloud mode. CLI voice only turns speech into a typed prompt.",
             "purpose": {
-              "what_it_does": "Gives the live voice session two tools. 'agi_work' hands a goal to the chat client, which sends it as an AGI Work turn (apps/web/lib/voice/live-voice-tools.ts:343-362, 400-402; apps/web/features/chat/lib/live-voice-session.ts:746-770). The office file tool builds a document and the session lists it as an openable file (apps/web/lib/voice/live-voice-tool-runner.ts:151-190; apps/web/features/chat/components/Voice/VoiceModeSurface.tsx:471-500).",
+              "what_it_does": "Gives the live voice session two tools. 'agi_work' hands a goal to the chat client, which sends it as a multi-step task turn (apps/web/lib/voice/live-voice-tools.ts:343-362, 400-402; apps/web/features/chat/lib/live-voice-session.ts:746-770). The office file tool builds a document and the session lists it as an openable file (apps/web/lib/voice/live-voice-tool-runner.ts:151-190; apps/web/features/chat/components/Voice/VoiceModeSurface.tsx:471-500).",
               "why_it_exists": "Competing assistants let a person talk and have work done. Retyping a spoken request defeats voice mode.",
               "who_uses_it": "People who talk to the assistant on web, Desktop or the phone; terminal users who dictate.",
               "problems_solved": [
@@ -140320,7 +140336,7 @@
                 "Voice sessions end; the task must outlive them"
               ],
               "use_cases": [
-                "Say 'research competitors and write me a report' and a background AGI Work task starts in the chat",
+                "Say 'research competitors and write me a report' and a background multi-step task starts in the chat",
                 "Say 'make a one page PDF of these notes' and tap 'Open'",
                 "On the phone, ask for a spreadsheet and open it with the system share sheet",
                 "In the terminal, press push-to-talk, review the text, send it to the agent"
@@ -140386,13 +140402,13 @@
               "not_available": [
                 "VS Code: no voice",
                 "Chrome: no live voice (speech input only per docs/product/experience-contract.md:641)",
-                "CLI: no AGI Work task tool or document tool in voice; the CLI voice loop only sends the text (voice.rs:249-270). The brief marks CLI done for both; code does not support that."
+                "CLI: no multi-step task tool or document tool in voice; the CLI voice loop only sends the text (voice.rs:249-270). The brief marks CLI done for both; code does not support that."
               ]
             },
             "required_behaviour": {
               "established": [
                 {
-                  "statement": "A request made in voice mode becomes a durable AGI Work task (runs in background, tracked in Tasks) without the user retyping it.",
+                  "statement": "A request made in voice mode becomes a durable multi-step task (runs in background, tracked in Tasks) without the user retyping it.",
                   "source": "S110.07 (area brief)"
                 },
                 {
@@ -140573,7 +140589,7 @@
                   "evidence": "live-voice-tool-runner.ts:254-257; WebChatPage.tsx:6801-6817"
                 },
                 {
-                  "what_happens": "The chat turn runs as an AGI Work request on our servers (work_mode agiwork).",
+                  "what_happens": "The chat turn runs as a multi-step task request on our servers (work_mode agiwork).",
                   "runs_on": "our servers",
                   "evidence": "request-processor.ts:1040 (work_mode agiwork treated as agentic); run tracking not read"
                 },
@@ -140635,7 +140651,7 @@
             "states_and_edge_cases": [
               {
                 "state": "Work task cannot start",
-                "behaviour": "Tool returns an error output telling the voice model to ask the person to type the request with Work mode on",
+                "behaviour": "Tool returns an error output telling the voice model to ask the person to type the request",
                 "evidence": "live-voice-session.ts:157-158, 769; liveVoiceSession.ts:111-112, 445"
               },
               {
@@ -140933,7 +140949,7 @@
             },
             "user_experience": {
               "where_to_find_it": [
-                "Web: composer chip 'Project or folder' (or 'Project' when AGI Work is not allowed) opens the picker (ChatComposerNew.tsx:2765-2766, 7161); message menu item 'Save to project' (MessageBubble.tsx:4026-4034); Project pages under Projects with knowledge files panel (apps/web/features/projects/components/KnowledgeFilesPanel*)",
+                "Web: 'Project' button in the message box opens the picker (ChatComposerNew.tsx:7034-7090); message menu item 'Save to project' (MessageBubble.tsx:4026-4034); Project pages under Projects with knowledge files panel (apps/web/features/projects/components/KnowledgeFilesPanel*)",
                 "Desktop: hosted web app [inferred from AGENTS.md section 5]",
                 "Mobile: Project notebook screen titled 'Notebook' with sections 'Create from your sources' and 'Sources' with 'Search sources' and 'Read again' (apps/mobile/src/features/notebook/ProjectNotebookScreen.tsx:154-273); new chat in a Project",
                 "VS Code: command 'Code: Use Project in This Chat' (apps/extension-vscode/package.json:679-680)",
@@ -141495,7 +141511,8 @@
               "Which embedding or index service the knowledge indexing uses",
               "Whether desktop shows the same Save to project as web",
               "Plan limits on number and size of knowledge files beyond the constant name"
-            ]
+            ],
+            "corrected_on": "2026-12-25"
           }
         ]
       },
@@ -145768,7 +145785,7 @@
       "tokens": 273560,
       "toolCalls": 86,
       "durationMs": 712603,
-      "resultPreview": "{\"features\":[{\"id\":\"F100-01\",\"aliases\":[\"Plan catalog (S100.01)\",\"Price catalog (S100.02)\",\"Entitlement resolver (S100.03)\",\"BILLING_PLAN_PRICING\",\"EntitlementBundle\",\"resolveEntitlementBundle\",\"plan tier\",\"sellability\"],\"summary\":\"One shared catalog names every plan (Local Mode, Local Mode + BYOK, Free, Basic, Premium, Max, Ultra, Team, Team Premium, Enterprise), how it is sold, and its price. On…"
+      "resultPreview": "{\"features\":[{\"id\":\"F100-01\",\"aliases\":[\"Plan catalog (S100.01)\",\"Price catalog (S100.02)\",\"Entitlement resolver (S100.03)\",\"BILLING_PLAN_PRICING\",\"EntitlementBundle\",\"resolveEntitlementBundle\",\"plan tier\",\"sellability\"],\"summary\":\"One shared catalog names every plan (Local Mode, Local Mode + BYOK, Free, Premium, Max, Ultra, Team, Team Premium, Enterprise), how it is sold, and its price. On…"
     },
     {
       "type": "workflow_agent",

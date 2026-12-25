@@ -276,7 +276,8 @@ export function createManagedCloudChatAttachmentsClient(
     const totalBytes = files.reduce((sum, file) => sum + file.size, 0);
     if (totalBytes > maxMessageBytes) {
       throw new Error(
-        `Chat attachments are limited to ${chatAttachmentSizeLabel(maxMessageBytes)} total per message.`,
+        firstFileRefusal(files, largeFiles) ??
+          `Chat attachments are limited to ${chatAttachmentSizeLabel(maxMessageBytes)} total per message.`,
       );
     }
     if (!largeFiles) return;
@@ -292,6 +293,17 @@ export function createManagedCloudChatAttachmentsClient(
         `Chat attachments are limited to ${chatAttachmentSizeLabel(inlineMessageBytes)} total per message.`,
       );
     }
+  }
+
+  function firstFileRefusal(files: File[], largeFiles: boolean): string | null {
+    for (const file of files) {
+      const mimeType = resolveChatAttachmentMimeType(file.name, file.type) ?? file.type;
+      const refusal = takesLargeBranch(file, largeFiles)
+        ? largeFileSizeRefusal(file.name, mimeType, file.size)
+        : chatAttachmentSizeRefusal(file.name, mimeType, file.size);
+      if (refusal) return refusal;
+    }
+    return null;
   }
 
   function largeFileSizeRefusal(

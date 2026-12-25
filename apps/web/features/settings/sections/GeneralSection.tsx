@@ -51,6 +51,7 @@ import {
   isFreeBillingPlanTier,
 } from '@agiworkforce/types';
 import { toUserMessage } from '@/lib/user-error-message';
+import { SignInAgain } from '@/features/settings/components/SignInAgain';
 
 const AVATAR_MAX_MB = MAX_AVATAR_BYTES / (1024 * 1024);
 const AVATAR_ACCEPT = IMAGE_ATTACHMENT_MIME_TYPES.join(',');
@@ -274,7 +275,11 @@ export function GeneralSection() {
             {savedAt !== null && saveError === null && !saving && (
               <span className="text-sm text-muted-foreground">Saved</span>
             )}
-            {saveError !== null && <span className="text-sm text-danger">{saveError}</span>}
+            {saveError !== null && (
+              <span className="text-sm text-danger">
+                {saveError} <SignInAgain error={saveError} />
+              </span>
+            )}
             {!profileReady && (
               <span role="status" className="text-sm text-muted-foreground">
                 Loading profile…
@@ -344,7 +349,7 @@ export function GeneralSection() {
 
 const LAST_USED_MODEL_VALUE = '';
 
-type UpgradePlan = 'basic' | 'premium' | 'max';
+type UpgradePlan = 'premium' | 'max';
 
 interface DefaultModelChoice {
   model: AIModel;

@@ -298,14 +298,49 @@ async fn fetch_email(context: &tier_cache::ManagedRequestContext) -> Option<Stri
         .flatten()
 }
 
-/// Base URL of the device-grant endpoints, honouring the same override the
-/// terminal login flow honours.
+/// Base URL of the device-grant endpoints this run uses, for a grant it
+/// already holds. A new sign-in starts from [`sign_in_base`], which refuses
+/// where this falls back.
 pub fn device_auth_base() -> String {
-    std::env::var("AGI_AUTH_BASE")
-        .ok()
-        .filter(|base| !base.trim().is_empty())
-        .and_then(|base| tier_cache::resolve_agi_api_base(&base))
-        .unwrap_or_else(|| crate::auth::agiworkforce_api_base().to_string())
+    sign_in_base().unwrap_or_else(|_| crate::auth::agiworkforce_api_base().to_string())
+}
+
+/// Where a new sign-in goes: `AGI_AUTH_BASE`, else the deployment
+/// `AGIWORKFORCE_API_BASE` points the run at, else production. An address that
+/// was set and is not one `agi` signs in to is an error, never production.
+pub fn sign_in_base() -> Result<String> {
+    let set = |name: &str| std::env::var(name).ok();
+    sign_in_base_from(
+        set("AGI_AUTH_BASE").as_deref(),
+        set("AGIWORKFORCE_API_BASE").as_deref(),
+    )
+}
+
+fn sign_in_base_from(auth_base: Option<&str>, api_base: Option<&str>) -> Result<String> {
+    let trusted = |name: &str, value: &str| {
+        tier_cache::resolve_agi_api_base(value).ok_or_else(|| {
+            anyhow::anyhow!(
+                "{name} is set to an address `agi` does not sign in to. Use https on {}, or a server on this computer, or unset it.",
+                tier_cache::default_api_base().trim_start_matches("https://")
+            )
+        })
+    };
+    let given = |value: Option<&str>| {
+        value
+            .map(str::trim)
+            .filter(|value| !value.is_empty())
+            .map(str::to_string)
+    };
+    if let Some(auth_base) = given(auth_base) {
+        return trusted("AGI_AUTH_BASE", &auth_base);
+    }
+    match given(api_base) {
+        Some(api_base) => Ok(format!(
+            "{}/api",
+            trusted("AGIWORKFORCE_API_BASE", &api_base)?
+        )),
+        None => Ok(crate::auth::agiworkforce_api_base().to_string()),
+    }
 }
 
 fn install_device_grant(store: &mut AuthStore, entry: AuthEntry, deployment: Option<&str>) {
@@ -348,9 +383,9 @@ fn grant_issued_elsewhere(grant: &ManagedGrant, api_base: &str) -> Option<Reject
 }
 
 /// The deployment (origin) a device grant comes from: the device-auth base the
-/// sign-in or renewal ran against. The API base can name another server (only
-/// `AGIWORKFORCE_API_BASE` set, `AGI_AUTH_BASE` left on its default), and
-/// stamping that would bind a production grant to a loopback server.
+/// sign-in or renewal ran against. The API base can name another server
+/// (`AGI_AUTH_BASE` set to production, `AGIWORKFORCE_API_BASE` to a local one),
+/// and stamping that would bind a production grant to a loopback server.
 fn issuing_deployment(auth_base: &str) -> Option<String> {
     reqwest::Url::parse(auth_base)
         .ok()
@@ -506,6 +541,8 @@ async fn lock_device_session() -> Result<std::fs::File> {
 pub enum RenewalStop {
     /// The server refused the account itself: nothing the device does changes it.
     Account(crate::account_refusal::AccountRefusal),
+    /// The session ended and the account service failed when asked to renew it.
+    ServiceFailed(String),
     Other(String),
 }
 
@@ -513,7 +550,7 @@ impl RenewalStop {
     pub fn message(self) -> String {
         match self {
             Self::Account(refusal) => refusal.render(),
-            Self::Other(message) => message,
+            Self::ServiceFailed(message) | Self::Other(message) => message,
         }
     }
 }
@@ -566,7 +603,15 @@ pub async fn renew_managed_session_if_expiring_checked() -> Option<RenewalStop> 
     if !recovery_deployment_unchanged(&api_base, &auth_base) {
         return Some(RenewalStop::Other("The account and device-auth deployments differ. Sign in again with matching endpoints.".to_string()));
     }
-    renewal_result(&grant, &api_base, &auth_base).await.stop()
+    // A session that has not ended yet still works through a failing service.
+    let ended = matches!(&grant.entry, AuthEntry::OAuth { expires, .. }
+        if *expires <= chrono::Utc::now().timestamp_millis());
+    match renewal_result(&grant, &api_base, &auth_base).await {
+        RejectedSessionRecovery::ServiceFailed(message) => {
+            ended.then_some(RenewalStop::ServiceFailed(message))
+        }
+        other => other.stop(),
+    }
 }
 
 pub enum RejectedSessionRecovery {
@@ -583,6 +628,8 @@ pub enum RejectedSessionRecovery {
         signed_in: String,
         using: String,
     },
+    /// The account service failed when asked to renew the session.
+    ServiceFailed(String),
     Unavailable,
 }
 
@@ -594,7 +641,7 @@ impl RejectedSessionRecovery {
             Self::OtherDeployment { signed_in, using } => Some(RenewalStop::Other(
                 crate::auth::other_deployment_message(&signed_in, &using),
             )),
-            Self::Renewed(_) | Self::Unavailable => None,
+            Self::Renewed(_) | Self::ServiceFailed(_) | Self::Unavailable => None,
         }
     }
 }
@@ -653,6 +700,9 @@ async fn renewal_result(
             RejectedSessionRecovery::Refused(reason.unwrap_or_else(|| {
                 "AGI did not renew this session. Sign in again on agiworkforce.com.".to_string()
             }))
+        }
+        crate::oauth::DeviceSessionRenewal::ServiceFailed(message) => {
+            RejectedSessionRecovery::ServiceFailed(message)
         }
         crate::oauth::DeviceSessionRenewal::Unavailable => RejectedSessionRecovery::Unavailable,
     }
@@ -867,8 +917,38 @@ mod tests {
     }
 
     #[test]
+    fn a_sign_in_goes_where_the_run_was_pointed_and_never_silently_to_production() {
+        let base = |auth, api| sign_in_base_from(auth, api);
+        let production = crate::auth::agiworkforce_api_base();
+        assert_eq!(base(None, None).unwrap(), production);
+        assert_eq!(base(Some(" "), Some("")).unwrap(), production);
+        assert_eq!(
+            base(None, Some(tier_cache::default_api_base())).unwrap(),
+            production
+        );
+        let local = "http://localhost:3000";
+        for api in [local, "http://localhost:3000/"] {
+            let sign_in = base(None, Some(api)).unwrap();
+            assert_eq!(sign_in, "http://localhost:3000/api");
+            assert!(matching_deployment(local, &sign_in));
+        }
+        assert_eq!(
+            base(Some("http://localhost:4000/api"), Some(local)).unwrap(),
+            "http://localhost:4000/api"
+        );
+        for (auth, api, named) in [
+            (None, Some("https://agi.example"), "AGIWORKFORCE_API_BASE"),
+            (Some("https://agi.example/api"), None, "AGI_AUTH_BASE"),
+            (Some("not a url"), Some(local), "AGI_AUTH_BASE"),
+        ] {
+            let refused = base(auth, api).unwrap_err().to_string();
+            assert!(refused.starts_with(named), "{refused}");
+        }
+    }
+
+    #[test]
     fn a_grant_is_stamped_with_the_server_that_issued_it_not_the_api_base() {
-        // `AGIWORKFORCE_API_BASE=http://localhost:3000` with `AGI_AUTH_BASE` left on
+        // `AGIWORKFORCE_API_BASE=http://localhost:3000` with `AGI_AUTH_BASE` set to
         // production: the grant comes from production and must say so.
         assert_eq!(
             issuing_deployment("https://agiworkforce.com/api").as_deref(),

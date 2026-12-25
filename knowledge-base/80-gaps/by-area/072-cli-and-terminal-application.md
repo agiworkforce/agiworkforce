@@ -600,12 +600,12 @@ revision: "f51d16e747"
 
 ## GAP-F072-08-05
 
-**No binary-level test of exit statuses.**
+**Only wrong use (code 2) has a binary-level test; the other exit statuses have none.**
 
 - Kind: current behaviour differs from required (read in the code; source: feature page (code reading))
 - Features: [F072-08](../../20-features/072-cli-and-terminal-application/F072-08-exit-codes-and-ci-automation.md)
 - Detail: Affects: surface:cli. Work needed: Add tests that spawn the binary.
-- Evidence: apps/cli/tests/ has no exit-code test
+- Evidence: apps/cli/tests/typed_as_meant.rs covers code 2 only
 
 ## GAP-F072-09-01
 
@@ -654,12 +654,12 @@ revision: "f51d16e747"
 
 ## GAP-F072-10-02
 
-**Copy in errors.rs describes a vendor sign-in for openai and anthropic that the code does not offer.**
+**A code comment in errors.rs describes a vendor sign-in for openai and anthropic that the code does not offer.**
 
 - Kind: current behaviour differs from required (read in the code; source: feature page (code reading))
 - Features: [F072-10](../../20-features/072-cli-and-terminal-application/F072-10-sign-in-settings-folders-and-environment.md)
 - Detail: Affects: surface:cli users. Work needed: Align copy or implement.
-- Evidence: apps/cli/src/errors.rs:495-499 vs apps/cli/src/auth.rs:1276-1279
+- Evidence: apps/cli/src/errors.rs (login_opens_vendor_subscription) vs apps/cli/src/auth.rs
 
 ## GAP-F072-10-03
 

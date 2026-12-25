@@ -63,7 +63,7 @@ type ConnectorPolicyGateModule = typeof import('@/lib/services/connector-policy-
 type TypesModule = typeof import('@agiworkforce/types');
 
 const USER = 'user-1';
-const PLANS = ['free', 'basic', 'premium', 'max', 'enterprise'] as const;
+const PLANS = ['free', 'premium', 'max', 'enterprise'] as const;
 const COMING_SOON = 'Connectors are coming soon.';
 
 function request(): NextRequest {
@@ -126,7 +126,7 @@ describe('the connector release switch at the shared gates', () => {
     await expect(
       connectorsAllowedForTurn(request(), USER, { subscriptionTier: 'free', chatSurface: 'web' }),
     ).resolves.toBe(true);
-    for (const plan of ['free', 'basic', 'premium', 'max', 'ultra', 'team', 'enterprise']) {
+    for (const plan of ['free', 'premium', 'max', 'ultra', 'team', 'enterprise']) {
       await expect(
         connectorsAllowedWithoutRequest({ userId: USER, organizationId: null, planTier: plan }),
         plan,

@@ -87,13 +87,10 @@ describe('buildMeCapabilityHandshake, tier-layer honesty (the required property)
     expect(document.deniedBy.canUseImages).toEqual(['tier']);
   });
 
-  it.each(['free', 'basic', 'premium', 'team', 'enterprise'])(
-    '%s tier: grants connectors',
-    (tier) => {
-      const document = buildMeCapabilityHandshake({ ...BASE_INPUT, tier });
-      expect(document.granted).toContain('canUseConnectors');
-    },
-  );
+  it.each(['free', 'premium', 'team', 'enterprise'])('%s tier: grants connectors', (tier) => {
+    const document = buildMeCapabilityHandshake({ ...BASE_INPUT, tier });
+    expect(document.granted).toContain('canUseConnectors');
+  });
 
   it('free tier still grants universal capabilities no tier field restricts (free users can chat)', () => {
     const document = buildMeCapabilityHandshake({ ...BASE_INPUT, tier: 'free' });
@@ -282,7 +279,7 @@ describe('BILL-15, effective-entitlement limits on the existing /api/me handshak
   });
 
   it('publishes no monthly token cap, which nothing enforces, on any tier', () => {
-    for (const tier of ['free', 'basic', 'premium', 'team', 'max', 'ultra', 'enterprise']) {
+    for (const tier of ['free', 'premium', 'team', 'max', 'ultra', 'enterprise']) {
       const document = buildMeCapabilityHandshake({ ...BASE_INPUT, tier, resets: RESETS });
       expect(
         document.limits.map((limit) => limit.id),
@@ -297,7 +294,7 @@ describe('BILL-15, effective-entitlement limits on the existing /api/me handshak
         (limit) => limit.id === 'voice_minutes_per_month',
       );
     expect(voiceCap('free')?.limit).toBe(10);
-    for (const tier of ['basic', 'premium', 'team', 'max', 'ultra']) {
+    for (const tier of ['premium', 'team', 'max', 'ultra']) {
       expect(voiceCap(tier), tier).toBeUndefined();
     }
   });
@@ -475,7 +472,7 @@ describe('buildMeCapabilityHandshake, connectors before they launch', () => {
     connectorRelease.released = true;
   });
 
-  it.each(['free', 'basic', 'premium', 'max', 'enterprise'])(
+  it.each(['free', 'premium', 'max', 'enterprise'])(
     'denies connectors on %s as coming soon, never as an upgrade',
     (tier) => {
       const document = buildMeCapabilityHandshake({ ...BASE_INPUT, tier });

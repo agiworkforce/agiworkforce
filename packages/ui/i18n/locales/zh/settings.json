@@ -217,5 +217,55 @@
     "memoriesSelected_other": "导入 {{count}} 条记忆"
   },
   "autoCorrectSpelling": "自动更正拼写",
-  "defaultEffort": "默认推理强度"
+  "defaultEffort": "默认推理强度",
+  "providerSharingOff": {
+    "title": "停止与 AI 提供商共享？",
+    "body": "你账户中启用的计划和正在运行的任务会在所有设备上暂停。在这部手机上，正在生成的回答会停止，应用会切换到本地模式。不会删除任何内容。要恢复，请打开此开关，然后逐个恢复计划和任务。",
+    "siri": "Ask from Siri 也会关闭。请在 Security and login 中重新打开。",
+    "confirm": "停止共享"
+  },
+  "timeNotValid": "这不是有效时间。请输入 00:00 到 23:59 之间的小时和分钟。",
+  "fieldTooLong": "超出 {{over}} 个字符。此栏最多 {{limit}} 个字符。请缩短后再保存。",
+  "agiCode": {
+    "settingHint": "在 {{desktop}} 的 Code 标签页中处理这台电脑上的项目。信任文件夹、更改文件或运行命令之前都会先询问。",
+    "earlier": "以前的会话",
+    "back": "返回 {{code}}",
+    "switchHint": "按 {{key}} 可在 {{code}} 与应用其余部分之间切换。",
+    "tryAgain": "重试",
+    "copyDetails": "复制详细信息",
+    "copied": "已复制",
+    "openApp": "打开 {{code}}",
+    "starting": {
+      "title": "正在启动 {{code}}",
+      "body": "首次启动可能需要一分钟。"
+    },
+    "tooSmall": {
+      "title": "空间不足",
+      "body": "请放大此窗口以使用 {{code}}。"
+    },
+    "elsewhere": {
+      "title": "{{code}} 已经打开",
+      "body": "它的独立应用正在使用这台电脑上的会话。请在那里继续，或退出该应用后在此使用 {{code}}。"
+    },
+    "missing": {
+      "title": "未安装 {{code}}",
+      "body": "此版本的 {{desktop}} 不包含它。请更新 {{desktop}}，然后重试。"
+    },
+    "startFailed": {
+      "title": "{{code}} 未能启动",
+      "body": "你的会话是安全的。请重试，或复制详细信息以联系支持团队。"
+    },
+    "startTimeout": {
+      "title": "{{code}} 启动时间过长",
+      "body": "它在一分钟内没有响应，因此已停止。这台电脑上拦截程序的安全软件可能会导致此问题。"
+    },
+    "stopped": {
+      "title": "{{code}} 已停止",
+      "body": "你的会话已保存。正在运行的步骤停在了当时的位置。"
+    },
+    "notAccepted": {
+      "title": "{{code}} 未能打开",
+      "body": "它正在运行，但没有接受此窗口。请重试。"
+    }
+  }
 }

@@ -23,6 +23,7 @@ import {
   CardTitle,
 } from '@agiworkforce/ui';
 import {
+  LOWEST_PAID_PLAN_TIER,
   getBillingPlanPricing,
   getPlanPriceUsd,
   isFreeOfChargePlanTier,
@@ -104,7 +105,7 @@ const EMPTY_REASON = '';
 
 export function normalizeRequiredTier(value: string): RequiredTier {
   const tier = normalizeBillingPlanTier(value);
-  if (isFreeOfChargePlanTier(tier)) return 'basic';
+  if (isFreeOfChargePlanTier(tier)) return LOWEST_PAID_PLAN_TIER;
   return tier;
 }
 
@@ -385,7 +386,7 @@ const InlinePaywallCardComponent = function InlinePaywallCard({
 }: InlinePaywallCardProps) {
   const alreadyEntitled = tierAtLeast(
     normalizeUIPlanTier(currentTier, 'free'),
-    normalizeUIPlanTier(requiredTier, 'basic'),
+    normalizeUIPlanTier(requiredTier, LOWEST_PAID_PLAN_TIER),
   );
   const effectiveAction: PaywallRecoveryAction =
     alreadyEntitled && (recoveryAction === 'upgrade' || recoveryAction === 'subscribe')

@@ -100,7 +100,7 @@ describe('AgentActivityTimeline', () => {
               kind: 'progress',
               id: 'progress:local-starting',
               progressId: 'local-starting',
-              summary: 'Starting AGI Work',
+              summary: 'Starting the task',
               status: 'running',
               startedAtMs: 1_000,
             },
@@ -112,10 +112,10 @@ describe('AgentActivityTimeline', () => {
     const trigger = screen.getByRole('button', { name: /show agent activity/i });
     expect(trigger.getAttribute('aria-expanded')).toBe('false');
     expect(trigger.textContent).toContain('Thinking');
-    expect(screen.queryByText('Starting AGI Work')).toBeNull();
+    expect(screen.queryByText('Starting the task')).toBeNull();
 
     fireEvent.click(trigger);
-    expect(screen.getAllByText('Starting AGI Work')).toHaveLength(1);
+    expect(screen.getAllByText('Starting the task')).toHaveLength(1);
   });
 
   it('shows Retrying instead of the generic local-start label for a silent retry', () => {

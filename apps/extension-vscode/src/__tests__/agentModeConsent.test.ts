@@ -122,7 +122,7 @@ describe('agent-mode bypass consent', () => {
       vscode.ConfigurationTarget.Global,
     );
     expect(vscode.window.showInformationMessage).toHaveBeenCalledWith(
-      `${PRODUCT_NAMES.code} kept Auto mode. Bypass Permissions was not enabled.`,
+      `${PRODUCT_NAMES.code} is set to Edit and run. Bypass permissions was not turned on.`,
     );
   });
 

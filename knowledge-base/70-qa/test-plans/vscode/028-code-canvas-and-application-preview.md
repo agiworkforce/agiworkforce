@@ -9,7 +9,7 @@ area: "28"
 ---
 # VS Code · 28. Code Canvas and application preview
 
-9 items. For each one: find it in the app, do it like a person, compare what you see with **Expected**, then record the result in `results/vscode/results.csv` under the same ID.
+9 items. Expected behaviour and where to find it; the test steps are in [docs/qa](../../../../docs/qa/INDEX.md). Compare what you see with **Expected**, then record the result in `results/vscode/results.csv` under the same ID.
 
 The line **Code** says what the code audit found and whether the code it pointed to is still there today. It is not proof that the feature works.
 
@@ -19,11 +19,6 @@ The line **Code** says what the code audit found and whether the code it pointed
 - **Code:** done. Evidence moved: apps/extension-vscode/package.json:282 (quoted code not found in the file now); apps/extension-vscode/src/providers/diffDecorationProvider.ts:388
 - **Where to find it:** More actions (…) > Artifacts > Open an artifact… > pick an artifact with code (labels found in the code)
 - **Needs:** a signed-in account with at least one artifact that contains code, and a folder open in VS Code to keep the result
-- **Steps:**
-  1. In the AGI Code sidebar, click the button labelled More actions (the … icon in the header).
-  2. Click Artifacts, then pick an artifact in the list (the placeholder text reads Open an artifact…).
-  3. Click inside the code and type a line; check that the text changes and can be edited.
-  4. Hover the row's save icon labelled Save into the workspace and click it to keep the result; check that a saved file opens in the editor, as in Expected.
 
 ## S28.02 Multi-file project tree.
 
@@ -49,11 +44,6 @@ The line **Code** says what the code audit found and whether the code it pointed
 - **Code:** done. Evidence moved: apps/extension-vscode/package.json:282 (quoted code not found in the file now); apps/extension-vscode/src/providers/diffDecorationProvider.ts:388
 - **Where to find it:** More actions (…) > Artifacts > Open an artifact… > pick an artifact with code (labels found in the code)
 - **Needs:** a signed-in account with at least one artifact that contains code
-- **Steps:**
-  1. In the AGI Code sidebar, click the button labelled More actions (the … icon in the header).
-  2. Click Artifacts, then pick an artifact that contains code (the placeholder text reads Open an artifact…).
-  3. Look at the opened editor tab: the code should show colours for keywords and strings, as in Expected.
-  4. Click at the end of a line that opens a bracket and press Return; check that indentation and matching brackets follow the language.
 
 ## S28.06 Syntax diagnostics.
 
@@ -79,8 +69,3 @@ The line **Code** says what the code audit found and whether the code it pointed
 - **Code:** done. Evidence present: apps/extension-vscode/package.json:713; apps/extension-vscode/src/features/artifacts/artifactActions.ts:206
 - **Where to find it:** More actions (…) > Artifacts > Open an artifact… > hover the row's save icon and click Save into the workspace (labels found in the code)
 - **Needs:** a signed-in account with at least one artifact that contains code, and a folder open in VS Code (without one the app shows: open a folder first)
-- **Steps:**
-  1. In the AGI Code sidebar, click the button labelled More actions (the … icon in the header).
-  2. Click Artifacts, then pick an artifact that contains code (the placeholder text reads Open an artifact…).
-  3. Hover the row's save icon, whose tooltip reads Save into the workspace, and click it.
-  4. In the save dialog, keep the suggested file name and click Save; check that the file opens in a normal editor tab in the open folder, ready to keep developing.

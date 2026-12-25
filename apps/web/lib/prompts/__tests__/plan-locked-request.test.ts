@@ -79,7 +79,7 @@ describe('the reply line for a picture request on a plan without image generatio
     expect(notice('free', PICTURE, { clientOffersUpgrade: false })).not.toContain('[Upgrade]');
   });
 
-  it.each(['basic', 'premium', 'max', 'ultra', 'team', 'enterprise'])(
+  it.each(['premium', 'max', 'ultra', 'team', 'enterprise'])(
     'leaves a %s turn alone, since that plan makes images',
     (plan) => {
       expect(notice(plan)).toBeNull();

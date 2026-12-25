@@ -840,11 +840,13 @@ async fn run_teammate(team: TeamManager, launch: TeammateLaunch, stop: Arc<Atomi
         .await;
 }
 
+/// Why `/team` does nothing here, worded to follow the command's name.
+pub(crate) const TEAMS_OFF: &str = "needs agent teams, which are off in this session. Start agi \
+     with --team (or AGI_TEAM=1) and ask for teammates; the lead spawns them.";
+
 pub async fn team_command(team: Option<&TeamManager>, arg: &str) -> String {
     let Some(team) = team else {
-        return "Agent teams are off in this session. Start agi with --team (or AGI_TEAM=1) and \
-                ask for teammates; the lead spawns them."
-            .to_string();
+        return format!("/team {TEAMS_OFF}");
     };
     let arg = arg.trim();
     if let Some(name) = arg.strip_prefix("stop ").map(str::trim) {

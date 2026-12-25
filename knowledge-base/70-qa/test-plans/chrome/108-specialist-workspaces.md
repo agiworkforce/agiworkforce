@@ -9,7 +9,7 @@ area: "108"
 ---
 # Chrome · 108. Specialist workspaces
 
-5 items. For each one: find it in the app, do it like a person, compare what you see with **Expected**, then record the result in `results/chrome/results.csv` under the same ID.
+5 items. Expected behaviour and where to find it; the test steps are in [docs/qa](../../../../docs/qa/INDEX.md). Compare what you see with **Expected**, then record the result in `results/chrome/results.csv` under the same ID.
 
 The line **Code** says what the code audit found and whether the code it pointed to is still there today. It is not proof that the feature works.
 
@@ -39,19 +39,9 @@ The line **Code** says what the code audit found and whether the code it pointed
 - **Expected:** The user compares products for purchase (specs, prices, merchants) in a structured comparison.
 - **Code:** done. Evidence moved: apps/extension/src/features/cloud-bridge/freeTrialClient.ts:1182 (quoted code not found in the file now); apps/extension/src/features/side-panel/bubbles.ts:249; apps/extension/src/features/side-panel/interactiveCards.ts:316; apps/extension/src/features/side-panel/interactiveCards.ts:271; apps/extension/src/features/side-panel/interactiveCards.ts:287
 - **Where to find it:** Chat: type a request in the message box to compare products, then look for the comparison card in the answer. There is no menu for this; the card appears only when the model chooses to send a product-comparison card. (labels found in the code)
-- **Steps:**
-  1. Sign in and open the side panel chat.
-  2. Type a request such as comparing two or three named products by specs and price, then send it.
-  3. Wait for the answer to finish streaming.
-  4. Look for a card with a table whose first column heading is "Spec" and whose product columns each show a price, sources and a "View product" or "Buy at" link. Compare it with Expected: specs, prices and merchants shown in a structured comparison.
 
 ## S108.33 Travel planning and reservations.
 
 - **Expected:** The user plans a trip (itinerary, places, routes) and can make reservations from the product.
 - **Code:** done. Evidence moved: apps/extension/src/features/cloud-bridge/freeTrialClient.ts:1182 (quoted code not found in the file now); apps/extension/src/features/side-panel/bubbles.ts:247; apps/extension/src/features/side-panel/interactiveCards.ts:109; apps/extension/src/features/side-panel/interactiveCards.ts:142; apps/extension/src/features/side-panel/interactiveCards.ts:165
 - **Where to find it:** Chat: type a request in the message box to plan a trip with stops, then look for the itinerary card in the answer. There is no menu for this; the card appears only when the model chooses to send an itinerary card. (labels found in the code)
-- **Steps:**
-  1. Sign in and open the side panel chat.
-  2. Type a trip request with several named places and times, such as a day of stops in one city, then send it.
-  3. Wait for the answer to finish streaming.
-  4. Look for a card with a "Stops" list (each stop with a time and address) and, if routes resolve, a map and links such as "Driving directions in Google Maps" or "Walking directions in Google Maps". Compare it with Expected: itinerary, places and routes.

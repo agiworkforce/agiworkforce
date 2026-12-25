@@ -22,6 +22,17 @@ function sourceFiles(folder: string): string[] {
   });
 }
 
+// The parts in features/site take a class or a style variable from the page that uses them. Every
+// stylesheet such a class can come from is in features/site or imported by the page, so it is
+// scanned there; a size written in the part itself still counts.
+function takesItsClassFromTheCaller(file: string, kind: string): boolean {
+  return (
+    file.startsWith('features/site/') &&
+    file.endsWith('.tsx') &&
+    (kind === 'unresolved-font-class' || kind === 'unresolved-inline-typography')
+  );
+}
+
 test('public route files, marketing and documentation add no literal type sizes', async () => {
   test.info().annotations.push({
     type: 'source-coverage',
@@ -33,6 +44,7 @@ test('public route files, marketing and documentation add no literal type sizes'
   const components = [
     ...new Set([
       ...sourceFiles(path.join(root, 'features/marketing')),
+      ...sourceFiles(path.join(root, 'features/site')),
       ...sourceFiles(path.join(root, 'features/docs')),
       ...inventory.routes.flatMap((route) => route.sourceFiles),
       ...inventory.generatedPatterns.flatMap((route) => route.sourceFiles),
@@ -54,10 +66,10 @@ test('public route files, marketing and documentation add no literal type sizes'
     const scan = file.endsWith('.css')
       ? scanPublicStylesheetTypography
       : scanPublicComponentTypography;
-    return scan(source, file).map((finding) => ({
-      file: path.relative(root, file).split(path.sep).join('/'),
-      ...finding,
-    }));
+    const relative = path.relative(root, file).split(path.sep).join('/');
+    return scan(source, file)
+      .filter(({ kind }) => !takesItsClassFromTheCaller(relative, kind))
+      .map((finding) => ({ file: relative, ...finding }));
   });
   const counts = findings.reduce<Record<string, number>>((result, finding) => {
     result[finding.kind] = (result[finding.kind] ?? 0) + 1;

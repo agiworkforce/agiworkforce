@@ -11,8 +11,8 @@ export const CONNECTOR_CONSENT_POINTS: readonly ConnectorConsentPoint[] = [
     body: 'A connector tool AGI does not recognise waits for your approval on every call until you set it to Allow. A tool AGI knows only reads data, such as a pull-request diff, follows your Tool approvals default, which runs it without asking unless you change it.',
   },
   {
-    title: 'A Block is absolute',
-    body: 'Blocking a tool is enforced on the server before it runs. A modified client or a direct API call cannot get past it.',
+    title: 'A Deny is absolute',
+    body: 'A tool set to Deny is refused on the server before it runs. A modified client or a direct API call cannot get past it.',
   },
   {
     title: 'Connecting is not the same as granting scopes',

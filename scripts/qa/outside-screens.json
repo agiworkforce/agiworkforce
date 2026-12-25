@@ -1,0 +1,120 @@
+{
+  "$comment": "Screens a person meets while using the product that another company draws, so no file here holds their controls. Written by hand: add a row when a flow leads to a new one. Specs cover what we do before and after them and never test the other company's page.",
+  "screens": [
+    {
+      "id": "outside:stripe/checkout",
+      "what": "Stripe's payment page, in test mode",
+      "reachedFrom": "the Upgrade buttons on /pricing, /upgrade and Settings, Billing"
+    },
+    {
+      "id": "outside:stripe/billing-portal",
+      "what": "Stripe's page for cards, invoices and cancelling",
+      "reachedFrom": "Settings, Billing, the button that opens the billing portal"
+    },
+    {
+      "id": "outside:clerk/sign-in-email",
+      "what": "the email with the six-digit sign-in code; test addresses get no mail and accept 424242",
+      "reachedFrom": "/login after Continue"
+    },
+    {
+      "id": "outside:clerk/human-check",
+      "what": "the 'verify you are human' box on sign up",
+      "reachedFrom": "/signup"
+    },
+    {
+      "id": "outside:google/consent",
+      "what": "Google's consent page for sign-in and for Gmail, Drive and Calendar",
+      "reachedFrom": "/login, and Connectors"
+    },
+    {
+      "id": "outside:github/app-install",
+      "what": "GitHub's page that installs the app on repositories",
+      "reachedFrom": "AGI Code, connect a repository"
+    },
+    {
+      "id": "outside:slack/app-install",
+      "what": "Slack's page that adds the app to a workspace",
+      "reachedFrom": "Settings, Slack"
+    },
+    {
+      "id": "outside:browser/notification-permission",
+      "what": "the browser's own question about notifications",
+      "reachedFrom": "Settings, Notifications, and a schedule's Notify me"
+    },
+    {
+      "id": "outside:browser/microphone-permission",
+      "what": "the browser's own question about the microphone",
+      "reachedFrom": "dictation and voice"
+    },
+    {
+      "id": "outside:browser/camera-and-screen-permission",
+      "what": "the browser's own question about the camera and sharing the screen",
+      "reachedFrom": "voice mode and the skill recorder"
+    },
+    {
+      "id": "outside:browser/file-picker",
+      "what": "the operating system's file window",
+      "reachedFrom": "Add photos & files, and every upload"
+    },
+    {
+      "id": "outside:browser/print-window",
+      "what": "the browser's print window",
+      "reachedFrom": "print and save as PDF"
+    },
+    {
+      "id": "outside:browser/leave-page-question",
+      "what": "the browser's own 'Leave site?' question",
+      "reachedFrom": "closing a tab with unsaved work"
+    },
+    {
+      "id": "outside:macos/screen-recording-permission",
+      "what": "macOS System Settings, Privacy & Security, Screen Recording",
+      "reachedFrom": "AGI Desktop: screenshot to chat, computer use"
+    },
+    {
+      "id": "outside:macos/accessibility-permission",
+      "what": "macOS System Settings, Privacy & Security, Accessibility",
+      "reachedFrom": "AGI Desktop: computer use, dictation into other apps"
+    },
+    {
+      "id": "outside:macos/microphone-permission",
+      "what": "the macOS question about the microphone",
+      "reachedFrom": "AGI Desktop: dictation and voice"
+    },
+    {
+      "id": "outside:macos/notification-permission",
+      "what": "the macOS question about notifications",
+      "reachedFrom": "AGI Desktop on first start"
+    },
+    {
+      "id": "outside:macos/gatekeeper-first-open",
+      "what": "the macOS 'downloaded from the Internet' question",
+      "reachedFrom": "opening the downloaded app the first time"
+    },
+    {
+      "id": "outside:ios/permission-questions",
+      "what": "the iOS questions for camera, microphone, speech, photos, Face ID, notifications, calendar and reminders",
+      "reachedFrom": "AGI Mobile: Settings, Permissions, and the first use of each"
+    },
+    {
+      "id": "outside:android/permission-questions",
+      "what": "the Android questions for camera, microphone, notifications and calendar",
+      "reachedFrom": "AGI Mobile: Settings, Permissions, and the first use of each"
+    },
+    {
+      "id": "outside:chrome/install-and-site-access",
+      "what": "Chrome's install question, its extensions page and its site access menu",
+      "reachedFrom": "installing AGI Extension"
+    },
+    {
+      "id": "outside:chrome/debugger-bar",
+      "what": "Chrome's bar that says an extension is debugging the browser",
+      "reachedFrom": "AGI Extension while it controls a page"
+    },
+    {
+      "id": "outside:vscode/workspace-trust",
+      "what": "VS Code's question whether you trust the folder",
+      "reachedFrom": "opening a new folder with AGI Code installed"
+    }
+  ]
+}

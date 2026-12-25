@@ -383,7 +383,7 @@ revision: "f51d16e747"
 
 ## GAP-F062-04-06
 
-**Overview covers AGI Work runs only; chat and Local sessions are not shown.**
+**Overview covers task runs only; chat and Local sessions are not shown.**
 
 - Kind: current behaviour differs from required (read in the code; source: feature page (code reading))
 - Features: [F062-04](../../20-features/062-multi-agent-and-multi-model-interfaces/F062-04-concurrent-task-overview-with-needs-input-first.md)

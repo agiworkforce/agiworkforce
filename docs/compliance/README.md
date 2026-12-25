@@ -2,7 +2,7 @@
 
 Status: Current
 Owner: Legal/compliance
-Last updated: 2026-12-07
+Last updated: 2026-12-25
 
 Verified platform and legal obligations: Apple, Google Play, Microsoft, Chrome
 Web Store, VS Code Marketplace, privacy regimes, and regional requirements.
@@ -158,6 +158,8 @@ reappears.
 - Vendor submissions that attest to how we handle a vendor's user data. The Gmail and Outlook
   OAuth verification text, and where the product does not yet match it, is
   [`connector-oauth-verification.md`](connector-oauth-verification.md).
+- What the founder must have in place to operate our own server with customers' data, and the notice
+  question of the move: [`server-operator-checklist.md`](server-operator-checklist.md).
 - License review notes for copied or adapted open-source code.
 - Trademark risk notes and naming decisions.
 

@@ -150,7 +150,7 @@ describe('useWorkspaceAudit · interactive session', () => {
     const { result } = renderHook(() => useWorkspaceAudit({}), { wrapper: makeWrapper() });
 
     await waitFor(() => expect(result.current.isError).toBe(true));
-    expect(result.current.error?.message).toContain('Authentication required');
+    expect(result.current.error?.message).toContain('Your session has expired.');
   });
 });
 

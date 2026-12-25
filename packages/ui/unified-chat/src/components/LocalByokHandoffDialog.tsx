@@ -75,7 +75,7 @@ export function LocalByokHandoffDialog({
   const localLabel = formatProviderModeLabel('Local');
   const isManagedTarget = target === 'managed';
   const targetLabel = formatProviderModeLabel(isManagedTarget ? 'ManagedGateway' : 'DirectByok');
-  const targetPrivacyLabel = formatPrivacyModeLabel(isManagedTarget ? 'managed' : 'byok');
+  const managedPrivacyLabel = formatPrivacyModeLabel('managed');
   const localPrivacyLabel = formatPrivacyModeLabel('local');
   const flowNoun = isManagedTarget ? 'handoff' : 'fork';
   const findings = preview?.redactionReport.findings ?? [];
@@ -100,12 +100,12 @@ export function LocalByokHandoffDialog({
               </Badge>
             </div>
             <DialogTitle>
-              {isManagedTarget ? 'Review what leaves this device' : 'Review BYOK fork'}
+              {isManagedTarget ? 'Review what leaves this device' : 'Review the chat on your key'}
             </DialogTitle>
             <DialogDescription>
               {isManagedTarget
-                ? `These files are read on this device and sent to ${targetPrivacyLabel}. Nothing else in the folder is included.`
-                : `This creates a separate ${targetPrivacyLabel} conversation. The original ${localPrivacyLabel} thread is left unchanged.`}
+                ? `These files are read on this device and sent to ${managedPrivacyLabel}. Nothing else in the folder is included.`
+                : `This creates a separate conversation on your key. The original ${localPrivacyLabel} thread is left unchanged.`}
               {targetProviderLabel
                 ? ` Context will be sent directly to ${targetProviderLabel}.`
                 : ''}{' '}

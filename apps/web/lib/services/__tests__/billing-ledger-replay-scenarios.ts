@@ -10,6 +10,7 @@ import {
   hashMobileIapPurchaseToken,
   type VerifiedMobileIapPurchase,
 } from '@/lib/server/mobile-iap-store-verification';
+import { creditCardHash } from '@/lib/services/credit-purchase-service';
 import type { MobileIapLifecycleEvent } from '../mobile-iap-notification-service';
 
 export const REPLAY_USER_ID = 'ledger-replay-user';
@@ -24,6 +25,7 @@ const SUBSCRIPTION = 'sub_ledgerReplay';
 const PLAN_PAYMENT_INTENT = 'pi_ledgerReplayPlan';
 const PLAN_CHARGE = 'ch_ledgerReplayPlan';
 const PLAN_CHARGE_CENTS = 2_000;
+const CARD_FINGERPRINT = 'ledgerReplayCard';
 const DAY_SECONDS = 86_400;
 
 type ReplayPlan = keyof typeof REPLAY_PRICES;
@@ -148,8 +150,27 @@ export class ReplayStripe {
       },
     },
     checkout: { sessions: { retrieve: async (id: string) => found(this.sessions, id) } },
-    paymentIntents: { retrieve: async (id: string) => found(this.paymentIntents, id) },
-    charges: { retrieve: async (id: string) => found(this.charges, id) },
+    paymentIntents: {
+      retrieve: async (id: string, params?: Stripe.PaymentIntentRetrieveParams) => {
+        const intent = found(this.paymentIntents, id);
+        return params?.expand?.includes('latest_charge') && typeof intent.latest_charge === 'string'
+          ? { ...intent, latest_charge: found(this.charges, intent.latest_charge) }
+          : intent;
+      },
+    },
+    charges: {
+      retrieve: async (id: string) => found(this.charges, id),
+      list: async (params: { customer: string; created: { lt: number } }) => ({
+        object: 'list',
+        has_more: false,
+        data: [...this.charges.values()]
+          .filter(
+            (charge) => charge.customer === params.customer && charge.created < params.created.lt,
+          )
+          .sort((left, right) => right.created - left.created)
+          .map(copy),
+      }),
+    },
     customers: {
       retrieve: async (id: string) => ({ id, object: 'customer', email: REPLAY_EMAIL }),
     },
@@ -228,13 +249,14 @@ function subscribeOnStripe(
 ): ReplayStep[] {
   const subscription = stripeSubscription({ plan, ...period });
   const session = checkoutSession(plan);
+  const paid = planCharge(0, period.start);
   return [
     {
       label: 'customer.subscription.created',
       via: 'updateSubscriptionFromStripeSubscription',
       subscription,
       eventCreated: clock.unix(0),
-      stripe: { subscriptions: [subscription] },
+      stripe: { subscriptions: [subscription], charges: [paid] },
     },
     {
       label: 'checkout.session.completed',
@@ -286,14 +308,17 @@ function topUpPriceCents(amountUsd: number, autoReload = false): number {
   return quote.priceCents;
 }
 
-function stripeTopUp(purchase: TopUpPurchase): ReplayStep {
+function stripeTopUp(purchase: TopUpPurchase, clock: ReplayClock): ReplayStep {
   const priceCents = topUpPriceCents(purchase.amountUsd);
+  const charge = topUpCharge(purchase, 0, clock);
   const paymentIntent = {
     id: `pi_${purchase.id}`,
     object: 'payment_intent',
+    customer: CUSTOMER,
     status: 'succeeded',
     currency: 'usd',
     amount_received: priceCents,
+    latest_charge: charge.id,
   } as unknown as Stripe.PaymentIntent;
   const session = {
     id: `cs_test_${purchase.id}`,
@@ -313,35 +338,58 @@ function stripeTopUp(purchase: TopUpPurchase): ReplayStep {
     label: 'checkout.session.completed (top-up)',
     via: 'handleCreditTopUp',
     session,
-    stripe: { paymentIntents: [paymentIntent] },
+    stripe: { paymentIntents: [paymentIntent], charges: [charge] },
   };
 }
 
-function topUpCharge(purchase: TopUpPurchase, refundedCents: number): Stripe.Charge {
-  const priceCents = topUpPriceCents(purchase.amountUsd);
+function cardCharge(input: {
+  id: string;
+  paymentIntent: string;
+  created: number;
+  amount: number;
+  refundedCents: number;
+  metadata: Record<string, string>;
+}): Stripe.Charge {
   return {
-    id: `ch_${purchase.id}`,
+    id: input.id,
     object: 'charge',
+    created: input.created,
     customer: CUSTOMER,
-    payment_intent: `pi_${purchase.id}`,
-    amount: priceCents,
-    amount_refunded: refundedCents,
-    refunded: refundedCents >= priceCents,
-    metadata: topUpMetadata(purchase.amountUsd, false),
+    payment_intent: input.paymentIntent,
+    status: 'succeeded',
+    disputed: false,
+    amount: input.amount,
+    amount_refunded: input.refundedCents,
+    refunded: input.refundedCents >= input.amount,
+    payment_method_details: { type: 'card', card: { fingerprint: CARD_FINGERPRINT } },
+    metadata: input.metadata,
   } as unknown as Stripe.Charge;
 }
 
-function planCharge(refundedCents: number): Stripe.Charge {
-  return {
+function topUpCharge(
+  purchase: TopUpPurchase,
+  refundedCents: number,
+  clock: ReplayClock,
+): Stripe.Charge {
+  return cardCharge({
+    id: `ch_${purchase.id}`,
+    paymentIntent: `pi_${purchase.id}`,
+    created: clock.unix(0),
+    amount: topUpPriceCents(purchase.amountUsd),
+    refundedCents,
+    metadata: topUpMetadata(purchase.amountUsd, false),
+  });
+}
+
+function planCharge(refundedCents: number, created: number): Stripe.Charge {
+  return cardCharge({
     id: PLAN_CHARGE,
-    object: 'charge',
-    customer: CUSTOMER,
-    payment_intent: PLAN_PAYMENT_INTENT,
+    paymentIntent: PLAN_PAYMENT_INTENT,
+    created,
     amount: PLAN_CHARGE_CENTS,
-    amount_refunded: refundedCents,
-    refunded: refundedCents >= PLAN_CHARGE_CENTS,
+    refundedCents,
     metadata: {},
-  } as unknown as Stripe.Charge;
+  });
 }
 
 function planInvoicePayments(periodEnd: number): StripeEdge['invoicePayments'] {
@@ -374,12 +422,17 @@ function planInvoicePayments(periodEnd: number): StripeEdge['invoicePayments'] {
   ];
 }
 
-function planRefund(label: string, refundedCents: number, periodEnd: number): ReplayStep {
+function planRefund(
+  label: string,
+  refundedCents: number,
+  period: { start: number; end: number },
+): ReplayStep {
+  const charge = planCharge(refundedCents, period.start);
   return {
     label,
     via: 'handleChargeRefunded',
-    charge: planCharge(refundedCents),
-    stripe: { invoicePayments: planInvoicePayments(periodEnd) },
+    charge,
+    stripe: { charges: [charge], invoicePayments: planInvoicePayments(period.end) },
   };
 }
 
@@ -410,16 +463,22 @@ function nextPeriod(clock: ReplayClock): { start: number; end: number } {
 
 const STRIPE_TOP_UP: TopUpPurchase = { id: 'ledgerReplayTopUp', amountUsd: 50, country: 'US' };
 
+function topUpRefund(label: string, refundedCents: number, clock: ReplayClock): ReplayStep {
+  const charge = topUpCharge(STRIPE_TOP_UP, refundedCents, clock);
+  return { label, via: 'handleChargeRefunded', charge, stripe: { charges: [charge] } };
+}
+
 function openDispute(clock: ReplayClock): ReplayStep[] {
+  const charge = { ...planCharge(0, midPeriod(clock).start), disputed: true };
   return [
     ...subscribeOnStripe('premium', midPeriod(clock), clock),
-    stripeTopUp(STRIPE_TOP_UP),
+    stripeTopUp(STRIPE_TOP_UP, clock),
     {
       label: 'charge.dispute.created',
       via: 'handleDisputeCreated',
       dispute: dispute('needs_response', clock.unix(0, 60)),
-      charge: planCharge(0),
-      stripe: { charges: [planCharge(0)] },
+      charge,
+      stripe: { charges: [charge] },
     },
   ];
 }
@@ -482,23 +541,33 @@ const STRIPE_SCENARIOS: LedgerScenario[] = [
     name: 'stripe top-up',
     steps: ({ clock }) => [
       ...subscribeOnStripe('premium', midPeriod(clock), clock),
-      stripeTopUp({ id: 'ledgerReplayTopUp', amountUsd: 20, country: 'US' }),
+      stripeTopUp({ id: 'ledgerReplayTopUp', amountUsd: 20, country: 'US' }, clock),
     ],
   },
   {
     name: 'stripe top-up bought in Japan',
     steps: ({ clock }) => [
       ...subscribeOnStripe('premium', midPeriod(clock), clock),
-      stripeTopUp({ id: 'ledgerReplayTopUpJp', amountUsd: 50, country: 'JP' }),
+      stripeTopUp({ id: 'ledgerReplayTopUpJp', amountUsd: 50, country: 'JP' }, clock),
     ],
   },
   {
     name: 'stripe auto-reload top-up',
     steps: ({ clock }) => {
       const priceCents = topUpPriceCents(20, true);
+      const charge = cardCharge({
+        id: 'ch_ledgerReplayAutoReload',
+        paymentIntent: 'pi_ledgerReplayAutoReload',
+        created: clock.unix(0),
+        amount: priceCents,
+        refundedCents: 0,
+        metadata: topUpMetadata(20, true),
+      });
       const intent = {
         id: 'pi_ledgerReplayAutoReload',
         object: 'payment_intent',
+        customer: CUSTOMER,
+        latest_charge: charge.id,
         status: 'succeeded',
         currency: 'usd',
         amount_received: priceCents,
@@ -507,6 +576,7 @@ const STRIPE_SCENARIOS: LedgerScenario[] = [
           auto_reload_attempt_id: '00000000-0000-4000-8000-00000000a001',
           tax_cents: '0',
           billing_country: 'US',
+          card_hash: creditCardHash(CARD_FINGERPRINT)!,
         },
       } as unknown as Stripe.PaymentIntent;
       return [
@@ -514,6 +584,7 @@ const STRIPE_SCENARIOS: LedgerScenario[] = [
         {
           label: 'payment_intent.succeeded (auto-reload)',
           via: 'handleAutoReloadEvent',
+          stripe: { charges: [charge] },
           event: {
             id: 'evt_ledgerReplayAutoReload',
             object: 'event',
@@ -529,38 +600,34 @@ const STRIPE_SCENARIOS: LedgerScenario[] = [
     name: 'stripe partial refund of a top-up',
     steps: ({ clock }) => [
       ...subscribeOnStripe('premium', midPeriod(clock), clock),
-      stripeTopUp(STRIPE_TOP_UP),
-      {
-        label: 'charge.refunded (part of the top-up)',
-        via: 'handleChargeRefunded',
-        charge: topUpCharge(STRIPE_TOP_UP, Math.floor(topUpPriceCents(50) / 3)),
-      },
+      stripeTopUp(STRIPE_TOP_UP, clock),
+      topUpRefund(
+        'charge.refunded (part of the top-up)',
+        Math.floor(topUpPriceCents(50) / 3),
+        clock,
+      ),
     ],
   },
   {
     name: 'stripe full refund of a top-up',
     steps: ({ clock }) => [
       ...subscribeOnStripe('premium', midPeriod(clock), clock),
-      stripeTopUp(STRIPE_TOP_UP),
-      {
-        label: 'charge.refunded (whole top-up)',
-        via: 'handleChargeRefunded',
-        charge: topUpCharge(STRIPE_TOP_UP, topUpPriceCents(50)),
-      },
+      stripeTopUp(STRIPE_TOP_UP, clock),
+      topUpRefund('charge.refunded (whole top-up)', topUpPriceCents(50), clock),
     ],
   },
   {
     name: 'stripe partial refund of a plan',
     steps: ({ clock }) => [
       ...subscribeOnStripe('premium', midPeriod(clock), clock),
-      planRefund('charge.refunded (part of the plan)', PLAN_CHARGE_CENTS / 4, midPeriod(clock).end),
+      planRefund('charge.refunded (part of the plan)', PLAN_CHARGE_CENTS / 4, midPeriod(clock)),
     ],
   },
   {
     name: 'stripe full refund of a plan',
     steps: ({ clock }) => [
       ...subscribeOnStripe('premium', midPeriod(clock), clock),
-      planRefund('charge.refunded (whole plan)', PLAN_CHARGE_CENTS, midPeriod(clock).end),
+      planRefund('charge.refunded (whole plan)', PLAN_CHARGE_CENTS, midPeriod(clock)),
     ],
   },
   {

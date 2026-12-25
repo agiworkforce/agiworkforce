@@ -25,7 +25,6 @@ import { buildMeCapabilityHandshake } from '@/lib/services/capability-handshake-
  */
 const CUSTOMER_PLANS: readonly BillingPlanTier[] = [
   'free',
-  'basic',
   'premium',
   'max',
   'ultra',
@@ -85,13 +84,13 @@ describe('what a plan is told it has agrees with what it may do', () => {
   });
 
   /**
-   * Basic includes image generation (owner decision 2026-12-01). Its counts
+   * Premium includes image generation (owner decision 2026-12-01). Its counts
    * are a day and a week from the billing catalog, which the image route
    * enforces; no monthly image quota is applied, so none is published.
    */
-  it('publishes no unenforced monthly image quota now that Basic includes images', () => {
-    expect(canUseBillingPlanCapability('basic', 'image_generation')).toBe(true);
-    expect(limitIds('basic')).not.toContain('images_per_month');
+  it('publishes no unenforced monthly image quota now that Premium includes images', () => {
+    expect(canUseBillingPlanCapability('premium', 'image_generation')).toBe(true);
+    expect(limitIds('premium')).not.toContain('images_per_month');
   });
 
   /**

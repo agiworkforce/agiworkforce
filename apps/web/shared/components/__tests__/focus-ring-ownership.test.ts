@@ -7,6 +7,11 @@ const repoRoot = resolve(import.meta.dirname, '../../../../..');
 const globalsCss = readFileSync(resolve(repoRoot, 'apps/web/app/globals.css'), 'utf8');
 const chatCss = readFileSync(resolve(repoRoot, 'packages/ui/design-tokens/src/chat.css'), 'utf8');
 
+const siteBaseCss = readFileSync(
+  resolve(repoRoot, 'apps/web/features/site/styles/base.css'),
+  'utf8',
+);
+
 function sourceFiles(directory: string): string[] {
   return readdirSync(directory, { withFileTypes: true }).flatMap((entry) => {
     const path = resolve(directory, entry.name);
@@ -67,5 +72,13 @@ describe('focus ring ownership', () => {
     expect(globalsCss).toMatch(
       /\*:focus-visible\s*\{\s*outline:\s*2px solid var\(--focus-ring\);\s*outline-offset:\s*2px;/,
     );
+  });
+
+  it('draws no ring around a whole public page when its skip link is used', () => {
+    expect(siteBaseCss).toMatch(/\[data-site\] :focus-visible\s*\{\s*outline:\s*2px solid/);
+    expect(
+      siteBaseCss.match(/\[data-site\] > main:focus-visible\s*\{\s*outline:\s*0;/g),
+    ).toHaveLength(1);
+    expect(siteBaseCss.match(/:focus-visible\s*\{[^}]*outline:\s*(?:0|none)/g)).toHaveLength(1);
   });
 });

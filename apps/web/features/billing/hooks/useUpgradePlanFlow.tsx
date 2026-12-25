@@ -17,7 +17,6 @@ import {
   AgeConfirmationRequiredError,
   UpgradeAccessRequiredError,
   ageConfirmationHref,
-  upgradeToBasicPlan,
   upgradeToPremiumPlan,
   upgradeToMaxPlan,
   upgradeToUltraPlan,
@@ -26,12 +25,7 @@ import { billingOwnerPlanChangeMessage } from '@features/billing/lib/subscriptio
 import { toUserMessage } from '@/lib/user-error-message';
 import { UpgradeWaitlistDialog } from '@features/billing/components/UpgradeWaitlistDialog';
 import type { UpgradeWaitlistRequest } from '@features/billing/services/upgrade-waitlist';
-import {
-  isBasicPlanTier,
-  isPremiumPlanTier,
-  isMaxPlanTier,
-  isUltraPlanTier,
-} from '@agiworkforce/types';
+import { isPremiumPlanTier, isMaxPlanTier, isUltraPlanTier } from '@agiworkforce/types';
 
 export type { UpgradeContext, UpgradeTarget };
 
@@ -77,9 +71,7 @@ export function useUpgradePlanFlow({
       if (!user) throw new Error('Please sign in to upgrade.');
       const toastId = toast.loading('Redirecting to checkout...');
       try {
-        if (isBasicPlanTier(request.plan)) {
-          await upgradeToBasicPlan();
-        } else if (isPremiumPlanTier(request.plan)) {
+        if (isPremiumPlanTier(request.plan)) {
           await upgradeToPremiumPlan();
         } else if (isMaxPlanTier(request.plan)) {
           await upgradeToMaxPlan();

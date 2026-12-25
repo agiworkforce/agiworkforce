@@ -1,0 +1,12 @@
+.note {
+  justify-self: start;
+  max-inline-size: 34em;
+  margin: 0;
+  padding: 0.625rem 0.875rem;
+  border-radius: var(--s-r-control);
+  background: var(--s-chip);
+  color: var(--s-ink);
+  font-size: var(--s-t-small);
+  line-height: 1.5;
+  text-wrap: pretty;
+}

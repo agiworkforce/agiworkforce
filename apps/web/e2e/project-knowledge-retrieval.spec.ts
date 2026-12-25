@@ -132,7 +132,7 @@ async function removeKnowledgeFile(page: Page): Promise<void> {
 /**
  * Refuse whatever the agent reaches for, and let it answer from the file.
  *
- * A project's composer sends AGI Work, which is an agent loop, and it reaches
+ * The agent loop reaches
  * for code execution even on a question that only needs to read a file. That
  * correctly stops for approval. Approving a code run from a test would be the
  * wrong way out; rejecting is the same decision a user makes when the tool is
@@ -144,7 +144,7 @@ async function removeKnowledgeFile(page: Page): Promise<void> {
 /**
  * Refuse whatever the agent reaches for, and let it answer from the file.
  *
- * A project's composer sends AGI Work, which is an agent loop, and it reaches
+ * The agent loop reaches
  * for code execution even on a question that only needs to read a file. That
  * correctly stops for approval. Approving a code run from a test would be the
  * wrong way out; refusing is the same decision a user makes when the tool is

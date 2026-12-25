@@ -299,7 +299,9 @@ describe('LibraryView', () => {
       Object.defineProperty(input, 'files', { value: [file] });
       fireEvent.change(input);
 
-      expect(await screen.findByRole('alert')).toHaveTextContent('25 MiB');
+      expect(await screen.findByRole('alert')).toHaveTextContent(
+        '"big.pdf" is larger than the 25 MB limit for one file.',
+      );
       expect(fetchMock.mock.calls.slice(before).map((call) => String(call[0]))).toEqual([]);
     } finally {
       useBillingStore.setState({ attachmentLimits: null });
@@ -497,22 +499,7 @@ describe('library hand-off actions', () => {
     expect(staged).toHaveLength(1);
     expect(staged?.[0]?.name).toBe('report.pdf');
     expect(staged?.[0]?.type).toBe('application/pdf');
-    expect(useChatStore.getState().getComposerToggles(PENDING_CONVERSATION_KEY).workMode).toBe(
-      'chat',
-    );
-  });
-
-  it('adds the stored file to a new AGI Work session', async () => {
-    stubAsset([item]);
-    render(<LibraryView />);
-    fireEvent.click(await screen.findByRole('button', { name: 'Actions for report.pdf' }));
-    fireEvent.click(await screen.findByRole('menuitem', { name: 'Add to Work' }));
-
-    await waitFor(() => expect(push).toHaveBeenCalledWith('/chat'));
-    expect(takeStagedLibraryAttachments()?.[0]?.name).toBe('report.pdf');
-    expect(useChatStore.getState().getComposerToggles(PENDING_CONVERSATION_KEY).workMode).toBe(
-      'agiwork',
-    );
+    expect(screen.queryByRole('menuitem', { name: /Work/ })).toBeNull();
   });
 
   it('remixes a saved image into the composer in image mode with its own prompt', async () => {

@@ -1,0 +1,741 @@
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import type { AuthResponse } from '@shared/services/authentication-manager';
+
+vi.mock('@shared/lib/logger', () => {
+  const logger = { auth: vi.fn(), debug: vi.fn(), error: vi.fn(), info: vi.fn(), warn: vi.fn() };
+  return { logger, default: logger };
+});
+vi.mock('@shared/services/authentication-manager', () => ({
+  authService: {
+    getCurrentUser: async (): Promise<AuthResponse> => {
+      const id = subjectInCookie();
+      return id
+        ? {
+            user: { id, email: `${id}@example.com`, name: id, plan: 'max' },
+            error: null,
+            ...(serverSession ? { session: serverSession } : {}),
+          }
+        : ({ user: null, error: 'none' } as AuthResponse);
+    },
+    logout: async () => {
+      signOutCookies();
+      return { error: null };
+    },
+    isSessionSuperseded: () => false,
+  },
+}));
+type ClerkSessionModule = typeof import('@/lib/clerk-session');
+vi.mock('@/lib/clerk-session', async (importOriginal) => ({
+  ...(await importOriginal<ClerkSessionModule>()),
+  subscribeToClerkSessionChange: () => () => undefined,
+}));
+vi.mock('@/features/notifications/lib/web-push-client', () => ({
+  disableWebPush: async () => true,
+}));
+vi.mock('../query-client', () => ({
+  queryClient: {
+    cancelQueries: async () => undefined,
+    resetQueries: async () => undefined,
+    refetchQueries: async () => undefined,
+  },
+  retireAccountMutations: () => undefined,
+  forgetAccountQueries: async () => undefined,
+}));
+
+vi.setConfig({ testTimeout: 60_000 });
+
+/** What the server says of the session with the account; nothing unless a test sets it. */
+let serverSession: AuthResponse['session'];
+const KEPT_KEY = 'agi.unsent-work-kept:v1';
+const DAY = 24 * 60 * 60 * 1000;
+const CONVERSATION = '00000000-0000-4000-8000-00000000c001';
+const ARTIFACT = '00000000-0000-4000-8000-00000000a001';
+const ASKED = '00000000-0000-4000-8000-00000000a002';
+const HOUR = 60 * 60 * 1000;
+/** How long the sign-in service lets a session live in these tests. */
+const SESSION_LASTS = 12 * HOUR;
+
+function base64Url(value: unknown): string {
+  return btoa(JSON.stringify(value)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+}
+
+function signInCookies(subject: string): void {
+  document.cookie = `__client_uat=100; path=/`;
+  document.cookie = `__session=${base64Url({ alg: 'none' })}.${base64Url({ sub: subject })}.x; path=/`;
+}
+
+function providerSession(subject: string | null): void {
+  Object.assign(window, {
+    Clerk: subject
+      ? {
+          session: {
+            user: { id: subject },
+            expireAt: new Date(Date.now() + SESSION_LASTS),
+            abandonAt: new Date(Date.now() + 2 * SESSION_LASTS),
+          },
+        }
+      : undefined,
+  });
+}
+
+function signOutCookies(): void {
+  document.cookie = '__client_uat=; Max-Age=0; path=/';
+  document.cookie = '__session=; Max-Age=0; path=/';
+}
+
+function subjectInCookie(): string | null {
+  const payload = document.cookie.match(/(?:^|;\s*)__session=([^;]*)/)?.[1]?.split('.')[1];
+  return payload
+    ? (JSON.parse(atob(payload.replace(/-/g, '+').replace(/_/g, '/'))) as { sub: string }).sub
+    : null;
+}
+
+/** What each tab keeps to itself: its sessionStorage, put in place while that tab acts. */
+let tabStorage: Record<string, string> = {};
+function enterTab(storage: Record<string, string>): void {
+  tabStorage = storage;
+  sessionStorage.clear();
+  for (const [key, value] of Object.entries(storage)) sessionStorage.setItem(key, value);
+}
+function leaveTab(): void {
+  for (const key of Object.keys(tabStorage)) delete tabStorage[key];
+  Object.assign(tabStorage, { ...sessionStorage });
+}
+
+/** A page of its own: every module afresh, and whoever the cookies name resolved. */
+async function openPage(storage: Record<string, string> = {}) {
+  vi.resetModules();
+  enterTab(storage);
+  if (subjectInCookie()) providerSession(subjectInCookie());
+  const { useAuthStore } = await import('../authentication-store');
+  const artifacts = await import('@/features/chat/stores/artifacts-store');
+  const artifactDrafts = await import('@/features/chat/lib/artifact-drafts');
+  const composer = await import('@/features/chat/components/Composer/composer-draft-storage');
+  const kept = await import('../kept-unsent-work');
+  await useAuthStore.getState().resyncSession();
+  await vi.waitFor(() => expect(useAuthStore.getState().user?.id ?? null).toBe(subjectInCookie()), {
+    timeout: 10_000,
+  });
+  const accountId = subjectInCookie();
+  if (accountId) artifacts.bindArtifactAccount(accountId);
+  composer.readPersistedDraft(null);
+  leaveTab();
+  const inTab = async <T>(act: () => T | Promise<T>): Promise<T> => {
+    enterTab(storage);
+    const result = await act();
+    leaveTab();
+    return result;
+  };
+  const noticesTheEnd = () =>
+    inTab(async () => {
+      signOutCookies();
+      providerSession(null);
+      await useAuthStore.getState().resyncSession();
+    });
+  return {
+    auth: useAuthStore,
+    artifacts,
+    artifactDrafts,
+    composer,
+    kept,
+    storage,
+    inTab,
+    noticesTheEnd,
+    /** The session runs out by itself. */
+    sessionEnds: async () => {
+      vi.setSystemTime(Date.now() + SESSION_LASTS);
+      await noticesTheEnd();
+    },
+  };
+}
+
+type Page = Awaited<ReturnType<typeof openPage>>;
+
+function leaveWorkBehind({ artifacts, artifactDrafts, composer }: Page): void {
+  const store = artifacts.useArtifactsStore.getState();
+  for (const [id, text] of [
+    [ARTIFACT, 'first text'],
+    [ASKED, 'asked first'],
+  ] as const) {
+    store.addArtifactForMessage(
+      '00000000-0000-4000-8000-00000000d001',
+      { id, type: 'document', title: 'Plan', language: 'markdown', content: text },
+      CONVERSATION,
+    );
+  }
+  store.addArtifactForMessage(
+    '00000000-0000-4000-8000-00000000d001',
+    {
+      id: '00000000-0000-4000-8000-00000000a003',
+      type: 'document',
+      title: 'Saved',
+      language: 'markdown',
+      content: 'nothing unsent here',
+    },
+    CONVERSATION,
+  );
+  store.saveArtifactEdit(ARTIFACT, 'unsent edit');
+  store.saveArtifactEdit(ASKED, 'refused edit');
+  store.collectArtifactPushBatch();
+  store.applyArtifactPushResult({
+    protocolVersion: 2,
+    applied: { conversations: [], messages: [], artifacts: [] },
+    conflicts: {
+      conversations: [],
+      messages: [],
+      artifacts: [
+        {
+          id: ASKED,
+          current: {
+            id: ASKED,
+            conversation_id: CONVERSATION,
+            message_id: null,
+            title: 'Plan',
+            artifact_type: 'document',
+            language: 'markdown',
+            content: 'their text',
+            current_version: 2,
+            pinned: false,
+            tags: [],
+            created_at: '2026-12-01T00:00:00.000Z',
+            updated_at: '2026-12-01T00:00:00.000Z',
+            deleted_at: null,
+            server_version: '9',
+          },
+        },
+      ],
+    },
+    cursor: '9',
+  });
+  artifactDrafts.writeArtifactDraft(ARTIFACT, 'half a sentence', 'first text');
+  composer.writePersistedDraft(null, 'an unsent question');
+  composer.writePersistedQueue(CONVERSATION, [{ id: 'q1', text: 'a waiting message' }]);
+  localStorage.setItem('agi-response-style', 'private');
+}
+
+function appKeys(): string[] {
+  return Object.keys(localStorage)
+    .filter((key) => key.startsWith('agi') && key !== 'agi.cache-scope')
+    .sort();
+}
+
+function shownIn({ artifacts }: Page, id: string): string | undefined {
+  return artifacts.useArtifactsStore.getState().artifacts.find((artifact) => artifact.id === id)
+    ?.content;
+}
+
+// The first load of these modules must not eat a test's wait budget.
+beforeAll(async () => void (await openPage()), 120_000);
+
+beforeEach(() => {
+  vi.useFakeTimers({ toFake: ['Date'] });
+  localStorage.clear();
+  sessionStorage.clear();
+  signInCookies('user-1');
+});
+
+afterEach(() => {
+  serverSession = undefined;
+  signOutCookies();
+  vi.useRealTimers();
+  vi.restoreAllMocks();
+});
+
+async function endedSession(): Promise<Page> {
+  const page = await openPage();
+  leaveWorkBehind(page);
+  await page.sessionEnds();
+  return page;
+}
+
+describe('a session that ends by itself', () => {
+  it('leaves only the unsent work, out of the sight of whoever uses the browser next', async () => {
+    const page = await endedSession();
+
+    expect(appKeys()).toEqual([KEPT_KEY]);
+    expect(localStorage.getItem(KEPT_KEY)).not.toContain('nothing unsent here');
+    expect(page.kept.hasKeptUnsentWork()).toBe(true);
+    expect(page.artifacts.useArtifactsStore.getState().artifacts).toEqual([]);
+
+    const visitor = await openPage();
+    expect(visitor.artifacts.useArtifactsStore.getState().artifacts).toEqual([]);
+    expect(visitor.composer.readPersistedDraft(null)).toBe('');
+    expect(appKeys()).toEqual([KEPT_KEY]);
+  });
+
+  it('gives all of it back to the same account, and sends no waiting message by itself', async () => {
+    await endedSession();
+    vi.setSystemTime(Date.now() + 6 * DAY);
+    signInCookies('user-1');
+    const back = await openPage();
+
+    expect(shownIn(back, ARTIFACT)).toBe('unsent edit');
+    expect(back.artifacts.unsentArtifactEdits().map(({ id }) => id)).toEqual(
+      expect.arrayContaining([ARTIFACT, ASKED]),
+    );
+    expect(back.artifacts.useArtifactsStore.getState().artifactConflicts[ASKED]).toMatchObject({
+      localContent: 'refused edit',
+      serverContent: 'their text',
+    });
+    expect(back.artifactDrafts.readArtifactDraft(ARTIFACT)).toBe('half a sentence');
+    expect(back.composer.readPersistedDraft(null)).toBe('an unsent question');
+    expect(back.composer.readPersistedQueue(CONVERSATION)).toEqual([
+      { id: 'q1', text: 'a waiting message', held: true },
+    ]);
+    expect(localStorage.getItem(KEPT_KEY)).toBeNull();
+  });
+
+  it('gives it back into a page that was already open, beside what was typed since', async () => {
+    const page = await endedSession();
+    page.composer.writePersistedDraft(null, 'typed as a visitor');
+    const told = vi.fn();
+    page.composer.onKeptDraftsAdopted(told);
+    signInCookies('user-1');
+    providerSession('user-1');
+    await page.auth.getState().resyncSession();
+
+    expect(told).toHaveBeenCalled();
+    expect(page.composer.readPersistedDraft(null)).toBe('an unsent question\n\ntyped as a visitor');
+    expect(shownIn(page, ARTIFACT)).toBe('unsent edit');
+  });
+
+  it('erases it at once when another account signs in', async () => {
+    await endedSession();
+    signInCookies('user-2');
+    const other = await openPage();
+
+    expect(other.artifacts.useArtifactsStore.getState().artifacts).toEqual([]);
+    expect(other.composer.readPersistedDraft(null)).toBe('');
+    expect(JSON.stringify({ ...localStorage })).not.toMatch(/unsent edit|an unsent question/);
+
+    signOutCookies();
+    signInCookies('user-1');
+    expect(shownIn(await openPage(), ARTIFACT)).toBeUndefined();
+  });
+
+  it.each([
+    ['after seven days', () => vi.setSystemTime(Date.now() + 7 * DAY)],
+    ['when its time lies in the future', () => vi.setSystemTime(Date.now() - DAY)],
+    ['when its note is damaged', () => localStorage.setItem(KEPT_KEY, '{"ownerId":"user-1"')],
+    [
+      'when its note has no time',
+      () => localStorage.setItem(KEPT_KEY, '{"ownerId":"user-1","entries":{}}'),
+    ],
+  ])('erases it %s', async (_when, meanwhile) => {
+    await endedSession();
+    meanwhile();
+    const page = await openPage();
+    expect(localStorage.getItem(KEPT_KEY)).toBeNull();
+    expect(page.kept.hasKeptUnsentWork()).toBe(false);
+    signInCookies('user-1');
+    expect(shownIn(await openPage(), ARTIFACT)).toBeUndefined();
+  });
+
+  it('keeps the first end as the start of the time when it is noticed again before the return', async () => {
+    const page = await openPage();
+    leaveWorkBehind(page);
+    vi.setSystemTime(Date.now() + SESSION_LASTS);
+    expect(page.kept.keepUnsentWork('user-1', 'gone')).toBe(true);
+    const first = (JSON.parse(localStorage.getItem(KEPT_KEY)!) as { endedAt: number }).endedAt;
+    vi.setSystemTime(Date.now() + 3 * DAY);
+    page.artifactDrafts.writeArtifactDraft(ARTIFACT, 'half a sentence more', 'first text');
+    expect(page.kept.keepUnsentWork('user-1', 'gone')).toBe(true);
+    const note = JSON.parse(localStorage.getItem(KEPT_KEY)!) as {
+      endedAt: number;
+      entries: Record<string, string>;
+    };
+    expect(note.endedAt).toBe(first);
+    expect(note.entries[`agi.artifact-draft:${ARTIFACT}`]).toContain('half a sentence more');
+    expect(Object.keys(note.entries)).toContain('agi-artifacts-store');
+  });
+
+  it('keeps nothing when the note cannot be written down', async () => {
+    const page = await openPage();
+    leaveWorkBehind(page);
+    const setItem = Storage.prototype.setItem;
+    vi.spyOn(Storage.prototype, 'setItem').mockImplementation(function (this: Storage, key, value) {
+      if (key === KEPT_KEY) throw new DOMException('Full', 'QuotaExceededError');
+      setItem.call(this, key, value);
+    });
+    await page.sessionEnds();
+    expect(appKeys()).toEqual([]);
+    expect(page.kept.hasKeptUnsentWork()).toBe(false);
+  });
+
+  it('keeps nothing when nothing was unsent', async () => {
+    const page = await openPage();
+    await page.sessionEnds();
+    expect(appKeys()).toEqual([]);
+  });
+
+  it('is what the inactivity limit is, too', async () => {
+    const page = await openPage();
+    leaveWorkBehind(page);
+    const signingOut = page.auth.getState().logout({ endedByItself: true });
+    expect(page.kept.hasKeptUnsentWork()).toBe(true);
+    await signingOut;
+    expect(appKeys()).toEqual([KEPT_KEY]);
+  });
+});
+
+describe('a person who logs out', () => {
+  it('leaves nothing, whether or not something was kept before', async () => {
+    const page = await openPage();
+    leaveWorkBehind(page);
+    await page.auth.getState().logout();
+    expect(appKeys()).toEqual([]);
+  });
+
+  it.each(['logs out everywhere from another device', 'deletes the account on another device'])(
+    'or %s leaves nothing: the session is gone before its time',
+    async () => {
+      const page = await openPage();
+      leaveWorkBehind(page);
+      vi.setSystemTime(Date.now() + SESSION_LASTS / 2);
+      await page.noticesTheEnd();
+      expect(appKeys()).toEqual([]);
+    },
+  );
+
+  it('leaves nothing through another tab that sees the session go first', async () => {
+    const page = await openPage();
+    leaveWorkBehind(page);
+    vi.setSystemTime(Date.now() + SESSION_LASTS);
+    page.kept.noteLoggingOut('user-1');
+    await page.noticesTheEnd();
+    expect(appKeys()).toEqual([]);
+  });
+
+  it('leaves nothing when an account switch follows without a sign-out', async () => {
+    const page = await openPage();
+    leaveWorkBehind(page);
+    signInCookies('user-2');
+    await page.auth.getState().resyncSession();
+    await vi.waitFor(() => expect(page.auth.getState().user?.id).toBe('user-2'));
+    expect(JSON.stringify({ ...localStorage })).not.toMatch(/unsent edit|an unsent question/);
+  });
+});
+
+function words(page: Page): string {
+  return [
+    page.composer.readPersistedDraft(null),
+    page.composer.readPersistedDraft(CONVERSATION),
+    ...page.composer.readPersistedQueue(CONVERSATION).map((message) => message.text),
+    page.artifactDrafts.readArtifactDraft(ARTIFACT),
+    shownIn(page, ARTIFACT),
+  ].join(' | ');
+}
+
+describe('whose words they are', () => {
+  it('a tab that is behind keeps nothing of the account that signed in since', async () => {
+    const behind = await openPage();
+    signInCookies('user-2');
+    const two = await openPage();
+    two.composer.writePersistedDraft(null, 'account 2: private question');
+    two.composer.writePersistedQueue(CONVERSATION, [{ id: 'q9', text: 'account 2: waiting' }]);
+    two.artifactDrafts.writeArtifactDraft(ARTIFACT, 'account 2: half a sentence', 'x');
+
+    expect(behind.auth.getState().user?.id).toBe('user-1');
+    await behind.inTab(() => behind.auth.getState().logout({ endedByItself: true }));
+
+    expect(localStorage.getItem(KEPT_KEY)).toBeNull();
+    expect(subjectInCookie()).toBe('user-2');
+    expect(words(two)).toContain('account 2: private question');
+    signInCookies('user-1');
+    const one = await openPage();
+    expect(words(one)).not.toContain('account 2');
+    expect(JSON.stringify({ ...localStorage })).not.toContain('account 2');
+  });
+
+  it('keeps no record that names nobody or somebody else, and nothing in a mixed browser', async () => {
+    const page = await openPage();
+    localStorage.setItem('agi.artifact-draft:bare', 'text of an earlier release');
+    localStorage.setItem(
+      'agi-composer-draft:v2:x:new-chat',
+      JSON.stringify({ version: 2, text: 'of user 2', accountId: 'user-2' }),
+    );
+    expect(page.kept.keepUnsentWork('user-1', 'inactivity')).toBe(false);
+    expect(page.kept.keepUnsentWork('user-2', 'inactivity')).toBe(false);
+
+    page.composer.writePersistedDraft(null, 'mine');
+    const { noteSignedInAccount } = await import('../session-note');
+    noteSignedInAccount('user-2');
+    noteSignedInAccount('user-1');
+    expect(page.kept.keepUnsentWork('user-1', 'inactivity')).toBe(false);
+  });
+
+  it('gives back only what is its own from an entry that holds two accounts', async () => {
+    await endedSession();
+    const note = JSON.parse(localStorage.getItem(KEPT_KEY)!) as {
+      entries: Record<string, string>;
+    };
+    const foreign = JSON.stringify({ version: 2, text: 'words of user 2', accountId: 'user-2' });
+    note.entries['agi-composer-draft:v2:other:new-chat'] = foreign;
+    note.entries['agi.artifact-draft:other'] = JSON.stringify({
+      format: 'agi-artifact-draft/1',
+      accountId: 'user-2',
+      text: 'draft of user 2',
+      base: '',
+    });
+    note.entries['agi-artifacts-store#9'] = note.entries['agi-artifacts-store']!.replaceAll(
+      'user-1',
+      'user-2',
+    ).replaceAll('unsent edit', 'edit of user 2');
+    localStorage.setItem(KEPT_KEY, JSON.stringify(note));
+
+    signInCookies('user-1');
+    const back = await openPage();
+    expect(shownIn(back, ARTIFACT)).toBe('unsent edit');
+    expect(back.composer.readPersistedDraft(null)).toBe('an unsent question');
+    expect(JSON.stringify({ ...localStorage })).not.toMatch(/of user 2/);
+  });
+
+  it('shows a draft of another account to nobody, whatever tab it was typed in', async () => {
+    const page = await openPage();
+    page.composer.writePersistedDraft(null, 'typed by user 1');
+    page.artifactDrafts.writeArtifactDraft(ARTIFACT, 'draft of user 1', 'x');
+    const copied = { ...page.storage };
+    signInCookies('user-2');
+
+    localStorage.setItem('agi.cache-scope', 'user-2/personal');
+    const two = await openPage(copied);
+    expect(words(two)).not.toContain('user 1');
+  });
+});
+
+describe('an artifact draft of the release before, which names nobody', () => {
+  const key = `agi.artifact-draft:${ARTIFACT}`;
+
+  it('is kept once it is read as surely theirs', async () => {
+    localStorage.setItem(key, 'typed in the release before');
+    const page = await openPage();
+    expect(page.artifactDrafts.readArtifactDraft(ARTIFACT)).toBe('typed in the release before');
+    await page.sessionEnds();
+    expect(localStorage.getItem(KEPT_KEY)).toContain('typed in the release before');
+    signInCookies('user-1');
+    const back = await openPage();
+    expect(back.artifactDrafts.readArtifactDraft(ARTIFACT)).toBe('typed in the release before');
+  });
+
+  it('is given to nobody where two accounts were seen', async () => {
+    const page = await openPage();
+    localStorage.setItem('agi.session-note', JSON.stringify({ accountId: 'user-1', shared: true }));
+    localStorage.setItem(key, 'of nobody knows whom');
+    expect(page.artifactDrafts.readArtifactDraft(ARTIFACT)).toBeNull();
+    expect(localStorage.getItem(key)).toBe('of nobody knows whom');
+  });
+});
+
+describe('several tabs', () => {
+  const ORDERS = [
+    [0, 1, 2],
+    [0, 2, 1],
+    [1, 0, 2],
+    [1, 2, 0],
+    [2, 0, 1],
+    [2, 1, 0],
+  ];
+
+  async function threeTabs(): Promise<Page[]> {
+    const tabs: Page[] = [];
+    for (const name of ['one', 'two', 'three']) {
+      const tab = await openPage();
+      await tab.inTab(() => {
+        tab.composer.writePersistedDraft(null, `new chat of tab ${name}`);
+        tab.composer.writePersistedDraft(`conversation-${name}`, `words of tab ${name}`);
+      });
+      tabs.push(tab);
+    }
+    return tabs;
+  }
+
+  const drafts = (page: Page) =>
+    ['one', 'two', 'three'].map((name) => page.composer.readPersistedDraft(`conversation-${name}`));
+
+  it.each(ORDERS)(
+    'of one account all find all drafts again, whichever notices the end first (%i, %i, %i)',
+    async (...order) => {
+      const tabs = await threeTabs();
+      vi.setSystemTime(Date.now() + SESSION_LASTS);
+      for (const index of order) await tabs[index]!.noticesTheEnd();
+      signInCookies('user-1');
+
+      const background = await openPage();
+      const used = await openPage();
+      for (const page of [background, used]) {
+        expect(drafts(page)).toEqual([
+          'words of tab one',
+          'words of tab two',
+          'words of tab three',
+        ]);
+        for (const name of ['one', 'two', 'three']) {
+          expect(page.composer.readPersistedDraft(null)).toContain(`new chat of tab ${name}`);
+        }
+      }
+
+      used.composer.clearPersistedDraft('conversation-one');
+      const later = await openPage();
+      expect(drafts(later)).toEqual(['', 'words of tab two', 'words of tab three']);
+    },
+  );
+
+  it.each(ORDERS)(
+    'of one account take nothing of another that signed in meanwhile (%i, %i, %i)',
+    async (...order) => {
+      const tabs = await threeTabs();
+      signInCookies('user-2');
+      const two = await openPage();
+      two.composer.writePersistedDraft(null, 'question of account 2');
+      for (const [step, index] of order.entries()) {
+        const tab = tabs[index]!;
+        await tab.inTab(() =>
+          step === 1
+            ? tab.auth.getState().logout({ endedByItself: true })
+            : tab.auth.getState().resyncSession(),
+        );
+      }
+      expect(two.composer.readPersistedDraft(null)).toBe('question of account 2');
+      expect(localStorage.getItem(KEPT_KEY)).toBeNull();
+      signInCookies('user-1');
+      const one = await openPage();
+      expect(one.composer.readPersistedDraft(null)).not.toContain('account 2');
+    },
+  );
+});
+
+describe('between the end and the return', () => {
+  it('words typed on in the same tab come back once, with the ones before', async () => {
+    const page = await openPage();
+    await page.inTab(() => page.composer.writePersistedDraft(CONVERSATION, 'words before the end'));
+    await page.sessionEnds();
+    await page.inTab(() =>
+      page.composer.writePersistedDraft(CONVERSATION, 'words before the end and words after it'),
+    );
+    const visitor = await openPage(page.storage);
+    expect(visitor.composer.readPersistedDraft(CONVERSATION)).toBe('');
+
+    signInCookies('user-1');
+    const back = await openPage(page.storage);
+    expect(back.composer.readPersistedDraft(CONVERSATION)).toBe(
+      'words before the end and words after it',
+    );
+  });
+
+  it('they are removed when another account signs in first', async () => {
+    const page = await openPage();
+    await page.sessionEnds();
+    await page.inTab(() => page.composer.writePersistedDraft(CONVERSATION, 'typed after the end'));
+    signInCookies('user-2');
+    const two = await openPage(page.storage);
+    expect(two.composer.readPersistedDraft(CONVERSATION)).toBe('');
+    expect(JSON.stringify({ ...localStorage })).not.toContain('typed after the end');
+  });
+
+  it('a page that goes away while the work is put back loses none of it', async () => {
+    await endedSession();
+    signInCookies('user-1');
+    localStorage.setItem('agi.cache-scope', 'user-1/personal');
+    vi.resetModules();
+    const { settleKeptUnsentWork } = await import('../kept-unsent-work');
+    void settleKeptUnsentWork('user-1');
+    const left = localStorage.getItem(KEPT_KEY) ?? '';
+    expect(left).toContain('unsent edit');
+    expect(left).toContain('an unsent question');
+
+    const back = await openPage();
+    expect(words(back)).toBe(
+      'an unsent question |  | a waiting message | half a sentence | unsent edit',
+    );
+    expect(localStorage.getItem(KEPT_KEY)).toBeNull();
+  });
+
+  it('a clock set back does not make an expired entry valid again', async () => {
+    const page = await endedSession();
+    const end = Date.now();
+    vi.setSystemTime(end + 6 * DAY);
+    expect(page.kept.hasKeptUnsentWork()).toBe(true);
+    vi.setSystemTime(end + 8 * DAY);
+    const stored = localStorage.getItem(KEPT_KEY)!;
+    expect(page.kept.hasKeptUnsentWork()).toBe(false);
+    expect(localStorage.getItem(KEPT_KEY)).toBeNull();
+
+    const seen = JSON.parse(stored) as { seenAt: number };
+    localStorage.setItem(KEPT_KEY, JSON.stringify({ ...seen, seenAt: end + 8 * DAY }));
+    vi.setSystemTime(end + DAY);
+    expect(page.kept.hasKeptUnsentWork()).toBe(false);
+  });
+});
+
+describe('what is remembered of the session', () => {
+  it('erases when the end of the session was never learned, or cannot be read', async () => {
+    for (const note of [null, '{"accountId":"user-1"}', '{damaged']) {
+      signInCookies('user-1');
+      const page = await openPage();
+      leaveWorkBehind(page);
+      if (note === null) localStorage.removeItem('agi.session-note');
+      else localStorage.setItem('agi.session-note', note);
+      await page.sessionEnds();
+      expect(appKeys()).toEqual([]);
+    }
+  });
+
+  it('moves the end only forward within one session, whichever tab holds the older copy', async () => {
+    await openPage();
+    const { noteSessionEnd } = await import('../session-note');
+    const note = () => JSON.parse(localStorage.getItem('agi.session-note')!) as object;
+    const { session } = (window as unknown as { Clerk: { session: Record<string, unknown> } })
+      .Clerk;
+    const older = new Date(Date.now() + HOUR);
+    const newer = new Date(Date.now() + 2 * HOUR);
+    const tabHolds = (id: string, expireAt: Date) => {
+      Object.assign(session, { id, expireAt });
+      noteSessionEnd();
+    };
+    tabHolds('sess-1', older);
+    expect(note()).toMatchObject({ endsAt: older.getTime(), sessionId: 'sess-1' });
+    tabHolds('sess-1', newer);
+    const writes = vi.spyOn(Storage.prototype, 'setItem');
+    for (const end of [older, newer, older, newer, older]) tabHolds('sess-1', end);
+    expect(writes).not.toHaveBeenCalled();
+    expect(note()).toMatchObject({ endsAt: newer.getTime(), sessionId: 'sess-1' });
+
+    tabHolds('sess-2', older);
+    expect(note()).toMatchObject({ endsAt: older.getTime(), sessionId: 'sess-2' });
+
+    document.cookie = `__session=x.${base64Url({ sub: 'user-1', sid: 'sess-2' })}.x; path=/`;
+    tabHolds('sess-1', newer);
+    expect(note()).toMatchObject({ endsAt: older.getTime(), sessionId: 'sess-2' });
+  });
+
+  it.each([
+    ['keeps the words when the session reaches the longest life this product allows', 0, true],
+    ['erases when somebody ended it before that', 10 * 60_000, false],
+  ])('%s', async (_what, before, kept) => {
+    const endsAt = Date.now() + HOUR;
+    serverSession = { id: 'sess-1', endsAt };
+    const page = await openPage();
+    leaveWorkBehind(page);
+    vi.setSystemTime(endsAt - before);
+    await page.noticesTheEnd();
+    expect(localStorage.getItem(KEPT_KEY) !== null).toBe(kept);
+  });
+
+  it('knows the inactivity limit the server applies to a closed browser', async () => {
+    const page = await openPage();
+    leaveWorkBehind(page);
+    const { noteInactivityLimit } = await import('../session-note');
+    noteInactivityLimit('user-1', 30);
+    localStorage.setItem('agi_last_activity', String(Date.now()));
+    vi.setSystemTime(Date.now() + HOUR);
+    await page.noticesTheEnd();
+    expect(appKeys()).toEqual([KEPT_KEY]);
+  });
+
+  it('a log-out mark left by a tab that died does not count days later', async () => {
+    const page = await openPage();
+    page.kept.noteLoggingOut('user-1');
+    leaveWorkBehind(page);
+    await page.sessionEnds();
+    expect(appKeys()).toEqual([KEPT_KEY]);
+  });
+});

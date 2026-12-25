@@ -23,6 +23,7 @@ import {
 } from '@agiworkforce/cloud-contracts';
 import { safeOpenTarget } from '@shared/lib/safe-open-target';
 import type { DirectoryRecord } from '@/lib/connectors/directory/types';
+import { toUserMessage } from '@/lib/user-error-message';
 import type {
   PluginDirectoryEntry,
   PluginDirectoryStats,
@@ -108,6 +109,10 @@ import {
   PLUGIN_ENABLE_FAILED_COPY,
   CREATE_PLUGIN_DONE_TITLE,
   PLUGIN_AUTHORED_PATH,
+  PLUGIN_DELETE_CONFIRM_LABEL,
+  PLUGIN_DELETE_FAILED_COPY,
+  deletePluginConfirmDescription,
+  deletePluginConfirmTitle,
   PLUGIN_CREATE_FAILED_COPY,
   PLUGIN_MARKETPLACES_PATH,
   PLUGIN_UPLOADS_PATH,
@@ -1262,8 +1267,7 @@ export function useDirectoryAdapter(options: DirectoryAdapterOptions = {}): Dire
           await onConnectConnector(id);
           delete connectorErrors.current[id];
         } catch (caught) {
-          connectorErrors.current[id] =
-            caught instanceof Error ? caught.message : CONNECT_FAILED_COPY;
+          connectorErrors.current[id] = toUserMessage(caught, CONNECT_FAILED_COPY);
         }
         await loadConnectors();
         return;
@@ -1290,8 +1294,7 @@ export function useDirectoryAdapter(options: DirectoryAdapterOptions = {}): Dire
           await connectBankAccountsWithPlaid(plaidRoutes);
           delete connectorErrors.current[id];
         } catch (caught) {
-          connectorErrors.current[id] =
-            caught instanceof Error ? caught.message : CONNECT_FAILED_COPY;
+          connectorErrors.current[id] = toUserMessage(caught, CONNECT_FAILED_COPY);
         }
         await loadConnectors();
         return;
@@ -1506,11 +1509,39 @@ export function useDirectoryAdapter(options: DirectoryAdapterOptions = {}): Dire
     [loadSkills],
   );
 
+  const removeOwnedPlugin = useCallback(
+    async (id: string) => {
+      const csrfToken = await getCsrfToken();
+      const response = await fetch(`${PLUGIN_AUTHORED_PATH}/${encodeURIComponent(id)}`, {
+        method: 'DELETE',
+        headers: { [CSRF_HEADER]: csrfToken },
+      });
+      if (!response.ok) {
+        const body = (await response.json().catch(() => ({}))) as { error?: { message?: string } };
+        throw new Error(body.error?.message ?? PLUGIN_DELETE_FAILED_COPY);
+      }
+      invalidateSkillsCatalog();
+      announceSkillCatalogChanged();
+      await refreshUserMarketplaces();
+      await refreshPluginInstalls();
+      await refreshCommunity();
+    },
+    [refreshCommunity, refreshPluginInstalls, refreshUserMarketplaces],
+  );
+
   const deleteEntry = useCallback(
     async (section: DirectorySectionKey, id: string) => {
       if (section === 'skills') return runSkillDelete(id);
+      if (section !== 'plugins') return;
+      const status = latestSubmissionFor(pluginPageRef.current.submissions, id)?.status;
+      throw new DirectoryActionConfirmation(
+        deletePluginConfirmTitle(findUserEntry(id)?.name ?? id),
+        deletePluginConfirmDescription(status === 'approved' || status === 'pending'),
+        PLUGIN_DELETE_CONFIRM_LABEL,
+        () => removeOwnedPlugin(id),
+      );
     },
-    [runSkillDelete],
+    [runSkillDelete, findUserEntry, removeOwnedPlugin],
   );
 
   const uninstall = useCallback(

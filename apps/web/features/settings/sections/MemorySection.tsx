@@ -27,6 +27,7 @@ import {
 } from '../hooks/use-capabilities-preferences';
 import { HelpArticleLink } from '@/features/support/components/HelpArticleLink';
 import { toUserMessage } from '@/lib/user-error-message';
+import { SignInAgain } from '@/features/settings/components/SignInAgain';
 
 const MEMORY_EDITOR_ANCHOR_ID = 'memory-editor';
 const SAVE_FAILED_MESSAGE = 'Your memory settings were not saved, so nothing changed.';
@@ -152,6 +153,7 @@ function CloudMemoryEditor({ controller }: { controller: CloudMemoryController }
       hideClearAll
       conversationHref={conversationHref}
       adapter={adapter}
+      errorAction={(message) => <SignInAgain error={message} />}
     />
   );
 }
@@ -171,6 +173,7 @@ function OwnedMemorySection({
     saveError,
     retrySave,
     loadError,
+    retry,
     setBoolean,
   } = capabilities;
   const togglesDisabled = !loaded || loadError !== null || !organizationMemoryAllowed;
@@ -277,6 +280,17 @@ function OwnedMemorySection({
           </p>
         )}
 
+        {loadError ? (
+          <div role="alert" className="flex items-center justify-between gap-3 text-sm text-danger">
+            <span>
+              {loadError} <SignInAgain error={loadError} />
+            </span>
+            <button type="button" onClick={retry} style={pillButtonStyle(false)}>
+              {SAVE_RETRY_LABEL}
+            </button>
+          </div>
+        ) : null}
+
         {saveError ? (
           <div
             role="alert"
@@ -292,7 +306,9 @@ function OwnedMemorySection({
               fontSize: 14,
             }}
           >
-            <span>{`${SAVE_FAILED_MESSAGE} ${saveError}`}</span>
+            <span>
+              {`${SAVE_FAILED_MESSAGE} ${saveError}`} <SignInAgain error={saveError} />
+            </span>
             {retrySave ? (
               <button
                 type="button"
@@ -386,7 +402,7 @@ function OwnedMemorySection({
             role="alert"
             style={{ margin: 0, fontSize: 14, color: 'var(--settings-destructive-text)' }}
           >
-            {exportError}
+            {exportError} <SignInAgain error={exportError} />
           </p>
         ) : null}
         {clearError ? (
@@ -394,7 +410,7 @@ function OwnedMemorySection({
             role="alert"
             style={{ margin: 0, fontSize: 14, color: 'var(--settings-destructive-text)' }}
           >
-            {clearError}
+            {clearError} <SignInAgain error={clearError} />
           </p>
         ) : null}
       </section>

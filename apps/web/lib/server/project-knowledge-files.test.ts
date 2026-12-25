@@ -266,7 +266,7 @@ describe('registerProjectKnowledgeFile, storage counted under the storage lock',
     mockWriteAccess.mockResolvedValue('owner');
     const { resolveFileStorageAllowance } = await import('@/lib/server/file-storage');
     vi.mocked(resolveFileStorageAllowance).mockResolvedValue({
-      planTier: 'basic',
+      planTier: 'premium',
       limitBytes: LIMIT,
     });
   });
@@ -315,7 +315,7 @@ describe('registerProjectKnowledgeFile, storage counted under the storage lock',
       ),
     ).rejects.toMatchObject({
       statusCode: 400,
-      message: getFileStorageLimitErrorMessage('basic', LIMIT),
+      message: getFileStorageLimitErrorMessage('premium', LIMIT),
     });
 
     expect(events).toEqual([

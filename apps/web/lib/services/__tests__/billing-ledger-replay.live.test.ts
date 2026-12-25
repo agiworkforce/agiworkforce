@@ -15,6 +15,7 @@ import {
 type LoggerModule = typeof import('@/lib/logger');
 type NeonDbModule = typeof import('@/lib/server/neon-db');
 type SecurityAuditModule = typeof import('@/lib/security-audit');
+type StripeClientModule = typeof import('@/lib/server/stripe-client');
 
 const liveDatabaseUrl = process.env['AGI_LIVE_DATABASE_URL'] ?? '';
 const LOOPBACK_HOSTS = new Set(['localhost', '127.0.0.1', '[::1]']);
@@ -32,18 +33,26 @@ const live =
 
 if (live) {
   process.env['AGI_KV_PROVIDER'] = 'none';
+  process.env['LOG_SALT'] = 'ledger-replay';
   installStripeCatalogPrices([
     catalogStripePrice('agi_premium_monthly', REPLAY_PRICES.premium),
     catalogStripePrice('agi_max_monthly', REPLAY_PRICES.max),
   ]);
 }
 
-const scope = vi.hoisted(() => ({ db: null as DatabaseAdapter | null }));
+const scope = vi.hoisted(() => ({
+  db: null as DatabaseAdapter | null,
+  stripe: null as ReplayStripe | null,
+}));
 
 vi.mock('server-only', () => ({}));
 vi.mock('@/lib/server/neon-db', async (importOriginal) => ({
   ...(await importOriginal<NeonDbModule>()),
   getNeonDb: () => scope.db,
+}));
+vi.mock('@/lib/server/stripe-client', async (importOriginal) => ({
+  ...(await importOriginal<StripeClientModule>()),
+  getStripeClient: () => scope.stripe!.client,
 }));
 vi.mock('@/lib/logger', async (importOriginal) => ({
   ...(await importOriginal<LoggerModule>()),
@@ -77,6 +86,7 @@ afterAll(async () => {
 
 afterEach(() => {
   scope.db = null;
+  scope.stripe = null;
   vi.useRealTimers();
 });
 
@@ -172,6 +182,9 @@ async function deliverAll(
 }
 
 const LEDGER_TABLES = {
+  profiles: `
+    select usage_credits_enabled, usage_credits_held_at, usage_credits_hold_references
+      from public.profiles where id = $1`,
   subscriptions: `
     select id, status, plan_tier, plan_catalog_version, stripe_customer_id,
            stripe_subscription_id, stripe_price_id, apple_original_transaction_id,
@@ -341,6 +354,7 @@ async function replay(scenario: LedgerScenario, deliveries: number): Promise<Rep
         appAccountToken: binding!.app_account_token,
       });
       const stripe = new ReplayStripe();
+      scope.stripe = stripe;
 
       const outcomes = await deliverAll(db, stripe, steps, deliveries);
       result = normalise({ outcomes, ledger: await readLedger(db) }, anchorSeconds);

@@ -1842,6 +1842,16 @@ const ALLOWLIST = [
       'organization_id',
   },
   {
+    match: /lib\/services\/credit-call-life\.ts$/,
+    tables: ['managed_usage_requests'],
+    functions: ['freeCreditCallsOfThisServer'],
+    reason:
+      'runs once when a server of our own starts (instrumentation.ts), with no caller to constrain by: it ' +
+      'marks the turns on credits that this server name signed before it started as no longer seen, ' +
+      'selected by server, state and time. It reads no content, moves no money, and a turn that still ' +
+      'runs signs again',
+  },
+  {
     match: /lib\/services\/cloud-code-turn-reaper\.ts$/,
     tables: ['cloud_code_agent_turns'],
     functions: ['reapStuckCloudCodeTurns'],

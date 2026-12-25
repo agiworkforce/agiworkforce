@@ -30,7 +30,7 @@ Rules in `.agiworkforce/rules/*.md` in the repository and in
 Notes the agent should keep for a repository are saved in `CLAUDE.md` at the
 repository root. In VS Code, run **Remember for This Repository** to add one;
 it tells you which file it saved to. Notes for every repository go in
-`~/.agiworkforce/CLAUDE.md` in Local mode, `CLAUDE.byok.md` in BYOK mode and
+`~/.agiworkforce/CLAUDE.md` in Local mode, `CLAUDE.byok.md` on your own key and
 `CLAUDE.managed.md` in Managed mode, so a note saved in one mode never reaches
 another. Each note can be up to 4,000 characters.
 

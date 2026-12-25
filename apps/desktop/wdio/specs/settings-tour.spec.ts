@@ -127,7 +127,7 @@ describe('AGI Desktop Settings, full live tour', () => {
           return (nav?.nextElementSibling?.textContent ?? '').replace(/\s+/g, ' ').trim();
         });
         if (label === 'Models & Keys') {
-          expect(fullText).toContain('API Keys (BYOK)');
+          expect(fullText).toContain('Your API keys');
           expect(fullText).toContain('Local Models');
           expect(fullText).not.toContain('Request routing');
           expect(fullText).not.toContain('Model Behavior');

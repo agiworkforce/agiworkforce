@@ -43,6 +43,10 @@ describe('/upgrade/[plan] guards', () => {
     await expect(open('pro')).rejects.toThrow('REDIRECT:/upgrade/premium');
   });
 
+  it('opens the choice of plans for a link to the removed Basic plan', async () => {
+    await expect(open('basic')).rejects.toThrow(/^REDIRECT:\/upgrade$/);
+  });
+
   it('404s a plan that is not on the individual upgrade ladder', async () => {
     await expect(open('bogus')).rejects.toThrow('NOT_FOUND');
   });

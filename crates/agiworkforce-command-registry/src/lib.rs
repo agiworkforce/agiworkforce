@@ -259,7 +259,7 @@ pub fn builtin_slash_registry_commands() -> Vec<RegistryCommand> {
             "Resume a saved session",
             false,
             true,
-            vec!["sessions"],
+            vec![],
         ),
         RegistryCommand::builtin_slash(
             "fork",
@@ -270,7 +270,13 @@ pub fn builtin_slash_registry_commands() -> Vec<RegistryCommand> {
         ),
         RegistryCommand::builtin_slash("rename", "Rename current session", true, true, vec![]),
         RegistryCommand::builtin_slash("save", "Save session checkpoint", true, false, vec![]),
-        RegistryCommand::builtin_slash("history", "List saved conversations", true, false, vec![]),
+        RegistryCommand::builtin_slash(
+            "history",
+            "List saved conversations",
+            true,
+            false,
+            vec!["sessions"],
+        ),
         RegistryCommand::builtin_slash(
             "export",
             "Export conversation to file",
@@ -629,7 +635,7 @@ pub fn builtin_slash_registry_commands() -> Vec<RegistryCommand> {
             false,
             vec!["app"],
         ),
-        RegistryCommand::builtin_slash("effort", "Set reasoning effort", false, true, vec![]),
+        RegistryCommand::builtin_slash("effort", "Set reasoning effort", false, true, vec!["e"]),
         RegistryCommand::builtin_slash(
             "files",
             "Attach or list files for context",
@@ -694,11 +700,11 @@ pub fn builtin_slash_registry_commands() -> Vec<RegistryCommand> {
             vec!["trust-boundary"],
         ),
         RegistryCommand::builtin_slash(
-            "continue-with-byok",
-            "Draft an explicit Local to BYOK continuation",
+            "continue-with-your-key",
+            "Draft an explicit continuation of a Local chat with your own provider key",
             true,
             true,
-            vec!["fork-byok", "byok"],
+            vec!["continue-with-byok", "fork-byok", "byok"],
         ),
         RegistryCommand::builtin_slash(
             "continue-with-cloud",
@@ -751,7 +757,6 @@ pub fn builtin_slash_registry_commands() -> Vec<RegistryCommand> {
             false,
             vec![],
         ),
-        RegistryCommand::builtin_slash("vim", "Toggle Vim keybindings", true, true, vec![]),
         RegistryCommand::builtin_slash(
             "debug",
             "Toggle debug mode (verbose tool output and hook traces)",
@@ -958,7 +963,7 @@ mod tests {
             "pr-comments",
             "privacy-settings",
             "privacy-mode",
-            "continue-with-byok",
+            "continue-with-your-key",
             "continue-with-cloud",
             "rate-limit-options",
             "auto-mode-setup",
@@ -969,7 +974,6 @@ mod tests {
             "think-back",
             "ultrareview",
             "upgrade",
-            "vim",
         ] {
             assert!(
                 commands.iter().any(|command| command.name == name),

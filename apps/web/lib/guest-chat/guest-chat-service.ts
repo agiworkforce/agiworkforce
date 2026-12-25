@@ -20,6 +20,10 @@ import { estimateTokens } from '@agiworkforce/routing';
 
 import { resolveWireMode } from '@/app/api/llm/v1/chat/completions/lib/adapter-providers';
 import {
+  classifyStreamErrorChunk,
+  mapClassifiedUpstreamError,
+} from '@/app/api/llm/v1/chat/completions/lib/upstream-error-copy';
+import {
   buildTextOnlyPreamble,
   servingModelFor,
 } from '@/app/api/llm/v1/chat/completions/lib/capability-preamble';
@@ -163,10 +167,28 @@ export function streamGuestChat(input: {
       };
       let usage: GuestChatUsage | null = null;
       let reportedError = false;
+      let answerStarted = false;
       try {
         for await (const chunk of adapter.stream(input.chatRequest, providerSignal)) {
           usage = withUsage(usage, chunk);
-          if (chunk.type === 'error') reportedError = true;
+          if (chunk.type === 'error') {
+            reportedError = true;
+            logger.warn(
+              { provider: input.model.provider, model: input.model.modelKey },
+              '[guest-chat] the provider reported an error',
+            );
+            fail(
+              input.signal.aborted
+                ? TIMEOUT_FAILURE_MESSAGE
+                : mapClassifiedUpstreamError(
+                    classifyStreamErrorChunk(chunk),
+                    input.model.provider,
+                    { requestedModel: input.model.modelKey, answerStarted },
+                  ).message,
+            );
+            continue;
+          }
+          if (chunk.type === 'text-delta') answerStarted = true;
           for (const event of assembler.sseChunks(chunk)) send(frame(event));
         }
         if (input.signal.aborted && !reportedError) fail(TIMEOUT_FAILURE_MESSAGE);

@@ -750,11 +750,9 @@ function evaluateSessionCapabilityAdmission(
  * ---------------------------------
  * Tier-keyed static policy cannot express a preference that applies to some
  * holders of a tier and not others, and the free lane needs exactly that:
- * `normalizeTier` folds `basic`, `hobby` and every unrecognised or absent tier
- * into `free`, so an ordering written into `preferredSlots` for the free tier
- * also changes the default route for paying Basic customers, observed as a 502
- * when a Basic request was handed a route its surface could not serve. The
- * caller knows which holder of the tier it is looking at; the registry cannot.
+ * `normalizeTier` reads an absent plan and Local Mode as `free`, so an ordering
+ * written into `preferredSlots` for the free tier also changes the default route
+ * for requests that are not a Free account's. The caller knows which holder of the tier it is looking at; the registry cannot.
  *
  * This is the same architectural move `free-auto.ts` documents one layer up:
  * live, caller-known facts stay out of the compiled catalog so the TS/Rust
@@ -772,16 +770,13 @@ function applySlotPreference(
   return [...promoted, ...orderedSlots.filter((slotId) => !promotedSet.has(slotId))];
 }
 
-type RoutingTier = 'free' | 'basic' | 'premium' | 'max' | 'enterprise' | 'byok';
+type RoutingTier = 'free' | 'premium' | 'max' | 'enterprise' | 'byok';
 
-// Basic is a priced plan with its own slots: folded into free it would lose
-// every model its subscription buys, now that free holds only zero-priced slots.
 // Every plan is listed, so a new plan is a compile error rather than a fall to Free.
 const ROUTING_TIER_BY_PLAN: Readonly<Record<BillingPlanTier, RoutingTier>> = Object.freeze({
   'local-only': 'free',
   byok: 'byok',
   free: 'free',
-  basic: 'basic',
   premium: 'premium',
   team: 'premium',
   max: 'max',

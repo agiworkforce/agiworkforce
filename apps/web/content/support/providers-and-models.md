@@ -21,7 +21,7 @@ coding sessions run the CLI, which can use a local model or a provider key you s
 up there. For CLI local inference, see
 [Local mode](https://agiworkforce.com/help/local-mode). For provider-key login and
 custom endpoint configuration, see
-[BYOK](https://agiworkforce.com/help/byok-provider-keys).
+[Add your own provider API key](https://agiworkforce.com/help/byok-provider-keys).
 
 ## Understand the catalog counts
 

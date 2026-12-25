@@ -49,7 +49,7 @@ function AppModeSection() {
     <div>
       <h3 className="text-h3 mb-1">Mode</h3>
       <p className="text-sm text-muted-foreground mb-4">
-        Run models locally or with your own provider keys (BYOK). {DESKTOP_CLOUD_TAGLINE}
+        Run models locally or with your own provider keys. {DESKTOP_CLOUD_TAGLINE}
       </p>
       <div className="flex gap-2 mb-4">
         <button
@@ -143,7 +143,7 @@ function RestartOnboardingSection() {
     <div>
       <h3 className="text-h3 mb-1">Onboarding</h3>
       <p className="text-sm text-muted-foreground mb-4">
-        Re-run the first-run setup to choose Local Mode, BYOK, or Cloud Mode.
+        Re-run the first-run setup to choose Local Mode, Your key, or Cloud Mode.
       </p>
       <Button variant="outline" size="sm" onClick={restartOnboarding}>
         Restart Onboarding Wizard

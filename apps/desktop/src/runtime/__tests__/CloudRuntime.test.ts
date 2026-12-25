@@ -221,6 +221,7 @@ describe('CloudRuntime', () => {
       });
 
       expect(sendCloudMessage.mock.calls[0]?.[13]).toEqual({
+        workMode: 'auto',
         assistantMessageId: '0199c1f2-0000-7000-8000-00000000bbbb',
       });
       expect(saveMessage).toHaveBeenCalledWith(

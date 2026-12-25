@@ -722,7 +722,7 @@ describe('defaultSealDeps', () => {
 
   it('takes the storage lock, then reads usage, then inserts and seals, on the one transaction', async () => {
     const limitBytes = 1024 * 1024 * 1024;
-    resolveFileStorageAllowance.mockResolvedValue({ planTier: 'basic', limitBytes });
+    resolveFileStorageAllowance.mockResolvedValue({ planTier: 'premium', limitBytes });
     // The verdict and the row describe one file, so the row carries the verdict's size.
     const row = intakeRow({
       state: 'sealing',
@@ -764,7 +764,7 @@ describe('defaultSealDeps', () => {
 
   it('answers storage_full and inserts nothing when the count under the lock has no room', async () => {
     const limitBytes = 1024 * 1024 * 1024;
-    resolveFileStorageAllowance.mockResolvedValue({ planTier: 'basic', limitBytes });
+    resolveFileStorageAllowance.mockResolvedValue({ planTier: 'premium', limitBytes });
     // The verdict and the row describe one file, so the row carries the verdict's size.
     const row = intakeRow({
       state: 'sealing',

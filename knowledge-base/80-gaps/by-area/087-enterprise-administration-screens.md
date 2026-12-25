@@ -7,7 +7,7 @@ revision: "f51d16e747"
 ---
 # Gaps: 87. Enterprise administration screens
 
-187 open gaps that touch this area. Area page: [20-features/087-enterprise-administration-screens](../../20-features/087-enterprise-administration-screens/README.md).
+186 open gaps that touch this area. Area page: [20-features/087-enterprise-administration-screens](../../20-features/087-enterprise-administration-screens/README.md).
 
 ## CMP-CP342
 
@@ -1272,15 +1272,6 @@ revision: "f51d16e747"
 - Evidence: no references
 
 ## GAP-F087-03-03
-
-**Empty and failure states for groups not confirmed.**
-
-- Kind: current behaviour differs from required (read in the code; source: feature page (code reading))
-- Features: [F087-03](../../20-features/087-enterprise-administration-screens/F087-03-roles-custom-roles-and-groups.md)
-- Detail: Affects: Web. Work needed: Check WorkspaceRoles groups section.
-- Evidence: not read
-
-## GAP-F087-03-04
 
 **The brief names 'sync groups'; sync is only through the SCIM endpoint, with no console sync button found.**
 

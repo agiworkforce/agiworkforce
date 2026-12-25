@@ -107,6 +107,7 @@ import {
   activateCloudAccount,
   invalidateCloudAccount,
 } from '../src/features/auth/services/cloudAccountSession';
+import { ImportTextTooLargeError } from '../src/features/memory/services/memoryImport';
 import { MEMORY_IMPORT_UNCERTAIN_MESSAGE } from '../src/features/memory/services/memoryImportOperation';
 
 const PREVIEW = {
@@ -144,6 +145,25 @@ beforeEach(() => {
   useChatAppModeStore.getState().setAppMode('local');
   mockPreview.mockResolvedValue(PREVIEW);
   mockBulkInsert.mockResolvedValue({ inserted: 1, skipped: 0 });
+});
+
+it('keeps a pasted text that is too long and says so instead of cutting its last lines', async () => {
+  mockPreview.mockRejectedValueOnce(new ImportTextTooLargeError());
+  render(<MemoryImportScreen />);
+  const field = screen.getByLabelText('Memories to import');
+  expect(field.props.maxLength).toBeUndefined();
+
+  const pasted = 'a'.repeat(100_001);
+  fireEvent.changeText(field, pasted);
+  await act(async () => {
+    fireEvent.press(screen.getByText('Preview'));
+  });
+
+  expect(mockPreview.mock.calls[0]?.[0]).toBe(pasted);
+  expect(
+    screen.getByText('That text is too long to import at once. Split it and import each part.'),
+  ).toBeTruthy();
+  expect(screen.getByLabelText('Memories to import').props.value).toBe(pasted);
 });
 
 it('suspends a Local preview in Cloud without rebinding, retaining its selection on return', async () => {

@@ -28,6 +28,7 @@ import { createHash } from 'node:crypto';
 import { planCatalogSync } from './stripe-catalog-plan.mjs';
 import { listCatalogPriceTerms } from '../../packages/contracts/types/src/billing-price-points.ts';
 import { BILLING_PLAN_PRICING } from '../../packages/contracts/types/src/billing-catalog.ts';
+import { REMOVED_PLAN_KEYS } from '../../packages/contracts/types/src/renamed-plan-keys.ts';
 import { STRIPE_API_VERSION } from '../../apps/web/lib/stripe-config.ts';
 
 const API = 'https://api.stripe.com/v1';
@@ -215,6 +216,7 @@ async function main() {
     mode,
     catalog: listCatalogPriceTerms(),
     planLabels,
+    removedPlans: Object.keys(REMOVED_PLAN_KEYS),
     inventory,
     options: { archiveRetired: args.archiveRetired, keepProductNames: args.keepProductNames },
   });

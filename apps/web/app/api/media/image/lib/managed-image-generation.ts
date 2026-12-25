@@ -49,10 +49,18 @@ import type { UserScopedDb } from '@/lib/server/rls-db';
 import { sideCallTrainingOptOut } from '@/lib/server/side-call-training-policy';
 import { resolveEntitlementBundle } from '@/lib/services/entitlement-resolution';
 import {
+  withCreditsOffer,
+  CREDIT_TURN_PLAN,
+  creditsPayOnSurface,
+  openPrepaidCreditPeriod,
+  readCreditAccess,
+} from '@/lib/services/prepaid-credit-service';
+import {
   buildManagedComputeAccessGateResponse,
   evaluateManagedComputeSubscriptionAccess,
 } from '@/lib/services/managed-compute-access';
 import {
+  usageCreditsSpentError,
   ManagedUsageRequestError,
   createManagedUsageErrorBody,
   fingerprintManagedUsageRequest,
@@ -206,6 +214,8 @@ export interface ManagedImageGenerationInput {
   scope: () => Promise<UserScopedDb>;
   readBody: () => Promise<unknown>;
   idempotencyKey: string | null;
+  /** The surface the credential proved, never the one the request names. */
+  surface: string;
   modelPolicyRefusal: (model: ManagedImageModelAsk) => Promise<NextResponse | null>;
   assertCapabilityOpen?: (plan: string) => Promise<void>;
   /**
@@ -231,11 +241,21 @@ export async function generateManagedImage(
   if (subscriptionRefusal) return subscriptionRefusal;
 
   const userTier = entitlement.plan;
-  if (!canUseBillingPlanCapability(userTier, 'image_generation')) {
+  const planIncludesImages = canUseBillingPlanCapability(userTier, 'image_generation');
+  // On Free, bought credits pay for an image; the counts are then the first paid plan's.
+  const creditFunded =
+    !planIncludesImages &&
+    creditsPayOnSurface(input.surface) &&
+    (await readCreditAccess((await input.scope()).db, userId, userTier)).open;
+  if (!planIncludesImages && !creditFunded) {
     return NextResponse.json(
       {
         error: {
-          message: billingPlanCapabilityUpgradeMessage('image_generation'),
+          message: await withCreditsOffer(
+            billingPlanCapabilityUpgradeMessage('image_generation'),
+            userTier,
+            input.surface,
+          ),
           type: 'invalid_request_error',
           code: 'plan_upgrade_required',
           current_plan: userTier,
@@ -891,7 +911,7 @@ export async function generateManagedImage(
     await assertImageCountOpen({
       db: scoped.db,
       userId,
-      plan: entitlement.plan,
+      plan: creditFunded ? CREDIT_TURN_PLAN : entitlement.plan,
       images: n,
       idempotencyKey,
     });
@@ -899,6 +919,7 @@ export async function generateManagedImage(
     // The durable job holds one reservation across every attempt, which is what
     // makes a retry free, so the lease has to outlive the attempt schedule
     // rather than a single provider call.
+    if (creditFunded) await openPrepaidCreditPeriod(scoped.db, userId);
     reservation = await reserveManagedUsageRequest({
       db: scoped.db,
       userId,
@@ -907,12 +928,17 @@ export async function generateManagedImage(
       provider,
       model: catalogModel.id,
       estimatedCostMicrousd,
-      planTier: entitlement.plan,
+      planTier: creditFunded ? CREDIT_TURN_PLAN : entitlement.plan,
+      ...(creditFunded ? { funding: 'extra_usage' as const } : {}),
       isFlagship: isFlagshipModel(catalogModel.id),
       leaseSeconds: IMAGE_JOB_LEASE_SECONDS,
     });
   } catch (error) {
-    const managedError = managedUsageFailure(error, { phase: 'usage_reservation', userId });
+    const failure = managedUsageFailure(error, { phase: 'usage_reservation', userId });
+    const managedError =
+      creditFunded && failure.code === 'extra_usage_required'
+        ? usageCreditsSpentError('before_start')
+        : failure;
     const refusal = refusalAccount
       ? await usageRefusalForAccount(managedError, { ...refusalAccount, userId })
       : { error: managedError, recovery: null };

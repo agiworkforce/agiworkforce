@@ -95,7 +95,7 @@ describe('/api/mobile/intent-token', () => {
 
   it('stores Auto for a default model the plan does not include', async () => {
     const maxOnly = modelOnPlanOnly('max', 'premium');
-    mockEntitlement.mockResolvedValueOnce({ plan: 'basic' });
+    mockEntitlement.mockResolvedValueOnce({ plan: 'premium' });
     mockQuery.mockResolvedValueOnce([{ id: 'device-row' }]);
     mockIssue.mockResolvedValueOnce({ token: `agi_it_${'a'.repeat(43)}`, tokenId: TOKEN_ID });
     const res = await POST(request('POST', { installId: INSTALL_ID, defaultModelId: maxOnly }));

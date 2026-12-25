@@ -382,6 +382,24 @@ describe('TauriRuntime', () => {
     });
   });
 
+  it.each([
+    ['a question', 'What is a changelog?', undefined, undefined],
+    ['a task asked for in words', 'Run this as a task: tidy the notes', undefined, 'agi_work'],
+    ['a task asked for in Spanish', 'Ejecuta esto como una tarea', undefined, 'agi_work'],
+    ['a message in a project', 'What is a changelog?', 'project-1', 'agi_work'],
+  ] as const)('decides the Local tool scope for %s', async (_label, content, projectId, scope) => {
+    const runtime = new TauriRuntime();
+
+    await runtime.sendMessage('frontend-conversation-id', content, {
+      model: FIXTURE_MODEL_ID,
+      workMode: 'auto',
+      ...(projectId ? { projectId } : {}),
+    });
+
+    const sendCall = invokeMock.mock.calls.find(([command]) => command === 'chat_send_message');
+    expect(sendCall?.[1]).toEqual({ request: expect.objectContaining({ toolScope: scope }) });
+  });
+
   it('injects the personalization "Response Style" settings into customInstructions', async () => {
     personalizationMock.current = {
       ...neutralPersonalization(),

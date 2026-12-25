@@ -101,18 +101,21 @@ jest.mock('../services/authSession', () => ({
 }));
 
 jest.mock('../src/features/chat/draftStore', () => ({
+  addToDraft: jest.fn(() => true),
   getDraft: jest.fn(() => ''),
   getDraftAttachments: jest.fn(() => []),
   setDraft: jest.fn(),
   clearDraft: jest.fn(),
 }));
 const mockDraftStore = require('../src/features/chat/draftStore') as {
+  addToDraft: jest.Mock;
   getDraft: jest.Mock;
   setDraft: jest.Mock;
   clearDraft: jest.Mock;
 };
 const mockGetDraft = mockDraftStore.getDraft;
 const mockSetDraft = mockDraftStore.setDraft;
+const mockAddToDraft = mockDraftStore.addToDraft;
 
 let capturedAttachmentPreviewProps:
   | {
@@ -435,7 +438,6 @@ describe('ChatInput', () => {
     useChatViewStore.setState({
       styleConversationId: null,
       runCodeByConversation: {},
-      runAsTaskByConversation: {},
     });
     useLocalSettingsStore.setState({ autoCorrectEnabled: true });
     mockGetDraft.mockReturnValue('');
@@ -1431,15 +1433,13 @@ describe('ChatInput', () => {
   });
 
   describe('streaming state', () => {
-    it('labels an entitled Cloud Work composer without changing Local chat copy', () => {
+    it('asks the same question on a Cloud and a Local new chat', () => {
       mockAppMode = 'cloud';
       mockIsClerkSignedIn = true;
       mockTierState = { ...mockTierState, tier: 'premium' };
-      useChatViewStore.getState().setRunAsTask(NEW_CHAT_STYLE_KEY, true);
 
       const cloud = renderInput();
-      expect(cloud.getByLabelText('Message input').props.placeholder).toBe('Work with AGI');
-      expect(cloud.getByLabelText('Run as task on')).toBeTruthy();
+      expect(cloud.getByLabelText('Message input').props.placeholder).toBe("What's on your mind?");
       cloud.unmount();
 
       mockAppMode = 'local';
@@ -1595,7 +1595,7 @@ describe('ChatInput', () => {
         resolveSend(false);
       });
 
-      expect(mockSetDraft).toHaveBeenCalledWith('conversation-1', 'Book the room', local, []);
+      expect(mockAddToDraft).toHaveBeenCalledWith('conversation-1', 'Book the room', local);
       expect(view.getByLabelText('Message input').props.value).toBe('');
     });
 
@@ -1619,7 +1619,7 @@ describe('ChatInput', () => {
         resolveSend(false);
       });
 
-      expect(mockSetDraft).toHaveBeenCalledWith('conversation-1', 'Book the room', local, []);
+      expect(mockAddToDraft).toHaveBeenCalledWith('conversation-1', 'Book the room', local);
     });
 
     it('puts the message back when the send handler throws before it returns', async () => {
@@ -2167,7 +2167,7 @@ describe('ChatInput', () => {
               send.resolve(false);
             });
 
-            expect(mockSetDraft).toHaveBeenCalledWith('new-chat', sent, local, []);
+            expect(mockAddToDraft).toHaveBeenCalledWith('new-chat', sent, local);
             expect(view.getByLabelText('Message input').props.value).toBe('Cloud words');
             expect(useComposerPrefillStore.getState().pending['conversation-9']).toBeUndefined();
           } finally {
@@ -4122,51 +4122,8 @@ describe('ChatInput', () => {
     });
   });
 
-  describe('Work usage limit', () => {
-    function enterCloudWork() {
-      mockAppMode = 'cloud';
-      mockIsClerkSignedIn = true;
-      mockTierState = { ...mockTierState, tier: 'premium' };
-      useChatViewStore.getState().setRunAsTask(NEW_CHAT_STYLE_KEY, true);
-    }
-
-    it('shows the out-of-usage card and blocks send while Work usage is exhausted', async () => {
-      enterCloudWork();
-      const onSend = jest.fn();
-      const { getByLabelText, getByTestId, getByText } = renderInput({
-        onSend,
-        exhaustedUsageRecovery: 'add_credits',
-      });
-
-      expect(getByTestId('chat.composer.work-usage')).toBeTruthy();
-      expect(getByText('Add credits')).toBeTruthy();
-
-      fireEvent.changeText(getByLabelText('Message input'), 'Plan the launch');
-      expect(getByTestId('send-button').props.accessibilityState?.disabled).toBe(true);
-      await act(async () => {
-        fireEvent.press(getByTestId('send-button'));
-      });
-      expect(onSend).not.toHaveBeenCalled();
-      expect(getByLabelText('Message input').props.value).toBe('Plan the launch');
-    });
-
-    it('sends in Work once usage is no longer exhausted', async () => {
-      enterCloudWork();
-      const onSend = jest.fn();
-      const { getByLabelText, getByTestId, queryByTestId } = renderInput({
-        onSend,
-        exhaustedUsageRecovery: null,
-      });
-
-      expect(queryByTestId('chat.composer.work-usage')).toBeNull();
-      fireEvent.changeText(getByLabelText('Message input'), 'Plan the launch');
-      await act(async () => {
-        fireEvent.press(getByTestId('send-button'));
-      });
-      expect(onSend).toHaveBeenCalledWith('Plan the launch', undefined);
-    });
-
-    it('leaves a Chat-mode send to the server even when the usage reading is exhausted', async () => {
+  describe('usage limit', () => {
+    it('leaves a send to the server even when the usage reading is exhausted', async () => {
       mockAppMode = 'cloud';
       mockIsClerkSignedIn = true;
       mockTierState = { ...mockTierState, tier: 'premium' };

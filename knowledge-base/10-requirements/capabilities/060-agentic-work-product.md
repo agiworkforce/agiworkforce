@@ -13,9 +13,9 @@ revision: "f51d16e747"
 
 ## S60.01
 
-**Work-task composer.** The user can open a dedicated entry to describe and start an agentic work task (not a plain chat turn) and it starts a real agent run.
+**Work-task composer.** Retired on 2026-12-24 (D-2026-12-24-01): there is no separate entry for a task. A task starts from the one message box (S12.15).
 
-- Status in the code (capability ledger, audit of 2026-09-26 and later updates): Web done, Desktop done, Mobile done, CLI done, VS Code done, Chrome partial
+- Status in the code (capability ledger, audit of 2026-09-26 and later updates):
 - Feature: [F060-01 Start a task from a goal](../../20-features/060-agentic-work-product/F060-01-start-a-task-from-a-goal.md)
 - Competitor trace: CAP-agent-actions-01
 
@@ -53,7 +53,7 @@ revision: "f51d16e747"
 
 **Tool selection.** The user can choose which tools the task may use before it runs.
 
-- Status in the code (capability ledger, audit of 2026-09-26 and later updates): Web done, Desktop done, Mobile missing, CLI done, VS Code done, Chrome missing
+- Status in the code (capability ledger, audit of 2026-09-26 and later updates): Web partial, Desktop partial, Mobile done, CLI done, VS Code done, Chrome missing
 - Feature: [F060-02 Choose sources, tools, place, model and effort](../../20-features/060-agentic-work-product/F060-02-choose-sources-tools-place-model-and-effort.md)
 
 ## S60.07
@@ -104,9 +104,9 @@ revision: "f51d16e747"
 
 ## S60.13
 
-**Reviewable task plan.** Before the agent acts, the user sees its plan and can approve, edit or reject it.
+**Reviewable task plan.** A task's plan is shown in the thread, and an action that needs the user's permission pauses for approval there. No separate plan review comes first (D-2026-12-24-01).
 
-- Status in the code (capability ledger, audit of 2026-09-26 and later updates): Web done, Desktop done, Mobile done, CLI done, VS Code done, Chrome done
+- Status in the code (capability ledger, audit of 2026-09-26 and later updates): Web done, Desktop done, Mobile done, CLI done, VS Code done, Chrome partial
 - Feature: [F060-04 Review the plan before it acts](../../20-features/060-agentic-work-product/F060-04-review-the-plan-before-it-acts.md)
 - Competitor trace: CAP-agent-actions-02
 

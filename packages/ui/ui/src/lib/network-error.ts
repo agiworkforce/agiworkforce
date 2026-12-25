@@ -2,6 +2,8 @@ import { translateUi } from './translate';
 
 const NETWORK_FAILURE = /failed to fetch|networkerror|network request failed|\bload failed\b/i;
 const HTTP_STATUS_SUFFIX = /\(HTTP\s+(\d{3})\)\s*$/;
+const REQUEST_STATUS_SENTENCE =
+  /(?:\((?:HTTP\s+)?|\b(?:HTTP|status|answered|responded|returned|rejected|failed)\b(?:\s+(?:with|status|HTTP|code))*\s*:?\s+)([45]\d{2})\)?[.!]?\s*$/i;
 
 export function offlineErrorMessage(): string {
   return translateUi(
@@ -11,11 +13,16 @@ export function offlineErrorMessage(): string {
   );
 }
 
+function isOffline(): boolean {
+  return typeof navigator !== 'undefined' && navigator.onLine === false;
+}
+
 export function networkErrorMessage(error: unknown): string | null {
   const raw = error instanceof Error ? error.message : typeof error === 'string' ? error : '';
+  // Offline, the sign-in token cannot be refreshed, which reads as signed out.
+  if (isOffline() && SIGNED_OUT_PHRASES.includes(barePhrase(raw))) return offlineErrorMessage();
   if (!(error instanceof TypeError || NETWORK_FAILURE.test(raw))) return null;
-  const offline = typeof navigator !== 'undefined' && navigator.onLine === false;
-  return offline
+  return isOffline()
     ? offlineErrorMessage()
     : translateUi('errors', 'network.unreachable', 'Could not reach the server.');
 }
@@ -59,11 +66,23 @@ function statusOf(error: unknown): number | undefined {
     (error as { statusCode?: unknown }).statusCode;
   if (typeof candidate === 'number') return candidate;
   const message = error instanceof Error ? error.message : '';
-  const parsed = /^\s*HTTP\s+(\d{3})\b/.exec(message) ?? HTTP_STATUS_SUFFIX.exec(message);
-  return parsed ? Number(parsed[1]) : undefined;
+  const parsed =
+    /^\s*HTTP\s+(\d{3})\b/.exec(message) ??
+    HTTP_STATUS_SUFFIX.exec(message) ??
+    REQUEST_STATUS_SENTENCE.exec(message);
+  if (parsed) return Number(parsed[1]);
+  return SIGNED_OUT_PHRASES.includes(barePhrase(message)) ? 401 : undefined;
 }
 
+const SIGNED_OUT_PHRASES = [
+  'authentication required',
+  'authentication is required',
+  'not authenticated',
+  'user not authenticated',
+];
+
 const REASON_PHRASES = [
+  ...SIGNED_OUT_PHRASES,
   'bad request',
   'unauthorized',
   'unauthorised',
@@ -84,6 +103,11 @@ const REASON_PHRASES = [
   'service unavailable',
   'gateway timeout',
   'unknown error',
+  'access denied',
+  'validation failed',
+  'request failed',
+  'upstream service error',
+  'service temporarily unavailable',
 ];
 
 const INTERNAL_MARKERS = [
@@ -95,6 +119,10 @@ const INTERNAL_MARKERS = [
   /\b\w*(Error|Exception)\b\s*:/,
   /\bstack\s*trace\b/i,
   /\b(ECONNREFUSED|ENOTFOUND|ETIMEDOUT|EPIPE)\b/,
+  /\bcontract violation\b/i,
+  /(^|:\s)(Too big|Too small|Invalid input|Invalid option): expected\b/,
+  /(^|:\s)(Invalid key in record|Invalid element in \w+|Unrecognized keys?: ")/,
+  /(^|:\s)Invalid string: must\b/,
 ];
 
 const SQL_VERB = /\b(SELECT|INSERT|UPDATE|DELETE)\s/i;
@@ -106,12 +134,22 @@ function looksInternal(message: string): boolean {
   return INTERNAL_MARKERS.some((marker) => marker.test(message));
 }
 
-function isMachineShaped(message: string): boolean {
-  if (/^\s*HTTP\s+\d{3}\b/.test(message) || HTTP_STATUS_SUFFIX.test(message)) return true;
+function barePhrase(message: string): string {
   const trimmed = message.trim();
   let end = trimmed.length;
   while (end > 0 && (trimmed[end - 1] === '.' || trimmed[end - 1] === '!')) end -= 1;
-  return REASON_PHRASES.includes(trimmed.slice(0, end).toLowerCase());
+  return trimmed.slice(0, end).toLowerCase();
+}
+
+function isMachineShaped(message: string): boolean {
+  if (
+    /^\s*HTTP\s+\d{3}\b/.test(message) ||
+    HTTP_STATUS_SUFFIX.test(message) ||
+    REQUEST_STATUS_SENTENCE.test(message)
+  ) {
+    return true;
+  }
+  return REASON_PHRASES.includes(barePhrase(message));
 }
 
 function isSchemaValidationError(error: unknown): boolean {

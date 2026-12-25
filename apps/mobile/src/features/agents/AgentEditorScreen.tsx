@@ -19,6 +19,7 @@ import {
 } from '@/src/shared/components/cloud-screen';
 import { useCloudFeatureAccess } from '@/src/shared/hooks/useCloudFeatureAccess';
 import { useGoBack } from '@/src/shared/hooks/useGoBack';
+import { useUnsavedChangesGuard } from '@/src/shared/hooks/useUnsavedChangesGuard';
 import { hiddenSharerIds } from '@/src/features/shared-with-you/hiddenSharers';
 import { SharedItemSafetyActions } from '@/src/features/shared-with-you/SharedItemSafetyActions';
 import { useThemeColors } from '@/src/ui/theme';
@@ -28,14 +29,32 @@ import { AgentManageSections } from './components/AgentManageSections';
 import { agentActionError, startAgentConversation } from './service';
 import { useAgentEditor } from './useAgentEditor';
 
+// The drawer keeps this screen mounted, so each agent and each visit gets its
+// own editor: one that carried over would save a new agent over the last one.
 export function AgentEditorScreen() {
+  const { id } = useLocalSearchParams<{ id?: string }>();
+  const [visit, setVisit] = useState(0);
+  const goBack = useGoBack(AGENTS_ROUTE);
+  const leave = useCallback(() => {
+    setVisit((current) => current + 1);
+    goBack();
+  }, [goBack]);
+  return (
+    <AgentEditor
+      key={`${id ?? NEW_AGENT_ID}|${visit}`}
+      agentId={id && id !== NEW_AGENT_ID ? id : null}
+      onLeave={leave}
+    />
+  );
+}
+
+function AgentEditor({ agentId, onLeave }: { agentId: string | null; onLeave: () => void }) {
   const router = useRouter();
   const colors = useThemeColors();
-  const { id } = useLocalSearchParams<{ id?: string }>();
-  const agentId = id && id !== NEW_AGENT_ID ? id : null;
   const access = useCloudFeatureAccess();
-  const goBack = useGoBack(AGENTS_ROUTE);
   const editor = useAgentEditor(agentId, access.ready);
+  const guardLeave = useUnsavedChangesGuard(editor.editable && editor.dirty);
+  const goBack = useCallback(() => guardLeave(onLeave), [guardLeave, onLeave]);
   const choices = useAgentChoices();
   const modelSheetRef = useRef<BottomSheet>(null);
   const [chatError, setChatError] = useState<string | null>(null);

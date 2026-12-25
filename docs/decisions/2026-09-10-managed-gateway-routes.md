@@ -11,6 +11,9 @@ when the founder decides.
 
 ## D-2026-09-10-03 Project chats keep landing in AGI Work
 
+Superseded by D-2026-12-24-01 (`2026-12-13-chat-and-work-are-one.md`): a chat in a project is an
+ordinary chat, and the server decides whether a turn runs as a task.
+
 - Question: whether a chat started from a project page or "New chat in
   project" should open as an ordinary chat, as it does in ChatGPT and Claude
   projects, or in AGI Work as it does today.

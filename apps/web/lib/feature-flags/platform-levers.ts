@@ -18,9 +18,13 @@ export { PLATFORM_LEVER_PREFIX } from './platform-lever-key';
 export const SOFT_DELETED_PURGE_LEVER = 'platform.soft_deleted_purge';
 export const CHECKOUT_LEVER = 'platform.checkout';
 export const SUPPORT_AGENT_LEVER = 'platform.support_agent';
+export const PAY_PER_USE_LEVER = 'platform.pay_per_use';
 
 export type PlatformLeverKey =
-  typeof SOFT_DELETED_PURGE_LEVER | typeof CHECKOUT_LEVER | typeof SUPPORT_AGENT_LEVER;
+  | typeof SOFT_DELETED_PURGE_LEVER
+  | typeof CHECKOUT_LEVER
+  | typeof SUPPORT_AGENT_LEVER
+  | typeof PAY_PER_USE_LEVER;
 
 export type LeverSetting = 'on' | 'off';
 
@@ -107,6 +111,20 @@ export const PLATFORM_LEVERS: readonly PlatformLever[] = [
     onEffect: 'Help and Support answers questions with the support agent before a person.',
     offEffect:
       'Help and Support stops answering automatically; every question waits for a ticket or live chat.',
+    typedPhrase: {},
+  },
+  {
+    key: PAY_PER_USE_LEVER,
+    label: 'Credits without a plan',
+    envVar: 'PAY_PER_USE_ENABLED',
+    envValue: () => process.env['PAY_PER_USE_ENABLED'],
+    readEnv: readBooleanish,
+    unsetDefault: 'off',
+    storeUnavailable: 'off',
+    onEffect:
+      'A person on Free can buy credits and use them for models, images, deep research and multi-step tasks that Free does not include.',
+    offEffect:
+      'Credits are sold only with a paid plan. A balance bought on Free stays, but pays for nothing until this is on again.',
     typedPhrase: {},
   },
 ];

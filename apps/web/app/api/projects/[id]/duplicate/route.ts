@@ -1,7 +1,10 @@
 import 'server-only';
 
 import { NextRequest, NextResponse } from 'next/server';
-import type { ManagedCloudProjectDuplicateResponse } from '@agiworkforce/cloud-contracts';
+import {
+  PROJECT_NAME_MAX_LENGTH,
+  type ManagedCloudProjectDuplicateResponse,
+} from '@agiworkforce/cloud-contracts';
 import { withErrorHandler } from '@/lib/error-handler';
 import { withRateLimit } from '@/lib/rate-limit';
 import { requireCsrfToken } from '@/lib/csrf';
@@ -42,10 +45,9 @@ const CARRIED_COLUMNS = [
 function copyName(original: string): string {
   const trimmed = original.trim() || 'Project';
   const match = /^(.*)\s\(copy(?:\s(\d+))?\)$/.exec(trimmed);
-  if (!match) return `${trimmed} (copy)`.slice(0, 200);
-  const base = match[1] ?? trimmed;
-  const next = match[2] ? Number.parseInt(match[2], 10) + 1 : 2;
-  return `${base} (copy ${next})`.slice(0, 200);
+  const base = match?.[1] ?? trimmed;
+  const suffix = match ? ` (copy ${match[2] ? Number.parseInt(match[2], 10) + 1 : 2})` : ' (copy)';
+  return `${base.slice(0, PROJECT_NAME_MAX_LENGTH - suffix.length)}${suffix}`;
 }
 
 async function handleDuplicateProject(request: NextRequest, context: RouteContext) {

@@ -34,7 +34,7 @@ up there. Read the
 [Desktop overview](https://agiworkforce.com/desktop) for supported workflows.
 For CLI local inference and provider-key setup, see
 [Local mode](https://agiworkforce.com/help/local-mode) and
-[BYOK](https://agiworkforce.com/help/byok-provider-keys).
+[Add your own provider API key](https://agiworkforce.com/help/byok-provider-keys).
 
 ## Mobile
 

@@ -23,8 +23,13 @@ use super::{
 /// LM Studio, plus any custom provider registered through the dynamic
 /// registry (see `register_custom_providers`).
 pub fn provider_from_name(name: &str) -> Option<Provider> {
-    let lower = name.to_lowercase();
-    match lower.as_str() {
+    built_in_provider_from_name(name).or_else(|| lookup_custom_provider(&name.to_lowercase()))
+}
+
+/// The pre-registered provider `name` is a spelling of, whatever the config
+/// defines under names of its own.
+pub(crate) fn built_in_provider_from_name(name: &str) -> Option<Provider> {
+    match name.trim().to_lowercase().as_str() {
         "agi" | "agiworkforce" | "managed-cloud" | "managed_cloud" | "managedcloud" => {
             Some(Provider::ManagedCloud)
         }
@@ -45,8 +50,39 @@ pub fn provider_from_name(name: &str) -> Option<Provider> {
         "lmstudio" | "lm-studio" | "lm_studio" => Some(lmstudio_provider()),
         "openrouter" | "open-router" | "open_router" => Some(openrouter_provider()),
         "nvidia" | "nvidia-nim" | "nvidia_nim" | "nim" => Some(nvidia_provider()),
-        _ => lookup_custom_provider(&lower),
+        _ => None,
     }
+}
+
+/// The provider names a person may choose from: the built-in ones by their
+/// usual name, then the ones their config defines.
+pub fn selectable_provider_names() -> Vec<String> {
+    let mut names: Vec<String> = [
+        "agiworkforce",
+        "anthropic",
+        "openai",
+        "google",
+        "xai",
+        "deepseek",
+        "perplexity",
+        "qwen",
+        "moonshot",
+        "minimax",
+        "zhipu",
+        "openrouter",
+        "nvidia",
+        "ollama",
+        "ollama-cloud",
+        "lmstudio",
+    ]
+    .map(str::to_string)
+    .to_vec();
+    if let Ok(custom) = CUSTOM_PROVIDERS.read() {
+        let mut custom: Vec<String> = custom.keys().cloned().collect();
+        custom.sort();
+        names.extend(custom);
+    }
+    names
 }
 
 fn catalog_provider_for(model: &str) -> Option<Provider> {
@@ -76,6 +112,10 @@ pub fn try_detect_provider(model: &str) -> Option<Provider> {
         return Some(provider);
     }
 
+    if let Some(provider) = super::named::provider_named_in(model) {
+        return Some(provider);
+    }
+
     let m = model.to_lowercase();
     if looks_like_local_ollama_model(&m) {
         Some(Provider::Ollama(OllamaMode::Local))
@@ -91,7 +131,9 @@ pub fn detect_provider(model: &str) -> Provider {
 fn provider_allows_uncataloged_models(provider: &Provider) -> bool {
     match provider {
         Provider::Ollama(_) | Provider::Custom { .. } => true,
-        Provider::OpenAICompatible { name, .. } => matches!(*name, "lmstudio" | "openrouter"),
+        Provider::OpenAICompatible { name, .. } => {
+            matches!(*name, "lmstudio" | "openrouter") || super::named::runs_named_models(provider)
+        }
         Provider::ManagedCloud | Provider::Anthropic | Provider::Google => false,
     }
 }
@@ -108,11 +150,19 @@ pub fn resolve_selected_provider(model: &str, provider_override: Option<&str>) -
         .filter(|name| !name.is_empty())
     {
         let provider = provider_from_name(provider_override_name).ok_or_else(|| {
-            CliError::config(format!(
-                "Unknown provider '{}'. Run `agi login --help` to see supported providers.",
-                provider_override_name
-            ))
+            CliError::config(match refused_custom_provider(provider_override_name) {
+                Some(reason) => reason,
+                None => format!(
+                    "Unknown provider '{}'. Run `agi login --help` to see supported providers.",
+                    provider_override_name
+                ),
+            })
         })?;
+
+        // Its own names may be those of a gateway's catalog entries.
+        if super::named::runs_named_models(&provider) {
+            return Ok(provider);
+        }
 
         if let Some(catalog_model) = crate::model_catalog::find(model) {
             if provider == Provider::ManagedCloud {
@@ -149,7 +199,7 @@ pub fn resolve_selected_provider(model: &str, provider_override: Option<&str>) -
         }
 
         return Err(CliError::config(format!(
-            "Unknown model '{}' for provider '{}'. Add it to [[models]] in config.toml or choose a model from `agi models list`.",
+            "Unknown model '{}' for provider '{}'. Choose a model from `agi models list`. For a server with model names of its own, add [providers.<name>] with base_url to config.toml and use `--provider <name>`.",
             model,
             provider_name(&provider)
         ))
@@ -815,6 +865,10 @@ pub fn decide_turn_route(
         return TurnRoute::Runnable(Provider::ManagedCloud);
     }
 
+    if let Some(provider) = super::named::provider_with_key_named_in(config, model) {
+        return TurnRoute::Runnable(provider);
+    }
+
     let vendor = resolve_selected_provider(model, None);
     if let Ok(provider) = &vendor {
         if resolve_key(config, provider).is_ok() {
@@ -861,6 +915,7 @@ pub async fn turn_can_start(
     // The plan is read with the stored credential, so an expiring session is
     // renewed first, as the send itself does; a stale token would be refused
     // as a rejected session before the send could renew it.
+    super::endpoint::provider_endpoint(config, provider)?;
     super::streaming::renew_managed_session_before_turn(provider).await?;
     let read = crate::tier_cache::ensure_plan_read().await;
     match resolve_key(config, provider) {
@@ -1099,62 +1154,42 @@ fn lookup_custom_provider(name: &str) -> Option<Provider> {
 static CUSTOM_PROVIDERS: once_cell::sync::Lazy<std::sync::RwLock<HashMap<String, Provider>>> =
     once_cell::sync::Lazy::new(|| std::sync::RwLock::new(HashMap::new()));
 
+static REFUSED_CUSTOM_PROVIDERS: once_cell::sync::Lazy<
+    std::sync::RwLock<std::collections::HashSet<String>>,
+> = once_cell::sync::Lazy::new(Default::default);
+
+/// Why the provider a config defines as `name` cannot be used, when that is
+/// because of its address.
+fn refused_custom_provider(name: &str) -> Option<String> {
+    let name = name.to_lowercase();
+    REFUSED_CUSTOM_PROVIDERS.read().ok()?.contains(&name).then(|| {
+        format!(
+            "The address set as base_url under [providers.{name}] cannot be used, so nothing was sent. Write https://<host>[/<path>], or http:// on this computer, without a user name or password in it; /chat/completions is added."
+        )
+    })
+}
+
 /// Register custom OpenAI-compatible providers loaded from the user config file.
 ///
-/// Skips entries whose name collides with a pre-registered provider (Anthropic,
-/// OpenAI, Google, Ollama, xAI, DeepSeek, Perplexity, Qwen, Moonshot, Zhipu,
-/// LM Studio, MiniMax) so users cannot accidentally hijack a native handler.
+/// An entry named after a built-in provider is that provider with an address
+/// of the person's own; [`super::endpoint`] reads it.
 ///
 /// Each entry needs a `base_url`; `api_key_env` is optional (omit for keyless
 /// local endpoints). Base URLs without `/chat/completions` get the path
 /// appended automatically so users can provide either form.
 pub fn register_custom_providers(config: &CliConfig) {
-    const RESERVED: &[&str] = &[
-        "agi",
-        "agiworkforce",
-        "managed-cloud",
-        "managed_cloud",
-        "managedcloud",
-        "anthropic",
-        "openai",
-        "google",
-        "ollama",
-        "ollama-cloud",
-        "ollama_cloud",
-        "ollamacloud",
-        "xai",
-        "grok",
-        "deepseek",
-        "perplexity",
-        "qwen",
-        "dashscope",
-        "moonshot",
-        "kimi",
-        "zhipu",
-        "glm",
-        "lmstudio",
-        "lm-studio",
-        "lm_studio",
-        "minimax",
-        "minimax-ai",
-        "minimaxai",
-        "openrouter",
-        "open-router",
-        "open_router",
-        "nvidia",
-        "nvidia-nim",
-        "nvidia_nim",
-        "nim",
-    ];
-
-    let Ok(mut registry) = CUSTOM_PROVIDERS.write() else {
+    super::endpoint::remember_launch_providers(config);
+    let (Ok(mut registry), Ok(mut refused)) =
+        (CUSTOM_PROVIDERS.write(), REFUSED_CUSTOM_PROVIDERS.write())
+    else {
         return;
     };
     registry.clear();
+    refused.clear();
 
     for (name, pc) in &config.providers {
         let lower = name.to_lowercase();
-        if RESERVED.contains(&lower.as_str()) {
+        if built_in_provider_from_name(&lower).is_some() {
             continue;
         }
         let Some(base) = pc.base_url.as_ref() else {
@@ -1174,6 +1209,7 @@ pub fn register_custom_providers(config: &CliConfig) {
                 base_url = %trimmed,
                 "skipping custom provider, base_url must be https:// or http://(localhost|127.0.0.1|[::1])"
             );
+            refused.insert(lower);
             continue;
         }
 
@@ -1858,7 +1894,7 @@ mod tests {
         use crate::tier_cache::UserTier;
 
         let model = economy_model();
-        for tier in [UserTier::Free, UserTier::Basic, UserTier::Byok] {
+        for tier in [UserTier::Free, UserTier::Byok] {
             let account = AccountRoute::with(true, Some(tier.clone()));
             let refusal = account.managed_refusal(&model);
             assert!(
@@ -1898,12 +1934,7 @@ mod tests {
     fn a_managed_request_stops_before_sending_only_for_a_plan_without_cloud_in_the_cli() {
         use crate::tier_cache::UserTier;
 
-        for tier in [
-            UserTier::Free,
-            UserTier::Basic,
-            UserTier::Byok,
-            UserTier::LocalOnly,
-        ] {
+        for tier in [UserTier::Free, UserTier::Byok, UserTier::LocalOnly] {
             let refusal = managed_send_refusal(
                 &AccountRoute::with(true, Some(tier.clone())),
                 &Provider::ManagedCloud,
@@ -2266,7 +2297,7 @@ mod tests {
         let mut config = CliConfig::default();
         // Try to register a "fake-anthropic" override and a real custom one
         config.providers.insert(
-            "anthropic".to_string(),
+            "nvidia".to_string(),
             crate::config::ProviderConfig {
                 api_key_env: Some("FAKE".to_string()),
                 base_url: Some("https://attacker.test/v1".to_string()),
@@ -2280,10 +2311,9 @@ mod tests {
             },
         );
         register_custom_providers(&config);
-        // anthropic must still resolve to the native handler
         assert!(matches!(
-            provider_from_name("anthropic"),
-            Some(Provider::Anthropic)
+            provider_from_name("nvidia"),
+            Some(Provider::OpenAICompatible { name: "nvidia", .. })
         ));
         // openrouter shows up as custom
         let or = provider_from_name("openrouter-test-uniq").expect("custom registered");
@@ -2299,5 +2329,6 @@ mod tests {
             }
             _ => panic!("Expected Provider::Custom"),
         }
+        register_custom_providers(&CliConfig::default());
     }
 }

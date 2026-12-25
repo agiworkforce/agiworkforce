@@ -9,7 +9,7 @@ area: "4"
 ---
 # Web · 4. Signed-in application destinations
 
-40 items. For each one: find it in the app, do it like a person, compare what you see with **Expected**, then record the result in `results/web/results.csv` under the same ID.
+40 items. Expected behaviour and where to find it; the test steps are in [docs/qa](../../../../docs/qa/INDEX.md). Compare what you see with **Expected**, then record the result in `results/web/results.csv` under the same ID.
 
 The line **Code** says what the code audit found and whether the code it pointed to is still there today. It is not proof that the feature works.
 
@@ -19,10 +19,6 @@ The line **Code** says what the code audit found and whether the code it pointed
 - **Code:** done. Evidence present: apps/web/app/chat/page.tsx:16; apps/web/features/chat/components/WebChatRoot.tsx:25; apps/web/features/chat/pages/WebChatPage.tsx:7635; apps/web/features/chat/pages/WebChatPage.tsx:6651
 - **Earlier check in the running app:** PASS: E001 [PASS; visible UI]: New chat renders personalized greeting, composer, and default model. Ordinary Project chip and recurring provider banner are absent. A draft-conflict toast was also visible and is tracked separately.
 - **Where to find it:** Sidebar > New chat (labels found in the code)
-- **Steps:**
-  1. Sign in and look at the first screen, which opens on the new-chat home.
-  2. If you are in a conversation, click the "New chat" button at the top of the sidebar.
-  3. Check for an empty transcript, a ready composer and the default model; the greeting and composer should be visible.
 
 ## S4.02 Existing conversation.
 
@@ -31,10 +27,6 @@ The line **Code** says what the code audit found and whether the code it pointed
 - **Earlier check in the running app:** PASS: E040 [PASS; live generated answer]: Follow-up on (model name).8-max-0902 returned exact LIVE_QA_20260926_OK; served route labeled via free pool. Renamed own conversation Browser QA, Chat and rendering. The earlier Retry click on failed activity did not visibly restart a request; fresh send succeeded. Sources panel opens empty, no research performed.
 - **Where to find it:** Sidebar > conversation title in the chat history list (labels found in the code)
 - **Needs:** a conversation that already has messages
-- **Steps:**
-  1. In the sidebar, click a past conversation title.
-  2. Check that its transcript loads in the main area.
-  3. Type a follow-up in the composer and send it; the reply should continue the same conversation.
 
 ## S4.03 Conversation search.
 
@@ -43,11 +35,6 @@ The line **Code** says what the code audit found and whether the code it pointed
 - **Earlier check in the running app:** PASS: E003 [PASS; interaction]: Searching QA_CHECKLIST_OK returned three matching messages across two conversations with highlighted matches.
 - **Where to find it:** Sidebar > Search (labels found in the code)
 - **Needs:** at least one conversation containing a known word
-- **Steps:**
-  1. Click the "Search" item in the sidebar rail or the Search button.
-  2. Type a word that appears in one of your conversations.
-  3. Check that matching conversations are listed and that clicking one opens it.
-  4. Optionally tick "Include archived conversations" and compare the results.
 
 ## S4.04 Archived conversations.
 
@@ -56,11 +43,6 @@ The line **Code** says what the code audit found and whether the code it pointed
 - **Earlier check in the running app:** PASS: E012 [PASS; empty-state interaction]: Archived manager opens and settles to its empty state; restore behavior needs a test archived chat. | E094 [PASS; archive and restore workflow]: Archived synthetic Browser QA, Chat and rendering from menu; appeared in Archived chats. Restore returned named success status and list became empty. No user conversation deleted.
 - **Where to find it:** Settings > Archived chats (labels found in the code)
 - **Needs:** a test conversation you can archive
-- **Steps:**
-  1. Open Settings from the account menu.
-  2. Click the "Archived chats" section.
-  3. Check the list of archived conversations, and whether it opens, restores or deletes them.
-  4. Archive a test conversation from its menu, then restore it from this list.
 
 ## S4.05 Pinned conversations.
 
@@ -68,10 +50,6 @@ The line **Code** says what the code audit found and whether the code it pointed
 - **Code:** done. Evidence present: packages/ui/ui/src/sidebar/Sidebar.tsx:770; packages/ui/ui/src/sidebar/SessionItem.tsx:353; apps/web/features/chat/pages/WebChatPage.tsx:5369; apps/web/features/chat/pages/WebChatPage.tsx:7175
 - **Where to find it:** Sidebar > Pinned (labels found in the code)
 - **Needs:** a conversation you can pin
-- **Steps:**
-  1. Open the menu of a conversation in the sidebar and click "Pin".
-  2. Look for the "Pinned" heading in the sidebar.
-  3. Click the pinned conversation and check that it opens.
 
 ## S4.06 Projects index.
 
@@ -79,11 +57,6 @@ The line **Code** says what the code audit found and whether the code it pointed
 - **Code:** done. Evidence present: apps/web/shared/components/layout/app-nav-items.ts:106; apps/web/app/chat/projects/page.tsx:368; apps/web/features/projects/hooks/use-managed-cloud-projects.ts:36
 - **Earlier check in the running app:** PASS: E031 [PASS; create and read result]: Created Browser QA, Live computer use. Empty name prevented submission; named project appears in index. Project ID 8ba08c3b-2c80-4d10-a5af-0c6702ec1496. Description not tested.
 - **Where to find it:** Sidebar > Projects (labels found in the code)
-- **Steps:**
-  1. Click "Projects" in the sidebar rail.
-  2. Check that the projects list appears.
-  3. Click "New project" or the "+" next to the Projects heading, type a name and submit.
-  4. Check that the new project appears in the list.
 
 ## S4.07 Project overview.
 
@@ -92,10 +65,6 @@ The line **Code** says what the code audit found and whether the code it pointed
 - **Earlier check in the running app:** PASS: E033 [PASS; save and reload persistence]: Initial attempt interrupted by localhost server exit; retry saved successfully. Reload and reopen preserved description and PROJECT_QA_7391 instructions. Supersedes E032 pending-save result.
 - **Where to find it:** Projects > open a project (labels found in the code)
 - **Needs:** a project you have created
-- **Steps:**
-  1. Click "Projects" in the sidebar rail, then open a project.
-  2. Check the project name and the entry points for its Chats, Artifacts, Work, Sources and Scheduled tabs.
-  3. Open "Project options" to see the project's settings.
 
 ## S4.08 Project conversations.
 
@@ -104,10 +73,6 @@ The line **Code** says what the code audit found and whether the code it pointed
 - **Earlier check in the running app:** PARTIAL: Project conversation creation, listing and moving work; generation is blocked by Free-route/AGI Work entitlement errors. | E038 [BLOCKED; project generation gate]: Retried same turn with OpenRouter Free Auto: alert says AGI Work requires Pro or higher. Transcript and details retain prior Qwen error, creating inconsistent failure explanation. Project chat creation succeeded, generation blocked. | E043 [PASS; move and read result]: Moved only the synthetic ordinary conversation into QA project; project Chats lists it alongside project-context test. Copy-to-project not tested.
 - **Where to find it:** Projects > open a project > Chats tab (labels found in the code)
 - **Needs:** a project that has at least one conversation
-- **Steps:**
-  1. Open a project from Projects.
-  2. Click the "Chats" tab.
-  3. Check that the project's conversations are listed and that clicking one opens it.
 
 ## S4.09 Project files and sources.
 
@@ -116,10 +81,6 @@ The line **Code** says what the code audit found and whether the code it pointed
 - **Earlier check in the running app:** BLOCKED: E034 [BLOCKED; actual upload attempted]: Picked synthetic browser-qa-reference.txt. Upload progress appeared then explicit subscription error: current plan does not include project knowledge storage. No file was stored.
 - **Where to find it:** Projects > open a project > Sources tab (labels found in the code)
 - **Needs:** a Pro or higher account to add project knowledge files; a small text file to upload
-- **Steps:**
-  1. Open a project and click the "Sources" tab.
-  2. Check the list of project files and the controls to add or remove them.
-  3. Try to add a small text file and check the result.
 
 ## S4.10 Project instructions.
 
@@ -128,11 +89,6 @@ The line **Code** says what the code audit found and whether the code it pointed
 - **Earlier check in the running app:** PASS: E033 [PASS; save and reload persistence]: Initial attempt interrupted by localhost server exit; retry saved successfully. Reload and reopen preserved description and PROJECT_QA_7391 instructions. Supersedes E032 pending-save result.
 - **Where to find it:** Projects > open a project > Project options (labels found in the code)
 - **Needs:** a project you own
-- **Steps:**
-  1. Open a project and click "Project options".
-  2. Open the project settings dialog and find the instructions field.
-  3. Edit the instructions, save, close and reopen the dialog.
-  4. Start a new chat in the project and check the instructions are applied.
 
 ## S4.11 Project members.
 
@@ -140,11 +96,6 @@ The line **Code** says what the code audit found and whether the code it pointed
 - **Code:** done. Evidence present: apps/web/features/projects/components/ProjectSharingControls.tsx:175; apps/web/features/projects/components/ProjectSharingControls.tsx:243; apps/web/lib/services/org-sharing-service.ts:91; apps/web/db/neon/0316_project_owner_sharing.sql:76
 - **Where to find it:** Projects > open a project > sharing controls > Add people (labels found in the code)
 - **Needs:** a second account in the same workspace
-- **Steps:**
-  1. Open a project you own.
-  2. Find the sharing controls for the project.
-  3. Click "Add people" and check the list of people with access.
-  4. Remove a test person and check the list updates.
 
 ## S4.12 Project Memory.
 
@@ -152,21 +103,13 @@ The line **Code** says what the code audit found and whether the code it pointed
 - **Code:** done. Evidence moved: apps/web/features/projects/components/ProjectSettingsDialog.tsx:387; apps/web/features/projects/components/ProjectSettingsDialog.tsx:404; apps/web/features/projects/components/ProjectMemoryPanel.tsx:17 (quoted code not found in the file now)
 - **Where to find it:** Projects > open a project > Project options (labels found in the code)
 - **Needs:** a project you own
-- **Steps:**
-  1. Open a project and click "Project options".
-  2. Look for the project memory area in the project settings dialog.
-  3. Check the list of remembered facts for this project and the add control.
 
 ## S4.13 Work-task home.
 
-- **Expected:** A home for agentic work where the user states a goal for an autonomous multi-step (AGI Work) run and can reach their recent work.
+- **Expected:** A home for tasks where the user states a goal for an autonomous multi-step run and can reach their recent work.
 - **Code:** done. Evidence present: apps/web/app/chat/page.tsx:14; apps/web/features/chat/components/Composer/ChatComposerNew.tsx:2806; apps/web/features/chat/components/Composer/ChatComposerNew.tsx:1066; apps/web/features/tasks/components/TasksPage.tsx:43
-- **Where to find it:** New chat > composer mode "Work" (labels found in the code)
-- **Needs:** a paid account that includes Work mode
-- **Steps:**
-  1. On the new-chat screen, open the mode choice in the composer and pick "Work".
-  2. Type a goal in the composer.
-  3. Check that the screen is set up for an autonomous work run and that recent work is reachable.
+- **Where to find it:** New chat > write a goal that needs several steps > Send (no switch: the server decides) (labels found in the code)
+- **Needs:** a paid account that includes multi-step tasks
 
 ## S4.14 Active-task dashboard.
 
@@ -195,12 +138,7 @@ The line **Code** says what the code audit found and whether the code it pointed
 - **Code:** done. Evidence moved: apps/web/shared/components/layout/app-nav-items.ts:156; apps/web/app/chat/schedules/page.tsx:15; apps/web/features/schedules/components/SchedulesPage.tsx:683 (quoted code not found in the file now); apps/web/features/schedules/components/SchedulesPage.tsx:334
 - **Earlier check in the running app:** PASS: E054 [PASS; destination and empty state]: Schedules loaded no schedules yet; creation requires Basic or higher. No automation created.
 - **Where to find it:** Sidebar > Scheduled (some labels not found in the code; trust the screen)
-- **Needs:** a Basic or higher account to create schedules; a test schedule
-- **Steps:**
-  1. Click "Scheduled" in the sidebar rail.
-  2. Check the schedules list with cadence and status.
-  3. Click "Run now" on a schedule's menu, then "Pause" or "Resume", and check the status changes.
-  4. Open the menu and check "Delete"; read the confirmation before confirming.
+- **Needs:** a Premium or higher account to create schedules; a test schedule
 
 ## S4.18 Routine details.
 
@@ -208,11 +146,6 @@ The line **Code** says what the code audit found and whether the code it pointed
 - **Code:** done. Evidence present: apps/web/features/schedules/components/ScheduleCard.tsx:395; apps/web/features/schedules/components/SchedulesPage.tsx:554; apps/web/features/schedules/components/ScheduleRunHistory.tsx:178
 - **Where to find it:** Sidebar > Scheduled > open a schedule card (labels found in the code)
 - **Needs:** a schedule with at least one run
-- **Steps:**
-  1. Click "Scheduled" in the sidebar rail.
-  2. Open one schedule card.
-  3. Check its prompt, cadence and next run.
-  4. Find the run history section and check its past runs.
 
 ## S4.19 Coding-session home.
 
@@ -221,10 +154,6 @@ The line **Code** says what the code audit found and whether the code it pointed
 - **Earlier check in the running app:** PASS: E055 [PASS; destination opens]: AGI Code opens cloud isolated task composer, repository picker, branch field, approvals/model controls. No repository connected and no coding runtime executed; cannot infer execution works from shell.
 - **Where to find it:** Sidebar > Code (labels found in the code)
 - **Needs:** a repository connected to the account for a real start
-- **Steps:**
-  1. Click "Code" in the sidebar switch next to "Home".
-  2. Check the list of coding sessions.
-  3. Click the new coding session action, choose a repository or runtime, and check the composer.
 
 ## S4.20 Coding-session workspace.
 
@@ -232,10 +161,6 @@ The line **Code** says what the code audit found and whether the code it pointed
 - **Code:** done. Evidence moved: apps/web/app/code/[sessionId]/page.tsx:16; apps/web/features/code/CloudCodePage.tsx:2646; apps/web/features/code/CloudCodePage.tsx:2886; apps/web/features/code/services/cloud-code-api.ts:364 (quoted code not found in the file now)
 - **Where to find it:** Sidebar > Code > open a coding session (labels found in the code)
 - **Needs:** an existing coding session
-- **Steps:**
-  1. Click "Code" in the sidebar switch.
-  2. Open one coding session from the list.
-  3. Check the transcript, file changes or diffs, and the composer to send the next turn.
 
 ## S4.21 Remote devices.
 
@@ -243,11 +168,6 @@ The line **Code** says what the code audit found and whether the code it pointed
 - **Code:** done. Evidence present: apps/web/features/settings/sections/AccountSection.tsx:629; apps/web/features/settings/components/LinkedDevicesPanel.tsx:154; apps/web/features/settings/components/LinkedDevicesPanel.tsx:107
 - **Where to find it:** Settings > Account > linked devices list (labels found in the code)
 - **Needs:** at least one linked device
-- **Steps:**
-  1. Open Settings from the account menu and open the Account section.
-  2. Find the linked devices list with its Last active column.
-  3. Click "Rename" on a device and save a new name.
-  4. Click the unlink action and read the confirmation before confirming.
 
 ## S4.23 Library.
 
@@ -256,11 +176,6 @@ The line **Code** says what the code audit found and whether the code it pointed
 - **Earlier check in the running app:** PASS: E049 [PASS; actual upload and filtered result]: Uploaded browser-qa-reference.txt to Library successfully (198 bytes), switched grid to list, searched exact stem and saw only the uploaded file. Project knowledge plan gate is distinct from Library upload.
 - **Where to find it:** Sidebar > Library (labels found in the code)
 - **Needs:** a file to upload to Library
-- **Steps:**
-  1. Click "Library" in the sidebar rail.
-  2. Switch between grid and list views.
-  3. Search for a file you uploaded and check that only matching items show.
-  4. Open or download one item.
 
 ## S4.24 Shared-with-me resources.
 
@@ -268,11 +183,6 @@ The line **Code** says what the code audit found and whether the code it pointed
 - **Code:** done. Evidence moved: apps/web/app/workspace/sharing/page.tsx:17; apps/web/features/settings/sections/OrganizationSharingSection.tsx:440; apps/web/app/api/settings/organization/shared/route.ts:54 (quoted code not found in the file now); apps/web/app/chat/projects/[id]/page.tsx:1025
 - **Where to find it:** Settings > Workspace console > Sharing (labels found in the code)
 - **Needs:** a second account that shared something with you in the same workspace
-- **Steps:**
-  1. Open the workspace console from Settings.
-  2. Click "Sharing" in the console navigation.
-  3. Check the list of shared projects, conversations, artifacts and connectors.
-  4. Open one shared item and check it loads.
 
 ## S4.25 Artifact gallery.
 
@@ -280,10 +190,6 @@ The line **Code** says what the code audit found and whether the code it pointed
 - **Code:** done. Evidence present: apps/web/app/chat/artifacts/page.tsx:8; packages/ui/unified-chat/src/components/library/LibraryView.tsx:97; apps/web/features/library/components/LibraryView.tsx:155
 - **Where to find it:** Sidebar > Library (artifact filter) (labels found in the code)
 - **Needs:** an artifact you have generated
-- **Steps:**
-  1. Click "Library" in the sidebar rail.
-  2. Filter the list to artifacts.
-  3. Open one artifact and check it appears.
 
 ## S4.26 Artifact editor.
 
@@ -291,11 +197,6 @@ The line **Code** says what the code audit found and whether the code it pointed
 - **Code:** done. Evidence moved: apps/web/features/chat/components/artifacts/ArtifactPreview.tsx:1340 (quoted code not found in the file now); apps/web/features/chat/components/artifacts/ArtifactPreview.tsx:1124
 - **Where to find it:** Chat > open an artifact > Edit (labels found in the code)
 - **Needs:** an artifact you have generated
-- **Steps:**
-  1. Open an artifact in a conversation.
-  2. Click "Edit" or the "Edit document" control, or pick "Edit artifact source" from its menu.
-  3. Change the content and pause, then check the message "Checklist changes save as a new version when you pause."
-  4. Reopen the artifact and check a new version was saved.
 
 ## S4.27 Image studio.
 
@@ -311,11 +212,6 @@ The line **Code** says what the code audit found and whether the code it pointed
 - **Code:** done. Evidence present: packages/ui/unified-chat/src/components/library/LibraryView.tsx:94; packages/ui/unified-chat/src/components/library/LibraryView.tsx:110; apps/web/features/library/components/LibraryView.tsx:155
 - **Where to find it:** Library > Images (labels found in the code)
 - **Needs:** an account with at least one generated or uploaded image
-- **Steps:**
-  1. Click Library in the left rail.
-  2. Click the Images tab.
-  3. Open the menu on one image and check that Download and Remix are offered.
-  4. Compare with Expected: the images are listed with open, download and remix actions.
 
 ## S4.30 Media job history.
 
@@ -323,11 +219,6 @@ The line **Code** says what the code audit found and whether the code it pointed
 - **Code:** done. Evidence present: apps/web/app/api/media/jobs/route.ts:20; apps/web/lib/server/media-job-history.ts:185; packages/ui/unified-chat/src/components/library/LibraryView.tsx:974; packages/ui/unified-chat/src/components/library/MediaJobsSection.tsx:49; apps/web/features/library/components/LibraryView.tsx:242; apps/desktop/src/features/library/DesktopLibrary.tsx:186
 - **Where to find it:** Library > Generations (section above the file list) (labels found in the code)
 - **Needs:** an account that has run at least one image or video generation
-- **Steps:**
-  1. Click Library in the left rail.
-  2. Look at the Generations section at the top of the page.
-  3. Check the status words on each job: Queued, Generating, Failed, Done, Cancelled.
-  4. Compare with Expected: each image or video job shows its status and links to its result.
 
 ## S4.31 Notebook workspace.
 
@@ -335,11 +226,6 @@ The line **Code** says what the code audit found and whether the code it pointed
 - **Code:** done. Evidence present: apps/web/features/projects/components/ProjectSourcesPanel.tsx:20; apps/web/features/chat/pages/web-chat-layout.ts:3; apps/web/features/projects/components/ProjectStudio.tsx:37; apps/web/features/projects/components/AddSourcesModal.tsx:114
 - **Where to find it:** Projects > open a project > Sources (labels found in the code)
 - **Needs:** a project with at least one source
-- **Steps:**
-  1. Click Projects in the left rail.
-  2. Open a project that has sources.
-  3. Click the Sources tab.
-  4. Look for the studio outputs such as Briefing doc and Study guide, then compare with Expected (sources, notes, reading and chat over them).
 
 ## S4.32 Research report reader.
 
@@ -347,11 +233,6 @@ The line **Code** says what the code audit found and whether the code it pointed
 - **Code:** done. Evidence present: apps/web/features/chat/pages/WebChatPage.tsx:7873; apps/web/features/chat/components/research/ResearchReportsGallery.tsx:142; apps/web/features/chat/components/research/ResearchPanel.tsx:475
 - **Where to find it:** Composer + > Deep Research (labels found in the code)
 - **Needs:** a signed-in account; reports appear only after a research run
-- **Steps:**
-  1. Open a chat and click + in the composer.
-  2. Click Deep Research.
-  3. Open the Research panel and look for the reports list. An empty list shows No reports yet.
-  4. Open one report and compare with Expected: its sections and cited sources are shown.
 
 ## S4.35 Skills manager.
 
@@ -360,11 +241,6 @@ The line **Code** says what the code audit found and whether the code it pointed
 - **Earlier check in the running app:** PASS: E018 [PASS; empty-state interaction]: Personal skill manager loads with no user skills and Browse/Add controls; no installation or imported executable content used.
 - **Where to find it:** Account menu > Settings > Plugins > Skills (labels found in the code)
 - **Needs:** a signed-in account
-- **Steps:**
-  1. Click your account at the bottom of the left rail.
-  2. Click Settings.
-  3. Click Plugins, then the Skills filter.
-  4. Compare with Expected: installed and available skills are listed, with controls to install, enable or disable, author and remove.
 
 ## S4.36 Plugins manager.
 
@@ -373,11 +249,6 @@ The line **Code** says what the code audit found and whether the code it pointed
 - **Earlier check in the running app:** PASS: E021 [PASS; empty-state interaction]: Plugin manager loads with Browse/Add and an empty installed list. No third-party software installed.
 - **Where to find it:** Account menu > Settings > Plugins (labels found in the code)
 - **Needs:** a signed-in account; Free accounts may see a notice instead of controls
-- **Steps:**
-  1. Click your account at the bottom of the left rail.
-  2. Click Settings.
-  3. Click Plugins.
-  4. Compare with Expected: installed and available plugins are listed, with install, configure, update and remove controls.
 
 ## S4.37 Connected accounts.
 
@@ -386,22 +257,12 @@ The line **Code** says what the code audit found and whether the code it pointed
 - **Earlier check in the running app:** UI_ONLY: E016 [UI_ONLY; directory UI]: After search settled, github narrowed the curated list to exactly GitHub (Showing 1 of 1). The wider directory reports 0 indexed connectors and incomplete indexing. External authorization and connection testing remain blocked by setup/permission.
 - **Where to find it:** Account menu > Settings > Plugins > Connectors (labels found in the code)
 - **Needs:** a signed-in account; an outside account (for example GitHub) to really connect
-- **Steps:**
-  1. Click your account at the bottom of the left rail.
-  2. Click Settings.
-  3. Click Plugins, then the Connectors filter.
-  4. Compare with Expected: connected services are listed, with connect, reconnect and disconnect actions.
 
 ## S4.38 Model catalog.
 
 - **Expected:** A model catalog lists the models the user can reach with capabilities/context/price and lets them pick one or set a default.
 - **Code:** done. Evidence moved: apps/web/features/chat/components/Composer/ComposerFooter.tsx:1733; apps/web/features/chat/components/Composer/ModelCatalogue.tsx:324; apps/web/features/chat/components/Composer/ModelCatalogue.tsx:494; apps/web/features/models/components/ModelCard.tsx:135; apps/web/lib/server/model-catalogue.ts:242 (quoted code not found in the file now); apps/web/features/settings/sections/GeneralSection.tsx:416; apps/web/features/settings/sections/GeneralSection.tsx:416
 - **Where to find it:** Composer model button > Models; then Settings > General > Default model (labels found in the code)
-- **Steps:**
-  1. In the composer footer, click the model name.
-  2. Look at the Models list: each entry shows Context ceiling and Capabilities.
-  3. Pick a model, then open Settings > General.
-  4. Find Default model, set it, and compare with Expected: the catalog shows capabilities, context and price, and a default can be set.
 
 ## S4.39 Usage dashboard.
 
@@ -410,11 +271,6 @@ The line **Code** says what the code audit found and whether the code it pointed
 - **Earlier check in the running app:** PARTIAL: E009 [PARTIAL; interaction]: Usage view opens but only offers paid-plan waitlist text; no usage meter, breakdown or report is available in this Free account.
 - **Where to find it:** Account menu > Settings > Usage (labels found in the code)
 - **Needs:** a seeded Free account and a seeded paid account; run the steps once with each
-- **Steps:**
-  1. Click your account at the bottom of the left rail.
-  2. Click Settings.
-  3. Click Usage.
-  4. Compare with Expected for this account's plan: Free shows only Upgrade (or the waitlist) and no meters; a paid plan shows percent used and reset time per window, and recent history.
 
 ## S4.40 Billing settings.
 
@@ -424,11 +280,6 @@ The line **Code** says what the code audit found and whether the code it pointed
 - **Earlier check in the running app:** PASS: E010 [PASS; interaction]: Billing shows current Free plan, credit-history and invoice areas. No paid invoice, purchase or payment flow exercised.
 - **Where to find it:** Account menu > Settings > Billing (labels found in the code)
 - **Needs:** a paid account for renewal and invoices; a Free account shows the current plan and credit history
-- **Steps:**
-  1. Click your account at the bottom of the left rail.
-  2. Click Settings.
-  3. Click Billing.
-  4. Compare with Expected: the current plan, renewal date, payment and Invoices are shown.
 
 ## S4.41 Personal settings.
 
@@ -437,11 +288,6 @@ The line **Code** says what the code audit found and whether the code it pointed
 - **Earlier check in the running app:** PASS: E008 [PASS; interaction]: Settings opens with populated profile, custom instructions, theme, accent, motion, language, model, effort, font and sidebar preferences. Save/persistence and inference effects not exercised.
 - **Where to find it:** Account menu > Settings > General (Appearance is the next item) (labels found in the code)
 - **Needs:** a signed-in account
-- **Steps:**
-  1. Click your account at the bottom of the left rail.
-  2. Click Settings, then General.
-  3. Change one field, for example Send with Enter, and close Settings.
-  4. Reopen Settings and compare with Expected: the change is kept. Then open Appearance and check Theme.
 
 ## S4.42 Workspace administration.
 
@@ -450,11 +296,6 @@ The line **Code** says what the code audit found and whether the code it pointed
 - **Earlier check in the running app:** BLOCKED: E023 [BLOCKED; plan gate]: Free account shown; workspace administration requires Team or Enterprise and at least two seats.
 - **Where to find it:** Settings > Workspace (labels found in the code)
 - **Needs:** a Team or Enterprise admin account with at least two seats
-- **Steps:**
-  1. Click your account at the bottom of the left rail.
-  2. Click Settings, then Workspace.
-  3. Compare with Expected: members, roles, invitations and policies are shown for an admin.
-  4. A Free account is blocked and sees a plan notice.
 
 ## S4.43 Developer console.
 
@@ -470,8 +311,3 @@ The line **Code** says what the code audit found and whether the code it pointed
 - **Earlier check in the running app:** PASS: E030 [PASS; scoped settings observation]: Help destination opened; ticket list later settled empty. Support, status, legal and documentation links visible; no messages sent.
 - **Where to find it:** Account menu > Get help; Account menu > Send feedback; Settings > Help (labels found in the code)
 - **Needs:** a signed-in account
-- **Steps:**
-  1. Click your account at the bottom of the left rail, then Get help. Check that the help page opens.
-  2. Click your account again, then Send feedback. Check that the feedback dialog opens and close it.
-  3. Click Settings, then Help.
-  4. Compare with Expected: Documentation, Help center, Contact support, Report a bug, Release notes and System status links are shown.

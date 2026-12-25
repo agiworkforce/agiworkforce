@@ -2228,7 +2228,7 @@
               "where": "apps/web/features/chat/components/messages/ChatMessageList.tsx:1104"
             },
             {
-              "what": "Queued messages with attachments cannot be steered, and queued attachments are dropped when you switch chat, so those messages can be lost in part (the user is told).",
+              "what": "Queued messages with attachments cannot be steered, and a reload drops their attachments; the row names the files to attach again.",
               "where": "apps/web/features/chat/components/Composer/ChatComposerNew.tsx:4483 and :4407"
             }
           ],
@@ -2252,7 +2252,7 @@
         "guide": {
           "area": "Routines, schedules and triggers",
           "what_it_is_for": "A routine is a saved prompt that the Cloud runs for you without you being present. It can run once, on a repeating clock, when an outside event arrives (GitHub, Slack, Gmail, Calendar, a signed webhook), or when you press Run now. You get the result in a run history, and the run stops and asks you when it needs approval for a risky step. It saves repeat work (briefings, inbox triage, monitoring) and keeps cost bounded through run limits and credit caps.",
-          "who_uses_it": "Signed-in users on a plan that includes scheduled tasks. The cap is read from the plan table: local-only, own-key (byok) and Free get 0 (so the create call is refused with an upgrade prompt), Basic 3, Pro 5, Max 15, a plan named max_15x 25, Team 10, Enterprise 'custom' (packages/contracts/types/src/billing-catalog.ts:593-723). Routines are Cloud-only: they run on the server, not on the device. Workspace members must still be active members of their workspace for runs to fire, and the access gate can block them (apps/web/app/api/schedules/route.ts:96-103). The only Local-mode path is the Desktop \"local routines\" panel on web (LocalRoutinesSection.tsx), which runs through the desktop host bridge.",
+          "who_uses_it": "Signed-in users on a plan that includes scheduled tasks. The cap is read from the plan table: local-only, own-key (byok) and Free get 0 (so the create call is refused with an upgrade prompt), the paid plans get their own cap (maxScheduledTasks in packages/contracts/types/src/billing-catalog.ts). Routines are Cloud-only: they run on the server, not on the device. Workspace members must still be active members of their workspace for runs to fire, and the access gate can block them (apps/web/app/api/schedules/route.ts:96-103). The only Local-mode path is the Desktop \"local routines\" panel on web (LocalRoutinesSection.tsx), which runs through the desktop host bridge.",
           "features": [
             {
               "name": "Routine gallery (templates)",
@@ -2669,7 +2669,7 @@
             {
               "name": "Plan limit maxScheduledTasks",
               "effect": "0 for local-only, own-key and Free (create refused); 3, 5, 15, 25, 10, custom for others",
-              "where": "packages/contracts/types/src/billing-catalog.ts:593-723; read in apps/web/lib/services/schedule-service.ts:877"
+              "where": "packages/contracts/types/src/billing-catalog.ts (maxScheduledTasks); read in apps/web/lib/services/schedule-service.ts:877"
             },
             {
               "name": "Workspace feature gate 'schedules' and access gate",
@@ -2771,7 +2771,8 @@
             "The notification delivery details (push, email) for routine runs; only the queueing of the notification job was seen.",
             "Exact behaviours of the web gallery open and close on non-empty lists beyond the helper functions seen.",
             "Gmail and Calendar watch registration details."
-          ]
+          ],
+          "corrected_on": "2026-12-25"
         }
       },
       {

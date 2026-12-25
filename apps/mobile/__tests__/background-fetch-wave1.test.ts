@@ -50,7 +50,6 @@ jest.mock('../services/authSession', () => ({
 jest.mock('../stores/settingsStore', () => ({
   useSettingsStore: {
     getState: jest.fn(() => ({
-      backgroundFetchEnabled: true,
       notificationsEnabled: true,
     })),
   },

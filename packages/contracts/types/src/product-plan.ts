@@ -94,7 +94,6 @@ const PRODUCT_AUDIENCE: Readonly<Record<ProductId, ProductAudience>> = Object.fr
   'local-only': 'local',
   byok: 'local',
   free: 'individual',
-  basic: 'individual',
   premium: 'individual',
   max: 'individual',
   ultra: 'individual',

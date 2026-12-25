@@ -214,7 +214,7 @@ From reading the code. Not a test result.
 |---|---|
 | Account | Explain and attach work through the chat, so sign-in depends on the chosen route. Suggest Terminal Command needs a Cloud account token (apps/extension-vscode/src/utils/api.ts, chatCompletion; exact check not traced). Continue in Terminal needs no sign-in in the extension code opened. |
 | Permissions | Workspace Trust is required for explain and run (outboundContentGuard.ts:15; terminalProvider.ts:136). Credential-file content is refused only for editor documents, not for terminal text. |
-| Subscription | Managed-cloud developer access needs Premium or higher; Free and Basic do not include managed-cloud VS Code access, while Local and own key stay available (doc: docs/product/definition.md:378-382). The per-command plan check for this feature was not found. |
+| Subscription | Managed-cloud developer access needs Premium or higher; Free do not include managed-cloud VS Code access, while Local and own key stay available (doc: docs/product/definition.md:378-382). The per-command plan check for this feature was not found. |
 | Limits and metering | Output cap of 8,000 characters at capture and 20,000 at attach (ide-runtime terminal.ts:4; promptReferences.ts:8). Usage metering follows the chat turn; not traced. |
 | Feature flags | none found in the code for this feature. |
 | Model compatibility | Explain and attach: any chat model. Suggest Terminal Command: Cloud models only. |

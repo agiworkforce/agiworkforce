@@ -463,6 +463,10 @@ test('every apt-get update and playwright install --with-deps step is preceded b
       continue;
     }
     assert.equal(job.container, undefined, `${where}: a container job needs an EXCEPTIONS entry`);
+    if (/^windows-/.test(job['runs-on'])) {
+      assert.equal(step.if, "runner.os == 'Linux'", `${where}: it would run apt on Windows`);
+      continue;
+    }
     assert.match(String(job['runs-on']), /ubuntu-|matrix\./, where);
     assert.equal(job.defaults?.run?.['working-directory'], undefined, where);
     assert.equal(workflow.defaults?.run?.['working-directory'], undefined, where);

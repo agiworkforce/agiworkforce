@@ -2298,6 +2298,18 @@ const V40_SECTIONS: ChatSystemPromptSections = {
   ),
 };
 
+/**
+ * v41 is v40 with the two lines on multi-step tasks no longer naming a separate product: there is
+ * one chat, and a task starts when the user asks for one in it (D-2026-12-24-01). Every other
+ * section renders as v40.
+ */
+const V41_SECTIONS: ChatSystemPromptSections = {
+  ...V40_SECTIONS,
+  'product_capability.canUseAgiWork':
+    'carry out longer multi-step tasks in the background when the user asks for one in the chat',
+  'plan_locked.canUseAgiWork': 'longer multi-step tasks that run in the background',
+};
+
 export const CHAT_SYSTEM_PROMPT_VERSIONS: readonly ChatSystemPromptVersion[] = [
   { version: 1, sections: V1_SECTIONS },
   { version: 2, sections: V2_SECTIONS },
@@ -2339,6 +2351,7 @@ export const CHAT_SYSTEM_PROMPT_VERSIONS: readonly ChatSystemPromptVersion[] = [
   { version: 38, sections: V38_SECTIONS },
   { version: 39, sections: V39_SECTIONS },
   { version: 40, sections: V40_SECTIONS },
+  { version: 41, sections: V41_SECTIONS },
 ];
 
 /** The version the chat route serves unless a variant or a rollout picks another. */

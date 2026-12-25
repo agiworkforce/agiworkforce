@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { Prose } from '@/features/marketing/components/system';
+import styles from '@/features/site/entry/entry.module.css';
 import { apiErrorMessage } from '@shared/utils/api-error';
 
 interface TrialSummary {
@@ -11,16 +11,28 @@ interface TrialSummary {
 
 const NOT_CANCELLED = 'Your trial was not cancelled. Please try again.';
 
+/** What the plan is, until when, and what follows it: whole while it converts, turned once cancelled. */
+function TrialCourse({ plan, endsOn, cancelled }: TrialSummary & { cancelled: boolean }) {
+  return (
+    <div className={styles['course']} data-cancelled={cancelled || undefined} aria-hidden="true">
+      <span>{plan}</span>
+      <i />
+      <span>{endsOn}</span>
+      <i />
+      <span>{cancelled ? 'Free' : plan}</span>
+    </div>
+  );
+}
+
 export function TrialCancelled({ plan, endsOn }: TrialSummary) {
   return (
     <>
-      <div>
-        <h1 className="agi-ds-h1">Your trial is cancelled.</h1>
-      </div>
-      <Prose>
+      <TrialCourse plan={plan} endsOn={endsOn} cancelled />
+      <h1 className="s-h2">Your trial is cancelled.</h1>
+      <p className="s-copy">
         You will not be charged. {plan} stays on until {endsOn}, then your account moves to the Free
         plan.
-      </Prose>
+      </p>
     </>
   );
 }
@@ -54,30 +66,26 @@ export function TrialCancelControls({ token, plan, endsOn }: TrialSummary & { to
 
   return (
     <>
-      <div>
-        <h1 className="agi-ds-h1">Cancel your {plan} trial?</h1>
-      </div>
-      <Prose>
+      <TrialCourse plan={plan} endsOn={endsOn} cancelled={false} />
+      <h1 className="s-h2">Cancel your {plan} trial?</h1>
+      <p className="s-copy">
         Your free {plan} trial ends on {endsOn}. Cancel now and you will not be charged. {plan}{' '}
         stays on until then, and your account then moves to the Free plan.
-      </Prose>
+      </p>
       {error ? (
-        <p role="alert" className="agi-ds-form-error">
+        <p role="alert" className="s-error">
           {error}
         </p>
       ) : null}
-      <div className="agi-ds-btn-row">
-        <button
-          type="button"
-          className="agi-ds-btn"
-          data-variant="primary"
-          onClick={cancelTrial}
-          disabled={status === 'working'}
-          aria-busy={status === 'working'}
-        >
-          {status === 'working' ? 'Cancelling…' : 'Cancel trial'}
-        </button>
-      </div>
+      <button
+        type="button"
+        className="s-btn"
+        onClick={cancelTrial}
+        disabled={status === 'working'}
+        aria-busy={status === 'working'}
+      >
+        {status === 'working' ? 'Cancelling…' : 'Cancel trial'}
+      </button>
     </>
   );
 }

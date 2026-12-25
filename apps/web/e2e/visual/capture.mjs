@@ -2,7 +2,7 @@ import { chromium } from 'playwright';
 const B = process.env.BASE || 'http://localhost:3100';
 const OUT = process.env.OUT;
 const ROUTES = (
-  process.env.ROUTES || '/,/pricing,/business,/desktop,/docs,/login,/enterprise,/agi-code'
+  process.env.ROUTES || '/,/pricing,/teams,/desktop,/docs,/login,/enterprise,/agi-code'
 ).split(',');
 const br = await chromium.launch();
 for (const theme of ['light', 'dark']) {

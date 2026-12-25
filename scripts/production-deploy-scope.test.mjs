@@ -29,6 +29,7 @@ import {
   SURFACE_DEPLOY_WORKFLOWS,
   githubPages,
   publishRelayVerdict,
+  requireReleaseLanes,
   requireReleaseReady,
   requireZeroOpenAlerts,
   classifyDeployScope,
@@ -729,6 +730,8 @@ function releaseApi(replace = () => undefined) {
       };
     } else if (url.pathname.endsWith(`/statuses/${candidateSha}`)) {
       body = { id: 11 };
+    } else if (url.pathname === `/repos/${releaseEnvironment.GITHUB_REPOSITORY}`) {
+      body = { full_name: releaseEnvironment.GITHUB_REPOSITORY, private: false };
     } else {
       assert.fail(`Unexpected fixture API path ${url.pathname}`);
     }
@@ -860,6 +863,90 @@ test('scan API failures and malformed collections block deployment', async () =>
     await assert.rejects(requireReleaseReady(releaseEnvironment, boundedReleaseOptions(api)));
     assert.ok(api.calls.some((call) => call.url.pathname.endsWith('/code-scanning/alerts')));
   }
+});
+
+const privateRepository = (url, body) =>
+  url.pathname === `/repos/${releaseEnvironment.GITHUB_REPOSITORY}`
+    ? { body: { ...body, private: true } }
+    : undefined;
+
+test('a private repository deploys only the commit its owner named', async () => {
+  const run = (approved) => {
+    const api = releaseApi((url, body) =>
+      url.pathname.endsWith('/code-scanning/alerts')
+        ? { status: 403 }
+        : privateRepository(url, body),
+    );
+    return requireReleaseReady(
+      { ...releaseEnvironment, DEPLOY_APPROVED_SHA: approved },
+      boundedReleaseOptions(api),
+    );
+  };
+  for (const approved of [undefined, '', 'b'.repeat(40), candidateSha.slice(0, 12), 'main']) {
+    await assert.rejects(run(approved), /has not approved/, String(approved));
+  }
+  await run(candidateSha);
+});
+
+test('an unreadable visibility blocks deployment', async () => {
+  for (const response of [{ status: 500 }, { body: {} }, { body: { private: false } }]) {
+    const api = releaseApi((url) =>
+      url.pathname === `/repos/${releaseEnvironment.GITHUB_REPOSITORY}` ? response : undefined,
+    );
+    await assert.rejects(requireReleaseReady(releaseEnvironment, boundedReleaseOptions(api)));
+  }
+});
+
+test('open alerts still block a private repository that has code scanning', async () => {
+  const api = releaseApi((url, body) =>
+    url.pathname.endsWith('/code-scanning/alerts')
+      ? { body: [{ state: 'open', number: 1 }] }
+      : privateRepository(url, body),
+  );
+  await assert.rejects(
+    requireReleaseReady(
+      { ...releaseEnvironment, DEPLOY_APPROVED_SHA: candidateSha },
+      boundedReleaseOptions(api),
+    ),
+    /Open code scanning alerts/,
+  );
+});
+
+test('a private release needs the Windows lanes green on its own commit', async () => {
+  const windows = CI_LANES['ci.yml']
+    .filter((entry) => entry.whenPrivate === 'release')
+    .flatMap((entry) => entry.jobs);
+  assert.equal(windows.length, 2);
+  const run = (jobs, { isPrivate = true, head = candidateSha } = {}) =>
+    requireReleaseLanes(releaseEnvironment, {
+      fetchImpl: async (rawUrl) => {
+        const url = new URL(rawUrl);
+        let body = { full_name: releaseEnvironment.GITHUB_REPOSITORY, private: isPrivate };
+        if (url.pathname.endsWith('/workflows/ci.yml/runs')) {
+          assert.equal(url.searchParams.get('event'), 'workflow_dispatch');
+          assert.equal(url.searchParams.get('head_sha'), candidateSha);
+          body = {
+            workflow_runs: [
+              {
+                id: 7,
+                event: 'workflow_dispatch',
+                head_sha: head,
+                head_repository: { full_name: releaseEnvironment.GITHUB_REPOSITORY },
+                path: '.github/workflows/ci.yml',
+              },
+            ],
+          };
+        } else if (url.pathname.endsWith('/actions/runs/7/jobs')) body = { jobs };
+        return new globalThis.Response(JSON.stringify(body));
+      },
+    });
+  const done = (names, conclusion = 'success') =>
+    names.map((name) => ({ name, status: 'completed', conclusion }));
+  assert.equal(await run(done(windows)), true);
+  assert.equal(await run([], { isPrivate: false }), false);
+  await assert.rejects(run(done(windows.slice(0, 1))), /No manual CI run passed/);
+  await assert.rejects(run(done(windows, 'failure')), /No manual CI run passed/);
+  await assert.rejects(run(done(windows), { head: 'b'.repeat(40) }), /invalid release lane run/);
 });
 
 test('open alerts on a later page block release without printing their details', async () => {
@@ -1187,6 +1274,7 @@ test('a pull request runs exactly the lanes whose inputs it changed', () => {
     'macos_smoke',
     'windows_smoke',
     'native_gpui',
+    'native_gpui_windows',
     'clippy_all_features',
   ]) {
     assert.deepEqual(
@@ -1217,6 +1305,69 @@ test('a pull request runs exactly the lanes whose inputs it changed', () => {
       );
     }
   }
+});
+
+test('a private repository moves its slow lanes and never drops one', async () => {
+  const everything = ['.github/workflows/ci.yml'];
+  const context = (mode, extra = {}, workflow = 'ci.yml') => ({
+    mode,
+    baseline: sha('b'),
+    files: [`.github/workflows/${workflow}`],
+    private: true,
+    ...extra,
+  });
+  const selected = (workflow, mode, extra) =>
+    CI_LANES[workflow]
+      .filter((entry) => decideCiLane(entry, workflow, context(mode, extra)).run)
+      .map((entry) => entry.id);
+  assert.deepEqual(selected('ci.yml', 'pull_request'), [
+    'database',
+    'js_lint',
+    'js_typecheck',
+    'js_test_web',
+    'js_test_mobile',
+    'js_test_rest',
+    'js_build',
+    'contracts',
+    'rust_desktop_cli',
+    'desktop_e2e',
+    'browser_extension_e2e',
+    'vscode_extension_e2e',
+    'web_renderer_e2e',
+    'native_gpui',
+  ]);
+  const windows = ['windows_smoke', 'native_gpui_windows'];
+  const all = CI_LANES['ci.yml'].map((entry) => entry.id);
+  assert.deepEqual(
+    selected('ci.yml', 'main'),
+    all.filter((id) => !windows.includes(id)),
+  );
+  assert.deepEqual(selected('ci.yml', 'full', { manual: true, laneSet: 'windows' }), windows);
+  assert.deepEqual(selected('ci.yml', 'full', { manual: true, laneSet: 'all' }), all);
+  for (const workflow of Object.keys(CI_LANES)) {
+    for (const entry of CI_LANES[workflow]) {
+      const { private: _private, ...publicContext } = context('pull_request', {}, workflow);
+      assert.equal(decideCiLane(entry, workflow, publicContext).run, true, entry.id);
+      if (entry.whenPrivate !== 'release') {
+        assert.equal(
+          decideCiLane(entry, workflow, context('main', {}, workflow)).run,
+          true,
+          entry.id,
+        );
+      }
+    }
+  }
+  const decisions = await selectCiLanes(
+    'ci.yml',
+    {
+      GITHUB_EVENT_NAME: 'pull_request',
+      BASE_REF: 'main',
+      REPOSITORY_PRIVATE: 'true',
+    },
+    { mergeBase: () => sha('b'), changedFiles: () => everything },
+  );
+  assert.equal(decisions.get('mobile_e2e').run, false);
+  assert.equal(decisions.get('js_test_web').run, true);
 });
 
 test('JavaScript lanes map to the packages they test', () => {

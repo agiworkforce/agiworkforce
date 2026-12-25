@@ -13,6 +13,7 @@ basis: "code inspection"
 second_reader: "not sampled: statements are code readings that nobody has re-checked"
 last_reviewed: "2026-11-24"
 revision: "f51d16e747"
+corrected_on: "2026-12-25"
 ---
 # F012-02 Suggested prompts and recommendations
 
@@ -230,7 +231,7 @@ What has actually been seen by a person is in the Status table above. This secti
 
 - `apps/web/features/chat/hooks/__tests__/useHomeStarterEligibility.test.tsx`: Image and Connect eligibility; hidden when dismissed, loading, errored, three connected, none available or the plan must upgrade; storage failures.
 - `apps/web/features/chat/components/HomeStarters/__tests__/HomeStarters.test.tsx`: The three starters per account shape, the layout per width, what each starter does, and that none sends.
-- `apps/web/features/chat/pages/__tests__/WebChatPage.emptyStateOrder.test.tsx`: Starter position on phone and wide screens, shown with history, hidden while typing and in Work mode.
+- `apps/web/features/chat/pages/__tests__/WebChatPage.emptyStateOrder.test.tsx`: Starter position on phone and wide screens, shown with history, hidden while typing.
 - `apps/mobile/__tests__/ChatEmptyStateConnectorDiscovery.test.tsx`: Mobile connector discovery on the empty state (body not opened).
 - `apps/extension-vscode/src/__tests__/recentConversations.webview.test.ts`: Recent chats block and a suggested skill staying visible when the recent list refreshes.
 - `apps/web/features/onboarding/components/OnboardingWizard.test.tsx`: Wizard behaviour including starter prompt route (body not opened).

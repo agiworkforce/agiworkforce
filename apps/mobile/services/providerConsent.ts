@@ -181,7 +181,6 @@ export function applyChineseHqProviderConsent(
 export { CHINESE_HQ_PROVIDER_IDS, chineseHqProviderDisplayName, type ChineseHqProviderId };
 
 export const CLOUD_PROVIDER_CONSENT_KEY = 'agi:cloud-provider-consent:v1';
-export const CLOUD_PROVIDER_LIST_URL = `https://agiworkforce.com${NAMED_PROVIDER_NOTICE_PROVIDER_LIST_PATH}`;
 export const CLOUD_PROVIDER_SHARING_LABEL = 'Share with AI providers';
 const CLOUD_PROVIDER_CONSENT_TITLE = `${CLOUD_PROVIDER_SHARING_LABEL}?`;
 export const CLOUD_PROVIDER_CONSENT_ALLOW_LABEL = 'Allow';
@@ -485,12 +484,12 @@ function startCloudConsentQuestion(
 
   const openProviderList = async () => {
     if (!followsAppState) {
-      await openWebContentPage(CLOUD_PROVIDER_LIST_URL);
+      await openWebContentPage(NAMED_PROVIDER_NOTICE_PROVIDER_LIST_PATH);
       present();
       return;
     }
     browsing = true;
-    const opened = await openWebContentPage(CLOUD_PROVIDER_LIST_URL);
+    const opened = await openWebContentPage(NAMED_PROVIDER_NOTICE_PROVIDER_LIST_PATH);
     if (!opened && browsing) present();
   };
 

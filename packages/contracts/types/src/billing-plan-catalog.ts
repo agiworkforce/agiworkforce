@@ -15,7 +15,7 @@ import {
  * later reprice is visibly a different catalog rather than a silent rewrite of
  * what a customer agreed to.
  */
-export const BILLING_PLAN_CATALOG_VERSION = 5;
+export const BILLING_PLAN_CATALOG_VERSION = 6;
 
 export type PlanSellability =
   'self_serve' | 'seat_upgrade' | 'contract_only' | 'free_of_charge' | 'withdrawn';
@@ -35,6 +35,8 @@ export interface PlanCatalogEntry {
  *
  * Empty today because nothing has been withdrawn. The resolution below is what
  * makes the day something is withdrawn a data change rather than a code change.
+ * Basic is not here: it was removed outright before anyone could buy it, and a
+ * key left from it is read as Free (`REMOVED_PLAN_KEYS`).
  */
 export const WITHDRAWN_BILLING_PLANS: Readonly<
   Partial<Record<BillingPlanTier, { withdrawnAt: string; successorTier: BillingPlanTier | null }>>

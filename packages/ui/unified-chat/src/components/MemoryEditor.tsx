@@ -1,4 +1,13 @@
-import { useCallback, useEffect, useId, useMemo, useRef, useState, type FormEvent } from 'react';
+import {
+  useCallback,
+  useEffect,
+  useId,
+  useMemo,
+  useRef,
+  useState,
+  type FormEvent,
+  type ReactNode,
+} from 'react';
 import { Pin, PinOff, Trash2 } from 'lucide-react';
 import {
   MANAGED_MEMORY_MAX_CONTENT_CHARS as MAX_FACT_CHARS,
@@ -55,6 +64,8 @@ export interface MemoryEditorProps {
   className?: string;
   adapter?: MemoryEditorDataAdapter;
   conversationHref?: (conversationId: string) => string;
+  /** What the host offers beside an error, such as a way back into an ended session. */
+  errorAction?: (message: string) => ReactNode;
 }
 
 export type MemoryEditorSyncStatus = 'unavailable' | 'idle' | 'syncing' | 'synced' | 'error';
@@ -93,6 +104,7 @@ function MemoryEditorContent({
   className,
   adapter,
   conversationHref,
+  errorAction,
 }: MemoryEditorProps & { adapter: MemoryEditorDataAdapter }) {
   const { confirm, dialog: confirmDialog } = useConfirmAction();
   const { facts, add, update, setPinned, remove, clear, syncStatus, hydrateFromServer } = adapter;
@@ -464,7 +476,7 @@ function MemoryEditorContent({
       </form>
       {mutationError ? (
         <p role="alert" className="text-xs text-[var(--chat-destructive-text)]">
-          {mutationError}
+          {mutationError} {errorAction?.(mutationError)}
         </p>
       ) : null}
       {!setPinned && facts.length > 0 ? (
