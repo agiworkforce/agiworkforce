@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { ExecutionResult } from '../types';
 
 type LoggerModule = typeof import('@/lib/logger');
@@ -149,6 +149,11 @@ vi.mock('@e2b/code-interpreter', () => ({
 }));
 
 type Executor = NonNullable<Awaited<ReturnType<typeof import('../runtime').getE2BExecutor>>>;
+
+// The first load of these modules can take longer than one test may run on a busy machine.
+beforeAll(async () => {
+  await Promise.all([import('../runtime'), import('../execution-tools')]);
+}, 60_000);
 
 async function executorFor(conversationId: string): Promise<Executor> {
   const { getE2BExecutor } = await import('../runtime');

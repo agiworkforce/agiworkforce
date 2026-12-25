@@ -149,7 +149,7 @@ describe('McpDirectoryPage', () => {
       'utf8',
     );
     expect(css).toMatch(
-      /\.category\[aria-current='page'\] \{[^}]*background: var\(--s-solid\);[^}]*font-weight: 560;/u,
+      /\.category:global\(\.s-chip\)\[aria-current='page'\] \{[^}]*background: var\(--s-solid\);[^}]*font-weight: 560;/u,
     );
   });
 

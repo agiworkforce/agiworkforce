@@ -144,10 +144,10 @@ describe('terminal samples are the lines the CLI prints', () => {
 
   it('describes a Local session as switching model and stopping at the next send', () => {
     const switchModel =
-      /pub fn switch_model\(&mut self, model: &str\) -> Result<\(\)> \{([\s\S]*?)\n {4}\}\n/u.exec(
+      /fn switch_to_route\(&mut self, model: &str, next_provider: Provider\) -> Result<\(\)> \{([\s\S]*?)\n {4}\}\n/u.exec(
         readCli('agent/mod.rs'),
       );
-    expect(switchModel, 'switch_model moved').not.toBeNull();
+    expect(switchModel, 'switch_to_route moved').not.toBeNull();
     expect(switchModel![1]).toContain(
       'if self.privacy_mode != PrivacyMode::Local && next_provider_mode != self.privacy_mode {',
     );
