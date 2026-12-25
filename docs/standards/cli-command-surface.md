@@ -1,6 +1,6 @@
 # CLI Command Surface
 
-Last reviewed: 2026-11-11.
+Last reviewed: 2026-12-25.
 
 This document records the AGI Workforce CLI command/help surface from existing source files. It is a drift artifact, not a product spec. If behavior changes, update the source first, then update this document and the focused drift tests.
 
@@ -74,11 +74,11 @@ Nested subcommand groups are owned by their modules. This artifact only tracks t
 
 ## Shared Slash Registry
 
-The shared builtin slash registry is the advertised builtin slash surface for command palette/help composition. It currently contains 104 builtin commands:
+The shared builtin slash registry is the advertised builtin slash surface for command palette/help composition. It currently contains 103 builtin commands:
 
-`/model`, `/plan`, `/fast`, `/compact`, `/clear`, `/review`, `/diff`, `/copy`, `/continue-elsewhere`, `/thread`, `/threads`, `/gather`, `/background`, `/table`, `/links`, `/init`, `/new`, `/resume`, `/fork`, `/rename`, `/save`, `/history`, `/export`, `/rewind`, `/mcp`, `/skills`, `/agents`, `/route`, `/control`, `/team`, `/permissions`, `/hooks`, `/chrome`, `/ide`, `/plugin`, `/status`, `/cost`, `/usage`, `/sandbox`, `/doctor`, `/recap`, `/release-notes`, `/keybindings`, `/output-style`, `/fallback`, `/replay`, `/insights`, `/context`, `/continue`, `/budget`, `/tools`, `/personalize`, `/tasks`, `/config`, `/models`, `/memory`, `/btw`, `/voice`, `/image`, `/search`, `/create-skill`, `/save-skill`, `/save-routine`, `/schedule`, `/theme`, `/login`, `/logout`, `/feedback`, `/help`, `/exit`, `/advisor`, `/team-onboarding`, `/terminal-setup`, `/reload-plugins`, `/extra-usage`, `/remote-env`, `/remote-control`, `/add-dir`, `/remove-dir`, `/desktop`, `/effort`, `/files`, `/install-github-app`, `/mobile`, `/passes`, `/pr-comments`, `/autofix-pr`, `/auto-mode-setup`, `/privacy-settings`, `/privacy-mode`, `/continue-with-your-key`, `/continue-with-cloud`, `/rate-limit-options`, `/security-review`, `/stats`, `/statusline`, `/tag`, `/think-back`, `/ultrareview`, `/upgrade`, `/vim`, `/debug`, `/tui`, `/powerup`.
+`/model`, `/plan`, `/fast`, `/compact`, `/clear`, `/review`, `/diff`, `/copy`, `/continue-elsewhere`, `/thread`, `/threads`, `/gather`, `/background`, `/table`, `/links`, `/init`, `/new`, `/resume`, `/fork`, `/rename`, `/save`, `/history`, `/export`, `/rewind`, `/mcp`, `/skills`, `/agents`, `/route`, `/control`, `/team`, `/permissions`, `/hooks`, `/chrome`, `/ide`, `/plugin`, `/status`, `/cost`, `/usage`, `/sandbox`, `/doctor`, `/recap`, `/release-notes`, `/keybindings`, `/output-style`, `/fallback`, `/replay`, `/insights`, `/context`, `/continue`, `/budget`, `/tools`, `/personalize`, `/tasks`, `/config`, `/models`, `/memory`, `/btw`, `/voice`, `/image`, `/search`, `/create-skill`, `/save-skill`, `/save-routine`, `/schedule`, `/theme`, `/login`, `/logout`, `/feedback`, `/help`, `/exit`, `/advisor`, `/team-onboarding`, `/terminal-setup`, `/reload-plugins`, `/extra-usage`, `/remote-env`, `/remote-control`, `/add-dir`, `/remove-dir`, `/desktop`, `/effort`, `/files`, `/install-github-app`, `/mobile`, `/passes`, `/pr-comments`, `/autofix-pr`, `/auto-mode-setup`, `/privacy-settings`, `/privacy-mode`, `/continue-with-your-key`, `/continue-with-cloud`, `/rate-limit-options`, `/security-review`, `/stats`, `/statusline`, `/tag`, `/think-back`, `/ultrareview`, `/upgrade`, `/debug`, `/tui`, `/powerup`.
 
-Aliases are `/m`, `/bg`, `/sessions`, `/branch`, `/teams`, `/perms`, `/approvals`, `/plugins`, `/marketplace`, `/market`, `/diagnose`, `/health`, `/changelog`, `/keys`, `/ctx`, `/task`, `/providers`, `/mem`, `/v`, `/imagine`, `/routines`, `/bug`, `/h`, `/?`, `/quit`, `/q`, `/onboarding`, `/shell-setup`, `/pricing`, `/rc`, `/app`, `/ios`, `/android`, `/trust-boundary`, `/continue-with-byok`, `/fork-byok`, `/byok`, `/fork-cloud`, `/managed-cloud`.
+Aliases are `/m`, `/bg`, `/sessions` (of `/history`), `/e`, `/branch`, `/teams`, `/perms`, `/approvals`, `/plugins`, `/marketplace`, `/market`, `/diagnose`, `/health`, `/changelog`, `/keys`, `/ctx`, `/task`, `/providers`, `/mem`, `/v`, `/imagine`, `/routines`, `/bug`, `/h`, `/?`, `/quit`, `/q`, `/onboarding`, `/shell-setup`, `/pricing`, `/rc`, `/app`, `/ios`, `/android`, `/trust-boundary`, `/continue-with-byok`, `/fork-byok`, `/byok`, `/fork-cloud`, `/managed-cloud`.
 
 ## Classic REPL Slash Commands
 
@@ -90,12 +90,21 @@ REPL help is generated from the registry by `print_help()`. Coverage is enforced
 
 ## TUI Slash Commands
 
-The TUI (`TuiApp`) advertises the shared registry through help and popup composition, then dispatches by matching canonical registry names in `handle_slash`. It has two coverage layers:
+The TUI (`TuiApp`) advertises the shared registry and its own `TUI_ONLY_COMMANDS` through help and popup composition, then dispatches by matching canonical registry names in `handle_slash`. It has two coverage layers:
 
 - Direct match arms for TUI-native behavior and overlays.
 - Shared Claude-parity fallback via `claude_parity::handle_shared_command` for registry commands that do not need a TUI-only implementation (`claude_parity::shared_runtime_command_names`).
 
 Coverage is enforced by `registered_builtin_commands_have_tui_runtime_coverage`: a new shared builtin must be handled by a direct TUI arm, an exact alias arm, or the shared parity fallback.
+
+The commands only the full screen has are the table `TUI_ONLY_COMMANDS` in `apps/cli/src/tui/tui_app.rs`: `/attach`, `/memories`, `/skills-toggle`, `/title`, `/diff-review`, `/dictate`, `/find`, `/workflow` (`/workflows`), `/artifacts`, `/connectors`, `/worktree` (`/wt`), `/trust` and `/untrust`. `every_command_the_handler_knows_can_be_typed_in_the_list` fails when the handler gains a name the list cannot offer.
+
+What Return does in the `/` list:
+
+- Text that is a command's name or alias runs that command, exactly as typed.
+- Otherwise the row the person moved to with an arrow key runs, or the only command the text begins. A row is marked only when Return would run it; Tab fills the message box and runs nothing.
+- A command that does nothing in this chat (`/image`, `/artifacts`, `/personalize` and `/route` outside Cloud, `/team` without teams, `/effort` on a model with no effort levels) is left out of the list and answers to its own name with where it works. `TuiApp::unavailable_here` owns the reasons.
+- Text that starts as a command never goes to the model, also when it was queued while a turn ran. A first word with a second `/` in it is a path, not a command.
 
 ## Drift Rules
 

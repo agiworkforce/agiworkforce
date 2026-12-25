@@ -47,6 +47,10 @@ export const NOT_A_SECRET = {
     'the agent-card metadata key that flags a peer as needing a token, whose value is a boolean, not a token',
   'apps/cli/src/features/exec/tools/bash/mod.rs:HIDDEN_CREDENTIAL_NOTE':
     'the note appended to command output when a command names a credential location the sandbox hides, not a credential',
+  'apps/cli/src/features/exec/tools/user_questions.rs:SECRET_QUESTION':
+    'the refusal an agent gets when it asks the person for a password or a key, not a secret',
+  'apps/cli/src/features/exec/tools/user_questions.rs:NEVER_A_SECRET':
+    'the line under every question that tells the person not to enter a password or a key, not a secret',
 };
 
 /**

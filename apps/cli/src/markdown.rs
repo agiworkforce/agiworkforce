@@ -1,4 +1,7 @@
-use colored::Colorize;
+use std::ops::Range;
+
+use colored::{ColoredString, Colorize};
+use pulldown_cmark::{Event, LinkType, Options, Parser, Tag, TagEnd};
 
 use crate::terminal_style as ts;
 use crate::terminal_text::sanitize_terminal_text;
@@ -15,16 +18,18 @@ use crate::terminal_text::sanitize_terminal_text;
 pub struct MarkdownRenderer {
     /// Buffered text waiting for a complete line
     buffer: String,
-    /// Whether we are currently inside a fenced code block
-    in_code_block: bool,
+    /// The open code fence, when inside one
+    fence: Option<Fence>,
     /// Language tag for the current code block
     code_lang: String,
     /// Accumulated code content for the current block
     code_content: String,
-    /// Whether we are currently inside a markdown table
-    in_table: bool,
-    /// Accumulated rows for the current table
-    table_rows: Vec<Vec<String>>,
+    /// Lines shaped like table rows, held until the block ends
+    table_lines: Vec<String>,
+    in_list: bool,
+    in_indented_code: bool,
+    after_blank_line: bool,
+    as_written: bool,
     /// Terminal width for horizontal rules (default 80)
     terminal_width: usize,
 }
@@ -40,18 +45,33 @@ impl MarkdownRenderer {
         let width = terminal_width();
         Self {
             buffer: String::new(),
-            in_code_block: false,
+            fence: None,
             code_lang: String::new(),
             code_content: String::new(),
-            in_table: false,
-            table_rows: Vec::new(),
+            table_lines: Vec::new(),
+            in_list: false,
+            in_indented_code: false,
+            after_blank_line: true,
+            as_written: false,
             terminal_width: width,
+        }
+    }
+
+    /// A renderer that hands every chunk back unformatted, for output a
+    /// program reads instead of a person.
+    pub fn as_written() -> Self {
+        Self {
+            as_written: true,
+            ..Self::new()
         }
     }
 
     /// Process a streaming chunk. Returns formatted text to print immediately.
     /// Buffers incomplete lines until a newline arrives.
     pub fn process_chunk(&mut self, chunk: &str) -> String {
+        if self.as_written {
+            return sanitize_terminal_text(chunk).into_owned();
+        }
         self.buffer.push_str(sanitize_terminal_text(chunk).as_ref());
 
         let mut output = String::new();
@@ -71,91 +91,88 @@ impl MarkdownRenderer {
     /// Flush any remaining buffered content (call at end of response).
     pub fn flush(&mut self) -> String {
         let mut output = String::new();
-
-        // Flush any accumulated table
-        if self.in_table {
-            output.push_str(&self.render_table());
-            self.in_table = false;
-            self.table_rows.clear();
-        }
-
-        // If we're in a code block with remaining buffer, add it to code content
-        if self.in_code_block {
-            if !self.buffer.is_empty() {
-                self.code_content.push_str(&self.buffer);
-                self.buffer.clear();
-            }
-            // Force-close the unclosed code block
-            output.push_str(&self.render_code_block());
-            self.in_code_block = false;
-            self.code_lang.clear();
-            self.code_content.clear();
-        } else if !self.buffer.is_empty() {
-            // Render remaining text as inline
+        if !self.buffer.is_empty() {
             let line = std::mem::take(&mut self.buffer);
-            output.push_str(&self.render_inline(&line));
-            output.push('\n');
+            output.push_str(&self.process_line(&line));
         }
-
+        output.push_str(&self.take_table());
+        if self.fence.is_some() {
+            output.push_str(&self.take_code_block());
+        }
         output
+    }
+
+    fn take_code_block(&mut self) -> String {
+        let rendered = self.render_code_block();
+        self.fence = None;
+        self.code_lang.clear();
+        self.code_content.clear();
+        rendered
     }
 
     /// Process a single complete line.
     fn process_line(&mut self, line: &str) -> String {
-        let trimmed = line.trim_end();
-
-        // Check for code fence boundaries
-        if let Some(after_fence) = trimmed.strip_prefix("```") {
-            if self.in_code_block {
-                // Closing fence -- render the accumulated code block
-                let rendered = self.render_code_block();
-                self.in_code_block = false;
-                self.code_lang.clear();
-                self.code_content.clear();
-                return rendered;
-            } else {
-                // Opening fence -- extract language and start accumulating
-                self.in_code_block = true;
-                self.code_lang = after_fence.trim().to_string();
-                self.code_content.clear();
-                return String::new(); // Don't output anything yet
+        if let Some(fence) = &self.fence {
+            if fence.is_closed_by(line) {
+                return self.take_code_block();
             }
-        }
-
-        // If inside a code block, accumulate content
-        if self.in_code_block {
-            self.code_content.push_str(line);
+            self.code_content.push_str(fence.without_indent(line));
             self.code_content.push('\n');
             return String::new();
         }
 
-        // Table handling: detect lines starting with |
-        if is_table_row(trimmed) {
-            if is_table_separator(trimmed) {
-                // Separator row -- don't store it as data
-                return String::new();
-            }
-            self.in_table = true;
-            self.table_rows.push(parse_table_row(trimmed));
-            return String::new();
-        } else if self.in_table {
-            // Non-table line after table rows -- flush the table
-            let mut output = self.render_table();
-            self.in_table = false;
-            self.table_rows.clear();
-            output.push_str(&self.render_line(trimmed));
+        if let Some((fence, info)) = Fence::opened_by(line) {
+            let output = self.take_table();
+            self.fence = Some(fence);
+            self.code_lang = info.to_string();
+            self.after_blank_line = false;
             return output;
         }
 
-        // Regular line -- apply markdown formatting
-        self.render_line(trimmed)
+        let trimmed = line.trim_end();
+        if is_table_row(trimmed) {
+            self.table_lines.push(trimmed.to_string());
+            return String::new();
+        }
+
+        let mut output = self.take_table();
+        output.push_str(&self.render_line(trimmed));
+        output
+    }
+
+    /// The held rows as a table when the second is a separator, and as the
+    /// lines they are otherwise: `|x| + |y|` is not a table.
+    fn take_table(&mut self) -> String {
+        let lines = std::mem::take(&mut self.table_lines);
+        if lines.len() < 2 || !is_table_separator(&lines[1]) {
+            return lines.iter().map(|line| self.render_line(line)).collect();
+        }
+        self.after_blank_line = false;
+        let rows: Vec<Vec<String>> = std::iter::once(&lines[0])
+            .chain(&lines[2..])
+            .map(|line| parse_table_row(line))
+            .collect();
+        render_table(&rows)
     }
 
     /// Render a non-code-block line with markdown formatting.
     fn render_line(&mut self, line: &str) -> String {
         // Empty line
         if line.is_empty() {
+            self.after_blank_line = true;
             return "\n".to_string();
+        }
+        let after_blank_line = std::mem::take(&mut self.after_blank_line);
+        let indented = line.starts_with("    ") || line.starts_with('\t');
+        self.in_indented_code =
+            indented && !self.in_list && (after_blank_line || self.in_indented_code);
+        if self.in_indented_code {
+            return format!("{}\n", ts::success(line));
+        }
+        if is_list_item(line) {
+            self.in_list = true;
+        } else if !line.starts_with([' ', '\t']) {
+            self.in_list = false;
         }
 
         // Horizontal rule: --- or *** or ___ (3+ chars)
@@ -269,7 +286,10 @@ impl MarkdownRenderer {
         }
 
         // Code content in green
-        let content = self.code_content.trim_end_matches('\n');
+        let content = self
+            .code_content
+            .strip_suffix('\n')
+            .unwrap_or(&self.code_content);
         for code_line in content.split('\n') {
             output.push_str(&format!(
                 "{} {}\n",
@@ -288,178 +308,394 @@ impl MarkdownRenderer {
         output
     }
 
-    /// Render a markdown table with box-drawing borders.
-    fn render_table(&self) -> String {
-        if self.table_rows.is_empty() {
-            return String::new();
-        }
-
-        // Determine column count and max widths
-        let col_count = self.table_rows.iter().map(|r| r.len()).max().unwrap_or(0);
-        if col_count == 0 {
-            eprintln!("[markdown] Warning: table has rows but all are empty");
-            return String::new();
-        }
-
-        let mut col_widths = vec![0usize; col_count];
-        for row in &self.table_rows {
-            for (i, cell) in row.iter().enumerate() {
-                if i < col_count {
-                    col_widths[i] = col_widths[i].max(cell.len());
-                }
-            }
-        }
-
-        // Enforce minimum width of 3 per column
-        for w in &mut col_widths {
-            *w = (*w).max(3);
-        }
-
-        let mut output = String::new();
-
-        // Top border: ┌─────┬─────┐
-        output.push_str(&build_table_border(
-            &col_widths,
-            "\u{250c}",
-            "\u{252c}",
-            "\u{2510}",
-        ));
-
-        for (row_idx, row) in self.table_rows.iter().enumerate() {
-            // Data row: │ cell │ cell │
-            let mut line = String::new();
-            line.push_str(&ts::muted("\u{2502}").to_string());
-            for (i, width) in col_widths.iter().enumerate() {
-                let cell = row.get(i).map(|s| s.as_str()).unwrap_or("");
-                line.push_str(&format!(
-                    " {:<width$} {}",
-                    cell,
-                    ts::muted("\u{2502}"),
-                    width = width
-                ));
-            }
-            line.push('\n');
-            output.push_str(&line);
-
-            // After header row (first row), draw separator: ├─────┼─────┤
-            if row_idx == 0 && self.table_rows.len() > 1 {
-                output.push_str(&build_table_border(
-                    &col_widths,
-                    "\u{251c}",
-                    "\u{253c}",
-                    "\u{2524}",
-                ));
-            }
-        }
-
-        // Bottom border: └─────┴─────┘
-        output.push_str(&build_table_border(
-            &col_widths,
-            "\u{2514}",
-            "\u{2534}",
-            "\u{2518}",
-        ));
-
-        output
-    }
-
     /// Apply inline formatting to a line of text.
     /// Handles: **bold**, *italic*/_italic_, ~~strikethrough~~, `code`, [text](url), bare URLs
     fn render_inline(&self, text: &str) -> String {
-        let text = sanitize_terminal_text(text);
-        let chars: Vec<char> = text.chars().collect();
-        let len = chars.len();
-        let mut result = String::new();
-        let mut i = 0;
-
-        while i < len {
-            // Inline code: `...`
-            if chars[i] == '`' && !is_triple_backtick(&chars, i) {
-                if let Some((code_text, end)) = extract_delimited(&chars, i, '`', '`') {
-                    result.push_str(&format!(
-                        "{}{}{}",
-                        ts::muted("`"),
-                        ts::code(code_text),
-                        ts::muted("`")
-                    ));
-                    i = end;
-                    continue;
-                }
-            }
-
-            // Strikethrough: ~~...~~
-            if i + 1 < len && chars[i] == '~' && chars[i + 1] == '~' {
-                if let Some((strike_text, end)) = extract_double_delimited(&chars, i, '~') {
-                    result.push_str(&format!("{}", strike_text.strikethrough()));
-                    i = end;
-                    continue;
-                }
-            }
-
-            // Bold: **...**
-            if i + 1 < len && chars[i] == '*' && chars[i + 1] == '*' {
-                if let Some((bold_text, end)) = extract_double_delimited(&chars, i, '*') {
-                    result.push_str(&format!("{}", bold_text.bold()));
-                    i = end;
-                    continue;
-                }
-            }
-
-            // Bold: __...__
-            if i + 1 < len && chars[i] == '_' && chars[i + 1] == '_' {
-                if let Some((bold_text, end)) = extract_double_delimited(&chars, i, '_') {
-                    result.push_str(&format!("{}", bold_text.bold()));
-                    i = end;
-                    continue;
-                }
-            }
-
-            // Italic: *...* (single asterisk, not at word boundary issues)
-            if chars[i] == '*' && (i + 1 < len && chars[i + 1] != '*' && chars[i + 1] != ' ') {
-                if let Some((italic_text, end)) = extract_delimited(&chars, i, '*', '*') {
-                    result.push_str(&format!("{}", ts::muted(italic_text)));
-                    i = end;
-                    continue;
-                }
-            }
-
-            // Italic: _..._ (single underscore)
-            if chars[i] == '_' && (i + 1 < len && chars[i + 1] != '_' && chars[i + 1] != ' ') {
-                if let Some((italic_text, end)) = extract_delimited(&chars, i, '_', '_') {
-                    result.push_str(&format!("{}", ts::muted(italic_text)));
-                    i = end;
-                    continue;
-                }
-            }
-
-            // Links: [text](url)
-            if chars[i] == '[' {
-                if let Some((link_text, url, end)) = extract_link(&chars, i) {
-                    result.push_str(&format!(
-                        "{} {}",
-                        ts::link(link_text),
-                        ts::muted(format!("({})", url))
-                    ));
-                    i = end;
-                    continue;
-                }
-            }
-
-            // Bare URLs: http:// or https://
-            if chars[i] == 'h' {
-                if let Some((url, end)) = extract_bare_url(&chars, i) {
-                    result.push_str(&format!("{}", ts::link(url)));
-                    i = end;
-                    continue;
-                }
-            }
-
-            result.push(chars[i]);
-            i += 1;
-        }
-
-        result
+        inline_spans(&sanitize_terminal_text(text))
+            .iter()
+            .map(InlineSpan::render)
+            .collect()
     }
+}
+
+// ---------------------------------------------------------------------------
+// Code fences
+// ---------------------------------------------------------------------------
+
+#[derive(Debug)]
+struct Fence {
+    marker: char,
+    length: usize,
+    indent: usize,
+}
+
+impl Fence {
+    /// The fence `line` opens, with its info string. Any indent counts: a
+    /// fence inside a list item is indented by the item, not by choice.
+    fn opened_by(line: &str) -> Option<(Self, &str)> {
+        let text = line.trim_start_matches([' ', '\t']);
+        let marker = text.chars().next().filter(|c| matches!(c, '`' | '~'))?;
+        let info = text.trim_start_matches(marker);
+        let length = text.len() - info.len();
+        if length < 3 || (marker == '`' && info.contains('`')) {
+            return None;
+        }
+        let fence = Self {
+            marker,
+            length,
+            indent: line.len() - text.len(),
+        };
+        Some((fence, info.trim()))
+    }
+
+    fn is_closed_by(&self, line: &str) -> bool {
+        let text = line.trim();
+        text.len() >= self.length && text.chars().all(|c| c == self.marker)
+    }
+
+    fn without_indent<'a>(&self, line: &'a str) -> &'a str {
+        let own = line.len() - line.trim_start_matches([' ', '\t']).len();
+        &line[own.min(self.indent)..]
+    }
+}
+
+// ---------------------------------------------------------------------------
+// Inline markup
+// ---------------------------------------------------------------------------
+
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+struct InlineStyle {
+    bold: bool,
+    italic: bool,
+    strike: bool,
+    link: bool,
+}
+
+#[derive(Debug)]
+enum InlineSpan {
+    Text(InlineStyle, String),
+    Code(String),
+    LinkTarget(String),
+}
+
+impl InlineSpan {
+    fn render(&self) -> String {
+        match self {
+            Self::Code(code) => format!("{}{}{}", ts::muted("`"), ts::code(code), ts::muted("`")),
+            Self::LinkTarget(url) => format!(" {}", ts::muted(format!("({url})"))),
+            Self::Text(style, text) if style.link => ts::link(text).to_string(),
+            Self::Text(style, text) if *style == InlineStyle::default() => link_bare_urls(text),
+            Self::Text(style, text) => {
+                let mut styled = if style.italic {
+                    ts::muted(text)
+                } else {
+                    ColoredString::from(text.as_str())
+                };
+                if style.bold {
+                    styled = styled.bold();
+                }
+                if style.strike {
+                    styled = styled.strikethrough();
+                }
+                styled.to_string()
+            }
+        }
+    }
+}
+
+fn link_bare_urls(text: &str) -> String {
+    let chars: Vec<char> = text.chars().collect();
+    let mut result = String::new();
+    let mut i = 0;
+    while i < chars.len() {
+        if chars[i] == 'h' {
+            if let Some((url, end)) = extract_bare_url(&chars, i) {
+                result.push_str(&ts::link(url).to_string());
+                i = end;
+                continue;
+            }
+        }
+        result.push(chars[i]);
+        i += 1;
+    }
+    result
+}
+
+fn inline_spans(text: &str) -> Vec<InlineSpan> {
+    // The leading dot keeps the line from reading as a block (`1. x`, `# x`, a
+    // link definition) and still lets emphasis open right after it.
+    let source = format!(".{text}");
+    let mut spans: Vec<InlineSpan> = Vec::new();
+    let mut style = InlineStyle::default();
+    let mut target: Option<String> = None;
+    for event in shown_events(&source, Options::ENABLE_STRIKETHROUGH) {
+        match event {
+            Event::Start(Tag::Emphasis) => style.italic = true,
+            Event::End(TagEnd::Emphasis) => style.italic = false,
+            Event::Start(Tag::Strong) => style.bold = true,
+            Event::End(TagEnd::Strong) => style.bold = false,
+            Event::Start(Tag::Strikethrough) => style.strike = true,
+            Event::End(TagEnd::Strikethrough) => style.strike = false,
+            Event::Start(Tag::Link {
+                link_type,
+                dest_url,
+                ..
+            }) => {
+                style.link = true;
+                target = (!matches!(link_type, LinkType::Autolink | LinkType::Email))
+                    .then(|| dest_url.to_string());
+            }
+            Event::End(TagEnd::Link) => {
+                style.link = false;
+                spans.extend(target.take().map(InlineSpan::LinkTarget));
+            }
+            Event::Code(code) => spans.push(InlineSpan::Code(code.to_string())),
+            Event::Text(part) => match spans.last_mut() {
+                Some(InlineSpan::Text(last, open)) if *last == style => open.push_str(&part),
+                _ => spans.push(InlineSpan::Text(style, part.to_string())),
+            },
+            _ => {}
+        }
+    }
+    if let Some(InlineSpan::Text(_, first)) = spans.first_mut() {
+        first.remove(0);
+    }
+    spans
+}
+
+/// Markdown events in which everything the author wrote is either markup or
+/// text. The parser on its own reports HTML, images, link definitions and
+/// surplus table cells in ways a terminal renderer would drop, and reads as
+/// emphasis some shapes that are text in answers about code.
+pub(crate) fn shown_events(source: &str, options: Options) -> Vec<Event<'_>> {
+    let parser = Parser::new_ext(source, options);
+    let mut definitions: Vec<Range<usize>> = parser
+        .reference_definitions()
+        .iter()
+        .map(|(_, definition)| definition.span.clone())
+        .collect();
+    definitions.sort_by_key(|span| std::cmp::Reverse(span.start));
+
+    let mut events: Vec<Event<'_>> = Vec::new();
+    let mut open_tags = 0usize;
+    let mut kept_delimiters: Vec<Option<&str>> = Vec::new();
+    let mut image_urls: Vec<String> = Vec::new();
+    let mut last_cell_end = 0usize;
+    for (event, range) in parser.into_offset_iter() {
+        if open_tags == 0 {
+            while let Some(span) = definitions.pop_if(|span| span.end <= range.start) {
+                push_definition(&mut events, &source[span]);
+            }
+        }
+        match &event {
+            Event::Start(_) => open_tags += 1,
+            Event::End(_) => open_tags = open_tags.saturating_sub(1),
+            _ => {}
+        }
+        match event {
+            Event::Start(tag @ (Tag::Emphasis | Tag::Strong | Tag::Strikethrough)) => {
+                let kept = literal_delimiter(source, &range, &tag);
+                events.push(kept.map_or(Event::Start(tag), |mark| Event::Text(mark.into())));
+                kept_delimiters.push(kept);
+            }
+            Event::End(tag @ (TagEnd::Emphasis | TagEnd::Strong | TagEnd::Strikethrough)) => {
+                let kept = kept_delimiters.pop().flatten();
+                events.push(kept.map_or(Event::End(tag), |mark| Event::Text(mark.into())));
+            }
+            Event::Start(Tag::Image { dest_url, .. }) => image_urls.push(dest_url.to_string()),
+            Event::End(TagEnd::Image) => {
+                if let Some(url) = image_urls.pop().filter(|url| !url.is_empty()) {
+                    events.push(Event::Text(format!(" ({url})").into()));
+                }
+            }
+            Event::Text(part) => {
+                if keeps_backslash(source, range.start) {
+                    events.push(Event::Text("\\".into()));
+                }
+                events.push(Event::Text(part));
+            }
+            Event::HardBreak if source[range.clone()].starts_with('\\') => {
+                events.extend([Event::Text("\\".into()), Event::SoftBreak]);
+            }
+            Event::InlineHtml(html) => events.push(Event::Text(html)),
+            Event::Start(Tag::HtmlBlock) => events.push(Event::Start(Tag::Paragraph)),
+            Event::End(TagEnd::HtmlBlock) => events.push(Event::End(TagEnd::Paragraph)),
+            Event::Html(html) => {
+                for line in html.split_inclusive('\n') {
+                    events.push(Event::Text(line.trim_end_matches('\n').to_string().into()));
+                    if line.ends_with('\n') {
+                        events.push(Event::SoftBreak);
+                    }
+                }
+            }
+            Event::End(TagEnd::TableCell) => {
+                last_cell_end = range.end;
+                events.push(Event::End(TagEnd::TableCell));
+            }
+            Event::End(TagEnd::TableRow) => {
+                let surplus = source[last_cell_end.min(range.end)..range.end]
+                    .trim_matches(|c: char| c == '|' || c.is_whitespace());
+                if !surplus.is_empty() {
+                    if let Some(cell_end) = events.pop() {
+                        events.extend([Event::Text(format!(" | {surplus}").into()), cell_end]);
+                    }
+                }
+                events.push(Event::End(TagEnd::TableRow));
+            }
+            other => events.push(other),
+        }
+    }
+    while let Some(span) = definitions.pop() {
+        push_definition(&mut events, &source[span]);
+    }
+    events
+}
+
+fn push_definition<'a>(events: &mut Vec<Event<'a>>, definition: &'a str) {
+    events.extend([
+        Event::Start(Tag::Paragraph),
+        Event::Text(definition.trim_end().into()),
+        Event::End(TagEnd::Paragraph),
+    ]);
+}
+
+/// The delimiter that has to stay on screen because the run it opens is text,
+/// or `None` for real emphasis. CommonMark leaves `a_b_c` alone by itself; these
+/// are the shapes it reads as emphasis and people write in answers about code:
+/// `2*3*4`, `x**2`, `__init__`, `src/*.ts and lib/*.ts`, `~5`, `/a/_b_/c`.
+pub(crate) fn literal_delimiter<'a>(
+    source: &'a str,
+    run: &Range<usize>,
+    tag: &Tag<'_>,
+) -> Option<&'a str> {
+    let length = match tag {
+        Tag::Strong => 2,
+        Tag::Strikethrough if source[run.start..].starts_with("~~") => 2,
+        _ => 1,
+    };
+    let delimiter = source.get(run.start..run.start + length)?;
+    let content = source.get(run.start + length..run.end.checked_sub(length)?)?;
+    let before = source[..run.start].chars().next_back();
+    let mut after = source[run.end..].chars();
+
+    let glued_to_a_word = before.is_some_and(|c| {
+        c.is_ascii_alphanumeric()
+            || matches!(
+                c,
+                '/' | '.' | '\\' | '=' | ')' | ']' | '$' | '%' | '@' | '&'
+            )
+    });
+    let glued_to_a_path = matches!(after.next(), Some('.' | '/'))
+        && after.next().is_some_and(|c| c.is_ascii_alphanumeric());
+    let identifier = delimiter == "__"
+        && content
+            .chars()
+            .all(|c| c.is_ascii_alphanumeric() || c == '_');
+    let empty = !content.chars().any(char::is_alphanumeric);
+    // The dot `inline_spans` puts before a line is not part of the text.
+    let at_line_start = run.start == 1 && before == Some('.');
+    let literal = delimiter == "~"
+        || (glued_to_a_word && !at_line_start)
+        || glued_to_a_path
+        || identifier
+        || empty;
+    literal.then_some(delimiter)
+}
+
+/// Whether the text at `start` follows a backslash that escapes nothing a
+/// reader would call markup, as in `C:\(old)`, `\(x^2\)` or `\\server`.
+fn keeps_backslash(source: &str, start: usize) -> bool {
+    let escapes = source[..start]
+        .bytes()
+        .rev()
+        .take_while(|byte| *byte == b'\\')
+        .count();
+    if escapes % 2 == 0 {
+        return false;
+    }
+    match source[start..].chars().next() {
+        Some('.') => !source[..start - 1].ends_with(|c: char| c.is_ascii_digit()),
+        Some(c) => !matches!(
+            c,
+            '`' | '*' | '_' | '~' | '[' | ']' | '<' | '>' | '#' | '|' | '+' | '-' | '!'
+        ),
+        None => false,
+    }
+}
+
+/// Render a markdown table with box-drawing borders.
+fn render_table(rows: &[Vec<String>]) -> String {
+    if rows.is_empty() {
+        return String::new();
+    }
+
+    // Determine column count and max widths
+    let col_count = rows.iter().map(|r| r.len()).max().unwrap_or(0);
+    if col_count == 0 {
+        eprintln!("[markdown] Warning: table has rows but all are empty");
+        return String::new();
+    }
+
+    let mut col_widths = vec![0usize; col_count];
+    for row in rows {
+        for (i, cell) in row.iter().enumerate() {
+            if i < col_count {
+                col_widths[i] = col_widths[i].max(cell.len());
+            }
+        }
+    }
+
+    // Enforce minimum width of 3 per column
+    for w in &mut col_widths {
+        *w = (*w).max(3);
+    }
+
+    let mut output = String::new();
+
+    // Top border: ┌─────┬─────┐
+    output.push_str(&build_table_border(
+        &col_widths,
+        "\u{250c}",
+        "\u{252c}",
+        "\u{2510}",
+    ));
+
+    for (row_idx, row) in rows.iter().enumerate() {
+        // Data row: │ cell │ cell │
+        let mut line = String::new();
+        line.push_str(&ts::muted("\u{2502}").to_string());
+        for (i, width) in col_widths.iter().enumerate() {
+            let cell = row.get(i).map(|s| s.as_str()).unwrap_or("");
+            line.push_str(&format!(
+                " {:<width$} {}",
+                cell,
+                ts::muted("\u{2502}"),
+                width = width
+            ));
+        }
+        line.push('\n');
+        output.push_str(&line);
+
+        // After header row (first row), draw separator: ├─────┼─────┤
+        if row_idx == 0 && rows.len() > 1 {
+            output.push_str(&build_table_border(
+                &col_widths,
+                "\u{251c}",
+                "\u{253c}",
+                "\u{2524}",
+            ));
+        }
+    }
+
+    // Bottom border: └─────┴─────┘
+    output.push_str(&build_table_border(
+        &col_widths,
+        "\u{2514}",
+        "\u{2534}",
+        "\u{2518}",
+    ));
+
+    output
 }
 
 // ---------------------------------------------------------------------------
@@ -516,12 +752,26 @@ fn is_table_separator(line: &str) -> bool {
 /// Parse a table row into cells (strips leading/trailing |).
 fn parse_table_row(line: &str) -> Vec<String> {
     let trimmed = line.trim();
-    // Strip leading/trailing pipes
-    let inner = trimmed.trim_start_matches('|').trim_end_matches('|');
-    inner
-        .split('|')
-        .map(|cell| cell.trim().to_string())
-        .collect()
+    let inner = trimmed.strip_prefix('|').unwrap_or(trimmed);
+    let inner = inner
+        .strip_suffix('|')
+        .filter(|rest| !rest.ends_with('\\'))
+        .unwrap_or(inner);
+    let mut cells = Vec::new();
+    let mut cell = String::new();
+    for c in inner.chars() {
+        if c != '|' {
+            cell.push(c);
+        } else if cell.ends_with('\\') {
+            cell.pop();
+            cell.push('|');
+        } else {
+            cells.push(cell.trim().to_string());
+            cell.clear();
+        }
+    }
+    cells.push(cell.trim().to_string());
+    cells
 }
 
 /// Build a table border line using box-drawing characters.
@@ -585,6 +835,11 @@ fn parse_nested_list(line: &str) -> Option<(usize, ListMarker, &str)> {
     }
 
     None
+}
+
+fn is_list_item(line: &str) -> bool {
+    let text = line.trim_start();
+    text.starts_with("- ") || text.starts_with("* ") || parse_numbered_list(text).is_some()
 }
 
 /// Return the bullet marker for a given nesting depth.
@@ -771,64 +1026,6 @@ fn parse_numbered_list(line: &str) -> Option<(&str, &str)> {
 
     let text = &trimmed[dot_pos + 2..];
     Some((number_part, text))
-}
-
-/// Check if position i starts a triple backtick
-fn is_triple_backtick(chars: &[char], i: usize) -> bool {
-    i + 2 < chars.len() && chars[i] == '`' && chars[i + 1] == '`' && chars[i + 2] == '`'
-}
-
-/// Extract text between single delimiter pairs: `code`, *italic*, _italic_
-/// Returns (extracted_text, index_after_closing_delimiter)
-fn extract_delimited(
-    chars: &[char],
-    start: usize,
-    open: char,
-    close: char,
-) -> Option<(String, usize)> {
-    if chars[start] != open {
-        return None;
-    }
-    let content_start = start + 1;
-    let mut i = content_start;
-    while i < chars.len() {
-        if chars[i] == close {
-            if i == content_start {
-                return None; // Empty delimited text
-            }
-            let text: String = chars[content_start..i].iter().collect();
-            return Some((text, i + 1));
-        }
-        if chars[i] == '\n' {
-            return None; // Don't cross line boundaries
-        }
-        i += 1;
-    }
-    None
-}
-
-/// Extract text between double delimiters: **bold**, __bold__, ~~strike~~
-/// Returns (extracted_text, index_after_closing_delimiters)
-fn extract_double_delimited(chars: &[char], start: usize, delim: char) -> Option<(String, usize)> {
-    if start + 1 >= chars.len() || chars[start] != delim || chars[start + 1] != delim {
-        return None;
-    }
-    let content_start = start + 2;
-    let mut i = content_start;
-    while i + 1 < chars.len() {
-        if chars[i] == delim && chars[i + 1] == delim {
-            if i == content_start {
-                return None; // Empty
-            }
-            let text: String = chars[content_start..i].iter().collect();
-            return Some((text, i + 2));
-        }
-        if chars[i] == '\n' {
-            return None;
-        }
-        i += 1;
-    }
-    None
 }
 
 /// Extract a markdown link: [text](url)
@@ -1194,21 +1391,121 @@ mod tests {
         assert!(out.contains("deleted"));
     }
 
-    #[test]
-    fn test_strikethrough_inline_extraction() {
-        let chars: Vec<char> = "~~hello~~".chars().collect();
-        let result = extract_double_delimited(&chars, 0, '~');
-        assert!(result.is_some());
-        let (text, end) = result.unwrap();
-        assert_eq!(text, "hello");
-        assert_eq!(end, 9);
+    fn plain(text: &str) -> String {
+        inline_spans(text)
+            .iter()
+            .map(|span| match span {
+                InlineSpan::Text(_, text) | InlineSpan::Code(text) => text.clone(),
+                InlineSpan::LinkTarget(url) => format!(" ({url})"),
+            })
+            .collect()
     }
 
     #[test]
-    fn test_strikethrough_empty_ignored() {
-        let chars: Vec<char> = "~~~~".chars().collect();
-        let result = extract_double_delimited(&chars, 0, '~');
-        assert!(result.is_none()); // Empty strikethrough
+    fn text_that_only_looks_like_emphasis_stays_as_written() {
+        for text in [
+            "",
+            "a_b_c",
+            "the snake_case_name and MAX_OLD_SPACE",
+            "2*3*4 = 24",
+            "x**2 + y**2",
+            "__init__ and __main__.py",
+            "src/*.ts and lib/*.ts",
+            "*.rs,*.ts",
+            "~5 to ~10, or ~5~6",
+            "/a/_b_/c and https://example.com/_next_/x?q=_a_",
+            "Vec<String>, <T>, <b>bold</b>, a<br>b and <!-- note -->",
+            "C:\\(old)\\.agi and \\\\server\\share",
+            "$a_1 + b_2$",
+            "1. not a list here",
+            "# not a heading here",
+            "[1]: https://example.com",
+            "    indented",
+            "a * b * c",
+            "2 < 3 > 1 & 4",
+        ] {
+            assert_eq!(plain(text), text);
+        }
+    }
+
+    #[test]
+    fn real_markup_is_taken_out_and_nothing_else() {
+        for (text, shown) in [
+            (
+                "**bold** and *it* and _it_ and ~~gone~~",
+                "bold and it and it and gone",
+            ),
+            ("(**bold**), \"*it*\"", "(bold), \"it\""),
+            ("***both***", "both"),
+            ("**Note**s", "Notes"),
+            ("这是*重点*内容", "这是重点内容"),
+            ("a\\_b and \\*c\\*", "a_b and *c*"),
+            ("`a_b_c` and ``x`y``", "a_b_c and x`y"),
+            ("[docs](https://docs.rs)", "docs (https://docs.rs)"),
+            (
+                "![chart](https://e.com/a_b.png)",
+                "chart (https://e.com/a_b.png)",
+            ),
+            ("<https://e.com/a_b>", "https://e.com/a_b"),
+        ] {
+            assert_eq!(plain(text), shown, "{text}");
+        }
+    }
+
+    fn rendered(text: &str) -> String {
+        let mut renderer = MarkdownRenderer::new();
+        let mut out = renderer.process_chunk(text);
+        out.push_str(&renderer.flush());
+        sanitize_terminal_text(&out).into_owned()
+    }
+
+    #[test]
+    fn code_keeps_every_character_wherever_its_fence_stands() {
+        let code = "def __init__(self, *args, **kw):\n    # one\n\n    return a_b_c * 2 * 3\n\n";
+        let body = |indent: &str| -> String {
+            code.lines()
+                .map(|line| format!("{indent}{line}\n"))
+                .collect()
+        };
+        for source in [
+            format!("```python\n{}```\n", body("")),
+            format!("~~~\n{}~~~\n", body("")),
+            format!("1. Step\n\n   ```python\n{}   ```\n", body("   ")),
+            format!("````md\n{}```js\n```\n````", body("")),
+            format!("```python\n{}", body("")),
+        ] {
+            let shown = rendered(&source);
+            for line in code.lines() {
+                assert!(
+                    shown.contains(&format!("\u{2502} {line}\n")),
+                    "{line:?} of {source:?} is missing:\n{shown}"
+                );
+            }
+        }
+        let indented = "Run:\n\n    make *.o __all__\n    # done\n\nThen stop.\n";
+        assert_eq!(rendered(indented), indented);
+    }
+
+    #[test]
+    fn lines_with_bars_are_a_table_only_with_a_separator() {
+        assert_eq!(rendered("|x| + |y|\n|a_b|\n"), "|x| + |y|\n|a_b|\n");
+        let table = rendered("| Name | Use |\n|---|---|\n| `a\\|b` | c_d_e | extra |\n");
+        for cell in ["Name", "Use", "`a|b`", "c_d_e", "extra"] {
+            assert!(table.contains(cell), "{cell} is missing:\n{table}");
+        }
+    }
+
+    #[test]
+    fn output_for_a_program_is_the_answer_as_it_came() {
+        let answer =
+            "# Title\n\n**a** `b` c_d_e <T>\n\n| x | y |\n|---|---|\n```rs\nfn a() {}\n```";
+        let mut renderer = MarkdownRenderer::as_written();
+        let mut out = String::new();
+        for chunk in answer.split_inclusive(' ') {
+            out.push_str(&renderer.process_chunk(chunk));
+        }
+        out.push_str(&renderer.flush());
+        assert_eq!(out, answer);
     }
 
     #[test]

@@ -223,6 +223,29 @@ fn grant_covers_checkout(
     })
 }
 
+/// The decision on the main checkout of the repository that registered `scope`
+/// as a linked worktree, when that checkout is trusted. A repository without a
+/// remote is known by its path, so its worktrees carry an identity of their
+/// own that no grant names. Only the main checkout lends its trust, only while
+/// it has it, and a decision made on the worktree itself comes first.
+fn main_checkout_grant<'a>(
+    registry: &'a ProjectRegistry,
+    identity: &WorkspaceIdentity,
+    scope: &Path,
+) -> Option<&'a crate::project_registry::ProjectEntry> {
+    if identity.kind != IdentityKind::Path {
+        return None;
+    }
+    let common_dir = agiworkforce_worktree::registering_common_dir(scope)?;
+    let main = common_dir.parent()?;
+    if agiworkforce_worktree::own_git_dir(main).as_deref() != Some(common_dir.as_path()) {
+        return None;
+    }
+    registry
+        .entry_for(main, &identity::workspace_identity(main).key)
+        .filter(|entry| entry.trust_level == "trusted")
+}
+
 /// Resolve the trust state a registry records for one workspace root.
 pub fn status_from_registry(
     registry: &ProjectRegistry,
@@ -232,7 +255,10 @@ pub fn status_from_registry(
 ) -> TrustStatus {
     let scope = crate::project_scope::resolve_project_scope(root);
     let identity = identity::workspace_identity(&scope);
-    let Some(entry) = registry.entry_for(&scope, &identity.key) else {
+    let Some(entry) = registry
+        .entry_for(&scope, &identity.key)
+        .or_else(|| main_checkout_grant(registry, &identity, &scope))
+    else {
         return restricted(
             scope,
             identity,
@@ -984,6 +1010,70 @@ mod tests {
         assert!(rendered.contains("Trust:     ask"));
         assert!(rendered.contains("Restricted:"));
         assert!(rendered.contains("commands have no network access"));
+    }
+
+    #[test]
+    fn a_worktree_has_the_trust_of_its_main_checkout_and_no_more() {
+        let temp = tempfile::tempdir().unwrap();
+        let root = temp.path().canonicalize().unwrap();
+        let main = root.join("main");
+        std::fs::create_dir(&main).unwrap();
+        let git = |dir: &Path, args: &[&str]| {
+            assert!(std::process::Command::new("git")
+                .args(["-c", "user.name=a", "-c", "user.email=a@example.test"])
+                .args(args)
+                .current_dir(dir)
+                .status()
+                .unwrap()
+                .success());
+        };
+        git(&main, &["init", "-q"]);
+        git(&main, &["commit", "-q", "--allow-empty", "-m", "one"]);
+        git(&main, &["worktree", "add", "-q", "../first"]);
+        git(&main, &["worktree", "add", "-q", "../second"]);
+        let (first, second) = (root.join("first"), root.join("second"));
+        let state = |registry: &ProjectRegistry, dir: &Path, actor: &str, machine: &str| {
+            status_from_registry(registry, dir, actor, machine).state
+        };
+
+        let granted = registry_with(&main, "ada", "laptop");
+        let status = status_from_registry(&granted, &first, "ada", "laptop");
+        assert_eq!(status.restrictions(), TrustRestrictions::TRUSTED);
+        assert_eq!(state(&granted, &first, "eve", "laptop"), TrustState::Ask);
+        assert_eq!(state(&granted, &first, "ada", "other"), TrustState::Ask);
+
+        assert_eq!(
+            state(&ProjectRegistry::default(), &first, "ada", "laptop"),
+            TrustState::Ask
+        );
+        let mut withdrawn = registry_with(&main, "ada", "laptop");
+        withdrawn.revoke(&main, &workspace_identity(&main).key);
+        assert_eq!(state(&withdrawn, &first, "ada", "laptop"), TrustState::Ask);
+        let mut declined = registry_with(&main, "ada", "laptop");
+        declined.register_project(&first, "untrusted").unwrap();
+        assert_eq!(
+            state(&declined, &first, "ada", "laptop"),
+            TrustState::Untrusted
+        );
+
+        let only_first = registry_with(&first, "ada", "laptop");
+        for other in [&main, &second] {
+            assert_eq!(state(&only_first, other, "ada", "laptop"), TrustState::Ask);
+        }
+
+        for (name, pointer) in [
+            ("pointer", "gitdir: ../main/.git\n"),
+            ("entry", "gitdir: ../main/.git/worktrees/first\n"),
+        ] {
+            let planted = root.join(name);
+            std::fs::create_dir(&planted).unwrap();
+            std::fs::write(planted.join(".git"), pointer).unwrap();
+            assert_eq!(state(&granted, &planted, "ada", "laptop"), TrustState::Ask);
+        }
+        let nested = first.join("vendored");
+        std::fs::create_dir(&nested).unwrap();
+        git(&nested, &["init", "-q"]);
+        assert_eq!(state(&granted, &nested, "ada", "laptop"), TrustState::Ask);
     }
 
     #[test]

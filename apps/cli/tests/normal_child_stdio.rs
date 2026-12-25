@@ -1,3 +1,5 @@
+mod support;
+
 use axum::{
     extract::State,
     http::header,
@@ -102,7 +104,7 @@ impl Wire {
             .append(true)
             .open(&stderr)
             .unwrap();
-        let mut child = Command::new(env!("CARGO_BIN_EXE_agi"))
+        let mut child = Command::from(support::agi())
             .arg("app-server")
             .current_dir(project)
             .env("HOME", home)
@@ -202,7 +204,7 @@ async fn ask_mode_child_approval_and_durable_completion_cross_the_real_stdio_bin
         axum::serve(listener, router).await.unwrap();
     });
     std::fs::write(home.join("config.toml"),format!("[default]\nmodel=\"owned-fixture-model\"\nprovider=\"lmstudio\"\nstream=true\n[providers.lmstudio]\nbase_url=\"http://{address}/v1\"\n[telemetry]\nproduct_analytics=false\n[updates]\ncheck_on_startup=false\n")).unwrap();
-    let initialized = Command::new(env!("CARGO_BIN_EXE_agi"))
+    let initialized = Command::from(support::agi())
         .arg("init")
         .current_dir(&project)
         .env("HOME", &home)

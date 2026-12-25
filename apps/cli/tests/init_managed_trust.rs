@@ -1,10 +1,12 @@
+mod support;
+
 use serde_json::Value;
 use std::path::Path;
-use std::process::{Command, Output};
+use std::process::Output;
 use tempfile::tempdir;
 
 fn run_init(workspace: &Path, home: &Path, managed_policy: Option<&Path>) -> Output {
-    let mut command = Command::new(env!("CARGO_BIN_EXE_agi"));
+    let mut command = support::agi();
     command
         .arg("init")
         .current_dir(workspace)
@@ -67,7 +69,7 @@ fn init_records_an_identity_bound_trust_grant_when_policy_allows_it() {
 }
 
 fn run_agi(workspace: &Path, home: &Path, args: &[&str]) -> Output {
-    Command::new(env!("CARGO_BIN_EXE_agi"))
+    support::agi()
         .args(args)
         .current_dir(workspace)
         .env("HOME", home)
@@ -157,7 +159,7 @@ fn onboarding_does_not_trust_a_directory_from_piped_input() {
     let workspace = tempdir().expect("workspace");
     let home = tempdir().expect("home");
 
-    let mut child = Command::new(env!("CARGO_BIN_EXE_agi"))
+    let mut child = support::agi()
         .arg("onboarding")
         .current_dir(workspace.path())
         .env("HOME", home.path())

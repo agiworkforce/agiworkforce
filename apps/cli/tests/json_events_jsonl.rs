@@ -23,12 +23,13 @@
 ///
 /// It would have FAILED before the fix because `print!("{}", demo_text)` emits
 /// `[DEMO MODE] Synthesized response ...` which is not JSON.
-use assert_cmd::prelude::*;
 use std::process::Command;
 use tempfile::tempdir;
 
+mod support;
+
 fn agiworkforce_cmd() -> Command {
-    Command::cargo_bin("agiworkforce").expect("binary must be built")
+    support::agi()
 }
 
 /// Resolve two distinct Anthropic model IDs from the canonical catalog

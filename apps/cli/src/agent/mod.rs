@@ -3236,21 +3236,28 @@ impl AgentSession {
         &self.hooks_config
     }
 
+    /// The route `model` takes in this session. The session's own provider
+    /// comes first: a local server's models are in no catalog.
+    fn fast_mode_provider(&self, model: &str) -> Result<Provider> {
+        let own = crate::models::provider_persistence_name(&self.provider);
+        match crate::models::resolve_selected_provider(model, Some(&own)) {
+            Err(error) if self.privacy_mode != PrivacyMode::Managed => {
+                crate::models::try_detect_provider(model).ok_or(error)
+            }
+            resolved => resolved,
+        }
+    }
+
     /// Toggle fast mode on/off.
     #[allow(dead_code)]
     pub fn toggle_fast_mode(&mut self, fast_model: Option<&str>) -> Result<()> {
         if self.fast_mode {
             if let Some(original) = self.original_model.as_ref() {
-                let original_provider = if self.privacy_mode == PrivacyMode::Managed {
-                    crate::models::resolve_selected_provider(original, Some("managed_cloud"))?
-                } else {
-                    crate::models::try_detect_provider(original).with_context(|| {
-                        format!(
-                            "Original model '{}' is no longer recognized; refusing to switch providers silently.",
-                            original
-                        )
-                    })?
-                };
+                let original_provider = self.fast_mode_provider(original).with_context(|| {
+                    format!(
+                        "Original model '{original}' is no longer recognized; refusing to switch providers silently."
+                    )
+                })?;
                 let original_mode = provider_privacy_mode(&original_provider);
                 if original_mode != self.privacy_mode {
                     anyhow::bail!(
@@ -3268,23 +3275,17 @@ impl AgentSession {
             self.validate_privacy_boundary()?;
             let target = fast_model
                 .map(str::to_string)
-                .unwrap_or_else(|| match &self.provider {
-                    Provider::Ollama(_) | Provider::Custom { .. } => self.model.clone(),
-                    provider => {
-                        let provider_name = crate::models::provider_name(provider);
-                        crate::model_catalog::fast_completion_model(provider_name)
-                    }
-                });
-            let provider = if self.privacy_mode == PrivacyMode::Managed {
-                crate::models::resolve_selected_provider(&target, Some("managed_cloud"))?
-            } else {
-                crate::models::try_detect_provider(&target).with_context(|| {
+                .or_else(|| {
+                    let provider = crate::models::provider_name(&self.provider);
+                    crate::model_catalog::provider_fast_model(provider)
+                })
+                .with_context(|| {
                     format!(
-                        "Configured fast model '{}' is not recognized. Set `fast_model` to a catalog model or discovered local model.",
-                        target
+                        "{} names no fast model of its own, so there is nothing to switch to. Choose one with /config set fast-model <model>.",
+                        crate::design_system::provider_label(&self.provider)
                     )
-                })?
-            };
+                })?;
+            let provider = self.fast_mode_provider(&target)?;
             let provider_mode = provider_privacy_mode(&provider);
             if provider_mode != self.privacy_mode {
                 anyhow::bail!(
@@ -5965,6 +5966,35 @@ mod tests {
             .expect("restore original model");
         assert!(!session.fast_mode);
         assert_eq!(session.model, original);
+    }
+
+    #[test]
+    fn a_local_chat_has_no_fast_model_until_one_is_set_and_names_no_other() {
+        let mut session = AgentSession::new_with_provider(
+            "local-large",
+            &test_context(),
+            None,
+            crate::models::lmstudio_provider(),
+        );
+        let refused = session.toggle_fast_mode(None).unwrap_err().to_string();
+        assert!(refused.contains("/config set fast-model"), "{refused}");
+        for model in crate::model_catalog::catalog().all() {
+            assert!(!refused.contains(&model.id), "{refused}");
+        }
+        assert!(!session.fast_mode);
+
+        session
+            .toggle_fast_mode(Some("local-small"))
+            .expect("a model of the same local server");
+        assert_eq!(session.model, "local-small");
+        assert_eq!(session.privacy_mode, PrivacyMode::Local);
+        session.toggle_fast_mode(None).expect("back again");
+        assert_eq!(session.model, "local-large");
+
+        let cloud = crate::model_catalog::fast_completion_model("anthropic");
+        let refused = session.toggle_fast_mode(Some(&cloud)).unwrap_err();
+        assert!(refused.to_string().contains("not this session's Local"));
+        assert!(session.validate_privacy_boundary().is_ok());
     }
 
     #[test]

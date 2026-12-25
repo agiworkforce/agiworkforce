@@ -739,6 +739,11 @@ impl CliError {
                     .to_string()
             }
             CliError::UsageLimit {
+                code,
+                recovery_href,
+                ..
+            } if code == USAGE_CREDITS_SPENT_CODE => credits_spent_hint(recovery_href.as_deref()),
+            CliError::UsageLimit {
                 recovery_href,
                 resets_in,
                 alternative_model,
@@ -786,6 +791,18 @@ fn reset_sentence(resets_in: Option<&str>, usage_names_reset: bool) -> String {
         None if usage_names_reset => "Run `agi usage` to see when it resets.".to_string(),
         None => "It resets automatically.".to_string(),
     }
+}
+
+/// The code for bought credits that do not cover a turn. No wait restores
+/// them, so the hint names no reset.
+const USAGE_CREDITS_SPENT_CODE: &str = "usage_credits_spent";
+
+fn credits_spent_hint(recovery_href: Option<&str>) -> String {
+    let href = recovery_href.unwrap_or(crate::usage_summary::BILLING_PATH);
+    format!(
+        "Your credits are used up. Buy more in your browser at {}, or choose a model your plan includes with `/model` or `--model <model>`.",
+        crate::usage_summary::recovery_link(href)
+    )
 }
 
 fn usage_limit_hint(
@@ -1995,6 +2012,37 @@ mod tests {
             "Run `agi usage` to see when it resets. More options at \
              https://agiworkforce.com/support."
         );
+    }
+
+    #[test]
+    fn spent_credits_say_where_to_buy_more_and_never_wait_for_a_reset() {
+        let spent = CliError::usage_limit(
+            USAGE_CREDITS_SPENT_CODE,
+            "Your credits do not cover this message, so nothing was sent or charged.",
+            Some("/settings/billing".to_string()),
+            None,
+        );
+        assert!(!spent.is_retryable());
+        assert_eq!(
+            spent.turn_failure().code,
+            TurnFailureCode::UsageLimitReached
+        );
+        assert_eq!(spent.turn_failure().retry_after_seconds, None);
+        for error in [
+            spent,
+            CliError::usage_limit(USAGE_CREDITS_SPENT_CODE, "Spent.", None, None),
+        ] {
+            let hint = error.hint();
+            assert!(
+                hint.contains("used up") && hint.contains("in your browser"),
+                "{hint}"
+            );
+            assert!(
+                hint.contains("https://agiworkforce.com/settings/billing"),
+                "{hint}"
+            );
+            assert!(!hint.contains("reset"), "{hint}");
+        }
     }
 
     #[test]

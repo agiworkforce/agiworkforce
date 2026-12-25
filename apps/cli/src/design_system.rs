@@ -213,8 +213,18 @@ impl ProviderId {
 
 /// The provider's human-readable name, the one the model picker and
 /// `agi models list` print. Falls back to the endpoint's own name for a
-/// user-defined provider the catalog does not know.
+/// user-defined provider the catalog does not know. An address set in place of
+/// the provider's own is named: what answers there is not known to be the
+/// provider.
 pub fn provider_label(provider: &crate::models::Provider) -> String {
+    let name = provider_own_label(provider);
+    match crate::models::endpoint::launch_host(provider) {
+        Some(host) => format!("{name} via {host}"),
+        None => name,
+    }
+}
+
+fn provider_own_label(provider: &crate::models::Provider) -> String {
     use crate::models::Provider;
     if let Some(id) = ProviderId::for_provider(provider) {
         return provider_display(id).label.to_string();

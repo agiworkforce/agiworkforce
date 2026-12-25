@@ -48,6 +48,8 @@ function healthyTree(extra = {}) {
     'apps/cli/src/features/a2a/registry.rs': 'const TOKEN_REQUIRED_KEY: &str = "token_required";\n',
     'apps/cli/src/features/exec/tools/bash/mod.rs':
       'pub(crate) const HIDDEN_CREDENTIAL_NOTE: &str = "[This command names a hidden location.]";\n',
+    'apps/cli/src/features/exec/tools/user_questions.rs':
+      'const SECRET_QUESTION: &str = "Do not ask for a password.";\npub(crate) const NEVER_A_SECRET: &str = "Never enter a password.";\n',
     ...extra,
   });
 }

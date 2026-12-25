@@ -167,7 +167,7 @@ fn advisor_route(
 ///
 /// Returns an error if no API key is configured for the chosen provider.
 pub async fn consult(req: AdvisorRequest, privacy: PrivacyMode) -> Result<AdvisorResponse> {
-    let config = CliConfig::load().unwrap_or_default();
+    let config = models::endpoint::with_launch_providers(CliConfig::load()?);
 
     let (model, provider) = advisor_route(req.model, privacy, &models::AccountRoute::load())?;
 

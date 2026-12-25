@@ -177,10 +177,47 @@ base_url = "https://api.groq.com/openai/v1"
 api_key_env = "GROQ_API_KEY"
 ```
 
-Custom names that collide with a pre-registered provider (`anthropic`,
-`openai`, `google`, `ollama`, `xai`, `deepseek`, `perplexity`, `qwen`,
-`moonshot`, `zhipu`, `lmstudio`, `mistral`, `openrouter`, `nvidia`) are
-ignored, the native handler always wins.
+`/chat/completions` is added to a `base_url` that does not end in it. An
+address must be `https://`, or `http://` on this computer, without a user name
+or password in it.
+
+### Send a built-in provider to an address of yours
+
+A company gateway or a proxy on this computer that speaks a provider's own
+protocol goes under that provider's name. Every request with that provider's
+key then goes there: chats, sub-agents, background runs, editor sessions,
+speech to text (OpenAI) and the model list (OpenRouter).
+
+```toml
+[providers.anthropic]
+base_url = "https://gateway.example.com/anthropic"
+```
+
+| Provider                                                                                           | Write                        | What the CLI adds                              |
+| -------------------------------------------------------------------------------------------------- | ---------------------------- | ---------------------------------------------- |
+| `anthropic`                                                                                        | `https://<host>[/<path>]`    | `/v1/messages`                                 |
+| `google`                                                                                           | `https://<host>[/<path>]`    | `/v1beta/models/<model>:streamGenerateContent` |
+| `openai`, `xai`, `deepseek`, `qwen`, `moonshot`, `minimax`, `openrouter`, `nvidia`, `ollama-cloud` | `https://<host>[/<path>]/v1` | `/chat/completions`                            |
+| `zhipu`                                                                                            | `https://<host>[/<path>]/v4` | `/chat/completions`                            |
+| `perplexity`                                                                                       | `https://<host>[/<path>]`    | `/chat/completions`                            |
+
+The version may be left out, a slash at the end does not matter, and the whole
+request address (`.../v1/messages`, `.../chat/completions`) works too, which is
+the form for a gateway that has no version in its address.
+Without `api_key_env` the provider's usual key variable is used. An address
+that cannot be followed stops the run before anything is sent and names the
+form; a server with another protocol, or OpenAI's Responses API only, goes
+under a name of its own instead, for any OpenAI-compatible server. `agi doctor`
+checks the addresses and the status line shows them, as in
+`Anthropic via gateway.example.com`. It stays a "Your key" chat, on an address
+on this computer too, because the key and the text go to a program the CLI
+knows nothing about. AGI Cloud (`agiworkforce`) has no address to set, and
+`ollama` and `lmstudio` accept only an address on this computer.
+
+A project's own `.agiworkforce/config.toml` can ask for this as well. The CLI
+then asks you once per project, provider, address and key, on this computer
+too when a key would go there, and leaves the entry out until you agree. A run
+without a terminal cannot ask, so it leaves the entry out.
 
 ## The four differentiators
 
@@ -241,11 +278,20 @@ agi session unpin <id>
 
 `-c` (also `--continue`) picks up the newest session started in this project,
 archived ones left out, in the interactive interface and with `--print` or
-`agi "<prompt>"` alike. `--session-id <id>` starts a new session under that id,
+`agi "<prompt>"` alike. `--session-id <uuid>` starts a new session under that id,
 so `--resume <id>` and `agi session show <id>` find it; an id already in use is
 refused. Ctrl-C during `agi exec`, `--print` or `agi "<prompt>"` stops the
 turn and every command it started, saves the session so it resumes cleanly, and
 exits with status 130.
+
+### 5. Use in scripts
+
+When its output goes to another program or a file, `agi "<prompt>"` prints the
+answer as the model wrote it; in a terminal it is formatted. A wrong value ends
+with one sentence that names what is allowed and exit code 2, before anything is
+sent. `--max-budget-usd` stops a run once it has spent that many US dollars.
+`--worktree <name>` runs in a git worktree of the folder, and a worktree of a
+trusted folder is trusted, so it needs no question.
 
 ## Output styles
 
@@ -281,6 +327,9 @@ load automatically in later sessions for that repo.
                 Review your changes; a level sets the depth, otherwise the session effort does
 /exit           Quit
 ```
+
+Return runs exactly what you typed when it is a command or an alias of one, such
+as `/quit` or `/bg`. A row of the `/` list is marked only when Return would run it.
 
 Typing `@` in the composer opens a fuzzy file picker over the workspace, filtered
 by `.gitignore`. Enter inserts the path, and on send the file's contents reach the

@@ -1,3 +1,4 @@
+pub(crate) mod endpoint;
 pub mod gateway_models;
 pub mod managed_approvals;
 pub mod openrouter_models;
@@ -100,6 +101,9 @@ pub enum Provider {
     },
 }
 
+pub(crate) const ANTHROPIC_URL: &str = "https://api.anthropic.com/v1/messages";
+pub(crate) const GEMINI_URL: &str = "https://generativelanguage.googleapis.com/v1beta";
+
 // ---------------------------------------------------------------------------
 // Pre-registered OpenAI-compatible providers
 // ---------------------------------------------------------------------------
@@ -147,8 +151,8 @@ pub fn perplexity_provider() -> Provider {
 /// deployment is the default because it is the one this product's accounts are
 /// issued against and the one the hosted adapter
 /// (`packages/ai/providers/qwen/src/base-url.ts`) dispatches to; it also
-/// keeps a turn off the mainland host. A mainland account declares its own
-/// `[providers.<name>]` block with the mainland compatible-mode URL.
+/// keeps a turn off the mainland host. A mainland account sets the mainland
+/// compatible-mode URL as `base_url` under `[providers.qwen]`.
 pub fn qwen_provider() -> Provider {
     Provider::OpenAICompatible {
         name: "qwen",

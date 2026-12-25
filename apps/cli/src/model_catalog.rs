@@ -883,24 +883,25 @@ pub fn default_provider() -> &'static str {
 ///
 /// Do NOT hardcode model ID strings in callers, call this function instead.
 pub fn fast_completion_model(provider: &str) -> String {
-    let Some(catalog) = shared_catalog() else {
-        return pick_fallback_default_model();
-    };
-    catalog
-        .providers
-        .get(provider)
-        .and_then(|pc| {
-            pc.task_routing
-                .as_ref()
-                .and_then(|tr| tr.fast_completion.as_deref())
+    provider_fast_model(provider).unwrap_or_else(pick_fallback_default_model)
+}
+
+/// The fast model the catalog names for `provider`, and `None` for a provider
+/// it names none for, such as a local server.
+pub fn provider_fast_model(provider: &str) -> Option<String> {
+    let catalog = shared_catalog()?;
+    let provider = catalog.providers.get(provider)?;
+    provider
+        .task_routing
+        .as_ref()
+        .and_then(|routing| routing.fast_completion.as_deref())
+        .and_then(|canonical| api_model_id_for(catalog, canonical))
+        .or_else(|| {
+            provider
+                .default_model
+                .as_deref()
                 .and_then(|canonical| api_model_id_for(catalog, canonical))
-                .or_else(|| {
-                    pc.default_model
-                        .as_deref()
-                        .and_then(|canonical| api_model_id_for(catalog, canonical))
-                })
         })
-        .unwrap_or_else(pick_fallback_default_model)
 }
 
 /// Return the API model ID for the economy tier's first allowed model, as read

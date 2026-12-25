@@ -109,13 +109,8 @@ const BUDGETS = [
   },
   {
     file: 'apps/cli/src/models/mod.rs',
-    max: 9,
+    max: 11,
     why: "CLI's ModelConfig base_url table, the canonical CLI declaration.",
-  },
-  {
-    file: 'apps/cli/src/models/streaming.rs',
-    max: 2,
-    why: "CLI's Anthropic/Gemini streaming endpoint declarations.",
   },
   {
     file: 'crates/agiworkforce-llm/src/spec.rs',

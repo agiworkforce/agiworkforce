@@ -1423,7 +1423,7 @@ fn branch_session_in(
                 );
             }
             CommandOutcome::Info(format!(
-                "Branched conversation '{}' as managed session {}. Resume with: agiworkforce --session {}",
+                "Branched conversation '{}' as managed session {}. Resume with: agi --resume {}",
                 branch_name, forked_session.summary.session_id, forked_session.summary.session_id
             ))
         }

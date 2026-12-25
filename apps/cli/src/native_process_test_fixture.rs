@@ -4,6 +4,14 @@ use std::sync::{Arc, Mutex, OnceLock};
 
 use crate::sandbox::{SandboxSettings, SandboxType};
 
+/// A client of a test build reaches this machine and nothing else, whatever
+/// address, proxy or proxy exception the test or its environment brings.
+pub(crate) fn refuse_outside(builder: reqwest::ClientBuilder) -> reqwest::ClientBuilder {
+    builder.proxy(reqwest::Proxy::custom(|url| {
+        (!crate::models::is_local_provider_base_url(url.as_str())).then_some("http://127.0.0.1:9")
+    }))
+}
+
 tokio::task_local! {
     static FILE_INPUTS: Arc<FileInputs>;
 }

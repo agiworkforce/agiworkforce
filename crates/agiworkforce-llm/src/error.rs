@@ -320,7 +320,7 @@ pub fn parse_account_refusal_body(body: &str) -> Option<AccountRefusalNotice> {
     parse_account_refusal_value(&serde_json::from_str(body.trim()).ok()?)
 }
 
-pub const MANAGED_USAGE_LIMIT_CODES: [&str; 12] = [
+pub const MANAGED_USAGE_LIMIT_CODES: [&str; 13] = [
     "free_trial_token_budget_reached",
     "free_trial_model_only",
     "free_trial_feature_unavailable",
@@ -336,6 +336,8 @@ pub const MANAGED_USAGE_LIMIT_CODES: [&str; 12] = [
     "model_exceeds_remaining_usage",
     // A paid plan whose billing period ended without renewing (743a53a914).
     "billing_period_not_renewed",
+    // Bought credits were to pay and do not cover the turn or its next step.
+    "usage_credits_spent",
 ];
 
 /// The `UsageLimit` code for a provider whose own quota or billing is spent.

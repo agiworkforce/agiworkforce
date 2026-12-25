@@ -95,13 +95,13 @@ pub(crate) fn shared_runtime_command_names() -> &'static [&'static str] {
         "keybindings",
         "keys",
         "effort",
+        "e",
         "statusline",
         "mobile",
         "ios",
         "android",
         "install-github-app",
         "tag",
-        "vim",
         "recap",
         "save-skill",
         "create-skill",
@@ -276,7 +276,7 @@ pub fn handle_shared_command(
             ParityCommandResult::SystemMessage(render_release_notes())
         }
         "/keybindings" | "/keys" => ParityCommandResult::SystemMessage(render_keybindings()),
-        "/effort" => ParityCommandResult::SystemMessage(set_effort(session, arg)),
+        "/effort" | "/e" => ParityCommandResult::SystemMessage(set_effort(session, arg)),
         "/statusline" => ParityCommandResult::SystemMessage(render_statusline()),
         "/mobile" | "/ios" | "/android" => ParityCommandResult::SystemMessage(render_mobile()),
         "/connectors" => ParityCommandResult::SystemMessage(
@@ -296,7 +296,6 @@ pub fn handle_shared_command(
             ParityCommandResult::SystemMessage(render_install_app("GitHub"))
         }
         "/tag" => ParityCommandResult::SystemMessage(handle_tag(session, arg)),
-        "/vim" => ParityCommandResult::SystemMessage(render_vim(arg)),
         "/remote-control" | "/rc" => ParityCommandResult::SystemMessage(render_remote_control()),
         "/recap" => ParityCommandResult::Prompt(recap_prompt(arg)),
         "/security-review" => ParityCommandResult::Prompt(security_review_prompt(arg)),
@@ -807,18 +806,6 @@ pub fn open_upgrade_page() -> String {
         },
         &url,
     )
-}
-
-pub fn render_vim(arg: &str) -> String {
-    match arg.trim() {
-        "on" | "true" | "1" => {
-            "Vim mode: set `ui.edit_mode = \"vi\"` in config.toml and restart. AGIWORKFORCE_VI=1 remains an override.".to_string()
-        }
-        "off" | "false" | "0" => {
-            "Emacs mode: set `ui.edit_mode = \"emacs\"` in config.toml and unset AGIWORKFORCE_VI.".to_string()
-        }
-        _ => "REPL edit mode is configured with `ui.edit_mode = \"vi\" | \"emacs\"`; AGIWORKFORCE_VI=1 overrides it.".to_string(),
-    }
 }
 
 pub fn review_prompt(arg: &str) -> String {

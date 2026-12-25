@@ -15,11 +15,11 @@
 /links
 /init
 /new
-/resume [sessions]
+/resume
 /fork [branch]
 /rename
 /save
-/history
+/history [sessions]
 /export
 /rewind
 /mcp
@@ -78,7 +78,7 @@
 /add-dir
 /remove-dir
 /desktop [app]
-/effort
+/effort [e]
 /files
 /install-github-app
 /mobile [ios, android]
@@ -98,7 +98,6 @@
 /think-back
 /ultrareview
 /upgrade
-/vim
 /debug
 /tui
 /powerup

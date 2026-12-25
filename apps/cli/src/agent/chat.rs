@@ -3860,10 +3860,10 @@ impl TurnHost for TurnHostAdapter<'_> {
             } => {
                 narrate!(
                     "\n{}",
-                    ts::warning(format!(
-                        "  Budget cap reached: {} used of {}. Stopping agent loop.",
-                        crate::cost_ledger::format_usd_as_credits(*cumulative_usd),
-                        crate::cost_ledger::format_usd_as_credits(*cap_usd)
+                    ts::warning(budget_cap_notice(
+                        *cumulative_usd,
+                        *cap_usd,
+                        &self.session.provider
                     ))
                 );
                 // Emit the machine-readable event via the injected callback.
@@ -3880,6 +3880,15 @@ impl TurnHost for TurnHostAdapter<'_> {
             | TurnEvent::TurnComplete { .. } => {}
         }
     }
+}
+
+fn budget_cap_notice(spent_usd: f64, cap_usd: f64, provider: &crate::models::Provider) -> String {
+    let access = crate::design_system::AccessMode::for_provider(provider);
+    format!(
+        "  Budget cap reached: {} used of {}. Stopping agent loop.",
+        crate::cost_ledger::format_spend(spent_usd, access),
+        crate::cost_ledger::format_spend(cap_usd, access)
+    )
 }
 
 async fn settle_document(
@@ -4003,6 +4012,16 @@ mod tests {
         let window = crate::model_catalog::context_window(&model);
         assert!(window > 0, "the default catalog model has a context window");
         (model, window)
+    }
+
+    #[test]
+    fn a_reached_budget_is_told_in_the_money_it_was_set_in() {
+        use crate::models::Provider;
+        let own_key = budget_cap_notice(0.52, 0.5, &Provider::Anthropic);
+        assert!(own_key.contains("$0.52 used of $0.50"), "{own_key}");
+        assert!(!own_key.contains("credit"), "{own_key}");
+        let cloud = budget_cap_notice(0.52, 0.5, &Provider::ManagedCloud);
+        assert!(cloud.contains("104 credits used of 100 credits"), "{cloud}");
     }
 
     #[test]

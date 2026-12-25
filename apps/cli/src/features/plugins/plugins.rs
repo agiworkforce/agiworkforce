@@ -874,6 +874,34 @@ impl PluginsManager {
         }
         Ok(())
     }
+    /// The plugin a person means by `name`: the folder it is installed in, or
+    /// the name its manifest gives when only one plugin goes by it.
+    pub fn find(&self, name: &str) -> Result<&LoadedPlugin> {
+        if let Some(plugin) = self.plugins.iter().find(|p| p.config_name == name) {
+            return Ok(plugin);
+        }
+        let named: Vec<&LoadedPlugin> = self
+            .plugins
+            .iter()
+            .filter(|plugin| plugin.manifest_name.as_deref() == Some(name))
+            .collect();
+        match named.as_slice() {
+            [plugin] => Ok(plugin),
+            [] => anyhow::bail!(
+                "no plugin named '{name}' is installed. `agi plugin list` shows the installed ones."
+            ),
+            several => anyhow::bail!(
+                "{} installed plugins are named '{name}'. Use the folder name of the one you mean: {}.",
+                several.len(),
+                several
+                    .iter()
+                    .map(|plugin| plugin.config_name.as_str())
+                    .collect::<Vec<_>>()
+                    .join(", ")
+            ),
+        }
+    }
+
     pub fn plugins(&self) -> &[LoadedPlugin] {
         &self.plugins
     }

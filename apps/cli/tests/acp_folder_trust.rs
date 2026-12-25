@@ -1,6 +1,8 @@
 //! `agi acp` in a folder nobody trusted: it opens, loads nothing the folder
 //! supplies, and asks the person at the first prompt.
 
+mod support;
+
 use axum::{
     extract::State,
     http::header,
@@ -244,14 +246,13 @@ impl Editor {
     }
 
     async fn connect(fixture: &Fixture, folder: &Path, form: Option<Value>) -> Self {
-        let mut command = Command::new(env!("CARGO_BIN_EXE_agi"));
+        let mut command = Command::from(support::agi());
         command
             .arg("acp")
             .current_dir(folder)
             .env("HOME", &fixture.home)
             .env("AGIWORKFORCE_HOME", &fixture.home)
             .env("AGIWORKFORCE_NO_KEYRING", "1")
-            .env("NO_PROXY", "*")
             .env_remove("AGIWORKFORCE_MODEL")
             .env_remove("AGIWORKFORCE_MANAGED_POLICY")
             .stdin(Stdio::piped())

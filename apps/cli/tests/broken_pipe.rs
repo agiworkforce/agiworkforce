@@ -1,12 +1,14 @@
+mod support;
+
 use std::io::Read;
-use std::process::{Command, Stdio};
+use std::process::Stdio;
 use tempfile::tempdir;
 
 #[cfg(unix)]
 #[test]
 fn a_reader_that_stops_early_ends_the_cli_quietly_with_the_sigpipe_status() {
     let home = tempdir().expect("home");
-    let mut child = Command::new(env!("CARGO_BIN_EXE_agi"))
+    let mut child = support::agi()
         .args(["completion", "zsh"])
         .env("HOME", home.path())
         .env_remove("AGIWORKFORCE_HOME")

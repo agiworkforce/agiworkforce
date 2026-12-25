@@ -1,7 +1,7 @@
 // Markdown → ratatui rendering with syntax highlighting
 // Markdown rendering with syntax highlighting
 
-use pulldown_cmark::{CodeBlockKind, Event, Options, Parser, Tag, TagEnd};
+use pulldown_cmark::{CodeBlockKind, Event, Options, Tag, TagEnd};
 use ratatui::style::{Modifier, Style};
 use ratatui::text::{Line, Span};
 use std::str::FromStr;
@@ -145,7 +145,7 @@ pub fn render_markdown(text: &str) -> Vec<Line<'static>> {
     let mut current_spans: Vec<Span<'static>> = Vec::new();
 
     let text = sanitize_terminal_text(text);
-    let parser = Parser::new_ext(
+    let events = crate::markdown::shown_events(
         text.as_ref(),
         Options::ENABLE_TABLES | Options::ENABLE_STRIKETHROUGH | Options::ENABLE_TASKLISTS,
     );
@@ -171,7 +171,7 @@ pub fn render_markdown(text: &str) -> Vec<Line<'static>> {
     let mut block_gap = false;
     let mut in_blockquote = false;
 
-    for event in parser {
+    for event in events {
         match event {
             Event::Start(Tag::CodeBlock(kind)) => {
                 open_block(&mut lines, &mut current_spans, &mut block_gap);
@@ -355,6 +355,8 @@ pub fn render_markdown(text: &str) -> Vec<Line<'static>> {
                 block_gap = true;
             }
             Event::Text(text) => {
+                // The screen has no cell for a tab, so one left in vanishes.
+                let text = text.replace('\t', "    ");
                 item_fresh = false;
                 if in_link {
                     link_text.push_str(&text);
@@ -714,6 +716,54 @@ mod tests {
         assert!(!joined.contains('\u{1b}'), "escape survived: {joined:?}");
         assert!(!joined.contains("pwned"), "OSC title survived: {joined:?}");
         assert!(joined.contains("echo ok"), "code was mangled: {joined:?}");
+    }
+
+    fn shown(text: &str) -> String {
+        lines_to_strings(&render_markdown(text)).join("\n")
+    }
+
+    #[test]
+    fn nothing_the_model_wrote_disappears() {
+        for (source, parts) in [
+            (
+                "Use Vec<String>, <T> and <b>bold</b> for a_b_c.",
+                &["Use Vec<String>, <T> and <b>bold</b> for a_b_c."][..],
+            ),
+            (
+                "<div class=\"x\">\n  <p>one</p>\n</div>\n\nAfter.",
+                &["<div class=\"x\">", "<p>one</p>", "</div>", "After."],
+            ),
+            (
+                "2*3*4, x**2 + y**2 and src/*.ts, lib/*.ts",
+                &["2*3*4, x**2 + y**2 and src/*.ts, lib/*.ts"],
+            ),
+            (
+                "- __init__.py\n- `<T>` and <T>",
+                &["__init__.py", "<T> and <T>"],
+            ),
+            ("curl x \\\n  -H y", &["curl x \\", "-H y"]),
+            (
+                "![chart](https://e.com/a_b.png)",
+                &["chart (https://e.com/a_b.png)"],
+            ),
+            (
+                "See [1].\n\n[1]: https://e.com/a_b\n[2]: https://e.com/c\n\nEnd.",
+                &["[1]: https://e.com/a_b", "[2]: https://e.com/c", "End."],
+            ),
+            (
+                "| a | b |\n|---|---|\n| <T> | c_d_e | extra |",
+                &["<T>", "c_d_e | extra"],
+            ),
+            (
+                "```make\nall:\n\tgcc *.c -o __x__ <T>\n\n```",
+                &["│ all:", "│     gcc *.c -o __x__ <T>"],
+            ),
+        ] {
+            let text = shown(source);
+            for part in parts {
+                assert!(text.contains(part), "{part:?} is missing from:\n{text}");
+            }
+        }
     }
 
     #[test]

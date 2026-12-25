@@ -51,6 +51,18 @@ pub fn format_usd_as_credits(usd: f64) -> String {
     format_credits(credits_for_usd(usd))
 }
 
+/// A spend as the person pays it: credits in Cloud, money on their own key.
+pub fn format_spend(usd: f64, access: crate::design_system::AccessMode) -> String {
+    if access == crate::design_system::AccessMode::Cloud {
+        return format_usd_as_credits(usd);
+    }
+    if usd > 0.0 && usd < 0.01 {
+        format!("${}", format!("{usd:.6}").trim_end_matches('0'))
+    } else {
+        format!("${usd:.2}")
+    }
+}
+
 pub fn format_credits_per_million_tokens(input_usd: f64, output_usd: f64) -> String {
     format!(
         "{} / {} credits per 1M tokens",
@@ -343,6 +355,17 @@ mod tests {
         for unpriced in [0.0, -1.0, f64::NAN, f64::INFINITY] {
             assert_eq!(credits_for_usd(unpriced), 0.0, "{unpriced}");
         }
+    }
+
+    #[test]
+    fn a_spend_is_money_everywhere_but_in_cloud() {
+        use crate::design_system::AccessMode;
+        for access in [AccessMode::Local, AccessMode::Byok] {
+            assert_eq!(format_spend(0.5, access), "$0.50");
+            assert_eq!(format_spend(0.0, access), "$0.00");
+            assert_eq!(format_spend(0.0015, access), "$0.0015");
+        }
+        assert_eq!(format_spend(0.5, AccessMode::Cloud), "100 credits");
     }
 
     #[test]

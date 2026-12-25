@@ -151,12 +151,48 @@ fn stream_idle_timeout(provider_id: &str) -> std::time::Duration {
 fn provider_client() -> &'static Client {
     static CLIENT: std::sync::OnceLock<Client> = std::sync::OnceLock::new();
     CLIENT.get_or_init(|| {
-        Client::builder()
-            .connect_timeout(PROVIDER_CONNECT_TIMEOUT)
-            .read_timeout(STREAM_IDLE_TIMEOUT)
+        provider_client_builder()
             .build()
             .unwrap_or_else(|_| Client::new())
     })
+}
+
+fn provider_client_builder() -> reqwest::ClientBuilder {
+    let builder = Client::builder()
+        .connect_timeout(PROVIDER_CONNECT_TIMEOUT)
+        .read_timeout(STREAM_IDLE_TIMEOUT);
+    #[cfg(test)]
+    let builder = crate::native_process_test_fixture::refuse_outside(builder);
+    builder
+}
+
+/// The client for an address the person set. It stays there: a redirect to
+/// another host would carry the text and a key header with it.
+fn own_address_client() -> Result<&'static Client> {
+    static CLIENT: std::sync::OnceLock<std::result::Result<Client, reqwest::Error>> =
+        std::sync::OnceLock::new();
+    CLIENT
+        .get_or_init(|| {
+            provider_client_builder()
+                .redirect(reqwest::redirect::Policy::custom(|attempt| {
+                    let stays = attempt
+                        .previous()
+                        .last()
+                        .is_some_and(|from| from.origin() == attempt.url().origin());
+                    if !stays {
+                        attempt.error(
+                            "the address you set redirects to another one, which was not followed",
+                        )
+                    } else if attempt.previous().len() > 5 {
+                        attempt.error("too many redirects")
+                    } else {
+                        attempt.follow()
+                    }
+                }))
+                .build()
+        })
+        .as_ref()
+        .map_err(|error| anyhow::anyhow!("failed to build the client for your address: {error}"))
 }
 
 fn local_provider_client() -> Result<&'static Client> {
@@ -175,9 +211,18 @@ fn local_provider_client() -> Result<&'static Client> {
         })
 }
 
-fn client_for_provider(provider: &Provider) -> Result<&'static Client> {
-    if crate::agent::provider_privacy_mode(provider) == crate::agent::PrivacyMode::Local {
+/// An address on this machine is reached directly: a proxy from the
+/// environment would take the text and the key off it.
+fn client_for_endpoint(
+    provider: &Provider,
+    endpoint: &super::endpoint::ProviderEndpoint,
+) -> Result<&'static Client> {
+    if crate::agent::provider_privacy_mode(provider) == crate::agent::PrivacyMode::Local
+        || endpoint.is_on_this_machine()
+    {
         local_provider_client()
+    } else if endpoint.own_host.is_some() {
+        own_address_client()
     } else {
         Ok(provider_client())
     }
@@ -434,11 +479,11 @@ fn managed_request_id(spec: &ProviderSpec) -> Option<String> {
 // Provider -> ProviderSpec mapping
 // ---------------------------------------------------------------------------
 
-fn anthropic_spec(api_key: &str) -> ProviderSpec {
+fn anthropic_spec(url: &str, api_key: &str) -> ProviderSpec {
     ProviderSpec {
         id: "anthropic".to_string(),
         dialect: Dialect::Anthropic,
-        base_url: "https://api.anthropic.com/v1/messages".to_string(),
+        base_url: url.to_string(),
         auth: Auth::Header {
             name: "x-api-key".to_string(),
             value: api_key.to_string(),
@@ -448,11 +493,11 @@ fn anthropic_spec(api_key: &str) -> ProviderSpec {
     }
 }
 
-fn gemini_spec(api_key: &str) -> ProviderSpec {
+fn gemini_spec(url: &str, api_key: &str) -> ProviderSpec {
     ProviderSpec {
         id: "google".to_string(),
         dialect: Dialect::Gemini,
-        base_url: "https://generativelanguage.googleapis.com/v1beta".to_string(),
+        base_url: url.to_string(),
         auth: Auth::Header {
             name: "x-goog-api-key".to_string(),
             value: api_key.to_string(),
@@ -476,10 +521,18 @@ fn ollama_spec(base_url: &str) -> ProviderSpec {
 /// OpenAI-compatible spec. Note: the historical wire behavior sends an
 /// `Authorization: Bearer` header even for keyless local endpoints (empty
 /// token), so this always uses `Auth::Bearer`.
-fn openai_compat_spec(name: &str, base_url: &str, api_key: &str) -> ProviderSpec {
+///
+/// `protocol_url` is the provider's own address, which decides the fields its
+/// protocol wants when the request goes to an address the person set.
+fn openai_compat_spec(
+    name: &str,
+    base_url: &str,
+    protocol_url: Option<&str>,
+    api_key: &str,
+) -> ProviderSpec {
     ProviderSpec {
         id: name.to_string(),
-        dialect: Dialect::OpenAiCompat(OpenAiOpts::for_url(base_url)),
+        dialect: Dialect::OpenAiCompat(OpenAiOpts::for_url(protocol_url.unwrap_or(base_url))),
         base_url: base_url.to_string(),
         auth: Auth::Bearer(api_key.to_string()),
         extra_headers: Vec::new(),
@@ -1110,20 +1163,6 @@ async fn run_managed_cloud(
     Ok(completed)
 }
 
-fn ollama_cloud_base_url(config: &CliConfig) -> Result<String> {
-    let base_url = config
-        .base_url("ollama-cloud")
-        .unwrap_or_else(|| "https://ollama.com/v1".to_string());
-    let trimmed = base_url.trim_end_matches('/');
-    if !super::provider_dispatch::is_safe_provider_base_url(trimmed) {
-        return Err(CliError::config(format!(
-            "ollama-cloud base_url must be https:// or a loopback http:// address without credentials: {base_url}"
-        ))
-        .into());
-    }
-    Ok(trimmed.to_string())
-}
-
 fn renews_session_before_turn(provider: &Provider) -> bool {
     matches!(provider, Provider::ManagedCloud)
 }
@@ -1169,7 +1208,8 @@ pub async fn stream_completion(
     thinking_budget: Option<u32>,
     effort: Option<crate::design_system::Effort>,
 ) -> Result<CompletionResult> {
-    let client = client_for_provider(provider)?.clone();
+    let endpoint = super::endpoint::provider_endpoint(config, provider)?;
+    let client = client_for_endpoint(provider, &endpoint)?.clone();
     let temperature = config.default.temperature;
 
     renew_managed_session_before_turn(provider).await?;
@@ -1218,7 +1258,7 @@ pub async fn stream_completion(
         Provider::Anthropic => {
             run_spec(
                 &client,
-                &anthropic_spec(key),
+                &anthropic_spec(&endpoint.url, key),
                 model,
                 messages,
                 max_tokens,
@@ -1233,7 +1273,7 @@ pub async fn stream_completion(
         Provider::Google => {
             run_spec(
                 &client,
-                &gemini_spec(key),
+                &gemini_spec(&endpoint.url, key),
                 model,
                 messages,
                 max_tokens,
@@ -1308,10 +1348,9 @@ pub async fn stream_completion(
             .await
         }
         Provider::Ollama(OllamaMode::Cloud) => {
-            let url = format!("{}/chat/completions", ollama_cloud_base_url(config)?);
             run_spec(
                 &client,
-                &openai_compat_spec("ollama-cloud", &url, key),
+                &openai_compat_spec("ollama-cloud", &endpoint.url, None, key),
                 model,
                 messages,
                 max_tokens,
@@ -1323,7 +1362,7 @@ pub async fn stream_completion(
             )
             .await
         }
-        Provider::OpenAICompatible { name, base_url, .. } => {
+        Provider::OpenAICompatible { name, .. } => {
             let completion_url = if *name == "lmstudio" {
                 let configured_base_url =
                     crate::local_models::configured_local_base_url(config, "lmstudio");
@@ -1336,11 +1375,16 @@ pub async fn stream_completion(
                 .await?;
                 crate::local_models::openai_chat_completions_url(&verified_base_url)?
             } else {
-                (*base_url).to_string()
+                endpoint.url.clone()
             };
             run_spec(
                 &client,
-                &openai_compat_spec(name, &completion_url, key),
+                &openai_compat_spec(
+                    name,
+                    &completion_url,
+                    super::endpoint::protocol_url(provider),
+                    key,
+                ),
                 model,
                 messages,
                 max_tokens,
@@ -1352,10 +1396,10 @@ pub async fn stream_completion(
             )
             .await
         }
-        Provider::Custom { name, base_url, .. } => {
+        Provider::Custom { name, .. } => {
             run_spec(
                 &client,
-                &openai_compat_spec(name, base_url, key),
+                &openai_compat_spec(name, &endpoint.url, None, key),
                 model,
                 messages,
                 max_tokens,
@@ -1396,7 +1440,7 @@ mod tests {
     }
 
     #[test]
-    fn inference_client_selection_preserves_canonical_privacy_boundaries() {
+    fn a_request_to_this_machine_uses_the_isolated_client_whoever_holds_the_key() {
         let local = local_provider_client().expect("isolated Local client");
         let cases = [
             (Provider::Ollama(OllamaMode::Local), true),
@@ -1415,7 +1459,7 @@ mod tests {
                     base_url: "http://127.0.0.1:43123/v1/chat/completions",
                     api_key_env: Some("FIXTURE_KEY"),
                 },
-                false,
+                true,
             ),
             (
                 Provider::Custom {
@@ -1431,7 +1475,7 @@ mod tests {
                     base_url: "http://127.0.0.1:43123/v1/chat/completions".to_string(),
                     api_key_env: Some("FIXTURE_KEY".to_string()),
                 },
-                false,
+                true,
             ),
             (
                 Provider::Custom {
@@ -1445,10 +1489,18 @@ mod tests {
             (Provider::ManagedCloud, false),
         ];
         for (provider, is_local) in cases {
-            let selected = client_for_provider(&provider).expect("selected client");
+            let endpoint =
+                super::super::endpoint::provider_endpoint(&CliConfig::default(), &provider)
+                    .expect("endpoint");
+            let selected = client_for_endpoint(&provider, &endpoint).expect("selected client");
             assert_eq!(std::ptr::eq(selected, local), is_local, "{provider:?}");
             if !is_local {
-                assert!(std::ptr::eq(selected, provider_client()), "{provider:?}");
+                let expected = if endpoint.own_host.is_some() {
+                    own_address_client().expect("client for an address of the person's")
+                } else {
+                    provider_client()
+                };
+                assert!(std::ptr::eq(selected, expected), "{provider:?}");
             }
         }
     }
@@ -1495,11 +1547,13 @@ mod tests {
             base_url: url.clone(),
             api_key_env: None,
         };
-        let client = client_for_provider(&provider).expect("isolated Local client");
+        let endpoint = super::super::endpoint::provider_endpoint(&CliConfig::default(), &provider)
+            .expect("endpoint");
+        let client = client_for_endpoint(&provider, &endpoint).expect("isolated Local client");
         let mut on_chunk: StreamCallback = Box::new(|_| {});
         let result = run_spec(
             client,
-            &openai_compat_spec("fixture-custom", &url, ""),
+            &openai_compat_spec("fixture-custom", &url, None, ""),
             "fixture-local-model",
             &[Message::text("user", "keep this fixture prompt local")],
             64,
@@ -1515,49 +1569,6 @@ mod tests {
         assert!(result.is_err());
         assert_eq!(origin_hits.load(Ordering::SeqCst), 1);
         assert_eq!(target_hits.load(Ordering::SeqCst), 0);
-    }
-
-    #[test]
-    fn ollama_cloud_sends_only_to_an_https_or_loopback_endpoint_without_credentials() {
-        let with_base_url = |base_url: &str| {
-            let mut config = CliConfig::default();
-            config.providers.insert(
-                "ollama-cloud".to_string(),
-                crate::config::ProviderConfig {
-                    api_key_env: None,
-                    base_url: Some(base_url.to_string()),
-                },
-            );
-            config
-        };
-
-        assert_eq!(
-            ollama_cloud_base_url(&CliConfig::default()).expect("default endpoint"),
-            "https://ollama.com/v1"
-        );
-        assert_eq!(
-            ollama_cloud_base_url(&with_base_url("https://ollama.example/v1/"))
-                .expect("https endpoint"),
-            "https://ollama.example/v1"
-        );
-        assert_eq!(
-            ollama_cloud_base_url(&with_base_url("http://127.0.0.1:11434/v1"))
-                .expect("loopback endpoint"),
-            "http://127.0.0.1:11434/v1"
-        );
-        for refused in [
-            "http://ollama.example/v1",
-            "HTTP://ollama.example/v1",
-            "https://user:secret@ollama.example/v1",
-            "http://localhost@ollama.example/v1",
-            "ftp://ollama.example/v1",
-            "not a url",
-        ] {
-            assert!(
-                ollama_cloud_base_url(&with_base_url(refused)).is_err(),
-                "{refused} should be refused"
-            );
-        }
     }
 
     #[test]
@@ -3518,6 +3529,8 @@ mod tests {
             (402, "insufficient_credits"),
             (402, "monthly_credit_limit_reached"),
             (402, "model_exceeds_remaining_usage"),
+            (402, "usage_credits_spent"),
+            (429, "usage_credits_spent"),
         ] {
             let body = serde_json::json!({
                 "error": {
@@ -3686,7 +3699,13 @@ mod tests {
                 .is_some_and(|id| id.starts_with("agi.cli.chat.")),
             "{request_id:?}"
         );
-        assert_eq!(managed_request_id(&anthropic_spec("k")), None);
+        assert_eq!(
+            managed_request_id(&anthropic_spec(
+                "https://api.anthropic.com/v1/messages",
+                "k"
+            )),
+            None
+        );
     }
 
     #[test]
@@ -3727,29 +3746,92 @@ mod tests {
     fn openai_compat_spec_sends_bearer_even_when_keyless() {
         // Historical wire behavior: LM Studio (keyless) still receives an
         // Authorization header with an empty Bearer token.
-        let spec = openai_compat_spec("lmstudio", "http://localhost:1234/v1/chat/completions", "");
+        let spec = openai_compat_spec(
+            "lmstudio",
+            "http://localhost:1234/v1/chat/completions",
+            None,
+            "",
+        );
         assert_eq!(spec.auth, Auth::Bearer(String::new()));
         assert!(matches!(&spec.dialect, Dialect::OpenAiCompat(o) if !o.use_max_completion_tokens));
     }
 
     #[test]
-    fn anthropic_and_gemini_specs_use_expected_endpoints() {
-        let a = anthropic_spec("k");
-        assert_eq!(a.base_url, "https://api.anthropic.com/v1/messages");
-        assert!(matches!(
-            &a.auth,
-            Auth::Header { name, .. } if name == "x-api-key"
-        ));
+    fn an_openai_request_keeps_openai_fields_at_an_address_of_yours() {
+        let own = super::super::endpoint::protocol_url(&super::super::openai_provider());
+        let spec = openai_compat_spec("openai", "https://gw.example/v1/chat/completions", own, "k");
+        assert!(matches!(&spec.dialect, Dialect::OpenAiCompat(o) if o.use_max_completion_tokens));
+        assert_eq!(spec.base_url, "https://gw.example/v1/chat/completions");
+    }
 
-        let g = gemini_spec("k");
-        assert_eq!(
-            g.base_url,
-            "https://generativelanguage.googleapis.com/v1beta"
-        );
-        assert!(matches!(
-            &g.auth,
-            Auth::Header { name, .. } if name == "x-goog-api-key"
-        ));
+    #[tokio::test]
+    async fn every_built_in_provider_with_a_key_sends_to_the_address_set_for_it() {
+        let paths = Arc::new(std::sync::Mutex::new(Vec::<String>::new()));
+        let noted = Arc::clone(&paths);
+        let router = Router::new().fallback(move |uri: axum::http::Uri| {
+            let noted = Arc::clone(&noted);
+            async move {
+                noted.lock().expect("paths").push(uri.path().to_string());
+                (axum::http::StatusCode::BAD_REQUEST, "{}")
+            }
+        });
+        let listener = tokio::net::TcpListener::bind("127.0.0.1:0")
+            .await
+            .expect("bind the gateway");
+        let address = format!("http://{}/team", listener.local_addr().expect("address"));
+        let server = tokio::spawn(async move {
+            axum::serve(listener, router).await.expect("serve");
+        });
+        std::env::set_var("AGI_TEST_ADDRESS_KEY", "made-up");
+        let mut sent = 0;
+        for name in crate::models::provider_dispatch::selectable_provider_names() {
+            let provider = crate::models::provider_from_name(&name).expect(&name);
+            if super::super::endpoint::protocol_url(&provider).is_none() {
+                continue;
+            }
+            let mut config = CliConfig::default();
+            config.providers.insert(
+                name.clone(),
+                crate::config::ProviderConfig {
+                    api_key_env: Some("AGI_TEST_ADDRESS_KEY".to_string()),
+                    base_url: Some(address.clone()),
+                },
+            );
+            let refused = stream_completion(
+                &config,
+                &provider,
+                crate::models::ManagedRouteOrigin::Chosen,
+                "fixture-model",
+                &[Message::text("user", "for the gateway")],
+                64,
+                None,
+                Box::new(|_| {}),
+                None,
+                None,
+            )
+            .await;
+            assert!(refused.is_err(), "{name}");
+            let paths = std::mem::take(&mut *paths.lock().expect("paths"));
+            assert!(!paths.is_empty(), "{name} did not go to the address");
+            assert!(
+                paths.iter().all(|path| path.starts_with("/team/")),
+                "{name}: {paths:?}"
+            );
+            sent += 1;
+        }
+        std::env::remove_var("AGI_TEST_ADDRESS_KEY");
+        server.abort();
+        assert_eq!(sent, 13);
+    }
+
+    #[tokio::test]
+    async fn a_test_cannot_reach_a_provider() {
+        let error = provider_client()
+            .get("https://api.anthropic.com/v1/models")
+            .send()
+            .await
+            .expect_err("a test build has no way out");
+        assert!(error.is_connect(), "{error:?}");
     }
 
     fn fixture_request<'a>(model: &'a str, messages: &'a [Message]) -> ChatRequest<'a> {
@@ -3798,7 +3880,10 @@ mod tests {
         let messages = [Message::text("user", "fixture prompt")];
         let models = catalog_models_with(EffortParameter::OutputConfigEffort);
         assert!(!models.is_empty());
-        let route = ReasoningRoute::of_spec(&anthropic_spec("k"));
+        let route = ReasoningRoute::of_spec(&anthropic_spec(
+            "https://api.anthropic.com/v1/messages",
+            "k",
+        ));
         for model in models {
             for effort in Effort::ALL.iter().copied() {
                 let wire = reasoning_wire(
@@ -3828,6 +3913,7 @@ mod tests {
         let spec = openai_compat_spec(
             "fixture-compatible",
             "https://provider.example/v1/chat/completions",
+            None,
             "k",
         );
         let route = ReasoningRoute::of_spec(&spec);
@@ -3880,7 +3966,10 @@ mod tests {
     #[test]
     fn a_gemini_turn_sends_a_thinking_budget_only_where_the_catalog_takes_one() {
         let messages = [Message::text("user", "fixture prompt")];
-        let route = ReasoningRoute::of_spec(&gemini_spec("k"));
+        let route = ReasoningRoute::of_spec(&gemini_spec(
+            "https://generativelanguage.googleapis.com/v1beta",
+            "k",
+        ));
         let models = catalog_models_with(EffortParameter::ThinkingLevel);
         assert!(!models.is_empty());
         for model in models {
