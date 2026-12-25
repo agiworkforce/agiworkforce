@@ -556,10 +556,11 @@ describe('the other tabs the user can point at', () => {
       { onPick, onSkip },
     );
     document.body.append(row);
+    expect(row.querySelector('.sp-other-tabs__question')?.textContent).toBe('Which tab?');
     expect(row.querySelector('img')).toBeNull();
     expect(row.textContent).toContain('<img src=x onerror=alert(1)>');
     (row.querySelector('.sp-other-tab') as HTMLButtonElement).click();
-    expect(onPick).toHaveBeenCalledWith(expect.objectContaining({ tabId: 2 }));
+    expect(onPick).toHaveBeenCalledWith([expect.objectContaining({ tabId: 2 })]);
     (row.querySelector('.sp-other-tabs__skip') as HTMLButtonElement).click();
     expect(onSkip).toHaveBeenCalled();
   });

@@ -579,6 +579,28 @@ pending delete.
   of tabs on approved sites. Any other tab, and any AGI account origin, is
   listed by its origin alone, with no title, path, query or fragment
   ([`tabListing.ts`](src/features/native-bridge/tabListing.ts)).
+- A tab the person attaches before sending (the row that asks which tabs they
+  mean, Attach tabs, an @-mention, Attach page, Add selected text, a refreshed
+  snapshot, right-click on a page or a selection) passes `pageReadRefusal` like
+  any other read. Where the site needs its own approval, that read asks above the
+  composer and nothing is read or sent until the person answers. The question
+  always says that the page's text goes to AGI Cloud, and adds where the page was
+  loaded from when that is why it asks. A site served from a private or unknown
+  address, a sensitive one included, is allowed for that one read and nothing is
+  stored; a sensitive site on a public address keeps its answer for reading only
+  and never grants control. The tab's address, the account and the chat are
+  checked again after the answer, and a change refuses. The blocklist and the
+  organization's policy are checked again too, for this question and for the card
+  inside a task, so a site blocked while its question is open is not read and no
+  approval is stored; tabs already read for the same message are checked again
+  before any is attached, and a page, tab or selection already attached is taken
+  off a message not sent yet as soon as its site, or the frame a selection came
+  from, is blocked or ruled out. A screenshot carries no address and stays
+  (EXT-BLOCK-MISSES-SOME-ATTACHMENTS-01). A local name (`localhost`, a private address,
+  `intranet`) is not asked about: only the approved-sites list admits it. A read
+  the person did not ask for, such as the default page share, never raises this
+  question, and a screenshot of a site that needs its own approval is refused
+  without one.
 - Page selection reaches a message only when the user picks Add selected text
   in the panel's plus menu, uses a right-click entry on the selection, or, on a
   message that already shares the open page, the user's own words point at

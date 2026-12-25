@@ -963,6 +963,7 @@ function injectStyles(): void {
     .opt-row-label { font-size: 14px; font-weight: 550; }
     .opt-shortcut-list > .opt-allowlist-empty { padding: 0 22px 15px; }
     .opt-row button { white-space: nowrap; }
+    .opt-section-status:not(:empty) { padding: 15px 22px 0; margin-top: 0; }
     .opt-row-hint { max-width: 680px; margin-top: 4px; font-size: 14px; line-height: 1.5; }
 
     .opt-toggle {
@@ -1107,6 +1108,7 @@ function injectStyles(): void {
       .opt-header-title { font-size: 23px; }
       .opt-header-account { min-height: 36px; padding-inline: 11px; }
       .opt-row,
+      .opt-section-status:not(:empty),
       .opt-section-header,
       .opt-allowlist-body,
       .opt-bearer-body,
@@ -1659,7 +1661,11 @@ function buildPage(): void {
   accountHeader.appendChild(el('h2', { class: 'opt-section-title' }, 'Account'));
   accountSection.appendChild(accountHeader);
 
-  const accountStatus = el('div', { class: 'opt-row-hint', role: 'status', 'aria-live': 'polite' });
+  const accountStatus = el('div', {
+    class: 'opt-row-hint opt-section-status',
+    role: 'status',
+    'aria-live': 'polite',
+  });
   accountSection.appendChild(accountStatus);
   const renderAccountRow = (signedIn: boolean, unavailable = false, loading = false): void => {
     if (signedIn) accountStatus.textContent = '';

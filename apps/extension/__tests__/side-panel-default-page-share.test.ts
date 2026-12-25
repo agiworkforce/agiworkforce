@@ -75,6 +75,8 @@ const chromeMock = vi.hoisted(() => {
     // What the worker reports the open page is served from; 'private' for a public name on a
     // private address (an intranet site, or the local fixture hosts).
     siteAddress: 'public' as 'public' | 'private',
+    // Tabs served from a private address while the open page is public.
+    privateTabIds: [] as number[],
     // Auto routing modes the fixture account is admitted to; none by default.
     allowedAutoModes: [] as string[],
     tasks: [] as Array<Record<string, unknown>>,
@@ -112,6 +114,8 @@ const chromeMock = vi.hoisted(() => {
               // session ledger that the all-sites approval reads.
               if (mock.siteAddress === 'private')
                 return { success: Boolean(tab?.url), address: 'private', url: tab?.url };
+              if (tabId !== undefined && mock.privateTabIds.includes(tabId))
+                return { success: Boolean(tab?.url), address: 'local', url: tab?.url };
               if (tab?.url)
                 await chromeMock.storage.session?.set?.({
                   agi_served_addresses_v1: {
@@ -634,14 +638,15 @@ describe('pointing at another tab', () => {
     await openPanel({ hostPermission: true, page: PAGE });
     const all = [PAGE, ...extra];
     chromeMock.tabs.query.mockImplementation(
-      async (query: { windowId?: number }, callback?: (tabs: unknown[]) => void) => {
-        const found = typeof query?.windowId === 'number' ? all : [PAGE];
+      async (query: { active?: boolean }, callback?: (tabs: unknown[]) => void) => {
+        const found = query?.active ? [PAGE] : all;
         callback?.(found);
         return found;
       },
     );
     Object.assign(chromeMock.tabs, {
-      get: vi.fn(async (id: number) => all.find((tab) => tab.id === id) ?? PAGE),
+      // Chrome answers with a new object each time, so a moved tab is not the object read before.
+      get: vi.fn(async (id: number) => ({ ...(all.find((tab) => tab.id === id) ?? PAGE) })),
       sendMessage: vi.fn(async (id: number) => ({
         success: true,
         text:
@@ -691,7 +696,9 @@ describe('pointing at another tab', () => {
     const context = String(turn['pageContext']);
     expect(context).toContain('PRICING-TEXT');
     expect(context).toContain('LISTING-TEXT');
-    expect(context).toContain('Tab 9 <https://shop.example.org/pricing>:');
+    expect(context).toContain(
+      'Tab 9 (another tab, not the page the user has open) <https://shop.example.org/pricing>:',
+    );
     expect(context).toContain('Title: Pricing plans');
     expect(context).toMatch(
       /Tab 7 \(this page, the one the user has open\) <https:\/\/careers\.example\.com\/en\/sites\/CX_1>:/u,
@@ -738,6 +745,566 @@ describe('pointing at another tab', () => {
     await vi.waitFor(() =>
       expect((document.activeElement as HTMLElement | null)?.dataset['tabId']).toBe('9'),
     );
+  });
+
+  const grantCard = (): HTMLElement | null => document.querySelector('.sp-browser-grant');
+  const cardButton = (label: string): HTMLButtonElement =>
+    [...grantCard()!.querySelectorAll('button')].find((button) => button.textContent === label)!;
+  const readTabs = (): unknown[] =>
+    (chromeMock.tabs.sendMessage as ReturnType<typeof vi.fn>).mock.calls.map(([id]) => id);
+
+  /** Every stored approval that names the host, whichever list holds it. */
+  const approvalsFor = async (host: string): Promise<string[]> =>
+    Object.entries((await chromeMock.storage.local.get(null)) as Record<string, unknown>)
+      .filter(
+        ([key, value]) =>
+          /sensitive_read|consent|allowlist|approved/iu.test(key) &&
+          JSON.stringify(value ?? null).includes(host),
+      )
+      .map(([key]) => key);
+  const settle = (): Promise<void> => new Promise((resolve) => setTimeout(resolve, 100));
+  const allow = async (label = 'Allow for this task'): Promise<void> => {
+    await vi.waitFor(() => expect(cardButton(label).disabled).toBe(false));
+    cardButton(label).click();
+  };
+  const block = (host: string): Promise<void> =>
+    chromeMock.storage.local.set({ agi_site_blocklist: [host] });
+
+  async function pickOther(
+    tab: typeof OTHER,
+    text = 'Compare the plans on my other tab with this page',
+  ) {
+    await openWithTabs([tab]);
+    chromeMock.runtime.sendMessage.mockClear();
+    (chromeMock.tabs.sendMessage as ReturnType<typeof vi.fn>).mockClear();
+    type(text);
+    sendButton().click();
+    await vi.waitFor(() => expect(document.getElementById('sp-other-tabs')).not.toBeNull());
+    (document.querySelector('#sp-other-tabs [data-tab-id="9"]') as HTMLButtonElement).click();
+    await vi.waitFor(() => expect(grantCard()).not.toBeNull());
+  }
+
+  it('asks in the panel about a tab on a private address, then reads it and sends the message', async () => {
+    chromeMock.privateTabIds = [OTHER.id];
+    try {
+      await pickOther(OTHER);
+      expect(grantCard()!.textContent).toContain('shop.example.org');
+      expect(document.getElementById('sp-other-tabs')).toBeNull();
+      expect(readTabs()).not.toContain(OTHER.id);
+      expect(sentTurns()).toHaveLength(0);
+      await vi.waitFor(() => expect(cardButton('Allow for this task').disabled).toBe(false));
+      cardButton('Allow for this task').click();
+      await vi.waitFor(() => expect(sentTurns()).toHaveLength(1));
+      const context = String(sentTurns()[0]!['pageContext']);
+      expect(context).toContain('PRICING-TEXT');
+      expect(context).toContain('LISTING-TEXT');
+      expect(context).toContain(
+        'Tab 9 (another tab, not the page the user has open) <https://shop.example.org/pricing>:',
+      );
+      expect(grantCard()).toBeNull();
+      expect(await approvalsFor('shop.example.org')).toEqual([]);
+    } finally {
+      chromeMock.privateTabIds = [];
+    }
+  });
+
+  it('says the attached tab is not the open page when the open page is not attached', async () => {
+    chromeMock.privateTabIds = [OTHER.id];
+    try {
+      await pickOther(OTHER);
+      chromeMock.privateTabIds = [PAGE.id, OTHER.id];
+      await vi.waitFor(() => expect(cardButton('Allow for this task').disabled).toBe(false));
+      cardButton('Allow for this task').click();
+      await vi.waitFor(() => expect(sentTurns()).toHaveLength(1));
+      const context = String(sentTurns()[0]!['pageContext']);
+      expect(context).toContain('Tab 9 (another tab, not the page the user has open)');
+      expect(context).not.toContain('LISTING-TEXT');
+    } finally {
+      chromeMock.privateTabIds = [];
+    }
+  });
+
+  it('reads and sends nothing when the person declines, and keeps the message', async () => {
+    chromeMock.privateTabIds = [OTHER.id];
+    try {
+      await pickOther(OTHER);
+      cardButton('Decline').click();
+      await vi.waitFor(() => expect(grantCard()).toBeNull());
+      await vi.waitFor(() =>
+        expect(document.body.textContent).toContain('Nothing from that page was attached'),
+      );
+      expect(readTabs()).not.toContain(OTHER.id);
+      expect(sentTurns()).toHaveLength(0);
+      expect((document.getElementById('sp-input') as HTMLTextAreaElement).value).toContain(
+        'my other tab',
+      );
+    } finally {
+      chromeMock.privateTabIds = [];
+    }
+  });
+
+  it('offers the tabs again when the same message is sent after a decline', async () => {
+    chromeMock.privateTabIds = [OTHER.id];
+    try {
+      await pickOther(OTHER);
+      cardButton('Decline').click();
+      await vi.waitFor(() => expect(grantCard()).toBeNull());
+      await vi.waitFor(() => expect(sendButton().disabled).toBe(false));
+      sendButton().click();
+      await vi.waitFor(() => expect(document.getElementById('sp-other-tabs')).not.toBeNull());
+      expect(sentTurns()).toHaveLength(0);
+    } finally {
+      chromeMock.privateTabIds = [];
+    }
+  });
+
+  it('asks once for a sensitive site, for reading only, and remembers the answer', async () => {
+    const bank = { ...OTHER, title: 'Accounts', url: 'https://www.chase.com/accounts' };
+    await pickOther(bank);
+    expect(readTabs()).not.toContain(bank.id);
+    // Reading a sensitive site is a remembered approval, so there is no one-time choice to offer.
+    expect(cardButton('Allow for this task')).toBeUndefined();
+    await vi.waitFor(() => expect(cardButton('Always allow on this site').disabled).toBe(false));
+    cardButton('Always allow on this site').click();
+    await vi.waitFor(() => expect(sentTurns()).toHaveLength(1));
+    const stored = await chromeMock.storage.local.get(null);
+    expect(JSON.stringify(stored['agi_sensitive_read_sites'])).toContain('www.chase.com');
+    // The answer covers reading; it does not let AGI act there.
+    const others = Object.entries(stored as Record<string, unknown>).filter(
+      ([key, value]) =>
+        key !== 'agi_sensitive_read_sites' &&
+        /consent|allowlist|approved/iu.test(key) &&
+        JSON.stringify(value ?? null).includes('chase.com'),
+    );
+    expect(others).toEqual([]);
+  });
+
+  it.each([
+    ['the tab moved', 'https://www.wellsfargo.com/accounts'],
+    ['a new chat was started', 'https://www.citi.com/accounts'],
+  ])(
+    'keeps no approval for a sensitive site when %s before the answer took hold',
+    async (change, url) => {
+      const bank = { ...OTHER, title: 'Accounts', url };
+      await pickOther(bank);
+      await vi.waitFor(() => expect(cardButton('Always allow on this site').disabled).toBe(false));
+      if (change === 'the tab moved') bank.url = 'https://ordinary.example/';
+      else
+        Object.assign(chromeMock.tabs, {
+          get: vi.fn(async () => {
+            type('');
+            document.getElementById('sp-new-chat-btn')!.click();
+            return { ...bank };
+          }),
+        });
+      cardButton('Always allow on this site').click();
+      await vi.waitFor(() => expect(grantCard()).toBeNull());
+      await new Promise((resolve) => setTimeout(resolve, 100));
+      const stored = await chromeMock.storage.local.get(null);
+      expect(JSON.stringify(stored)).not.toContain(new URL(url).host);
+      expect(readTabs()).not.toContain(bank.id);
+      expect(sentTurns()).toHaveLength(0);
+    },
+  );
+
+  it('does not read a tab that moved while the question was open', async () => {
+    chromeMock.privateTabIds = [OTHER.id];
+    const moving = { ...OTHER };
+    try {
+      await pickOther(moving);
+      moving.url = 'https://www.chase.com/accounts';
+      await vi.waitFor(() => expect(cardButton('Allow for this task').disabled).toBe(false));
+      cardButton('Allow for this task').click();
+      await vi.waitFor(() => expect(grantCard()).toBeNull());
+      await new Promise((resolve) => setTimeout(resolve, 100));
+      expect(readTabs()).not.toContain(OTHER.id);
+      expect(sentTurns()).toHaveLength(0);
+    } finally {
+      chromeMock.privateTabIds = [];
+    }
+  });
+
+  it('closes the question unanswered when the person starts a new chat', async () => {
+    chromeMock.privateTabIds = [OTHER.id];
+    try {
+      await pickOther(OTHER);
+      // An unsent draft holds an empty chat open, so the person clears it first.
+      type('');
+      document.getElementById('sp-new-chat-btn')!.click();
+      await vi.waitFor(() => expect(grantCard()).toBeNull());
+      await new Promise((resolve) => setTimeout(resolve, 100));
+      expect(readTabs()).not.toContain(OTHER.id);
+      expect(sentTurns()).toHaveLength(0);
+    } finally {
+      chromeMock.privateTabIds = [];
+    }
+  });
+
+  it.each([
+    ['a private page', 'https://shop.example.org/pricing', true, 'Allow for this task'],
+    ['a sensitive site', 'https://www.capitalone.com/accounts', false, 'Always allow on this site'],
+  ])(
+    'reads, sends and stores nothing when %s was blocked while its question was open',
+    async (_kind, url, isPrivate, answer) => {
+      const tab = { ...OTHER, url };
+      const { host } = new URL(url);
+      if (isPrivate) chromeMock.privateTabIds = [tab.id];
+      try {
+        await pickOther(tab);
+        await block(host);
+        await allow(answer);
+        await vi.waitFor(() =>
+          expect(document.body.textContent).toContain(`You blocked AGI on ${host}`),
+        );
+        await settle();
+        expect(readTabs()).not.toContain(tab.id);
+        expect(sentTurns()).toHaveLength(0);
+        expect(await approvalsFor(host)).toEqual([]);
+      } finally {
+        chromeMock.privateTabIds = [];
+        await chromeMock.storage.local.remove('agi_site_blocklist');
+      }
+    },
+  );
+
+  it.each(['was blocked', 'moved'])(
+    'attaches none of several tabs when the first %s while the second was asked about',
+    async (change) => {
+      const first = { ...OTHER };
+      chromeMock.privateTabIds = [first.id, ELSEWHERE.id];
+      try {
+        await openWithTabs([first, ELSEWHERE]);
+        chromeMock.runtime.sendMessage.mockClear();
+        type('Compare the three tabs I have open');
+        sendButton().click();
+        await vi.waitFor(() => expect(document.getElementById('sp-other-tabs')).not.toBeNull());
+        const row = document.getElementById('sp-other-tabs')!;
+        for (const id of [first.id, ELSEWHERE.id])
+          (row.querySelector(`[data-tab-id="${id}"]`) as HTMLButtonElement).click();
+        (row.querySelector('.sp-other-tabs__send') as HTMLButtonElement).click();
+        await vi.waitFor(() => expect(grantCard()?.textContent).toContain('shop.example.org'));
+        await allow();
+        await vi.waitFor(() => expect(grantCard()?.textContent).toContain('another.example.net'));
+        if (change === 'moved') first.url = 'https://ordinary.example/';
+        else await block('shop.example.org');
+        await allow();
+        await vi.waitFor(() => expect(grantCard()).toBeNull());
+        await settle();
+        expect(sentTurns()).toHaveLength(0);
+        expect(document.body.textContent).toContain(
+          change === 'moved' ? 'changed' : 'You blocked AGI on shop.example.org',
+        );
+      } finally {
+        chromeMock.privateTabIds = [];
+        await chromeMock.storage.local.remove('agi_site_blocklist');
+      }
+    },
+  );
+
+  it('leaves out a tab picked in Attach tabs when it was blocked during the next one’s question', async () => {
+    chromeMock.privateTabIds = [OTHER.id, ELSEWHERE.id];
+    try {
+      await openWithTabs([OTHER, ELSEWHERE]);
+      await attachTabs(/Pricing plans|SECOND-SECRET-TITLE/u);
+      await vi.waitFor(() => expect(grantCard()?.textContent).toContain('shop.example.org'));
+      await allow();
+      await vi.waitFor(() => expect(grantCard()?.textContent).toContain('another.example.net'));
+      await block('shop.example.org');
+      await allow();
+      await vi.waitFor(() => expect(grantCard()).toBeNull());
+      await vi.waitFor(() =>
+        expect(document.body.textContent).toContain('You blocked AGI on shop.example.org'),
+      );
+      const turn = await send('What do these pages say?');
+      const context = String(turn['pageContext']);
+      expect(context).toContain('<https://another.example.net/page>');
+      expect(context).not.toContain('shop.example.org');
+      expect(context).not.toContain('PRICING-TEXT');
+    } finally {
+      chromeMock.privateTabIds = [];
+      await chromeMock.storage.local.remove('agi_site_blocklist');
+    }
+  });
+
+  const attachTabs = async (titles: RegExp): Promise<void> => {
+    const item = [...document.querySelectorAll<HTMLButtonElement>('.sp-attach-menu-item')].find(
+      (button) => button.textContent === 'Attach tabs',
+    )!;
+    item.click();
+    const picker = () => document.querySelector('.sp-tab-picker');
+    await vi.waitFor(() => expect(picker()?.querySelectorAll('input').length).toBeGreaterThan(1));
+    for (const label of picker()!.querySelectorAll('label'))
+      if (titles.test(label.textContent ?? '')) label.querySelector('input')!.click();
+    (picker()!.querySelector('button[data-primary]') as HTMLButtonElement).click();
+  };
+  const storageChanged = (key: string, area = 'local'): void => {
+    for (const [listener] of chromeMock.storage.onChanged.addListener.mock.calls)
+      (listener as (changes: unknown, area: string) => void)({ [key]: { newValue: {} } }, area);
+  };
+
+  it.each([
+    ['the person blocks its site', 'agi_site_blocklist', ['shop.example.org'], 'You blocked AGI'],
+    [
+      'the organization rules it out',
+      'agi_admin_site_policy',
+      { version: 1, blocklist: [{ pattern: 'https://shop.example.org' }], allowlist: [] },
+      'Your organization does not allow AGI to read shop.example.org',
+    ],
+  ])(
+    'takes an attached tab off a message not sent yet when %s, and keeps the others',
+    async (_who, key, value, notice) => {
+      // Only this panel hears the change, not the ones earlier cases opened.
+      chromeMock.storage.onChanged.addListener.mockClear();
+      try {
+        await openWithTabs([OTHER, ELSEWHERE]);
+        await attachTabs(/Pricing plans|SECOND-SECRET-TITLE/u);
+        const bar = () => document.getElementById('sp-attachment-bar')!.textContent;
+        await vi.waitFor(() => expect(bar()).toContain('SECOND-SECRET-TITLE'));
+        expect(bar()).toContain('Pricing plans');
+        await chromeMock.storage.local.set({ [key]: value });
+        storageChanged(key);
+        await vi.waitFor(() => expect(document.body.textContent).toContain(notice));
+        expect(bar()).not.toContain('Pricing plans');
+        const context = String((await send('What do these pages say?'))['pageContext']);
+        expect(context).toContain('<https://another.example.net/page>');
+        expect(context).not.toContain('PRICING-TEXT');
+      } finally {
+        await chromeMock.storage.local.remove(key);
+      }
+    },
+  );
+
+  it('asks one question about a sensitive site on a private address and keeps no answer', async () => {
+    const bank = { ...OTHER, title: 'Accounts', url: 'https://www.pnc.com/accounts' };
+    chromeMock.privateTabIds = [bank.id];
+    try {
+      await pickOther(bank);
+      const text = grantCard()!.textContent!;
+      expect(text).toContain("reads this page's text and sends it to AGI Cloud");
+      expect(text).toContain('is loaded from a private network address');
+      expect(cardButton('Always allow on this site')).toBeUndefined();
+      await allow();
+      await vi.waitFor(() => expect(sentTurns()).toHaveLength(1));
+      expect(grantCard()).toBeNull();
+      expect(String(sentTurns()[0]!['pageContext'])).toContain('PRICING-TEXT');
+      expect(await approvalsFor('www.pnc.com')).toEqual([]);
+    } finally {
+      chromeMock.privateTabIds = [];
+    }
+  });
+
+  it.each(['Allow for this task', 'Decline'])(
+    'gives back the Chrome permission the pick added after %s',
+    async (answer) => {
+      const pattern = 'https://shop.example.org/*';
+      chromeMock.privateTabIds = [OTHER.id];
+      let held = false;
+      try {
+        await openWithTabs([OTHER]);
+        chromeMock.permissions.contains.mockImplementation(
+          (async (query: { origins?: string[] }) =>
+            !query.origins?.includes(pattern) || held) as () => Promise<boolean>,
+        );
+        chromeMock.permissions.request.mockImplementation(async () => (held = true));
+        chromeMock.permissions.remove.mockClear();
+        chromeMock.runtime.sendMessage.mockClear();
+        type('Compare the plans on my other tab with this page');
+        sendButton().click();
+        await vi.waitFor(() => expect(document.getElementById('sp-other-tabs')).not.toBeNull());
+        (document.querySelector('#sp-other-tabs [data-tab-id="9"]') as HTMLButtonElement).click();
+        await vi.waitFor(() => expect(grantCard()).not.toBeNull());
+        expect(chromeMock.permissions.remove).not.toHaveBeenCalled();
+        if (answer === 'Decline') cardButton('Decline').click();
+        else await allow();
+        await vi.waitFor(() =>
+          expect(chromeMock.permissions.remove).toHaveBeenCalledWith({ origins: [pattern] }),
+        );
+      } finally {
+        chromeMock.privateTabIds = [];
+        chromeMock.permissions.request.mockImplementation(async () => true);
+      }
+    },
+  );
+
+  it('does not send a message the person changed while the question was open', async () => {
+    chromeMock.privateTabIds = [OTHER.id];
+    try {
+      await pickOther(OTHER);
+      type('Actually, only tell me the cheapest plan');
+      await allow();
+      await vi.waitFor(() => expect(grantCard()).toBeNull());
+      await settle();
+      expect(sentTurns()).toHaveLength(0);
+      expect((document.getElementById('sp-input') as HTMLTextAreaElement).value).toBe(
+        'Actually, only tell me the cheapest plan',
+      );
+    } finally {
+      chromeMock.privateTabIds = [];
+    }
+  });
+
+  it('reads a tab that finished loading while its question was open', async () => {
+    const slow = { ...OTHER, status: 'loading' };
+    chromeMock.privateTabIds = [slow.id];
+    try {
+      await pickOther(slow);
+      slow.status = 'complete';
+      await allow();
+      await vi.waitFor(() => expect(sentTurns()).toHaveLength(1));
+      expect(String(sentTurns()[0]!['pageContext'])).toContain('PRICING-TEXT');
+    } finally {
+      chromeMock.privateTabIds = [];
+    }
+  });
+
+  it('closes the question when another account signs in', async () => {
+    const before = account.owner;
+    chromeMock.privateTabIds = [OTHER.id];
+    try {
+      await pickOther(OTHER);
+      account.owner = { accountId: 'account-second', authIncarnation: 'session-second' };
+      account.onChange!();
+      await vi.waitFor(() => expect(grantCard()).toBeNull());
+      await settle();
+      expect(readTabs()).not.toContain(OTHER.id);
+      expect(sentTurns()).toHaveLength(0);
+    } finally {
+      account.owner = before;
+      chromeMock.privateTabIds = [];
+    }
+  });
+
+  // An earlier case's sent message can name the same page, so only the composer's own row is read.
+  const attached = (): string => document.getElementById('sp-attachment-bar')?.textContent ?? '';
+  const rightClickSelection = async (frameUrl?: string): Promise<void> => {
+    const pending = {
+      type: 'ask-selection',
+      text: 'SELECTED-TEXT the refund window is 30 days',
+      url: OTHER.url,
+      tabId: OTHER.id,
+      windowId: 1,
+      timestamp: Date.now(),
+      ...(frameUrl ? { frameUrl } : {}),
+    };
+    // Only this panel hears the request, not the ones earlier cases opened.
+    chromeMock.storage.onChanged.addListener.mockClear();
+    await openWithTabs([OTHER]);
+    await chromeMock.storage.session.set({ agi_pending_chat: pending });
+    for (const [listener] of chromeMock.storage.onChanged.addListener.mock.calls)
+      (listener as (changes: unknown, area: string) => void)(
+        { agi_pending_chat: { newValue: pending } },
+        'session',
+      );
+    await vi.waitFor(() => expect(grantCard()?.textContent).toContain('shop.example.org'));
+  };
+
+  it('asks in the panel about text selected on a private page and sent by right-click', async () => {
+    chromeMock.privateTabIds = [OTHER.id];
+    try {
+      await rightClickSelection();
+      expect(attached()).not.toContain('Selected text · shop.example.org');
+      await allow();
+      await vi.waitFor(() => expect(attached()).toContain('Selected text · shop.example.org'));
+      expect(grantCard()).toBeNull();
+      const turn = await send('What is the refund window?');
+      expect(String(turn['pageContext'])).toContain('SELECTED-TEXT');
+    } finally {
+      chromeMock.privateTabIds = [];
+      await chromeMock.storage.session.remove('agi_pending_chat');
+    }
+  });
+
+  it('says so when Allow does nothing because the person typed meanwhile', async () => {
+    chromeMock.privateTabIds = [OTHER.id];
+    try {
+      await rightClickSelection();
+      type('Something else entirely');
+      await allow();
+      await vi.waitFor(() => expect(attached()).toContain('then select the text again'));
+      expect(attached()).not.toContain('Selected text · shop.example.org');
+    } finally {
+      chromeMock.privateTabIds = [];
+      await chromeMock.storage.session.remove('agi_pending_chat');
+    }
+  });
+
+  it.each([
+    ['its site', undefined, 'shop.example.org'],
+    ['the embedded frame it came from', 'https://frame.example.com/terms', 'frame.example.com'],
+  ])(
+    'takes attached selected text off the message when %s is blocked',
+    async (_what, frameUrl, host) => {
+      chromeMock.privateTabIds = [OTHER.id];
+      try {
+        await rightClickSelection(frameUrl);
+        await allow();
+        await vi.waitFor(() => expect(attached()).toContain(`Selected text · ${host}`));
+        await block(host);
+        storageChanged('agi_site_blocklist');
+        await vi.waitFor(() => expect(attached()).toContain(`You blocked AGI on ${host}`));
+        expect(attached()).not.toContain(`Selected text · ${host}`);
+        const turn = await send('What is the refund window?');
+        const { conversationHistory: _history, ...thisTurn } = turn;
+        expect(JSON.stringify(thisTurn)).not.toContain('SELECTED-TEXT');
+      } finally {
+        chromeMock.privateTabIds = [];
+        await chromeMock.storage.local.remove('agi_site_blocklist');
+        await chromeMock.storage.session.remove('agi_pending_chat');
+      }
+    },
+  );
+
+  it('keeps saying why an attached tab went when the next one is allowed after it', async () => {
+    chromeMock.privateTabIds = [ELSEWHERE.id];
+    chromeMock.storage.onChanged.addListener.mockClear();
+    try {
+      await openWithTabs([OTHER, ELSEWHERE]);
+      await attachTabs(/Pricing plans/u);
+      await vi.waitFor(() => expect(attached()).toContain('Pricing plans'));
+      await attachTabs(/SECOND-SECRET-TITLE/u);
+      await vi.waitFor(() => expect(grantCard()?.textContent).toContain('another.example.net'));
+      await block('shop.example.org');
+      storageChanged('agi_site_blocklist');
+      await vi.waitFor(() => expect(attached()).not.toContain('Pricing plans'));
+      await allow();
+      await vi.waitFor(() => expect(attached()).toContain('SECOND-SECRET-TITLE'));
+      expect(attached()).not.toContain('Pricing plans');
+      expect(attached()).toContain('You blocked AGI on shop.example.org');
+      const context = String((await send('What does this page say?'))['pageContext']);
+      expect(context).not.toContain('PRICING-TEXT');
+    } finally {
+      chromeMock.privateTabIds = [];
+      await chromeMock.storage.local.remove('agi_site_blocklist');
+    }
+  });
+
+  it('lets the person pick several tabs when the message means several', async () => {
+    await openWithTabs([OTHER, ELSEWHERE]);
+    chromeMock.runtime.sendMessage.mockClear();
+    type('Compare the three tabs I have open');
+    sendButton().click();
+    await vi.waitFor(() => expect(document.getElementById('sp-other-tabs')).not.toBeNull());
+    const row = document.getElementById('sp-other-tabs')!;
+    expect(row.querySelector('.sp-other-tabs__question')?.textContent).toBe(
+      'Which tabs do you mean?',
+    );
+    const submit = row.querySelector('.sp-other-tabs__send') as HTMLButtonElement;
+    expect(submit.disabled).toBe(true);
+    const tab = (id: number) => row.querySelector(`[data-tab-id="${id}"]`) as HTMLButtonElement;
+    tab(9).click();
+    tab(12).click();
+    expect(tab(9).getAttribute('aria-pressed')).toBe('true');
+    expect(sentTurns()).toHaveLength(0);
+    submit.click();
+    await vi.waitFor(() => expect(sentTurns()).toHaveLength(1));
+    const context = String(sentTurns()[0]!['pageContext']);
+    expect(context).toContain(
+      'Tab 9 (another tab, not the page the user has open) <https://shop.example.org/pricing>:',
+    );
+    expect(context).toContain(
+      'Tab 12 (another tab, not the page the user has open) <https://another.example.net/page>:',
+    );
+    expect(sentTurns()[0]!['pageCount']).toBe(3);
   });
 
   it('sends without a row when the message does not point at another tab', async () => {

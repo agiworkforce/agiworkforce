@@ -4528,7 +4528,15 @@
   },
   "spOtherTabsGroup": {
     "message": "Which tab do you mean?",
-    "description": "Label of the row of the window's other tabs shown before sending a message that refers to another tab"
+    "description": "Question above the window's other tabs shown before sending a message that refers to another tab"
+  },
+  "spOtherTabsGroupSeveral": {
+    "message": "Which tabs do you mean?",
+    "description": "Question above the window's other tabs when the message refers to several tabs; each can be switched on"
+  },
+  "spOtherTabsSend": {
+    "message": "Send with these tabs",
+    "description": "Button that sends the message with the tabs switched on in the row"
   },
   "spOtherTabsSkip": {
     "message": "Send without a tab",
@@ -4543,8 +4551,8 @@
     "description": "Short note beside a sensitive-class site in the other-tabs row: it keeps its own one-time approval"
   },
   "spOtherTabsLocal": {
-    "message": "local page, asks once",
-    "description": "Short note beside a local or private-network page in the other-tabs row: it keeps its own one-time approval"
+    "message": "local page, needs approval in settings",
+    "description": "Short note beside a local or private-network page in the other-tabs row: it is approved in Extension settings, never asked about in the panel"
   },
   "spOtherTabMoved": {
     "message": "That tab is on a different page now, so it was not attached. Ask again to see the current tabs.",
@@ -4581,16 +4589,6 @@
   "spIdentifierDeclined": {
     "message": "Not typed: you did not confirm typing into the sign-in form.",
     "description": "Result when the user declines to let AGI type the sign-in identifier"
-  },
-  "spOtherTabNeedsApproval": {
-    "message": "$SITE$ needs its one-time approval first. Switch to that tab, ask about it there once, then attach it.",
-    "description": "Notice when the chosen tab is a sensitive or local site that has no remembered approval yet",
-    "placeholders": {
-      "site": {
-        "content": "$1",
-        "example": "bank.example.com"
-      }
-    }
   },
   "cuNavigationAccountReason": {
     "message": "The page moved to a sign-in or account page. It is yours to fill in.",

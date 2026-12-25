@@ -79,6 +79,7 @@ function harness() {
     clearVoiceInputComposerNotice: vi.fn(),
     taskSiteGrants: { releaseTask: vi.fn(async () => undefined) },
     cancelComposerImageIntake: vi.fn(),
+    dismissReadQuestion: null,
     t: (key: string) => key,
     tPlural: (key: string, count: number, values: string[]) =>
       `${key}:${count}:${values.join(' ')}`,
