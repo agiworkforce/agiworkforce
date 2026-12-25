@@ -46,6 +46,7 @@ Every line of the menus at the top of the screen, of the AGI symbol in the menu 
 - `tray:desktop/session-items`
 - `tray:desktop/activity-items`
 - `tray:desktop/build-menu`
+- `tray:desktop/under-heading`
 - `notification:desktop/shortcuts-warn-once`
 - `notification:desktop/tray-apply-shortcut`
 - `notification:desktop/main-stop-agents-from-shortcut`
@@ -210,7 +211,7 @@ First run: to confirm
 | 35 | Press Command ] | The page you came from | 10 s |
 | 36 | Press Command Shift [ | The next older chat of the sidebar | 10 s |
 | 37 | Press Command Shift ] | The newer chat again | 10 s |
-| 38 | Look on the Code page of a local session | There "Show Terminal" is dark, opens the terminal and then reads "Hide Terminal"; "Show Files" opens the files and "Show Changes" the changes of the session, and each then reads "Hide". Steps are in `code/local-code-in-desktop-panes.md` | 3 s |
+| 38 | Look on the Code page of a local session | There "Show Terminal" is dark, opens the terminal and then reads "Hide Terminal"; "Show Files" opens the files and then reads "Hide Files", "Show Changes" opens the changes of the session and then reads "Hide Changes". Steps are in `code/local-code-in-desktop-panes.md` | 3 s |
 
 ### Edge cases
 
@@ -350,7 +351,7 @@ Take a screenshot of the whole window, and write the step number, what you saw w
 
 ## Flow DESK-TRAY-01: The AGI symbol and the keys that work everywhere
 
-Covers: `tray:desktop/shortcut-choice-items`, `tray:desktop/shortcut-submenu`, `tray:desktop/session-items`, `tray:desktop/activity-items`, `tray:desktop/build-menu`, `notification:desktop/shortcuts-warn-once`, `notification:desktop/tray-apply-shortcut`, `notification:desktop/main-stop-agents-from-shortcut`, `shortcut:desktop/global-quick-ask`, `shortcut:desktop/global-new-chat`, `shortcut:desktop/global-screenshot`, `shortcut:desktop/global-window-shot`, `shortcut:desktop/global-voice`, `shortcut:desktop/global-stop`
+Covers: `tray:desktop/under-heading`, `tray:desktop/shortcut-choice-items`, `tray:desktop/shortcut-submenu`, `tray:desktop/session-items`, `tray:desktop/activity-items`, `tray:desktop/build-menu`, `notification:desktop/shortcuts-warn-once`, `notification:desktop/tray-apply-shortcut`, `notification:desktop/main-stop-agents-from-shortcut`, `shortcut:desktop/global-quick-ask`, `shortcut:desktop/global-new-chat`, `shortcut:desktop/global-screenshot`, `shortcut:desktop/global-window-shot`, `shortcut:desktop/global-voice`, `shortcut:desktop/global-stop`
 
 First run: to confirm
 

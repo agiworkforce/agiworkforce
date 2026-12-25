@@ -1,6 +1,6 @@
 {
   "$comment": "The QA modules of docs/qa: one file each, its writer slot (1 to 10), risk (1 first), test accounts, and the parts it covers. A part is an id pattern, or file: and a source path pattern; * stands for anything and ? for one character. The longest pattern that fits decides, so a new dialog of a known screen lands in that screen's module. A part may be named exactly in two modules when two files share a large component. run says where it can be seen: container (public page), signed-in, mac, phone or agi-code. node scripts/qa/write-index.mjs writes docs/qa/INDEX.md from this file.",
-  "strict": false,
+  "strict": true,
   "smoke": [
     {
       "minutes": "0 to 2",
