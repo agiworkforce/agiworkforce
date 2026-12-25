@@ -3138,7 +3138,8 @@ export class ChatStateManager {
             ? `Managed Cloud · ${heading}`
             : `Unavailable · ${heading}`;
       group.description = keyMissing
-        ? `Sign in to AGI to use these on your plan, or add your ${heading} key in Settings`
+        ? // The sheet lists every such provider under one heading; each row names its own.
+          'Sign in to AGI to use these on your plan, or add your own provider key in Settings'
         : group.boundary === 'byok'
           ? 'Requests go directly to this provider using your key'
           : group.boundary === 'cloud'

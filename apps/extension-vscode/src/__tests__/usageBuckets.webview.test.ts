@@ -244,4 +244,18 @@ describe('per-limit rows stay out of the way until a limit is near', () => {
     expect(document.getElementById('usageMeterBanner')?.style.display).toBe('flex');
     expect(document.getElementById('meterText')?.textContent).toContain('90% used');
   });
+
+  it('says in plain words that a limit was reached, and when it resets', async () => {
+    const { payload } = await payloadFromServerSummary({
+      ...RAW_USAGE_SUMMARY,
+      session_usage_percentage: 100,
+    });
+
+    executeWebviewScript();
+    postUsageMeter(payload);
+
+    expect(document.getElementById('meterText')?.textContent).toBe('Plan limit reached');
+    expect(document.getElementById('meterReset')?.textContent).toMatch(/Resets in/);
+    expect(document.getElementById('upgradeBtn')?.style.display).toBe('inline-block');
+  });
 });

@@ -4733,10 +4733,10 @@ export function getWebviewContent(
         }
         var exhausted = payload.remaining !== null && payload.remaining <= 0;
         meterText.textContent = exhausted
-          ? 'Managed Cloud quota exhausted'
-          : 'Usage: ' + (payload.usageLabel || 'Managed Cloud usage unavailable');
+          ? 'Plan limit reached'
+          : 'Usage: ' + (payload.usageLabel || 'Cloud usage unavailable');
         meterReset.textContent = payload.resetsIn ? '· ' + payload.resetsIn : '';
-        if (exhausted && meterCollapsedLabel) meterCollapsedLabel.textContent = 'Quota exhausted';
+        if (exhausted && meterCollapsedLabel) meterCollapsedLabel.textContent = 'Plan limit reached';
         if (payload.showUpgrade) {
           upgradeBtn.style.display = 'inline-block';
           usageMeterBanner.classList.add('warn');

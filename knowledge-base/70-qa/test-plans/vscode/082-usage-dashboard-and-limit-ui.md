@@ -94,7 +94,7 @@ The line **Code** says what the code audit found and whether the code it pointed
 
 - **Expected:** When a limit is reached the user sees a clear blocked state explaining which limit and what they can do.
 - **Code:** done. Evidence present: apps/extension-vscode/src/features/sidebar-webview/webviewContent.ts:4166; apps/extension-vscode/src/core/cloudUtilityErrorActions.ts:270; apps/extension-vscode/src/utils/api.ts:1544
-- **Where to find it:** Sidebar chat > send a message when the Managed Cloud quota is used up > warning popup at the bottom of VS Code with "Add credits", "Upgrade" or "View usage"; the bar shows "Managed Cloud quota exhausted" (labels found in the code)
+- **Where to find it:** Sidebar chat > send a message when the Managed Cloud quota is used up > warning popup at the bottom of VS Code with "Add credits", "Upgrade" or "View usage"; the bar shows "Plan limit reached" (labels found in the code)
 - **Needs:** a Managed Cloud account at its limit
 
 ## S82.26 Alternative eligible model suggestion.

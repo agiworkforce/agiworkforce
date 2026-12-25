@@ -8649,7 +8649,8 @@ describe('ChatStateManager first-run journey', () => {
     });
     expect(openai).toMatchObject({
       boundary: 'unavailable',
-      description: 'Sign in to AGI to use these on your plan, or add your OpenAI key in Settings',
+      description:
+        'Sign in to AGI to use these on your plan, or add your own provider key in Settings',
     });
     expect(openai?.models.every((model) => model.disabled === true)).toBe(true);
     expect(groups.find((group) => group.label === 'Your providers · OpenAI')).toBeUndefined();
