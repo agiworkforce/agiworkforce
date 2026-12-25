@@ -1,5 +1,4 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { useAuthSceneBridge } from '@agiworkforce/ui/auth-scene';
 import type { AuthProviderId } from '@agiworkforce/client-runtime';
 import { PRODUCT_BRAND } from '@agiworkforce/types';
 import { Spinner } from '@/ui/Spinner';
@@ -139,18 +138,10 @@ export function NativeSignInCard({ onSuccess }: NativeSignInCardProps) {
 
   const displayedError = error ?? storeAuthError;
   const isBusy = busy !== null;
-  const scene = useAuthSceneBridge();
-
-  useEffect(() => {
-    if (displayedError) scene.setMood('error');
-    else if (isBusy || ssoPending !== null) scene.setMood('pending');
-    else scene.setMood('neutral');
-  }, [displayedError, isBusy, scene, ssoPending]);
 
   const finish = useCallback(() => {
-    scene.celebrate();
     onSuccess?.();
-  }, [onSuccess, scene]);
+  }, [onSuccess]);
 
   useEffect(() => {
     return () => {
@@ -614,7 +605,6 @@ export function NativeSignInCard({ onSuccess }: NativeSignInCardProps) {
             label={secondFactorLabel(secondFactor)}
             inputMode={secondFactor.strategy === 'backup_code' ? 'text' : 'numeric'}
             autoComplete="one-time-code"
-            sensitive="readable"
             autoFocus
             value={code}
             disabled={isBusy}
@@ -674,7 +664,6 @@ export function NativeSignInCard({ onSuccess }: NativeSignInCardProps) {
             label={CODE_FIELD_LABEL}
             inputMode="numeric"
             autoComplete="one-time-code"
-            sensitive="readable"
             autoFocus
             value={code}
             disabled={isBusy}

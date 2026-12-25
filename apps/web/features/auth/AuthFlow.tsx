@@ -3,7 +3,6 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import type { LifecycleStatus } from '@agiworkforce/types';
 
-import { useAuthSceneBridge } from '@agiworkforce/ui/auth-scene';
 import {
   browserSignInIsPending,
   useBrowserSignInState,
@@ -20,6 +19,7 @@ import {
 } from '@/lib/auth/error-taxonomy';
 import { AuthCodeStep } from './AuthCodeStep';
 import { AuthEmailStep } from './AuthEmailStep';
+import { AuthEntryStep } from './AuthEntryStep';
 import { AuthNewPasswordStep } from './AuthNewPasswordStep';
 import { AuthNoticeStep } from './AuthNoticeStep';
 import { AuthPasswordStep } from './AuthPasswordStep';
@@ -29,6 +29,7 @@ import { useAuthCopy } from './authCopy';
 import { rememberAuthMethod } from './lastUsedMethod';
 import {
   AUTH_ACCOUNT_CHECK_TIMEOUT_MS,
+  type AuthEntry,
   type AuthMethodId,
   type AuthPhase,
   type AuthProvider,
@@ -60,9 +61,10 @@ export function AuthFlow({
     onSignUpStarted: writeSignupAttemptMarkers,
   });
   const copy = useAuthCopy();
-  const scene = useAuthSceneBridge();
 
   const [step, setStep] = useState<AuthStep>(INITIAL_STEP);
+  const [entry, setEntry] = useState<AuthEntry | null>(null);
+  const [cameBack, setCameBack] = useState(false);
   const [phase, setPhase] = useState<AuthPhase>(RESTING_PHASE);
   const [providerPending, setProviderPending] = useState<AuthProviderId | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -93,12 +95,6 @@ export function AuthFlow({
     setProviderPending(null);
     setPhase(RESTING_PHASE);
   }, [browserPending, phase]);
-
-  useEffect(() => {
-    if (error !== null || fieldError !== null || step.kind === 'notice') scene.setMood('error');
-    else if (busy || providerPending !== null) scene.setMood('pending');
-    else scene.setMood('neutral');
-  }, [busy, error, fieldError, providerPending, scene, step.kind]);
 
   const clearMessages = useCallback(() => {
     setError(null);
@@ -166,7 +162,6 @@ export function AuthFlow({
           setPhase(result.phase ?? 'redirecting');
         } else if (result.status === 'complete') {
           handingOff = true;
-          scene.celebrate();
           setPhase('signing_in');
         } else {
           apply(result);
@@ -183,7 +178,7 @@ export function AuthFlow({
         }
       }
     },
-    [apply, busy, clearMessages, client.isReady, copy, scene],
+    [apply, busy, clearMessages, client.isReady, copy],
   );
 
   const onRetry = useCallback(() => {
@@ -198,6 +193,12 @@ export function AuthFlow({
     lastAction.current = null;
     void client.restart();
   }, [clearMessages, client]);
+
+  const onBackToEntry = useCallback(() => {
+    onEditEmail();
+    setEntry(null);
+    setCameBack(true);
+  }, [onEditEmail]);
 
   const onStartProvider = useCallback(
     async (provider: AuthProviderId) => {
@@ -353,26 +354,41 @@ export function AuthFlow({
 
   return (
     <>
-      <AuthEmailStep
-        providers={providers}
-        hostWayIn={hostWayIn}
-        ready={client.isReady}
-        phase={visiblePhase}
-        error={error}
-        fieldError={fieldError}
-        retryOffered={retryOffered}
-        providerPending={providerPending}
-        onRetry={onRetry}
-        onSubmit={(email) => {
-          void run(async () => {
-            clearSignupAttemptMarkers();
-            return client.startWithEmail(email);
-          }, 'checking_account');
-        }}
-        onStartProvider={(provider) => void onStartProvider(provider)}
-        passkeySignIn={passkeySignIn}
-        onStartPasskey={onStartPasskey}
-      />
+      {entry === null ? (
+        <AuthEntryStep
+          providers={providers}
+          hostWayIn={hostWayIn}
+          ready={client.isReady}
+          phase={visiblePhase}
+          error={error ?? fieldError}
+          providerPending={providerPending}
+          focusHeading={cameBack}
+          onChoose={(chosen) => {
+            clearMessages();
+            setEntry(chosen);
+          }}
+          onStartProvider={(provider) => void onStartProvider(provider)}
+          passkeySignIn={passkeySignIn}
+          onStartPasskey={onStartPasskey}
+        />
+      ) : (
+        <AuthEmailStep
+          entry={entry}
+          ready={client.isReady}
+          phase={visiblePhase}
+          error={error}
+          fieldError={fieldError}
+          retryOffered={retryOffered}
+          onRetry={onRetry}
+          onBack={onBackToEntry}
+          onSubmit={(email) => {
+            void run(async () => {
+              clearSignupAttemptMarkers();
+              return client.startWithEmail(email);
+            }, 'checking_account');
+          }}
+        />
+      )}
       <IdentityBotProtection />
     </>
   );

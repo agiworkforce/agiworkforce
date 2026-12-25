@@ -87,7 +87,6 @@ export function AuthSecondFactorStep({
           name="code"
           inputMode={factor.kind === 'backup_code' ? 'text' : 'numeric'}
           autoComplete="one-time-code"
-          sensitive="readable"
           autoCorrect="off"
           autoCapitalize="off"
           spellCheck={false}

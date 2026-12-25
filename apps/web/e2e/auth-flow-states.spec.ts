@@ -53,6 +53,10 @@ function submitButton(page: Page) {
   return page.getByRole('button', { name: 'Continue', exact: true });
 }
 
+function choice(page: Page, name: 'Log In' | 'Sign Up' = 'Log In') {
+  return page.getByRole('button', { name, exact: true });
+}
+
 async function openAuth(
   page: Page,
   route: string,
@@ -61,7 +65,7 @@ async function openAuth(
   await holdMockDevBrowser(page, String(test.info().project.use.baseURL));
   await mockAuthProvider(page, provider);
   await page.goto(route, { waitUntil: 'load' });
-  await expect(submitButton(page)).toBeEnabled();
+  await expect(choice(page)).toBeEnabled();
   await expect(page.getByTestId('auth-layout')).toHaveCount(1);
   await expect(page.getByTestId('auth-layout')).toBeVisible();
   for (const button of await page.getByTestId('auth-layout').getByRole('button').all()) {
@@ -70,6 +74,8 @@ async function openAuth(
 }
 
 async function continueWith(page: Page, email: string): Promise<void> {
+  await choice(page).click();
+  await expect(page.getByLabel('Email address')).toBeFocused();
   await page.getByLabel('Email address').fill(email);
   await submitButton(page).click();
 }
@@ -185,9 +191,9 @@ test.describe('auth flow states', () => {
       const layout = page.getByTestId('auth-layout');
 
       await expect(page.getByRole('heading', { name: HEADING })).toBeVisible();
-      const email = page.getByLabel('Email address');
-      await expect(email).toBeVisible();
-      await expect(email).not.toBeFocused();
+      await expect(choice(page, 'Log In')).toBeVisible();
+      await expect(choice(page, 'Sign Up')).toBeVisible();
+      await expect(layout.getByRole('textbox')).toHaveCount(0);
       await expect(page.getByTestId('auth-signup-agreement')).toHaveText(AGREEMENT);
       await expect(layout.getByRole('checkbox')).toHaveCount(0);
       await expect(passwordField(page)).toHaveCount(0);
@@ -253,7 +259,7 @@ test.describe('auth flow states', () => {
       );
       expect(overflow).toBeLessThanOrEqual(0);
 
-      const box = await submitButton(page).boundingBox();
+      const box = await choice(page, 'Sign Up').boundingBox();
       expect(box?.height ?? 0).toBeGreaterThanOrEqual(24);
       expect(box?.width ?? 0).toBeGreaterThanOrEqual(24);
     });
@@ -263,7 +269,7 @@ test.describe('auth flow states', () => {
     await openAuth(page, '/login');
     const fromLogin = await page.getByTestId('auth-layout').innerText();
     await page.goto('/signup', { waitUntil: 'load' });
-    await expect(submitButton(page)).toBeEnabled();
+    await expect(choice(page)).toBeEnabled();
 
     expect(await page.getByTestId('auth-layout').innerText()).toBe(fromLogin);
   });
@@ -336,7 +342,6 @@ test.describe('auth flow states', () => {
     await expect(password).toBeFocused();
     await expect(password).toHaveValue(WRONG_PASSWORD);
     await expect(page.getByRole('heading', { name: 'Enter your password' })).toBeVisible();
-    await expect(page.locator('svg.auth-scene')).toHaveAttribute('data-mood', 'error');
     expect(new URL(page.url()).search).not.toContain(encodeURIComponent(WRONG_PASSWORD));
 
     await password.fill(MOCK_ACCOUNT_PASSWORD);
@@ -382,22 +387,19 @@ test.describe('auth flow states', () => {
     expect((await mockAuthProviderCalls(page)).signUpCreate).toBe(0);
   });
 
-  test('an address the browser filled in before the page hydrated is kept', async ({ page }) => {
-    await page.addInitScript((address: string) => {
-      const observer = new MutationObserver(() => {
-        const email = document.querySelector<HTMLInputElement>('input[name="email"]');
-        if (!email) return;
-        observer.disconnect();
-        email.value = address;
-      });
-      observer.observe(document, { childList: true, subtree: true });
-    }, MOCK_PASSWORD_ACCOUNT);
+  test('Log In and Sign Up each open the address step, and Back returns to the other ways in', async ({
+    page,
+  }) => {
     await openAuth(page, '/login');
 
-    await expect(page.getByLabel('Email address')).toHaveValue(MOCK_PASSWORD_ACCOUNT);
-    await submitButton(page).click();
-
-    await expect(page.getByRole('heading', { name: 'Enter your password' })).toBeVisible();
+    for (const name of ['Log In', 'Sign Up'] as const) {
+      await choice(page, name).click();
+      await expect(page.getByRole('heading', { name, exact: true })).toBeVisible();
+      await expect(page.getByLabel('Email address')).toBeFocused();
+      await page.getByRole('button', { name: 'Back', exact: true }).click();
+      await expect(page.getByRole('heading', { name: HEADING })).toBeFocused();
+    }
+    expect((await mockAuthProviderCalls(page)).signInCreate).toBe(0);
   });
 
   test('a code typed in full and followed at once by Enter is checked once', async ({ page }) => {
@@ -535,7 +537,6 @@ test.describe('auth flow states', () => {
     await expect(password).toBeFocused();
     await expect(password).toHaveValue(TOO_SHORT_PASSWORD);
     await expect(page.getByRole('heading', { name: 'Create a password' })).toBeVisible();
-    await expect(page.locator('svg.auth-scene')).toHaveAttribute('data-mood', 'error');
     expect(await mockAuthProviderProgress(page)).toEqual({
       signInCodeChecks: 0,
       signUpCodeChecks: 1,

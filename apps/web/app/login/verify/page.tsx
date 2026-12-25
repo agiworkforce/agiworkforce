@@ -27,7 +27,7 @@ export default async function AccountSecurityVerifyPage({
 
   if (typeof params.handoff === 'string' && HANDOFF_PATTERN.test(params.handoff)) {
     return (
-      <AuthLayout scene>
+      <AuthLayout>
         <AuthStepFrame
           heading="Confirm sign-in"
           detail={
@@ -49,7 +49,7 @@ export default async function AccountSecurityVerifyPage({
   if (await subjectSessionPassesAccountSecurity(subject, sessionId)) redirect(redirectTo);
 
   return (
-    <AuthLayout scene>
+    <AuthLayout>
       <AuthStepFrame
         heading="Verify it's you"
         detail={

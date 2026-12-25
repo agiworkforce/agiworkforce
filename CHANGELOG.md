@@ -30,6 +30,7 @@ All notable changes to AGI Workforce. The format follows [Keep a Changelog](http
 
 ### Changed
 
+- Logging in and signing up start with Google, GitHub and the two buttons Log In and Sign Up. Your email address is asked for only after you choose one of them.
 - The whole public website has a new black and white design, with larger type, simpler navigation, and layouts that fit phones, tablets and wide screens.
 - Business, Solutions, AI skills, Changelog and Community moved into Teams, Use cases, Skills, Release notes and Contact. The old addresses still work.
 
