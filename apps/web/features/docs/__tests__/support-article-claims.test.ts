@@ -137,7 +137,7 @@ describe('BYOK help article follows the implemented credential paths', () => {
 
   it('distinguishes configured custom providers from the built-in login list', () => {
     expect(auth).toMatch(
-      /fn api_key_provider\([\s\S]{0,250}API_KEY_PROVIDERS[\s\S]{0,180}candidate.id == normalized/u,
+      /fn login_provider\([\s\S]{0,250}API_KEY_PROVIDERS[\s\S]{0,180}candidate.id == normalized/u,
     );
     expect(providerDispatch).toMatch(
       /let Some\(base\) = pc.base_url.as_ref\(\) else \{\s*continue;/u,

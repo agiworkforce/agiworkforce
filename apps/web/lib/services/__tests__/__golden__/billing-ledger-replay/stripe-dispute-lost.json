@@ -101,7 +101,9 @@
       {
         "usage_credits_enabled": false,
         "usage_credits_held_at": "T0",
-        "usage_credits_hold_references": ["ch_ledgerReplayPlan"]
+        "usage_credits_hold_references": [
+          "ch_ledgerReplayPlan"
+        ]
       }
     ],
     "subscriptions": [

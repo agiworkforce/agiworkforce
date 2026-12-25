@@ -46,3 +46,6 @@ knowledge-base
 # Pages exactly as a model wrote them, kept byte for byte: the page check's
 # tests assert the parse error at the line the browser reported.
 apps/web/app/api/llm/v1/chat/completions/__tests__/fixtures
+
+# Bookings the ledger replay test records and compares byte for byte.
+apps/web/lib/services/__tests__/__golden__/billing-ledger-replay
