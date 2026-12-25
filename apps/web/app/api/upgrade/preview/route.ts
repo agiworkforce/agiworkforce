@@ -32,13 +32,14 @@ import {
   type UpgradePromotion,
 } from '@/lib/server/stripe-upgrade-subscription';
 import { createUpgradePreviewToken } from '@/lib/server/stripe-upgrade-preview-token';
-import { immediateProrationBreakdown, upgradeQuoteOf } from '@/lib/server/stripe-upgrade-charge';
+import { upgradeQuoteOf } from '@/lib/server/stripe-upgrade-charge';
 import { resolveTrialDaysForCheckout } from '@/lib/billing/trial-policy';
 import { referralTrialDays } from '@/lib/services/referral-service';
 import {
   assertUpgradeBillingInterval,
   checkoutBillingIntervalFromStripePrice,
   classifyPlanChange,
+  immediateProrationBreakdown,
   planChangeItems,
   seatChangeBasis,
   isUpgrade,

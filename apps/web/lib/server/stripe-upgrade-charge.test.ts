@@ -3,7 +3,8 @@ import { describe, expect, it, vi } from 'vitest';
 
 vi.mock('server-only', () => ({}));
 
-import { upgradeQuoteDriftCents, upgradeQuoteStands } from './stripe-upgrade-charge';
+import { upgradeQuoteDriftCents } from './stripe-plan-change';
+import { upgradeQuoteStands } from './stripe-upgrade-charge';
 
 const MONTH_SECONDS = 30 * 24 * 60 * 60;
 const QUOTED_AT = 1_800_000_000;

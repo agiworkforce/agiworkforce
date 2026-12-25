@@ -180,6 +180,9 @@ First run: to confirm
 | 8 | Look at a chat whose Free model allowance is used up | "Free limit reached for " the model, "The free offer for … has ended" or "Today's free limit reached", with "Switch to " a model, "Upgrade to …", "Use your own key", "Not now" or "Try later" | 30 s |
 | 9 | Look at a chat whose free pool is full | "No free capacity right now" with "Try again in " a time, then "Try again" | 60 s |
 | 10 | Look for a card that reads "Clears at " | BLOCKED in the web app: only the Tauri desktop chat draws it, with "Upgrade to " a plan, "Retry" (read aloud "Retry this response") and "Switching to an open model clears this now." | 3 s |
+| 11 | Look at a third message sent at once on credits without a plan | With the account of flow CREDITS-03 in billing/auto-reload-and-free-credits and two other chats still answering: "Two answers are already running on your credits. Wait until one is finished, then send this again."; the two answers go on and the third message is not charged. BLOCKED when the answers end before the third is sent | 10 s |
+| 12 | Look at an answer that searches the web when little usage is left | A line "Fewer web searches this time" with "What is left of your usage covers 2 more web searches here, so this answer may rest on fewer sources." (the number is what is left), or "No web search this time" with "What is left of your usage does not cover a web search, so this answer is written without one.". BLOCKED with the test model: real web search does not go through it | 60 s |
+| 13 | Look at the answer that uses up a plan's limit | It is finished although it passes the limit, and only the next message waits; deep research that has started on a plan is finished with its report | 60 s |
 
 What a refusal says when credits are what ran out, on a plan and on Free:
 
@@ -198,27 +201,27 @@ While that switch is off a Free account sees "Credit packs are available on paid
 
 | Step | Case | Do | See | Wait |
 | --- | --- | --- | --- | --- |
-| 11 | Loading | Set up GATE-SLOW | The gate's page says "Network gate: Slow" | 2 s |
-| 12 | Loading | Reload | No red notice and no blank card: a reload forgets the refusal | 30 s |
-| 13 | Repeated press | Set up GATE-NORMAL | The gate's page says "Network gate: Normal" | 2 s |
-| 14 | Repeated press | Type `QA long` | The words are in the box | 2 s |
-| 15 | Repeated press | Press Return | The refusal and its red notice again | 60 s |
-| 16 | Repeated press | Rapid-click "Notify me when it resets" | One sentence replaces the button, once | 10 s |
-| 17 | Session ends while idle | Set up SESSION-REVOKED | The notice is unchanged | 5 s |
-| 18 | Session ends while idle | Click "Upgrade to Max, $100/mo" | The upgrade dialog opens: it needs no server | 15 s |
-| 19 | Session ends mid-action | Reload | The sign-in page | 15 s |
-| 20 | Session ends mid-action | Set up SIGN-IN window-nearly-full | The chat, the box usable and no notice until a message is refused | 20 s |
-| 21 | Input limits | Type `QA long` | The words are in the box | 2 s |
-| 22 | Input limits | Press Return | The refusal and its notice; the box is greyed out, so nothing more can be typed or sent | 60 s |
-| 23 | Empty | Run `pnpm dev:accounts reset window-nearly-full` | Terminal says the account was reset | 30 s |
-| 24 | Empty | Set up SIGN-IN premium | The account button shows your name | 15 s |
-| 25 | Empty | Look at the chat | No limit notice and no limit card | 5 s |
-| 26 | Error | Type `QA limit` | The words are in the box | 2 s |
-| 27 | Error | Press Return | A row that says to wait or try again, not a plan sales card | 100 s |
-| 28 | Offline | Set up BROWSER-OFFLINE | The list in Chrome's Network tab says "Offline" | 2 s |
-| 29 | Offline | Look at the chat | What was shown stays; no new limit notice | 3 s |
-| 30 | Refresh | Set up BROWSER-ONLINE | The list in Chrome's Network tab says "No throttling" | 2 s |
-| 31 | Refresh | Reload | The chat with no notice: the next message brings it back if the limit still holds | 15 s |
+| 14 | Loading | Set up GATE-SLOW | The gate's page says "Network gate: Slow" | 2 s |
+| 15 | Loading | Reload | No red notice and no blank card: a reload forgets the refusal | 30 s |
+| 16 | Repeated press | Set up GATE-NORMAL | The gate's page says "Network gate: Normal" | 2 s |
+| 17 | Repeated press | Type `QA long` | The words are in the box | 2 s |
+| 18 | Repeated press | Press Return | The refusal and its red notice again | 60 s |
+| 19 | Repeated press | Rapid-click "Notify me when it resets" | One sentence replaces the button, once | 10 s |
+| 20 | Session ends while idle | Set up SESSION-REVOKED | The notice is unchanged | 5 s |
+| 21 | Session ends while idle | Click "Upgrade to Max, $100/mo" | The upgrade dialog opens: it needs no server | 15 s |
+| 22 | Session ends mid-action | Reload | The sign-in page | 15 s |
+| 23 | Session ends mid-action | Set up SIGN-IN window-nearly-full | The chat, the box usable and no notice until a message is refused | 20 s |
+| 24 | Input limits | Type `QA long` | The words are in the box | 2 s |
+| 25 | Input limits | Press Return | The refusal and its notice; the box is greyed out, so nothing more can be typed or sent | 60 s |
+| 26 | Empty | Run `pnpm dev:accounts reset window-nearly-full` | Terminal says the account was reset | 30 s |
+| 27 | Empty | Set up SIGN-IN premium | The account button shows your name | 15 s |
+| 28 | Empty | Look at the chat | No limit notice and no limit card | 5 s |
+| 29 | Error | Type `QA limit` | The words are in the box | 2 s |
+| 30 | Error | Press Return | A row that says to wait or try again, not a plan sales card | 100 s |
+| 31 | Offline | Set up BROWSER-OFFLINE | The list in Chrome's Network tab says "Offline" | 2 s |
+| 32 | Offline | Look at the chat | What was shown stays; no new limit notice | 3 s |
+| 33 | Refresh | Set up BROWSER-ONLINE | The list in Chrome's Network tab says "No throttling" | 2 s |
+| 34 | Refresh | Reload | The chat with no notice: the next message brings it back if the limit still holds | 15 s |
 
 ### Pass
 

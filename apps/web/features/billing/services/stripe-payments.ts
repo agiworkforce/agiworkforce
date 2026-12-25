@@ -23,6 +23,7 @@ import {
 } from '@agiworkforce/cloud-contracts';
 import { rememberPendingCheckout } from '../lib/pending-checkout';
 import { WAITLIST_ACCESS_REQUIRED_CODE } from '@/lib/validations/upgrade-waitlist';
+import { UPGRADE_QUOTE_STALE_CODE } from '@/lib/validations/checkout';
 
 export class UpgradeAccessRequiredError extends Error {
   constructor(message: string) {
@@ -121,6 +122,14 @@ function parseCheckoutTrial(
   return { days, convertsAt, amountCents: recurringAmountCents };
 }
 
+/** The agreed price expired or is no longer what would be charged; nothing was charged. */
+export class UpgradeQuoteStaleError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = 'UpgradeQuoteStaleError';
+  }
+}
+
 export interface SavedPaymentMethod {
   id: string;
   type: string;
@@ -179,8 +188,15 @@ export async function fetchSavedPaymentMethods(): Promise<SavedPaymentMethod[]> 
   });
 }
 
+function currentAppPath(): string | undefined {
+  if (typeof window === 'undefined') return undefined;
+  const { pathname, search, hash } = window.location;
+  return pathname?.startsWith('/') ? `${pathname}${search}${hash}` : undefined;
+}
+
+/** Stripe sends the person back to `returnPath`, by default the page they are on now. */
 export async function openBillingPortal(
-  returnPath?: string,
+  returnPath: string | undefined = currentAppPath(),
   flow?: 'cancel',
 ): Promise<BrowserHandoffOutcome> {
   const authToken = await getAuthToken();
@@ -589,6 +605,11 @@ export async function upgradePlanMidCycle(data: {
     if (extractErrorCode(result) === 'checkout_required') {
       throw new CheckoutRequiredError(
         extractErrorMessage(result, 'Start a new checkout to continue.'),
+      );
+    }
+    if (extractErrorCode(result) === UPGRADE_QUOTE_STALE_CODE) {
+      throw new UpgradeQuoteStaleError(
+        extractErrorMessage(result, 'The price changed. Nothing was charged. Check it again.'),
       );
     }
     throw new Error(extractErrorMessage(result, `Failed to upgrade to ${data.plan}`));

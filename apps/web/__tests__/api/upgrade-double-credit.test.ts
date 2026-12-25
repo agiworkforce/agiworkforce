@@ -1,6 +1,8 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { NextRequest } from 'next/server';
 
+type PreviewTokenModule = typeof import('@/lib/server/stripe-upgrade-preview-token');
+
 const stripeMocks = vi.hoisted(() => ({
   retrieveSubscription: vi.fn(),
   listSubscriptions: vi.fn(),
@@ -41,7 +43,8 @@ vi.mock('@/lib/price-tier-mapping', () => ({
     priceId === 'price_pro_monthly' ? 'premium' : null,
   ),
 }));
-vi.mock('@/lib/server/stripe-upgrade-preview-token', () => ({
+vi.mock('@/lib/server/stripe-upgrade-preview-token', async (importOriginal) => ({
+  ...(await importOriginal<PreviewTokenModule>()),
   verifyUpgradePreviewToken: (...args: unknown[]) => previewTokenMocks.verify(...args),
 }));
 vi.mock('@/lib/server/neon-db', () => ({

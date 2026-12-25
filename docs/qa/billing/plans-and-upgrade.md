@@ -322,7 +322,7 @@ First run: to confirm
 | Step | Do | See | Wait |
 | --- | --- | --- | --- |
 | 1 | Open `http://localhost:3000/upgrade` | "Upgrading starts a new billing period today, with credit for unused time on your plan.", "Premium" "$20/month" with "This billing period", a percent and "Resets " a date, and "Renews " a date | 30 s |
-| 2 | Click "Continue with Max" | "Order details" with lines for the new plan and the unused time, "Subtotal", "Tax", "Total due today"; below it the sentence "Your subscription will auto renew on " a date ". You will be charged " a price | 45 s |
+| 2 | Click "Continue with Max" | "Order details" with lines for the new plan and the unused time, "Subtotal", "Tax", "Total due today" and the small line "Unused time is credited up to the second you confirm, so the charge can end a few cents higher."; below it the sentence "Your subscription will auto renew on " a date ". You will be charged " a price | 45 s |
 | 3 | Look at the box "Payment method" | The card's brand and "4242", with a button "Change"; with no card it would say "No payment method on file" with "Add" | 10 s |
 | 4 | Click "Add a promotion code" | A field "Promotion code" with a greyed "Apply" | 3 s |
 | 5 | Type `WRONGCODE` | The word is in the field | 2 s |

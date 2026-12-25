@@ -27,23 +27,20 @@ import {
   UpgradePreviewExpiredError,
   verifyUpgradePreviewToken,
 } from '@/lib/server/stripe-upgrade-preview-token';
-import {
-  immediateProrationBreakdown,
-  upgradeQuoteDriftCents,
-  upgradeQuoteOf,
-  upgradeQuoteStands,
-} from '@/lib/server/stripe-upgrade-charge';
+import { upgradeQuoteOf, upgradeQuoteStands } from '@/lib/server/stripe-upgrade-charge';
 import { UPGRADE_QUOTE_STALE_CODE } from '@/lib/validations/checkout';
 import { recordAuditEvent } from '@/lib/security-audit';
 import {
   assertUpgradeBillingInterval,
   classifyPlanChange,
+  immediateProrationBreakdown,
   isUpgrade,
   planChangeAnchor,
   planChangeApplied,
   planChangeItems,
   planChangeProration,
   seatChangeBasis,
+  upgradeQuoteDriftCents,
   type SeatChangeBasis,
 } from '@/lib/server/stripe-plan-change';
 import { currentPlanKey, isPerSeatBillingPlan } from '@agiworkforce/types';

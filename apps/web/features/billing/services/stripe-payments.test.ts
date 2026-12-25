@@ -15,6 +15,7 @@ import {
   startPlanCheckout,
   startTopUpCheckout,
   upgradePlanMidCycle,
+  UpgradeQuoteStaleError,
   upgradeToPremiumPlan,
   upgradeToUltraPlan,
 } from './stripe-payments';
@@ -347,6 +348,43 @@ describe('stripe payments', () => {
 
       expect(openExternal).toHaveBeenCalledWith('https://checkout.example/pro');
       expect(window.location.href).toBe('');
+    });
+
+    it('names the page the person is on as the way back from the portal', async () => {
+      Object.assign(window.location, {
+        pathname: '/chat/abc',
+        search: '',
+        hash: '#settings/billing',
+      });
+      const fetchSpy = vi.spyOn(global, 'fetch').mockResolvedValue({
+        ok: true,
+        json: async () => ({ url: 'https://billing.example/session' }),
+      } as Response);
+
+      await openBillingPortal(undefined, 'cancel');
+
+      const portalCall = fetchSpy.mock.calls.find(([url]) => String(url) === '/api/portal');
+      expect(JSON.parse(String(portalCall?.[1]?.body))).toEqual({
+        returnPath: '/chat/abc#settings/billing',
+        flow: 'cancel',
+      });
+    });
+
+    it('tells an upgrade whose agreed price is gone apart from one that failed', async () => {
+      vi.spyOn(global, 'fetch').mockResolvedValue({
+        ok: false,
+        status: 409,
+        json: async () => ({
+          error: {
+            code: 'upgrade_quote_stale',
+            message: 'The price changed. Nothing was charged.',
+          },
+        }),
+      } as Response);
+
+      await expect(
+        upgradePlanMidCycle({ plan: 'max', previewToken: 'signed-preview-token' }),
+      ).rejects.toBeInstanceOf(UpgradeQuoteStaleError);
     });
 
     it('sends the portal and a top-up to the browser the same way', async () => {

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { getBillingPlanPricing } from '@agiworkforce/types';
-import { describeUpgradeLine } from './upgrade-line-labels';
+import { describeUpgradeLine, UNUSED_TIME_NOTE, unusedTimeNote } from './upgrade-line-labels';
 
 const plans = { currentPlan: 'premium', targetPlan: 'max' };
 
@@ -28,5 +28,15 @@ describe('describeUpgradeLine', () => {
       ),
     ).toBe('Adjustment');
     expect(describeUpgradeLine({ description: 'Zero', amountCents: 0 }, plans)).toBe('Zero');
+  });
+});
+
+describe('unusedTimeNote', () => {
+  const credited = { lineItems: [{ amountCents: 10_000 }, { amountCents: -1_404 }] };
+
+  it('warns only where the credit still runs: a plan change with unused time', () => {
+    expect(unusedTimeNote(credited)).toBe(UNUSED_TIME_NOTE);
+    expect(unusedTimeNote(credited, true)).toBeNull();
+    expect(unusedTimeNote({ lineItems: [{ amountCents: 10_000 }] })).toBeNull();
   });
 });

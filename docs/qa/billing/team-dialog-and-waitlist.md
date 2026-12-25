@@ -39,7 +39,7 @@ First run: to confirm
 | Step | Do | See | Wait |
 | --- | --- | --- | --- |
 | 1 | Click "Team & Enterprise" | The Team card with a "Get Team" button | 5 s |
-| 2 | Click "Get Team" | A dialog "Upgrade to Team" with "Calculating your prorated cost…", then "Review the charge before it goes to your saved card.", a plan summary, "Order details" ending in "Total due today", "Cancel" and "Confirm and pay " the amount | 30 s |
+| 2 | Click "Get Team" | A dialog "Upgrade to Team" with "Calculating your prorated cost…", then "Review the charge before it goes to your saved card.", a plan summary, "Order details" ending in "Total due today" and "Unused time is credited up to the second you confirm, so the charge can end a few cents higher.", "Cancel" and "Confirm and pay " the amount | 30 s |
 | 3 | Look under the order details | "Renews " a date ", then " a price, and the link "Add a promotion code" | 5 s |
 | 4 | Click "Cancel" | The dialog closes; nothing was charged | 5 s |
 | 5 | Look for the other words of this dialog | BLOCKED here: "Change seats" with "Confirm · 3 seats" and "Changing seats…" need a team workspace; "Start Team · pay " an amount needs a plan with no card charge; "Start free trial" needs an invite; "Upgrading…" shows only after "Confirm and pay" | 2 s |

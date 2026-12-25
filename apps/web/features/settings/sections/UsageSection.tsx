@@ -40,6 +40,13 @@ import { AutoReloadSettingsSchema } from '@/features/billing/lib/billing-account
 import { OTHER_USAGE_LABEL } from '@/lib/billing/usage-labels';
 import { usageWorkloadLabel } from '@/lib/billing/usage-attribution';
 import { addCsrfHeaders } from '@/lib/client/csrf';
+import {
+  DISCREPANCY_MESSAGE_MAX_CHARS,
+  DISCREPANCY_REFERENCE_MAX_CHARS,
+  UsageDiscrepancyNoteSchema,
+  discrepancyRefusalOf,
+  type UsageDiscrepancyField,
+} from '@/lib/validations/usage-discrepancy';
 import { useManagedUsageSummary } from '@/lib/hooks/useManagedUsageSummary';
 import { toUserMessage } from '@/lib/user-error-message';
 import { formatUsageResetMoment } from '@/lib/usage-reset-moment';
@@ -288,16 +295,16 @@ function UsageBar({
   percent,
   detail,
   note,
-  unknown = false,
-  unknownDetail = 'Could not read your usage. Retry to load it.',
+  unavailable,
 }: {
   label: string;
   percent: number;
   detail: string;
   note?: string | undefined;
-  unknown?: boolean;
-  unknownDetail?: string;
+  /** Why this window has no figure to show; a bar with a reason shows no percentage. */
+  unavailable?: string;
 }) {
+  const unknown = unavailable !== undefined;
   const urgency = getUsageUrgency(percent);
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-2)' }}>
@@ -321,7 +328,7 @@ function UsageBar({
         }
         style={{ background: 'var(--chat-border-strong)' }}
       />
-      <span style={DETAIL}>{unknown ? unknownDetail : detail}</span>
+      <span style={DETAIL}>{unavailable ?? detail}</span>
       {note ? <span style={DETAIL}>{note}</span> : null}
     </div>
   );
@@ -394,7 +401,25 @@ function purchasedRow(
   };
 }
 
-function CreditBalancesCard({ credits }: { credits: AccountCredits }) {
+/** What bought credits do on Free now, so a balance that pays for nothing never reads as usable. */
+function freeCreditsNote(purchased: AccountCredits['purchased']): string {
+  if (purchased.on_hold) {
+    return 'Your credits are on hold while we check a purchase. Contact support if this looks wrong.';
+  }
+  if (purchased.pays_on_free) {
+    return 'Credits pay for what Free does not include, and when your Free usage is used up.';
+  }
+  if (purchased.self_serve && !purchased.overage_enabled) {
+    return 'Your credits are turned off. Turn them on in Billing to use them on Free.';
+  }
+  if (purchased.remaining === null) {
+    return 'Your balance could not be read just now. What you bought has not changed.';
+  }
+  return 'Free cannot spend credits right now. They stay on your account until they expire, and a paid plan can use them.';
+}
+
+function CreditBalancesCard({ credits, onFree }: { credits: AccountCredits; onFree: boolean }) {
+  const canBuy = !onFree || credits.purchased.self_serve === true;
   const bonus = bonusRow(credits.bonus);
   const purchased = purchasedRow(credits.purchased, credits.purchase_expiry);
   return (
@@ -409,11 +434,13 @@ function CreditBalancesCard({ credits }: { credits: AccountCredits }) {
             className={`${QUIET_BUTTON_CLASS} rounded-full`}
             style={{ border: '1px solid var(--settings-border)', padding: '0 var(--space-3)' }}
           >
-            Buy credits
+            {canBuy ? 'Buy credits' : 'Open Billing'}
           </SettingsSectionLink>
         </div>
         <p style={CARD_NOTE}>
-          Past a plan limit, bonus credits go first, soonest to expire, then bought credits.
+          {onFree
+            ? freeCreditsNote(credits.purchased)
+            : 'Past a plan limit, bonus credits go first, soonest to expire, then bought credits.'}
         </p>
       </div>
       <dl style={CARD_BODY}>
@@ -885,15 +912,26 @@ function DiscrepancyReportForm({
   const [message, setMessage] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [refusedField, setRefusedField] = useState<UsageDiscrepancyField | null>(null);
   const [filed, setFiled] = useState<{ subject: string; staffNotified: boolean } | null>(null);
 
   const periods = [...history.periods].reverse();
+  const errorId = 'usage-discrepancy-error';
+  const fieldState = (field: UsageDiscrepancyField) =>
+    refusedField === field ? { 'aria-invalid': true, 'aria-describedby': errorId } : {};
 
   const submit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     if (submitting) return;
-    if (!message.trim()) {
-      setError('Describe what looks wrong so support knows what to check.');
+    const note = UsageDiscrepancyNoteSchema.safeParse({
+      message,
+      ...(requestId.trim() ? { requestId } : {}),
+      ...(reference.trim() ? { reference } : {}),
+    });
+    if (!note.success) {
+      const refusal = discrepancyRefusalOf(note.error);
+      setRefusedField(refusal.field);
+      setError(refusal.message);
       return;
     }
     const window =
@@ -901,18 +939,14 @@ function DiscrepancyReportForm({
         ? { from: history.from, to: history.to }
         : { from: periodKey, to: periodEnd(periodKey, history.granularity) };
     setSubmitting(true);
+    setRefusedField(null);
     setError(null);
     try {
       const response = await fetch('/api/usage/discrepancy', {
         method: 'POST',
         credentials: 'include',
         headers: await addCsrfHeaders({ 'Content-Type': 'application/json' }),
-        body: JSON.stringify({
-          ...window,
-          message: message.trim(),
-          ...(requestId.trim() ? { requestId: requestId.trim() } : {}),
-          ...(reference.trim() ? { reference: reference.trim() } : {}),
-        }),
+        body: JSON.stringify({ ...window, ...note.data }),
       });
       const payload: unknown = await response.json().catch(() => null);
       if (!response.ok) {
@@ -989,6 +1023,7 @@ function DiscrepancyReportForm({
           className={FIELD_CLASS}
           value={requestId}
           disabled={submitting}
+          {...fieldState('requestId')}
           autoComplete="off"
           spellCheck={false}
           placeholder="From the request_id column of the CSV"
@@ -1003,6 +1038,8 @@ function DiscrepancyReportForm({
           className={FIELD_CLASS}
           value={reference}
           disabled={submitting}
+          maxLength={DISCREPANCY_REFERENCE_MAX_CHARS}
+          {...fieldState('reference')}
           autoComplete="off"
           placeholder="Invoice number, or the date and amount of the charge"
           onChange={(event) => setReference(event.target.value)}
@@ -1015,11 +1052,17 @@ function DiscrepancyReportForm({
           rows={4}
           value={message}
           disabled={submitting}
+          maxLength={DISCREPANCY_MESSAGE_MAX_CHARS}
+          {...fieldState('message')}
           onChange={(event) => setMessage(event.target.value)}
         />
       </label>
       {error && (
-        <span role="alert" style={{ fontSize: 14, color: 'var(--chat-destructive-text)' }}>
+        <span
+          id={errorId}
+          role="alert"
+          style={{ fontSize: 14, color: 'var(--chat-destructive-text)' }}
+        >
           {error}
         </span>
       )}
@@ -1185,7 +1228,6 @@ export function UsageSection() {
     return () => clearInterval(timer);
   }, []);
 
-  const usageUnknown = !usage;
   const periodLapsed =
     usage?.usage_allocation === 'pending' &&
     Boolean(usage.period_end) &&
@@ -1198,6 +1240,8 @@ export function UsageSection() {
   );
 
   const credits = usage ? prepaidCreditsOfUsageSummary(usage) : null;
+  const holdsBoughtCredits =
+    credits !== null && (credits.purchased.remaining !== 0 || credits.purchased.on_hold === true);
   const planWindows = usage ? usageWindowsOfSummary(usage) : null;
   const limitPromotions = usage?.limit_promotions ?? null;
   const isFreePlan = usage ? isFreeBillingPlanTier(usage.plan_tier) : false;
@@ -1213,23 +1257,21 @@ export function UsageSection() {
     LIMITS_FAILURE,
   );
 
-  const statusLine =
-    usageUnknown || periodLapsed
-      ? null
-      : USAGE_STATUS_COPY[
-          usageStatus([
-            sessionUsedPercent,
-            weeklyUsedPercent,
-            usedPercent,
-            ...(showFlagship ? [flagshipWeeklyUsedPercent] : []),
-          ])
-        ];
+  const statusLine = periodLapsed
+    ? null
+    : USAGE_STATUS_COPY[
+        usageStatus([
+          sessionUsedPercent,
+          weeklyUsedPercent,
+          usedPercent,
+          ...(showFlagship ? [flagshipWeeklyUsedPercent] : []),
+        ])
+      ];
 
   const windowBars = (
     <>
       {showSession && (
         <UsageBar
-          unknown={usageUnknown}
           label={managedUsageBucketLabel('session')}
           percent={sessionUsedPercent}
           detail={usageDetail(100 - sessionUsedPercent, usage?.session_reset_at ?? null, nowMs)}
@@ -1237,7 +1279,6 @@ export function UsageSection() {
       )}
       {showWeekly && (
         <UsageBar
-          unknown={usageUnknown}
           label={managedUsageBucketLabel('weekly')}
           percent={weeklyUsedPercent}
           detail={usageDetail(100 - weeklyUsedPercent, usage?.weekly_reset_at ?? null, nowMs)}
@@ -1245,7 +1286,6 @@ export function UsageSection() {
       )}
       {showFlagship && (
         <UsageBar
-          unknown={usageUnknown}
           label={managedUsageBucketLabel('weeklyFlagship')}
           note={MANAGED_USAGE_BUCKET_COPY.weeklyFlagship.note}
           percent={flagshipWeeklyUsedPercent}
@@ -1257,8 +1297,7 @@ export function UsageSection() {
         />
       )}
       <UsageBar
-        unknown={usageUnknown || periodLapsed}
-        {...(periodLapsed ? { unknownDetail: PERIOD_NOT_RENEWED_DETAIL } : {})}
+        {...(periodLapsed ? { unavailable: PERIOD_NOT_RENEWED_DETAIL } : {})}
         label={managedUsageBucketLabel('period')}
         percent={usedPercent}
         detail={usageDetail(100 - usedPercent, usage?.usage_reset_at ?? null, nowMs)}
@@ -1275,20 +1314,43 @@ export function UsageSection() {
     return stale ? `${time} (refresh failed)` : time;
   }, [lastUpdatedAt, loading, stale]);
 
+  const heading = (
+    <h1
+      style={{
+        fontFamily: 'var(--sans)',
+        fontSize: 24,
+        fontWeight: 500,
+        color: 'var(--text-1)',
+        margin: '0 0 var(--space-1)',
+      }}
+    >
+      Usage
+    </h1>
+  );
+
+  // The plan arrives with the usage, so nothing that belongs to one plan shows before it does.
+  if (!usage) {
+    const failure = loading ? null : error;
+    return (
+      <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-6)' }}>
+        {heading}
+        <section aria-label="Usage limits" aria-busy={!failure} style={CARD}>
+          <div style={CARD_BODY}>
+            {failure ? (
+              <RetryNotice message={failure} onRetry={() => void refresh()} />
+            ) : (
+              <LoadingNotice label="Loading your usage" />
+            )}
+          </div>
+        </section>
+      </div>
+    );
+  }
+
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-6)' }}>
       <div>
-        <h1
-          style={{
-            fontFamily: 'var(--sans)',
-            fontSize: 24,
-            fontWeight: 500,
-            color: 'var(--text-1)',
-            margin: '0 0 var(--space-1)',
-          }}
-        >
-          Usage
-        </h1>
+        {heading}
         {!isFreePlan && (
           <>
             <p style={{ fontSize: 12, color: 'var(--text-3)', margin: 0 }}>
@@ -1299,7 +1361,7 @@ export function UsageSection() {
             </div>
           </>
         )}
-        {!isFreePlan && (
+        {(!isFreePlan || holdsBoughtCredits) && (
           <div style={{ marginTop: 'var(--space-2)' }}>
             <SettingsSectionLink
               section="billing"
@@ -1403,13 +1465,15 @@ export function UsageSection() {
         <LimitResetsCard resets={limitPromotions.resets} onApplied={() => void refresh()} />
       )}
 
-      {credits && !contractPriced && !isFreePlan && <CreditBalancesCard credits={credits} />}
+      {credits && !contractPriced && (!isFreePlan || holdsBoughtCredits) && (
+        <CreditBalancesCard credits={credits} onFree={isFreePlan} />
+      )}
 
-      {usage !== null && !contractPriced && !isFreePlan && <MonthlySpendLimitCard />}
+      {!contractPriced && !isFreePlan && <MonthlySpendLimitCard />}
 
       {!isFreePlan && <MonthlyAllowancesCard resource={limits} />}
 
-      <UsageHistorySection enabled={usage !== null && !contractPriced && !isFreePlan} />
+      <UsageHistorySection enabled={!contractPriced && !isFreePlan} />
     </div>
   );
 }

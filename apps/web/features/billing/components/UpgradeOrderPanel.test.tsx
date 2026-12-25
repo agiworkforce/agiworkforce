@@ -65,6 +65,7 @@ vi.mock('@shared/components/ServiceNotices', () => ({
 import * as actualErrors from '../services/stripe-payments';
 import { useBillingStore, type SubscriptionPlan } from '@shared/stores/web-auth-store';
 import { getBillingPlanPricing } from '@agiworkforce/types';
+import { UNUSED_TIME_NOTE } from '../lib/upgrade-line-labels';
 import { UpgradeOrderPanel } from './UpgradeOrderPanel';
 
 const PREMIUM_SUBSCRIBER: SubscriptionPlan = {
@@ -203,6 +204,142 @@ describe('UpgradeOrderPanel', () => {
       expect(screen.getByRole('button', { name: /subscribe to/i })).toBeEnabled(),
     );
     expect(onUpgraded).not.toHaveBeenCalled();
+  });
+
+  it('says beside the price that the credit runs until the person confirms', async () => {
+    renderPanel();
+    const order = await screen.findByRole('region', { name: 'Order details' });
+
+    await waitFor(() => expect(order).toHaveTextContent('$92.56'));
+    expect(order).toHaveTextContent(UNUSED_TIME_NOTE);
+  });
+
+  describe('agreement to the terms shown', () => {
+    const ULTRA_PREVIEW = {
+      ...PRORATED_PREVIEW,
+      amountDueNowCents: 18_596,
+      previewToken: 'signed-ultra-token',
+      recurring: { amountCents: 20_000, currency: 'usd', taxBehavior: 'exclusive' as const },
+      charge: {
+        ...PRORATED_PREVIEW.charge,
+        subtotalCents: 18_596,
+        totalCents: 19_996,
+        taxCents: 1_400,
+        totalDueTodayCents: 19_996,
+      },
+    };
+
+    async function agreeToMax() {
+      const view = render(<UpgradeOrderPanel plan="max" returnPath="/upgrade/max" />);
+      await waitFor(() => expect(screen.getByText('$92.56')).toBeVisible());
+      fireEvent.click(screen.getByRole('checkbox'));
+      expect(screen.getByRole('checkbox')).toBeChecked();
+      return view;
+    }
+
+    it('drops the agreement when the person moves to another plan, and never charges on it', async () => {
+      const view = await agreeToMax();
+      paymentMocks.previewUpgrade.mockResolvedValue(ULTRA_PREVIEW);
+
+      view.rerender(<UpgradeOrderPanel plan="ultra" returnPath="/upgrade/ultra" />);
+      await waitFor(() => expect(screen.getByText('$199.96')).toBeVisible());
+
+      expect(screen.getByRole('checkbox')).not.toBeChecked();
+      const subscribe = screen.getByRole('button', { name: /subscribe to/i });
+      expect(subscribe).toBeDisabled();
+      fireEvent.click(subscribe);
+      expect(paymentMocks.upgradePlanMidCycle).not.toHaveBeenCalled();
+
+      fireEvent.click(screen.getByRole('checkbox'));
+      fireEvent.click(subscribe);
+      await waitFor(() =>
+        expect(paymentMocks.upgradePlanMidCycle).toHaveBeenCalledWith(
+          expect.objectContaining({ plan: 'ultra', previewToken: 'signed-ultra-token' }),
+        ),
+      );
+    });
+
+    it('never shows one plan’s price under another while the new one is read or fails', async () => {
+      const view = await agreeToMax();
+      paymentMocks.previewUpgrade.mockRejectedValue(new Error('No price for this plan.'));
+
+      view.rerender(<UpgradeOrderPanel plan="ultra" returnPath="/upgrade/ultra" />);
+      await waitFor(() => expect(screen.getByText('No price for this plan.')).toBeVisible());
+
+      expect(screen.queryByText('$92.56')).toBeNull();
+      expect(screen.getByRole('checkbox')).toBeDisabled();
+    });
+
+    it.each([
+      ['price', { recurring: { ...PRORATED_PREVIEW.recurring, amountCents: 12_000 } }],
+      ['tax line', { charge: { ...PRORATED_PREVIEW.charge, taxCents: 700 } }],
+      ['currency', { currency: 'eur' }],
+    ])('drops the agreement when a new quote changes the %s', async (_what, change) => {
+      await agreeToMax();
+      paymentMocks.previewUpgrade.mockResolvedValueOnce({
+        ...PRORATED_PREVIEW,
+        ...change,
+        previewToken: 'signed-promo-token',
+        promotion: {
+          code: 'SPRING',
+          percentOff: 25,
+          amountOffCents: null,
+          currency: null,
+          duration: 'once',
+          durationInMonths: null,
+        },
+      });
+
+      fireEvent.click(screen.getByRole('button', { name: 'Add a promotion code' }));
+      fireEvent.change(screen.getByRole('textbox', { name: 'Promotion code' }), {
+        target: { value: 'SPRING' },
+      });
+      fireEvent.click(screen.getByRole('button', { name: 'Apply' }));
+
+      await waitFor(() => expect(screen.getByRole('checkbox')).not.toBeChecked());
+      expect(screen.getByRole('button', { name: /subscribe to/i })).toBeDisabled();
+    });
+
+    it('asks again with the new price when the server finds the agreed one is gone', async () => {
+      await agreeToMax();
+      paymentMocks.upgradePlanMidCycle.mockRejectedValueOnce(
+        new actualErrors.UpgradeQuoteStaleError(
+          'The price of this upgrade changed after you agreed to it. Nothing was charged. Check the new price, then agree to it.',
+        ),
+      );
+      paymentMocks.previewUpgrade.mockResolvedValue(ULTRA_PREVIEW);
+
+      fireEvent.click(screen.getByRole('button', { name: /subscribe to/i }));
+
+      await waitFor(() => expect(screen.getByText('$199.96')).toBeVisible());
+      expect(screen.getByRole('alert')).toHaveTextContent(
+        'The price of this upgrade changed after you agreed to it. Nothing was charged. Check the new price, then agree to it.',
+      );
+      expect(screen.getByRole('checkbox')).not.toBeChecked();
+      expect(paymentMocks.upgradePlanMidCycle).toHaveBeenCalledTimes(1);
+    });
+  });
+
+  it('asks for one billing portal however fast Change is pressed, and says it is opening', async () => {
+    let settle: (outcome: 'handed-off') => void = () => {};
+    paymentMocks.openBillingPortal.mockReturnValue(
+      new Promise((resolve) => {
+        settle = resolve;
+      }) as never,
+    );
+    renderPanel();
+    const change = await screen.findByRole('button', { name: 'Change' });
+
+    fireEvent.click(change);
+    fireEvent.click(change);
+    fireEvent.click(change);
+
+    expect(paymentMocks.openBillingPortal).toHaveBeenCalledTimes(1);
+    expect(paymentMocks.openBillingPortal).toHaveBeenCalledWith('/upgrade/max');
+    expect(screen.getByRole('button', { name: 'Opening…' })).toBeDisabled();
+
+    settle('handed-off');
+    expect(await screen.findByRole('button', { name: 'Change' })).toBeEnabled();
   });
 
   it('says so, and offers no purchase, on the page of the plan already held', async () => {
@@ -411,6 +548,7 @@ describe('UpgradeOrderPanel', () => {
       render(<UpgradeOrderPanel plan="premium" returnPath="/upgrade/premium" />);
 
       const subscribe = await screen.findByRole('button', { name: /subscribe to/i });
+      await waitFor(() => expect(screen.getByRole('checkbox')).toBeEnabled());
       fireEvent.click(screen.getByRole('checkbox'));
       await waitFor(() => expect(subscribe).toBeEnabled());
       fireEvent.click(subscribe);
@@ -597,6 +735,7 @@ describe('UpgradeOrderPanel', () => {
 
       fireEvent.click(await screen.findByRole('button', { name: 'Redeem code' }));
       const subscribe = await screen.findByRole('button', { name: /subscribe to/i });
+      await waitFor(() => expect(screen.getByRole('checkbox')).toBeEnabled());
       fireEvent.click(screen.getByRole('checkbox'));
       await waitFor(() => expect(subscribe).toBeEnabled());
       fireEvent.click(subscribe);

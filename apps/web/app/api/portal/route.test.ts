@@ -140,9 +140,39 @@ describe('POST /api/portal', () => {
     expect(response.status).toBe(200);
     expect(mocks.createPortalSession).toHaveBeenCalledWith({
       customer: 'cus_123',
-      return_url: 'https://agiworkforce.com/pricing',
+      return_url: 'https://agiworkforce.com/settings/billing',
     });
   });
+
+  it.each([
+    ['a Settings page', '/settings/billing', '/settings/billing'],
+    [
+      'Settings open over a chat',
+      '/chat/abc?x=1#settings/billing',
+      '/chat/abc?x=1#settings/billing',
+    ],
+    ['the plan page', '/pricing', '/pricing'],
+    ['an address of another site', 'https://evil.test/billing', '/settings/billing'],
+    ['a protocol-relative address', '//evil.test/billing', '/settings/billing'],
+    ['a backslash address', '/\\evil.test', '/settings/billing'],
+    ['a path split by a tab', '/\t/evil.test', '/settings/billing'],
+    ['an API path', '/api/logout', '/settings/billing'],
+    ['a dotted way into the API', '/chat/../api/logout', '/settings/billing'],
+    ['an endless path', `/${'a'.repeat(3_000)}`, '/settings/billing'],
+    ['something that is no text', 7, '/settings/billing'],
+  ])(
+    'comes back from the portal to %s only when it is a page of this app',
+    async (_what, sent, back) => {
+      mocks.query.mockResolvedValueOnce(activeSubscription());
+
+      const response = await POST(request({ returnPath: sent, flow: 'cancel' }));
+
+      expect(response.status).toBe(200);
+      expect(mocks.createPortalSession).toHaveBeenCalledWith(
+        expect.objectContaining({ return_url: `https://agiworkforce.com${back}` }),
+      );
+    },
+  );
 
   it.each([
     ['apple', { apple_original_transaction_id: 'apple-tx-1' }],
@@ -259,7 +289,7 @@ describe('POST /api/portal', () => {
       expect(response.status).toBe(200);
       expect(mocks.createPortalSession).toHaveBeenCalledWith({
         customer: 'cus_owned',
-        return_url: 'https://agiworkforce.com/pricing',
+        return_url: 'https://agiworkforce.com/settings/billing',
       });
       expect(mocks.execute).toHaveBeenCalledWith(
         'update profiles set stripe_customer_id = $1 where id = $2',
@@ -307,7 +337,7 @@ describe('POST /api/portal, upgrade access', () => {
       expect(waitlistAccessMocks.hasAccess).not.toHaveBeenCalled();
       expect(mocks.createPortalSession).toHaveBeenCalledWith({
         customer: 'cus_123',
-        return_url: 'https://agiworkforce.com/pricing',
+        return_url: 'https://agiworkforce.com/settings/billing',
       });
     },
   );
@@ -443,7 +473,7 @@ describe('POST /api/portal, upgrade access', () => {
       expect(response.status).toBe(200);
       expect(mocks.createPortalSession).toHaveBeenCalledWith({
         customer: 'cus_real',
-        return_url: 'https://agiworkforce.com/pricing',
+        return_url: 'https://agiworkforce.com/settings/billing',
       });
     });
 
