@@ -52,6 +52,8 @@ export function verdict(address, theme, facts) {
   if (address !== NOT_FOUND && facts.words < LEAST_WORDS) found.push('nearly empty');
   if (facts.over > 1) found.push(`wider than the window by ${facts.over}`);
   if (facts.cut.length > 0) found.push(`cut off at the edge: ${facts.cut.join(', ')}`);
+  if (facts.spilled.length > 0)
+    found.push(`words wider than their place: ${facts.spilled.join(', ')}`);
   if (facts.broken.length > 0) found.push(`broken pictures ${facts.broken.join(' ')}`);
   if (facts.dark !== (theme === 'dark')) found.push('wrong theme');
   for (const problem of new Set(facts.problems)) found.push(problem);
@@ -81,12 +83,21 @@ export function sheet(rows) {
 function readPage() {
   const edge = window.innerWidth;
   const past = (box) => box.width > 2 && box.height > 2 && (box.right > edge + 2 || box.left < -2);
-  // A strip that scrolls and a frame that crops its own content are meant to hide some of it.
+  const repeats = (band) =>
+    [...(band.parentElement?.children ?? [])].some(
+      (other) =>
+        other !== band &&
+        other.getAttribute('aria-hidden') === 'true' &&
+        other.textContent === band.textContent,
+    );
+  // A strip that scrolls, a frame that crops its own content and a band that repeats itself are
+  // meant to hide some of it.
   const meant = (element) => {
     for (let up = element; up && up.tagName !== 'BODY'; up = up.parentElement) {
       const style = getComputedStyle(up);
       if (style.visibility === 'hidden' || style.opacity === '0') return true;
       if (up !== element && up.getAttribute('aria-hidden') === 'true') return true;
+      if (up !== element && repeats(up)) return true;
       if (['auto', 'scroll'].includes(style.overflowX) && up.scrollWidth > up.clientWidth + 1)
         return true;
       const box = up.getBoundingClientRect();
@@ -106,7 +117,16 @@ function readPage() {
     .map((element) =>
       (element.getAttribute('aria-label') ?? element.textContent).trim().slice(0, 40),
     );
+  const spilled = [...(document.querySelector('main') ?? document.body).querySelectorAll('*')]
+    .filter((element) => element.clientWidth > 2 && element.scrollWidth > element.clientWidth + 2)
+    .filter((element) => getComputedStyle(element).overflowX === 'visible')
+    .filter((element) =>
+      [...element.childNodes].some((node) => node.nodeType === 3 && node.data.trim()),
+    )
+    .filter((element) => !element.closest('[aria-hidden="true"]') && !meant(element))
+    .map((element) => element.textContent.trim().slice(0, 40));
   return {
+    spilled: [...new Set(spilled)].slice(0, 3),
     cut: [...new Set(cut)].slice(0, 3),
     title: document.title,
     headings: document.querySelectorAll('h1').length,

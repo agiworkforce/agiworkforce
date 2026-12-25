@@ -87,6 +87,12 @@
   }
 }
 
+@media (min-width: 40rem) {
+  [data-site] .release [data-apps][data-named] {
+    grid-template-columns: 9rem minmax(0, 1fr);
+  }
+}
+
 @media (min-width: 60rem) {
   [data-site] .release [data-apps][data-named] {
     grid-template-columns: minmax(0, 4fr) minmax(0, 8fr);
