@@ -8,8 +8,8 @@
       "internalID": "7A1C2001",
       "localizations": [
         {
-          "description": "Adds 500 credits to your AGI plan",
-          "displayName": "500 credits",
+          "description": "Adds 800 credits to your AGI plan",
+          "displayName": "800 credits",
           "locale": "en_US"
         }
       ],
@@ -23,8 +23,8 @@
       "internalID": "7A1C2002",
       "localizations": [
         {
-          "description": "Adds 1,000 credits to your AGI plan",
-          "displayName": "1,000 credits",
+          "description": "Adds 1,600 credits to your AGI plan",
+          "displayName": "1,600 credits",
           "locale": "en_US"
         }
       ],
@@ -38,8 +38,8 @@
       "internalID": "7A1C2003",
       "localizations": [
         {
-          "description": "Adds 2,500 credits to your AGI plan",
-          "displayName": "2,500 credits",
+          "description": "Adds 4,000 credits to your AGI plan",
+          "displayName": "4,000 credits",
           "locale": "en_US"
         }
       ],
@@ -53,8 +53,8 @@
       "internalID": "7A1C2004",
       "localizations": [
         {
-          "description": "Adds 5,000 credits to your AGI plan",
-          "displayName": "5,000 credits",
+          "description": "Adds 8,000 credits to your AGI plan",
+          "displayName": "8,000 credits",
           "locale": "en_US"
         }
       ],

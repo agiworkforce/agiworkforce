@@ -3,7 +3,8 @@ import { pageAuthorId, pageReaderId } from '@shared/stores/page-account';
 import { isOnlyAccountSince } from '@shared/stores/session-note';
 
 /** `agi.` matches APP_STORAGE_KEY_PATTERNS in authentication-store.ts, so signing out removes it. */
-const DRAFT_PREFIX = 'agi.artifact-draft:';
+const draftKey = (id: string) => `agi.artifact-draft:${id}`;
+const DRAFT_PREFIX = draftKey('');
 const DRAFT_FORMAT = 'agi-artifact-draft/1';
 
 interface ArtifactDraft {
@@ -21,7 +22,7 @@ function textFingerprint(content: string): string {
 function readDraft(id: string): ArtifactDraft | null {
   let raw: string | null;
   try {
-    raw = window.localStorage.getItem(`${DRAFT_PREFIX}${id}`);
+    raw = window.localStorage.getItem(draftKey(id));
   } catch {
     return null;
   }
@@ -46,7 +47,7 @@ function readDraft(id: string): ArtifactDraft | null {
 
 function storeDraft(id: string, draft: ArtifactDraft): boolean {
   try {
-    window.localStorage.setItem(`${DRAFT_PREFIX}${id}`, JSON.stringify(draft));
+    window.localStorage.setItem(draftKey(id), JSON.stringify(draft));
     return true;
   } catch {
     return false;
@@ -69,7 +70,7 @@ export function writeArtifactDraft(id: string, text: string, startedFrom: string
 
 export function removeArtifactDraft(id: string): void {
   try {
-    window.localStorage.removeItem(`${DRAFT_PREFIX}${id}`);
+    window.localStorage.removeItem(draftKey(id));
   } catch {
     return;
   }
