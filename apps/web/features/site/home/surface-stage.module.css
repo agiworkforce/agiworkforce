@@ -1,5 +1,6 @@
 .surfaces {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   justify-items: start;
   gap: clamp(1.75rem, 1.2rem + 1.8vw, 3rem);
 }
@@ -12,6 +13,7 @@
 
 .panel:not([hidden]) {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   inline-size: 100%;
   gap: clamp(1.75rem, 1.2rem + 1.8vw, 3rem);
 }
