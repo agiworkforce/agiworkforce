@@ -594,8 +594,9 @@ pending delete.
   inside a task, so a site blocked while its question is open is not read and no
   approval is stored; tabs already read for the same message are checked again
   before any is attached, and a page, tab or selection already attached is taken
-  off a message not sent yet as soon as its site is blocked or ruled out. A local
-  name (`localhost`, a private address,
+  off a message not sent yet as soon as its site, or the frame a selection came
+  from, is blocked or ruled out. A screenshot carries no address and stays
+  (EXT-BLOCK-MISSES-SOME-ATTACHMENTS-01). A local name (`localhost`, a private address,
   `intranet`) is not asked about: only the approved-sites list admits it. A read
   the person did not ask for, such as the default page share, never raises this
   question, and a screenshot of a site that needs its own approval is refused

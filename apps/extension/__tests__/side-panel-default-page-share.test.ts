@@ -1176,7 +1176,7 @@ describe('pointing at another tab', () => {
 
   // An earlier case's sent message can name the same page, so only the composer's own row is read.
   const attached = (): string => document.getElementById('sp-attachment-bar')?.textContent ?? '';
-  const rightClickSelection = async (): Promise<void> => {
+  const rightClickSelection = async (frameUrl?: string): Promise<void> => {
     const pending = {
       type: 'ask-selection',
       text: 'SELECTED-TEXT the refund window is 30 days',
@@ -1184,6 +1184,7 @@ describe('pointing at another tab', () => {
       tabId: OTHER.id,
       windowId: 1,
       timestamp: Date.now(),
+      ...(frameUrl ? { frameUrl } : {}),
     };
     // Only this panel hears the request, not the ones earlier cases opened.
     chromeMock.storage.onChanged.addListener.mockClear();
@@ -1227,23 +1228,53 @@ describe('pointing at another tab', () => {
     }
   });
 
-  it('takes attached selected text off the message when its site is blocked', async () => {
-    chromeMock.privateTabIds = [OTHER.id];
+  it.each([
+    ['its site', undefined, 'shop.example.org'],
+    ['the embedded frame it came from', 'https://frame.example.com/terms', 'frame.example.com'],
+  ])(
+    'takes attached selected text off the message when %s is blocked',
+    async (_what, frameUrl, host) => {
+      chromeMock.privateTabIds = [OTHER.id];
+      try {
+        await rightClickSelection(frameUrl);
+        await allow();
+        await vi.waitFor(() => expect(attached()).toContain(`Selected text · ${host}`));
+        await block(host);
+        storageChanged('agi_site_blocklist');
+        await vi.waitFor(() => expect(attached()).toContain(`You blocked AGI on ${host}`));
+        expect(attached()).not.toContain(`Selected text · ${host}`);
+        const turn = await send('What is the refund window?');
+        const { conversationHistory: _history, ...thisTurn } = turn;
+        expect(JSON.stringify(thisTurn)).not.toContain('SELECTED-TEXT');
+      } finally {
+        chromeMock.privateTabIds = [];
+        await chromeMock.storage.local.remove('agi_site_blocklist');
+        await chromeMock.storage.session.remove('agi_pending_chat');
+      }
+    },
+  );
+
+  it('keeps saying why an attached tab went when the next one is allowed after it', async () => {
+    chromeMock.privateTabIds = [ELSEWHERE.id];
+    chromeMock.storage.onChanged.addListener.mockClear();
     try {
-      await rightClickSelection();
-      await allow();
-      await vi.waitFor(() => expect(attached()).toContain('Selected text · shop.example.org'));
+      await openWithTabs([OTHER, ELSEWHERE]);
+      await attachTabs(/Pricing plans/u);
+      await vi.waitFor(() => expect(attached()).toContain('Pricing plans'));
+      await attachTabs(/SECOND-SECRET-TITLE/u);
+      await vi.waitFor(() => expect(grantCard()?.textContent).toContain('another.example.net'));
       await block('shop.example.org');
       storageChanged('agi_site_blocklist');
-      await vi.waitFor(() => expect(attached()).toContain('You blocked AGI on shop.example.org'));
-      expect(attached()).not.toContain('Selected text · shop.example.org');
-      const turn = await send('What is the refund window?');
-      const { conversationHistory: _history, ...thisTurn } = turn;
-      expect(JSON.stringify(thisTurn)).not.toContain('SELECTED-TEXT');
+      await vi.waitFor(() => expect(attached()).not.toContain('Pricing plans'));
+      await allow();
+      await vi.waitFor(() => expect(attached()).toContain('SECOND-SECRET-TITLE'));
+      expect(attached()).not.toContain('Pricing plans');
+      expect(attached()).toContain('You blocked AGI on shop.example.org');
+      const context = String((await send('What does this page say?'))['pageContext']);
+      expect(context).not.toContain('PRICING-TEXT');
     } finally {
       chromeMock.privateTabIds = [];
       await chromeMock.storage.local.remove('agi_site_blocklist');
-      await chromeMock.storage.session.remove('agi_pending_chat');
     }
   });
 

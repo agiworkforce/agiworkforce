@@ -7544,8 +7544,14 @@ async function askToReadBeforeSending(
 async function dropRuledOutPages(): Promise<void> {
   const page = _ctx.pendingPageContextSource;
   const tabs = pendingBrowserContextTabs;
-  const sources = page ? [page] : tabs.map(({ source }) => source);
-  const refusals = await Promise.all(sources.map(({ url }) => siteReadPolicyRefusal(url)));
+  const sources: PageContextSource[] = page ? [page] : tabs.map(({ source }) => source);
+  const refusals = await Promise.all(
+    sources.map(
+      async ({ url, frameUrl }) =>
+        (await siteReadPolicyRefusal(url)) ??
+        (frameUrl ? await siteReadPolicyRefusal(frameUrl) : null),
+    ),
+  );
   if (page !== _ctx.pendingPageContextSource || tabs !== pendingBrowserContextTabs)
     return dropRuledOutPages();
   const reason = refusals.find((refusal) => refusal !== null);
@@ -19004,6 +19010,7 @@ function buildUI(): void {
       generation === _ctx.conversationGeneration &&
       !_ctx.isStreaming;
     updateAttachmentPreview();
+    const noticeBefore = composerContextNotice;
     let readGrant: ReadGrant | null = null;
     try {
       const selection = await chooseBrowserContextTabs(
@@ -19057,7 +19064,9 @@ function buildUI(): void {
       if (verified.length) setBrowserTabSnapshots([...current, ...verified]);
       composerContextNotice = skipped
         ? [firstFailure, tPlural('spAttachTabsSkipped', skipped)].filter(Boolean).join(' ')
-        : null;
+        : composerContextNotice === noticeBefore
+          ? null
+          : composerContextNotice;
       updateContextButton();
     } catch (error) {
       if (isCurrent())
@@ -20588,13 +20597,12 @@ async function attachSelectionForQuestion(
     const tab = await chrome.tabs.get(pending.tabId!);
     if (tab.url !== pending.url) throw new Error(PAGE_CONTEXT_CHANGED_REASON);
     const selectionUrl = pending.frameUrl ?? pending.url;
+    const siteFrame = selectionUrl !== pending.url && /^https?:/i.test(selectionUrl);
     // Selected text is page content: it is held to the page-read rules, and a frame's own site to
     // the site rules, so a blocked frame cannot be read through the page around it.
     const refusal =
       (await pageReadRefusal(tab, { askBeforeSending: true })) ??
-      (selectionUrl !== pending.url && /^https?:/i.test(selectionUrl)
-        ? await siteReadPolicyRefusal(selectionUrl)
-        : null);
+      (siteFrame ? await siteReadPolicyRefusal(selectionUrl) : null);
     if (refusal) throw new Error(refusal);
     const prepared = prepareSelectionContext(
       { text: pending.text, truncated: false },
@@ -20618,6 +20626,7 @@ async function attachSelectionForQuestion(
     _ctx.pendingPageContextSource = {
       tabId: pending.tabId!,
       url: pending.url,
+      ...(siteFrame ? { frameUrl: selectionUrl } : {}),
       title: t('spSelectionChipTitle', [pageChipLabel(selectionUrl)]),
     };
     pendingBrowserContextTabs = [];
