@@ -310,10 +310,13 @@ describe('Chrome side-panel surface ownership', () => {
   });
 
   it('claims stream ownership before asynchronous page capture begins', () => {
-    const branchStart = sidePanelSource.indexOf('if (slashCmd?.captureContext)');
-    expect(
-      sidePanelSource.indexOf('const streamId = beginManagedStream(_ctx.quickMode)', branchStart),
-    ).toBeLessThan(sidePanelSource.indexOf('capturePageContext()', branchStart));
+    const claimed = sidePanelSource.indexOf('const streamId = beginManagedStream(quickMode);');
+    const captured = sidePanelSource.indexOf('? capturePageContextWithSiteAccess(streamId,');
+    expect(claimed).toBeGreaterThan(-1);
+    expect(captured).toBeGreaterThan(claimed);
+    // A turn's capture is always made for the stream that owns it.
+    for (const [call] of sidePanelSource.matchAll(/capturePageContextWithSiteAccess\(\s*\w+/gu))
+      expect(call).toMatch(/\(\s*streamId$/u);
     expect(sidePanelSource).not.toContain('stream-${Date.now()}');
   });
 });

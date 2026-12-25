@@ -10,6 +10,7 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import ts from 'typescript';
 import { describe, expect, it, vi } from 'vitest';
+import { isLoopbackOrigin } from '../src/features/computer-use/accountOrigins';
 import { isRestrictedPageUrl } from '../src/features/side-panel/surface-policy';
 
 const source = readFileSync(
@@ -37,7 +38,11 @@ interface Options {
   /** Where the worker says the page was loaded from. */
   address?: 'local' | 'public' | 'unverifiable';
   ownApproval?: boolean;
+  /** Whether the site is approved for control, which is what admits a local name. */
+  approvedForControl?: boolean;
   awaitApproval?: boolean;
+  /** What the person answers when a page is attached before sending: null once allowed. */
+  answerBeforeSending?: string | null;
 }
 
 function harness(options: Options = {}) {
@@ -52,6 +57,7 @@ function harness(options: Options = {}) {
   }));
   const awaitSitesApproval = vi.fn(async () => options.awaitApproval ?? false);
   const requestBrowserSiteAccess = vi.fn(async () => ({ status: 'granted' as const }));
+  const askToReadBeforeSending = vi.fn(async () => options.answerBeforeSending ?? null);
   const dependencies = {
     chrome: {
       tabs: { get: async () => tab, query: async () => [tab] },
@@ -77,13 +83,14 @@ function harness(options: Options = {}) {
     sitePolicyDenialMessage: () => 'policy',
     taskSiteAddress: vi.fn(async () => options.address ?? 'public'),
     originApprovedOnItsOwn: async () => options.ownApproval === true,
-    isLoopbackOrigin: () => false,
-    originApprovedForBrowserControl: async () => true,
+    isLoopbackOrigin,
+    originApprovedForBrowserControl: async () => options.approvedForControl !== false,
     sitesApprovalRecorded: async () => options.allSitesApproved === true,
     awaitSitesApproval,
     classifySensitiveSite: (candidate: string) => (candidate.includes('bank') ? 'banking' : null),
     originApprovedForSensitiveRead: async () => options.sensitiveApproved === true,
     requestBrowserSiteAccess,
+    askToReadBeforeSending,
     readCardScope: async () => 'read',
     ensureStreamingAssistant: () => undefined,
     renderMessages: () => undefined,
@@ -100,9 +107,9 @@ function harness(options: Options = {}) {
   ) as (
     selected?: unknown,
     max?: number,
-    gate?: { streamId?: string },
+    gate?: { streamId?: string; askBeforeSending?: true },
   ) => Promise<{ ok: boolean; reason?: string }>;
-  return { run, read, awaitSitesApproval, requestBrowserSiteAccess };
+  return { run, read, awaitSitesApproval, requestBrowserSiteAccess, askToReadBeforeSending };
 }
 
 describe('the panel reads a page only through the gate', () => {
@@ -197,6 +204,60 @@ describe('the panel reads a page only through the gate', () => {
     expect((await inTurn.run(undefined, 30_000, { streamId: 's1' })).ok).toBe(true);
     expect(inTurn.requestBrowserSiteAccess).toHaveBeenCalledOnce();
   });
+
+  it.each([
+    ['a private page', { address: 'local' as const }],
+    ['a page whose address could not be learned', { address: 'unverifiable' as const }],
+    ['a sensitive site', { url: 'https://bank.example.com/' }],
+  ])(
+    'asks above the composer about %s the person attaches, and reads only when allowed',
+    async (_name, options) => {
+      const allowed = harness({ allSitesApproved: true, ...options });
+      expect((await allowed.run(undefined, 30_000, { askBeforeSending: true })).ok).toBe(true);
+      expect(allowed.askToReadBeforeSending).toHaveBeenCalledOnce();
+      expect(allowed.requestBrowserSiteAccess).not.toHaveBeenCalled();
+
+      const declined = harness({
+        allSitesApproved: true,
+        answerBeforeSending: 'declined',
+        ...options,
+      });
+      expect(await declined.run(undefined, 30_000, { askBeforeSending: true })).toMatchObject({
+        ok: false,
+        reason: 'declined',
+      });
+      expect(declined.read).not.toHaveBeenCalled();
+
+      // A read nobody asked for never raises a question.
+      const automatic = harness({ allSitesApproved: true, ...options });
+      expect((await automatic.run()).ok).toBe(false);
+      expect(automatic.askToReadBeforeSending).not.toHaveBeenCalled();
+    },
+  );
+
+  it.each([
+    ['an account page', { account: true }],
+    ['a site the user blocked', { blocked: true }],
+    ['a site the policy denies', { policyAllows: false }],
+  ])('never asks about %s, even when the person attaches it', async (_name, options) => {
+    const h = harness({ allSitesApproved: true, address: 'local', ...options });
+    expect((await h.run(undefined, 30_000, { askBeforeSending: true })).ok).toBe(false);
+    expect(h.askToReadBeforeSending).not.toHaveBeenCalled();
+    expect(h.read).not.toHaveBeenCalled();
+  });
+
+  it.each(['http://intranet/', 'http://localhost:3000/', 'http://192.168.1.1/'])(
+    'sends the person to settings for %s instead of asking, whatever address it reports',
+    async (url) => {
+      const h = harness({ url, allSitesApproved: true, approvedForControl: false });
+      expect(await h.run(undefined, 30_000, { askBeforeSending: true })).toMatchObject({
+        ok: false,
+        reason: 'spSiteAccessLocalPageNext',
+      });
+      expect(h.askToReadBeforeSending).not.toHaveBeenCalled();
+      expect(h.read).not.toHaveBeenCalled();
+    },
+  );
 
   it('asks the sensitive site once, with the same scope the turn will act under (one card)', () => {
     // The read card and the control card are one request: it is made with the turn's scope, so an

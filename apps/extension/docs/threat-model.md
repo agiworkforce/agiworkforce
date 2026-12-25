@@ -579,6 +579,17 @@ pending delete.
   of tabs on approved sites. Any other tab, and any AGI account origin, is
   listed by its origin alone, with no title, path, query or fragment
   ([`tabListing.ts`](src/features/native-bridge/tabListing.ts)).
+- A tab the person attaches before sending (the row that asks which tabs they
+  mean, Attach tabs, an @-mention, Attach page, a refreshed snapshot, right-click
+  summarize) passes `pageReadRefusal` like any other read. Where the site needs
+  its own approval, that read asks above the composer and nothing is read or sent
+  until the person answers. A site served from a private or unknown address is
+  allowed for that one read and nothing is stored; a sensitive site's answer is
+  kept for reading only and never grants control. The tab's address, the account
+  and the chat are checked again after the answer, and a change refuses. A local
+  name (`localhost`, a private address, `intranet`) is not asked about: only the
+  approved-sites list admits it. A read the person did not ask for, such as the
+  default page share, never raises this question.
 - Page selection reaches a message only when the user picks Add selected text
   in the panel's plus menu, uses a right-click entry on the selection, or, on a
   message that already shares the open page, the user's own words point at

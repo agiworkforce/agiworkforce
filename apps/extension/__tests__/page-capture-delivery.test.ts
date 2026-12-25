@@ -250,7 +250,7 @@ describe('page context is never silently missing', () => {
       sidePanel.indexOf("contextBtn.addEventListener('click'"),
       sidePanel.indexOf("const selectionItem = el('button'"),
     );
-    expect(chipHandler).toContain('let capture = await capturePageContext(target);');
+    expect(chipHandler).toContain('let capture = await capturePageContext(target, ');
     expect(chipHandler).toContain('attachPageCapture(capture)');
     const attach = sidePanel.slice(
       sidePanel.indexOf('function attachPageCapture('),

@@ -2,7 +2,7 @@
 
 Status: Current
 Owner: Chrome surface
-Last updated: 2026-12-13
+Last updated: 2026-12-25
 
 Repeatable demonstrations of AGI Extension on a local stack, for product videos and acceptance runs.
 Every journey uses the real extension, the real web app and real model calls. Nothing here stubs a
@@ -32,9 +32,9 @@ dev`), and Stripe test mode with webhooks forwarded to `/api/stripe-webhook` (St
 The fixture hosts resolve to `127.0.0.1`, so the extension treats them as private-network pages and
 asks once per site. Approve each one when the card appears; that card is part of the demo. Press
 Continue on the panel's first-run card before the first page question (a question asked before it
-waits on that card). Attaching a tab or a selection happens before any turn exists, so on these hosts
-it is refused until the site was approved once with Always allow on this site (ask any question on
-the page first) or in Extension settings, Permissions (EXT-ATTACH-PRIVATE-PAGE-SETTINGS-ONLY-01).
+waits on that card). Attaching a tab or a selection asks above the composer before the message is
+sent; that answer covers one read, so the same host asks again the next time unless it was approved
+with Always allow on this site.
 An upload card asks the person to choose the file in the card itself; a file attached to the chat
 is not reused.
 

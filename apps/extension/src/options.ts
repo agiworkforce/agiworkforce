@@ -187,6 +187,8 @@ function injectStyles(): void {
       line-height: 1.4;
     }
 
+    .opt-section-status:not(:empty) { padding: 12px 16px 0; margin-top: 0; }
+
     .opt-link {
       font-size: 14px;
       font-weight: 500;
@@ -1659,7 +1661,11 @@ function buildPage(): void {
   accountHeader.appendChild(el('h2', { class: 'opt-section-title' }, 'Account'));
   accountSection.appendChild(accountHeader);
 
-  const accountStatus = el('div', { class: 'opt-row-hint', role: 'status', 'aria-live': 'polite' });
+  const accountStatus = el('div', {
+    class: 'opt-row-hint opt-section-status',
+    role: 'status',
+    'aria-live': 'polite',
+  });
   accountSection.appendChild(accountStatus);
   const renderAccountRow = (signedIn: boolean, unavailable = false, loading = false): void => {
     if (signedIn) accountStatus.textContent = '';
