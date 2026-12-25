@@ -3833,9 +3833,12 @@ mod tests {
         };
         assert!(
             message.contains("Privacy mode was not changed"),
-            "{message}"
+            "the refusal does not say that nothing changed"
         );
-        assert!(message.contains("start a new Local session"), "{message}");
+        assert!(
+            message.contains("start a new Local session"),
+            "the refusal does not name the way on"
+        );
         assert_eq!(session.privacy_mode, PrivacyMode::Byok);
     }
 
@@ -3849,7 +3852,7 @@ mod tests {
         };
         assert!(
             message.contains("Privacy mode was not changed"),
-            "{message}"
+            "the refusal does not say that nothing changed"
         );
         assert_eq!(session.privacy_mode, PrivacyMode::Managed);
 
@@ -3860,7 +3863,7 @@ mod tests {
         };
         assert!(
             message.contains("Privacy mode was not changed"),
-            "{message}"
+            "the refusal does not say that nothing changed"
         );
         assert_eq!(session.privacy_mode, PrivacyMode::Byok);
     }
@@ -3877,10 +3880,12 @@ mod tests {
             ParityCommandResult::SystemMessage(message) => {
                 assert!(
                     message.contains("Privacy mode was not changed"),
-                    "{message}"
+                    "the refusal does not say that nothing changed"
                 );
-                assert!(message.contains("/continue-with-your-key"), "{message}");
-                assert!(message.contains("secret-scan"), "{message}");
+                assert!(
+                    message.contains("/continue-with-your-key") && message.contains("secret-scan"),
+                    "the refusal does not name the reviewed way on"
+                );
             }
             other => panic!("expected system message, got {other:?}"),
         }

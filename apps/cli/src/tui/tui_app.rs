@@ -12193,7 +12193,7 @@ mod tests {
                 else {
                     panic!("{mode:?}: /{word} ran something");
                 };
-                assert!(answer.starts_with(&format!("/{command} ")), "{answer}");
+                assert!(answer.starts_with(&format!("/{command} ")), "/{word}");
             }
         }
         let hidden = |mode| -> Vec<String> {

@@ -1265,7 +1265,7 @@ const API_KEY_PROVIDERS: &[ApiKeyProvider] = &[
     },
 ];
 
-fn normalize_api_key_provider_id(provider: &str) -> Option<&'static str> {
+fn canonical_provider_id(provider: &str) -> Option<&'static str> {
     match provider.to_ascii_lowercase().as_str() {
         "anthropic" => Some("anthropic"),
         "openai" => Some("openai"),
@@ -1286,8 +1286,8 @@ fn normalize_api_key_provider_id(provider: &str) -> Option<&'static str> {
     }
 }
 
-fn api_key_provider(provider: &str) -> Option<ApiKeyProvider> {
-    let normalized = normalize_api_key_provider_id(provider)?;
+fn login_provider(provider: &str) -> Option<ApiKeyProvider> {
+    let normalized = canonical_provider_id(provider)?;
     API_KEY_PROVIDERS
         .iter()
         .copied()
@@ -1318,7 +1318,7 @@ pub fn api_key_providers() -> Result<Vec<ApiKeyProviderSummary>> {
 }
 
 pub fn save_api_key(provider: &str, key: &str) -> Result<()> {
-    let provider = api_key_provider(provider)
+    let provider = login_provider(provider)
         .ok_or_else(|| anyhow::anyhow!("Unknown API-key provider '{}'", provider))?;
     save_auth_entry(
         provider.id,
@@ -1341,7 +1341,7 @@ fn normalized_api_key(key: &str) -> Result<&str> {
 }
 
 pub fn remove_api_key(provider: &str) -> Result<bool> {
-    let provider = api_key_provider(provider)
+    let provider = login_provider(provider)
         .ok_or_else(|| anyhow::anyhow!("Unknown API-key provider '{}'", provider))?;
     let removed = AuthStore::transaction(|store| {
         if !matches!(
@@ -1361,11 +1361,11 @@ pub fn remove_api_key(provider: &str) -> Result<bool> {
 }
 
 pub(crate) fn is_api_key_provider(provider: &str) -> bool {
-    api_key_provider(provider).is_some()
+    login_provider(provider).is_some()
 }
 
 pub async fn interactive_api_key_login_for_provider(provider: &str) -> Result<()> {
-    let provider = api_key_provider(provider)
+    let provider = login_provider(provider)
         .ok_or_else(|| anyhow::anyhow!("Unknown API-key provider '{}'", provider))?;
 
     let key = dialoguer::Password::new()
@@ -2676,7 +2676,7 @@ mod tests {
     fn every_listed_api_key_provider_reports_its_canonical_id() {
         for provider in API_KEY_PROVIDERS {
             assert_eq!(
-                api_key_provider(provider.id).map(|found| found.id),
+                login_provider(provider.id).map(|found| found.id),
                 Some(provider.id)
             );
         }

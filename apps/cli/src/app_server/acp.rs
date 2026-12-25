@@ -3726,10 +3726,7 @@ mod tests {
         ] {
             client.send(resume(id, session_id, cwd)).await;
             let refused = client.response(id, &mut Vec::new()).await;
-            assert!(
-                refused["error"]["code"].is_number(),
-                "{session_id} {refused}"
-            );
+            assert!(refused["error"]["code"].is_number(), "request {id}");
         }
 
         client.send(resume(4, "thread-1", WORKSPACE)).await;
