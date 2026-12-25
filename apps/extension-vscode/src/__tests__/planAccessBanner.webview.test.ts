@@ -118,12 +118,12 @@ describe('plan access banner in the VS Code meter', () => {
   });
 
   it('names the first plan with editor access from the capability table', async () => {
-    const payload = await payloadFor('premium', 'active');
+    const payload = await payloadFor('free', 'active');
 
     expect(payload).toMatchObject({
       managedDeveloperEligible: false,
-      accountPlanTier: 'premium',
-      accountPlanLabel: BILLING_PLAN_PRICING.premium.label,
+      accountPlanTier: 'free',
+      accountPlanLabel: BILLING_PLAN_PRICING.free.label,
       accountPlanNeedsBilling: false,
       developerAccessPlanLabel: BILLING_PLAN_PRICING[FIRST_DEVELOPER_PLAN].label,
     });
@@ -140,7 +140,7 @@ describe('plan access banner in the VS Code meter', () => {
   });
 
   it('says what Cloud needs in one neutral line and takes the message to the empty state', async () => {
-    const payload = await payloadFor('premium', 'active');
+    const payload = await payloadFor('free', 'active');
 
     executeWebviewScript();
     postUsageMeter(payload);
@@ -157,7 +157,7 @@ describe('plan access banner in the VS Code meter', () => {
   });
 
   it('drops the Cloud gate headline once the user moves to a local model', async () => {
-    const payload = await payloadFor('premium', 'active');
+    const payload = await payloadFor('free', 'active');
     executeWebviewScript();
     postUsageMeter(payload);
     expect(document.getElementById('emptyStateHeadline')?.textContent).toContain(
