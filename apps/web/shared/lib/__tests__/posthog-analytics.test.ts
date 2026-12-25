@@ -22,6 +22,7 @@ vi.mock('@/lib/legal-constants', async (importOriginal) => {
   const actual = await importOriginal<LegalConstantsModule>();
   return {
     ...actual,
+    FIRST_COOKIE_NOTICE_WITH_POSTHOG: '2026-12-05',
     POLICY_LAST_UPDATED: {
       ...actual.POLICY_LAST_UPDATED,
       get cookies() {
@@ -392,7 +393,7 @@ describe('PostHog through the product-analytics path', () => {
     expect(postHogStorageKeys()).toEqual([]);
   });
 
-  it('stays off under a cookie notice dated no later than the last one without PostHog', async () => {
+  it('stays off under a cookie notice dated before the first one that names PostHog', async () => {
     cookieNotice.date = '2026-12-04';
     const { consent, analytics } = await loadModules();
     consent.writeCookiePreferences(consent.ALL_ACCEPTED_PREFERENCES);

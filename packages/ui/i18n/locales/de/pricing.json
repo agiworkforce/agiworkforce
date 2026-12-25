@@ -277,5 +277,8 @@
   "compareRowOfficeFiles": "Word-, Excel-, PowerPoint-, PDF- und Textdateien",
   "compareRowVoice": "Sprachgespräche",
   "compareVoiceMinutes": "{{minutes}} Min. im Monat",
-  "compareConnectorsSomeApps": "Für die jetzt verfügbaren Apps"
+  "compareConnectorsSomeApps": "Für die jetzt verfügbaren Apps",
+  "compareNotAvailable": "Zurzeit nicht verfügbar",
+  "featureNotAvailable": "{{feature}}: zurzeit nicht verfügbar",
+  "comparePickModelNote": "Das Modell wird von Hand gewählt. Die automatische Auswahl wählt keines."
 }

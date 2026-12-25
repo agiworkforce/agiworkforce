@@ -16,23 +16,19 @@ import {
   findRoutingSlotModel,
   formatCredits,
   getModelMetadataById,
-  getModels,
   getVideoAspectOptionsForModel,
   getVideoDurationOptionsForModel,
   getVideoQualityOptionsForModel,
-  isExecutableVideoModel,
-  isModelLive,
 } from '@agiworkforce/types';
 import { estimateVideoCredits } from '@/lib/billing/credit-estimates';
+import { pickableModels } from '@/lib/served-capabilities';
 import { AppSidebar, PreviewRoot, TrafficLights } from '../app-preview/AppPreviews';
 
 type VideoSceneView = 'generating' | 'ready';
 
-const VIDEO_MODEL =
-  getModelMetadataById(findRoutingSlotModel('video_generation')) ??
-  getModels({ modelTypes: ['video'] }).find(
-    (model) => isExecutableVideoModel(model) && isModelLive(model),
-  );
+const AUTOMATIC_MODEL = getModelMetadataById(findRoutingSlotModel('video_generation'));
+/** Where the person picks the model, the example shows the shapes of one and names or prices none. */
+const VIDEO_MODEL = AUTOMATIC_MODEL ?? pickableModels('video')[0];
 const ASPECT_OPTIONS = getVideoAspectOptionsForModel(VIDEO_MODEL?.id);
 const ASPECT = ASPECT_OPTIONS[0];
 const QUALITY_OPTIONS = getVideoQualityOptionsForModel(VIDEO_MODEL?.id, ASPECT?.id);
@@ -40,9 +36,9 @@ const QUALITY = QUALITY_OPTIONS[0];
 const DURATION_OPTIONS = getVideoDurationOptionsForModel(VIDEO_MODEL?.id, QUALITY);
 const DURATION = DURATION_OPTIONS[0];
 const ESTIMATE =
-  VIDEO_MODEL && ASPECT && QUALITY
+  AUTOMATIC_MODEL && ASPECT && QUALITY
     ? estimateVideoCredits({
-        modelId: VIDEO_MODEL.id,
+        modelId: AUTOMATIC_MODEL.id,
         resolution: QUALITY.id,
         aspectRatio: ASPECT.id,
         ...(DURATION === undefined ? {} : { durationSecs: DURATION }),
@@ -121,7 +117,7 @@ function VideoComposer() {
           </span>
         )}
         <span className="agi-video-choice agi-app-end">
-          {VIDEO_MODEL?.name ?? 'No video model available'}
+          {AUTOMATIC_MODEL?.name ?? 'Video model'}
           <ChevronDown className="agi-app-icon agi-app-icon--sm" />
         </span>
       </div>

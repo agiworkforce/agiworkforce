@@ -790,7 +790,7 @@ describe('workspace console', () => {
     ]);
     expectSource('apps/web/app/workspace/audit/page.tsx', [
       'title="Audit"',
-      'description="Administrative, policy, and access events for this workspace. Writes go through a security-definer function, so this record cannot be edited from the application."',
+      'description="Administrative, policy, and access events for this workspace. This record cannot be edited or deleted from the app."',
     ]);
     expectSource('apps/web/features/settings/sections/TeamSection.tsx', [
       '<SectionCard title="Invite teammate" description="Invitations expire after 7 days.">',
@@ -839,7 +839,8 @@ describe('workspace console', () => {
       "{ label: 'Resource', width: '15%' },",
       "{ label: 'Surface', width: '9%' },",
       "{ label: 'Outcome', width: '16%' },",
-      "<TruncatedText text={event.actorUserId ?? 'system'} />",
+      "if (userId === null) return 'system';",
+      '<TruncatedText text={actorName(event.actorUserId)} />',
       'Showing the most recent {events.length}. Export to get every matching event.',
       '{filtered ? (',
     ]);
@@ -1360,7 +1361,7 @@ describe('memory facts correspond to the native editor', () => {
         expect(add.disabled).toBe(true);
         await waitFor(() => {
           expect(posts).toHaveLength(index + 1);
-          expect(host.querySelector('[role="alert"]')?.textContent).toBe(refusal);
+          expect(host.querySelector('[role="alert"]')?.textContent?.trim()).toBe(refusal);
           expect(add.disabled).toBe(false);
           expect(useMemoryStore.getState().facts).toHaveLength(0);
         });
@@ -2104,13 +2105,13 @@ describe('project correspondence negative controls', () => {
     );
   });
 
-  it('rejects a wire-valid name beyond the actual native input limit', async () => {
+  it('holds the native input and the wire to the same name limit', async () => {
     const draft = sceneProjectDraft();
     const native = await observeNativeProject(draft);
-    const payload = { ...draft, name: 'x'.repeat(native.nameLimit + 1) };
-    expect(readProjectDraft(payload)).toEqual(payload);
-    expect(() => requireProjectScene(projectMarkup(), payload, native)).toThrowError(
-      'The authored name must fit the native editor',
+    const longest = { ...draft, name: 'x'.repeat(native.nameLimit) };
+    expect(readProjectDraft(longest)).toEqual(longest);
+    expect(() => readProjectDraft({ ...draft, name: `${longest.name}x` })).toThrowError(
+      'The authored draft must satisfy the actual update schema',
     );
   });
 });

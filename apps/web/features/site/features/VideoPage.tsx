@@ -4,6 +4,7 @@ import {
   VideoWindow,
 } from '@/features/marketing/components/scenes/VideoScene';
 import { Action } from '@/features/site/components/Action';
+import { ServiceNote } from '@/features/site/components/ServiceNote';
 import { Slate } from '@/features/site/components/Slate';
 import { Window } from '@/features/site/components/Window';
 import { More, type PageAction } from './Kit';
@@ -43,6 +44,7 @@ export function VideoPage({
               {title}
             </h1>
             <div className="s-arrive" style={order(1)}>
+              <ServiceNote capability="video" />
               <p className="s-lead">{lead}</p>
               <div className="s-actions">
                 <Action href={open.href} arrow>

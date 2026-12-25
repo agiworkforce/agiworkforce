@@ -126,7 +126,7 @@ describe('Web and Desktop share the real app shell', () => {
     expect(page).toMatch(
       /placeholder=\{\s*studyPlaceholder \?\?\s*\(threadAgent\s*\?\s*`Message \$\{threadAgent\.name\}`\s*:\s*t\(isEmptyChat \? 'chat:placeholderEmpty' : 'chat:placeholder'\)\)\s*\}/u,
     );
-    expect(page).toMatch(/<GreetingBanner\s+showWorkspace\s+agiWork=/u);
+    expect(page).toMatch(/<GreetingBanner\s+showWorkspace\s*\/>/u);
   });
 
   it.each([

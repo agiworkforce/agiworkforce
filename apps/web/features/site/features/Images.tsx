@@ -2,6 +2,7 @@ import type { CSSProperties, ReactNode } from 'react';
 import { ImageScene } from '@/features/marketing/components/scenes/ImageScene';
 import { Action } from '@/features/site/components/Action';
 import { Reveal } from '@/features/site/components/Reveal';
+import { ServiceNote } from '@/features/site/components/ServiceNote';
 import { Slate } from '@/features/site/components/Slate';
 import { Window } from '@/features/site/components/Window';
 import { BoatPicture } from './BoatPicture';
@@ -56,6 +57,7 @@ export function Images({
             {title}
           </h1>
           <div className="s-arrive" style={order(1)}>
+            <ServiceNote capability="image" />
             <p className="s-lead">{lead}</p>
             <div className="s-actions">
               <Action href={open.href} arrow>

@@ -4,7 +4,7 @@ title: Plans, upgrading, and cancelling
 path: /pricing
 category: billing
 tags: billing, plan, upgrade, downgrade, waitlist, access code, cancel, cancel subscription, invoice, receipt, payment method, card, billing portal, app store, google play, seats, renewal, charged twice, double charge, duplicate charge, unrecognised charge, charged after cancelling, plan expired, plan ended, still free, payment succeeded, refund
-updated: 2026-12-24
+updated: 2026-12-25
 description: What the Free plan includes, where billing lives, and how to upgrade, switch between monthly and yearly billing, cancel and find invoices.
 scope: public
 ---
@@ -23,8 +23,8 @@ It includes cloud chat, chat tools, projects, memory, skills, Word, Excel,
 PowerPoint, PDF and text files, connectors for the apps available now, and voice. On
 {{PLAN.free}}, Settings, Usage shows only **Upgrade**, never a meter.
 
-Deep Research is available on {{PLANS.deep_research}}. Image generation is
-available on {{PLANS.image_generation}}. Cloud access from the CLI and VS Code is
+Deep Research is available on {{PLANS.deep_research}}.
+{{AVAILABILITY.image_generation}} {{AVAILABILITY.video_generation}} Cloud access from the CLI and VS Code is
 available on {{PLANS.developer_surfaces}}.
 
 A {{PLAN.free}} account also has its own limits: usage over a day, a week and

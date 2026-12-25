@@ -342,7 +342,7 @@
       "versions": [
         {
           "date": "2026-12-25",
-          "summary": "Upstash and Fly.io are removed, because the request-limit store and the signaling server run on our own server. The Neon, Vercel and Cloudflare entries say what each does after the move, and a new section says what runs on our own server. No company is added.",
+          "summary": "Upstash and Fly.io are removed, because the request-limit store and the signaling server run on our own server. The Neon, Vercel and Cloudflare entries say what each does after the move, and a new section says what runs on our own server. No company is added. The list now also says who receives a request for an image or a video, OpenAI or Google, and that Runway receives nothing today.",
           "status": "current",
           "published": null
         },

@@ -293,5 +293,8 @@
   "compareRowOfficeFiles": "ملفات Word وExcel وPowerPoint وPDF والملفات النصية",
   "compareRowVoice": "المحادثات الصوتية",
   "compareVoiceMinutes": "{{minutes}} دقائق شهريًا",
-  "compareConnectorsSomeApps": "للتطبيقات المتاحة الآن"
+  "compareConnectorsSomeApps": "للتطبيقات المتاحة الآن",
+  "compareNotAvailable": "غير متاح حاليًا",
+  "featureNotAvailable": "{{feature}}: غير متاح حاليًا",
+  "comparePickModelNote": "تختار النموذج بنفسك. الوضع التلقائي لا يختار أي نموذج."
 }

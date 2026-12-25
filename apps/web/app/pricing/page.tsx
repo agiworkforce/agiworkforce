@@ -20,6 +20,7 @@ import {
   pricingManagedChatSurfaceNote,
   pricingSurfaceStatus,
 } from '@/features/marketing/components/pricing/developer-surface-presentation';
+import { capabilityService } from '@/lib/served-capabilities';
 import { SURFACE_NAMES } from '@/lib/surface-status';
 import {
   connectorFeatureNote,
@@ -241,8 +242,12 @@ function voiceCell(plan: BillingPlanTier, t: TFunction<'pricing'>): PlanComparis
 function mediaCapabilityCell(
   plan: BillingPlanTier,
   category: FreeQuotaMediaCategory,
+  t: TFunction<'pricing'>,
 ): PlanComparisonCell {
-  return freeMediaPlanIncludes(plan, category) ? INCLUDED_CELL : EXCLUDED_CELL;
+  if (!freeMediaPlanIncludes(plan, category)) return EXCLUDED_CELL;
+  return capabilityService(category) === 'none'
+    ? textCell(t('compareNotAvailable'))
+    : INCLUDED_CELL;
 }
 
 const CONTEXT_WINDOW_FORMAT = new Intl.NumberFormat('en', {
@@ -879,8 +884,11 @@ export default function PricingPage() {
     capability: 'image_generation' | 'video_generation',
     category: FreeQuotaMediaCategory,
   ) =>
-    comparisonRow(capability, planCapabilityLabel(capability), (plan) =>
-      mediaCapabilityCell(plan, category),
+    comparisonRow(
+      capability,
+      planCapabilityLabel(capability),
+      (plan) => mediaCapabilityCell(plan, category, t),
+      capabilityService(category) === 'pick' ? t('comparePickModelNote') : undefined,
     );
   const usageCell = (plan: ComparedPlan): PlanComparisonCell => {
     if (isEnterprisePlanTier(plan)) return textCell(t('custom'));

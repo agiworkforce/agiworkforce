@@ -2,7 +2,7 @@
   "version": 1,
   "generatedBy": "scripts/build-support-corpus.mjs",
   "documentCount": 52,
-  "chunkCount": 317,
+  "chunkCount": 318,
   "documents": [
     {
       "id": "account-security",
@@ -327,7 +327,7 @@
         "refund"
       ],
       "description": "What the Free plan includes, where billing lives, and how to upgrade, switch between monthly and yearly billing, cancel and find invoices.",
-      "updated": "2026-12-24",
+      "updated": "2026-12-25",
       "source": "content/support/billing-and-plans.md",
       "onPhone": false,
       "chunks": [
@@ -343,7 +343,7 @@
           "ordinal": 1,
           "heading": "What Free includes",
           "headingPath": "Plans, upgrading, and cancelling › What Free includes",
-          "text": "{{PLAN.free}} is open to every account, with no waitlist and no invite code.\n\nIt includes cloud chat, chat tools, projects, memory, skills, Word, Excel,\nPowerPoint, PDF and text files, connectors for the apps available now, and voice. On\n{{PLAN.free}}, Settings, Usage shows only **Upgrade**, never a meter.\n\nDeep Research is available on {{PLANS.deep_research}}. Image generation is\navailable on {{PLANS.image_generation}}. Cloud access from the CLI and VS Code is\navailable on {{PLANS.developer_surfaces}}.\n\nA {{PLAN.free}} account also has its own limits: usage over a day, a week and\na month, a daily and weekly count of file uploads and of web searches, and a\ncap on projects and stored knowledge. A refusal at one of them names when it\nresets. The pricing page carries the current numbers, so this article states\nnone."
+          "text": "{{PLAN.free}} is open to every account, with no waitlist and no invite code.\n\nIt includes cloud chat, chat tools, projects, memory, skills, Word, Excel,\nPowerPoint, PDF and text files, connectors for the apps available now, and voice. On\n{{PLAN.free}}, Settings, Usage shows only **Upgrade**, never a meter.\n\nDeep Research is available on {{PLANS.deep_research}}.\n{{AVAILABILITY.image_generation}} {{AVAILABILITY.video_generation}} Cloud access from the CLI and VS Code is\navailable on {{PLANS.developer_surfaces}}.\n\nA {{PLAN.free}} account also has its own limits: usage over a day, a week and\na month, a daily and weekly count of file uploads and of web searches, and a\ncap on projects and stored knowledge. A refusal at one of them names when it\nresets. The pricing page carries the current numbers, so this article states\nnone."
         },
         {
           "id": "billing-and-plans#2",
@@ -3268,10 +3268,11 @@
         "marin",
         "mute",
         "microphone denied",
-        "speak"
+        "speak",
+        "read aloud"
       ],
       "description": "The difference between dictation and voice mode, and what to check when voice will not start.",
-      "updated": "2026-09-19",
+      "updated": "2026-12-25",
       "source": "content/support/voice.md",
       "onPhone": true,
       "chunks": [
@@ -3299,6 +3300,13 @@
         {
           "id": "voice#3",
           "ordinal": 3,
+          "heading": "Hearing a reply read out",
+          "headingPath": "Talk to AGI: voice mode and dictation › Hearing a reply read out",
+          "text": "**Read message aloud** is in the menu under a reply. {{AVAILABILITY.read_aloud}}\nSettings, General sets the device voice and the speed."
+        },
+        {
+          "id": "voice#4",
+          "ordinal": 4,
           "heading": "When voice will not start",
           "headingPath": "Talk to AGI: voice mode and dictation › When voice will not start",
           "text": "The message names the cause:\n\n- \"Microphone access was denied. Allow the microphone to use voice mode.\"\n  Grant the microphone permission in your browser's site settings and retry.\n- \"No microphone is available in this browser.\" No input device was found.\n- \"This browser cannot open a voice connection.\" The browser does not support\n  the connection voice mode needs.\n- \"The voice connection could not be established.\" or \"The voice connection\n  dropped.\" A network problem; start the session again.\n\nSome embedded surfaces cannot record audio at all because the host blocks\nmicrophone access, so dictation and voice mode are unavailable there rather than\nfailing mid-session."

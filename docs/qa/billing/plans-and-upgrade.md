@@ -51,7 +51,7 @@ First run: to confirm
 | --- | --- | --- | --- |
 | 1 | Open `http://localhost:3000/pricing` | "Pricing", "Plans for individuals, teams and organizations." and cards "Free", "Premium", "Max", "Ultra", with "$0", "$20", "$100", "$200" each "/month" | 30 s |
 | 2 | Look at the card buttons | "Start free" on Free, "Get Premium", "Get Max", "Get Ultra" | 5 s |
-| 3 | Scroll to "Compare plans" | A table of the four plans with groups "Usage", "Models", "Research and creation", "Projects and files", "Tools and automation", "Admin and data" | 5 s |
+| 3 | Scroll to "Compare plans" | A table of the four plans with groups "Usage", "Models", "Research and creation", "Projects and files", "Tools and automation", "Admin and data". Under "Video generation": "You choose the model yourself. Automatic does not choose one." | 5 s |
 | 4 | Look under the heading "Compare plans" | Links "Compare a multi-model plan with separate AI subscriptions", "See every model by plan" and "Compare with other AI apps" | 3 s |
 | 5 | Scroll to the bottom of the questions | Answers about Free and billing, and a link "Read the FAQ" | 5 s |
 | 6 | Scroll to the prices note above the table | "Prices are in US dollars and don't include applicable tax." and a link "Refund policy" | 5 s |

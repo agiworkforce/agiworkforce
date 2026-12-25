@@ -8,14 +8,23 @@ import { SitePage } from '@/features/site/components/SitePage';
 import { Hub, type HubEntry } from '@/features/site/features/Hub';
 import { BYOK_SURFACES, CLI_AVAILABILITY_NOTE, surfaceCta } from '@/lib/marketing-constants';
 import { buildMetadata } from '@/lib/seo/metadata';
+import { capabilityNote, capabilityService } from '@/lib/served-capabilities';
+
+const VIDEO_OFFERED = capabilityService('video') !== 'none';
+const IMAGE_NOTE = noteAfter('image');
+const VIDEO_NOTE = noteAfter('video');
+
+function noteAfter(capability: 'image' | 'video'): string {
+  const note = capabilityNote(capability);
+  return note ? ` ${note}` : '';
+}
 
 const CONNECTORS_RELEASED = connectorsReleased();
 const CONNECTORS_NOTE = CONNECTORS_RELEASED ? '' : ` ${connectorsAvailabilityNote()}`;
 
 export const metadata = buildMetadata({
   title: 'AI workspace features',
-  description:
-    'Chat, deep research, projects, memory, artifacts, images, video, voice, tasks and tools in one AI workspace. What each one does and which plans include it.',
+  description: `Chat, deep research, projects, memory, artifacts, images, ${VIDEO_OFFERED ? 'video, ' : ''}voice, tasks and tools in one AI workspace. What each one does and which plans include it.`,
   path: '/features',
 });
 
@@ -76,13 +85,13 @@ const MEDIA: readonly HubEntry[] = [
   {
     id: 'images',
     name: 'Image generation',
-    body: `Describe a picture in chat, choose its shape and style, then revise the result. Included on ${IMAGE_PLANS} plans.`,
+    body: `Describe a picture in chat, choose its shape and style, then revise the result. Included on ${IMAGE_PLANS} plans.${IMAGE_NOTE}`,
     href: '/features/images',
   },
   {
     id: 'video',
     name: 'Video generation',
-    body: `Describe a short video, follow its progress while it renders, then play or download it. Included on ${VIDEO_PLANS} plans.`,
+    body: `Describe a short video, follow its progress while it renders, then play or download it. Included on ${VIDEO_PLANS} plans.${VIDEO_NOTE}`,
     href: '/features/video',
   },
   {

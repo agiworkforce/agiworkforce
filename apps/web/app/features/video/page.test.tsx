@@ -119,7 +119,7 @@ describe('VideoFeaturePage', () => {
       (item) => item.textContent ?? '',
     );
     expect(bounds.filter((fact) => fact.includes('per calendar month'))).toEqual(allowances);
-    expect(bounds).toHaveLength(4 + allowances.length);
+    expect(bounds).toHaveLength(5 + allowances.length);
     expect(PAGE_SOURCE).not.toMatch(TYPED_SECONDS);
   });
 
@@ -175,17 +175,19 @@ describe('VideoFeaturePage coded previews', () => {
     expect(chips?.querySelector('.agi-video-choice.agi-app-end')).not.toBeNull();
   });
 
-  it('names a video model from the catalog, never a literal', () => {
+  it('names the routed video model, and none where the person picks one', () => {
     const { container } = render(<VideoFeaturePage />);
 
     const scene = container.querySelector('figure[data-scene="video-generating"]')?.textContent;
     const routed = findRoutingSlotModel('video_generation');
-    const model = getModels({ modelTypes: ['video'] }).find(
-      ({ id, name }) => (routed === null || id === routed) && scene?.includes(name),
+    const models = getModels({ modelTypes: ['video'] });
+    expect(models.filter(({ name }) => scene?.includes(name)).map(({ id }) => id)).toEqual(
+      routed === null ? [] : [routed],
     );
-    expect(model?.modelType).toBe('video');
-    expect(SCENE_SOURCE).not.toContain(`'${model?.name}'`);
-    expect(SCENE_SOURCE).not.toContain(`'${model?.id}'`);
+    for (const { id, name } of models) {
+      expect(SCENE_SOURCE).not.toContain(`'${name}'`);
+      expect(SCENE_SOURCE).not.toContain(`'${id}'`);
+    }
   });
 
   it('quotes strings that exist in the product source', () => {

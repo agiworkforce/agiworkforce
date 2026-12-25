@@ -96,6 +96,13 @@ export const POLICY_LAST_UPDATED = {
   governmentRequests: '2026-12-21',
 } as const;
 
+// The date of the first cookie notice that names PostHog, or null while none
+// does. The banner re-asks only when the cookies date moves, so a consent given
+// under an earlier notice would otherwise carry over to a recipient it never
+// named. A notice can move its date for another reason, so the date alone never
+// turns PostHog on.
+export const FIRST_COOKIE_NOTICE_WITH_POSTHOG: string | null = null;
+
 export const CANONICAL_POLICY_ROUTES = {
   terms: '/terms',
   privacy: '/privacy',

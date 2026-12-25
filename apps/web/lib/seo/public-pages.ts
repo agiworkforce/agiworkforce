@@ -152,7 +152,7 @@ export const PUBLIC_PAGES: readonly PublicPage[] = [
   {
     path: '/features/video',
     label: 'Video generation',
-    summary: 'Make short videos from a prompt.',
+    summary: 'How a video is made from a prompt in a chat, and which plans include it.',
     section: 'capabilities',
   },
   {

@@ -285,5 +285,8 @@
   "compareRowOfficeFiles": "Файлы Word, Excel, PowerPoint, PDF и текстовые файлы",
   "compareRowVoice": "Голосовые разговоры",
   "compareVoiceMinutes": "{{minutes}} мин в месяц",
-  "compareConnectorsSomeApps": "Для уже доступных приложений"
+  "compareConnectorsSomeApps": "Для уже доступных приложений",
+  "compareNotAvailable": "Сейчас недоступно",
+  "featureNotAvailable": "{{feature}}: сейчас недоступно",
+  "comparePickModelNote": "Модель вы выбираете сами. Автоматический выбор её не подбирает."
 }

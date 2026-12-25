@@ -20,6 +20,7 @@ import {
   type BillingPlanTier,
   PRIVACY_MODE_DISPLAY,
 } from '@agiworkforce/types';
+import { capabilityService } from '@/lib/served-capabilities';
 import { COMING_SOON_LABEL, SURFACE_NAMES, SURFACE_STATUS } from '@/lib/surface-status';
 import {
   connectorFeatureNote,
@@ -83,6 +84,10 @@ const billingMocks = vi.hoisted(() => {
 type ReactI18nextModule = typeof import('react-i18next');
 
 vi.mock('next/navigation', () => ({ useRouter: () => routerMocks }));
+vi.mock('@/lib/served-capabilities', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('@/lib/served-capabilities')>();
+  return { ...actual, capabilityService: vi.fn(actual.capabilityService) };
+});
 vi.mock('react-i18next', async (importOriginal) => {
   const { createInstance } = await import('i18next');
   const { resources } = await import('@agiworkforce/i18n');
@@ -1659,6 +1664,32 @@ describe('PricingPage', () => {
       expect(mediaCells('Team')).toEqual([INCLUDED, NOT_INCLUDED]);
       expect(screen.queryByText(/^freeMedia/)).toBeNull();
       expect(screen.queryByText(/preview/iu)).toBeNull();
+    });
+
+    it('says under the row that the person picks the video model while the catalog routes none', () => {
+      render(<PricingPage />);
+
+      const note = screen.queryAllByText('comparePickModelNote');
+      expect(note.length > 0).toBe(capabilityService('video') === 'pick');
+      expect(screen.queryByText('compareNotAvailable')).toBeNull();
+    });
+
+    it('says not available in the card and the table when no video model is left', () => {
+      vi.mocked(capabilityService).mockImplementation((capability) =>
+        capability === 'video' ? 'none' : 'automatic',
+      );
+      try {
+        render(<PricingPage />);
+
+        expect(mediaCells('Ultra')).toEqual([INCLUDED, 'compareNotAvailable']);
+        expect(mediaCells('Free')).toEqual([NOT_INCLUDED, NOT_INCLUDED]);
+        expect(screen.queryByText('comparePickModelNote')).toBeNull();
+        const ultra = within(screen.getByRole('heading', { name: 'Ultra' }).closest('article')!);
+        expect(ultra.getByText('featureNotAvailable')).toBeVisible();
+        expect(ultra.queryByText('ultraFeature3')).toBeNull();
+      } finally {
+        vi.mocked(capabilityService).mockReset();
+      }
     });
 
     it('never asks for a free media offer', () => {

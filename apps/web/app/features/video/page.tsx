@@ -1,4 +1,5 @@
 import { buildMetadata } from '@/lib/seo/metadata';
+import { managedMediaVideoInputImageLimit } from '@agiworkforce/cloud-contracts';
 import {
   billingPlanCapabilityPlanLabels,
   billingPlanCapabilityWireTiers,
@@ -10,6 +11,12 @@ import {
 import { SitePage } from '@/features/site/components/SitePage';
 import { VideoPage } from '@/features/site/features/VideoPage';
 import { SURFACE_STATUS } from '@/lib/marketing-constants';
+import {
+  capabilityNote,
+  capabilityService,
+  NOT_AVAILABLE_LABEL,
+  pickableModels,
+} from '@/lib/served-capabilities';
 
 const VIDEO_PLANS = billingPlanCapabilityPlanLabels('video_generation');
 const CREATE_VIDEO = interactionMode('video').label;
@@ -22,12 +29,41 @@ const VIDEO_ALLOWANCES = billingPlanCapabilityWireTiers('video_generation').flat
       ];
 });
 
+const OFFERED = capabilityService('video') !== 'none';
+const PICK_NOTE = capabilityService('video') === 'pick' ? ` ${capabilityNote('video')}` : '';
+const MODELS = pickableModels('video');
+const LENGTHS = MODELS.flatMap((model) => model.videoGeneration?.durationSecs ?? []);
+const CLIP_LENGTHS =
+  LENGTHS.length > 0
+    ? [
+        `The models on offer list clip lengths from ${Math.min(...LENGTHS)} to ${Math.max(...LENGTHS)} seconds. Each model has its own lengths and shapes.`,
+      ]
+    : [];
+const PICTURES = Math.max(
+  0,
+  ...MODELS.map((model) =>
+    managedMediaVideoInputImageLimit(
+      model.provider === 'open_router' ? 'openrouter' : model.provider,
+      model,
+    ),
+  ),
+);
+const SOURCES =
+  PICTURES > 0
+    ? `A video starts from your prompt. A model that reads images can also take up to ${PICTURES} of them, as the first frame or as a guide. Other files are not sent.`
+    : 'A video starts from your prompt only. Attached files are not sent.';
+
 export const metadata = buildMetadata({
   title: 'AI video generation in chat',
-  description:
-    'Describe a short video, choose the options the model offers, and play or download the result. How video jobs, limits and plans work.',
+  description: OFFERED
+    ? 'Describe a short video, choose the options the model offers, and play or download the result. How video jobs, limits and plans work.'
+    : `${NOT_AVAILABLE_LABEL}. How a video is made from a prompt in a chat, how its limits work and which plans include it.`,
   path: '/features/video',
 });
+
+const OPEN_CHAT = { href: '/login?redirectTo=%2Fchat', label: 'Open chat' } as const;
+const SEE_PLANS = { href: '/pricing#pricing-compare-title', label: 'See plans' } as const;
+const MAKE_IMAGE = { href: '/features/images', label: 'Make an image instead' } as const;
 
 const IDS = {
   hero: 'agi-features-video-title',
@@ -38,7 +74,8 @@ const IDS = {
 } as const;
 
 const VIDEO_BOUNDS = [
-  'Video generation works from your prompt only; attached files are not sent.',
+  SOURCES,
+  ...CLIP_LENGTHS,
   'Prompts pass a safety check before a job is admitted.',
   'Video requests are rate limited per minute.',
   ...VIDEO_ALLOWANCES,
@@ -53,10 +90,7 @@ export default function VideoFeaturePage() {
         title="Make a short video from a prompt"
         lead="Describe the scene, choose the options the model offers and let it render while you do something else. The result comes back to the chat."
         slate={`${PRODUCT_NAMES.chat} on the web. ${SURFACE_STATUS.web}. The video on this page is a drawn example.`}
-        actions={[
-          { href: '/login?redirectTo=%2Fchat', label: 'Open chat' },
-          { href: '/pricing#pricing-compare-title', label: 'See plans' },
-        ]}
+        actions={OFFERED ? [OPEN_CHAT, SEE_PLANS] : [MAKE_IMAGE, OPEN_CHAT]}
         turn={{
           title: 'From the prompt to the\u00a0player.',
           body: 'Set the video up in the composer. The chat message that holds it then shows progress and plays the result. These are the stages for video your plan includes.',
@@ -64,7 +98,7 @@ export default function VideoFeaturePage() {
           stages: [
             {
               label: 'Start',
-              value: `Open the composer’s + menu and choose ${CREATE_VIDEO}. The composer switches to video mode and asks you to describe the video you want.`,
+              value: `Open the composer’s + menu and choose ${CREATE_VIDEO}. The composer switches to video mode and asks you to describe the video you want.${PICK_NOTE}`,
             },
             {
               label: 'Shape',
@@ -100,8 +134,12 @@ export default function VideoFeaturePage() {
         }}
         bounds={{ title: 'What bounds a video\u00a0request.', items: VIDEO_BOUNDS }}
         close={{
-          title: 'Choose a plan with video\u00a0generation.',
-          body: `Video generation is included on ${VIDEO_PLANS} plans, up to any monthly allowance the plan sets. On other plans the ${CREATE_VIDEO} row shows Upgrade. Model choices also depend on what the deployment has available.`,
+          title: OFFERED
+            ? 'Choose a plan with video\u00a0generation.'
+            : 'Plans that include video\u00a0generation.',
+          body: OFFERED
+            ? `Video generation is included on ${VIDEO_PLANS} plans, up to any monthly allowance the plan sets. On other plans the ${CREATE_VIDEO} row shows Upgrade. Model choices also depend on what the deployment has available.`
+            : `Video generation is part of ${VIDEO_PLANS} plans, but no video model is offered at the moment. Do not choose a plan for video today.`,
           action: { href: '/pricing#pricing-compare-title', label: 'See which plans include it' },
         }}
       />

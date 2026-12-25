@@ -13,6 +13,7 @@ import {
   type RemoteControlReleaseState,
   type SelfServeIndividualPlanTier,
 } from '@agiworkforce/types';
+import { capabilityService, NOT_AVAILABLE_LABEL } from '@/lib/served-capabilities';
 import {
   isReleased,
   joinSurfaceNames,
@@ -97,6 +98,18 @@ export function planCapabilityLabel(
     }
   }
   return BILLING_PLAN_CAPABILITY_LABELS[capability];
+}
+
+/** The label on a list of what a plan includes, with a missing model said beside it. */
+export function planFeatureLabel(
+  capability: BillingPlanCapability,
+  release: ProductReleaseState = CURRENT_RELEASE_STATE,
+): string {
+  const label = planCapabilityLabel(capability, release);
+  const missing =
+    (capability === 'image_generation' && capabilityService('image') === 'none') ||
+    (capability === 'video_generation' && capabilityService('video') === 'none');
+  return missing ? `${label}: ${NOT_AVAILABLE_LABEL.toLowerCase()}` : label;
 }
 
 export function connectorFeatureNote(

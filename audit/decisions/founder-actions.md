@@ -130,13 +130,13 @@ price in live mode.
   deploy. Verify: one `soft_deleted_resources_purged` log line after the next run. Impact:
   RELEASE-BLOCKING (published privacy promise).
 
-## [Models] One paid probe before video comes back (decision 1)
+## [Models] One paid probe before Automatic makes video again (decision 1)
 
 - You chose Gemini Omni Flash for video; its adapter is merged. Veo 3.1 left the catalog on 2026-12-22
-  and the video slots are empty, so video stays off
+  and the video slots are empty, so Automatic makes no video; three models can still be picked by hand
   (`VIDEO-VEO-SLOTS-SHUTDOWN-2026-10-22` in `audit/registers/known-flaws.md`).
 - Action: approve one paid probe (3 s, 720p, text only, about $0.30, local Google key); engineering then
-  moves the slot with the probe as its gate evidence. Impact: FEATURE-BLOCKING (video generation).
+  moves the slot with the probe as its gate evidence. Impact: FEATURE-BLOCKING (video by Automatic).
 
 ## [Models] Replace the production Anthropic key
 

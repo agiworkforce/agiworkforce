@@ -160,7 +160,7 @@ export const MARKETING_FEATURE_MATRIX: Record<PricingTabId, PlanFeatureRow[]> = 
       billingInterval: 'Monthly only',
       usageCapacity:
         managedUsageComparisonLabel('ultra', 'premium', BILLING_PLAN_PRICING.premium.label) ?? '',
-      bestFor: 'The most intensive individual workflows and video generation',
+      bestFor: 'The most intensive individual workflows',
       ctaLabel: 'Get started',
       ctaHref: '/pricing',
     },

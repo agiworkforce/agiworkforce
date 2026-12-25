@@ -277,5 +277,8 @@
   "compareRowOfficeFiles": "Word、Excel、PowerPoint、PDF 和文本文件",
   "compareRowVoice": "语音对话",
   "compareVoiceMinutes": "每月 {{minutes}} 分钟",
-  "compareConnectorsSomeApps": "适用于现已上线的应用"
+  "compareConnectorsSomeApps": "适用于现已上线的应用",
+  "compareNotAvailable": "目前不可用",
+  "featureNotAvailable": "{{feature}}：目前不可用",
+  "comparePickModelNote": "模型由你自己选择，“自动”不会代为选择。"
 }

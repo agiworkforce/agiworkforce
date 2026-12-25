@@ -13,6 +13,7 @@ import { VOICE_SCENE_CAPTIONS } from '@/features/marketing/components/scenes/Voi
 import { SitePage } from '@/features/site/components/SitePage';
 import { VoicePage } from '@/features/site/features/VoicePage';
 import { SURFACE_STATUS } from '@/lib/marketing-constants';
+import { readAloudNote } from '@/lib/served-capabilities';
 
 const VOICE_TIERS = billingPlanCapabilityWireTiers('managed_chat').filter(
   (plan) => getTierPolicy(plan).allowVoice,
@@ -143,6 +144,7 @@ export default function VoiceFeaturePage() {
               <span className="whitespace-nowrap">Auto-detect</span>.
             </>,
             'Under Voice reasoning, Thinking is for paid plans, from your next voice session.',
+            `A written reply can be read out too. ${readAloudNote()}`,
           ],
         }}
         close={{

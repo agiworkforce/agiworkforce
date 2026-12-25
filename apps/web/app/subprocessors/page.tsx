@@ -89,7 +89,7 @@ const SUBS: Subprocessor[] = [
   {
     name: 'Model providers (Cloud)',
     purpose:
-      'Inference for Cloud chat: Anthropic, OpenAI, Google and xAI. Your prompt and any attached content are sent to the provider serving the model you select; on the Free plan the default model is an OpenAI model, a Qwen model you pick goes through OpenRouter to Alibaba Cloud, as the Qwen row below says, and for the support assistant AGI chooses an Anthropic model, which receives what you write to support, the recent messages of that support conversation (including the support team’s replies) and the account facts the assistant looks up to answer you, never card details. DeepSeek and Moonshot are configured here too, but Cloud sends nothing to their own services today, because their operators are in a country on our exclusion list. Their models reach you through OpenRouter, as that row says. This applies to Cloud only: in Local Mode nothing is sent, and under BYOK you contract with the provider directly.',
+      'Inference for Cloud chat: Anthropic, OpenAI, Google and xAI. Your prompt and any attached content are sent to the provider serving the model you select; on the Free plan the default model is an OpenAI model, a Qwen model you pick goes through OpenRouter to Alibaba Cloud, as the Qwen row below says, and for the support assistant AGI chooses an Anthropic model, which receives what you write to support, the recent messages of that support conversation (including the support team’s replies) and the account facts the assistant looks up to answer you, never card details. DeepSeek and Moonshot are configured here too, but Cloud sends nothing to their own services today, because their operators are in a country on our exclusion list. Their models reach you through OpenRouter, as that row says. Making images and video works the same way: your prompt, and any image you supply, go to OpenAI or Google for an image, whichever developed the model that makes it, and to Google for a video made with a Gemini model. This applies to Cloud only: in Local Mode nothing is sent, and under BYOK you contract with the provider directly.',
     region: 'United States and other regions, per provider',
     registryProviderIds: ['anthropic', 'openai', 'google', 'xai', 'deepseek', 'moonshot'],
   },
@@ -146,7 +146,7 @@ const SUBS: Subprocessor[] = [
   {
     name: 'Runway',
     purpose:
-      'Video generation. The prompt text you type is sent to Runway when you generate a video with one of its models (app/api/media/video/generate/route.ts). Only reachable when an operator has configured a Runway key; otherwise the route refuses rather than silently choosing another provider.',
+      'Video generation with a Runway model. Runway receives nothing from Cloud today: AGI holds its models back, and a request for one is refused rather than passed to another provider (lib/server/video-provider-release-policy.ts). It stays on this list because the connection is built, and your prompt would go to Runway if AGI released those models.',
     region: 'United States',
     registryProviderIds: [],
   },

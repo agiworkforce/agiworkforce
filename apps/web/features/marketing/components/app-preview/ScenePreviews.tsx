@@ -1089,7 +1089,7 @@ const CONSOLE_PAGES: Record<
     path: '/workspace/audit',
     active: 'Audit',
     title: 'Audit',
-    lede: 'Administrative, policy, and access events for this workspace. Writes go through a security-definer function, so this record cannot be edited from the application.',
+    lede: 'Administrative, policy, and access events for this workspace. This record cannot be edited or deleted from the app.',
   },
 };
 

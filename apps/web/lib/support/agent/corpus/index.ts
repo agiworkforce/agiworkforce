@@ -20,6 +20,7 @@ import {
   surfaceAvailabilitySummary,
 } from '@/lib/marketing-constants';
 import { SITE_URL } from '@/lib/seo/site';
+import { mediaPlansSentence, readAloudNote } from '@/lib/served-capabilities';
 import { SURFACE_IDS, SURFACE_NAMES, SURFACE_STATUS, joinSurfaceNames } from '@/lib/surface-status';
 import type { CorpusChunk } from '../types';
 import { buildStaticDataChunks } from './static-data-source';
@@ -62,6 +63,9 @@ const FACT_TOKENS: Readonly<Record<string, string>> = Object.freeze({
   'AVAILABILITY.summary': surfaceAvailabilitySummary(),
   'AVAILABILITY.connectors': connectorsAvailabilityNote(),
   'AVAILABILITY.connectorApps': connectorsAvailabilityNote(),
+  'AVAILABILITY.image_generation': mediaPlansSentence('image'),
+  'AVAILABILITY.video_generation': mediaPlansSentence('video'),
+  'AVAILABILITY.read_aloud': readAloudNote(),
   'SURFACES.names': joinSurfaceNames(SURFACE_IDS.map((surface) => SURFACE_NAMES[surface])),
   'CONTACT.email': CONTACT_EMAIL,
   'NAME.company': COMPANY_SITE_NAME,

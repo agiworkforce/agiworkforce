@@ -2,6 +2,7 @@ import type { CSSProperties, ReactNode } from 'react';
 import { ArrowUp, Square, X } from 'lucide-react';
 import { VoiceScenePreview } from '@/features/marketing/components/scenes/VoiceScene';
 import { Action } from '@/features/site/components/Action';
+import { ServiceNote } from '@/features/site/components/ServiceNote';
 import { Slate } from '@/features/site/components/Slate';
 import { Window } from '@/features/site/components/Window';
 import { Act } from './Act';
@@ -58,6 +59,7 @@ export function VoicePage({
           <Wave count={150} seed={9} />
         </Act>
         <div className={`s-wrap s-arrive ${styles['under']}`} style={order(1)}>
+          <ServiceNote capability="voice" />
           <p className="s-lead">{lead}</p>
           <div className="s-actions">
             <Action href={open.href} arrow>

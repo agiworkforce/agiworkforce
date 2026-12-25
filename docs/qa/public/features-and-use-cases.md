@@ -33,15 +33,15 @@ First run: to confirm
 
 | Step | Do | See | Wait |
 | --- | --- | --- | --- |
-| 1 | Open `http://localhost:3000/features` | "Everything the workspace does" and links to the parts | 20 s |
+| 1 | Open `http://localhost:3000/features` | "Everything the workspace does" and links to the parts; the text of "Video generation" ends with "You choose the video model yourself. Automatic does not choose one." | 20 s |
 | 2 | Open `http://localhost:3000/features/ai-chat` | "What you can do in a chat", "Open AGI Chat", "See Desktop", and at the end of the page a link "Desktop" | 20 s |
 | 3 | Open `http://localhost:3000/features/projects` | "Projects keep chats, files and instructions together", "Open Projects in Chat" | 20 s |
 | 4 | Open `http://localhost:3000/features/memory` | "AI memory you can read and edit", "Open your memory list" | 20 s |
 | 5 | Open `http://localhost:3000/features/artifacts` | "Artifacts open your work beside the chat", "Open a chat", "Browse the gallery" | 20 s |
 | 6 | Open `http://localhost:3000/features/deep-research` | "Deep research that shows its sources", "Open chat", "See plans" | 20 s |
 | 7 | Open `http://localhost:3000/features/images` | "Create and edit images in a chat", "Open chat", "See plans" | 20 s |
-| 8 | Open `http://localhost:3000/features/video` | "Make a short video from a prompt" | 20 s |
-| 9 | Open `http://localhost:3000/features/voice` | "Talk to AI, or dictate a message" | 20 s |
+| 8 | Open `http://localhost:3000/features/video` | "Make a short video from a prompt"; above the first sentence a grey box "You choose the video model yourself. Automatic does not choose one."; "Open chat", "See plans". Once the catalog names a video model for Automatic the box is gone; with no video model at all it says "Not available at the moment: no video model is offered." and the first button is "Make an image instead" | 20 s |
+| 9 | Open `http://localhost:3000/features/voice` | "Talk to AI, or dictate a message"; under "Voice settings sit in the chat header." the line "A written reply can be read out too. Read message aloud uses your device’s own voice." | 20 s |
 | 10 | Open `http://localhost:3000/features/agents` | "Coding agents you define in a file", "See the agi CLI", "Read the permission model" | 20 s |
 | 11 | Open `http://localhost:3000/features/tools` | "Decide what AI tools may do on their own", with a link "the permission reference" | 20 s |
 | 12 | Open `http://localhost:3000/integrations` | "Connect AI to your apps and tools" or a like heading, and "Read API docs" | 20 s |
@@ -50,7 +50,7 @@ First run: to confirm
 | 15 | Open `http://localhost:3000/use-cases/sales-teams` | The sales teams page | 15 s |
 | 16 | Open `http://localhost:3000/use-cases/consulting` | The consulting page | 15 s |
 | 17 | Open `http://localhost:3000/use-cases/it-providers` | The IT providers page | 15 s |
-| 18 | Open `http://localhost:3000/faq` | "Frequently asked questions", the links "how we use your data", "privacy policy", "Browse the help index", "See pricing", "Refund policy", "Legal index", "Email us" | 15 s |
+| 18 | Open `http://localhost:3000/faq` | "Frequently asked questions", the links "how we use your data", "privacy policy", "Browse the help index", "See pricing", "Refund policy", "Legal index", "Email us"; among the questions on models "Can AGI make images and videos, or read a reply aloud?" | 15 s |
 | 19 | Open `http://localhost:3000/customers` | "Only written permission puts a name on this page.", "Try chat", "See what a plan includes", "Tell us we can use your name" | 15 s |
 
 ### Edge cases

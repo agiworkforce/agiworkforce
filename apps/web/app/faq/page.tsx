@@ -9,6 +9,7 @@ import {
   CLI_LOCAL_RUNTIMES,
 } from '@/lib/marketing-constants';
 import { CONTACT_EMAIL, contactMailto } from '@/lib/legal-constants';
+import { mediaPlansSentence, readAloudNote } from '@/lib/served-capabilities';
 import { SitePage } from '@/features/site/components/SitePage';
 import { DocAction, DocActions } from '@/features/site/reading/Paper';
 import { DataPiece, MakersPiece, PlansPiece, WherePiece } from '@/features/site/reading/FaqPieces';
@@ -48,6 +49,11 @@ const QA: Question[] = [
     topic: 'models',
     title: 'Can I switch models mid-conversation?',
     body: 'Within the active trust boundary, yes: pick another supported model and the provider label updates before the next request leaves your machine. Moving between Local, Your key and Cloud is not an ordinary model switch. It requires an explicit fork or continuation with context selection, secret scanning, a payload preview, consent, and a visible destination label. Local content is never silently sent elsewhere.',
+  },
+  {
+    topic: 'models',
+    title: 'Can AGI make images and videos, or read a reply aloud?',
+    body: `You ask in a cloud chat on the web. ${mediaPlansSentence('image')} ${mediaPlansSentence('video')} ${readAloudNote()}`,
   },
   {
     topic: 'plans',

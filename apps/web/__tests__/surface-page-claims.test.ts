@@ -888,7 +888,7 @@ function canonicalSupportUrl(path: string): string {
 }
 
 describe('/byok, VS Code is named with the release state it actually has', () => {
-  it('takes each release state from the shared surface table on /byok and /help', () => {
+  it('takes each release state on /byok from the shared surface table, and states none on /help', () => {
     const page = collapsed('app/byok/page.tsx');
     const help = collapsed('app/help/page.tsx');
     for (const [route, text] of [
@@ -902,9 +902,7 @@ describe('/byok, VS Code is named with the release state it actually has', () =>
     }
     expect(page).toMatch(/value: `\$\{SURFACE_STATUS\.cli\}\./u);
     expect(page).toMatch(/value: `\$\{SURFACE_STATUS\.vscode\}\./u);
-    expect(help).toMatch(
-      /provider keys on \$\{BYOK_SURFACES\.label\}\. \$\{BYOK_SURFACES\.availability\}/u,
-    );
+    expect(help).not.toMatch(/provider key|BYOK/iu);
   });
 
   it('keeps Desktop out of the BYOK claim', () => {
@@ -1233,7 +1231,7 @@ describe('/changelog, the served-by line names where the code renders it', () =>
 describe('/changelog, CLI v1.0 promises no install route the release cannot serve', () => {
   it('reads the provenance gate install.sh actually enforces', () => {
     const installer = repoText('apps', 'web', 'public', 'install.sh');
-    expect(installer).toMatch(/releases\/download\/\$\{version\}\/SHA256SUMS/u);
+    expect(installer).toMatch(/\$\{DOWNLOADS_BASE_URL\}\/\$\{version\}\/SHA256SUMS/u);
     expect(installer).toMatch(
       /Release signature metadata is missing; refusing to install unverified bytes/u,
     );

@@ -277,5 +277,8 @@
   "compareRowOfficeFiles": "Word, Excel, PowerPoint, PDF और टेक्स्ट फ़ाइलें",
   "compareRowVoice": "वॉइस बातचीत",
   "compareVoiceMinutes": "हर महीने {{minutes}} मिनट",
-  "compareConnectorsSomeApps": "अभी उपलब्ध ऐप्स के लिए"
+  "compareConnectorsSomeApps": "अभी उपलब्ध ऐप्स के लिए",
+  "compareNotAvailable": "फ़िलहाल उपलब्ध नहीं",
+  "featureNotAvailable": "{{feature}}: फ़िलहाल उपलब्ध नहीं",
+  "comparePickModelNote": "मॉडल आप खुद चुनते हैं। ऑटोमैटिक कोई मॉडल नहीं चुनता।"
 }

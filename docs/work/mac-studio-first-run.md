@@ -61,6 +61,14 @@ it is empty.
 8. Load, never against the live service: `tools/load-test` (chat-streaming, search, durable-runs)
    against a copy of the self-hosted setup. Goal: 100 answers streaming at once, 100 messages a
    minute, two web servers. Record it with `pnpm evidence:record`.
+9. [ ] Before going live, and only after the founder says yes: make one short clip in the web chat with
+       each video model the composer lists (it lists those the server has a key for). At the shortest and
+       smallest setting, by the catalog's prices of 2026-12-25, the three cost about $0.21, $0.41 and
+       $1.01, together $1.63. A model that does not deliver gets `"availability": "unavailable"`
+       in `packages/ai/model-registry/catalog/models.curation.json`, then `pnpm sync:models`: that is the
+       switch, for the app and the site alike. If none delivers, all are switched off and
+       `apps/web/lib/served-capabilities.ts` answers `none`, so the site says "Not available at the
+       moment". Correct `VIDEO-VEO-SLOTS-SHUTDOWN-2026-10-22` with the result.
 
 ## 3. The apps on macOS
 

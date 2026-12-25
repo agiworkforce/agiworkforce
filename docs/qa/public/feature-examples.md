@@ -147,7 +147,7 @@ First run: to confirm
 | 28 | Click "Pause the example" | The run stops where it is | 2 s |
 | 29 | Click the stage "Start" under the player | The prompt is shown being typed and the line under "Start" is lit | 3 s |
 | 30 | Click the stage "Shape" | The whole prompt with its shape chips | 3 s |
-| 31 | Click the stage "Estimate" | The estimate chip "About" and a number of credits is lit when the example model has a price. Write what shows | 3 s |
+| 31 | Click the stage "Estimate" | The prompt with its shape chips; no number of credits, because you choose the model. A chip "About" and a number of credits shows only while Automatic has a video model | 3 s |
 | 32 | Click the stage "Wait" | "Creating your video" with a percentage | 3 s |
 | 33 | Click the stage "Stop" | "Stop generating" is shown; it is a drawing and does nothing when pressed | 3 s |
 | 34 | Click the stage "Watch" | "Your video is ready." | 3 s |

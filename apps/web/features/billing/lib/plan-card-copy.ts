@@ -29,6 +29,7 @@ import {
   type LocalizedPlanPrices,
 } from './localized-pricing';
 import { isReleased, SURFACE_NAMES } from '@/lib/surface-status';
+import { capabilityService } from '@/lib/served-capabilities';
 import { formatBytes } from '@shared/utils/format';
 import { planCodeFeatureLabel } from './plan-display';
 import { pricingSurfaceStatus } from '@/features/marketing/components/pricing/developer-surface-presentation';
@@ -210,13 +211,20 @@ function freeCardIncludes(plan: BillingPlanTier, t: PricingT): string[] {
   ]);
 }
 
+function videoFeature(t: PricingT): string {
+  const name = t('ultraFeature3');
+  return capabilityService('video') === 'none' ? t('featureNotAvailable', { feature: name }) : name;
+}
+
 export function individualPlanFeatures(
   plan: IndividualPlanCard,
   t: PricingT,
   detail: PlanCopyDetail = 'detailed',
 ): string[] {
   if (detail === 'summary') {
-    const features = INDIVIDUAL_PLAN_SUMMARY_KEYS[plan].map((key) => t(key));
+    const features = INDIVIDUAL_PLAN_SUMMARY_KEYS[plan].map((key) =>
+      key === 'ultraFeature3' ? videoFeature(t) : t(key),
+    );
     return isFreeBillingPlanTier(plan) ? [...features, ...freeCardIncludes(plan, t)] : features;
   }
   switch (plan) {
@@ -251,7 +259,7 @@ export function individualPlanFeatures(
     case 'ultra':
       return presentCopy([
         ...usageComparisonCopy('ultra', t),
-        t('ultraFeature3'),
+        videoFeature(t),
         projectsAndStorageFeature('ultra', 'ultraFeature4', t),
         concurrencyFeature('ultra', 'ultraFeature5', t),
         scheduledTasksAndSandboxesFeature('ultra', t),
