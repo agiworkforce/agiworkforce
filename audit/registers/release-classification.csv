@@ -43,9 +43,7 @@ MOBILE-HELP-LINKED-PAGES-PURCHASE-TEXT-01,post-release,not-protected: Plain stat
 EXT-APPROVAL-HISTORY-SOURCE-01,post-release,not-protected: Defect present but a visibility gap only; no security or data compromise. (evidence triage 2026-11-28),engineering,2026-11-28
 EXT-STREAM-TABLE-RETENTION-01,post-release,not-protected: Stale per-stream tables only; no security or data impact. (evidence triage 2026-11-28),engineering,2026-11-28
 VSCODE-RESTORE-REJECTED-DIFF-BATCH-01,post-release,"not-protected: Defect present; regenerable proposals, no security impact. (evidence triage 2026-11-28)",engineering,2026-11-28
-VSCODE-THUMBNAIL-BLOB-CSP-01,post-release,not-protected: Broken thumbnail only. (evidence triage 2026-11-28),engineering,2026-11-28
 VSCODE-CLI-ONLY-ACCOUNT-USAGE-01,post-release,not-protected: Shows usage links without a Free check; UI inconsistency only. (evidence triage 2026-11-28),engineering,2026-11-28
-VSCODE-MODEL-DASHBOARD-CSP-01,post-release,not-protected: Styling blocked by own CSP; cosmetic. (evidence triage 2026-11-28),engineering,2026-11-28
 BILLING-VIDEO-COST-CENTS-ONLY-01,post-release,not-protected: Sub-cent precision only. (evidence triage 2026-11-28),engineering,2026-11-28
 WEB-CLI-RELEASE-NOTES-INCLUDE-OTHER-APPS-01,post-release,not-protected: Low release-notes cosmetics; still present but not protected. (evidence triage 2026-11-28),engineering,2026-11-28
 WEB-CSRF-CACHE-OWNERSHIP-01,important,not-protected: Availability only; defect still present. (evidence triage 2026-11-28),engineering,2026-11-28
