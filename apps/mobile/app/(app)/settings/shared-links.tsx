@@ -19,6 +19,7 @@ import { CloudSyncBlockedBanner, SettingsScreenShell } from '@/src/features/sett
 import { SHARED_LINKS_SCREEN_TITLE } from '@/src/features/settings/screenTitles';
 import { fetchSharedLinks, revokeSharedLink, type SharedLink } from '@/src/features/shared-links';
 import { translatePlural } from '@/src/i18n/plural';
+import { formatDaysAgo } from '@agiworkforce/utils/format';
 
 interface LinkSession {
   account: CloudAccountEpoch;
@@ -424,7 +425,7 @@ export default function SharedLinksScreen() {
                 <Text>
                   {link.visibility === 'organization' ? 'Workspace only' : 'Anyone with the link'}
                 </Text>
-                {formatDate(link.createdAt) ? ` · shared ${formatDate(link.createdAt)}` : ''}
+                {formatDaysAgo(link.createdAt) ? ` · shared ${formatDaysAgo(link.createdAt)}` : ''}
               </Text>
               <Text
                 style={{

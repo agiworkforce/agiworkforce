@@ -36,7 +36,7 @@ export type GeminiToolConfig = {
 export interface GeminiThinkingConfig {
   includeThoughts?: boolean;
   thinkingBudget?: number;
-  thinkingLevel?: 'minimal' | 'low' | 'medium' | 'high';
+  thinkingLevel?: 'minimal' | 'low' | 'medium' | 'high' | 'xhigh';
 }
 
 export interface GeminiGenerateContentRequest {

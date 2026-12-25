@@ -11,12 +11,13 @@ const curation = JSON.parse(
 
 // https://platform.claude.com/docs/en/build-with-claude/prompt-caching, pasted by the owner
 // 2026-11-30: a 5-minute write costs 1.25x the input rate and a 1-hour write 2x. A read costs 0.1x,
-// except 0.05x on Opus 5.5 and Sonnet 5.5 and 0.025x on Fable and Mythos 5.1 and 5.2.
+// except 0.05x on Opus and Sonnet 5.5 and 5.6 (5.6 read from the pricing page 2026-12-22) and
+// 0.025x on Fable and Mythos 5.1 and 5.2.
 const WRITE_5M = 1.25;
 const WRITE_1H = 2;
 const READ_STANDARD = 0.1;
 const READ_BY_FAMILY = [
-  [/^claude-(opus|sonnet)-5-5$/u, 0.05],
+  [/^claude-(opus|sonnet)-5-[56]$/u, 0.05],
   [/^claude-(fable|mythos)-5-[12]$/u, 0.025],
 ];
 

@@ -11,7 +11,6 @@ skills:
   - agent-workforce
   - react-native-testing
   - expo-dev-client
-  - verification-before-completion
 ---
 
 Answers whether AGI Mobile works for a user on iOS and Android, with Jest, Detox and hands-on simulator or emulator evidence.

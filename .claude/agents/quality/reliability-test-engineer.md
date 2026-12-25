@@ -10,7 +10,6 @@ experimental:
 skills:
   - agent-workforce
   - vitest
-  - verification-before-completion
 ---
 
 Proves that the product survives the failures it claims to survive, by injecting each fault and asserting the fallback, the error the user sees and the recovery.

@@ -428,7 +428,9 @@ describe('the skills list grouped like the leaders', () => {
         entries: [],
         manage: {
           rows: rows.map((row) =>
-            row.id === 'mine' ? { ...row, updatedAt: '2026-10-02T12:00:00.000Z' } : row,
+            row.id === 'mine'
+              ? { ...row, updatedAt: new Date(Date.now() - 8 * 86_400_000).toISOString() }
+              : row,
           ),
           groups,
         },
@@ -436,9 +438,7 @@ describe('the skills list grouped like the leaders', () => {
     });
     const mine = screen.getByRole('table', { name: 'Created by you' });
     expect(within(mine).getByRole('columnheader', { name: 'Last updated' })).toBeTruthy();
-    expect(
-      within(mine).getByText(new Date('2026-10-02T12:00:00.000Z').toLocaleDateString()),
-    ).toBeTruthy();
+    expect(within(mine).getByText('8 days ago')).toBeTruthy();
   });
 
   it('heads each group and skips the ones with nothing in them', () => {

@@ -1,6 +1,6 @@
 import { describe, expect, it, vi, beforeEach, afterAll } from 'vitest';
 import { NextRequest } from 'next/server';
-import { getAllowedModelsForTier, listCanonicalModels } from '@agiworkforce/types';
+import { canAccessModelForSubscriptionTier, listCanonicalModels } from '@agiworkforce/types';
 type ScanModule0 = typeof import('@/lib/services/managed-content-safety-service');
 type ScanModule1 = typeof import('./chat-attachment-hydration');
 type ScanModule2 = typeof import('@/lib/services/managed-memory-context-service');
@@ -26,13 +26,14 @@ type ScanModule4 = typeof import('@/lib/services/managed-usage-request-service')
  * Both are exercised below against the real `processRequest`, with the key set.
  */
 
-const PREMIUM_SEAT_MODELS = new Set(getAllowedModelsForTier('premium_additions'));
 const ROUTED_MODEL = listCanonicalModels()
   .filter(
     (model) =>
       ['minimax', 'qwen', 'zhipu'].includes(model.provider) &&
+      // A closed model goes to its creator first; OpenRouter alone carries an open-weight one.
+      model.openWeight === true &&
       !!model.openRouterSlug &&
-      PREMIUM_SEAT_MODELS.has(model.id),
+      canAccessModelForSubscriptionTier(model.id, 'premium'),
   )
   .sort((left, right) => left.id.localeCompare(right.id))[0];
 if (!ROUTED_MODEL) {

@@ -1376,7 +1376,12 @@ describe('ModelPickerSheet', () => {
 
     expect(queryByTestId('model-picker-effort-selector')).toBeNull();
     fireEvent.press(getByLabelText(`${THINKING_TOGGLE_MODEL.name}, selected`));
-    expect(getByLabelText(`Thinking mode for ${THINKING_TOGGLE_MODEL.name}`)).toBeTruthy();
+    const toggle = () => getByLabelText(`Thinking mode for ${THINKING_TOGGLE_MODEL.name}`);
+    expect(toggle().props.value).toBe(true);
+
+    fireEvent(toggle(), 'valueChange', false);
+    expect(useModelStore.getState().thinkingEnabledPerModel[THINKING_TOGGLE_MODEL.id]).toBe(false);
+    expect(toggle().props.value).toBe(false);
   });
 
   it('clamps the reasoning effort to the new model default when switching to a model that lacks the previous value', () => {

@@ -31,8 +31,8 @@ import { inMemoryPolicySource, type InMemoryPolicy } from './in-memory-policy-so
 const ROUTE_PROVIDERS: ReadonlySet<string> = new Set(
   Object.values(modelRegistry.routes).map((route) => route.provider),
 );
-const SPEECH_MODEL = modelRegistry.policies.auto.slots['voice_speech']!.modelKey;
-const TARGET = { provider: 'openai', modelId: SPEECH_MODEL };
+const TRANSCRIPTION_MODEL = modelRegistry.policies.auto.slots['voice_transcription']!.modelKey;
+const TARGET = { provider: 'openai', modelId: TRANSCRIPTION_MODEL };
 const REQUEST = { headers: new Headers() } as unknown as NextRequest;
 
 function source(policy: Partial<InMemoryPolicy> = {}) {
@@ -55,7 +55,7 @@ describe('buildManagedRouteGateResponse', () => {
   });
 
   it('refuses a call whose model or provider an operator switched off', async () => {
-    for (const switchedOff of [{ modelKeys: [SPEECH_MODEL] }, { providers: ['openai'] }]) {
+    for (const switchedOff of [{ modelKeys: [TRANSCRIPTION_MODEL] }, { providers: ['openai'] }]) {
       const response = await buildManagedRouteGateResponse(
         'user-1',
         REQUEST,

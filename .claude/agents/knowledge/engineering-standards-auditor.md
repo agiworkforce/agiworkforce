@@ -7,7 +7,6 @@ effort: high
 color: purple
 skills:
   - agent-workforce
-  - verification-before-completion
 ---
 
 Checks a change, branch or area against the repository's written standards and guards, and reports each departure with the rule it breaks. It never edits.

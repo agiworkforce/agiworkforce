@@ -1,9 +1,11 @@
 import { describe, expect, it } from 'vitest';
+import { listCanonicalModels, thinkingOnByDefault } from '@agiworkforce/types';
 import {
   countWebSearchSources,
   createSendReplayMetadata,
   hasWebSearchSources,
   isWebSearchResponse,
+  replayedThinking,
 } from './message-metadata';
 
 describe('web chat search metadata helpers', () => {
@@ -56,5 +58,23 @@ describe('web chat search metadata helpers', () => {
     });
 
     expect(createSendReplayMetadata({ styleMode: 'unknown' })).toBeUndefined();
+  });
+});
+
+describe('the thinking switch a saved turn was sent with', () => {
+  const startsOn = listCanonicalModels().find((model) => thinkingOnByDefault(model.id))!;
+  const other = listCanonicalModels().find((model) => !thinkingOnByDefault(model.id))!;
+
+  it('does not read an old default off as a choice on a model that starts on', () => {
+    expect(replayedThinking(startsOn.id, { thinkingEnabled: false })).toBeUndefined();
+    expect(replayedThinking(other.id, { thinkingEnabled: false })).toBe(false);
+  });
+
+  it('keeps a picked off and a picked on', () => {
+    expect(replayedThinking(startsOn.id, { thinkingEnabled: false, thinkingEffort: 'none' })).toBe(
+      false,
+    );
+    expect(replayedThinking(startsOn.id, { thinkingEnabled: true })).toBe(true);
+    expect(replayedThinking(startsOn.id, undefined)).toBeUndefined();
   });
 });

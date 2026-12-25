@@ -13,6 +13,7 @@ const STATIC_ALLOWED_MANAGED_PROVIDER_HOSTS: readonly string[] = [
   // mainland must be able to point QWEN_BASE_URL here, without this the
   // override is refused as SSRF and Qwen is unusable for them.
   'dashscope-intl.aliyuncs.com',
+  'us-east-1.maas.qwencloudapi.com',
   'api.moonshot.cn',
   'api.moonshot.ai',
   'api.deepseek.com',

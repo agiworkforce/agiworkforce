@@ -446,6 +446,11 @@ export interface ModelReasoning {
    */
   chatDefaultEffort?: Effort;
   canDisableThinking?: boolean;
+  /**
+   * Where the chat thinking switch starts when the person has not touched it. `on` marks a model
+   * whose provider thinks unless told not to, so an untouched switch says what happens.
+   */
+  chatThinkingDefault?: 'on';
   thinkingDefault?: 'disabled' | 'adaptive' | 'enabled';
   supportsManualThinking?: boolean;
   maxEffortWhenThinkingDisabled?: Effort;
@@ -731,6 +736,13 @@ export interface ModelMetadata {
   imagePerImageCost?: number;
   /** Published price for one minute of a live session, for models the provider bills by session duration rather than by token. */
   sessionPerMinuteCost?: number;
+  /** Published price for one minute of transcribed audio, for models the provider bills by recording length rather than by token. */
+  audioPerMinuteCost?: number;
+  /**
+   * The form field a speech-to-text model takes a language hint in: `languages`
+   * where it replaced the singular `language`. The two may not be sent together.
+   */
+  transcriptionLanguageField?: 'language' | 'languages';
   imageApi?: 'gemini' | 'imagen' | 'openai' | 'stability';
   imageOutputMimeType?: 'image/jpeg' | 'image/png' | 'image/webp';
   /**
@@ -1144,6 +1156,9 @@ export type ProductTier = 'free' | 'premium' | 'max' | 'enterprise';
 export type ProviderSurface = 'managed_cloud' | 'byok' | 'local' | 'hidden';
 export type TierSurfaceMode = 'auto_only' | 'auto_plus_manual';
 export type RoutingSlot = keyof typeof modelRegistry.policies.auto.slots;
+/** A slot nothing serves today: its model left before a successor was certified. */
+export type UnavailableRoutingSlot = keyof typeof modelRegistry.policies.auto.unavailableSlots;
+export type DeclaredRoutingSlot = RoutingSlot | UnavailableRoutingSlot;
 
 export interface RoutingSlotDefinition {
   slot: RoutingSlot;
@@ -1308,7 +1323,11 @@ const STANDARD_CAP_BEHAVIOR: TierCapBehavior = Object.freeze({
   hardCapAt: 1.0,
 });
 
-const TIER_POLICIES_DEFINITION: Record<ProductTier, TierPolicy> = {
+type TierPolicyDeclaration = Omit<TierPolicy, 'allowedSlots'> & {
+  allowedSlots: readonly DeclaredRoutingSlot[];
+};
+
+const TIER_POLICY_DECLARATIONS: Record<ProductTier, TierPolicyDeclaration> = {
   free: {
     tier: 'free',
     surfacedUx: 'auto_only',
@@ -1472,6 +1491,21 @@ const TIER_POLICIES_DEFINITION: Record<ProductTier, TierPolicy> = {
     tokenCapPerMonth: null,
     capBehavior: STANDARD_CAP_BEHAVIOR,
   },
+};
+
+function isServedRoutingSlot(slot: DeclaredRoutingSlot): slot is RoutingSlot {
+  return Object.prototype.hasOwnProperty.call(SLOT_REGISTRY, slot);
+}
+
+function withServedSlots(policy: TierPolicyDeclaration): TierPolicy {
+  return { ...policy, allowedSlots: policy.allowedSlots.filter(isServedRoutingSlot) };
+}
+
+const TIER_POLICIES_DEFINITION: Record<ProductTier, TierPolicy> = {
+  free: withServedSlots(TIER_POLICY_DECLARATIONS.free),
+  premium: withServedSlots(TIER_POLICY_DECLARATIONS.premium),
+  max: withServedSlots(TIER_POLICY_DECLARATIONS.max),
+  enterprise: withServedSlots(TIER_POLICY_DECLARATIONS.enterprise),
 };
 
 function deepFreezeTierPolicy(policy: TierPolicy): TierPolicy {
@@ -1969,6 +2003,14 @@ export function getRoutingSlotDefinition(slot: RoutingSlot): RoutingSlotDefiniti
 
 export function getRoutingSlotModel(slot: RoutingSlot): string {
   return getRoutingSlotDefinition(slot).modelId;
+}
+
+/**
+ * The model of a slot that may be empty, or null while nothing serves it. A
+ * caller that reads this shows the capability as unavailable instead of failing.
+ */
+export function findRoutingSlotModel(slot: DeclaredRoutingSlot): string | null {
+  return isServedRoutingSlot(slot) ? getRoutingSlotModel(slot) : null;
 }
 
 const VOICE_LIVE_BACKEND_SLOTS: readonly RoutingSlot[] = Object.freeze([

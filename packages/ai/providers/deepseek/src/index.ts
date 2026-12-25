@@ -101,6 +101,10 @@ export function createDeepSeekAdapter(config: DeepSeekAdapterConfig = {}): Provi
           compat: detected.defaults,
           provider: 'deepseek',
         });
+        if (req.thinking?.type === 'disabled') {
+          delete params.reasoning_effort;
+          (params as unknown as Record<string, unknown>)['thinking'] = { type: 'disabled' };
+        }
 
         const sdkStream = await sdk.chat.completions.create(
           params as unknown as Parameters<typeof sdk.chat.completions.create>[0],

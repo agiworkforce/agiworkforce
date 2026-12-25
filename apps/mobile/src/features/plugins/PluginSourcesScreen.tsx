@@ -48,6 +48,7 @@ import {
   updateWorkspacePlugin,
   withdrawPluginSubmission,
 } from './sourcesService';
+import { formatDaysAgo } from '@agiworkforce/utils/format';
 
 interface SourcesState {
   workspace: MemberOrganizationPluginsResponse | null;
@@ -311,9 +312,7 @@ export function PluginSourcesScreen() {
                   {[
                     source.repositoryUrl,
                     `${source.entryCount} ${source.entryCount === 1 ? 'plugin' : 'plugins'}`,
-                    source.lastSyncedAt
-                      ? `synced ${new Date(source.lastSyncedAt).toLocaleDateString()}`
-                      : null,
+                    source.lastSyncedAt ? `synced ${formatDaysAgo(source.lastSyncedAt)}` : null,
                   ]
                     .filter(Boolean)
                     .join(' · ')}

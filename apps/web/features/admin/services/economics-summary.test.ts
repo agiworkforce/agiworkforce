@@ -14,6 +14,7 @@ import {
   readEconomicsSummary,
   type EconomicsGrouping,
 } from './economics-summary';
+import { purchaseAddedMicrousdSql } from '@/lib/services/provider-purchase-costs';
 
 const FROM = new Date('2026-08-01T00:00:00.000Z');
 const TO = new Date('2026-08-31T00:00:00.000Z');
@@ -306,6 +307,18 @@ describe('readEconomicsSummary', () => {
 
     const costSql = seen.find((sql) => sql.includes('with priced as'));
     expect(costSql).toContain(GROUP_EXPRESSION_MARKER[groupBy]);
+  });
+
+  it('counts the purchase fee and sales tax as cost, and leaves them out of the provider comparison', async () => {
+    const { db, seen } = harness({ cost: [costRow()] });
+
+    await readEconomicsSummary({ from: FROM, to: TO, groupBy: 'total', db });
+
+    const added = purchaseAddedMicrousdSql('e');
+    const costSql = seen.find((sql) => sql.includes('with priced as'));
+    expect(costSql).toContain(`e.provider_reported_cost_microusd + ${added}`);
+    const comparisonSql = seen.find((sql) => sql.includes('provider_cost_reconciliation_days'));
+    expect(comparisonSql).toContain(`e.provider_estimated_cost_microusd - ${added}`);
   });
 
   it('reports the gap between a provider figure and the ledger', async () => {

@@ -167,7 +167,7 @@ function eligibility(seed: Seeded) {
     conversationId: seed.conversationId,
     messageId: seed.answerId,
     freshnessMs: 120_000,
-    classifierProvider: PROVIDER,
+    classifierProviders: new Set([PROVIDER]),
   });
 }
 
@@ -183,7 +183,7 @@ function decisionDeps(seed: Seeded, over: Partial<AdDecisionDeps> = {}) {
     db: personDb(seed.userId),
     provider,
     classifier: classifier as unknown as AdDecisionDeps['classifier'],
-    classifierProvider: () => PROVIDER,
+    classifierProviders: () => new Set([PROVIDER]),
     resolveArm: async () => 'ads',
     readAdultEligibility: async () => 'confirmed',
     config: { ...ADS_CONFIG_DEFAULTS },
@@ -275,7 +275,7 @@ describeLive('the active path, on a real database', () => {
         conversationId: seed.conversationId,
         messageId: seed.answerId,
         freshnessMs: 120_000,
-        classifierProvider: 'another-provider',
+        classifierProviders: new Set(['another-provider']),
       }),
     ).toEqual({ eligible: false, reason: 'provider_different' });
     await query('update public.ad_turn_facts set served_provider = null where message_id = $1', [

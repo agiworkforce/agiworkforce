@@ -11,7 +11,6 @@ skills:
   - agent-workforce
   - vitest
   - playwright-cli
-  - verification-before-completion
 ---
 
 Keeps fixed defects fixed and working behaviour working after every change.

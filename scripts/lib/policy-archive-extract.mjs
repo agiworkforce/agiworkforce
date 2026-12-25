@@ -88,6 +88,9 @@ function inline(node, style, out, controls) {
     else if (tag === 'A') {
       const href = child.getAttribute('href');
       inline(child, href ? { ...style, href } : style, out, controls);
+    } else if (tag === 'TIME' && child.getAttribute('datetime')) {
+      // The page says how long ago; an archived version keeps the date itself.
+      out.push({ text: child.getAttribute('datetime'), ...style });
     } else if (tag === 'STRONG' || tag === 'B') {
       inline(child, { ...style, strong: true }, out, controls);
     } else if (tag === 'EM' || tag === 'I') inline(child, { ...style, em: true }, out, controls);

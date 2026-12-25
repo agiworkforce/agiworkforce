@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { listCanonicalModels, resolveEffectiveModelPricing } from '@agiworkforce/types';
+import { modelWithFastTier } from '@agiworkforce/types/synthetic-traits';
 import { getRoutePricingForModel, modelRegistry } from '@agiworkforce/model-registry';
 
 import {
@@ -968,7 +969,7 @@ describe('list price billing, registry-sourced', () => {
 });
 
 describe('fast tier billing', () => {
-  const fastModel = listCanonicalModels().find((model) => model.fastTier);
+  const fastModel = modelWithFastTier();
   const standardModel = listCanonicalModels().find(
     (model) => model.provider === 'anthropic' && !model.fastTier,
   );

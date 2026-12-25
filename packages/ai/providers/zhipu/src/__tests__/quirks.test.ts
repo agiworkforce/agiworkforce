@@ -1,4 +1,3 @@
-
 import { describe, expect, it } from 'vitest';
 import { requireProviderDefaultModel } from '@agiworkforce/types';
 import { detectOpenAICompletionsCompat } from '@agiworkforce/provider-protocol';

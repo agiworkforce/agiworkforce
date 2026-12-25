@@ -73,6 +73,7 @@ import {
   FREE_TRIAL_INTERNAL_USAGE_POLICY,
   applyFreeTrialProviderBudget,
   beginFreeTrialRequest,
+  estimateFreeTurnHoldMicrousd,
   createFreeTrialToolSpend,
   estimateConservativeFreeInputTokens,
   fitFreeTrialOutputBudget,
@@ -86,7 +87,7 @@ import {
   transferFreeTrialHold,
   type FreeTrialReservation,
 } from './free-trial-service';
-import { LLMCostCalculator } from './llm-cost-calculator';
+import { isCacheTokensDisjointFromInput, LLMCostCalculator } from './llm-cost-calculator';
 import { admitFreeUsage } from '@/lib/early-access/free-usage-program';
 type FreeUsageProgramModule = typeof import('@/lib/early-access/free-usage-program');
 
@@ -733,12 +734,15 @@ describe('one Free hold against the shared daily stop', () => {
       const provider = metadata?.provider ?? 'unknown';
       const promptTokens = metadata?.contextWindow ?? 1_000_000;
       const completionTokens = resolveModelOutputTokenLimit(model);
+      // The dearest a cached step can be, as admission holds it, with a system
+      // text and tool set far larger than any Free turn sends.
       const step = chargeMicrousdForProviderCost(
-        LLMCostCalculator.calculateCostMicrousd(provider, model, {
-          promptTokens,
-          completionTokens,
-          totalTokens: promptTokens + completionTokens,
-        }),
+        LLMCostCalculator.calculateCacheWriteCeilingMicrousd(
+          provider,
+          model,
+          { promptTokens, completionTokens, totalTokens: promptTokens + completionTokens },
+          100_000,
+        ),
       );
       expect(step, model).toBeLessThanOrEqual(cap);
     }
@@ -1354,7 +1358,7 @@ describe('Free output budgeting', () => {
     expect(withImage).toBeLessThan(FREE_CHAT_MODEL.contextWindow ?? Number.POSITIVE_INFINITY);
   });
 
-  it('applies the private cap to the provider request and disables cache writes', () => {
+  it('applies the private cap to the provider request and leaves its prompt cache on', () => {
     const request = {
       model: FREE_CHAT_MODEL.id,
       messages: [{ role: 'user', content: 'Hello' }],
@@ -1375,6 +1379,103 @@ describe('Free output budgeting', () => {
 
     expect(result.ok).toBe(true);
     expect(request.max_tokens).toBeLessThan(100_000);
+    expect(request.usePromptCache).toBe(true);
+  });
+
+  it.each(FREE_TRIAL_MODELS)(
+    'holds what the longest cache write of the system text and the short write of the rest cost on %s',
+    (model) => {
+      const provider = getModelMetadataById(model)?.provider ?? '';
+      const system = { role: 'system', content: 'Rule. '.repeat(500) };
+      const user = { role: 'user', content: 'Hello '.repeat(2_000) };
+      const request = {
+        model,
+        messages: [system, user],
+        max_tokens: 100,
+        usePromptCache: true,
+      };
+      const promptTokens = estimateConservativeFreeInputTokens(request);
+      const { minimumMicrousd } = estimateFreeTurnHoldMicrousd({ provider, model, request });
+      const written = (cacheCreation1hInputTokens: number, cacheCreation12hInputTokens: number) =>
+        LLMCostCalculator.calculateCostMicrousd(provider, model, {
+          promptTokens: isCacheTokensDisjointFromInput(provider) ? 0 : promptTokens,
+          completionTokens: 100,
+          totalTokens: promptTokens + 100,
+          cacheCreationInputTokens: promptTokens,
+          cacheCreation1hInputTokens,
+          cacheCreation12hInputTokens,
+        });
+      const systemTokens = JSON.stringify([system]).length;
+
+      expect(minimumMicrousd).toBeGreaterThanOrEqual(written(systemTokens, 0));
+      expect(minimumMicrousd).toBeGreaterThanOrEqual(written(0, systemTokens));
+    },
+  );
+
+  it.each(FREE_TRIAL_MODELS)(
+    'does not hold a long conversation at the long-lifetime price on %s',
+    (model) => {
+      const provider = getModelMetadataById(model)?.provider ?? '';
+      const messages = [{ role: 'user', content: 'x'.repeat(1_000_000) }];
+      const promptTokens = estimateConservativeFreeInputTokens({ model, messages });
+      const { minimumMicrousd } = estimateFreeTurnHoldMicrousd({
+        provider,
+        model,
+        request: { model, messages, max_tokens: 1, usePromptCache: true },
+      });
+      const plain = LLMCostCalculator.calculateCostMicrousd(provider, model, {
+        promptTokens,
+        completionTokens: 1,
+        totalTokens: promptTokens + 1,
+      });
+      const metadata = getModelMetadataById(model);
+      const shortWrite = Math.max(1.25, (metadata?.cached_write ?? 0) / (metadata?.inputCost || 1));
+      expect(minimumMicrousd).toBeLessThanOrEqual(Math.ceil(plain * (shortWrite + 0.01)));
+    },
+  );
+
+  it('holds the write price of any model that bills one, whether or not the call asks to cache', () => {
+    const billed = FREE_TRIAL_MODELS.filter((model) => getModelMetadataById(model)?.cachePolicy);
+    expect(billed.length).toBeGreaterThan(0);
+    const messages = [{ role: 'user', content: 'Hello '.repeat(2_000) }];
+    const hold = (model: string, usePromptCache: boolean) =>
+      estimateFreeTurnHoldMicrousd({
+        provider: getModelMetadataById(model)?.provider ?? '',
+        model,
+        request: { model, messages, max_tokens: 100, usePromptCache },
+      }).minimumMicrousd;
+    for (const model of billed) {
+      const promptTokens = estimateConservativeFreeInputTokens({ model, messages });
+      const plain = LLMCostCalculator.calculateCostMicrousd(
+        getModelMetadataById(model)?.provider ?? '',
+        model,
+        { promptTokens, completionTokens: 1, totalTokens: promptTokens + 1 },
+      );
+      expect(hold(model, false)).toBe(hold(model, true));
+      expect(hold(model, false)).toBeGreaterThan(plain);
+    }
+  });
+
+  it('keeps a promoted turn off the prompt cache its reservation does not price', () => {
+    const request = {
+      model: FREE_CHAT_MODEL.id,
+      messages: [{ role: 'user', content: 'Hello' }],
+      max_tokens: 100,
+      usePromptCache: true,
+    };
+    const result = applyFreeTrialProviderBudget({
+      reservation: {
+        kind: 'free_trial',
+        userId: 'user-1',
+        requestId: 'request-promoted',
+        reservedMicrousd: 0,
+        unmetered: true,
+        promotion: { reservedMicrousd: 1_000_000 } as never,
+      },
+      provider: FREE_CHAT_MODEL.provider,
+      request,
+    });
+    expect(result.ok).toBe(true);
     expect(request.usePromptCache).toBe(false);
   });
 });
@@ -1463,7 +1564,13 @@ describe('Free picture budgeting', () => {
     'refuses a picture on %s when the allowance left is below what it can cost',
     (_name, model) => {
       const messages = pictureMessages(1);
-      const leastCost = chargedCost(model, estimate(model, messages), 1);
+      const leastCost = chargeMicrousdForProviderCost(
+        estimateFreeTurnHoldMicrousd({
+          provider: model.provider,
+          model: model.id,
+          request: { model: model.id, messages, max_tokens: 1 },
+        }).minimumMicrousd,
+      );
       const documentedLeastCost = chargedCost(
         model,
         estimate(model, pictureMessages(0)) +

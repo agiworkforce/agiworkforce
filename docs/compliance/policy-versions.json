@@ -109,6 +109,12 @@
       "served": "236ade61fcd59c4b87622b7bd2bd89b0f4d5612c",
       "main": "3441bc73d8746a2c1aa1ab894b92619e5e1805f2",
       "note": "Production read on 2026-12-19 with public requests: /api/version named no application commit (it returned \"unknown\") and returned deployment dpl_6K5AXXLki5qGHg4WUacv82G4dX7N, migration sequence 473 (0473_product_analytics_client_dimensions.sql, applied 2026-12-11) and a model registry digest of 6b1ca33b589d over 264 models. /privacy printed Last updated 2026-12-08, /terms, /data-use, /privacy/india and /subprocessors 2026-12-04, /dpa and /trust 2026-11-21, and /supported-countries and /legal/government-requests 2026-10-08, the dates POLICY_LAST_UPDATED gives at the served commit. Because the endpoint named no commit, the served commit is identified by what it did report: on main's first-parent line the four commits from bb46bb9aae to 236ade61fc, all of 2026-12-11, are the only ones whose generated registry has that digest together with migration 0473, and all four print these dates; 236ade61fc is the newest of them. The privacy policy dated 2026-12-08 was therefore published and applied until its replacement ships, as were the terms and data use versions of 2026-12-04, the DPA of 2026-11-21 and the supported countries and government requests pages of 2026-10-08. 3441bc73d8 is the commit on this branch that moves those six policies to 2026-12-19; it has to reach main by a merge commit, not a squash or a rebase. No email notice is asserted."
+    },
+    {
+      "checkedOn": "2026-12-24",
+      "served": "808f2b7a1f006ef2b4eab78654cbe25009065d98",
+      "main": "954f55e5946a1c2cec9c8c3faa88c410538c3988",
+      "note": "Production read on 2026-12-24 (UTC) with public requests: /api/version returned application commit e6a9340529e8ec1d392103af3b220e92fcc36218 and deployment dpl_6Ye5cJTeAZcxLcbqUof2HMZcJG1J with migration sequence 486, and /privacy and /subprocessors printed Last updated 2026-12-21, the dates POLICY_LAST_UPDATED gives at that commit. The history rewrite of 2026-12-22 changed that commit's id; 808f2b7a1f is the same commit on main today, with the same dates. The privacy policy and the subprocessors page of 2026-12-21 were therefore published and apply until their replacements ship. 954f55e594 is the commit on this branch that moves both to 2026-12-24; it has to reach main by a merge commit, not a squash or a rebase. No email notice is asserted."
     }
   ],
   "documents": {
@@ -420,6 +426,12 @@
           "digest": "c6c55a387085ae5a",
           "note": "Substantive, section 01, recorded 2026-12-20, amending the unpublished 2026-12-21 version before it ships, so the date stays; if the release slips, the date and this version move to the day it ships. The What the assistant's tools record row said a sandbox run sends E2B the code and the files it works on. It now also says that a script that reads from your connected apps sends E2B what those reads return: runToolScript in apps/web/lib/code-execution/code-mode.ts writes each read's result into the script's sandbox, which openScriptSandbox in apps/web/app/api/llm/v1/chat/completions/lib/tool-loop.ts opens on the same E2B executor. The /subprocessors E2B row says the same in the release that carries this version. The condition that this happens only where sandbox execution is switched on is unchanged (e2bProvisioningReady in apps/web/lib/e2b/gate.ts). No recipient is added, and no retention period, right or other commitment changes; this is not a fresh review of the whole page. Not legal advice; no counsel is retained (D-2026-12-02-24). Needs owner and human legal review before release.",
           "summary": "When the assistant runs a script that reads from your connected apps, what those reads return is now named among the data sent to our sandbox provider, E2B, alongside the code and the files it works on, and still only where sandbox execution is switched on."
+        },
+        {
+          "date": "2026-12-24",
+          "digest": "2f4a790b8fed4936",
+          "note": "Substantive, section 01, the hosted AI providers. Owner decision of 2026-12-22: a closed-weight model comes from its creator and an open-weight one through OpenRouter. The two routes are the legalOnly entries of residencyAdmission.exemptRoutes in packages/ai/model-registry. The date and this version move to the day it ships. Z.ai's facts are from https://docs.z.ai/legal-agreement/privacy-policy.md and Qwen Cloud's from https://docs.qwencloud.com/developer-guides/getting-started/regions, both read 2026-12-22. Whether sending this content to a company in the group of a Chinese operator is permitted under 28 CFR part 202 is a legal question nobody has answered; no counsel is retained (D-2026-12-02-24). Not legal advice. Needs owner and human legal review before release.",
+          "summary": "A Qwen or Zhipu model whose weights are closed now goes to its developer's own service first: Qwen Cloud in the United States, or Z.ai, the service of a Chinese company that generally processes data in Singapore. We said before that Zhipu's own service received nothing."
         }
       ]
     },
@@ -893,6 +905,12 @@
           "digest": "0d88d0c698a9696f",
           "note": "Substantive, recorded 2026-12-20, amending the unpublished 2026-12-21 version before it ships, so the date stays; if the release slips, the date and this version move to the day it ships. The E2B row now also says that when the assistant runs a Code Mode script (run_tool_script) that reads from connected apps, the script and the data those reads return are processed in an E2B sandbox: runToolScript in apps/web/lib/code-execution/code-mode.ts writes each read's result into the script's sandbox, which openScriptSandbox in apps/web/app/api/llm/v1/chat/completions/lib/tool-loop.ts opens on the same E2B executor. No subprocessor is added or removed; the recipient names, provider ids, region and operator-flag sentence (e2bProvisioningReady in apps/web/lib/e2b/gate.ts) are unchanged. Whether a change notice is owed for a wider category of data sent to an existing subprocessor is the owner's decision. Not legal advice; no counsel is retained (D-2026-12-02-24). Needs owner and human legal review before release.",
           "summary": "The E2B entry now also says that when the assistant runs a script that reads from your connected apps, the script and the data those reads return are processed in E2B's sandbox. No subprocessor is added or removed."
+        },
+        {
+          "date": "2026-12-24",
+          "digest": "9d26a4e22480177f",
+          "note": "Substantive, the Qwen and Zhipu row and the OpenRouter row. Owner decision of 2026-12-22: a closed-weight model comes from its creator and an open-weight one through OpenRouter. The two routes are the legalOnly entries of residencyAdmission.exemptRoutes in packages/ai/model-registry. The date and this version move to the day it ships. Z.ai's facts are from https://docs.z.ai/legal-agreement/privacy-policy.md and Qwen Cloud's from https://docs.qwencloud.com/developer-guides/getting-started/regions, both read 2026-12-22. Whether sending this content to a company in the group of a Chinese operator is permitted under 28 CFR part 202 is a legal question nobody has answered; no counsel is retained (D-2026-12-02-24). Not legal advice. Needs owner and human legal review before release. The recipient names and provider ids are unchanged: both were listed as receiving nothing. DigitalOcean leaves the OpenRouter row because the one model it hosted was replaced by a version another named host serves.",
+          "summary": "Qwen (Alibaba) and Zhipu now receive Cloud content directly. A model whose weights are closed goes to its developer's own service: Qwen Cloud in the United States, or Z.ai, the service of a Chinese company that generally processes data in Singapore. Models whose weights are public still go through OpenRouter, and DigitalOcean no longer serves any of them. No subprocessor is added or removed."
         }
       ]
     },
@@ -1042,6 +1060,11 @@
           "digest": "9a3a14d9e8fc5488",
           "summary": "Individual plans gain a support target: the support assistant at any time and a person on request, with a target first response of 24 to 48 business hours (Monday to Friday, Central Time). Support requests now open cases in one queue with plan-derived priority and calendar-based deadlines, and first response is measured internally. Team and Enterprise commitments are unchanged.",
           "note": "The founder set the 24 to 48 business-hour default on 2026-12-13 (decisions D-2026-12-13-04 and D-2026-12-13-05); business hours count whole Monday-to-Friday days in America/Chicago, so the target reads as one to two business days. Must ship with the support desk and case service of branch feat/support-ecosystem (migrations 0477 and 0478), never before. Not legal advice; no counsel is retained (D-2026-12-02-24). First dated 2026-12-13. Under the owner's standing rule that a release carrying policy text moves the date to the ship day, this entry shows that first date until the release's last commit sets its date to the day that release ships, and the date moves again if the release slips."
+        },
+        {
+          "date": "2026-12-21",
+          "digest": "4c1311254fa778c1",
+          "note": "Editorial, recorded 2026-12-24. The page now says how long ago it was last updated, so the locale string that formatted its date left the source. The exact date stays in the page's time element and in the list of versions. No commitment, target or credit changes, so the date does not move."
         }
       ]
     },
@@ -1280,6 +1303,11 @@
           "date": "2026-12-21",
           "digest": "fcb2e069e020ef23",
           "note": "Same-date correction of the unpublished version written on 2026-12-19, made the same day; it carries that version's date and moves with it. Substantive. The DPDP data principal rights row, one of the twenty-three the review had found to hold, still called consent withdrawal self-serve at /privacy/requests for everyone; that is so for consent held against an account, while consent given without one is withdrawn by a request on the form there (apps/web/app/privacy/requests/ConsentCentre.tsx and RightsRequestForm.tsx), as the consent row already said. The row now says so with an as-of date of 2026-12-19, its proof in apps/web/app/trust/posture-claims.test.ts asserts it, and the page's 2026-12-19 change record now counts twenty-two rows unchanged and eight corrected. The DPDP data residency row gains a second proof over every published policy page. The public summary on the first entry for this date was revised the same day to match."
+        },
+        {
+          "date": "2026-12-21",
+          "digest": "64a465146a65268d",
+          "note": "Editorial, recorded 2026-12-24. The change record's entries now say how long ago each was made, with the exact date in each time element, so the date strings left the prose. No claim or control status changes, so the date does not move."
         }
       ]
     },

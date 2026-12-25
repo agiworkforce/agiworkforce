@@ -26,7 +26,7 @@ Starting points for the coordinator. Each row gives the family and effort to try
 | **Coding**: a scoped feature, script or refactor with a clear check                | Sonnet          | medium                                     | `orch-builder`                                               | Opus when it crosses components or the requirements are open.                                              |
 | **Coding**: a feature across components, or a change with design decisions in it   | Opus            | medium, high when the design is open       | `orch-principal`                                             | Split out the mechanical parts to Sonnet only if they are separable.                                       |
 | **Tests**: write or extend tests for defined behaviour                             | Sonnet          | medium                                     | `orch-builder`                                               | Ask for a mutation check on anything important.                                                            |
-| **Debugging**, localised and reproducible                                          | Sonnet          | medium, high if it resists                 | `orch-builder`                                               |                                                                                                            |
+| **Debugging**, localised and reproducible                                          | Sonnet          | medium                                     | `orch-builder`                                               | Opus at low if it resists.                                                                                 |
 | **Debugging**, intermittent, cross-component, or cause unknown                     | Opus            | high                                       | `orch-principal`                                             | Fable if a serious first attempt stalled and a different approach is wanted.                               |
 | **Planning and architecture**                                                      | Opus            | high                                       | `orch-principal`                                             | Usually the coordinator's own work; delegate when the reading needed would crowd your context.             |
 | **Auditing** against an explicit checklist                                         | Haiku           | medium                                     | `orch-scout`                                                 | One check per finding, with evidence and coverage.                                                         |
@@ -41,7 +41,7 @@ Move **up** (Haiku to Sonnet, Sonnet to Opus) when:
 
 - the worker reports that the question needs judgment, or returns conflicting evidence;
 - the requirements turn out to be ambiguous, or the work crosses components it was not briefed on;
-- a properly briefed attempt failed for lack of reasoning depth, not lack of context.
+- a properly briefed attempt failed for lack of reasoning depth, not lack of context. Haiku goes to Sonnet at low, Sonnet at medium goes to Opus at low.
 
 Move **down** when:
 
@@ -63,24 +63,24 @@ Choose Fable when you can state the reason in one sentence, for example:
 - "Two serious attempts took the same approach and stalled; I want a different one."
 - "The evidence file or my own observed outcomes show Fable is better at this specific kind of task."
 
-"It is hard" is not a reason on its own: Opus is the default for hard work. If you cannot write the sentence, use Opus.
+"It is hard" is not a reason on its own: Opus is the default for hard work, scores higher on the general index and costs about a fifth as much per task at high. What Fable adds in an assessment is a different model's view, not a stronger one. If you cannot write the sentence, use Opus.
 
 ## Effort
 
-Effort is chosen with the model, per assignment. Within one family, the spread from low to max is about as large as the gap to the next family, so effort is half the route.
+Effort is chosen with the model, per assignment. It moves Haiku and Sonnet a lot and Opus little: on the general index Opus gains about 3 points from low to high and Sonnet about 8, while the step from Haiku to Sonnet is worth more than 20.
 
-| Level  | Use for                                                                                                                                                        |
-| ------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| low    | Trivial lookups and mechanical edits on Sonnet or Opus. Avoid on Haiku for anything with several steps: it may skip a search or a check.                       |
-| medium | The starting point for Haiku and Sonnet workers, and for ordinary Opus coding and writing.                                                                     |
-| high   | Design, synthesis, difficult debugging, consequential review; Sonnet on long or hard tasks; Haiku on a bounded task that fell short at medium.                 |
-| xhigh  | One step up after a high-effort attempt fell short for lack of depth, or for a decision that is costly to reverse. Expect a long wait before the first output. |
-| max    | Rare. A single hard question where time and cost matter less than getting it right, after lower levels were tried.                                             |
+| Level  | Use for                                                                                                                                                              |
+| ------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| low    | Sonnet on a bounded task Haiku fell short on; Opus where Sonnet at medium fell short, and for many similar tasks. Avoid on Haiku for anything with several steps.    |
+| medium | The starting point for Haiku and Sonnet workers, and for ordinary Opus coding and writing.                                                                           |
+| high   | Opus on design, synthesis, difficult debugging and consequential review; Fable as an assessor. Rarely worth it on Haiku or Sonnet: the next family up costs no more. |
+| xhigh  | One step up after a high-effort attempt fell short for lack of depth, or for a decision that is costly to reverse. Expect a long wait before the first output.       |
+| max    | Rare. A single hard question where time and cost matter less than getting it right, after lower levels were tried.                                                   |
 
 Two crossovers from the evidence file decide most close calls:
 
-- **Haiku at high is about level with Sonnet at low, for much less.** For bounded, checkable work, raise Haiku's effort before changing family.
-- **Sonnet above high costs more than Opus at medium for the same result.** When Sonnet at high is not enough, move to Opus at medium; do not push Sonnet to xhigh or max.
+- **Sonnet at low beats Haiku at any effort, and costs less per task than Haiku at high.** Keep Haiku for short, bounded, checkable work at medium, and change family when it falls short.
+- **Opus at low beats Sonnet at high for the same cost, in less time.** When Sonnet at medium is not enough, move to Opus at low or medium; do not push Sonnet to high, xhigh or max.
 
 Higher effort costs time and tokens on every turn the worker takes, so it multiplies on long tasks. Raise it for the part that needs it, not for the whole job. A family that does not support a level falls back to the highest level it does support at or below the one requested.
 
@@ -96,7 +96,7 @@ Before choosing a general profile, check for something that already fits:
 
 ## Worked examples
 
-**"Find every place we read the feature flag and tell me which ones have no default."** Direct if a search shows a dozen hits. Otherwise one `orch-scout` (Haiku, low): search area, the definition of "no default", reply with path and line for each, and coverage.
+**"Find every place we read the feature flag and tell me which ones have no default."** Direct if a search shows a dozen hits. Otherwise one `orch-scout` (Haiku, medium): search area, the definition of "no default", reply with path and line for each, and coverage.
 
 **"Add CSV export to the reports page, with tests."** One `orch-builder` (Sonnet, medium) that plans and delivers it. The coordinator reads the diff and runs the tests. No planner in front of it, no reviewer behind it unless the change touches money, access or data loss.
 

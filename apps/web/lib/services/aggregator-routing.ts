@@ -36,8 +36,9 @@ function isCatalogChatModel(model: ModelMetadata): boolean {
   return isModelLive(model) && !NON_CHAT_MODEL_TYPES.has(model.modelType);
 }
 
+/** Open-weight models of these developers are served by OpenRouter; a closed one by its creator. */
 function isPermanentOpenRouterRoute(model: ModelMetadata): boolean {
-  return DEFAULT_ROUTED_PROVIDER_SET.has(model.provider);
+  return DEFAULT_ROUTED_PROVIDER_SET.has(model.provider) && model.openWeight !== false;
 }
 
 function isOpenRouterFailoverRoute(model: ModelMetadata): boolean {

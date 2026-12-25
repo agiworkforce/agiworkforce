@@ -9,7 +9,6 @@ experimental:
   cacheTtl: 1h
 skills:
   - agent-workforce
-  - verification-before-completion
 ---
 
 Finds, ranks and fixes application vulnerabilities across trust boundaries, egress, secrets and tool authority, and keeps the security record true.

@@ -51,17 +51,7 @@ import type { ToolSearchResult } from '@/types/chat';
 import { extractReportSections } from './reportSections';
 import { fetchResearchReports, researchReportLabel, type MobileResearchReport } from './service';
 import { contentColumn } from '@/src/shared/layout/contentColumn';
-
-function formatCreatedAt(iso: string): string {
-  const date = new Date(iso);
-  if (Number.isNaN(date.getTime())) return '';
-  const sameYear = date.getFullYear() === new Date().getFullYear();
-  return date.toLocaleDateString(undefined, {
-    month: 'short',
-    day: 'numeric',
-    ...(sameYear ? {} : { year: 'numeric' }),
-  });
-}
+import { translateDaysAgoLabel } from '@/src/i18n/daysAgo';
 
 function reportModelName(modelId: string | null | undefined): string | null {
   if (!modelId) return null;
@@ -158,7 +148,7 @@ function ReportRow({ report, onOpen }: { report: MobileResearchReport; onOpen: (
   const colors = useThemeColors();
   const incomplete = report.status !== 'completed';
   const meta = [
-    formatCreatedAt(report.createdAt),
+    translateDaysAgoLabel(report.createdAt),
     `${report.sourcesConsulted} ${report.sourcesConsulted === 1 ? 'source' : 'sources'}`,
     reportModelName(report.model),
   ]

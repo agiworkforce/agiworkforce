@@ -14,17 +14,21 @@ export type EffortChoice = EffortLevel | null;
 
 /** The effort the store held before it could hold "no pick" (version 0). */
 const UNVERSIONED_STORE_DEFAULT: EffortLevel = 'medium';
-const STORE_VERSION = 1;
+const STORE_VERSION = 2;
 
 const EFFORT_CYCLE: EffortLevel[] = ['low', 'medium', 'high', 'xhigh', 'max'];
 
+/**
+ * `enabled: null` is a switch nobody touched: each model starts where its catalog row says
+ * (`resolveRequestedThinking`), and a person's pick replaces it.
+ */
 export interface ThinkingPreference {
-  enabled: boolean;
+  enabled: boolean | null;
   effort: EffortChoice;
 }
 
 interface ThinkingState {
-  enabled: boolean;
+  enabled: boolean | null;
   effort: EffortChoice;
   fast: boolean;
   byConversation: Record<string, ThinkingPreference>;
@@ -54,7 +58,7 @@ export const useThinkingStore = create<ThinkingStore>()(
   devtools(
     persist(
       immer<ThinkingStore>((set) => ({
-        enabled: false,
+        enabled: null,
         effort: null,
         fast: false,
         byConversation: {},
@@ -151,10 +155,22 @@ export const useThinkingStore = create<ThinkingStore>()(
         version: STORE_VERSION,
         // Version 0 always held an effort, so its shipped default cannot be
         // told from a pick; it becomes "no pick". Any other stored stop was
-        // chosen and is kept.
+        // chosen and is kept. Before version 2 an untouched switch was stored as
+        // off, and off did nothing on the models that start on, so a stored off
+        // becomes "no pick" unless the person had turned thinking on for all
+        // chats and off in one.
         migrate: (persisted, version) => {
           const state = (persisted ?? {}) as Partial<ThinkingState>;
           if (version < 1 && state.effort === UNVERSIONED_STORE_DEFAULT) state.effort = null;
+          if (version < 2 && !state.enabled) {
+            state.enabled = null;
+            state.byConversation = Object.fromEntries(
+              Object.entries(state.byConversation ?? {}).map(([id, preference]) => [
+                id,
+                preference.enabled ? preference : { ...preference, enabled: null },
+              ]),
+            );
+          }
           return state as ThinkingState;
         },
         storage: createJSONStorage(() => {

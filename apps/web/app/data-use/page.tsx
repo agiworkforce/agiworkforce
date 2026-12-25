@@ -7,6 +7,7 @@ import { PageHero } from '@/features/marketing/components/pages/surfaces/Shared'
 import { NoteList } from '@/features/marketing/components/pages/company/Shared';
 import { CANONICAL_POLICY_ROUTES, POLICY_LAST_UPDATED } from '@/lib/legal-constants';
 import { PolicyVersionsLink } from '@shared/components/legal/PolicyVersionsLink';
+import { RelativeDate } from '@shared/components/RelativeDate';
 
 export const metadata = buildMetadata({
   title: 'How we use your data',
@@ -220,7 +221,8 @@ export default function DataUsePage() {
                 privacy policy
               </PageLink>{' '}
               wins: this page is a guide to it, not a replacement for it. Last updated:{' '}
-              {POLICY_LAST_UPDATED.dataUse}. <PolicyVersionsLink policy="dataUse" />
+              <RelativeDate date={POLICY_LAST_UPDATED.dataUse} />.{' '}
+              <PolicyVersionsLink policy="dataUse" />
             </>
           }
           ctas={[]}

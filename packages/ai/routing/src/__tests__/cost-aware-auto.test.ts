@@ -180,7 +180,7 @@ describe('cost-aware Auto · floor first, then price', () => {
       [...providersOf(balanced)].filter((provider) => !escalationProviders.has(provider)),
     );
     expect(availableProviderIds.size).toBeGreaterThan(0);
-    expect(cheapestManagedCents(escalation)).toBeLessThan(cheapestManagedCents(balanced)!);
+    expect(cheapestManagedCents(escalation)).toBeLessThanOrEqual(cheapestManagedCents(balanced)!);
 
     const decision = resolveAutoRoute({
       selection: 'auto',

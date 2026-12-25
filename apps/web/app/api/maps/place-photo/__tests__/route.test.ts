@@ -4,7 +4,9 @@ import { NextRequest, NextResponse } from 'next/server';
 vi.mock('server-only', () => ({}));
 
 const mocks = vi.hoisted(() => ({
-  getClerkAuthUser: vi.fn(),
+  getUserScopedDb: vi.fn(),
+  holdPlacePhoto: vi.fn(),
+  settle: vi.fn(),
   withRateLimit: vi.fn(),
   configured: vi.fn(),
   photo: vi.fn(),
@@ -15,7 +17,7 @@ vi.mock('@/lib/rate-limit', () => ({
   REDIS_OUTAGE_POLICY_ENV: 'AGI_RATE_LIMIT_REDIS_OUTAGE_POLICY',
   acquireManagedTurnSlot: vi.fn(),
   checkRateLimit: vi.fn(),
-  clientIpRateLimitIdentifier: vi.fn(),
+  clientIpRateLimitIdentifier: () => 'ip:203.0.113.7',
   getClientIpForRateLimit: vi.fn(),
   isSharedStoreQuotaExhausted: vi.fn(),
   rateLimitConfigs: vi.fn(),
@@ -32,13 +34,10 @@ vi.mock('@/lib/logger', () => ({
   shouldUsePrettyLogTransport: vi.fn(),
   logger: { info: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn() },
 }));
-vi.mock('@/lib/api-auth', () => ({
-  assertAccountActive: vi.fn(),
-  getClerkAuthorizedParties: vi.fn(),
-  getOptionalAuthUser: vi.fn(),
-  getSuspendedAccountUser: vi.fn(),
-  isAccountUnavailableError: vi.fn(),
-  getClerkAuthUser: mocks.getClerkAuthUser,
+vi.mock('@/lib/server/rls-db', () => ({ getUserScopedDb: mocks.getUserScopedDb }));
+vi.mock('@/lib/places/place-photo-budget', () => ({
+  PLACE_PHOTO_FEATURE: 'places_photo',
+  holdPlacePhoto: mocks.holdPlacePhoto,
 }));
 vi.mock('@/lib/services/cogs-ledger-service', async (importOriginal) => ({
   ...(await importOriginal<CogsLedgerServiceModule>()),
@@ -65,6 +64,7 @@ import { GET } from '../route';
 type CogsLedgerServiceModule = typeof import('@/lib/services/cogs-ledger-service');
 
 const REF = 'places/abc/photos/def';
+const DB = { query: vi.fn() };
 
 function request(search: string): NextRequest {
   return new NextRequest(`http://localhost:3000/api/maps/place-photo${search}`);
@@ -74,7 +74,9 @@ describe('/api/maps/place-photo', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     mocks.withRateLimit.mockResolvedValue(null);
-    mocks.getClerkAuthUser.mockResolvedValue({ userId: 'user-1' });
+    mocks.getUserScopedDb.mockResolvedValue({ db: DB, userId: 'user-1' });
+    mocks.settle.mockResolvedValue(true);
+    mocks.holdPlacePhoto.mockResolvedValue({ fundingClass: null, settle: mocks.settle });
     mocks.configured.mockReturnValue(true);
     mocks.recordCost.mockResolvedValue(undefined);
     mocks.photo.mockResolvedValue({
@@ -85,7 +87,7 @@ describe('/api/maps/place-photo', () => {
   });
 
   it('refuses an unauthenticated caller with 401 before counting or fetching anything (S-F86)', async () => {
-    mocks.getClerkAuthUser.mockRejectedValue(createError.unauthorized());
+    mocks.getUserScopedDb.mockRejectedValue(createError.unauthorized());
     const response = await GET(request(`?ref=${REF}`));
     expect(response.status).toBe(401);
     expect(mocks.photo).not.toHaveBeenCalled();
@@ -127,6 +129,59 @@ describe('/api/maps/place-photo', () => {
     mocks.photo.mockResolvedValueOnce({ ok: false, errorCode: 'upstream_error' });
     await GET(request(`?ref=${REF}`));
     expect(mocks.recordCost).not.toHaveBeenCalled();
+  });
+
+  it('holds the photo price for the caller before asking the provider, and settles it as delivered', async () => {
+    mocks.holdPlacePhoto.mockResolvedValueOnce({
+      fundingClass: 'public_free',
+      settle: mocks.settle,
+    });
+    const response = await GET(request(`?ref=${REF}`));
+    expect(response.status).toBe(200);
+    expect(mocks.holdPlacePhoto).toHaveBeenCalledWith({
+      db: DB,
+      userId: 'user-1',
+      provider: 'google_places',
+      microusd: FEATURE_RATE_CARD.places_photo.providerCogsMicrousd,
+      networkId: 'ip:203.0.113.7',
+    });
+    expect(mocks.holdPlacePhoto.mock.invocationCallOrder[0]).toBeLessThan(
+      mocks.photo.mock.invocationCallOrder[0]!,
+    );
+    expect(mocks.settle).toHaveBeenCalledExactlyOnceWith(true);
+    expect(mocks.recordCost).toHaveBeenCalledWith(
+      expect.objectContaining({ fundingClass: 'public_free' }),
+    );
+  });
+
+  it('never asks the provider when the allowance cannot cover the photo', async () => {
+    mocks.holdPlacePhoto.mockResolvedValueOnce(null);
+    const response = await GET(request(`?ref=${REF}`));
+    expect(response.status).toBe(429);
+    expect(mocks.photo).not.toHaveBeenCalled();
+    expect(mocks.recordCost).not.toHaveBeenCalled();
+  });
+
+  it('leaves the cost to lease recovery when the hold could not be settled', async () => {
+    mocks.settle.mockResolvedValueOnce(false);
+    const response = await GET(request(`?ref=${REF}`));
+    expect(response.status).toBe(200);
+    expect(mocks.recordCost).not.toHaveBeenCalled();
+  });
+
+  it('needs no workspace, so a workspace lookup cannot cost the photo', async () => {
+    await GET(request(`?ref=${REF}`));
+    expect(mocks.getUserScopedDb).toHaveBeenCalledWith(expect.anything(), {
+      resolveOrganization: false,
+    });
+  });
+
+  it('gives the hold back when the provider fails or throws', async () => {
+    mocks.photo.mockResolvedValueOnce({ ok: false, errorCode: 'upstream_error' });
+    await GET(request(`?ref=${REF}`));
+    mocks.photo.mockRejectedValueOnce(new Error('socket closed'));
+    await GET(request(`?ref=${REF}`));
+    expect(mocks.settle.mock.calls).toEqual([[false], [false]]);
   });
 
   it('returns the rate limit response', async () => {

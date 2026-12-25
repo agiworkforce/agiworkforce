@@ -36,6 +36,7 @@ import {
 import { hiddenSharedSiteTokens, hideSharedSite } from './hiddenSharedSites';
 import { useSitesListLifetime, type SitesListLifetime } from './useSitesListLifetime';
 import { contentColumn } from '@/src/shared/layout/contentColumn';
+import { formatUpdatedLabel } from '@agiworkforce/utils/format';
 
 type LoadMode = 'first' | 'more' | 'refresh';
 
@@ -74,7 +75,7 @@ function SharedSiteRow({
   const colors = useThemeColors();
   const name = site.title.trim() || 'Untitled site';
   const subtitle = [
-    site.updatedAt ? `Updated ${new Date(site.updatedAt).toLocaleDateString()}` : null,
+    site.updatedAt ? formatUpdatedLabel(site.updatedAt) : null,
     site.sharedBy ? `Shared by ${site.sharedBy}` : null,
   ]
     .filter(Boolean)

@@ -51,7 +51,7 @@ describe('retargetToolsToProvider', () => {
       [functionTool, anthropicSearch],
       'anthropic',
       'vercel_gateway',
-      resolveModelFamilySlot('zhipu/glm'),
+      resolveModelFamilySlot('moonshot/kimi'),
     );
     expect(tools).toEqual([functionTool]);
   });

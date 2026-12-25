@@ -15,16 +15,13 @@ import { MANAGED_CLOUD_STATUS, LEGAL_ENTITY } from '@/lib/legal-constants';
 import { buildMetadata } from '@/lib/seo/metadata';
 import { surfaceAvailabilitySummary } from '@/lib/surface-status';
 import '@/features/marketing/components/pages/company/company.css';
+import { RelativeDate } from '@shared/components/RelativeDate';
 
 const { basic, premium } = BILLING_PLAN_PRICING;
 const usd = (amount: number) => formatCurrency(amount, 'USD', 'en-US');
 const hypotheticalSubscriptions = 3;
 const hypotheticalOldBill = hypotheticalSubscriptions * premium.monthlyPriceUsd;
 const hypotheticalMonthlyDifference = hypotheticalOldBill - premium.monthlyPriceUsd;
-const updatedLabel = new Intl.DateTimeFormat('en-US', {
-  dateStyle: 'long',
-  timeZone: 'UTC',
-}).format(new Date(SUBSCRIPTION_GUIDE.updated));
 
 export const metadata = buildMetadata({
   ...SUBSCRIPTION_GUIDE,
@@ -53,8 +50,8 @@ export default function SubscriptionGuidePage() {
               <Prose>{SUBSCRIPTION_GUIDE.summary}</Prose>
               <Prose size="sm">
                 Published by the team behind this workspace, operated by {LEGAL_ENTITY}. Facts
-                checked <time dateTime={SUBSCRIPTION_GUIDE.updated}>{updatedLabel}</time>. This
-                comparison describes documented workflows, without a hands-on quality benchmark.
+                checked <RelativeDate date={SUBSCRIPTION_GUIDE.updated} inline />. This comparison
+                describes documented workflows, without a hands-on quality benchmark.
               </Prose>
 
               <h2 className="agi-ds-h2">

@@ -17,19 +17,13 @@ import { CONTACT_EMAIL, contactMailto } from '@/lib/legal-constants';
 import { formatObjective, SLO_CATALOGUE } from '@/lib/server/slo/catalogue';
 import { BILLING_PLAN_PRICING } from '@agiworkforce/types';
 import { PolicyVersionsLink } from '@shared/components/legal/PolicyVersionsLink';
+import { RelativeDate } from '@shared/components/RelativeDate';
 
 export const metadata = buildMetadata({
   title: 'SLA',
   description:
     'Support response commitments by plan, current today, plus the uptime and credit targets Cloud is building toward in public alpha. This page says which is which.',
   path: '/sla',
-});
-
-const LAST_UPDATED = new Date(`${POLICY_LAST_UPDATED.sla}T00:00:00Z`).toLocaleDateString('en-GB', {
-  day: 'numeric',
-  month: 'long',
-  year: 'numeric',
-  timeZone: 'UTC',
 });
 
 const PLATFORM_UPTIME: readonly LedgerRow[] = [
@@ -144,7 +138,8 @@ export default function SlaPage() {
                 when a plan agreement says so.
               </strong>{' '}
               Local and BYOK modes have no AGI service in the request path, so there is nothing for
-              us to commit to there. Last updated {LAST_UPDATED}.{' '}
+              us to commit to there. Last updated{' '}
+              <RelativeDate date={POLICY_LAST_UPDATED.sla} inline />.{' '}
               <PolicyVersionsLink policy="sla" />
             </>
           }

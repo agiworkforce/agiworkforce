@@ -9,6 +9,7 @@ import {
   LOCKED_CLOUD_MODELS,
 } from '../src/features/model-picker/service';
 import {
+  CHAT_MODEL_TYPES,
   getDefaultModelFor,
   getModelMetadataById,
   getPickerModelsForRuntimeProfile,
@@ -64,7 +65,11 @@ describe('mobile cloud model labels', () => {
 
   it('derives the provider roster from the Mobile Cloud runtime profile', () => {
     const expectedProviderIds = Array.from(
-      new Set(getPickerModelsForRuntimeProfile('mobile/cloud-chat').map((model) => model.provider)),
+      new Set(
+        getPickerModelsForRuntimeProfile('mobile/cloud-chat', {
+          modelTypes: [...CHAT_MODEL_TYPES],
+        }).map((model) => model.provider),
+      ),
     );
     const actualProviderIds = Array.from(
       new Set(

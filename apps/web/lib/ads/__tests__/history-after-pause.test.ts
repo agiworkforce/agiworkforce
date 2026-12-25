@@ -124,7 +124,7 @@ describe('the ads history after a creative is paused', () => {
         topic: 'travel',
         language: 'en',
       })) as unknown as AdDecisionDeps['classifier'],
-      classifierProvider: () => SERVED_PROVIDER,
+      classifierProviders: () => new Set([SERVED_PROVIDER]),
       resolveArm: async () => 'ads',
       readAdultEligibility: async () => 'confirmed',
       config: ADS_CONFIG_DEFAULTS,

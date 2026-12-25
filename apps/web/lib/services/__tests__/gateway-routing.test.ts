@@ -26,6 +26,7 @@ interface RouteRecord {
 
 type RegistryShape = {
   harnesses: Record<string, { gatewayId?: string }>;
+  models: Record<string, { identity: { openWeight?: boolean } }>;
   routes: Record<string, RouteRecord>;
 };
 
@@ -54,6 +55,8 @@ function registryWithAdmittedGatewayRoute(): {
     route.commercialStatus = ADMITTED_COMMERCIAL_STATUS;
     // Admitting a gateway takes both its commercial terms and its qualification.
     route.qualification = { status: QUALIFIED_STATUS, reasons: [] };
+    // Price picks the host of an open-weight model only; a closed one goes to its creator first.
+    registry.models[route.modelKey]!.identity.openWeight = true;
     return {
       registry,
       modelKey: route.modelKey,

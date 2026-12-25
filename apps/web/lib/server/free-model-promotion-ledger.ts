@@ -8,6 +8,7 @@ import { logger } from '@/lib/logger';
 import { getKeyValueRateLimiter } from '@/lib/server/key-value';
 import { getNeonDb } from '@/lib/server/neon-db';
 import { sharedKeyValueStore } from '@/lib/server/shared-key-value-store';
+import { purchaseAddedMicrousdSql } from '@/lib/services/provider-purchase-costs';
 
 import type {
   FreeModelPromotion,
@@ -61,12 +62,14 @@ function toCount(value: unknown): number {
   return Number.isFinite(parsed) ? Math.trunc(parsed) : 0;
 }
 
+// Set against the credits a credential holds, which the fee and tax of buying them never use up.
 const MANAGED_SPEND_SQL = `
-  select coalesce(sum(coalesce(provider_estimated_cost_microusd,
-                               provider_cost_cents::bigint * $3)), 0)::bigint as spent_microusd
-    from public.provider_cost_events
-   where provider = $1
-     and occurred_at >= $2`;
+  select coalesce(sum(coalesce(event.provider_estimated_cost_microusd,
+                               event.provider_cost_cents::bigint * $3)
+                      - ${purchaseAddedMicrousdSql('event')}), 0)::bigint as spent_microusd
+    from public.provider_cost_events event
+   where event.provider = $1
+     and event.occurred_at >= $2`;
 
 const managedSpendCache = new Map<string, { spentMicrousd: number; expiresAtMs: number }>();
 

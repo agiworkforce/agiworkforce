@@ -14,6 +14,7 @@ import { releasePath, releaseSlug } from '@/lib/changelog-entries';
 import { buildMetadata } from '@/lib/seo/metadata';
 import { EmbeddedVariant } from '../EmbeddedVariant';
 import { RELEASE_NOTES, releaseStateLine } from '../release-notes-data';
+import { RelativeDate } from '@shared/components/RelativeDate';
 
 type PageProps = { params: Promise<{ slug: string }> };
 
@@ -51,7 +52,7 @@ export default async function ReleaseAnnouncementPage({ params }: PageProps) {
     <Stack gap="loose">
       <div>
         <Eyebrow>
-          {note.date} · {releaseStateLine(note)}
+          <RelativeDate date={note.date} /> · {releaseStateLine(note)}
         </Eyebrow>
         <h1 className="agi-ds-h1" id="agi-release-title">
           {note.headline}

@@ -13,6 +13,7 @@ import {
   useMessengerAccountEpoch,
 } from '../lib/messenger-store';
 import { ACCESSIBILITY_CATEGORY } from '../lib/categories';
+import { formatDaysAgo } from '@agiworkforce/utils/format';
 
 const ROW_CLASS =
   'flex w-full items-start gap-3 rounded-lg px-3 py-2.5 text-start transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring';
@@ -151,10 +152,7 @@ function SupportConversations({
                           (summary.status === 'closed' ? 'Closed' : 'With the assistant')}
                         {' · '}
                         <time dateTime={summary.lastActivityAt}>
-                          {new Date(summary.lastActivityAt).toLocaleDateString(undefined, {
-                            month: 'short',
-                            day: 'numeric',
-                          })}
+                          {formatDaysAgo(summary.lastActivityAt)}
                         </time>
                       </span>
                     </span>

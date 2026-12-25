@@ -4,8 +4,10 @@ import type { StreamChunk, StreamChunkStop } from '@agiworkforce/types';
 
 type MessageStreamEvent = Anthropic.MessageStreamEvent;
 
+const SCHEMA_ENFORCEMENT_FAILED = 'schema_enforcement_failed';
+
 function mapStopReason(
-  reason: Anthropic.Message['stop_reason'] | null | undefined,
+  reason: Anthropic.Message['stop_reason'] | typeof SCHEMA_ENFORCEMENT_FAILED | null | undefined,
 ): StreamChunkStop['reason'] {
   switch (reason) {
     case 'end_turn':
@@ -22,6 +24,9 @@ function mapStopReason(
     case 'pause_turn':
       // A long-running server tool suspended a turn that is still resumable
       return 'pause_turn';
+    case SCHEMA_ENFORCEMENT_FAILED:
+      // A 200 whose output does not match the requested schema: not an answer.
+      return 'error';
     default:
       return 'end_turn';
   }
@@ -202,7 +207,12 @@ export async function* translateAnthropicStream(
           ...(speed ? { speed } : {}),
         };
         yield usageChunk;
-        yield { type: 'stop', reason: mapStopReason(event.delta.stop_reason) };
+        const stopReason: string | null | undefined = event.delta.stop_reason;
+        yield {
+          type: 'stop',
+          reason: mapStopReason(event.delta.stop_reason),
+          ...(stopReason === SCHEMA_ENFORCEMENT_FAILED ? { providerFinishReason: stopReason } : {}),
+        };
         stopEmitted = true;
         break;
       }

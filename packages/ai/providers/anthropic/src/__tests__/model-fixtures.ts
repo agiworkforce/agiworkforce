@@ -1,4 +1,5 @@
 import { getModelsForProvider, requireProviderDefaultModel } from '@agiworkforce/types';
+import { modelWithBetweenToolsThinking } from '@agiworkforce/types/synthetic-traits';
 
 export const ANTHROPIC_DEFAULT_MODEL_ID = requireProviderDefaultModel('anthropic');
 
@@ -14,15 +15,7 @@ if (!premiumModel) {
 
 export const ANTHROPIC_PREMIUM_MODEL_ID = premiumModel.id;
 
-const betweenToolsModel = getModelsForProvider('anthropic').find(
-  (model) => model.reasoning?.disabledThinkingType === 'between_tools',
-);
-
-if (!betweenToolsModel) {
-  throw new Error('An Anthropic model that turns thinking off with between_tools must exist');
-}
-
-export const ANTHROPIC_BETWEEN_TOOLS_MODEL_ID = betweenToolsModel.id;
+export const ANTHROPIC_BETWEEN_TOOLS_MODEL_ID = modelWithBetweenToolsThinking().id;
 
 const disabledThinkingCeilingModel = getModelsForProvider('anthropic').find(
   (model) =>

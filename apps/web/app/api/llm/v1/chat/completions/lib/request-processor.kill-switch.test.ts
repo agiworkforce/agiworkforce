@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { NextRequest } from 'next/server';
-import { listCanonicalModels } from '@agiworkforce/types';
+import { modelWithFastTier } from '@agiworkforce/types/synthetic-traits';
 import { modelRegistry } from '@agiworkforce/model-registry';
 type ScanModule0 = typeof import('@/lib/server/neon-db');
 type ScanModule1 = typeof import('@/lib/server/rls-db');
@@ -64,7 +64,7 @@ import { processRequest } from './request-processor';
  * to be open, so nothing is served.
  */
 
-const servedModel = listCanonicalModels().find((model) => model.fastTier);
+const servedModel = modelWithFastTier();
 if (!servedModel) throw new Error('The catalogue must declare a fast model');
 const MODEL_ID = servedModel.id;
 const MODEL_PROVIDERS = [

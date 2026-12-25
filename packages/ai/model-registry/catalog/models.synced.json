@@ -21,7 +21,13 @@
         "codeExecution": false,
         "caching": true
       },
-      "benchmarks": { "swebench": 78.5, "humaneval": 96.2, "mmlu": 89.5, "gpqa": 76, "aime": 88 },
+      "benchmarks": {
+        "swebench": 78.5,
+        "humaneval": 96.2,
+        "mmlu": 89.5,
+        "gpqa": 76,
+        "aime": 88
+      },
       "speed": "fast",
       "released": "February 2026"
     },
@@ -47,53 +53,6 @@
       },
       "speed": "very-fast",
       "released": "July 2026"
-    },
-    "deepseek-v4-pro": {
-      "contextWindow": 1000000,
-      "inputCost": 1.32,
-      "outputCost": 3.96,
-      "cached_input": 0.044,
-      "capabilities": {
-        "streaming": true,
-        "tools": true,
-        "vision": false,
-        "json": true,
-        "thinking": true,
-        "computerUse": false,
-        "agentic": true,
-        "imageGen": false,
-        "videoGen": false,
-        "search": false,
-        "research": true,
-        "codeExecution": false,
-        "caching": true
-      },
-      "benchmarks": { "swebench": 81, "humaneval": 96, "mmlu": 92, "gpqa": 87, "aime": 95 },
-      "speed": "fast",
-      "released": "August 13, 2026"
-    },
-    "glm-5.3": {
-      "contextWindow": 1000000,
-      "inputCost": 1.4,
-      "outputCost": 4.4,
-      "cached_input": 0.26,
-      "capabilities": {
-        "streaming": true,
-        "tools": true,
-        "vision": false,
-        "json": true,
-        "thinking": true,
-        "computerUse": false,
-        "agentic": true,
-        "imageGen": false,
-        "videoGen": false,
-        "search": false,
-        "research": true,
-        "codeExecution": true,
-        "caching": true
-      },
-      "speed": "medium",
-      "released": "August 18, 2026"
     },
     "glm-5.3-flash": {
       "contextWindow": 1000000,
@@ -138,32 +97,15 @@
         "codeExecution": true,
         "caching": true
       },
-      "benchmarks": { "swebench": 70, "humaneval": 94, "mmlu": 90, "gpqa": 78, "aime": 88 },
+      "benchmarks": {
+        "swebench": 70,
+        "humaneval": 94,
+        "mmlu": 90,
+        "gpqa": 78,
+        "aime": 88
+      },
       "speed": "fast",
       "released": "April 2026"
-    },
-    "kimi-k3": {
-      "contextWindow": 1048576,
-      "inputCost": 3,
-      "outputCost": 15,
-      "cached_input": 0.3,
-      "capabilities": {
-        "streaming": true,
-        "tools": true,
-        "vision": true,
-        "json": true,
-        "thinking": true,
-        "computerUse": false,
-        "agentic": true,
-        "imageGen": false,
-        "videoGen": false,
-        "search": false,
-        "research": false,
-        "codeExecution": false,
-        "caching": true
-      },
-      "released": "July 2026",
-      "speed": "medium"
     },
     "openrouter-auto": {
       "contextWindow": 2000000,

@@ -199,14 +199,16 @@ describe('POST /api/ads/decision with the switches on', () => {
     expect(deps['classifier']).toBe(mocks.classifier);
   });
 
-  it('tells the decision which provider the topic check will call, from the registry', async () => {
+  it('tells the decision which providers the topic check runs on, from the registry', async () => {
     await POST(request());
 
-    const [deps] = mocks.decide.mock.calls[0] as [{ classifierProvider: () => string | null }];
-    const { adsClassifierProvider } =
+    const [deps] = mocks.decide.mock.calls[0] as [
+      { classifierProviders: () => ReadonlySet<string> },
+    ];
+    const { adsClassifierProviders } =
       await vi.importActual<typeof import('@/lib/ads/classifier')>('@/lib/ads/classifier');
-    expect(deps.classifierProvider).toBe(adsClassifierProvider);
-    expect(typeof deps.classifierProvider()).toBe('string');
+    expect(deps.classifierProviders).toBe(adsClassifierProviders);
+    expect(deps.classifierProviders().size).toBeGreaterThan(0);
   });
 
   it('returns an approved house ad in the contract shape', async () => {

@@ -204,6 +204,7 @@ import {
   runBenchmark,
   getThermalState,
 } from '../services/performanceMonitor';
+import { formatDaysAgo } from '@agiworkforce/utils/format';
 import { SYNTHETIC_LOCAL_MODEL_ID } from '../test-utils/modelFixtures';
 
 const mockLocalLlm = require('@agiworkforce/local-llm') as typeof import('@agiworkforce/local-llm');
@@ -400,7 +401,7 @@ describe('PerformanceScreen rendering', () => {
     });
     const { getByText } = await renderSettledPerformanceScreen();
     expect(
-      getByText(`Last benchmark result, ${new Date(2026, 5, 3, 12).toLocaleDateString()}`),
+      getByText(`Last benchmark result, ${formatDaysAgo(new Date(2026, 5, 3, 12))}`),
     ).toBeTruthy();
     expect(getByText('31')).toBeTruthy();
     expect(getByText('212ms')).toBeTruthy();

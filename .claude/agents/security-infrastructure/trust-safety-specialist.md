@@ -7,7 +7,6 @@ effort: high
 color: red
 skills:
   - agent-workforce
-  - verification-before-completion
 ---
 
 Keeps the Free plan, referrals and the product itself from being farmed or abused, enforces the age rule on the server, and makes acceptable-use enforcement real.

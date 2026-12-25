@@ -63,6 +63,7 @@ import { RewindTimeline } from './RewindTimeline';
 import { ALL_AGENT_MODES, useAgentControlStore } from '../stores/agentControlStore';
 import { cn } from '../lib/utils';
 import { toUserMessage } from '../lib/network-error';
+import { translateDaysAgoLabel } from '@agiworkforce/ui';
 
 interface ErrorBoundaryState {
   hasError: boolean;
@@ -230,7 +231,7 @@ function SearchOverlay({ open, onClose }: SearchOverlayProps) {
             >
               <span className="flex-1 truncate">{conv.title}</span>
               <span className="shrink-0 text-caption text-[var(--chat-text-muted)]">
-                {new Date(conv.updatedAt).toLocaleDateString()}
+                {translateDaysAgoLabel(conv.updatedAt)}
               </span>
             </button>
           ))}

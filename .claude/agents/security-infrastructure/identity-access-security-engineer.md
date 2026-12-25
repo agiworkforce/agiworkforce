@@ -8,7 +8,6 @@ color: red
 skills:
   - agent-workforce
   - clerk-nextjs-patterns
-  - verification-before-completion
 ---
 
 Owns who can sign in, for how long and what they may reach, and fixes the code that decides it.

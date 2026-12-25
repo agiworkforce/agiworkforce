@@ -9,7 +9,6 @@ experimental:
   cacheTtl: 1h
 skills:
   - agent-workforce
-  - verification-before-completion
 ---
 
 Keeps CI, the guard chain, build and deploy automation, agent configuration and the agent-facing indexes true, and integrates root manifests and lockfiles.

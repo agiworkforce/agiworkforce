@@ -1,5 +1,6 @@
 /* eslint-disable @typescript-eslint/no-require-imports */
 import React from 'react';
+import { formatDaysAgo } from '@agiworkforce/utils/format';
 import { Image } from 'react-native';
 import { act, fireEvent, render, waitFor } from '@testing-library/react-native';
 
@@ -108,6 +109,8 @@ import { toolApprovalPolicyOption } from '@agiworkforce/types';
 import CloudConnectorsScreen from '../app/(app)/settings/cloud-connectors';
 import { EXPIRED_SIGN_IN_NOTICE } from '../src/features/settings/cloud-connectors';
 import { useCloudSettingsStore } from '@/stores/settings/cloudSettingsStore';
+
+const CONNECTED_AGO = formatDaysAgo('2026-07-26T10:00:00.000Z');
 
 function listing(id: string, name: string, publisher: string, overrides = {}) {
   return {
@@ -330,7 +333,9 @@ describe('Cloud Connectors screen, shipped-feature state', () => {
   it('renders connected custom MCP endpoints by their real server name', async () => {
     const { getByLabelText, getByText } = render(<CloudConnectorsScreen />);
 
-    await waitFor(() => expect(getByLabelText('Internal tools. Connected Jul 26')).toBeTruthy());
+    await waitFor(() =>
+      expect(getByLabelText(`Internal tools. Connected ${CONNECTED_AGO}`)).toBeTruthy(),
+    );
     expect(getByText('Internal tools')).toBeTruthy();
   });
 
@@ -386,7 +391,7 @@ describe('Cloud Connectors screen, shipped-feature state', () => {
     const { getByLabelText, queryByText } = render(<CloudConnectorsScreen />);
 
     await waitFor(() =>
-      expect(getByLabelText('Slack, Slack Technologies. Connected Jul 26')).toBeTruthy(),
+      expect(getByLabelText(`Slack, Slack Technologies. Connected ${CONNECTED_AGO}`)).toBeTruthy(),
     );
     expect(queryByText(/coming soon/i)).toBeNull();
   });
@@ -549,8 +554,10 @@ describe('Cloud Connectors screen, shipped-feature state', () => {
   it('opens a connected connector detail from its row', async () => {
     const { getByLabelText } = render(<CloudConnectorsScreen />);
 
-    await waitFor(() => expect(getByLabelText('Internal tools. Connected Jul 26')).toBeTruthy());
-    fireEvent.press(getByLabelText('Internal tools. Connected Jul 26'));
+    await waitFor(() =>
+      expect(getByLabelText(`Internal tools. Connected ${CONNECTED_AGO}`)).toBeTruthy(),
+    );
+    fireEvent.press(getByLabelText(`Internal tools. Connected ${CONNECTED_AGO}`));
 
     expect(mockPush).toHaveBeenCalledWith({
       pathname: '/(app)/connectors/[id]',
@@ -574,10 +581,10 @@ describe('Cloud Connectors screen, shipped-feature state', () => {
     const { getAllByLabelText, getByLabelText } = render(<CloudConnectorsScreen />);
 
     await waitFor(() =>
-      expect(getByLabelText('Notion, Notion Labs. Connected Jul 26')).toBeTruthy(),
+      expect(getByLabelText(`Notion, Notion Labs. Connected ${CONNECTED_AGO}`)).toBeTruthy(),
     );
     expect(getAllByLabelText(/^Notion, Notion Labs\./)).toHaveLength(1);
-    fireEvent.press(getByLabelText('Notion, Notion Labs. Connected Jul 26'));
+    fireEvent.press(getByLabelText(`Notion, Notion Labs. Connected ${CONNECTED_AGO}`));
 
     expect(mockPush).toHaveBeenCalledWith({
       pathname: '/(app)/connectors/[id]',

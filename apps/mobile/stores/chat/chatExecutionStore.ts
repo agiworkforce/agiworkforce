@@ -201,6 +201,7 @@ import {
   RESPONSE_STYLE_GUIDANCE,
   getModelMetadataById,
   isAutoModeModelId,
+  thinkingOnByDefault,
   isTerminalToolStatus,
   messageKindForAgentEvent,
   type ResearchDeliverableSpec,
@@ -3469,8 +3470,12 @@ export const useChatExecutionStore = create<ExecutionState>()((set, get) => ({
         }));
       }
 
-      const thinkingEnabled =
-        useModelStore.getState().thinkingEnabledPerModel[executionModel] ?? false;
+      const pickedThinking = useModelStore.getState().thinkingEnabledPerModel[executionModel];
+      const thinkingEnabled = pickedThinking ?? thinkingOnByDefault(executionModel);
+      const thinkingToSend =
+        pickedThinking === false && thinkingOnByDefault(executionModel)
+          ? ({ type: 'disabled' } as const)
+          : (pickedThinking ?? false);
       const modelReasoning = executionModelMetadata?.reasoning;
       const turnEffort = resolveTurnEffort({
         selectedEffort: agentControl.effort,
@@ -3557,7 +3562,7 @@ export const useChatExecutionStore = create<ExecutionState>()((set, get) => ({
               ...(CLOUD_CONVERSATION_ID.test(conversationId)
                 ? { conversation_id: conversationId, ...serverSavedTurn }
                 : {}),
-              thinking: thinkingEnabled,
+              thinking: thinkingToSend,
               ...(turnEffort ? { effort: turnEffort } : {}),
               ...(webSearchEnabled
                 ? { web_search: true }

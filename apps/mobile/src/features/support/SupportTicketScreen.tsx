@@ -26,12 +26,10 @@ import {
   type SupportTicketThreadView,
 } from './service';
 import { toUserMessage } from '@/services/userMessage';
+import { formatRelativeTime } from '@agiworkforce/utils/format';
 
 function formatDateTime(iso: string): string {
-  const at = new Date(iso);
-  return Number.isNaN(at.getTime())
-    ? iso
-    : at.toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' });
+  return formatRelativeTime(iso) || iso;
 }
 
 export function SupportTicketScreen({ ticketId }: { ticketId: string }) {

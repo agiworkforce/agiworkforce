@@ -1,6 +1,7 @@
 import 'server-only';
 
 import type { DatabaseAdapter } from '@agiworkforce/data-layer';
+import { getProviderPurchaseRates } from '@agiworkforce/model-registry';
 import {
   centsFromMicrousdCeil,
   creditsFromMicrousd,
@@ -19,6 +20,12 @@ import { normalizePromptStamps } from '@/lib/prompts/prompt-stamp';
 import { trackMeteredCapability } from '@/lib/server/product-analytics';
 import { DOWNLOAD_ALLOWANCE_EXEMPT_KEY } from '@/lib/services/infrastructure-cost';
 import type { FundingClass } from '@/lib/billing/funding-class';
+import {
+  PURCHASE_ADDED_CENTS_KEY,
+  PURCHASE_FEE_KEY,
+  PURCHASE_TAX_KEY,
+  usageCostCentsSql,
+} from '@/lib/services/provider-purchase-costs';
 
 export const COGS_CAPABILITIES = [
   'chat',
@@ -549,6 +556,48 @@ function providerReportedMicrousd(event: ProviderCostEvent): number | null {
   return cents === null ? null : microusdFromCents(cents);
 }
 
+/** The registry id of each provider whose adapters report it under another name. */
+const GOVERNANCE_ID_BY_ADAPTER: Readonly<Record<string, string>> = { openrouter: 'open_router' };
+
+/**
+ * AGI's cost of an event with what paying the provider adds to it: the fee on
+ * prepaid credits, and sales tax on the price and the fee together. No usage
+ * report names either, so each is kept apart in `metadata`. They are AGI's cost
+ * alone: `billed_cents` and the customer's charge never carry them, and
+ * `provider_reported_cost_microusd` stays the provider's own figure so the two can
+ * still be compared.
+ */
+function withPurchaseCosts(event: ProviderCostEvent): {
+  costCents: number;
+  estimatedMicrousd: number;
+  metadata: Record<string, unknown>;
+} {
+  const usageCents = Math.max(0, Math.round(event.providerCostCents));
+  const usageMicrousd = providerEstimatedMicrousd(event);
+  const metadata = event.metadata ?? {};
+  const rates = getProviderPurchaseRates(
+    GOVERNANCE_ID_BY_ADAPTER[event.provider] ?? event.provider,
+  );
+  const feeMicrousd = Math.round(usageMicrousd * rates.fee);
+  const taxMicrousd = Math.round(usageMicrousd * (1 + rates.fee) * rates.salesTax);
+  if (feeMicrousd + taxMicrousd === 0) {
+    return { costCents: usageCents, estimatedMicrousd: usageMicrousd, metadata };
+  }
+  const costCents = Math.round(
+    Math.max(0, event.providerCostCents) * (1 + rates.fee) * (1 + rates.salesTax),
+  );
+  return {
+    costCents,
+    estimatedMicrousd: usageMicrousd + feeMicrousd + taxMicrousd,
+    metadata: {
+      ...metadata,
+      [PURCHASE_FEE_KEY]: feeMicrousd,
+      [PURCHASE_TAX_KEY]: taxMicrousd,
+      [PURCHASE_ADDED_CENTS_KEY]: costCents - usageCents,
+    },
+  };
+}
+
 export async function recordProviderCostEvent(
   event: ProviderCostEvent,
   db: DatabaseAdapter = getNeonDb(),
@@ -556,6 +605,7 @@ export async function recordProviderCostEvent(
   const tokenClasses = event.tokenClasses ?? NO_TOKEN_CLASSES;
   const attribution = normalizeUsageAttribution(event);
   const customerCanonicalMicrousd = resolveCustomerCanonicalMicrousd(event);
+  const cost = withPurchaseCosts(event);
   await db.execute(
     `insert into public.provider_cost_events (
        user_id, capability, provider, model, unit_basis, units,
@@ -580,10 +630,10 @@ export async function recordProviderCostEvent(
       event.model ?? null,
       event.unitBasis,
       Math.max(0, event.units),
-      Math.max(0, Math.round(event.providerCostCents)),
+      cost.costCents,
       Math.max(0, Math.round(event.billedCents)),
       event.sourceRef,
-      JSON.stringify(event.metadata ?? {}),
+      JSON.stringify(cost.metadata),
       Math.max(0, tokenClasses.cacheReadUnits),
       Math.max(0, tokenClasses.cacheWriteUnits),
       Math.max(0, tokenClasses.compactionSavedUnits),
@@ -594,7 +644,7 @@ export async function recordProviderCostEvent(
       event.organizationId ?? null,
       customerCanonicalMicrousd,
       customerCanonicalMicrousd === null ? null : creditsFromMicrousd(customerCanonicalMicrousd),
-      providerEstimatedMicrousd(event),
+      cost.estimatedMicrousd,
       providerReportedMicrousd(event),
       reconciliationStatus(event),
       event.feature ?? null,
@@ -1197,8 +1247,9 @@ export function managedUsageCostSourceRef(request: {
   return `${MANAGED_USAGE_COST_SOURCE_PREFIX}${request.userId}:${request.idempotencyKey}:${request.requestHash}`;
 }
 
-const SETTLED_COST_POSITIONS_SQL = `select e.source_ref, e.user_id, e.provider, e.provider_cost_cents,
-          e.billed_cents, e.customer_canonical_microusd, e.created_at
+// The charge is set against the usage, so the fee and tax AGI pays on it are left out here too.
+const SETTLED_COST_POSITIONS_SQL = `select e.source_ref, e.user_id, e.provider,
+          ${usageCostCentsSql('e')} as provider_cost_cents, e.billed_cents, e.customer_canonical_microusd, e.created_at
      from public.provider_cost_events e
     where e.created_at >= $1::timestamptz
       and e.created_at < $2::timestamptz
@@ -1526,7 +1577,8 @@ export async function getOrganizationMonthToDateSpendCents(
   period: OrganizationSpendPeriod = utcMonthPeriod(new Date()),
 ): Promise<number> {
   const [row] = await db.query<OrganizationSpendRow>(
-    `select coalesce(sum(event.provider_cost_cents), 0)::bigint as spend_cents
+    // A workspace's spend is its usage; the fee and tax AGI pays on it are not part of it.
+    `select coalesce(sum(${usageCostCentsSql('event')}), 0)::bigint as spend_cents
        from public.provider_cost_events event
       where event.organization_id = $1
         and event.occurred_at >= $2::timestamptz

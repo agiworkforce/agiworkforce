@@ -27,7 +27,10 @@ function routeOf(modelKey: string, provider: string) {
 }
 
 const IMAGE = routeOf(modelRegistry.policies.auto.slots['image_generation']!.modelKey, 'google');
-const SPEECH = routeOf(modelRegistry.policies.auto.slots['voice_speech']!.modelKey, 'openai');
+const TRANSCRIPTION = routeOf(
+  modelRegistry.policies.auto.slots['voice_transcription']!.modelKey,
+  'openai',
+);
 const EMBEDDING = routeOf(
   modelRegistry.policies.auto.slots['embedding_default']!.modelKey,
   'google',
@@ -51,7 +54,7 @@ function call(route: { modelKey: string; provider: string }) {
 
 describe('a fixed-model call', () => {
   it('is admitted on exactly its own route when nothing forbids it', async () => {
-    for (const route of [IMAGE, SPEECH, EMBEDDING]) {
+    for (const route of [IMAGE, TRANSCRIPTION, EMBEDDING]) {
       const admission = await admitManagedCloudRoute(call(route), source());
       expect(admission).toMatchObject({
         status: 'admitted',
@@ -74,7 +77,7 @@ describe('a fixed-model call', () => {
 
   it('is refused when the switches cannot be read', async () => {
     const admission = await admitManagedCloudRoute(
-      call(SPEECH),
+      call(TRANSCRIPTION),
       source({ switchedOff: 'unverifiable' }),
     );
     expect(admission).toMatchObject({ status: 'refused', reason: 'policy_unreadable' });
@@ -84,7 +87,7 @@ describe('a fixed-model call', () => {
     const policies: ModelAccessPolicy[] = [
       {
         allowedProviders: [],
-        blockedProviders: [SPEECH.provider as Provider],
+        blockedProviders: [TRANSCRIPTION.provider as Provider],
         allowedModels: [],
         blockedModels: [],
       },
@@ -92,12 +95,12 @@ describe('a fixed-model call', () => {
         allowedProviders: [],
         blockedProviders: [],
         allowedModels: [],
-        blockedModels: [SPEECH.modelKey],
+        blockedModels: [TRANSCRIPTION.modelKey],
       },
     ];
     for (const workspaceModelPolicy of policies) {
       const admission = await admitManagedCloudRoute(
-        call(SPEECH),
+        call(TRANSCRIPTION),
         source({ workspaceModelPolicy }),
       );
       expect(admission).toMatchObject({ status: 'refused', reason: 'no_route' });
@@ -105,9 +108,9 @@ describe('a fixed-model call', () => {
   });
 
   it('is refused when the workspace requires zero retention the route does not give', async () => {
-    expect(SPEECH.dataRetention).not.toBe('zero_retention');
+    expect(TRANSCRIPTION.dataRetention).not.toBe('zero_retention');
     const admission = await admitManagedCloudRoute(
-      call(SPEECH),
+      call(TRANSCRIPTION),
       source({ zeroDataRetentionRequired: true }),
     );
     expect(admission).toMatchObject({ status: 'refused', reason: 'no_route' });
@@ -126,7 +129,7 @@ describe('a fixed-model call', () => {
       {
         kind: 'fixed_model',
         account: ACCOUNT,
-        need: { modelKey: SPEECH.modelKey, provider: 'google' },
+        need: { modelKey: TRANSCRIPTION.modelKey, provider: 'google' },
       },
       source(),
     );

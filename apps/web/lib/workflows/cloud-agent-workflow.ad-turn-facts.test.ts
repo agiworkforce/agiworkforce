@@ -142,7 +142,7 @@ vi.mock('@/lib/services/cloud-agent-run-service', async (importOriginal) => ({
 import { AGENT_EVENT_SCHEMA_VERSION } from '@agiworkforce/cloud-contracts';
 import { listCanonicalModels } from '@agiworkforce/types';
 
-import { adsClassifierProvider } from '@/lib/ads/classifier';
+import { adsClassifierProviders } from '@/lib/ads/classifier';
 import {
   adTurnFactsEligible,
   evaluateAdEligibility,
@@ -582,7 +582,7 @@ describe('a Continue the recorder would not record for the person (M4)', () => {
  * The eligibility rule's own read, fed from the facts table the recorder wrote:
  * the answer and the question before it, the answer joined to its row.
  */
-async function eligibilityOf(classifierProvider: string | null) {
+async function eligibilityOf(classifierProviders: ReadonlySet<string>) {
   const db = {
     query: vi.fn(async (sql: string) => {
       if (/from public\.web_conversations/.test(sql)) {
@@ -613,29 +613,30 @@ async function eligibilityOf(classifierProvider: string | null) {
     conversationId: CONVERSATION_ID,
     messageId: MESSAGE_ID,
     freshnessMs: 120_000,
-    classifierProvider,
+    classifierProviders,
   });
 }
 
 describe('the provider that served the answer, as the eligibility rule reads it', () => {
-  it("accepts an answer served by the classifier's own provider", async () => {
-    const classifier = adsClassifierProvider();
-    expect(classifier).not.toBeNull();
+  it.each([...adsClassifierProviders()])(
+    'accepts an answer served by %s, which also runs the topic check',
+    async (provider) => {
+      await settle(input({ provider }));
 
-    await settle(input({ provider: classifier }));
-
-    expect(storedRow()).toMatchObject({ served_provider: classifier });
-    expect(await eligibilityOf(classifier)).toMatchObject({ eligible: true });
-  });
+      expect(storedRow()).toMatchObject({ served_provider: provider });
+      expect(await eligibilityOf(adsClassifierProviders())).toMatchObject({ eligible: true });
+    },
+  );
 
   it('refuses an answer another provider served', async () => {
-    const classifier = adsClassifierProvider();
-    const other = classifier === 'openai' ? 'google' : 'openai';
+    const providers = adsClassifierProviders();
+    const other = 'google';
+    expect(providers.has(other)).toBe(false);
 
     await settle(input({ provider: other }));
 
     expect(storedRow()).toMatchObject({ served_provider: other });
-    expect(await eligibilityOf(classifier)).toEqual({
+    expect(await eligibilityOf(providers)).toEqual({
       eligible: false,
       reason: 'provider_different',
     });

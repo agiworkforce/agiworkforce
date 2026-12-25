@@ -86,14 +86,14 @@ describe('shouldShowTimeDivider', () => {
 describe('TimeDivider', () => {
   const now = new Date(2026, 9, 22, 12, 0, 0);
 
-  it('names yesterday and the time, with the day in semibold', () => {
+  it('says how many days ago with the time, with the day in semibold', () => {
     const sent = new Date(2026, 9, 21, 20, 22, 0);
     const { getByText, getByTestId } = render(
       <TimeDivider createdAt={sent.toISOString()} now={now} />,
     );
 
-    expect(getByText('Yesterday')).toHaveStyle({ fontWeight: '600' });
-    expect(getByTestId('chat.time-divider').props.accessibilityLabel).toMatch(/^Yesterday .*22/);
+    expect(getByText('1 day ago')).toHaveStyle({ fontWeight: '600' });
+    expect(getByTestId('chat.time-divider').props.accessibilityLabel).toMatch(/^1 day ago .*22/);
   });
 
   it('names today for a message from earlier the same day', () => {
@@ -103,15 +103,11 @@ describe('TimeDivider', () => {
     expect(getByText('Today')).toBeTruthy();
   });
 
-  it('gives the date, not a relative day name, for an older day', () => {
+  it('counts weeks for an older day', () => {
     const sent = new Date(2026, 9, 15, 9, 0, 0);
-    const { getByTestId, queryByText } = render(
-      <TimeDivider createdAt={sent.toISOString()} now={now} />,
-    );
+    const { getByText } = render(<TimeDivider createdAt={sent.toISOString()} now={now} />);
 
-    expect(queryByText('Today')).toBeNull();
-    expect(queryByText('Yesterday')).toBeNull();
-    expect(getByTestId('chat.time-divider')).toBeTruthy();
+    expect(getByText('1 week ago')).toBeTruthy();
   });
 });
 

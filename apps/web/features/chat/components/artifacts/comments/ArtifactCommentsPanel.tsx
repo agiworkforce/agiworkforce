@@ -15,6 +15,7 @@ import {
   useArtifactComments,
 } from './artifact-comments-client';
 import { buildCommentsEditRequest, describeAnchor } from './comment-request';
+import { formatDateTime, formatRelativeTime } from '@agiworkforce/utils/format';
 
 export const COMMENTS_LABEL = 'Comments';
 
@@ -153,13 +154,12 @@ function ThreadCard({
         <div key={entry.id} className="flex flex-col gap-0.5">
           <span className="text-xs font-medium text-foreground">
             {entry.author === 'assistant' ? 'Assistant' : 'You'}
-            <time dateTime={entry.createdAt} className="ms-2 font-normal text-muted-foreground">
-              {new Date(entry.createdAt).toLocaleString([], {
-                month: 'short',
-                day: 'numeric',
-                hour: '2-digit',
-                minute: '2-digit',
-              })}
+            <time
+              dateTime={entry.createdAt}
+              title={formatDateTime(entry.createdAt)}
+              className="ms-2 font-normal text-muted-foreground"
+            >
+              {formatRelativeTime(entry.createdAt)}
             </time>
           </span>
           <p className="whitespace-pre-wrap text-sm text-foreground">{entry.body}</p>

@@ -634,6 +634,22 @@ describe('buildGoogleChatRequest -> translateChatRequest wire', () => {
     expect(geminiBody.generationConfig?.thinkingConfig).not.toHaveProperty('includeThoughts');
   });
 
+  it('sends xhigh as the exact thinking level rather than the model default', () => {
+    const chatRequest = buildGoogleChatRequest(
+      makeProcessed(
+        {
+          model: GOOGLE_THINKING_LEVEL_MODEL.id,
+          messages: [{ role: 'user', content: 'hi' }],
+          effort: 'xhigh',
+        },
+        'google',
+      ),
+    );
+    expect(translateChatRequest(chatRequest).generationConfig?.thinkingConfig).toEqual({
+      thinkingLevel: 'xhigh',
+    });
+  });
+
   it('sends minimal as the exact thinking level when the catalog model supports it', () => {
     const processed = makeProcessed(
       {

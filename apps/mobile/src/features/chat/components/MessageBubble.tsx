@@ -61,6 +61,7 @@ import { StreamingIndicator } from './StreamingIndicator';
 import { ThinkingChip } from './ThinkingChip';
 import { InlineArtifactCard } from './InlineArtifactCard';
 import * as voiceOutput from '@/src/features/voice/services/voiceOutput';
+import { serverReadAloudServed } from '@/src/features/voice/services/serverReadAloud';
 import {
   READ_ALOUD_UNAVAILABLE_REASON,
   readAloudOwnerReason,
@@ -2066,7 +2067,7 @@ export const MessageBubble = memo(function MessageBubble({
     const spoken = answerShowsCitations ? withoutCitationMarkers(message.content) : message.content;
     const speech = speechOwner.start(spoken, {
       ...voiceOutput.speechOptionsFromSettings(),
-      serverVoice: speechOwner.source?.scope === 'cloud',
+      serverVoice: speechOwner.source?.scope === 'cloud' && serverReadAloudServed(),
     });
     speechRef.current = speech;
     setIsSpeaking(true);

@@ -35,6 +35,7 @@ import {
   REGISTERED_AGENT_ADDRESS,
 } from '../../lib/legal-constants';
 import '@/features/marketing/components/pages/company/company.css';
+import { RelativeDate } from '@shared/components/RelativeDate';
 
 const CLI_CTA = surfaceCta('cli');
 
@@ -122,7 +123,9 @@ export default function AboutPage() {
             <ol className="agi-ds-timeline">
               {PROGRESS.map((release) => (
                 <li key={release.date}>
-                  <span className="agi-ds-timeline-date">{release.date}</span>
+                  <span className="agi-ds-timeline-date">
+                    <RelativeDate date={release.date} />
+                  </span>
                   <span className="agi-ds-timeline-title">{release.headline}</span>
                 </li>
               ))}
@@ -164,7 +167,12 @@ export default function AboutPage() {
                 },
                 {
                   label: 'Model catalog',
-                  value: `${CATALOG_SCOPES.catalogueEntries.text} · ${CATALOG_SCOPES.providerRecords.text}, as of ${CATALOG_AS_OF}`,
+                  value: (
+                    <>
+                      {CATALOG_SCOPES.catalogueEntries.text} · {CATALOG_SCOPES.providerRecords.text}
+                      , updated <RelativeDate date={CATALOG_AS_OF} inline />
+                    </>
+                  ),
                 },
                 {
                   label: 'Trust modes',

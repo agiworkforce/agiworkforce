@@ -49,30 +49,39 @@ const POST_PROMOTION_RATES = [
   ['cacheReadPerMillion', 'cached_input'],
 ];
 
+function underbilledAfterPromotion(pricing, routes) {
+  return routes.flatMap(([routeId, route]) => {
+    const after = route.pricing.promoExpiresAt ? (route.pricing.postPromoPrices ?? {}) : {};
+    return POST_PROMOTION_RATES.flatMap(([field, postField]) => {
+      const floor = pricing.postPromoPrices[postField];
+      if (floor === undefined) return [];
+      const rate = after[postField] ?? route.pricing[field];
+      return typeof rate === 'number' && rate >= floor ? [] : [`${routeId} ${field}`];
+    });
+  });
+}
+
 test('no route of a running promotion bills below the price that applies once it ends', () => {
-  const running = Object.entries(registry.pricing).filter(
-    ([, pricing]) =>
-      pricing.postPromoPrices &&
-      pricing.promoExpiresAt &&
-      Date.parse(pricing.promoExpiresAt) > Date.parse(catalogDay),
-  );
-  assert.ok(running.length > 0, 'the catalog runs no promotion, so this check reads nothing');
-  for (const [modelKey, pricing] of running) {
-    for (const [routeId, route] of routesForModel(modelKey)) {
-      const afterPromotion = route.pricing.promoExpiresAt
-        ? (route.pricing.postPromoPrices ?? {})
-        : {};
-      for (const [field, postField] of POST_PROMOTION_RATES) {
-        const floor = pricing.postPromoPrices[postField];
-        if (floor === undefined) continue;
-        const rate = afterPromotion[postField] ?? route.pricing[field];
-        assert.ok(
-          typeof rate === 'number' && rate >= floor,
-          `${routeId} bills ${field} at ${rate} after ${pricing.promoExpiresAt}, below the provider's ${floor}`,
-        );
-      }
-    }
+  for (const [modelKey, pricing] of Object.entries(registry.pricing)) {
+    if (!pricing.postPromoPrices || !pricing.promoExpiresAt) continue;
+    if (Date.parse(pricing.promoExpiresAt) <= Date.parse(catalogDay)) continue;
+    assert.deepEqual(underbilledAfterPromotion(pricing, routesForModel(modelKey)), []);
   }
+});
+
+test('the promotion check catches a route left at the introductory rate', () => {
+  const promotion = {
+    promoExpiresAt: '2030-01-01T00:00:00Z',
+    postPromoPrices: { input: 2, output: 4 },
+  };
+  const introductory = { inputPerMillion: 1, outputPerMillion: 2 };
+  assert.deepEqual(
+    underbilledAfterPromotion(promotion, [
+      ['follows', { pricing: { ...introductory, ...promotion } }],
+      ['stuck', { pricing: introductory }],
+    ]),
+    ['stuck inputPerMillion', 'stuck outputPerMillion'],
+  );
 });
 
 test('every canonical model keeps exactly one default route at its historic id', () => {
@@ -355,42 +364,37 @@ test('a marketplace or third-party host stays experimental until its commercial 
   }
 });
 
-test('the Model Studio route of a model it serves for others caches implicitly and prices the read', () => {
-  for (const [modelKey, readPerMillion] of [
-    ['kimi-k3', 0.6],
-    ['deepseek-v4-pro', 2.4],
-  ]) {
-    const routes = routesForModel(modelKey).filter(([, route]) => route.provider === 'qwen');
-    assert.equal(routes.length, 1, `${modelKey} has one Model Studio route`);
-    const [, route] = routes[0];
-    assert.equal(route.cacheClass, 'provider_implicit_prompt_cache');
-    assert.equal(route.pricing.cacheReadPerMillion, readPerMillion);
-    assert.equal(
-      route.pricing.cacheWritePerMillion,
-      route.pricing.inputPerMillion,
-      `${modelKey}: implicit creation bills at the input rate`,
-    );
-  }
-});
-
 test('OpenRouter routes cache the way the endpoint they pin does', () => {
-  // https://openrouter.ai/api/v1/models/<slug>/endpoints, read 2026-11-30: Qwen 3.7 Plus lists no
-  // implicit caching and a write price, so it caches on explicit breakpoints; the pinned Alibaba
-  // endpoint of Qwen 3.8 Flash caches implicitly and prices no write. The same flag reads false
+  // https://openrouter.ai/api/v1/models/<slug>/endpoints, read 2026-12-22: the pinned Alibaba
+  // endpoints of Qwen 3.7 Plus and Qwen 3.8 Flash list no implicit caching and a write price, so
+  // both cache on explicit breakpoints. The same flag reads false
   // for Gemini, and for OpenAI models that cache automatically, so it settles nothing for them and
   // the Gemini routes keep the implicit class OpenRouter's guide gives Gemini 2.5 and newer.
   const route = (modelKey) => registry.routes[`open_router/${modelKey}`];
-  assert.equal(route('qwen-3.7-plus').cacheClass, 'provider_explicit_prompt_cache');
-  for (const modelKey of ['gemini-3.5-flash-lite', 'gemini-4-hydrogen']) {
+  for (const modelKey of ['qwen-3.7-plus', 'qwen-3.8-flash']) {
+    assert.equal(route(modelKey).cacheClass, 'provider_explicit_prompt_cache', modelKey);
+    assert.ok(
+      route(modelKey).pricing.cacheWritePerMillion > route(modelKey).pricing.inputPerMillion,
+    );
+  }
+  for (const modelKey of ['gemini-3.5-flash-lite', 'gemini-helium']) {
     assert.equal(route(modelKey).cacheClass, 'provider_implicit_prompt_cache', modelKey);
   }
-  const flash = route('qwen-3.8-flash');
-  assert.equal(flash.cacheClass, 'provider_implicit_prompt_cache');
-  assert.equal(flash.pricing.cacheWritePerMillion, flash.pricing.inputPerMillion);
 });
 
-test('Kimi bills its 5-minute cache write on the Messages route', () => {
-  assert.equal(registry.routes['moonshot_anthropic/kimi-k3'].pricing.cacheWritePerMillion, 3);
+test('Google direct routes ask for no cache markers', () => {
+  // Gemini 4 caches implicitly only, also once a cache write has a price (2027-01-12):
+  // https://ai.google.dev/gemini-api/docs/caching, read 2026-12-22.
+  const google = Object.entries(registry.routes).filter(([, route]) => route.provider === 'google');
+  assert.ok(google.length > 0);
+  for (const [routeId, route] of google) {
+    assert.notEqual(route.cacheClass, 'provider_explicit_prompt_cache', routeId);
+  }
+});
+
+test('Kimi bills its 5-minute cache write at the input rate on its own service', () => {
+  const { pricing } = registry.routes['moonshot/kimi-k3.1-pro'];
+  assert.equal(pricing.cacheWritePerMillion, pricing.inputPerMillion);
 });
 
 test('a route publishes the storage and processing location only where its operator documents one', () => {

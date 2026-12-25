@@ -765,7 +765,7 @@ fn tts_provider_available(config: &TtsConfig, system_tts_supported: bool) -> boo
         }
         TtsProvider::OpenAi => {
             config.api_key.is_some()
-                && !crate::features::speech::tts::openai_default_tts_model().is_empty()
+                && crate::features::speech::tts::openai_tts_model(config).is_some()
         }
     }
 }
@@ -1873,7 +1873,16 @@ mod tts_availability_tests {
             api_key: Some("fixture-key".to_string()),
             ..TtsConfig::default()
         };
-        assert!(tts_provider_available(&openai, false));
+        assert_eq!(
+            tts_provider_available(&openai, false),
+            !crate::features::speech::tts::openai_default_tts_model().is_empty(),
+            "OpenAI speaks without a configured model only while the catalog serves one"
+        );
+        let openai_with_model = TtsConfig {
+            model_id: Some("fixture-openai-tts".to_string()),
+            ..openai.clone()
+        };
+        assert!(tts_provider_available(&openai_with_model, false));
 
         let elevenlabs_without_model = TtsConfig {
             provider: TtsProvider::ElevenLabs,

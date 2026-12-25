@@ -24,6 +24,7 @@ import { PolicyVersionsLink } from '@shared/components/legal/PolicyVersionsLink'
 import { ERASED_TABLE_COUNT } from '@/lib/legal/published-counts';
 import { PUBLISHED_RETENTION_CRON_TIMES } from '@/lib/legal/published-cron-schedules';
 import { ARTIFACT_SCRIPT_CDN_HOSTS } from '@agiworkforce/types';
+import { RelativeDate } from '@shared/components/RelativeDate';
 
 export const metadata = buildMetadata({
   title: 'Security: three boundaries, three different answers',
@@ -472,7 +473,7 @@ export default function SecurityPage() {
         <Section id="review" labelledBy="agi-security-review-title" rule>
           <Stack gap="tight">
             <h2 className="agi-ds-h2" id="agi-security-review-title">
-              Last updated {LAST_UPDATED}.
+              Last updated <RelativeDate date={LAST_UPDATED} inline />.
             </h2>
             <Prose size="sm">
               Cloud is in public alpha. No certifications are claimed.{' '}

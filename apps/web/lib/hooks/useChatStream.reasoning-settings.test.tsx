@@ -104,6 +104,7 @@ const CHAT_B = CONVERSATIONS[1]!.id;
 type SendOptions = NonNullable<Parameters<ReturnType<typeof useChatStream>['sendMessage']>[1]>;
 interface SentTurn {
   model: string;
+  thinking?: { type: string };
   thinking_mode?: boolean;
   effort?: string;
 }
@@ -285,6 +286,31 @@ describe('useChatStream reasoning preference precedence', () => {
     expect(turn.thinking_mode).toBe(true);
     expect(turn).not.toHaveProperty('effort');
     expect(preferenceSnapshot()).toEqual(before);
+  });
+
+  it('says nothing new for a switch nobody touched on a model that starts on', async () => {
+    useThinkingStore.setState({ enabled: null, effort: null });
+    const turn = await send({ model: TOGGLE_ONLY_MODEL.id });
+
+    expect(turn.thinking_mode).toBe(false);
+    expect(turn).not.toHaveProperty('thinking');
+    expect(turn).not.toHaveProperty('effort');
+    expect(placeholderStamps.at(-1)).toBe(true);
+  });
+
+  it('sends an explicit off, and saves it, once the person turns the switch off', async () => {
+    useThinkingStore.setState({ enabled: null, effort: null });
+    useThinkingStore.getState().setConversationEnabled(CHAT_A, false);
+    const turn = await send({ model: TOGGLE_ONLY_MODEL.id });
+
+    expect(turn.thinking_mode).toBe(false);
+    expect(turn.thinking).toEqual({ type: 'disabled' });
+    expect(placeholderStamps.at(-1)).toBe(false);
+    const question = useChatStore.getState().messages.find((message) => message.role === 'user');
+    expect(question?.metadata?.sendReplay).toMatchObject({
+      thinkingEnabled: false,
+      thinkingEffort: 'none',
+    });
   });
 
   it('captures the initiating preference before asynchronous authentication completes', async () => {

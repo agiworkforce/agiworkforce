@@ -223,6 +223,8 @@ interface ProviderGovernanceRecord {
   operatorJurisdiction?: TransportOperatorJurisdiction;
   zeroDataRetention?: TransportZeroDataRetention;
   qualification?: TransportQualification;
+  creditPurchaseFee?: { rate: number };
+  buyerSalesTaxRate?: number;
 }
 
 const governanceRecords = registry.governance as unknown as Readonly<
@@ -245,6 +247,15 @@ export function getProviderTrainingPolicy(providerId: string): ProviderTrainingP
 export function providerKeepsInputsOutOfTraining(providerId: string): boolean {
   const policy = getProviderTrainingPolicy(providerId);
   return policy === 'never' || policy === 'opt_in';
+}
+
+/**
+ * What paying a provider adds to its prices, as shares: the fee on prepaid credits, and the sales tax AGI pays on
+ * the price and that fee together. Both are 0 where nothing is added. AGI's cost, never a customer's.
+ */
+export function getProviderPurchaseRates(providerId: string): { fee: number; salesTax: number } {
+  const record = governanceRecords[providerId];
+  return { fee: record?.creditPurchaseFee?.rate ?? 0, salesTax: record?.buyerSalesTaxRate ?? 0 };
 }
 
 /** A transport's own qualification for managed traffic, or null when the catalog records none. */

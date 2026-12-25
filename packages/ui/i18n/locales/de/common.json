@@ -185,7 +185,14 @@
     "hoursAgo_one": "vor {{count}} Stunde",
     "hoursAgo_other": "vor {{count}} Stunden",
     "daysAgo_one": "vor {{count}} Tag",
-    "daysAgo_other": "vor {{count}} Tagen"
+    "daysAgo_other": "vor {{count}} Tagen",
+    "today": "heute",
+    "weeksAgo_one": "vor {{count}} Woche",
+    "weeksAgo_other": "vor {{count}} Wochen",
+    "monthsAgo_one": "vor {{count}} Monat",
+    "monthsAgo_other": "vor {{count}} Monaten",
+    "yearsAgo_one": "vor {{count}} Jahr",
+    "yearsAgo_other": "vor {{count}} Jahren"
   },
   "unsavedChanges": {
     "title": "Ungespeicherte Änderungen verwerfen?",

@@ -11,6 +11,7 @@ import {
 import { cn } from '../lib/utils';
 import { useProjectStore } from '../stores/projectStore';
 import type { Project } from '../lib/types';
+import { formatDaysAgo } from '@agiworkforce/utils/format';
 
 export interface ProjectCardProps {
   project: Project;
@@ -42,9 +43,7 @@ function defaultFormatRelativeDate(iso: string): string {
   if (minutes < 60) return `${minutes}m ago`;
   const hours = Math.round(minutes / 60);
   if (hours < 24) return `${hours}h ago`;
-  const days = Math.round(hours / 24);
-  if (days < 30) return `${days}d ago`;
-  return new Date(iso).toLocaleDateString();
+  return formatDaysAgo(iso);
 }
 
 function ProjectCardIcon({ project }: { project: Project }) {

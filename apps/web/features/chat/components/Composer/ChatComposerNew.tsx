@@ -182,6 +182,7 @@ import {
   interactionMode,
   resolveModelEffort,
   resolveThinkingSendPolicy,
+  resolveRequestedThinking,
   type Effort,
 } from '@agiworkforce/types';
 import { useAccountResponseStyles } from '@features/chat/hooks/useAccountResponseStyles';
@@ -2110,7 +2111,7 @@ const ChatComposerNewComponent = ({
   const globalThinkingEnabled = useThinkingStore((s) => s.enabled);
   const globalThinkingEffort = useThinkingStore((s) => s.effort) ?? undefined;
   const conversationThinking = useThinkingStore((s) => s.byConversation?.[toggleBucketKey]);
-  const thinkingEnabled = conversationThinking?.enabled ?? globalThinkingEnabled;
+  const thinkingEnabled = conversationThinking?.enabled ?? globalThinkingEnabled ?? undefined;
   const thinkingEffort = conversationThinking?.effort ?? globalThinkingEffort;
   const setConversationThinkingEnabled = useThinkingStore((s) => s.setConversationEnabled);
   const setThinkingEnabled = useCallback(
@@ -2121,7 +2122,9 @@ const ChatComposerNewComponent = ({
   );
   const thinkingPolicy = resolveThinkingSendPolicy({
     modelId: composerSelectedModelId,
-    requestedThinking: promotedModelSelected ? false : thinkingEnabled,
+    requestedThinking: promotedModelSelected
+      ? false
+      : resolveRequestedThinking(composerSelectedModelId, thinkingEnabled, thinkingEffort),
     requestedEffort: promotedModelSelected ? undefined : thinkingEffort,
   });
 

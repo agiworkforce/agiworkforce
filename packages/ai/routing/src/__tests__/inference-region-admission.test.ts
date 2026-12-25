@@ -229,7 +229,9 @@ function managedModel(): { modelKey: string; routeIds: string[]; providers: stri
   }
   const ordered = [...byModel].sort((left, right) => left[1].length - right[1].length);
   for (const [modelKey, routes] of ordered) {
-    if (resolveAutoRoute(pick(modelKey)).status !== 'selected') continue;
+    // Servable in the region to begin with, so a refusal below comes from what the test changed.
+    if (resolveAutoRoute({ ...pick(modelKey), residencyRegion: 'us' }).status !== 'selected')
+      continue;
     return {
       modelKey,
       routeIds: routes.map(([routeId]) => routeId),
@@ -439,5 +441,31 @@ describe('1g in the resolver', () => {
       requiredRouteId: routeId,
     } as AutoRoutingRequest);
     expect(decision.status === 'selected' ? decision.routeId : null).toBe(routeId);
+  });
+});
+
+describe('a legalOnly exemption', () => {
+  const exemptRoutes = [{ routeId: 'vendor/model', legalOnly: true }];
+  const policy = {
+    enforcedRegions: ['us'],
+    excludedJurisdictions: { countries: ['CN'] },
+    exemptRoutes,
+  };
+  const base = {
+    routeId: 'vendor/model',
+    policy,
+    location: { scope: 'fixed' as const, regions: ['sg'] },
+    pin: null,
+    harnessSendsPin: () => true,
+  };
+
+  it('lifts the legal exclusion', () => {
+    expect(legalExclusionRejection({ ...base, operatorCountry: 'CN' })).toBeNull();
+  });
+
+  it('still refuses the route in a region it does not run in', () => {
+    expect(inferenceRegionRejection({ ...base, transport: 'vendor', region: 'us' })).toContain(
+      'runs inference only in sg',
+    );
   });
 });

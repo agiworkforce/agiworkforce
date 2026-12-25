@@ -1,11 +1,9 @@
 import { requireCatalogModel } from '@/test-utils/modelFixtures';
+import { modelWithFastTier } from '@agiworkforce/types/synthetic-traits';
 
 const guardedFetchMock = jest.fn();
 const fastSpeedForModelMock = jest.fn();
-const FAST_MODEL_ID = requireCatalogModel(
-  (model) => model.provider === 'anthropic' && model.fastTier !== undefined,
-  'Anthropic model with a fast tier',
-).id;
+const FAST_MODEL_ID = modelWithFastTier().id;
 const OTHER_MODEL_ID = requireCatalogModel(
   (model) => model.id !== FAST_MODEL_ID && model.provider === 'anthropic',
   'second Anthropic model',

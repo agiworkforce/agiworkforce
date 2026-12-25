@@ -79,10 +79,10 @@ vi.mock('@agiworkforce/types', async (importOriginal) => {
   const actual = await importOriginal<ScanModule0>();
   return {
     ...actual,
-    getRoutingSlotModel: (slot: Parameters<typeof actual.getRoutingSlotModel>[0]) =>
+    findRoutingSlotModel: (slot: Parameters<typeof actual.findRoutingSlotModel>[0]) =>
       slot === 'video_generation' && trainingMocks.videoSlot
         ? trainingMocks.videoSlot
-        : actual.getRoutingSlotModel(slot),
+        : actual.findRoutingSlotModel(slot),
     getModelMetadataById: (id: string) => {
       const model = actual.getModelMetadataById(id);
       if (model?.imageInput && modelCatalogMocks.imageInputWithdrawn) {

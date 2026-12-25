@@ -63,7 +63,11 @@ import {
   isSupportedChatAttachment,
   resolveVisibleThread,
 } from '@agiworkforce/cloud-contracts';
-import { getModelMetadataById, getRoutingSlotModel } from '@agiworkforce/types';
+import {
+  findRoutingSlotModel,
+  getModelMetadataById,
+  getRoutingSlotModel,
+} from '@agiworkforce/types';
 import type { AgentEventEnvelope } from '@agiworkforce/types/protocol';
 import { classifyTaskLocally } from '@agiworkforce/routing';
 import { uuidv7 } from '@agiworkforce/utils/uuidv7';
@@ -624,7 +628,7 @@ export class CloudRuntime implements ChatRuntime {
           conversationId,
           assistantMessageId,
           '',
-          getRoutingSlotModel('video_generation'),
+          findRoutingSlotModel('video_generation') ?? 'auto',
           undefined,
           undefined,
           undefined,

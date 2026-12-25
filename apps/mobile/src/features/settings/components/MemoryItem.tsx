@@ -17,6 +17,7 @@ import { useThemeColors, motion } from '@/src/ui/theme';
 import { typeScale } from '@/src/ui/theme/tokens';
 import type { MemoryEntry } from '@/src/features/memory/store';
 import { memoryFactOrigin } from '@/src/features/memory/services/consolidation';
+import { formatDaysAgo } from '@agiworkforce/utils/format';
 
 // A 14 pt icon in 6 pt of padding is 26 pt; the slop makes the touch area 44.
 const ICON_BUTTON_HIT_SLOP = 9;
@@ -38,16 +39,7 @@ function formatRelativeTime(ts: number): string {
   const hours = Math.floor(minutes / 60);
   if (hours < 24) return `${hours}h ago`;
 
-  const days = Math.floor(hours / 24);
-  if (days < 7) return `${days}d ago`;
-
-  const weeks = Math.floor(days / 7);
-  if (weeks < 5) return `${weeks}w ago`;
-
-  const months = Math.floor(days / 30);
-  if (months < 12) return `${months}mo ago`;
-
-  return `${Math.floor(months / 12)}y ago`;
+  return formatDaysAgo(ts);
 }
 
 function describeMemoryTime(memory: MemoryEntry): string {

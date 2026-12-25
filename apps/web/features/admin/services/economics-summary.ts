@@ -16,6 +16,7 @@ import { ACTIVE_SUBSCRIPTION_STATUSES } from '@/lib/constants';
 import { logger } from '@/lib/logger';
 import { getNeonDb } from '@/lib/server/neon-db';
 import type { CogsCapability } from '@/lib/services/cogs-ledger-service';
+import { purchaseAddedMicrousdSql } from '@/lib/services/provider-purchase-costs';
 
 import { countedAccount, platformAdminIds } from './stats-population';
 
@@ -268,6 +269,7 @@ function monthlyPriceMicrousd(planTier: string): number | null {
   return pricing.monthlyPriceUsd * MICROUSD_PER_USD;
 }
 
+// A provider reports what the usage cost, never the purchase fee and sales tax AGI paid on top.
 function costQuery(groupBy: EconomicsGrouping): string {
   return `with priced as (
       select
@@ -290,7 +292,8 @@ function costQuery(groupBy: EconomicsGrouping): string {
           e.billed_cents::bigint * $3::bigint
         ) as canonical_microusd,
         e.customer_canonical_microusd is null as legacy_row,
-        e.provider_reported_cost_microusd as reported_microusd,
+        e.provider_reported_cost_microusd + ${purchaseAddedMicrousdSql('e')}
+          as reported_microusd,
         coalesce(
           e.provider_estimated_cost_microusd,
           e.provider_cost_cents::bigint * $3::bigint
@@ -368,17 +371,18 @@ const PAYMENT_FEE_QUERY = `select coalesce(sum(amount_cents), 0) as amount_cents
     and ${countedAccount('cogs_adjustments.user_id', '$4')}`;
 
 // Compared with what a provider reports for the whole account, which includes
-// staff and test traffic, so the ledger side keeps every row here too.
+// staff and test traffic, so the ledger side keeps every row here too. That report
+// has no purchase fee or sales tax in it, so the ledger side leaves them out.
 const RECONCILIATION_QUERY = `with ledger as (
     select
       provider,
       (date_trunc('day', occurred_at))::date as day,
       sum(coalesce(
-        provider_reported_cost_microusd,
-        provider_estimated_cost_microusd,
-        provider_cost_cents::bigint * $3::bigint
+        e.provider_reported_cost_microusd,
+        e.provider_estimated_cost_microusd - ${purchaseAddedMicrousdSql('e')},
+        e.provider_cost_cents::bigint * $3::bigint
       )) as ledger_microusd
-    from public.provider_cost_events
+    from public.provider_cost_events e
     where occurred_at >= $1 and occurred_at < $2
     group by 1, 2
   )

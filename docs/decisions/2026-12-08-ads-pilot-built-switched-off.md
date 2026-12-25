@@ -68,8 +68,9 @@ These were settled while building. The spec has the detail.
   stands for blocks through its own fact, and the turn's text is screened separately.
 - **The classifier is admitted under the person's own routing rules**, and only for an answer
   served by the classifier's own provider. No text goes to a provider that has not already
-  processed it. Turns served by other providers, or through a gateway, get no ad. Whether to
-  classify across providers is the owner's decision before switch-on.
+  processed it. Since 2026-12-22 (owner) the check runs on two providers, each reading only its own
+  answers: Anthropic, and the provider Free's Auto answers on. Turns served by other providers, or
+  through a gateway, get no ad.
 - **`ad_preferences` is kept until the person deletes it.** It holds the person's hidden ads and
   topics. It is their own setting, and purging it after 30 days would undo their choices. It is
   the one user-level ads table outside the 30-day rule; "Delete ads data" and account deletion

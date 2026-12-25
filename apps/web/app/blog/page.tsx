@@ -8,6 +8,7 @@ import { RELEASES, releasePath } from '@/lib/changelog-entries';
 import { BLOG_DESCRIPTION, BLOG_POSTS } from '@/lib/blog-posts';
 import { blogArticlePath, publishedBlogArticles } from '@/lib/blog/articles';
 import '@/features/marketing/components/pages/company/company.css';
+import { RelativeDate } from '@shared/components/RelativeDate';
 
 const RELEASE_NOTES_PATH = '/release-notes';
 const LATEST_ANNOUNCEMENT_COUNT = 3;
@@ -82,7 +83,7 @@ export default function BlogPage() {
             <Ledger
               caption="Latest announcements"
               rows={LATEST_ANNOUNCEMENTS.map((release) => ({
-                label: release.date,
+                label: <RelativeDate date={release.date} />,
                 value: (
                   <Link href={releasePath(release)} className="agi-ds-link">
                     {release.headline}

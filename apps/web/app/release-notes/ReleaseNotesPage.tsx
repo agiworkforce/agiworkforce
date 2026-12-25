@@ -27,6 +27,7 @@ import {
   releaseStateLine,
   releasedNoteCount,
 } from './release-notes-data';
+import { RelativeDate } from '@shared/components/RelativeDate';
 
 const MATURITY_FACT_LABELS: Readonly<Record<DocMaturity, string>> = {
   ga: 'Generally available',
@@ -46,7 +47,6 @@ const HAS_FORTHCOMING = FORTHCOMING.length > 0;
 function heroFacts(notes: Notes): string[] {
   return [
     `Dated releases: ${notes.length}`,
-    ...notes.slice(0, 1).map((note) => `Newest: ${note.date}`),
     ...maturityFacts(notes),
     ...(HAS_FORTHCOMING ? [`Forthcoming: ${FORTHCOMING.length}`] : []),
   ];
@@ -69,7 +69,7 @@ function releaseRows(notes: Notes): LedgerRow[] {
   return notes.map((note) => ({
     label: (
       <Stack gap="tight">
-        <span>{note.date}</span>
+        <RelativeDate date={note.date} />
         <span>{releaseStateLine(note)}</span>
       </Stack>
     ),
@@ -167,7 +167,7 @@ export function ReleaseNotesPage({ titleId }: { titleId: string }) {
               rows={POLICY_CHANGES.map((change) => {
                 const standing = changeStanding(change);
                 return {
-                  label: change.date,
+                  label: <RelativeDate date={change.date} />,
                   value: (
                     <Stack gap="tight">
                       <PageLink

@@ -7,7 +7,6 @@ effort: medium
 color: green
 skills:
   - agent-workforce
-  - verification-before-completion
 ---
 
 Keeps every public help article and user doc true to what the product does today on each surface and plan, with a proof behind each claim.

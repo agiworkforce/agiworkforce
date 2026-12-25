@@ -185,7 +185,14 @@
     "hoursAgo_one": "há {{count}} hora",
     "hoursAgo_other": "há {{count}} horas",
     "daysAgo_one": "há {{count}} dia",
-    "daysAgo_other": "há {{count}} dias"
+    "daysAgo_other": "há {{count}} dias",
+    "today": "hoje",
+    "weeksAgo_one": "há {{count}} semana",
+    "weeksAgo_other": "há {{count}} semanas",
+    "monthsAgo_one": "há {{count}} mês",
+    "monthsAgo_other": "há {{count}} meses",
+    "yearsAgo_one": "há {{count}} ano",
+    "yearsAgo_other": "há {{count}} anos"
   },
   "unsavedChanges": {
     "title": "Descartar alterações não salvas?",

@@ -6,8 +6,8 @@ export function withVideoGenerationSlot(
 ): typeof TypesModule {
   return {
     ...actual,
-    getRoutingSlotModel: (slot) =>
+    findRoutingSlotModel: (slot) =>
       (slot === 'video_generation' ? pinnedModelId() : undefined) ??
-      actual.getRoutingSlotModel(slot),
+      actual.findRoutingSlotModel(slot),
   };
 }

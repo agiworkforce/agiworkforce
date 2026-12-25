@@ -26,6 +26,7 @@ import {
 import { readRefundPolicy, readRefundPolicyChangedAt } from '@/lib/services/billing-refund-service';
 import { RefundRequestForm } from './RefundRequestForm';
 import { PolicyVersionsLink } from '@shared/components/legal/PolicyVersionsLink';
+import { RelativeDate } from '@shared/components/RelativeDate';
 
 export const metadata = buildMetadata({
   title: 'Refund policy',
@@ -133,7 +134,7 @@ export default async function RefundPolicyPage() {
             <>
               We review billing problems promptly. Eligibility depends on the type of charge,
               account usage, applicable law, and any contract-specific terms. Last updated:{' '}
-              {lastUpdated}. <PolicyVersionsLink policy="refunds" />
+              <RelativeDate date={lastUpdated} />. <PolicyVersionsLink policy="refunds" />
             </>
           }
           ctas={[]}

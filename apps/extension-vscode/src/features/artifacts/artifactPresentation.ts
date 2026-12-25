@@ -4,7 +4,7 @@ import type {
   ManagedCloudPublishedArtifactVisibility,
 } from '@agiworkforce/cloud-contracts';
 import { accountRefusalMessage, UNEXPLAINED_REFUSAL_SENTENCE } from '../../utils/accountRefusal';
-import { formatTimestamp } from '../../utils/format';
+import { formatPast } from '../../utils/format';
 
 const ARTIFACT_FAILURE_REASON_MAX_LENGTH = 240;
 
@@ -123,7 +123,7 @@ export function artifactDescription(
 ): string {
   const parts = [artifact.type];
   if (artifact.language !== null && artifact.language !== '') parts.push(artifact.language);
-  parts.push(formatTimestamp(artifact.createdAt));
+  parts.push(formatPast(artifact.createdAt));
   if (published !== undefined) parts.push(PUBLISHED_LABELS[published.visibility]);
   return parts.join(' · ');
 }

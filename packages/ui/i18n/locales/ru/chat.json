@@ -741,8 +741,7 @@
     "newChat": "Новый чат"
   },
   "timeDivider": {
-    "today": "Сегодня",
-    "yesterday": "Вчера"
+    "today": "Сегодня"
   },
   "liveVoice": {
     "pauseCall": "Приостановить звонок",

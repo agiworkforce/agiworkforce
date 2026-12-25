@@ -593,8 +593,7 @@
     "newChat": "Nuova chat"
   },
   "timeDivider": {
-    "today": "Oggi",
-    "yesterday": "Ieri"
+    "today": "Oggi"
   },
   "liveVoice": {
     "pauseCall": "Metti in pausa la chiamata",

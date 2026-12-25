@@ -38,17 +38,14 @@ import type {
   DirectoryManageSection,
   DirectorySectionKey,
 } from './types';
+import { translateDaysAgoLabel } from '../lib/days-ago';
 
 const CELL_CLASS = 'hidden px-3 py-2.5 text-sm text-muted-foreground sm:table-cell';
 const HEAD_CELL_CLASS = 'px-3 pb-2 text-start text-sm font-normal text-muted-foreground';
 const TRAILING_HEAD_CELL_CLASS = `hidden sm:table-cell ${HEAD_CELL_CLASS}`;
 
 function formatUpdated(value: string | undefined): string {
-  if (!value) return DIRECTORY_MANAGE_UNKNOWN_VALUE;
-  const parsed = new Date(value);
-  return Number.isNaN(parsed.getTime())
-    ? DIRECTORY_MANAGE_UNKNOWN_VALUE
-    : parsed.toLocaleDateString();
+  return (value && translateDaysAgoLabel(value)) || DIRECTORY_MANAGE_UNKNOWN_VALUE;
 }
 
 function matchesRow(row: DirectoryManageRow, needle: string): boolean {

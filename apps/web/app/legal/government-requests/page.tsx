@@ -22,6 +22,7 @@ import {
   contactMailto,
 } from '@/lib/legal-constants';
 import { PolicyVersionsLink } from '@shared/components/legal/PolicyVersionsLink';
+import { RelativeDate } from '@shared/components/RelativeDate';
 
 const PUBLIC_WEB_LAUNCH = new Intl.DateTimeFormat('en-GB', {
   day: 'numeric',
@@ -100,7 +101,7 @@ export default function GovernmentRequestsPage() {
                 report yet.
               </strong>{' '}
               This page is for law enforcement and other government agencies. Last updated:{' '}
-              {POLICY_LAST_UPDATED.governmentRequests}.{' '}
+              <RelativeDate date={POLICY_LAST_UPDATED.governmentRequests} />.{' '}
               <PolicyVersionsLink policy="governmentRequests" />
             </>
           }

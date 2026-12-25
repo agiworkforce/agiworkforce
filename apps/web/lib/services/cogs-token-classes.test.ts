@@ -8,6 +8,7 @@ vi.mock('@/lib/server/neon-db', () => ({
   getNeonDb: () => ({ query: vi.fn(async () => []), execute: vi.fn(async () => 1) }),
 }));
 
+import { getProviderPurchaseRates } from '@agiworkforce/model-registry';
 import { listCanonicalModels } from '@agiworkforce/types';
 
 import {
@@ -97,7 +98,9 @@ describe('cogs ledger · prompt-cache and compaction token classes', () => {
     });
 
     expect(dimension(db, 'units')).toBe(1_200);
-    expect(dimension(db, 'provider_cost_cents')).toBe(40);
+    expect(dimension(db, 'provider_cost_cents')).toBe(
+      Math.round(40 * (1 + getProviderPurchaseRates('anthropic').salesTax)),
+    );
     expect(dimension(db, 'billed_cents')).toBe(40);
   });
 

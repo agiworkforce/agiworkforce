@@ -38,6 +38,7 @@ import {
   TITLE_SEARCH_RATE_LIMITED_MESSAGE,
   useConversationTitleSearch,
 } from '../hooks/use-conversation-title-search';
+import { translateDaysAgo } from '@agiworkforce/ui';
 
 export const CHATS_AND_TASKS_ROUTE = '/chat/chats';
 
@@ -61,12 +62,7 @@ export function formatListTime(updatedAt: string, now: number = Date.now()): str
   const time = date.getTime();
   if (Number.isNaN(time)) return '';
   if (now - time < RELATIVE_TIME_WINDOW_MS) return formatRelativeTime(date);
-  const sameYear = date.getFullYear() === new Date(now).getFullYear();
-  return new Intl.DateTimeFormat(undefined, {
-    month: 'short',
-    day: 'numeric',
-    ...(sameYear ? {} : { year: 'numeric' }),
-  }).format(date);
+  return translateDaysAgo(date, now);
 }
 
 interface ListRow {

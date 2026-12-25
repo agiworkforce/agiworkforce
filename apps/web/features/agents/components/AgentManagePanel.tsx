@@ -16,15 +16,13 @@ import { toUserMessage } from '@/lib/user-error-message';
 import type { AgentsApi } from '../services/agents-client';
 import { currentRosterAccount } from '../stores/agent-roster-store';
 import { agentSlug } from '@/lib/agents/agent-slug';
+import { formatRelativeTime } from '@agiworkforce/utils/format';
 
 const SECTION = 'flex flex-col gap-4 rounded-xl border border-border bg-card p-4 sm:p-5';
 
 function formatDate(value: string | null): string {
   if (!value) return 'Not yet';
-  const date = new Date(value);
-  return Number.isNaN(date.getTime())
-    ? value
-    : date.toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' });
+  return formatRelativeTime(value) || value;
 }
 
 function downloadText(text: string, fileName: string): void {

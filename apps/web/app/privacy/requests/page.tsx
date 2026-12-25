@@ -31,6 +31,7 @@ import { readGlobalPrivacyControlHeader } from '@/lib/consent-signals';
 import { ConsentCentre } from './ConsentCentre';
 import { RightsRequestsPortal } from './RightsRequestsPortal';
 import { PolicyVersionsLink } from '@shared/components/legal/PolicyVersionsLink';
+import { RelativeDate } from '@shared/components/RelativeDate';
 
 export const metadata = buildMetadata({
   title: 'Data rights and consent',
@@ -78,8 +79,9 @@ export default async function DataRightsPage() {
           lede={
             <>
               Each control on this page says whether it is self-serve or needs a person, and what
-              happens when you use it. Last updated: {POLICY_LAST_UPDATED.dataRights}. The notice
-              that explains what we collect and why is at{' '}
+              happens when you use it. Last updated:{' '}
+              <RelativeDate date={POLICY_LAST_UPDATED.dataRights} />. The notice that explains what
+              we collect and why is at{' '}
               <PageLink href={CANONICAL_POLICY_ROUTES.indiaPrivacy} className="agi-ds-link">
                 /privacy/india
               </PageLink>{' '}

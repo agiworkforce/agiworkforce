@@ -15,6 +15,7 @@
  * @packageDocumentation
  */
 
+import { getModelMetadataById } from '@agiworkforce/types';
 import type {
   AuthMethod,
   ChatRequest,
@@ -26,6 +27,7 @@ import type {
 } from '@agiworkforce/types';
 import {
   classifyError,
+  LONG_REASONING_STREAM_IDLE_TIMEOUT_MS,
   toStreamErrorClassification,
   withStreamIdleWatchdog,
 } from '@agiworkforce/provider-runtime';
@@ -38,7 +40,7 @@ const DEFAULT_BASE_URL = 'https://generativelanguage.googleapis.com';
 const GEMINI_API_VERSION_SEGMENT = 'v1beta';
 
 const HEADERS_TIMEOUT_MS = 30_000;
-const GROUNDED_HEADERS_TIMEOUT_MS = 120_000;
+const LONG_HEADERS_TIMEOUT_MS = 120_000;
 
 const GOOGLE_AUTH_METHODS: readonly AuthMethod[] = [
   {
@@ -130,9 +132,11 @@ export function createGoogleAdapter(config: GoogleAdapterConfig = {}): ProviderA
       const url = `${baseUrl}/${GEMINI_API_VERSION_SEGMENT}/models/${encodeURIComponent(req.model)}:streamGenerateContent?alt=sse`;
 
       const hasServerSideTools = (req.rawVendorTools?.length ?? 0) > 0;
+      // Such a model can think for minutes before its first byte, and between two of them.
+      const alwaysThinks = getModelMetadataById(req.model)?.reasoning?.canDisableThinking === false;
       const headersTimeoutMs =
         config.headersTimeoutMs ??
-        (hasServerSideTools ? GROUNDED_HEADERS_TIMEOUT_MS : HEADERS_TIMEOUT_MS);
+        (hasServerSideTools || alwaysThinks ? LONG_HEADERS_TIMEOUT_MS : HEADERS_TIMEOUT_MS);
 
       let res: Response;
       // Bounds the wait for headers only; AbortSignal.timeout would abort the body too.
@@ -203,7 +207,10 @@ export function createGoogleAdapter(config: GoogleAdapterConfig = {}): ProviderA
       // A body that dies after the headers must end the turn as a classified
       // failure, the same as every other adapter, never as an escaped throw.
       try {
-        const watched = withStreamIdleWatchdog(translateGeminiStream(parseGeminiStream(res.body)));
+        const watched = withStreamIdleWatchdog(
+          translateGeminiStream(parseGeminiStream(res.body)),
+          alwaysThinks ? { idleMs: LONG_REASONING_STREAM_IDLE_TIMEOUT_MS } : {},
+        );
         for await (const chunk of watched) {
           yield chunk;
         }

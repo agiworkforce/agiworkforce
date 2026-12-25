@@ -41,6 +41,7 @@ export {
   type QwenQuotaInput,
   type QwenQuotaProbePolicy,
   type QwenQuotaProbeResult,
+  QWEN_US_BASE_URL,
 } from '@agiworkforce/providers-qwen';
 import {
   createVercelGatewayAdapter,
@@ -52,6 +53,8 @@ import {
 } from '@agiworkforce/providers-workers-ai';
 import { createXAIAdapter, type XAIAdapterConfig } from '@agiworkforce/providers-xai';
 import { createZhipuAdapter, type ZhipuAdapterConfig } from '@agiworkforce/providers-zhipu';
+
+export { ZHIPU_INTERNATIONAL_BASE_URL } from '@agiworkforce/providers-zhipu';
 import type { ModelInfo, Provider, ProviderAdapter } from '@agiworkforce/types';
 import { withNormalizedConversation } from './conversation-sequence';
 

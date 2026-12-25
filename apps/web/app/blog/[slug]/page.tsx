@@ -13,6 +13,7 @@ import {
 import { LEGAL_ENTITY } from '@/lib/legal-constants';
 import { buildMetadata } from '@/lib/seo/metadata';
 import '@/features/marketing/components/pages/company/company.css';
+import { RelativeDate } from '@shared/components/RelativeDate';
 
 type ArticleProps = { params: Promise<{ slug: string }> };
 
@@ -45,8 +46,6 @@ const MARKDOWN_COMPONENTS: Components = {
   li: ({ children }) => <li className="agi-ds-prose">{children}</li>,
 };
 
-const dateLabel = new Intl.DateTimeFormat('en-US', { dateStyle: 'long', timeZone: 'UTC' });
-
 export default async function BlogArticlePage({ params }: ArticleProps) {
   const { slug } = await params;
   const article = servableBlogArticle(slug);
@@ -77,7 +76,7 @@ export default async function BlogArticlePage({ params }: ArticleProps) {
               <Prose>{article.summary}</Prose>
               <Prose size="sm">
                 Published by the team behind this workspace, operated by {LEGAL_ENTITY}.{' '}
-                <time dateTime={date}>{dateLabel.format(new Date(date))}</time>.
+                <RelativeDate date={date} />.
               </Prose>
               <ReactMarkdown
                 skipHtml

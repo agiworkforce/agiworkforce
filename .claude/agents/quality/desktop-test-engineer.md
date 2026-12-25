@@ -11,7 +11,6 @@ skills:
   - agent-workforce
   - vitest
   - playwright-cli
-  - verification-before-completion
 ---
 
 Answers whether AGI Desktop works for a user, from Electron acceptance runs, packaged-build checks and the desktop suites.

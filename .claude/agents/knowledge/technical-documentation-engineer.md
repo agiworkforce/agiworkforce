@@ -8,7 +8,6 @@ color: purple
 skills:
   - agent-workforce
   - api-and-interface-design
-  - verification-before-completion
 ---
 
 Keeps the repository's architecture, API and implementation documents describing the code as it is today, and fixes the wrong side when the two disagree.

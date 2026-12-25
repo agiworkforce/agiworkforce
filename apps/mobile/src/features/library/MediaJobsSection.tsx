@@ -14,6 +14,7 @@ import { toUserMessage } from '@/services/userMessage';
 import { useThemeColors } from '@/src/ui/theme';
 import { typeScale } from '@/src/ui/theme/tokens';
 import { cancelMediaJob, listMediaJobs, retryMediaJob } from './libraryClient';
+import { formatRelativeTime } from '@agiworkforce/utils/format';
 
 const POLL_INTERVAL_MS = 5_000;
 const ACTION_FAILED_COPY = 'That did not go through. Try again.';
@@ -197,9 +198,7 @@ export function MediaJobsSection({
                       {job.prompt}
                     </Text>
                     <Text style={{ color: c.textMuted, fontSize: typeScale.caption }}>
-                      {`${KIND_LABEL[job.kind]} · ${modelDisplayNameById(job.model) ?? job.model} · ${new Date(
-                        job.created_at,
-                      ).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' })}`}
+                      {`${KIND_LABEL[job.kind]} · ${modelDisplayNameById(job.model) ?? job.model} · ${formatRelativeTime(job.created_at)}`}
                     </Text>
                     {job.error ? (
                       <Text style={{ color: c.agentError, fontSize: typeScale.caption }}>

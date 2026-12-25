@@ -10,7 +10,6 @@ experimental:
 skills:
   - agent-workforce
   - api-and-interface-design
-  - verification-before-completion
 ---
 
 Implements a cross-cutting change end to end when it cannot be split cleanly between specialists, following the placement principal-software-architect set.

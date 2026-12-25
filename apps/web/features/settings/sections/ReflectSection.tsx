@@ -7,6 +7,7 @@ import { RefreshCw } from 'lucide-react';
 import { SettingsPageLink, SettingsSectionLink } from '../components/SettingsSectionLink';
 import { useReflectRecap } from '../hooks/use-reflect-recap';
 import { conversationHref } from '@/shared/components/layout/sidebar-session-actions';
+import { formatDaysAgo } from '@agiworkforce/utils/format';
 
 const RANGE_OPTIONS: ReadonlyArray<{ value: ManagedCloudReflectRange; label: string }> = [
   { value: '30d', label: 'Past 30 days' },
@@ -37,11 +38,7 @@ function describeOngoingWork(item: {
     one: '{{count}} follow-up',
     other: '{{count}} follow-ups',
   });
-  const lastActive = new Date(item.lastActiveAt).toLocaleDateString(undefined, {
-    month: 'short',
-    day: 'numeric',
-  });
-  return [item.projectName, span, followUps, `last active ${lastActive}`]
+  return [item.projectName, span, followUps, `last active ${formatDaysAgo(item.lastActiveAt)}`]
     .filter(Boolean)
     .join(' · ');
 }

@@ -28,6 +28,8 @@ const policy = registry.policies.auto;
 
 const PROFILE_ORDER = policy.profileOrder;
 const WORKHORSE_MODEL_ID = policy.slots.workhorse_general!.modelKey;
+const GENERAL_LEADER_MODEL_ID =
+  policy.slots[policy.tasks.general!.preferredSlots.balanced[0]!]!.modelKey;
 const CODING_ESCALATION_MODEL_ID = policy.slots.escalation_coding!.modelKey;
 const CODING_BALANCED_MODEL_ID = policy.slots.coding_balanced!.modelKey;
 const FLAGSHIP_CODING_MODEL_ID = policy.slots.flagship_coding!.modelKey;
@@ -442,24 +444,24 @@ describe('resolveAutoRoute integration · admission is never widened', () => {
 
   it('picks the cheapest floor-meeting slot and names the reason', () => {
     const on = resolveAutoRoute({
-      selection: 'auto',
-      taskType: 'coding',
-      subscriptionTier: 'max',
-      taskFamily: 'code_execution',
+      selection: 'auto-balanced',
+      taskType: 'general',
+      subscriptionTier: 'premium',
+      taskFamily: 'general_chat',
       enableTaskFamilyStage: true,
       ...managed,
     });
     const off = resolveAutoRoute({
-      selection: 'auto',
-      taskType: 'coding',
-      subscriptionTier: 'max',
+      selection: 'auto-balanced',
+      taskType: 'general',
+      subscriptionTier: 'premium',
       ...managed,
     });
-    expect(off).toMatchObject({ status: 'selected', modelKey: CODING_BALANCED_MODEL_ID });
+    expect(off).toMatchObject({ status: 'selected', modelKey: GENERAL_LEADER_MODEL_ID });
     expect(on).toMatchObject({
       status: 'selected',
-      modelKey: CODING_ESCALATION_MODEL_ID,
-      effectiveProfile: 'premium',
+      modelKey: WORKHORSE_MODEL_ID,
+      effectiveProfile: 'balanced',
       reason: 'task_family_pareto',
     });
     expect(on.status === 'selected' && on.taskFamilyDecision?.reasonCode).toBe(
@@ -484,21 +486,21 @@ describe('resolveAutoRoute integration · admission is never widened', () => {
   it('runs by default and stops at the operator kill switch', () => {
     const original = process.env[TASK_FAMILY_STAGE_ENV];
     const request = {
-      selection: 'auto',
-      taskType: 'coding',
-      subscriptionTier: 'max',
-      taskFamily: 'code_execution',
+      selection: 'auto-balanced',
+      taskType: 'general',
+      subscriptionTier: 'premium',
+      taskFamily: 'general_chat',
       ...managed,
     } as const;
     try {
       delete process.env[TASK_FAMILY_STAGE_ENV];
-      expect(resolveAutoRoute(request)).toMatchObject({ modelKey: CODING_ESCALATION_MODEL_ID });
+      expect(resolveAutoRoute(request)).toMatchObject({ modelKey: WORKHORSE_MODEL_ID });
       process.env[TASK_FAMILY_STAGE_ENV] = '0';
-      expect(resolveAutoRoute(request)).toMatchObject({ modelKey: CODING_BALANCED_MODEL_ID });
+      expect(resolveAutoRoute(request)).toMatchObject({ modelKey: GENERAL_LEADER_MODEL_ID });
       process.env[TASK_FAMILY_STAGE_ENV] = '1';
-      expect(resolveAutoRoute(request)).toMatchObject({ modelKey: CODING_ESCALATION_MODEL_ID });
+      expect(resolveAutoRoute(request)).toMatchObject({ modelKey: WORKHORSE_MODEL_ID });
       expect(resolveAutoRoute({ ...request, enableTaskFamilyStage: false })).toMatchObject({
-        modelKey: CODING_BALANCED_MODEL_ID,
+        modelKey: GENERAL_LEADER_MODEL_ID,
       });
     } finally {
       if (original === undefined) delete process.env[TASK_FAMILY_STAGE_ENV];

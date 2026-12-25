@@ -48,7 +48,8 @@ test('every transport operated from a country of concern is recorded with its so
 
 test('the allow-list holds only routes pinned to a region, each with its reason in the guard note', () => {
   const guard = registry.policies.auto.managedRouteCostGuard;
-  assert.ok(guard.allowAboveCreditPriceRoutes.length > 0);
+  // Empty is the healthy state: no managed route costs more than the turn is charged.
+  assert.ok(Array.isArray(guard.allowAboveCreditPriceRoutes));
   for (const routeId of guard.allowAboveCreditPriceRoutes) {
     assert.ok(
       registry.routes[routeId].upstreamPin,

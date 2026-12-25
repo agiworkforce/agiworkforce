@@ -12,7 +12,6 @@ skills:
   - playwright-cli
   - clerk-testing
   - chrome-extensions
-  - verification-before-completion
 ---
 
 Proves complete user journeys work across surfaces, and keeps the browser, extension and editor end-to-end harnesses honest.

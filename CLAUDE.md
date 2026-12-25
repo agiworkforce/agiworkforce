@@ -2,7 +2,7 @@
 
 Status: Current
 Owner: Repository maintainers
-Last updated: 2026-12-03
+Last updated: 2026-12-22
 
 Claude Code adapter. `AGENTS.md`, imported below, is the canonical contract for every agent; obey
 it. This file adds only what is specific to Claude Code and never restates or weakens it.
@@ -11,12 +11,9 @@ it. This file adds only what is specific to Claude Code and never restates or we
 
 ## Delegation and models
 
-- Route delegated work with the `orchestrator` skill. It picks the arrangement (direct, fork,
-  sub-agents, agent team, workflow) and each worker's model family and effort by complexity,
-  capability need and billed cost, using the `orch-*` profiles and the Haiku `Explore` agent in
-  `.claude/agents/`. Use the smallest arrangement, model and effort that does the task correctly;
-  hard architecture, security and debugging work gets the stronger model. Run a workflow only when
-  the owner asks for one, and then in small waves with a report between them, never one long run.
+- Route delegated work with the `orchestrator` skill: the smallest arrangement, model and effort that
+  does the task correctly. Run a workflow only when the owner asks for one, and then in small waves
+  with a report between them, never one long run.
 - Repository specialists live in `.claude/agents/<department>/` and share the `agent-workforce`
   skill, whose roster names the specialist for each area. Brief a specialist when the work sits in
   its area and a generic `orch-*` profile otherwise; the main session stays the only coordinator,
@@ -25,16 +22,13 @@ it. This file adds only what is specific to Claude Code and never restates or we
   verification and documentation, and returns a finding unfixed only with the reason.
 - Owner overrides: legal and policy text is written by Opus only, from the published policies
   of ChatGPT, Claude, Gemini and similar products in our own words (no counsel is retained);
-  public-page design options run on Fable (`product-design-engineer` with `model: fable`). Unconfigured
-  sub-agents default to Sonnet (`CLAUDE_CODE_SUBAGENT_MODEL` in `.claude/settings.json`); agent
-  teams are off unless a session turns them on.
-- One question per agent. Never give two agents overlapping investigations, repeat one another
-  agent finished, or let two agents change the same file or contract at once. Give each a narrow
-  scope, the files and contracts it owns, and an expected output. Before deleting a temporary agent
-  spec, move its findings, evidence and open issues to their owners (AGENTS.md §11).
+  public-page design options run on Fable (`product-design-engineer` with `model: fable`). `CLAUDE_CODE_SUBAGENT_MODEL` in `.claude/settings.json` sets the model for unconfigured
+  sub-agents; agent teams are off unless a session turns them on.
+- One question per agent, and never two agents changing the same file or contract at once. Before
+  deleting a temporary agent spec, move its findings, evidence and open issues to their owners
+  (AGENTS.md §11).
 - An agent driving the running product through its own Playwright spec works against real data:
   name the controls it must not click and require it to reproduce a finding before reporting it.
-  AGENTS.md §1 on verifying the instrument applies to the agent as much as to its harness.
 
 ## Resources
 
@@ -45,11 +39,9 @@ or less. Never hardcode a machine or plan in instructions.
 
 ## Context
 
-- Load only the skills, documents and tools the task needs. Read `knowledge-base/` and the evidence
-  records (AGENTS.md §13) before exploring source.
-- No repository workflow may depend on an optional plugin or MCP server. Use Context7 when it is
-  connected, otherwise the provider's official documentation; never install a tool because an
-  instruction mentions it.
+- Read `knowledge-base/` and the evidence records (AGENTS.md §13) before exploring source.
+- No repository workflow may depend on an optional plugin or MCP server. Never install a tool because
+  an instruction mentions it.
 - Claude memory holds discoveries in flight, not the system of record. Promote a durable discovery
   to its owner in AGENTS.md §11 and delete the note.
 

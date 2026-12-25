@@ -25,6 +25,7 @@ export {
   type UiTranslation,
 } from './i18n';
 export { translateUi, translateUiPlural } from './lib/translate';
+export { translateDaysAgo, translateDaysAgoLabel } from './lib/days-ago';
 export {
   isApplePlatform,
   primaryModifierLabel,

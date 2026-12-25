@@ -1,4 +1,5 @@
 import { fireEvent, render, screen } from '@testing-library/react';
+import { formatDaysAgo } from '@agiworkforce/utils/format';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const identity = vi.hoisted(() => ({
@@ -94,10 +95,6 @@ vi.mock('./use-sign-in-identities', async (importOriginal) => ({
 
 import { SignInMethodsPanel } from './SignInMethodsPanel';
 
-function formatted(date: Date): string {
-  return date.toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' });
-}
-
 describe('SignInMethodsPanel', () => {
   beforeEach(() => {
     identity.hasPassword = false;
@@ -148,7 +145,7 @@ describe('SignInMethodsPanel', () => {
 
     expect(
       await screen.findByText(
-        `2 saved. Manage them under Passkeys. Last added on ${formatted(newest)}.`,
+        `2 saved. Manage them under Passkeys. Last added ${formatDaysAgo(newest)}.`,
       ),
     ).toBeInTheDocument();
   });

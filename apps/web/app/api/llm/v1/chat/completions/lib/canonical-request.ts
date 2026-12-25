@@ -12,11 +12,13 @@ import {
   type OpenAIWireToolDefinition,
 } from '@agiworkforce/provider-protocol';
 import {
+  effortModelAccepts,
   getGatewayHarness,
   getHarnessResponseFormats,
   getModelMetadataById,
   getModelRegistryFacts,
   getRegistryRoute,
+  isEffort,
   normalizeModelId,
 } from '@agiworkforce/types';
 import type { ChatRequest, Effort, ThinkingConfig } from '@agiworkforce/types';
@@ -317,7 +319,7 @@ export function toCanonicalGoogleThinking(
 ): ThinkingConfig | undefined {
   if (provider !== 'google') return undefined;
   if (usesGoogleThinkingLevel(model)) {
-    const thinkingLevel = GOOGLE_THINKING_LEVEL[effort as 'minimal' | 'low' | 'medium' | 'high'];
+    const thinkingLevel = GOOGLE_THINKING_LEVEL[effort as GoogleThinkingLevel];
     if (thinkingLevel === undefined) return undefined;
     return { type: 'enabled', thinkingLevel, includeThoughts: false };
   }
@@ -339,13 +341,14 @@ const GOOGLE_THINKING_BUDGET: Readonly<Record<'low' | 'medium' | 'high', number>
   high: 24576,
 };
 
-const GOOGLE_THINKING_LEVEL: Readonly<
-  Record<'minimal' | 'low' | 'medium' | 'high', 'minimal' | 'low' | 'medium' | 'high'>
-> = {
+type GoogleThinkingLevel = 'minimal' | 'low' | 'medium' | 'high' | 'xhigh';
+
+const GOOGLE_THINKING_LEVEL: Readonly<Record<GoogleThinkingLevel, GoogleThinkingLevel>> = {
   minimal: 'minimal',
   low: 'low',
   medium: 'medium',
   high: 'high',
+  xhigh: 'xhigh',
 };
 
 export function buildAnthropicChatRequest(processed: ProcessedRequest): ChatRequest {
@@ -387,6 +390,36 @@ export function resolveWebOpenAIReasoningEffort(
 export function buildOpenAIChatRequest(processed: ProcessedRequest): ChatRequest {
   const chatRequest = toCanonicalChatRequest(processed);
   const effort = resolveWebOpenAIReasoningEffort(
+    processed.provider,
+    processed.llmRequest.effort,
+    processed.llmRequest.model,
+  );
+  if (effort !== undefined) chatRequest.effort = effort;
+  return chatRequest;
+}
+
+/** The level for a provider that speaks Chat Completions; the native ones have their own fields. */
+export function toCanonicalChatCompletionsEffort(
+  provider: string,
+  effort: ProcessedRequest['llmRequest']['effort'],
+  model: string,
+): Effort | undefined {
+  if (NATIVE_EFFORT_PROVIDERS.has(provider) || !isEffort(effort)) return undefined;
+  return effortModelAccepts(model, effort);
+}
+
+const NATIVE_EFFORT_PROVIDERS: ReadonlySet<string> = new Set(['anthropic', 'google', 'openai']);
+
+export function buildChatCompletionsRequest(processed: ProcessedRequest): ChatRequest {
+  const chatRequest = toCanonicalChatRequest(processed);
+  if (
+    !NATIVE_EFFORT_PROVIDERS.has(processed.provider) &&
+    processed.llmRequest.thinking?.type === 'disabled'
+  ) {
+    chatRequest.thinking = { type: 'disabled' };
+    return chatRequest;
+  }
+  const effort = toCanonicalChatCompletionsEffort(
     processed.provider,
     processed.llmRequest.effort,
     processed.llmRequest.model,
