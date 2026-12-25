@@ -7,7 +7,7 @@ import { AuthSceneHarness, type HarnessState, type HarnessStep } from './AuthSce
 
 const STEPS: readonly HarnessStep[] = ['email', 'password', 'code', 'new_password', 'terms'];
 const STATES: readonly HarnessState[] = ['idle', 'pending', 'error', 'success'];
-const CODE_SCREENS = ['sign_in', 'device', 'confirm_email', 'passwordless'] as const;
+const CODE_SCREENS = ['sign_in', 'device', 'confirm_email'] as const;
 const ERROR_FIELDS = ['email', 'password'] as const;
 
 function pick<T extends string>(raw: string | undefined, allowed: readonly T[]): T {

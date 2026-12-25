@@ -9,7 +9,7 @@ import { LocalRoutinesSection } from './LocalRoutinesSection';
 import { SchedulesPage } from './SchedulesPage';
 import { useAgentOptions } from '@/features/agents/hooks/use-agent-options';
 import { SCHEDULE_DRAFT_QUERY_PARAM, takeScheduleDraftPrompt } from './schedule-from-turn';
-import { SCHEDULE_FOCUS_QUERY_PARAM } from '../lib/schedule-links';
+import { SCHEDULE_FOCUS_QUERY_PARAM, SCHEDULES_PATH } from '../lib/schedule-links';
 import { conversationHref } from '@shared/components/layout/sidebar-session-actions';
 
 export const SCHEDULE_SHARE_QUERY_PARAM = 'fromShare';
@@ -44,6 +44,12 @@ export function SchedulesPageWithProjects() {
   const draftPrompt = handoff && handoff.key === draftKey ? handoff.prompt : null;
   const clearDraftPrompt = useCallback(() => setHandoff(null), []);
   const draftAgentId = searchParams?.get(SCHEDULE_AGENT_QUERY_PARAM) ?? null;
+  const forgetSharedSchedule = useCallback(() => {
+    const rest = new URLSearchParams(searchParams?.toString() ?? '');
+    rest.delete(SCHEDULE_SHARE_QUERY_PARAM);
+    const query = rest.toString();
+    router.replace(query ? `${SCHEDULES_PATH}?${query}` : SCHEDULES_PATH, { scroll: false });
+  }, [router, searchParams]);
   const agents = useAgentOptions();
   const { projects } = useManagedCloudProjects();
   const subscriptionTier = useBillingStore((state) => state.subscription?.tier ?? 'free');
@@ -63,6 +69,7 @@ export function SchedulesPageWithProjects() {
             draftPrompt={draftPrompt}
             onDraftPromptSeeded={clearDraftPrompt}
             draftAgentId={draftAgentId}
+            onSharedScheduleAdded={forgetSharedSchedule}
             agents={agents}
             projects={projects.map((project) => ({ id: project.id, name: project.name }))}
             subscriptionTier={subscriptionTier}

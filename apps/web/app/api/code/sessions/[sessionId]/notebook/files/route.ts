@@ -1,6 +1,7 @@
 import 'server-only';
 
 import { NextRequest, NextResponse } from 'next/server';
+import { formatBytes } from '@agiworkforce/utils/format';
 import { requireCsrfToken } from '@/lib/csrf';
 import { withErrorHandler } from '@/lib/error-handler';
 import { createError } from '@/lib/errors';
@@ -101,7 +102,7 @@ async function handleUpload(request: NextRequest, context: RouteContext) {
   }
   if (file.size > MAX_NOTEBOOK_UPLOAD_BYTES) {
     throw createError.payloadTooLarge(
-      `File exceeds maximum size of ${MAX_NOTEBOOK_UPLOAD_BYTES} bytes`,
+      `That file is too large. The limit is ${formatBytes(MAX_NOTEBOOK_UPLOAD_BYTES, 0)}.`,
     );
   }
 

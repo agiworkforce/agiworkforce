@@ -36,6 +36,7 @@ vi.mock('@/lib/services/schedule-service', () => ({
   ScheduleNotFoundError: class ScheduleNotFoundError extends Error {},
 }));
 vi.mock('@/lib/services/schedule-share-service', () => ({
+  getScheduleShare: vi.fn(),
   saveScheduleShare: mocks.saveScheduleShare,
   scheduleShareSnapshot: (task: { name: string; prompt: string }) => ({
     name: task.name,

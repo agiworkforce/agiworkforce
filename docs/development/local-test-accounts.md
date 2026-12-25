@@ -40,6 +40,10 @@ added there gets an account.
   its cap, auto-reload off.
 - `window-full-extra-usage`: Premium with the five-hour window used up and extra usage on with the
   smallest top-up, so the next message runs on extra usage.
+- `free-at-cap`: Free with the short window used up. `free-week-full`: Free with the week used up and today's
+  window open. `free-month-full`: Free with the month used up. The last two spend through the Free meter one
+  day at a time and move those days into the past, together with the account's start, so each lands inside
+  one account month. A full window empties again as days pass: reset the account on the day you use it.
 - `window-nearly-full`: Premium with the five-hour window 95% used, so the next
   turns reach the limit.
 - `stripe-premium`: Premium billed by a real Stripe test-mode subscription.

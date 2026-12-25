@@ -324,7 +324,8 @@ export function SourcesPanel({ projectId, access = 'owner' }: Props) {
   }
 
   async function handleUploadText(text: string, title: string) {
-    const safeTitle = title.replace(/[^\w\s-]/g, '').trim() || 'text-note';
+    const safeTitle =
+      title.replace(/[^\p{L}\p{M}\p{N}\p{Join_Control}\s_-]/gu, '').trim() || 'text-note';
     const fileName = `${safeTitle}.txt`;
     const blob = new Blob([text], { type: 'text/plain' });
     const file = new File([blob], fileName, { type: 'text/plain' });

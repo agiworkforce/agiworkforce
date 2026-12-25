@@ -11,6 +11,7 @@ import { retrieveSupportChunks } from '@/lib/support/agent/retrieval/retrieve';
 import { helpResultPath } from '@/lib/support/help-articles';
 import type { HelpSearchResult } from '@/app/api/help/search/route';
 import { docsSearchLinks, type DocsNavGroup } from '../lib/docs-nav';
+import { SiteFind } from '@/features/site/components/SiteFind';
 import { DocsNavigation } from './DocsNavigation';
 
 const { navigate } = vi.hoisted(() => ({ navigate: vi.fn() }));
@@ -141,6 +142,26 @@ describe('documentation search navigation', () => {
     render(<DocsNavigation groups={groups} searchLinks={docsSearchLinks()} />);
     const trigger = screen.getByRole('button', { name: 'Browse documentation' });
     expect(trigger.querySelector('svg')).toHaveAttribute('aria-hidden', 'true');
+  });
+
+  it('answers the header Search button and its keys alike, so one page has one search', async () => {
+    const { container } = render(
+      <>
+        <SiteFind />
+        <DocsNavigation groups={groups} searchLinks={docsSearchLinks()} />
+      </>,
+    );
+    const header = screen.getAllByRole('button', { name: /^Search/ })[0]!;
+    fireEvent.click(header);
+
+    expect(await screen.findByRole('dialog', { name: 'Search documentation' })).toBeVisible();
+    expect(container.querySelector('dialog')).not.toHaveAttribute('open');
+    fireEvent.keyDown(document, { key: 'Escape' });
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+
+    fireEvent.keyDown(document, { key: 'k', metaKey: true });
+    expect(await screen.findByRole('dialog', { name: 'Search documentation' })).toBeVisible();
+    expect(container.querySelector('dialog')).not.toHaveAttribute('open');
   });
 
   it.each(['ctrlKey', 'metaKey'] as const)(

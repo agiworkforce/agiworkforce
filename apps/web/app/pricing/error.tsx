@@ -24,7 +24,7 @@ export default function PricingError({
     <SitePage>
       <div className="s-wrap s-chapter">
         <h1 className="s-h1">Unable to load pricing</h1>
-        <p className={styles.errorText}>
+        <p className={styles['errorText']}>
           We could not load the pricing information. Please try again or check back shortly.
         </p>
         <div className="s-actions">
@@ -35,7 +35,7 @@ export default function PricingError({
             Go home
           </Link>
         </div>
-        <p className={styles.errorText}>
+        <p className={styles['errorText']}>
           If this problem persists,{' '}
           <Link href="/contact" className="s-link">
             contact our support team

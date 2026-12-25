@@ -14,6 +14,7 @@ const mocks = vi.hoisted(() => {
     getSchedule: vi.fn(),
     inspectOutboundContent: vi.fn(),
     resolveSecretHandlingPolicy: vi.fn(),
+    getScheduleShare: vi.fn(),
     saveScheduleShare: vi.fn(),
     scheduleShareSnapshot: vi.fn(),
     unshareSchedule: vi.fn(),
@@ -112,12 +113,13 @@ vi.mock('@/lib/services/schedule-service', () => ({
 }));
 vi.mock('@/lib/services/schedule-share-service', () => ({
   getSharedSchedule: vi.fn(),
+  getScheduleShare: mocks.getScheduleShare,
   saveScheduleShare: mocks.saveScheduleShare,
   scheduleShareSnapshot: mocks.scheduleShareSnapshot,
   unshareSchedule: mocks.unshareSchedule,
 }));
 
-import { DELETE, POST } from '../route';
+import { DELETE, GET, POST } from '../route';
 
 const db = { query: vi.fn() };
 const task = { id: 'task-1', name: 'Weekly digest' };
@@ -225,6 +227,19 @@ describe('/api/schedules/[id]/share', () => {
     );
     expect(mocks.resolveSecretHandlingPolicy).toHaveBeenCalledWith(db, 'user-1');
     expect(mocks.saveScheduleShare).toHaveBeenCalledWith(db, 'user-1', 'task-1', redacted);
+  });
+
+  it('GET reads the link the caller already has and publishes nothing', async () => {
+    const share = { token: 'tok-1' };
+    mocks.getScheduleShare.mockResolvedValue(share);
+    const request = new NextRequest('http://localhost/api/schedules/task-1/share');
+
+    const response = await GET(request, { params: Promise.resolve({ id: 'task-1' }) });
+
+    expect(response.status).toBe(200);
+    expect(await response.json()).toEqual({ share });
+    expect(mocks.getScheduleShare).toHaveBeenCalledWith(db, 'user-1', 'task-1');
+    expect(mocks.saveScheduleShare).not.toHaveBeenCalled();
   });
 
   it('DELETE unshares the caller schedule', async () => {

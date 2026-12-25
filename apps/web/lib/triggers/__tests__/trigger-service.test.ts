@@ -143,7 +143,7 @@ describe('validateTriggerInput', () => {
     ).toThrow(TriggerValidationError);
     expect(() =>
       validateTriggerInput({ taskId: TASK_ID, name: 'CI', source: 'github', eventTypes: ['push'] }),
-    ).toThrow('need the account');
+    ).toThrow('GitHub triggers need a repository as owner/name');
     expect(() =>
       validateTriggerInput({
         taskId: TASK_ID,

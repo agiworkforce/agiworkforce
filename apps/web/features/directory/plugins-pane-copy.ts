@@ -53,6 +53,7 @@ export const PLUGINS_ROW_MENU_LABEL = 'More actions for';
 export const PLUGINS_ROW_OPEN_DETAILS = 'Open details';
 export const PLUGINS_ROW_TRY_IN_CHAT = 'Try in chat';
 export const PLUGINS_ROW_EDIT_SKILL = 'Edit skill';
+export const PLUGINS_ROW_DELETE_PLUGIN = 'Delete plugin';
 export const PLUGINS_ROW_SWITCH_PREFIX = 'Use';
 export const PLUGINS_ROW_INCLUDED_LABEL = 'Included';
 export const PLUGINS_ROW_INCLUDED_SKILLS = 'Skills';

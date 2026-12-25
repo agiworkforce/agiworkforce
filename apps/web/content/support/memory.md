@@ -4,14 +4,15 @@ title: What AGI remembers, and how to change it
 path: /features/memory
 category: chat
 tags: memory, remember, forget, persistent memory, past chats, memory settings, forget everything, import memory, project memory
-updated: 2026-12-09
+updated: 2026-12-25
 description: The memory switches in Settings, what memory is designed not to keep and how to clear it.
 scope: public
 ---
 
 ## Memory switches
 
-Settings, Memory includes these controls, each doing a different thing:
+Settings, Personalization has a Memory part with these controls, each doing a
+different thing:
 
 - **Persistent memory**: "Allow the assistant to remember details across
   conversations." With it off, persistent remembered facts are not included in
@@ -24,7 +25,7 @@ Settings, Memory includes these controls, each doing a different thing:
   is designed to keep your health, race or ethnicity, religious beliefs,
   politics, sexual orientation, gender identity or union membership only when
   you say "Remember that" in a chat on the web, desktop, mobile or Chrome, or
-  add them yourself in Settings, Memory. In the CLI, add one with
+  add them yourself in Settings, Personalization. In the CLI, add one with
   `agi memory add`. Memories saved earlier stay until you delete them.
 - **Allow memory generation from tool-assisted chats**: whether memories may be
   created from chats that used tools, connectors, code or web search.
@@ -33,7 +34,7 @@ Settings, Memory includes these controls, each doing a different thing:
 
 The memory switches are per workspace and start off in each one. What you set in
 your personal account does not carry into a workspace, and what you set in a
-workspace does not carry back. Turn them on in Settings, Memory while that
+workspace does not carry back. Turn them on in Settings, Personalization while that
 workspace is active.
 
 ## What memory is designed not to keep
@@ -45,7 +46,7 @@ and map coordinates, criminal history and immigration status.
 
 ## Clearing memory
 
-In Settings, Memory, choose **Clear all memories**, then confirm
+In Settings, Personalization, choose **Clear all memories**, then confirm
 **Forget everything**. This acts on remembered facts in the current personal
 or workspace scope.
 
@@ -61,7 +62,7 @@ included in every reply.
 
 ## When memory is unavailable in a chat
 
-If Memory is unavailable in the composer, open Settings, Memory and check
+If Memory is unavailable in the composer, open Settings, Personalization and check
 **Persistent memory**. The composer can also show the unavailable state while
 settings are loading or after a settings-load error. Retry loading settings
 if a load error appears.

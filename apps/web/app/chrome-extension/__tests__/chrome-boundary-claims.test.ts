@@ -191,7 +191,8 @@ describe('/chrome-extension, transmission claims', () => {
     expect(source).toMatch(/Having the access is not the same as using it/u);
     const access = copyBlock('ACCESS_NOTES');
     expect(access).toMatch(/access to every site when you add it/u);
-    expect(access).toMatch(/reads a page only when you ask about it/u);
+    expect(access).toMatch(/the page you are on goes with each message you send/u);
+    expect(source).not.toMatch(/only when you ask/u);
     expect(access).toMatch(/press Continue/u);
     expect(access).toMatch(/never completes a purchase/u);
     expect(access).toMatch(/allow all websites again/u);

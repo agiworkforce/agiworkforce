@@ -7,6 +7,7 @@ import { ArrowUpRight, CornerDownLeft, Search } from 'lucide-react';
 import { useApplePlatform } from '@agiworkforce/ui/platform-keys';
 import { CHAT_ROOT_HREF } from '@/features/marketing/components/system/nav';
 import type { FoundPage } from './find-pages';
+import { pageSearchAnswered } from './page-search';
 import styles from './site-find.module.css';
 
 type Finder = (query: string) => readonly FoundPage[];
@@ -34,6 +35,7 @@ export function SiteFind() {
   const current = Math.min(active, Math.max(0, options.length - 1));
 
   const open = () => {
+    if (pageSearchAnswered()) return;
     setUnavailable(false);
     import('./find-pages').then(
       (module) => setFind(() => module.findPages),

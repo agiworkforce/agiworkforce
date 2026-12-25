@@ -65,7 +65,7 @@ export function ProjectShareDialog({
     Boolean(data?.canManageSharing) || (Boolean(data?.canShareOwnProjects) && isOwner);
 
   let body: ReactNode;
-  if (overview.isLoading) {
+  if (overview.isPending) {
     body = <Spinner size="default" />;
   } else if (overview.isError) {
     body = (

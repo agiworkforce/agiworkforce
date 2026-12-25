@@ -54,6 +54,8 @@ import {
   type PluginScanResult,
 } from '@agiworkforce/client-runtime/plugins';
 
+import { formatBytes } from '@agiworkforce/utils/format';
+
 import { AppError, ErrorCode } from '@/lib/errors';
 import { logger } from '@/lib/logger';
 import { isKnownConnectorId } from '@/lib/connectors/catalog';
@@ -65,7 +67,7 @@ import {
 } from './plugin-dependencies';
 
 export { parseGithubRepositoryUrl };
-const MANIFEST_TOO_LARGE_MESSAGE = `The marketplace manifest is larger than ${PLUGIN_MARKETPLACE_MAX_MANIFEST_BYTES} bytes.`;
+const MANIFEST_TOO_LARGE_MESSAGE = `The marketplace manifest is larger than ${formatBytes(PLUGIN_MARKETPLACE_MAX_MANIFEST_BYTES, 0)}.`;
 const MANIFEST_TOO_MANY_PLUGINS_MESSAGE = `A marketplace manifest may declare at most ${PLUGIN_MARKETPLACE_MAX_PLUGINS} plugins.`;
 const STANDARD_NAME_MAX_CHARS = 200;
 const STANDARD_DESCRIPTION_MAX_CHARS = 2_000;

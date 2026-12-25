@@ -1,10 +1,10 @@
 'use client';
 
-import { useEffect, useId, useState } from 'react';
+import { useId, useRef, useState } from 'react';
 import { Check, Copy } from 'lucide-react';
+import { REFUSED_COPY, useCopy } from '../components/useCopy';
 import styles from './agents.module.css';
 
-const CONFIRM_MS = 1600;
 const NAME_LIMIT = 32;
 
 const slug = (value: string) =>
@@ -44,15 +44,11 @@ export function AgentFile({
   const [typed, setTyped] = useState(first.name);
   const [allowed, setAllowed] = useState<readonly string[]>(first.allowed);
   const [mode, setMode] = useState(first.mode);
-  const [copied, setCopied] = useState(false);
+  const text = useRef<HTMLPreElement>(null);
+  const { state, copy } = useCopy(text);
+  const copied = state === 'copied';
   const name = slug(typed) || first.name;
   const denied = tools.filter((tool) => !allowed.includes(tool));
-
-  useEffect(() => {
-    if (!copied) return;
-    const timer = window.setTimeout(() => setCopied(false), CONFIRM_MS);
-    return () => window.clearTimeout(timer);
-  }, [copied]);
 
   const lines: readonly (readonly [key: string, value: string])[] = [
     ['name', name],
@@ -63,26 +59,20 @@ export function AgentFile({
   ];
   const file = ['---', ...lines.map(([key, value]) => `${key}: ${value}`), '---', '', first.body];
 
-  const copy = async () => {
-    try {
-      await navigator.clipboard.writeText(`${file.join('\n')}\n`);
-      setCopied(true);
-    } catch {
-      setCopied(false);
-    }
-  };
   const Icon = copied ? Check : Copy;
 
   return (
     <div className={styles['file']} role="group" aria-label={label}>
       <div className={styles['fileBar']}>
         <code>.agiworkforce/agents/{name}.md</code>
-        <button type="button" onClick={copy}>
+        <button type="button" onClick={() => copy(`${file.join('\n')}\n`)}>
           <Icon aria-hidden="true" />
-          <span aria-live="polite">{copied ? words.copied : words.copy}</span>
+          <span aria-live="polite">
+            {state === 'refused' ? REFUSED_COPY : copied ? words.copied : words.copy}
+          </span>
         </button>
       </div>
-      <pre className={styles['lines']}>
+      <pre ref={text} className={styles['lines']}>
         <span>
           <i>---</i>
         </span>

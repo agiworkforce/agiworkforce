@@ -6,6 +6,7 @@ import {
 } from '@opentelemetry/semantic-conventions';
 import { REQUEST_ID_HEADER, isWellFormedRequestId } from '@agiworkforce/cloud-contracts';
 import { DenialErrorCode, ErrorCode, isUnrecognizedBillingPlanError } from '@agiworkforce/types';
+import { formatBytes } from '@agiworkforce/utils/format';
 import { unrecognizedPlanAppError } from './billing/unrecognized-plan';
 import { AppError, createError } from './errors';
 import {
@@ -206,7 +207,7 @@ function payloadTooLargeResponse(
       success: false,
       error: {
         code: 'PAYLOAD_TOO_LARGE',
-        message: `Request body is too large. This endpoint accepts at most ${breach.ceilingBytes} bytes.`,
+        message: `That is too large to send. The limit is ${formatBytes(breach.ceilingBytes, 0)}.`,
       },
       requestId,
     },

@@ -5,6 +5,7 @@ const stripeMocks = vi.hoisted(() => ({
   retrieveSubscription: vi.fn(),
   listSubscriptions: vi.fn(),
   updateSubscription: vi.fn(),
+  createPreview: vi.fn(),
   retrieveCustomer: vi.fn(),
   updateCustomer: vi.fn(),
 }));
@@ -65,6 +66,7 @@ vi.mock('stripe', () => ({
       list: stripeMocks.listSubscriptions,
       update: stripeMocks.updateSubscription,
     };
+    invoices = { createPreview: stripeMocks.createPreview };
   },
 }));
 
@@ -140,6 +142,20 @@ describe('POST /api/upgrade, payment-safe idempotent upgrade', () => {
     });
     previewTokenMocks.verify.mockReturnValue({
       prorationDate: 1_700_000_000,
+      quote: {
+        priceId: 'price_max_monthly',
+        currency: 'usd',
+        dueTodayCents: 9_000,
+        taxCents: 0,
+        recurringAmountCents: 10_000,
+        recurringCurrency: 'usd',
+        recurringTaxBehavior: 'exclusive',
+      },
+    });
+    stripeMocks.createPreview.mockResolvedValue({
+      currency: 'usd',
+      starting_balance: 0,
+      lines: { data: [{ amount: -1_000 }, { amount: 10_000 }] },
     });
     stripeMocks.retrieveSubscription.mockResolvedValue(stripeSubscription());
     stripeMocks.updateSubscription.mockResolvedValue(
@@ -201,6 +217,23 @@ describe('POST /api/upgrade, payment-safe idempotent upgrade', () => {
       priceId: 'price_max_monthly_inr',
       currency: 'inr',
       amountMinor: 999_900,
+    });
+    previewTokenMocks.verify.mockReturnValueOnce({
+      prorationDate: 1_700_000_000,
+      quote: {
+        priceId: 'price_max_monthly_inr',
+        currency: 'inr',
+        dueTodayCents: 899_900,
+        taxCents: 0,
+        recurringAmountCents: 999_900,
+        recurringCurrency: 'inr',
+        recurringTaxBehavior: 'exclusive',
+      },
+    });
+    stripeMocks.createPreview.mockResolvedValueOnce({
+      currency: 'inr',
+      starting_balance: 0,
+      lines: { data: [{ amount: -100_000 }, { amount: 999_900 }] },
     });
     stripeMocks.retrieveSubscription.mockResolvedValueOnce(stripeSubscription({ currency: 'inr' }));
     stripeMocks.updateSubscription.mockResolvedValueOnce(

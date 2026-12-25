@@ -287,24 +287,26 @@ const COLLECT_LEDGER: readonly LedgerRow[] = [
         conversation&rsquo;s retention in section 05. The web app cannot watch your screen or your
         other tabs on its own. Browser control and computer use belong to the Chrome extension; what
         it captures, including screenshots of the tab that cannot be redacted, is set out on{' '}
-        <PageLink href={CANONICAL_POLICY_ROUTES.agentPermissions}>/agent-permissions</PageLink>.
-        When you attach a page in the Chrome extension, or run a page command on it, the extension
-        sends up to 30,000 characters taken from that page: its visible text and what is currently
-        in its visible form fields, such as a name, an address or a message you have typed but not
-        sent. Fields it recognizes as password, payment card, one-time code, PIN or Social Security
-        number fields are left out, and strings that look like keys, tokens, card numbers or
-        passwords are removed before it is sent. Each chat request from the extension also carries
-        your browser&rsquo;s time zone name, such as America/Chicago, so times in answers are local;
-        the extension reads no coordinates or street address. When you turn on Browsing history in
-        the Chrome extension and allow a search, it sends the titles, addresses and last visit times
-        of at most 20 matching pages for that answer, with sign-in details and secret-looking parts
-        of each address removed; during browser control on a site you have allowed, the assistant
-        can also read that tab&rsquo;s console messages and the address, method, status, type,
-        timing and size of its network requests, never their bodies or headers; and the extension
-        records in your account each action it takes, when it took it, whether it worked and the
-        website it acted on, but not the page. The use of information the Chrome extension receives,
-        including page text, form field contents, addresses and screenshots of the tabs you choose,
-        will adhere to the{' '}
+        <PageLink href={CANONICAL_POLICY_ROUTES.agentPermissions}>/agent-permissions</PageLink>. On
+        sites you have allowed, the page you are on goes with each message you send from the Chrome
+        extension; a chip above the message box shows it, and you can take a page off or turn this
+        off. With such a message, or when you attach a page or run a page command on it, the
+        extension sends up to 30,000 characters taken from that page: its visible text and what is
+        currently in its visible form fields, such as a name, an address or a message you have typed
+        but not sent. Fields it recognizes as password, payment card, one-time code, PIN or Social
+        Security number fields are left out, and strings that look like keys, tokens, card numbers
+        or passwords are removed before it is sent. Each chat request from the extension also
+        carries your browser&rsquo;s time zone name, such as America/Chicago, so times in answers
+        are local; the extension reads no coordinates or street address. When you turn on Browsing
+        history in the Chrome extension and allow a search, it sends the titles, addresses and last
+        visit times of at most 20 matching pages for that answer, with sign-in details and
+        secret-looking parts of each address removed; during browser control on a site you have
+        allowed, the assistant can also read that tab&rsquo;s console messages and the address,
+        method, status, type, timing and size of its network requests, never their bodies or
+        headers; and the extension records in your account each action it takes, when it took it,
+        whether it worked and the website it acted on, but not the page. The use of information the
+        Chrome extension receives, including page text, form field contents, addresses and
+        screenshots of the tabs you choose, will adhere to the{' '}
         <a href="https://developer.chrome.com/docs/webstore/program-policies/policies">
           Chrome Web Store User Data Policy
         </a>
@@ -949,6 +951,11 @@ const SURVIVORS_LEDGER: readonly LedgerRow[] = [
     label: 'Rows that belong to an organisation rather than to you',
     value:
       "An organisation's billing ledger keeps the row with your user id removed; files you added to a shared project keep the file and drop the attribution; abuse reports you filed about someone else keep the report and drop you. Deleting an organisation because its creator left would erase every other member.",
+  },
+  {
+    label: 'The number of the deleted account',
+    value:
+      'We keep the internal number the account had and the day it was erased, with no name, no email address and none of your content, and with no end date. It is there so that a restored copy of the database cannot bring the account back, and so that a late message about a payment cannot open it again. Beside the nightly backups we also keep a scrambled code made from that number, normally for up to 60 days, for the same reason.',
   },
   {
     label: "Stripe's own records",

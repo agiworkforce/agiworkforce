@@ -299,7 +299,9 @@ describe('LibraryView', () => {
       Object.defineProperty(input, 'files', { value: [file] });
       fireEvent.change(input);
 
-      expect(await screen.findByRole('alert')).toHaveTextContent('25 MiB');
+      expect(await screen.findByRole('alert')).toHaveTextContent(
+        '"big.pdf" is larger than the 25 MB limit for one file.',
+      );
       expect(fetchMock.mock.calls.slice(before).map((call) => String(call[0]))).toEqual([]);
     } finally {
       useBillingStore.setState({ attachmentLimits: null });

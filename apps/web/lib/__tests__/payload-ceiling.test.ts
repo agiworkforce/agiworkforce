@@ -69,8 +69,9 @@ describe('withErrorHandler enforces the ceiling before the handler runs', () => 
 
     expect(response.status).toBe(413);
     expect(handler).not.toHaveBeenCalled();
-    const body = (await response.json()) as { error: { code: string } };
+    const body = (await response.json()) as { error: { code: string; message: string } };
     expect(body.error.code).toBe('PAYLOAD_TOO_LARGE');
+    expect(body.error.message).toBe('That is too large to send. The limit is 4 MB.');
   });
 
   it('leaves a request inside its ceiling untouched', async () => {

@@ -101,6 +101,7 @@ vi.mock('react-i18next', async (importOriginal) => {
     useTranslation: () => ({
       t: (key: string, values?: Record<string, unknown>) => {
         if (
+          key === 'byok' ||
           key === 'surfaceAvailableNow' ||
           key === 'models:selector.comingSoon' ||
           key === 'compareDeveloperSurfaceStatus' ||

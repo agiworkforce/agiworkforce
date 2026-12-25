@@ -6,6 +6,7 @@ const stripeMocks = vi.hoisted(() => ({
   retrieveSubscription: vi.fn(),
   listSubscriptions: vi.fn(),
   updateSubscription: vi.fn(),
+  createPreview: vi.fn(),
 }));
 
 const pricingMocks = vi.hoisted(() => ({
@@ -74,6 +75,7 @@ vi.mock('stripe', () => ({
       list: stripeMocks.listSubscriptions,
       update: stripeMocks.updateSubscription,
     };
+    invoices = { createPreview: stripeMocks.createPreview };
   },
 }));
 
@@ -82,6 +84,16 @@ import { createUpgradePreviewToken } from '@/lib/server/stripe-upgrade-preview-t
 
 const SECRET = 'sk_test_dummy';
 const PRORATION_DATE = Math.floor(Date.parse('2026-08-04T00:00:00.000Z') / 1000);
+
+const MAX_QUOTE = {
+  priceId: 'price_max_usd',
+  currency: 'usd',
+  dueTodayCents: 9_000,
+  taxCents: 0,
+  recurringAmountCents: 10_000,
+  recurringCurrency: 'usd',
+  recurringTaxBehavior: 'exclusive' as const,
+};
 
 function request(body: Record<string, unknown>) {
   return new NextRequest('https://agiworkforce.com/api/upgrade', {
@@ -155,6 +167,7 @@ describe('POST /api/upgrade, stale plan_tier vs the live Stripe price', () => {
             seats: 1,
             promotionCodeId: null,
             prorationDate: PRORATION_DATE,
+            quote: MAX_QUOTE,
           },
           SECRET,
         ),
@@ -207,6 +220,11 @@ describe('POST /api/upgrade, a yearly Premium subscription moving to a plan sold
       currency: 'usd',
       amountMinor: 10_000,
     });
+    stripeMocks.createPreview.mockResolvedValue({
+      currency: 'usd',
+      starting_balance: 0,
+      lines: { data: [{ amount: -1_000 }, { amount: 10_000 }] },
+    });
     stripeMocks.updateSubscription.mockResolvedValue({
       pending_update: null,
       items: { data: [{ price: { id: 'price_max_usd' }, quantity: 1 }] },
@@ -227,6 +245,7 @@ describe('POST /api/upgrade, a yearly Premium subscription moving to a plan sold
             seats: 1,
             promotionCodeId: null,
             prorationDate: PRORATION_DATE,
+            quote: MAX_QUOTE,
           },
           SECRET,
         ),

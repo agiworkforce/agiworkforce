@@ -176,7 +176,10 @@ export function PartnerApplicationForm() {
         </div>
       </div>
       <div className="s-field">
-        <label htmlFor={messageId}>Tell us about it</label>
+        <label htmlFor={messageId}>
+          Tell us about it{' '}
+          <span className="s-soft">(at least {MIN_MESSAGE_LENGTH} characters)</span>
+        </label>
         <textarea
           id={messageId}
           rows={5}

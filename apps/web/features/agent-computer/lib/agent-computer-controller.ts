@@ -5,6 +5,8 @@ import type {
   AgentComputerViewResponse,
 } from '@agiworkforce/cloud-contracts';
 
+import { toUserMessage } from '@/lib/user-error-message';
+
 export type ComputerHolder = AgentComputerViewResponse['control']['holder'];
 export type ComputerStream = AgentComputerStream;
 export type ServerContinuation = AgentComputerContinuation;
@@ -77,10 +79,6 @@ export const COMPUTER_MESSAGES = {
   dropped: 'The connection to the computer dropped.',
   wakeFailed: 'Keeping the computer awake failed, so it may pause soon.',
 } as const;
-
-function reasonOf(error: unknown, fallback: string): string {
-  return error instanceof Error && error.message ? error.message : fallback;
-}
 
 /**
  * The live view of one agent's cloud computer, without a framework. The VNC
@@ -198,7 +196,7 @@ export function createAgentComputerController(deps: AgentComputerControllerDeps)
           set({
             phase: 'error',
             connected: false,
-            error: reasonOf(error, COMPUTER_MESSAGES.openFailed),
+            error: toUserMessage(error, COMPUTER_MESSAGES.openFailed),
           });
         }
       } finally {
@@ -216,7 +214,7 @@ export function createAgentComputerController(deps: AgentComputerControllerDeps)
       await adopt(await api.take());
       set({ continuation: 'idle' });
     } catch (error) {
-      set({ error: reasonOf(error, COMPUTER_MESSAGES.takeFailed) });
+      set({ error: toUserMessage(error, COMPUTER_MESSAGES.takeFailed) });
     } finally {
       set({ busy: false });
     }
@@ -236,7 +234,7 @@ export function createAgentComputerController(deps: AgentComputerControllerDeps)
     try {
       await adopt(next);
     } catch (error) {
-      set({ error: reasonOf(error, COMPUTER_MESSAGES.openFailed) });
+      set({ error: toUserMessage(error, COMPUTER_MESSAGES.openFailed) });
     } finally {
       set({ busy: false });
     }

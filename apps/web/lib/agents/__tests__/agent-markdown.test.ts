@@ -188,4 +188,20 @@ describe('Claude Code subagent markdown', () => {
     expect(agentSlug('Café: Ops / Finance!')).toBe('cafe-ops-finance');
     expect(agentSlug('***')).toBe('agent');
   });
+
+  it.each(['QA Helper', 'Release Notes Writer', '財務アシスタント', 'Café: Ops'])(
+    'brings the name back as it was written: %s',
+    (name) => {
+      const markdown = agentToSubagentMarkdown(agentConfig({ name }));
+      expect(agentFromSubagentMarkdown(markdown).name).toBe(name);
+    },
+  );
+
+  it('follows a file whose name was changed by hand', () => {
+    const markdown = agentToSubagentMarkdown(agentConfig({ name: 'QA Helper' })).replace(
+      'name: qa-helper',
+      'name: code-reviewer',
+    );
+    expect(agentFromSubagentMarkdown(markdown).name).toBe('Code reviewer');
+  });
 });

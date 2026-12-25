@@ -12,7 +12,7 @@ const cliDir = join(appDir, '..', '..', 'cli', 'src');
 const readCli = (relative: string) => readFileSync(join(cliDir, relative), 'utf8');
 const sample = (source: string) => source.replace(/\\n/gu, ' ').replace(/\s+/gu, ' ');
 
-function privacyModeText(method: 'label' | 'description', mode: string): string {
+function privacyModeText(method: 'label' | 'description' | 'trust_word', mode: string): string {
   const body = new RegExp(
     `pub fn ${method}\\(self\\) -> &'static str \\{([\\s\\S]*?)\\n    \\}`,
     'u',

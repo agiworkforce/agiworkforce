@@ -1070,6 +1070,15 @@ describe('non-production rate-limit scale', () => {
     expect(scaled.resolveTierRateLimit('me')).toBe(flat * SCALE);
   });
 
+  it('leaves a guest’s daily count at the number the page states', async () => {
+    process.env[SCALE_ENV] = String(SCALE);
+    const { resolveTierRateLimit, rateLimitConfigs } = await import('../rate-limit');
+
+    expect(resolveTierRateLimit('guest-chat-device')).toBe(
+      rateLimitConfigs['guest-chat-device'].limit,
+    );
+  });
+
   it('lets a scaled ceiling absorb a burst the configured one refuses', async () => {
     process.env[SCALE_ENV] = String(SCALE);
     const { checkRateLimit, rateLimitConfigs } = await import('../rate-limit');

@@ -33,9 +33,9 @@ A project also sets a memory scope. With "Use memories from outside this project
 
 ## Memory
 
-Memory keeps short facts across chats, such as your role or how you like answers formatted. In Settings, Memory, you can turn it off, turn off **Search past chats** separately, and decide whether sensitive topics may be remembered. It is off for sensitive topics by default.
+Memory keeps short facts across chats, such as your role or how you like answers formatted. In Settings, Personalization, you can turn it off, turn off **Search past chats** separately, and decide whether sensitive topics may be remembered. It is off for sensitive topics by default.
 
-Memory is designed not to keep secrets and identifiers, such as passwords, keys, card numbers and government ID numbers, even when asked. You can clear what is remembered from Settings, Memory. [Memory](/help/memory) has every switch.
+Memory is designed not to keep secrets and identifiers, such as passwords, keys, card numbers and government ID numbers, even when asked. You can clear what is remembered from Settings, Personalization. [Memory](/help/memory) has every switch.
 
 Through the API, a request made with an API key reads no memory unless it sets `memory_enabled: true`, and it never saves new memories.
 

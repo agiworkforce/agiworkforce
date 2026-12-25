@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import { useSearchParams } from 'next/navigation';
 import { CapabilityProvider } from '@agiworkforce/unified-chat/capabilities';
 import { CodeLook } from '@/features/code/CodeLook';
+import { CloudCodePage } from '@/features/code';
 import { LocalSessionPanel } from '@/features/code/components/LocalSessionPanel';
 import styles from '@/features/code/CloudCodePage.module.css';
 import { SettingsModalProvider } from '@/features/settings/components/SettingsModalProvider';
@@ -17,10 +18,30 @@ import {
 } from './example-host';
 
 const EXAMPLE_PLAN = 'premium';
+/** The Code tab as the app that opened this page has it, for a run in AGI Desktop without an account. */
+const APP_VIEW = 'app';
 const TURNS: readonly ExampleTurn[] = ['idle', 'running', 'question', 'approval'];
 
 export function AgiCodeHarness() {
   const view = useSearchParams().get('view') ?? 'idle';
+  return view === APP_VIEW ? <AppCodeTab /> : <ExampleSession view={view} />;
+}
+
+function AppCodeTab() {
+  return (
+    <CapabilityProvider platform="web" document={null}>
+      <QueryProvider>
+        <SettingsModalProvider>
+          <CodeLook>
+            <CloudCodePage />
+          </CodeLook>
+        </SettingsModalProvider>
+      </QueryProvider>
+    </CapabilityProvider>
+  );
+}
+
+function ExampleSession({ view }: { view: string }) {
   const turn = TURNS.find((candidate) => candidate === view) ?? 'idle';
   const [ready, setReady] = useState(false);
 

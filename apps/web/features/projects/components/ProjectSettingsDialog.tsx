@@ -19,7 +19,6 @@ import {
 import { Label, translateUiPlural } from '@agiworkforce/ui';
 import { Copy, Download, Smile, Trash2 } from 'lucide-react';
 import { toast } from 'sonner';
-import { addCsrfHeaders } from '@/lib/client/csrf';
 import { webManagedCloudProjects } from '@/features/projects/services/managed-cloud-projects';
 import { KnowledgeFilesPanel } from './KnowledgeFilesPanel';
 import { ProjectMemoryPanel } from './ProjectMemoryPanel';
@@ -32,6 +31,7 @@ import { toUserMessage } from '@/lib/user-error-message';
 import {
   PROJECT_DESCRIPTION_MAX_LENGTH,
   PROJECT_INSTRUCTIONS_MAX_LENGTH,
+  PROJECT_NAME_MAX_LENGTH,
 } from '@agiworkforce/cloud-contracts';
 
 export interface ProjectSettingsDialogProps {
@@ -45,7 +45,7 @@ export interface ProjectSettingsDialogProps {
     >,
   ) => void;
   onDelete: (id: string) => void;
-  onDuplicated?: () => void;
+  onDuplicated?: (copy: Project) => void;
 }
 
 function ProjectIcon({ iconId }: { iconId?: string | null }) {
@@ -69,6 +69,8 @@ function ProjectSettingsSession({
 }: ProjectSettingsDialogProps) {
   // Parent refreshes must not overwrite the draft in an already-open dialog.
   const [project] = useState(initialProject);
+  const access = projectSourceAccess(project);
+  const isOwner = access === 'owner';
   const lifetime = useRef(0);
   const mounted = useRef(false);
   const savePending = useRef(false);
@@ -144,20 +146,8 @@ function ProjectSettingsSession({
   const handleDuplicate = async () => {
     setIsDuplicating(true);
     try {
-      const response = await fetch(`/api/projects/${project.id}/duplicate`, {
-        method: 'POST',
-        headers: await addCsrfHeaders({ 'Content-Type': 'application/json' }),
-        credentials: 'include',
-      });
-      if (!response.ok) {
-        const body = (await response.json().catch(() => ({}))) as {
-          error?: { message?: string };
-        };
-        throw new Error(body.error?.message ?? 'Could not duplicate the project.');
-      }
-      const { copiedKnowledgeFiles } = (await response.json()) as {
-        copiedKnowledgeFiles?: number;
-      };
+      const { project: copy, copiedKnowledgeFiles } =
+        await webManagedCloudProjects.duplicateProject(project.id);
       toast.success(
         copiedKnowledgeFiles
           ? translateUiPlural('common', 'counts.projectDuplicatedFiles', copiedKnowledgeFiles, {
@@ -166,7 +156,7 @@ function ProjectSettingsSession({
             })
           : 'Project duplicated.',
       );
-      onDuplicated?.();
+      onDuplicated?.(copy);
     } catch (error) {
       toast.error(toUserMessage(error, 'Could not duplicate the project.'));
     } finally {
@@ -184,9 +174,7 @@ function ProjectSettingsSession({
     const updates = {
       name: name.trim(),
       instructions: instructions.trim() || null,
-      usesGlobalMemory,
-      usesAccountInstructions,
-      usesAccountStyle,
+      ...(isOwner ? { usesGlobalMemory, usesAccountInstructions, usesAccountStyle } : {}),
       defaultModelId,
       ...(sameProjectChatDefaults(chatDefaults, project.chatDefaults) ? {} : { chatDefaults }),
     };
@@ -281,7 +269,7 @@ function ProjectSettingsSession({
                     onChange={(e) => setName(e.target.value)}
                     placeholder="Project name"
                     autoComplete="off"
-                    maxLength={100}
+                    maxLength={PROJECT_NAME_MAX_LENGTH}
                     className="h-11 rounded-xl bg-muted/40 ps-10"
                     onKeyDown={(e) => {
                       if (e.key === 'Enter' && !isImeComposingKey(e.nativeEvent)) void handleSave();
@@ -338,65 +326,69 @@ function ProjectSettingsSession({
 
               <ProjectChatDefaultsField value={chatDefaults} onChange={setChatDefaults} />
 
-              <div className="space-y-1.5">
-                <p className="text-sm font-medium text-foreground">Personalization</p>
-                <label className="flex items-start gap-3">
-                  <input
-                    type="checkbox"
-                    checked={usesAccountInstructions}
-                    onChange={(e) => setUsesAccountInstructions(e.target.checked)}
-                    className="mt-0.5"
-                  />
-                  <span className="flex flex-col gap-0.5">
-                    <span className="text-xs text-foreground">
-                      Use your profile and instructions for AGI
-                    </span>
-                    <span className="text-caption text-muted-foreground">
-                      {usesAccountInstructions
-                        ? 'Chats here also follow your profile and Instructions for AGI.'
-                        : 'Chats here follow only this project\u2019s instructions.'}
-                    </span>
-                  </span>
-                </label>
-                <label className="flex items-start gap-3">
-                  <input
-                    type="checkbox"
-                    checked={usesAccountStyle}
-                    onChange={(e) => setUsesAccountStyle(e.target.checked)}
-                    className="mt-0.5"
-                  />
-                  <span className="flex flex-col gap-0.5">
-                    <span className="text-xs text-foreground">Use your response style</span>
-                    <span className="text-caption text-muted-foreground">
-                      {usesAccountStyle
-                        ? 'Replies here use the style, length and language you chose in Settings.'
-                        : 'Replies here ignore your saved style, length and language settings.'}
-                    </span>
-                  </span>
-                </label>
-              </div>
+              {isOwner ? (
+                <>
+                  <div className="space-y-1.5">
+                    <p className="text-sm font-medium text-foreground">Personalization</p>
+                    <label className="flex items-start gap-3">
+                      <input
+                        type="checkbox"
+                        checked={usesAccountInstructions}
+                        onChange={(e) => setUsesAccountInstructions(e.target.checked)}
+                        className="mt-0.5"
+                      />
+                      <span className="flex flex-col gap-0.5">
+                        <span className="text-xs text-foreground">
+                          Use your profile and instructions for AGI
+                        </span>
+                        <span className="text-caption text-muted-foreground">
+                          {usesAccountInstructions
+                            ? 'Chats here also follow your profile and Instructions for AGI.'
+                            : 'Chats here follow only this project\u2019s instructions.'}
+                        </span>
+                      </span>
+                    </label>
+                    <label className="flex items-start gap-3">
+                      <input
+                        type="checkbox"
+                        checked={usesAccountStyle}
+                        onChange={(e) => setUsesAccountStyle(e.target.checked)}
+                        className="mt-0.5"
+                      />
+                      <span className="flex flex-col gap-0.5">
+                        <span className="text-xs text-foreground">Use your response style</span>
+                        <span className="text-caption text-muted-foreground">
+                          {usesAccountStyle
+                            ? 'Replies here use the style, length and language you chose in Settings.'
+                            : 'Replies here ignore your saved style, length and language settings.'}
+                        </span>
+                      </span>
+                    </label>
+                  </div>
 
-              <div className="space-y-1.5">
-                <p className="text-sm font-medium text-foreground">Memory</p>
-                <label className="flex items-start gap-3">
-                  <input
-                    type="checkbox"
-                    checked={usesGlobalMemory}
-                    onChange={(e) => setUsesGlobalMemory(e.target.checked)}
-                    className="mt-0.5"
-                  />
-                  <span className="flex flex-col gap-0.5">
-                    <span className="text-xs text-foreground">
-                      Use memories from outside this project
-                    </span>
-                    <span className="text-caption text-muted-foreground">
-                      {usesGlobalMemory
-                        ? 'Chats here draw on what has been remembered account-wide, and anything learned here stays in this project.'
-                        : 'Chats here use only this project\u2019s memories.'}
-                    </span>
-                  </span>
-                </label>
-              </div>
+                  <div className="space-y-1.5">
+                    <p className="text-sm font-medium text-foreground">Memory</p>
+                    <label className="flex items-start gap-3">
+                      <input
+                        type="checkbox"
+                        checked={usesGlobalMemory}
+                        onChange={(e) => setUsesGlobalMemory(e.target.checked)}
+                        className="mt-0.5"
+                      />
+                      <span className="flex flex-col gap-0.5">
+                        <span className="text-xs text-foreground">
+                          Use memories from outside this project
+                        </span>
+                        <span className="text-caption text-muted-foreground">
+                          {usesGlobalMemory
+                            ? 'Chats here draw on what has been remembered account-wide, and anything learned here stays in this project.'
+                            : 'Chats here use only this project\u2019s memories.'}
+                        </span>
+                      </span>
+                    </label>
+                  </div>
+                </>
+              ) : null}
             </fieldset>
             <ProjectMemoryPanel projectId={project.id} projectName={project.name} />
 
@@ -406,58 +398,62 @@ function ProjectSettingsSession({
               <p className="text-xs text-muted-foreground">
                 Context for every chat in this project.
               </p>
-              <KnowledgeFilesPanel projectId={project.id} access={projectSourceAccess(project)} />
+              <KnowledgeFilesPanel projectId={project.id} access={access} />
             </div>
           </div>
 
           {/* Footer */}
           <div
             data-testid="project-settings-actions"
-            className="grid shrink-0 grid-cols-2 gap-2 border-t border-border/60 px-4 py-3 sm:flex sm:items-center sm:justify-between sm:px-6 sm:py-4"
+            className={`grid shrink-0 grid-cols-2 gap-2 border-t border-border/60 px-4 py-3 sm:flex sm:items-center sm:px-6 sm:py-4 ${isOwner ? 'sm:justify-between' : 'sm:justify-end'}`}
           >
             {/* Destructive delete */}
-            <Button
-              type="button"
-              variant="ghost"
-              size="sm"
-              className="order-3 col-span-2 w-full justify-center text-danger hover:bg-destructive/10 hover:text-danger sm:order-none sm:w-auto"
-              onClick={requestDelete}
-            >
-              <Trash2 className="me-1.5 h-4 w-4" />
-              {isHealthSpace ? 'Delete Health' : 'Delete project'}
-            </Button>
+            {isOwner ? (
+              <Button
+                type="button"
+                variant="ghost"
+                size="sm"
+                className="order-3 col-span-2 w-full justify-center text-danger hover:bg-destructive/10 hover:text-danger sm:order-none sm:w-auto"
+                onClick={requestDelete}
+              >
+                <Trash2 className="me-1.5 h-4 w-4" />
+                {isHealthSpace ? 'Delete Health' : 'Delete project'}
+              </Button>
+            ) : null}
 
             {/*
               Duplicate and Export. The routes shipped without a caller, which
               is the same unwired-backend pattern this codebase keeps getting
               bitten by, a capability that exists and no user can reach.
             */}
-            <div className="order-2 col-span-2 grid grid-cols-2 gap-2 sm:order-none sm:flex sm:items-center">
-              {isHealthSpace ? null : (
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="sm"
-                  className="w-full sm:w-auto"
-                  disabled={isDuplicating}
-                  onClick={() => void handleDuplicate()}
-                >
-                  <Copy className="me-1.5 h-4 w-4" />
-                  {isDuplicating ? 'Duplicating…' : 'Duplicate'}
-                </Button>
-              )}
-              {/*
+            {isOwner ? (
+              <div className="order-2 col-span-2 grid grid-cols-2 gap-2 sm:order-none sm:flex sm:items-center">
+                {isHealthSpace ? null : (
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="sm"
+                    className="w-full sm:w-auto"
+                    disabled={isDuplicating}
+                    onClick={() => void handleDuplicate()}
+                  >
+                    <Copy className="me-1.5 h-4 w-4" />
+                    {isDuplicating ? 'Duplicating…' : 'Duplicate'}
+                  </Button>
+                )}
+                {/*
                 This is intentionally a document link, not App Router
                 navigation: the route returns Content-Disposition: attachment,
                 so the browser streams the file without holding it in memory.
               */}
-              <Button asChild variant="ghost" size="sm" className="w-full sm:w-auto">
-                <a href={`/api/projects/${project.id}/export`} download>
-                  <Download className="me-1.5 h-4 w-4" />
-                  Export
-                </a>
-              </Button>
-            </div>
+                <Button asChild variant="ghost" size="sm" className="w-full sm:w-auto">
+                  <a href={`/api/projects/${project.id}/export`} download>
+                    <Download className="me-1.5 h-4 w-4" />
+                    Export
+                  </a>
+                </Button>
+              </div>
+            ) : null}
 
             {/* Save */}
             <Button

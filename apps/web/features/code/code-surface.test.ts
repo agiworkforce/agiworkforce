@@ -1,7 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { parseCloudTaskHandoffQuery, TOOL_APPROVAL_ACTION_LABELS } from '@agiworkforce/types';
+import {
+  CLOUD_CODE_LIMITS,
+  parseCloudTaskHandoffQuery,
+  TOOL_APPROVAL_ACTION_LABELS,
+} from '@agiworkforce/types';
 import {
   CODE_COPY,
+  CODE_LIMITS,
   DEFAULT_CODE_ENVIRONMENT,
   contextWindowLabel,
   continueInVsCodeHref,
@@ -16,6 +21,12 @@ import {
   sessionTitleMatches,
 } from './code-surface';
 import type { CloudCodeSession } from '@agiworkforce/types';
+
+describe('CODE_LIMITS', () => {
+  it('takes every limit the contract owns from the contract', () => {
+    expect(CODE_LIMITS).toMatchObject(CLOUD_CODE_LIMITS);
+  });
+});
 
 describe('formatTokenCount', () => {
   it('reads a small count exactly and a large one in place value', () => {

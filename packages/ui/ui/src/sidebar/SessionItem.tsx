@@ -11,7 +11,6 @@ import {
   Pencil,
   Pin,
   PinOff,
-  SlidersHorizontal,
   Star,
   Trash2,
   Upload,
@@ -51,7 +50,6 @@ export interface SessionItemHandlers {
   onRestore?: (id: string) => void;
   onShare?: (id: string) => void;
   onMoveToProject?: (id: string, projectId: string | null) => void;
-  onOpenCustomInstructions?: (id: string) => void;
   onMarkUnread?: (id: string) => void;
 }
 
@@ -81,7 +79,6 @@ function SessionItemBase({
   onRestore,
   onShare,
   onMoveToProject,
-  onOpenCustomInstructions,
   onMarkUnread,
 }: SessionItemProps) {
   const { t } = useUiTranslation('chat');
@@ -209,6 +206,9 @@ function SessionItemBase({
     ROW_FOCUS_RING,
   );
 
+  const titleLimit = session.titleMaxLength;
+  const atTitleLimit = titleLimit !== undefined && renameValue.length >= titleLimit;
+
   if (isRenaming) {
     return (
       <div className="mb-1 rounded-lg px-2 py-1.5">
@@ -217,6 +217,7 @@ function SessionItemBase({
           {...{ [INLINE_EDIT_ATTRIBUTE]: '' }}
           aria-label={t('sidebar.chatName', 'Chat name')}
           value={renameValue}
+          maxLength={titleLimit}
           onChange={(e) => setRenameValue(e.target.value)}
           onBlur={submitRename}
           onKeyDown={(e) => {
@@ -238,6 +239,11 @@ function SessionItemBase({
             'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]',
           )}
         />
+        {atTitleLimit ? (
+          <p role="status" className="px-1 pt-1 text-xs text-muted-foreground">
+            {t('sidebar.nameLimit', 'A name can hold {{limit}} characters.', { limit: titleLimit })}
+          </p>
+        ) : null}
       </div>
     );
   }
@@ -293,22 +299,6 @@ function SessionItemBase({
          * `pointer: coarse` also matches some hybrid laptops that DO hover.
          */}
         <div className="flex items-center gap-0.5 pe-1.5 opacity-0 transition-opacity group-hover:opacity-100 group-focus-within:opacity-100 [@media(hover:none)]:opacity-100">
-          {session.hasCustomInstructions && onOpenCustomInstructions && (
-            <button
-              type="button"
-              title={t('sidebar.customInstructions', 'Custom instructions')}
-              onClick={(e) => {
-                e.stopPropagation();
-                onOpenCustomInstructions(session.id);
-              }}
-              className={cn(
-                'flex h-7 w-7 items-center justify-center rounded-md text-warning-text hover:bg-muted pointer-coarse:h-11 pointer-coarse:w-11',
-                ROW_FOCUS_RING,
-              )}
-            >
-              <SlidersHorizontal className="h-3 w-3" aria-hidden="true" />
-            </button>
-          )}
           <Menu
             align="end"
             trigger={({ toggle }) => (

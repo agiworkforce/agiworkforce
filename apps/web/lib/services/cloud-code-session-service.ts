@@ -31,6 +31,7 @@ import {
   type NotebookCellLanguage,
   type NotebookCellOutput,
 } from '@agiworkforce/types';
+import { formatBytes } from '@agiworkforce/utils/format';
 import { logger } from '@/lib/logger';
 import { recordExternalResourceReferences } from '@/lib/server/external-resource-references';
 import { redactAuditedSecrets } from '@/lib/security/secrets-audit';
@@ -2408,7 +2409,9 @@ export async function writeCloudCodeNotebookFile(
   const decoded = Buffer.from(base64Content, 'base64');
   if (decoded.length === 0 || decoded.length > MAX_NOTEBOOK_UPLOAD_BYTES) {
     throw new CloudCodeValidationError(
-      `Uploaded file must be 1–${MAX_NOTEBOOK_UPLOAD_BYTES} bytes`,
+      decoded.length === 0
+        ? 'That file is empty. Add content to it and upload it again.'
+        : `That file is too large. The limit is ${formatBytes(MAX_NOTEBOOK_UPLOAD_BYTES, 0)}.`,
     );
   }
 

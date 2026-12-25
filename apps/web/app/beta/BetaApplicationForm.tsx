@@ -4,6 +4,7 @@ import { useId, useState, type FormEvent } from 'react';
 
 import { addCsrfHeaders } from '@/lib/client/csrf';
 import { SuccessState } from '@shared/components/SuccessState';
+import { responseErrorMessage } from '@shared/utils/api-error';
 import styles from '@/features/site/apps/lists/lists.module.css';
 
 const ROLES = [
@@ -27,6 +28,7 @@ const SURFACES = [
 ] as const;
 
 const MAX_USE_CASE = 1500;
+const NOT_RECORDED = 'Your application was not recorded, so nothing was stored.';
 
 export function BetaApplicationForm() {
   const nameId = useId();
@@ -95,20 +97,10 @@ export function BetaApplicationForm() {
       });
 
       if (!res.ok) {
-        const body = (await res.json().catch(() => ({}))) as {
-          error?: string;
-          message?: string;
-        };
-        const message =
-          typeof (body as { message?: unknown }).message === 'string'
-            ? (body as { message: string }).message
-            : null;
         setErrorMsg(
           res.status === 429
             ? 'Too many applications from this network. Try again later.'
-            : (message ??
-                body.error ??
-                'Your application was not recorded, so nothing was stored.'),
+            : await responseErrorMessage(res, NOT_RECORDED),
         );
         return;
       }
@@ -116,7 +108,7 @@ export function BetaApplicationForm() {
       const body = (await res.json()) as { alreadyReviewed?: boolean };
       setRecorded({ alreadyReviewed: body.alreadyReviewed === true });
     } catch {
-      setErrorMsg('Your application was not recorded, so nothing was stored.');
+      setErrorMsg(NOT_RECORDED);
     } finally {
       setSubmitting(false);
     }

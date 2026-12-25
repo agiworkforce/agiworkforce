@@ -279,19 +279,17 @@ describe('what the plan copy says on every plan', () => {
     }
   });
 
-  it('scopes the line to sessions on this computer, which a plan with cloud Code still lacks', () => {
-    const cloudCodeOnly = SELF_SERVE_INDIVIDUAL_UPGRADE_LADDER.find(
-      (plan) =>
-        planIncludesAgiCode(plan) && !canUseBillingPlanCapability(plan, 'developer_surfaces'),
-    );
-    const cloud = localProviderSetups(
-      withPlanModelVerdicts(runtimeWith([managedReachable]), cloudCodeOnly),
-    )[0]!;
-    const denial = new RegExp(`cloud models in ${PRODUCT_NAMES.code}`, 'i');
+  it('gives every plan with cloud Code its models on this computer too', () => {
+    const withCloudCode = SELF_SERVE_INDIVIDUAL_UPGRADE_LADDER.filter(planIncludesAgiCode);
+    expect(withCloudCode.length).toBeGreaterThan(0);
+    for (const plan of withCloudCode) {
+      expect(canUseBillingPlanCapability(plan, 'developer_surfaces'), plan).toBe(true);
+      expect(managedLocalModelsIncluded(plan), plan).toBe(true);
+    }
+  });
 
-    expect(cloudCodeOnly).toBeDefined();
-    expect(managedLocalModelsIncluded(cloudCodeOnly)).toBe(false);
-    expect(localModelPlanLine(cloud, 'QA model', cloudCodeOnly)).toBe(localCloudModelsPlanLine());
+  it('scopes the line to sessions on this computer', () => {
+    const denial = new RegExp(`cloud models in ${PRODUCT_NAMES.code}`, 'i');
     for (const line of [
       localCloudModelsPlanLine(),
       LOCAL_CODE_COPY.cloudModelsFromPlan('QA'),

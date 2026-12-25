@@ -29,7 +29,7 @@ async function fill(user: ReturnType<typeof userEvent.setup>) {
     ),
   );
   await user.type(
-    screen.getByLabelText('Tell us about it'),
+    screen.getByLabelText(/^Tell us about it/),
     'We maintain an MCP server and want it listed.',
   );
 }

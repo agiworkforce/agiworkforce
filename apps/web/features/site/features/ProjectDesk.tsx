@@ -1,7 +1,8 @@
 'use client';
 
-import { useEffect, useId, useRef, useState } from 'react';
+import { useId, useRef, useState } from 'react';
 import { Check, Copy, FileText, MessageSquare } from 'lucide-react';
+import { REFUSED_COPY, useCopy } from '../components/useCopy';
 import { Piece } from './Kit';
 import styles from './projects.module.css';
 
@@ -13,8 +14,6 @@ export interface Preset {
   description: string;
   instructions: string;
 }
-
-const CONFIRM_MS = 1600;
 
 /** The app's own presets, filled in as the project dialog fills them in, and open to change. */
 export function PresetPicker({
@@ -40,25 +39,12 @@ export function PresetPicker({
 }) {
   const id = useId();
   const [picked, setPicked] = useState(presets[1]?.id ?? presets[0]?.id);
-  const [copied, setCopied] = useState(false);
   const text = useRef<HTMLTextAreaElement>(null);
+  const { state, copy } = useCopy(text);
+  const copied = state === 'copied';
   const preset = presets.find((entry) => entry.id === picked) ?? presets[0];
 
-  useEffect(() => {
-    if (!copied) return;
-    const timer = window.setTimeout(() => setCopied(false), CONFIRM_MS);
-    return () => window.clearTimeout(timer);
-  }, [copied]);
-
   if (!preset) return null;
-  const copy = async () => {
-    try {
-      await navigator.clipboard.writeText(text.current?.value ?? '');
-      setCopied(true);
-    } catch {
-      text.current?.select();
-    }
-  };
   const Icon = copied ? Check : Copy;
 
   return (
@@ -112,9 +98,11 @@ export function PresetPicker({
               placeholder={words.instructionsHint}
               maxLength={4000}
             />
-            <button type="button" onClick={copy}>
+            <button type="button" onClick={() => copy(text.current?.value ?? '')}>
               <Icon aria-hidden="true" />
-              <span aria-live="polite">{copied ? words.copied : words.copy}</span>
+              <span aria-live="polite">
+                {state === 'refused' ? REFUSED_COPY : copied ? words.copied : words.copy}
+              </span>
             </button>
           </div>
         </div>

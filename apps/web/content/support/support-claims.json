@@ -758,7 +758,7 @@
       "doc": "memory",
       "section": "Memory switches",
       "kind": "prose",
-      "sentence": "While it is off, AGI is designed to keep your health, race or ethnicity, religious beliefs, politics, sexual orientation, gender identity or union membership only when you say \"Remember that\" in a chat on the web, desktop, mobile or Chrome, or add them yourself in Settings, Memory.",
+      "sentence": "While it is off, AGI is designed to keep your health, race or ethnicity, religious beliefs, politics, sexual orientation, gender identity or union membership only when you say \"Remember that\" in a chat on the web, desktop, mobile or Chrome, or add them yourself in Settings, Personalization.",
       "implementation": [
         "apps/web/lib/services/managed-memory-context-service.ts",
         "apps/web/lib/services/managed-auto-memory-service.ts",
@@ -827,7 +827,7 @@
       "doc": "memory",
       "section": "Clearing memory",
       "kind": "prose",
-      "sentence": "In Settings, Memory, choose **Clear all memories**, then confirm **Forget everything**.",
+      "sentence": "In Settings, Personalization, choose **Clear all memories**, then confirm **Forget everything**.",
       "implementation": ["apps/web/features/settings/sections/MemorySection.tsx"],
       "proof": [
         {
@@ -5508,7 +5508,7 @@
       "doc": "search",
       "section": "Letting AGI search your past chats",
       "kind": "prose",
-      "sentence": "Settings, Memory holds **Search past chats**: \"Let the assistant look up excerpts from your other conversations when answering.\" It is never used in temporary chats.",
+      "sentence": "Settings, Personalization holds **Search past chats**: \"Let the assistant look up excerpts from your other conversations when answering.\" It is never used in temporary chats.",
       "implementation": ["apps/web/features/settings/sections/MemorySection.tsx"],
       "proof": [
         {

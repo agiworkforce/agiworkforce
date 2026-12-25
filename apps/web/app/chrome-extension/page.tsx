@@ -23,7 +23,7 @@ const extensionName = PRODUCT_NAMES.extension;
 
 export const metadata = buildMetadata({
   title: `${extensionName} for Chrome`,
-  description: `Ask about the page you’re reading from the ${PRODUCT_COPYRIGHT_NAME} side panel in Chrome. It asks Chrome for access to every site when you add it, and reads a page only when you ask.`,
+  description: `Ask about the page you’re reading from the ${PRODUCT_COPYRIGHT_NAME} side panel in Chrome. It asks Chrome for access to every site when you add it, and reads the page you are on when you send a message.`,
   path: '/chrome-extension',
 });
 
@@ -51,7 +51,7 @@ const ACCESS_NOTES = [
   {
     meta: 'Reading',
     title: 'Access is not reading',
-    body: 'AGI reads a page only when you ask about it, and nothing is sent until you sign in and press Continue.',
+    body: 'Nothing is read or sent until you sign in and press Continue. After that the page you are on goes with each message you send. A chip shows it, and you can take a page off or turn this off.',
   },
   {
     meta: 'Asks first',
@@ -78,11 +78,11 @@ const ACCESS_NOTES = [
 const ARCHITECTURE_STEPS = [
   {
     title: 'You ask in the panel',
-    body: 'The side panel reads the tab you are on only when you ask. No model runs in the browser and no provider key is stored there.',
+    body: 'The side panel reads the tab you are on when you send a message, unless you have taken that page off. No model runs in the browser and no provider key is stored there.',
   },
   {
     title: 'Cloud answers',
-    body: 'Your message, the conversation so far and any page text you attached go to Cloud under your signed-in account. This is the only road an answer can take.',
+    body: 'Your message, the conversation so far and the text of the page you share go to Cloud under your signed-in account. This is the only road an answer can take.',
   },
   {
     title: 'Browser control sends pictures too',
@@ -94,7 +94,7 @@ const CAPABILITIES = [
   {
     meta: 'Summaries',
     title: 'Get the gist of any page',
-    body: 'AGI opens beside the tab you are reading and summarizes it when you ask, so you do not have to copy and paste. It reads a page when you ask about it or attach it, not in the background.',
+    body: 'AGI opens beside the tab you are reading and summarizes it when you ask, so you do not have to copy and paste. It reads a page when you send a message or ask for a summary, not in the background.',
     image: {
       src: pageSummaryShot,
       alt: 'A travel and expense policy page on the left, and the AGI side panel on the right summarizing its booking, hotel, meal and claim rules.',
@@ -159,7 +159,7 @@ const ALSO = CAPABILITIES.filter((item) => !item.image);
 const BOUNDARY_LEDGER = [
   {
     k: 'Site access',
-    v: 'Every website, granted when you add it · AGI reads a page only when you ask',
+    v: 'Every website, granted when you add it · AGI reads a page when you send a message, unless you take it off',
   },
   {
     k: 'Inference in Chrome',
@@ -194,7 +194,7 @@ export default function ChromeExtensionPage() {
         id="agi-fl-chrome-hero-title"
         eyebrow={`${extensionName} · ${SURFACE_STATUS.chrome}`}
         title={`${PRODUCT_COPYRIGHT_NAME} for Chrome`}
-        lede="Ask about the tab you’re on from Chrome’s side panel, with the model you choose. It reads a page only when you ask, and you can block any site."
+        lede="Ask about the tab you’re on from Chrome’s side panel, with the model you choose. The page goes with your message, you can take it off, and you can block any site."
         ctas={[
           { href: chromeCta.href, label: chromeCta.label },
           { href: '#agi-fl-chrome-boundary-title', label: 'Where your data goes' },

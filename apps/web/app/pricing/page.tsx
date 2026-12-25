@@ -359,7 +359,7 @@ export default function PricingPage() {
   }, [audience]);
 
   const localLabel = formatPrivacyModeLabel('local');
-  const byokLabel = formatPrivacyModeLabel('byok');
+  const byokLabel = t('byok');
 
   const pro = BILLING_PLAN_PRICING.premium;
   const team = BILLING_PLAN_PRICING.team;

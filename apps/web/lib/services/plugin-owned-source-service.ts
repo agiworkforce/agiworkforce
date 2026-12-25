@@ -620,3 +620,81 @@ export async function findOwnedPluginEntryByKey(
   );
   return rows[0]?.id ?? null;
 }
+
+export interface OwnedPluginForDeletion {
+  entryId: string;
+  sourceId: string;
+  pluginKey: string;
+  name: string;
+  installationId: string | null;
+}
+
+/** A plugin this account uploaded or wrote. A repository's plugin is not the account's to delete. */
+export async function findDeletableOwnedPlugin(
+  db: DatabaseAdapter,
+  userId: string,
+  entryId: string,
+): Promise<OwnedPluginForDeletion | null> {
+  const [row] = await db.query<{
+    source_id: string;
+    plugin_key: string;
+    name: string;
+    installation_id: string | null;
+  }>(
+    `select entries.source_id, entries.plugin_key, entries.name,
+            installation.id as installation_id
+       from public.plugin_marketplace_entries entries
+       join public.plugin_marketplace_sources sources on sources.id = entries.source_id
+       left join public.plugin_marketplace_installations installation
+              on installation.entry_id = entries.id and installation.user_id = $2
+      where entries.id = $1 and sources.user_id = $2 and sources.kind <> 'repository'`,
+    [entryId, userId],
+  );
+  if (!row) return null;
+  return {
+    entryId,
+    sourceId: row.source_id,
+    pluginKey: row.plugin_key,
+    name: row.name,
+    installationId: row.installation_id,
+  };
+}
+
+/**
+ * Removes the plugin for good: its files and installation cascade from the entry. A version in the
+ * community directory is withdrawn first, since deleting the entry only unlinks its submission.
+ */
+export async function deleteOwnedPlugin(
+  db: DatabaseAdapter,
+  userId: string,
+  plugin: OwnedPluginForDeletion,
+): Promise<boolean> {
+  return db.transaction(async (tx) => {
+    await tx.execute(
+      `update public.plugin_submissions
+          set status = 'withdrawn'
+        where user_id = $1 and source_entry_id = $2 and status in ('pending', 'approved')`,
+      [userId, plugin.entryId],
+    );
+    const removed = await tx.query<{ id: string }>(
+      `delete from public.plugin_marketplace_entries
+        where id = $1
+          and source_id in (
+            select id from public.plugin_marketplace_sources where user_id = $2
+          )
+        returning id`,
+      [plugin.entryId, userId],
+    );
+    if (removed.length === 0) return false;
+    await tx.execute(
+      `delete from public.plugin_marketplace_sources sources
+        where sources.id = $1 and sources.user_id = $2
+          and not exists (
+            select 1 from public.plugin_marketplace_entries entries
+             where entries.source_id = sources.id
+          )`,
+      [plugin.sourceId, userId],
+    );
+    return true;
+  });
+}

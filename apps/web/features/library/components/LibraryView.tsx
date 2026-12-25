@@ -237,11 +237,9 @@ export function LibraryView() {
         }
         window.open(path, '_blank', 'noopener,noreferrer');
       },
-      askAboutFile: (item, message) => {
-        void stageLibraryItemForNewChat(item, { draft: message }).then(
-          () => router.push(NEW_CHAT_PATH),
-          () => toast.error('That file could not be attached. Download it and attach it instead.'),
-        );
+      askAboutFile: async (item, message) => {
+        await stageLibraryItemForNewChat(item, { draft: message });
+        router.push(NEW_CHAT_PATH);
       },
       openConversation: (conversationId) =>
         router.push(`/chat/${encodeURIComponent(conversationId)}`),

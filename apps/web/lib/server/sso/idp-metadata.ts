@@ -1,5 +1,7 @@
 import 'server-only';
 
+import { formatBytes } from '@agiworkforce/utils/format';
+
 export class IdpValidationError extends Error {
   readonly field: string;
 
@@ -191,7 +193,7 @@ export function assertSafeMetadataXml(rawValue: string): string {
   if (byteLength > MAX_METADATA_XML_BYTES) {
     throw new IdpValidationError(
       'metadata_xml',
-      `metadata_xml must be at most ${MAX_METADATA_XML_BYTES} bytes`,
+      `metadata_xml must be at most ${formatBytes(MAX_METADATA_XML_BYTES, 0)}`,
     );
   }
 

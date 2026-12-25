@@ -4,7 +4,7 @@ title: Search: the web, your chats and the help center
 path: /chat
 category: search
 tags: search, web search, find a conversation, search messages, search history, search past chats, deep research, sources, citations, help search
-updated: 2026-12-05
+updated: 2026-12-25
 description: How web search, Deep Research and searching your own chats and the help center work.
 scope: public
 ---
@@ -49,7 +49,7 @@ them warns that it cannot be undone.
 
 ## Letting AGI search your past chats
 
-Settings, Memory holds **Search past chats**: "Let the assistant look up
+Settings, Personalization holds **Search past chats**: "Let the assistant look up
 excerpts from your other conversations when answering." It is never used in
 temporary chats.
 

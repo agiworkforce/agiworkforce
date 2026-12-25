@@ -1241,12 +1241,6 @@
       "literal": "text-amber-400"
     },
     {
-      "file": "apps/web/features/chat/components/Composer/StyleSelector.tsx",
-      "line": 309,
-      "rule": "hover-only-affordance",
-      "literal": "opacity-0"
-    },
-    {
       "file": "apps/web/features/chat/components/ImageGenerationCard.tsx",
       "line": 872,
       "rule": "hover-only-affordance",

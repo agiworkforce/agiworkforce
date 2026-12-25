@@ -5,6 +5,7 @@ const stripeMocks = vi.hoisted(() => ({
   retrieveSubscription: vi.fn(),
   listSubscriptions: vi.fn(),
   updateSubscription: vi.fn(),
+  createPreview: vi.fn(),
 }));
 
 const pricingMocks = vi.hoisted(() => ({
@@ -69,6 +70,7 @@ vi.mock('stripe', () => ({
       list: stripeMocks.listSubscriptions,
       update: stripeMocks.updateSubscription,
     };
+    invoices = { createPreview: stripeMocks.createPreview };
   },
 }));
 
@@ -101,7 +103,22 @@ function teamSubscription(quantity: number) {
   };
 }
 
-function tokenFor(seats: number, plan: 'team' | 'max' = 'team') {
+const ADDED_SEATS_QUOTE = {
+  priceId: 'price_team_usd',
+  currency: 'usd',
+  dueTodayCents: 30_000,
+  taxCents: 0,
+  recurringAmountCents: 40_000,
+  recurringCurrency: 'usd',
+  recurringTaxBehavior: 'exclusive' as const,
+};
+
+function tokenFor(
+  seats: number,
+  plan: 'team' | 'max' = 'team',
+  quote: Partial<typeof ADDED_SEATS_QUOTE> = {},
+  issuedAtMs = Date.now(),
+) {
   return createUpgradePreviewToken(
     {
       userId: 'user_123',
@@ -111,8 +128,10 @@ function tokenFor(seats: number, plan: 'team' | 'max' = 'team') {
       seats,
       promotionCodeId: null,
       prorationDate: PRORATION_DATE,
+      quote: { ...ADDED_SEATS_QUOTE, ...quote },
     },
     SECRET,
+    issuedAtMs,
   );
 }
 
@@ -147,6 +166,20 @@ describe('POST /api/upgrade, Team seat quantity', () => {
       priceId: 'price_team_usd',
       currency: 'usd',
       amountMinor: 2_000,
+    });
+    stripeMocks.createPreview.mockResolvedValue({
+      currency: 'usd',
+      starting_balance: 0,
+      lines: {
+        data: [
+          {
+            amount: 30_000,
+            description: 'Remaining time on 20 seats',
+            taxes: [],
+            parent: { subscription_item_details: { proration: true } },
+          },
+        ],
+      },
     });
     stripeMocks.updateSubscription.mockResolvedValue({
       id: 'sub_live123',
@@ -230,6 +263,63 @@ describe('POST /api/upgrade, Team seat quantity', () => {
     expect(params['billing_cycle_anchor']).toBe('unchanged');
     expect(params['proration_behavior']).toBe('always_invoice');
     expect(params['proration_date']).toBe(PRORATION_DATE);
+  });
+
+  it.each([
+    ['price today', { dueTodayCents: 29_999 }],
+    ['tax line', { taxCents: 100, dueTodayCents: 30_000 }],
+    ['renewal price', { recurringAmountCents: 38_000 }],
+    ['price behind it', { priceId: 'price_team_old' }],
+    ['currency', { currency: 'eur' }],
+    ['renewal currency', { recurringCurrency: 'eur' }],
+    ['tax treatment', { recurringTaxBehavior: 'inclusive' as const }],
+  ])(
+    'charges nothing when the agreed %s is not what the order would charge',
+    async (_what, agreed) => {
+      const response = await POST(
+        request({
+          plan: 'team',
+          billingInterval: 'monthly',
+          seats: 20,
+          previewToken: tokenFor(20, 'team', agreed as Partial<typeof ADDED_SEATS_QUOTE>),
+        }),
+      );
+
+      expect(response.status).toBe(409);
+      expect(await response.json()).toMatchObject({
+        error: {
+          code: 'upgrade_quote_stale',
+          message: expect.stringContaining('Nothing was charged'),
+        },
+      });
+      expect(stripeMocks.updateSubscription).not.toHaveBeenCalled();
+    },
+  );
+
+  it('asks for the price again, instead of a dead end, once the agreed one has expired', async () => {
+    const response = await POST(
+      request({
+        plan: 'team',
+        billingInterval: 'monthly',
+        seats: 20,
+        previewToken: tokenFor(20, 'team', {}, Date.now() - 11 * 60_000),
+      }),
+    );
+
+    expect(response.status).toBe(409);
+    expect(await response.json()).toMatchObject({ error: { code: 'upgrade_quote_stale' } });
+    expect(stripeMocks.updateSubscription).not.toHaveBeenCalled();
+  });
+
+  it('charges nothing when the price cannot be confirmed', async () => {
+    stripeMocks.createPreview.mockRejectedValueOnce(new Error('stripe unavailable'));
+
+    const response = await POST(
+      request({ plan: 'team', billingInterval: 'monthly', seats: 20, previewToken: tokenFor(20) }),
+    );
+
+    expect(response.status).toBe(503);
+    expect(stripeMocks.updateSubscription).not.toHaveBeenCalled();
   });
 
   it('refuses an active store-owned plan before any Stripe lookup or mutation', async () => {

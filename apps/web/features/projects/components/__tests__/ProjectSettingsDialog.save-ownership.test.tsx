@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { Project } from '@features/projects/stores/project-store';
+import { PROJECT_NAME_MAX_LENGTH } from '@agiworkforce/cloud-contracts';
 
 const updateProject = vi.hoisted(() => vi.fn());
 vi.mock('sonner', () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
@@ -139,4 +140,39 @@ describe('project settings save ownership', () => {
       expect(screen.getByLabelText('Project name')).toHaveValue('Fresh');
     },
   );
+});
+
+describe('project settings by role', () => {
+  const shared = { ...project, isOrgShared: true, sharedAccess: 'write' } as Project;
+
+  it('sends only what an editor may change, so the save is not refused', async () => {
+    updateProject.mockResolvedValue(shared);
+    render(<ProjectSettingsDialog {...props()} project={shared} />);
+    fireEvent.change(screen.getByLabelText('Project name'), { target: { value: 'Beta' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+    await act(async () => {});
+
+    const [, sent] = updateProject.mock.calls[0] as [string, Record<string, unknown>];
+    expect(sent).toMatchObject({ name: 'Beta' });
+    for (const ownerOnly of ['usesGlobalMemory', 'usesAccountInstructions', 'usesAccountStyle']) {
+      expect(sent).not.toHaveProperty(ownerOnly);
+    }
+  });
+
+  it('offers an editor none of the owner actions', () => {
+    render(<ProjectSettingsDialog {...props()} project={shared} />);
+
+    expect(screen.queryByRole('button', { name: 'Delete project' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Duplicate' })).toBeNull();
+    expect(screen.queryByRole('link', { name: 'Export' })).toBeNull();
+    expect(screen.queryByText('Personalization')).toBeNull();
+  });
+
+  it('takes a name as long as the project contract allows', () => {
+    render(<ProjectSettingsDialog {...props()} />);
+    expect(screen.getByLabelText('Project name')).toHaveAttribute(
+      'maxLength',
+      String(PROJECT_NAME_MAX_LENGTH),
+    );
+  });
 });

@@ -123,8 +123,8 @@ export const CODE_LIMITS = {
   title: CLOUD_CODE_LIMITS.title,
   repositoryUrl: 500,
   repositoryBranch: 255,
-  commitMessage: 500,
-  command: 2000,
+  commitMessage: CLOUD_CODE_LIMITS.commitMessage,
+  command: CLOUD_CODE_LIMITS.command,
   task: CLOUD_CODE_LIMITS.task,
   extraHosts: 200,
   harnessCredential: 512,
@@ -148,6 +148,7 @@ export const CODE_TIMING = {
 
 export const CODE_COPY = {
   surface: 'Code',
+  loading: 'Loading Code',
   home: 'Home',
   surfaceSwitch: 'Switch between Home and Code',
   toCode: 'Code',

@@ -11,6 +11,7 @@ import {
   DialogTitle,
 } from '@agiworkforce/ui/dialog';
 import { Sheet, SheetContent, SheetTitle, SheetTrigger } from '@agiworkforce/ui/sheet';
+import { answerPageSearch } from '@/features/site/components/page-search';
 import { HelpSearch } from '@/features/support/components/HelpSearch';
 import type { DocsNavGroup, DocsNavLink } from '../lib/docs-nav';
 import { DocsSidebar } from './DocsSidebar';
@@ -68,6 +69,8 @@ export function DocsNavigation({
     },
     [],
   );
+
+  useEffect(() => answerPageSearch(openSearch), [openSearch]);
 
   useEffect(() => {
     if (!drawerOpen) return;

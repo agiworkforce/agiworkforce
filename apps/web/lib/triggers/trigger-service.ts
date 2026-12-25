@@ -170,7 +170,6 @@ function normalizeSourceAccount(source: TriggerSource, value: unknown): string |
     if (raw) throw new TriggerValidationError(`${source} triggers are addressed by their own id`);
     return null;
   }
-  if (!raw) throw new TriggerValidationError(`${source} triggers need the account to listen to`);
   if (source === 'gmail') {
     const address = raw.toLowerCase();
     if (!EMAIL_RE.test(address))

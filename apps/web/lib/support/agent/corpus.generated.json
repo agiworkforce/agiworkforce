@@ -1939,7 +1939,7 @@
         "project memory"
       ],
       "description": "The memory switches in Settings, what memory is designed not to keep and how to clear it.",
-      "updated": "2026-12-09",
+      "updated": "2026-12-25",
       "source": "content/support/memory.md",
       "onPhone": true,
       "chunks": [
@@ -1948,14 +1948,14 @@
           "ordinal": 0,
           "heading": "Memory switches",
           "headingPath": "What AGI remembers, and how to change it › Memory switches",
-          "text": "Settings, Memory includes these controls, each doing a different thing:\n\n- **Persistent memory**: \"Allow the assistant to remember details across\n  conversations.\" With it off, persistent remembered facts are not included in\n  chat context.\n  Search past chats has a separate switch.\n- **Search past chats**: \"Let the assistant look up excerpts from your other\n  conversations when answering.\" This reads your history at answer time rather\n  than storing facts. It is never used in temporary chats.\n- **Include sensitive topics in memory**: off by default. While it is off, AGI\n  is designed to keep your health, race or ethnicity, religious beliefs,\n  politics, sexual orientation, gender identity or union membership only when\n  you say \"Remember that\" in a chat on the web, desktop, mobile or Chrome, or\n  add them yourself in Settings, Memory. In the CLI, add one with\n  `agi memory add`. Memories saved earlier stay until you delete them.\n- **Allow memory generation from tool-assisted chats**: whether memories may be\n  created from chats that used tools, connectors, code or web search."
+          "text": "Settings, Personalization has a Memory part with these controls, each doing a\ndifferent thing:\n\n- **Persistent memory**: \"Allow the assistant to remember details across\n  conversations.\" With it off, persistent remembered facts are not included in\n  chat context.\n  Search past chats has a separate switch.\n- **Search past chats**: \"Let the assistant look up excerpts from your other\n  conversations when answering.\" This reads your history at answer time rather\n  than storing facts. It is never used in temporary chats.\n- **Include sensitive topics in memory**: off by default. While it is off, AGI\n  is designed to keep your health, race or ethnicity, religious beliefs,\n  politics, sexual orientation, gender identity or union membership only when\n  you say \"Remember that\" in a chat on the web, desktop, mobile or Chrome, or\n  add them yourself in Settings, Personalization. In the CLI, add one with\n  `agi memory add`. Memories saved earlier stay until you delete them.\n- **Allow memory generation from tool-assisted chats**: whether memories may be\n  created from chats that used tools, connectors, code or web search."
         },
         {
           "id": "memory#1",
           "ordinal": 1,
           "heading": "Memory in a workspace",
           "headingPath": "What AGI remembers, and how to change it › Memory in a workspace",
-          "text": "The memory switches are per workspace and start off in each one. What you set in\nyour personal account does not carry into a workspace, and what you set in a\nworkspace does not carry back. Turn them on in Settings, Memory while that\nworkspace is active."
+          "text": "The memory switches are per workspace and start off in each one. What you set in\nyour personal account does not carry into a workspace, and what you set in a\nworkspace does not carry back. Turn them on in Settings, Personalization while that\nworkspace is active."
         },
         {
           "id": "memory#2",
@@ -1969,7 +1969,7 @@
           "ordinal": 3,
           "heading": "Clearing memory",
           "headingPath": "What AGI remembers, and how to change it › Clearing memory",
-          "text": "In Settings, Memory, choose **Clear all memories**, then confirm\n**Forget everything**. This acts on remembered facts in the current personal\nor workspace scope."
+          "text": "In Settings, Personalization, choose **Clear all memories**, then confirm\n**Forget everything**. This acts on remembered facts in the current personal\nor workspace scope."
         },
         {
           "id": "memory#4",
@@ -1983,7 +1983,7 @@
           "ordinal": 5,
           "heading": "When memory is unavailable in a chat",
           "headingPath": "What AGI remembers, and how to change it › When memory is unavailable in a chat",
-          "text": "If Memory is unavailable in the composer, open Settings, Memory and check\n**Persistent memory**. The composer can also show the unavailable state while\nsettings are loading or after a settings-load error. Retry loading settings\nif a load error appears."
+          "text": "If Memory is unavailable in the composer, open Settings, Personalization and check\n**Persistent memory**. The composer can also show the unavailable state while\nsettings are loading or after a settings-load error. Retry loading settings\nif a load error appears."
         },
         {
           "id": "memory#6",
@@ -2526,7 +2526,7 @@
         "help search"
       ],
       "description": "How web search, Deep Research and searching your own chats and the help center work.",
-      "updated": "2026-12-05",
+      "updated": "2026-12-25",
       "source": "content/support/search.md",
       "onPhone": true,
       "chunks": [
@@ -2557,7 +2557,7 @@
           "ordinal": 3,
           "heading": "Letting AGI search your past chats",
           "headingPath": "Search: the web, your chats and the help center › Letting AGI search your past chats",
-          "text": "Settings, Memory holds **Search past chats**: \"Let the assistant look up\nexcerpts from your other conversations when answering.\" It is never used in\ntemporary chats."
+          "text": "Settings, Personalization holds **Search past chats**: \"Let the assistant look up\nexcerpts from your other conversations when answering.\" It is never used in\ntemporary chats."
         },
         {
           "id": "search#4",
