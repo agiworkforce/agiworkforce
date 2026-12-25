@@ -320,7 +320,7 @@ remove_builder() { builder delete --force live-build >/dev/null 2>&1 || true; }
 build_version() {
   local commit="$1"
   [ -s "$PUBLIC_BUILD" ] || fail "the app's settings are missing. Run prepare first."
-  if ! [ -x "$RUNNERS_LIMACTL" ] || ! builder list --quiet 2>/dev/null | grep -qx base; then
+  if ! [ -x "$RUNNERS_LIMACTL" ] || ! builder list --quiet 2>/dev/null | grep -x base > /dev/null; then
     fail "building needs the Linux machine of the checks. Run: bash scripts/ci-mac-runner.sh prepare"
   fi
   room_to_build

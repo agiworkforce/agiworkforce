@@ -102,7 +102,7 @@ compose() {
 save_settings() {
   local host bad
   cat >"$SETTINGS.part"
-  bad=$(grep -Ev '^(#.*|[A-Z_]+=[A-Za-z0-9.:/@_ -]*)?$' "$SETTINGS.part" | head -1 || true)
+  bad=$(grep -Ev '^(#.*|[A-Z_]+=[A-Za-z0-9.:/@_ -]*)?$' "$SETTINGS.part" | sed -n '1p' || true)
   if [ -n "$bad" ]; then
     rm -f "$SETTINGS.part"
     fail "the settings have a line this machine does not accept."
@@ -406,7 +406,7 @@ APT
 }
 
 say_disk_encryption() {
-  if lsblk -rno TYPE 2>/dev/null | grep -qx crypt; then
+  if lsblk -rno TYPE 2>/dev/null | grep -x crypt > /dev/null; then
     say "Disk: encrypted by this machine."
   else
     say "Disk: not encrypted by this machine. Ask the provider whether it encrypts the disk below it."
@@ -548,7 +548,7 @@ forget_old_releases() {
 # ---------------------------------------------------------------- data
 
 agi_db() { compose exec -T -u postgres "${@}"; }
-postgres_image() { compose config --format json | grep -o 'pgvector/pgvector:[^"]*' | head -1; }
+postgres_image() { compose config --format json | grep -o 'pgvector/pgvector:[^"]*' | sed -n '1p'; }
 
 # A database elsewhere: the internet is only open to a container that lives for this one job.
 agi_db_elsewhere() { # variables file, then the agi-db arguments
@@ -561,7 +561,7 @@ agi_db_elsewhere() { # variables file, then the agi-db arguments
     -c 'set -a; . /run/agi/elsewhere; set +a; exec agi-db "$@"' agi-db "$@"
 }
 
-node_image() { compose config --format json | grep -o 'node:[^"]*@sha256:[^"]*' | head -1; }
+node_image() { compose config --format json | grep -o 'node:[^"]*@sha256:[^"]*' | sed -n '1p'; }
 
 prune_workflows() {
   docker volume inspect agi-workflows >/dev/null 2>&1 || return 0

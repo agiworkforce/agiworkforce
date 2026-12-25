@@ -517,3 +517,15 @@ test('everything written for the machine and the Mac parses', () => {
     assert.equal(spawnSync('bash', ['-n', path.join(HERE, file)]).status, 0, file);
   assert.ok(existsSync(path.join(REPO, 'vercel.json')));
 });
+
+test('no script stops reading a pipe early, which would fail by chance on a busy machine', () => {
+  for (const name of ['host.sh', 'live.sh', 'db.sh']) {
+    const script = readFileSync(new URL(name, import.meta.url), 'utf8');
+    assert.match(script, /pipefail/);
+    // A shell's own printf has written its one short text before anybody can stop reading.
+    const early = script
+      .split('\n')
+      .filter((line) => /\|\s*(?:head\b|grep\s+-\w*[qm])/.test(line) && !/\bprintf\b/.test(line));
+    assert.deepEqual(early, [], name);
+  }
+});

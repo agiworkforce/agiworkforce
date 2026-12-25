@@ -433,7 +433,7 @@ function machine(
     ].join('\n'),
   );
   for (const name of ['chown', 'install', 'systemctl', 'sleep']) stub(name);
-  stub('age', `tar -C "${bundle}" -cf - .`);
+  stub('age', `case "$*" in *--decrypt*) tar -C "${bundle}" -cf - . ;; *) cat >/dev/null ;; esac`);
   stub(
     'curl',
     `while [ $# -gt 0 ]; do [ "$1" = -o ] && echo "${commit}" >"$2"; shift; done; printf 200`,
