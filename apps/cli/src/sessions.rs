@@ -715,20 +715,26 @@ pub fn adopt_hosted_conversation(
     conversation: &crate::cloud::chat::HostedConversation,
     copy: HostedCopy,
 ) -> Result<HostedAdoption> {
-    let hosted: Vec<Message> = conversation
-        .messages
-        .iter()
-        .map(|message| Message::text(&message.role, &message.content))
-        .collect();
-    let hosted_ids: Vec<String> = conversation
-        .messages
-        .iter()
-        .map(|message| message.id.clone())
-        .collect();
-
     let existing = find_session_path(&conn.base_dir, &conversation.id)
         .map(|path| load_managed_session_from_path(&path))
         .transpose()?;
+    let cut_here = |id: &String| {
+        existing
+            .as_ref()
+            .is_some_and(|session| session.cut_message_ids.contains(id))
+    };
+    let (hosted_ids, hosted): (Vec<String>, Vec<Message>) = conversation
+        .messages
+        .iter()
+        .filter(|message| !cut_here(&message.id))
+        .map(|message| {
+            (
+                message.id.clone(),
+                Message::text(&message.role, &message.content),
+            )
+        })
+        .unzip();
+
     let (mut session, adoption) = match existing {
         Some(mut session) => {
             let local = synced_turns(&session.messages);
@@ -1378,6 +1384,56 @@ mod tests {
         assert_eq!(session.messages[4].text_content(), "answered on the web");
         assert_eq!(session.hosted_message_ids.len(), 4);
         assert_eq!(session.workspace_root.as_deref(), Some(workspace.path()));
+    }
+
+    #[test]
+    fn turns_cut_here_stay_cut_while_the_account_still_has_them() {
+        let (_tempdir, conn) = temp_connection();
+        let workspace = tempdir().unwrap();
+        let mut turns = vec![
+            ("user", "q"),
+            ("assistant", "a"),
+            ("user", "cut"),
+            ("assistant", "cut answer"),
+        ];
+        let adopt = |turns: &[(&str, &str)]| {
+            let conversation = account_conversation(turns);
+            let adoption =
+                adopt_hosted_conversation(&conn, &conversation, first_copy(workspace.path()))
+                    .unwrap();
+            let path = find_session_path(&conn.base_dir, &conversation.id).unwrap();
+            let session = load_managed_session_from_path(&path).unwrap();
+            (adoption, session, path)
+        };
+        let (_, mut session, path) = adopt(&turns);
+        let kept = session.messages[..3].to_vec();
+        session.replace_messages(kept);
+        session.save_to_path(&path).unwrap();
+
+        let (adoption, mut session, _) = adopt(&turns);
+        assert_eq!(adoption, HostedAdoption::Kept);
+        assert_eq!(synced_turns(&session.messages).len(), 2);
+
+        let mut messages = session.messages.clone();
+        messages.push(Message::text("user", "asked instead"));
+        session.replace_messages(messages);
+        assert_eq!(
+            session.cut_message_ids,
+            ["hosted-3"],
+            "the new turn is synced over the first cut one"
+        );
+
+        turns.extend([("user", "from the web"), ("assistant", "web answer")]);
+        let (adoption, session, _) = adopt(&turns);
+        assert_eq!(adoption, HostedAdoption::Updated);
+        assert_eq!(
+            session.hosted_message_ids,
+            ["hosted-0", "hosted-1", "hosted-4", "hosted-5"]
+        );
+        assert_eq!(
+            session.messages.last().unwrap().text_content(),
+            "web answer"
+        );
     }
 
     #[test]

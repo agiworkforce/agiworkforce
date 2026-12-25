@@ -2988,7 +2988,7 @@ impl AgentSession {
             return Ok(false);
         };
         managed_session.reconcile_transcript(&self.messages);
-        managed_session.messages = self.messages.clone();
+        managed_session.replace_messages(self.messages.clone());
         managed_session.model = Some(self.model.clone());
         managed_session.routing_authority = Some(ManagedSessionRoutingAuthority {
             privacy_mode: self.privacy_mode,

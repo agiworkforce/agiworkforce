@@ -684,6 +684,10 @@ pub struct ManagedSession {
     /// Sync updates these rows; new ids would duplicate the account's history.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub hosted_message_ids: Vec<String>,
+    /// Messages a rewind cut here while the account still holds them. Reading
+    /// the account's copy leaves them out, or it would undo the rewind.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub cut_message_ids: Vec<String>,
     /// The nonce this session's memory origin tags carry in its stored system
     /// prompt, so a resumed session still recognizes them. Absent on files
     /// written before tags carried one.
@@ -1006,6 +1010,8 @@ struct ManagedSessionJsonlHeader {
     transcript: Option<ManagedSessionTranscript>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     hosted_message_ids: Vec<String>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    cut_message_ids: Vec<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     memory_nonce: Option<String>,
 }
@@ -1084,6 +1090,7 @@ impl ManagedSession {
             code: None,
             transcript: None,
             hosted_message_ids: Vec::new(),
+            cut_message_ids: Vec::new(),
             memory_nonce: None,
             persistence: Default::default(),
         }
@@ -1191,6 +1198,7 @@ impl ManagedSession {
             code: None,
             transcript: None,
             hosted_message_ids: Vec::new(),
+            cut_message_ids: Vec::new(),
             memory_nonce: None,
             persistence: Default::default(),
         }
@@ -1453,6 +1461,46 @@ impl ManagedSession {
                 earlier.context = prefix_fingerprint(context_after, earlier.context_base);
             }
         }
+    }
+
+    /// Take `messages` as the conversation, remembering the account's ids of
+    /// the turns it no longer has when it is the earlier part of what was here.
+    /// A later turn is synced under the id of the one it replaces, which is
+    /// then no longer cut.
+    pub fn replace_messages(&mut self, messages: Vec<Message>) {
+        let managed = self
+            .routing_authority
+            .as_ref()
+            .is_some_and(|authority| authority.privacy_mode == PrivacyMode::Managed);
+        if managed {
+            let ids = |messages: &[Message]| {
+                let turns: Vec<(&str, String)> = messages
+                    .iter()
+                    .map(|message| (message.role.as_str(), message.text_content()))
+                    .collect();
+                crate::cloud::chat::synced_message_ids(
+                    &crate::cloud::chat::conversation_id_for(&self.session_id),
+                    &self.hosted_message_ids,
+                    turns.iter().map(|(role, text)| (*role, text.as_str())),
+                )
+                .into_iter()
+                .map(|(index, id)| {
+                    let (role, text) = &turns[index];
+                    (id, role.to_string(), text.clone())
+                })
+                .collect::<Vec<_>>()
+            };
+            let (before, now) = (ids(&self.messages), ids(&messages));
+            let is_cut = now.len() < before.len()
+                && now.iter().zip(&before).all(|(now, before)| now == before);
+            self.cut_message_ids
+                .retain(|cut| now.iter().all(|(id, ..)| id != cut));
+            if is_cut {
+                let cut = before.into_iter().skip(now.len()).map(|(id, ..)| id);
+                self.cut_message_ids.extend(cut);
+            }
+        }
+        self.messages = messages;
     }
 
     /// The context was cut back to its first `count` messages, as a rewind
@@ -1957,6 +2005,7 @@ impl ManagedSession {
                         code: record.code,
                         transcript: record.transcript,
                         hosted_message_ids: record.hosted_message_ids,
+                        cut_message_ids: record.cut_message_ids,
                         memory_nonce: record.memory_nonce,
                         persistence: Default::default(),
                     });
@@ -2212,6 +2261,7 @@ impl ManagedSession {
                 earlier: transcript.earlier.clone(),
             }),
             hosted_message_ids: self.hosted_message_ids.clone(),
+            cut_message_ids: self.cut_message_ids.clone(),
             memory_nonce: self.memory_nonce.clone(),
         }));
         serde_json::to_writer(&mut *writer, &header)
@@ -2460,6 +2510,7 @@ mod tests {
             code: None,
             transcript: None,
             hosted_message_ids: Vec::new(),
+            cut_message_ids: Vec::new(),
             memory_nonce: None,
             persistence: Default::default(),
         };
@@ -2521,6 +2572,7 @@ mod tests {
             code: None,
             transcript: None,
             hosted_message_ids: Vec::new(),
+            cut_message_ids: Vec::new(),
             memory_nonce: None,
             persistence: Default::default(),
         };

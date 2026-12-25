@@ -9872,6 +9872,66 @@ mod tests {
     }
 
     #[tokio::test]
+    async fn a_rewind_or_revert_of_a_cloud_thread_is_not_undone_by_the_accounts_copy() {
+        let _serial = crate::process_tree::CHILD_SPAWNING_TESTS.lock().await;
+        for reverts in [false, true] {
+            let workspace = tempdir().expect("workspace");
+            let root = workspace.path().canonicalize().expect("canonical");
+            let store = tempdir().expect("store");
+            let (host, thread) = thread_with_two_turns(&root, store.path()).await;
+            let session = host.load_agent(&thread.id).await.expect("agent");
+            let snapshot = session.lock().await.cloud_snapshot().expect("snapshot");
+            let pushed = crate::cloud::chat::build_push(&snapshot, &Default::default());
+            let account = crate::cloud::chat::HostedConversation {
+                id: thread.id.clone(),
+                title: "The chat".to_string(),
+                model: None,
+                project_id: None,
+                updated_at: "2026-12-25T00:00:00Z".to_string(),
+                archived: false,
+                server_version: "1".to_string(),
+                messages: pushed
+                    .messages
+                    .into_iter()
+                    .map(|message| crate::cloud::chat::HostedMessage {
+                        id: message.id,
+                        role: message.role,
+                        content: message.content,
+                        server_version: "1".to_string(),
+                    })
+                    .collect(),
+            };
+            assert_eq!(account.messages.len(), 4);
+
+            if reverts {
+                host.revert_thread(revert_to_turn_two(&thread.id, false))
+                    .await
+                    .expect("revert");
+            } else {
+                host.rewind_thread(ThreadRewindParams {
+                    thread_id: thread.id.clone(),
+                    checkpoint_index: None,
+                    message_index: Some(2),
+                    restore: Some(ThreadRewindRestore::Conversation),
+                })
+                .await
+                .expect("rewind");
+            }
+            let copy = crate::sessions::HostedCopy {
+                model: String::new(),
+                auto_routing: None,
+                preamble: Vec::new(),
+                workspace_root: Some(root.clone()),
+            };
+            host.save_account_conversation(&thread.id, account, copy)
+                .await;
+
+            let (saved, _) = saved_and_kept(&host, &thread.id).await;
+            assert_eq!(saved, ["ask 1", "answer 1"], "reverted: {reverts}");
+        }
+    }
+
+    #[tokio::test]
     async fn a_revert_or_rewind_waits_for_a_summary_without_holding_up_other_threads() {
         let workspace = tempdir().expect("workspace");
         let store = tempdir().expect("store");
