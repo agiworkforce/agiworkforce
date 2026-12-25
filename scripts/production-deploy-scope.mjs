@@ -334,6 +334,7 @@ export const TEST_EXTERNAL_READS = {
     'docs/security',
     'docs/standards/api-rate-limits.md',
     'infrastructure/sandbox',
+    'infrastructure/self-host/host.sh',
     'scripts/.route-observability-ratchet.json',
     'scripts/check-config-keys.mjs',
     'scripts/check-neon-migrations.mjs',
@@ -348,6 +349,7 @@ export const TEST_EXTERNAL_READS = {
     'scripts/public-runtime/containers.mjs',
     'scripts/public-runtime/lifecycle.mjs',
     'scripts/public-runtime/proof.mjs',
+    'scripts/qa',
     'scripts/reencrypt.mjs',
     'scripts/release/verify-desktop-mac-release.sh',
     'scripts/report-unreleased-pairs.test.mjs',
@@ -387,9 +389,11 @@ export const TEST_EXTERNAL_READS = {
     'docs/security/security.md',
     'docs/standards/domain-events.md',
     'scripts/lib/neon-migrations.mjs',
+    'scripts/lib/object-store.mjs',
     'scripts/release/verify-cli-protocol-handshake.mjs',
     'skills-lock.json',
     'tools/skill-vetting',
+    'vercel.json',
   ],
 };
 
