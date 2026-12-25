@@ -41,7 +41,7 @@
 .table thead th {
   position: sticky;
   inset-block-start: calc(var(--s-header) - var(--s-bar-gap));
-  z-index: 2;
+  z-index: var(--z-content-raised);
   padding-block: 1.125rem;
   border-block-end: 1px solid var(--s-ink);
   background: var(--s-paper);
@@ -55,7 +55,7 @@
 .table thead td {
   position: sticky;
   inset-block-start: calc(var(--s-header) - var(--s-bar-gap));
-  z-index: 2;
+  z-index: var(--z-content-raised);
   border-block-end: 1px solid var(--s-ink);
   background: var(--s-paper);
 }
@@ -129,7 +129,7 @@
   .table thead {
     position: sticky;
     inset-block-start: calc(var(--s-header) - var(--s-bar-gap));
-    z-index: 2;
+    z-index: var(--z-content-raised);
     background: var(--s-paper);
   }
 
@@ -179,7 +179,7 @@
     .table thead :is(td, th)::before {
       content: '';
       position: absolute;
-      z-index: -1;
+      z-index: var(--z-behind);
       inset: 0;
     }
 
@@ -204,7 +204,7 @@
     .table thead::before {
       content: '';
       position: absolute;
-      z-index: -1;
+      z-index: var(--z-behind);
       inset: 0;
     }
 

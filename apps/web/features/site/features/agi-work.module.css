@@ -97,7 +97,7 @@
   position: absolute;
   inset-block-start: 0;
   inset-inline-start: 0;
-  z-index: 1;
+  z-index: var(--z-content);
   display: grid;
   place-items: center;
   inline-size: 2.25rem;
@@ -341,7 +341,7 @@
 
   .map li > :global(.s-chip) {
     position: relative;
-    z-index: 1;
+    z-index: var(--z-content);
   }
 
   .map :is([data-state='queued'], [data-state='planning'], [data-state='running'])::after {

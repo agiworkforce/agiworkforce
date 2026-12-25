@@ -13,7 +13,7 @@
 
 .words {
   position: relative;
-  z-index: 1;
+  z-index: var(--z-content);
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   justify-items: start;

@@ -433,7 +433,7 @@
   }
 
   .rail {
-    z-index: 5;
+    z-index: var(--z-control);
     inset-block-start: var(--s-header);
     display: block;
     max-block-size: none;

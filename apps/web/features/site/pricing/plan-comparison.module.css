@@ -107,7 +107,7 @@
 .table thead {
   position: sticky;
   inset-block-start: calc(var(--s-header) - var(--s-bar-gap));
-  z-index: 2;
+  z-index: var(--z-content-raised);
   border-block-end: 1px solid var(--s-ink);
   background: var(--s-paper);
 }
@@ -159,7 +159,7 @@
 
 .table tbody th[scope='row'] {
   display: flex;
-  z-index: 1;
+  z-index: var(--z-content);
   grid-area: 1 / 1 / auto / -1;
   flex-wrap: wrap;
   align-items: baseline;
@@ -238,7 +238,7 @@
 .picker {
   position: sticky;
   inset-block-start: calc(var(--s-header) - var(--s-bar-gap));
-  z-index: 2;
+  z-index: var(--z-content-raised);
   margin-inline: calc(var(--s-gutter) * -1);
   padding: 0.625rem var(--s-gutter);
   border-block-end: 1px solid var(--s-line);

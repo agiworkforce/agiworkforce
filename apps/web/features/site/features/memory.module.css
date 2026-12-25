@@ -177,7 +177,7 @@
   position: absolute;
   inset-block-end: 100%;
   inset-inline-end: 0;
-  z-index: 2;
+  z-index: var(--z-content-raised);
   display: flex;
   flex-wrap: wrap;
   align-items: center;

@@ -85,6 +85,11 @@ and each folder above it. A bare file name with no folder, such as
 `known-flaws.md` alone, is deliberately not a citation: it does not say which
 file, and many unrelated files share a name. Write the folder or link the file.
 
+**A commit picks up files nobody staged.** `lint-staged` adds every file that
+changes while the pre-commit hook runs, so another agent's half-written file can
+land in your commit. Name the files, `git commit -F <message> -- <paths>`: then
+the hook adds only those. Read `git show --stat` afterwards.
+
 ## Install and dependencies
 
 **`pnpm install --frozen-lockfile` fails right after a dependency merge.** A

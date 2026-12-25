@@ -102,7 +102,7 @@
   content: '';
   position: absolute;
   inset: 0;
-  z-index: 1;
+  z-index: var(--z-content);
 }
 
 .rail li:has(a:focus-visible) {

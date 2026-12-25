@@ -68,7 +68,7 @@
       --frame-width: min(100%, calc((var(--stage-height) - 10.75rem) * 1.6));
       position: sticky;
       inset-block-start: var(--s-header);
-      z-index: 1;
+      z-index: var(--z-content);
       grid-template-columns: repeat(var(--steps), minmax(0, 1fr));
       grid-template-rows: auto auto 3rem;
       align-content: start;
@@ -107,7 +107,7 @@
       position: absolute;
       inset-block: 0;
       inset-inline: -1.5rem;
-      z-index: 2;
+      z-index: var(--z-content-raised);
       border-block-start: 2px solid var(--s-blue);
       pointer-events: none;
       animation: line linear both;

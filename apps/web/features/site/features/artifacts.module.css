@@ -76,7 +76,7 @@
 }
 
 .split > input {
-  z-index: 3;
+  z-index: var(--z-control);
   inline-size: 100%;
   block-size: 100%;
   margin: 0;
@@ -132,7 +132,7 @@
 
 .source {
   inline-size: 100%;
-  z-index: 1;
+  z-index: var(--z-content);
   background: var(--chat-code-bg);
   color: var(--chat-code-text);
   transform: translate3d(calc(var(--at) * 1%), 0, 0);
@@ -163,7 +163,7 @@
 }
 
 .grip {
-  z-index: 2;
+  z-index: var(--z-content-raised);
   position: relative;
   inline-size: 0;
   transform: none;

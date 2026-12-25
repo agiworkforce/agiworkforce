@@ -26,7 +26,7 @@
 
 [data-site] .composer {
   position: relative;
-  z-index: 2;
+  z-index: var(--z-content-raised);
   overflow: visible;
 }
 
@@ -92,7 +92,7 @@
 [data-site] .menu,
 [data-site] .facts {
   position: absolute;
-  z-index: 3;
+  z-index: var(--z-control);
   border: 1px solid var(--s-line);
   border-radius: 14px;
   background: var(--s-paper);
@@ -407,7 +407,7 @@
 }
 
 ::view-transition-group(home-composer) {
-  z-index: 4;
+  z-index: var(--z-content-sticky);
   animation-duration: 560ms;
   animation-timing-function: cubic-bezier(0.65, 0, 0.35, 1);
 }

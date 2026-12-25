@@ -200,7 +200,7 @@ a.send {
 
 .find {
   position: sticky;
-  z-index: 3;
+  z-index: var(--z-control);
   inset-block-start: calc(var(--s-header) + 0.25rem);
   display: flex;
   align-items: center;

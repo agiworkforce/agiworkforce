@@ -179,7 +179,7 @@
 
   .panel {
     position: absolute;
-    z-index: 1;
+    z-index: var(--z-content);
     inset: calc(100% + 0.5rem) 0 auto;
     display: none;
     max-block-size: calc(100dvh - var(--s-header) - 5rem);

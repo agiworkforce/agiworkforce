@@ -11,7 +11,7 @@
 .desk::before {
   content: '';
   position: absolute;
-  z-index: -1;
+  z-index: var(--z-behind);
   inset: 0 0 3.75rem;
   border-radius: 18px;
   background:
@@ -24,7 +24,7 @@
 
 .menubar {
   position: relative;
-  z-index: 3;
+  z-index: var(--z-control);
   display: flex;
   align-items: center;
   gap: 1.375rem;
@@ -90,7 +90,7 @@
 
 .menu {
   position: absolute;
-  z-index: 4;
+  z-index: var(--z-content-sticky);
   inset-block-start: calc(100% + 0.25rem);
   inset-inline-end: 5.5rem;
   inline-size: 16rem;
@@ -179,7 +179,7 @@
 
 .ask {
   position: absolute;
-  z-index: 2;
+  z-index: var(--z-content-raised);
   inset-block-start: 21%;
   inset-inline: 0;
   display: grid;

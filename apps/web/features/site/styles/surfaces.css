@@ -86,7 +86,7 @@
 [data-site] a.s-box-name::before {
   content: '';
   position: absolute;
-  z-index: 1;
+  z-index: var(--z-content);
   inset: 0;
   border-radius: inherit;
 }
@@ -197,7 +197,7 @@
 
 [data-site] .s-seg-item {
   position: relative;
-  z-index: 1;
+  z-index: var(--z-content);
   display: inline-flex;
   flex: none;
   align-items: center;

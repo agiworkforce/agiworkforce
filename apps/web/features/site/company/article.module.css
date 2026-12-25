@@ -10,7 +10,7 @@
 @supports (animation-timeline: view()) {
   .progress {
     position: fixed;
-    z-index: 60;
+    z-index: var(--z-navigation);
     inset: 0 0 auto;
     display: block;
     block-size: 3px;

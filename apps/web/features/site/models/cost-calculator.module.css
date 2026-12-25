@@ -167,7 +167,7 @@
 
 /* The line a subscription draws through the ranking. */
 .table .plan {
-  z-index: 1;
+  z-index: var(--z-content);
   position: relative;
   border-block-end-color: transparent;
   border-radius: var(--s-r-small);
@@ -199,7 +199,7 @@
   .answer {
     position: sticky;
     inset-block-start: calc(var(--s-header) - var(--s-bar-gap));
-    z-index: 2;
+    z-index: var(--z-content-raised);
     order: -1;
     padding: 1.125rem 1.5rem;
     border-block-end: 1px solid var(--s-line);

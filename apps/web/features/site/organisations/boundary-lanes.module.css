@@ -4,7 +4,7 @@
 
 .head {
   position: sticky;
-  z-index: 3;
+  z-index: var(--z-control);
   inset-block-start: var(--s-header);
 }
 
@@ -19,7 +19,7 @@
 .bar::before {
   content: '';
   position: absolute;
-  z-index: -1;
+  z-index: var(--z-behind);
   inset: calc(-1 * var(--s-header)) 0 0;
   background: var(--s-paper);
 }

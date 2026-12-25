@@ -111,7 +111,7 @@
 /* The places a finger would press, laid over the drawing in its own measure of 390 by 844. */
 .phone > :is(button, fieldset, .answers) {
   position: absolute;
-  z-index: 1;
+  z-index: var(--z-content);
   margin: 0;
   padding: 0;
   border: 0;

@@ -26,7 +26,7 @@
 
 .tools {
   position: sticky;
-  z-index: 2;
+  z-index: var(--z-content-raised);
   inset-block-start: var(--s-header);
   container-type: scroll-state;
   margin-inline: calc(-1 * var(--s-gutter));

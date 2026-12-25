@@ -20,7 +20,7 @@
 .choice {
   position: sticky;
   inset-block-start: calc(var(--s-header) - var(--s-bar-gap));
-  z-index: 3;
+  z-index: var(--z-control);
   padding-block: 0.75rem;
   background: var(--s-paper);
 }
@@ -35,7 +35,7 @@
   .choice::before {
     content: '';
     position: absolute;
-    z-index: -1;
+    z-index: var(--z-behind);
     inset: 0;
   }
 
@@ -190,7 +190,7 @@
   .table thead :is(td, th) {
     position: sticky;
     inset-block-start: calc(var(--s-header) - var(--s-bar-gap) + 4.25rem);
-    z-index: 2;
+    z-index: var(--z-content-raised);
     padding-block: 1.25rem 1rem;
     border-block-end-color: var(--s-line-strong);
     background: var(--s-paper);
@@ -236,7 +236,7 @@
     .table thead :is(td, th)::before {
       content: '';
       position: absolute;
-      z-index: -1;
+      z-index: var(--z-behind);
       inset: 0;
     }
 

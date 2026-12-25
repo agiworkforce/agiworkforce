@@ -286,7 +286,7 @@
   .easel {
     position: sticky;
     inset-block-start: var(--s-header);
-    z-index: 2;
+    z-index: var(--z-content-raised);
     min-block-size: 0;
     margin-inline: calc(-1 * var(--s-gutter));
     padding: 1rem var(--s-gutter);

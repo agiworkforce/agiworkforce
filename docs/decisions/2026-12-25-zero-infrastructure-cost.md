@@ -15,6 +15,7 @@ Last updated: 2026-12-25
   the rented server and Vercel with Neon stay as ways out. `docs/MAC_STUDIO_SETUP.md` takes a clean
   machine from zero to production, and `docs/qa/` holds one set of test steps for people and for
   computer-use agents, covering every screen and control.
+  The Mac stands in the United States (founder, the same day).
 
 ## What follows
 

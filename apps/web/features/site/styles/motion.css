@@ -90,7 +90,7 @@
 }
 
 ::view-transition-group(site-header) {
-  z-index: 10;
+  z-index: var(--z-panel);
   animation: none;
 }
 
@@ -111,7 +111,7 @@
 }
 
 ::view-transition-group(.s-window) {
-  z-index: 5;
+  z-index: var(--z-banner);
   animation-duration: 640ms;
   animation-timing-function: cubic-bezier(0.65, 0, 0.35, 1);
 }

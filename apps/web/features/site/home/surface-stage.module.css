@@ -86,7 +86,7 @@
 }
 
 ::view-transition-group(surface-window) {
-  z-index: 3;
+  z-index: var(--z-control);
   animation-duration: 560ms;
   animation-timing-function: cubic-bezier(0.65, 0, 0.35, 1);
 }

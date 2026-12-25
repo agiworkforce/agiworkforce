@@ -2,7 +2,7 @@
 .header {
   position: sticky;
   inset-block-start: var(--s-bar-gap);
-  z-index: 40;
+  z-index: var(--z-panel);
   inline-size: min(100% - 1.25rem, calc(var(--s-wide) + 2.5rem));
   margin: var(--s-bar-gap) auto 0;
   view-transition-name: site-header;
@@ -12,7 +12,7 @@
   content: '';
   position: absolute;
   inset: 0;
-  z-index: -1;
+  z-index: var(--z-behind);
   border-radius: 16px;
   background: var(--s-card);
   box-shadow: var(--s-lift-card);
