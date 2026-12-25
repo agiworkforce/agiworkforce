@@ -60,4 +60,16 @@ describe('CostCalculator', () => {
     expect(example).toHaveAttribute('aria-pressed', 'true');
     expect(screen.getByLabelText('Input tokens per request')).toHaveValue('60,000');
   });
+
+  it('shows what it counted when a number is over the limit or not a number', () => {
+    render(<CostCalculator models={MODELS} plan={PLAN} />);
+    const share = screen.getByLabelText('Input served from cache, percent');
+    fireEvent.change(share, { target: { value: '250' } });
+    fireEvent.blur(share);
+    expect(share).toHaveValue('100');
+    const requests = screen.getByLabelText('Requests per month');
+    fireEvent.change(requests, { target: { value: 'many' } });
+    fireEvent.blur(requests);
+    expect(requests).toHaveValue('0');
+  });
 });

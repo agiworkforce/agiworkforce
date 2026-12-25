@@ -1,3 +1,4 @@
+import { copyrightYear } from '@/lib/copyright-year';
 import Link from 'next/link';
 import { PRODUCT_BRAND, PRODUCT_COPYRIGHT_NAME } from '@agiworkforce/types';
 import { Fragment } from 'react';
@@ -11,7 +12,6 @@ import { COOKIE_PREFERENCES_LABEL } from '@shared/lib/cookie-consent';
 import { Container } from './Container';
 import { FOOTER_COLUMNS, FOOTER_LEGAL } from './nav';
 
-const COPYRIGHT_YEAR = 2026;
 const columnHeadingId = (title: string) =>
   `agi-footer-${title.toLowerCase().replace(/[^a-z0-9]+/g, '-')}`;
 
@@ -65,7 +65,7 @@ export function MarketingFooter({ condensed = false }: { condensed?: boolean } =
         )}
         <div className="agi-ds-footer-legal">
           <span className="agi-ds-footer-copyright">
-            © {COPYRIGHT_YEAR} {PRODUCT_COPYRIGHT_NAME}. Proprietary.
+            © {copyrightYear()} {PRODUCT_COPYRIGHT_NAME}. Proprietary.
           </span>
           <nav aria-label="Legal" className="agi-ds-footer-legal-nav">
             {FOOTER_LEGAL.map((link) => (

@@ -123,10 +123,17 @@ describe('nav, the release archive', () => {
 
   it('is where the home page sends a reader for every release', () => {
     const home = readFileSync(resolve(__dirname, '../MarketingLanding.tsx'), 'utf8');
-    expect(home).toMatch(
-      new RegExp(`<Link href="${RELEASE_ARCHIVE}"[^>]*>\\s*All release notes\\s*</Link>`),
+    expect(home).toContain('<HomeReleases');
+    const releases = readFileSync(
+      resolve(__dirname, '../../../site/home/HomeSections.tsx'),
+      'utf8',
     );
-    expect(home).not.toContain(`'${RELEASE_ARCHIVE_ALIAS}'`);
+    expect(releases).toMatch(
+      new RegExp(
+        `<Link href="${RELEASE_ARCHIVE}"[^>]*>\\s*All release notes\\s*<Arrow />\\s*</Link>`,
+      ),
+    );
+    expect(home + releases).not.toMatch(new RegExp(`['"]${RELEASE_ARCHIVE_ALIAS}['"]`));
   });
 
   it.each([

@@ -111,6 +111,12 @@ function parseField(field: Field, draft: string): number {
   return Math.min(value, field.max) / field.scale;
 }
 
+/** What the field counts as, in the way the examples are written. */
+function readBack(field: Field, draft: string): string {
+  const value = parseField(field, draft) * field.scale;
+  return field.scale === PERCENT ? String(Math.round(value)) : COUNT.format(value);
+}
+
 export function CostCalculator({
   models,
   plan,
@@ -203,6 +209,12 @@ export function CostCalculator({
                 value={draft[field.key]}
                 aria-describedby={`${id}-hint`}
                 onFocus={(event) => event.target.select()}
+                onBlur={() =>
+                  setDraft((current) => ({
+                    ...current,
+                    [field.key]: readBack(field, current[field.key]),
+                  }))
+                }
                 onChange={(event) =>
                   setDraft((current) => ({ ...current, [field.key]: event.target.value }))
                 }

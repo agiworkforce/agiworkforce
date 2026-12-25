@@ -12,7 +12,7 @@ export interface Claim {
 
 const AS_OF = /\s*As of (\d{4}-\d{2}-\d{2})\.$/u;
 const QUALIFIED =
-  /^(?:Partial|Partially|Summarised|Public alpha)\b|\b(?:exemption|gap named|as a role|on macOS|in the CLI)\b/u;
+  /^(?:Partial|Partially|Summarised|Public alpha)\b|\b(?:exemption|gaps? named|as a role|on macOS|in the CLI)\b/u;
 
 function kindOf(state: string): ClaimKind {
   if (/^Not\b/u.test(state)) return 'not';

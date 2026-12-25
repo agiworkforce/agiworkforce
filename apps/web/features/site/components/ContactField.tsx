@@ -119,7 +119,8 @@ export function ContactField({ action }: { action: string }) {
                 }}
               />
               <span>
-                {purpose.label} {purpose.necessaryForRequest ? '(needed to reply)' : '(optional)'}
+                {purpose.label}{' '}
+                {purpose.necessaryForRequest ? '(required for this request)' : '(optional)'}
               </span>
             </label>
           ))}

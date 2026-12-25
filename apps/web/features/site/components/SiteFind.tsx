@@ -4,6 +4,7 @@ import { useEffect, useId, useRef, useState, type KeyboardEvent } from 'react';
 import { flushSync } from 'react-dom';
 import Link from 'next/link';
 import { ArrowUpRight, CornerDownLeft, Search } from 'lucide-react';
+import { useApplePlatform } from '@agiworkforce/ui/platform-keys';
 import { CHAT_ROOT_HREF } from '@/features/marketing/components/system/nav';
 import type { FoundPage } from './find-pages';
 import styles from './site-find.module.css';
@@ -16,9 +17,11 @@ const askHref = (question: string) =>
 /** One box for the whole site: type to go to a page, or send what was typed to a chat. */
 export function SiteFind() {
   const id = useId();
+  const apple = useApplePlatform();
   const dialog = useRef<HTMLDialogElement>(null);
   const way = useRef<HTMLAnchorElement>(null);
   const [find, setFind] = useState<Finder | null>(null);
+  const [unavailable, setUnavailable] = useState(false);
   const [query, setQuery] = useState('');
   const [active, setActive] = useState(0);
 
@@ -31,7 +34,11 @@ export function SiteFind() {
   const current = Math.min(active, Math.max(0, options.length - 1));
 
   const open = () => {
-    void import('./find-pages').then((module) => setFind(() => module.findPages));
+    setUnavailable(false);
+    import('./find-pages').then(
+      (module) => setFind(() => module.findPages),
+      () => setUnavailable(true),
+    );
     setQuery('');
     setActive(0);
     dialog.current?.showModal();
@@ -73,7 +80,7 @@ export function SiteFind() {
       <button type="button" className={styles['trigger']} onClick={open} aria-haspopup="dialog">
         <Search aria-hidden="true" />
         <span className={styles['triggerWord']}>Search</span>
-        <kbd aria-hidden="true">⌘K</kbd>
+        <kbd aria-hidden="true">{apple === false ? 'Ctrl K' : '⌘K'}</kbd>
       </button>
       <dialog
         ref={dialog}
@@ -145,6 +152,11 @@ export function SiteFind() {
               </li>
             ))}
           </ul>
+          {unavailable && !find ? (
+            <p className={styles['hint']} role="status">
+              The list of pages did not load. Check your connection and open search again.
+            </p>
+          ) : null}
           <Link
             ref={way}
             href={options[current]?.href ?? '/'}
