@@ -187,8 +187,6 @@ function injectStyles(): void {
       line-height: 1.4;
     }
 
-    .opt-section-status:not(:empty) { padding: 12px 16px 0; margin-top: 0; }
-
     .opt-link {
       font-size: 14px;
       font-weight: 500;
@@ -965,6 +963,7 @@ function injectStyles(): void {
     .opt-row-label { font-size: 14px; font-weight: 550; }
     .opt-shortcut-list > .opt-allowlist-empty { padding: 0 22px 15px; }
     .opt-row button { white-space: nowrap; }
+    .opt-section-status:not(:empty) { padding: 15px 22px 0; margin-top: 0; }
     .opt-row-hint { max-width: 680px; margin-top: 4px; font-size: 14px; line-height: 1.5; }
 
     .opt-toggle {
@@ -1109,6 +1108,7 @@ function injectStyles(): void {
       .opt-header-title { font-size: 23px; }
       .opt-header-account { min-height: 36px; padding-inline: 11px; }
       .opt-row,
+      .opt-section-status:not(:empty),
       .opt-section-header,
       .opt-allowlist-body,
       .opt-bearer-body,
