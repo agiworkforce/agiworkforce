@@ -55,7 +55,7 @@ plan, and your renewal date moves to the day you upgrade. Adding seats to a
 {{PLAN.team}} plan keeps the renewal date and charges only for the rest of the
 current period.
 
-Local mode and BYOK are free and need no plan at all. Managed cloud plans differ
+Local mode and your own key are free and need no plan at all. Managed cloud plans differ
 in usage capacity and in which features they include: projects, concurrent
 responses, sandboxes and scheduled tasks all scale with the plan, as do custom
 MCP connections and connector tools. The pricing page carries the current

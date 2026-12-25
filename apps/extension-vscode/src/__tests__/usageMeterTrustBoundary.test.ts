@@ -135,7 +135,7 @@ describe('usage meter trust boundary (SIX-02)', () => {
 
     const meter = lastMeter(harness.posted);
     expect(meter.source).toBe('user-api-key');
-    expect(meter.usageLabel).toBe('BYOK mode - no AGI-managed quota is active');
+    expect(meter.usageLabel).toBe('On your key - no AGI-managed quota is active');
     expect(meter.showUpgrade).toBe(false);
     expect(meter.remaining).toBeNull();
   });

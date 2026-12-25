@@ -196,9 +196,9 @@ describe('copy that reads the registry', () => {
     expect(POSITIONING.routeBoundary).not.toMatch(/released CLI/i);
     expect(POSITIONING.routeBoundary).toContain(
       [
-        'The CLI supports Local and BYOK.',
+        'The CLI supports local models and your own key.',
         CLI_AVAILABILITY_NOTE,
-        `VS Code BYOK is ${SURFACE_STATUS.vscode.toLowerCase()}.`,
+        `Your own key in VS Code is ${SURFACE_STATUS.vscode.toLowerCase()}.`,
       ]
         .filter(Boolean)
         .join(' '),
@@ -209,7 +209,7 @@ describe('copy that reads the registry', () => {
     expect(BYOK_SURFACES.label).toBe('CLI and VS Code');
     expect(BYOK_SURFACES).not.toHaveProperty('shipped');
     expect(readFileSync(join(WEB_ROOT, 'app/api-docs/page.tsx'), 'utf8')).toContain(
-      'BYOK on {BYOK_SURFACES.label} never touches this gateway',
+      'Requests on your own key in the {BYOK_SURFACES.label} never touch this gateway',
     );
   });
 

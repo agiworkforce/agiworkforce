@@ -360,7 +360,7 @@ exports[`shared-primitive DOM snapshots > locks the SendPreview rendered structu
           d="M7 11V7a5 5 0 0 1 10 0v4"
         />
       </svg>
-      BYOK
+      Your key
     </span>
     <span
       class="ms-auto shrink-0 text-caption text-[var(--chat-text-muted)]"

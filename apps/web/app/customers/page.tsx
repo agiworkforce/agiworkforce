@@ -94,7 +94,7 @@ const SCENARIOS: Scenario[] = [
     hrefLabel: 'How Local mode works',
   },
   {
-    sector: 'Consulting · BYOK',
+    sector: 'Consulting · Your key',
     title: 'A firm that charges model spend back to a client',
     problem:
       'Every engagement has to carry its own AI cost, and the firm will not put a platform vendor between itself and the invoice it has to justify line by line to the client paying it.',
@@ -130,7 +130,7 @@ const SCENARIOS: Scenario[] = [
     status: SURFACE_STATUS.cli,
     note: 'No AGI charge on this route',
     href: '/byok',
-    hrefLabel: 'How BYOK works',
+    hrefLabel: 'How your own key works',
   },
   {
     sector: 'IT services · Unattended runs',

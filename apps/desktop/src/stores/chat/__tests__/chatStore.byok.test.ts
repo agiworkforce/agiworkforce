@@ -84,7 +84,7 @@ describe('chatStore BYOK conversations', () => {
 
     expect(createByokFork).toHaveBeenCalledWith(
       expect.objectContaining({
-        title: 'Local thread (BYOK fork)',
+        title: 'Local thread (on your key)',
         messages: [
           { role: 'user', content: 'My key is [REDACTED]' },
           { role: 'assistant', content: 'Local answer' },
@@ -120,7 +120,9 @@ describe('chatStore BYOK conversations', () => {
   it('will not save a Local conversation through the BYOK path', async () => {
     const id = useChatStore.getState().createConversation('Local thread');
 
-    await expect(useChatStore.getState().persistByokFork(id)).rejects.toThrow(/BYOK fork/);
+    await expect(useChatStore.getState().persistByokFork(id)).rejects.toThrow(
+      /chat moved to your key/,
+    );
     expect(createByokFork).not.toHaveBeenCalled();
   });
 });

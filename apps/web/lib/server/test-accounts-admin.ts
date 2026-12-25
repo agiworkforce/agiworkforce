@@ -187,7 +187,7 @@ async function assertTestAccountTarget(
   }
   if (outcome === 'changed' && !canCarryTestAccountPlanOverride(entitlement)) {
     throw createError.validation(
-      'That account runs on its own Local or BYOK plan, so a plan override would not apply to it.',
+      'That account runs on local models or its own key, so a plan override would not apply to it.',
     );
   }
 }

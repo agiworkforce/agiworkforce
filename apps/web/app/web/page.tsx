@@ -41,7 +41,7 @@ const DESKTOP_CTA = surfaceCta('desktop');
 const RESEARCH_PLANS = billingPlanCapabilityPlanLabels('deep_research');
 const FINAL_CTA_BODY = [
   `Free to try in the browser. ${PRODUCT_NAMES.chat} uses cloud (${MANAGED_CLOUD_STATUS}).`,
-  `${PRODUCT_NAMES.desktop} adds approved folders, computer use and scheduled work on the same cloud account; Local and BYOK run in the ${PRODUCT_NAMES.cli}.`,
+  `${PRODUCT_NAMES.desktop} adds approved folders, computer use and scheduled work on the same cloud account; local models and your own key run in the ${PRODUCT_NAMES.cli}.`,
   CLI_AVAILABILITY_NOTE,
 ]
   .filter(Boolean)

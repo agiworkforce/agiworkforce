@@ -531,8 +531,8 @@ pub(crate) fn local_only_no_candidate_message(requested: Option<Provider>) -> &'
             && provider != Provider::ManagedCloud
     });
     if asked_for_byok {
-        return "This conversation is Local, so it will not be sent to a BYOK provider. \
-                Fork it to BYOK, which lets you choose the context, scans it for secrets and \
+        return "This conversation is Local, so it will not be sent to a provider on your key. \
+                Fork it to your own key, which lets you choose the context, scans it for secrets and \
                 shows you the payload first, or pick a local model to keep the thread on device.";
     }
     "No local model provider is reachable. Ensure your local runtime (e.g. Ollama) is \

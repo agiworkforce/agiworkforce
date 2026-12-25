@@ -31,7 +31,7 @@ const FAITHFUL_ANSWERS: readonly (readonly [docId: string, answer: string])[] = 
   ],
   [
     'install-the-cli',
-    `Local mode and BYOK work on any account, even without a subscription. Managed cloud from the CLI requires one of these plans: ${billingPlanCapabilityPlanLabels('developer_surfaces')}.`,
+    `Local mode and your own key work on any account, even without a subscription. Managed cloud from the CLI requires one of these plans: ${billingPlanCapabilityPlanLabels('developer_surfaces')}.`,
   ],
   [
     'projects',
@@ -59,7 +59,7 @@ const FAITHFUL_ANSWERS: readonly (readonly [docId: string, answer: string])[] = 
   ],
   [
     'getting-started',
-    'It depends on the route you pick. Local uses a model from a local runtime such as Ollama or LM Studio. BYOK uses your own provider API key. Managed cloud uses your AGI account, and the pricing page shows what each plan includes.',
+    'It depends on the route you pick. Local uses a model from a local runtime such as Ollama or LM Studio. Your key means you bring your own provider API key. Managed cloud uses your AGI account, and the pricing page shows what each plan includes.',
   ],
   [
     'schedules-and-triggers',

@@ -44,7 +44,7 @@ const STARTUP_PLAN_ROWS: LedgerRow[] = MARKETING_FEATURE_MATRIX.individual.map((
 
 const BYOK_EXPLAINER_CTA: PageCta = {
   href: '/byok',
-  label: 'How BYOK works',
+  label: 'How your own key works',
   variant: 'secondary',
 };
 
@@ -59,7 +59,7 @@ const SALES_CONNECTORS = [
   .filter(Boolean)
   .join(' ');
 
-const CLI_CONFIDENTIALITY = `In the CLI, Local mode keeps conversations on your device and BYOK keys are saved on your own machine. ${CLI_AVAILABILITY_NOTE}`;
+const CLI_CONFIDENTIALITY = `In the CLI, Local mode keeps conversations on your device and your provider keys are saved on your own machine. ${CLI_AVAILABILITY_NOTE}`;
 
 export const USE_CASE_CONTENT: Record<string, UseCaseContent> = {
   startups: {
@@ -141,7 +141,7 @@ export const USE_CASE_CONTENT: Record<string, UseCaseContent> = {
         value: CLI_CONFIDENTIALITY,
       },
       {
-        label: 'BYOK',
+        label: 'Your key',
         value: `Pay providers directly from the CLI. ${BYOK_SURFACES.availability}`,
       },
       {
@@ -247,7 +247,7 @@ export const USE_CASE_CONTENT: Record<string, UseCaseContent> = {
     ledgerRows: [
       {
         label: 'Provider choice',
-        value: `BYOK is part of the CLI. ${BYOK_SURFACES.availability} Pay providers directly at their rates.`,
+        value: `Using your own key is part of the CLI. ${BYOK_SURFACES.availability} Pay providers directly at their rates.`,
       },
       {
         label: 'Confidentiality',

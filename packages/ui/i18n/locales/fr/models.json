@@ -60,11 +60,12 @@
     "enableThinking": "Activer le mode réflexion",
     "functionToolsCapability": "Outils de fonction",
     "local": "Local",
+    "yourKey": "Votre clé",
     "localCatalogFailed": "Impossible d'actualiser les modèles locaux",
     "manageApiKeys": "Gérer les clés API",
     "manageLocalModels": "Gérer les modèles locaux",
     "model": "Modèle",
-    "noByokModels": "Aucun modèle BYOK configuré",
+    "noByokModels": "Aucun modèle configuré avec votre clé",
     "noByokModelsHint": "Ajoutez une clé API de fournisseur dans Modèles et clés.",
     "noLocalModels": "Aucun modèle local détecté",
     "noLocalModelsHint": "Démarrez un environnement d'exécution local et téléchargez un modèle.",
@@ -84,7 +85,7 @@
     "thinkingState": "Réflexion : {{state}}",
     "unavailable": "Indisponible",
     "useYourApiKey": "Utiliser un modèle avec votre clé API",
-    "useYourApiKeyHint": "Ouvre une conversation BYOK distincte. Cette conversation locale reste sur cet appareil.",
+    "useYourApiKeyHint": "Ouvre une conversation distincte avec votre clé. Cette conversation locale reste sur cet appareil.",
     "visionCapability": "Vision"
   },
   "counts": {

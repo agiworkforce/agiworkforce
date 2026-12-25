@@ -75,7 +75,7 @@ export const CATALOG_SCOPES = Object.freeze({
   ),
   byokModelEntries: scope(
     byokEntries.length,
-    ['BYOK model entry', 'BYOK model entries'],
+    ['provider-key model entry', 'provider-key model entries'],
     `The catalogue entries listed under the ${BYOK_PROVIDER_IDS.length} providers on the bring-your-own-key list. It is the gateway entries plus the direct entries, and it leaves out the ${modelEntries.length - byokEntries.length} entries listed under providers that are not on that list.`,
   ),
   gatewayEntries: scope(
@@ -90,7 +90,7 @@ export const CATALOG_SCOPES = Object.freeze({
   ),
   byokProviders: scope(
     BYOK_PROVIDER_IDS.length,
-    ['BYOK provider', 'BYOK providers'],
+    ['supported provider', 'supported providers'],
     `Providers on the bring-your-own-key list that have a catalogue record. ${withoutModelsClause}`,
   ),
   byokProvidersWithoutModels: scope(

@@ -12,11 +12,11 @@ const INDIVIDUAL_PLAN_LABELS = new Intl.ListFormat('en', {
 
 // The response target itself is a governed setting (D-2026-12-13-05), stated on
 // /sla and computed per case; this row names where to find it, not the hours.
-const INDIVIDUAL_SUPPORT = `Help centre and the support assistant at any time, and a person on request. When you ask for a person, the support messenger shows the response target for your case. Email ${CONTACT_EMAIL} also reaches the team.`;
+const INDIVIDUAL_SUPPORT = `Help center and the support assistant at any time, and a person on request. When you ask for a person, the support messenger shows the response target for your case. Email ${CONTACT_EMAIL} also reaches the team.`;
 
 export const SUPPORT_ROWS: readonly { label: string; value: string }[] = [
   {
-    label: 'Local / BYOK',
+    label: 'Local / Your key',
     value: INDIVIDUAL_SUPPORT,
   },
   {

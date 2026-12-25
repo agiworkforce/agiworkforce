@@ -205,12 +205,12 @@ describe('public billing truth', () => {
     expect(english.heroLedePart1).toMatch(/Local.*on your device/i);
     expect(english.heroLedePart1).toMatch(/BYOK.*provider/i);
     expect(english.heroLedePart1).not.toMatch(/BYOK.*zero data leaving/i);
-    expect(english.wedgeLede).toMatch(/BYOK.*provider/i);
+    expect(english.wedgeLede).toMatch(/Your own key.*provider/i);
 
     expect(spanish.heroLedePart1).toMatch(/Local.*dispositivo/i);
     expect(spanish.heroLedePart1).toMatch(/BYOK.*proveedor/i);
     expect(spanish.heroLedePart1).not.toMatch(/BYOK.*sin que ningún dato salga/i);
-    expect(spanish.wedgeLede).toMatch(/BYOK.*proveedor/i);
+    expect(spanish.wedgeLede).toMatch(/Tu propia clave.*proveedor/i);
   });
 
   it('aligns both locales with the canonical paid-plan usage ratios', () => {

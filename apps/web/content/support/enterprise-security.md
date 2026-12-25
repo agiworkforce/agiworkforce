@@ -11,7 +11,7 @@ scope: public
 
 ## Evaluate before you sign anything
 
-Local mode and BYOK need no contract, no trial and no seat. They run in the
+Local mode and your own key need no contract, no trial and no seat. They run in the
 CLI, which is {{STATUS.cli}}. In Local mode on the CLI, conversations stay on
 your device and are never uploaded. A signed-in CLI may still refresh the
 managed model catalog when it is not cached.
@@ -32,7 +32,7 @@ click-through.
 
 ## Controls an administrator actually has
 
-- Local, BYOK and managed cloud allowed or refused per workspace.
+- Local, Your key and managed cloud allowed or refused per workspace.
 - Public share links and phone sync switched off server side, not by asking
   people not to use them.
 - Retention windows, enforced once the workspace turns them on, with a record

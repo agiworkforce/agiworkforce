@@ -56,7 +56,7 @@ describe('pricing developer surface availability presentation', () => {
       const t = await translator();
       const note = t('compareLocalByokNote', {
         localLabel: 'Local',
-        byokLabel: 'BYOK',
+        byokLabel: 'Your key',
         surface: SURFACE_NAMES.cli,
         status: pricingSurfaceStatus('cli', t, statusMap(cli, vscode)),
       });
@@ -106,7 +106,7 @@ describe('pricing developer surface availability presentation', () => {
         pricingDeveloperSurfaceNote(t, pending),
         t('compareLocalByokNote', {
           localLabel: 'Local',
-          byokLabel: 'BYOK',
+          byokLabel: 'Your key',
           surface: SURFACE_NAMES.cli,
           status: pricingSurfaceStatus('cli', t, pending),
         }),

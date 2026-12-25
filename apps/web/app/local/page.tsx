@@ -164,9 +164,9 @@ export default function LocalPage() {
             authority and its own transcript, unchanged.
           </p>
           <p>
-            BYOK on the CLI is the reviewed way out on the days a local model is not enough.{' '}
+            Your own key in the CLI is the reviewed way out on the days a local model is not enough.{' '}
             <Link className="s-link" href="/byok">
-              How BYOK works
+              How your own key works
             </Link>
           </p>
         </div>

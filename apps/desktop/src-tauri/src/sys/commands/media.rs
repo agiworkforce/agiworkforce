@@ -81,7 +81,7 @@ pub struct MediaVideoResponse {
 }
 
 const MANAGED_MEDIA_LOCAL_DENIAL: &str =
-    "Image and video generation run on AGI Managed Cloud. This session is Local/BYOK, so the prompt was not sent. Switch to the Cloud workspace to generate media.";
+    "Image and video generation run on AGI Managed Cloud. This session is Local or on your own key, so the prompt was not sent. Switch to the Cloud workspace to generate media.";
 
 /// TRUST-BOUNDARY decision for managed-media egress, split from the ambient read
 /// below so both branches stay testable without mutating the process-wide

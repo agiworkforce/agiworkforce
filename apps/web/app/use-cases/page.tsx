@@ -70,12 +70,12 @@ export default function UseCasesPage() {
         }}
         facts={[
           { name: 'Local', body: 'Runs on hardware you already own, free.' },
-          { name: 'BYOK', body: 'Bills you at your provider’s published rates.' },
+          { name: 'Your key', body: 'Bills you at your provider’s published rates.' },
           { name: 'Cloud', body: 'Cloud capacity is the part that carries a price.' },
         ]}
         cost={{
           title: 'Every team can start without paying us.',
-          body: 'Local and BYOK stay free on our side for as long as you use them. The pricing page is where cloud plans are written down.',
+          body: 'Local models and your own key stay free on our side for as long as you use them. The pricing page is where cloud plans are written down.',
           action: { href: '/pricing', label: 'See plans' },
         }}
       />

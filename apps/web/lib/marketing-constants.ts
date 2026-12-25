@@ -1,5 +1,6 @@
 import {
   BILLING_PLAN_PRICING,
+  PRIVACY_MODE_DISPLAY,
   managedUsageComparisonLabel,
   managedUsageComparisonLines,
   modelsCatalogJson,
@@ -38,8 +39,8 @@ export const POSITIONING = {
   wedge: 'Try chat on the web. Cloud, open by default.',
   routeBoundary: [
     'Website users can use Cloud. On the Free plan, AGI chooses the default model and you may pick another model the plan includes, within a usage allowance. Paid plans start from the pricing page, which offers the upgrade waitlist or takes an access code if upgrades are not open to your account yet.',
-    `The CLI supports Local and BYOK. ${CLI_AVAILABILITY_NOTE}`.trimEnd(),
-    `VS Code BYOK is ${SURFACE_STATUS.vscode.toLowerCase()}.`,
+    `The CLI supports local models and your own key. ${CLI_AVAILABILITY_NOTE}`.trimEnd(),
+    `Your own key in VS Code is ${SURFACE_STATUS.vscode.toLowerCase()}.`,
     'Cloud is open by default, not invite-only.',
   ]
     .filter(Boolean)
@@ -120,7 +121,7 @@ export const MARKETING_FEATURE_MATRIX: Record<PricingTabId, PlanFeatureRow[]> = 
     },
     {
       planId: 'byok',
-      label: 'BYOK',
+      label: PRIVACY_MODE_DISPLAY.byok.label,
       price: 'Free',
       billingInterval: 'Forever',
       usageCapacity: 'Your own API quotas',

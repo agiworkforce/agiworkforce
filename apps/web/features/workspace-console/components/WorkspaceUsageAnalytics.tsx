@@ -337,7 +337,7 @@ export function WorkspaceUsageAnalytics() {
             No settled Cloud usage in this window
           </p>
           <p className="max-w-sm text-xs leading-relaxed" style={{ color: 'var(--text-3)' }}>
-            Settled Cloud usage only. Local and BYOK activity is not included.
+            Settled Cloud usage only. Activity on local models or your own key is not included.
           </p>
         </div>
       ) : (

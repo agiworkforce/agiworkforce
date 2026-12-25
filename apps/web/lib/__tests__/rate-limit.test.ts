@@ -1141,6 +1141,29 @@ describe('a production runtime refuses per-process rate limiting (A-F301)', () =
     await expect(import('../rate-limit')).resolves.toHaveProperty('checkRateLimit');
   });
 
+  describe('on a server of our own', () => {
+    beforeEach(() => {
+      vi.stubEnv('VERCEL_ENV', '');
+      vi.stubEnv('AGI_DEPLOY_ENV', 'production');
+      vi.stubEnv('UPSTASH_REDIS_REST_URL', '');
+      vi.stubEnv('UPSTASH_REDIS_REST_TOKEN', '');
+      vi.stubEnv(KEY_VALUE_PROVIDER_ENV, 'redis');
+    });
+
+    it('loads with its own Redis server and stays fail-closed', async () => {
+      vi.stubEnv('AGI_KV_REDIS_URL', 'redis://redis.invalid:6379');
+
+      const limiter = await import('../rate-limit');
+      expect(limiter.resolveRedisOutagePolicy()).toBe('fail-closed');
+    });
+
+    it('refuses to load when the Redis address is missing', async () => {
+      vi.stubEnv('AGI_KV_REDIS_URL', '');
+
+      await expect(import('../rate-limit')).rejects.toThrow(/SEV-WEB-13[\s\S]*AGI_KV_REDIS_URL/);
+    });
+  });
+
   it('loads with the memory provider outside production', async () => {
     vi.stubEnv('VERCEL_ENV', 'preview');
     vi.stubEnv(KEY_VALUE_PROVIDER_ENV, 'memory');

@@ -177,7 +177,7 @@ explanations.
 - The developer-session host runs through the AGI CLI on your machine. Local
   models stay on-device, provider API keys send directly to the named
   provider, and Managed Cloud sends to AGI infrastructure. The chat header
-  names the boundary in use, Local, BYOK, or Managed Cloud, before a request
+  names the boundary in use, Local, Your key, or Managed Cloud, before a request
   is sent, and switching a live session across a provider boundary starts a
   new thread instead of forwarding the earlier transcript.
 - VS Code sessions stay workspace scoped and are not synced into AGI Web,
@@ -215,7 +215,7 @@ on, VS Code's telemetry setting allows it, and your account's privacy choices
 allow product analytics, the extension sends a few named events from Managed
 Cloud work (for example, stopping a response or accepting a suggested edit) to
 your account at `/api/analytics/events`. Events carry no prompt, code, or file
-names, and nothing is sent for Local or BYOK sessions.
+names, and nothing is sent for sessions on a local model or your own key.
 
 ## Uninstalling
 

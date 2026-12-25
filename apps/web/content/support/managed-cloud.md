@@ -41,7 +41,7 @@ meter.
 ## Running out of capacity
 
 When your allowance is exhausted, managed cloud requests stop until the allowance
-resets. Local mode and BYOK are unaffected by managed-cloud capacity because they do
+resets. Local mode and your own key are unaffected by managed-cloud capacity because they do
 not run on AGI-operated provider access.
 
 ## Where AGI managed cloud data is hosted

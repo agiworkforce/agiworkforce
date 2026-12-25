@@ -108,7 +108,7 @@ const SIDES: readonly Side[] = [
     points: [
       'Approved folders are the only local files a step can reach',
       'The selected managed model and route stay visible',
-      'Local and BYOK run through the CLI, also in Desktop coding sessions',
+      'Local models and your own key run through the CLI, also in Desktop coding sessions',
     ],
     cta: { href: '/local', label: 'Run Local from the CLI' },
   },

@@ -33,6 +33,7 @@ import {
 import { managedUsageErrorResponse } from '@/lib/services/cloud-code-route-errors';
 import { resolveEntitlementBundle } from '@/lib/services/entitlement-resolution';
 import { isManagedComputePrivateBetaEnabled } from '@/lib/managed-compute-gate';
+import { MANAGED_COMPUTE_UNAVAILABLE_MESSAGE } from '@/lib/managed-compute-unavailable';
 import { authenticatedRequestSurface } from '@/app/api/llm/v1/chat/completions/lib/request-surface';
 import {
   buildManagedComputeAccessGateResponse,
@@ -103,9 +104,7 @@ async function handleAgentTurn(request: NextRequest, context: RouteContext) {
     throw createError.capabilityUnavailable('Managed Code is not enabled for this deployment');
   }
   if (!isManagedComputePrivateBetaEnabled()) {
-    throw createError.capabilityUnavailable(
-      'Managed compute is temporarily unavailable. Use Local or BYOK in the meantime, or try again shortly.',
-    );
+    throw createError.capabilityUnavailable(MANAGED_COMPUTE_UNAVAILABLE_MESSAGE);
   }
 
   let idempotencyKey: string;

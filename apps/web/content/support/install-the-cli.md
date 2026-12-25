@@ -52,7 +52,7 @@ backward-compatible alias.
 
 ```
 agi login                # sign in to your AGI account (device code in the browser)
-agi login anthropic      # or use your own provider key (BYOK), pasted when prompted
+agi login anthropic      # or use your own provider key, pasted when prompted
 agi auth-status    # every configured provider, and how it authenticates
 agi --list-models  # the model catalog, plus the local models it finds
 agi exec "what files are in this directory?"
@@ -86,7 +86,7 @@ model can fall back to a local one.
 ## Trust boundaries in the terminal
 
 In the terminal UI, `/privacy-mode` shows the active trust boundary, and moving
-to BYOK is an explicit `/continue-with-byok` step, never automatic. There is no
+to your own key is an explicit `/continue-with-byok` step, never automatic. There is no
 `agi cloud` command: managed runs use the normal model path and fail closed
 without an explicit route.
 
@@ -95,7 +95,7 @@ without an explicit route.
 {{#purchase}}
 
 Managed cloud access from the CLI requires one of these plans:
-{{PLANS.developer_surfaces}}. Local mode and BYOK work on any account, whatever
+{{PLANS.developer_surfaces}}. Local mode and your own key work on any account, whatever
 its plan.
 
 See [Pricing](https://agiworkforce.com/pricing) for the plans that include

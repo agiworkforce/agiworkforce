@@ -201,7 +201,7 @@ describe('help articles follow the release registries', () => {
     '%s types no publication status for an extension by hand',
     (id) => {
       expect(article(id)).not.toMatch(
-        /is not published yet|extension is published yet|VS Code BYOK is coming soon/i,
+        /is not published yet|extension is published yet|(?:VS Code BYOK|your own key in VS Code) is coming soon/i,
       );
     },
   );

@@ -189,7 +189,7 @@ export function formatUsageMeterFallbackLabel(source: UsageMeter['source']): str
     case 'unbounded':
       return `${formatPrivacyModeLabel('local')} model - no quota tracking`;
     case 'user-api-key':
-      return `${formatPrivacyModeLabel('byok')} mode - no AGI-managed quota is active`;
+      return 'On your key - no AGI-managed quota is active';
     case 'managed-plan':
       return `${formatPrivacyModeLabel('managed')} usage unavailable`;
   }

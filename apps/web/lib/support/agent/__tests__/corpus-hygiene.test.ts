@@ -130,7 +130,7 @@ describe('glossary document', () => {
 
   it.each([
     'Trust mode',
-    'BYOK',
+    'Your key',
     'Managed cloud',
     'Allowance',
     'Credits',

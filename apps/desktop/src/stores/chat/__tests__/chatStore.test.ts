@@ -347,7 +347,7 @@ describe('chatStore action basics (H15)', () => {
       );
       const forkId = forkConversationForByok(sourceId, {
         approvedContext: approved,
-        title: 'Local thread (BYOK fork)',
+        title: 'Local thread (on your key)',
         model: FIXTURE_MODEL_ID,
         provider: 'openai',
       });
@@ -356,7 +356,7 @@ describe('chatStore action basics (H15)', () => {
       expect(forkId).not.toBeNull();
       expect(forkId).not.toBe(sourceId);
       expect(state.activeConversationId).toBe(forkId);
-      expect(state.conversations[0]?.title).toBe('Local thread (BYOK fork)');
+      expect(state.conversations[0]?.title).toBe('Local thread (on your key)');
       expect(
         state.conversations.find((conversation) => conversation.id === sourceId)?.executionMode,
       ).toBe('local_only');

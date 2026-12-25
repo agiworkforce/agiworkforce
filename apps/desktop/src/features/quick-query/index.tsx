@@ -13,7 +13,7 @@ import {
   isChatModelSelectable,
   useChatModelStore,
 } from '@agiworkforce/unified-chat';
-import type { ChatExecutionMode } from '@agiworkforce/types';
+import { PRIVACY_MODE_DISPLAY, type ChatExecutionMode } from '@agiworkforce/types';
 import { cn } from '../../lib/utils';
 import {
   defaultConversationExecutionMode,
@@ -102,7 +102,7 @@ function formatRelativeTimestamp(value: string): string {
 
 const BOUNDARY_LABELS: Record<ChatExecutionMode, string> = {
   local_only: 'Local',
-  byok: 'BYOK',
+  byok: PRIVACY_MODE_DISPLAY.byok.label,
   cloud_managed: PROVIDER_LABELS['managed_cloud'],
 };
 

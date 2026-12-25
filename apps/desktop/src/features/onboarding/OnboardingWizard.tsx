@@ -175,7 +175,7 @@ export const OnboardingWizard: React.FC<OnboardingWizardProps> = ({
             <h2 className="text-h1 text-foreground">How do you want to use AGI?</h2>
             <p className="mx-auto max-w-2xl text-sm text-muted-foreground">
               Pick the trust boundary first. You can change this later, but AGI will never move a
-              Local chat into BYOK or Cloud without an explicit handoff.
+              Local chat onto your key or into Cloud without an explicit handoff.
             </p>
           </div>
 
@@ -228,9 +228,9 @@ export const OnboardingWizard: React.FC<OnboardingWizardProps> = ({
                 <Key className="w-5 h-5 text-emerald-700 dark:text-emerald-300" />
               </div>
               <div className="space-y-1">
-                <p className="text-sm font-semibold text-foreground">BYOK</p>
+                <p className="text-sm font-semibold text-foreground">Your key</p>
                 <p className="text-xs text-emerald-700 dark:text-emerald-300 font-medium">
-                  Your provider key
+                  Your own provider account
                 </p>
                 <p className="text-xs text-muted-foreground leading-relaxed mt-1">
                   Keep AGI storage local while sending selected requests directly to your OpenAI,
@@ -245,7 +245,7 @@ export const OnboardingWizard: React.FC<OnboardingWizardProps> = ({
                   'bg-emerald-500/10 text-emerald-800 dark:text-emerald-300 hover:bg-emerald-500/20',
                 )}
               >
-                {detected ? `Save ${detected.name} key` : 'Configure BYOK'}
+                {detected ? `Save ${detected.name} key` : 'Configure your key'}
                 <ChevronRight className="w-4 h-4" />
               </button>
             </div>
@@ -266,7 +266,7 @@ export const OnboardingWizard: React.FC<OnboardingWizardProps> = ({
                 <p className="text-xs text-muted-foreground leading-relaxed mt-1">
                   AGI Cloud (subscriptions, hosted storage, synced chats) is in public alpha. Sign
                   in to sync your chats across desktop, web, and mobile, or continue with Local or
-                  BYOK, which stay on your device.
+                  your own key, which stay on your device.
                 </p>
               </div>
               {/*
@@ -296,7 +296,7 @@ export const OnboardingWizard: React.FC<OnboardingWizardProps> = ({
             <div className="flex items-center gap-3 mb-3">
               <div className="flex-1 h-px bg-border" />
               <span className="text-xs text-muted-foreground">
-                OR paste an API key for Local Mode + BYOK
+                OR paste your own API key to use in Local Mode
               </span>
               <div className="flex-1 h-px bg-border" />
             </div>
@@ -357,7 +357,7 @@ export const OnboardingWizard: React.FC<OnboardingWizardProps> = ({
 
           {/* Cross-mode transfer note */}
           <p className="text-[11px] text-muted-foreground/70 text-center mb-3">
-            Local chats stay local. Continuing with BYOK creates a consented fork with a preview.
+            Local chats stay local. Continuing on your key creates a consented fork with a preview.
           </p>
 
           {/* Skip link */}

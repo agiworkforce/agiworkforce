@@ -66,7 +66,7 @@ describe('/press, launch date and upgrade access', () => {
   it('names the surfaces each route runs on without excluding the rest', () => {
     expect(source).toMatch(
       new RegExp(
-        `\\$\\{PRODUCT_NAMES\\.chat\\} runs on ${CLOUD.toLowerCase()}\\. Local runs in the \\$\\{PRODUCT_NAMES\\.cli\\}\\. BYOK runs on \\$\\{BYOK_SURFACES\\.label\\}\\. \\$\\{BYOK_SURFACES\\.availability\\}\``,
+        `\\$\\{PRODUCT_NAMES\\.chat\\} runs on ${CLOUD.toLowerCase()}\\. Local runs in the \\$\\{PRODUCT_NAMES\\.cli\\}\\. The user’s own key works in the \\$\\{BYOK_SURFACES\\.label\\}\\. \\$\\{BYOK_SURFACES\\.availability\\}\``,
         'u',
       ),
     );
@@ -135,9 +135,9 @@ describe('/teams, plans and routes carry their state', () => {
 
   it('starts adoption where a new account starts, and offers no per-seat BYOK', () => {
     expect(source).toContain('{PAID_UPGRADE_ACCESS_NOTE}');
-    expect(source).not.toContain('Adoption starts with free Local and BYOK modes');
+    expect(source).not.toMatch(/Adoption starts with free Local and (?:BYOK|Your key) modes/u);
     expect(source).not.toMatch(/adoption can start before managed compute spend/iu);
-    expect(source).not.toMatch(/per-seat BYOK/iu);
+    expect(source).not.toMatch(/per-seat (?:BYOK|keys?\b)/iu);
   });
 
   it('places local models and provider keys in the command line, which is what runs them', () => {

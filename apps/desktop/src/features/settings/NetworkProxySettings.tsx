@@ -198,7 +198,7 @@ export function NetworkProxySettings() {
             <h4 className="font-semibold">LLM network proxy</h4>
           </div>
           <p className="text-xs text-muted-foreground">
-            Applies to Managed Cloud, BYOK, and local-model HTTP clients. When disabled, the app
+            Applies to Managed Cloud, your-key, and local-model HTTP clients. When disabled, the app
             follows HTTP_PROXY, HTTPS_PROXY, and NO_PROXY from its environment.
           </p>
         </div>

@@ -28,6 +28,7 @@ import {
   buildWorkspaceFeatureGateResponse,
   isManagedComputePrivateBetaEnabled,
 } from '@/lib/managed-compute-gate';
+import { MANAGED_COMPUTE_UNAVAILABLE_MESSAGE } from '@/lib/managed-compute-unavailable';
 import { buildWorkspaceCodeGateResponse } from '@/lib/services/organization-policy-code-gate';
 import { authenticatedRequestSurface } from '@/app/api/llm/v1/chat/completions/lib/request-surface';
 import {
@@ -47,9 +48,7 @@ export async function openCloudCodeSession(
     );
   }
   if (!isManagedComputePrivateBetaEnabled()) {
-    throw createError.capabilityUnavailable(
-      'Managed compute is temporarily unavailable. Use Local or BYOK in the meantime, or try again shortly.',
-    );
+    throw createError.capabilityUnavailable(MANAGED_COMPUTE_UNAVAILABLE_MESSAGE);
   }
 
   const requestedNetworkAccess = (CLOUD_CODE_NETWORK_ACCESS as readonly unknown[]).includes(

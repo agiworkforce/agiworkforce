@@ -122,7 +122,7 @@ asyncio.run(main())`,
   <div class="card"><h3>Speed</h3><p>Answers stream in as they are written.</p></div>
   <div class="card"><h3>Routing</h3><p>Auto-selects the best provider per task.</p></div>
   <div class="card"><h3>Privacy</h3><p>Local mode keeps data on your device.</p></div>
-  <div class="card"><h3>Open</h3><p>BYOK or use your own Ollama instance.</p></div>
+  <div class="card"><h3>Open</h3><p>Use your own key or your own Ollama instance.</p></div>
 </div>`,
   },
   {

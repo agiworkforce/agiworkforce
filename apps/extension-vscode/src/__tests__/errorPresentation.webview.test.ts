@@ -522,7 +522,7 @@ describe('presentChatError', () => {
 
   it('keeps a long boundary refusal readable instead of burying it', () => {
     const refusal =
-      'AGI will not continue a Local developer session into BYOK, Managed Cloud, or Auto routing without a reviewed handoff. Use New Chat for a fresh provider session, or create a reviewed continuation in the AGI CLI.';
+      'AGI will not continue a Local developer session onto your key, Managed Cloud, or Auto routing without a reviewed handoff. Use New Chat for a fresh provider session, or create a reviewed continuation in the AGI CLI.';
 
     const presented = presentChatError(refusal);
 

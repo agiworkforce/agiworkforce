@@ -173,7 +173,7 @@ describe('SettingsPanel render stability', () => {
   it('renders Models & Keys without tripping the settings error boundary', async () => {
     render(<SettingsPanel open onOpenChange={vi.fn()} initialTab="models-keys" />);
 
-    expect(await screen.findByText('API Keys (BYOK)')).toBeInTheDocument();
+    expect(await screen.findByText('Your API keys')).toBeInTheDocument();
     expect(screen.getByText('Local Models')).toBeInTheDocument();
     expect(screen.getByLabelText('Ollama URL')).toBeInTheDocument();
     expect(screen.queryByText('Request routing')).not.toBeInTheDocument();

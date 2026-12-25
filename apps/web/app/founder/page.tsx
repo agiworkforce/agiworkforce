@@ -61,7 +61,7 @@ export default function FounderPage() {
               &ldquo;You should own the choice of model.&rdquo;
             </h2>
             <p className="s-lead">
-              {`The person doing the work should decide where it runs and which model answers, not a vendor holding the only key. Local Mode keeps your conversations on your device, BYOK keeps your keys on your own machine, and cloud is a choice you make rather than the only door. Every design decision in ${PRODUCT_NAME} follows from that.`}
+              {`The person doing the work should decide where it runs and which model answers, not a vendor holding the only key. Local Mode keeps your conversations on your device, your provider keys stay on your own machine, and cloud is a choice you make rather than the only door. Every design decision in ${PRODUCT_NAME} follows from that.`}
             </p>
             <p className={styles['signed']}>
               <strong>{FOUNDER_NAME}</strong>

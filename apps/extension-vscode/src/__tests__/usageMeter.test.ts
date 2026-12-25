@@ -150,7 +150,7 @@ describe('usageMeter', () => {
   it('formats fallback labels from the canonical trust mode vocabulary', () => {
     expect(formatUsageMeterFallbackLabel('unbounded')).toBe('Local model - no quota tracking');
     expect(formatUsageMeterFallbackLabel('user-api-key')).toBe(
-      'BYOK mode - no AGI-managed quota is active',
+      'On your key - no AGI-managed quota is active',
     );
     expect(formatUsageMeterFallbackLabel('managed-plan')).toBe(
       `${formatPrivacyModeLabel('managed')} usage unavailable`,

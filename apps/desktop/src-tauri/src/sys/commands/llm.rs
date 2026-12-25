@@ -398,7 +398,7 @@ async fn route_plain_llm_request(
                 request.trust_mode,
                 Some(agiworkforce_model_registry::TrustMode::Byok)
             ) {
-                "The selected BYOK provider is not configured."
+                "The selected provider is not configured with your key."
             } else {
                 crate::core::llm::llm_router::local_only_no_candidate_message(provider)
             };
@@ -1230,11 +1230,11 @@ fn create_byok_fork(conn: &rusqlite::Connection, request: &ByokForkRequest) -> R
         return Err("User ID cannot be empty".to_string());
     }
     if request.messages.is_empty() {
-        return Err("A BYOK fork needs at least one approved message".to_string());
+        return Err("A chat on your key needs at least one approved message".to_string());
     }
     if request.messages.len() > MAX_BYOK_FORK_MESSAGES {
         return Err(format!(
-            "A BYOK fork can carry at most {} messages",
+            "A chat on your key can start with at most {} messages",
             MAX_BYOK_FORK_MESSAGES
         ));
     }
@@ -1245,13 +1245,13 @@ fn create_byok_fork(conn: &rusqlite::Connection, request: &ByokForkRequest) -> R
             "user" => Ok(MessageRole::User),
             "assistant" => Ok(MessageRole::Assistant),
             other => Err(format!(
-                "Unsupported message role '{}' in a BYOK fork",
+                "Unsupported message role '{}' in a chat on your key",
                 other
             )),
         })
         .collect::<Result<Vec<_>, _>>()?;
     let title = match request.title.trim() {
-        "" => "BYOK fork",
+        "" => "Chat on your key",
         title => title,
     };
 
@@ -1264,7 +1264,7 @@ fn create_byok_fork(conn: &rusqlite::Connection, request: &ByokForkRequest) -> R
         crate::sys::commands::chat::ChatExecutionMode::Byok.as_str(),
         request.project_id.as_deref(),
     )
-    .map_err(|e| format!("Failed to create the BYOK conversation: {e}"))?;
+    .map_err(|e| format!("Failed to create the chat on your key: {e}"))?;
     for (message, role) in request.messages.iter().zip(roles) {
         repository::insert_message(
             &tx,

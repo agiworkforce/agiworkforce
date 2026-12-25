@@ -44,9 +44,9 @@ const EXPORT_CONTROLS = [
     body: 'Published pages request no indexing. Public links open for anyone with the link; workspace-only pages require workspace membership. Manage and unpublish them in Settings, Shared links. Publication can be refused or detected secrets redacted.',
   },
   {
-    meta: 'Local and BYOK',
+    meta: 'Local and Your key',
     title: 'Cloud publication is refused',
-    body: 'The Web panel refuses cloud publication for Local, BYOK or unknown origins and points to Download instead.',
+    body: 'The Web panel refuses cloud publication for work made locally, on your own key or from an unknown origin, and points to Download instead.',
   },
 ] as const;
 

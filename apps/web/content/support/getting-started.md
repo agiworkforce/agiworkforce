@@ -43,8 +43,8 @@ installing the CLI or another client.
 - **Local** uses a model served by a local runtime. With an installed CLI and
   local model server, select Ollama or LM Studio. See
   [Local mode](https://agiworkforce.com/help/local-mode) for setup.
-- **BYOK** means bringing your own provider API key. See
-  [BYOK](https://agiworkforce.com/help/byok-provider-keys) for supported login
+- **Your key** means bringing your own provider API key. See
+  [Add your own provider API key](https://agiworkforce.com/help/byok-provider-keys) for supported login
   commands, key storage and custom endpoints. Review your provider's charges and
   data-use terms before using a key.
 - **Managed cloud** uses your AGI account.

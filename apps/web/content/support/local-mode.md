@@ -47,4 +47,4 @@ For account data and retention, see [Privacy](https://agiworkforce.com/privacy).
 
 Consult surface availability and the guide for each client before trying its
 local workflows. For provider-key setup in the CLI, see
-[BYOK](https://agiworkforce.com/help/byok-provider-keys).
+[Add your own provider API key](https://agiworkforce.com/help/byok-provider-keys).

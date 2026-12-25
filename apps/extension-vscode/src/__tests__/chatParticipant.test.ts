@@ -691,7 +691,7 @@ describe('chat participant approval lifecycle', () => {
     [threadSummary({ status: 'archived' }), 'non-runnable status "archived"'],
     [
       threadSummary({ trustMode: 'unknown', provider: undefined }),
-      'did not establish a verified Local, BYOK, or Managed boundary',
+      'did not establish a verified Local, Your key, or Managed boundary',
     ],
   ] as const)(
     'rejects invalid thread/start metadata before native-chat prompt egress',

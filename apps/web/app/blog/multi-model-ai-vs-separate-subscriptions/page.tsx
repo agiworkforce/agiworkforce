@@ -140,11 +140,11 @@ export default function SubscriptionGuidePage() {
         <Link href="/providers">How the catalog is counted</Link> explains the difference.
       </p>
       <p>
-        {surfaceAvailabilitySummary()} The web app uses Cloud; Local and BYOK belong to the
-        developer surfaces. If you need an installer, provider keys or offline inference, check{' '}
-        <Link href="/download">current application availability</Link>,{' '}
-        <Link href="/byok">BYOK scope</Link> and <Link href="/local">Local scope</Link> before
-        choosing.
+        {surfaceAvailabilitySummary()} The web app uses Cloud; local models and your own key belong
+        to the developer surfaces. If you need an installer, provider keys or offline inference,
+        check <Link href="/download">current application availability</Link>,{' '}
+        <Link href="/byok">where your own key works</Link> and{' '}
+        <Link href="/local">Local scope</Link> before choosing.
       </p>
 
       <h2 id={SAVINGS.id}>{SAVINGS.title}</h2>
@@ -174,10 +174,10 @@ export default function SubscriptionGuidePage() {
         sides.
       </p>
       <p>
-        For BYOK, record input and output tokens for your own tasks, apply the provider’s current
-        rates, then add interface, search and storage charges. Do not turn a guessed number of
-        messages into a cost estimate: a short question and a long document review can consume very
-        different amounts.
+        For your own key, record input and output tokens for your own tasks, apply the provider’s
+        current rates, then add interface, search and storage charges. Do not turn a guessed number
+        of messages into a cost estimate: a short question and a long document review can consume
+        very different amounts.
       </p>
 
       <h2 id={TEST.id}>{TEST.title}</h2>

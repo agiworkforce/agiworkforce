@@ -66,7 +66,9 @@ describe('WorkspaceUsageAnalytics settlement visibility', () => {
     expect(screen.queryByRole('status')).not.toBeInTheDocument();
     expect(
       screen.getByText(
-        new RegExp(`Settled ${CLOUD} usage only. Local and BYOK activity is not included`),
+        new RegExp(
+          `Settled ${CLOUD} usage only. Activity on local models or your own key is not included`,
+        ),
       ),
     ).toBeInTheDocument();
     expect(screen.queryByText(/never reaches our infrastructure/)).not.toBeInTheDocument();

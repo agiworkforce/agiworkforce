@@ -33,7 +33,7 @@ describe('/features page', () => {
   });
 
   it('does not promise Local on a Web page', () => {
-    expect(pageSource).not.toContain('runs in Local, BYOK, or AGI Cloud');
+    expect(pageSource).not.toMatch(/runs in Local, (?:BYOK|Your key),? or AGI Cloud/u);
     expect(pageSource).not.toContain('Local and Cloud allowed per project');
     expect(pageSource).not.toContain('Stays on the device in Local mode');
     expect(pageSource).not.toContain('Across every surface and trust mode');

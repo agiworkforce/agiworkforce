@@ -215,7 +215,9 @@ describe('account usage in the editor', () => {
     const calls = vi.mocked(vscode.window.showQuickPick).mock.calls;
     const items = (calls.at(-1)?.[0] ?? []) as Item[];
     for (const item of items) {
-      expect(`${item.label} ${item.description ?? ''}`).not.toMatch(/BYOK|Your provider bills/);
+      expect(`${item.label} ${item.description ?? ''}`).not.toMatch(
+        /BYOK|your key|Your provider bills/i,
+      );
     }
     expect((calls.at(-1)?.[1] as vscode.QuickPickOptions | undefined)?.title).toBe(
       'AGI Code, Account & Usage',

@@ -87,7 +87,7 @@ const PRODUCT_FACTS: { label: string; value: string }[] = [
   ...SURFACE_FACTS,
   {
     label: 'Where inference runs',
-    value: `Three separate routes: Local (models on the user’s own hardware, works offline), BYOK (the user’s own provider key, traffic goes directly to that provider), and Cloud (hosted and metered by AGI). Work does not move between routes without an explicit, labeled action. ${PRODUCT_NAMES.chat} runs on cloud. Local runs in the ${PRODUCT_NAMES.cli}. BYOK runs on ${BYOK_SURFACES.label}. ${BYOK_SURFACES.availability}`,
+    value: `Three separate routes: Local (models on the user’s own hardware, works offline), Your key (the user’s own provider key, traffic goes directly to that provider), and Cloud (hosted and metered by AGI). Work does not move between routes without an explicit, labeled action. ${PRODUCT_NAMES.chat} runs on cloud. Local runs in the ${PRODUCT_NAMES.cli}. The user’s own key works in the ${BYOK_SURFACES.label}. ${BYOK_SURFACES.availability}`,
   },
   {
     label: 'Managed cloud status',
@@ -103,7 +103,7 @@ const PRODUCT_FACTS: { label: string; value: string }[] = [
   },
   {
     label: 'Pricing posture',
-    value: `AGI charges nothing for Local or BYOK: users pay their provider directly, or nothing at all when running locally. Managed cloud is metered. ${BILLING_PLAN_PRICING.team.label} is priced per seat, with current checkout availability shown on Pricing; ${BILLING_PLAN_PRICING.enterprise.label} is sales-assisted.`,
+    value: `AGI charges nothing for local models or a user’s own key: users pay their provider directly, or nothing at all when running locally. Managed cloud is metered. ${BILLING_PLAN_PRICING.team.label} is priced per seat, with current checkout availability shown on Pricing; ${BILLING_PLAN_PRICING.enterprise.label} is sales-assisted.`,
   },
 ];
 

@@ -60,11 +60,12 @@
     "enableThinking": "사고 모드 활성화",
     "functionToolsCapability": "함수 도구",
     "local": "로컬",
+    "yourKey": "내 키",
     "localCatalogFailed": "로컬 모델을 새로고침할 수 없습니다",
     "manageApiKeys": "API 키 관리",
     "manageLocalModels": "로컬 모델 관리",
     "model": "모델",
-    "noByokModels": "구성된 BYOK 모델이 없습니다",
+    "noByokModels": "내 키로 구성된 모델이 없습니다",
     "noByokModelsHint": "모델 및 키에서 제공업체 API 키를 추가하세요.",
     "noLocalModels": "감지된 로컬 모델이 없습니다",
     "noLocalModelsHint": "로컬 런타임을 시작하고 모델을 다운로드하세요.",
@@ -84,7 +85,7 @@
     "thinkingState": "사고: {{state}}",
     "unavailable": "사용 불가",
     "useYourApiKey": "내 API 키로 모델 사용",
-    "useYourApiKeyHint": "별도의 BYOK 채팅이 열립니다. 이 로컬 채팅은 이 기기에 그대로 남습니다.",
+    "useYourApiKeyHint": "내 키를 사용하는 별도의 채팅이 열립니다. 이 로컬 채팅은 이 기기에 그대로 남습니다.",
     "visionCapability": "비전"
   },
   "counts": {

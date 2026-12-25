@@ -717,17 +717,19 @@ describe('/get-started, local and BYOK surfaces are stated with their release st
   it('ties Local and BYOK to the CLI through the registry and keeps Desktop out of them', () => {
     const page = collapsed('app/get-started/page.tsx');
     expect(
-      /Local and BYOK run on Desktop/u.test(page),
+      /(?:Local and BYOK|Local models and your own key) run on Desktop/u.test(page),
       'page claims BYOK runs on Desktop, which runs on the AGI account and takes no key',
     ).toBe(false);
     expect(
-      /Local and BYOK run on the CLI today/u.test(page),
+      /(?:Local and BYOK|Local models and your own key) run on the CLI today/u.test(page),
       'page calls the CLI a path that runs today while the registry says it is unreleased',
     ).toBe(false);
     expect(page).toMatch(
-      /Local and BYOK run on the CLI, which is \$\{SURFACE_STATUS\.cli\.toLowerCase\(\)\}/u,
+      /Local models and your own key run on the CLI, which is \$\{SURFACE_STATUS\.cli\.toLowerCase\(\)\}/u,
     );
-    expect(page).toMatch(/VS Code BYOK is \$\{SURFACE_STATUS\.vscode\.toLowerCase\(\)\}/u);
+    expect(page).toMatch(
+      /Your own key in VS Code is \$\{SURFACE_STATUS\.vscode\.toLowerCase\(\)\}/u,
+    );
   });
 });
 
@@ -1087,7 +1089,7 @@ describe('/web, the browser surface has one route and it is managed cloud', () =
   it('never offers Local or BYOK as a route of the browser surface', () => {
     const page = collapsed('app/web/page.tsx');
     for (const [label, pattern] of [
-      ['the browser has three routes', /routes: Local, BYOK, Cloud/u],
+      ['the browser has three routes', /routes: Local, (?:BYOK|Your key),? (?:and )?Cloud/u],
       ['the browser runs on your provider key', /providers on your key/u],
     ] as ReadonlyArray<readonly [string, RegExp]>) {
       expect(pattern.test(page), `page still claims: ${label}`).toBe(false);

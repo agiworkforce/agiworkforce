@@ -115,7 +115,7 @@ const EXTEND: readonly HubEntry[] = [
   {
     id: 'integrations',
     name: 'Integrations',
-    body: `MCP plugins, the native messaging bridge, and BYOK provider keys in the CLI. ${BYOK_SURFACES.availability}`,
+    body: `MCP plugins, the native messaging bridge, and your own provider keys in the CLI. ${BYOK_SURFACES.availability}`,
     href: '/integrations',
   },
 ];
@@ -166,7 +166,7 @@ export default function FeaturesPage() {
         }}
         loop={{
           title: 'Chat, and the things a chat opens into.',
-          body: 'These features open from the same composer on a cloud account. Local and BYOK are CLI routes.',
+          body: 'These features open from the same composer on a cloud account. For local models or your own key, use the CLI.',
           entries: FEATURES,
         }}
         media={{ title: 'Create and speak from the same composer.', entries: MEDIA }}
@@ -181,7 +181,7 @@ export default function FeaturesPage() {
           ways: [
             {
               title: 'Start on your own',
-              body: 'Chat is free to try in the browser. Local and BYOK need no account at all.',
+              body: 'Chat is free to try in the browser. Local models and your own key need no account at all.',
               points: [
                 'Every admitted model behind one selector',
                 'Projects, memory, artifacts and web search from the first day',
@@ -195,7 +195,7 @@ export default function FeaturesPage() {
               points: [
                 'SSO and directory provisioning on the enterprise contract',
                 'Audit export you can read line by line',
-                'Local and BYOK keep data on your hardware or your contract',
+                'Local models and your own keys keep data on your hardware or your contract',
               ],
               action: { href: '/contact-sales', label: 'Contact sales' },
             },

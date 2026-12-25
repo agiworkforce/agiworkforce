@@ -56,7 +56,7 @@ const NOTIFY_LIST_ROWS = NOTIFY_LIST_SURFACES.map((surface): StartSurface => {
 const CLI_RELEASED = isReleased('cli');
 const CLI_CTA = surfaceCta('cli');
 const CLI_STATUS_DETAIL =
-  'The release job builds and signs agi for macOS, Linux, and Windows. The CLI page checks the release channel and shows the install command only once a signed release is published. The CLI hosts the local and BYOK modes below.';
+  'The release job builds and signs agi for macOS, Linux, and Windows. The CLI page checks the release channel and shows the install command only once a signed release is published. The CLI hosts the Local and Your key modes below.';
 const CLI_SECTION_TITLE = CLI_RELEASED ? 'Start in the CLI.' : 'What the CLI will look like.';
 
 const SURFACES: readonly StartSurface[] = [
@@ -102,7 +102,7 @@ const CLI_PANES: readonly CliPane[] = [
   {
     note: '# byok: paste your own provider key',
     commands: ['agi login anthropic'],
-    title: `${formatPrivacyModeLabel('byok')}: free forever, your own key`,
+    title: `${formatPrivacyModeLabel('byok')}: free forever`,
     body: (
       <>
         <code>agi login &lt;provider&gt;</code>, naming the provider whose key you hold. Paste the
@@ -119,7 +119,7 @@ const CLI_PANES: readonly CliPane[] = [
     body: (
       <>
         A bare <code>agi login</code> signs into Cloud instead. Sign in to use AGI-hosted compute
-        today, open by default with a small free cap. The Local Mode and BYOK plans carry no AGI
+        today, open by default with a small free cap. Local Mode and your own key carry no AGI
         charge; you pay your own provider or use your own hardware.
       </>
     ),
@@ -158,7 +158,7 @@ export default function GetStartedPage() {
       <StartSurfaces
         id="agi-get-started-install-title"
         title="Choose your surface."
-        lead={`Chat is ${SURFACE_STATUS.web.toLowerCase()}. Local and BYOK run on the CLI, which is ${SURFACE_STATUS.cli.toLowerCase()}. VS Code BYOK is ${SURFACE_STATUS.vscode.toLowerCase()}. Desktop chat uses Cloud. Desktop local coding sessions run the CLI.`}
+        lead={`Chat is ${SURFACE_STATUS.web.toLowerCase()}. Local models and your own key run on the CLI, which is ${SURFACE_STATUS.cli.toLowerCase()}. Your own key in VS Code is ${SURFACE_STATUS.vscode.toLowerCase()}. Desktop chat uses Cloud. Desktop local coding sessions run the CLI.`}
         surfaces={SURFACES}
       />
 

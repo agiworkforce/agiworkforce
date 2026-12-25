@@ -256,7 +256,9 @@ export default function ApiDocsPage() {
                       <code>model: &quot;auto&quot;</code> routes per request; name a model to pin
                       it
                     </li>
-                    <li>BYOK on {BYOK_SURFACES.label} never touches this gateway</li>
+                    <li>
+                      Requests on your own key in the {BYOK_SURFACES.label} never touch this gateway
+                    </li>
                   </ul>
                 </div>
                 <div className={styles['examples']}>

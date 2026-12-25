@@ -109,10 +109,10 @@ export function resolveRegenerateBoundaryRefusal(params: {
 }): string | null {
   if (!shouldForkLocalToByok(params)) return null;
 
-  const targetLabel = getByokTargetProviderLabel(params.targetModelId) ?? 'a BYOK provider';
+  const targetLabel = getByokTargetProviderLabel(params.targetModelId) ?? 'a provider on your key';
   return (
     `This conversation ran on a local model. Regenerating with ${targetLabel} would send it off ` +
-    'this device. Send the message again to review and approve a BYOK fork, or switch back to the ' +
+    'this device. Send the message again to review and approve a separate chat on your key, or switch back to the ' +
     'local model to regenerate here.'
   );
 }
@@ -175,7 +175,7 @@ export async function buildWebLocalToByokPreview(params: {
   );
 
   if (selected.length === 0) {
-    throw new Error('Select at least one item before previewing the BYOK fork.');
+    throw new Error('Select at least one item before previewing the chat on your key.');
   }
 
   const preview = await buildLocalToByokHandoffDraft({
@@ -187,7 +187,7 @@ export async function buildWebLocalToByokPreview(params: {
   });
 
   if (preview.redactedPayload.length > WEB_HANDOFF_PREVIEW_MAX_CHARS) {
-    throw new Error('The redacted BYOK preview is too large. Deselect older context and retry.');
+    throw new Error('The redacted preview is too large. Deselect older context and retry.');
   }
 
   return { ...preview, selectedContext: selected };
@@ -198,7 +198,7 @@ export function buildAcceptedHandoffSystemMessage(preview: WebLocalToByokPreview
   const byokLabel = formatProviderModeLabel('DirectByok');
   return [
     `${localLabel} to ${byokLabel} handoff accepted.`,
-    'Only the redacted context below was approved for this BYOK continuation.',
+    'Only the redacted context below was approved for this continuation on your key.',
     '',
     '```json',
     preview.redactedPayload,

@@ -65,7 +65,7 @@ const APPS = [
 const PRINCIPLES = [
   {
     title: 'The route is always visible.',
-    body: 'Local, BYOK, and cloud are separate trust boundaries. A Local thread stays Local. Moving work anywhere else takes a label and your consent, never a silent hand-off.',
+    body: 'Local, Your key and Cloud are separate trust boundaries. A Local thread stays Local. Moving work anywhere else takes a label and your consent, never a silent hand-off.',
   },
   {
     title: 'You bring the keys and pay the provider, with no markup.',
@@ -211,7 +211,7 @@ export default function AboutPage() {
         <p className="s-lead">
           AGI is built on a single conviction: the person doing the work should decide where it runs
           and which model answers, not a vendor lock-in. Everything here follows from that, from
-          Local Mode that keeps your conversations on your device to BYOK that keeps your keys on
+          Local Mode that keeps your conversations on your device to your own provider key, kept on
           your machine.
         </p>
         <div id="judge" className={styles['judge']}>

@@ -181,7 +181,7 @@ export const STATIC_ARTICLES: SupportArticle[] = [
     title: 'Connecting AI providers',
     slug: 'connecting-providers',
     excerpt: 'Step-by-step guide to adding provider API keys.',
-    content: `# Connecting AI providers\n\nThe CLI supports BYOK (bring your own key) for cloud providers. ${BYOK_SURFACES.availability} ${BYOK_SURFACES.exclusion}\n\n## On the CLI\n1. Create an API key with your provider.\n2. Run "agi login <provider>" and paste it, then "agi auth-status" to inspect the saved credentials. A bare "agi login" signs in to AGI managed cloud.\n\n## In VS Code\nVS Code provider-key management requires a connected local CLI runtime and delegates key storage to that runtime. "${PRODUCT_NAMES.code}: Set API Key" and "${PRODUCT_NAMES.code}: Clear API Key" manage the AGI account API key, not a provider key.`,
+    content: `# Connecting AI providers\n\nThe CLI takes your own key for cloud providers. ${BYOK_SURFACES.availability} ${BYOK_SURFACES.exclusion}\n\n## On the CLI\n1. Create an API key with your provider.\n2. Run "agi login <provider>" and paste it, then "agi auth-status" to inspect the saved credentials. A bare "agi login" signs in to AGI managed cloud.\n\n## In VS Code\nVS Code provider-key management requires a connected local CLI runtime and delegates key storage to that runtime. "${PRODUCT_NAMES.code}: Set API Key" and "${PRODUCT_NAMES.code}: Clear API Key" manage the AGI account API key, not a provider key.`,
     views: 875,
     updated: '2026-10-12',
     maturity: 'ga',
@@ -195,7 +195,7 @@ export const STATIC_ARTICLES: SupportArticle[] = [
     slug: 'web-search',
     excerpt: 'How real-time web search reaches your conversations.',
     content:
-      '# Using web search\n\nThere is no search switch to find. Search-capable models reach the live web on their own when an answer should not come from training data alone, and the composer states whether search is on for the model you picked. Managed Cloud search follows the chat and usage policy for your plan; Local and BYOK behavior depends on the selected runtime and provider.',
+      '# Using web search\n\nThere is no search switch to find. Search-capable models reach the live web on their own when an answer should not come from training data alone, and the composer states whether search is on for the model you picked. Managed Cloud search follows the chat and usage policy for your plan; with a local model or your own key, search depends on the selected runtime and provider.',
     views: 640,
     updated: '2026-09-18',
     maturity: 'ga',

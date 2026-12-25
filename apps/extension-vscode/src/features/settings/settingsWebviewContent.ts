@@ -2794,10 +2794,10 @@ ${capabilityTabs}
               : connected
                 ? 'Your editor session is active, but account details are temporarily unavailable.'
                 : accountAuthStatus === 'expired'
-                  ? 'Sign in again to restore AGI subscription access. Local and provider BYOK remain separate.'
+                  ? 'Sign in again to restore AGI subscription access. Local models and your own key remain separate.'
                   : accountAuthStatus === 'loading'
                     ? 'Resolving the browser-approved AGI Cloud session.'
-                    : 'Sign in for AGI subscription features. Local and provider BYOK do not require an AGI plan.';
+                    : 'Sign in for AGI subscription features. Local models and your own key do not require an AGI plan.';
           }
           if (planSignInButton) planSignInButton.hidden = connected || accountAuthStatus === 'loading';
           if (planBillingButton) planBillingButton.hidden = !connected;
@@ -2837,7 +2837,7 @@ ${capabilityTabs}
                     ? 'Organization-managed billing'
                     : '';
             planStatus.textContent = billingIssue
-              ? (((planUsage && planUsage.planLabel) || tierInfo.accountPlanTier) + ' billing needs attention. Managed developer access is paused; Local and provider BYOK remain available.')
+              ? (((planUsage && planUsage.planLabel) || tierInfo.accountPlanTier) + ' billing needs attention. Managed developer access is paused; Local models and your own key remain available.')
               : scheduledCancellation
                 ? identity.planName + ' remains active through ' + cancellationDate +
                   ', then ends.' + (billingOwner ? ' Billing owner: ' + billingOwner + '.' : '')

@@ -11,7 +11,7 @@ export const SUBSCRIPTION_APPROACHES = [
     fits: 'You want several model families without managing API keys.',
   },
   {
-    approach: 'BYOK interface',
+    approach: 'Interface on your own API key',
     pays: 'The interface, plus provider-billed usage and any storage fees.',
     fits: 'You want direct provider billing and can manage keys and usage.',
   },

@@ -60,11 +60,12 @@
     "enableThinking": "Ativar modo de pensamento",
     "functionToolsCapability": "Ferramentas de função",
     "local": "Local",
+    "yourKey": "Sua chave",
     "localCatalogFailed": "Não foi possível atualizar os modelos locais",
     "manageApiKeys": "Gerenciar chaves de API",
     "manageLocalModels": "Gerenciar modelos locais",
     "model": "Modelo",
-    "noByokModels": "Nenhum modelo BYOK configurado",
+    "noByokModels": "Nenhum modelo configurado com sua chave",
     "noByokModelsHint": "Adicione uma chave de API do provedor em Modelos e chaves.",
     "noLocalModels": "Nenhum modelo local detectado",
     "noLocalModelsHint": "Inicie um runtime local e baixe um modelo.",
@@ -84,7 +85,7 @@
     "thinkingState": "Pensamento: {{state}}",
     "unavailable": "Indisponível",
     "useYourApiKey": "Usar um modelo com sua chave de API",
-    "useYourApiKeyHint": "Abre um chat BYOK separado. Este chat local fica neste dispositivo.",
+    "useYourApiKeyHint": "Abre um chat separado com sua chave. Este chat local fica neste dispositivo.",
     "visionCapability": "Visão"
   },
   "counts": {

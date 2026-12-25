@@ -39,7 +39,7 @@ const EXPLORING = [
     meta: 'Looking for',
     title: 'Implementation and delivery partners',
     kind: 'delivery',
-    body: 'Consultancies and IT service providers who deploy AGI inside a client engagement, usually Local or BYOK, where the client’s data never reaches our infrastructure. We want to learn what the deployment actually requires before we design a program around it.',
+    body: 'Consultancies and IT service providers who deploy AGI inside a client engagement, usually on local models or their own provider key, where the client’s data never reaches our infrastructure. We want to learn what the deployment actually requires before we design a program around it.',
   },
   {
     meta: 'Looking for',

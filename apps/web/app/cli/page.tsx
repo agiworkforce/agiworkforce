@@ -318,7 +318,7 @@ export default function CliPage() {
           <div className="s-wrap">
             <div className={styles['routesHead']}>
               <Reveal as="h2" className="s-h1" id="agi-fl-trust-title">
-                Local, BYOK and Cloud stay separate in the CLI
+                Local, Your key and Cloud stay separate in the CLI
               </Reveal>
               <p>
                 /privacy-mode shows the active trust boundary. A Local session only continues

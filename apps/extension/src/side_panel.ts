@@ -785,7 +785,8 @@ function conversationPersistencePresentation(
     return {
       state: 'local',
       label: 'Saved on this device',
-      detail: 'This chat includes a Local, BYOK, or unknown-provenance turn, so it stays here.',
+      detail:
+        'This chat includes a turn from a local model, your own key or an unknown source, so it stays here.',
       cloudIcon: false,
     };
   }

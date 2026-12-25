@@ -3781,7 +3781,7 @@ export function getWebviewContent(
         <span class="pm-icon codicon codicon-key" aria-hidden="true"></span>
         <span class="plus-menu-copy">
           <span class="plus-menu-title">Set up web search</span>
-          <span class="plus-menu-description">Configure a search key for Local or BYOK</span>
+          <span class="plus-menu-description">Configure a search key for Local or Your key</span>
         </span>
       </button>
       <button type="button" class="plus-menu-item" id="plusMenuPlanMode" role="menuitem">
@@ -4476,7 +4476,7 @@ export function getWebviewContent(
       sessionIdentitySeparator.hidden = true;
       sessionIdentity.setAttribute('data-boundary', 'none');
       sessionIdentity.title =
-        'Open a workspace before choosing a Local, BYOK, or Managed Cloud developer-session boundary.';
+        'Open a workspace before choosing a Local, Your key, or Managed Cloud developer-session boundary.';
       sessionIdentity.setAttribute('aria-label', sessionIdentity.title);
       sessionIdentity.style.display = 'inline-flex';
     }
@@ -4489,7 +4489,7 @@ export function getWebviewContent(
       sessionIdentitySeparator.hidden = true;
       sessionIdentity.setAttribute('data-boundary', 'none');
       sessionIdentity.title =
-        'Workspace Trust is required before a Local, BYOK, or Managed Cloud developer session can access this project.';
+        'Workspace Trust is required before a Local, Your key, or Managed Cloud developer session can access this project.';
       sessionIdentity.setAttribute('aria-label', sessionIdentity.title);
       sessionIdentity.style.display = 'inline-flex';
     }

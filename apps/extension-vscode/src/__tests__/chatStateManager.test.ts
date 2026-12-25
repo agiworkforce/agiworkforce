@@ -1301,7 +1301,7 @@ describe('ChatStateManager local turn lifecycle', () => {
     expect(harness.posted).toContainEqual({
       type: 'error',
       payload: expect.objectContaining({
-        headline: expect.stringContaining('no verified Local, BYOK, or Managed boundary'),
+        headline: expect.stringContaining('no verified Local, Your key, or Managed boundary'),
       }),
     });
   });
@@ -7440,7 +7440,7 @@ describe('ChatStateManager error classification', () => {
       payload: expect.objectContaining({ category: 'permission', retryable: false }),
     });
     expect(vscode.window.showWarningMessage).toHaveBeenCalledWith(
-      expect.stringContaining('no verified Local, BYOK, or Managed boundary'),
+      expect.stringContaining('no verified Local, Your key, or Managed boundary'),
     );
   });
 

@@ -253,6 +253,11 @@ function unavailable(reason: string): CloudUnavailablePublishResult {
   return { kind: 'unavailable', shareUrl: null, reason };
 }
 
+/** Where a chat ran, worded to follow "created" or "requested". */
+function inPrivacyMode(mode: PrivacyMode): string {
+  return mode === 'byok' ? 'in a chat on your key' : `in ${formatPrivacyModeLabel(mode)} mode`;
+}
+
 function cloudPublishDenial(
   requested: PrivacyMode,
   origin: PrivacyMode | undefined,
@@ -264,12 +269,12 @@ function cloudPublishDenial(
   }
   if (origin !== 'managed') {
     return unavailable(
-      `This artifact was created in ${formatPrivacyModeLabel(origin)} mode. Publishing uploads it to AGI managed cloud, so it is unavailable in this privacy mode. Download the artifact instead.`,
+      `This artifact was created ${inPrivacyMode(origin)}. Publishing uploads it to AGI managed cloud, so it is unavailable in this privacy mode. Download the artifact instead.`,
     );
   }
   if (requested !== origin) {
     return unavailable(
-      `Publishing was requested in ${formatPrivacyModeLabel(requested)} mode, but this artifact was created in ${formatPrivacyModeLabel(origin)} mode. Download the artifact instead.`,
+      `Publishing was requested ${inPrivacyMode(requested)}, but this artifact was created ${inPrivacyMode(origin)}. Download the artifact instead.`,
     );
   }
   return null;

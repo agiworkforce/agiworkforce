@@ -54,7 +54,7 @@ describe('PLAN_DISPLAY_NAMES', () => {
 
   it('uses the canonical display labels for the new tiers', () => {
     expect(PLAN_DISPLAY_NAMES['local-only']).toBe('Local Mode');
-    expect(PLAN_DISPLAY_NAMES.byok).toBe('Local Mode + BYOK');
+    expect(PLAN_DISPLAY_NAMES.byok).toBe('Local Mode + your key');
     expect(PLAN_DISPLAY_NAMES.max).toBe(BILLING_PLAN_PRICING.max.label);
     expect(PLAN_DISPLAY_NAMES.ultra).toBe(BILLING_PLAN_PRICING.ultra.label);
     expect(PLAN_DISPLAY_NAMES.team).toBe('Team');

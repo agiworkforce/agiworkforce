@@ -150,7 +150,7 @@ describe('PlansModal paid-plan CTA routing (public alpha, no waitlist)', () => {
     useAuthStore.setState({
       isAuthenticated: true,
       plan: 'byok',
-      planDisplayName: 'Local Mode + BYOK',
+      planDisplayName: 'Local Mode + your key',
       subscriptionStatus: 'none',
       subscriptionFetchStatus: 'succeeded',
       subscriptionSource: 'none',

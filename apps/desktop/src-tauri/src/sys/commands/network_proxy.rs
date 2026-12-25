@@ -427,7 +427,7 @@ pub async fn llm_network_proxy_set(
 ) -> Result<NetworkProxySettings, String> {
     if encryption.is_configured() && !encryption.is_unlocked() {
         return Err(
-            "Unlock the credential vault before changing network settings so configured BYOK providers can be rebuilt safely"
+            "Unlock the credential vault before changing network settings so the providers on your keys can be rebuilt safely"
                 .to_string(),
         );
     }

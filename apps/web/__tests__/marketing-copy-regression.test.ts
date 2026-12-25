@@ -365,7 +365,9 @@ describe('public marketing copy regressions', () => {
 
     expect(matrix).not.toContain('Cloud by invite');
     expect(matrix).not.toContain('Higher hosted cloud is invite-only');
-    expect(matrix).not.toContain('Hosted web trial. Local and BYOK for serious work.');
+    expect(matrix).not.toMatch(
+      /Hosted web trial\. Local (?:and BYOK|models and your own key) for serious work\./u,
+    );
     expect(matrix).toContain('open by default, not invite-only');
   });
 
