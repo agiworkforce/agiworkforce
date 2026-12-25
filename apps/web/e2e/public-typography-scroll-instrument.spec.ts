@@ -44,10 +44,10 @@ test('proves every required fragment and retains the pending initial state as pr
 test('a strip that snaps is read where it can come to rest', async ({ page }) => {
   await fixture(
     page,
-    '<div id="strip"><span>Route preview</span><span>Credit balance</span><span>Estimate</span><span>Settled cost</span></div>',
+    '<div id="strip"><span>Route preview</span><span id="wide">Credit balance</span><span id="narrow">Estimate</span><span>Settled cost</span></div>',
     `#strip { display:flex; width:217px; overflow-x:auto; scroll-snap-type:x proximity; }
      #strip span { flex:none; width:135px; text-align:center; scroll-snap-align:center; }
-     #strip span:nth-child(2) { width:141px; } #strip span:nth-child(3) { width:97px; }`,
+     #strip #wide { width:141px; } #strip #narrow { width:97px; }`,
   );
   const result = await measurePublicTypographyWithScroll(page, OPTIONS);
   expect(result.findings).toEqual([]);

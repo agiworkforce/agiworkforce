@@ -39,7 +39,10 @@ const routes = [
   {
     path: '/providers',
     code: ['How each surface reads the catalog'],
-    transcripts: ['#session div:nth-child(1) > div > pre', '#session div:nth-child(2) > div > pre'],
+    transcripts: [
+      '#session [aria-labelledby="session-on-your-key"] > pre',
+      '#session [aria-labelledby="session-local"] > pre',
+    ],
   },
 ] as const;
 const root = path.resolve(__dirname, '../../..');

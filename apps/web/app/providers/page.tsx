@@ -265,13 +265,19 @@ export default function ProvidersPage() {
           <div className={styles['cases']}>
             <div className={styles['case']}>
               <div>
-                <h3 className="s-h3">In a session on your key</h3>
+                <h3 className="s-h3" id="session-on-your-key">
+                  In a session on your key
+                </h3>
                 <p>
                   One cloud provider to another is a swap, and the thread carries on; a model on
                   another route is refused, with a message to start a new session.
                 </p>
               </div>
-              <div className={`s-coal ${styles['pane']}`}>
+              <div
+                className={`s-coal ${styles['pane']}`}
+                role="group"
+                aria-labelledby="session-on-your-key"
+              >
                 <pre>
                   <code>{SWAP_SAMPLE}</code>
                 </pre>
@@ -279,14 +285,20 @@ export default function ProvidersPage() {
             </div>
             <div className={styles['case']}>
               <div>
-                <h3 className="s-h3">In a Local session</h3>
+                <h3 className="s-h3" id="session-local">
+                  In a Local session
+                </h3>
                 <p>
                   Here naming a cloud model changes the model and the next send stops at the privacy
                   boundary; the error names the command for the reviewed fork described on the Local
                   page.
                 </p>
               </div>
-              <div className={`s-coal ${styles['pane']}`}>
+              <div
+                className={`s-coal ${styles['pane']}`}
+                role="group"
+                aria-labelledby="session-local"
+              >
                 <pre>
                   <code>{BLOCKED_SAMPLE}</code>
                 </pre>
