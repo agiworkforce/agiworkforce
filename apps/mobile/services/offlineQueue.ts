@@ -424,11 +424,17 @@ class OfflineMessageQueue {
     this.persistToStorage();
   }
 
-  clearAccountScopedEntries(): void {
+  /** Without an owner every Cloud entry goes; with one, only that account's. */
+  clearAccountScopedEntries(ownerId?: string): void {
+    const owner = normalizedOwnerId(ownerId);
     const retained: QueuedMessage[] = [];
     const removed: QueuedMessage[] = [];
     for (const entry of this.queue) {
-      if (isOfflineQueueProvenance(entry.provenance) && entry.provenance.scope === 'local') {
+      const { provenance } = entry;
+      if (
+        isOfflineQueueProvenance(provenance) &&
+        (provenance.scope === 'local' || (owner !== null && provenance.ownerId !== owner))
+      ) {
         retained.push(entry);
       } else {
         removed.push(entry);
@@ -509,6 +515,6 @@ whenMmkvReady(() => {
   offlineQueue.restoreFromStorage();
 });
 
-export function clearAccountScopedOfflineQueue(): void {
-  offlineQueue.clearAccountScopedEntries();
+export function clearAccountScopedOfflineQueue(ownerId?: string): void {
+  offlineQueue.clearAccountScopedEntries(ownerId);
 }

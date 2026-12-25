@@ -500,9 +500,9 @@ function SignedInCloudAccount() {
               }),
             )
               .then(async (res) => {
+                const receipt = parseAccountDeletionScheduleReceipt(res);
                 clearUnsentCloudWork(account?.ownerId);
                 if (!deletionIntentIsCurrent(intent)) return;
-                const receipt = parseAccountDeletionScheduleReceipt(res);
                 await forgetRememberedAccount();
                 await signOut().catch(() => {});
                 const storeBilling = receipt.storeBilling;

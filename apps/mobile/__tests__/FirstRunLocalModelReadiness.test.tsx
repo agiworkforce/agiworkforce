@@ -216,6 +216,7 @@ jest.mock('@/src/features/chat/components/StyleSelector', () => {
 let mockInstalledModelIds: string[] = [];
 let mockReadySystemModelIds: string[] = [];
 jest.mock('@/src/features/model-picker/installStore', () => ({
+  ...jest.requireActual('@/src/features/model-picker/installStore'),
   useModelInstallStore: (selector: (state: Record<string, unknown>) => unknown) =>
     selector({
       installedModelIds: mockInstalledModelIds,

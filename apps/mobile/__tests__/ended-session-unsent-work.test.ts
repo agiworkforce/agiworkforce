@@ -130,6 +130,24 @@ describe('words an account had not sent when its session ended', () => {
 
   afterEach(() => jest.restoreAllMocks());
 
+  it('stay in line for the account signed in now when the words of another are erased', () => {
+    activateCloudAccount('account-b');
+    offlineQueue.enqueue({
+      conversationId: 'chat-of-b',
+      content: 'waiting for b',
+      model: DEFAULT_CLOUD_MODEL_ID,
+      provenance: { scope: 'cloud', ownerId: 'account-b' },
+    });
+
+    clearUnsentCloudWork('account-a');
+    expect(offlineQueue.getQueue()).toEqual([
+      expect.objectContaining({ content: 'waiting for b' }),
+    ]);
+
+    clearUnsentCloudWork('account-b');
+    expect(offlineQueue.getQueue()).toEqual([]);
+  });
+
   it('come back as drafts for the same account, the waiting messages first', () => {
     setDraft('synced-chat', 'half typed', A);
     queue('synced-chat', 'first waiting');

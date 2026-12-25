@@ -2,19 +2,24 @@ import React from 'react';
 import { Alert, Clipboard } from 'react-native';
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react-native';
 
-jest.mock('../lib/mmkv', () => ({
-  storage: {
-    getString: jest.fn().mockReturnValue(undefined),
-    set: jest.fn(),
-    delete: jest.fn(),
-  },
-  mmkvStorage: {
-    getItem: jest.fn().mockReturnValue(null),
-    setItem: jest.fn(),
-    removeItem: jest.fn(),
-  },
-  rehydrateWhenMmkvReady: jest.fn(),
-}));
+jest.mock('../lib/mmkv', () => {
+  const disk = new Map<string, string>();
+  return {
+    storage: {
+      getString: (key: string) => disk.get(key),
+      set: (key: string, value: string) => void disk.set(key, value),
+      delete: (key: string) => void disk.delete(key),
+      getAllKeys: () => [...disk.keys()],
+    },
+    mmkvStorage: {
+      getItem: (key: string) => disk.get(key) ?? null,
+      setItem: (key: string, value: string) => void disk.set(key, value),
+      removeItem: (key: string) => void disk.delete(key),
+    },
+    rehydrateWhenMmkvReady: jest.fn(),
+    whenMmkvReady: (ready: () => void) => ready(),
+  };
+});
 
 jest.mock('expo-secure-store', () => {
   const store = new Map<string, string>();
@@ -227,6 +232,8 @@ import CloudAccountScreen from '../src/features/settings/cloud-account';
 import { useCloudProfileStore } from '../src/features/settings/cloud-account/cloudProfileStore';
 import { ApiHttpError, httpErrorFrom } from '../services/apiErrors';
 import { ownerHandler } from '../test-utils/ownerProps';
+import { storage } from '../lib/mmkv';
+import { getDraft, setDraft } from '../src/features/chat/draftStore';
 import {
   __resetCloudAccountSessionForTests,
   activateCloudAccount,
@@ -302,6 +309,7 @@ describe('Cloud Account destructive action ownership', () => {
     mockGetDeletionStatus.mockReset();
     mockDeleteAccount.mockReset().mockResolvedValue(scheduledReceipt);
     jest.spyOn(Alert, 'alert').mockImplementation(jest.fn());
+    for (const key of storage.getAllKeys()) storage.delete(key);
     __resetCloudAccountSessionForTests();
     activateCloudAccount('account-a');
     useCloudProfileStore.getState().reset();
@@ -702,10 +710,13 @@ describe('Cloud Account destructive action ownership', () => {
     render(<CloudAccountScreen />);
     await waitFor(() => expect(screen.getByLabelText('Delete Account')).toBeTruthy());
     const account = captureCloudAccountEpoch();
+    const cloudA = { scope: 'cloud', ownerId: 'account-a' } as const;
+    setDraft('chat-1', 'Words not sent yet', cloudA);
     fireEvent.press(screen.getByLabelText('Delete Account'));
     await act(async () => {
       destructiveActionFor('Delete Account')();
     });
+    expect(getDraft('chat-1', cloudA)).toBe('Words not sent yet');
     expect(mockSignOut).not.toHaveBeenCalled();
     expect(Alert.alert).toHaveBeenCalledWith(
       'Could not confirm deletion scheduling',
@@ -774,6 +785,23 @@ describe('Cloud Account destructive action ownership', () => {
     await waitFor(() => expect(mockSignOut).toHaveBeenCalledTimes(1));
     expect(rememberedAtSignOut).toBeNull();
     await expect(readRememberedAccount()).resolves.toBeNull();
+  });
+
+  it('takes the unsent words of the account once deletion is scheduled', async () => {
+    const cloudA = { scope: 'cloud', ownerId: 'account-a' } as const;
+    setDraft('chat-1', 'Words not sent yet', cloudA);
+    setDraft('chat-1', 'Words of a Local chat', { scope: 'local' });
+    render(<CloudAccountScreen />);
+    await waitFor(() => expect(screen.getByLabelText('Delete Account')).toBeTruthy());
+    expect(getDraft('chat-1', cloudA)).toBe('Words not sent yet');
+    fireEvent.press(screen.getByLabelText('Delete Account'));
+    await act(async () => {
+      destructiveActionFor('Delete Account')();
+    });
+
+    await waitFor(() => expect(mockSignOut).toHaveBeenCalledTimes(1));
+    expect(getDraft('chat-1', cloudA)).toBe('');
+    expect(getDraft('chat-1', { scope: 'local' })).toBe('Words of a Local chat');
   });
 
   it('keeps the remembered account when the deletion outcome is unknown', async () => {

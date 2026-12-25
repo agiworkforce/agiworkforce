@@ -42,7 +42,7 @@ function clearUnsentCloudWorkNow(ownerId?: string | null): void {
   /* eslint-disable @typescript-eslint/no-require-imports */
   runTeardownStep('offline Cloud sends', () => {
     const { clearAccountScopedOfflineQueue } = require('@/services/offlineQueue');
-    clearAccountScopedOfflineQueue();
+    clearAccountScopedOfflineQueue(ownerId ?? undefined);
   });
 
   runTeardownStep('Cloud composer drafts', () => {

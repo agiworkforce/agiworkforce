@@ -8,7 +8,9 @@ import { Alert } from 'react-native';
 import { render, fireEvent, waitFor, act } from '@testing-library/react-native';
 import {
   MOBILE_IAP_PRODUCT_DEFINITIONS,
+  formatCredits,
   getBillingPlanPricing,
+  topUpUnitsForUsd,
   type MobileIapCatalogResponse,
 } from '@agiworkforce/types';
 
@@ -162,6 +164,9 @@ import { openExternalUrl, openInAppBrowser } from '../lib/safeOpenURL';
 import { fetchPortalSessionUrl } from '../src/features/billing/service';
 import * as releaseState from '../src/features/release-state';
 import { ApiHttpError } from '../services/apiErrors';
+
+/** The label the catalog gives the $10 pack, so a new rate does not need a new test. */
+const TEN_DOLLAR_PACK = formatCredits(topUpUnitsForUsd(10)!);
 
 describe('Cloud Billing screen, Local-mode-blocked tier refresh (2026-07-05)', () => {
   beforeEach(() => {
@@ -826,7 +831,7 @@ describe('buying and changing plans in the app', () => {
 
     expect(screen.getByText('Usage top-ups')).toBeTruthy();
     expect(screen.getByText('price:top_up_10')).toBeTruthy();
-    fireEvent.press(screen.getByLabelText('500 credits'));
+    fireEvent.press(screen.getByLabelText(TEN_DOLLAR_PACK));
     expect(state.purchase).toHaveBeenCalledWith('top_up_10');
     expect(screen.queryByText(/bought on the web/i)).toBeNull();
   });
@@ -872,7 +877,7 @@ describe('buying and changing plans in the app', () => {
 
     expect(screen.queryByLabelText(`${getBillingPlanPricing('max').label} · monthly`)).toBeNull();
     expect(screen.getByText('Subscription managed elsewhere')).toBeTruthy();
-    expect(screen.getByLabelText('500 credits')).toBeTruthy();
+    expect(screen.getByLabelText(TEN_DOLLAR_PACK)).toBeTruthy();
   });
 
   it("says why plans are withheld when the server withholds them and the app's own plan record is stale", () => {

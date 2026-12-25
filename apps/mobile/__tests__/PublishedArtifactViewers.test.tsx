@@ -20,6 +20,8 @@ import {
 const TOKEN = 'abcdefghijklmnopqrstuvwx';
 const SHARE_URL = `https://agiworkforce.com/shared-artifact/${TOKEN}`;
 const VIEWERS_PATH = `/api/artifacts/publish/${TOKEN}/viewers`;
+const PUBLISHED_AT = '2026-11-06T00:00:00Z';
+const UPDATED_AT = '2026-11-07T00:00:00Z';
 
 const audienceReceipt = {
   token: TOKEN,
@@ -27,7 +29,7 @@ const audienceReceipt = {
   title: 'Report',
   visibility: 'invited',
   organizationId: null,
-  updatedAt: '2026-11-07T00:00:00Z',
+  updatedAt: UPDATED_AT,
 };
 
 const ann = { email: 'ann@example.com', invitedAt: '2026-11-10T00:00:00Z' };
@@ -56,7 +58,7 @@ function renderControls(
   return render(
     <PublishedArtifactControls
       title="Report"
-      publication={{ shareUrl: SHARE_URL, visibility }}
+      publication={{ shareUrl: SHARE_URL, visibility, updatedAt: PUBLISHED_AT }}
       workspaceMemberCount={null}
       onChanged={handlers.onChanged ?? jest.fn()}
       onUnpublished={jest.fn()}
@@ -139,7 +141,11 @@ describe('the invited audience', () => {
         ),
       );
       await waitFor(() =>
-        expect(onChanged).toHaveBeenCalledWith({ shareUrl: SHARE_URL, visibility: 'invited' }),
+        expect(onChanged).toHaveBeenCalledWith({
+          shareUrl: SHARE_URL,
+          visibility: 'invited',
+          updatedAt: UPDATED_AT,
+        }),
       );
     });
 
