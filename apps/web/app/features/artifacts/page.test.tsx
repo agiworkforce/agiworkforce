@@ -2,10 +2,12 @@ import type { ReactNode } from 'react';
 import { render, screen } from '@testing-library/react';
 import { beforeAll, describe, expect, it, vi } from 'vitest';
 
+type ReactModule = typeof import('react');
+
 vi.mock('@shared/components/layout/Header', () => ({ Header: () => <div /> }));
 vi.mock('@/features/site/components/SiteFooter', () => ({ SiteFooter: () => <div /> }));
 vi.mock('react', async (load) => ({
-  ...(await load<typeof import('react')>()),
+  ...(await load<ReactModule>()),
   ViewTransition: ({ children }: { children?: ReactNode }) => <>{children}</>,
 }));
 

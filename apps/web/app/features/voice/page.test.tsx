@@ -13,10 +13,12 @@ import {
 } from '@agiworkforce/types';
 import { LIVE_VOICES } from '@agiworkforce/types/live-voices';
 
+type ReactModule = typeof import('react');
+
 vi.mock('@shared/components/layout/Header', () => ({ Header: () => <div /> }));
 vi.mock('@/features/site/components/SiteFooter', () => ({ SiteFooter: () => <div /> }));
 vi.mock('react', async (load) => ({
-  ...(await load<typeof import('react')>()),
+  ...(await load<ReactModule>()),
   ViewTransition: ({ children }: { children?: ReactNode }) => <>{children}</>,
 }));
 

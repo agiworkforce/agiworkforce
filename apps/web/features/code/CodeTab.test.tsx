@@ -4,11 +4,13 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { AgiCodePresence } from '@/features/desktop-host';
 import { useOpenAgiCode } from './agi-code-tab';
 
+type DesktopHostModule = typeof import('@/features/desktop-host');
+
 const app = vi.hoisted(() => ({ presence: 'absent', inApp: true }));
 const navigation = vi.hoisted(() => ({ search: '', push: vi.fn() }));
 
 vi.mock('@/features/desktop-host', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('@/features/desktop-host')>()),
+  ...(await importOriginal<DesktopHostModule>()),
   useAgiCodePresence: () => app.presence,
   useDesktopHost: () => (app.inApp ? {} : null),
 }));

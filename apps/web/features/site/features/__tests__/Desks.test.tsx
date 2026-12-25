@@ -2,8 +2,10 @@ import type { ReactNode } from 'react';
 import { fireEvent, render, screen, within } from '@testing-library/react';
 import { beforeAll, describe, expect, it, vi } from 'vitest';
 
+type ReactModule = typeof import('react');
+
 vi.mock('react', async (load) => ({
-  ...(await load<typeof import('react')>()),
+  ...(await load<ReactModule>()),
   ViewTransition: ({ children }: { children?: ReactNode }) => <>{children}</>,
 }));
 
