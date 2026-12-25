@@ -1,7 +1,7 @@
 /* The messenger as it opens: a dark greeting, then what can be done from it. */
 .panel {
   overflow: clip;
-  border-radius: 20px;
+  border-radius: var(--s-r-box);
   background: var(--s-mist);
   box-shadow: var(--s-lift-window);
 }
@@ -39,7 +39,7 @@
 .body form,
 .start,
 .body ul {
-  border-radius: 14px;
+  border-radius: var(--s-r-window);
   background: var(--s-card);
   box-shadow: var(--s-lift-card);
 }

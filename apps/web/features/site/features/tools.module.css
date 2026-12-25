@@ -147,7 +147,7 @@
   margin-inline: 0.5rem;
   padding: 0.75rem;
   border: 1px solid var(--chat-border);
-  border-radius: 0.625rem;
+  border-radius: var(--s-r-control);
   background: var(--chat-code-bg);
   font:
     400 0.8125rem/1.55 var(--font-mona-mono, ui-monospace),
@@ -162,7 +162,7 @@
   gap: 0.625rem;
   padding: 0.625rem 0.75rem;
   border: 1px solid var(--chat-border-strong);
-  border-radius: 0.375rem;
+  border-radius: var(--s-r-small);
   background: var(--chat-surface-hover);
 }
 
@@ -196,7 +196,7 @@
   min-block-size: 2.75rem;
   padding-inline: 1.125rem;
   border: 1px solid var(--chat-border-strong);
-  border-radius: 0.5rem;
+  border-radius: var(--corner-field);
   background: var(--chat-bg);
   font-size: 0.875rem;
   font-weight: 540;
@@ -428,7 +428,7 @@
 
 .savedRows code {
   padding: 0.125rem 0.375rem;
-  border-radius: 4px;
+  border-radius: var(--corner-compact);
   background: var(--s-cloud);
   color: var(--s-ink);
   font: 460 0.875em/1.5 var(--s-code);

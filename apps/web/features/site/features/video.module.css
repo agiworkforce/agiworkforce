@@ -94,7 +94,7 @@
 .setup :is(span, b) {
   padding: 0.5rem 1rem;
   border: 1px solid color-mix(in srgb, var(--c-white) 28%, transparent);
-  border-radius: 99rem;
+  border-radius: var(--corner-pill);
   font-size: 0.9375rem;
   font-weight: 500;
   opacity: 0;
@@ -150,7 +150,7 @@
   inset-inline-end: 1.25rem;
   padding: 0.5rem 1rem;
   border: 1px solid color-mix(in srgb, var(--c-white) 24%, transparent);
-  border-radius: 99rem;
+  border-radius: var(--corner-pill);
   background: var(--c-black-card);
   transition:
     background-color var(--s-move) linear,
@@ -238,7 +238,7 @@
   inset-inline: 0;
   inset-block-start: calc(50% - 2px);
   block-size: 4px;
-  border-radius: 2px;
+  border-radius: var(--corner-detail);
   background: linear-gradient(90deg, var(--s-coal-line) calc(100% - 4px), var(--s-coal) 0) 0 0 /
     calc((100% + 4px) / 6) 100%;
 }

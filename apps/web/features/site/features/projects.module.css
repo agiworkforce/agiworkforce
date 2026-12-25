@@ -64,13 +64,13 @@
   inline-size: fit-content;
   padding: 0.5rem 0.875rem;
   border: 1px solid var(--s-line-strong);
-  border-radius: 0.625rem;
+  border-radius: var(--s-r-control);
 }
 
 .thing[data-kind='chats'] > span {
   border: 0;
   background: var(--s-cloud);
-  border-radius: 1rem;
+  border-radius: var(--corner-panel);
 }
 
 .thing svg {
@@ -127,7 +127,7 @@
   inline-size: 100%;
   padding: 0.75rem 0.875rem;
   border: 1px solid var(--chat-border-strong);
-  border-radius: 0.75rem;
+  border-radius: var(--corner-surface);
   background: var(--chat-surface-hover);
   color: var(--chat-text-primary);
   font-size: 1rem;
@@ -275,7 +275,7 @@
   flex: 0 1 2.25rem;
   block-size: 0.875rem;
   border: 1px solid var(--s-line-strong);
-  border-radius: 3px;
+  border-radius: var(--corner-compact);
   transition:
     background-color var(--s-move) linear,
     border-color var(--s-move) linear,

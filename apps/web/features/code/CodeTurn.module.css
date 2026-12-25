@@ -121,7 +121,7 @@ button.file:focus-visible,
   gap: 10px;
   padding: 0 8px;
   border: 0;
-  border-radius: 7px;
+  border-radius: var(--corner-control);
   background: transparent;
   color: var(--chat-text-secondary);
   font: inherit;
@@ -277,7 +277,7 @@ button.stepFailed:hover {
   flex-direction: column;
   padding: 6px;
   border: 1px solid var(--chat-border-subtle);
-  border-radius: 12px;
+  border-radius: var(--corner-surface);
   background: var(--chat-surface-elevated);
 }
 

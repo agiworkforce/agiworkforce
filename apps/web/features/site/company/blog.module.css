@@ -27,7 +27,7 @@
   position: relative;
   display: grid;
   overflow: clip;
-  border-radius: 20px;
+  border-radius: var(--s-r-box);
   background:
     url('/site/paper-grain.svg') 0 0 / 220px,
     linear-gradient(108deg, var(--s-sheet-from), var(--s-sheet-to) 78%);
@@ -55,7 +55,7 @@
   position: absolute;
   z-index: var(--z-content);
   inset: 0;
-  border-radius: 20px;
+  border-radius: var(--s-r-box);
 }
 
 .words h3 a:focus-visible {

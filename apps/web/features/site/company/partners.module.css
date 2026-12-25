@@ -74,7 +74,7 @@
   position: relative;
   padding: 1.125rem 1.125rem 0.875rem;
   border: 1px solid var(--s-line-strong);
-  border-radius: 8px;
+  border-radius: var(--corner-field);
 }
 
 .terminal b {

@@ -10,7 +10,7 @@
   --edge: clamp(1.375rem, 0.4rem + 4.4vw, 4.5rem);
   min-inline-size: 0;
   overflow: clip;
-  border-radius: 6px;
+  border-radius: var(--s-r-small);
   background: var(--s-card);
   box-shadow: var(--s-lift-card), var(--s-lift-panel);
 }

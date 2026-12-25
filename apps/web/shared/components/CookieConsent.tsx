@@ -35,7 +35,7 @@ import {
 const CLOSE_ICON_SIZE = 16;
 const PROMPT_DELAY_MS = 1000;
 const ACTION_CLASS = 'h-11 rounded-md px-4 text-sm font-medium';
-const BAR_ACTION_CLASS = 'h-11 rounded-[10px] px-4 text-sm font-medium sm:h-9 sm:px-3.5';
+const BAR_ACTION_CLASS = 'h-11 rounded-menu px-4 text-sm font-medium sm:h-9 sm:px-3.5';
 const BAR_LINK_CLASS =
   'whitespace-nowrap text-card-foreground underline underline-offset-2 hover:no-underline';
 
@@ -222,7 +222,7 @@ export const CookieConsent = () => {
                   variant="ghost"
                   size="icon"
                   data-variant="secondary"
-                  className="h-11 w-11 shrink-0 rounded-[10px] text-muted-foreground hover:text-foreground sm:h-9 sm:w-9"
+                  className="h-11 w-11 shrink-0 rounded-menu text-muted-foreground hover:text-foreground sm:h-9 sm:w-9"
                   aria-label="Customise"
                   title="Customise"
                   onClick={() => setShowSettings(true)}
@@ -233,7 +233,7 @@ export const CookieConsent = () => {
               <button
                 type="button"
                 onClick={() => savePreferences(NECESSARY_ONLY_PREFERENCES)}
-                className="absolute end-0.5 top-0.5 flex h-11 w-11 items-center justify-center rounded-[10px] text-muted-foreground hover:bg-muted hover:text-foreground sm:static sm:-ms-4 sm:h-9 sm:w-9 short:hidden"
+                className="absolute end-0.5 top-0.5 flex h-11 w-11 items-center justify-center rounded-menu text-muted-foreground hover:bg-muted hover:text-foreground sm:static sm:-ms-4 sm:h-9 sm:w-9 short:hidden"
                 aria-label="Close and reject non-essential cookies"
               >
                 <X size={CLOSE_ICON_SIZE} aria-hidden="true" />

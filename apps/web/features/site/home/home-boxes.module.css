@@ -51,7 +51,7 @@
   position: relative;
   padding: 1rem 1.125rem;
   border: 1px solid var(--s-line-strong);
-  border-radius: 8px;
+  border-radius: var(--corner-field);
 }
 
 .legend {
@@ -107,7 +107,7 @@
 [data-site] .appList li {
   min-block-size: 2.5rem;
   padding-inline: 0.875rem;
-  border-radius: 10px;
+  border-radius: var(--s-r-control);
   font-size: 0.875rem;
 }
 
@@ -125,7 +125,7 @@
   align-items: center;
   gap: 0.625rem;
   padding: 0.6875rem 0.875rem;
-  border-radius: 10px;
+  border-radius: var(--s-r-control);
   background: var(--s-chip);
   color: var(--s-soft);
   font-size: 0.875rem;
@@ -171,7 +171,7 @@
 [data-site] .tools :global(.s-chip) {
   min-block-size: 1.5rem;
   padding-inline: 0.5rem;
-  border-radius: 6px;
+  border-radius: var(--s-r-small);
   font: 450 0.71875rem/1 var(--s-code);
   font-variant-ligatures: none;
 }

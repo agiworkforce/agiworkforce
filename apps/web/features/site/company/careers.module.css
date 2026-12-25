@@ -104,7 +104,7 @@
 .composer {
   margin: 2.25rem var(--s-box-inset) 0.75rem;
   padding: 1rem;
-  border-radius: 18px;
+  border-radius: var(--s-r-box);
   box-shadow: 0 0 0 1px var(--s-line-strong);
 }
 

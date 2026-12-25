@@ -80,7 +80,7 @@
   margin: 0 0 1.5rem;
   padding: 1rem 1.125rem;
   overflow: auto;
-  border-radius: 10px;
+  border-radius: var(--s-r-control);
   background: var(--s-mist);
   box-shadow: inset 0 0 0 1px var(--s-line);
   color: var(--s-text);

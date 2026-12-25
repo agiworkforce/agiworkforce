@@ -7,7 +7,7 @@
   position: relative;
   display: flex;
   align-items: center;
-  border-radius: 1rem;
+  border-radius: var(--corner-panel);
   background: var(--s-card);
   box-shadow: var(--s-lift-card);
   transition: box-shadow var(--s-move) linear;

@@ -266,7 +266,7 @@
   position: relative;
   grid-column: 1 / -1;
   block-size: 6px;
-  border-radius: 3px;
+  border-radius: var(--corner-compact);
   background: var(--s-chip);
   overflow: clip;
 }

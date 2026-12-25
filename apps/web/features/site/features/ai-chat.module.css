@@ -195,7 +195,7 @@
 .controls > .send {
   inline-size: calc(var(--u) * 36);
   block-size: calc(var(--u) * 36);
-  border-radius: 99rem;
+  border-radius: var(--corner-pill);
   background: var(--s-blue);
   color: var(--s-on-blue);
 }

@@ -139,7 +139,7 @@
     min-block-size: 2.75rem;
     padding-inline: 1rem;
     border: 0;
-    border-radius: 12px;
+    border-radius: var(--corner-surface);
     background: var(--s-card);
     box-shadow: var(--s-lift-card);
     color: var(--s-ink);
@@ -184,7 +184,7 @@
     display: none;
     max-block-size: calc(100dvh - var(--s-header) - 5rem);
     padding: 0.75rem 0.5rem;
-    border-radius: 12px;
+    border-radius: var(--corner-surface);
     background: var(--s-card);
     box-shadow: var(--s-lift-card-near);
   }

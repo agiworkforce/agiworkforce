@@ -158,7 +158,7 @@
   inline-size: 2.25rem;
   block-size: 0.5rem;
   border: 1px solid var(--s-ink);
-  border-radius: 3px;
+  border-radius: var(--corner-compact);
   background: var(--s-ink);
   transition:
     opacity var(--s-move) linear,

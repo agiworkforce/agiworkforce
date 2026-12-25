@@ -41,7 +41,7 @@
   inline-size: 1.75rem;
   block-size: 1.75rem;
   border: 0;
-  border-radius: 0.5rem;
+  border-radius: var(--corner-field);
   background: none;
   color: var(--s-soft);
   cursor: pointer;

@@ -234,7 +234,7 @@
   position: relative;
   min-block-size: 2.75rem;
   padding-inline: 0.875rem;
-  border-radius: 10px;
+  border-radius: var(--s-r-control);
   font-size: var(--s-t-small);
   cursor: pointer;
   transition: box-shadow var(--s-quick) linear;

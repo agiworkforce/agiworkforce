@@ -98,7 +98,7 @@
   position: relative;
   block-size: 8.5rem;
   padding: 0.625rem 1rem;
-  border-radius: 12px 12px 0 0;
+  border-radius: var(--corner-surface) var(--corner-surface) 0 0;
   background: var(--s-card);
   box-shadow:
     0 0 0 1px var(--s-line),
@@ -378,7 +378,7 @@
   justify-content: space-between;
   gap: 1rem;
   padding: 0.875rem 0.875rem 0.875rem 1.125rem;
-  border-radius: 12px;
+  border-radius: var(--corner-surface);
   background: var(--s-coal);
   box-shadow: inset 0 0 0 1px var(--s-coal-line);
   color: var(--s-on-coal);
@@ -399,7 +399,7 @@
   min-block-size: 2rem;
   padding-inline: 0.625rem;
   border: 0;
-  border-radius: 8px;
+  border-radius: var(--corner-field);
   background: var(--c-black-chip);
   color: var(--s-on-coal);
   font: 540 var(--s-t-tiny) / 1 var(--s-body);

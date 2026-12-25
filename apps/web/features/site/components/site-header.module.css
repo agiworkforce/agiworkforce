@@ -13,7 +13,7 @@
   position: absolute;
   inset: 0;
   z-index: var(--z-behind);
-  border-radius: 16px;
+  border-radius: var(--corner-panel);
   background: var(--s-card);
   box-shadow: var(--s-lift-card);
   transition: box-shadow var(--s-move) linear;

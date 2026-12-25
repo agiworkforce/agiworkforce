@@ -12,6 +12,7 @@
 /* ---- the phone ---- */
 
 .phone {
+  --screen: 3rem;
   position: relative;
   inline-size: min(100%, 22rem);
   margin-inline: auto;
@@ -151,7 +152,7 @@
   position: relative;
   flex: 1;
   min-block-size: 3rem;
-  border-radius: 999px;
+  border-radius: var(--corner-pill);
 }
 
 .mode input {
@@ -166,7 +167,7 @@
 
 .phone > .scrim {
   inset: 0 0 0 77%;
-  border-radius: 0 3rem 3rem 0;
+  border-radius: 0 var(--screen) var(--screen) 0;
 }
 
 .answers {

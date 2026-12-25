@@ -175,7 +175,7 @@
     inset-block: 0.375rem;
     inset-inline-start: 0;
     inline-size: 2px;
-    border-radius: 1px;
+    border-radius: var(--corner-detail);
     background: var(--s-mark);
     transform: scaleY(0);
     transition: transform var(--s-move) var(--s-out);

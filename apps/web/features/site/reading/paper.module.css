@@ -75,7 +75,7 @@
   min-block-size: 2.25rem;
   padding-inline: 0.625rem;
   border: 0;
-  border-radius: 9px;
+  border-radius: var(--s-r-control);
   background: transparent;
   color: var(--s-text);
   font: 520 var(--s-t-tiny) / 1 var(--s-body);
@@ -336,7 +336,7 @@
 .inset {
   margin-block-start: 1.75rem;
   padding: 1.375rem 1.5rem 1.5rem;
-  border-radius: 12px;
+  border-radius: var(--corner-surface);
   background: var(--s-mist);
   box-shadow: inset 0 0 0 1px var(--s-line);
 }

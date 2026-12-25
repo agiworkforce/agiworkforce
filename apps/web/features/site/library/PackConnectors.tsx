@@ -14,7 +14,7 @@ export function PackConnectors({ connectorIds }: { connectorIds: readonly string
     <ul className={styles['connectors']} role="list" aria-label="Connectors it asks for">
       {connectors.map((connector) => (
         <li key={connector.id}>
-          <OfficialConnectorLogo connector={connector} className="h-9 w-9 rounded-[10px]" />
+          <OfficialConnectorLogo connector={connector} className="h-9 w-9 rounded-menu" />
           <span className="sr-only">{connector.name}</span>
         </li>
       ))}

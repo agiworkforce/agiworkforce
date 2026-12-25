@@ -33,7 +33,7 @@
   flex: none;
   min-block-size: 2.5rem;
   border: 0;
-  border-radius: 9px;
+  border-radius: var(--s-r-control);
   background: none;
   color: var(--s-on-coal-soft);
   font: 500 1rem / 1.2 var(--s-body);

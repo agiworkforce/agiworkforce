@@ -36,7 +36,7 @@
   grid-area: 3 / 2 / span 3 / span 3;
   place-items: center;
   margin: 0.75rem;
-  border-radius: 28px;
+  border-radius: var(--corner-overlay);
   background: var(--s-card);
   box-shadow: var(--s-lift-card-near);
 }

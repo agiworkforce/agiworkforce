@@ -157,7 +157,7 @@
   gap: 0.4375rem;
   min-block-size: 1.875rem;
   padding: 0 0.6875rem;
-  border-radius: 8px;
+  border-radius: var(--corner-field);
   background: var(--s-chip);
   color: var(--s-ink);
   font: 520 0.8125rem/1 var(--s-body);
@@ -190,7 +190,7 @@
   padding: 0.25rem;
   overflow-x: auto;
   border: 0;
-  border-radius: 12px;
+  border-radius: var(--corner-surface);
   background: var(--s-chip);
   scrollbar-width: none;
   scroll-snap-type: x proximity;
@@ -207,7 +207,7 @@
   min-block-size: 2.25rem;
   padding: 0 0.9375rem;
   border: 0;
-  border-radius: 9px;
+  border-radius: var(--s-r-control);
   background: transparent;
   color: var(--s-soft);
   font: 520 var(--s-t-small) / 1 var(--s-body);
@@ -262,7 +262,7 @@
     position: absolute;
     position-anchor: --seg-on;
     inset: anchor(top) anchor(right) anchor(bottom) anchor(left);
-    border-radius: 9px;
+    border-radius: var(--s-r-control);
     background: var(--s-card);
     box-shadow: var(--s-lift-key);
     transition: inset 340ms var(--s-out);

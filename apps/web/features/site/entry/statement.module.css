@@ -93,7 +93,7 @@
   inset-block-start: 0.75rem;
   inset-inline: calc(var(--start) * 100%) 0;
   block-size: 0.625rem;
-  border-radius: 99px;
+  border-radius: var(--corner-pill);
   background: var(--s-mark);
   transform-origin: 0 50%;
   animation: period-in 900ms var(--s-in-out) both;
@@ -111,7 +111,7 @@
   inset-inline-start: calc(var(--now) * (100% - 3px));
   inline-size: 3px;
   block-size: 2.125rem;
-  border-radius: 2px;
+  border-radius: var(--corner-detail);
   background: var(--s-ink);
   box-shadow: 0 0 0 3px var(--s-paper);
 }
@@ -230,7 +230,7 @@
   justify-content: center;
   gap: 0.375rem;
   min-block-size: 1.75rem;
-  border-radius: 8px;
+  border-radius: var(--corner-field);
   background: var(--s-chip);
   color: var(--s-text);
   font-size: var(--s-t-tiny);

@@ -87,7 +87,7 @@
   flex: none;
   margin-inline-start: auto;
   padding: 0.25rem;
-  border-radius: 6px;
+  border-radius: var(--corner-control);
   background: var(--s-chip);
   color: var(--s-text);
   font: 520 0.6875rem/1 var(--s-body);
@@ -115,7 +115,7 @@
 .dx-nav-link {
   display: block;
   padding: 0.3125rem 0.75rem;
-  border-radius: 8px;
+  border-radius: var(--corner-field);
   color: var(--s-text);
   font-size: var(--dx-t-nav);
   line-height: 1.45;
@@ -347,7 +347,7 @@
 
 .dx-prose blockquote {
   padding: 1.125rem 1.25rem;
-  border-radius: 12px;
+  border-radius: var(--corner-surface);
   background: var(--s-mist);
   box-shadow: inset 0 0 0 1px var(--s-line);
 }
@@ -364,7 +364,7 @@
 
 .dx-prose code {
   padding: 0.125rem 0.3125rem;
-  border-radius: 5px;
+  border-radius: var(--corner-compact);
   background: var(--s-chip);
   color: var(--s-ink);
   font-family: var(--s-code);
@@ -376,7 +376,7 @@
 .dx-prose pre {
   padding: 1rem 1.25rem;
   overflow-x: auto;
-  border-radius: 12px;
+  border-radius: var(--corner-surface);
   background: var(--s-coal);
   color: var(--s-on-coal);
   font-family: var(--s-code);
@@ -397,7 +397,7 @@
   min-inline-size: 0;
   margin-block-start: 1.25rem;
   overflow: hidden;
-  border-radius: 14px;
+  border-radius: var(--corner-surface);
   background: var(--s-coal);
   box-shadow: inset 0 0 0 1px var(--s-coal-line);
 }
@@ -1043,7 +1043,7 @@ body > [data-state]:has(+ .dx-nav-drawer) {
     min-block-size: var(--dx-touch);
     padding: 0.5rem 1rem;
     border: 0;
-    border-radius: 12px;
+    border-radius: var(--corner-surface);
     background: var(--s-card);
     box-shadow: var(--s-lift-card);
     color: var(--s-ink);
@@ -1098,7 +1098,7 @@ body > [data-state]:has(+ .dx-nav-drawer) {
     min-block-size: 3rem;
     padding: 0.625rem 1rem;
     border: 0;
-    border-radius: 12px;
+    border-radius: var(--corner-surface);
     background: var(--s-card);
     box-shadow: var(--s-lift-card);
     color: var(--s-ink);

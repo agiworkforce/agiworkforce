@@ -141,7 +141,7 @@
   display: inline-flex;
   align-items: center;
   border: 1px solid var(--s-line);
-  border-radius: 99rem;
+  border-radius: var(--corner-pill);
   background: var(--s-paper);
   color: var(--s-ink);
   font-size: var(--s-t-small);

@@ -96,7 +96,7 @@
 
 .docs :is(.prose, .facts) code {
   padding: 0.0625rem 0.3125rem;
-  border-radius: 0.3125rem;
+  border-radius: var(--corner-compact);
   background: var(--s-cloud);
   color: var(--s-ink);
   font: 460 0.875em / 1.5 var(--s-code);

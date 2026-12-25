@@ -58,7 +58,7 @@
   min-block-size: var(--tab-h);
   padding: 0 0.875rem;
   border: 0;
-  border-radius: 10px 10px 0 0;
+  border-radius: var(--s-r-control) var(--s-r-control) 0 0;
   background: transparent;
   color: var(--s-soft);
   font: 500 var(--s-t-tiny) / 1 var(--s-body);
@@ -149,7 +149,7 @@
   min-inline-size: 0;
   min-block-size: 2rem;
   padding-inline: 0.875rem;
-  border-radius: 999px;
+  border-radius: var(--corner-pill);
   background: var(--s-cloud);
   color: var(--s-soft);
   font-size: var(--s-t-tiny);

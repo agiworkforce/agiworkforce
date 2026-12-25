@@ -8,7 +8,7 @@
   display: grid;
   gap: 0.25rem;
   padding: 1rem 0.75rem 0.75rem 1.25rem;
-  border-radius: 22px;
+  border-radius: var(--corner-overlay);
   background: var(--s-card);
   box-shadow:
     0 0 0 1px var(--s-field),
@@ -52,7 +52,7 @@
   min-block-size: 2.75rem;
   padding: 0 1rem 0 1.125rem;
   border: 0;
-  border-radius: 999px;
+  border-radius: var(--corner-pill);
   background: var(--s-chip);
   color: var(--s-ink);
   font: 560 var(--s-t-small) / 1 var(--s-body);

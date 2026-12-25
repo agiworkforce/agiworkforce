@@ -180,7 +180,7 @@
 
 .body code {
   padding: 0.125em 0.375em;
-  border-radius: 5px;
+  border-radius: var(--corner-compact);
   background: var(--s-chip);
   color: var(--s-ink);
   font: 460 0.86em/1.5 var(--s-code);

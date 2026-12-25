@@ -45,7 +45,7 @@
   position: relative;
   margin-block-start: clamp(2.25rem, 1.8rem + 1.8vw, 3.75rem);
   padding: clamp(0.75rem, 3vw, 2.75rem) clamp(0.625rem, 4.6vw, 4.25rem) clamp(1rem, 3.6vw, 3.25rem);
-  border-radius: 20px;
+  border-radius: var(--s-r-box);
   background:
     url('/site/paper-grain.svg') 0 0 / 220px,
     linear-gradient(108deg, var(--s-sheet-from), var(--s-sheet-to) 78%);
@@ -69,7 +69,7 @@
 
   .heroStage {
     margin-inline: calc(-0.5 * var(--s-gutter));
-    border-radius: 16px;
+    border-radius: var(--corner-panel);
   }
 
   .title > span + span {

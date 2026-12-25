@@ -52,7 +52,7 @@
   min-width: 20px;
   padding: 0 5px;
   border: 1px solid var(--chat-border-strong);
-  border-radius: 5px;
+  border-radius: var(--corner-compact);
   background: var(--chat-surface-elevated);
   color: var(--chat-text-muted);
   font-family: inherit;
@@ -84,7 +84,7 @@
 .segment {
   display: grid;
   place-items: center;
-  border-radius: 6px;
+  border-radius: var(--corner-control);
   color: var(--chat-text-muted);
   font-size: 13px;
   font-weight: 500;

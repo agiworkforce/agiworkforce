@@ -79,7 +79,7 @@
   display: flex;
   align-items: center;
   padding: 0.3125rem;
-  border-radius: 999px;
+  border-radius: var(--corner-pill);
   background: var(--s-chip);
   box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--c-white) 7%, transparent);
   transition: box-shadow var(--s-quick) linear;
@@ -115,7 +115,7 @@
   min-block-size: 2.75rem;
   padding: 0 1.375rem;
   border: 0;
-  border-radius: 999px;
+  border-radius: var(--corner-pill);
   background: var(--s-blue);
   box-shadow: var(--s-press-edge);
   color: var(--s-on-blue);
@@ -227,7 +227,7 @@
 .sent {
   max-inline-size: 28rem;
   padding: 1.0625rem 1.375rem;
-  border-radius: 1.75rem;
+  border-radius: var(--corner-overlay);
   background: var(--s-chip);
   color: var(--s-text);
   overflow-wrap: anywhere;
