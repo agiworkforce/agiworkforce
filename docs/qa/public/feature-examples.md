@@ -284,10 +284,16 @@ First run: to confirm
 | 51 | Error | Set up GATE-FAILING | The gate's page says "Network gate: Server errors" | 2 s |
 | 52 | Error | Click "Put the example back" | The five facts return: the example needs no server | 3 s |
 | 53 | Error | Set up GATE-NORMAL | The gate's page says "Network gate: Normal" | 2 s |
-| 54 | Offline | Set up BROWSER-OFFLINE | The tab is offline | 3 s |
-| 55 | Offline | Click the bin beside the first fact | It goes, offline too | 3 s |
-| 56 | Offline | Set up BROWSER-ONLINE | The tab is online | 3 s |
-| 57 | Refresh | Reload | The five starting facts are back and yours are gone | 15 s |
+| 54 | Error | Open `http://localhost:3000/features/projects` | The example is there | 20 s |
+| 55 | Error | Press Command Option J | Chrome's tools open with the Console, where a cursor waits | 5 s |
+| 56 | Error | Type `navigator.clipboard.writeText = () => Promise.reject()` in the Console | The words are there. They make this page behave like a browser that refuses to copy; Chrome's own site settings cannot refuse it | 3 s |
+| 57 | Error | Press Return | The line is taken, without red words | 2 s |
+| 58 | Error | Click "Copy instructions" | The button says "Selected, copy it now" for about eight seconds, and the text of the project is marked, so that Command C copies it | 3 s |
+| 59 | Error | Reload | The page copies again as usual | 15 s |
+| 60 | Offline | Set up BROWSER-OFFLINE | The tab is offline | 3 s |
+| 61 | Offline | Click the bin beside the first fact | It goes, offline too | 3 s |
+| 62 | Offline | Set up BROWSER-ONLINE | The tab is online | 3 s |
+| 63 | Refresh | Reload | The five starting facts are back and yours are gone | 15 s |
 
 ### Pass
 
@@ -381,10 +387,16 @@ First run: to confirm
 | 57 | Error | Set up GATE-FAILING | The gate's page says "Network gate: Server errors" | 2 s |
 | 58 | Error | Reload | The page loads as usual and the file is back at its start | 15 s |
 | 59 | Error | Set up GATE-NORMAL | The gate's page says "Network gate: Normal" | 2 s |
-| 60 | Offline | Set up BROWSER-OFFLINE | The tab is offline | 3 s |
-| 61 | Offline | Click "default" | The file changes offline too | 2 s |
-| 62 | Offline | Set up BROWSER-ONLINE | The tab is online | 3 s |
-| 63 | Refresh | Reload | "reviewer", "plan" and the two first ticks are back | 15 s |
+| 60 | Error | Open `http://localhost:3000/features/agents` | The example is there | 20 s |
+| 61 | Error | Press Command Option J | Chrome's tools open with the Console, where a cursor waits | 5 s |
+| 62 | Error | Type `navigator.clipboard.writeText = () => Promise.reject()` in the Console | The words are there. They make this page behave like a browser that refuses to copy; Chrome's own site settings cannot refuse it | 3 s |
+| 63 | Error | Press Return | The line is taken, without red words | 2 s |
+| 64 | Error | Click "Copy file" | The button says "Selected, copy it now" for about eight seconds, and the whole file is marked, so that Command C copies it | 3 s |
+| 65 | Error | Reload | The page copies again as usual | 15 s |
+| 66 | Offline | Set up BROWSER-OFFLINE | The tab is offline | 3 s |
+| 67 | Offline | Click "default" | The file changes offline too | 2 s |
+| 68 | Offline | Set up BROWSER-ONLINE | The tab is online | 3 s |
+| 69 | Refresh | Reload | "reviewer", "plan" and the two first ticks are back | 15 s |
 
 ### Pass
 

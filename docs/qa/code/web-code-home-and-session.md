@@ -25,6 +25,7 @@ The page "Code": first set-up, the session list, the box that starts a task, the
 - `dialog:web/cloud-code-page`
 - `menu:web/code-rail`
 - `panel:web/code-rail-row`
+- `panel:web/agi-code-surface`
 - `dialog:web/code-customize-sidebar`
 - `web:/code/[sessionId]`
 - `menu:web/code-session`
@@ -194,7 +195,7 @@ Take a screenshot of the whole window, and write the step number, what you saw w
 
 ## Flow CODE-HOME-03: The session list
 
-Covers: `web:/code`, `menu:web/code-rail`, `panel:web/code-rail-row`, `dialog:web/code-customize-sidebar`
+Covers: `web:/code`, `menu:web/code-rail`, `panel:web/code-rail-row`, `panel:web/agi-code-surface`, `dialog:web/code-customize-sidebar`
 
 First run: to confirm
 
@@ -225,35 +226,36 @@ First run: to confirm
 | 15 | Click "Expand the session list" | The column is back | 3 s |
 | 16 | Right-click a session row, or click its three dots ("Session options") | "Rename", "Share", "Archive", "Delete"; rows group under "Pinned", "Archived" and "Needs you". Without a session: BLOCKED | 5 s |
 | 17 | Click "Use the terminal" under "More" | A card or page about signing the CLI in | 10 s |
+| 18 | Look in AGI Desktop with "AGI Code" on | The Code tab shows AGI Code itself, or the screen that says why it does not, with "Earlier sessions" above it. That link leads to this page, whose column then starts with "Back to AGI Code". The steps are in `desktop/windows-tabs-and-panes.md`, flow DESK-CODE-01. In a browser neither is there | 3 s |
 
 ### Edge cases
 
 | Step | Case | Do | See | Wait |
 | --- | --- | --- | --- | --- |
-| 18 | Loading | Set up GATE-SLOW | The shared steps are done and this screen is in front again | 30 s |
-| 19 | Loading | Reload | "Loading sessions" in the column, never "Sessions you start show up here." first | 30 s |
-| 20 | Loading | Set up GATE-NORMAL | The gate's page says "Network gate: Normal" | 3 s |
-| 21 | Repeated press | Rapid-click "New session" | One empty home page, one row at most; nothing is created on the server: the gate counts no change | 10 s |
-| 22 | Session ends while idle | Set up SESSION-REVOKED | The shared steps are done and this screen is in front again | 30 s |
-| 23 | Session ends while idle | Click "Scheduled" | The sign-in page | 30 s |
-| 24 | Session ends mid-action | Set up SIGN-IN premium | The shared steps are done and this screen is in front again | 60 s |
-| 25 | Session ends mid-action | Open "Search sessions" | The page or window is in front and has loaded | 60 s |
-| 26 | Session ends mid-action | Type `abc` | The words stand in the field | 2 s |
-| 27 | Session ends mid-action | Set up SESSION-END | The shared steps are done and this screen is in front again | 60 s |
-| 28 | Session ends mid-action | Reload | The sign-in page; after signing in the search box is closed | 60 s |
-| 29 | Input limits | Click "Open session list" in the window at 390 by 844 (PHONE-WIDTH) | The column opens as a drawer | 10 s |
-| 30 | Input limits | Type `<b>سلام😀` in "Search sessions" | "No sessions match that search." | 3 s |
-| 31 | Empty | Look | "Sessions you start show up here." or "No open sessions." | 10 s |
-| 32 | Error | Set up GATE-FAILING | The shared steps are done and this screen is in front again | 30 s |
-| 33 | Error | Reload | A red message with "Retry" in the column or page | 30 s |
-| 34 | Error | Set up GATE-NORMAL | The shared steps are done and this screen is in front again | 30 s |
-| 35 | Error | Click "Retry" | The list | 30 s |
-| 36 | Offline | Set up BROWSER-OFFLINE | The shared steps are done and this screen is in front again | 10 s |
-| 37 | Offline | Click "Filter sessions" | The menu opens; nothing disappears | 10 s |
-| 38 | Offline | Set up BROWSER-ONLINE | The list is as before | 10 s |
-| 39 | Refresh | Click "Plugins" off | "Done" is on screen | 2 s |
-| 40 | Refresh | Click "Done" | The screen is ready for the next step | 2 s |
-| 41 | Refresh | Reload | "Plugins" is still off; turn it on again | 30 s |
+| 19 | Loading | Set up GATE-SLOW | The shared steps are done and this screen is in front again | 30 s |
+| 20 | Loading | Reload | "Loading sessions" in the column, never "Sessions you start show up here." first | 30 s |
+| 21 | Loading | Set up GATE-NORMAL | The gate's page says "Network gate: Normal" | 3 s |
+| 22 | Repeated press | Rapid-click "New session" | One empty home page, one row at most; nothing is created on the server: the gate counts no change | 10 s |
+| 23 | Session ends while idle | Set up SESSION-REVOKED | The shared steps are done and this screen is in front again | 30 s |
+| 24 | Session ends while idle | Click "Scheduled" | The sign-in page | 30 s |
+| 25 | Session ends mid-action | Set up SIGN-IN premium | The shared steps are done and this screen is in front again | 60 s |
+| 26 | Session ends mid-action | Open "Search sessions" | The page or window is in front and has loaded | 60 s |
+| 27 | Session ends mid-action | Type `abc` | The words stand in the field | 2 s |
+| 28 | Session ends mid-action | Set up SESSION-END | The shared steps are done and this screen is in front again | 60 s |
+| 29 | Session ends mid-action | Reload | The sign-in page; after signing in the search box is closed | 60 s |
+| 30 | Input limits | Click "Open session list" in the window at 390 by 844 (PHONE-WIDTH) | The column opens as a drawer | 10 s |
+| 31 | Input limits | Type `<b>سلام😀` in "Search sessions" | "No sessions match that search." | 3 s |
+| 32 | Empty | Look | "Sessions you start show up here." or "No open sessions." | 10 s |
+| 33 | Error | Set up GATE-FAILING | The shared steps are done and this screen is in front again | 30 s |
+| 34 | Error | Reload | A red message with "Retry" in the column or page | 30 s |
+| 35 | Error | Set up GATE-NORMAL | The shared steps are done and this screen is in front again | 30 s |
+| 36 | Error | Click "Retry" | The list | 30 s |
+| 37 | Offline | Set up BROWSER-OFFLINE | The shared steps are done and this screen is in front again | 10 s |
+| 38 | Offline | Click "Filter sessions" | The menu opens; nothing disappears | 10 s |
+| 39 | Offline | Set up BROWSER-ONLINE | The list is as before | 10 s |
+| 40 | Refresh | Click "Plugins" off | "Done" is on screen | 2 s |
+| 41 | Refresh | Click "Done" | The screen is ready for the next step | 2 s |
+| 42 | Refresh | Reload | "Plugins" is still off; turn it on again | 30 s |
 
 ### Pass
 

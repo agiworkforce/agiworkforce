@@ -15,6 +15,7 @@ The settings window of the web app: how it opens and closes, its list at the lef
 - `panel:web/settings-section-link`
 - `panel:web/stacked-settings-pane`
 - `panel:web/settings-preference-row`
+- `panel:web/sign-in-again`
 - `web:/settings`
 - `web:/settings/[section]`
 - `web:/settings/general`
@@ -34,7 +35,7 @@ The settings window of the web app: how it opens and closes, its list at the lef
 
 ## Flow SET-WIN-01: Open the window, move through it and close it
 
-Covers: `dialog:web/web-settings`, `dialog:web/settings`, `panel:web/settings-section-link`, `panel:web/stacked-settings-pane`, `panel:web/settings-preference-row`
+Covers: `dialog:web/web-settings`, `dialog:web/settings`, `panel:web/settings-section-link`, `panel:web/stacked-settings-pane`, `panel:web/settings-preference-row`, `panel:web/sign-in-again`
 
 First run: to confirm
 
@@ -86,15 +87,18 @@ First run: to confirm
 | 31 | Refresh | Reload | The window opens again on "General" with "Send with Enter" on | 15 s |
 | 32 | Session ends while idle | Set up SESSION-REVOKED | The first browser still shows the window | 5 s |
 | 33 | Session ends while idle | Click "Account" | "Account" and "Security" open in the window; the page does not go to sign-in by itself | 15 s |
-| 34 | Session ends mid-action | Set up SIGN-IN free | A signed-in chat page | 20 s |
-| 35 | Session ends mid-action | Open `http://localhost:3000/chat#settings/wellbeing` | "Time and focus" | 10 s |
-| 36 | Session ends mid-action | Choose `30 minutes` in the list "Break reminder" | "Unsaved changes" | 3 s |
-| 37 | Session ends mid-action | Set up SESSION-REVOKED | The first browser still shows the choice | 5 s |
-| 38 | Session ends mid-action | Click the button "Save changes" | The line "Save failed: Your session has expired. Sign in again to continue.", never "Saved" | 15 s |
-| 39 | Session ends mid-action | Reload | The browser asks whether to leave the page because changes may not be saved | 3 s |
-| 40 | Session ends mid-action | Click the browser's button that reloads | The sign-in page | 15 s |
-| 41 | Session ends mid-action | Set up SIGN-IN free | A signed-in chat page | 20 s |
-| 42 | Empty | Open `http://localhost:3000/chat#settings/wellbeing` | "Break reminder" says "Off" | 10 s |
+| 34 | Session ends while idle | Click "General" | The part "General" | 5 s |
+| 35 | Session ends while idle | Click the switch "Send with Enter" | A red line "Your session has expired. Sign in again to continue." with the underlined link "Sign in again" beside it, and no "Retry": sending again cannot work now | 20 s |
+| 36 | Session ends while idle | Click "Sign in again" | The sign-in page | 15 s |
+| 37 | Session ends mid-action | Set up SIGN-IN free | A signed-in chat page | 20 s |
+| 38 | Session ends mid-action | Open `http://localhost:3000/chat#settings/wellbeing` | "Time and focus" | 10 s |
+| 39 | Session ends mid-action | Choose `30 minutes` in the list "Break reminder" | "Unsaved changes" | 3 s |
+| 40 | Session ends mid-action | Set up SESSION-REVOKED | The first browser still shows the choice | 5 s |
+| 41 | Session ends mid-action | Click the button "Save changes" | The line "Save failed: Your session has expired. Sign in again to continue.", never "Saved" | 15 s |
+| 42 | Session ends mid-action | Reload | The browser asks whether to leave the page because changes may not be saved | 3 s |
+| 43 | Session ends mid-action | Click the browser's button that reloads | The sign-in page | 15 s |
+| 44 | Session ends mid-action | Set up SIGN-IN free | A signed-in chat page | 20 s |
+| 45 | Empty | Open `http://localhost:3000/chat#settings/wellbeing` | "Break reminder" says "Off" | 10 s |
 
 ### Pass
 
