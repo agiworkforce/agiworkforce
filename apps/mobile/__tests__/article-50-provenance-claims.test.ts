@@ -1,4 +1,4 @@
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 const mobileRoot = join(__dirname, '..');
@@ -59,8 +59,12 @@ describe('Article 50(2) mobile disclosure', () => {
     expect(kindsIn(provenanceClaimSentence(body))).not.toContain('audio');
   });
 
-  it('discloses that unmarked chat text and absent audio generation are the gaps', () => {
-    expect(body).toMatch(/is not marked/i);
-    expect(body).toMatch(/does not generate audio/i);
+  it('discloses that chat text and spoken audio are not marked', () => {
+    expect(body).toMatch(/chat text .* is not marked/i);
+    expect(body).toMatch(/read aloud and voice mode make audio/i);
+    expect(body).toMatch(/not kept, and it is not marked/i);
+    expect(
+      existsSync(join(mobileRoot, '..', 'web', 'app', 'api', 'voice', 'speech', 'route.ts')),
+    ).toBe(true);
   });
 });

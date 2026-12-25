@@ -389,7 +389,8 @@ Summarised; each line names its owner.
     `[code: apps/web/app/api/media/image/lib/image-job-executor.ts:423]`,
     `[code: apps/web/lib/server/generated-media-provenance.ts:35-48]` and a response header
     `[code: apps/web/lib/compliance/ai-act.ts:80-86]`; generated text carries no mark on any
-    surface `[code: apps/web/lib/compliance/ai-act.ts:48-51]`.
+    surface, and neither does the speech of read aloud and voice mode, which is played and not
+    stored `[code: apps/web/lib/compliance/ai-act.ts:48-56, apps/web/app/api/voice/speech/route.ts:251]`.
   - Deepfakes and published text (Article 50(4)): a deployer duty; the acceptable use policy tells
     users to label what they publish `[code: apps/web/app/acceptable-use/page.tsx:244-257]`.
   - New Article 5 bans: the acceptable use policy prohibits child sexual abuse material and

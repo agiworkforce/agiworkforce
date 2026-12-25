@@ -51,7 +51,8 @@ export const ARTICLE_50_2_WEB_SCOPE: Readonly<
   }),
   audio: Object.freeze({
     marked: false,
-    basis: 'OPEN GAP: web ships no audio-generation route, so nothing is produced to mark.',
+    basis:
+      'OPEN GAP: /api/voice/speech returns speech and voice mode streams it. Neither is stored and neither carries a mark.',
   }),
 });
 
