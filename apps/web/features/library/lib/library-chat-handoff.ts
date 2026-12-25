@@ -3,7 +3,7 @@ import {
   type LibraryItem,
   type ManagedMediaImageAspectRatio,
 } from '@agiworkforce/cloud-contracts';
-import { libraryItemToFile } from '@features/chat/components/Composer/ComposerFilesMenu';
+import { libraryItemToFile } from '@features/chat/components/Composer/library-files';
 import { readPersistedDraft } from '@features/chat/components/Composer/composer-draft-storage';
 import { composerTextWithIncoming } from '@agiworkforce/utils/composer-incoming';
 import { PENDING_CONVERSATION_KEY, useChatStore } from '@shared/stores/web-chat-store';

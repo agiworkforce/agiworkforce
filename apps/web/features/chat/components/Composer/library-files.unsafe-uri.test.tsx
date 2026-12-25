@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { LibraryItem } from '@agiworkforce/cloud-contracts';
 
-import { COMPOSER_FILES_ATTACH_FAILED_COPY, libraryItemToFile } from './ComposerFilesMenu';
+import { COMPOSER_FILES_ATTACH_FAILED_COPY, libraryItemToFile } from './library-files';
 
 function item(uri: string): LibraryItem {
   return {

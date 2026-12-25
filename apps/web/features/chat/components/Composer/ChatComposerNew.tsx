@@ -134,7 +134,7 @@ import {
   libraryFileGlyph,
   libraryItemToFile,
   useLibraryFiles,
-} from './ComposerFilesMenu';
+} from './library-files';
 import { getAcceptAttribute, useAttachments } from '@features/chat/hooks/use-attachments';
 import {
   useStagedChatAttachments,

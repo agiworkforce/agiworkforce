@@ -285,7 +285,7 @@ function DeviceForm() {
           </button>
         </div>
       ) : null}
-      <form onSubmit={onSubmit} className={styles['stack']}>
+      <form onSubmit={onSubmit} aria-busy={lookupState === 'loading'} className={styles['stack']}>
         <div className={`s-field ${styles['wide']}`}>
           <label htmlFor="device-code">{t('auth:device.codeLabel')}</label>
           <input

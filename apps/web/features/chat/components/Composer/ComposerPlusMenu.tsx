@@ -96,7 +96,7 @@ import {
   libraryFileGlyph,
   libraryItemToFile,
   useLibraryFiles,
-} from './ComposerFilesMenu';
+} from './library-files';
 import type { SkillItem } from '@features/chat/hooks/use-skills-list';
 import {
   loadInstalledPlugins,

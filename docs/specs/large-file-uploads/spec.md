@@ -1417,7 +1417,7 @@ reads a download whole into memory on today's answer:
   `retryable`);
 - the web's fetch-based readers still get today's 413 for a large file:
   `libraryItemToFile` in
-  `apps/web/features/chat/components/Composer/ComposerFilesMenu.tsx` (attach
+  `apps/web/features/chat/components/Composer/library-files.ts` (attach
   from the Library) sends `Sec-Fetch-Mode: cors` and no token, so attach from
   the Library refuses a file above the direct-serve limit; the Library page's
   handoffs (`readLibraryItemFile`) say so, the composer does not (known flaws,

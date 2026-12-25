@@ -9,7 +9,7 @@ import {
   libraryItemToFile,
   libraryListHref,
   useLibraryFiles,
-} from './ComposerFilesMenu';
+} from './library-files';
 
 function item(id: string, patch: Partial<LibraryItem> = {}): LibraryItem {
   return {

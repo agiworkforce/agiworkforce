@@ -4,7 +4,7 @@ import {
   selectDraftContent,
   useChatStore,
 } from '@shared/stores/web-chat-store';
-import { LIBRARY_FILE_TOO_LARGE_MESSAGE } from '@features/chat/components/Composer/ComposerFilesMenu';
+import { LIBRARY_FILE_TOO_LARGE_MESSAGE } from '@features/chat/components/Composer/library-files';
 import {
   stageLibraryItemForImageRemix,
   stageLibraryItemForNewChat,

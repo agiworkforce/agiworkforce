@@ -47,7 +47,7 @@ export function BetaApplicationForm() {
   const [useCase, setUseCase] = useState('');
   const [discordHandle, setDiscordHandle] = useState('');
   const [submitting, setSubmitting] = useState(false);
-  const [errorMsg, setErrorMsg] = useState('');
+  const [errorMessage, setErrorMessage] = useState('');
   const [recorded, setRecorded] = useState<{ alreadyReviewed: boolean } | null>(null);
 
   function toggleSurface(id: string) {
@@ -61,24 +61,24 @@ export function BetaApplicationForm() {
     if (submitting) return;
 
     if (!fullName.trim()) {
-      setErrorMsg('Tell us what to call you.');
+      setErrorMessage('Tell us what to call you.');
       return;
     }
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) {
-      setErrorMsg('Enter an email address we can reply to.');
+      setErrorMessage('Enter an email address we can reply to.');
       return;
     }
     if (!role) {
-      setErrorMsg('Choose the closest description of your work.');
+      setErrorMessage('Choose the closest description of your work.');
       return;
     }
     if (surfaces.length === 0) {
-      setErrorMsg('Pick at least one surface you would test.');
+      setErrorMessage('Pick at least one surface you would test.');
       return;
     }
 
     setSubmitting(true);
-    setErrorMsg('');
+    setErrorMessage('');
     try {
       const headers = await addCsrfHeaders({ 'Content-Type': 'application/json' });
       const res = await fetch('/api/beta/apply', {
@@ -97,7 +97,7 @@ export function BetaApplicationForm() {
       });
 
       if (!res.ok) {
-        setErrorMsg(
+        setErrorMessage(
           res.status === 429
             ? 'Too many applications from this network. Try again later.'
             : await responseErrorMessage(res, NOT_RECORDED),
@@ -108,7 +108,7 @@ export function BetaApplicationForm() {
       const body = (await res.json()) as { alreadyReviewed?: boolean };
       setRecorded({ alreadyReviewed: body.alreadyReviewed === true });
     } catch {
-      setErrorMsg(NOT_RECORDED);
+      setErrorMessage(NOT_RECORDED);
     } finally {
       setSubmitting(false);
     }
@@ -130,7 +130,7 @@ export function BetaApplicationForm() {
   }
 
   return (
-    <form onSubmit={handleSubmit} noValidate className={styles['sheet']}>
+    <form onSubmit={handleSubmit} noValidate aria-busy={submitting} className={styles['sheet']}>
       <div className={styles['pair']}>
         <div className="s-field">
           <label htmlFor={nameId}>Your name</label>
@@ -248,9 +248,9 @@ export function BetaApplicationForm() {
         />
       </div>
 
-      {errorMsg ? (
+      {errorMessage ? (
         <p id={errorId} role="alert" className="s-error">
-          {errorMsg}
+          {errorMessage}
         </p>
       ) : null}
 

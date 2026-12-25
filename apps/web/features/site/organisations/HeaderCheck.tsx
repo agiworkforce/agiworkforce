@@ -1,15 +1,9 @@
 'use client';
 
 import { useState } from 'react';
+import { CHECKED_HEADERS } from './checked-headers';
 import styles from './header-check.module.css';
 
-const HEADERS = [
-  'Strict-Transport-Security',
-  'Content-Security-Policy',
-  'X-Frame-Options',
-  'X-Content-Type-Options',
-  'Permissions-Policy',
-] as const;
 const NONCE = /'nonce-([^']+)'/u;
 
 type Reading = Readonly<Record<string, string | null>>;
@@ -21,7 +15,7 @@ type Check =
 
 async function read(address: string): Promise<Reading> {
   const response = await fetch(address, { method: 'HEAD', cache: 'no-store' });
-  return Object.fromEntries(HEADERS.map((name) => [name, response.headers.get(name)]));
+  return Object.fromEntries(CHECKED_HEADERS.map((name) => [name, response.headers.get(name)]));
 }
 
 const nonceOf = (reading: Reading) =>
@@ -29,53 +23,53 @@ const nonceOf = (reading: Reading) =>
 
 /** Asks this very page for its headers twice, from the visitor's browser, and prints what came back. */
 export function HeaderCheck() {
-  const [check, setCheck] = useState<Check>({ status: 'idle' });
+  const [state, setState] = useState<Check>({ status: 'idle' });
 
   const run = async () => {
-    setCheck({ status: 'running' });
+    setState({ status: 'running' });
     try {
       const address = window.location.pathname;
       const [first, second] = [await read(address), await read(address)];
-      setCheck({ status: 'read', first, second, address });
+      setState({ status: 'read', first, second, address });
     } catch {
-      setCheck({ status: 'failed' });
+      setState({ status: 'failed' });
     }
   };
 
-  const nonces = check.status === 'read' ? [nonceOf(check.first), nonceOf(check.second)] : [];
+  const nonces = state.status === 'read' ? [nonceOf(state.first), nonceOf(state.second)] : [];
 
   return (
-    <div className={styles['check']}>
+    <div className={styles['check']} aria-busy={state.status === 'running'}>
       <div className={styles['bar']}>
-        <button type="button" className="s-btn" disabled={check.status === 'running'} onClick={run}>
-          {check.status === 'read' || check.status === 'failed'
+        <button type="button" className="s-btn" disabled={state.status === 'running'} onClick={run}>
+          {state.status === 'read' || state.status === 'failed'
             ? 'Run it again'
             : 'Run this check now'}
         </button>
         <p role="status">
-          {check.status === 'idle' ? 'Your browser asks this page for its headers, twice.' : null}
-          {check.status === 'running' ? 'Asking' : null}
-          {check.status === 'failed'
+          {state.status === 'idle' ? 'Your browser asks this page for its headers, twice.' : null}
+          {state.status === 'running' ? 'Asking' : null}
+          {state.status === 'failed'
             ? 'The request did not come back. Check your connection and run it again.'
             : null}
-          {check.status === 'read'
-            ? `Two answers from ${window.location.host}${check.address}`
+          {state.status === 'read'
+            ? `Two answers from ${window.location.host}${state.address}`
             : null}
         </p>
       </div>
       <dl>
-        {HEADERS.map((name) => (
+        {CHECKED_HEADERS.map((name) => (
           <div key={name}>
             <dt>{name}</dt>
-            <dd data-waiting={check.status !== 'read' || undefined}>
-              {check.status === 'read' ? (check.first[name] ?? 'Not sent by this address') : ''}
+            <dd data-waiting={state.status !== 'read' || undefined}>
+              {state.status === 'read' ? (state.first[name] ?? 'Not sent by this address') : ''}
             </dd>
           </div>
         ))}
         <div>
           <dt>The nonce, both times</dt>
-          <dd data-waiting={check.status !== 'read' || undefined}>
-            {check.status === 'read'
+          <dd data-waiting={state.status !== 'read' || undefined}>
+            {state.status === 'read'
               ? nonces[0] && nonces[1]
                 ? `${nonces.join('\n')}\n${nonces[0] === nonces[1] ? 'The same: the claim on /security is wrong.' : 'Different, as /security says.'}`
                 : 'No nonce was sent by this address'
