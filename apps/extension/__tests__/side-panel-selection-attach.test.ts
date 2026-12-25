@@ -28,7 +28,12 @@ function text(key: string, substitutions: string[] = []): string {
 type ScriptResult = { text: string; truncated: boolean } | 'form-field' | null;
 
 function setup(
-  options: { streaming?: boolean; result?: ScriptResult; refusal?: string | null } = {},
+  options: {
+    streaming?: boolean;
+    result?: ScriptResult;
+    refusal?: string | null;
+    urlAfterRead?: string;
+  } = {},
 ) {
   const ctx = {
     isStreaming: options.streaming ?? false,
@@ -45,7 +50,10 @@ function setup(
   };
   const executeScript = vi.fn(async () => [{ result: options.result ?? null }]);
   vi.stubGlobal('chrome', {
-    tabs: { query: vi.fn(async () => [TAB]) },
+    tabs: {
+      query: vi.fn(async () => [TAB]),
+      get: vi.fn(async () => ({ ...TAB, url: options.urlAfterRead ?? TAB.url })),
+    },
     scripting: { executeScript },
   });
   const dependencies = {
@@ -60,6 +68,7 @@ function setup(
     readVisibleSelection: () => null,
     MAX_PAGE_TEXT_CHARACTERS: 1000,
     PAGE_CONTEXT_BLOCKED_REASON: 'blocked',
+    PAGE_CONTEXT_CHANGED_REASON: 'changed',
     prepareSelectionContext,
     editableRewrites,
     updateAttachmentPreview: vi.fn(),
@@ -109,9 +118,19 @@ describe('adding selected text to the composer', () => {
       result: { text: 'Hidden passage.', truncated: false },
     });
     await h.run();
-    expect(h.dependencies.pageReadRefusal).toHaveBeenCalledWith(TAB);
+    expect(h.dependencies.pageReadRefusal).toHaveBeenCalledWith(TAB, { askBeforeSending: true });
     expect(h.notice()).toBe('AGI needs your approval to work on websites.');
     expect(h.executeScript).not.toHaveBeenCalled();
+    expect(h.ctx.pendingPageContext).toBeNull();
+  });
+
+  it('attaches nothing when the tab moved to another page while the person was answering', async () => {
+    const h = setup({
+      result: { text: 'Text of the next page.', truncated: false },
+      urlAfterRead: 'https://bank.example.com/',
+    });
+    await h.run();
+    expect(h.notice()).toBe('changed');
     expect(h.ctx.pendingPageContext).toBeNull();
   });
 

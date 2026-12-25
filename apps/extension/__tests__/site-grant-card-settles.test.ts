@@ -30,10 +30,8 @@ describe('site access prompts end with their task', () => {
   );
 
   it('settling a prompt removes its card', () => {
-    const body = source.slice(
-      source.indexOf('const access = await new Promise<BrowserSiteAccess>'),
-      source.indexOf('pendingSiteGrants.add(dismiss);'),
-    );
+    const start = source.indexOf('const access = await new Promise<BrowserSiteAccess>');
+    const body = source.slice(start, source.indexOf('pendingSiteGrants.add(dismiss);', start));
     expect(body).toContain('pendingSiteGrants.delete(dismiss);');
     expect(body).toContain('card?.remove();');
   });

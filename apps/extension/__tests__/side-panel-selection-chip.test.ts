@@ -44,6 +44,8 @@ const chromeMock = vi.hoisted(() => {
     [];
   const mock = {
     messageListeners,
+    // Serves the tab from a private address, as an intranet site with a public name is.
+    servedPrivately: false,
     runtime: {
       id: 'test-extension',
       onMessage: {
@@ -74,6 +76,7 @@ const chromeMock = vi.hoisted(() => {
               if (!tab?.url) return { success: false };
               const { hostname, origin } = new URL(tab.url);
               const local =
+                mock.servedPrivately ||
                 hostname === 'localhost' ||
                 hostname === '127.0.0.1' ||
                 hostname === '[::1]' ||
@@ -111,6 +114,7 @@ const chromeMock = vi.hoisted(() => {
     },
     tabs: {
       query: vi.fn(async () => []),
+      get: vi.fn(async () => ({})),
       sendMessage: vi.fn(),
       create: vi.fn(async () => ({})),
       onActivated: event(),
@@ -237,6 +241,7 @@ const TAB = {
 
 function offerSelection(text: string | null, inFormField = false): void {
   chromeMock.tabs.query.mockImplementation(async () => [TAB] as never[]);
+  chromeMock.tabs.get.mockImplementation(async () => TAB as never);
   chromeMock.scripting.executeScript.mockImplementation(async () => [
     {
       result: inFormField ? 'form-field' : text === null ? null : { text, truncated: false },
@@ -330,6 +335,35 @@ describe('a highlighted passage on the active tab', () => {
     await vi.waitFor(() => expect(selectionChip()).not.toBeNull(), { timeout: 3_000 });
     expect(selectionChip()!.textContent).toContain('The reef hosts many species.');
     selectionChip()!.querySelector<HTMLButtonElement>('.sp-attachment-remove')!.click();
+  });
+
+  it('asks in the panel about a page on a private address, once, and reads only when allowed', async () => {
+    document.getElementById('sp-new-chat-btn')!.click();
+    chromeMock.servedPrivately = true;
+    try {
+      chromeMock.scripting.executeScript.mockClear();
+      offerSelection('Payroll closes on Friday.');
+      const cards = (): NodeListOf<HTMLElement> => document.querySelectorAll('.sp-browser-grant');
+      selectionItem().click();
+      await vi.waitFor(() => expect(cards()).toHaveLength(1));
+      const first = cards()[0];
+      selectionItem().click();
+      await vi.waitFor(() => expect(cards()[0]).not.toBe(first));
+      expect(cards()).toHaveLength(1);
+      expect(chromeMock.scripting.executeScript).not.toHaveBeenCalled();
+      expect(selectionChip()).toBeNull();
+      const allow = [...cards()[0]!.querySelectorAll('button')].find(
+        (button) => button.textContent === 'Allow for this task',
+      )!;
+      await vi.waitFor(() => expect(allow.disabled).toBe(false));
+      allow.click();
+      await vi.waitFor(() => expect(selectionChip()).not.toBeNull());
+      expect(selectionChip()!.textContent).toContain('Payroll closes on Friday.');
+      expect(cards()).toHaveLength(0);
+      selectionChip()!.querySelector<HTMLButtonElement>('.sp-attachment-remove')!.click();
+    } finally {
+      chromeMock.servedPrivately = false;
+    }
   });
 
   it('says so when the page has no readable selection', async () => {

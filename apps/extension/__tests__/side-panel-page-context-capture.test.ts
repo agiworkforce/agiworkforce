@@ -558,13 +558,18 @@ it('requests and retries access for the captured tab when the page stays current
   h.answerPermission(true);
   await h.pending;
   expect(h.read).toHaveBeenCalledTimes(2);
-  expect(h.read).toHaveBeenNthCalledWith(1, {
-    tabId: 7,
-    windowId: 2,
-    url: 'https://example.org/',
-    title: 'Current page',
-    currentPage: true,
-  });
+  expect(h.read).toHaveBeenNthCalledWith(
+    1,
+    {
+      tabId: 7,
+      windowId: 2,
+      url: 'https://example.org/',
+      title: 'Current page',
+      currentPage: true,
+    },
+    undefined,
+    { askBeforeSending: true },
+  );
   expect(h.read.mock.calls[1]).toEqual(h.read.mock.calls[0]);
   expect(h.context.pendingPageContext).toContain('Original page');
 });

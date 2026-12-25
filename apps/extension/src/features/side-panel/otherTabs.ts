@@ -84,7 +84,7 @@ export interface OtherTabCandidate {
   readonly url: string;
   readonly title: string;
   readonly host: string;
-  /** The site keeps its own per-site card: sensitive-class or local. Shown, never skipped. */
+  /** The site keeps its own approval: a sensitive one's card, a local one's settings entry. */
   readonly keepsCard: 'sensitive' | 'local' | null;
 }
 
@@ -99,7 +99,7 @@ export interface OtherTabChecks {
  * The window's other ordinary tabs. Left out: the open tab and any already attached, other
  * windows, private windows, pages that are not plain http(s), this product's own account pages,
  * sites the user blocked, and sites the organization's policy denies. Sensitive and local sites
- * stay in the list and keep their one per-site card when the task first uses them.
+ * stay in the list: a sensitive one asks when it is picked, a local one is approved in settings.
  */
 /**
  * Whether one tab may be offered or attached, decided from the address the tab has now. The row and
@@ -190,11 +190,15 @@ export function preselectedOtherTab(
 }
 
 export interface OtherTabsRowHandlers {
-  readonly onPick: (candidate: OtherTabCandidate) => void;
+  readonly onPick: (candidates: readonly OtherTabCandidate[]) => void;
   readonly onSkip: () => void;
 }
 
-/** One inline row: a button per tab (favicon, title, site) and a way to send without one. */
+/**
+ * One inline row: the question, a button per tab (initial, title, site) and a way to send without
+ * one. One click picks a tab, unless `sendPicked` is given: the message means several tabs, so each
+ * button is switched on or off and that button sends with the ones switched on.
+ */
 export function buildOtherTabsRow(
   candidates: readonly OtherTabCandidate[],
   preselected: OtherTabCandidate | null,
@@ -203,6 +207,7 @@ export function buildOtherTabsRow(
     skip: string;
     sensitive: string;
     local: string;
+    sendPicked?: string;
   },
   handlers: OtherTabsRowHandlers,
 ): HTMLElement {
@@ -210,7 +215,14 @@ export function buildOtherTabsRow(
   row.id = 'sp-other-tabs';
   row.className = 'sp-other-tabs';
   row.setAttribute('role', 'group');
-  row.setAttribute('aria-label', labels.group);
+  const question = document.createElement('div');
+  question.id = 'sp-other-tabs-question';
+  question.className = 'sp-other-tabs__question';
+  question.textContent = labels.group;
+  row.setAttribute('aria-labelledby', question.id);
+  row.append(question);
+  const picked = new Set<OtherTabCandidate>();
+  const send = labels.sendPicked === undefined ? null : document.createElement('button');
   let focusTarget: HTMLButtonElement | null = null;
   for (const candidate of candidates) {
     const button = document.createElement('button');
@@ -238,9 +250,29 @@ export function buildOtherTabsRow(
           : candidate.host;
     text.append(title, site);
     button.append(icon, text);
-    button.addEventListener('click', () => handlers.onPick(candidate));
+    if (send) button.setAttribute('aria-pressed', 'false');
+    button.addEventListener('click', () => {
+      if (!send) {
+        handlers.onPick([candidate]);
+        return;
+      }
+      if (!picked.delete(candidate)) picked.add(candidate);
+      button.setAttribute('aria-pressed', String(picked.has(candidate)));
+      send.disabled = picked.size === 0;
+    });
     row.append(button);
     if (preselected && preselected.tabId === candidate.tabId) focusTarget = button;
+  }
+  if (send) {
+    send.type = 'button';
+    send.className =
+      'sp-agent-approval__button sp-agent-approval__button--approve sp-other-tabs__send';
+    send.textContent = labels.sendPicked!;
+    send.disabled = true;
+    send.addEventListener('click', () =>
+      handlers.onPick(candidates.filter((candidate) => picked.has(candidate))),
+    );
+    row.append(send);
   }
   const skip = document.createElement('button');
   skip.type = 'button';
