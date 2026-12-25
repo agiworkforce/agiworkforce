@@ -18,7 +18,7 @@ import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
 
 import { SNAPSHOT, agiCodeFolder, collectAgiCode } from './lib/agi-code.mjs';
-import { buildInventory } from './lib/inventory.mjs';
+import { buildInventory, recentInventory } from './lib/inventory.mjs';
 import { assignModules, readModules } from './lib/modules.mjs';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
@@ -78,7 +78,8 @@ if (values['snapshot-agi-code']) {
   process.exit(0);
 }
 
-const inventory = await buildInventory(root, { withRoutes: !values.module && !values.id });
+const inventory =
+  values.module || values.id ? await recentInventory(root) : await buildInventory(root);
 const { entries, routes, problems, unreached } = inventory;
 
 if (values.json) {

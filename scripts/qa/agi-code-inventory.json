@@ -1,7 +1,7 @@
 {
   "$comment": "Written by node scripts/qa/inventory.mjs --snapshot-agi-code from the AGI Code checkout. Do not edit.",
-  "commit": "34ac4de3ba098f1d1747213bf146668ed4ddda1b",
-  "changedFiles": 0,
+  "commit": "fba3ca3e1cc35b68ac3381b6ec5ba575cd550a39",
+  "changedFiles": 92,
   "entries": [
     {
       "id": "agi-code:/",
@@ -455,7 +455,7 @@
       "kind": "dialog",
       "source": "apps/web/src/components/settings/AddCodexAccountDialog.tsx",
       "seenOn": ["/settings/providers", "/welcome", "/"],
-      "seenOnCount": 34,
+      "seenOnCount": 36,
       "controls": 3,
       "unlabelled": [],
       "labels": ["Account name", "e.g. Personal or Work", "Finish later", "Cancel"]
@@ -477,7 +477,7 @@
         "Add route",
         "Add environment",
         "Loading hosts…",
-        "No hosts match \"",
+        "No hosts match",
         "root",
         "22"
       ]
@@ -488,7 +488,7 @@
       "kind": "dialog",
       "source": "apps/web/src/components/AddProjectToMachineDialog.tsx",
       "seenOn": ["/", "/settings/labs", "/issues"],
-      "seenOnCount": 34,
+      "seenOnCount": 36,
       "controls": 7,
       "unlabelled": [339, 570],
       "labels": [
@@ -509,7 +509,7 @@
       "kind": "dialog",
       "source": "apps/web/src/components/settings/AddProviderInstanceDialog.tsx",
       "seenOn": ["/settings/providers", "/welcome", "/"],
-      "seenOnCount": 34,
+      "seenOnCount": 36,
       "controls": 13,
       "unlabelled": [97],
       "labels": [
@@ -541,7 +541,7 @@
       "kind": "dialog",
       "source": "apps/web/src/components/chat/AddSecretDialog.tsx",
       "seenOn": ["/", "/settings/labs", "/issues"],
-      "seenOnCount": 34,
+      "seenOnCount": 36,
       "controls": 5,
       "unlabelled": [],
       "labels": ["Value", "Paste the secret", "API_KEY", "Name", "Cancel"]
@@ -653,7 +653,7 @@
       "kind": "dialog",
       "source": "apps/web/src/components/chat/ChatOverlayHosts.tsx",
       "seenOn": ["/", "/settings/labs", "/issues"],
-      "seenOnCount": 34,
+      "seenOnCount": 36,
       "controls": 3,
       "unlabelled": [],
       "labels": [
@@ -693,7 +693,7 @@
       "kind": "dialog",
       "source": "apps/web/src/components/chat/ComposerAttachmentStrip.tsx",
       "seenOn": ["/", "/settings/labs", "/issues"],
-      "seenOnCount": 34,
+      "seenOnCount": 36,
       "controls": 17,
       "unlabelled": [549, 737, 836],
       "labels": [
@@ -717,7 +717,7 @@
         "/workflows",
         "/"
       ],
-      "seenOnCount": 34,
+      "seenOnCount": 36,
       "controls": 2,
       "unlabelled": [],
       "labels": ["Confirm"]
@@ -855,7 +855,7 @@
       "kind": "dialog",
       "source": "apps/web/src/components/chat/ExpandedImageDialog.tsx",
       "seenOn": ["/", "/issues", "/settings/labs"],
-      "seenOnCount": 34,
+      "seenOnCount": 36,
       "controls": 8,
       "unlabelled": [66, 356],
       "labels": [
@@ -877,7 +877,7 @@
       "kind": "dialog",
       "source": "apps/web/src/components/files/FilePreviewDialog.tsx",
       "seenOn": ["/", "/settings/labs", "/issues"],
-      "seenOnCount": 34,
+      "seenOnCount": 36,
       "controls": 1,
       "unlabelled": [],
       "labels": ["Open in panel"]
@@ -888,7 +888,7 @@
       "kind": "dialog",
       "source": "apps/web/src/components/GitActionsControl.tsx",
       "seenOn": ["/", "/settings/labs", "/issues"],
-      "seenOnCount": 34,
+      "seenOnCount": 36,
       "controls": 28,
       "unlabelled": [654, 774, 1596],
       "labels": [
@@ -931,7 +931,7 @@
       "kind": "dialog",
       "source": "apps/web/src/components/chat/GuestShareControls.tsx",
       "seenOn": ["/", "/settings/labs", "/issues"],
-      "seenOnCount": 34,
+      "seenOnCount": 36,
       "controls": 7,
       "unlabelled": [],
       "labels": [
@@ -965,7 +965,7 @@
       "kind": "dialog",
       "source": "apps/web/src/components/chat/HtmlRenderDialog.tsx",
       "seenOn": ["/guest", "/linked/$viaEnvironmentId/$linkedEnvironmentId/$linkedThreadId", "/"],
-      "seenOnCount": 34,
+      "seenOnCount": 36,
       "controls": 4,
       "unlabelled": [],
       "labels": ["Close", "Zoom out", "Reset zoom", "Zoom in"]
@@ -1008,7 +1008,7 @@
       "kind": "dialog",
       "source": "apps/web/src/components/issue/IssueThreadLinks.tsx",
       "seenOn": ["/issues", "/pull-requests", "/workflows"],
-      "seenOnCount": 34,
+      "seenOnCount": 36,
       "controls": 2,
       "unlabelled": [144],
       "labels": ["Unlink from thread", "Link to thread"]
@@ -1019,7 +1019,7 @@
       "kind": "dialog",
       "source": "apps/web/src/components/pullRequest/LinkPullRequestDialog.tsx",
       "seenOn": ["/", "/settings/labs", "/issues"],
-      "seenOnCount": 34,
+      "seenOnCount": 36,
       "controls": 3,
       "unlabelled": [],
       "labels": ["Pull request URL or #42", "Cancel", "Linking...", "Link"]
@@ -1033,14 +1033,7 @@
       "seenOnCount": 2,
       "controls": 5,
       "unlabelled": [317, 395],
-      "labels": [
-        "Link several…",
-        "Select none",
-        "Select all",
-        "Retry",
-        "link several environments",
-        "link environment back"
-      ]
+      "labels": ["Link several…", "Select none", "Select all", "Retry"]
     },
     {
       "id": "dialog:agi-code/linked-environments-settings",
@@ -1056,11 +1049,7 @@
         "Forget",
         "https://box.example.ts.net",
         "From Sharing & access there, or agi-code pair",
-        "Paste the code",
-        "link environment",
-        "link environment back",
-        "pair link through a linked environment",
-        "unlink environment"
+        "Paste the code"
       ]
     },
     {
@@ -1118,7 +1107,7 @@
         "/guest",
         "/linked/$viaEnvironmentId/$linkedEnvironmentId/$linkedThreadId"
       ],
-      "seenOnCount": 34,
+      "seenOnCount": 36,
       "controls": 5,
       "unlabelled": [140],
       "labels": ["Open sign-in page", "Copy link", "Cancel", "Try again"]
@@ -1129,7 +1118,7 @@
       "kind": "dialog",
       "source": "apps/web/src/components/chat/NativeChildWorkDialog.tsx",
       "seenOn": ["/", "/settings/labs", "/issues"],
-      "seenOnCount": 34,
+      "seenOnCount": 36,
       "controls": 2,
       "unlabelled": [],
       "labels": ["Subagent work", "Refresh"]
@@ -1176,7 +1165,7 @@
       "kind": "dialog",
       "source": "apps/web/src/components/settings/ProjectIconPickerDialog.tsx",
       "seenOn": ["/settings/projects", "/settings/appearance", "/"],
-      "seenOnCount": 34,
+      "seenOnCount": 36,
       "controls": 9,
       "unlabelled": [104, 247, 370],
       "labels": [
@@ -1219,7 +1208,7 @@
       "kind": "dialog",
       "source": "apps/web/src/components/projectScriptEditor.tsx",
       "seenOn": ["/settings/projects", "/", "/settings/labs"],
-      "seenOnCount": 34,
+      "seenOnCount": 36,
       "controls": 12,
       "unlabelled": [489, 572, 585, 595, 604, 617],
       "labels": [
@@ -1245,7 +1234,7 @@
       "kind": "dialog",
       "source": "apps/web/src/components/chat/ProposedPlanCard.tsx",
       "seenOn": ["/guest", "/linked/$viaEnvironmentId/$linkedEnvironmentId/$linkedThreadId", "/"],
-      "seenOnCount": 34,
+      "seenOnCount": 36,
       "controls": 6,
       "unlabelled": [],
       "labels": [
@@ -1265,7 +1254,7 @@
       "kind": "dialog",
       "source": "apps/web/src/components/PullRequestThreadDialog.tsx",
       "seenOn": ["/", "/settings/labs", "/issues"],
-      "seenOnCount": 34,
+      "seenOnCount": 36,
       "controls": 4,
       "unlabelled": [],
       "labels": [
@@ -1283,7 +1272,7 @@
       "kind": "dialog",
       "source": "apps/web/src/components/pullRequest/PullRequestThreadLinks.tsx",
       "seenOn": ["/issues", "/pull-requests", "/workflows"],
-      "seenOnCount": 34,
+      "seenOnCount": 36,
       "controls": 2,
       "unlabelled": [175],
       "labels": ["Unlink from this thread", "Link to this thread", "Link to thread"]
@@ -1392,15 +1381,10 @@
         "Run at",
         "Days to run",
         "Run every",
-        "test -n \"$(git status --porcelain)\"",
+        "test -n \"$(git status --porcelain)",
         "Enabled",
         "Save task",
-        "Create task",
-        "scheduled task enabled",
-        "scheduled task run now",
-        "scheduled task delete",
-        "scheduled task rotate webhook token",
-        "scheduled task upsert"
+        "Create task"
       ]
     },
     {
@@ -1431,7 +1415,7 @@
       "kind": "dialog",
       "source": "apps/web/src/browser/ServerBrowserSurface.tsx",
       "seenOn": ["/", "/settings/labs", "/issues"],
-      "seenOnCount": 34,
+      "seenOnCount": 36,
       "controls": 13,
       "unlabelled": [1111],
       "labels": [
@@ -1584,7 +1568,7 @@
         "Minimize the theme editor",
         "Close the theme editor",
         "Custom CSS",
-        "Merge into “{…}”",
+        "Merge into “{…}",
         "Save changes",
         "Add light palette",
         "Add dark palette",
@@ -1702,7 +1686,7 @@
       "kind": "dialog",
       "source": "apps/web/src/components/chat/ThreadDetailsPrRow.tsx",
       "seenOn": ["/", "/settings/labs", "/issues"],
-      "seenOnCount": 34,
+      "seenOnCount": 36,
       "controls": 2,
       "unlabelled": [],
       "labels": ["Stop watching #{…}", "Merge"]
@@ -1713,7 +1697,7 @@
       "kind": "dialog",
       "source": "apps/web/src/components/ThreadGroupDialog.tsx",
       "seenOn": ["/settings/appearance", "/", "/settings/labs"],
-      "seenOnCount": 34,
+      "seenOnCount": 36,
       "controls": 3,
       "unlabelled": [355],
       "labels": ["Group name", "Cancel"]
@@ -1742,7 +1726,7 @@
       "kind": "dialog",
       "source": "apps/web/src/components/chat/ThreadWorkspaceDialog.tsx",
       "seenOn": ["/", "/settings/labs", "/issues"],
-      "seenOnCount": 34,
+      "seenOnCount": 36,
       "controls": 5,
       "unlabelled": [],
       "labels": [
@@ -1805,7 +1789,7 @@
       "kind": "dialog",
       "source": "apps/web/src/components/usage/UsageAccessDialog.tsx",
       "seenOn": ["/usage", "/", "/settings/labs"],
-      "seenOnCount": 34,
+      "seenOnCount": 36,
       "controls": 3,
       "unlabelled": [135],
       "labels": ["Don't allow", "Allow"]
@@ -1816,7 +1800,7 @@
       "kind": "dialog",
       "source": "apps/web/src/components/usage/UsageLimits.tsx",
       "seenOn": ["/usage", "/", "/settings/labs"],
-      "seenOnCount": 34,
+      "seenOnCount": 36,
       "controls": 2,
       "unlabelled": [],
       "labels": [
@@ -1913,7 +1897,7 @@
       "kind": "dialog",
       "source": "apps/web/src/components/ui/wizard.tsx",
       "seenOn": ["/settings/browser", "/settings/devices", "/settings/providers"],
-      "seenOnCount": 34,
+      "seenOnCount": 36,
       "controls": 1,
       "unlabelled": [],
       "labels": ["{…}, step {…}, {…}", "{…}, step {…}"]
@@ -1935,7 +1919,7 @@
       "kind": "menu",
       "source": "apps/web/src/components/BranchPicker.tsx",
       "seenOn": ["/settings/scheduled-tasks", "/", "/settings/labs"],
-      "seenOnCount": 34,
+      "seenOnCount": 36,
       "controls": 2,
       "unlabelled": [],
       "labels": ["Search refs...", "Start worktree from remote", "Start from remote"]
@@ -1946,7 +1930,7 @@
       "kind": "menu",
       "source": "apps/web/src/components/BranchToolbar.tsx",
       "seenOn": ["/", "/settings/labs", "/issues"],
-      "seenOnCount": 34,
+      "seenOnCount": 36,
       "controls": 3,
       "unlabelled": [510],
       "labels": ["Auto balance", "Copy full path"]
@@ -1957,10 +1941,10 @@
       "kind": "menu",
       "source": "apps/web/src/components/BranchToolbarBranchSelector.tsx",
       "seenOn": ["/", "/settings/labs", "/issues"],
-      "seenOnCount": 34,
+      "seenOnCount": 36,
       "controls": 1,
       "unlabelled": [],
-      "labels": ["Create new ref &quot;", "&quot;", "Copy branch name"]
+      "labels": ["Create new ref", "Copy branch name"]
     },
     {
       "id": "menu:agi-code/branch-toolbar-env-mode-selector",
@@ -1968,7 +1952,7 @@
       "kind": "menu",
       "source": "apps/web/src/components/BranchToolbarEnvModeSelector.tsx",
       "seenOn": ["/", "/settings/labs", "/issues"],
-      "seenOnCount": 34,
+      "seenOnCount": 36,
       "controls": 1,
       "unlabelled": [116],
       "labels": []
@@ -1979,7 +1963,7 @@
       "kind": "menu",
       "source": "apps/web/src/components/BranchToolbarEnvironmentSelector.tsx",
       "seenOn": ["/", "/settings/labs", "/issues"],
-      "seenOnCount": 34,
+      "seenOnCount": 36,
       "controls": 2,
       "unlabelled": [109],
       "labels": ["Auto balance", "Add to another machine"]
@@ -1990,7 +1974,7 @@
       "kind": "menu",
       "source": "apps/web/src/components/settings/ChatGptAccountPicker.tsx",
       "seenOn": ["/settings/providers", "/welcome", "/"],
-      "seenOnCount": 34,
+      "seenOnCount": 36,
       "controls": 2,
       "unlabelled": [],
       "labels": ["ChatGPT account to connect", "Use a different account", "Remove connection"]
@@ -2017,7 +2001,6 @@
         "Command palette",
         "Loading folders...",
         "Back",
-        "project unarchive",
         "Sources",
         "Environments",
         "Projects",
@@ -2032,7 +2015,7 @@
       "kind": "menu",
       "source": "apps/web/src/components/chat/ComposerCodeBlockLanguagePicker.tsx",
       "seenOn": ["/settings/appearance", "/", "/settings/labs"],
-      "seenOnCount": 34,
+      "seenOnCount": 36,
       "controls": 2,
       "unlabelled": [],
       "labels": ["No matching languages.", "Search languages"]
@@ -2043,10 +2026,10 @@
       "kind": "menu",
       "source": "apps/web/src/components/chat/ComposerCommandMenu.tsx",
       "seenOn": ["/", "/settings/labs", "/issues"],
-      "seenOnCount": 34,
+      "seenOnCount": 36,
       "controls": 2,
       "unlabelled": [265],
-      "labels": ["/skill:", "App", "Repo", "Project", "Personal", "System", "Provider"]
+      "labels": ["/skill:", "App", "Repo", "Project", "Personal", "System", "Agent"]
     },
     {
       "id": "menu:agi-code/composer-footer-controls",
@@ -2054,7 +2037,7 @@
       "kind": "menu",
       "source": "apps/web/src/components/chat/ComposerFooterControls.tsx",
       "seenOn": ["/", "/settings/labs", "/issues"],
-      "seenOnCount": 34,
+      "seenOnCount": 36,
       "controls": 1,
       "unlabelled": [],
       "labels": ["Permissions"]
@@ -2065,7 +2048,7 @@
       "kind": "menu",
       "source": "apps/web/src/components/chat/ComposerModelEffort.tsx",
       "seenOn": ["/", "/settings/labs", "/issues"],
-      "seenOnCount": 34,
+      "seenOnCount": 36,
       "controls": 8,
       "unlabelled": [257, 260, 455, 556, 643, 645, 702],
       "labels": ["Permissions: {…}"]
@@ -2076,7 +2059,7 @@
       "kind": "menu",
       "source": "apps/web/src/components/chat/ComposerPendingApprovalActions.tsx",
       "seenOn": ["/", "/guest", "/settings/labs"],
-      "seenOnCount": 34,
+      "seenOnCount": 36,
       "controls": 1,
       "unlabelled": [120],
       "labels": ["Cancel", "Decline", "Always allow this session", "Approve"]
@@ -2087,7 +2070,7 @@
       "kind": "menu",
       "source": "apps/web/src/components/chat/ComposerStashMenu.tsx",
       "seenOn": ["/", "/settings/labs", "/issues"],
-      "seenOnCount": 34,
+      "seenOnCount": 36,
       "controls": 4,
       "unlabelled": [298],
       "labels": ["Close stash", "Stash", "Restore stashed prompt: {…}", "Delete stashed prompt"]
@@ -2098,7 +2081,7 @@
       "kind": "menu",
       "source": "apps/web/src/components/device/DeviceControlsRail.tsx",
       "seenOn": ["/", "/settings/labs", "/issues"],
-      "seenOnCount": 34,
+      "seenOnCount": 36,
       "controls": 17,
       "unlabelled": [303],
       "labels": [
@@ -2150,7 +2133,7 @@
       "kind": "menu",
       "source": "apps/web/src/components/DiffPanel.tsx",
       "seenOn": ["/", "/settings/labs", "/issues"],
-      "seenOnCount": 34,
+      "seenOnCount": 36,
       "controls": 14,
       "unlabelled": [1367, 1496, 1752],
       "labels": [
@@ -2206,7 +2189,7 @@
       "kind": "menu",
       "source": "apps/web/src/components/files/FileBreadcrumbs.tsx",
       "seenOn": ["/", "/settings/labs", "/issues"],
-      "seenOnCount": 34,
+      "seenOnCount": 36,
       "controls": 6,
       "unlabelled": [190, 294],
       "labels": ["Back to", "Retry loading folder", "Refresh failed. Retry", "Browse {…}"]
@@ -2228,7 +2211,7 @@
       "kind": "menu",
       "source": "apps/web/src/components/issue/IssueCommentComposer.tsx",
       "seenOn": ["/issues", "/pull-requests", "/workflows"],
-      "seenOnCount": 34,
+      "seenOnCount": 36,
       "controls": 3,
       "unlabelled": [],
       "labels": [
@@ -2246,7 +2229,7 @@
       "kind": "menu",
       "source": "apps/web/src/components/issue/IssueDetailPanel.tsx",
       "seenOn": ["/issues", "/pull-requests", "/workflows"],
-      "seenOnCount": 34,
+      "seenOnCount": 36,
       "controls": 15,
       "unlabelled": [398, 408, 433, 692, 738, 1055],
       "labels": [
@@ -2339,7 +2322,7 @@
       "kind": "menu",
       "source": "apps/web/src/components/settings/LinkAccessPicker.tsx",
       "seenOn": ["/settings/access", "/settings/connections", "/guest"],
-      "seenOnCount": 34,
+      "seenOnCount": 36,
       "controls": 1,
       "unlabelled": [29],
       "labels": []
@@ -2350,7 +2333,7 @@
       "kind": "menu",
       "source": "apps/web/src/components/chat/MarkdownTable.tsx",
       "seenOn": ["/issues", "/workflows", "/pull-requests"],
-      "seenOnCount": 34,
+      "seenOnCount": 36,
       "controls": 5,
       "unlabelled": [],
       "labels": [
@@ -2378,7 +2361,7 @@
       "kind": "menu",
       "source": "apps/web/src/components/chat/OpenInPicker.tsx",
       "seenOn": ["/", "/settings/labs", "/issues"],
-      "seenOnCount": 34,
+      "seenOnCount": 36,
       "controls": 1,
       "unlabelled": [172],
       "labels": []
@@ -2389,7 +2372,7 @@
       "kind": "menu",
       "source": "apps/web/src/components/preview/PreviewMoreMenu.tsx",
       "seenOn": ["/", "/settings/labs", "/issues"],
-      "seenOnCount": 34,
+      "seenOnCount": 36,
       "controls": 12,
       "unlabelled": [122],
       "labels": [
@@ -2439,7 +2422,7 @@
       "kind": "menu",
       "source": "apps/web/src/components/ProjectScriptsControl.tsx",
       "seenOn": ["/", "/settings/labs", "/issues"],
-      "seenOnCount": 34,
+      "seenOnCount": 36,
       "controls": 7,
       "unlabelled": [187, 215],
       "labels": [
@@ -2457,7 +2440,7 @@
       "kind": "menu",
       "source": "apps/web/src/components/settings/ProviderAccentColorPicker.tsx",
       "seenOn": ["/settings/providers", "/welcome", "/"],
-      "seenOnCount": 34,
+      "seenOnCount": 36,
       "controls": 5,
       "unlabelled": [],
       "labels": [
@@ -2474,7 +2457,7 @@
       "kind": "menu",
       "source": "apps/web/src/components/pullRequest/PullRequestActionsMenu.tsx",
       "seenOn": ["/issues", "/pull-requests", "/workflows"],
-      "seenOnCount": 34,
+      "seenOnCount": 36,
       "controls": 13,
       "unlabelled": [467],
       "labels": [
@@ -2512,7 +2495,7 @@
       "kind": "menu",
       "source": "apps/web/src/components/pullRequest/PullRequestChecksPopover.tsx",
       "seenOn": ["/issues", "/pull-requests", "/workflows"],
-      "seenOnCount": 34,
+      "seenOnCount": 36,
       "controls": 5,
       "unlabelled": [209],
       "labels": [
@@ -2530,7 +2513,7 @@
       "kind": "menu",
       "source": "apps/web/src/components/pullRequest/PullRequestCodeTab.tsx",
       "seenOn": ["/issues", "/pull-requests", "/workflows"],
-      "seenOnCount": 34,
+      "seenOnCount": 36,
       "controls": 15,
       "unlabelled": [1614, 1656],
       "labels": [
@@ -2561,7 +2544,7 @@
       "kind": "menu",
       "source": "apps/web/src/components/pullRequest/PullRequestDetailActions.tsx",
       "seenOn": ["/issues", "/pull-requests", "/workflows"],
-      "seenOnCount": 34,
+      "seenOnCount": 36,
       "controls": 5,
       "unlabelled": [],
       "labels": [
@@ -2581,7 +2564,7 @@
       "kind": "menu",
       "source": "apps/web/src/components/pullRequest/PullRequestLabelPicker.tsx",
       "seenOn": ["/issues", "/pull-requests", "/workflows"],
-      "seenOnCount": 34,
+      "seenOnCount": 36,
       "controls": 1,
       "unlabelled": [],
       "labels": ["Change labels"]
@@ -2592,7 +2575,7 @@
       "kind": "menu",
       "source": "apps/web/src/components/pullRequest/PullRequestListFilters.tsx",
       "seenOn": ["/issues", "/pull-requests", "/workflows"],
-      "seenOnCount": 34,
+      "seenOnCount": 36,
       "controls": 12,
       "unlabelled": [479],
       "labels": [
@@ -2627,7 +2610,7 @@
       "kind": "menu",
       "source": "apps/web/src/components/pullRequest/PullRequestReviewerPicker.tsx",
       "seenOn": ["/issues", "/pull-requests", "/workflows"],
-      "seenOnCount": 34,
+      "seenOnCount": 36,
       "controls": 1,
       "unlabelled": [],
       "labels": ["Request a review"]
@@ -2638,7 +2621,7 @@
       "kind": "menu",
       "source": "apps/web/src/components/pullRequest/PullRequestStackMenu.tsx",
       "seenOn": ["/issues", "/pull-requests", "/workflows"],
-      "seenOnCount": 34,
+      "seenOnCount": 36,
       "controls": 8,
       "unlabelled": [],
       "labels": [
@@ -2670,7 +2653,7 @@
       "kind": "menu",
       "source": "apps/web/src/components/pullRequest/PullRequestSummaryTab.tsx",
       "seenOn": ["/issues", "/pull-requests", "/workflows"],
-      "seenOnCount": 34,
+      "seenOnCount": 36,
       "controls": 13,
       "unlabelled": [154, 626, 1205],
       "labels": [
@@ -2695,7 +2678,7 @@
       "kind": "menu",
       "source": "apps/web/src/components/RightPanelTabs.tsx",
       "seenOn": ["/issues", "/pull-requests", "/"],
-      "seenOnCount": 34,
+      "seenOnCount": 36,
       "controls": 14,
       "unlabelled": [350, 581, 619, 637, 1206, 1259, 1869, 1890, 1907],
       "labels": [
@@ -2780,7 +2763,7 @@
       "kind": "menu",
       "source": "apps/web/src/components/settings/SettingsScopeSentence.tsx",
       "seenOn": ["/settings/providers", "/settings/about", "/settings/access"],
-      "seenOnCount": 34,
+      "seenOnCount": 36,
       "controls": 4,
       "unlabelled": [],
       "labels": [
@@ -2924,9 +2907,7 @@
         "Reveal {…} accounts",
         "Use {…} on {…}",
         "Use active login",
-        "Clear override",
-        "save {…} account settings",
-        "save repository account"
+        "Clear override"
       ]
     },
     {
@@ -2954,7 +2935,7 @@
       "kind": "menu",
       "source": "apps/web/src/components/chat/ThreadDetailsItemsMenu.tsx",
       "seenOn": ["/settings/appearance", "/", "/settings/labs"],
-      "seenOnCount": 34,
+      "seenOnCount": 36,
       "controls": 2,
       "unlabelled": [30],
       "labels": ["Reset to default"]
@@ -2965,7 +2946,7 @@
       "kind": "menu",
       "source": "apps/web/src/components/chat/ThreadDetailsPanel.tsx",
       "seenOn": ["/", "/settings/labs", "/issues"],
-      "seenOnCount": 34,
+      "seenOnCount": 36,
       "controls": 1,
       "unlabelled": [],
       "labels": ["Choose what to show"]
@@ -2976,7 +2957,7 @@
       "kind": "menu",
       "source": "apps/web/src/components/ThreadLinkPicker.tsx",
       "seenOn": ["/issues", "/pull-requests", "/workflows"],
-      "seenOnCount": 34,
+      "seenOnCount": 36,
       "controls": 2,
       "unlabelled": [],
       "labels": [
@@ -2996,7 +2977,7 @@
       "kind": "menu",
       "source": "apps/web/src/components/pullRequest/ThreadPullRequestsPanel.tsx",
       "seenOn": ["/issues", "/pull-requests", "/workflows"],
-      "seenOnCount": 34,
+      "seenOnCount": 36,
       "controls": 8,
       "unlabelled": [234],
       "labels": [
@@ -3017,7 +2998,7 @@
       "kind": "menu",
       "source": "apps/web/src/components/chat/ThreadRelationshipsControl.tsx",
       "seenOn": ["/", "/settings/labs", "/issues"],
-      "seenOnCount": 34,
+      "seenOnCount": 36,
       "controls": 5,
       "unlabelled": [],
       "labels": [
@@ -3037,15 +3018,10 @@
       "kind": "menu",
       "source": "apps/web/src/components/chat/ThreadRepositorySections.tsx",
       "seenOn": ["/", "/settings/labs", "/issues"],
-      "seenOnCount": 34,
+      "seenOnCount": 36,
       "controls": 3,
       "unlabelled": [264],
-      "labels": [
-        "Remove from this thread",
-        "Show fewer",
-        "Show {…} more",
-        "task folder add repository"
-      ]
+      "labels": ["Remove from this thread", "Show fewer", "Show {…} more"]
     },
     {
       "id": "menu:agi-code/usage-page",
@@ -3076,7 +3052,7 @@
       "kind": "menu",
       "source": "apps/web/src/components/WorktreeRepositoriesControl.tsx",
       "seenOn": ["/", "/settings/labs", "/issues"],
-      "seenOnCount": 34,
+      "seenOnCount": 36,
       "controls": 5,
       "unlabelled": [136],
       "labels": [
@@ -3104,7 +3080,7 @@
       "kind": "panel",
       "source": "apps/web/src/components/settings/AcpRegistrySearchStep.tsx",
       "seenOn": ["/settings/providers", "/welcome", "/"],
-      "seenOnCount": 34,
+      "seenOnCount": 36,
       "controls": 5,
       "unlabelled": [325],
       "labels": [
@@ -3126,7 +3102,7 @@
       "kind": "panel",
       "source": "apps/web/src/components/settings/AcpSessionManagementSection.tsx",
       "seenOn": ["/settings/providers", "/welcome", "/"],
-      "seenOnCount": 34,
+      "seenOnCount": 36,
       "controls": 13,
       "unlabelled": [382, 525, 615],
       "labels": [
@@ -3141,7 +3117,7 @@
         "Deleting",
         "Delete",
         "Load more",
-        "List providers",
+        "List agents",
         "Saving",
         "Save",
         "Disable",
@@ -3198,7 +3174,7 @@
       "kind": "panel",
       "source": "apps/web/src/components/settings/ArgumentRows.tsx",
       "seenOn": ["/settings/tools", "/settings/providers", "/settings/source-control"],
-      "seenOnCount": 34,
+      "seenOnCount": 36,
       "controls": 3,
       "unlabelled": [97],
       "labels": ["Add argument", "Remove argument {…}"]
@@ -3209,7 +3185,7 @@
       "kind": "panel",
       "source": "apps/web/src/components/chat/AssistantCitationCommentEditor.tsx",
       "seenOn": ["/issues", "/workflows", "/"],
-      "seenOnCount": 34,
+      "seenOnCount": 36,
       "controls": 6,
       "unlabelled": [267, 296],
       "labels": [
@@ -3226,7 +3202,7 @@
       "kind": "panel",
       "source": "apps/web/src/components/chat/AssistantSelectionToolbar.tsx",
       "seenOn": ["/guest", "/linked/$viaEnvironmentId/$linkedEnvironmentId/$linkedThreadId", "/"],
-      "seenOnCount": 34,
+      "seenOnCount": 36,
       "controls": 3,
       "unlabelled": [],
       "labels": [
@@ -3244,7 +3220,7 @@
       "kind": "panel",
       "source": "apps/web/src/components/files/AttachmentFilePreview.tsx",
       "seenOn": ["/settings/appearance", "/", "/guest"],
-      "seenOnCount": 34,
+      "seenOnCount": 36,
       "controls": 7,
       "unlabelled": [582],
       "labels": [
@@ -3270,7 +3246,7 @@
         "/issues",
         "/linked/$viaEnvironmentId/$linkedEnvironmentId/$linkedThreadId"
       ],
-      "seenOnCount": 34,
+      "seenOnCount": 36,
       "controls": 5,
       "unlabelled": [],
       "labels": [
@@ -3291,7 +3267,7 @@
       "kind": "panel",
       "source": "apps/web/src/components/chat/BackgroundWorkDetails.tsx",
       "seenOn": ["/", "/settings/labs", "/issues"],
-      "seenOnCount": 34,
+      "seenOnCount": 36,
       "controls": 1,
       "unlabelled": [],
       "labels": ["Hide", "Details"]
@@ -3302,7 +3278,7 @@
       "kind": "panel",
       "source": "apps/web/src/components/files/BinaryViewer.tsx",
       "seenOn": ["/settings/appearance", "/", "/guest"],
-      "seenOnCount": 34,
+      "seenOnCount": 36,
       "controls": 5,
       "unlabelled": [315, 430],
       "labels": ["Back to archive", "Parent folder", "Previous rows", "Next rows"]
@@ -3322,7 +3298,7 @@
         "No prefix",
         "Branch naming instructions",
         "Mixed. Enter instructions to apply to all selected targets.",
-        "Use julius/ followed by the issue ID and a short description."
+        "Use feature/ followed by the issue ID and a short description."
       ]
     },
     {
@@ -3331,7 +3307,7 @@
       "kind": "panel",
       "source": "apps/web/src/browser/BrowserDeviceToolbar.tsx",
       "seenOn": ["/", "/settings/labs", "/issues"],
-      "seenOnCount": 34,
+      "seenOnCount": 36,
       "controls": 7,
       "unlabelled": [212, 286],
       "labels": [
@@ -3350,7 +3326,7 @@
       "kind": "panel",
       "source": "apps/web/src/browser/BrowserSurfaceSlot.tsx",
       "seenOn": ["/", "/settings/labs", "/issues"],
-      "seenOnCount": 34,
+      "seenOnCount": 36,
       "controls": 1,
       "unlabelled": [],
       "labels": ["Return to main window to view browser"]
@@ -3386,7 +3362,7 @@
       "kind": "panel",
       "source": "apps/web/src/components/chat/ChatComposer.tsx",
       "seenOn": ["/", "/settings/labs", "/issues"],
-      "seenOnCount": 34,
+      "seenOnCount": 36,
       "controls": 7,
       "unlabelled": [3567, 5206],
       "labels": [
@@ -3405,8 +3381,7 @@
         "Use suggested prompt",
         "⇥ Tab",
         "Secure key",
-        "Secure all ({…})",
-        "store pasted secret"
+        "Secure all ({…})"
       ]
     },
     {
@@ -3415,7 +3390,7 @@
       "kind": "panel",
       "source": "apps/web/src/components/settings/ChatGptUsageButton.tsx",
       "seenOn": ["/usage", "/settings/providers", "/settings/about"],
-      "seenOnCount": 34,
+      "seenOnCount": 36,
       "controls": 1,
       "unlabelled": [],
       "labels": ["Manage usage"]
@@ -3426,7 +3401,7 @@
       "kind": "panel",
       "source": "apps/web/src/components/chat/ChatHeader.tsx",
       "seenOn": ["/", "/settings/labs", "/issues"],
-      "seenOnCount": 34,
+      "seenOnCount": 36,
       "controls": 4,
       "unlabelled": [355],
       "labels": ["New thread in {…}", "Thread title", "Thread actions for {…}", "Project settings"]
@@ -3437,7 +3412,7 @@
       "kind": "panel",
       "source": "apps/web/src/components/ChatMarkdown.tsx",
       "seenOn": ["/issues", "/workflows", "/pull-requests"],
-      "seenOnCount": 34,
+      "seenOnCount": 36,
       "controls": 5,
       "unlabelled": [1606, 1791, 2383],
       "labels": [
@@ -3490,7 +3465,7 @@
       "kind": "panel",
       "source": "apps/web/src/components/settings/CodexSetupSection.tsx",
       "seenOn": ["/settings/providers", "/welcome", "/"],
-      "seenOnCount": 34,
+      "seenOnCount": 36,
       "controls": 15,
       "unlabelled": [622],
       "labels": [
@@ -3516,23 +3491,12 @@
       ]
     },
     {
-      "id": "panel:agi-code/collapsible-section-header",
-      "surface": "agi-code",
-      "kind": "panel",
-      "source": "apps/web/src/components/ui/collapsible-section-header.tsx",
-      "seenOn": ["/settings/appearance", "/", "/settings/labs"],
-      "seenOnCount": 34,
-      "controls": 1,
-      "unlabelled": [53],
-      "labels": ["text-sidebar-muted-foreground", "text-sidebar-foreground/80", "text-primary"]
-    },
-    {
       "id": "panel:agi-code/command-block",
       "surface": "agi-code",
       "kind": "panel",
       "source": "apps/web/src/components/CommandBlock.tsx",
       "seenOn": ["/", "/welcome", "/settings/labs"],
-      "seenOnCount": 34,
+      "seenOnCount": 36,
       "controls": 1,
       "unlabelled": [],
       "labels": ["Copied", "Copy command"]
@@ -3569,7 +3533,7 @@
         "/",
         "/settings/labs"
       ],
-      "seenOnCount": 34,
+      "seenOnCount": 36,
       "controls": 1,
       "unlabelled": [],
       "labels": ["Dismiss warning"]
@@ -3580,7 +3544,7 @@
       "kind": "panel",
       "source": "apps/web/src/components/chat/ComposerControlsBar.tsx",
       "seenOn": ["/", "/settings/labs", "/issues"],
-      "seenOnCount": 34,
+      "seenOnCount": 36,
       "controls": 1,
       "unlabelled": [],
       "labels": ["Open agent settings", "No agent available"]
@@ -3591,7 +3555,7 @@
       "kind": "panel",
       "source": "apps/web/src/components/chat/ComposerFeedback.tsx",
       "seenOn": ["/", "/settings/labs", "/issues"],
-      "seenOnCount": 34,
+      "seenOnCount": 36,
       "controls": 1,
       "unlabelled": [29],
       "labels": []
@@ -3602,7 +3566,7 @@
       "kind": "panel",
       "source": "apps/web/src/components/chat/ComposerHeldSendBanner.tsx",
       "seenOn": ["/", "/settings/labs", "/issues"],
-      "seenOnCount": 34,
+      "seenOnCount": 36,
       "controls": 1,
       "unlabelled": [43],
       "labels": []
@@ -3613,7 +3577,7 @@
       "kind": "panel",
       "source": "apps/web/src/components/chat/ComposerPendingUserInputPanel.tsx",
       "seenOn": ["/", "/settings/labs", "/issues"],
-      "seenOnCount": 34,
+      "seenOnCount": 36,
       "controls": 4,
       "unlabelled": [259, 311, 398],
       "labels": ["Dismiss question without answering"]
@@ -3624,7 +3588,7 @@
       "kind": "panel",
       "source": "apps/web/src/components/chat/ComposerPrimaryActions.tsx",
       "seenOn": ["/", "/settings/labs", "/issues"],
-      "seenOnCount": 34,
+      "seenOnCount": 36,
       "controls": 6,
       "unlabelled": [410, 509],
       "labels": [
@@ -3641,7 +3605,7 @@
       "kind": "panel",
       "source": "apps/web/src/components/ComposerPromptEditorTiptap.tsx",
       "seenOn": ["/settings/appearance", "/", "/settings/labs"],
-      "seenOnCount": 34,
+      "seenOnCount": 36,
       "controls": 2,
       "unlabelled": [438],
       "labels": ["Preview {…}"]
@@ -3652,7 +3616,7 @@
       "kind": "panel",
       "source": "apps/web/src/components/chat/ComposerSpeechButton.tsx",
       "seenOn": ["/settings/voice", "/usage", "/"],
-      "seenOnCount": 34,
+      "seenOnCount": 36,
       "controls": 4,
       "unlabelled": [140],
       "labels": ["Skip", "Cancel download"]
@@ -3663,7 +3627,7 @@
       "kind": "panel",
       "source": "apps/web/src/components/chat/ComposerStashBadge.tsx",
       "seenOn": ["/", "/settings/labs", "/issues"],
-      "seenOnCount": 34,
+      "seenOnCount": 36,
       "controls": 2,
       "unlabelled": [40],
       "labels": ["Stashed prompts: {…}. Open stash.", "Stash"]
@@ -3674,7 +3638,7 @@
       "kind": "panel",
       "source": "apps/web/src/components/chat/ComposerUsageLimits.tsx",
       "seenOn": ["/", "/settings/labs", "/issues"],
-      "seenOnCount": 34,
+      "seenOnCount": 36,
       "controls": 2,
       "unlabelled": [124],
       "labels": ["Manage usage"]
@@ -3685,7 +3649,7 @@
       "kind": "panel",
       "source": "apps/web/src/components/auth/ConnectAgentSurface.tsx",
       "seenOn": ["/connect-agent", "/approve-agent", "/settings/access"],
-      "seenOnCount": 36,
+      "seenOnCount": 38,
       "controls": 3,
       "unlabelled": [400],
       "labels": ["Paste a code", "Sign-in code", "Denying…", "Deny", "Read only"]
@@ -3718,7 +3682,7 @@
       "kind": "panel",
       "source": "apps/web/src/components/settings/ConnectionDiagnosisDetails.tsx",
       "seenOn": ["/settings/access", "/settings/connections", "/"],
-      "seenOnCount": 34,
+      "seenOnCount": 36,
       "controls": 5,
       "unlabelled": [],
       "labels": [
@@ -3747,7 +3711,7 @@
       "kind": "panel",
       "source": "apps/web/src/components/contextChipParts.tsx",
       "seenOn": ["/guest", "/issues", "/settings/appearance"],
-      "seenOnCount": 34,
+      "seenOnCount": 36,
       "controls": 5,
       "unlabelled": [73, 114, 174, 230],
       "labels": ["Open {…} {…}: {…}"]
@@ -3758,7 +3722,7 @@
       "kind": "panel",
       "source": "apps/web/src/components/settings/CustomModelEditor.tsx",
       "seenOn": ["/settings/providers", "/welcome", "/"],
-      "seenOnCount": 34,
+      "seenOnCount": 36,
       "controls": 16,
       "unlabelled": [162, 206, 297, 325],
       "labels": [
@@ -3813,7 +3777,7 @@
       "kind": "panel",
       "source": "apps/web/src/components/device/DeviceAndroidFoldControls.tsx",
       "seenOn": ["/", "/settings/labs", "/issues"],
-      "seenOnCount": 34,
+      "seenOnCount": 36,
       "controls": 2,
       "unlabelled": [],
       "labels": ["Fold device", "Unfold device"]
@@ -3824,7 +3788,7 @@
       "kind": "panel",
       "source": "apps/web/src/components/device/DeviceDuoControls.tsx",
       "seenOn": ["/", "/settings/labs", "/issues"],
-      "seenOnCount": 34,
+      "seenOnCount": 36,
       "controls": 1,
       "unlabelled": [59],
       "labels": ["Laptop stand", "Tent stand"]
@@ -3835,7 +3799,7 @@
       "kind": "panel",
       "source": "apps/web/src/components/device/DeviceHostUpdates.tsx",
       "seenOn": ["/settings/browser", "/settings/devices", "/settings/about"],
-      "seenOnCount": 34,
+      "seenOnCount": 36,
       "controls": 1,
       "unlabelled": [],
       "labels": ["Retrying…", "Retry"]
@@ -3846,7 +3810,7 @@
       "kind": "panel",
       "source": "apps/web/src/components/device/DevicePanel.tsx",
       "seenOn": ["/", "/settings/labs", "/issues"],
-      "seenOnCount": 34,
+      "seenOnCount": 36,
       "controls": 8,
       "unlabelled": [],
       "labels": [
@@ -3870,7 +3834,7 @@
       "kind": "panel",
       "source": "apps/web/src/components/device/DeviceSetup.tsx",
       "seenOn": ["/settings/browser", "/settings/devices", "/settings/about"],
-      "seenOnCount": 34,
+      "seenOnCount": 36,
       "controls": 6,
       "unlabelled": [],
       "labels": [
@@ -3890,7 +3854,7 @@
       "kind": "panel",
       "source": "apps/web/src/components/device/DeviceStreamView.tsx",
       "seenOn": ["/", "/settings/labs", "/issues"],
-      "seenOnCount": 34,
+      "seenOnCount": 36,
       "controls": 3,
       "unlabelled": [],
       "labels": ["Show 3D phone", "3D", "Flat", "Reconnect"]
@@ -3901,7 +3865,7 @@
       "kind": "panel",
       "source": "apps/web/src/components/device/DeviceToolsPanel.tsx",
       "seenOn": ["/", "/settings/labs", "/issues"],
-      "seenOnCount": 34,
+      "seenOnCount": 36,
       "controls": 28,
       "unlabelled": [374, 397, 446, 508],
       "labels": [
@@ -3993,7 +3957,7 @@
       "kind": "panel",
       "source": "apps/web/src/components/diffs/DiffCommentAnnotation.tsx",
       "seenOn": ["/issues", "/pull-requests", "/workflows"],
-      "seenOnCount": 34,
+      "seenOnCount": 36,
       "controls": 5,
       "unlabelled": [190],
       "labels": ["Delete comment", "Comment on lines {…}", "Add a comment…", "Cancel", "Comment"]
@@ -4004,7 +3968,7 @@
       "kind": "panel",
       "source": "apps/web/src/components/DiffFilePathCopyButton.tsx",
       "seenOn": ["/", "/settings/labs", "/issues"],
-      "seenOnCount": 34,
+      "seenOnCount": 36,
       "controls": 1,
       "unlabelled": [],
       "labels": ["Copied", "Copy file path"]
@@ -4015,7 +3979,7 @@
       "kind": "panel",
       "source": "apps/web/src/components/diffs/DiffFileStatus.tsx",
       "seenOn": ["/", "/settings/labs", "/issues"],
-      "seenOnCount": 34,
+      "seenOnCount": 36,
       "controls": 1,
       "unlabelled": [],
       "labels": ["Retry loading diff", "Partial diff preview"]
@@ -4026,7 +3990,7 @@
       "kind": "panel",
       "source": "apps/web/src/components/diffs/DiffFileTree.tsx",
       "seenOn": ["/issues", "/pull-requests", "/workflows"],
-      "seenOnCount": 34,
+      "seenOnCount": 36,
       "controls": 1,
       "unlabelled": [],
       "labels": ["Collapse all folders", "Expand all folders"]
@@ -4037,7 +4001,7 @@
       "kind": "panel",
       "source": "apps/web/src/components/files/DocumentPages.tsx",
       "seenOn": ["/settings/appearance", "/", "/guest"],
-      "seenOnCount": 34,
+      "seenOnCount": 36,
       "controls": 3,
       "unlabelled": [],
       "labels": ["Decrease reading size", "Increase reading size", "Reset reading size"]
@@ -4048,7 +4012,7 @@
       "kind": "panel",
       "source": "apps/web/src/components/chat/DraftHeroHeadline.tsx",
       "seenOn": ["/", "/settings/labs", "/issues"],
-      "seenOnCount": 34,
+      "seenOnCount": 36,
       "controls": 3,
       "unlabelled": [204],
       "labels": ["No matching projects.", "Search projects", "Search projects..."]
@@ -4095,7 +4059,7 @@
       "kind": "panel",
       "source": "apps/web/src/components/files/EpubNarration.tsx",
       "seenOn": ["/settings/appearance", "/", "/guest"],
-      "seenOnCount": 34,
+      "seenOnCount": 36,
       "controls": 1,
       "unlabelled": [],
       "labels": ["Pause narration", "Read aloud"]
@@ -4106,7 +4070,7 @@
       "kind": "panel",
       "source": "apps/web/src/components/files/EpubViewer.tsx",
       "seenOn": ["/settings/appearance", "/", "/guest"],
-      "seenOnCount": 34,
+      "seenOnCount": 36,
       "controls": 7,
       "unlabelled": [243],
       "labels": [
@@ -4125,7 +4089,7 @@
       "kind": "panel",
       "source": "apps/web/src/components/settings/ExpandableText.tsx",
       "seenOn": ["/settings/diagnostics", "/settings/providers", "/"],
-      "seenOnCount": 34,
+      "seenOnCount": 36,
       "controls": 1,
       "unlabelled": [],
       "labels": ["Show less", "Show full error"]
@@ -4136,10 +4100,10 @@
       "kind": "panel",
       "source": "apps/web/src/components/chat/FeedbackRequestCard.tsx",
       "seenOn": ["/guest", "/linked/$viaEnvironmentId/$linkedEnvironmentId/$linkedThreadId", "/"],
-      "seenOnCount": 34,
+      "seenOnCount": 36,
       "controls": 3,
       "unlabelled": [144],
-      "labels": ["Send", "Don't send", "answer feedback request"]
+      "labels": ["Send", "Don't send"]
     },
     {
       "id": "panel:agi-code/file-browser-panel",
@@ -4147,7 +4111,7 @@
       "kind": "panel",
       "source": "apps/web/src/components/files/FileBrowserPanel.tsx",
       "seenOn": ["/", "/settings/labs", "/issues"],
-      "seenOnCount": 34,
+      "seenOnCount": 36,
       "controls": 4,
       "unlabelled": [],
       "labels": [
@@ -4171,7 +4135,7 @@
       "kind": "panel",
       "source": "apps/web/src/components/files/FilePreviewPanel.tsx",
       "seenOn": ["/", "/settings/labs", "/issues"],
-      "seenOnCount": 34,
+      "seenOnCount": 36,
       "controls": 11,
       "unlabelled": [2437],
       "labels": [
@@ -4195,7 +4159,7 @@
       "kind": "panel",
       "source": "apps/web/src/components/files/FileSelectionToolbar.tsx",
       "seenOn": ["/", "/settings/appearance", "/settings/labs"],
-      "seenOnCount": 34,
+      "seenOnCount": 36,
       "controls": 2,
       "unlabelled": [],
       "labels": ["Quote selection in composer", "Quote", "Comment on selection", "Comment"]
@@ -4206,7 +4170,7 @@
       "kind": "panel",
       "source": "apps/web/src/components/files/fileSurfaceChrome.tsx",
       "seenOn": ["/issues", "/pull-requests", "/settings/appearance"],
-      "seenOnCount": 34,
+      "seenOnCount": 36,
       "controls": 2,
       "unlabelled": [45],
       "labels": ["Load anyway", "Try again"]
@@ -4217,7 +4181,7 @@
       "kind": "panel",
       "source": "apps/web/src/components/FindBar.tsx",
       "seenOn": ["/welcome", "/issues", "/pull-requests"],
-      "seenOnCount": 34,
+      "seenOnCount": 36,
       "controls": 3,
       "unlabelled": [],
       "labels": ["Previous match", "Next match", "Close find"]
@@ -4272,7 +4236,7 @@
       "kind": "panel",
       "source": "apps/web/src/components/chat/GuestMessageAttachments.tsx",
       "seenOn": ["/guest", "/", "/settings/labs"],
-      "seenOnCount": 34,
+      "seenOnCount": 36,
       "controls": 3,
       "unlabelled": [85],
       "labels": ["Preview {…}"]
@@ -4294,7 +4258,7 @@
       "kind": "panel",
       "source": "apps/web/src/components/pullRequest/guide/GuideExcerpt.tsx",
       "seenOn": ["/issues", "/pull-requests", "/workflows"],
-      "seenOnCount": 34,
+      "seenOnCount": 36,
       "controls": 2,
       "unlabelled": [],
       "labels": ["Open in Code", "Open {…} in Code"]
@@ -4305,7 +4269,7 @@
       "kind": "panel",
       "source": "apps/web/src/components/pullRequest/guide/GuideRail.tsx",
       "seenOn": ["/issues", "/pull-requests", "/workflows"],
-      "seenOnCount": 34,
+      "seenOnCount": 36,
       "controls": 1,
       "unlabelled": [77],
       "labels": []
@@ -4316,7 +4280,7 @@
       "kind": "panel",
       "source": "apps/web/src/components/pullRequest/guide/GuideStop.tsx",
       "seenOn": ["/issues", "/pull-requests", "/workflows"],
-      "seenOnCount": 34,
+      "seenOnCount": 36,
       "controls": 6,
       "unlabelled": [],
       "labels": [
@@ -4334,7 +4298,7 @@
       "kind": "panel",
       "source": "apps/web/src/components/chat/HandoffRequestCard.tsx",
       "seenOn": ["/guest", "/linked/$viaEnvironmentId/$linkedEnvironmentId/$linkedThreadId", "/"],
-      "seenOnCount": 34,
+      "seenOnCount": 36,
       "controls": 3,
       "unlabelled": [209],
       "labels": ["Add project and move", "Move", "Link and move", "Not now"]
@@ -4367,7 +4331,7 @@
       "kind": "panel",
       "source": "apps/web/src/components/chat/HtmlRenderFrame.tsx",
       "seenOn": ["/guest", "/linked/$viaEnvironmentId/$linkedEnvironmentId/$linkedThreadId", "/"],
-      "seenOnCount": 34,
+      "seenOnCount": 36,
       "controls": 1,
       "unlabelled": [],
       "labels": ["Open full screen"]
@@ -4378,7 +4342,7 @@
       "kind": "panel",
       "source": "apps/web/src/components/Icons.tsx",
       "seenOn": ["/settings/secrets", "/settings/source-control", "/welcome"],
-      "seenOnCount": 34,
+      "seenOnCount": 36,
       "controls": 3,
       "unlabelled": [119, 120, 479],
       "labels": []
@@ -4389,7 +4353,7 @@
       "kind": "panel",
       "source": "apps/web/src/components/chat/ImageAnnotationOverlay.tsx",
       "seenOn": ["/", "/issues", "/settings/labs"],
-      "seenOnCount": 34,
+      "seenOnCount": 36,
       "controls": 5,
       "unlabelled": [664],
       "labels": ["Text label", "Drawing tool", "Draw", "Arrow", "Text", "Erase", "Undo", "Done"]
@@ -4400,7 +4364,7 @@
       "kind": "panel",
       "source": "apps/web/src/components/issue/IssueDetailGhost.tsx",
       "seenOn": ["/issues", "/pull-requests", "/workflows"],
-      "seenOnCount": 34,
+      "seenOnCount": 36,
       "controls": 1,
       "unlabelled": [48],
       "labels": []
@@ -4425,14 +4389,7 @@
       "seenOnCount": 1,
       "controls": 7,
       "unlabelled": [245, 374, 439],
-      "labels": [
-        "Retry",
-        "Toggle {…} details",
-        "Disconnect {…}",
-        "Add account",
-        "connect {…}",
-        "bind project to {…}"
-      ]
+      "labels": ["Retry", "Toggle {…} details", "Disconnect {…}", "Add account"]
     },
     {
       "id": "panel:agi-code/labs-settings-panel",
@@ -4442,7 +4399,7 @@
       "seenOn": ["/settings/labs"],
       "seenOnCount": 1,
       "controls": 13,
-      "unlabelled": [201],
+      "unlabelled": [202],
       "labels": [
         "Dismiss",
         "Group threads by project",
@@ -4464,7 +4421,7 @@
       "kind": "panel",
       "source": "apps/web/src/components/settings/LinkMachineSelect.tsx",
       "seenOn": ["/settings/access", "/settings/connections", "/guest"],
-      "seenOnCount": 34,
+      "seenOnCount": 36,
       "controls": 3,
       "unlabelled": [154],
       "labels": ["Turn on", "Reload", "Reconnect", "Use a pairing code instead"]
@@ -4475,7 +4432,7 @@
       "kind": "panel",
       "source": "apps/web/src/components/chat/LinkRequestCard.tsx",
       "seenOn": ["/guest", "/linked/$viaEnvironmentId/$linkedEnvironmentId/$linkedThreadId", "/"],
-      "seenOnCount": 34,
+      "seenOnCount": 36,
       "controls": 7,
       "unlabelled": [],
       "labels": [
@@ -4486,9 +4443,7 @@
         "Paste the code",
         "Back",
         "Cancel",
-        "Another address…",
-        "decline link request",
-        "answer link request"
+        "Another address…"
       ]
     },
     {
@@ -4501,7 +4456,7 @@
         "/workflows",
         "/"
       ],
-      "seenOnCount": 34,
+      "seenOnCount": 36,
       "controls": 3,
       "unlabelled": [],
       "labels": ["Enter code", "Connect to interact", "Try again"]
@@ -4523,7 +4478,7 @@
       "kind": "panel",
       "source": "apps/web/src/components/ManagedPolicy.tsx",
       "seenOn": ["/settings/access", "/settings/connections", "/settings/scheduled-tasks"],
-      "seenOnCount": 34,
+      "seenOnCount": 36,
       "controls": 1,
       "unlabelled": [],
       "labels": ["Get help"]
@@ -4534,7 +4489,7 @@
       "kind": "panel",
       "source": "apps/web/src/components/chat/MarkdownCodeBlock.tsx",
       "seenOn": ["/issues", "/workflows", "/pull-requests"],
-      "seenOnCount": 34,
+      "seenOnCount": 36,
       "controls": 3,
       "unlabelled": [194, 241],
       "labels": ["Run in terminal"]
@@ -4545,7 +4500,7 @@
       "kind": "panel",
       "source": "apps/web/src/components/chat/MarkdownDetails.tsx",
       "seenOn": ["/issues", "/workflows", "/pull-requests"],
-      "seenOnCount": 34,
+      "seenOnCount": 36,
       "controls": 1,
       "unlabelled": [54],
       "labels": []
@@ -4556,7 +4511,7 @@
       "kind": "panel",
       "source": "apps/web/src/components/chat/MarkdownFileLink.tsx",
       "seenOn": ["/issues", "/workflows", "/pull-requests"],
-      "seenOnCount": 34,
+      "seenOnCount": 36,
       "controls": 4,
       "unlabelled": [399, 423, 449],
       "labels": [
@@ -4574,7 +4529,7 @@
       "kind": "panel",
       "source": "apps/web/src/components/chat/MarkdownMermaidCodeBlock.tsx",
       "seenOn": ["/issues", "/workflows", "/pull-requests"],
-      "seenOnCount": 34,
+      "seenOnCount": 36,
       "controls": 1,
       "unlabelled": [48],
       "labels": []
@@ -4585,7 +4540,7 @@
       "kind": "panel",
       "source": "apps/web/src/components/chat/MarkdownThreadLink.tsx",
       "seenOn": ["/guest", "/issues", "/workflows"],
-      "seenOnCount": 34,
+      "seenOnCount": 36,
       "controls": 1,
       "unlabelled": [122],
       "labels": []
@@ -4596,7 +4551,7 @@
       "kind": "panel",
       "source": "apps/web/src/components/chat/McpAppFrame.tsx",
       "seenOn": ["/guest", "/linked/$viaEnvironmentId/$linkedEnvironmentId/$linkedThreadId", "/"],
-      "seenOnCount": 34,
+      "seenOnCount": 36,
       "controls": 2,
       "unlabelled": [],
       "labels": ["Show app", "Exit full screen"]
@@ -4611,7 +4566,7 @@
         "/guest",
         "/linked/$viaEnvironmentId/$linkedEnvironmentId/$linkedThreadId"
       ],
-      "seenOnCount": 34,
+      "seenOnCount": 36,
       "controls": 3,
       "unlabelled": [],
       "labels": [
@@ -4629,7 +4584,7 @@
       "kind": "panel",
       "source": "apps/web/src/components/chat/McpSignInCard.tsx",
       "seenOn": ["/guest", "/linked/$viaEnvironmentId/$linkedEnvironmentId/$linkedThreadId", "/"],
-      "seenOnCount": 34,
+      "seenOnCount": 36,
       "controls": 1,
       "unlabelled": [],
       "labels": ["Sign in"]
@@ -4640,7 +4595,7 @@
       "kind": "panel",
       "source": "apps/web/src/components/media/MediaVideoPlayer.tsx",
       "seenOn": ["/issues", "/pull-requests", "/"],
-      "seenOnCount": 34,
+      "seenOnCount": 36,
       "controls": 2,
       "unlabelled": [],
       "labels": ["Retrying…", "Retry video", "Play {…}", "Play video"]
@@ -4651,7 +4606,7 @@
       "kind": "panel",
       "source": "apps/web/src/components/chat/MermaidDiagram.tsx",
       "seenOn": ["/issues", "/workflows", "/pull-requests"],
-      "seenOnCount": 34,
+      "seenOnCount": 36,
       "controls": 2,
       "unlabelled": [],
       "labels": ["Expand diagram", "Retry"]
@@ -4662,7 +4617,7 @@
       "kind": "panel",
       "source": "apps/web/src/components/chat/MessageCopyButton.tsx",
       "seenOn": ["/guest", "/", "/linked/$viaEnvironmentId/$linkedEnvironmentId/$linkedThreadId"],
-      "seenOnCount": 34,
+      "seenOnCount": 36,
       "controls": 1,
       "unlabelled": [43],
       "labels": []
@@ -4673,7 +4628,7 @@
       "kind": "panel",
       "source": "apps/web/src/components/chat/MessagesTimeline.tsx",
       "seenOn": ["/guest", "/linked/$viaEnvironmentId/$linkedEnvironmentId/$linkedThreadId", "/"],
-      "seenOnCount": 34,
+      "seenOnCount": 36,
       "controls": 4,
       "unlabelled": [2057],
       "labels": [
@@ -4734,7 +4689,7 @@
       "kind": "panel",
       "source": "apps/web/src/components/chat/ModelListRow.tsx",
       "seenOn": ["/settings/about", "/settings/chat", "/settings/diffs"],
-      "seenOnCount": 34,
+      "seenOnCount": 36,
       "controls": 1,
       "unlabelled": [],
       "labels": ["Remove from favorites", "Add to favorites"]
@@ -4745,10 +4700,10 @@
       "kind": "panel",
       "source": "apps/web/src/components/chat/ModelPickerContent.tsx",
       "seenOn": ["/settings/about", "/settings/chat", "/settings/diffs"],
-      "seenOnCount": 34,
+      "seenOnCount": 36,
       "controls": 3,
       "unlabelled": [],
-      "labels": ["Set up {…}", "Open agent setup", "Provider settings", "Search models..."]
+      "labels": ["Set up {…}", "Open agent setup", "Agent settings", "Search models..."]
     },
     {
       "id": "panel:agi-code/model-picker-sidebar",
@@ -4756,7 +4711,7 @@
       "kind": "panel",
       "source": "apps/web/src/components/chat/ModelPickerSidebar.tsx",
       "seenOn": ["/settings/about", "/settings/chat", "/settings/diffs"],
-      "seenOnCount": 34,
+      "seenOnCount": 36,
       "controls": 2,
       "unlabelled": [],
       "labels": ["Favorites", "Add agent"]
@@ -4795,7 +4750,7 @@
       "kind": "panel",
       "source": "apps/web/src/components/files/NotebookPreview.tsx",
       "seenOn": ["/settings/appearance", "/", "/guest"],
-      "seenOnCount": 34,
+      "seenOnCount": 36,
       "controls": 1,
       "unlabelled": [265],
       "labels": []
@@ -4817,7 +4772,7 @@
       "kind": "panel",
       "source": "apps/web/src/components/files/OfficeViewer.tsx",
       "seenOn": ["/settings/appearance", "/", "/guest"],
-      "seenOnCount": 34,
+      "seenOnCount": 36,
       "controls": 1,
       "unlabelled": [304],
       "labels": []
@@ -4828,7 +4783,7 @@
       "kind": "panel",
       "source": "apps/web/src/components/media/OpenMediaLink.tsx",
       "seenOn": ["/issues", "/", "/pull-requests"],
-      "seenOnCount": 34,
+      "seenOnCount": 36,
       "controls": 1,
       "unlabelled": [34],
       "labels": []
@@ -4891,7 +4846,7 @@
       "kind": "panel",
       "source": "apps/web/src/components/chat/PastedSecretChips.tsx",
       "seenOn": ["/", "/settings/labs", "/issues"],
-      "seenOnCount": 34,
+      "seenOnCount": 36,
       "controls": 8,
       "unlabelled": [],
       "labels": [
@@ -4910,7 +4865,7 @@
       "kind": "panel",
       "source": "apps/web/src/components/files/PdfViewer.tsx",
       "seenOn": ["/guest", "/settings/appearance", "/"],
-      "seenOnCount": 34,
+      "seenOnCount": 36,
       "controls": 10,
       "unlabelled": [233],
       "labels": [
@@ -4942,7 +4897,7 @@
       "kind": "panel",
       "source": "apps/web/src/components/chat/PierreEntryIcon.tsx",
       "seenOn": ["/guest", "/issues", "/pull-requests"],
-      "seenOnCount": 34,
+      "seenOnCount": 36,
       "controls": 1,
       "unlabelled": [95],
       "labels": []
@@ -4953,7 +4908,7 @@
       "kind": "panel",
       "source": "apps/web/src/components/files/office/Presentation.tsx",
       "seenOn": ["/settings/appearance", "/", "/guest"],
-      "seenOnCount": 34,
+      "seenOnCount": 36,
       "controls": 2,
       "unlabelled": [],
       "labels": ["Previous slide", "Next slide"]
@@ -4964,7 +4919,7 @@
       "kind": "panel",
       "source": "apps/web/src/components/preview/PreviewChromeRow.tsx",
       "seenOn": ["/", "/settings/labs", "/issues"],
-      "seenOnCount": 34,
+      "seenOnCount": 36,
       "controls": 8,
       "unlabelled": [],
       "labels": [
@@ -4988,7 +4943,7 @@
       "kind": "panel",
       "source": "apps/web/src/components/files/PreviewImageContent.tsx",
       "seenOn": ["/settings/appearance", "/", "/guest"],
-      "seenOnCount": 34,
+      "seenOnCount": 36,
       "controls": 5,
       "unlabelled": [],
       "labels": ["Zoom out", "Zoom in", "Fit image", "Actual image size", "Zoom {…}"]
@@ -4999,7 +4954,7 @@
       "kind": "panel",
       "source": "apps/web/src/components/preview/PreviewRecentUrlCard.tsx",
       "seenOn": ["/", "/settings/labs", "/issues"],
-      "seenOnCount": 34,
+      "seenOnCount": 36,
       "controls": 2,
       "unlabelled": [28],
       "labels": ["Remove {…} from history"]
@@ -5010,7 +4965,7 @@
       "kind": "panel",
       "source": "apps/web/src/components/preview/PreviewUnreachable.tsx",
       "seenOn": ["/", "/settings/labs", "/issues"],
-      "seenOnCount": 34,
+      "seenOnCount": 36,
       "controls": 5,
       "unlabelled": [49, 122],
       "labels": ["Open in browser", "Hide details", "Details", "Reload"]
@@ -5060,7 +5015,7 @@
       "kind": "panel",
       "source": "apps/web/src/components/ProjectPinButton.tsx",
       "seenOn": ["/usage", "/settings/access", "/settings/connections"],
-      "seenOnCount": 34,
+      "seenOnCount": 36,
       "controls": 1,
       "unlabelled": [49],
       "labels": []
@@ -5124,7 +5079,7 @@
       "kind": "panel",
       "source": "apps/web/src/components/settings/ProviderAuthenticationSection.tsx",
       "seenOn": ["/settings/providers", "/welcome", "/"],
-      "seenOnCount": 34,
+      "seenOnCount": 36,
       "controls": 9,
       "unlabelled": [213, 289, 466, 532],
       "labels": [
@@ -5146,7 +5101,7 @@
       "kind": "panel",
       "source": "apps/web/src/components/settings/ProviderInstanceCard.tsx",
       "seenOn": ["/settings/providers", "/welcome", "/"],
-      "seenOnCount": 34,
+      "seenOnCount": 36,
       "controls": 12,
       "unlabelled": [1095],
       "labels": [
@@ -5171,7 +5126,7 @@
       "kind": "panel",
       "source": "apps/web/src/components/settings/ProviderModelsSection.tsx",
       "seenOn": ["/settings/providers", "/welcome", "/"],
-      "seenOnCount": 34,
+      "seenOnCount": 36,
       "controls": 12,
       "unlabelled": [],
       "labels": [
@@ -5197,7 +5152,7 @@
       "kind": "panel",
       "source": "apps/web/src/components/settings/ProviderSettingsForm.tsx",
       "seenOn": ["/settings/providers", "/settings/source-control", "/welcome"],
-      "seenOnCount": 34,
+      "seenOnCount": 36,
       "controls": 6,
       "unlabelled": [161, 266, 281, 299],
       "labels": ["Clear {…}"]
@@ -5214,9 +5169,9 @@
       "labels": [
         "Devices",
         "Add agent",
-        "Refresh provider status",
-        "Refreshing providers",
-        "Automatically update provider CLIs"
+        "Refresh agent status",
+        "Refreshing agents",
+        "Automatically update agent programs"
       ]
     },
     {
@@ -5225,7 +5180,7 @@
       "kind": "panel",
       "source": "apps/web/src/components/settings/ProviderSetupSection.tsx",
       "seenOn": ["/settings/providers", "/welcome", "/"],
-      "seenOnCount": 34,
+      "seenOnCount": 36,
       "controls": 5,
       "unlabelled": [281],
       "labels": [
@@ -5241,7 +5196,7 @@
       "kind": "panel",
       "source": "apps/web/src/components/chat/ProviderStatusBanner.tsx",
       "seenOn": ["/", "/settings/about", "/settings/chat"],
-      "seenOnCount": 34,
+      "seenOnCount": 36,
       "controls": 5,
       "unlabelled": [],
       "labels": [
@@ -5263,7 +5218,7 @@
       "kind": "panel",
       "source": "apps/web/src/components/chat/ProviderSubagentBar.tsx",
       "seenOn": ["/", "/settings/labs", "/issues"],
-      "seenOnCount": 34,
+      "seenOnCount": 36,
       "controls": 1,
       "unlabelled": [],
       "labels": ["Open parent"]
@@ -5285,7 +5240,7 @@
       "kind": "panel",
       "source": "apps/web/src/components/settings/ProviderWizardAuthenticationStep.tsx",
       "seenOn": ["/settings/providers", "/welcome", "/"],
-      "seenOnCount": 34,
+      "seenOnCount": 36,
       "controls": 2,
       "unlabelled": [94],
       "labels": ["Done", "Skip for now"]
@@ -5296,7 +5251,7 @@
       "kind": "panel",
       "source": "apps/web/src/components/pullRequest/PullRequestActivityUnavailableState.tsx",
       "seenOn": ["/issues", "/pull-requests", "/workflows"],
-      "seenOnCount": 34,
+      "seenOnCount": 36,
       "controls": 1,
       "unlabelled": [],
       "labels": ["Retry"]
@@ -5307,7 +5262,7 @@
       "kind": "panel",
       "source": "apps/web/src/components/pullRequest/PullRequestArtifactsTab.tsx",
       "seenOn": ["/issues", "/pull-requests", "/workflows"],
-      "seenOnCount": 34,
+      "seenOnCount": 36,
       "controls": 5,
       "unlabelled": [173, 203],
       "labels": ["Source", "Preview", "Previous", "Next"]
@@ -5318,7 +5273,7 @@
       "kind": "panel",
       "source": "apps/web/src/components/pullRequest/PullRequestBaseBranch.tsx",
       "seenOn": ["/issues", "/pull-requests", "/workflows"],
-      "seenOnCount": 34,
+      "seenOnCount": 36,
       "controls": 2,
       "unlabelled": [59],
       "labels": ["Update with rebase", "Update branch"]
@@ -5329,7 +5284,7 @@
       "kind": "panel",
       "source": "apps/web/src/components/pullRequest/PullRequestCommentBody.tsx",
       "seenOn": ["/issues", "/pull-requests", "/workflows"],
-      "seenOnCount": 34,
+      "seenOnCount": 36,
       "controls": 1,
       "unlabelled": [],
       "labels": ["Show less", "Show full comment"]
@@ -5340,7 +5295,7 @@
       "kind": "panel",
       "source": "apps/web/src/components/pullRequest/PullRequestCommentForm.tsx",
       "seenOn": ["/issues", "/pull-requests", "/workflows"],
-      "seenOnCount": 34,
+      "seenOnCount": 36,
       "controls": 2,
       "unlabelled": [],
       "labels": ["Comment on this {…}", "Leave a comment", "Posting...", "Comment"]
@@ -5351,7 +5306,7 @@
       "kind": "panel",
       "source": "apps/web/src/components/pullRequest/PullRequestComposer.tsx",
       "seenOn": ["/issues", "/pull-requests", "/workflows"],
-      "seenOnCount": 34,
+      "seenOnCount": 36,
       "controls": 2,
       "unlabelled": [],
       "labels": [
@@ -5368,7 +5323,7 @@
       "kind": "panel",
       "source": "apps/web/src/components/pullRequest/PullRequestCopyableCode.tsx",
       "seenOn": ["/issues", "/pull-requests", "/workflows"],
-      "seenOnCount": 34,
+      "seenOnCount": 36,
       "controls": 1,
       "unlabelled": [35],
       "labels": []
@@ -5379,7 +5334,7 @@
       "kind": "panel",
       "source": "apps/web/src/components/pullRequest/PullRequestDetailCrumbs.tsx",
       "seenOn": ["/issues", "/pull-requests", "/workflows"],
-      "seenOnCount": 34,
+      "seenOnCount": 36,
       "controls": 3,
       "unlabelled": [158],
       "labels": ["Back to this thread's pull requests", "Open {…} #{…} on host"]
@@ -5390,7 +5345,7 @@
       "kind": "panel",
       "source": "apps/web/src/components/pullRequest/PullRequestDetailPanel.tsx",
       "seenOn": ["/issues", "/pull-requests", "/workflows"],
-      "seenOnCount": 34,
+      "seenOnCount": 36,
       "controls": 5,
       "unlabelled": [],
       "labels": [
@@ -5414,7 +5369,7 @@
       "kind": "panel",
       "source": "apps/web/src/components/pullRequest/PullRequestDiffUnavailableState.tsx",
       "seenOn": ["/issues", "/pull-requests", "/workflows"],
-      "seenOnCount": 34,
+      "seenOnCount": 36,
       "controls": 4,
       "unlabelled": [55],
       "labels": ["Try again", "Open on", "Technical details"]
@@ -5425,7 +5380,7 @@
       "kind": "panel",
       "source": "apps/web/src/components/pullRequest/PullRequestGhosts.tsx",
       "seenOn": ["/issues", "/pull-requests", "/workflows"],
-      "seenOnCount": 34,
+      "seenOnCount": 36,
       "controls": 3,
       "unlabelled": [],
       "labels": [
@@ -5443,7 +5398,7 @@
       "kind": "panel",
       "source": "apps/web/src/components/pullRequest/PullRequestGuideTab.tsx",
       "seenOn": ["/issues", "/pull-requests", "/workflows"],
-      "seenOnCount": 34,
+      "seenOnCount": 36,
       "controls": 2,
       "unlabelled": [],
       "labels": ["Reading the change...", "Technical details"]
@@ -5472,7 +5427,7 @@
       "kind": "panel",
       "source": "apps/web/src/components/pullRequest/PullRequestMarkdown.tsx",
       "seenOn": ["/issues", "/pull-requests", "/workflows"],
-      "seenOnCount": 34,
+      "seenOnCount": 36,
       "controls": 1,
       "unlabelled": [],
       "labels": ["Open attachment on"]
@@ -5483,7 +5438,7 @@
       "kind": "panel",
       "source": "apps/web/src/components/pullRequest/PullRequestMarkdownEditor.tsx",
       "seenOn": ["/issues", "/pull-requests", "/workflows"],
-      "seenOnCount": 34,
+      "seenOnCount": 36,
       "controls": 3,
       "unlabelled": [],
       "labels": ["Markdown editor mode", "Write", "Preview", "Cancel", "Saving...", "Save"]
@@ -5494,7 +5449,7 @@
       "kind": "panel",
       "source": "apps/web/src/components/pullRequest/PullRequestMarkdownTextarea.tsx",
       "seenOn": ["/issues", "/pull-requests", "/workflows"],
-      "seenOnCount": 34,
+      "seenOnCount": 36,
       "controls": 2,
       "unlabelled": [227, 315],
       "labels": [
@@ -5510,7 +5465,7 @@
       "kind": "panel",
       "source": "apps/web/src/components/pullRequest/PullRequestMoreReplies.tsx",
       "seenOn": ["/issues", "/pull-requests", "/workflows"],
-      "seenOnCount": 34,
+      "seenOnCount": 36,
       "controls": 1,
       "unlabelled": [],
       "labels": ["View on host"]
@@ -5521,7 +5476,7 @@
       "kind": "panel",
       "source": "apps/web/src/components/pullRequest/pullRequestPresentation.tsx",
       "seenOn": ["/issues", "/new", "/pull-requests"],
-      "seenOnCount": 34,
+      "seenOnCount": 36,
       "controls": 1,
       "unlabelled": [],
       "labels": ["Open {…}'s profile"]
@@ -5532,7 +5487,7 @@
       "kind": "panel",
       "source": "apps/web/src/components/pullRequest/PullRequestReactions.tsx",
       "seenOn": ["/issues", "/pull-requests", "/workflows"],
-      "seenOnCount": 34,
+      "seenOnCount": 36,
       "controls": 3,
       "unlabelled": [67, 113],
       "labels": ["Add a reaction"]
@@ -5543,7 +5498,7 @@
       "kind": "panel",
       "source": "apps/web/src/components/pullRequest/PullRequestResolveThreadButton.tsx",
       "seenOn": ["/issues", "/pull-requests", "/workflows"],
-      "seenOnCount": 34,
+      "seenOnCount": 36,
       "controls": 1,
       "unlabelled": [],
       "labels": ["Unresolve", "Resolve"]
@@ -5554,7 +5509,7 @@
       "kind": "panel",
       "source": "apps/web/src/components/pullRequest/PullRequestReviewAnnotation.tsx",
       "seenOn": ["/issues", "/pull-requests", "/workflows"],
-      "seenOnCount": 34,
+      "seenOnCount": 36,
       "controls": 12,
       "unlabelled": [205],
       "labels": [
@@ -5580,7 +5535,7 @@
       "kind": "panel",
       "source": "apps/web/src/components/pullRequest/PullRequestReviewForm.tsx",
       "seenOn": ["/issues", "/pull-requests", "/workflows"],
-      "seenOnCount": 34,
+      "seenOnCount": 36,
       "controls": 3,
       "unlabelled": [205],
       "labels": [
@@ -5620,7 +5575,7 @@
       "kind": "panel",
       "source": "apps/web/src/components/pullRequest/PullRequestSpeedActions.tsx",
       "seenOn": ["/pull-requests", "/issues", "/workflows"],
-      "seenOnCount": 34,
+      "seenOnCount": 36,
       "controls": 1,
       "unlabelled": [119],
       "labels": ["Close", "Merge", "Ready for review", "Reopen"]
@@ -5631,7 +5586,7 @@
       "kind": "panel",
       "source": "apps/web/src/components/pullRequest/PullRequestStackLayers.tsx",
       "seenOn": ["/issues", "/pull-requests", "/workflows"],
-      "seenOnCount": 34,
+      "seenOnCount": 36,
       "controls": 1,
       "unlabelled": [21],
       "labels": []
@@ -5642,7 +5597,7 @@
       "kind": "panel",
       "source": "apps/web/src/components/pullRequest/PullRequestTimelineTab.tsx",
       "seenOn": ["/issues", "/pull-requests", "/workflows"],
-      "seenOnCount": 34,
+      "seenOnCount": 36,
       "controls": 5,
       "unlabelled": [],
       "labels": [
@@ -5665,7 +5620,7 @@
       "kind": "panel",
       "source": "apps/web/src/components/pullRequest/PullRequestTitleEditor.tsx",
       "seenOn": ["/issues", "/pull-requests", "/workflows"],
-      "seenOnCount": 34,
+      "seenOnCount": 36,
       "controls": 4,
       "unlabelled": [],
       "labels": ["Edit title", "{…} title", "Cancel", "Saving...", "Save"]
@@ -5711,7 +5666,7 @@
       "kind": "panel",
       "source": "apps/web/src/components/pullRequest/PullRequestsUnavailableState.tsx",
       "seenOn": ["/issues", "/pull-requests", "/workflows"],
-      "seenOnCount": 34,
+      "seenOnCount": 36,
       "controls": 3,
       "unlabelled": [70, 73],
       "labels": ["Retry"]
@@ -5722,7 +5677,7 @@
       "kind": "panel",
       "source": "apps/web/src/components/chat/QueuedRunsControl.tsx",
       "seenOn": ["/", "/settings/labs", "/issues"],
-      "seenOnCount": 34,
+      "seenOnCount": 36,
       "controls": 7,
       "unlabelled": [369],
       "labels": [
@@ -5743,7 +5698,7 @@
       "kind": "panel",
       "source": "apps/web/src/components/chat/ReadAloudBar.tsx",
       "seenOn": ["/", "/settings/labs", "/issues"],
-      "seenOnCount": 34,
+      "seenOnCount": 36,
       "controls": 4,
       "unlabelled": [80, 91, 130],
       "labels": ["Stop reading"]
@@ -5754,7 +5709,7 @@
       "kind": "panel",
       "source": "apps/web/src/components/chat/ReadAloudButton.tsx",
       "seenOn": ["/guest", "/linked/$viaEnvironmentId/$linkedEnvironmentId/$linkedThreadId", "/"],
-      "seenOnCount": 34,
+      "seenOnCount": 36,
       "controls": 1,
       "unlabelled": [63],
       "labels": []
@@ -5805,7 +5760,7 @@
       "kind": "panel",
       "source": "apps/web/src/components/settings/RedactedSensitiveText.tsx",
       "seenOn": ["/settings/secrets", "/settings/source-control", "/settings/providers"],
-      "seenOnCount": 34,
+      "seenOnCount": 36,
       "controls": 1,
       "unlabelled": [45],
       "labels": []
@@ -5816,7 +5771,7 @@
       "kind": "panel",
       "source": "apps/web/src/components/files/RenderedMarkdownFind.tsx",
       "seenOn": ["/settings/appearance", "/", "/guest"],
-      "seenOnCount": 34,
+      "seenOnCount": 36,
       "controls": 3,
       "unlabelled": [],
       "labels": ["Previous match", "Next match", "Close find"]
@@ -5846,10 +5801,10 @@
       "kind": "panel",
       "source": "apps/web/src/components/chat/SecretRequestCard.tsx",
       "seenOn": ["/", "/guest", "/settings/labs"],
-      "seenOnCount": 34,
+      "seenOnCount": 36,
       "controls": 4,
       "unlabelled": [108],
-      "labels": ["Save securely", "Decline", "Show {…}", "answer secret request"]
+      "labels": ["Save securely", "Decline", "Show {…}"]
     },
     {
       "id": "panel:agi-code/secret-source-input",
@@ -5857,7 +5812,7 @@
       "kind": "panel",
       "source": "apps/web/src/components/settings/SecretSourceInput.tsx",
       "seenOn": ["/settings/providers", "/settings/source-control", "/settings/voice"],
-      "seenOnCount": 34,
+      "seenOnCount": 36,
       "controls": 2,
       "unlabelled": [83],
       "labels": ["{…} failed: {…}", "{…} resolved"]
@@ -5868,7 +5823,7 @@
       "kind": "panel",
       "source": "apps/web/src/components/ServerUpdateAction.tsx",
       "seenOn": ["/settings/about", "/settings/access", "/settings/chat"],
-      "seenOnCount": 34,
+      "seenOnCount": 36,
       "controls": 6,
       "unlabelled": [445],
       "labels": ["More info", "Update all", "{…} for {…}", "Update"]
@@ -5879,7 +5834,7 @@
       "kind": "panel",
       "source": "apps/web/src/components/settings/SettingInheritance.tsx",
       "seenOn": ["/settings/providers", "/settings/about", "/settings/access"],
-      "seenOnCount": 34,
+      "seenOnCount": 36,
       "controls": 2,
       "unlabelled": [],
       "labels": ["Apply to all", "Reset it", "Reset all"]
@@ -5901,7 +5856,7 @@
       "kind": "panel",
       "source": "apps/web/src/components/settings/settingsLayout.tsx",
       "seenOn": ["/settings/providers", "/settings/about", "/settings/access"],
-      "seenOnCount": 34,
+      "seenOnCount": 36,
       "controls": 2,
       "unlabelled": [721],
       "labels": ["Reset to inherited value"]
@@ -5946,7 +5901,7 @@
         "Mark merged threads as done",
         "Mark inactive threads as done",
         "Keep threads with a PR",
-        "Check provider versions",
+        "Check agent versions",
         "Continue threads after restarts",
         "Keep awake while agents work",
         "Enter",
@@ -5982,7 +5937,7 @@
       "kind": "panel",
       "source": "apps/web/src/components/chat/ShellCommandBlock.tsx",
       "seenOn": ["/", "/guest", "/settings/labs"],
-      "seenOnCount": 34,
+      "seenOnCount": 36,
       "controls": 1,
       "unlabelled": [],
       "labels": ["Show less", "Show more"]
@@ -5997,7 +5952,7 @@
         "/workflows",
         "/"
       ],
-      "seenOnCount": 34,
+      "seenOnCount": 36,
       "controls": 7,
       "unlabelled": [],
       "labels": [
@@ -6082,7 +6037,7 @@
       "seenOnCount": 1,
       "controls": 2,
       "unlabelled": [185],
-      "labels": ["Dismiss provider update notice"]
+      "labels": ["Dismiss agent update notice"]
     },
     {
       "id": "panel:agi-code/sidebar-thread-header",
@@ -6141,7 +6096,7 @@
       "kind": "panel",
       "source": "apps/web/src/components/chat/SkillInlineText.tsx",
       "seenOn": ["/issues", "/workflows", "/pull-requests"],
-      "seenOnCount": 34,
+      "seenOnCount": 36,
       "controls": 1,
       "unlabelled": [],
       "labels": ["View instructions"]
@@ -6152,7 +6107,7 @@
       "kind": "panel",
       "source": "apps/web/src/components/chat/SnapShotAttachmentDetails.tsx",
       "seenOn": ["/", "/guest", "/issues"],
-      "seenOnCount": 34,
+      "seenOnCount": 36,
       "controls": 2,
       "unlabelled": [],
       "labels": ["Copied", "Copy snapshot", "View accessibility data", "No accessibility data"]
@@ -6174,7 +6129,7 @@
       "kind": "panel",
       "source": "apps/web/src/components/SourceControlAppAccessNotice.tsx",
       "seenOn": ["/issues", "/pull-requests", "/workflows"],
-      "seenOnCount": 34,
+      "seenOnCount": 36,
       "controls": 1,
       "unlabelled": [67],
       "labels": []
@@ -6197,8 +6152,7 @@
         "Copy code",
         "Copy code & open GitHub",
         "Install on an organization",
-        "Manage on GitHub",
-        "sign out of {…}"
+        "Manage on GitHub"
       ]
     },
     {
@@ -6237,7 +6191,7 @@
       "seenOnCount": 1,
       "controls": 4,
       "unlabelled": [113],
-      "labels": ["Host", "{…} token", "Token", "Remove", "save {…} token"]
+      "labels": ["Host", "{…} token", "Token", "Remove"]
     },
     {
       "id": "panel:agi-code/source-control-writing-settings",
@@ -6374,7 +6328,7 @@
       "kind": "panel",
       "source": "apps/web/src/components/chat/ThreadActivityBanners.tsx",
       "seenOn": ["/", "/settings/labs", "/issues"],
-      "seenOnCount": 34,
+      "seenOnCount": 36,
       "controls": 6,
       "unlabelled": [],
       "labels": [
@@ -6396,7 +6350,7 @@
       "kind": "panel",
       "source": "apps/web/src/components/chat/ThreadAutomationsPanel.tsx",
       "seenOn": ["/", "/settings/labs", "/issues"],
-      "seenOnCount": 34,
+      "seenOnCount": 36,
       "controls": 4,
       "unlabelled": [],
       "labels": ["Manage scheduled tasks", "Edit {…}", "Run {…} now", "Pause {…}", "Resume {…}"]
@@ -6407,7 +6361,7 @@
       "kind": "panel",
       "source": "apps/web/src/components/ThreadContextChip.tsx",
       "seenOn": ["/guest", "/issues", "/settings/appearance"],
-      "seenOnCount": 34,
+      "seenOnCount": 36,
       "controls": 1,
       "unlabelled": [68],
       "labels": []
@@ -6418,7 +6372,7 @@
       "kind": "panel",
       "source": "apps/web/src/components/chat/ThreadDetailsBlocks.tsx",
       "seenOn": ["/", "/settings/labs", "/issues"],
-      "seenOnCount": 34,
+      "seenOnCount": 36,
       "controls": 1,
       "unlabelled": [],
       "labels": ["Move {…}"]
@@ -6429,7 +6383,7 @@
       "kind": "panel",
       "source": "apps/web/src/components/chat/ThreadDetailsControl.tsx",
       "seenOn": ["/", "/settings/labs", "/guest"],
-      "seenOnCount": 34,
+      "seenOnCount": 36,
       "controls": 1,
       "unlabelled": [],
       "labels": ["Show less", "Show", "more"]
@@ -6440,7 +6394,7 @@
       "kind": "panel",
       "source": "apps/web/src/components/chat/ThreadDetailsIssueRows.tsx",
       "seenOn": ["/issues", "/pull-requests", "/settings/appearance"],
-      "seenOnCount": 34,
+      "seenOnCount": 36,
       "controls": 2,
       "unlabelled": [168, 195],
       "labels": []
@@ -6451,7 +6405,7 @@
       "kind": "panel",
       "source": "apps/web/src/components/chat/ThreadDetailsTasks.tsx",
       "seenOn": ["/", "/settings/labs", "/issues"],
-      "seenOnCount": 34,
+      "seenOnCount": 36,
       "controls": 1,
       "unlabelled": [],
       "labels": ["Collapse tasks, {…} of {…} completed", "Expand tasks, {…} of {…} completed"]
@@ -6462,7 +6416,7 @@
       "kind": "panel",
       "source": "apps/web/src/components/chat/ThreadDetailsUsage.tsx",
       "seenOn": ["/", "/settings/labs", "/issues"],
-      "seenOnCount": 34,
+      "seenOnCount": 36,
       "controls": 3,
       "unlabelled": [521, 634],
       "labels": ["Set up"]
@@ -6473,7 +6427,7 @@
       "kind": "panel",
       "source": "apps/web/src/components/chat/ThreadErrorBanner.tsx",
       "seenOn": ["/", "/settings/labs", "/issues"],
-      "seenOnCount": 34,
+      "seenOnCount": 36,
       "controls": 2,
       "unlabelled": [],
       "labels": ["Copy request for admin", "Dismiss error"]
@@ -6484,7 +6438,7 @@
       "kind": "panel",
       "source": "apps/web/src/components/chat/ThreadFindBar.tsx",
       "seenOn": ["/", "/settings/labs", "/guest"],
-      "seenOnCount": 34,
+      "seenOnCount": 36,
       "controls": 5,
       "unlabelled": [],
       "labels": ["Find in thread", "Retry", "Previous match", "Next match", "Close find"]
@@ -6495,7 +6449,7 @@
       "kind": "panel",
       "source": "apps/web/src/components/ThreadGroupIconEditor.tsx",
       "seenOn": ["/settings/appearance", "/", "/settings/labs"],
-      "seenOnCount": 34,
+      "seenOnCount": 36,
       "controls": 2,
       "unlabelled": [],
       "labels": ["Name", "Remove icon"]
@@ -6506,7 +6460,7 @@
       "kind": "panel",
       "source": "apps/web/src/components/chat/ThreadHandoffBanner.tsx",
       "seenOn": ["/", "/settings/labs", "/issues"],
-      "seenOnCount": 34,
+      "seenOnCount": 36,
       "controls": 4,
       "unlabelled": [],
       "labels": ["Make it a normal thread", "Keep it here", "Open on {…}", "Try again"]
@@ -6517,7 +6471,7 @@
       "kind": "panel",
       "source": "apps/web/src/components/chat/ThreadLineageWorkflowRow.tsx",
       "seenOn": ["/", "/settings/labs", "/issues"],
-      "seenOnCount": 34,
+      "seenOnCount": 36,
       "controls": 3,
       "unlabelled": [],
       "labels": [
@@ -6534,7 +6488,7 @@
       "kind": "panel",
       "source": "apps/web/src/components/chat/ThreadNameLink.tsx",
       "seenOn": ["/", "/guest", "/settings/labs"],
-      "seenOnCount": 34,
+      "seenOnCount": 36,
       "controls": 1,
       "unlabelled": [],
       "labels": ["Open thread {…}"]
@@ -6549,7 +6503,7 @@
         "/workflows",
         "/"
       ],
-      "seenOnCount": 34,
+      "seenOnCount": 36,
       "controls": 2,
       "unlabelled": [],
       "labels": ["Bring back here", "Show window"]
@@ -6560,7 +6514,7 @@
       "kind": "panel",
       "source": "apps/web/src/components/preview/ThreadPreviewMiniPlayer.tsx",
       "seenOn": ["/", "/settings/labs", "/issues"],
-      "seenOnCount": 34,
+      "seenOnCount": 36,
       "controls": 4,
       "unlabelled": [520],
       "labels": [
@@ -6576,7 +6530,7 @@
       "kind": "panel",
       "source": "apps/web/src/components/chat/ThreadServersPanel.tsx",
       "seenOn": ["/", "/settings/labs", "/issues"],
-      "seenOnCount": 34,
+      "seenOnCount": 36,
       "controls": 3,
       "unlabelled": [],
       "labels": [
@@ -6585,8 +6539,7 @@
         "Stop localhost:{…}",
         "Show",
         "more",
-        "Show less",
-        "thread server stop"
+        "Show less"
       ]
     },
     {
@@ -6595,7 +6548,7 @@
       "kind": "panel",
       "source": "apps/web/src/components/ThreadStatusIndicators.tsx",
       "seenOn": ["/settings/appearance", "/", "/settings/labs"],
-      "seenOnCount": 34,
+      "seenOnCount": 36,
       "controls": 5,
       "unlabelled": [626, 628, 986, 1144],
       "labels": ["more in Linked items"]
@@ -6606,7 +6559,7 @@
       "kind": "panel",
       "source": "apps/web/src/components/chat/ThreadSubagentsPanel.tsx",
       "seenOn": ["/", "/settings/labs", "/issues"],
-      "seenOnCount": 34,
+      "seenOnCount": 36,
       "controls": 9,
       "unlabelled": [181, 319, 330, 804],
       "labels": [
@@ -6640,7 +6593,7 @@
       "kind": "panel",
       "source": "apps/web/src/components/chat/TimelineAssistantRows.tsx",
       "seenOn": ["/guest", "/linked/$viaEnvironmentId/$linkedEnvironmentId/$linkedThreadId", "/"],
-      "seenOnCount": 34,
+      "seenOnCount": 36,
       "controls": 3,
       "unlabelled": [57],
       "labels": ["Fork from this response", "Reply to this response"]
@@ -6651,7 +6604,7 @@
       "kind": "panel",
       "source": "apps/web/src/components/chat/TimelineMinimap.tsx",
       "seenOn": ["/guest", "/linked/$viaEnvironmentId/$linkedEnvironmentId/$linkedThreadId", "/"],
-      "seenOnCount": 34,
+      "seenOnCount": 36,
       "controls": 2,
       "unlabelled": [436],
       "labels": ["Jump to message: {…}"]
@@ -6662,7 +6615,7 @@
       "kind": "panel",
       "source": "apps/web/src/components/chat/TimelineOverlays.tsx",
       "seenOn": ["/guest", "/", "/linked/$viaEnvironmentId/$linkedEnvironmentId/$linkedThreadId"],
-      "seenOnCount": 34,
+      "seenOnCount": 36,
       "controls": 1,
       "unlabelled": [],
       "labels": ["Scroll to end"]
@@ -6673,7 +6626,7 @@
       "kind": "panel",
       "source": "apps/web/src/components/chat/TimelineUserMessageRow.tsx",
       "seenOn": ["/guest", "/", "/linked/$viaEnvironmentId/$linkedEnvironmentId/$linkedThreadId"],
-      "seenOnCount": 34,
+      "seenOnCount": 36,
       "controls": 11,
       "unlabelled": [606, 645],
       "labels": [
@@ -6692,7 +6645,7 @@
       "kind": "panel",
       "source": "apps/web/src/components/chat/TimelineV2EventRow.tsx",
       "seenOn": ["/guest", "/linked/$viaEnvironmentId/$linkedEnvironmentId/$linkedThreadId", "/"],
-      "seenOnCount": 34,
+      "seenOnCount": 36,
       "controls": 1,
       "unlabelled": [],
       "labels": ["Show less", "Show {…} more"]
@@ -6703,7 +6656,7 @@
       "kind": "panel",
       "source": "apps/web/src/components/chat/TimelineWorkEntryRow.tsx",
       "seenOn": ["/guest", "/linked/$viaEnvironmentId/$linkedEnvironmentId/$linkedThreadId", "/"],
-      "seenOnCount": 34,
+      "seenOnCount": 36,
       "controls": 7,
       "unlabelled": [598, 1037, 1059],
       "labels": [
@@ -6722,7 +6675,7 @@
       "kind": "panel",
       "source": "apps/web/src/components/chat/TimelineWorkGroupRows.tsx",
       "seenOn": ["/guest", "/linked/$viaEnvironmentId/$linkedEnvironmentId/$linkedThreadId", "/"],
-      "seenOnCount": 34,
+      "seenOnCount": 36,
       "controls": 4,
       "unlabelled": [379, 546],
       "labels": ["{…}, tool call failed"]
@@ -6733,7 +6686,7 @@
       "kind": "panel",
       "source": "apps/web/src/components/ui/toast.tsx",
       "seenOn": ["/new", "/settings/about", "/settings/access"],
-      "seenOnCount": 34,
+      "seenOnCount": 36,
       "controls": 5,
       "unlabelled": [166, 196, 310],
       "labels": ["Dismiss notification"]
@@ -6775,7 +6728,7 @@
       "kind": "panel",
       "source": "apps/web/src/components/ui/sidebar.tsx",
       "seenOn": ["/", "/new", "/issues"],
-      "seenOnCount": 34,
+      "seenOnCount": 36,
       "controls": 3,
       "unlabelled": [716],
       "labels": ["Toggle Sidebar", "Show sidebar"]
@@ -6786,7 +6739,7 @@
       "kind": "panel",
       "source": "apps/web/src/components/chat/UsageLimitRecoveryBanner.tsx",
       "seenOn": ["/", "/settings/labs", "/issues"],
-      "seenOnCount": 34,
+      "seenOnCount": 36,
       "controls": 3,
       "unlabelled": [],
       "labels": [
@@ -6805,7 +6758,7 @@
       "kind": "panel",
       "source": "apps/web/src/components/usage/UsageLimitsPooled.tsx",
       "seenOn": ["/usage", "/", "/settings/labs"],
-      "seenOnCount": 34,
+      "seenOnCount": 36,
       "controls": 3,
       "unlabelled": [458],
       "labels": ["Using…", "Manage usage"]
@@ -6816,7 +6769,7 @@
       "kind": "panel",
       "source": "apps/web/src/components/chat/useHandoffProject.tsx",
       "seenOn": ["/guest", "/linked/$viaEnvironmentId/$linkedEnvironmentId/$linkedThreadId", "/"],
-      "seenOnCount": 34,
+      "seenOnCount": 36,
       "controls": 1,
       "unlabelled": [67],
       "labels": []
@@ -6827,7 +6780,7 @@
       "kind": "panel",
       "source": "apps/web/src/components/chat/useProjectCloneBanner.tsx",
       "seenOn": ["/", "/settings/labs", "/issues"],
-      "seenOnCount": 34,
+      "seenOnCount": 36,
       "controls": 3,
       "unlabelled": [],
       "labels": ["Cancel", "Remove project", "Retry"]
@@ -6855,7 +6808,7 @@
       "kind": "panel",
       "source": "apps/web/src/components/chat/useSystemComposerBanners.tsx",
       "seenOn": ["/", "/settings/labs", "/issues"],
-      "seenOnCount": 34,
+      "seenOnCount": 36,
       "controls": 2,
       "unlabelled": [],
       "labels": [
@@ -6872,7 +6825,7 @@
       "kind": "panel",
       "source": "apps/web/src/components/chat/UserMessageContextChips.tsx",
       "seenOn": ["/guest", "/", "/linked/$viaEnvironmentId/$linkedEnvironmentId/$linkedThreadId"],
-      "seenOnCount": 34,
+      "seenOnCount": 36,
       "controls": 4,
       "unlabelled": [105, 155],
       "labels": ["Preview {…}"]
@@ -6883,7 +6836,7 @@
       "kind": "panel",
       "source": "apps/web/src/components/chat/V2ItemInspector.tsx",
       "seenOn": ["/guest", "/linked/$viaEnvironmentId/$linkedEnvironmentId/$linkedThreadId", "/"],
-      "seenOnCount": 34,
+      "seenOnCount": 36,
       "controls": 2,
       "unlabelled": [308],
       "labels": ["Open diff"]
@@ -6894,7 +6847,7 @@
       "kind": "panel",
       "source": "apps/web/src/components/chat/V2LifecycleRow.tsx",
       "seenOn": ["/", "/settings/labs", "/guest"],
-      "seenOnCount": 34,
+      "seenOnCount": 36,
       "controls": 3,
       "unlabelled": [],
       "labels": ["Retry", "Open {…}", "Open created thread", "Open chat"]
@@ -6905,7 +6858,7 @@
       "kind": "panel",
       "source": "apps/web/src/components/chat/VoiceInputErrorPill.tsx",
       "seenOn": ["/settings/voice", "/usage", "/"],
-      "seenOnCount": 34,
+      "seenOnCount": 36,
       "controls": 2,
       "unlabelled": [90],
       "labels": [
@@ -6921,7 +6874,7 @@
       "kind": "panel",
       "source": "apps/web/src/components/chat/VoiceInputSetup.tsx",
       "seenOn": ["/settings/voice", "/", "/issues"],
-      "seenOnCount": 34,
+      "seenOnCount": 36,
       "controls": 8,
       "unlabelled": [180],
       "labels": [
@@ -6987,7 +6940,7 @@
       "kind": "panel",
       "source": "apps/web/src/components/chat/WatchedPullRequests.tsx",
       "seenOn": ["/", "/settings/labs", "/issues"],
-      "seenOnCount": 34,
+      "seenOnCount": 36,
       "controls": 1,
       "unlabelled": [],
       "labels": ["Show less", "Show {…} more"]
@@ -7085,7 +7038,7 @@
       "kind": "panel",
       "source": "apps/web/src/components/files/office/WordDocument.tsx",
       "seenOn": ["/settings/appearance", "/", "/guest"],
-      "seenOnCount": 34,
+      "seenOnCount": 36,
       "controls": 1,
       "unlabelled": [238],
       "labels": []
@@ -7096,7 +7049,7 @@
       "kind": "panel",
       "source": "apps/web/src/components/chat/WorkLog.tsx",
       "seenOn": ["/guest", "/", "/linked/$viaEnvironmentId/$linkedEnvironmentId/$linkedThreadId"],
-      "seenOnCount": 34,
+      "seenOnCount": 36,
       "controls": 2,
       "unlabelled": [129, 193],
       "labels": []
@@ -7118,9 +7071,7 @@
         "File name",
         "release.ts",
         "Defines no workflows",
-        "Does not load",
-        "workflow definition save",
-        "workflow definition delete"
+        "Does not load"
       ]
     },
     {
@@ -7152,8 +7103,7 @@
         "Back to run",
         "Back to question",
         "Open on its own page",
-        "Show all",
-        "workflow answer"
+        "Show all"
       ]
     },
     {
@@ -7162,7 +7112,7 @@
       "kind": "panel",
       "source": "apps/web/src/components/chat/WorkflowOpeningBlock.tsx",
       "seenOn": ["/guest", "/", "/linked/$viaEnvironmentId/$linkedEnvironmentId/$linkedThreadId"],
-      "seenOnCount": 34,
+      "seenOnCount": 36,
       "controls": 2,
       "unlabelled": [],
       "labels": ["Open {…}", "Show less", "Show full script"]
@@ -7173,7 +7123,7 @@
       "kind": "panel",
       "source": "apps/web/src/components/workflows/WorkflowReferences.tsx",
       "seenOn": ["/workflows", "/issues", "/pull-requests"],
-      "seenOnCount": 34,
+      "seenOnCount": 36,
       "controls": 2,
       "unlabelled": [75, 208],
       "labels": []
@@ -7184,7 +7134,7 @@
       "kind": "panel",
       "source": "apps/web/src/components/workflows/WorkflowRunFeed.tsx",
       "seenOn": ["/workflows", "/issues", "/pull-requests"],
-      "seenOnCount": 34,
+      "seenOnCount": 36,
       "controls": 14,
       "unlabelled": [862, 2070, 2081],
       "labels": [
@@ -7203,10 +7153,7 @@
         "Add a reason",
         "Ask the agent first",
         "Reason for {…}",
-        "Why, in a sentence. It goes with whichever answer you pick.",
-        "workflow resume",
-        "workflow cancel",
-        "workflow answer"
+        "Why, in a sentence. It goes with whichever answer you pick."
       ]
     },
     {
@@ -7234,7 +7181,7 @@
       "kind": "panel",
       "source": "apps/web/src/components/chat/WorktreeSetupCard.tsx",
       "seenOn": ["/guest", "/linked/$viaEnvironmentId/$linkedEnvironmentId/$linkedThreadId", "/"],
-      "seenOnCount": 34,
+      "seenOnCount": 36,
       "controls": 4,
       "unlabelled": [],
       "labels": ["Details", "Open terminal", "Work locally", "Cancel"]
@@ -7256,7 +7203,7 @@
       "kind": "panel",
       "source": "apps/web/src/components/chat/ZoomableImage.tsx",
       "seenOn": ["/", "/issues", "/settings/labs"],
-      "seenOnCount": 34,
+      "seenOnCount": 36,
       "controls": 1,
       "unlabelled": [],
       "labels": ["{…}, zoomable image"]
@@ -7267,7 +7214,7 @@
       "kind": "sheet",
       "source": "apps/web/src/components/files/office/Spreadsheet.tsx",
       "seenOn": ["/settings/appearance", "/", "/guest"],
-      "seenOnCount": 34,
+      "seenOnCount": 36,
       "controls": 1,
       "unlabelled": [236],
       "labels": []
@@ -7278,7 +7225,7 @@
       "kind": "sheet",
       "source": "apps/web/src/components/ThreadTerminalDrawer.tsx",
       "seenOn": ["/welcome", "/issues", "/pull-requests"],
-      "seenOnCount": 34,
+      "seenOnCount": 36,
       "controls": 6,
       "unlabelled": [1544, 1694, 1718, 1741, 2129],
       "labels": [

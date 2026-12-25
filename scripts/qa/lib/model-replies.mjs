@@ -1,6 +1,27 @@
 // What the test model answers. The words a tester types choose the answer, so
 // the same step shows the same thing on every machine and costs nothing.
 
+import {
+  CHART,
+  DIAGRAM,
+  DOCUMENT,
+  DRAWINGS,
+  EMAIL,
+  FORM,
+  MAP,
+  PLAN,
+  QUESTIONS,
+  RECIPE,
+  RESEARCH_PLAN,
+  SEVERAL,
+  SHEET,
+  SLIDES,
+  STEPS,
+  STUDY,
+  SUM,
+  WRITING,
+} from './model-documents.mjs';
+
 const COLUMNS = ['Item', 'Count', 'Price'];
 const LONG_LINES = 120;
 
@@ -58,6 +79,26 @@ const long = () =>
     { length: LONG_LINES },
     (_, index) => `Line ${index + 1} of ${LONG_LINES}. This answer is long on purpose.`,
   ).join('\n\n');
+
+const notOffered = (name, tools) => ({
+  text: `The tool ${name || '(none named)'} was not offered. Offered: ${tools.join(', ') || 'none'}.`,
+});
+
+/**
+ * Calls the first of these tools the app offers. An agent with many tools offers only
+ * some and `tool_search` for the rest, so there the search comes first.
+ */
+function callFirst(calls, { tools, called }, before, after) {
+  const names = Object.keys(calls);
+  if (names.some((name) => called.includes(name))) return { text: after };
+  const name = names.find((candidate) => tools.includes(candidate));
+  if (name) return { text: before, tool: { name, input: calls[name] } };
+  if (tools.includes('tool_search') && !called.includes('tool_search')) {
+    const input = { query: `select:${names.join(',')}` };
+    return { text: 'I will look for the tool.', tool: { name: 'tool_search', input } };
+  }
+  return notOffered(names.join(' or '), tools);
+}
 
 /**
  * Every cue, what it does, and nothing hidden: docs/qa/README.md shows this list
@@ -142,6 +183,125 @@ export const CUES = {
       ],
     }),
   },
+  badsource: {
+    shows:
+      'an answer with two sources: example.com, and "Unsafe Example", whose address is refused, so it is no link (with a Google model)',
+    reply: () => ({
+      text: 'The first page is safe. The second page is not.',
+      sources: [
+        {
+          url: 'https://example.com/',
+          title: 'Example Domain',
+          sentence: 'The first page is safe.',
+        },
+        {
+          url: 'javascript:alert(1)',
+          title: 'Unsafe Example',
+          sentence: 'The second page is not.',
+        },
+      ],
+    }),
+  },
+  document: {
+    shows: 'a document titled "Test document" as a card that opens beside the chat',
+    reply: () => ({ text: DOCUMENT }),
+  },
+  several: {
+    shows:
+      'five documents, "Test document one" to "five": three cards, "+2 more" and "Download all"',
+    reply: () => ({ text: SEVERAL }),
+  },
+  slides: {
+    shows: 'a deck titled "Test slides" with three slides',
+    reply: () => ({ text: SLIDES }),
+  },
+  study: {
+    shows: 'a study set titled "Test study set": a quiz with two questions and two flashcards',
+    reply: () => ({ text: STUDY }),
+  },
+  sheet: {
+    shows: 'a CSV block of 3 rows with the columns Item, Count, Price',
+    reply: () => ({ text: SHEET }),
+  },
+  diagram: {
+    shows: 'a diagram of three boxes: Start, Check, Done',
+    reply: () => ({ text: DIAGRAM }),
+  },
+  chart: {
+    shows: 'a bar chart titled "Fruit sold": Apple 12, Pear 7, Plum 3',
+    reply: () => ({ text: CHART }),
+  },
+  email: {
+    shows: 'an email draft to ada@example.com with the subject "Test email"',
+    reply: () => ({ text: EMAIL }),
+  },
+  writing: {
+    shows: 'a writing block of two lines',
+    reply: () => ({ text: WRITING }),
+  },
+  recipe: {
+    shows: 'a recipe card "Test pancakes" for 4 servings, two ingredients, two instructions',
+    reply: () => ({ text: RECIPE }),
+  },
+  steps: {
+    shows: 'a steps card "Set up a test lamp" with three steps',
+    reply: () => ({ text: STEPS }),
+  },
+  sum: {
+    shows: 'a calculation card with the result 4.80',
+    reply: () => ({ text: SUM }),
+  },
+  form: {
+    shows:
+      'a form "Test form": a name, a size, two extras, a slider for cups and the button "Send it"',
+    reply: () => ({ text: FORM }),
+  },
+  map: {
+    shows: 'a map with three places: Chicago, Indianapolis, Louisville',
+    reply: () => ({ text: MAP }),
+  },
+  drawings: {
+    shows: 'three drawings to page through: a blue, a green and a red square',
+    reply: () => ({ text: DRAWINGS }),
+  },
+  question: {
+    shows:
+      'two questions with choices, "Which colour do you want?" and "How many do you want?", where the app offers questions',
+    reply: (request) =>
+      callFirst(
+        {
+          ask_clarifying_questions: { questions: QUESTIONS },
+          ask_user: { questions: QUESTIONS },
+        },
+        request,
+        'I need to know two things.',
+        'The questions are done.',
+      ),
+  },
+  plan: {
+    shows:
+      'a plan of three steps, "Look at the files", "Make the change", "Check the result", where the agent can write a plan',
+    reply: (request) =>
+      callFirst(
+        {
+          update_plan: {
+            steps: PLAN.map((description, index) => ({
+              description,
+              status: index === 0 ? 'in_progress' : 'pending',
+            })),
+          },
+          todo_write: {
+            todos: PLAN.map((content, index) => ({
+              content,
+              status: index === 0 ? 'in_progress' : 'pending',
+            })),
+          },
+        },
+        request,
+        'I will write a plan.',
+        'The plan is ready.',
+      ),
+  },
   files: {
     shows: 'how many pictures, files and characters reached the model',
     reply: ({ received }) => ({ text: received }),
@@ -153,27 +313,43 @@ export const CUES = {
   tool: {
     shows:
       'a call of the tool you name, for example: QA tool write_file {"path":"a.txt","content":"hi"}',
-    reply({ rest, tools, toolResults }) {
+    reply({ rest, tools, called }) {
       const [, name = '', json = ''] = rest.match(/^(\S+)\s*([\s\S]*)$/) ?? [];
-      if (toolResults > 0) return { text: `The tool ${name} answered. That is all.` };
-      if (!tools.includes(name)) {
-        return {
-          text: `The tool ${name || '(none named)'} was not offered. Offered: ${tools.join(', ') || 'none'}.`,
-        };
-      }
+      if (!name) return notOffered(name, tools);
       let input;
       try {
         input = json.trim() ? JSON.parse(json) : {};
       } catch {
         return { text: `The input after ${name} is not valid JSON.` };
       }
-      return { text: `I will use ${name}.`, tool: { name, input } };
+      return callFirst(
+        { [name]: input },
+        { tools, called },
+        `I will use ${name}.`,
+        `The tool ${name} answered. That is all.`,
+      );
     },
   },
 };
 
 /** Work the product does behind a chat. It carries the tester's words, so it is told apart first. */
 const BEHIND = [
+  {
+    name: 'task plan',
+    test: /reply with ONLY a JSON array of \d+-\d+ short, concrete step strings/i,
+    anywhere: true,
+    reply: () => ({ text: JSON.stringify(PLAN) }),
+  },
+  {
+    name: 'research plan',
+    test: /^Planning phase: before searching, plan the web searches/i,
+    reply: (_ask, earlier) => ({
+      text: JSON.stringify({
+        ...RESEARCH_PLAN,
+        questions: /\bQA question\b/.test(earlier) ? QUESTIONS : [],
+      }),
+    }),
+  },
   {
     name: 'title',
     test: /write a short title|name this (conversation|session|thread)|generate a (short |concise )?title/i,
@@ -196,19 +372,25 @@ const BEHIND = [
 ];
 
 /**
- * The answer to one request. `ask` is the last message a person wrote, `system`
- * the instructions around it.
+ * The answer to one request. `ask` is the last message a person wrote, `earlier`
+ * the ones before it and `system` the instructions around them.
+ *
+ * @param {{ ask: string, earlier?: string, system?: string, tools?: string[], called?: string[], received?: string, wantsJson?: boolean }} request
+ * @returns {{ kind: string, text: string, tool?: { name: string, input: any }, status?: number, [field: string]: any }}
  */
 export function replyTo({
   ask,
+  earlier = '',
   system = '',
   tools = [],
-  toolResults = 0,
+  called = [],
   received = '',
   wantsJson = false,
 }) {
-  const behind = BEHIND.find((kind) => kind.test.test(system) || kind.test.test(ask.slice(0, 400)));
-  if (behind) return { kind: behind.name, ...behind.reply(ask) };
+  const behind = BEHIND.find(
+    (kind) => kind.test.test(system) || kind.test.test(kind.anywhere ? ask : ask.slice(0, 400)),
+  );
+  if (behind) return { kind: behind.name, ...behind.reply(ask, earlier) };
   if (wantsJson) return { kind: 'json', text: '{}' };
   const cues = [...ask.matchAll(/\bQA (\w+)\b[ \t]*([^\n]*)/g)].filter(([, name]) =>
     Object.hasOwn(CUES, name.toLowerCase()),
@@ -221,6 +403,6 @@ export function replyTo({
   const name = last[1].toLowerCase();
   return {
     kind: `QA ${name}`,
-    ...CUES[name].reply({ rest: last[2].trim(), tools, toolResults, received }),
+    ...CUES[name].reply({ rest: last[2].trim(), tools, called, received }),
   };
 }

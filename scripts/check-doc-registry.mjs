@@ -161,6 +161,8 @@ function checkStatusDocuments(files) {
     if (STATUS_EXEMPT.has(path.basename(file))) continue;
     if (STATUS_BASELINE.has(file)) continue;
     if (file.startsWith('docs/specs/')) continue;
+    // Test steps, named after the screen they test: the status page, the Tasks page.
+    if (file.startsWith('docs/qa/')) continue;
     if (NON_DOC_MARKDOWN.some((prefix) => file.startsWith(prefix))) continue;
     errors.push(
       `${file} is a status document. Status goes stale silently: put executable work in a docs/specs/<feature>/tasks.md, machine-readable state in a registry, and history in git.`,

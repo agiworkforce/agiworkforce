@@ -1,0 +1,466 @@
+# Sidebar, app frame, account menu and notices
+
+Status: Current Owner: Repository maintainers Last updated: 2026-12-25
+
+The column at the left, its chats and projects, the account menu, the header of a chat and the notices around the page. Renaming, moving and deleting from the title of a chat are in `chat/chats-list-and-conversation-menu.md`.
+
+## Covers
+
+- `panel:web/sidebar`
+- `panel:web/session-item`
+- `panel:web/sidebar-wordmark`
+- `panel:web/sidebar-plan-nudge`
+- `menu:web/account-footer`
+- `panel:web/account-menu-items`
+- `panel:web/workspace-menu-items`
+- `sheet:web/web-app-shell`
+- `sheet:web/web-chat-page`
+- `panel:web/embedded-page`
+- `panel:web/service-notices`
+- `panel:web/product-notice`
+- `panel:web/release-notice`
+- `panel:web/offline-indicator`
+- `panel:web/skip-links`
+- `shortcut:web/new-conversation`
+- `shortcut:web/toggle-sidebar`
+- `outside:browser/leave-page-question`
+
+## Flow CHAT-SHELL-01: Move around with the sidebar
+
+Covers: `panel:web/sidebar`, `panel:web/sidebar-wordmark`, `sheet:web/web-app-shell`, `shortcut:web/new-conversation`, `shortcut:web/toggle-sidebar`, `panel:web/skip-links`
+
+First run: to confirm
+
+### Preconditions and visual anchors
+
+- Start: `http://localhost:3000/chat`, signed in as `premium`, window 1280 by 800, gate on Normal.
+- State: 2 chats made with `QA short` and one project "Alpha" with no chats. "Organize chats" is on "By project".
+- Anchors: the AGI mark at the top left with a bell beside it; a sidebar button, a magnifier and "New chat"; "Home" and "Code"; the rows "Chat", "Projects", "Library", "Agents", "More"; then "Projects" with "Alpha", "Recents" with "View all"; your account at the bottom.
+
+### Steps
+
+| Step | Do | See | Wait |
+| --- | --- | --- | --- |
+| 1 | Open `http://localhost:3000/chat/library` | The library page with the sidebar | 10 s |
+| 2 | Press Tab | A button "Skip to main content" appears at the top left | 3 s |
+| 3 | Press Return | The button is gone and the next Tab moves inside the page, not through the sidebar | 3 s |
+| 4 | Click "New chat" | An empty chat with a greeting | 5 s |
+| 5 | Press Command Shift O | The empty chat stays; no row is added under "Recents" | 3 s |
+| 6 | Press Command B | The sidebar becomes a narrow strip of icons | 3 s |
+| 7 | Hover the top icon | "Toggle sidebar" with its keys | 3 s |
+| 8 | Click that icon ("Toggle sidebar") | The wide sidebar returns | 3 s |
+| 9 | Click the magnifier ("Search") | The search window opens | 3 s |
+| 10 | Press Escape | The window closes | 3 s |
+| 11 | Click "Code" | The Code page | 10 s |
+| 12 | Open `http://localhost:3000/chat` | The chat page, "Home" marked | 10 s |
+| 13 | Click "More" | Under it "Sites", "Study", "Scheduled", "Live artifacts" and, where your account has them, "Health" or "Admin". A small dot read as "Updates" stands on "More" only while one of them has news | 3 s |
+| 14 | Hover "Sites" | A pin button at the right of the row | 2 s |
+| 15 | Click the pin ("Pin Sites") | "Sites" also stands above "More" | 3 s |
+| 16 | Click the pin beside "Sites" under "More" ("Unpin Sites") | "Sites" stands only under "More" again | 3 s |
+| 17 | Click the word "Projects" above "Alpha" ("Collapse projects") | "Alpha" is hidden and the arrow turns | 3 s |
+| 18 | Click the word "Projects" again ("Expand projects") | "Alpha" is back | 3 s |
+| 19 | Hover that "Projects" line | A plus at its right | 2 s |
+| 20 | Click the plus ("New project") | A window to create a project | 3 s |
+| 21 | Press Escape | The window closes; no project was added | 3 s |
+| 22 | Click "Alpha" ("Expand project Alpha") | "No chats yet" under it | 3 s |
+| 23 | Click "Alpha" again ("Collapse project Alpha") | The line closes | 3 s |
+| 24 | Hover "Alpha" | A pencil and three dots at its right | 2 s |
+| 25 | Click the pencil ("New chat in Alpha", its hint "New chat in project") | An empty chat that belongs to "Alpha" | 5 s |
+| 26 | Click the three dots at "Alpha" ("More options for Alpha") | "Share project", "Rename project", "Project settings", "Project home", "Pin project", "Delete project" | 3 s |
+| 27 | Click "Rename project" | The project settings window with the name in a field | 5 s |
+| 28 | Press Escape | The window closes | 3 s |
+| 29 | Click the three dots at "Alpha" | The same menu | 3 s |
+| 30 | Click "Pin project" | "Alpha" stands under "Pinned" in the projects part | 5 s |
+| 31 | Click the three dots at "Alpha" | The menu now says "Unpin project" | 3 s |
+| 32 | Click "Delete project" | "Delete project?", words that name "Alpha" and end "This can’t be undone.", "Cancel" and "Delete project" | 3 s |
+| 33 | Press Escape | "Alpha" is still there | 3 s |
+| 34 | Hover the word "Recents" | A sliders button beside "View all" | 2 s |
+| 35 | Click the sliders button ("Organize chats") | "Organize chats", "In one list", "By project" with a tick | 3 s |
+| 36 | Click "In one list" | All chats, also those of projects, stand under "Today" | 3 s |
+| 37 | Click "Today" | The chats under it hide | 3 s |
+| 38 | Click "Today" again | They are back | 3 s |
+| 39 | Click "View all" | The page of all chats and tasks | 10 s |
+| 40 | Click the AGI mark at the top ("AGI home") | A new chat page | 10 s |
+
+"Show more" and "Show less" stand under more than 3 projects and under a project with more than 5 chats. A longer history ends with "Show more", which reads "Loading conversations" while it fetches. A paid account has a usage bar above the account that names a window and a percent; a press opens Usage.
+
+### Edge cases
+
+| Step | Case | Do | See | Wait |
+| --- | --- | --- | --- | --- |
+| 41 | Loading | Set up GATE-SLOW | The gate's page says "Network gate: Slow" | 2 s |
+| 42 | Loading | Reload | Five grey bars where the chats come, then the chats; "No conversations yet" never shows first | 60 s |
+| 43 | Repeated press | Set up GATE-NORMAL | The gate's page says "Network gate: Normal" | 2 s |
+| 44 | Repeated press | Rapid-click "New chat" | One empty chat; no row is added | 5 s |
+| 45 | Repeated press | Rapid-click the sidebar button | It ends as the wide sidebar or as the strip, after five presses the strip | 3 s |
+| 46 | Refresh | Reload | The sidebar is still the strip | 15 s |
+| 47 | Refresh | Press Command B | The wide sidebar; "Organize chats" is back on "By project", since that choice is not kept | 3 s |
+| 48 | Session ends while idle | Set up SESSION-REVOKED | The first browser still shows the same page | 10 s |
+| 49 | Session ends while idle | Wait | Sessions are checked again about once a minute | 90 s |
+| 50 | Session ends while idle | Click a chat in the sidebar | "Your session expired." with "Sign in again", or the sign-in page. Write which | 15 s |
+| 51 | Session ends mid-action | Set up SIGN-IN premium | The account button shows the account | 20 s |
+| 52 | Session ends mid-action | Set up SESSION-END | The first tab is in front again | 20 s |
+| 53 | Session ends mid-action | Click a chat in the sidebar | The sign-in page, never the chat | 15 s |
+| 54 | Input limits | Set up SIGN-IN premium | The account button shows the account | 20 s |
+| 55 | Input limits | Type `QA short <b>😀 سلام` | The words are in the box | 2 s |
+| 56 | Input limits | Press Return | A new row under "Recents" whose title starts "Test chat QA short", as plain text on one line inside the sidebar | 15 s |
+| 57 | Empty | Set up SIGN-IN new | "No conversations yet" with "Start a new chat" in the sidebar, and no projects part | 20 s |
+| 58 | Empty | Click "Start a new chat" | An empty chat | 5 s |
+| 59 | Error | Set up SIGN-IN premium | The account button shows the account | 20 s |
+| 60 | Error | Set up GATE-FAILING | The gate's page says "Network gate: Server errors" | 2 s |
+| 61 | Error | Reload | "Couldn't load conversations", "Something went wrong on our side. Try again shortly." and "Retry" in place of the list | 30 s |
+| 62 | Error | Set up GATE-NORMAL | The gate's page says "Network gate: Normal" | 2 s |
+| 63 | Error | Click "Retry" under that sentence | The chats | 15 s |
+| 64 | Offline | Set up BROWSER-OFFLINE | A box "Offline" near the top; the sidebar stays | 5 s |
+| 65 | Offline | Click the word "Projects" above "Alpha" | The projects part closes: it needs no server | 3 s |
+| 66 | Offline | Set up BROWSER-ONLINE | The box is gone | 10 s |
+
+### Pass
+
+Every control did what its words say, nothing was deleted without a question, and a failed list said so with a way to retry.
+
+### Fail
+
+Take a screenshot with the sidebar, and write the step number and what you saw word for word.
+
+### Reset
+
+1. Set up GATE-NORMAL and BROWSER-ONLINE. Unpin "Alpha", delete the chats and "Alpha", and reset `premium`.
+
+## Flow CHAT-SHELL-02: Work with one chat row
+
+Covers: `panel:web/session-item`
+
+First run: to confirm
+
+### Preconditions and visual anchors
+
+- Start: `http://localhost:3000/chat`, signed in as `premium`, gate on Normal. One chat made with `QA short` and one project "Alpha".
+- Anchors: the chat's row under "Today"; three dots appear on the row under the pointer.
+
+### Steps
+
+| Step | Do | See | Wait |
+| --- | --- | --- | --- |
+| 1 | Hover the chat's row | Three dots at its right, hint "More options" | 2 s |
+| 2 | Click the three dots ("More options for" the chat) | "Share", "Rename", "Pin", "Mark as unread", "Archive", "Delete", "Move to project" | 3 s |
+| 3 | Click "Rename" | The title is a field ("Chat name") with the words selected | 3 s |
+| 4 | Type `Renamed chat` | The words stand in the field | 2 s |
+| 5 | Press Return | The row says "Renamed chat" | 5 s |
+| 6 | Double-click the row | The field again | 3 s |
+| 7 | Type `Not kept` | The words stand in the field | 2 s |
+| 8 | Press Escape | The row says "Renamed chat" | 3 s |
+| 9 | Click the three dots of the row | The menu | 3 s |
+| 10 | Click "Pin" | The row stands under "Pinned" | 5 s |
+| 11 | Click the three dots of the row | The menu has "Unpin" | 3 s |
+| 12 | Click "Unpin" | The row is back under "Today" | 5 s |
+| 13 | Click the three dots of the row | The menu | 3 s |
+| 14 | Click "Mark as unread" | The title is bolder, with a small dot at the right | 3 s |
+| 15 | Click the three dots of the row | The menu has "Mark as read" | 3 s |
+| 16 | Click "Mark as read" | The dot is gone | 3 s |
+| 17 | Click the three dots of the row | The menu | 3 s |
+| 18 | Hover "Move to project" | A side list with "Alpha" | 3 s |
+| 19 | Click "Alpha" | The row leaves "Today"; it is inside "Alpha" | 5 s |
+| 20 | Click "Alpha" in the sidebar | The chat listed under it | 3 s |
+| 21 | Click the three dots of that row | The menu | 3 s |
+| 22 | Hover "Move to project" | "Alpha" with a mark, and "Remove from project" | 3 s |
+| 23 | Click "Remove from project" | The row is back under "Today" | 5 s |
+| 24 | Click the three dots of the row | The menu | 3 s |
+| 25 | Click "Share" | The share dialog (see `chat/share-and-continue.md`) | 10 s |
+| 26 | Press Escape | The dialog closes | 3 s |
+| 27 | Click the three dots of the row | The menu | 3 s |
+| 28 | Click "Archive" | The row leaves, a toast "Chat archived" has "Undo" and "View archived", and "Archived (1)" stands above the projects | 5 s |
+| 29 | Click "Archived (1)" | The archived chat alone, and the line reads "Show active" | 3 s |
+| 30 | Click the three dots of that row | The menu has "Restore" in place of "Archive" | 3 s |
+| 31 | Click "Restore" | It is back under "Today" and "Archived (" is gone | 5 s |
+| 32 | Click the three dots of the row | The menu | 3 s |
+| 33 | Click "Delete" | "Delete chat?", "“Renamed chat” and its messages move to Recently deleted in Settings, where you can restore them for 30 days." and more, "Cancel", "Delete chat" | 3 s |
+| 34 | Press Escape | The chat is still there | 3 s |
+
+### Edge cases
+
+| Step | Case | Do | See | Wait |
+| --- | --- | --- | --- | --- |
+| 35 | Loading | Set up GATE-SLOW | The gate's page says "Network gate: Slow" | 2 s |
+| 36 | Loading | Double-click the row | The field | 3 s |
+| 37 | Loading | Type `Slow name` | The words stand in the field | 2 s |
+| 38 | Loading | Press Return | The old name stays for about 5 seconds with no sign of work, then "Slow name" | 30 s |
+| 39 | Repeated press | Set up GATE-NORMAL | The gate's page says "Network gate: Normal" | 2 s |
+| 40 | Input limits | Double-click the row | The field | 3 s |
+| 41 | Input limits | Run `head -c 501 /dev/zero \| tr '\0' a \| pbcopy` | Terminal is ready for the next command | 3 s |
+| 42 | Input limits | Press Command V in the field | The field takes 500 letters and no more, with "A name can hold 500 characters." under it | 3 s |
+| 43 | Input limits | Press Return | The row shows the long name on one line, cut with no break out of the sidebar | 10 s |
+| 44 | Input limits | Double-click the row | The field | 3 s |
+| 45 | Input limits | Clear the field | It is empty | 2 s |
+| 46 | Input limits | Press Return | The long name is back; no empty row | 5 s |
+| 47 | Session ends while idle | Set up SESSION-REVOKED | The first browser still shows the row | 10 s |
+| 48 | Session ends while idle | Wait | Sessions are checked again about once a minute | 90 s |
+| 49 | Session ends while idle | Click the three dots of the row | The menu, unless the page already asked you to sign in. Write which | 5 s |
+| 50 | Session ends while idle | Click "Pin" | The row does not move: a toast "Could not pin this conversation" or a sign-in page. Write which | 15 s |
+| 51 | Session ends mid-action | Set up SIGN-IN premium | The account button shows the account | 20 s |
+| 52 | Session ends mid-action | Double-click the row | The field | 3 s |
+| 53 | Session ends mid-action | Type `Lost name` | The words stand in the field | 2 s |
+| 54 | Session ends mid-action | Set up SESSION-END | Leaving the tab saves the name first: the row in the first tab says "Lost name" | 20 s |
+| 55 | Session ends mid-action | Set up SIGN-IN premium | The row says "Lost name" | 20 s |
+| 56 | Error | Set up GATE-FAIL-ONCE | The gate's page says "Network gate: One server error" | 2 s |
+| 57 | Error | Click the three dots of the row | The menu | 3 s |
+| 58 | Error | Click "Pin" | A toast "Could not pin this conversation"; the row stays under "Today" | 10 s |
+| 59 | Offline | Set up GATE-OFFLINE | The gate's page says "Network gate: No connection" | 2 s |
+| 60 | Offline | Click the three dots of the row | The menu | 3 s |
+| 61 | Offline | Click "Archive" | A toast "Could not archive this conversation"; the row stays | 15 s |
+| 62 | Refresh | Set up GATE-NORMAL | The gate's page says "Network gate: Normal" | 2 s |
+| 63 | Refresh | Reload | The name, pin and place as they were | 15 s |
+| 64 | Repeated press | Click the three dots of the row | The menu | 3 s |
+| 65 | Repeated press | Click "Delete" | "Delete chat?" | 3 s |
+| 66 | Repeated press | Rapid-click "Delete chat" | One chat is deleted; the gate counts one "DELETE" request | 10 s |
+| 67 | Empty | Look | With no chat left: "No conversations yet" and "Start a new chat" | 5 s |
+
+### Pass
+
+Each change held after a reload, a failed one left the row as it was and said so, and deleting asked first.
+
+### Fail
+
+Take a screenshot, and write the step number, the chat's name and what you saw word for word.
+
+### Reset
+
+1. Set up GATE-NORMAL. Delete the chats and "Alpha", and reset `premium`.
+
+## Flow CHAT-SHELL-03: The account menu and workspaces
+
+Covers: `menu:web/account-footer`, `panel:web/account-menu-items`, `panel:web/workspace-menu-items`, `panel:web/sidebar-plan-nudge`
+
+First run: to confirm
+
+### Preconditions and visual anchors
+
+- Start: `http://localhost:3000/chat`, signed in as `free`, window 1280 by 800, gate on Normal.
+- Anchors: the account button at the bottom of the sidebar ("Account menu for" your name); above it a pill "Free plan" with "Upgrade".
+
+### Steps
+
+| Step | Do | See | Wait |
+| --- | --- | --- | --- |
+| 1 | Click "Upgrade" in the pill | A window that compares the plans | 10 s |
+| 2 | Press Escape | The window closes; nothing was bought | 3 s |
+| 3 | Click the account button | Your address, then "Workspace", "Settings", "Usage", "Get help", "Upgrade", "Learn more", "Log out" | 3 s |
+| 4 | Click "Settings" | The Settings window | 10 s |
+| 5 | Press Escape | It closes | 5 s |
+| 6 | Click the account button | The menu | 3 s |
+| 7 | Click "Usage" | The Settings window on Usage | 10 s |
+| 8 | Press Escape | It closes | 5 s |
+| 9 | Click the account button | The menu | 3 s |
+| 10 | Hover "Get help" | "Get help", "Email support", "Send feedback", "Keyboard shortcuts" with its keys | 3 s |
+| 11 | Click "Keyboard shortcuts" | The list of shortcuts | 5 s |
+| 12 | Press Escape | It closes | 3 s |
+| 13 | Click the account button | The menu | 3 s |
+| 14 | Hover "Get help" | The side list | 3 s |
+| 15 | Click "Send feedback" | A feedback window | 5 s |
+| 16 | Press Escape | It closes; nothing was sent | 3 s |
+| 17 | Click the account button | The menu | 3 s |
+| 18 | Hover "Get help" | The side list. Do not click "Email support": it opens a mail program | 3 s |
+| 19 | Hover "Learn more" | "How we use your data", "Privacy & your data rights", "Terms & policies" | 3 s |
+| 20 | Click "How we use your data" | A new tab with that page | 15 s |
+| 21 | Close the new tab | The chat page | 3 s |
+| 22 | Set up SIGN-IN team | The account button shows the account, with its plan beside the name and no "Free plan" pill | 20 s |
+| 23 | Click the account button | The menu | 3 s |
+| 24 | Hover "Workspace" | "Workspace", "Personal" ("Only you"), "Enterprise", the workspace with its role and a tick, "Manage workspaces" | 10 s |
+| 25 | Click "Personal" | "Switching workspace", then the page loads again | 30 s |
+| 26 | Click the account button | The menu | 3 s |
+| 27 | Hover "Workspace" | The tick is on "Personal" | 10 s |
+| 28 | Click the workspace's name | The page loads again in the workspace | 30 s |
+| 29 | Type `Half` in the message box | The word stands in the box | 3 s |
+| 30 | Click the account button | The menu | 3 s |
+| 31 | Hover "Workspace" | The list | 10 s |
+| 32 | Click "Personal" | "Switching reloads the app in this workspace. This work does not come with you:", a line about the unsent message, "Switch anyway", "Stay in this workspace" | 5 s |
+| 33 | Click "Stay in this workspace" | The list again; nothing reloaded and "Half" is still in the box | 3 s |
+
+### Edge cases
+
+| Step | Case | Do | See | Wait |
+| --- | --- | --- | --- | --- |
+| 34 | Loading | Press Escape | The menu is closed | 3 s |
+| 35 | Loading | Set up GATE-SLOW | The gate's page says "Network gate: Slow" | 2 s |
+| 36 | Loading | Reload | A grey circle and two grey bars where the account comes, then the name | 60 s |
+| 37 | Repeated press | Set up GATE-NORMAL | The gate's page says "Network gate: Normal" | 2 s |
+| 38 | Repeated press | Rapid-click the account button | One menu, open after five presses | 3 s |
+| 39 | Offline | Set up BROWSER-OFFLINE | A box "Offline" | 3 s |
+| 40 | Offline | Click the account button | The menu | 3 s |
+| 41 | Offline | Hover "Workspace" | The list | 3 s |
+| 42 | Offline | Click "Personal" | "Switching workspace", or first the question of step 32. With the question, "Switch anyway" leads to "Switching workspace"; write which | 10 s |
+| 43 | Offline | Set up BROWSER-ONLINE | The waiting switch goes on and the page loads again in Personal | 30 s |
+| 44 | Error | Click the account button | The menu | 3 s |
+| 45 | Error | Hover "Workspace" | The tick is on "Personal" | 10 s |
+| 46 | Error | Set up GATE-OFFLINE | The gate's page says "Network gate: No connection" | 2 s |
+| 47 | Error | Click the workspace's name | "We could not switch workspaces. Check your connection and try again." with "Reload to resolve workspace status" | 30 s |
+| 48 | Error | Set up GATE-NORMAL | The gate's page says "Network gate: Normal" | 2 s |
+| 49 | Error | Click "Reload to resolve workspace status" | The page loads again with one workspace ticked; write which | 30 s |
+| 50 | Refresh | Reload | The same account and workspace | 20 s |
+| 51 | Input limits | Resize the window to 390 by 844 | A top row with "Open navigation" replaces the sidebar | 5 s |
+| 52 | Input limits | Click "Open navigation" | The sidebar slides in | 3 s |
+| 53 | Input limits | Click the account button | The menu is inside the window; a long address is cut | 3 s |
+| 54 | Empty | Set up SIGN-IN premium | The account button shows the account | 20 s |
+| 55 | Empty | Click the account button | The menu | 3 s |
+| 56 | Empty | Hover "Workspace" | "Personal" with a tick and "Manage workspaces"; no "Enterprise" | 10 s |
+| 57 | Session ends while idle | Set up SESSION-REVOKED | The first browser still shows the page | 10 s |
+| 58 | Session ends while idle | Wait | Sessions are checked again about once a minute | 90 s |
+| 59 | Session ends while idle | Click "Settings" in the menu | A sign-in page, or settings that say they cannot load. Write which | 20 s |
+| 60 | Session ends mid-action | Set up SIGN-IN premium | The account button shows the account | 20 s |
+| 61 | Session ends mid-action | Click the account button | The menu | 3 s |
+| 62 | Session ends mid-action | Click "Log out" | The sign-in page | 20 s |
+| 63 | Session ends mid-action | Go back | The sign-in page stays or returns; no chat of the account shows | 15 s |
+
+While the list loads it says "Loading workspaces…". A list that cannot be read offers "Try loading workspaces again", and a refused switch "Try switching again"; this stack gives no way to force either without breaking the sign-in.
+
+### Pass
+
+Each line opened what it named, switching warned about work it would leave, and logging out left no private page.
+
+### Fail
+
+Take a screenshot with the menu open, and write the step number and what you saw word for word.
+
+### Reset
+
+1. Set up GATE-NORMAL and BROWSER-ONLINE, sign in as `team` and choose its workspace again; resize to 1280 by 800.
+
+## Flow CHAT-SHELL-04: Header, notices and leaving the page
+
+Covers: `sheet:web/web-chat-page`, `panel:web/offline-indicator`, `panel:web/service-notices`, `panel:web/product-notice`, `panel:web/release-notice`, `panel:web/embedded-page`, `outside:browser/leave-page-question`
+
+First run: to confirm
+
+### Preconditions and visual anchors
+
+- Start: `http://localhost:3000/chat`, signed in as `premium`, gate on Normal, in a browser profile that was never asked for notifications.
+- Anchors: the empty header row; the message box.
+
+### Steps
+
+| Step | Do | See | Wait |
+| --- | --- | --- | --- |
+| 1 | Type `QA short` | The words are in the box | 2 s |
+| 2 | Press Return | The answer, and "Share" at the top right | 15 s |
+| 3 | Click "Share" (read as "Share chat") | The share dialog | 10 s |
+| 4 | Press Escape | The dialog closes | 3 s |
+| 5 | Type `QA stall` | The words are in the box | 2 s |
+| 6 | Press Return | Three words and then nothing more | 15 s |
+| 7 | Wait | A bar "Get notified when the response is ready." with "Enable" and an x ("Dismiss notification prompt") | 125 s |
+| 8 | Click the x ("Dismiss notification prompt") | The bar is gone. Do not click "Enable": it asks a system permission | 3 s |
+| 9 | Press Escape | The answer stops | 3 s |
+| 10 | Open `http://localhost:3000/chat` | An empty chat | 10 s |
+| 11 | Click the plus ("More composer options") | The menu of the message box | 3 s |
+| 12 | Click "More" | "Use incognito" among the lines | 2 s |
+| 13 | Click "Use incognito" | At the top "Temporary chat", "Not saved to your history, search or memory." and a switch "Personalized" | 5 s |
+| 14 | Hover "Personalized" | "Personalized uses your profile, instructions and response style." | 3 s |
+| 15 | Click "Personalized" | It reads "Unpersonalized" | 3 s |
+| 16 | Click "Unpersonalized" | It reads "Personalized" | 3 s |
+| 17 | Type `QA short` | The words are in the box | 2 s |
+| 18 | Press Return | The answer; the top says "Temporary chat", there is no "Share" and no new row in the sidebar | 15 s |
+| 19 | Open `http://localhost:3000/quick-ask` | A small chat with a message box and no sidebar | 10 s |
+| 20 | Type `QA short` | The words are in the box | 2 s |
+| 21 | Press Return | The answer, and a top row with "Open full chat" and a pencil ("New chat") | 15 s |
+| 22 | Click "Open full chat" | The same chat on the full page | 15 s |
+| 23 | Press Command Option J | The browser's console opens | 3 s |
+| 24 | Type `localStorage.setItem('agi-last-seen-release','2000-01-01')` | The line stands in the console | 2 s |
+| 25 | Press Return | The console answers "undefined" | 2 s |
+| 26 | Reload | A notice at the top that starts "What's new:", with "Read more" and an x ("Dismiss this notice"); "Show more" where it is cut | 20 s |
+| 27 | Click the x ("Dismiss this notice") | The notice is gone | 3 s |
+| 28 | Reload | It does not come back | 15 s |
+| 29 | Open `http://localhost:3000/chat/schedules` | The page "Scheduled" with "New task" | 15 s |
+| 30 | Click "New task" | A window with fields for the task | 5 s |
+| 31 | Type `Half a task` | The words stand in the first field | 3 s |
+| 32 | Press Command R | The browser asks "Reload site?" | 5 s |
+| 33 | Press Escape | The window is still open with "Half a task" | 3 s |
+
+### Edge cases
+
+| Step | Case | Do | See | Wait |
+| --- | --- | --- | --- | --- |
+| 34 | Loading | Open `http://localhost:3000/chat` | The browser asks "Leave site?" | 5 s |
+| 35 | Loading | Click "Leave" | An empty chat | 15 s |
+| 36 | Loading | Set up GATE-SLOW | The gate's page says "Network gate: Slow" | 2 s |
+| 37 | Loading | Reload | The page comes in parts; the message box does not jump after it shows | 60 s |
+| 38 | Repeated press | Set up GATE-NORMAL | The gate's page says "Network gate: Normal" | 2 s |
+| 39 | Repeated press | Open a chat with an answer | "Share" at the top right | 10 s |
+| 40 | Repeated press | Rapid-click "Share" | One dialog | 3 s |
+| 41 | Refresh | Reload | The chat, with no dialog | 15 s |
+| 42 | Session ends while idle | Set up SESSION-REVOKED | The first browser still shows the chat | 10 s |
+| 43 | Session ends while idle | Wait | Sessions are checked again about once a minute | 90 s |
+| 44 | Session ends while idle | Click "Share" | No link: a sign-in page, or words in the dialog that the chat's link could not be checked. Write which | 20 s |
+| 45 | Session ends mid-action | Set up SIGN-IN premium | The account button shows the account | 20 s |
+| 46 | Session ends mid-action | Type `Half a thought` | The words are in the box | 2 s |
+| 47 | Session ends mid-action | Set up SESSION-END | The first tab is in front again | 20 s |
+| 48 | Session ends mid-action | Set up SIGN-IN premium | The account button shows the account | 20 s |
+| 49 | Session ends mid-action | Open the same chat | "Half a thought" is in the box, or the box is empty. Write which | 15 s |
+| 50 | Input limits | Resize the window to 390 by 844 | A top row with "Open navigation"; no control lies over another and nothing scrolls sideways | 5 s |
+| 51 | Input limits | Resize the window to 1280 by 800 | The sidebar is back | 5 s |
+| 52 | Empty | Open `http://localhost:3000/chat` | No "Share" button and no error line | 10 s |
+| 53 | Error | Set up GATE-FAILING | The gate's page says "Network gate: Server errors" | 2 s |
+| 54 | Error | Type `QA short` | The words are in the box | 2 s |
+| 55 | Error | Press Return | Words that it could not be done, in the transcript or in a bar with an x ("Dismiss chat error"). Write which | 30 s |
+| 56 | Offline | Set up GATE-NORMAL | The gate's page says "Network gate: Normal" | 2 s |
+| 57 | Offline | Set up BROWSER-OFFLINE | A box "Offline" at the top, and under the message box "You are offline. Your draft is saved here and can be sent after you reconnect." | 10 s |
+| 58 | Offline | Set up BROWSER-ONLINE | Both are gone | 10 s |
+
+### Pass
+
+Each notice could be dismissed or acted on, and leaving with unsaved work asked first.
+
+### Fail
+
+Take a screenshot with the notice, and write the step number and what you saw word for word.
+
+### Reset
+
+1. Set up GATE-NORMAL and BROWSER-ONLINE, turn off incognito, resize to 1280 by 800, delete chats, reset `premium`.
+
+## Flow CHAT-SHELL-05: Needs more than this Mac
+
+Covers: `sheet:web/web-chat-page`, `panel:web/offline-indicator`, `panel:web/service-notices`, `panel:web/embedded-page`
+
+First run: to confirm
+
+### Preconditions and visual anchors
+
+- Start: each step is BLOCKED on the local stack for the reason in its "See".
+- Anchors: the header and the transcript.
+
+### Steps
+
+| Step | Do | See | Wait |
+| --- | --- | --- | --- |
+| 1 | Look at a turn that failed | "Retry" (read as "Retry this turn") under it; a failed picture says "Retry this image" and "Status". BLOCKED: needs a picture provider | 10 s |
+| 2 | Look at a refused turn | "Turn on two-factor" where a workspace demands it. BLOCKED: no such policy is seeded | 10 s |
+| 3 | Look at a research plan | "Plan cancelled" after cancelling it. BLOCKED: needs research | 10 s |
+| 4 | Look at a reached limit | A button that starts "Use" and names another model. BLOCKED here: see the limits file | 10 s |
+| 5 | Look at the offline box | With messages waiting to sync it says "Syncing…", and after a failure "Retry" (read as "Retry sync"). BLOCKED: nothing queues on demand | 10 s |
+| 6 | Look at the top | A service notice from the staff with a link and "Dismiss this notice". BLOCKED: none is published | 10 s |
+| 7 | Open a page inside AGI Desktop | The page without the website's own header. BLOCKED: needs the Desktop app | 20 s |
+
+### Edge cases
+
+| Step | Case | Do | See | Wait |
+| --- | --- | --- | --- | --- |
+| 8 | Loading | Reload | BLOCKED: as above | 20 s |
+| 9 | Repeated press | Rapid-click "Retry" | One new try. BLOCKED: as above | 30 s |
+| 10 | Session ends while idle | Set up SESSION-REVOKED | BLOCKED: as above | 10 s |
+| 11 | Session ends mid-action | Set up SESSION-END | BLOCKED: as above | 20 s |
+| 12 | Input limits | Look at a long notice | It is cut at two lines with "Show more" | 5 s |
+| 13 | Empty | Look | With nothing to say there is no box at all | 3 s |
+| 14 | Error | Set up GATE-FAILING | A notice already shown stays | 3 s |
+| 15 | Offline | Set up BROWSER-OFFLINE | The "Offline" box | 5 s |
+| 16 | Refresh | Set up BROWSER-ONLINE | A dismissed service notice stays away until the tab is closed | 5 s |
+
+### Pass
+
+Each step was BLOCKED with its reason, or was seen where the missing part exists.
+
+### Fail
+
+Take a screenshot and write the step number and what you saw word for word.
+
+### Reset
+
+1. Set up GATE-NORMAL and BROWSER-ONLINE.

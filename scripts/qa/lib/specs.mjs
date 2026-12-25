@@ -6,7 +6,7 @@ import path from 'node:path';
 import { normalizeLabel } from './source-controls.mjs';
 
 export const SPEC_ROOT = 'docs/qa';
-export const MAX_LINES = 400;
+export const MAX_LINES = 480;
 const NOT_SPECS = new Set(['README.md', 'TEMPLATE.md', 'INDEX.md']);
 
 export const FLOW_PARTS = [
@@ -73,6 +73,32 @@ const REASON = /^Not applicable: .{20,}/;
 const SELECTOR =
   /data-testid|getByRole|querySelector|aria-[a-z]+=|\[role=|xpath|nth-child|(?:^|[\s(`"'])(?:div|span|button|input|a|li|ul|form|section)?[.#][a-z][\w-]*[_-][\w-]*(?=[\s)`"',.]|$)/i;
 
+const SECOND_ACTION = new RegExp(
+  `(?:[,;]| and| then)\\s+(?:then\\s+)?(?:${[
+    ...ACTIONS,
+    'Approve',
+    'Submit',
+    'Decline',
+    'Confirm',
+    'Send',
+    'Select',
+    'Switch',
+  ]
+    .map((word) => word.toLowerCase())
+    .join('|')})\\b`,
+  'i',
+);
+const HIDDEN_ACTION =
+  /(?:^|[;.:]) *(?:then )?(?:click|tap|press|type|double-click|choose|reload|open) (?:it\b|the\b|“”|again\b)/i;
+const TWO_TARGETS =
+  /^(?:Click|Double-click|Rapid-click|Tap|Double-tap|Rapid-tap|Choose|Press) “”(?:,| and|, then| then) (?:the )?“”/i;
+
+/** A step is one physical action, so a tester never has to guess which half of it failed. */
+export function secondAction(action) {
+  const bare = action.replace(/`[^`]*`|"[^"]*"/g, '“”');
+  return SECOND_ACTION.test(bare) || TWO_TARGETS.test(bare);
+}
+
 export function listSpecs(root) {
   const found = [];
   const walk = (folder) => {
@@ -124,6 +150,12 @@ function checkRow({ id, step, action, see, wait }, problems) {
   ) {
     problems.push(`${id}: "${action.slice(0, 40)}" does not start with an action from the README`);
   }
+  if (secondAction(action))
+    problems.push(
+      `${id}: "${action.slice(0, 60)}" is more than one action; give each its own step`,
+    );
+  if (HIDDEN_ACTION.test(see.replace(/`[^`]*`|"[^"]*"/g, '“”')))
+    problems.push(`${id}: the expected result asks for an action; give it its own step`);
   if (see.length < 8) problems.push(`${id}: the expected result is missing or too short to judge`);
   if (!/^\d+(\.\d+)? s$/.test(wait))
     problems.push(`${id}: the wait must be a number of seconds, such as "5 s", not "${wait}"`);
@@ -252,9 +284,12 @@ export function namesLabel(words, label) {
   const pieces = label
     .replaceAll('’', "'")
     .replace(/[*_`]/g, '')
+    .replace(/\s+/g, ' ')
     .split(HOLE)
     .map((piece) =>
-      piece.replace(/^[\s.,:;·()-]+|[\s.,:;·()-]+$/g, '').replace(/[.*+?^${}()|[\]\\]/g, '\\$&'),
+      piece
+        .replace(/^[\s.,:;·()[\]-]+|[\s.,:;·()[\]-]+$/g, '')
+        .replace(/[.*+?^${}()|[\]\\]/g, '\\$&'),
     )
     .filter(Boolean);
   if (pieces.length === 0) return true;

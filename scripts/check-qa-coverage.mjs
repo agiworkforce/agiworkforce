@@ -14,7 +14,7 @@ import path from 'node:path';
 import process from 'node:process';
 import { fileURLToPath } from 'node:url';
 
-import { buildInventory } from './qa/lib/inventory.mjs';
+import { buildInventory, recentInventory } from './qa/lib/inventory.mjs';
 import { MODULES, assignModules, readModules } from './qa/lib/modules.mjs';
 import { SPEC_ROOT, listSpecs, namesLabel, parseSpec } from './qa/lib/specs.mjs';
 
@@ -97,7 +97,7 @@ export function readSpecs(root) {
 }
 
 export async function run(root = REPO_ROOT, { only } = {}) {
-  const inventory = await buildInventory(root);
+  const inventory = only ? await recentInventory(root) : await buildInventory(root);
   const modules = readModules(root);
   const { problems, counts } = judge({
     entries: inventory.entries,

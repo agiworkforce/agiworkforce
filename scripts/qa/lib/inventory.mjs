@@ -1,4 +1,7 @@
 // The whole list, from every collector, with the checks that say it is whole.
+import { createHash } from 'node:crypto';
+import os from 'node:os';
+import process from 'node:process';
 import fs from 'node:fs';
 import path from 'node:path';
 
@@ -100,4 +103,36 @@ export async function buildInventory(root, { withRoutes = true, freshAgiCode = f
     unreached: unreachedComponents(root, web.reachable),
     agiCode,
   };
+}
+
+const RECENT_MINUTES = 120;
+
+/** When the readers last changed, because a new reader makes the last answer an old one. */
+function readerVersion(root) {
+  const folder = path.join(root, 'scripts/qa/lib');
+  const snapshot = path.join(root, 'scripts/qa/agi-code-inventory.json');
+  return [...fs.readdirSync(folder).map((name) => path.join(folder, name)), snapshot]
+    .map((file) => fs.statSync(file, { throwIfNoEntry: false })?.mtimeMs ?? 0)
+    .sort((a, b) => a - b)
+    .at(-1);
+}
+
+/**
+ * The inventory of the last two hours, for a writer who asks about one file again and again.
+ * A whole run always reads the code, so the answer that counts is never an old one.
+ */
+export async function recentInventory(root) {
+  const name = createHash('sha256')
+    .update(`${root} ${readerVersion(root)}`)
+    .digest('hex')
+    .slice(0, 12);
+  const file = path.join(os.tmpdir(), `agi-qa-inventory-${name}.json`);
+  const stat = fs.statSync(file, { throwIfNoEntry: false });
+  if (stat && Date.now() - stat.mtimeMs < RECENT_MINUTES * 60_000)
+    return JSON.parse(fs.readFileSync(file, 'utf8'));
+  const inventory = await buildInventory(root);
+  const part = `${file}.${process.pid}`;
+  fs.writeFileSync(part, JSON.stringify(inventory), { mode: 0o600 });
+  fs.renameSync(part, file);
+  return inventory;
 }

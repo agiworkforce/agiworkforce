@@ -67,16 +67,59 @@ const OVERLAY_TAG = /(Dialog|Modal|Sheet|Drawer|Popover|Menu|Dropdown|Tooltip|Li
 
 export const MAX_LABEL = 80;
 
+const ENTITIES = {
+  amp: '&',
+  apos: '’',
+  check: '✓',
+  copy: '©',
+  gt: '>',
+  hellip: '…',
+  larr: '←',
+  ldquo: '“',
+  lsquo: '‘',
+  lt: '<',
+  middot: '·',
+  nbsp: ' ',
+  ndash: '–',
+  quot: '"',
+  rarr: '→',
+  rdquo: '”',
+  rsquo: '’',
+  times: '×',
+};
+
+// What decorates a word is not one: an arrow before "Back", or the quote mark
+// before a name that is only known at run time.
+const DECORATION = /^[\s←→"“”·✓]+|[\s←→"“”·✓]+$/gu;
+
+// `label: 'text-primary'` names the style of a label.
+const STYLE_CLASSES =
+  /^(?:(?:[\w-]+:)*-?(?:text|bg|border|ring|fill|stroke|font|rounded|shadow|opacity|gap|size)-(?!only\b|to-)[\w/[\].%()-]+(?:\s+|$))+$/;
+
+// `useAtomCommand(command, { label: 'project unarchive' })` names a command for the log.
+const REPORTING_HOOK = /^use\w*(Command|Mutation|Query|QueryRunner)$/;
+
 /** Collapses white space, and writes a run-time value as `{…}` so the words around it still match. */
 export function normalizeLabel(text) {
   return text
     .replace(/\{\{[^}]*\}\}|\$\{[^}]*\}|\$\{\}/g, '{…}')
-    .replace(/&amp;/g, '&')
-    .replace(/&rsquo;|&#39;|&apos;/g, '’')
-    .replace(/&nbsp;/g, ' ')
+    .replace(/&#39;/g, '’')
     .replace(/&#\d+;/g, '')
+    .replace(/&([a-z]+);/g, (whole, name) => ENTITIES[name] ?? whole)
     .replace(/\s+/g, ' ')
     .trim();
+}
+
+const labelOf = (text) => normalizeLabel(text).replace(DECORATION, '');
+
+/** Whether an object is the options of a hook that only reports under this name. */
+function namesACommand(object) {
+  const call = object.parent;
+  return (
+    ts.isCallExpression(call) &&
+    ts.isIdentifier(call.expression) &&
+    REPORTING_HOOK.test(call.expression.text)
+  );
 }
 
 function usable(label) {
@@ -490,7 +533,7 @@ export function readControls(
     const unit = nested ? enclosingFunction(node, sourceFile) : enclosingUnit(node, sourceFile);
     if (!units.has(unit)) units.set(unit, []);
     const line = sourceFile.getLineAndCharacterOfPosition(node.getStart() + offset).line + 1;
-    const clean = [...new Set(labels.map(normalizeLabel).filter(usable))];
+    const clean = [...new Set(labels.map(labelOf).filter(usable))];
     units.get(unit).push({ element, line, labels: clean, dynamic: dynamic || clean.length === 0 });
   };
 
@@ -521,7 +564,7 @@ export function readControls(
         }
         const id = attrs.get('id');
         if (id) labels.push(...(fieldLabels.get(expressionText(id)) ?? []));
-        if (labels.map(normalizeLabel).some(usable) || PRIMITIVE.test(name))
+        if (labels.map(labelOf).some(usable) || PRIMITIVE.test(name))
           add(node, name, labels, state.dynamic);
       }
     }
@@ -551,12 +594,13 @@ export function readControls(
     // read above as run-time text, its words sit in the list it is drawn from.
     if (
       ts.isPropertyAssignment(node) &&
-      CHOICE_KEYS.has(node.name.getText().replace(/['"]/g, ''))
+      CHOICE_KEYS.has(node.name.getText().replace(/['"]/g, '')) &&
+      !namesACommand(node.parent)
     ) {
       const texts = reader
         .read(node.initializer, { dynamic: false })
-        .map(normalizeLabel)
-        .filter(usable);
+        .map(labelOf)
+        .filter((text) => usable(text) && !STYLE_CLASSES.test(text));
       if (texts.length > 0) {
         const unit = enclosingUnit(node, sourceFile);
         if (!choices.has(unit)) choices.set(unit, new Set());

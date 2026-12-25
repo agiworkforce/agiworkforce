@@ -6,6 +6,7 @@ import type { Server } from 'node:http';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 
 import type { ChatRequest, StreamChunk } from '@agiworkforce/types';
+import { safeExternalHref } from '@agiworkforce/unified-chat/citation-markers';
 import { buildServerProviderAdapter } from '@/lib/services/provider-adapter-service';
 import { createModelServer, webEnvironment } from '../../../../scripts/qa/model-server.mjs';
 
@@ -26,8 +27,8 @@ beforeAll(async () => {
     server.listen(0, '127.0.0.1', resolve);
   });
   for (const line of webEnvironment((server.address() as AddressInfo).port)) {
-    const [name, value] = line.split(/=(.*)/s);
-    vi.stubEnv(name!, value!);
+    const equals = line.indexOf('=');
+    vi.stubEnv(line.slice(0, equals), line.slice(equals + 1));
   }
 });
 
@@ -98,4 +99,12 @@ it('gives sources through the Google adapter', async () => {
   const answer = await ask('google', 'QA search');
   expect(answer.text).toBe('The first page says yes. The second page says no.');
   expect(JSON.stringify(answer.chunks)).toContain('https://example.org/');
+});
+
+it('names a source whose address no app may open', async () => {
+  const answer = await ask('google', 'QA badsource');
+  const sent = JSON.stringify(answer.chunks);
+  expect(sent).toContain('Unsafe Example');
+  expect(safeExternalHref('https://example.com/')).toBe('https://example.com/');
+  expect(safeExternalHref('javascript:alert(1)')).toBeNull();
 });

@@ -94,7 +94,6 @@
       "run": "signed-in",
       "parts": [
         "panel:web/chat-composer-new",
-        "menu:web/composer-files",
         "file:apps/web/features/chat/components/Composer/DictationStrip*",
         "file:apps/web/features/chat/components/Composer/VoiceInputButton*",
         "file:apps/web/features/chat/components/Composer/TaskRerunPanel*",
@@ -302,12 +301,33 @@
     },
     {
       "file": "chat/artifact-editing.md",
-      "title": "Edit documents, slides, study sets and design briefs",
+      "title": "Edit a document: editor, selection, comments, review of changes",
       "slot": 2,
       "risk": 2,
       "accounts": ["premium"],
       "run": "signed-in",
       "parts": ["file:apps/web/features/chat/components/artifacts/*"]
+    },
+    {
+      "file": "chat/artifact-editing-decks-and-study.md",
+      "title": "Decks and charts, study sets, design briefs, templates",
+      "slot": 2,
+      "risk": 2,
+      "accounts": ["premium"],
+      "run": "signed-in",
+      "parts": [
+        "dialog:web/presentation-workspace",
+        "menu:web/deck",
+        "panel:web/chart-data-editor",
+        "panel:web/slide-view",
+        "dialog:web/rendered-pages",
+        "panel:web/study-document",
+        "panel:web/quiz-view",
+        "panel:web/flashcards-view",
+        "panel:web/study-set-editors",
+        "dialog:web/design-brief",
+        "dialog:web/library-dialogs"
+      ]
     },
     {
       "file": "chat/shared-artifacts-and-gallery.md",
@@ -414,7 +434,7 @@
     },
     {
       "file": "agents/agents.md",
-      "title": "AGI Agents: list, make, edit, test, publish, deploy, chat",
+      "title": "AGI Agents: list, make, edit, publish, share, pause, delete",
       "slot": 2,
       "risk": 1,
       "accounts": ["premium"],
@@ -422,7 +442,23 @@
       "parts": [
         "web:/chat/agents",
         "web:/chat/agents/*",
-        "file:apps/web/features/agents/*",
+        "panel:web/agent-header-controls",
+        "file:apps/web/features/agents/*"
+      ]
+    },
+    {
+      "file": "agents/files-schedules-and-chat.md",
+      "title": "AGI Agents: files, schedules, chat, what it keeps, computer",
+      "slot": 2,
+      "risk": 1,
+      "accounts": ["premium"],
+      "run": "signed-in",
+      "parts": [
+        "web:/chat/agents/[id]",
+        "panel:web/agent-header-controls",
+        "file:apps/web/features/agents/components/AgentKnowledgePanel*",
+        "file:apps/web/features/agents/components/AgentDeploymentsPanel*",
+        "file:apps/web/features/agents/components/AgentThread*",
         "file:packages/ui/unified-chat/src/components/agents/*",
         "web:/chat/computer/*",
         "file:apps/web/features/agent-computer/*"
@@ -607,7 +643,7 @@
       "title": "Account, email change, API keys, export, delete the account",
       "slot": 3,
       "risk": 1,
-      "accounts": ["free"],
+      "accounts": ["free", "new", "premium"],
       "run": "signed-in",
       "parts": [
         "settings:web/account",
@@ -629,7 +665,7 @@
       "title": "Password, second factor, passkeys, sessions, advanced security",
       "slot": 3,
       "risk": 1,
-      "accounts": ["free"],
+      "accounts": ["free", "new"],
       "run": "signed-in",
       "parts": [
         "settings:web/security",
@@ -648,7 +684,7 @@
       "title": "Privacy, safety, archived, deleted and shared chats",
       "slot": 3,
       "risk": 1,
-      "accounts": ["free"],
+      "accounts": ["free", "new", "premium"],
       "run": "signed-in",
       "parts": [
         "settings:web/privacy",
@@ -674,7 +710,7 @@
       "title": "Capabilities, tool approvals, voice, notifications, wellbeing, Slack",
       "slot": 3,
       "risk": 2,
-      "accounts": ["premium"],
+      "accounts": ["premium", "free", "new"],
       "run": "signed-in",
       "parts": [
         "settings:web/capabilities",
@@ -719,20 +755,31 @@
       "parts": [
         "web:/pricing",
         "web:/upgrade",
+        "web:/billing",
         "file:apps/web/app/pricing/*",
         "file:apps/web/app/upgrade/*",
+        "file:apps/web/app/billing/Upgrade*",
         "file:apps/web/features/billing/components/Upgrade*",
         "file:apps/web/features/billing/components/UpgradePromotion*",
         "file:apps/web/features/site/pricing/*",
-        "outside:stripe/checkout",
-        "web:/trial/cancel",
-        "file:apps/web/app/trial/*",
-        "web:/payment-failure"
+        "outside:stripe/checkout"
+      ]
+    },
+    {
+      "file": "billing/team-dialog-and-waitlist.md",
+      "title": "Team upgrade dialog, upgrade waitlist, access codes",
+      "slot": 3,
+      "risk": 2,
+      "accounts": ["free", "stripe-premium"],
+      "run": "signed-in",
+      "parts": [
+        "file:apps/web/features/billing/components/UpgradeConfirmDialog*",
+        "file:apps/web/features/billing/components/UpgradeWaitlistDialog*"
       ]
     },
     {
       "file": "billing/billing-invoices-and-top-ups.md",
-      "title": "Billing, invoices, top-ups, auto-reload, change or cancel the plan",
+      "title": "Billing, invoices, top-ups, auto-reload, credits, referrals",
       "slot": 3,
       "risk": 1,
       "accounts": ["stripe-premium", "lane-credits"],
@@ -740,14 +787,37 @@
       "parts": [
         "settings:web/billing",
         "settings:web/referrals",
-        "web:/billing",
         "file:apps/web/app/billing/*",
         "file:apps/web/features/billing/*",
         "file:apps/web/features/settings/sections/Billing*",
         "file:apps/web/features/settings/sections/Referrals*",
+        "outside:stripe/billing-portal"
+      ]
+    },
+    {
+      "file": "billing/auto-reload-and-free-credits.md",
+      "title": "Auto-reload, credit expiry, credits without a plan",
+      "slot": 3,
+      "risk": 1,
+      "accounts": ["free", "lane-credits"],
+      "run": "signed-in",
+      "parts": ["file:apps/web/features/billing/components/AutoReloadPanel*"]
+    },
+    {
+      "file": "billing/cancel-refunds-and-disputes.md",
+      "title": "Cancel, resume, switch down, failed renewals, refunds and disputes",
+      "slot": 3,
+      "risk": 1,
+      "accounts": ["lane-credits", "stripe-premium"],
+      "run": "signed-in",
+      "parts": [
         "web:/refund-policy",
         "file:apps/web/app/refund-policy/*",
-        "outside:stripe/billing-portal"
+        "web:/trial/cancel",
+        "file:apps/web/app/trial/*",
+        "web:/payment-failure",
+        "file:apps/web/features/billing/components/BillingPlanNotices*",
+        "file:apps/web/features/billing/components/DowngradeReviewDialog*"
       ]
     },
     {
@@ -804,6 +874,30 @@
         "web:/invite",
         "file:apps/web/features/settings/sections/OrganizationSharing*",
         "file:apps/web/features/settings/sections/WorkspaceConsolePointer*"
+      ]
+    },
+    {
+      "file": "public/every-page.md",
+      "title": "Every page of the sitemap, in one run",
+      "slot": 4,
+      "risk": 1,
+      "accounts": ["none"],
+      "run": "container",
+      "parts": ["web:/sitemap-page"]
+    },
+    {
+      "file": "public/contact-band-and-enterprise.md",
+      "title": "Contact band above the footer and the Enterprise dialog",
+      "slot": 4,
+      "risk": 2,
+      "accounts": ["none"],
+      "run": "container",
+      "parts": [
+        "panel:web/contact-field",
+        "dialog:web/web-marketing-waitlist",
+        "dialog:web/web-marketing-waitlist-dialog-tsx",
+        "panel:web/consent-checkboxes",
+        "panel:web/public-waitlist-form"
       ]
     },
     {
@@ -882,14 +976,21 @@
       "parts": [
         "web:/features",
         "file:apps/web/app/features/*",
-        "file:apps/web/features/site/features/*",
         "web:/use-cases",
         "web:/use-cases/*",
-        "file:apps/web/features/site/use-cases/*",
         "web:/integrations",
         "web:/customers",
         "web:/faq"
       ]
+    },
+    {
+      "file": "public/feature-examples.md",
+      "title": "Working examples on the feature and use case pages",
+      "slot": 4,
+      "risk": 3,
+      "accounts": ["none"],
+      "run": "container",
+      "parts": ["file:apps/web/features/site/features/*", "file:apps/web/features/site/use-cases/*"]
     },
     {
       "file": "public/models-providers-and-compare.md",
@@ -954,9 +1055,17 @@
         "web:/enterprise",
         "web:/contact",
         "web:/contact-sales",
-        "file:apps/web/features/site/company/*",
-        "file:apps/web/features/site/organisations/*"
+        "file:apps/web/features/site/company/*"
       ]
+    },
+    {
+      "file": "public/organisation-examples.md",
+      "title": "Working examples on the organisation, security and trust pages",
+      "slot": 4,
+      "risk": 3,
+      "accounts": ["none"],
+      "run": "container",
+      "parts": ["file:apps/web/features/site/organisations/*"]
     },
     {
       "file": "public/help-blog-and-library.md",
@@ -1122,8 +1231,27 @@
       ]
     },
     {
+      "file": "admin/console-costs-and-operations.md",
+      "title": "Console: costs, economics, data rights, settings, jobs",
+      "slot": 5,
+      "risk": 2,
+      "accounts": ["staff"],
+      "run": "signed-in",
+      "parts": [
+        "file:apps/web/features/admin/components/OperatorCosts*",
+        "file:apps/web/features/admin/components/CostOperations*",
+        "file:apps/web/features/admin/components/Economics*",
+        "file:apps/web/features/admin/components/RouteEconomics*",
+        "file:apps/web/features/admin/components/PrivacyRequests*",
+        "file:apps/web/features/admin/components/FreeQuota*",
+        "file:apps/web/features/admin/components/SettingsRegistry*",
+        "file:apps/web/features/admin/components/BackgroundJobs*",
+        "file:apps/web/features/admin/components/ProductMetrics*"
+      ]
+    },
+    {
       "file": "admin/console-people-and-money.md",
-      "title": "Console: accounts, staff, refunds, costs, waitlist, upgrade access",
+      "title": "Console: accounts, staff, refunds, feedback, plans",
       "slot": 5,
       "risk": 2,
       "accounts": ["staff"],
@@ -1139,28 +1267,43 @@
       ]
     },
     {
+      "file": "admin/console-safety-ads-and-release.md",
+      "title": "Console: safety queues, ads, plugins, releases, directory",
+      "slot": 5,
+      "risk": 2,
+      "accounts": ["staff", "enterprise"],
+      "run": "signed-in",
+      "parts": [
+        "web:/admin/plugins",
+        "web:/admin/releases",
+        "web:/admin/directory-sync",
+        "web:/admin/workspace-deletion",
+        "file:apps/web/features/admin/pages/Plugin*",
+        "file:apps/web/features/admin/pages/Release*",
+        "file:apps/web/features/admin/pages/DirectorySync*",
+        "file:apps/web/features/admin/pages/WorkspaceDeletion*",
+        "file:apps/web/features/admin/components/Security*",
+        "file:apps/web/features/admin/components/ContentReport*",
+        "file:apps/web/features/admin/components/Copyright*",
+        "file:apps/web/features/admin/components/ContentTakedown*",
+        "file:apps/web/features/admin/components/SupportTicketQueue*",
+        "file:apps/web/features/admin/components/Ads*"
+      ]
+    },
+    {
       "file": "admin/console-service-and-safety.md",
-      "title": "Console: flags, kill switches, routing, reports, plugins, releases",
+      "title": "Console: kill switches, routing, flags, operations",
       "slot": 5,
       "risk": 2,
       "accounts": ["staff"],
       "run": "signed-in",
       "parts": [
-        "web:/admin/directory-sync",
-        "web:/admin/plugins",
-        "web:/admin/releases",
-        "web:/admin/workspace-deletion",
-        "file:apps/web/features/admin/pages/*",
         "file:apps/web/features/admin/components/*Flag*",
         "file:apps/web/features/admin/components/*Kill*",
         "file:apps/web/features/admin/components/*Routing*",
-        "file:apps/web/features/admin/components/*Queue*",
-        "file:apps/web/features/admin/components/Ads*",
-        "file:apps/web/features/admin/components/*Takedown*",
         "file:apps/web/features/admin/components/*Levers*",
         "file:apps/web/features/admin/components/*Restrictions*",
         "file:apps/web/features/admin/components/*Controls*",
-        "file:apps/web/features/admin/components/Security*",
         "file:apps/web/features/admin/components/ServiceDash*"
       ]
     },
@@ -1186,8 +1329,28 @@
       ]
     },
     {
+      "file": "workspace/console-usage-keys-and-billing.md",
+      "title": "Workspace console: usage, spend, billing and keys",
+      "slot": 5,
+      "risk": 2,
+      "accounts": ["team"],
+      "run": "signed-in",
+      "parts": [
+        "web:/workspace/usage",
+        "web:/workspace/billing",
+        "file:apps/web/features/workspace-console/components/WorkspaceDataRegion*",
+        "file:apps/web/features/workspace-console/components/WorkspaceUsage*",
+        "file:apps/web/features/workspace-console/components/WorkspaceSpend*",
+        "file:apps/web/features/workspace-console/components/WorkspaceBilling*",
+        "file:apps/web/features/workspace-console/components/WorkspaceEnterprise*",
+        "file:apps/web/features/workspace-console/components/WorkspaceApiKeys*",
+        "file:apps/web/features/workspace-console/components/WorkspaceService*",
+        "file:apps/web/features/workspace-console/components/WorkspaceEncryption*"
+      ]
+    },
+    {
       "file": "workspace/console-data-models-and-spend.md",
-      "title": "Workspace console: models, connectors, plugins, MCP, data, usage, billing",
+      "title": "Workspace console: models, connectors, code, MCP, plugins, retention",
       "slot": 5,
       "risk": 2,
       "accounts": ["team"],
@@ -1200,13 +1363,6 @@
         "file:apps/web/features/workspace-console/components/WorkspaceMcp*",
         "file:apps/web/features/workspace-console/components/WorkspaceData*",
         "file:apps/web/features/workspace-console/components/WorkspaceDomain*",
-        "file:apps/web/features/workspace-console/components/WorkspaceEncryption*",
-        "file:apps/web/features/workspace-console/components/WorkspaceUsage*",
-        "file:apps/web/features/workspace-console/components/WorkspaceSpend*",
-        "file:apps/web/features/workspace-console/components/WorkspaceBilling*",
-        "file:apps/web/features/workspace-console/components/WorkspaceEnterprise*",
-        "file:apps/web/features/workspace-console/components/WorkspaceApiKeys*",
-        "file:apps/web/features/workspace-console/components/WorkspaceService*",
         "file:apps/web/features/workspace-console/components/WorkspaceCode*"
       ]
     },
@@ -1389,22 +1545,30 @@
     },
     {
       "file": "vscode/chat-view.md",
-      "title": "VS Code: AGI Code view, sign in, sessions, composer, approvals",
+      "title": "VS Code: AGI Code view, message box, sessions, sign in",
       "slot": 6,
       "risk": 1,
       "accounts": ["lane-vscode"],
       "run": "mac",
       "parts": [
-        "panel:vscode/*",
+        "panel:vscode/webview-content",
         "view:vscode/*",
         "walkthrough:vscode/*",
-        "chat-command:vscode/*",
         "outside:vscode/*"
       ]
     },
     {
+      "file": "vscode/approvals-and-panels.md",
+      "title": "VS Code: approvals, questions, plans, @agi, dictation",
+      "slot": 6,
+      "risk": 1,
+      "accounts": ["lane-vscode"],
+      "run": "mac",
+      "parts": ["panel:vscode/webview-content", "panel:vscode/*", "chat-command:vscode/*"]
+    },
+    {
       "file": "vscode/commands-editing-and-review.md",
-      "title": "VS Code commands: explain, fix, diffs, review, git, terminal",
+      "title": "VS Code commands: chat, code, diffs, review, git, terminal",
       "slot": 6,
       "risk": 1,
       "accounts": ["lane-vscode"],
@@ -1413,31 +1577,131 @@
     },
     {
       "file": "vscode/commands-account-and-lists.md",
-      "title": "VS Code commands: account, sessions, projects, schedules, memory, plugins",
+      "title": "VS Code commands: account, memory, projects, artifacts, add-ons",
       "slot": 6,
       "risk": 2,
       "accounts": ["lane-vscode"],
       "run": "mac",
       "parts": [
-        "command:vscode/*project*",
-        "command:vscode/*schedule*",
-        "command:vscode/*artifact*",
-        "command:vscode/memory*",
-        "command:vscode/*cloud*",
-        "command:vscode/*connector*",
-        "command:vscode/*conversation*",
-        "command:vscode/sign*",
-        "command:vscode/*api-key",
-        "command:vscode/*usage*",
-        "command:vscode/*plan*",
-        "command:vscode/*plugin*",
-        "command:vscode/*session*",
-        "command:vscode/*approval*",
-        "command:vscode/show-*",
-        "command:vscode/open-*",
-        "command:vscode/*remote-control*",
-        "command:vscode/manage-*",
-        "command:vscode/*context*"
+        "command:vscode/sign-in",
+        "command:vscode/sign-out",
+        "command:vscode/show-account-usage",
+        "command:vscode/compare-plans",
+        "command:vscode/show-tier-status",
+        "command:vscode/open-upgrade",
+        "command:vscode/open-referrals",
+        "command:vscode/set-api-key",
+        "command:vscode/clear-api-key",
+        "command:vscode/manage-provider-keys",
+        "command:vscode/sign-in-provider",
+        "command:vscode/show-token-breakdown",
+        "command:vscode/show-subsystem-health",
+        "command:vscode/open-settings",
+        "command:vscode/open-agent-config",
+        "command:vscode/show-onboarding",
+        "command:vscode/show-help",
+        "command:vscode/remote-control",
+        "command:vscode/copy-remote-control-link",
+        "command:vscode/stop-remote-control",
+        "command:vscode/memory",
+        "command:vscode/memory-toggle",
+        "command:vscode/memory-create",
+        "command:vscode/memory-refresh",
+        "command:vscode/memory-remember-selection",
+        "command:vscode/memory-edit",
+        "command:vscode/memory-delete",
+        "command:vscode/show-projects",
+        "command:vscode/create-project",
+        "command:vscode/refresh-projects",
+        "command:vscode/open-projects-on-web",
+        "command:vscode/open-project",
+        "command:vscode/use-project-in-chat",
+        "command:vscode/clear-active-project",
+        "command:vscode/delete-project",
+        "command:vscode/show-artifacts",
+        "command:vscode/refresh-artifacts",
+        "command:vscode/open-artifacts-on-web",
+        "command:vscode/open-artifact",
+        "command:vscode/copy-artifact",
+        "command:vscode/save-artifact-to-workspace",
+        "command:vscode/open-artifact-on-web",
+        "command:vscode/show-connectors",
+        "command:vscode/refresh-connectors",
+        "command:vscode/manage-connectors",
+        "command:vscode/show-skills",
+        "command:vscode/show-plugins",
+        "command:vscode/browse-plugin-marketplace",
+        "command:vscode/show-mcp-servers",
+        "command:vscode/show-hooks",
+        "command:vscode/show-instructions"
+      ]
+    },
+    {
+      "file": "vscode/commands-cloud-work.md",
+      "title": "VS Code commands: cloud tasks, schedules, AGI Code sessions",
+      "slot": 6,
+      "risk": 2,
+      "accounts": ["lane-vscode"],
+      "run": "mac",
+      "parts": [
+        "command:vscode/show-cloud-tasks",
+        "command:vscode/refresh-cloud-tasks",
+        "command:vscode/open-cloud-tasks-on-web",
+        "command:vscode/show-schedules",
+        "command:vscode/refresh-schedules",
+        "command:vscode/open-schedules-on-web",
+        "command:vscode/open-schedule",
+        "command:vscode/pause-schedule",
+        "command:vscode/resume-schedule",
+        "command:vscode/run-schedule-now",
+        "command:vscode/show-schedule-runs",
+        "command:vscode/show-work",
+        "command:vscode/continue-in-cloud",
+        "command:vscode/open-cloud-task",
+        "command:vscode/approve-cloud-task",
+        "command:vscode/reject-cloud-task",
+        "command:vscode/pull-cloud-task-into-workspace",
+        "command:vscode/open-cloud-code-session"
+      ]
+    },
+    {
+      "file": "vscode/commands-sessions-and-context.md",
+      "title": "VS Code commands: chats, permissions, worktrees, context",
+      "slot": 6,
+      "risk": 2,
+      "accounts": ["lane-vscode"],
+      "run": "mac",
+      "parts": [
+        "command:vscode/new-conversation",
+        "command:vscode/open-conversation",
+        "command:vscode/fork-conversation",
+        "command:vscode/delete-conversation",
+        "command:vscode/show-archived-sessions",
+        "command:vscode/permanently-delete-conversation",
+        "command:vscode/refresh-conversations",
+        "command:vscode/show-sessions-history",
+        "command:vscode/show-checkpoints",
+        "command:vscode/compact-conversation",
+        "command:vscode/show-session-status",
+        "command:vscode/export-conversation",
+        "command:vscode/show-session-activity",
+        "command:vscode/open-chat-in-editor",
+        "command:vscode/continue-cli-session",
+        "command:vscode/show-saved-approvals",
+        "command:vscode/choose-session-tools",
+        "command:vscode/show-approval-history",
+        "command:vscode/open-action-sheet",
+        "command:vscode/new-session-in-worktree",
+        "command:vscode/manage-worktrees",
+        "command:vscode/send-selection-to-new-session",
+        "command:vscode/add-to-context",
+        "command:vscode/show-context-files",
+        "command:vscode/remove-from-context",
+        "command:vscode/clear-context",
+        "command:vscode/refresh-context",
+        "command:vscode/mention-file-from-project",
+        "command:vscode/open-path-reference",
+        "command:vscode/revise-plan-from-document"
       ]
     },
     {
@@ -1721,7 +1985,7 @@
     },
     {
       "file": "mobile/tasks-research-and-reports.md",
-      "title": "Phone: tasks, research runs, reports, study",
+      "title": "Phone: tasks, research runs, reports",
       "slot": 8,
       "risk": 2,
       "accounts": ["lane-mobile"],
@@ -1729,16 +1993,23 @@
       "parts": [
         "mobile:/tasks",
         "mobile:/reports",
-        "mobile:/study",
         "file:apps/mobile/src/features/tasks/*",
         "file:apps/mobile/src/features/research/*",
-        "file:apps/mobile/src/features/study/*",
         "file:apps/mobile/src/features/chat/components/research/*"
       ]
     },
     {
+      "file": "mobile/study-mode.md",
+      "title": "Phone: study mode",
+      "slot": 8,
+      "risk": 2,
+      "accounts": ["lane-mobile"],
+      "run": "phone",
+      "parts": ["mobile:/study", "file:apps/mobile/src/features/study/*"]
+    },
+    {
       "file": "mobile/schedules-and-reminders.md",
-      "title": "Phone: schedules, triggers, reminders",
+      "title": "Phone: schedules, reminders",
       "slot": 8,
       "risk": 1,
       "accounts": ["lane-mobile"],
@@ -1749,6 +2020,18 @@
         "mobile:/reminder-review",
         "file:apps/mobile/src/features/schedules/*",
         "file:apps/mobile/src/features/reminders/*"
+      ]
+    },
+    {
+      "file": "mobile/schedule-triggers.md",
+      "title": "Phone: event triggers of a schedule",
+      "slot": 8,
+      "risk": 2,
+      "accounts": ["lane-mobile"],
+      "run": "phone",
+      "parts": [
+        "mobile:/schedules/triggers/*",
+        "file:apps/mobile/src/features/schedules/ScheduleTriggersScreen*"
       ]
     },
     {
@@ -1793,7 +2076,6 @@
         "mobile:/cloud-code/*",
         "mobile:/github/installed",
         "mobile:/settings/code",
-        "mobile:/settings/code-environments",
         "file:apps/mobile/src/features/cloud-code/*",
         "file:apps/mobile/src/features/settings/code/*"
       ]
@@ -1833,7 +2115,7 @@
     },
     {
       "file": "mobile/settings-general-and-look.md",
-      "title": "Phone settings: list, search, general, appearance, media, performance",
+      "title": "Phone settings: list, search, general, appearance",
       "slot": 8,
       "risk": 1,
       "accounts": ["lane-mobile"],
@@ -1843,8 +2125,21 @@
         "mobile:/settings/*",
         "file:apps/mobile/src/features/settings/*",
         "file:apps/mobile/src/features/settings/appearance/*",
-        "file:apps/mobile/src/features/settings/general/*",
-        "file:apps/mobile/src/features/settings/media/*"
+        "file:apps/mobile/src/features/settings/general/*"
+      ]
+    },
+    {
+      "file": "mobile/settings-media-and-performance.md",
+      "title": "Phone settings: image model, performance, cloud file sizes",
+      "slot": 8,
+      "risk": 2,
+      "accounts": ["lane-mobile"],
+      "run": "phone",
+      "parts": [
+        "mobile:/settings/media",
+        "mobile:/settings/performance",
+        "file:apps/mobile/src/features/settings/media/*",
+        "file:apps/mobile/src/features/settings/StorageBreakdownCard.tsx"
       ]
     },
     {
@@ -1860,18 +2155,25 @@
         "mobile:/settings/cloud-account",
         "mobile:/settings/safety-security",
         "mobile:/settings/age",
-        "mobile:/settings/workspace",
         "file:apps/mobile/src/features/settings/account/*",
         "file:apps/mobile/src/features/settings/account-security/*",
         "file:apps/mobile/src/features/settings/cloud-account/*",
         "file:apps/mobile/src/features/settings/safety-security/*",
-        "file:apps/mobile/src/features/accounts/*",
-        "file:apps/mobile/src/features/team/*"
+        "file:apps/mobile/src/features/accounts/*"
       ]
     },
     {
+      "file": "mobile/settings-workspace.md",
+      "title": "Phone settings: workspace, members, invitations",
+      "slot": 8,
+      "risk": 1,
+      "accounts": ["lane-mobile"],
+      "run": "phone",
+      "parts": ["mobile:/settings/workspace", "file:apps/mobile/src/features/team/*"]
+    },
+    {
       "file": "mobile/settings-privacy-and-data.md",
-      "title": "Phone settings: privacy, data, archived, shared links, storage",
+      "title": "Phone settings: privacy, data controls, archived chats",
       "slot": 8,
       "risk": 1,
       "accounts": ["lane-mobile"],
@@ -1881,11 +2183,18 @@
         "mobile:/settings/cloud-privacy",
         "mobile:/settings/data-*",
         "mobile:/settings/archived-chats",
-        "mobile:/settings/shared-links",
-        "mobile:/settings/storage",
         "file:apps/mobile/src/features/settings/cloud-privacy/*",
         "file:apps/mobile/src/features/settings/data-controls/*"
       ]
+    },
+    {
+      "file": "mobile/settings-storage-and-shared-links.md",
+      "title": "Phone settings: shared links, storage, erase the phone",
+      "slot": 8,
+      "risk": 1,
+      "accounts": ["lane-mobile"],
+      "run": "phone",
+      "parts": ["mobile:/settings/shared-links", "mobile:/settings/storage"]
     },
     {
       "file": "mobile/settings-memory-and-personalization.md",
@@ -1895,17 +2204,26 @@
       "accounts": ["lane-mobile"],
       "run": "phone",
       "parts": [
-        "mobile:/settings/memory*",
+        "mobile:/settings/memory",
+        "mobile:/settings/memory-exclusions",
         "mobile:/settings/personalization",
-        "mobile:/settings/reflect",
         "file:apps/mobile/src/features/settings/personalization/*",
         "file:apps/mobile/src/features/settings/components/*emory*",
         "file:apps/mobile/src/features/memory/*"
       ]
     },
     {
+      "file": "mobile/settings-memory-import-and-reflect.md",
+      "title": "Phone settings: import memories, summary, Reflect",
+      "slot": 8,
+      "risk": 2,
+      "accounts": ["lane-mobile"],
+      "run": "phone",
+      "parts": ["mobile:/settings/memory-*", "mobile:/settings/reflect"]
+    },
+    {
       "file": "mobile/settings-notifications-and-permissions.md",
-      "title": "Phone settings: notifications, focus, permissions, approvals",
+      "title": "Phone settings: notifications, focus, permissions",
       "slot": 8,
       "risk": 2,
       "accounts": ["lane-mobile"],
@@ -1916,19 +2234,29 @@
         "mobile:/settings/permissions",
         "mobile:/settings/permissions/*",
         "mobile:/settings/time-and-focus",
-        "mobile:/settings/auto-approve",
-        "mobile:/settings/capabilities",
         "file:apps/mobile/src/features/settings/notifications/*",
         "file:apps/mobile/src/features/settings/permissions/*",
-        "file:apps/mobile/src/features/settings/tool-approvals/*",
-        "file:apps/mobile/src/features/settings/capabilities/*",
         "outside:ios/*",
         "outside:android/*"
       ]
     },
     {
+      "file": "mobile/settings-capabilities-and-approvals.md",
+      "title": "Phone settings: capabilities, action approvals",
+      "slot": 8,
+      "risk": 2,
+      "accounts": ["lane-mobile"],
+      "run": "phone",
+      "parts": [
+        "mobile:/settings/capabilities",
+        "mobile:/settings/auto-approve",
+        "file:apps/mobile/src/features/settings/capabilities/*",
+        "file:apps/mobile/src/features/settings/tool-approvals/*"
+      ]
+    },
+    {
       "file": "mobile/support-legal-and-phone-extras.md",
-      "title": "Phone: help, feedback, legal, widget, Siri, share sheet",
+      "title": "Phone: about, legal, feedback, support tickets",
       "slot": 8,
       "risk": 2,
       "accounts": ["lane-mobile"],
@@ -1940,10 +2268,20 @@
         "mobile:/about",
         "mobile:/legal",
         "mobile:/legal/*",
+        "file:apps/mobile/src/features/support/*",
+        "file:apps/mobile/src/features/feedback/*"
+      ]
+    },
+    {
+      "file": "mobile/share-sheet-widget-and-siri.md",
+      "title": "Phone: share sheet, widget, app shortcuts, Siri",
+      "slot": 8,
+      "risk": 2,
+      "accounts": ["lane-mobile"],
+      "run": "phone",
+      "parts": [
         "mobile:/widget-setup",
         "mobile:/share-preview",
-        "file:apps/mobile/src/features/support/*",
-        "file:apps/mobile/src/features/feedback/*",
         "file:apps/mobile/src/features/share-preview/*",
         "file:apps/mobile/src/features/siri/*",
         "siri-shortcut:mobile/*",
@@ -2180,21 +2518,36 @@
       "parts": [
         "agi-code:/settings/general",
         "agi-code:/settings/chat",
+        "agi-code:/settings/diffs",
+        "panel:agi-code/settings-panels",
+        "file:apps/web/src/components/settings/Sidebar*",
+        "file:apps/web/src/components/settings/Settings*",
+        "file:apps/web/src/components/settings/Load*",
+        "file:apps/web/src/components/settings/*"
+      ]
+    },
+    {
+      "file": "agi-code/settings-threads-labs-and-archive.md",
+      "title": "Settings: threads, labs, archived",
+      "slot": 10,
+      "risk": 1,
+      "accounts": ["local"],
+      "run": "agi-code",
+      "parts": [
         "agi-code:/settings/threads",
         "agi-code:/settings/labs",
         "agi-code:/settings/beta",
         "agi-code:/settings/archived",
-        "agi-code:/settings/diffs",
-        "file:apps/web/src/components/settings/SettingsPanels*",
+        "panel:agi-code/settings-panels",
         "file:apps/web/src/components/settings/Labs*",
         "file:apps/web/src/components/settings/Archived*",
-        "file:apps/web/src/components/settings/Sidebar*",
-        "file:apps/web/src/components/settings/Settings*",
         "file:apps/web/src/components/settings/Snooze*",
         "file:apps/web/src/components/settings/ThreadTitle*",
-        "file:apps/web/src/components/settings/Setting*",
-        "file:apps/web/src/components/settings/Load*",
-        "file:apps/web/src/components/settings/*"
+        "file:apps/web/src/components/settings/SettingInheritance*",
+        "file:apps/web/src/components/settings/SettingsScopeSentence*",
+        "file:apps/web/src/components/settings/SidebarRowLayout*",
+        "file:apps/web/src/components/settings/SettingsFontPreviews*",
+        "file:apps/web/src/components/settings/RedactedSensitiveText*"
       ]
     },
     {
@@ -2232,10 +2585,20 @@
         "file:apps/web/src/components/settings/Model*",
         "file:apps/web/src/components/settings/CustomModel*",
         "file:apps/web/src/components/settings/OpenRouter*",
-        "file:apps/web/src/components/settings/AddUsage*",
-        "file:apps/web/src/components/settings/TextGenerators*",
-        "file:apps/web/src/components/settings/UsageProvider*",
         "file:apps/web/src/components/settings/Argument*"
+      ]
+    },
+    {
+      "file": "agi-code/settings-text-writers-and-usage-sources.md",
+      "title": "Settings: text writers, usage sources",
+      "slot": 10,
+      "risk": 2,
+      "accounts": ["local"],
+      "run": "agi-code",
+      "parts": [
+        "dialog:agi-code/text-generators-settings",
+        "dialog:agi-code/usage-provider-settings",
+        "dialog:agi-code/add-usage-limit-source"
       ]
     },
     {

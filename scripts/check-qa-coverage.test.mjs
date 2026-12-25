@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import http from 'node:http';
 import path from 'node:path';
@@ -16,6 +17,7 @@ import { readControls, sharedConstants } from './qa/lib/source-controls.mjs';
 import { ACTIONS, EDGE_CASES, FLOW_PARTS, namesLabel, parseSpec } from './qa/lib/specs.mjs';
 import { createModelServer, webEnvironment } from './qa/model-server.mjs';
 import { MODES, createGate } from './qa/network-gate.mjs';
+import { lookOf, pathsOf, sheet, verdict } from './qa/every-page.mjs';
 import { runLog } from './qa/new-run.mjs';
 
 const read = (file) => fs.readFileSync(path.join(REPO_ROOT, file), 'utf8');
@@ -125,6 +127,39 @@ test('each missing thing is named', () => {
   for (const [text, expected] of cases) assert.match(judged(text).join('\n'), expected);
 });
 
+test('a step is one action', () => {
+  for (const two of [
+    'Type `QA short` and press Return',
+    'Click "Trust this folder" and "Submit"',
+    'Set up GATE-SLOW, then reload',
+    'Type `x`, press Return, then rapid-click "Approve"',
+  ])
+    assert.match(
+      judged(spec({ step: `| 1 | ${two} | A dialog titled "Thing" | 2 s |` })).join('\n'),
+      /more than one action/,
+      two,
+    );
+  for (const one of [
+    'Type `click and press`',
+    'Click "Open and close" in the dialog "Save, then send"',
+    'Drag `notes.txt` onto the message box',
+    'Press Command Shift Return',
+    'Scroll until "Terms and conditions" is visible',
+  ])
+    assert.doesNotMatch(
+      judged(spec({ step: `| 1 | ${one} | A dialog titled "Thing" | 2 s |` })).join('\n'),
+      /more than one action/,
+      one,
+    );
+});
+
+test('a result holds no action', () => {
+  const hidden = spec({ step: '| 1 | Wait 5 s | A dialog titled "Thing"; click it | 2 s |' });
+  assert.match(judged(hidden).join('\n'), /asks for an action/);
+  const plain = spec({ step: '| 1 | Wait 5 s | A dialog titled "Thing" with "Click it" | 2 s |' });
+  assert.doesNotMatch(judged(plain).join('\n'), /asks for an action/);
+});
+
 test('a reason in a sentence settles an edge case that cannot happen', () => {
   const edge = edgeRows(2).replace(
     'Reload | The list "Things" is still there | 5 s',
@@ -192,7 +227,9 @@ test('controls are read with the words a person sees', () => {
   const text = `
     const COPY = { open: 'Open it', drop: (name: string) => \`Remove \${name}\` };
     const OPTIONS = [{ value: 'a', label: 'First choice' }];
+    const TONES = { quiet: { label: 'text-primary hover:text-foreground/80' } };
     export function Thing({ busy, name }) {
+      const save = useAtomCommand(command, { label: 'thing upsert' });
       return (
         <>
           <button aria-label={COPY.drop(name)} onClick={go} />
@@ -201,6 +238,8 @@ test('controls are read with the words a person sees', () => {
           <input type="hidden" />
           {OPTIONS.map((option) => <button key={option.value}>{option.label}</button>)}
           <DropdownMenuItem onSelect={go}>{t('thing.gone', 'Delete')}</DropdownMenuItem>
+          <button onClick={go}>&larr; Back</button>
+          <button onClick={go}>Create &quot;{name}&quot;</button>
           <OtherPanel onChange={go} />
         </>
       );
@@ -209,8 +248,19 @@ test('controls are read with the words a person sees', () => {
     resolveMessage: (key) => ({ 'thing.save': 'Save' })[key],
   });
   const labels = units.get('Thing').map((control) => control.labels);
-  assert.deepEqual(labels, [['Remove {…}'], ['Saving…', 'Save'], ['Title'], [], ['Delete']]);
-  assert.deepEqual([...choices.get('OPTIONS')], ['First choice']);
+  assert.deepEqual(labels, [
+    ['Remove {…}'],
+    ['Saving…', 'Save'],
+    ['Title'],
+    [],
+    ['Delete'],
+    ['Back'],
+    ['Create "{…}'],
+  ]);
+  assert.deepEqual(
+    [...choices].map(([unit, words]) => [unit, ...words]),
+    [['OPTIONS', 'First choice']],
+  );
 });
 
 test('plain DOM and HTML strings are read too, and a copy constant of another file', () => {
@@ -251,6 +301,22 @@ test('a component is on screen when a page draws it, not when an index file name
     return [`${base}.ts`, `${base}.tsx`].find((file) => fs.existsSync(file)) ?? null;
   });
   assert.deepEqual(dependencies(path.join(folder, 'page.tsx')), [path.join(folder, 'Used.tsx')]);
+});
+
+test('the index is written only when it is asked for without options', () => {
+  const writeIndex = (option) =>
+    spawnSync(process.execPath, ['scripts/qa/write-index.mjs', option], {
+      cwd: REPO_ROOT,
+      encoding: 'utf8',
+    });
+  const help = writeIndex('--help');
+  assert.equal(help.status, 0);
+  assert.doesNotMatch(help.stdout, /written/);
+  for (const wrong of ['--nope', 'extra']) {
+    const refused = writeIndex(wrong);
+    assert.notEqual(refused.status, 0, wrong);
+    assert.doesNotMatch(refused.stdout, /written/);
+  }
 });
 
 test('ids stay readable and apart', () => {
@@ -318,16 +384,31 @@ test('the test model tells the words of a tester from the work behind a chat', (
     input: { a: 1 },
   });
   assert.equal(
-    replyTo({ ask: 'QA tool read {"a":1}', tools: ['read'], toolResults: 1 }).tool,
+    replyTo({ ask: 'QA tool read {"a":1}', tools: ['read'], called: ['read'] }).tool,
     undefined,
+  );
+});
+
+test('the test model looks for a tool the agent keeps behind its search, once', () => {
+  const offered = ['read', 'tool_search'];
+  assert.deepEqual(replyTo({ ask: 'QA plan', tools: offered }).tool, {
+    name: 'tool_search',
+    input: { query: 'select:update_plan,todo_write' },
+  });
+  const found = { tools: [...offered, 'update_plan'], called: ['tool_search'] };
+  assert.equal(replyTo({ ask: 'QA plan', ...found }).tool.name, 'update_plan');
+  assert.match(
+    replyTo({ ask: 'QA plan', tools: offered, called: ['tool_search'] }).text,
+    /was not offered/,
   );
 });
 
 const listen = (server) =>
   new Promise((resolve) => server.listen(0, '127.0.0.1', () => resolve(server.address().port)));
 
-test('the settings it prints name this machine only', () => {
+test('the settings it prints name this machine only and leave no way to send mail', () => {
   const lines = webEnvironment(4321);
+  assert.ok(lines.includes('RESEND_API_KEY='));
   const addresses = lines.filter((line) => line.includes('_BASE_URL='));
   assert.ok(addresses.length >= 5);
   for (const line of addresses) assert.match(line, /=http:\/\/127\.0\.0\.1:4321/);
@@ -426,4 +507,58 @@ test('a run log holds every step once and refuses a spec that is not ready', () 
   const log = runLog({ ...facts, text: spec() });
   assert.equal([...log.matchAll(/^\| THING-01\.\d+ \|/gm)].length, 1 + EDGE_CASES.length);
   assert.throws(() => runLog({ ...facts, text: spec({ fail: 'Nothing.' }) }), /not ready to run/);
+});
+
+const goodPage = {
+  status: 200,
+  title: 'A page',
+  headings: 1,
+  words: 900,
+  over: 0,
+  broken: [],
+  dark: false,
+  problems: [],
+};
+
+test('the run over every page says nothing about a good page and names each fault', () => {
+  assert.deepEqual(verdict('/pricing', 'light', goodPage), []);
+  assert.deepEqual(
+    verdict('/pricing', 'dark', {
+      status: 500,
+      title: '',
+      headings: 2,
+      words: 12,
+      over: 14,
+      broken: ['/a.png'],
+      dark: false,
+      problems: ['script error x', 'script error x'],
+    }),
+    [
+      'status 500',
+      '2 main headings',
+      'no title',
+      'nearly empty',
+      'wider than the window by 14',
+      'broken pictures /a.png',
+      'wrong theme',
+      'script error x',
+    ],
+  );
+});
+
+test('an address that does not exist must say so', () => {
+  const address = '/a-page-that-does-not-exist';
+  assert.deepEqual(verdict(address, 'light', { ...goodPage, status: 404, words: 40 }), []);
+  assert.deepEqual(verdict(address, 'light', goodPage), ['status 200']);
+});
+
+test('the addresses of a sitemap lose the live site’s name', () => {
+  const xml =
+    '<urlset><url><loc>https://example.com/</loc></url><url><loc>https://example.com/a</loc></url></urlset>';
+  assert.deepEqual(pathsOf(xml), ['/', '/a']);
+  assert.throws(() => lookOf('blue-1280'), /not a look/);
+  assert.match(
+    sheet([{ number: 1, address: '/a?<b>', picture: 'x.jpg', found: [] }]),
+    /\/a\?&lt;b&gt;/,
+  );
 });

@@ -1,4 +1,3 @@
-import { createHmac } from 'node:crypto';
 import { chmodSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
@@ -6,6 +5,7 @@ import type { Browser, BrowserContext, Locator, Page } from '@playwright/test';
 import { createDatabaseClient } from '@agiworkforce/data-layer';
 
 import { findDevAccountUserId } from '../scripts/dev-accounts/clerk';
+import { totpCode } from '../scripts/dev-accounts/sign-in-secrets';
 import { mintSignInTicketFor } from './qa-capability-harness';
 import { completeAgeConfirmation } from './stripe-test-helpers';
 
@@ -140,36 +140,6 @@ export async function grantStaffRole(persona: SupportPersona): Promise<void> {
 }
 
 // --- TOTP ----------------------------------------------------------------------
-
-const BASE32 = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567';
-
-function base32Decode(secret: string): Buffer {
-  const clean = secret.replace(/=+$/u, '').replace(/\s+/gu, '').toUpperCase();
-  let bits = 0;
-  let value = 0;
-  const out: number[] = [];
-  for (const char of clean) {
-    const index = BASE32.indexOf(char);
-    if (index < 0) throw new Error('The TOTP secret is not base32');
-    value = (value << 5) | index;
-    bits += 5;
-    if (bits >= 8) {
-      out.push((value >>> (bits - 8)) & 0xff);
-      bits -= 8;
-    }
-  }
-  return Buffer.from(out);
-}
-
-/** RFC 6238 with the authenticator defaults: SHA-1, 30-second steps, six digits. */
-export function totpCode(secret: string, nowMs = Date.now()): string {
-  const counter = Buffer.alloc(8);
-  counter.writeBigUInt64BE(BigInt(Math.floor(nowMs / 30_000)));
-  const digest = createHmac('sha1', base32Decode(secret)).update(counter).digest();
-  const offset = digest[digest.length - 1]! & 0x0f;
-  const binary = digest.readUInt32BE(offset) & 0x7fffffff;
-  return String(binary % 1_000_000).padStart(6, '0');
-}
 
 function totpSecretPath(persona: SupportPersona): string {
   return join(privateDir('totp'), `${personaAccount(persona) ?? persona}.json`);

@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
   BILLING_PLAN_PRICING,
   SELF_SERVE_INDIVIDUAL_UPGRADE_LADDER,
@@ -12,6 +12,12 @@ import {
   type DevAccountsRefusalCode,
 } from '../dev-accounts/environment';
 import { DEV_ACCOUNTS, findDevAccount, inSeedOrder, slugOfPlan } from '../dev-accounts/catalog';
+import { setSignInMethods } from '../dev-accounts/clerk';
+import {
+  devAccountPassword,
+  devAccountTotpSecret,
+  totpCode,
+} from '../dev-accounts/sign-in-secrets';
 import { dropDeadStripeCustomerLink } from '../dev-accounts/stripe-customer-link';
 import { fillFreeWindow } from '../dev-accounts/free-window';
 
@@ -247,9 +253,51 @@ describe('dev accounts catalog', () => {
     expect(DEV_ACCOUNTS.some((account) => account.billing === 'stripe')).toBe(true);
   });
 
+  it('covers both kinds of team seat, Enterprise, a password, a second factor and a suspension', () => {
+    expect(findDevAccount('team-premium')).toMatchObject({ plan: 'team', premiumSeat: true });
+    expect(findDevAccount('enterprise')).toMatchObject({ plan: 'enterprise', teamSeats: 2 });
+    expect(findDevAccount('with-password')).toMatchObject({ password: true });
+    expect(findDevAccount('with-second-factor')).toMatchObject({
+      password: true,
+      secondFactor: true,
+    });
+    expect(findDevAccount('suspended')).toMatchObject({ suspended: true });
+  });
+
   it('uses unique names', () => {
     const names = DEV_ACCOUNTS.map((account) => account.name);
     expect(new Set(names).size).toBe(names.length);
+  });
+});
+
+describe('dev accounts sign-in methods', () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  it('gives the RFC 6238 code for the RFC 6238 secret', () => {
+    expect(totpCode('GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ', 59_000)).toBe('287082');
+  });
+
+  it('works out the same secrets again, and others for another account or key', () => {
+    const secret = devAccountTotpSecret('sk_test_a', 'one');
+    expect(secret).toMatch(/^[A-Z2-7]{32}$/);
+    expect(devAccountTotpSecret('sk_test_a', 'one')).toBe(secret);
+    expect(devAccountTotpSecret('sk_test_a', 'two')).not.toBe(secret);
+    expect(devAccountPassword('sk_test_a', 'one')).not.toBe(devAccountPassword('sk_test_b', 'one'));
+  });
+
+  it('tells Clerk about the password and the authenticator, and nothing for other accounts', async () => {
+    const request = vi.fn(async () => new Response('{}', { status: 200 }));
+    vi.stubGlobal('fetch', request);
+    await setSignInMethods('sk_test_a', findDevAccount('with-second-factor')!, 'user_1');
+    await setSignInMethods('sk_test_a', findDevAccount('free')!, 'user_2');
+    expect(request).toHaveBeenCalledTimes(1);
+    const [address, init] = request.mock.calls[0] as unknown as [string, RequestInit];
+    expect(address).toBe('https://api.clerk.com/v1/users/user_1');
+    expect(JSON.parse(init.body as string)).toEqual({
+      password: devAccountPassword('sk_test_a', 'with-second-factor'),
+      skip_password_checks: true,
+      totp_secret: devAccountTotpSecret('sk_test_a', 'with-second-factor'),
+    });
   });
 });
 

@@ -1,0 +1,282 @@
+# Sign in
+
+Status: Current Owner: Repository maintainers Last updated: 2026-12-25
+
+The page where a person logs in: address, code, password, other providers, the second factor, and the pages that stand around it (session expired, sign-in that cannot finish, cancelled provider, security links). Sign up and the first run are in `account/sign-up-and-first-run.md`; recovery and suspended accounts are in `account/recovery-and-suspension.md`.
+
+## Covers
+
+- `web:/login`
+- `web:/login/complete`
+- `panel:web/auth-brand`
+- `panel:web/auth-email-step`
+- `panel:web/auth-code-step`
+- `panel:web/auth-field`
+- `panel:web/auth-submit-button`
+- `panel:web/auth-provider-buttons`
+- `menu:web/auth-method-picker`
+- `panel:web/auth-hidden-username`
+- `outside:clerk/sign-in-email`
+- `panel:web/auth-password-step`
+- `panel:web/auth-password-field`
+- `panel:web/auth-second-factor-step`
+- `web:/session-expired`
+- `panel:web/session-expired-actions`
+- `web:/auth/sso-callback`
+- `web:/login/not-me`
+- `web:/login/verify`
+- `panel:web/auth-notice-step`
+- `panel:web/stale-session-recovery`
+- `panel:web/account-policy-links`
+- `panel:web/terms-review-sign-out`
+- `panel:web/confirm-email-step`
+- `panel:web/frame-auth-error`
+- `panel:web/frame-login-error`
+
+## Flow ACCOUNT-SIGNIN-01: Sign in with an emailed code
+
+Covers: `web:/login`, `web:/login/complete`, `panel:web/auth-brand`, `panel:web/auth-email-step`, `panel:web/auth-code-step`, `panel:web/auth-field`, `panel:web/auth-submit-button`, `panel:web/auth-provider-buttons`, `menu:web/auth-method-picker`, `panel:web/auth-hidden-username`, `outside:clerk/sign-in-email`
+
+First run: to confirm
+
+### Preconditions and visual anchors
+
+- Start: a new private window, nobody signed in, window 1280 by 800, gate on Normal.
+- State: account `free` exists (`pnpm dev:accounts list` shows its address). No mail is sent to it; the code is `424242`.
+- Anchors: at the top a bar with the AGI symbol at the left and a theme button at the right ("Switch to dark mode" or "Switch to light mode"); the heading "Log in or sign up"; the buttons "Continue with Google" and "Continue with GitHub" (only the providers this stack is set up with); the field "Email address" with "you@example.com"; the button "Continue"; under it "By continuing, you agree to our Terms and Privacy Policy."; at the bottom "Help", "Privacy", "Terms", "Contact".
+
+### Steps
+
+| Step | Do | See | Wait |
+| --- | --- | --- | --- |
+| 1 | Open `http://localhost:3000/login` | The heading "Log in or sign up" and the field "Email address" with "you@example.com" | 15 s |
+| 2 | Click the field "Email address" | The cursor blinks in it | 1 s |
+| 3 | Type the address of account `free` | The address is in the field | 2 s |
+| 4 | Click "Continue" | "Continue" turns into a turning ring and "Checking your account and running a security check" shows below the agreement line | 2 s |
+| 5 | Look | The heading "Check your inbox" and "We sent a code to" with the address of `free` | 30 s |
+| 6 | Look | Beside the address "Edit"; below it the field "Code" with the cursor in it, "Continue", and "Resend code in 30s" with the number counting down | 5 s |
+| 7 | Type `111111` | It sends itself at the sixth digit: "Checking what you entered", then in red under the field "Check the last code we emailed you and enter its six digits again." Nobody is signed in | 15 s |
+| 8 | Clear the field "Code" | The field is empty | 2 s |
+| 9 | Type `424242` | It sends itself at the sixth digit: "Signing you in" | 15 s |
+| 10 | Look | The chat page with a greeting and the message box, with no terms or age step | 30 s |
+
+### Edge cases
+
+| Step | Case | Do | See | Wait |
+| --- | --- | --- | --- | --- |
+| 11 | Loading | Set up GATE-SLOW | The gate's page says "Network gate: Slow" | 3 s |
+| 12 | Loading | Open `http://localhost:3000/login` in a new private window | The tab waits at least 5 seconds, then the form. "Continue" is greyed out until the sign-in service has loaded, never a blank form that stays | 40 s |
+| 13 | Loading | Set up GATE-NORMAL | The gate's page says "Network gate: Normal" | 3 s |
+| 14 | Repeated press | Type the address of account `free` | The address is in the field | 2 s |
+| 15 | Repeated press | Rapid-click "Continue" | One code screen appears, once. Chrome's Network panel shows one request that sends a code | 30 s |
+| 16 | Repeated press | Wait 30 seconds | "Resend code" is on screen with no number | 32 s |
+| 17 | Repeated press | Double-click "Resend code" | "Sending your code" shows, the field "Code" is empty and the link reads "Resend code in 30s" counting down. One new request | 10 s |
+| 18 | Session ends while idle | Open `http://localhost:3000/login/complete?authRetry=1` | "We could not finish signing you in", words about clearing cookies for this site, and the button "Back to sign-in" | 15 s |
+| 19 | Session ends while idle | Click "Back to sign-in" | The sign-in page with "Log in or sign up" | 10 s |
+| 20 | Session ends mid-action | Set up SECOND-TAB, and sign in there as `free` (Set up SIGN-IN free) | The second tab shows the product | 60 s |
+| 21 | Session ends mid-action | Switch to the first tab | The sign-in form is still on screen, or the product if it noticed the new session | 30 s |
+| 22 | Session ends mid-action | Type the address of `free` | The words stand in the field | 2 s |
+| 23 | Session ends mid-action | Click "Continue" | The first tab goes into the product by itself, with no red message | 30 s |
+| 24 | Session ends mid-action | Set up SESSION-END | The second tab is signed out | 30 s |
+| 25 | Session ends mid-action | Open `http://localhost:3000/login` in the first tab | The sign-in page with "Log in or sign up" | 30 s |
+| 26 | Input limits | Click "Continue" with the field empty | The browser's own bubble asks for the field to be filled. No request is made | 3 s |
+| 27 | Input limits | Type `a` | The words stand in the field | 2 s |
+| 28 | Input limits | Click "Continue" | The browser's own bubble asks for a whole address. No request is made | 3 s |
+| 29 | Input limits | Clear the field | The field is empty | 2 s |
+| 30 | Input limits | Type `"<b>سلام😀"@x` | The characters stand in the field as typed, nothing is bold | 2 s |
+| 31 | Input limits | Click "Continue" | The browser's own bubble refuses the address. No request is made | 3 s |
+| 32 | Input limits | Clear the field | The field is empty | 2 s |
+| 33 | Input limits | Paste 300 letters `a` followed by `@example.com` | The words stand in the field | 2 s |
+| 34 | Input limits | Click "Continue" | A red message in the identity service's words. The page does not break or widen. Write the words | 15 s |
+| 35 | Input limits | Clear the field | The field is empty | 2 s |
+| 36 | Input limits | Type the address of `free` | The address is in the field | 2 s |
+| 37 | Input limits | Click "Continue" | "Check your inbox" with the field "Code" empty | 30 s |
+| 38 | Input limits | Type `12ab 3456` in "Code" | The letters and the space never appear. At the sixth digit "123456" sends itself and is refused with "Check the last code we emailed you and enter its six digits again." | 15 s |
+| 39 | Empty | Click "Edit" beside the address on the code screen | The first screen is back with "Log in or sign up" | 10 s |
+| 40 | Error | Set up GATE-FAILING | The gate's page says "Network gate: Server errors" | 2 s |
+| 41 | Error | Reload | The sign-in form loads as usual, because pages still load and the sign-in service is not behind the gate | 20 s |
+| 42 | Error | Set up GATE-NORMAL | The gate's page says "Network gate: Normal" | 3 s |
+| 43 | Offline | Type the address of `free` | The address is in the field | 2 s |
+| 44 | Offline | Set up BROWSER-OFFLINE | Chrome's Network panel says "Offline" | 5 s |
+| 45 | Offline | Click "Continue" | A red message under the field: "We could not reach the server. Check your connection and try again.", "Something went wrong. Try again." or "The security check did not finish. Try again." The address stays. The identity service decides which; write which | 40 s |
+| 46 | Offline | Set up BROWSER-ONLINE | The panel says "No throttling" and the address is still in the field | 5 s |
+| 47 | Offline | Click "Continue" | "Check your inbox" | 30 s |
+| 48 | Refresh | Reload | The first screen "Log in or sign up" with an empty "Email address"; the code screen is not kept and nobody is signed in | 15 s |
+| 49 | Refresh | Type the address of `free` | The words stand in the field | 2 s |
+| 50 | Refresh | Click "Continue" | "Check your inbox" with the field "Code" | 30 s |
+| 51 | Refresh | Type `424242` | It sends itself and the chat page opens | 30 s |
+| 52 | Refresh | Reload | The chat page again; still signed in | 40 s |
+
+### Pass
+
+The right code signed in once, the wrong code signed nobody in, and no edge case produced a second code, a lost address or a blank page.
+
+### Fail
+
+Take a screenshot of the whole window, and write the step number, what you saw word for word, the account, the window size and how long you waited. Add the address typed and the red words.
+
+### Reset
+
+1. Set up GATE-NORMAL and BROWSER-ONLINE, and close the private window and the second tab.
+2. Run `pnpm dev:accounts reset free`.
+
+## Flow ACCOUNT-SIGNIN-02: Password, other ways and the second factor
+
+Covers: `panel:web/auth-password-step`, `panel:web/auth-password-field`, `panel:web/auth-second-factor-step`, `menu:web/auth-method-picker`, `panel:web/auth-code-step`, `panel:web/auth-submit-button`
+
+First run: to confirm
+
+### Preconditions and visual anchors
+
+- Start: a new private window at `http://localhost:3000/login`, window 1280 by 800, gate on Normal.
+- State: an account whose sign-in asks for a password. The seeded accounts may have none; when the password screen never appears, every step of this flow is BLOCKED ("no password account"): the seed makes accounts without a password, so a person must give one test account a password first. Never type a real password.
+- Anchors: "Enter your password"; the address with "Edit"; the field "Password" with an eye button ("Show password") at its right; "Continue"; "Forgot password?"; "Can't reach this email?"; "Email me a code" or "Try another way to sign in".
+
+### Steps
+
+| Step | Do | See | Wait |
+| --- | --- | --- | --- |
+| 1 | Type the address of the password account | The words stand in the field | 2 s |
+| 2 | Press Return | "Enter your password" with the address and "Edit", and the cursor in "Password" | 30 s |
+| 3 | Type `wrong-pass-1` | Dots, one for each character | 2 s |
+| 4 | Click the eye ("Show password") | The words `wrong-pass-1` are readable and the eye is crossed out | 2 s |
+| 5 | Click the eye again | Dots again | 2 s |
+| 6 | Press Caps Lock | The key is on; nothing else changes yet | 2 s |
+| 7 | Press the letter a | "Caps Lock is on" under the field | 2 s |
+| 8 | Press Caps Lock | The key is off again | 2 s |
+| 9 | Click "Continue" | A turning ring and "Checking what you entered", then in red under the field "The email and password do not match an account." | 15 s |
+| 10 | Look | Under the form "Forgot password?", "Can't reach this email?" and "Email me a code". With passkeys set up on the stack and the account, one link "Try another way to sign in" stands instead of "Email me a code". That list holds "Email me a code" and "Use a passkey or security key" | 3 s |
+| 11 | Click "Email me a code" | "Sending your code", then "Check your inbox" with "We sent a code to" and the address | 30 s |
+| 12 | Look | Under "Resend code in" the link "Use your password" | 3 s |
+| 13 | Click "Use your password" | "Enter your password" again | 10 s |
+| 14 | Click "Forgot password?" | "Check your inbox" and the field "Code". Stop here; do not change a password (that is `account/recovery-and-suspension.md`) | 30 s |
+| 15 | Look | With a second factor set up, "Confirm it is you" follows the password, with "Enter the code from your authenticator app", "Enter the code we sent by text message", "Enter the code we emailed you" or "Enter one of your backup codes", the offers "Use your authenticator app", "Text me a code instead", "Email me a code instead", "Use a backup code", "Lost the device with your codes?" (or "Lost your device and backup codes?") and "Use a different email". No seeded account has a second factor: BLOCKED. On a new device a password sign-in may ask first: "Verify this device", "You are signing in on a new device. We emailed a code to" with the address. BLOCKED without a second device. The words "This account does not use a password, so we emailed a code to" exist in the product, but nothing on the web shows them | 3 s |
+
+### Edge cases
+
+| Step | Case | Do | See | Wait |
+| --- | --- | --- | --- | --- |
+| 16 | Loading | Click "Edit" | The first screen "Log in or sign up" | 10 s |
+| 17 | Loading | Type the address again | The words stand in the field | 2 s |
+| 18 | Loading | Click "Continue" | The button shows a ring until the next screen; after 30 seconds without an answer "The security check did not finish. Try again." | 45 s |
+| 19 | Repeated press | Type `wrong-pass-2` | Dots in the password field, one for each character | 2 s |
+| 20 | Repeated press | Rapid-click "Continue" | One red message. Chrome's Network panel shows one password attempt | 20 s |
+| 21 | Session ends while idle | Wait 180 seconds | "Enter your password" is still on screen, no message | 190 s |
+| 22 | Session ends while idle | Click "Continue" with the field filled | "The email and password do not match an account." | 20 s |
+| 23 | Session ends mid-action | Type `half` in "Password" | Dots in the password field, one for each character | 2 s |
+| 24 | Session ends mid-action | Set up SECOND-TAB and sign in there as `free` | The second tab shows the product | 60 s |
+| 25 | Session ends mid-action | Switch to the first tab | "Continue" is on screen | 20 s |
+| 26 | Session ends mid-action | Click "Continue" | The first tab goes into the product. The typed password is not shown anywhere | 20 s |
+| 27 | Input limits | Set up SESSION-END | The second tab is signed out | 30 s |
+| 28 | Input limits | Open `http://localhost:3000/login` in a new private window | The sign-in page | 30 s |
+| 29 | Input limits | Type the address of the password account | The address is in the field | 2 s |
+| 30 | Input limits | Press Return | "Enter your password" with an empty "Password" | 30 s |
+| 31 | Input limits | Clear "Password" | The field is empty | 2 s |
+| 32 | Input limits | Click "Continue" | The browser's bubble asks for the field to be filled; no attempt is made | 3 s |
+| 33 | Input limits | Type `<b>😀سلام` in "Password" | Dots in the password field, one for each character | 2 s |
+| 34 | Input limits | Click the eye ("Show password") | The same characters as plain text | 3 s |
+| 35 | Input limits | Paste 200 letters into "Password" | Dots in the password field, one for each character | 2 s |
+| 36 | Input limits | Click "Continue" | "The email and password do not match an account." under the field; the field and page keep their size | 20 s |
+| 37 | Empty | Look | The password field is empty each time the screen opens, never pre-filled with what was typed before | 3 s |
+| 38 | Error | Set up GATE-FAILING | The gate's page says "Network gate: Server errors" | 3 s |
+| 39 | Error | Click "Continue" | "The email and password do not match an account.": the password goes to the identity service, which the gate does not stand in front of | 20 s |
+| 40 | Error | Set up GATE-NORMAL | The gate's page says "Network gate: Normal" | 3 s |
+| 41 | Offline | Set up BROWSER-OFFLINE | Chrome's Network panel says "Offline" | 40 s |
+| 42 | Offline | Type `wrong-pass-3` | Dots in the password field, one for each character | 2 s |
+| 43 | Offline | Click "Continue" | A red message: "We could not reach the server. Check your connection and try again.", "Something went wrong. Try again." or the identity service's words. The screen stays. Write which | 40 s |
+| 44 | Offline | Set up BROWSER-ONLINE | Chrome's Network panel says "No throttling" | 30 s |
+| 45 | Offline | Click "Continue" | "The email and password do not match an account." | 30 s |
+| 46 | Refresh | Reload | The first screen; the typed password is gone | 15 s |
+
+### Pass
+
+The password screen refused a wrong password without signing anyone in, offered the other ways, and kept nothing typed across a reload.
+
+### Fail
+
+Take a screenshot of the whole window, and write the step number, what you saw word for word, the account, the window size and how long you waited. Add which screen you were on.
+
+### Reset
+
+1. Set up BROWSER-ONLINE, close both private tabs, and run `pnpm dev:accounts reset free`.
+
+## Flow ACCOUNT-SIGNIN-03: Expired session, cancelled provider and the security links
+
+Covers: `web:/session-expired`, `panel:web/session-expired-actions`, `web:/auth/sso-callback`, `web:/login/not-me`, `web:/login/verify`, `panel:web/auth-notice-step`, `panel:web/stale-session-recovery`, `panel:web/account-policy-links`, `panel:web/terms-review-sign-out`, `panel:web/confirm-email-step`, `panel:web/frame-auth-error`, `panel:web/frame-login-error`
+
+First run: to confirm
+
+### Preconditions and visual anchors
+
+- Start: a new private window, nobody signed in, window 1280 by 800, gate on Normal.
+- State: account `free` exists.
+- Anchors: each page shows the site bar with the AGI symbol, one heading and at least one button.
+
+### Steps
+
+| Step | Do | See | Wait |
+| --- | --- | --- | --- |
+| 1 | Open `http://localhost:3000/session-expired` | "Your session expired." and "Sign in again" | 15 s |
+| 2 | Click "Sign in again" | "Finishing signing in" may show for a moment, then the sign-in page "Log in or sign up" | 30 s |
+| 3 | Open `http://localhost:3000/auth/sso-callback?error=access_denied` | "Sign-in was cancelled", "You closed the provider window before it finished. Nothing was changed." and "Try again" | 15 s |
+| 4 | Click "Try again" | The sign-in page | 15 s |
+| 5 | Open `http://localhost:3000/auth/sso-callback?error=server_error` | "That provider is not responding", "We could not reach the provider. Your account is fine, the provider is not." and "Try another way" | 15 s |
+| 6 | Open `http://localhost:3000/login/not-me` | "Was this not you?" and "This link is incomplete. Open it again from the email." | 15 s |
+| 7 | Open `http://localhost:3000/login/not-me#AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA` (43 letters A) in a new tab | "Was this not you?" and the button "Turn off Advanced Account Security"; the letters are gone from the address | 15 s |
+| 8 | Click "Turn off Advanced Account Security" | A dialog "Turn off Advanced Account Security?" with "Turn off and remove registrations" and "Cancel" | 5 s |
+| 9 | Click "Cancel" | The dialog closes and the button is ready again; nothing was changed | 5 s |
+| 10 | Reload | "This link is incomplete. Open it again from the email.": the link is read once | 15 s |
+| 11 | Open `http://localhost:3000/login/verify?handoff=AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA` (43 letters A) | "Confirm sign-in" and the button "Continue with passkey or security key". Do not press it | 15 s |
+| 12 | Open `http://localhost:3000/login/verify?redirectTo=%2Fchat` | The sign-in page, because nobody is signed in | 15 s |
+| 13 | Set up SIGN-IN free | The chat page | 60 s |
+| 14 | Open `http://localhost:3000/login/verify?redirectTo=%2Fchat` | The chat page: this account needs no extra check | 60 s |
+| 15 | Open `http://localhost:3000/login` | The sign-in page does not stay: you land on the chat page | 20 s |
+| 16 | Open `http://localhost:3000/login/complete?review=terms` | "Finishing signing in" for a moment, then the chat page, because `free` has accepted the current terms. If "Continue to your workspace" with "Open chat" shows instead, click "Open chat" | 30 s |
+| 17 | Look | Three screens need an account no seed makes, so they are BLOCKED: "Confirm your email address" (unconfirmed address), "Finish signing in" with "Review the details below to continue.", "Sign out", "Acceptable Use Policy" and "Data Use Guidelines" (terms not accepted), and the notice for a suspended account | 3 s |
+| 18 | Look | The words "Authentication Error" with "Try again" and "Go to sign in", and "Something went wrong" with "Try Again" and "Go Home", show only when a sign-in page crashes. They cannot be forced here: BLOCKED. If you ever see one, press "Try again" and write what follows | 3 s |
+
+### Edge cases
+
+| Step | Case | Do | See | Wait |
+| --- | --- | --- | --- | --- |
+| 19 | Loading | Open `http://localhost:3000/session-expired?redirectTo=%2Fchat` while signed in | A turning ring, then the chat page by itself; "Your session expired." does not flash and stay | 30 s |
+| 20 | Loading | Set up SESSION-END | Both tabs are signed out | 20 s |
+| 21 | Repeated press | Open `http://localhost:3000/session-expired` | "Your session expired." and "Sign in again" | 30 s |
+| 22 | Repeated press | Rapid-click "Sign in again" | One sign-in page in one tab, with no loop between pages | 30 s |
+| 23 | Session ends while idle | Set up SIGN-IN free | The chat page | 60 s |
+| 24 | Session ends while idle | Set up SESSION-REVOKED | The first browser still shows the chat | 60 s |
+| 25 | Session ends while idle | Wait 90 seconds | The chat page still stands in the first browser | 95 s |
+| 26 | Session ends while idle | Open `http://localhost:3000/chat/projects` in the first browser | "Your session expired." with "Sign in again", or already the sign-in page; never the projects list. The identity service decides which; write which | 60 s |
+| 27 | Session ends while idle | Click "Sign in again" if it shows | The sign-in page "Log in or sign up" | 30 s |
+| 28 | Session ends while idle | Type the address of `free` in "Email address" | The address is in the field | 2 s |
+| 29 | Session ends while idle | Press Return | "Check your inbox" | 30 s |
+| 30 | Session ends while idle | Type `424242` | The page "Projects" you asked for, not a new chat | 60 s |
+| 31 | Session ends mid-action | Set up SESSION-END | The second tab is signed out | 30 s |
+| 32 | Session ends mid-action | Open `http://localhost:3000/login/complete?redirectTo=%2Fchat` | "Finishing signing in" with "Your previous session has expired. Clearing it and returning you to sign-in.", then the sign-in page; never a page that keeps reloading | 30 s |
+| 33 | Input limits | Open `http://localhost:3000/auth/sso-callback?error=<b>x</b>` | "That provider is not responding"; no "x" in bold and no code from the address on the page | 15 s |
+| 34 | Input limits | Open `http://localhost:3000/session-expired?redirectTo=https%3A%2F%2Fexample.com` | "Your session expired." and "Sign in again" at once | 20 s |
+| 35 | Input limits | Click "Sign in again" | You stay on `localhost`; the outside address is never opened | 20 s |
+| 36 | Empty | Open `http://localhost:3000/session-expired` | The page has a button even with no address to return to | 10 s |
+| 37 | Error | Set up GATE-FAILING | The gate's page says "Network gate: Server errors" | 20 s |
+| 38 | Error | Reload | "Your session expired." as before: with server errors the gate still lets pages load | 20 s |
+| 39 | Error | Open `http://localhost:3000/auth/sso-callback?error=access_denied` | A plain page with the words "The network gate answered instead of the server.", because this address counts as a data request | 20 s |
+| 40 | Error | Set up GATE-NORMAL | The gate's page says "Network gate: Normal" | 15 s |
+| 41 | Error | Open `http://localhost:3000/session-expired` | "Your session expired." | 15 s |
+| 42 | Offline | Set up BROWSER-OFFLINE | Chrome's Network panel says "Offline" | 15 s |
+| 43 | Offline | Click "Sign in again" | The browser's "No internet" page; no half-signed-in screen | 15 s |
+| 44 | Offline | Set up BROWSER-ONLINE | Chrome's Network panel says "No throttling" | 20 s |
+| 45 | Offline | Reload | The sign-in page "Log in or sign up" | 30 s |
+| 46 | Refresh | Reload | The same page as before the reload | 15 s |
+
+### Pass
+
+Every page stated one reason and offered one way on, no address outside this server was opened, and no page looped.
+
+### Fail
+
+Take a screenshot of the whole window, and write the step number, what you saw word for word, the account, the window size and how long you waited. Add the address you opened.
+
+### Reset
+
+1. Set up GATE-NORMAL and BROWSER-ONLINE, close the private windows and the second browser.
+2. Run `pnpm dev:accounts reset free`.

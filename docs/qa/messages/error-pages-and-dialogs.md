@@ -1,0 +1,235 @@
+# Error pages, the confirm question, not found and shared pieces
+
+Status: Current Owner: Repository maintainers Last updated: 2026-12-25
+
+The pieces every screen shares: the page that does not exist, the crash pages, the question asked before an action that cannot be undone, a success panel and the field that turns words into chips.
+
+## Covers
+
+- `panel:web/frame-root-error`
+- `panel:web/frame-root-global-error`
+- `panel:web/section-error-boundary`
+- `dialog:web/confirm-action`
+- `panel:web/success-state`
+- `panel:web/chip-input`
+
+## Flow MSG-ERROR-01: A page that does not exist and the crash pages
+
+Covers: `panel:web/frame-root-error`, `panel:web/frame-root-global-error`, `panel:web/section-error-boundary`
+
+First run: to confirm
+
+### Preconditions and visual anchors
+
+- Start: `http://localhost:3000/qa-no-such-page` in a new private window, window 1280 by 800, gate on Normal.
+- State: nothing is needed. A crash cannot be forced from the screen, so the crash-page steps are a description to check if one happens.
+- Anchors: "That page is not here." with a box to type in.
+
+### Steps
+
+| Step | Do | See | Wait |
+| --- | --- | --- | --- |
+| 1 | Open `http://localhost:3000/qa-no-such-page` | "That page is not here." with "The address does not match a page on this site. It may have moved, or the link may have been mistyped. Look for it below, or start a chat with what you type." | 20 s |
+| 2 | Look | A drawn window with an address line reading "agiworkforce.com/qa-no-such-page" (a picture, not the address you are on), the box "Find a page or ask a question", an arrow ("Ask in chat"), and at the side "Go to the home page", "Features", "AI models", "Pricing", "Docs", "Help" and "Contact us" | 5 s |
+| 3 | Type `pricing` in the box | A list under the box with pages such as "Pricing" and, last, "Ask in chat" with your word | 10 s |
+| 4 | Press Return | The first page of the list opens; it is not the same "not here" page | 20 s |
+| 5 | Go back | "That page is not here." | 10 s |
+| 6 | Look | A crashed page shows a heading, a sentence, "Try again", "Go to chat" or "Go home", "Sign in" when sign-in is the problem, "Reference for support:" or "Error ID:" with a code when there is one, and "If this keeps happening, contact support." Flow MSG-SHARED-01 has one way to reach it | 3 s |
+| 7 | Look | A crashed part of a page shows the section's name with "didn't load" or "Something went wrong", "This section hit an error. Try again." and "Try Again"; a small one says "failed to load" with a turning-arrow button ("Retry loading this section"). On the development server also "Error details (development only)". It cannot be forced: BLOCKED | 3 s |
+
+### Edge cases
+
+| Step | Case | Do | See | Wait |
+| --- | --- | --- | --- | --- |
+| 8 | Loading | Set up GATE-SLOW | The gate's page says "Network gate: Slow" | 30 s |
+| 9 | Loading | Reload | The page arrives whole | 30 s |
+| 10 | Loading | Set up GATE-NORMAL | The gate's page says "Network gate: Normal" | 3 s |
+| 11 | Repeated press | Rapid-click the site's logo at the top left | One home page | 15 s |
+| 12 | Session ends while idle | Set up SESSION-REVOKED signed in as `free` (Set up SIGN-IN free) | The first browser still shows its page | 60 s |
+| 13 | Session ends while idle | Reload the missing page | "That page is not here.", with no account details | 60 s |
+| 14 | Session ends mid-action | Type `half` in the box | Dots in the password field, one for each character | 2 s |
+| 15 | Session ends mid-action | Set up SESSION-END | The page does not change by itself | 30 s |
+| 16 | Input limits | Open `http://localhost:3000/<b>سلام😀` | "That page is not here."; the address is not shown as formatting | 20 s |
+| 17 | Empty | Set up SIGN-IN free | The chat page | 60 s |
+| 18 | Empty | Open `http://localhost:3000/chat/qa-no-such-chat` | A new chat with a message "This conversation is unavailable. It may have been deleted." | 20 s |
+| 19 | Error | Set up GATE-FAILING | The gate's page says "Network gate: Server errors" | 20 s |
+| 20 | Error | Open `http://localhost:3000/qa-no-such-page` | "That page is not here." as before: with server errors the gate still lets pages load | 20 s |
+| 21 | Error | Set up GATE-NORMAL | The gate's page says "Network gate: Normal" | 20 s |
+| 22 | Error | Reload | "That page is not here." | 20 s |
+| 23 | Offline | Set up BROWSER-OFFLINE | Chrome's Network panel says "Offline" | 10 s |
+| 24 | Offline | Reload | The browser's "no internet" page | 10 s |
+| 25 | Offline | Set up BROWSER-ONLINE | Chrome's Network panel says "No throttling" | 20 s |
+| 26 | Offline | Reload | The page | 20 s |
+| 27 | Refresh | Reload | The same page | 20 s |
+
+### Pass
+
+A wrong address said so and offered a way on, and no error page showed code or another person's data.
+
+### Fail
+
+Take a screenshot of the whole window, and write the step number, what you saw word for word, the account, the window size and how long you waited. Add the address and any reference code.
+
+### Reset
+
+1. Set up GATE-NORMAL and BROWSER-ONLINE, close the private window.
+
+## Flow MSG-CONFIRM-01: The question before an action that cannot be undone
+
+Covers: `dialog:web/confirm-action`
+
+First run: to confirm
+
+### Preconditions and visual anchors
+
+- Start: `http://localhost:3000/chat`, signed in as `free` (Set up SIGN-IN free), window 1280 by 800, gate on Normal.
+- State: one chat you made with `QA short`.
+- Anchors: the chat in the sidebar; a dialog with a title, one sentence, "Cancel" and a red button.
+
+### Steps
+
+| Step | Do | See | Wait |
+| --- | --- | --- | --- |
+| 1 | Right-click your "Test chat" in the sidebar | A menu with "Delete" | 2 s |
+| 2 | Click "Delete" | A dialog "Delete chat?", words that your chat and its messages "move to Recently deleted in Settings, where you can restore them for 30 days", "Cancel" and a red "Delete chat" | 5 s |
+| 3 | Press Escape | The dialog closes; the chat stays | 3 s |
+| 4 | Right-click your "Test chat" | "Delete" is in the menu | 2 s |
+| 5 | Click "Delete" | The same dialog | 3 s |
+| 6 | Click "Cancel" | The dialog closes; the chat stays | 3 s |
+| 7 | Right-click your "Test chat" | "Delete" is in the menu | 2 s |
+| 8 | Click "Delete" | The same dialog | 3 s |
+| 9 | Click "Delete chat" | "Working…" may show on the button, then the dialog closes and the chat is gone from the sidebar | 20 s |
+
+### Edge cases
+
+| Step | Case | Do | See | Wait |
+| --- | --- | --- | --- | --- |
+| 10 | Loading | Type `QA short` in a new chat | The words are in the box | 2 s |
+| 11 | Loading | Press Return | The chat appears in the sidebar | 20 s |
+| 12 | Loading | Set up GATE-SLOW | The gate's page says "Network gate: Slow" | 3 s |
+| 13 | Loading | Right-click a "Test chat" in the sidebar | "Delete" is in the menu | 2 s |
+| 14 | Loading | Click "Delete" | The dialog "Delete chat?" | 5 s |
+| 15 | Loading | Click "Delete chat" | The button reads "Working…" and "Cancel" is greyed out for at least 5 seconds, then the dialog closes | 40 s |
+| 16 | Loading | Set up GATE-NORMAL | The gate's page says "Network gate: Normal" | 3 s |
+| 17 | Repeated press | Rapid-click "Delete chat" on another chat's question | One deletion; the gate counts one | 20 s |
+| 18 | Session ends while idle | Set up SESSION-REVOKED with the dialog open | The dialog is still open | 40 s |
+| 19 | Session ends while idle | Wait 90 seconds | The dialog is on screen | 95 s |
+| 20 | Session ends while idle | Click "Delete chat" | "Could not delete this conversation" or the sign-in page; after signing in the chat is still there | 40 s |
+| 21 | Session ends mid-action | Set up SIGN-IN free | The chat page | 40 s |
+| 22 | Session ends mid-action | Right-click a "Test chat" in the sidebar | "Delete" is in the menu | 2 s |
+| 23 | Session ends mid-action | Click "Delete" | The dialog "Delete chat?" | 5 s |
+| 24 | Session ends mid-action | Set up SESSION-END | The second tab is signed out | 40 s |
+| 25 | Session ends mid-action | Click "Delete chat" | "Could not delete this conversation" or the sign-in page; after signing in the chat is still there | 40 s |
+| 26 | Input limits | Click outside the dialog | The dialog stays open; nothing happens | 3 s |
+| 27 | Empty | Look | A new chat with no message has no row in the sidebar, so there is nothing to ask about. A question that names no button of its own shows "Confirm" | 3 s |
+| 28 | Error | Set up GATE-FAILING with the dialog open | The gate's page says "Network gate: Server errors" | 3 s |
+| 29 | Error | Click "Delete chat" | The dialog closes, a message "Could not delete this conversation" shows and the chat stays | 30 s |
+| 30 | Error | Set up GATE-NORMAL | The gate's page says "Network gate: Normal" | 3 s |
+| 31 | Error | Right-click a "Test chat" in the sidebar | "Delete" is in the menu | 2 s |
+| 32 | Error | Click "Delete" | The dialog "Delete chat?" | 5 s |
+| 33 | Error | Click "Delete chat" | The chat is gone | 20 s |
+| 34 | Offline | Set up BROWSER-OFFLINE | Chrome's Network panel says "Offline" | 5 s |
+| 35 | Offline | Click "Delete chat" on the question of another chat | The dialog closes, a message "Could not delete this conversation" shows and the chat stays | 20 s |
+| 36 | Offline | Set up BROWSER-ONLINE | The panel says "No throttling" | 5 s |
+| 37 | Offline | Right-click a "Test chat" in the sidebar | "Delete" is in the menu | 2 s |
+| 38 | Offline | Click "Delete" | The dialog "Delete chat?" | 5 s |
+| 39 | Offline | Click "Delete chat" | The chat is gone | 20 s |
+| 40 | Refresh | Reload with the dialog open | No dialog; the chat is still there | 20 s |
+
+### Pass
+
+Nothing was deleted without pressing the red button, and one press deleted once.
+
+### Fail
+
+Take a screenshot of the whole window, and write the step number, what you saw word for word, the account, the window size and how long you waited. Add the dialog's title and button words.
+
+### Reset
+
+1. Delete the chats you made, set up GATE-NORMAL and BROWSER-ONLINE, `pnpm dev:accounts reset free`.
+
+## Flow MSG-SHARED-01: The success panel and the chip field
+
+Covers: `panel:web/success-state`, `panel:web/chip-input`
+
+First run: to confirm
+
+### Preconditions and visual anchors
+
+- Start: `http://localhost:3000/beta` in a new private window, window 1280 by 800, gate on Normal.
+- State: use a made-up address at `example.com`. The chip field is in the workspace console and needs account `team`.
+- Anchors: a form with "Your name", "Email", "What best describes your work?", "Which would you use?" and "Apply to test".
+
+### Steps
+
+| Step | Do | See | Wait |
+| --- | --- | --- | --- |
+| 1 | Open `http://localhost:3000/beta` | The application form | 20 s |
+| 2 | Type `QA Tester` in "Your name" and `qa-beta@example.com` in "Email" | The words stand in the field | 2 s |
+| 3 | Press Return | Under the form in red "Choose the closest description of your work." Nothing was sent | 5 s |
+| 4 | Choose "Software engineering" in "What best describes your work?" | It is shown in the list box | 2 s |
+| 5 | Click "Web" under "Which would you use?" | "Web" is selected | 3 s |
+| 6 | Click "Desktop app" | "Web" and "Desktop app" are both selected | 3 s |
+| 7 | Click "Apply to test" | "Sending…", then a panel "Application received." with "One application per email address: submitting again updates this one. If you are picked we email the address you gave us." | 30 s |
+| 8 | Set up SIGN-IN team in a new window | The chat page | 60 s |
+| 9 | Open `http://localhost:3000/workspace/connectors` | "MCP server hosts" with "Press Enter or type a comma to add a host." and the field with the grey words "mcp.example.com" | 60 s |
+| 10 | Type `mcp.example.com` | The words stand in the field | 2 s |
+| 11 | Press Return | A chip "mcp.example.com" with a cross, read aloud as "Remove mcp.example.com from approved hosts" | 5 s |
+| 12 | Click the cross on the chip | The chip is gone. Do not save the policy | 3 s |
+
+### Edge cases
+
+| Step | Case | Do | See | Wait |
+| --- | --- | --- | --- | --- |
+| 13 | Loading | Set up GATE-SLOW | The gate's page says "Network gate: Slow" | 40 s |
+| 14 | Loading | Open `http://localhost:3000/beta` | The form after a wait of at least 5 seconds | 40 s |
+| 15 | Loading | Type `QA Slow` in "Your name" | The words stand in the field | 2 s |
+| 16 | Loading | Type `qa-slow@example.com` in "Email" | The words stand in the field | 2 s |
+| 17 | Loading | Choose "Other" in "What best describes your work?" | "Other" is shown | 2 s |
+| 18 | Loading | Click "Web" | "Web" is selected | 2 s |
+| 19 | Loading | Click "Apply to test" | "Sending…" with the button greyed out | 40 s |
+| 20 | Loading | Set up GATE-NORMAL | The gate's page says "Network gate: Normal" | 3 s |
+| 21 | Repeated press | Rapid-click "Apply to test" on a form you filled again | One panel "Application received."; the gate counts one request to `/api/beta/apply` | 30 s |
+| 22 | Session ends while idle | Look | The form needs no account | 3 s |
+| 23 | Session ends mid-action | Set up SESSION-END with the form half filled | The second tab is signed out | 30 s |
+| 24 | Session ends mid-action | Click "Apply to test" | "Application received.": the form needs no account | 30 s |
+| 25 | Input limits | Open `http://localhost:3000/beta` | The empty form | 20 s |
+| 26 | Input limits | Click "Apply to test" | "Tell us what to call you." | 5 s |
+| 27 | Input limits | Type `QA` in "Your name" | The words stand in the field | 2 s |
+| 28 | Input limits | Click "Apply to test" | "Enter an email address we can reply to." | 5 s |
+| 29 | Input limits | Type `qa-empty@example.com` in "Email" | The words stand in the field | 2 s |
+| 30 | Input limits | Click "Apply to test" | "Choose the closest description of your work." | 5 s |
+| 31 | Input limits | Choose "Other" in "What best describes your work?" | "Other" is shown | 2 s |
+| 32 | Input limits | Click "Apply to test" | "Pick at least one surface you would test." | 5 s |
+| 33 | Input limits | Type `<b>` in "MCP server host" in the team window | The words stand in the field | 2 s |
+| 34 | Input limits | Press Return | "<b> was not added. Enter a host name, such as mcp.example.com or *.example.com." with the text kept in the field | 5 s |
+| 35 | Input limits | Clear the field | The field is empty | 2 s |
+| 36 | Input limits | Type `mcp.example.com,mcp.example.com,` | One chip "mcp.example.com" and an empty field | 5 s |
+| 37 | Empty | Click the cross on that chip | No chips; the grey words "mcp.example.com" are back and above them "No host restriction." | 3 s |
+| 38 | Error | Set up GATE-FAILING | The gate's page says "Network gate: Server errors" | 3 s |
+| 39 | Error | Open `http://localhost:3000/beta` and fill the form as in the loading steps | The filled form | 40 s |
+| 40 | Error | Click "Apply to test" | In red "Your application was not recorded, so nothing was stored." The fields stay | 30 s |
+| 41 | Error | Set up GATE-NORMAL | The gate's page says "Network gate: Normal" | 3 s |
+| 42 | Error | Click "Apply to test" | "Application received." | 30 s |
+| 43 | Error | Open `http://localhost:3000/beta` and fill the form again | The filled form | 30 s |
+| 44 | Error | Set up GATE-FAIL-ONCE | The gate's page says "Network gate: One server error" | 3 s |
+| 45 | Error | Click "Apply to test" | The form is replaced by a whole error page with "Try again" and "If this keeps happening, contact support." Write its heading and take a screenshot | 30 s |
+| 46 | Error | Click "Try again" | The form again, or the same error page. Write which | 20 s |
+| 47 | Error | Look | "Too many applications from this network. Try again later." needs more sends than the rate limit scale of the README allows: BLOCKED | 3 s |
+| 48 | Offline | Set up BROWSER-OFFLINE on a filled form | Chrome's Network panel says "Offline" | 5 s |
+| 49 | Offline | Click "Apply to test" | In red "Your application was not recorded, so nothing was stored." The fields stay | 20 s |
+| 50 | Offline | Set up BROWSER-ONLINE | The panel says "No throttling" | 5 s |
+| 51 | Offline | Click "Apply to test" | "Application received." | 30 s |
+| 52 | Refresh | Reload | An empty form; nothing sent again | 20 s |
+
+### Pass
+
+One application was recorded for one address, and a chip was added and removed exactly as typed.
+
+### Fail
+
+Take a screenshot of the whole window, and write the step number, what you saw word for word, the account, the window size and how long you waited. Add the field and the words.
+
+### Reset
+
+1. Set up GATE-NORMAL and BROWSER-ONLINE, close the windows without saving the policy.

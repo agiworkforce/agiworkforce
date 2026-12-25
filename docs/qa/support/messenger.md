@@ -1,0 +1,208 @@
+# Support messenger
+
+Status: Current Owner: Repository maintainers Last updated: 2026-12-25
+
+The headset "Support" button and the panel it opens: help search, a question to the support assistant, asking for a person, ratings and account actions. The button shows only on the Help center, Support and Contact pages. The staff side is in `support/desk.md`.
+
+## Covers
+
+- `panel:web/support-launcher`
+- `dialog:web/support-messenger`
+- `panel:web/messenger-home`
+- `panel:web/messenger-composer`
+- `panel:web/messenger-conversation`
+- `panel:web/messenger-message`
+- `panel:web/help-search`
+- `panel:web/support-conversations-panel`
+- `panel:web/messenger-human-request`
+- `panel:web/messenger-resolution`
+- `panel:web/messenger-action-card`
+- `panel:web/messenger-claimable`
+
+## Flow SUPPORT-CHAT-01: Ask the assistant a question
+
+Covers: `panel:web/support-launcher`, `dialog:web/support-messenger`, `panel:web/messenger-home`, `panel:web/messenger-composer`, `panel:web/messenger-conversation`, `panel:web/messenger-message`, `panel:web/help-search`, `panel:web/support-conversations-panel`
+
+First run: to confirm
+
+### Preconditions and visual anchors
+
+- Start: `http://localhost:3000/help` in a new private window, window 1280 by 800, gate on Normal.
+- State: the assistant answers with the test model. Type only made-up questions.
+- Anchors: at the bottom right a round button with a headset and "Support" ("Open product support"); on the page a search box "Search the help center".
+
+### Steps
+
+| Step | Do | See | Wait |
+| --- | --- | --- | --- |
+| 1 | Open `http://localhost:3000/chat` while signed out | A chat page for visitors or the sign-in page | 20 s |
+| 2 | Look at the bottom right | No headset button "Support" on this page | 5 s |
+| 3 | Open `http://localhost:3000/help` | The headset button "Support" at the bottom right | 20 s |
+| 4 | Type `cancel` in "Search the help center" near the top of the page | "Searching", then a line such as "3 pages match." with the pages listed, or "Nothing here covers that yet. Ask about it: message support." | 10 s |
+| 5 | Click the headset button ("Open product support") | A panel headed "AGI Workforce Support" with "Assistant and support team", "How can we help?", "The AGI Workforce Support assistant answers right away, and you can ask for a person from the support team at any point.", the field "Search help articles", "Send us a message" ("Describe the problem in your own words") and "Talk to a person" ("A specialist from the support team replies here"). At the foot "Support conversations are stored and read by the AGI Workforce support team." and "Privacy". The button now shows a down arrow and "Close". The button is read aloud as "Close product support" and the link "Privacy (opens in a new tab)" | 10 s |
+| 6 | Look | Four common questions: "I cannot sign in to my account", "How do I cancel my subscription?", "I was charged and want a refund", "Something is not working as expected"; and "Report an accessibility barrier" | 3 s |
+| 7 | Type `subscription` in "Search help articles" | "Searching help articles", then article titles with their section and a few words, and "Ask the assistant instead" under them | 15 s |
+| 8 | Clear the field | The first view is back | 3 s |
+| 9 | Click "How do I cancel my subscription?" | The header reads "Support assistant". Your question shows with "Sending", then three moving dots, then an answer under "AGI Workforce Support assistant" | 60 s |
+| 10 | Look under the answer | Two thumbs, "This answer helped" and "This answer did not help". There may be sources that open in a new tab, and "Did that solve it?" with "Yes, it is resolved" and "No, talk to a person". Sources are read aloud with "(opens in a new tab)". If the assistant could not answer, a line with "Ask again" and "Talk to a person" shows instead | 3 s |
+| 11 | Click the thumb "This answer helped" | "Thanks for telling us." and the thumb stays marked | 10 s |
+| 12 | Type `QA short` in the box with the grey words "Ask a question" | The arrow "Send message" is active | 3 s |
+| 13 | Click "Send message" | Your words show once, then one answer | 60 s |
+| 14 | Click the arrow at the top left ("Back to support home") | The first view; under "Your conversations" the conversation with "With the assistant", its last words and how long ago. A finished one reads "Closed", and a reply you have not seen puts a dot there, read aloud "New activity" | 5 s |
+| 15 | Click the cross ("Close support") | The panel closes and the headset button stays | 3 s |
+| 16 | Click the headset button | The panel opens again where you left it, the first view | 10 s |
+| 17 | Click that conversation | The conversation with its messages | 10 s |
+| 18 | Scroll the conversation to the top | A button "Latest messages" shows, if there are more messages than the panel holds | 5 s |
+| 19 | Click "Latest messages" | The end of the conversation | 3 s |
+| 20 | Set up SIGN-IN free | The chat page | 60 s |
+| 21 | Click your account button at the bottom of the sidebar | A menu with your address, "Settings" and "Get help" | 5 s |
+| 22 | Click "Settings" | "Help" is on screen | 2 s |
+| 23 | Choose "Help" | "Support conversations" with "Ask the support assistant, or reach a person from the support team. Replies stay in the conversation.", "Message support", "Report an accessibility barrier" and "No support conversations yet." or your conversations. A conversation with no title reads "Support conversation", with "Closed" or "With the assistant" and a dot read aloud "New activity" when there is an unseen reply | 30 s |
+| 24 | Click "Message support" | Settings closes and the support panel opens on an empty conversation, with no headset button on this page | 10 s |
+| 25 | Click the cross ("Close support") | The panel closes | 3 s |
+| 26 | Click your account button at the bottom of the sidebar | The account menu is open | 5 s |
+| 27 | Choose "Get help" | "Get help" is on screen | 2 s |
+| 28 | Choose "Get help" in the list beside it | The support panel opens in the chat page | 10 s |
+
+### Edge cases
+
+| Step | Case | Do | See | Wait |
+| --- | --- | --- | --- | --- |
+| 29 | Loading | Set up GATE-SLOW | The gate's page says "Network gate: Slow" | 40 s |
+| 30 | Loading | Open the panel again | The panel opens on the view you left | 40 s |
+| 31 | Loading | Click the headset button on `/help` | "Loading your conversations" may show, or the conversation says "Loading the conversation"; never an empty chat that then fills | 40 s |
+| 32 | Loading | Set up GATE-NORMAL | The gate's page says "Network gate: Normal" | 3 s |
+| 33 | Repeated press | Type `QA echo support` | The words stand in the field | 2 s |
+| 34 | Repeated press | Rapid-click "Send message" | One message, one answer; Terminal 1 prints one line for it | 60 s |
+| 35 | Repeated press | Triple-click the headset button while the panel is closed | One panel, open | 5 s |
+| 36 | Session ends while idle | Set up SESSION-REVOKED with the panel open on `/help`, signed in as `free` (Set up SIGN-IN free) | The panel stays | 60 s |
+| 37 | Session ends while idle | Type `QA short` | The words stand in the field | 2 s |
+| 38 | Session ends while idle | Wait 90 seconds | The panel is on screen | 95 s |
+| 39 | Session ends while idle | Click "Send message" | Either "Not sent" words such as "This conversation is no longer available." or "Your session has ended. Sign in again to see your conversations." with "Retry" and "Delete", or the panel starts over; never the account's earlier messages to a signed-out window. Write which | 30 s |
+| 40 | Session ends mid-action | Type `Half question` signed in | The words stand in the field | 2 s |
+| 41 | Session ends mid-action | Set up SESSION-END | The second tab is signed out | 40 s |
+| 42 | Session ends mid-action | Reload | The help page, signed out | 40 s |
+| 43 | Session ends mid-action | Click the headset button if the panel is closed | None of the signed-in conversations are listed; a panel left on one says "This conversation is no longer available." with "Sign in to see your conversations" | 40 s |
+| 44 | Input limits | Type only spaces in "Message support" | "Send message" stays greyed out | 3 s |
+| 45 | Input limits | Paste 4100 letters | The box keeps 4,000 and "0 characters left" shows under it | 5 s |
+| 46 | Input limits | Type `QA echo <b>سلام😀` | The words stand in the field | 2 s |
+| 47 | Input limits | Click "Send message" | Your message shows the characters as typed; nothing is bold | 60 s |
+| 48 | Empty | Open `http://localhost:3000/help` in a fresh private window | The help page | 20 s |
+| 49 | Empty | Click the headset button | No "Your conversations" list once it has loaded | 10 s |
+| 50 | Error | Set up GATE-FAILING | The gate's page says "Network gate: Server errors" | 30 s |
+| 51 | Error | Type `QA short` in the message box of an open conversation | The words are in the box | 2 s |
+| 52 | Error | Click "Send message" | "Support could not be reached just now. Try again in a moment." with "Retry", "Delete" and "Or email contact@agiworkforce.com". Do not write to it | 30 s |
+| 53 | Error | Set up GATE-NORMAL | The gate's page says "Network gate: Normal" | 60 s |
+| 54 | Error | Click "Retry" | The help page, with the panel open again on the same view | 60 s |
+| 55 | Error | Set up GATE-FAILING | The gate's page says "Network gate: Server errors" | 3 s |
+| 56 | Error | Click "Back to support home" | The first view | 5 s |
+| 57 | Error | Type `refund` in "Search help articles" | "Article search is not answering right now." with "Ask the assistant instead" | 20 s |
+| 58 | Error | Set up GATE-NORMAL | The gate's page says "Network gate: Normal" | 3 s |
+| 59 | Offline | Set up BROWSER-OFFLINE | Chrome's Network panel says "Offline" | 30 s |
+| 60 | Offline | Type `QA offline` in an open conversation | The words are in the box | 2 s |
+| 61 | Offline | Click "Send message" | "You appear to be offline. Check your connection and try again." under your words, with "Retry" and "Delete". A help search typed now says "That search did not go through." with "Search again" | 30 s |
+| 62 | Offline | Set up BROWSER-ONLINE | Chrome's Network panel says "No throttling" | 60 s |
+| 63 | Offline | Click "Retry" | One message, one answer | 60 s |
+| 64 | Refresh | Reload | The page loads and the panel opens again by itself on the same view | 30 s |
+| 65 | Refresh | Look | The conversation is still there with each message once | 30 s |
+
+### Pass
+
+Every question was sent once and answered once, a failure kept the words with a way to retry, and the button showed only on help pages.
+
+### Fail
+
+Take a screenshot of the whole window, and write the step number, what you saw word for word, the account, the window size and how long you waited. Add the question, the page and the conversation's state.
+
+### Reset
+
+1. Set up GATE-NORMAL and BROWSER-ONLINE, close the private windows, run `pnpm dev:accounts reset free`.
+
+## Flow SUPPORT-CHAT-02: Ask for a person, rate and close
+
+Covers: `panel:web/messenger-human-request`, `panel:web/messenger-resolution`, `panel:web/messenger-action-card`, `panel:web/messenger-claimable`, `panel:web/messenger-home`
+
+First run: to confirm
+
+### Preconditions and visual anchors
+
+- Start: `http://localhost:3000/support` signed in as `free` (Set up SIGN-IN free), window 1280 by 800, gate on Normal.
+- State: handovers land in the local desk. Write only test words.
+- Anchors: the headset button "Support" at the bottom right; in the panel "Talk to a person". The panel is headed "AGI Workforce Support".
+
+### Steps
+
+| Step | Do | See | Wait |
+| --- | --- | --- | --- |
+| 1 | Click the headset button | "Talk to a person" is offered | 10 s |
+| 2 | Click "Talk to a person" | A form "Talk to a person", "A support specialist reads this conversation and replies here. The assistant stops answering while a person has it.", "What is it about?", "Choose a topic (optional)", "Anything the specialist should know (optional)", a ticked box "Attach diagnostics: your build, platform, language, time zone, window size and the last few errors this browser recorded. On unless you turn it off.", "Review what is sent", "Cancel" and "Request a person" | 10 s |
+| 3 | Click "Choose a topic (optional)" | "Account access", "Billing", "Refund", "Subscription", "Usage and limits", "Technical problem", "Models", "Integrations", "Privacy", "Accessibility barrier", "Feedback", "Something else" | 3 s |
+| 4 | Choose "Technical problem" | It is shown | 3 s |
+| 5 | Type `QA handover` in "Anything the specialist should know (optional)" | The words are in the box | 3 s |
+| 6 | Click "Review what is sent" | "Preparing", then a block of text with the diagnostics, and the link reads "Refresh what is sent" | 20 s |
+| 7 | Click "Request a person" | "Sending request", then the form closes and a banner at the top says "Waiting for a person from the support team." | 30 s |
+| 8 | Look | The box has the grey words "Add anything else for the specialist" and there is no "Talk to a person" under it. After staff reply they read "Reply to the support team" | 5 s |
+| 9 | Type `QA more` | The words stand in the field | 2 s |
+| 10 | Click "Send message" | It appears once | 20 s |
+| 11 | Wait for staff to reply and resolve (see `support/desk.md`) | The reply shows under the staff name with "Support team" and "Person"; then "Did the support team resolve this?" with "Yes, it is resolved" and "No" | 120 s |
+| 12 | Click "Yes, it is resolved" | "How was your support?" with five buttons 1 to 5 and "1 is very poor, 5 is excellent.". The buttons are read aloud "1 of 5, Very poor", "2 of 5, Poor", "3 of 5, Okay", "4 of 5, Good" and "5 of 5, Excellent" | 10 s |
+| 13 | Click "4" | "Thanks. Your rating helps the support team." | 10 s |
+| 14 | Click "Back to support home" | "I cannot sign in to my account" is under "Common questions" | 5 s |
+| 15 | Click "I cannot sign in to my account" | An answer, then "Did that solve it?" with "Yes, it is resolved" and "No, talk to a person". If the assistant only asks a question back, this line does not show; write that | 60 s |
+| 16 | Type `Please cancel my subscription` | The words stand in the field | 2 s |
+| 17 | Click "Send message" | An answer. It may hold a card with "Review and confirm"; with no card mark the next two steps BLOCKED | 60 s |
+| 18 | Click "Review and confirm" | "Checking it against your account", then a button starting "Confirm:" and "Not now". After a real confirm the button would read "Working on it"; a refused offer says why with "Ask again" | 30 s |
+| 19 | Click "Not now" | The card shows "Review and confirm" again and nothing was changed | 5 s |
+| 20 | Open `http://localhost:3000/support` in a new private window | The page with the headset button | 20 s |
+| 21 | Click the headset button, then "Send us a message" | An empty conversation | 10 s |
+| 22 | Type `QA signed out` | The words stand in the box | 2 s |
+| 23 | Click "Send message" | Your words and one answer | 60 s |
+| 24 | Set up SIGN-IN free in that window | The chat page | 90 s |
+| 25 | Open `http://localhost:3000/support` | The support page | 20 s |
+| 26 | Click the headset button, then "Back to support home" if a conversation shows | "Conversations from this browser while signed out" with your conversation and "Add to my account" | 20 s |
+| 27 | Click "Add to my account" | A dialog "Add this conversation to your account?" that says it will be attached to the account and cannot be undone from here, with "Add to my account" and "Cancel" | 5 s |
+| 28 | Click "Add to my account" in the dialog | The conversation opens and is in your list | 20 s |
+| 29 | Look | With more than three conversations the first view shows "See all conversations"; behind it "Your conversations", "New conversation" and, after a long list, "Show older conversations". A conversation opened from an email link says "Opened from an email link: you can read and reply here." with "Sign in to do more"; that needs test mail: BLOCKED | 5 s |
+
+### Edge cases
+
+| Step | Case | Do | See | Wait |
+| --- | --- | --- | --- | --- |
+| 30 | Loading | Set up GATE-SLOW | The gate's page says "Network gate: Slow" | 40 s |
+| 31 | Loading | Click "Request a person" on a new form | "Sending request" with a ring and the button greyed out for at least 5 seconds | 40 s |
+| 32 | Loading | Set up GATE-NORMAL | The gate's page says "Network gate: Normal" | 3 s |
+| 33 | Repeated press | Rapid-click "Request a person" on a new form | One handover; the desk shows one case | 40 s |
+| 34 | Session ends while idle | Open the form | The form "Talk to a person" | 30 s |
+| 35 | Session ends while idle | Set up SESSION-REVOKED | The first browser still shows its page | 30 s |
+| 36 | Session ends while idle | Click "Request a person" | The form asks for "Your email", or a red line that the conversation is gone or the session ended, or the panel starts over; no case is filed under the account. Write which | 30 s |
+| 37 | Session ends mid-action | Type in the details | The words stand in the field | 2 s |
+| 38 | Session ends mid-action | Set up SESSION-END in another tab | The second tab is signed out | 30 s |
+| 39 | Session ends mid-action | Click "Request a person" | The panel starts over with none of the account's conversations, or the form asks for "Your email". Write which | 30 s |
+| 40 | Input limits | Click "Request a person" signed out with "Your email" empty | "Enter the email address the team should reply to." | 5 s |
+| 41 | Input limits | Paste 2100 letters into the details | 2,000 stay | 5 s |
+| 42 | Input limits | Type `not-an-address` in "Your email" | The words stand in the field | 2 s |
+| 43 | Input limits | Click "Request a person" | "Enter the email address the team should reply to." and nothing is sent | 10 s |
+| 44 | Empty | Click "Cancel" on the form | The form closes and the message box is back; nothing was sent | 5 s |
+| 45 | Error | Set up GATE-FAILING | The gate's page says "Network gate: Server errors" | 3 s |
+| 46 | Error | Click "Request a person" on a filled form | A red line under the form: "Support could not be reached just now. Try again in a moment." with "Email contact@agiworkforce.com instead". The typed details stay | 30 s |
+| 47 | Error | Set up GATE-NORMAL | The gate's page says "Network gate: Normal" | 30 s |
+| 48 | Error | Click "Request a person" | One handover: the waiting banner | 30 s |
+| 49 | Error | Look | An action card can say "This can no longer be done from here.", "Sign in to do this from your account.", "Too many attempts just now. Try again shortly." or "Please set up" the action "again."; an old mail link says "This link has expired. Sign in, or start a new conversation.". Each needs that state: write what you saw | 5 s |
+| 50 | Offline | Set up BROWSER-OFFLINE | Chrome's Network panel says "Offline" | 20 s |
+| 51 | Offline | Click "Yes, it is resolved" on a case staff resolved | A red line "You appear to be offline. Check your connection and try again."; the question stays | 20 s |
+| 52 | Offline | Set up BROWSER-ONLINE | Chrome's Network panel says "No throttling" | 20 s |
+| 53 | Offline | Click "Yes, it is resolved" | "How was your support?" with the buttons 1 to 5 | 20 s |
+| 54 | Refresh | Reload | The same page, loaded again | 30 s |
+| 55 | Refresh | Look | The same conversation: waiting, answered or closed; a question you already answered is not asked again | 30 s |
+
+### Pass
+
+A person was asked once, the customer saw each state in words, and nothing was done to the account without a confirmation.
+
+### Fail
+
+Take a screenshot of the whole window, and write the step number, what you saw word for word, the account, the window size and how long you waited. Add the case reference.
+
+### Reset
+
+1. Ask staff to close the cases, set up GATE-NORMAL and BROWSER-ONLINE, and run `pnpm dev:accounts reset free`.

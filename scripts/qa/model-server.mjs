@@ -29,6 +29,9 @@ const DEFAULT_PORT = 1234;
 const WORD_MS = 20;
 const TEST_KEY = 'qa-test-key';
 
+// Support mail goes to a real mailbox unless told otherwise, so a test server has no way to send.
+const NO_MAIL = ['RESEND_API_KEY', 'AGI_ALLOW_NON_PRODUCTION_EMAIL', 'BILLING_ALERT_EMAIL'];
+
 /**
  * Providers whose address the web server takes from its settings. DeepSeek,
  * Moonshot and Zhipu are left out on purpose: they also have a route with a fixed
@@ -44,7 +47,9 @@ export function webEnvironment(port = DEFAULT_PORT) {
     ['XAI', `${base}/v1`],
     ['QWEN', `${base}/v1`],
     ['GROQ', `${base}/v1`],
-  ].flatMap(([name, address]) => [`${name}_API_KEY=${TEST_KEY}`, `${name}_BASE_URL=${address}`]);
+  ]
+    .flatMap(([name, address]) => [`${name}_API_KEY=${TEST_KEY}`, `${name}_BASE_URL=${address}`])
+    .concat(NO_MAIL.map((name) => `${name}=`));
 }
 
 function crc32(buffer) {
@@ -149,6 +154,7 @@ function wireFor(pathname) {
   return null;
 }
 
+/** @param {{ log?: (line: string) => void, wordMs?: number }} [options] */
 export function createModelServer({ log = () => {}, wordMs = WORD_MS } = {}) {
   let count = 0;
   return http.createServer(async (req, res) => {

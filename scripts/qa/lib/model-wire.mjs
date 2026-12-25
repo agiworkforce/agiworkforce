@@ -25,15 +25,23 @@ function describe(parts) {
 const asParts = (content) =>
   typeof content === 'string' ? [{ type: 'text', text: content }] : (content ?? []);
 
-function readRoles(messages, { isToolResult, content = (message) => message.content }) {
+function readRoles(messages, { isToolResult, toolCalls, content = (message) => message.content }) {
   let last = -1;
   messages.forEach((message, index) => {
     if (message.role === 'user' && !isToolResult(message)) last = index;
   });
   return {
     ask: last >= 0 ? texts(content(messages[last])) : '',
+    earlier: messages
+      .slice(0, Math.max(last, 0))
+      .filter((message) => message.role === 'user' && !isToolResult(message))
+      .map((message) => texts(content(message)))
+      .join('\n'),
     received: describe(last >= 0 ? asParts(content(messages[last])) : []),
-    toolResults: messages.slice(last + 1).filter(isToolResult).length,
+    called: messages
+      .slice(last + 1)
+      .flatMap(toolCalls)
+      .filter(Boolean),
   };
 }
 
@@ -45,7 +53,10 @@ export const chatCompletions = {
   read(body) {
     const messages = body.messages ?? [];
     return {
-      ...readRoles(messages, { isToolResult: (message) => message.role === 'tool' }),
+      ...readRoles(messages, {
+        isToolResult: (message) => message.role === 'tool',
+        toolCalls: (message) => (message.tool_calls ?? []).map((call) => call.function?.name),
+      }),
       system: messages
         .filter((message) => /system|developer/.test(message.role))
         .map((message) => texts(message.content))
@@ -128,7 +139,13 @@ export const messages = {
     const isToolResult = (message) =>
       Array.isArray(message.content) && message.content.some((part) => part.type === 'tool_result');
     return {
-      ...readRoles(body.messages ?? [], { isToolResult }),
+      ...readRoles(body.messages ?? [], {
+        isToolResult,
+        toolCalls: (message) =>
+          asParts(message.content)
+            .filter((part) => part.type === 'tool_use')
+            .map((part) => part.name),
+      }),
       system: texts(body.system),
       tools: (body.tools ?? []).map((tool) => tool.name),
       wantsJson: Boolean(body.output_config?.format ?? body.output_format),
@@ -252,6 +269,7 @@ export const gemini = {
     return {
       ...readRoles(contents, {
         isToolResult: (item) => (item.parts ?? []).some((part) => part.functionResponse),
+        toolCalls: (item) => (item.parts ?? []).map((part) => part.functionCall?.name),
         content: (item) => item.parts,
       }),
       system: texts(body.systemInstruction?.parts ?? body.system_instruction?.parts),

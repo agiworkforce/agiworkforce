@@ -1,11 +1,14 @@
 #!/usr/bin/env node
 /**
  * Writes docs/qa/INDEX.md from scripts/qa/modules.json and the inventory.
+ *
+ *   node scripts/qa/write-index.mjs
  */
 import fs from 'node:fs';
 import path from 'node:path';
 import process from 'node:process';
 import { fileURLToPath } from 'node:url';
+import { parseArgs } from 'node:util';
 
 import { buildInventory } from './lib/inventory.mjs';
 import { assignModules, readModules } from './lib/modules.mjs';
@@ -124,6 +127,12 @@ export async function renderIndex(date) {
 }
 
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+  // An option it does not know stops it here, before the file is touched.
+  const { values } = parseArgs({ options: { help: { type: 'boolean', short: 'h' } } });
+  if (values.help) {
+    console.log(`node scripts/qa/write-index.mjs writes ${INDEX}. It takes no options.`);
+    process.exit(0);
+  }
   const target = path.join(root, INDEX);
   const today = new Date().toISOString().slice(0, 10);
   fs.writeFileSync(target, await renderIndex(today));
