@@ -718,6 +718,26 @@ test('empty pages and missing canonical fonts fail measurement', async ({ page }
   expect(result.unmeasured.map((item) => item.kind)).toContain('missing-canonical-font');
 });
 
+test('a page of the site is held to the typefaces its own tokens name', async ({ page }) => {
+  const css =
+    '[data-site] { --s-body: Georgia; --s-code: Menlo; } #words { font-family: Georgia; } #command { font-family: Menlo; }';
+  let result = await scan(
+    page,
+    '<div data-site="page"><span id="words">Words</span> <code id="command">agi run</code></div>',
+    css,
+  );
+  expect(result.findings).toEqual([]);
+  result = await scan(
+    page,
+    '<div data-site="page"><span>Words</span> <code>agi run</code></div>',
+    css,
+  );
+  expect(result.findings.map((item) => [item.kind, item.expected])).toEqual([
+    ['font-family', 'georgia'],
+    ['font-family', 'menlo'],
+  ]);
+});
+
 test('scoped measurement preserves default reports and global text indexes', async ({ page }) => {
   const options = { pageType: 'marketing', pathname: '/fixture' } as const;
   const whole = await scan(

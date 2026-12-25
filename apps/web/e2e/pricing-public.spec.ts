@@ -163,7 +163,7 @@ test.describe('/pricing Team card prices each seat type in its own row', () => {
   }
 });
 
-// The answers stand under their questions, so five plans fit from a tablet up with no scroll box.
+// The answers stand under their questions, so every plan fits from a tablet up with no scroll box.
 const TABLE_VIEWPORTS = [
   { width: 1440, height: 900 },
   { width: 1099, height: 757 },
@@ -235,7 +235,7 @@ async function expectOnlyTheScrollBox(section: Locator) {
   await expect(section.getByText(/scroll sideways/i)).toHaveCount(0);
 }
 
-test.describe('/pricing shows five plan cards, then Team', () => {
+test.describe('/pricing shows a card for every individual plan, then Team', () => {
   for (const viewport of CARD_VIEWPORTS) {
     test(`cards, band and running text at ${viewport.width}x${viewport.height}`, async ({
       page,
@@ -258,13 +258,15 @@ test.describe('/pricing shows five plan cards, then Team', () => {
         await picker.nth(index).click();
         await expect(cards.filter({ visible: true })).toHaveCount(1);
       };
-      await show(3);
+      const maxCard = INDIVIDUAL_TIERS.indexOf('max');
+      await show(maxCard);
       await expect(
-        cards.nth(3).getByRole('button', { name: getCta(copy.maxCta, 'max') }),
+        cards.nth(maxCard).getByRole('button', { name: getCta(copy.maxCta, 'max') }),
       ).toBeVisible();
-      await show(4);
+      const ultraCard = INDIVIDUAL_TIERS.indexOf('ultra');
+      await show(ultraCard);
       await expect(
-        cards.nth(4).getByRole('button', { name: getCta(copy.ultraCta, 'ultra') }),
+        cards.nth(ultraCard).getByRole('button', { name: getCta(copy.ultraCta, 'ultra') }),
       ).toBeVisible();
       await expect(
         page.locator('article').filter({ has: page.locator('#pricing-team-title') }),

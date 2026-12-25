@@ -21,7 +21,7 @@ import {
   measurePublicReducedMotion,
 } from '../lib/public-page-integrity';
 import { getPublicRouteInventory, selectPublicRouteCases } from '../lib/public-route-inventory';
-import { settlePublicPage } from '../lib/public-page-readiness';
+import { PUBLIC_SITE_FONT, settlePublicPage } from '../lib/public-page-readiness';
 import { evaluatePublicTextContrast } from '../lib/public-text-contrast';
 import { measurePublicTypographyWithScroll } from '../lib/public-typography-scroll';
 
@@ -174,7 +174,7 @@ for (const width of points) {
                 expectedOrigin: expectedLocation.origin,
                 expectedQuery: expectedLocation.search,
               },
-              { expectedFonts: [{ cssVariable: '--font-geist-sans' }] },
+              { expectedFonts: [PUBLIC_SITE_FONT] },
             );
             expect(
               readiness.expectedFontProof,

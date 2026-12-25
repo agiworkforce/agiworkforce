@@ -751,8 +751,10 @@ export function scanPublicTypography(
       });
     }
     const family = firstFamily(style.fontFamily);
-    const sans = firstFamily(styleOf(element).getPropertyValue('--font-geist-sans'));
-    const canonicalMono = firstFamily(styleOf(element).getPropertyValue('--font-geist-mono'));
+    const tokenFamily = (siteToken: string, appToken: string) =>
+      firstFamily(style.getPropertyValue(siteToken) || style.getPropertyValue(appToken));
+    const sans = tokenFamily('--s-body', '--font-geist-sans');
+    const canonicalMono = tokenFamily('--s-code', '--font-geist-mono');
     const mono =
       Boolean(element.closest('code,pre,kbd,samp')) ||
       (Boolean(canonicalMono) && family === canonicalMono) ||
@@ -792,7 +794,7 @@ export function scanPublicTypography(
         element,
         text,
         undefined,
-        mono ? '--font-geist-mono' : '--font-geist-sans',
+        mono ? '--s-code or --font-geist-mono' : '--s-body or --font-geist-sans',
       );
     else if (role !== 'wordmark' && family !== expectedFamily)
       issue(findings, 'font-family', element, text, undefined, expectedFamily);

@@ -2,18 +2,16 @@ import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { expect, test, type Locator, type Page, type TestInfo } from '@playwright/test';
-import { measurePublicFontProof, settlePublicPage } from './lib/public-page-readiness';
+import {
+  measurePublicFontProof,
+  PUBLIC_SITE_CODE_FONT,
+  PUBLIC_SITE_FONT,
+  settlePublicPage,
+} from './lib/public-page-readiness';
 import { evaluatePublicTextContrast } from './lib/public-text-contrast';
 import { measurePublicTypographyWithScroll } from './lib/public-typography-scroll';
 
-/** Pages on the site foundation set their controls and notes in Mona Sans, the rest in Geist. */
-const FONT_VARIABLES = [
-  '--font-geist-sans',
-  '--font-geist-mono',
-  '--font-mona',
-  '--font-mona-mono',
-] as const;
-const fonts = FONT_VARIABLES.map((cssVariable) => ({ cssVariable }));
+const fonts = [PUBLIC_SITE_FONT, PUBLIC_SITE_CODE_FONT];
 const CODE_FRAME = 'figure[data-code-example]';
 const CODE_LINE = '[data-code-line]';
 const textFloorPx = 16;
@@ -23,9 +21,13 @@ const settings = [
   { width: 1440, theme: 'dark', motion: 'no-preference' },
   { width: 1440, theme: 'light', motion: 'no-preference' },
 ] as const;
+/** On /providers the source sheets are read, not taken away, and the two transcripts wrap. */
+const DECK = '#source';
+const DECK_CODE = `${DECK} [role="tabpanel"][data-on] > pre`;
 const routes = [
   {
     path: '/api-docs',
+    transcripts: [],
     code: [
       'One chat completion against the gateway',
       'Which credential each endpoint takes',
@@ -36,7 +38,8 @@ const routes = [
   },
   {
     path: '/providers',
-    code: ['How each surface reads the catalog', 'A model swap and a refused move'],
+    code: ['How each surface reads the catalog'],
+    transcripts: ['#session div:nth-child(1) > div > pre', '#session div:nth-child(2) > div > pre'],
   },
 ] as const;
 const root = path.resolve(__dirname, '../../..');
@@ -45,6 +48,8 @@ const sourceOwners = [
   'apps/web/app/globals.css',
   'apps/web/features/site/developers/docs/CodePanel.tsx',
   'apps/web/features/site/developers/docs/code-panel.module.css',
+  'apps/web/features/site/models/CodeDeck.tsx',
+  'apps/web/features/site/models/providers.module.css',
   'apps/web/features/site/styles/base.css',
   'apps/web/features/site/styles/tokens.css',
   'packages/ui/design-tokens/src/tailwind.css',
@@ -96,7 +101,31 @@ async function frameState(frame: Locator) {
   });
 }
 
-async function proveText(page: Page, frame: Locator, selector: string, pathname: string) {
+/** The right edge of the last mark on each line. A space that ends a wrapped line hangs past it unseen. */
+async function inkRight(frame: Locator) {
+  return frame.evaluate((root) => {
+    const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+    const range = document.createRange();
+    let right = Number.NEGATIVE_INFINITY;
+    while (walker.nextNode()) {
+      const node = walker.currentNode as Text;
+      for (const mark of node.data.matchAll(/\S/gu)) {
+        range.setStart(node, mark.index);
+        range.setEnd(node, mark.index + mark[0].length);
+        for (const box of range.getClientRects()) right = Math.max(right, box.right);
+      }
+    }
+    return right;
+  });
+}
+
+async function proveText(
+  page: Page,
+  frame: Locator,
+  selector: string,
+  pathname: string,
+  wraps = false,
+) {
   await expect(frame).toHaveCount(1);
   const before = await frameState(frame);
   expect(before.connected).toBe(true);
@@ -104,6 +133,7 @@ async function proveText(page: Page, frame: Locator, selector: string, pathname:
   expect(before.masks).toEqual([]);
   expect(before.box.width).toBeGreaterThan(0);
   expect(before.box.height).toBeGreaterThan(0);
+  if (wraps) expect(await inkRight(frame)).toBeLessThanOrEqual(before.box.right + 0.05);
   const report = await measurePublicTypographyWithScroll(page, {
     pageType: 'marketing',
     pathname,
@@ -119,17 +149,13 @@ async function proveText(page: Page, frame: Locator, selector: string, pathname:
   expect(report.scrollProof.restored).toBe(true);
   expect(report.scrollProof.restorationFailures).toEqual([]);
   expect(report.scrollProof.sources.every((source) => source.complete)).toBe(true);
-  const families = await page.evaluate((names) => {
-    const css = getComputedStyle(document.body);
-    return names.map(
-      (name) =>
-        css.getPropertyValue(name) ||
-        getComputedStyle(document.documentElement).getPropertyValue(name),
-    );
-  }, FONT_VARIABLES);
+  const families = await frame.evaluate(
+    (root, names) => names.map((name) => getComputedStyle(root).getPropertyValue(name)),
+    fonts.map((font) => font.cssVariable),
+  );
   const allowed = families.map(firstFamily);
   expect(allowed.every(Boolean)).toBe(true);
-  expect(new Set(allowed).size).toBe(FONT_VARIABLES.length);
+  expect(new Set(allowed).size).toBe(fonts.length);
   for (const sample of report.samples) {
     expect(allowed).toContain(firstFamily(sample.fontFamily));
     expect(sample.renderedSize).not.toBeNull();
@@ -158,7 +184,7 @@ async function proveText(page: Page, frame: Locator, selector: string, pathname:
       for (const box of [before.box, ...ports])
         for (const rect of sample.rects) {
           expect(rect.left, sample.text).toBeGreaterThanOrEqual(box.left - 0.05);
-          expect(rect.right, sample.text).toBeLessThanOrEqual(box.right + 0.05);
+          if (!wraps) expect(rect.right, sample.text).toBeLessThanOrEqual(box.right + 0.05);
           expect(rect.top, sample.text).toBeGreaterThanOrEqual(box.top - 0.05);
           expect(rect.bottom, sample.text).toBeLessThanOrEqual(box.bottom + 0.05);
         }
@@ -381,11 +407,18 @@ for (const route of routes)
             scheme: getComputedStyle(document.documentElement).colorScheme,
           })),
         ).toEqual({ theme: setting.theme, scheme: setting.theme });
-        await expect(page.locator(`main ${CODE_FRAME}`)).toHaveCount(route.code.length);
+        const copyable = route.path === '/api-docs';
+        await expect(page.locator(`main ${CODE_FRAME}`)).toHaveCount(
+          copyable ? route.code.length : 0,
+        );
         for (const [codeIndex, label] of route.code.entries()) {
-          const selector = `main ${CODE_FRAME}[aria-label="${label}"]`;
-          const frame = page.getByRole('main').getByRole('figure', { name: label, exact: true });
+          const main = page.getByRole('main');
+          const selector = copyable ? `main ${CODE_FRAME}[aria-label="${label}"]` : DECK_CODE;
+          const frame = copyable
+            ? main.getByRole('figure', { name: label, exact: true })
+            : main.locator(DECK);
           await expect(frame).toHaveCount(1);
+          await expect(frame.getByRole('tablist', { name: label, exact: true })).toHaveCount(1);
           await frame.scrollIntoViewIfNeeded();
           const tabs = frame.getByRole('tab');
           const count = await tabs.count();
@@ -428,25 +461,42 @@ for (const route of routes)
               'aria-controls',
               (await panel.getAttribute('id'))!,
             );
-            const lines = await panel.locator(CODE_LINE).allTextContents();
-            expect(lines.length).toBeGreaterThan(0);
-            await frame.getByRole('button', { name: 'Copy', exact: true }).click();
-            await expect(frame.getByRole('status')).toHaveText('Copied to clipboard');
-            const clipboard = await page.evaluate(() => navigator.clipboard.readText());
-            expect(clipboard.split('\n').map((line) => line || ' ')).toEqual(lines);
-            await expect(frame.getByRole('button', { name: 'Copy', exact: true })).toBeVisible();
+            await expect(panel).toHaveCSS('opacity', '1');
+            const readLines = async () =>
+              copyable
+                ? panel.locator(CODE_LINE).allTextContents()
+                : ((await panel.locator('pre').textContent()) ?? '').split('\n');
+            const lines = await readLines();
+            expect(lines.join('').trim().length).toBeGreaterThan(0);
+            let clipboard: string | null = null;
+            if (copyable) {
+              await frame.getByRole('button', { name: 'Copy', exact: true }).click();
+              await expect(frame.getByRole('status')).toHaveText('Copied to clipboard');
+              clipboard = await page.evaluate(() => navigator.clipboard.readText());
+              expect(clipboard.split('\n').map((line) => line || ' ')).toEqual(lines);
+              await expect(frame.getByRole('button', { name: 'Copy', exact: true })).toBeVisible();
+            }
             for (const control of await frame.locator('button').all())
               expect(
                 await control.evaluate((root) => parseFloat(getComputedStyle(root).fontSize)),
               ).toBeGreaterThanOrEqual(textFloorPx);
-            for (const note of await frame.locator('figcaption').all())
-              expect(
-                await note.evaluate((root) => parseFloat(getComputedStyle(root).fontSize)),
-              ).toBeGreaterThanOrEqual(textFloorPx);
-            const proof = await proveText(page, frame, selector, route.path);
-            await reachCodeWithTab(page, frame, panel);
-            const keyboard = await keyboardScroll(page, panel, info, `code-${codeIndex}-${index}`);
-            expect(await panel.locator(CODE_LINE).allTextContents()).toEqual(lines);
+            for (const note of await frame.locator('figcaption, [role="tabpanel"] > p').all()) {
+              const type = await note.evaluate((root, token) => {
+                const style = getComputedStyle(root);
+                return {
+                  size: parseFloat(style.fontSize),
+                  family: style.fontFamily,
+                  site: style.getPropertyValue(token),
+                };
+              }, PUBLIC_SITE_FONT.cssVariable);
+              expect(type.size).toBeGreaterThanOrEqual(textFloorPx);
+              expect(firstFamily(type.family)).toBe(firstFamily(type.site));
+            }
+            const port = copyable ? panel : panel.locator('pre');
+            const proof = await proveText(page, copyable ? frame : port, selector, route.path);
+            await reachCodeWithTab(page, frame, port);
+            const keyboard = await keyboardScroll(page, port, info, `code-${codeIndex}-${index}`);
+            expect(await readLines()).toEqual(lines);
             panels.push({
               selected: await selected.textContent(),
               lines,
@@ -460,6 +510,17 @@ for (const route of routes)
             }
           }
           (evidence['examples'] as unknown[]).push({ label, panels });
+        }
+        for (const selector of route.transcripts) {
+          const transcript = page.getByRole('main').locator(selector);
+          await transcript.scrollIntoViewIfNeeded();
+          expect(
+            await transcript.evaluate((root) => root.scrollWidth - root.clientWidth),
+          ).toBeLessThanOrEqual(0);
+          (evidence['examples'] as unknown[]).push({
+            label: selector,
+            proof: await proveText(page, transcript, selector, route.path, true),
+          });
         }
         expect(
           await page.evaluate(

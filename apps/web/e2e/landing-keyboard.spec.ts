@@ -5,7 +5,7 @@ import { mockAuthProvider } from './lib/mock-auth-provider';
 test.use({ storageState: { cookies: [], origins: [] } });
 
 const SKIP_TARGET_ID = 'main-content';
-const FOCUSABLE_MAIN_ROUTES = [
+const SKIP_LINK_ROUTES = [
   '/',
   '/desktop',
   '/mobile',
@@ -17,14 +17,21 @@ const FOCUSABLE_MAIN_ROUTES = [
   '/agi-code',
   '/docs/byok-env',
   '/api-docs',
+  '/customers',
+  '/enterprise',
+  '/partners',
+  '/teams',
 ];
-const ID_ONLY_MAIN_ROUTES = ['/customers', '/enterprise', '/partners', '/teams'];
 const LAYOUT_ROUTES = ['/', '/desktop', '/pricing', '/docs/byok-env'];
 const VIEWPORTS = [
   { width: 1180, height: 757 },
   { width: 390, height: 844 },
   { width: 360, height: 800 },
 ];
+// The bar floats over the page (docs/standards/public-site-design.md): the same distance from
+// both sides, and the same distance from the top before and after scrolling.
+const HEADER_SIDE_INSET = 10;
+const HEADER_TOP_GAP = 12;
 const FOOTER_ROUTE = '/pricing';
 const FOOTER_TABLET_VIEWPORT = { width: 900, height: 800 };
 const FOOTER_COLUMNS_BY_WIDTH = [
@@ -45,7 +52,7 @@ const edges = (locator: Locator) =>
   });
 
 test.describe('the skip link reaches the main landmark on every public template', () => {
-  for (const route of selected([...FOCUSABLE_MAIN_ROUTES, ...ID_ONLY_MAIN_ROUTES])) {
+  for (const route of selected(SKIP_LINK_ROUTES)) {
     test(`${route} skip link moves keyboard navigation past the header`, async ({ page }) => {
       await mockAuthProvider(page);
       await page.goto(route);
@@ -61,7 +68,7 @@ test.describe('the skip link reaches the main landmark on every public template'
       await expect(skipLink).toBeFocused();
       await page.keyboard.press('Enter');
       await expect(page).toHaveURL(new RegExp(`#${SKIP_TARGET_ID}$`));
-      if (FOCUSABLE_MAIN_ROUTES.includes(route)) await expect(main).toBeFocused();
+      await expect(main).toBeFocused();
 
       await page.keyboard.press('Tab');
       await expect(main.locator(':focus')).toHaveCount(1);
@@ -70,11 +77,11 @@ test.describe('the skip link reaches the main landmark on every public template'
 });
 
 for (const viewport of VIEWPORTS) {
-  test.describe(`site header and footer span the page at ${viewport.width}x${viewport.height}`, () => {
+  test.describe(`site header floats and footer spans the page at ${viewport.width}x${viewport.height}`, () => {
     test.use({ viewport });
 
     for (const route of selected(LAYOUT_ROUTES)) {
-      test(`${route} keeps the header and footer full width and the header stuck`, async ({
+      test(`${route} keeps the header floating inside the page and the footer full width`, async ({
         page,
       }) => {
         await mockAuthProvider(page);
@@ -86,17 +93,19 @@ for (const viewport of VIEWPORTS) {
         await expect(footer).toHaveCount(1);
 
         const pageWidth = await page.evaluate(() => document.documentElement.clientWidth);
-        for (const chrome of [header, footer]) {
-          const box = await edges(chrome);
-          expect(box.left).toBeCloseTo(0, 0);
-          expect(box.right).toBeCloseTo(pageWidth, 0);
-        }
+        const bar = await edges(header);
+        expect(bar.left).toBeCloseTo(HEADER_SIDE_INSET, 0);
+        expect(bar.right).toBeCloseTo(pageWidth - HEADER_SIDE_INSET, 0);
+        expect(bar.top).toBeCloseTo(HEADER_TOP_GAP, 0);
+        const base = await edges(footer);
+        expect(base.left).toBeCloseTo(0, 0);
+        expect(base.right).toBeCloseTo(pageWidth, 0);
 
         await page.evaluate(() =>
           window.scrollTo({ top: document.documentElement.scrollHeight, behavior: 'instant' }),
         );
         await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(0);
-        await expect.poll(async () => Math.round((await edges(header)).top)).toBe(0);
+        await expect.poll(async () => Math.round((await edges(header)).top)).toBe(HEADER_TOP_GAP);
 
         const horizontalOverflow = await page.evaluate(
           () => document.documentElement.scrollWidth - window.innerWidth,

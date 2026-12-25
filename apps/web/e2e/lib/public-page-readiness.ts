@@ -30,6 +30,13 @@ export type PublicReadinessRoute = {
 export type PublicExpectedFont =
   { family: string; cssVariable?: never } | { cssVariable: string; family?: never };
 
+/**
+ * The site's own tokens name its typefaces (features/site/styles/tokens.css), so a change of
+ * typeface there needs no change here.
+ */
+export const PUBLIC_SITE_FONT = { cssVariable: '--s-body' } as const;
+export const PUBLIC_SITE_CODE_FONT = { cssVariable: '--s-code' } as const;
+
 export type PublicReadinessOptions = {
   navigationTimeout?: number;
   readinessTimeout?: number;
@@ -56,8 +63,12 @@ async function inspectReadiness(
       const requestedFamilies = fontRequests.map((request) => {
         const value =
           request.family ??
-          (getComputedStyle(document.body).getPropertyValue(request.cssVariable ?? '') ||
-            getComputedStyle(document.documentElement).getPropertyValue(request.cssVariable ?? ''));
+          [document.body, document.documentElement, document.querySelector('[data-site]')]
+            .map((owner) =>
+              owner ? getComputedStyle(owner).getPropertyValue(request.cssVariable ?? '') : '',
+            )
+            .find(Boolean) ??
+          '';
         return { requested: request, family: families(value)[0] ?? '' };
       });
       const canvas = document.createElement('canvas');

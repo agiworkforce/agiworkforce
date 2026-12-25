@@ -29,6 +29,7 @@ import {
 } from '../shared/lib/cookie-consent';
 import {
   measurePublicFontProof,
+  PUBLIC_SITE_FONT,
   settlePublicPage,
   type PublicExpectedFont,
 } from './lib/public-page-readiness';
@@ -354,7 +355,7 @@ const controlsSources = [
   `apps/web/content/support/${controlsArticleId}.md`,
 ];
 const controlsRun = `${Date.now()}-${process.pid}`;
-const controlsFonts: PublicExpectedFont[] = [{ cssVariable: '--font-geist-sans' }];
+const controlsFonts: PublicExpectedFont[] = [PUBLIC_SITE_FONT];
 
 interface ControlsEvidence {
   successful: boolean;
