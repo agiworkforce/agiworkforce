@@ -1464,16 +1464,16 @@ impl ManagedSession {
     }
 
     /// Take `messages` as the conversation, remembering the account's ids of
-    /// the turns it no longer has when it is the earlier part of what was here.
-    /// A later turn is synced under the id of the one it replaces, which is
-    /// then no longer cut.
+    /// the turns it no longer has. A turn added after a cut is synced over the
+    /// one it replaces when this device wrote that row; a row the account told
+    /// us about has no version here to update it with, so the turn gets a new id.
     pub fn replace_messages(&mut self, messages: Vec<Message>) {
         let managed = self
             .routing_authority
             .as_ref()
             .is_some_and(|authority| authority.privacy_mode == PrivacyMode::Managed);
         if managed {
-            let ids = |messages: &[Message]| {
+            let ids = |messages: &[Message]| -> Vec<String> {
                 let turns: Vec<(&str, String)> = messages
                     .iter()
                     .map(|message| (message.role.as_str(), message.text_content()))
@@ -1484,21 +1484,15 @@ impl ManagedSession {
                     turns.iter().map(|(role, text)| (*role, text.as_str())),
                 )
                 .into_iter()
-                .map(|(index, id)| {
-                    let (role, text) = &turns[index];
-                    (id, role.to_string(), text.clone())
-                })
-                .collect::<Vec<_>>()
+                .map(|(_, id)| id)
+                .collect()
             };
-            let (before, now) = (ids(&self.messages), ids(&messages));
-            let is_cut = now.len() < before.len()
-                && now.iter().zip(&before).all(|(now, before)| now == before);
-            self.cut_message_ids
-                .retain(|cut| now.iter().all(|(id, ..)| id != cut));
-            if is_cut {
-                let cut = before.into_iter().skip(now.len()).map(|(id, ..)| id);
-                self.cut_message_ids.extend(cut);
-            }
+            let before = ids(&self.messages);
+            let now: std::collections::HashSet<String> = ids(&messages).into_iter().collect();
+            self.cut_message_ids.retain(|cut| !now.contains(cut));
+            let cut = before.into_iter().filter(|id| !now.contains(id));
+            self.cut_message_ids.extend(cut);
+            self.hosted_message_ids.truncate(now.len());
         }
         self.messages = messages;
     }
@@ -1723,9 +1717,9 @@ impl ManagedSession {
         self.code_session().permission_profile_id
     }
 
-    /// Name the session in both places its file keeps the title. The canonical
-    /// record wins when they are read back, so a name set on the header alone
-    /// would be undone by the next change to that record.
+    /// Name the session in both places its file keeps the title. A name set on
+    /// the header alone would be undone by the next change to the canonical
+    /// record, which rewrites the header from its own.
     pub fn set_title(&mut self, title: Option<String>) {
         if let Some(code) = self.code.as_mut() {
             code.title.clone_from(&title);

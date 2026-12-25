@@ -1137,6 +1137,26 @@ impl CliDeveloperSessionHost {
             .clone()
     }
 
+    /// The thread's files, for cutting its conversation. A summary holds them
+    /// for minutes, longer than a caller waits, so a cut is refused while one
+    /// runs instead of landing after its caller was told it failed.
+    async fn thread_files_unless_summarizing(
+        &self,
+        thread_id: &str,
+    ) -> Result<OwnedMutexGuard<()>, DeveloperSessionHostError> {
+        let summarizing = self
+            .compactions
+            .lock()
+            .unwrap_or_else(|poisoned| poisoned.into_inner())
+            .contains_key(thread_id);
+        if summarizing {
+            return Err(DeveloperSessionHostError::conflict(
+                "This session is being summarized. Go back to an earlier point once that finishes, or stop it first.",
+            ));
+        }
+        Ok(self.thread_files(thread_id).lock_owned().await)
+    }
+
     /// Wait for every turn start, after-checkpoint, revert and stage in this
     /// workspace, then hold it so no turn can start until the guard drops.
     async fn lock_workspace_files(
@@ -3991,9 +4011,9 @@ impl DeveloperSessionHost for CliDeveloperSessionHost {
         // edits, so it waits out a revert or stage and refuses while a turn in
         // any thread runs, as `thread/revert` does. Taken before the table of
         // running turns, the order a turn's finish takes them in.
-        // Waited for here, not on the agent below: a summary holds the agent
-        // for minutes, and the table of running turns is held by then.
-        let _thread_files = self.thread_files(&params.thread_id).lock_owned().await;
+        let _thread_files = self
+            .thread_files_unless_summarizing(&params.thread_id)
+            .await?;
         let _workspace_files = if matches!(mode, crate::agent::RewindMode::Conversation) {
             None
         } else {
@@ -6657,7 +6677,9 @@ impl DeveloperSessionHost for CliDeveloperSessionHost {
         let _admission = self.admit_request().await?;
         self.validate_execution_thread(&params.thread_id).await?;
         // The thread before the workspace, the order a turn's finish takes them.
-        let _thread_files = self.thread_files(&params.thread_id).lock_owned().await;
+        let _thread_files = self
+            .thread_files_unless_summarizing(&params.thread_id)
+            .await?;
         let _workspace_files = self.lock_workspace_files(&params.thread_id).await?;
         let session = self.load_execution_agent(&params.thread_id).await?;
         let restores_conversation = params.restore.restores_conversation();
@@ -9932,36 +9954,32 @@ mod tests {
     }
 
     #[tokio::test]
-    async fn a_revert_or_rewind_waits_for_a_summary_without_holding_up_other_threads() {
+    async fn a_revert_or_rewind_is_refused_at_once_while_the_thread_is_summarized() {
         let workspace = tempdir().expect("workspace");
         let store = tempdir().expect("store");
         let (host, thread) = managed_thread(workspace.path(), store.path()).await;
-        let summarizing = host.thread_files(&thread.id).lock_owned().await;
-        let brief = std::time::Duration::from_millis(100);
+        let _held = host.thread_files(&thread.id).lock_owned().await;
+        let _summary = CompactionClaim::new(&host.compactions, &thread.id);
+        let soon = std::time::Duration::from_secs(5);
 
-        let rewind = tokio::time::timeout(
-            brief,
-            host.rewind_thread(ThreadRewindParams {
-                thread_id: thread.id.clone(),
-                checkpoint_index: None,
-                message_index: Some(0),
-                restore: Some(ThreadRewindRestore::Conversation),
-            }),
-        );
-        let others = async {
-            tokio::time::sleep(brief / 4).await;
-            host.running_turns.try_lock().is_ok()
-        };
-        let (rewound, others_free) = tokio::join!(rewind, others);
-        assert!(rewound.is_err(), "the rewind waits for the summary");
-        assert!(others_free, "other threads can still start turns");
+        let rewind = host.rewind_thread(ThreadRewindParams {
+            thread_id: thread.id.clone(),
+            checkpoint_index: None,
+            message_index: Some(0),
+            restore: Some(ThreadRewindRestore::Conversation),
+        });
+        let refused = tokio::time::timeout(soon, rewind)
+            .await
+            .expect("the rewind answers at once")
+            .expect_err("a summary is running");
+        assert!(refused.message().contains("being summarized"), "{refused}");
 
         let revert = host.revert_thread(revert_to_turn_two(&thread.id, true));
-        assert!(
-            tokio::time::timeout(brief, revert).await.is_err(),
-            "the revert waits for the summary"
-        );
-        drop(summarizing);
+        let refused = tokio::time::timeout(soon, revert)
+            .await
+            .expect("the revert answers at once")
+            .expect_err("a summary is running");
+        assert!(refused.message().contains("being summarized"), "{refused}");
     }
 
     #[tokio::test]
