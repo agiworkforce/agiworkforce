@@ -3,8 +3,8 @@
   "route": "/sla",
   "date": "2026-12-21",
   "replacedOn": "2026-12-25",
-  "commit": "808f2b7a1f006ef2b4eab78654cbe25009065d98",
-  "committedAt": "2026-12-21T23:28:03+00:00",
+  "commit": "0dfe305df44db2b5dfb1434ec044662f8dcf6411",
+  "committedAt": "2026-12-25T01:42:42+00:00",
   "title": "Support commitments that hold today; uptime targets we are building toward.",
   "blocks": [
     {
@@ -36,7 +36,7 @@
           "strong": true
         },
         {
-          "text": " Local and BYOK modes have no AGI service in the request path, so there is nothing for us to commit to there. Last updated 21 December 2026. "
+          "text": " Local and BYOK modes have no AGI service in the request path, so there is nothing for us to commit to there. Last updated 2026-12-21. "
         },
         {
           "text": "Previous versions",

@@ -3,8 +3,8 @@
   "route": "/cookies",
   "date": "2026-12-04",
   "replacedOn": "2026-12-25",
-  "commit": "41dcd7d9a7db5f874a2a67c81e693c403934409f",
-  "committedAt": "2026-12-25T07:04:26+00:00",
+  "commit": "808f2b7a1f006ef2b4eab78654cbe25009065d98",
+  "committedAt": "2026-12-21T23:28:03+00:00",
   "title": "Cookies.",
   "blocks": [
     {
@@ -393,7 +393,7 @@
               "strong": true
             },
             {
-              "text": " Your model choice, the sidebar state, and the standing per-conversation decisions you made: which connectors a chat may not reach, whether Memory is off for it, and whether it ran a multi-step task. No message text."
+              "text": " Your model choice, the sidebar state, and the standing per-conversation decisions you made: which connectors a chat may not reach, whether Memory is off for it, and whether it is an AGI Chat or an AGI Work thread. No message text."
             },
             {
               "text": "\n"
