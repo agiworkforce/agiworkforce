@@ -16,9 +16,9 @@ export default function ProductRuntimeProviders({ children }: { children: ReactN
       <QueryProvider>
         <AccountStandingGate>
           <AppRuntimeMounts />
-          <LogoutConfirmation />
           <SettingsModalProvider>{children}</SettingsModalProvider>
         </AccountStandingGate>
+        <LogoutConfirmation />
       </QueryProvider>
     </CapabilityProvider>
   );

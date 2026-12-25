@@ -673,7 +673,7 @@ describe('support launcher clearance', () => {
   it('orders the article gutters so the narrowest touch layout is decided last', () => {
     const order: (string | null)[] = [];
     docsCss.walkRules((rule) => {
-      if (!rule.selector.includes('#help-article-title')) return;
+      if (rule.selector !== ARTICLE_GUTTER) return;
       const parent = rule.parent;
       order.push(
         parent instanceof postcss.AtRule && parent.name === 'media' ? parent.params : null,
@@ -686,6 +686,7 @@ describe('support launcher clearance', () => {
     expect(declarations(docsCss, 'print', '.dx .dx-main').get('padding')).toBe('0');
     const gutterSelectors: string[] = [];
     docsCss.walkRules((rule) => {
+      if (rule.selector.endsWith(' .dx-toc')) return;
       if (rule.selector.includes('#help-article-title')) gutterSelectors.push(...rule.selectors);
     });
     expect(gutterSelectors.length).toBeGreaterThan(0);

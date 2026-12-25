@@ -45,7 +45,7 @@ export function webEnvironment(port = DEFAULT_PORT) {
     ['GOOGLE', base],
     ['OPENROUTER', `${base}/v1`],
     ['XAI', `${base}/v1`],
-    ['QWEN', `${base}/v1`],
+    ['QWEN_US', `${base}/v1`],
     ['GROQ', `${base}/v1`],
   ]
     .flatMap(([name, address]) => [`${name}_API_KEY=${TEST_KEY}`, `${name}_BASE_URL=${address}`])

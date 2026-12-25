@@ -14,9 +14,12 @@ const OPENING = 'create or replace function public.reset_credits_for_period_micr
 function resetDefinition(source: string): string {
   const start = source.lastIndexOf(OPENING);
   expect(start).toBeGreaterThan(-1);
-  const end = source.indexOf('\n$$;', start);
+  const quote = /\nas (\$\w*\$)\n/iu.exec(source.slice(start))?.[1];
+  expect(quote).toBeDefined();
+  const close = `\n${quote};`;
+  const end = source.indexOf(close, start);
   expect(end).toBeGreaterThan(start);
-  return source.slice(start, end + 4);
+  return source.slice(start, end + close.length);
 }
 
 function latestResetDefinition(): string {

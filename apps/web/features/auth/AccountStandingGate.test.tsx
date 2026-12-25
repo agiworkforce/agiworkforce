@@ -87,8 +87,8 @@ describe('account standing gate', () => {
 
     await userEvent.click(screen.getByRole('button', { name: 'Sign out' }));
 
-    expect(mocks.logout).toHaveBeenCalled();
-    expect(mocks.signOut).toHaveBeenCalledWith({ redirectUrl: '/login' });
+    await waitFor(() => expect(mocks.logout).toHaveBeenCalled());
+    await waitFor(() => expect(mocks.signOut).toHaveBeenCalledWith({ redirectUrl: '/login' }));
   });
 
   it('sends a locked account to its recovery page instead of an appeal', () => {

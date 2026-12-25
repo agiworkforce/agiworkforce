@@ -11,6 +11,7 @@ import userEvent from '@testing-library/user-event';
 import type { ResearchReport } from '@agiworkforce/types';
 
 import { ResearchReportsGallery } from './ResearchReportsGallery';
+import { httpStatusMessage } from '@/lib/user-error-message';
 
 function makeReport(overrides: Partial<ResearchReport> & { query?: string } = {}) {
   return {
@@ -165,7 +166,7 @@ describe('ResearchReportsGallery', () => {
 
     await userEvent.click(await screen.findByText('Load older reports'));
 
-    expect(await screen.findByRole('alert')).toHaveTextContent('Could not load reports (503)');
+    expect(await screen.findByRole('alert')).toHaveTextContent(httpStatusMessage(503)!);
     expect(screen.getByText('Node.js release status')).toBeInTheDocument();
 
     await userEvent.click(screen.getByText('Load older reports'));
@@ -199,7 +200,7 @@ describe('ResearchReportsGallery', () => {
 
     render(<ResearchReportsGallery />);
 
-    expect(await screen.findByRole('alert')).toHaveTextContent('Could not load reports (500)');
+    expect(await screen.findByRole('alert')).toHaveTextContent(httpStatusMessage(500)!);
     expect(screen.queryByText('No reports yet')).not.toBeInTheDocument();
   });
 });

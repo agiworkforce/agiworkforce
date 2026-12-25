@@ -205,7 +205,7 @@ describe('CRIT-008 settings modal entry points', () => {
     const runtime = readFileSync(join(WEB_DIR, 'app', 'AppRuntimeMounts.tsx'), 'utf8');
     expect(runtime).toMatch(/<CommandPaletteProvider\s*\/>/u);
     expect(providers).toMatch(
-      /<AppRuntimeMounts\s*\/>\s*<LogoutConfirmation\s*\/>\s*<SettingsModalProvider>\{children\}<\/SettingsModalProvider>/u,
+      /<AppRuntimeMounts\s*\/>\s*<SettingsModalProvider>\{children\}<\/SettingsModalProvider>/u,
     );
   });
 

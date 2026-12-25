@@ -106,9 +106,7 @@ describe('unreleased Desktop is never described as a public product', () => {
     const source = page('about');
     expect(source).not.toContain('native to its platform');
     expect(source).not.toMatch(/\bsix surfaces\b/iu);
-    expect(source).toMatch(
-      /it is built so that you choose whether a request runs on Local models/u,
-    );
+    expect(source).toMatch(/You choose whether a request runs on Local models/u);
   });
 });
 
