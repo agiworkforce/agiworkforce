@@ -2246,7 +2246,7 @@ impl CliDeveloperSessionHost {
         .ok()
         .flatten();
         if let Some(local) = &local {
-            let linked = !local.hosted_message_ids.is_empty()
+            let linked = local.names_account_messages()
                 || crate::cloud::account_holds_conversation(privacy, thread_id);
             if !linked {
                 return;

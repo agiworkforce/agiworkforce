@@ -1457,6 +1457,21 @@ mod tests {
     }
 
     #[test]
+    fn a_web_chat_rewound_to_its_first_prompt_still_reads_the_account() {
+        let (_tempdir, conn) = temp_connection();
+        let workspace = tempdir().unwrap();
+        let conversation = account_conversation(&[("user", "q"), ("assistant", "a")]);
+        adopt_hosted_conversation(&conn, &conversation, first_copy(workspace.path())).unwrap();
+        let path = find_session_path(&conn.base_dir, &conversation.id).unwrap();
+        let mut session = load_managed_session_from_path(&path).unwrap();
+        session.replace_messages(session.messages[..1].to_vec());
+
+        assert!(session.hosted_message_ids.is_empty());
+        assert!(session.names_account_messages());
+        assert!(!ManagedSession::new("new-chat", Utc::now()).names_account_messages());
+    }
+
+    #[test]
     fn turns_cut_after_a_summary_stay_cut_too() {
         let (_tempdir, conn) = temp_connection();
         let workspace = tempdir().unwrap();

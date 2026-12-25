@@ -1463,6 +1463,12 @@ impl ManagedSession {
         }
     }
 
+    /// Whether this session names messages the account holds, kept or cut. A
+    /// chat rewound to its first prompt has only cut ones left.
+    pub fn names_account_messages(&self) -> bool {
+        !self.hosted_message_ids.is_empty() || !self.cut_message_ids.is_empty()
+    }
+
     /// Take `messages` as the conversation, remembering the account's ids of
     /// the turns it no longer has. A turn added after a cut is synced over the
     /// one it replaces when this device wrote that row; a row the account told
