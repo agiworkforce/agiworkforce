@@ -94,6 +94,26 @@ impl Clone for SessionPersistence {
     }
 }
 
+impl SessionPersistence {
+    /// Whether both snapshots last read or wrote the very same file contents.
+    fn holds_the_same_file_as(&self, other: &Self) -> bool {
+        // Cloned one at a time: two snapshots compared from two threads must
+        // never hold each other's lock.
+        let known = |persistence: &Self| {
+            persistence
+                .baseline
+                .lock()
+                .ok()
+                .and_then(|baseline| baseline.clone())
+                .filter(|baseline| baseline.complete)
+        };
+        match (known(self), known(other)) {
+            (Some(mine), Some(theirs)) => mine.path == theirs.path && mine.digest == theirs.digest,
+            _ => false,
+        }
+    }
+}
+
 fn session_digest(bytes: &[u8]) -> [u8; 32] {
     Sha256::digest(bytes).into()
 }
@@ -1643,6 +1663,16 @@ impl ManagedSession {
         self.code_session().permission_profile_id
     }
 
+    /// Name the session in both places its file keeps the title. The canonical
+    /// record wins when they are read back, so a name set on the header alone
+    /// would be undone by the next change to that record.
+    pub fn set_title(&mut self, title: Option<String>) {
+        if let Some(code) = self.code.as_mut() {
+            code.title.clone_from(&title);
+        }
+        self.title = title;
+    }
+
     /// Store the canonical record, keeping the legacy fields the rest of the
     /// CLI still reads in step with it.
     pub fn set_code_session(&mut self, session: CodeSession) {
@@ -1794,8 +1824,14 @@ impl ManagedSession {
     /// Take over a rename that was written to this session's file for it, so the
     /// next save does not mistake that write for another process's.
     pub(crate) fn adopt_rename(&mut self, renamed: &ManagedSession) {
-        self.title = renamed.title.clone();
+        self.set_title(renamed.title.clone());
         self.persistence = renamed.persistence.clone();
+    }
+
+    /// Whether this snapshot was read from the contents `open` last read or
+    /// wrote, so nothing another process added stands between them.
+    pub(crate) fn follows(&self, open: &SessionPersistence) -> bool {
+        self.persistence.holds_the_same_file_as(open)
     }
 
     /// Load a managed session from a JSONL or JSON file.

@@ -649,7 +649,7 @@ pub fn import_hosted_session(
     session.messages = messages;
     session.conversation_replaced();
     session.model = model.map(str::to_string);
-    session.title = Some(title.to_string());
+    session.set_title(Some(title.to_string()));
     session.created_by = Some("cli".to_string());
     session.routing_authority = Some(managed_cloud_authority());
     session.version = crate::platform::runtime::session::MANAGED_SESSION_VERSION;
@@ -877,26 +877,36 @@ pub fn load_session(conn: &Connection, session_id: &str) -> Result<Vec<Message>>
 /// own list reads. The header inside the session file is what the developer
 /// protocol serves, so the editor's thread list kept showing the old name until
 /// this wrote there too.
+pub fn rename_session(conn: &Connection, session_id: &str, new_title: &str) -> Result<()> {
+    rename_open_session(conn, session_id, new_title, None).map(|_| ())
+}
+
+/// `rename_session` for a caller that holds the conversation open with `open`
+/// as its last known file contents. The renamed session is returned only when
+/// the file still held exactly those, so the caller can carry on from it;
+/// otherwise another process has added to the file and it must be read again.
 ///
 /// The header goes first because saving validates the title, so an unacceptable
 /// one fails before the sidecar has been touched rather than leaving the two
 /// disagreeing. The load above remembers the file's fingerprint, so the save
 /// below is the same process writing what it just read.
-pub fn rename_session(
+pub(crate) fn rename_open_session(
     conn: &Connection,
     session_id: &str,
     new_title: &str,
-) -> Result<ManagedSession> {
+    open: Option<&crate::platform::runtime::session::SessionPersistence>,
+) -> Result<Option<ManagedSession>> {
     let path = resolve_reference_path(&conn.base_dir, session_id)?;
     let mut session = load_managed_session_from_path(&path)?;
-    session.title = Some(new_title.to_string());
+    let unchanged = open.is_some_and(|open| session.follows(open));
+    session.set_title(Some(new_title.to_string()));
     session.save_to_path(&path)?;
 
     let mut metadata = read_metadata(&conn.base_dir, &session.session_id)?.unwrap_or_default();
     metadata.title = Some(new_title.to_string());
     metadata.custom_title = true;
     write_metadata(&conn.base_dir, &session.session_id, &metadata)?;
-    Ok(session)
+    Ok(unchanged.then_some(session))
 }
 
 fn normalize_for_search(input: &str) -> String {
@@ -1636,6 +1646,30 @@ mod tests {
         assert_eq!(messages.len(), 2);
         assert_eq!(messages[0].role, "user");
         assert_eq!(messages[1].role, "assistant");
+    }
+
+    #[test]
+    fn only_a_rename_of_what_the_open_conversation_knows_can_be_followed() {
+        let (_tempdir, conn) = temp_connection();
+        save_session(&conn, "s-open", "Old", "claude", "/", "").unwrap();
+        let path = find_session_path(&conn.base_dir, "s-open").unwrap();
+        let open = load_managed_session_from_path(&path).unwrap();
+
+        let renamed =
+            rename_open_session(&conn, "s-open", "First", Some(&open.persistence)).unwrap();
+        assert_eq!(renamed.unwrap().title.as_deref(), Some("First"));
+
+        // `open` has not taken that rename over, as if a terminal had saved it.
+        let renamed =
+            rename_open_session(&conn, "s-open", "Second", Some(&open.persistence)).unwrap();
+        assert!(renamed.is_none());
+        assert_eq!(
+            load_managed_session_from_path(&path)
+                .unwrap()
+                .title
+                .as_deref(),
+            Some("Second")
+        );
     }
 
     #[test]

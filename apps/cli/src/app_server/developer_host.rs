@@ -2264,6 +2264,25 @@ impl CliDeveloperSessionHost {
                 }
             },
         };
+        self.save_account_conversation(thread_id, conversation, copy)
+            .await;
+    }
+
+    /// Saving while a turn or a summary has the thread would make that one's
+    /// own save look like another process's, so the account's messages are
+    /// left for the next time the thread is opened.
+    async fn save_account_conversation(
+        &self,
+        thread_id: &str,
+        conversation: crate::cloud::chat::HostedConversation,
+        copy: crate::sessions::HostedCopy,
+    ) {
+        let Ok(_thread_files) = self.thread_files(thread_id).try_lock_owned() else {
+            return;
+        };
+        if self.running_turns.lock().await.contains_key(thread_id) {
+            return;
+        }
         let base_dir = self.store.base_dir().to_path_buf();
         let adopted = tokio::task::spawn_blocking(move || {
             let conn = crate::sessions::open_db_in(base_dir)?;
@@ -3352,7 +3371,7 @@ impl DeveloperSessionHost for CliDeveloperSessionHost {
                 session.context_truncated_to(count);
             }
             if title.is_some() {
-                session.title = title;
+                session.set_title(title);
             }
             session.created_by = Some(created_by);
             session.client = Some(client_name);
@@ -3393,6 +3412,8 @@ impl DeveloperSessionHost for CliDeveloperSessionHost {
         let session = self.load_execution_agent(&params.thread_id).await?;
         let path = self.persisted_session_path(&params.thread_id).await?;
         self.refuse_foreign_writer(&params.thread_id, &path, "summarized")?;
+        self.refresh_from_disk(&params.thread_id, &session, false)
+            .await?;
         let mut agent = session.lock().await;
         agent.validate_privacy_boundary().map_err(invalid_request)?;
         let keep = match params.from_turn_id.as_deref() {
@@ -3580,27 +3601,27 @@ impl DeveloperSessionHost for CliDeveloperSessionHost {
             Some(session) => Some(session.lock().await),
             None => None,
         };
+        let open = live_agent
+            .as_ref()
+            .and_then(|agent| agent.managed_session.as_ref())
+            .map(|managed| managed.persistence.clone());
         // Turns another process added since this copy was read are still to be
         // loaded, so only a copy that matched the file may follow the rename.
-        let matched_file = live_agent.as_ref().is_some_and(|agent| {
-            agent.loaded_fingerprint == crate::runtime::session::session_fingerprint(&path)
-        });
-        let renamed = tokio::task::spawn_blocking(move || {
+        let followed = tokio::task::spawn_blocking(move || {
             let conn = crate::sessions::open_db_in(base_dir)?;
-            crate::sessions::rename_session(&conn, &rename_path, &new_title)
+            crate::sessions::rename_open_session(&conn, &rename_path, &new_title, open.as_ref())
         })
         .await
         .map_err(internal_error)?
         .map_err(invalid_request)?;
         if let Some(agent) = live_agent.as_mut() {
             if let Some(managed) = agent.managed_session.as_mut() {
-                if matched_file {
-                    managed.adopt_rename(&renamed);
-                } else {
-                    managed.title = Some(title.clone());
+                match followed.as_ref() {
+                    Some(renamed) => managed.adopt_rename(renamed),
+                    None => managed.set_title(Some(title.clone())),
                 }
             }
-            if matched_file {
+            if followed.is_some() {
                 agent.loaded_fingerprint = crate::runtime::session::session_fingerprint(&path);
             }
         }
@@ -3991,7 +4012,13 @@ impl DeveloperSessionHost for CliDeveloperSessionHost {
                 let mut branch = agent
                     .forked_at_checkpoint(index as usize, session_path)
                     .map_err(invalid_request)?;
-                branch.title = clean_title(branch.title.map(|title| format!("{title} (fork)")));
+                let named = clean_title(
+                    branch
+                        .title
+                        .as_deref()
+                        .map(|title| format!("{title} (fork)")),
+                );
+                branch.set_title(named);
                 self.store.save(&branch).map_err(internal_error)?;
                 Some(branch.session_id)
             } else {
@@ -6618,6 +6645,12 @@ impl DeveloperSessionHost for CliDeveloperSessionHost {
         if restores_conversation && !params.preview {
             let path = self.persisted_session_path(&params.thread_id).await?;
             self.refuse_foreign_writer(&params.thread_id, &path, "reverted")?;
+        }
+        // Cut from the turns the file holds now, or saving the shorter
+        // conversation would drop what another process added to it.
+        if restores_conversation {
+            self.refresh_from_disk(&params.thread_id, &session, false)
+                .await?;
         }
         let mut params = params;
         if let Some(index) = params.checkpoint_index {
@@ -9529,6 +9562,180 @@ mod tests {
                 .and_then(|managed| managed.title.as_deref()),
             Some("Checkout tax")
         );
+    }
+
+    #[tokio::test]
+    async fn a_renamed_thread_keeps_its_title_when_a_turn_is_stopped() {
+        let (base, server) = crate::local_models::tests::serve_local_fixture(
+            crate::local_models::tests::ollama_fixture(&[("chat-fixture:latest", &["completion"])]),
+        )
+        .await;
+        let (host, store, workspace, _store_dir) = local_thread_host(&base);
+        let thread = host
+            .start_thread(local_thread_params(&workspace, None), vscode_client())
+            .await
+            .expect("a local thread");
+        server.abort();
+        // The first saved turn writes the canonical record beside the header.
+        kept_copies_after_a_turn(&host, &thread.id).await;
+        host.rename_thread(ThreadRenameParams {
+            thread_id: thread.id.clone(),
+            title: "Checkout tax".to_string(),
+        })
+        .await
+        .expect("rename");
+        let title_on_disk = || {
+            store
+                .load(ManagedSessionReference::SessionId(thread.id.clone()))
+                .expect("saved thread")
+                .title
+        };
+        assert_eq!(title_on_disk().as_deref(), Some("Checkout tax"));
+
+        let session = host
+            .sessions
+            .lock()
+            .await
+            .get(&thread.id)
+            .cloned()
+            .expect("live session");
+        let mut agent = session.lock().await;
+        agent
+            .messages
+            .push(crate::models::Message::text("user", "and then?"));
+        agent.cancel_turn("").await;
+        agent
+            .persist_managed_session()
+            .expect("save the stopped turn");
+        assert_eq!(title_on_disk().as_deref(), Some("Checkout tax"));
+    }
+
+    /// Starts a thread, lets a terminal add a turn to its file, then runs
+    /// `action` and tells whether the open agent has read that turn.
+    async fn open_agent_read_the_terminals_turn<F, Fut>(action: F) -> bool
+    where
+        F: FnOnce(Arc<CliDeveloperSessionHost>, String) -> Fut,
+        Fut: std::future::Future<Output = ()>,
+    {
+        let (base, server) = crate::local_models::tests::serve_local_fixture(
+            crate::local_models::tests::ollama_fixture(&[("chat-fixture:latest", &["completion"])]),
+        )
+        .await;
+        let (host, store, workspace, _store_dir) = local_thread_host(&base);
+        let thread = host
+            .start_thread(local_thread_params(&workspace, None), vscode_client())
+            .await
+            .expect("a local thread");
+        server.abort();
+        let mut terminal = store
+            .load(ManagedSessionReference::SessionId(thread.id.clone()))
+            .expect("the terminal opens the thread");
+        terminal.messages.push(crate::models::Message::text(
+            "user",
+            "asked in the terminal",
+        ));
+        store.save(&terminal).expect("the terminal saves its turn");
+        let host = Arc::new(host);
+        action(host.clone(), thread.id.clone()).await;
+        let session = host
+            .sessions
+            .lock()
+            .await
+            .get(&thread.id)
+            .cloned()
+            .expect("live session");
+        let agent = session.lock().await;
+        agent
+            .messages
+            .iter()
+            .any(|message| message.text_content().contains("asked in the terminal"))
+    }
+
+    #[tokio::test]
+    async fn summarizing_reads_the_turns_a_terminal_added_first() {
+        assert!(
+            open_agent_read_the_terminals_turn(|host, thread_id| async move {
+                let _ = host
+                    .compact_thread(ThreadCompactParams {
+                        thread_id,
+                        from_turn_id: None,
+                    })
+                    .await;
+            })
+            .await
+        );
+    }
+
+    #[tokio::test]
+    async fn reverting_the_conversation_reads_the_turns_a_terminal_added_first() {
+        assert!(
+            open_agent_read_the_terminals_turn(|host, thread_id| async move {
+                let _ = host
+                    .revert_thread(ThreadRevertParams {
+                        thread_id,
+                        turn_id: "turn".to_string(),
+                        preview: false,
+                        restore: ThreadRevertRestore::Conversation,
+                        also_restore: None,
+                        checkpoint_index: None,
+                    })
+                    .await;
+            })
+            .await
+        );
+    }
+
+    #[tokio::test]
+    async fn the_accounts_messages_are_not_saved_under_a_running_turn() {
+        let workspace = tempdir().expect("workspace");
+        let store = tempdir().expect("store");
+        let host = boundary_host(workspace.path(), store.path());
+        let conversation = |id: &str| crate::cloud::chat::HostedConversation {
+            id: id.to_string(),
+            title: "From the web".to_string(),
+            model: None,
+            project_id: None,
+            updated_at: "2026-12-25T00:00:00Z".to_string(),
+            archived: false,
+            server_version: "1".to_string(),
+            messages: vec![crate::cloud::chat::HostedMessage {
+                id: "hosted-0".to_string(),
+                role: "user".to_string(),
+                content: "asked on the web".to_string(),
+                server_version: "1".to_string(),
+            }],
+        };
+        let copy = || crate::sessions::HostedCopy {
+            model: "some-model".to_string(),
+            auto_routing: None,
+            preamble: Vec::new(),
+            workspace_root: Some(host.workspace_root.clone()),
+        };
+        let saved = |id: &str| {
+            host.store
+                .load(ManagedSessionReference::SessionId(id.to_string()))
+                .is_ok()
+        };
+
+        let busy = Uuid::new_v4().to_string();
+        host.running_turns
+            .lock()
+            .await
+            .insert(busy.clone(), idle_running_turn("turn"));
+        host.save_account_conversation(&busy, conversation(&busy), copy())
+            .await;
+        assert!(!saved(&busy), "saved beside a running turn");
+
+        let summarizing = Uuid::new_v4().to_string();
+        let guard = host.thread_files(&summarizing).lock_owned().await;
+        host.save_account_conversation(&summarizing, conversation(&summarizing), copy())
+            .await;
+        assert!(!saved(&summarizing), "saved beside a summary");
+        drop(guard);
+
+        host.save_account_conversation(&summarizing, conversation(&summarizing), copy())
+            .await;
+        assert!(saved(&summarizing));
     }
 
     #[tokio::test]
