@@ -257,6 +257,7 @@ import {
   useToolInputResolver,
   isApprovalTurnLive,
   isInputTurnLive,
+  isPausedAnswerUnsent,
   type ToolApprovalDecision,
 } from '@/lib/hooks/useChatStream';
 import { hasPendingMessageApproval } from '../../lib/pending-approval';
@@ -291,6 +292,7 @@ import {
   hasResponseRatingDetails,
   useResponseRatingDraftStore,
 } from '../../stores/response-rating-draft-store';
+import { useReportedResponsesStore } from '../../stores/reported-responses-store';
 import {
   useChatToolAllowanceStore,
   useToolsAllowedForChat,
@@ -1285,7 +1287,8 @@ const MessageBubbleComponent = function MessageBubble({
   const { t } = useUiTranslation('chat');
   const [reportDialogOpen, setReportDialogOpen] = useState(false);
   const [moreActionsOpen, setMoreActionsOpen] = useState(false);
-  const [reported, setReported] = useState(false);
+  const reported = useReportedResponsesStore((state) => state.messageIds.includes(message.id));
+  const markReported = useReportedResponsesStore((state) => state.markReported);
   const moreActionsRef = useRef<HTMLButtonElement>(null);
   const projectAnswerSave = useProjectAnswerSave();
   const saveAsSkill = useSaveAsSkill();
@@ -1307,11 +1310,11 @@ const MessageBubbleComponent = function MessageBubble({
   const [ratingState, setRatingState] = useState<'idle' | 'up' | 'down'>('idle');
 
   const handleReported = useCallback(() => {
-    setReported(true);
+    markReported(message.id);
     toast.success(
       t('reportResponse.sent', 'Reported. Thank you: our trust and safety team will review it.'),
     );
-  }, [t]);
+  }, [markReported, message.id, t]);
   /**
    * Thumbs up / down on an assistant answer, the one signal every comparable
    * product collects on every message and this app collected nowhere. The only
@@ -2014,7 +2017,8 @@ const MessageBubbleComponent = function MessageBubble({
         existing &&
         promoted.type === 'html' &&
         promoted.content.includes('<svg') &&
-        !existing.content.includes('<svg')
+        !existing.content.includes('<svg') &&
+        !useArtifactsStore.getState().holdsSavedChange(existing.id)
       ) {
         merged[index] = { ...existing, content: promoted.content, title: promoted.title };
       }
@@ -2196,7 +2200,8 @@ const MessageBubbleComponent = function MessageBubble({
       if (
         artifact.type === 'html' &&
         artifact.content.includes('<svg') &&
-        !stored.content.includes('<svg')
+        !stored.content.includes('<svg') &&
+        !useArtifactsStore.getState().holdsSavedChange(stored.id)
       ) {
         upsertArtifact({
           ...stored,
@@ -2985,6 +2990,14 @@ const MessageBubbleComponent = function MessageBubble({
       </div>
     ) : null;
 
+  const unsentAnswerNote =
+    !isUser && isPausedAnswerUnsent(message.id) ? (
+      <p role="alert" className="mb-3 flex items-center gap-2 text-sm text-warning-text">
+        <CircleAlert className="h-4 w-4 shrink-0" aria-hidden="true" />
+        {t('question.sendFailed', 'Your answer was not sent. Try again.')}
+      </p>
+    ) : null;
+
   const bubble = (
     <motion.div
       data-role={isUser ? 'user' : 'assistant'}
@@ -3270,6 +3283,7 @@ const MessageBubbleComponent = function MessageBubble({
             })()}
 
           {!nonInterleavedToolsFollowProse && nonInterleavedToolBlock}
+          {!nonInterleavedToolsFollowProse && unsentAnswerNote}
 
           {!isUser &&
             (message.metadata?.isExecutingCode || message.metadata?.codeExecutionResult) && (
@@ -3440,6 +3454,7 @@ const MessageBubbleComponent = function MessageBubble({
             </button>
           )}
           {nonInterleavedToolsFollowProse && nonInterleavedToolBlock}
+          {nonInterleavedToolsFollowProse && unsentAnswerNote}
 
           {!isUser ? (
             <TurnPluginDraftCard

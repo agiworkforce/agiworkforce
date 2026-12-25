@@ -353,9 +353,9 @@ export function CommandPalette({ open, onOpenChange }: Props) {
     }
 
     const controller = new AbortController();
+    setIsSearching(true);
+    setSearchError(false);
     const timeout = window.setTimeout(() => {
-      setIsSearching(true);
-      setSearchError(false);
       void globalSearchService
         .search(
           userId,

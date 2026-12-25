@@ -145,3 +145,34 @@ describe('Projects page paging', () => {
     expect(control).toHaveTextContent('Loading projects');
   });
 });
+
+describe('Projects page archive', () => {
+  const archived = {
+    id: 'p-1',
+    name: 'Roadmap',
+    isArchived: true,
+    createdAt: '2026-01-01T00:00:00.000Z',
+    updatedAt: '2026-01-01T00:00:00.000Z',
+  };
+
+  beforeEach(() => {
+    listState.projects = [archived];
+    listState.hasMore = false;
+    listState.isLoadingMore = false;
+  });
+
+  it('leaves a way back once the last archived project is gone', async () => {
+    const user = userEvent.setup();
+    const view = render(<ProjectsPage />);
+    await user.click(screen.getByTestId('projects-show-archived-btn'));
+
+    listState.projects = [{ ...archived, isArchived: false }];
+    view.rerender(<ProjectsPage />);
+    expect(screen.getByText('No archived projects.')).toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: 'Active projects' }));
+
+    expect(screen.queryByText('No archived projects.')).toBeNull();
+    expect(screen.queryByTestId('projects-show-archived-btn')).toBeNull();
+  });
+});

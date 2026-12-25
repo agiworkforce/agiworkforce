@@ -9,12 +9,14 @@ import {
   pullArtifactCloudChanges,
   pushArtifactCloudChanges,
 } from '../services/artifact-cloud-sync';
-import { _sharedArtifactStore, useArtifactsStore } from '../stores/artifacts-store';
 import {
-  clearArtifactSyncCursor,
-  readArtifactSyncCursor,
-  writeArtifactSyncCursor,
-} from '../lib/artifact-sync-cursor-storage';
+  _sharedArtifactStore,
+  artifactStateEpoch,
+  bindArtifactAccount,
+  commitArtifactCloudCursor,
+  readArtifactCloudCursor,
+  useArtifactsStore,
+} from '../stores/artifacts-store';
 
 const SYNC_INTERVAL_MS = 30_000;
 const RESUME_SYNC_MIN_GAP_MS = 30_000;
@@ -25,18 +27,21 @@ export function useArtifactCloudSync(): void {
   const { getToken, isLoaded, userId } = useSession();
   const applyCloudArtifactDeltas = useArtifactsStore((state) => state.applyCloudArtifactDeltas);
   const collectArtifactPushBatch = useArtifactsStore((state) => state.collectArtifactPushBatch);
+  const markArtifactPushSent = useArtifactsStore((state) => state.markArtifactPushSent);
   const applyArtifactPushResult = useArtifactsStore((state) => state.applyArtifactPushResult);
   const clearCloudArtifacts = useArtifactsStore((state) => state.clearCloudArtifacts);
   const setCloudSyncStatus = useArtifactsStore((state) => state.setCloudSyncStatus);
 
   useEffect(() => {
-    clearCloudArtifacts();
-    if (!isLoaded || !userId) return;
+    if (!isLoaded) return;
+    if (!userId) {
+      clearCloudArtifacts();
+      return;
+    }
 
-    const activeUserId = userId;
+    bindArtifactAccount(userId);
     let stopped = false;
     let inFlight = false;
-    let cursor = readArtifactSyncCursor(activeUserId);
     let failureCount = 0;
     let lastSyncedAt: number | null = null;
     let timer: ReturnType<typeof setTimeout> | undefined;
@@ -60,34 +65,51 @@ export function useArtifactCloudSync(): void {
       if (stopped || inFlight) return;
       inFlight = true;
       setCloudSyncStatus('syncing');
+      const epoch = artifactStateEpoch();
+      const superseded = () => stopped || epoch !== artifactStateEpoch();
       try {
-        cursor = await pullArtifactCloudChanges({
-          cursor,
+        const cursor = await pullArtifactCloudChanges({
+          cursor: readArtifactCloudCursor(),
           getToken,
-          applyDeltas: applyCloudArtifactDeltas,
+          applyDeltas: (deltas) => {
+            if (!superseded()) applyCloudArtifactDeltas(deltas);
+          },
           signal: abortController.signal,
         });
         if (stopped) return;
-        writeArtifactSyncCursor(activeUserId, cursor);
+        let sent: ReturnType<typeof collectArtifactPushBatch> = [];
+        if (!superseded()) {
+          commitArtifactCloudCursor(cursor);
 
-        const pending = collectArtifactPushBatch();
-        const pushResult = await pushArtifactCloudChanges({
-          artifacts: pending,
-          getToken,
-          signal: abortController.signal,
-        });
-        if (stopped) return;
-        if (pushResult) applyArtifactPushResult(pushResult);
+          sent = collectArtifactPushBatch();
+          markArtifactPushSent();
+          const pushResult = await pushArtifactCloudChanges({
+            artifacts: sent,
+            getToken,
+            signal: abortController.signal,
+          });
+          if (stopped) return;
+          if (pushResult && !superseded()) applyArtifactPushResult(pushResult);
+        }
 
         failureCount = 0;
         lastSyncedAt = Date.now();
         setCloudSyncStatus('synced');
-        schedule(SYNC_INTERVAL_MS);
+        const changedMeanwhile = collectArtifactPushBatch().some(
+          (item) =>
+            !sent.some(
+              (earlier) =>
+                earlier.id === item.id &&
+                earlier.baseVersion === item.baseVersion &&
+                earlier.title === item.title &&
+                earlier.content === item.content,
+            ),
+        );
+        schedule(changedMeanwhile ? LOCAL_EDIT_PUSH_DELAY_MS : SYNC_INTERVAL_MS);
       } catch (error) {
         if (stopped || abortController.signal.aborted) return;
         if (error instanceof ArtifactSyncCursorRejectedError) {
-          clearArtifactSyncCursor(activeUserId);
-          cursor = readArtifactSyncCursor(activeUserId);
+          clearCloudArtifacts();
         }
         failureCount += 1;
         const message = error instanceof Error ? error.message : 'Artifact sync failed';
@@ -111,6 +133,7 @@ export function useArtifactCloudSync(): void {
     };
     const handleVisibilityChange = () => {
       if (document.visibilityState === 'visible') requestImmediateSync();
+      else if (collectArtifactPushBatch().length > 0) void syncNow();
     };
 
     const unsubscribeFromLocalArtifacts = _sharedArtifactStore.subscribe(() => {
@@ -130,7 +153,7 @@ export function useArtifactCloudSync(): void {
       unsubscribeFromLocalArtifacts();
       window.removeEventListener('online', requestImmediateSync);
       document.removeEventListener('visibilitychange', handleVisibilityChange);
-      clearCloudArtifacts();
+      setCloudSyncStatus('idle');
     };
   }, [
     applyArtifactPushResult,
@@ -139,6 +162,7 @@ export function useArtifactCloudSync(): void {
     collectArtifactPushBatch,
     getToken,
     isLoaded,
+    markArtifactPushSent,
     setCloudSyncStatus,
     userId,
   ]);

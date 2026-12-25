@@ -399,7 +399,7 @@ describe('Chats and tasks page', () => {
     expect(screen.queryByRole('button', { name: 'Move to project' })).toBeNull();
   });
 
-  it('asks before deleting selected rows, naming that it cannot be undone', async () => {
+  it('asks before deleting selected rows, naming that they can be restored', async () => {
     render(<ChatsAndTasksList />);
     fireEvent.click(screen.getByRole('button', { name: 'Select' }));
     fireEvent.click(screen.getByRole('checkbox', { name: /Greeting/ }));
@@ -408,7 +408,8 @@ describe('Chats and tasks page', () => {
 
     const confirm = await screen.findByRole('alertdialog');
     expect(confirm.textContent).toContain('Delete 2 chats?');
-    expect(confirm.textContent).toContain('This can’t be undone.');
+    expect(confirm.textContent).toContain('restore them for 30 days');
+    expect(confirm.textContent).not.toContain('be undone');
     expect(state.deleteConversation).not.toHaveBeenCalled();
 
     state.deleteConversation.mockResolvedValueOnce(false);

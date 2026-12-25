@@ -1,4 +1,4 @@
-import { describe, it, expect, vi } from 'vitest';
+import { afterEach, describe, it, expect, vi } from 'vitest';
 import { fireEvent, render, screen, within } from '@testing-library/react';
 import { StudyDocument } from './StudyDocument';
 import {
@@ -48,6 +48,10 @@ const CARDS = {
 
 const DOC = `# Biology review\n\nWork through these.\n\n~~~quiz\n${JSON.stringify(QUIZ)}\n~~~\n\n~~~flashcards\n${JSON.stringify(CARDS)}\n~~~\n`;
 
+afterEach(() => {
+  vi.useRealTimers();
+});
+
 describe('study sets', () => {
   it('reads quiz and flashcard blocks out of a document', () => {
     expect(studySegments(DOC).map((segment) => segment.kind)).toEqual([
@@ -73,7 +77,25 @@ describe('study sets', () => {
     expect(gradeShortAnswer(question, '')).toBe(false);
   });
 
+  it('keeps the result on screen when "Check answer" is pressed twice', () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    render(<StudyDocument content={DOC} editable onSave={vi.fn()} />);
+    const quiz = screen.getByTestId('quiz-view');
+    fireEvent.click(within(quiz).getByLabelText('Nucleus'));
+
+    fireEvent.click(within(quiz).getByTestId('quiz-check'));
+    vi.setSystemTime(Date.now() + 120);
+    fireEvent.click(within(quiz).getByTestId('quiz-next'));
+    expect(within(quiz).getByTestId('quiz-feedback')).toHaveTextContent('Not quite.');
+    expect(within(quiz).getByText('Question 1 of 2')).toBeInTheDocument();
+
+    vi.setSystemTime(Date.now() + 1_000);
+    fireEvent.click(within(quiz).getByTestId('quiz-next'));
+    expect(within(quiz).getByText('Question 2 of 2')).toBeInTheDocument();
+  });
+
   it('runs the quiz one question at a time with hints, feedback and explanations', () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
     const onAsk = vi.fn(() => true);
     render(<StudyDocument content={DOC} editable onSave={vi.fn()} onAsk={onAsk} />);
     const quiz = screen.getByTestId('quiz-view');
@@ -89,12 +111,14 @@ describe('study sets', () => {
     expect(feedback).toHaveTextContent('Not quite. The answer is Mitochondrion.');
     expect(feedback).toHaveTextContent('Mitochondria run cellular respiration.');
 
+    vi.setSystemTime(Date.now() + 1_000);
     fireEvent.click(within(quiz).getByTestId('quiz-next'));
     fireEvent.change(within(quiz).getByPlaceholderText('Type your answer'), {
       target: { value: 'dna' },
     });
     fireEvent.click(within(quiz).getByTestId('quiz-check'));
     expect(within(quiz).getByTestId('quiz-feedback')).toHaveTextContent('Correct.');
+    vi.setSystemTime(Date.now() + 1_000);
     fireEvent.click(within(quiz).getByTestId('quiz-finish'));
 
     const results = screen.getByTestId('quiz-results');

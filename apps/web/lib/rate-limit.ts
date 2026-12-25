@@ -93,6 +93,8 @@ function resolveRateLimitScale(): number {
 
 const rateLimitScale = resolveRateLimitScale();
 
+const STATED_TO_THE_CALLER_KEYS: ReadonlySet<string> = new Set(['guest-chat-device']);
+
 export const rateLimitConfigs = {
   checkout: {
     limit: 15,
@@ -1063,7 +1065,9 @@ function tierConcurrency(planTier: string | null | undefined): number {
 
 export function resolveTierRateLimit(key: RateLimitKey, planTier?: string | null): number {
   const base = rateLimitConfigs[key].limit;
-  if (!TIER_SCALED_KEYS.has(key)) return base * rateLimitScale;
+  if (!TIER_SCALED_KEYS.has(key)) {
+    return STATED_TO_THE_CALLER_KEYS.has(key) ? base : base * rateLimitScale;
+  }
   const concurrency = tierConcurrency(planTier);
   return Math.max(base * concurrency, concurrency) * rateLimitScale;
 }

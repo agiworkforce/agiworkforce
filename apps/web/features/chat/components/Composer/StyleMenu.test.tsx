@@ -2,14 +2,8 @@ import React from 'react';
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { StyleSelector } from './StyleSelector';
 import { StyleMenu, useActiveStyleName } from './StyleMenu';
-import {
-  useStyleStore,
-  DEFAULT_PRESET_STYLE,
-  DEFAULT_RESPONSE_LENGTH,
-  getStyleInstruction,
-} from '@features/chat/stores/style-store';
+import { useStyleStore, getStyleInstruction } from '@features/chat/stores/style-store';
 
 vi.mock('@/app/settings/_lib/preferences-client', () => ({
   fetchStoredPreferenceNamespace: vi.fn().mockResolvedValue({}),
@@ -17,54 +11,18 @@ vi.mock('@/app/settings/_lib/preferences-client', () => ({
   savePreferenceNamespace: vi.fn().mockResolvedValue(undefined),
 }));
 
-describe('StyleSelector trigger', () => {
-  beforeEach(() => {
-    act(() => {
-      useStyleStore.setState({
-        style: 'default',
-        length: 'brief',
-        activeCustomStyleId: null,
-        customStyles: [],
-      });
-    });
-  });
-
-  it('paints the active style with accent tokens defined in both themes', () => {
-    act(() => {
-      useStyleStore.getState().setStyle('explanatory');
-    });
-    render(<StyleSelector />);
-
-    const trigger = screen.getByRole('button', { name: 'Response style' });
-    expect(trigger).toHaveTextContent('Explanatory');
-    expect(trigger.className).toContain('text-[var(--chat-accent-primary-text)]');
-    expect(trigger.className).not.toMatch(/text-amber-/);
-  });
-
-  // Project and Auto beside it step from text-xs to sm:text-sm, so the chip
-  // that stayed at 12 px looked smaller than its neighbours on a desktop.
-  it('steps its label up with the composer row beside it', () => {
-    render(<StyleSelector />);
-
-    const classes = screen.getByRole('button', { name: 'Response style' }).classList;
-    expect(classes).toContain('text-xs');
-    expect(classes).toContain('sm:text-sm');
-  });
-
-  // Default defers to the saved response style, so an untouched composer must
-  // not look like the user has overridden something.
-  it('does not paint the chip active while still on the shipped default', () => {
-    act(() => {
-      useStyleStore.getState().setStyle(DEFAULT_PRESET_STYLE);
-      useStyleStore.getState().setLength(DEFAULT_RESPONSE_LENGTH);
-    });
-    render(<StyleSelector />);
-
-    const trigger = screen.getByRole('button', { name: 'Response style' });
-    expect(trigger).toHaveTextContent('Style');
-    expect(trigger.className).not.toContain('text-[var(--chat-accent-primary-text)]');
-  });
-});
+function OpenStyleMenu() {
+  const [open, setOpen] = React.useState(true);
+  const ref = React.useRef<HTMLButtonElement>(null);
+  return (
+    <>
+      <button ref={ref} type="button">
+        anchor
+      </button>
+      <StyleMenu open={open} anchorRef={ref} onClose={() => setOpen(false)} />
+    </>
+  );
+}
 
 describe('a custom style can be edited, not only made and deleted', () => {
   beforeEach(() => {
@@ -84,9 +42,8 @@ describe('a custom style can be edited, not only made and deleted', () => {
       id = useStyleStore.getState().addCustomStyle('Shipping forecast', 'Be terse.', 'Rain later.');
     });
     const user = userEvent.setup();
-    render(<StyleSelector />);
+    render(<OpenStyleMenu />);
 
-    await user.click(screen.getByRole('button', { name: 'Response style' }));
     await user.click(screen.getByRole('button', { name: 'Edit Shipping forecast' }));
 
     expect(screen.getByText('Edit Custom Style')).toBeVisible();
@@ -101,9 +58,8 @@ describe('a custom style can be edited, not only made and deleted', () => {
       useStyleStore.getState().addCustomStyle('Shipping forecast', 'Be terse.', 'Rain later.');
     });
     const user = userEvent.setup();
-    render(<StyleSelector />);
+    render(<OpenStyleMenu />);
 
-    await user.click(screen.getByRole('button', { name: 'Response style' }));
     await user.click(screen.getByRole('button', { name: 'Edit Shipping forecast' }));
 
     const instruction = screen.getByLabelText('Style instruction');
@@ -124,9 +80,8 @@ describe('a custom style can be edited, not only made and deleted', () => {
       useStyleStore.getState().addCustomStyle('Shipping forecast', 'Be terse.', 'Rain later.');
     });
     const user = userEvent.setup();
-    render(<StyleSelector />);
+    render(<OpenStyleMenu />);
 
-    await user.click(screen.getByRole('button', { name: 'Response style' }));
     await user.click(screen.getByRole('button', { name: 'Edit Shipping forecast' }));
 
     const instruction = screen.getByLabelText('Style instruction');
@@ -140,9 +95,8 @@ describe('a custom style can be edited, not only made and deleted', () => {
 
   it('still creates a new style when the form was not opened from a style', async () => {
     const user = userEvent.setup();
-    render(<StyleSelector />);
+    render(<OpenStyleMenu />);
 
-    await user.click(screen.getByRole('button', { name: 'Response style' }));
     await user.click(screen.getByRole('button', { name: /Create Custom Style/ }));
 
     await user.type(screen.getByLabelText('Name'), 'Plain');
@@ -161,9 +115,8 @@ describe('a custom style can be edited, not only made and deleted', () => {
       useStyleStore.getState().addCustomStyle('Shipping forecast', 'Be terse.', 'Rain later.');
     });
     const user = userEvent.setup();
-    render(<StyleSelector />);
+    render(<OpenStyleMenu />);
 
-    await user.click(screen.getByRole('button', { name: 'Response style' }));
     await user.click(screen.getByRole('button', { name: /Create Custom Style/ }));
     for (const field of ['Name', 'Writing sample', 'Style instruction']) {
       expect(screen.getByLabelText(field)).toBeVisible();
@@ -191,9 +144,8 @@ describe('the Learning response style', () => {
 
   it('is listed and selects the learning style', async () => {
     const user = userEvent.setup();
-    render(<StyleSelector />);
+    render(<OpenStyleMenu />);
 
-    await user.click(screen.getByRole('button', { name: 'Response style' }));
     await user.click(await screen.findByRole('button', { name: /Learning/ }));
 
     expect(useStyleStore.getState().style).toBe('learning');
@@ -231,7 +183,7 @@ describe('StyleMenu, opened from the + menu', () => {
     );
   }
 
-  it('lists the presets and the custom styles, as the old trigger did', async () => {
+  it('lists the presets and the custom styles', async () => {
     act(() => {
       useStyleStore.getState().addCustomStyle('Pirate', 'Write like a pirate', '');
     });

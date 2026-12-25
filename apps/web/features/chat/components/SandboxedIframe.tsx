@@ -382,7 +382,7 @@ export function SandboxedIframe({
     if (!frame || !sandboxConnectedRef.current) return;
     postPickerModeToSandbox(frame, pickerActive);
   }, [pickerActive, usingFallback]);
-  const scriptsAreDead = usingFallback && !fallbackWillRunScripts(fallbackDocument);
+  const scriptsAreDead = usingFallback && !fallbackWillRunScripts(fallbackSrcDoc);
   useEffect(() => {
     if (!usingFallback || !onRenderError) return undefined;
     const onFallbackMessage = (event: MessageEvent) => {

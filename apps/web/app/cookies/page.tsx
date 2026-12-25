@@ -128,18 +128,71 @@ const STORAGE: StorageRow[] = [
     source: 'lib/sentry-shared.ts',
   },
   {
-    key: 'agi-artifacts-store',
+    key: 'agi-artifacts-store, agi-artifacts-store.v4',
     store: 'Local storage',
     holds:
-      'Artifacts you have open, cached so they survive a reload. This can contain content you generated.',
-    clearedBy: 'Clearing site data.',
-    source: 'features/chat/stores/artifacts-store.ts',
+      'Your artifacts, the changes to them that are still on their way to your account, and any question about such a change you have not answered, kept so they survive a reload. This can contain content you generated.',
+    clearedBy:
+      'Signing out, or clearing site data. When your session comes to its own end, only what you had not sent is kept, as described below.',
+    source: 'features/chat/lib/unsent-artifact-record.ts',
   },
   {
-    key: 'agiworkforce-web-settings',
+    key: 'agi.artifact-draft:<artifact>',
     store: 'Local storage',
     holds:
-      'Your app settings, including any custom commands you wrote. Those are your own text, held on your device.',
+      'The text you are changing in an artifact and have not saved yet, the id of your account, and a fingerprint of the saved text you started from.',
+    clearedBy:
+      'Saving or discarding the change, signing out, or clearing site data. When your session comes to its own end, it is kept as described below.',
+    source: 'features/chat/lib/artifact-drafts.ts',
+  },
+  {
+    key: 'agi-composer-draft',
+    store: 'Local storage',
+    holds:
+      'Messages you typed and have not sent, and messages waiting for their turn in a chat, so a reload does not lose them. It holds your text and the names of the files you attached, not the files. The key ends with the chat it belongs to. It also holds the id of your account, so that nobody else is shown your words.',
+    clearedBy:
+      'Sending or deleting the text, signing out, or clearing site data. What a closed tab left behind is removed after seven days. When your session comes to its own end, it is kept as described below.',
+    source: 'features/chat/components/Composer/composer-draft-storage.ts',
+  },
+  {
+    key: 'agi.support.draft, agi.support-desk.draft, agi:schedule-draft, agi.project.pendingHandoff.v1, agi:mcp-context-pending',
+    store: 'Session storage',
+    holds:
+      'Text on its way from one screen to the next: what you typed to support and have not sent, a message you turned into a schedule, the first message of a chat you started from a project, and the prompt or files you picked from a connector.',
+    clearedBy: 'Arriving at the next screen, closing the tab, signing out or clearing site data.',
+    source:
+      'features/support/components/MessengerComposer.tsx, features/schedules/components/schedule-from-turn.ts, features/projects/lib/project-chat-handoff.ts, features/connectors/lib/mcp-context-selection.ts',
+  },
+  {
+    key: 'agi.unsent-work-kept:v1',
+    store: 'Local storage',
+    holds:
+      'Only when your session came to its own end, by your inactivity limit or because its time was up: the messages, drafts and artifact changes you had not sent, the id of your account, when the session ended and the latest time seen since. It is not shown to anyone else who uses this browser, and comes back when you sign in again.',
+    clearedBy:
+      'Signing in again, another account signing in, logging out, or clearing site data. After seven days it is removed the next time the app is opened here.',
+    source: 'shared/stores/kept-unsent-work.ts',
+  },
+  {
+    key: 'agi.session-note',
+    store: 'Local storage',
+    holds:
+      'The ids of your account and of your session, when that session is due to end and your inactivity limit, to tell a session that ran out from one that was ended.',
+    clearedBy: 'Signing out, another account signing in, or clearing site data.',
+    source: 'shared/stores/session-note.ts',
+  },
+  {
+    key: 'agi.logging-out',
+    store: 'Local storage',
+    holds:
+      'The id of your account and the time you logged out, so your other tabs do not keep unsent work. It counts for one minute.',
+    clearedBy: 'The end of the log-out.',
+    source: 'shared/stores/kept-unsent-work.ts',
+  },
+  {
+    key: 'agiworkforce-web-settings, agiworkforce-web-settings:unsent',
+    store: 'Local storage',
+    holds:
+      'Your app settings, including any custom commands you wrote. Those are your own text, held on your device. It also notes any setting or command you changed that has not reached your account yet, with what it was before, so the change can be sent later.',
     clearedBy: 'Signing out, or clearing site data.',
     source: 'shared/stores/web-settings-store.ts',
   },
@@ -166,6 +219,14 @@ const STORAGE: StorageRow[] = [
     clearedBy: 'Signing out, or clearing site data.',
     source:
       'shared/stores/model-store.ts, features/chat/stores/style-store.ts, shared/stores/thinking-store.ts, shared/stores/layout-store.ts',
+  },
+  {
+    key: 'agi-reported-responses',
+    store: 'Local storage',
+    holds:
+      'The ids of the answers you reported in this browser, so that they stay marked as reported. None of their text.',
+    clearedBy: 'Signing out, or clearing site data.',
+    source: 'features/chat/stores/reported-responses-store.ts',
   },
   {
     key: 'agi_last_activity',
@@ -240,7 +301,7 @@ const STORAGE: StorageRow[] = [
     key: 'Everything else, under an agi or agiworkforce prefix',
     store: 'Local storage',
     holds:
-      'Interface state with no personal data in it: which model favourites you starred, which notices and banners you dismissed, which conversations are unread, and which interface variants you are on. Every remaining key the app writes carries one of those two prefixes, which is how the sign-out sweep finds them all. Nothing outside that prefix and outside this table is written by us.',
+      'Interface state, with nothing you wrote in it: which model favourites you starred, which notices you dismissed, which conversations are unread, which interface variants you are on, how you last signed in, a checkout or a large upload you have begun, and, with break reminders on, how long you used the app that day. Some of it is kept under the number of your account or of a chat. Every remaining key the app writes carries one of those two prefixes, which is how the sign-out sweep finds them all. Nothing outside that prefix and outside this table is written by us.',
     clearedBy: 'Signing out, or clearing site data.',
     source: 'shared/stores/authentication-store.ts (APP_STORAGE_KEY_PATTERNS)',
   },

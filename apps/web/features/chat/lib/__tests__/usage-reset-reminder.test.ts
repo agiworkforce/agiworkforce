@@ -38,6 +38,18 @@ describe('requestUsageResetReminder', () => {
     expect(fetchMock).not.toHaveBeenCalled();
   });
 
+  it.each([
+    ['unavailable', 'unavailable'],
+    ['not_offered', 'not_offered'],
+    ['failed', 'failed'],
+  ])('does not blame the browser when registering ends as %s', async (push, outcome) => {
+    mocks.enableWebPush.mockResolvedValue(push);
+    vi.stubGlobal('fetch', vi.fn());
+
+    await expect(requestUsageResetReminder(RESET_AT)).resolves.toBe(outcome);
+    expect(fetch).not.toHaveBeenCalled();
+  });
+
   it('reports a refused request instead of claiming the reminder is set', async () => {
     mocks.enableWebPush.mockResolvedValue('enabled');
     vi.stubGlobal(

@@ -1,6 +1,6 @@
 'use client';
 
-import { useMemo, useState, type FormEvent } from 'react';
+import { useMemo, useRef, useState, type FormEvent } from 'react';
 import { CheckCircle2, Lightbulb, RotateCcw, XCircle } from 'lucide-react';
 import { Button } from '@agiworkforce/ui';
 import { cn } from '@shared/lib/utils';
@@ -21,6 +21,9 @@ const EMPTY: StudyAnswerState = {
   hints: 0,
 };
 
+/** The next step takes the place of "Check answer", so a double press must not land on it. */
+const RESULT_HOLD_MS = 500;
+
 function correctAnswerText(question: QuizQuestion): string {
   return question.kind === 'multiple_choice' ? question.options[question.answer]! : question.answer;
 }
@@ -29,6 +32,7 @@ export function QuizView({ quiz, onAsk }: { quiz: Quiz; onAsk?: (prompt: string)
   const [answers, setAnswers] = useState<StudyAnswerState[]>(() => quiz.questions.map(() => EMPTY));
   const [index, setIndex] = useState(0);
   const [finished, setFinished] = useState(false);
+  const checkedAt = useRef(0);
   const total = quiz.questions.length;
   const question = quiz.questions[Math.min(index, total - 1)]!;
   const state = answers[index] ?? EMPTY;
@@ -46,7 +50,12 @@ export function QuizView({ quiz, onAsk }: { quiz: Quiz; onAsk?: (prompt: string)
       question.kind === 'multiple_choice'
         ? state.choice === question.answer
         : gradeShortAnswer(question, state.typed);
+    checkedAt.current = Date.now();
     patch({ submitted: true, correct });
+  };
+
+  const continueAfterResult = (next: () => void) => {
+    if (Date.now() - checkedAt.current >= RESULT_HOLD_MS) next();
   };
 
   const canCheck =
@@ -261,7 +270,7 @@ export function QuizView({ quiz, onAsk }: { quiz: Quiz; onAsk?: (prompt: string)
             <Button
               type="button"
               size="sm"
-              onClick={() => setIndex(index + 1)}
+              onClick={() => continueAfterResult(() => setIndex(index + 1))}
               data-testid="quiz-next"
             >
               Next question
@@ -270,7 +279,7 @@ export function QuizView({ quiz, onAsk }: { quiz: Quiz; onAsk?: (prompt: string)
             <Button
               type="button"
               size="sm"
-              onClick={() => setFinished(true)}
+              onClick={() => continueAfterResult(() => setFinished(true))}
               data-testid="quiz-finish"
             >
               See results

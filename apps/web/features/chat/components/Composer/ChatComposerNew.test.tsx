@@ -186,18 +186,8 @@ vi.mock('./SendButton', () => ({
 }));
 
 vi.mock('./ComposerFooter', () => ({
-  ComposerFooter: ({
-    showStyleSelector = true,
-    showModelSelector = false,
-  }: {
-    showStyleSelector?: boolean;
-    showModelSelector?: boolean;
-  }) => (
-    <div
-      data-testid="composer-footer"
-      data-show-style-selector={String(showStyleSelector)}
-      data-show-model-selector={String(showModelSelector)}
-    />
+  ComposerFooter: ({ showModelSelector = false }: { showModelSelector?: boolean }) => (
+    <div data-testid="composer-footer" data-show-model-selector={String(showModelSelector)} />
   ),
 }));
 
@@ -260,6 +250,7 @@ describe('ChatComposerNew', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     window.localStorage.clear();
+    useChatStore.setState({ queuedFollowUpsByConversation: {} });
     window.sessionStorage.clear();
     __resetComposerDraftStorageForTests();
     chatComposerMocks.skillResult.skills = [
@@ -428,9 +419,6 @@ describe('ChatComposerNew', () => {
     expect(controls.contains(pickers)).toBe(true);
     expect(footer.contains(pickers)).toBe(false);
     expect(pickers).toHaveAttribute('data-show-model-selector', 'true');
-    expect(pickers).toHaveAttribute('data-show-style-selector', 'false');
-    expect(within(footer).queryByRole('button', { name: 'Response style' })).toBeNull();
-    expect(footer.querySelector('.chat-composer-style-selector')).toBeNull();
   });
 
   it('insets the footer row from the card padding token, not from a pixel value', () => {
@@ -1410,7 +1398,7 @@ describe('ChatComposerNew', () => {
       });
 
       expect(screen.getByTestId('free-model-turn-note-project')).toHaveTextContent(
-        "Free models can use this project's instructions and relevant file excerpts. Excerpts from its other chats are sent only when Search past chats is on in Settings, Memory.",
+        "Free models can use this project's instructions and relevant file excerpts. Excerpts from its other chats are sent only when Search past chats is on in Settings > Personalization.",
       );
     });
 
@@ -1502,16 +1490,8 @@ describe('ChatComposerNew', () => {
   it('offers the response style picker on Free and sends the chosen style', async () => {
     const onSend = vi.fn();
     useStyleStore.setState({ style: 'concise' });
-    const { container } = render(
-      <ChatComposerNew onSend={onSend} freeTrial={{ enabled: true, limitReached: false }} />,
-    );
+    render(<ChatComposerNew onSend={onSend} freeTrial={{ enabled: true, limitReached: false }} />);
 
-    expect(screen.getByTestId('composer-footer')).toHaveAttribute(
-      'data-show-style-selector',
-      'false',
-    );
-    const footer = container.querySelector('.chat-composer-footer') as HTMLElement;
-    expect(footer.querySelector('.chat-composer-style-selector')).toBeNull();
     await userEvent.click(screen.getByRole('button', { name: /add attachments and tools/i }));
     await userEvent.click(screen.getByRole('button', { name: 'More' }));
     expect(screen.getByRole('button', { name: 'Style: Concise' })).toBeInTheDocument();

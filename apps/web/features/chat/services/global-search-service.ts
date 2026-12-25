@@ -1,8 +1,11 @@
 import { logger } from '@shared/lib/logger';
 
 import { getAuthToken } from '@shared/lib/get-auth-token';
+import { apiErrorMessage } from '@shared/utils/api-error';
 import { getCsrfToken } from '@/lib/client/csrf';
 import type { GlobalSearchCategory } from '../lib/global-search-categories';
+
+const SEARCH_FAILED = 'Search could not finish.';
 
 export type IndexedSearchSourceType =
   | 'project_knowledge'
@@ -203,9 +206,9 @@ class GlobalSearchService {
     });
 
     if (!res.ok) {
-      const err = await res.json().catch(() => ({}));
-      logger.error('[GlobalSearch] Search failed:', err);
-      throw new Error(`Search failed: ${(err as { error?: string }).error ?? res.statusText}`);
+      const body: unknown = await res.json().catch(() => null);
+      logger.error('[GlobalSearch] Search failed:', body);
+      throw Object.assign(new Error(apiErrorMessage(body, SEARCH_FAILED)), { status: res.status });
     }
 
     const data = (await res.json()) as {

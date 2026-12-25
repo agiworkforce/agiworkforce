@@ -432,6 +432,12 @@
           "digest": "eddfed3a68a5a3a9",
           "summary": "Our database, app and logs moved from outside hosts to a server we run ourselves in the United States. Backups are now ours: an encrypted copy every night, kept for up to 35 days, so deleted data can stay in one for that long. Server logs are limited by size, not by days. A new row says that one person, the founder, runs the server and could open the database directly. Cloudflare carries all traffic.",
           "note": "Substantive, sections 01, 05 and 08 and Who at AGI can see your content, recorded 2026-12-25 on the unpublished 2026-12-21 version, so the date stays and moves with that version to the ship day. True only from the day the service runs on our own server, so it must not ship before. Nightly encrypted backup and its restore check: backup() in infrastructure/self-host/host.sh. Replay of erased accounts after a restore: recover() there and docs/runbooks/database-backup-restore.md. Log size: the logging block of infrastructure/self-host/compose.yaml. The 35 days rest on a lifecycle rule the founder must add to the backup bucket, because infrastructure/self-host/backup-store.mjs forgets a copy whose deletion the bucket lock refuses; see docs/compliance/server-operator-checklist.md, row 9. Neon keeps the copy from the day of the move until the founder deletes the project. Leader comparison, read 2026-12-25: 37signals, which runs its own hardware, gives day counts for deleted content and backups (privacy policy updated 2026-12-19). Not legal advice; no counsel is retained (D-2026-12-02-24)."
+        },
+        {
+          "date": "2026-12-21",
+          "digest": "11d666574d9e622f",
+          "summary": "We say plainly when the Chrome extension sends the page you are on: with each message you send on a site you have allowed, unless you take the page off or turn this off. We also say what stays after an account is deleted: its internal number, without a name, an email address or content, and for up to about 60 days a scrambled code of it beside the backups.",
+          "note": "Substantive, section 01 and What survives a deletion, recorded 2026-12-25 on the unpublished 2026-12-21 version, so the date stays and moves with that version to the ship day. The extension shares the open page by default since 81a09edb88 (pageSharingEnabled in apps/extension/src/side_panel.ts); the text named only attaching a page and page commands. The kept number is erasure_tombstones (apps/web/db/neon/0103_erasure_tombstones.sql), the code is the keyed hash list of infrastructure/self-host/erasures.mjs, which drops an entry after 60 days once no older backup is stored. No recipient is added. Not legal advice; no counsel is retained (D-2026-12-02-24)."
         }
       ]
     },
@@ -630,6 +636,12 @@
           "date": "2026-12-04",
           "digest": "d070467499dc7533",
           "note": "Editorial, recorded 2026-12-24. The local storage row said a chat is marked as an AGI Chat or an AGI Work thread. D-2026-12-24-01 retired that product name, so the row now says the entry holds whether a chat ran a multi-step task. The same entry holds the same value for the same time and nothing is collected, read or kept differently, so the date does not move and no visitor is asked to choose again."
+        },
+        {
+          "date": "2026-12-25",
+          "digest": "0f33d7dd5b7b58d9",
+          "summary": "The table of what your browser stores is complete now. It names your unsent messages, text on its way between screens, settings that have not reached your account, and what is kept for up to seven days when your session runs out, so that your words come back to you and to nobody else. It no longer says that everything else holds no personal data.",
+          "note": "Substantive, Device storage table, recorded 2026-12-25. New rows: agi-composer-draft (features/chat/components/Composer/composer-draft-storage.ts), the session storage handoffs (support, schedules, projects, connectors), agi.unsent-work-kept:v1 and agi.logging-out (shared/stores/kept-unsent-work.ts), agi.session-note (shared/stores/session-note.ts). Changed rows: artifacts and their drafts, agiworkforce-web-settings with its unsent mark, and the last row, which said the remaining entries hold no personal data although some stand under an account or chat id. Keeping words after a session ran out is new behaviour of the same release; an explicit log out, Log out everywhere and an account deletion erase them. The proof is device-storage-table.test.ts. The date is the day it was written and moves to the day the release ships. Not legal advice; no counsel is retained (D-2026-12-02-24)."
         }
       ]
     },

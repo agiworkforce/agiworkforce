@@ -19,7 +19,7 @@ import {
   ShieldCheck,
 } from 'lucide-react';
 import { cn } from '@shared/lib/utils';
-import { Button, EmptyState } from '@agiworkforce/ui';
+import { Button, EmptyState, useConfirmAction } from '@agiworkforce/ui';
 import { useChatProjectStore } from '@agiworkforce/unified-chat';
 import type { PrivacyMode, SharedArtifact } from '@agiworkforce/types';
 import {
@@ -79,9 +79,13 @@ import { takeArtifactOpener } from './artifact-panel-focus';
 const PANEL_FOCUSABLE = 'button:not([disabled]), [href], [tabindex]:not([tabindex="-1"])';
 
 const ARTIFACT_CONFLICT_NOTICE =
-  'Someone else changed this artifact first, so their version is shown. Your edit is kept as the latest version.';
+  'Someone else, or you on another device, changed this artifact first, so that version is shown. Your edit is kept one version back.';
 const ARTIFACT_CONFLICT_KEEP_MINE = 'Keep my edit';
 const ARTIFACT_CONFLICT_KEEP_THEIRS = 'Keep theirs';
+const ARTIFACT_DELETED_NOTICE =
+  'This artifact was deleted somewhere else while your edit was waiting. Your edit is shown here and nowhere else.';
+const ARTIFACT_DELETED_KEEP = 'Keep as a new artifact';
+const ARTIFACT_DELETED_LET_GO = 'Let it go';
 
 function ArtifactTab({
   artifact,
@@ -327,6 +331,7 @@ export function ArtifactsPanel({
 }: {
   onRequestEdits?: (prompt: string) => boolean;
 } = {}) {
+  const { confirm, dialog: confirmDialog } = useConfirmAction();
   const [newFromTemplateOpen, setNewFromTemplateOpen] = useState(false);
   const menuReturnFocusRef = useRef<HTMLElement | null>(null);
   const {
@@ -777,6 +782,7 @@ export function ArtifactsPanel({
 
   return (
     <>
+      {confirmDialog}
       <div
         className={cn(
           'fixed inset-0 z-[var(--z-panel-backdrop)] bg-[var(--scrim)]',
@@ -943,21 +949,35 @@ export function ArtifactsPanel({
                 }}
                 data-testid="artifact-conflict-notice"
               >
-                <span className="min-w-0 text-xs">{ARTIFACT_CONFLICT_NOTICE}</span>
+                <span className="min-w-0 text-xs">
+                  {selectedConflict.deleted ? ARTIFACT_DELETED_NOTICE : ARTIFACT_CONFLICT_NOTICE}
+                </span>
                 <div className="ms-auto flex shrink-0 items-center gap-3">
                   <button
                     type="button"
                     onClick={() => resolveArtifactConflict(selectedConflict.id, 'mine')}
                     className="inline-flex min-h-6 items-center px-1 text-xs font-semibold underline underline-offset-2"
                   >
-                    {ARTIFACT_CONFLICT_KEEP_MINE}
+                    {selectedConflict.deleted ? ARTIFACT_DELETED_KEEP : ARTIFACT_CONFLICT_KEEP_MINE}
                   </button>
                   <button
                     type="button"
-                    onClick={() => resolveArtifactConflict(selectedConflict.id, 'theirs')}
+                    onClick={() =>
+                      selectedConflict.deleted
+                        ? confirm({
+                            title: 'Let this edit go?',
+                            description:
+                              'The artifact is already deleted, and this erases your edit of it too. It cannot be brought back.',
+                            confirmLabel: 'Erase my edit',
+                            onConfirm: () => resolveArtifactConflict(selectedConflict.id, 'theirs'),
+                          })
+                        : resolveArtifactConflict(selectedConflict.id, 'theirs')
+                    }
                     className="inline-flex min-h-6 items-center px-1 text-xs underline underline-offset-2"
                   >
-                    {ARTIFACT_CONFLICT_KEEP_THEIRS}
+                    {selectedConflict.deleted
+                      ? ARTIFACT_DELETED_LET_GO
+                      : ARTIFACT_CONFLICT_KEEP_THEIRS}
                   </button>
                 </div>
               </div>

@@ -1,9 +1,7 @@
 'use client';
 
-import { useEffect, useState, type ComponentType, type ReactNode } from 'react';
-import Link from 'next/link';
+import { useEffect, useState, type ComponentType } from 'react';
 import {
-  ChevronRight,
   File as FileIcon,
   FileArchive,
   FileCode,
@@ -11,8 +9,6 @@ import {
   FileSpreadsheet,
   FileText,
   Image as ImageIcon,
-  Search,
-  Upload,
   Video,
 } from '@agiworkforce/icons';
 import {
@@ -22,15 +18,10 @@ import {
 } from '@agiworkforce/cloud-contracts';
 import { z } from 'zod';
 import { formatUsageResetIn, inAppPath, type GeneratedFileKind } from '@agiworkforce/types';
-import { Popover, PopoverContent, PopoverTrigger, Spinner } from '@agiworkforce/ui';
 import { iconKindFor } from '@agiworkforce/unified-chat';
-import { cn } from '@shared/lib/utils';
-import { httpStatusMessage, toUserMessage } from '@/lib/user-error-message';
+import { httpStatusMessage } from '@/lib/user-error-message';
 
-export const COMPOSER_FILES_MENU_TESTID = 'composer-files-menu';
-export const COMPOSER_FILES_SEARCH_LABEL = 'Search library files';
 export const COMPOSER_FILES_BROWSE_LABEL = 'Browse all';
-export const COMPOSER_FILES_UPLOAD_LABEL = 'Upload from device';
 export const COMPOSER_FILES_EMPTY_COPY = 'No files in your library yet.';
 export const COMPOSER_FILES_LOADING_LABEL = 'Loading files';
 export const COMPOSER_FILES_UNAVAILABLE_COPY = 'The library could not be loaded.';
@@ -42,24 +33,12 @@ export const LIBRARY_PATH = '/library';
 export const LIBRARY_API_PATH = '/api/library';
 export const LIBRARY_RECENT_LIMIT = 6;
 
-const MENU_LABEL = 'Files';
-const NO_MATCH_COPY = 'No library file matches that search.';
 const SEARCH_DEBOUNCE_MS = 200;
 const QUERY_PARAM = 'q';
 const LIMIT_PARAM = 'limit';
 const SORT_PARAM = 'sort';
 const VIDEO_MIME_PREFIX = 'video/';
 const PAYLOAD_TOO_LARGE_STATUS = 413;
-
-const PANEL_CLASS = 'w-[min(22rem,calc(100vw-1rem))] rounded-xl p-1.5';
-const SEARCH_WRAP_CLASS = 'relative px-1 pb-1.5 pt-1';
-const SEARCH_INPUT_CLASS =
-  'h-9 w-full rounded-lg border border-border bg-background ps-8 pe-3 text-sm text-foreground placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring';
-const ROW_CLASS =
-  'flex min-h-10 w-full items-center gap-3 rounded-lg px-2 py-1.5 text-start text-sm text-foreground transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50';
-const GLYPH_CLASS = 'h-4 w-4 shrink-0 text-muted-foreground';
-const DIVIDER_CLASS = 'my-1 border-t border-border';
-const NOTE_CLASS = 'px-2 py-3 text-center text-xs text-muted-foreground';
 
 type Glyph = ComponentType<{ className?: string; 'aria-hidden'?: boolean }>;
 
@@ -137,7 +116,7 @@ function libraryFileErrorMessage(
   limit: LibraryFileLimit | null,
 ): string {
   // The files route answers a plain fetch of a file above the inline limit with 413, and every
-  // composer entry point (this menu, the plus menu, the @ mention) reads the bytes with one, so
+  // composer entry point (the plus menu, the @ mention) reads the bytes with one, so
   // the refusal says what to do instead of reading as a failure that a retry could fix.
   if (status === PAYLOAD_TOO_LARGE_STATUS) return LIBRARY_FILE_TOO_LARGE_MESSAGE;
   if (limit) {
@@ -183,15 +162,6 @@ export async function libraryItemToFile(item: LibraryItem): Promise<File> {
   return new File([blob], item.file_name, { type: item.mime_type || blob.type });
 }
 
-export interface ComposerFilesMenuProps {
-  children: ReactNode;
-  disabled?: boolean;
-  onAttach: (file: File) => void;
-  onUploadFromDevice: () => void;
-  open?: boolean;
-  onOpenChange?: (open: boolean) => void;
-}
-
 function useDebouncedQuery(value: string): string {
   const [debounced, setDebounced] = useState(value);
   useEffect(() => {
@@ -235,129 +205,4 @@ export function useLibraryFiles(enabled: boolean, query: string): LibraryFiles {
   }, [enabled, debouncedQuery]);
 
   return { items, loading, error, query: debouncedQuery };
-}
-
-export function ComposerFilesMenu({
-  children,
-  disabled = false,
-  onAttach,
-  onUploadFromDevice,
-  open,
-  onOpenChange,
-}: ComposerFilesMenuProps) {
-  const [internalOpen, setInternalOpen] = useState(false);
-  const [query, setQuery] = useState('');
-  const [attachError, setAttachError] = useState<string | null>(null);
-  const [attachingId, setAttachingId] = useState<string | null>(null);
-  const isOpen = open ?? internalOpen;
-  const {
-    items,
-    loading,
-    error: loadError,
-    query: debouncedQuery,
-  } = useLibraryFiles(isOpen, query);
-  const error = attachError ?? loadError;
-
-  const setOpen = (next: boolean) => {
-    if (!next) {
-      setQuery('');
-      setAttachError(null);
-    }
-    setInternalOpen(next);
-    onOpenChange?.(next);
-  };
-
-  const attach = async (item: LibraryItem) => {
-    setAttachingId(item.id);
-    setAttachError(null);
-    try {
-      onAttach(await libraryItemToFile(item));
-      setOpen(false);
-    } catch (caught) {
-      setAttachError(toUserMessage(caught, COMPOSER_FILES_ATTACH_FAILED_COPY));
-    } finally {
-      setAttachingId(null);
-    }
-  };
-
-  const upload = () => {
-    setOpen(false);
-    onUploadFromDevice();
-  };
-
-  return (
-    <Popover open={isOpen} onOpenChange={setOpen}>
-      <PopoverTrigger asChild>{children}</PopoverTrigger>
-      <PopoverContent
-        side="top"
-        align="start"
-        aria-label={MENU_LABEL}
-        data-testid={COMPOSER_FILES_MENU_TESTID}
-        className={PANEL_CLASS}
-      >
-        <div className={SEARCH_WRAP_CLASS}>
-          <Search
-            aria-hidden
-            className="pointer-events-none absolute start-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground"
-          />
-          <input
-            type="search"
-            value={query}
-            onChange={(event) => setQuery(event.target.value)}
-            placeholder={COMPOSER_FILES_SEARCH_LABEL}
-            aria-label={COMPOSER_FILES_SEARCH_LABEL}
-            className={SEARCH_INPUT_CLASS}
-          />
-        </div>
-
-        {error ? <p className={cn(NOTE_CLASS, 'text-danger-text')}>{error}</p> : null}
-
-        {loading && items.length === 0 ? (
-          <div className="flex items-center justify-center gap-2 px-2 py-3 text-xs text-muted-foreground">
-            <Spinner size="sm" aria-label={COMPOSER_FILES_LOADING_LABEL} />
-            {COMPOSER_FILES_LOADING_LABEL}
-          </div>
-        ) : items.length === 0 && !error ? (
-          <p className={NOTE_CLASS}>
-            {debouncedQuery.trim() ? NO_MATCH_COPY : COMPOSER_FILES_EMPTY_COPY}
-          </p>
-        ) : (
-          <ul className="flex flex-col" aria-busy={loading}>
-            {items.map((item) => {
-              const Glyph = libraryFileGlyph(item);
-              const attaching = attachingId === item.id;
-              return (
-                <li key={item.id}>
-                  <button
-                    type="button"
-                    onClick={() => void attach(item)}
-                    disabled={disabled || attachingId !== null}
-                    aria-label={`${COMPOSER_FILES_ATTACH_LABEL_PREFIX} ${item.file_name}`}
-                    className={ROW_CLASS}
-                  >
-                    {attaching ? (
-                      <Spinner size="sm" className={GLYPH_CLASS} />
-                    ) : (
-                      <Glyph aria-hidden className={GLYPH_CLASS} />
-                    )}
-                    <span className="min-w-0 flex-1 truncate">{item.file_name}</span>
-                  </button>
-                </li>
-              );
-            })}
-          </ul>
-        )}
-
-        <div className={DIVIDER_CLASS} />
-        <Link href={LIBRARY_PATH} onClick={() => setOpen(false)} className={ROW_CLASS}>
-          <span className="min-w-0 flex-1 truncate">{COMPOSER_FILES_BROWSE_LABEL}</span>
-          <ChevronRight aria-hidden className={GLYPH_CLASS} />
-        </Link>
-        <button type="button" onClick={upload} disabled={disabled} className={ROW_CLASS}>
-          <Upload aria-hidden className={GLYPH_CLASS} />
-          <span className="min-w-0 flex-1 truncate">{COMPOSER_FILES_UPLOAD_LABEL}</span>
-        </button>
-      </PopoverContent>
-    </Popover>
-  );
 }

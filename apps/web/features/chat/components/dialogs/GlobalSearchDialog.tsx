@@ -130,6 +130,7 @@ function GlobalSearchDialogImpl({ open, onOpenChange }: GlobalSearchDialogProps)
   const [stats, setStats] = useState<SearchStats | null>(null);
   const [isSearching, setIsSearching] = useState(false);
   const [searchFailed, setSearchFailed] = useState(false);
+  const [answeredQuery, setAnsweredQuery] = useState<string | null>(null);
   const [showFilters, setShowFilters] = useState(false);
 
   const [roleFilter, setRoleFilter] = useState<'all' | 'user' | 'assistant' | 'system'>('all');
@@ -252,6 +253,7 @@ function GlobalSearchDialogImpl({ open, onOpenChange }: GlobalSearchDialogProps)
             updatedAt: new Date(session.updatedAt),
           })),
         );
+        setAnsweredQuery(query.trim());
         return;
       }
 
@@ -276,6 +278,7 @@ function GlobalSearchDialogImpl({ open, onOpenChange }: GlobalSearchDialogProps)
       if (searchAbortRef.current !== controller) return;
       setResults(searchResults.results);
       setStats(searchResults.stats);
+      setAnsweredQuery(query.trim());
     } catch (error) {
       if (controller.signal.aborted) return;
       console.error('[GlobalSearch] Search failed:', error);
@@ -300,8 +303,11 @@ function GlobalSearchDialogImpl({ open, onOpenChange }: GlobalSearchDialogProps)
   ]);
 
   useEffect(() => {
+    searchAbortRef.current?.abort();
+    searchAbortRef.current = null;
     if (!query.trim() || query.length < 2) {
-      searchAbortRef.current?.abort();
+      setIsSearching(false);
+      setAnsweredQuery(null);
       setResults([]);
       setStats(null);
       setSearchFailed(false);
@@ -312,6 +318,7 @@ function GlobalSearchDialogImpl({ open, onOpenChange }: GlobalSearchDialogProps)
       clearTimeout(searchTimeoutRef.current);
     }
 
+    setIsSearching(open && (localCode ? Boolean(desktopHost) : Boolean(user?.id)));
     searchTimeoutRef.current = setTimeout(() => {
       handleSearch();
     }, SEARCH_INPUT_DEBOUNCE_MS);
@@ -322,7 +329,18 @@ function GlobalSearchDialogImpl({ open, onOpenChange }: GlobalSearchDialogProps)
       }
       if (localCode) searchAbortRef.current?.abort();
     };
-  }, [query, roleFilter, startDate, endDate, includeArchived, handleSearch, localCode]);
+  }, [
+    query,
+    roleFilter,
+    startDate,
+    endDate,
+    includeArchived,
+    handleSearch,
+    localCode,
+    open,
+    desktopHost,
+    user?.id,
+  ]);
 
   useEffect(() => {
     if (!open) {
@@ -360,6 +378,7 @@ function GlobalSearchDialogImpl({ open, onOpenChange }: GlobalSearchDialogProps)
     searchAbortRef.current?.abort();
     searchAbortRef.current = null;
     setCategory(next);
+    setAnsweredQuery(null);
     setResults([]);
     setStats(null);
     setSearchFailed(false);
@@ -786,7 +805,7 @@ function GlobalSearchDialogImpl({ open, onOpenChange }: GlobalSearchDialogProps)
                   Retry
                 </Button>
               </div>
-            ) : results.length === 0 && query.trim() ? (
+            ) : results.length === 0 && query.trim() && answeredQuery === query.trim() ? (
               <div className="flex flex-col items-center justify-center py-12 text-center">
                 <Search className="mb-3 h-12 w-12 text-muted-foreground opacity-30" />
                 <p className="text-sm text-muted-foreground">No results found</p>

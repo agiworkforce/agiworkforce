@@ -206,9 +206,18 @@ describe('/login/complete', () => {
     expect(mocks.gate.mock.lastCall?.[0]).not.toHaveProperty('confirmAge');
     expect(screen.queryByTestId('age-confirmation-step')).toBeNull();
     expect(mocks.recorder).toHaveBeenCalledWith({
-      redirectTo: '/chat',
+      redirectTo: '/welcome',
       surface: 'web-login',
     });
+  });
+
+  it('takes a new account that asked for something to that, not to the welcome steps', async () => {
+    mocks.acceptedAny.mockResolvedValue(false);
+    const requested = '/auth/device?user_code=ABCD';
+
+    render(await LoginCompletePage({ searchParams: Promise.resolve({ redirectTo: requested }) }));
+
+    expect(mocks.recorder).toHaveBeenCalledWith({ redirectTo: requested, surface: 'web-login' });
   });
 
   describe('age decision', () => {
@@ -474,7 +483,10 @@ describe('/login/complete', () => {
         offerMarketingEmail: true,
         optedOutBySignal: false,
       });
-      expect(mocks.recorder).toHaveBeenCalledWith({ redirectTo: '/chat', surface: 'web-login' });
+      expect(mocks.recorder).toHaveBeenCalledWith({
+        redirectTo: '/welcome',
+        surface: 'web-login',
+      });
     });
 
     it.each([

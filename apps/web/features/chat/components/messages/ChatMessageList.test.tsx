@@ -711,6 +711,21 @@ describe('ChatMessageList rendering', () => {
   });
 });
 
+describe('ChatMessageList find in conversation', () => {
+  it.each([{ metaKey: true }, { ctrlKey: true }])('opens on F with %o', (modifier) => {
+    render(<ChatMessageList messages={[makeMessage({ id: 'u1', role: 'user', content: 'hi' })]} />);
+    fireEvent.keyDown(window, { key: 'f', ...modifier });
+    expect(screen.getByRole('textbox', { name: 'Search messages' })).toBeInTheDocument();
+  });
+
+  it('leaves F with Shift to the workspace search', () => {
+    render(<ChatMessageList messages={[makeMessage({ id: 'u1', role: 'user', content: 'hi' })]} />);
+    const notPrevented = fireEvent.keyDown(window, { key: 'F', metaKey: true, shiftKey: true });
+    expect(notPrevented).toBe(true);
+    expect(screen.queryByRole('textbox', { name: 'Search messages' })).toBeNull();
+  });
+});
+
 describe('ChatMessageList actions', () => {
   it('forwards the persisted billing recovery action instead of treating every refusal as upgrade', () => {
     const onPaywallUpgrade = vi.fn();

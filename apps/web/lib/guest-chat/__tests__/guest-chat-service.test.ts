@@ -173,6 +173,24 @@ describe('guest chat', () => {
     expect(onSettled).toHaveBeenCalledTimes(1);
   });
 
+  it('tells a visitor in the shared plain words, never the provider’s own', async () => {
+    mocks.stream.mockReturnValue(
+      chunks({
+        type: 'error',
+        message: '500 {"error":{"message":"org-secret-123 upstream exploded"}}',
+        code: '500',
+        retryable: true,
+      }),
+    );
+    const { body } = guestStream(new AbortController().signal);
+
+    const result = await new Response(body).text();
+
+    expect(result).not.toContain('org-secret-123');
+    expect(result).toContain('The model failed to produce a response. Try again in a moment.');
+    expect(result).toContain('guest_upstream_error');
+  });
+
   it('closes the response when an adapter turns the deadline into a clean end', async () => {
     const deadline = new AbortController();
     mocks.stream.mockImplementation(async function* (_request: unknown, signal: AbortSignal) {

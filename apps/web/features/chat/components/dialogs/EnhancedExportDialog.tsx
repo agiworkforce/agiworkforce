@@ -107,7 +107,7 @@ function EnhancedExportDialogImpl({
     setIsExporting(true);
     try {
       const baseFilename =
-        customFilename.trim() || session.title.replace(/[^a-z0-9]/gi, '-').toLowerCase();
+        customFilename.trim() || session.title.replace(/[^\p{L}\p{M}\p{N}]/gu, '-').toLowerCase();
       const selectedFormatData = EXPORT_FORMATS.find((f) => f.id === selectedFormat);
       const filename = `${baseFilename}${selectedFormatData?.extension || '.txt'}`;
 

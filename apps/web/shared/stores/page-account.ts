@@ -1,0 +1,44 @@
+import { clerkSessionSubject } from '@/lib/clerk-session';
+
+/** Names, for one tab, the documents whose composer drafts it follows on. */
+export const DRAFT_DOCUMENT_OWNER_KEY = 'agi-composer-draft:document-owner';
+
+/**
+ * Whose words are being typed on this page. A tab can be behind: another one may have signed in as
+ * somebody else, so what this page writes carries the account this page is showing, never the one
+ * the browser's cookies or storage name at that moment.
+ */
+let shown: string | null = null;
+let lastShown: string | null = null;
+const listeners = new Set<() => void>();
+
+/** Called by the account store on every change of the account it shows; null for none. */
+export function notePageAccount(accountId: string | null): void {
+  if (accountId === shown) return;
+  shown = accountId;
+  if (accountId !== null) lastShown = accountId;
+  for (const listener of listeners) listener();
+}
+
+export function onPageAccount(listener: () => void): () => void {
+  listeners.add(listener);
+  return () => void listeners.delete(listener);
+}
+
+/**
+ * The account to put on something written now. A page whose session has ended still shows that
+ * account's words, so they stay that account's until the page is loaded again.
+ */
+export function pageAuthorId(): string | null {
+  return shown ?? lastShown;
+}
+
+/** Whose saved words this page may show: until the account is resolved, whoever the session names. */
+export function pageReaderId(): string | null {
+  return pageAuthorId() ?? clerkSessionSubject();
+}
+
+export function __resetPageAccountForTests(): void {
+  shown = null;
+  lastShown = null;
+}

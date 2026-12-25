@@ -35,6 +35,7 @@ vi.mock('@/lib/client/csrf', async (importOriginal) => ({
   clearCsrfToken: vi.fn(),
 }));
 
+import { keepUnsentWork } from '@shared/stores/kept-unsent-work';
 import { SessionTimeoutGuard } from '../SessionTimeoutGuard';
 
 const MINUTE_MS = 60_000;
@@ -93,6 +94,25 @@ describe('SessionTimeoutGuard with a person who stopped using the page', () => {
     expect(mocks.info).toHaveBeenCalledExactlyOnceWith('Signed out due to inactivity.', {
       id: 'signed-out-inactivity',
     });
+  });
+
+  it('says that unsent work was kept, when it was', async () => {
+    mocks.auth.logout = vi.fn(async () => {
+      localStorage.setItem('agi.cache-scope', 'user-1/personal');
+      localStorage.setItem('agi.session-note', JSON.stringify({ accountId: 'user-1' }));
+      localStorage.setItem(
+        'agi.artifact-draft:a1',
+        JSON.stringify({ accountId: 'user-1', text: 'half a sentence' }),
+      );
+      keepUnsentWork('user-1', 'inactivity');
+    });
+    render(<SessionTimeoutGuard />);
+    await advance(16 * MINUTE_MS);
+
+    expect(mocks.auth.logout).toHaveBeenCalledWith({ endedByItself: true });
+    expect(mocks.info.mock.calls[0]?.[0]).toMatch(
+      /^Signed out due to inactivity\. Anything you had not sent stays on this device for 7 days/,
+    );
   });
 
   it('warns again in the next session once the person has signed back in', async () => {

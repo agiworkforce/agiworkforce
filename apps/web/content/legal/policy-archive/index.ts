@@ -33,6 +33,7 @@ import cookies_2026_09_12 from './cookies/2026-09-12.json';
 import cookies_2026_09_23 from './cookies/2026-09-23.json';
 import cookies_2026_10_08 from './cookies/2026-10-08.json';
 import cookies_2026_11_21 from './cookies/2026-11-21.json';
+import cookies_2026_12_04 from './cookies/2026-12-04.json';
 import subprocessors_2026_09_12 from './subprocessors/2026-09-12.json';
 import subprocessors_2026_09_21 from './subprocessors/2026-09-21.json';
 import subprocessors_2026_09_22 from './subprocessors/2026-09-22.json';
@@ -155,6 +156,7 @@ export const ARCHIVED_POLICY_TEXT = {
     '2026-09-23': cookies_2026_09_23,
     '2026-10-08': cookies_2026_10_08,
     '2026-11-21': cookies_2026_11_21,
+    '2026-12-04': cookies_2026_12_04,
   },
   subprocessors: {
     '2026-09-12': subprocessors_2026_09_12,

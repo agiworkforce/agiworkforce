@@ -143,8 +143,6 @@ vi.mock('@features/chat/lib/use-model-favourites', () => ({
   useModelFavourites: () => ({ favouriteModelIds: [], toggleFavourite: vi.fn() }),
 }));
 
-vi.mock('./StyleSelector', () => ({ StyleSelector: () => <div /> }));
-
 vi.mock('zustand/middleware', async () => {
   const actual = await vi.importActual<ScanModule1>('zustand/middleware');
   return { ...actual, persist: (config: (set: unknown) => unknown) => config };

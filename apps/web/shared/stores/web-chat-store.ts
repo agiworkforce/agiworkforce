@@ -46,6 +46,7 @@ import type { FreeModelHandoffReasonCode } from '@/lib/chat-fallback-reason';
 import type { ChatOutputFormat } from '@/lib/chat-output-format';
 import type { AgentEventSource, CloudWorkMode, ManagedMemoryCitations } from '@agiworkforce/types';
 import type { ManagedMediaImageAspectRatio } from '@agiworkforce/cloud-contracts';
+import type { QueuedFollowUp } from '@/features/chat/lib/queued-follow-ups';
 import type { ContextWindowNotice } from '@agiworkforce/cloud-contracts';
 import type { ConnectorOffer } from '@agiworkforce/cloud-contracts';
 import type {
@@ -775,6 +776,12 @@ interface ChatState {
   draftOwnersByConversation: Record<string, object>;
   /** Live draft for the ACTIVE conversation (derived from the map above). */
   draftContent: string;
+  /**
+   * Messages waiting for a running reply to end, isolated per conversation like
+   * the drafts above. A missing entry means this document has not read the
+   * chat's stored queue yet; an empty one means nothing waits.
+   */
+  queuedFollowUpsByConversation: Record<string, readonly QueuedFollowUp[]>;
   /** Failed sends waiting behind newer live text in the same conversation. */
   deferredUnsentDraftsByConversation: Record<string, string>;
 
@@ -996,6 +1003,11 @@ interface ChatState {
   clearDraftContent: (conversationId?: string | null) => void;
   /** Discard a failed send after its composer has restored it. */
   clearDeferredUnsentDraft: (conversationId?: string | null) => void;
+  /** Replace the messages waiting in one conversation. */
+  setQueuedFollowUps: (
+    conversationId: string | null,
+    update: (current: readonly QueuedFollowUp[]) => readonly QueuedFollowUp[],
+  ) => void;
 
   // Actions - Blocked sends
   /**
@@ -1070,6 +1082,7 @@ const initialState = {
   selectedModelTier: 'balanced' as ModelTier,
   draftsByConversation: {} as Record<string, string>,
   draftOwnersByConversation: {} as Record<string, object>,
+  queuedFollowUpsByConversation: {} as Record<string, readonly QueuedFollowUp[]>,
   draftContent: '',
   deferredUnsentDraftsByConversation: {} as Record<string, string>,
   parkedSendsByFingerprint: {} as Record<string, string>,
@@ -1360,6 +1373,8 @@ export const useChatStore = create<ChatState>()(
               const { [id]: _removedDraft, ...draftsByConversation } = state.draftsByConversation;
               const { [id]: _removedDraftOwner, ...draftOwnersByConversation } =
                 state.draftOwnersByConversation;
+              const { [id]: _removedQueue, ...queuedFollowUpsByConversation } =
+                state.queuedFollowUpsByConversation;
               const { [id]: _removedToggles, ...composerTogglesByConversation } =
                 state.composerTogglesByConversation;
               // A recreated id must not resurrect a dead conversation's connector opt-outs.
@@ -1382,6 +1397,7 @@ export const useChatStore = create<ChatState>()(
                 conversations: state.conversations.filter((c) => c.id !== id),
                 draftsByConversation,
                 draftOwnersByConversation,
+                queuedFollowUpsByConversation,
                 composerTogglesByConversation,
                 disabledConnectorIdsByConversation,
                 memoryDisabledByConversation,
@@ -1491,6 +1507,11 @@ export const useChatStore = create<ChatState>()(
                 delete draftsByConversation[fromId];
                 delete draftOwnersByConversation[fromId];
               }
+              const { [fromId]: fromQueue, ...otherQueues } = state.queuedFollowUpsByConversation;
+              const queuedFollowUpsByConversation =
+                fromQueue === undefined
+                  ? state.queuedFollowUpsByConversation
+                  : { ...otherQueues, [toId]: fromQueue };
               const { [fromId]: fromWorkMode, ...otherWorkModes } = state.workModeByConversation;
               const workModeByConversation =
                 fromWorkMode === undefined
@@ -1509,6 +1530,7 @@ export const useChatStore = create<ChatState>()(
                 activeLeafByConversation,
                 draftsByConversation,
                 draftOwnersByConversation,
+                queuedFollowUpsByConversation,
                 workModeByConversation,
                 streamingConversationIds,
                 loadingConversationIds,
@@ -1957,6 +1979,24 @@ export const useChatStore = create<ChatState>()(
             'chat/clearDraftContent',
           ),
 
+        setQueuedFollowUps: (conversationId, update) =>
+          set(
+            (state) => {
+              const key = conversationKey(conversationId);
+              const current = state.queuedFollowUpsByConversation[key];
+              const next = update(current ?? []);
+              if (next === current) return state;
+              return {
+                queuedFollowUpsByConversation: {
+                  ...state.queuedFollowUpsByConversation,
+                  [key]: next,
+                },
+              };
+            },
+            undefined,
+            'chat/setQueuedFollowUps',
+          ),
+
         clearDeferredUnsentDraft: (conversationId) =>
           set(
             (state) => {
@@ -2360,6 +2400,12 @@ export const selectIsAgiWorkConversation =
         conversation.id === conversationId && conversation.workMode === AGI_WORK_MODE,
     );
   };
+
+/** The messages waiting in one chat, or undefined before this document read them. */
+export const selectQueuedFollowUps =
+  (conversationId: string | null) =>
+  (state: ChatState): readonly QueuedFollowUp[] | undefined =>
+    state.queuedFollowUpsByConversation[conversationKey(conversationId)];
 
 /** Subscribable form of `getDraftContent`, with the same key resolution. */
 export const selectDraftContent =

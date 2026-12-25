@@ -3,6 +3,7 @@ import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { ProjectGallery } from '../ProjectGallery';
 import { useProjectStore } from '../../stores/projectStore';
+import { PROJECT_NAME_MAX_LENGTH } from '@agiworkforce/cloud-contracts';
 
 beforeEach(() => {
   useProjectStore.setState({ projects: [], activeProjectId: null });
@@ -19,6 +20,14 @@ describe('ProjectGallery, enhanced create UX', () => {
     const button = screen.getByRole('button', { name: 'New project' });
     expect(button.className).toContain('bg-[var(--chat-text-primary)]');
     expect(button.className).not.toContain('chat-accent-primary');
+  });
+
+  it('takes a name as long as the project contract allows', () => {
+    render(<ProjectGallery />);
+    fireEvent.click(screen.getByRole('button', { name: 'New project' }));
+    expect(screen.getByTestId('project-create-name-input').getAttribute('maxlength')).toBe(
+      String(PROJECT_NAME_MAX_LENGTH),
+    );
   });
 
   it('shows the search placeholder with an ellipsis', () => {

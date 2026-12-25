@@ -8,9 +8,9 @@ import {
   resolveSessionTimeout,
 } from '@agiworkforce/cloud-contracts/account-security';
 import { logger } from '@shared/lib/logger';
+import { ACTIVITY_STORAGE_KEY, noteInactivityLimit } from '@shared/stores/session-note';
 import { clearCsrfToken, getCsrfToken } from '@/lib/client/csrf';
 
-const ACTIVITY_STORAGE_KEY = 'agi_last_activity';
 const WARNING_TIME_BEFORE_TIMEOUT_MS = 2 * 60 * 1000;
 const ACTIVITY_CHECK_INTERVAL_MS = 30 * 1000;
 const ACTIVITY_THROTTLE_MS = 5 * 1000;
@@ -168,6 +168,13 @@ export function useSessionTimeout(options: UseSessionTimeoutOptions = {}): UseSe
 
   const timeoutMs = idleMinutes * 60 * 1000;
 
+  // The server applies the limit too, to a browser that is closed by then.
+  const accountId = user?.id ?? null;
+  const settingsKnown = settings !== undefined;
+  useEffect(() => {
+    if (accountId !== null && settingsKnown) noteInactivityLimit(accountId, idleMinutes);
+  }, [accountId, idleMinutes, settingsKnown]);
+
   const recordActivity = useCallback((now: number) => {
     lastActivityMemoryRef.current = now;
     lastActivityUpdateRef.current = now;
@@ -246,8 +253,10 @@ export function useSessionTimeout(options: UseSessionTimeoutOptions = {}): UseSe
       isWarningActive: false,
     }));
 
+    // The unsent work is set aside as this starts, so the reason shown can say so.
+    const signingOut = logout({ endedByItself: true });
     callbacksRef.current.onTimeout?.();
-    await logout();
+    await signingOut;
   }, [logout]);
 
   const checkTimeout = useCallback(() => {

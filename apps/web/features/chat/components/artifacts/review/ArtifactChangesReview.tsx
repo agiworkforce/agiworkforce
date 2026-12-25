@@ -47,8 +47,8 @@ export function ArtifactChangesReview({
     <div className="flex h-full min-h-0 flex-col" data-testid="artifact-changes-review">
       <div className="flex shrink-0 flex-wrap items-center gap-2 border-b border-border/30 px-4 py-2">
         <p className="flex-1 text-xs text-muted-foreground" role="status">
-          Version {toVersion} against version {fromVersion}: {review.changeCount} changes, keeping{' '}
-          {kept}
+          Version {toVersion} against version {fromVersion}: {review.changeCount}{' '}
+          {review.changeCount === 1 ? 'change' : 'changes'}, keeping {kept}
         </p>
         <Button
           variant="ghost"

@@ -51,6 +51,7 @@ import { useGuardedRouter } from '@shared/hooks/use-guarded-router';
 import {
   PROJECT_SHARE_QUERY_PARAM,
   projectHref,
+  toggleProjectPin,
 } from '@shared/components/layout/sidebar-project-actions';
 import { openUpgrade } from '@shared/lib/app-commands';
 import type {
@@ -162,7 +163,6 @@ export default function ProjectDetailPage() {
   const addProject = useProjectStore((s) => s.addProject);
   const removeProject = useProjectStore((s) => s.removeProject);
   const setActiveProject = useProjectStore((s) => s.setActiveProject);
-  const toggleStar = useProjectStore((s) => s.toggleStar);
 
   const [sourcesRevision, setSourcesRevision] = useState(0);
   // A citation chip in a chat deep-links to the file it cited, which lives on
@@ -750,7 +750,9 @@ export default function ProjectDetailPage() {
                         data-testid="project-detail-menu-pin"
                         onClick={() => {
                           setMenuOpen(false);
-                          if (projectId) toggleStar(projectId);
+                          void toggleProjectPin(project, (id, starred) =>
+                            updateProject(id, { starred }),
+                          );
                         }}
                         style={{
                           display: 'flex',
@@ -1423,7 +1425,7 @@ export default function ProjectDetailPage() {
             onOpenChange={setSettingsOpen}
             project={project}
             onUpdate={updateProject}
-            onDuplicated={retryProjects}
+            onDuplicated={addProject}
             onDelete={handleDeleteProject}
           />
         )}

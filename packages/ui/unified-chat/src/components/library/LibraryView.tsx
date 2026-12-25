@@ -278,8 +278,9 @@ export interface LibraryTransport {
   textPreviewUri?: (uri: string) => string;
   startChat?: () => void;
   /** Starts a chat seeded with `message`, opened from the file viewer's "Ask
-   *  about this file" composer for `item`. */
-  askAboutFile?: (item: LibraryItem, message: string) => void;
+   *  about this file" composer for `item`. Rejects when the file could not be
+   *  attached, and the viewer then keeps the question. */
+  askAboutFile?: (item: LibraryItem, message: string) => Promise<void>;
   /** Folders the host lists alongside files. Hosts without one omit it and no
    *  folder row is rendered, rather than an empty section that implies none. */
   listFolders?: () => Promise<LibraryFolder[]>;
@@ -317,6 +318,7 @@ async function requireSuccessfulMutation(response: Response): Promise<void> {
   if (body.success !== true) throw new Error('The file is no longer available');
 }
 
+const TOO_MANY_REQUESTS_STATUS = 429;
 const DOWNLOADS_USED_UP_MESSAGE = 'This file is larger than the file downloads left this month.';
 
 function largeUploadBytes(item: LibraryItem): number | null {
@@ -914,14 +916,26 @@ export function LibraryView({
       if (!uploadFiles || !files || files.length === 0) return;
       setUploadError(null);
       setUploading(true);
-      try {
-        await uploadFiles(Array.from(files));
-        await loadPage(0, false);
-      } catch (err) {
-        setUploadError(toUserMessageWithStatus(err, 'That upload did not finish.'));
-      } finally {
-        setUploading(false);
+      const picked = Array.from(files);
+      const refusals = new Set<string>();
+      let stored = 0;
+      // One at a time: the uploader holds the files of one call to the limits
+      // of one chat message, which a library does not have.
+      for (const file of picked) {
+        try {
+          await uploadFiles([file]);
+          stored += 1;
+        } catch (err) {
+          refusals.add(toUserMessageWithStatus(err, `"${file.name}" could not be uploaded.`));
+          if ((err as { status?: unknown } | null)?.status === TOO_MANY_REQUESTS_STATUS) break;
+        }
       }
+      if (refusals.size > 0) {
+        const added = stored > 0 ? `${stored} of ${picked.length} files were added. ` : '';
+        setUploadError(`${added}${[...refusals].join(' ')}`);
+      }
+      if (stored > 0) await loadPage(0, false);
+      setUploading(false);
     },
     [uploadFiles, loadPage],
   );
@@ -1018,6 +1032,7 @@ export function LibraryView({
           inlinePreviewUri={transport.inlinePreviewUri}
           loadTextPreview={loadTextPreview}
           askAboutFile={transport.askAboutFile}
+          error={rowErrors[viewerItem.id]}
           containerId={overlayContainerId}
         />
       ) : null}
@@ -1225,7 +1240,8 @@ interface FileViewerOverlayProps {
   inAppAssetsOnly: boolean;
   inlinePreviewUri?: (uri: string) => string;
   loadTextPreview?: (uri: string) => Promise<Response>;
-  askAboutFile?: (item: LibraryItem, message: string) => void;
+  askAboutFile?: (item: LibraryItem, message: string) => Promise<void>;
+  error?: string;
   containerId?: string;
 }
 
@@ -1237,10 +1253,14 @@ function FileViewerOverlay({
   inlinePreviewUri,
   loadTextPreview,
   askAboutFile,
+  error,
   containerId,
 }: FileViewerOverlayProps) {
+  const { t } = useUiTranslation('chat');
   const [zoom, setZoom] = useState(VIEWER_ZOOM_DEFAULT);
   const [question, setQuestion] = useState('');
+  const [asking, setAsking] = useState(false);
+  const [askError, setAskError] = useState<string | null>(null);
   const [container, setContainer] = useState<HTMLElement | null>(null);
   const assetUri = libraryAssetUri(item.uri, inAppAssetsOnly);
   const previewUri = assetUri && isImageItem(item) ? inlinePreviewUri?.(assetUri) : undefined;
@@ -1273,12 +1293,29 @@ function FileViewerOverlay({
     return () => document.removeEventListener('keydown', onKeyDown);
   }, [onClose]);
 
-  const submitQuestion = () => {
+  const submitQuestion = async () => {
     const trimmed = question.trim();
-    if (!trimmed || !askAboutFile) return;
-    askAboutFile(item, trimmed);
-    setQuestion('');
+    if (!trimmed || !askAboutFile || asking) return;
+    setAsking(true);
+    setAskError(null);
+    try {
+      await askAboutFile(item, trimmed);
+      setQuestion('');
+    } catch (reason) {
+      setAskError(
+        toUserMessageWithStatus(
+          reason,
+          t(
+            'library.askFailed',
+            'That file could not be attached. Download it and attach it instead.',
+          ),
+        ),
+      );
+    } finally {
+      setAsking(false);
+    }
   };
+  const notice = askError ?? error;
 
   const panel = (
     <div
@@ -1367,6 +1404,16 @@ function FileViewerOverlay({
         </div>
       </header>
 
+      {notice ? (
+        <p
+          role="alert"
+          data-testid="library-viewer-error"
+          className="mx-4 shrink-0 self-start rounded-md bg-[var(--chat-surface-base)] px-3 py-2 text-sm text-[var(--chat-destructive-text)]"
+        >
+          {notice}
+        </p>
+      ) : null}
+
       <div className="flex min-h-0 flex-1 items-center justify-center overflow-auto p-6 pb-28">
         {previewUri ? (
           <img
@@ -1402,7 +1449,17 @@ function FileViewerOverlay({
               kind={iconKindFor(item.file_name, item.mime_type)}
               className="h-12 w-12 text-[var(--chat-text-muted)]"
             />
-            <p>Preview isn&rsquo;t available for this file inline.</p>
+            {textPreview.status === 'failed' ? (
+              <>
+                <p role="alert">{textPreview.message}</p>
+                <Button size="sm" variant="outline" onClick={textPreview.retry}>
+                  <RotateCcw className="me-1.5 h-4 w-4" aria-hidden />
+                  {t('interface.tryAgain', 'Try again')}
+                </Button>
+              </>
+            ) : (
+              <p>Preview isn&rsquo;t available for this file inline.</p>
+            )}
             <Button size="sm" onClick={() => void onDownload(item)}>
               <Download className="me-1.5 h-4 w-4" aria-hidden />
               Download to view
@@ -1416,7 +1473,7 @@ function FileViewerOverlay({
           className="absolute inset-x-0 bottom-6 mx-auto flex h-12 w-full max-w-[600px] shrink-0 items-center gap-1 rounded-hero border border-[var(--chat-border-strong)] bg-[var(--chat-input-bg)] px-2 shadow-e3 focus-within:ring-2 focus-within:ring-[var(--chat-focus-ring)]"
           onSubmit={(event) => {
             event.preventDefault();
-            submitQuestion();
+            void submitQuestion();
           }}
         >
           <button
@@ -1454,10 +1511,15 @@ function FileViewerOverlay({
           <button
             type="submit"
             aria-label="Ask"
-            disabled={!question.trim()}
+            aria-busy={asking}
+            disabled={!question.trim() || asking}
             className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[var(--chat-accent-primary)] text-[var(--chat-accent-on-primary)] transition-opacity disabled:opacity-40"
           >
-            <Send className="h-4 w-4" aria-hidden />
+            {asking ? (
+              <Spinner size="sm" className="h-4 w-4" />
+            ) : (
+              <Send className="h-4 w-4" aria-hidden />
+            )}
           </button>
         </form>
       ) : null}

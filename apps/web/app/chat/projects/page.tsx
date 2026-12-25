@@ -249,7 +249,7 @@ export default function ProjectsPage() {
             )}
 
             {/* Show archived toggle */}
-            {archivedProjects.length > 0 && (
+            {(showArchived || archivedProjects.length > 0) && (
               <button
                 type="button"
                 data-testid="projects-show-archived-btn"
@@ -505,7 +505,7 @@ export default function ProjectsPage() {
             }}
             project={editProject}
             onUpdate={(id, updates) => updateProject(id, updates)}
-            onDuplicated={retry}
+            onDuplicated={addProject}
             onDelete={(id) => {
               removeProject(id);
               setEditProject(null);

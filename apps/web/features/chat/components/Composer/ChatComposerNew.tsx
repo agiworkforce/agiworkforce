@@ -160,6 +160,7 @@ import {
   DEFAULT_COMPOSER_TOGGLES,
   PENDING_CONVERSATION_KEY,
   selectDraftContent,
+  selectQueuedFollowUps,
   selectDeferredUnsentDraft,
   selectParkedSends,
   firstParkedSend,
@@ -256,11 +257,21 @@ import {
 } from '@features/chat/lib/pending-draft-clear';
 import {
   clearPersistedDraft,
+  onKeptDraftsAdopted,
   readPersistedDraft,
   readPersistedDraftAttachments,
+  readPersistedQueue,
   writePersistedDraft,
   writePersistedDraftAttachments,
+  writePersistedQueue,
 } from './composer-draft-storage';
+import {
+  restoreQueuedFollowUp,
+  toStoredQueuedMessage,
+  type QueuedFollowUp,
+  type QueuedFollowUpArgs,
+} from '@features/chat/lib/queued-follow-ups';
+import { pageAuthorId } from '@shared/stores/page-account';
 import { composerTextWithIncoming } from '@agiworkforce/utils/composer-incoming';
 import { useClipboardDraftLifetime } from './use-clipboard-draft-lifetime';
 import type { DraftReplacement } from '@features/chat/hooks/use-conversation-draft-sync';
@@ -337,16 +348,10 @@ export interface ComposerStarterRequest {
   kind: 'image' | 'attach';
 }
 
-type ComposerSendArgs = Parameters<ChatComposerProps['onSend']>;
+const NO_QUEUED_FOLLOW_UPS: readonly QueuedFollowUp[] = [];
 
-interface QueuedFollowUp {
-  id: string;
-  conversationId: string | null;
-  args: ComposerSendArgs;
-  preview: string;
-  toolsLabel: string | null;
-  steerId?: string;
-  invertFollowUp: boolean;
+function queuedFollowUpPreview(queued: QueuedFollowUp): string {
+  return queued.args[0].trim() || queued.lostFiles?.join(', ') || 'Attachment';
 }
 
 /**
@@ -369,6 +374,8 @@ const LOCAL_FOLDER_ATTACH_UNAVAILABLE_NOTICE =
  */
 const QUEUED_ROW_LEAD = 'Queued';
 const STEERED_ROW_LEAD = 'Sent to the running reply';
+const QUEUED_ROW_BUTTON_CLASS =
+  'shrink-0 rounded-compact px-1.5 py-0.5 text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring pointer-coarse:min-h-11 pointer-coarse:min-w-11';
 
 type SkillToolToggle = 'officeCreationEnabled' | 'codeExecutionEnabled';
 const SKILL_TOOL_TOGGLES: Readonly<Record<string, SkillToolToggle>> = {
@@ -417,7 +424,7 @@ export interface ComposerSendMeta {
   officeOutputFormat?: ChatOutputFormat;
   /** Deep Research mode: server injects research system prompt and forces web search. */
   researchEnabled?: boolean;
-  /** Resolved Response-Style instruction (preset or custom) from StyleSelector. */
+  /** Resolved Response-Style instruction (preset or custom) from StyleMenu. */
   styleInstruction?: string;
   /** Hidden output contract for an explicitly requested structured artifact. */
   artifactInstruction?: string;
@@ -1014,12 +1021,30 @@ const ChatComposerNewComponent = ({
   const parkedSend = useMemo(() => firstParkedSend(parkedSends), [parkedSends]);
   /** Fingerprint of the parked send this composer is currently holding. */
   const restoredParkedSendRef = useRef<string | null>(null);
-  const [queuedFollowUps, setQueuedFollowUps] = useState<QueuedFollowUp[]>([]);
-  const queuedFollowUpsRef = useRef<QueuedFollowUp[]>(queuedFollowUps);
+  const queueOwner = conversationId ?? null;
+  const knownQueue = useChatStore(selectQueuedFollowUps(queueOwner));
+  const queuedFollowUps = knownQueue ?? NO_QUEUED_FOLLOW_UPS;
+  const queuedFollowUpsRef = useRef<readonly QueuedFollowUp[]>(queuedFollowUps);
   queuedFollowUpsRef.current = queuedFollowUps;
+  const changeQueue = useCallback(
+    (update: (current: readonly QueuedFollowUp[]) => readonly QueuedFollowUp[]) => {
+      useChatStore.getState().setQueuedFollowUps(queueOwner, update);
+      queuedFollowUpsRef.current =
+        selectQueuedFollowUps(queueOwner)(useChatStore.getState()) ?? NO_QUEUED_FOLLOW_UPS;
+    },
+    [queueOwner],
+  );
   /** Set while a queued message is being edited, so re-sending replaces its slot. */
   const editingQueuedIdRef = useRef<string | null>(null);
-  const wasLoadingRef = useRef(false);
+  const [editingQueuedId, setEditingQueuedIdState] = useState<string | null>(null);
+  const setEditingQueuedId = useCallback((id: string | null) => {
+    editingQueuedIdRef.current = id;
+    setEditingQueuedIdState(id);
+  }, []);
+  const turnSeenRef = useRef<{ owner: string | null; active: boolean }>({
+    owner: queueOwner,
+    active: false,
+  });
   const attachmentPlanTier = useBillingStore((s) => normalizeBillingPlanTier(s.subscription?.tier));
   const publishedAttachmentLimits = useBillingStore((s) => s.attachmentLimits);
   const attachmentLimits = composerAttachmentLimits(publishedAttachmentLimits, attachmentPlanTier);
@@ -3884,10 +3909,8 @@ const ChatComposerNewComponent = ({
           return;
         }
         if (editedQueueId && editingQueuedIdRef.current === editedQueueId) {
-          editingQueuedIdRef.current = null;
-          const remaining = queuedFollowUpsRef.current.filter((item) => item.id !== editedQueueId);
-          queuedFollowUpsRef.current = remaining;
-          setQueuedFollowUps(remaining);
+          setEditingQueuedId(null);
+          changeQueue((current) => current.filter((item) => item.id !== editedQueueId));
         }
         if (messageRef.current === submittedText && sendDraftFilesRef.current === submittedFiles) {
           clearComposerState();
@@ -3899,7 +3922,7 @@ const ChatComposerNewComponent = ({
         finish(result);
       }
     },
-    [clearComposerState],
+    [changeQueue, clearComposerState, setEditingQueuedId],
   );
 
   const submitMessage = useCallback(
@@ -4239,7 +4262,7 @@ const ChatComposerNewComponent = ({
        */
       const refusalNotes = chatDraftRefusalNotes(refusedAttachments);
 
-      const sendArgs: Parameters<typeof onSend> = [
+      const sendArgs: QueuedFollowUpArgs = [
         outgoingContent,
         attachments.length > 0 ? attachments : undefined,
         selectedSkillName ?? undefined,
@@ -4274,28 +4297,21 @@ const ChatComposerNewComponent = ({
       ];
 
       if (isTurnActive) {
-        // Capture the target conversation alongside the
-        // arguments so the flush can prove it is still delivering to the chat the
-        // message was written for.
         const editingId = editingQueuedIdRef.current;
-        editingQueuedIdRef.current = null;
+        setEditingQueuedId(null);
         const queued: QueuedFollowUp = {
           id: editingId ?? globalThis.crypto.randomUUID(),
-          conversationId: conversationId ?? null,
           args: sendArgs,
-          preview: outgoingContent.trim() || 'Attachment',
           // Publish the queued turn's tools immediately; the sync
           // effect above only fires on a subsequent toggle change.
           toolsLabel: activeToolLabels.length > 0 ? activeToolLabels.join(' · ') : null,
           invertFollowUp,
         };
-        setQueuedFollowUps((current) => {
-          const index = editingId ? current.findIndex((item) => item.id === editingId) : -1;
-          if (index === -1) return [...current, queued];
-          const next = [...current];
-          next[index] = queued;
-          return next;
-        });
+        changeQueue((current) =>
+          current.some((item) => item.id === queued.id)
+            ? current.map((item) => (item.id === queued.id ? queued : item))
+            : [...current, queued],
+        );
         clearComposerState();
         return;
       }
@@ -4316,6 +4332,8 @@ const ChatComposerNewComponent = ({
       }
     },
     [
+      changeQueue,
+      setEditingQueuedId,
       activeTaskRerun,
       sendWorkMode,
       settleComposerSend,
@@ -4369,7 +4387,6 @@ const ChatComposerNewComponent = ({
       effectiveVideoResolution,
       effectiveVideoDurationSecs,
       onGenerateVideo,
-      conversationId,
       pickerActiveProjectId,
       pendingSlashCommand,
       resolveSlashCommand,
@@ -4764,94 +4781,125 @@ const ChatComposerNewComponent = ({
     setLocalNotice(RESTORED_BLOCKED_SEND_NOTICE);
   }, [clearParkedSend, conversationId, parkedSend, writeComposerMessage, retireClipboardDraft]);
 
-  // Flush a queued follow-up when the active turn finishes (true→false).
-  //
-  // Navigating away mid-turn fires this and the draft effect above in the same
-  // commit, and the discard branch below must run against the draft that is
-  // already parked. It does: parking is that effect's cleanup, and React runs
-  // every cleanup in a commit before any effect body.
+  /**
+   * The queue belongs to its chat, as the draft does: leaving the chat leaves it
+   * there, and a reload reads it back from the chat's draft record.
+   */
+  const queueLeftRef = useRef(queueOwner);
   useEffect(() => {
-    if (wasLoadingRef.current && !isTurnActive) {
-      const queue = queuedFollowUpsRef.current;
-      const deliverable = queue.filter((item) => item.conversationId === (conversationId ?? null));
-      const stranded = queue.filter((item) => item.conversationId !== (conversationId ?? null));
-      const next = deliverable[0];
-      setQueuedFollowUps(deliverable);
-      queuedFollowUpsRef.current = deliverable;
-      if (next) {
-        const [queuedContent, queuedFiles, queuedSkill, queuedMeta] = next.args;
-        const scope = sendDraftScopeRef.current;
-        const previous = queuedAdmissionRef.current.get(next.id);
-        if (previous) previous.active = false;
-        const admission = { active: true };
-        queuedAdmissionRef.current.set(next.id, admission);
-        const isCurrent = () =>
-          admission.active &&
-          sendDraftScopeRef.current === scope &&
-          queuedFollowUpsRef.current.some((item) => item.id === next.id);
-        const result = onSend(
-          queuedContent,
-          queuedFiles,
-          queuedSkill,
-          queuedMeta ? { ...queuedMeta, queuedFollowUp: true } : queuedMeta,
-          isCurrent,
+    const left = queueLeftRef.current;
+    queueLeftRef.current = queueOwner;
+    if (left !== queueOwner) {
+      setEditingQueuedId(null);
+      const waiting = selectQueuedFollowUps(left)(useChatStore.getState()) ?? [];
+      if (waiting.some((item) => !item.steerId)) {
+        setLocalNotice(
+          tChat('followUps.leftWaiting', {
+            defaultValue:
+              'A queued message is still waiting in the chat you left. It is not sent until you open that chat again.',
+          }),
         );
-        const finish = (outcome: ComposerSendResult) => {
-          const currentAdmission = isCurrent();
-          if (queuedAdmissionRef.current.get(next.id) === admission)
-            queuedAdmissionRef.current.delete(next.id);
-          if (outcome === false || outcome === SEND_GUARD_BLOCKED || !currentAdmission) return;
-          const current = queuedFollowUpsRef.current.filter((item) => item.id !== next.id);
-          queuedFollowUpsRef.current = current;
-          setQueuedFollowUps(current);
-        };
-        if (result instanceof Promise) void result.then(finish, () => finish(false));
-        else finish(result);
-      }
-      for (const pending of stranded) {
-        {
-          // This edge was produced by navigating away, not by the queued turn
-          // finishing. Sending now would deliver a message composed for another
-          // chat into the one on screen, so the text goes back on its own
-          // conversation's draft and the user is told.
-          const [queuedContent, queuedAttachments] = pending.args;
-          const savedAsDraft = typeof queuedContent === 'string' && queuedContent.trim().length > 0;
-          if (savedAsDraft) {
-            // Merge, never overwrite: the draft-parking effect may have just
-            // stored text the user typed after queueing this one.
-            const parked = useChatStore.getState().getDraftContent(pending.conversationId);
-            setDraftContent(
-              parked ? `${queuedContent}\n\n${parked}` : queuedContent,
-              pending.conversationId,
-            );
-          }
-          // Say exactly what happened: attachments are File handles and cannot
-          // be parked in a draft, so claiming "saved" for them would be a lie.
-          setLocalNotice(
-            [
-              'Your queued message was not sent: you switched chats before the reply finished.',
-              savedAsDraft
-                ? 'It was saved as a draft in the original chat.'
-                : 'Nothing was sent anywhere.',
-              queuedAttachments && queuedAttachments.length > 0
-                ? 'Its attachments were not kept. Re-attach them to send it.'
-                : null,
-            ]
-              .filter(Boolean)
-              .join(' '),
-          );
-        }
       }
     }
-    wasLoadingRef.current = isTurnActive;
-  }, [isTurnActive, onSend, conversationId, setDraftContent]);
+    if (isIncognitoRef.current) return;
+    if (selectQueuedFollowUps(queueOwner)(useChatStore.getState()) !== undefined) return;
+    const stored = readPersistedQueue(queueOwner);
+    if (stored.length > 0) changeQueue(() => stored.map(restoreQueuedFollowUp));
+  }, [changeQueue, queueOwner, setEditingQueuedId, tChat]);
 
-  const cancelQueuedMessage = useCallback((id: string) => {
-    const admission = queuedAdmissionRef.current.get(id);
-    if (admission) admission.active = false;
-    if (editingQueuedIdRef.current === id) editingQueuedIdRef.current = null;
-    setQueuedFollowUps((current) => current.filter((item) => item.id !== id));
-  }, []);
+  // Work kept through an ended session comes back once the account is known,
+  // which can be after this composer has read its draft and queue.
+  const draftAuthorRef = useRef(pageAuthorId());
+  useEffect(
+    () =>
+      onKeptDraftsAdopted(() => {
+        const author = pageAuthorId();
+        const wasSomebodyElses =
+          draftAuthorRef.current !== null && draftAuthorRef.current !== author;
+        draftAuthorRef.current = author;
+        if (isIncognitoRef.current) return;
+        const draft = readPersistedDraft(persistedDraftOwnerRef.current);
+        if ((draft || wasSomebodyElses) && draft !== messageRef.current)
+          writeComposerMessage(draft);
+        const stored = readPersistedQueue(queueOwner);
+        if (stored.length > 0) changeQueue(() => stored.map(restoreQueuedFollowUp));
+      }),
+    [changeQueue, queueOwner, writeComposerMessage],
+  );
+
+  const queueWriteFailedRef = useRef(false);
+  useEffect(() => {
+    if (knownQueue === undefined) return;
+    const stored = writePersistedQueue(
+      queueOwner,
+      isIncognito ? [] : knownQueue.map(toStoredQueuedMessage),
+    );
+    if (!stored && knownQueue.length > 0 && !queueWriteFailedRef.current) {
+      setLocalNotice(DRAFT_NOT_SAVED_NOTICE);
+    }
+    queueWriteFailedRef.current = !stored;
+  }, [isIncognito, knownQueue, queueOwner]);
+
+  const deliverQueued = useCallback(
+    (next: QueuedFollowUp) => {
+      const [queuedContent, queuedFiles, queuedSkill, queuedMeta] = next.args;
+      const scope = sendDraftScopeRef.current;
+      const previous = queuedAdmissionRef.current.get(next.id);
+      if (previous) previous.active = false;
+      const admission = { active: true };
+      queuedAdmissionRef.current.set(next.id, admission);
+      const isCurrent = () =>
+        admission.active &&
+        sendDraftScopeRef.current === scope &&
+        queuedFollowUpsRef.current.some((item) => item.id === next.id);
+      const result = onSend(
+        queuedContent,
+        queuedFiles,
+        queuedSkill,
+        queuedMeta ? { ...queuedMeta, queuedFollowUp: true } : queuedMeta,
+        isCurrent,
+      );
+      const finish = (outcome: ComposerSendResult) => {
+        const currentAdmission = isCurrent();
+        if (queuedAdmissionRef.current.get(next.id) === admission)
+          queuedAdmissionRef.current.delete(next.id);
+        if (outcome === false || outcome === SEND_GUARD_BLOCKED || !currentAdmission) return;
+        changeQueue((current) => current.filter((item) => item.id !== next.id));
+      };
+      if (result instanceof Promise) void result.then(finish, () => finish(false));
+      else finish(result);
+    },
+    [changeQueue, onSend],
+  );
+
+  // One message per finished turn, in the order they were written: a held one
+  // keeps those behind it waiting too.
+  useEffect(() => {
+    const seen = turnSeenRef.current;
+    turnSeenRef.current = { owner: queueOwner, active: isTurnActive };
+    if (seen.owner !== queueOwner || !seen.active || isTurnActive) return;
+    const next = queuedFollowUpsRef.current[0];
+    if (next && !next.held) deliverQueued(next);
+  }, [deliverQueued, isTurnActive, queueOwner]);
+
+  const sendQueuedNow = useCallback(
+    (id: string) => {
+      const target = queuedFollowUpsRef.current.find((item) => item.id === id);
+      if (!target || queuedAdmissionRef.current.get(id)?.active) return;
+      deliverQueued(target);
+    },
+    [deliverQueued],
+  );
+
+  const cancelQueuedMessage = useCallback(
+    (id: string) => {
+      const admission = queuedAdmissionRef.current.get(id);
+      if (admission) admission.active = false;
+      if (editingQueuedIdRef.current === id) setEditingQueuedId(null);
+      changeQueue((current) => current.filter((item) => item.id !== id));
+    },
+    [changeQueue, setEditingQueuedId],
+  );
 
   const streamingRunId = useChatStore((state) => {
     const last = state.messages.at(-1);
@@ -4872,13 +4920,11 @@ const ChatComposerNewComponent = ({
   useEffect(() => {
     if (!readSteerProgressIds) return;
     const read = new Set(readSteerProgressIds.split(' '));
-    const remaining = queuedFollowUpsRef.current.filter(
-      (item) => !item.steerId || !read.has(cloudAgentRunSteerProgressId(item.steerId)),
-    );
-    if (remaining.length === queuedFollowUpsRef.current.length) return;
-    queuedFollowUpsRef.current = remaining;
-    setQueuedFollowUps(remaining);
-  }, [readSteerProgressIds]);
+    const wasRead = (item: QueuedFollowUp) =>
+      item.steerId !== undefined && read.has(cloudAgentRunSteerProgressId(item.steerId));
+    if (!queuedFollowUps.some(wasRead)) return;
+    changeQueue((current) => current.filter((item) => !wasRead(item)));
+  }, [changeQueue, queuedFollowUps, readSteerProgressIds]);
 
   const steerQueuedMessage = useCallback(
     async (id: string) => {
@@ -4897,14 +4943,11 @@ const ChatComposerNewComponent = ({
         setLocalNotice('This reply cannot take a message now, so yours sends when it finishes.');
         return;
       }
-      if (editingQueuedIdRef.current === id) editingQueuedIdRef.current = null;
-      const next = queuedFollowUpsRef.current.map((item) =>
-        item.id === id ? { ...item, steerId } : item,
+      changeQueue((current) =>
+        current.map((item) => (item.id === id ? { ...item, steerId, held: false } : item)),
       );
-      queuedFollowUpsRef.current = next;
-      setQueuedFollowUps(next);
     },
-    [onSteerQueuedMessage],
+    [changeQueue, onSteerQueuedMessage],
   );
 
   const canSteerQueued = useCallback(
@@ -4912,16 +4955,17 @@ const ChatComposerNewComponent = ({
       Boolean(onSteerQueuedMessage) &&
       (streamingRunId !== null || (agentRedirect !== undefined && isTurnActive)) &&
       !queued.steerId &&
-      queued.conversationId === (conversationId ?? null) &&
+      queued.id !== editingQueuedId &&
       queued.args[0].trim().length > 0 &&
-      !queued.args[1]?.length,
-    [onSteerQueuedMessage, streamingRunId, agentRedirect, isTurnActive, conversationId],
+      !queued.args[1]?.length &&
+      !queued.lostFiles,
+    [onSteerQueuedMessage, streamingRunId, agentRedirect, isTurnActive, editingQueuedId],
   );
 
   const autoSteeredIdsRef = useRef<Set<string>>(new Set());
   useEffect(() => {
     for (const queued of queuedFollowUps) {
-      if (autoSteeredIdsRef.current.has(queued.id)) continue;
+      if (queued.held || autoSteeredIdsRef.current.has(queued.id)) continue;
       const state = resolveFollowUpState(
         followUpBehavior,
         queued.invertFollowUp,
@@ -4939,7 +4983,10 @@ const ChatComposerNewComponent = ({
       if (!target) return;
       const admission = queuedAdmissionRef.current.get(id);
       if (admission) admission.active = false;
-      editingQueuedIdRef.current = id;
+      setEditingQueuedId(id);
+      changeQueue((current) =>
+        current.map((item) => (item.id === id ? { ...item, held: true } : item)),
+      );
       retireClipboardDraft();
       writeComposerMessage(target.args[0]);
       const attachmentsToRestore = target.args[1];
@@ -4948,7 +4995,14 @@ const ChatComposerNewComponent = ({
       }
       focusComposer();
     },
-    [addChatAttachments, writeComposerMessage, focusComposer, retireClipboardDraft],
+    [
+      addChatAttachments,
+      changeQueue,
+      focusComposer,
+      retireClipboardDraft,
+      setEditingQueuedId,
+      writeComposerMessage,
+    ],
   );
 
   /**
@@ -4963,11 +5017,11 @@ const ChatComposerNewComponent = ({
     // older queued message's options from them would silently change a choice
     // the user already made for it.
     const pending = queuedFollowUpsRef.current.at(-1);
-    if (!pending) return;
-    const meta = pending.args[3];
+    if (!pending || pending.restored) return;
+    const [text, files, skillId, meta] = pending.args;
     if (!meta) return;
     const { officeOutputFormat: _queuedOutputFormat, ...queuedMeta } = meta;
-    pending.args[3] = {
+    const nextMeta: ComposerSendMeta = {
       ...queuedMeta,
       workMode: sendWorkMode,
       webSearchEnabled,
@@ -4980,11 +5034,16 @@ const ChatComposerNewComponent = ({
       styleInstruction: getStyleInstruction(responseStyle, activeCustomStyleId, responseLength),
     };
     const toolsLabel = activeToolLabels.length > 0 ? activeToolLabels.join(' · ') : null;
-    setQueuedFollowUps((current) =>
-      current.map((item, index) => (index === current.length - 1 ? { ...item, toolsLabel } : item)),
+    changeQueue((current) =>
+      current.map((item) =>
+        item.id === pending.id
+          ? { ...item, args: [text, files, skillId, nextMeta], toolsLabel }
+          : item,
+      ),
     );
   }, [
     activeToolLabels,
+    changeQueue,
     sendWorkMode,
     webSearchEnabled,
     researchEnabled,
@@ -5503,56 +5562,88 @@ const ChatComposerNewComponent = ({
 
       {queuedFollowUps.length > 0 && (
         <ul aria-label="Queued messages" className="mb-2 flex flex-col gap-1.5">
-          {queuedFollowUps.map((queued, index) => (
-            <li
-              key={queued.id}
-              className="flex items-center gap-2 rounded-xl border border-border bg-muted/60 px-3 py-2 text-xs text-muted-foreground"
-              data-testid="queued-followup"
-            >
-              <Clock className="h-4 w-4 shrink-0" aria-hidden="true" />
-              <span className="min-w-0 flex-1 truncate">
-                {queued.steerId
-                  ? `${agentRedirect ? `Sent to ${agentRedirect.agentName}` : STEERED_ROW_LEAD}: `
-                  : queuedFollowUps.length > 1
-                    ? `${QUEUED_ROW_LEAD} ${index + 1} of ${queuedFollowUps.length}: `
-                    : `${QUEUED_ROW_LEAD}: `}
-                {queued.preview}
-                {queued.toolsLabel && (
-                  <span className="ms-1 text-[var(--chat-text-muted)]">· {queued.toolsLabel}</span>
+          {queuedFollowUps.map((queued, index) => {
+            const preview = queuedFollowUpPreview(queued);
+            const editing = queued.id === editingQueuedId;
+            const steered = queued.steerId !== undefined && isTurnActive;
+            const canSendNow =
+              !isTurnActive &&
+              !editing &&
+              (queued.args[0].trim().length > 0 || Boolean(queued.args[1]?.length));
+            return (
+              <li
+                key={queued.id}
+                className="flex items-center gap-2 rounded-xl border border-border bg-muted/60 px-3 py-2 text-xs text-muted-foreground"
+                data-testid="queued-followup"
+              >
+                <Clock className="h-4 w-4 shrink-0" aria-hidden="true" />
+                <span className="min-w-0 flex-1 truncate">
+                  {steered
+                    ? `${agentRedirect ? `Sent to ${agentRedirect.agentName}` : STEERED_ROW_LEAD}: `
+                    : editing
+                      ? `${tChat('followUps.editing', { defaultValue: 'Editing' })}: `
+                      : queuedFollowUps.length > 1
+                        ? `${QUEUED_ROW_LEAD} ${index + 1} of ${queuedFollowUps.length}: `
+                        : `${QUEUED_ROW_LEAD}: `}
+                  {preview}
+                  {queued.toolsLabel && (
+                    <span className="ms-1 text-[var(--chat-text-muted)]">
+                      · {queued.toolsLabel}
+                    </span>
+                  )}
+                  {queued.lostFiles && (
+                    <span className="ms-1 text-[var(--chat-text-muted)]">
+                      ·{' '}
+                      {tChat('followUps.attachAgain', {
+                        defaultValue: 'Attach again: {{files}}',
+                        files: queued.lostFiles.join(', '),
+                      })}
+                    </span>
+                  )}
+                </span>
+                {canSteerQueued(queued) ? (
+                  <button
+                    type="button"
+                    onClick={() => void steerQueuedMessage(queued.id)}
+                    className={QUEUED_ROW_BUTTON_CLASS}
+                    aria-label={`Steer the running reply with: ${preview}`}
+                  >
+                    Steer
+                  </button>
+                ) : null}
+                {canSendNow ? (
+                  <button
+                    type="button"
+                    onClick={() => sendQueuedNow(queued.id)}
+                    className={QUEUED_ROW_BUTTON_CLASS}
+                    aria-label={`${tChat('followUps.sendNow', { defaultValue: 'Send now' })}: ${preview}`}
+                  >
+                    {tChat('followUps.sendNow', { defaultValue: 'Send now' })}
+                  </button>
+                ) : null}
+                {steered ? null : (
+                  <>
+                    <button
+                      type="button"
+                      onClick={() => editQueuedMessage(queued.id)}
+                      className={QUEUED_ROW_BUTTON_CLASS}
+                      aria-label={`Edit queued message: ${preview}`}
+                    >
+                      Edit
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => cancelQueuedMessage(queued.id)}
+                      className={QUEUED_ROW_BUTTON_CLASS}
+                      aria-label={`Cancel queued message: ${preview}`}
+                    >
+                      Cancel
+                    </button>
+                  </>
                 )}
-              </span>
-              {canSteerQueued(queued) ? (
-                <button
-                  type="button"
-                  onClick={() => void steerQueuedMessage(queued.id)}
-                  className="shrink-0 rounded-compact px-1.5 py-0.5 text-muted-foreground hover:bg-muted hover:text-foreground"
-                  aria-label={`Steer the running reply with: ${queued.preview}`}
-                >
-                  Steer
-                </button>
-              ) : null}
-              {queued.steerId ? null : (
-                <>
-                  <button
-                    type="button"
-                    onClick={() => editQueuedMessage(queued.id)}
-                    className="shrink-0 rounded-compact px-1.5 py-0.5 text-muted-foreground hover:bg-muted hover:text-foreground"
-                    aria-label={`Edit queued message: ${queued.preview}`}
-                  >
-                    Edit
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => cancelQueuedMessage(queued.id)}
-                    className="shrink-0 rounded-compact px-1.5 py-0.5 text-muted-foreground hover:bg-muted hover:text-foreground"
-                    aria-label={`Cancel queued message: ${queued.preview}`}
-                  >
-                    Cancel
-                  </button>
-                </>
-              )}
-            </li>
-          ))}
+              </li>
+            );
+          })}
         </ul>
       )}
 
@@ -6682,7 +6773,6 @@ const ChatComposerNewComponent = ({
                 inline
                 className="min-w-0 shrink"
                 showModelSelector
-                showStyleSelector={false}
                 lockModelSelector={false}
                 pendingAttachmentCount={attachments.length}
                 onUpgradeRequest={onUpgradeRequest}

@@ -24,6 +24,7 @@ import {
 } from '../../hooks/use-share-conversation';
 import { memoWhenClosed } from '@shared/lib/memo-when-closed';
 import { TEMPORARY_CHAT_SHARE_REFUSAL } from '@/lib/temporary-chat-policy';
+import { sessionExpiredRedirect } from '@/lib/server/session-expired';
 
 const EXPIRY_OPTIONS: ReadonlyArray<{ days: ShareExpiryDays; label: string; detail?: string }> = [
   { days: 1, label: '1 day' },
@@ -82,12 +83,14 @@ function ShareConversationDialogImpl({
     isSharing,
     isTemporary,
     activeShare,
-    inventoryIncomplete,
+    inventoryIncomplete: linksUnconfirmed,
     checkingShare,
     loadingChat,
     error,
+    sessionExpired,
     cancelPending,
   } = useShareConversation(conversationTitle, modelId, conversationId, open);
+  const inventoryIncomplete = linksUnconfirmed && !sessionExpired;
   const confirming = confirmDialog !== null && confirmationView === view && isViewCurrent();
   const confirmForView = (request: Parameters<typeof confirm>[0]) => {
     if (!isViewCurrent()) return;
@@ -307,7 +310,7 @@ function ShareConversationDialogImpl({
               <Spinner size="sm" aria-hidden="true" />
               <span>{pendingStatus}</span>
             </div>
-          ) : workspaceUnavailable || loadingChat ? null : activeShare ? (
+          ) : workspaceUnavailable || loadingChat || sessionExpired ? null : activeShare ? (
             <div className="space-y-4">
               <div className="flex gap-2">
                 <Input autoFocus aria-label="Conversation link" readOnly value={activeShare.url} />
@@ -476,13 +479,25 @@ function ShareConversationDialogImpl({
           ) : null}
 
           <DialogFooter key={activeShare ? 'shared' : 'unshared'}>
-            {!activeShare && inventoryIncomplete ? (
+            {sessionExpired ? (
+              <>
+                <Button variant="outline" onClick={() => handleOpenChange(false)}>
+                  Cancel
+                </Button>
+                <Button asChild>
+                  <a href={sessionExpiredRedirect(`/chat/${conversationId}?share=true`)}>
+                    {translateUi('errors', 'http.signInAgain', 'Sign in again')}
+                  </a>
+                </Button>
+              </>
+            ) : null}
+            {!sessionExpired && !activeShare && inventoryIncomplete ? (
               <Button variant="destructive" onClick={handleRevoke} disabled={isSharing}>
                 <Trash2 className="me-2 h-4 w-4" />
                 Revoke every link
               </Button>
             ) : null}
-            {activeShare ? (
+            {sessionExpired ? null : activeShare ? (
               <>
                 <Button variant="destructive" onClick={handleRevoke} disabled={isSharing}>
                   <Trash2 className="me-2 h-4 w-4" />

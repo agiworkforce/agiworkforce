@@ -209,13 +209,15 @@ describe('CommandPalette', () => {
       expect(screen.queryByText('New chat')).not.toBeInTheDocument();
     });
 
-    it('shows "No commands found." when query has no match', () => {
+    it('shows "No commands found." only once the search has answered', async () => {
       renderPalette();
       const input = screen.getByPlaceholderText('Search chats and actions');
 
       fireEvent.change(input, { target: { value: 'zzzzzzz_impossible' } });
 
-      expect(screen.getByText('No commands found.')).toBeInTheDocument();
+      expect(screen.queryByText('No commands found.')).toBeNull();
+      expect(screen.getByText('Searching conversations…')).toBeInTheDocument();
+      expect(await screen.findByText('No commands found.')).toBeInTheDocument();
     });
 
     it('finds a conversation outside the five in-memory recents', async () => {

@@ -269,13 +269,19 @@
     "cookies": {
       "route": "/cookies",
       "slug": "cookies",
-      "current": "2026-12-04",
+      "current": "2026-12-25",
       "versions": [
+        {
+          "date": "2026-12-25",
+          "summary": "The table of what your browser stores is complete now. It names your unsent messages, text on its way between screens, settings that have not reached your account, and what is kept for up to seven days when your session runs out, so that your words come back to you and to nobody else. It no longer says that everything else holds no personal data.",
+          "status": "current",
+          "published": null
+        },
         {
           "date": "2026-12-04",
           "summary": "We remove two device-storage entries for Free plan notices that no longer exist and whose keys the app no longer writes.",
-          "status": "current",
-          "published": null
+          "status": "archived",
+          "published": true
         },
         {
           "date": "2026-11-21",

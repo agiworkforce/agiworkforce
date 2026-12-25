@@ -1,6 +1,8 @@
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { useChatStore } from '@shared/stores/web-chat-store';
+import { __resetComposerDraftStorageForTests } from './composer-draft-storage';
 import { ChatComposerNew } from './ChatComposerNew';
 
 vi.mock('next/navigation', () => ({
@@ -38,6 +40,33 @@ async function queue(text: string) {
   await userEvent.type(textarea, text);
   fireEvent.keyDown(textarea, { key: 'Enter' });
 }
+
+function box(): HTMLTextAreaElement {
+  return screen.getByRole('textbox', { name: /message input/i }) as HTMLTextAreaElement;
+}
+
+const CHAT = 'conv-1';
+const OTHER_CHAT = 'conv-2';
+
+/** Drops what a document keeps in memory; the browser's storage stays. */
+function reloadDocument() {
+  act(() => useChatStore.getState().reset());
+  __resetComposerDraftStorageForTests();
+  vi.spyOn(window.performance, 'getEntriesByType').mockReturnValue([
+    { type: 'reload' },
+  ] as unknown as PerformanceEntryList);
+}
+
+beforeEach(() => {
+  localStorage.clear();
+  sessionStorage.clear();
+  useChatStore.getState().reset();
+  __resetComposerDraftStorageForTests();
+});
+
+afterEach(() => {
+  vi.restoreAllMocks();
+});
 
 describe('follow-up queue holds more than one message (COMPOSER-005)', () => {
   it('keeps both follow-ups instead of letting the second overwrite the first', async () => {
@@ -115,6 +144,122 @@ describe('follow-up queue holds more than one message (COMPOSER-005)', () => {
     rerender(<ChatComposerNew onSend={onSend} isLoading={false} isGenerating={false} />);
     await waitFor(() => expect(onSend).toHaveBeenCalledTimes(1));
     expect(onSend.mock.calls[0]?.[0]).toBe('typo here');
+  });
+});
+
+describe('a queued message survives leaving its page', () => {
+  it('comes back after a reload as queued, and is sent only when the person says so', async () => {
+    const onSend = vi.fn();
+    const first = render(
+      <ChatComposerNew onSend={onSend} conversationId={CHAT} isLoading isGenerating />,
+    );
+    await queue('do not lose me');
+    first.unmount();
+    reloadDocument();
+
+    render(<ChatComposerNew onSend={onSend} conversationId={CHAT} isLoading={false} />);
+
+    expect(await screen.findByText(/Queued: do not lose me/)).toBeInTheDocument();
+    expect(box().value).toBe('');
+    expect(onSend).not.toHaveBeenCalled();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Send now: do not lose me' }));
+    expect(onSend).toHaveBeenCalledTimes(1);
+    expect(onSend.mock.calls[0]?.[0]).toBe('do not lose me');
+    expect(onSend.mock.calls[0]?.[3]).toMatchObject({ queuedFollowUp: true });
+    expect(screen.queryByTestId('queued-followup')).toBeNull();
+    expect(JSON.stringify({ ...localStorage })).not.toContain('do not lose me');
+  });
+
+  it('goes with the reply the reload came back to', async () => {
+    const onSend = vi.fn();
+    const first = render(
+      <ChatComposerNew onSend={onSend} conversationId={CHAT} isLoading isGenerating />,
+    );
+    await queue('after this answer');
+    first.unmount();
+    reloadDocument();
+
+    const { rerender } = render(
+      <ChatComposerNew onSend={onSend} conversationId={CHAT} isLoading isGenerating />,
+    );
+    await screen.findByText(/after this answer/);
+    rerender(<ChatComposerNew onSend={onSend} conversationId={CHAT} isLoading={false} />);
+
+    await waitFor(() => expect(onSend).toHaveBeenCalledTimes(1));
+    expect(onSend.mock.calls[0]?.[0]).toBe('after this answer');
+  });
+
+  it('stays with its chat while another chat is open, and says so', async () => {
+    const onSend = vi.fn();
+    const { rerender } = render(
+      <ChatComposerNew onSend={onSend} conversationId={CHAT} isLoading isGenerating />,
+    );
+    await queue('for the first chat');
+
+    rerender(<ChatComposerNew onSend={onSend} conversationId={OTHER_CHAT} isLoading={false} />);
+    expect(screen.queryByTestId('queued-followup')).toBeNull();
+    expect(screen.getByText(/still waiting in the chat you left/)).toBeInTheDocument();
+    expect(onSend).not.toHaveBeenCalled();
+
+    rerender(<ChatComposerNew onSend={onSend} conversationId={CHAT} isLoading={false} />);
+    expect(screen.getByText(/Queued: for the first chat/)).toBeInTheDocument();
+    expect(onSend).not.toHaveBeenCalled();
+  });
+
+  it('follows a new chat onto its saved id and is sent when the reply ends', async () => {
+    const onSend = vi.fn();
+    const { rerender } = render(
+      <ChatComposerNew onSend={onSend} conversationId="placeholder" isLoading isGenerating />,
+    );
+    await queue('second question');
+    act(() => useChatStore.getState().renameConversationId('placeholder', CHAT));
+    rerender(<ChatComposerNew onSend={onSend} conversationId={CHAT} isLoading isGenerating />);
+    expect(screen.queryByText(/still waiting in the chat you left/)).toBeNull();
+    rerender(<ChatComposerNew onSend={onSend} conversationId={CHAT} isLoading={false} />);
+
+    await waitFor(() => expect(onSend).toHaveBeenCalledTimes(1));
+    expect(onSend.mock.calls[0]?.[0]).toBe('second question');
+  });
+
+  it('is forgotten with the account that wrote it', async () => {
+    const first = render(
+      <ChatComposerNew onSend={vi.fn()} conversationId={CHAT} isLoading isGenerating />,
+    );
+    await queue('only mine');
+    expect(JSON.stringify({ ...localStorage })).toContain('only mine');
+    const { cleanupAllStores } = await import('@shared/stores/authentication-store');
+    await act(async () => {
+      await cleanupAllStores();
+    });
+    first.unmount();
+
+    expect(JSON.stringify({ ...localStorage })).not.toContain('only mine');
+  });
+});
+
+describe('a queued message being edited is held', () => {
+  it('does not go out with its old words when the reply ends, nor let a later one pass it', async () => {
+    const onSend = vi.fn();
+    const { rerender } = render(<ChatComposerNew onSend={onSend} isLoading isGenerating />);
+    await queue('old words');
+    await queue('later message');
+    fireEvent.click(screen.getByRole('button', { name: 'Edit queued message: old words' }));
+    fireEvent.change(box(), { target: { value: 'new words' } });
+
+    rerender(<ChatComposerNew onSend={onSend} isLoading={false} isGenerating={false} />);
+    await act(async () => {
+      await Promise.resolve();
+    });
+    expect(onSend).not.toHaveBeenCalled();
+    expect(screen.getByText(/Editing: old words/)).toBeInTheDocument();
+    expect(box().value).toBe('new words');
+
+    fireEvent.keyDown(box(), { key: 'Enter' });
+    await waitFor(() => expect(onSend).toHaveBeenCalledTimes(1));
+    expect(onSend.mock.calls[0]?.[0]).toBe('new words');
+    expect(screen.getAllByTestId('queued-followup')).toHaveLength(1);
+    expect(screen.getByText(/later message/)).toBeInTheDocument();
   });
 });
 

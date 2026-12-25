@@ -8,6 +8,7 @@ import {
   useMenuKeyboard,
   useUiTranslation,
 } from '@agiworkforce/ui';
+import { managedCloudProjectAccess } from '@agiworkforce/cloud-contracts';
 import { cn } from '../lib/utils';
 import { useProjectStore } from '../stores/projectStore';
 import type { Project } from '../lib/types';
@@ -83,7 +84,11 @@ export function ProjectCard({
   formatRelativeDate = defaultFormatRelativeDate,
   className,
 }: ProjectCardProps) {
-  const { plural } = useUiTranslation('chat');
+  const { plural, t } = useUiTranslation('chat');
+  const access = managedCloudProjectAccess(project);
+  const isOwner = access === 'owner';
+  const editAction = access === 'viewer' ? undefined : onEdit;
+  const deleteAction = isOwner ? onDelete : undefined;
   const toggleStar = useProjectStore((s) => s.toggleStar);
   const [menuOpen, setMenuOpen] = useState(false);
   const menuRef = useRef<HTMLDivElement>(null);
@@ -128,8 +133,9 @@ export function ProjectCard({
   const menuItemCls =
     'flex w-full items-center gap-2 px-3 py-1.5 text-sm text-start text-[var(--chat-text-secondary)] hover:bg-[var(--chat-surface-hover)] hover:text-[var(--chat-text-primary)] transition-colors';
 
-  const archiveAction = project.isArchived ? onUnarchive : onArchive;
-  const hasMenu = !!(onShare || onEdit || archiveAction || onDelete);
+  const ownerArchiveAction = project.isArchived ? onUnarchive : onArchive;
+  const archiveAction = isOwner ? ownerArchiveAction : undefined;
+  const hasMenu = !!(onShare || editAction || archiveAction || deleteAction);
 
   return (
     <>
@@ -189,21 +195,27 @@ export function ProjectCard({
           </div>
 
           <div className="pointer-events-auto flex shrink-0 items-center gap-1 max-md:pointer-coarse:gap-4">
-            <button
-              type="button"
-              onClick={handleStarClick}
-              aria-label={project.starred ? 'Unstar project' : 'Star project'}
-              aria-pressed={project.starred ?? false}
-              className={cn(
-                'flex h-7 w-7 items-center justify-center rounded-md transition-colors relative min-h-0 max-md:pointer-coarse:after:absolute max-md:pointer-coarse:after:-inset-2 max-md:pointer-coarse:after:content-[""]',
-                'hover:bg-[var(--chat-surface-hover)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--chat-focus-ring)]',
-                project.starred
-                  ? 'text-[var(--chat-accent-primary-text)]'
-                  : 'text-[var(--chat-text-muted)] hover:text-[var(--chat-text-primary)]',
-              )}
-            >
-              <Star size={14} strokeWidth={1.75} fill={project.starred ? 'currentColor' : 'none'} />
-            </button>
+            {isOwner && (
+              <button
+                type="button"
+                onClick={handleStarClick}
+                aria-label={project.starred ? 'Unstar project' : 'Star project'}
+                aria-pressed={project.starred ?? false}
+                className={cn(
+                  'flex h-7 w-7 items-center justify-center rounded-md transition-colors relative min-h-0 max-md:pointer-coarse:after:absolute max-md:pointer-coarse:after:-inset-2 max-md:pointer-coarse:after:content-[""]',
+                  'hover:bg-[var(--chat-surface-hover)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--chat-focus-ring)]',
+                  project.starred
+                    ? 'text-[var(--chat-accent-primary-text)]'
+                    : 'text-[var(--chat-text-muted)] hover:text-[var(--chat-text-primary)]',
+                )}
+              >
+                <Star
+                  size={14}
+                  strokeWidth={1.75}
+                  fill={project.starred ? 'currentColor' : 'none'}
+                />
+              </button>
+            )}
 
             {hasMenu && (
               <div ref={menuRef} className="relative">
@@ -249,14 +261,14 @@ export function ProjectCard({
                       </button>
                     )}
 
-                    {onEdit && (
+                    {editAction && (
                       <button
                         type="button"
                         role="menuitem"
                         className={menuItemCls}
                         onClick={(e) => {
                           e.stopPropagation();
-                          onEdit(project);
+                          editAction(project);
                           setMenuOpen(false);
                         }}
                       >
@@ -308,7 +320,7 @@ export function ProjectCard({
                       </button>
                     )}
 
-                    {onDelete && (
+                    {deleteAction && (
                       <button
                         type="button"
                         role="menuitem"
@@ -321,10 +333,13 @@ export function ProjectCard({
                             description:
                               project.space === 'health'
                                 ? 'Its chats, files and memories are deleted with it. This cannot be undone.'
-                                : 'This cannot be undone.',
+                                : t(
+                                    'projects.deleteConsequence',
+                                    'Its instructions and files are deleted, and anyone it is shared with loses access. Its chats move to “All Chats”. This cannot be undone.',
+                                  ),
                             confirmLabel: 'Delete',
                             destructive: true,
-                            onConfirm: () => onDelete(project),
+                            onConfirm: () => deleteAction(project),
                           });
                         }}
                       >

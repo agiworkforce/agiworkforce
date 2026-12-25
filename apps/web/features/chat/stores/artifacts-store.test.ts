@@ -262,6 +262,7 @@ describe('chat artifacts sidecar store', () => {
     );
     expect(state.getArtifactVersions('artifact-cloud').map((v) => v.content)).toEqual([
       '<main>Derived</main>',
+      '<main>Cloud</main>',
       '<main>Edited here</main>',
     ]);
   });
@@ -530,7 +531,7 @@ describe('local artifact push batching', () => {
 
     expect(useArtifactsStore.getState().artifactConflicts[ARTIFACT_ID]).toBeUndefined();
     expect(useArtifactsStore.getState().collectArtifactPushBatch()).toEqual([
-      expect.objectContaining({ content: '<main>Mine</main>' }),
+      expect.objectContaining({ content: '<main>Mine</main>', baseVersion: '9' }),
     ]);
   });
 

@@ -11,6 +11,7 @@ import {
   hasOutlivedAbsoluteLifetime,
   hasOutlivedPickedIdleLimit,
   isFiniteSessionTimestamp,
+  sessionAbsoluteDeadline,
   sessionAbsoluteLifetimeMs,
 } from './session-policy';
 
@@ -163,6 +164,14 @@ export async function isSessionPastAbsoluteLifetime(
     await effectiveSessionStart(identity, sessionId, subject),
     now,
   );
+}
+
+/**
+ * When the absolute lifetime ends, if checking this session has already found its start. It looks
+ * nothing up: an unknown end is null.
+ */
+export function knownSessionLifetimeEnd(sessionId: string, subject: string): number | null {
+  return sessionAbsoluteDeadline(effectiveStarts.get(cacheKey(subject, sessionId)) ?? null);
 }
 
 async function endSessionAtProvider(

@@ -81,6 +81,7 @@ export async function sendGuestTurn(
   ageCheckedAgainst: number,
   signal: AbortSignal,
   onText: (content: string) => void,
+  onAdmitted?: (remaining: number | null) => void,
 ): Promise<GuestTurn> {
   const response = await fetch(GUEST_CHAT_PATH, {
     method: 'POST',
@@ -89,6 +90,7 @@ export async function sendGuestTurn(
     signal,
   });
   if (!response.ok || !response.body) throw await refusalFrom(response);
+  onAdmitted?.(remainingFrom(response.headers));
 
   let raw = '';
   let failure: string | null = null;

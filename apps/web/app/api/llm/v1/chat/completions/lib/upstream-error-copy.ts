@@ -1,5 +1,6 @@
 import {
   classifyError,
+  isErrorCategory,
   FREE_POOL_PROVIDER_HINT,
   FREE_TIER_ONLY_PROVIDER_HINT,
   SPENDING_CAP_PROVIDER_HINT,
@@ -10,6 +11,7 @@ import {
   getProviderDisplayLabel,
   isAutoModeModelId,
   normalizeModelId,
+  type StreamChunk,
 } from '@agiworkforce/types';
 import { FREE_ALLOWANCE_EXHAUSTED_CODE } from '@agiworkforce/cloud-contracts';
 import { markProviderDegraded } from '@/lib/services/provider-availability-service';
@@ -239,6 +241,20 @@ export function toolFailureMessage(toolName: string, error: unknown): string {
  * upstream refusal classifies as `unknown` and still gets taxonomy copy rather
  * than an exception's internals.
  */
+export function classifyStreamErrorChunk(
+  chunk: Extract<StreamChunk, { type: 'error' }>,
+): ClassifiedError {
+  const classification = chunk.classification;
+  return classification !== undefined && isErrorCategory(classification.category)
+    ? { ...classification, category: classification.category, message: chunk.message }
+    : classifyError(
+        Object.assign(
+          new Error(chunk.message),
+          /^\d{3}$/.test(chunk.code ?? '') ? { status: Number(chunk.code) } : {},
+        ),
+      );
+}
+
 export function upstreamFailureCopy(
   error: unknown,
   provider: string,

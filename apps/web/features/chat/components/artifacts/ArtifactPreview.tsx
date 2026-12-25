@@ -181,6 +181,12 @@ import { buildArtifactPreviewDocument, buildArtifactRenderPayload } from './arti
 import { downloadGeneratedFile } from '../../utils/downloadArtifacts';
 import { toast } from 'sonner';
 import { useArtifactsStore } from '../../stores/artifacts-store';
+import {
+  draftIsBehind,
+  readArtifactDraft,
+  removeArtifactDraft,
+  writeArtifactDraft,
+} from '../../lib/artifact-drafts';
 import { toUserMessage } from '@/lib/user-error-message';
 import { formatRelativeTime } from '@shared/utils/format';
 import { SiteViewersEditor } from '@features/sites/components/SiteViewersEditor';
@@ -452,7 +458,6 @@ const MARKDOWN_SHORTCUTS: Readonly<
   k: { before: '[', after: '](https://)', placeholder: 'link text' },
 };
 
-const ARTIFACT_DRAFT_STORAGE_PREFIX = 'agi.artifact-draft:';
 const CHECKLIST_COMMIT_IDLE_MS = 4_000;
 
 interface SourceDraftSession {
@@ -461,31 +466,6 @@ interface SourceDraftSession {
   text: string;
   origin: 'editor' | 'checklist';
   status: 'saved' | 'unsaved' | null;
-}
-
-function readStoredDraft(key: string): string | null {
-  try {
-    return window.localStorage.getItem(key);
-  } catch {
-    return null;
-  }
-}
-
-function writeStoredDraft(key: string, value: string): boolean {
-  try {
-    window.localStorage.setItem(key, value);
-    return true;
-  } catch {
-    return false;
-  }
-}
-
-function removeStoredDraft(key: string): void {
-  try {
-    window.localStorage.removeItem(key);
-  } catch {
-    return;
-  }
 }
 
 function escapeHtmlAttribute(value: string): string {
@@ -708,7 +688,7 @@ export function ArtifactPreview({
   }, [wantsLibrary, loadStudioLibrary]);
   const [commentDraft, setCommentDraft] = useState<ArtifactCommentAnchor | null>(null);
   const { comments: artifactComments } = useArtifactComments(artifact.id);
-  const upsertArtifact = useArtifactsStore((s) => s.upsertArtifact);
+  const saveArtifactEdit = useArtifactsStore((s) => s.saveArtifactEdit);
   const isStoredArtifact = useArtifactsStore((s) => s.artifacts.some((a) => a.id === artifact.id));
   const editRequested = useArtifactsStore((s) => s.editRequestedArtifactId === artifact.id);
   const clearEditRequest = useArtifactsStore((s) => s.clearEditRequest);
@@ -730,7 +710,6 @@ export function ArtifactPreview({
       draftOwner.active = false;
     };
   }, [draftOwner]);
-  const draftStorageKey = `${ARTIFACT_DRAFT_STORAGE_PREFIX}${artifact.id}`;
   const [draftSnapshot, setDraftSnapshot] = useState<SourceDraftSession | null>(null);
   const liveDraft = useRef<SourceDraftSession | null>(null);
   const draftSequence = useRef(0);
@@ -775,12 +754,12 @@ export function ArtifactPreview({
       const next: SourceDraftSession = {
         ...current,
         text,
-        status: writeStoredDraft(draftStorageKey, text) ? 'saved' : 'unsaved',
+        status: writeArtifactDraft(artifact.id, text, artifact.content) ? 'saved' : 'unsaved',
       };
       liveDraft.current = next;
       setDraftSnapshot(next);
     },
-    [currentDraft?.session, draftOwner, draftStorageKey],
+    [artifact.content, artifact.id, currentDraft?.session, draftOwner],
   );
   const [editorFocusRequest, setEditorFocusRequest] = useState(0);
   const [editRequestMode, setEditRequestMode] = useState(false);
@@ -1124,7 +1103,7 @@ export function ArtifactPreview({
         onConfirm: () => {
           if (!draftOwner.active || draftEventEpoch.current !== renderedDraftEventEpoch) return;
           if (restoreArtifactVersion(artifact.id, index)) {
-            removeStoredDraft(`${ARTIFACT_DRAFT_STORAGE_PREFIX}${artifact.id}`);
+            removeArtifactDraft(artifact.id);
             clearSourceDraft();
             setViewedVersionIndex(null);
           }
@@ -1193,12 +1172,12 @@ export function ArtifactPreview({
 
   useEffect(() => {
     if (!canEditSource || liveDraft.current?.owner === draftOwner) return;
-    const kept = readStoredDraft(draftStorageKey);
+    const kept = readArtifactDraft(artifact.id);
     if (kept === null || kept === activeContent) return;
     beginSourceDraft(kept, 'editor', 'saved');
     setActiveTab('code');
     toast.message('Restored your unsaved edits to this artifact');
-  }, [activeContent, beginSourceDraft, canEditSource, draftOwner, draftStorageKey]);
+  }, [activeContent, artifact.id, beginSourceDraft, canEditSource, draftOwner]);
 
   useEffect(() => {
     if (!editRequested || variant !== 'panel') return;
@@ -1226,10 +1205,10 @@ export function ArtifactPreview({
 
   const endSourceEdit = useCallback(() => {
     if (!draftOwner.active || liveDraft.current?.session !== currentDraft?.session) return;
-    removeStoredDraft(draftStorageKey);
+    removeArtifactDraft(artifact.id);
     clearSourceDraft();
     setEditorFocusRequest(0);
-  }, [clearSourceDraft, currentDraft?.session, draftOwner, draftStorageKey]);
+  }, [artifact.id, clearSourceDraft, currentDraft?.session, draftOwner]);
 
   const saveSourceEdit = useCallback(() => {
     const current = liveDraft.current;
@@ -1243,30 +1222,39 @@ export function ArtifactPreview({
     }
     const stored = useArtifactsStore.getState().artifacts.find((a) => a.id === artifact.id);
     if (!stored) return;
-    if (current.text !== stored.content) {
-      upsertArtifact({ ...stored, content: current.text, createdAt: new Date() });
+    const save = () => {
+      if (!draftOwner.active) return;
+      saveArtifactEdit(artifact.id, current.text);
+      removeArtifactDraft(artifact.id);
+      if (liveDraft.current?.session === current.session) {
+        clearSourceDraft();
+        setEditorFocusRequest(0);
+      }
+    };
+    if (current.text === stored.content || !draftIsBehind(artifact.id, stored.content)) {
+      save();
+      return;
     }
-    removeStoredDraft(draftStorageKey);
-    if (liveDraft.current?.session === current.session) {
-      clearSourceDraft();
-      setEditorFocusRequest(0);
-    }
+    confirmAction({
+      title: 'Save over a newer version?',
+      description:
+        'This artifact was changed after you started editing. Saving makes your text the newest version. The other text stays in the version history.',
+      confirmLabel: 'Save my text',
+      destructive: false,
+      onConfirm: save,
+    });
   }, [
     artifact.id,
     clearSourceDraft,
+    confirmAction,
     currentDraft?.session,
     draftOwner,
-    draftStorageKey,
-    upsertArtifact,
+    saveArtifactEdit,
   ]);
 
   const saveArtifactContent = useCallback(
-    (next: string) => {
-      const stored = useArtifactsStore.getState().artifacts.find((a) => a.id === artifact.id);
-      if (!stored || next === stored.content) return;
-      upsertArtifact({ ...stored, content: next, createdAt: new Date() });
-    },
-    [artifact.id, upsertArtifact],
+    (next: string) => void saveArtifactEdit(artifact.id, next),
+    [artifact.id, saveArtifactEdit],
   );
 
   const handleTaskToggle = useCallback(
@@ -1280,12 +1268,12 @@ export function ArtifactPreview({
         session: current?.session ?? ++draftSequence.current,
         text,
         origin: current?.origin ?? 'checklist',
-        status: writeStoredDraft(draftStorageKey, text) ? 'saved' : 'unsaved',
+        status: writeArtifactDraft(artifact.id, text, artifact.content) ? 'saved' : 'unsaved',
       };
       liveDraft.current = next;
       setDraftSnapshot(next);
     },
-    [activeContent, draftOwner, draftStorageKey, renderedDraftEventEpoch],
+    [activeContent, artifact.content, artifact.id, draftOwner, renderedDraftEventEpoch],
   );
 
   useEffect(() => {
@@ -2356,7 +2344,7 @@ export function ArtifactPreview({
           toast.error('That image could not be found in the source. Ask for the change instead.');
           return;
         }
-        upsertArtifact({ ...stored, content: next, createdAt: new Date() });
+        saveArtifactEdit(artifact.id, next);
         cancelEditRequest();
         toast.success('Image replaced. The previous version is in the history.');
       } catch (error) {
@@ -2369,7 +2357,7 @@ export function ArtifactPreview({
         setImageReplaceTarget(null);
       }
     },
-    [artifact.id, upsertArtifact, cancelEditRequest],
+    [artifact.id, saveArtifactEdit, cancelEditRequest],
   );
 
   const startDocumentEdit = useCallback(() => {
