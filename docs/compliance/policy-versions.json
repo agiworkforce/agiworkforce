@@ -115,6 +115,12 @@
       "served": "808f2b7a1f006ef2b4eab78654cbe25009065d98",
       "main": "954f55e5946a1c2cec9c8c3faa88c410538c3988",
       "note": "Production read on 2026-12-24 (UTC) with public requests: /api/version returned application commit e6a9340529e8ec1d392103af3b220e92fcc36218 and deployment dpl_6Ye5cJTeAZcxLcbqUof2HMZcJG1J with migration sequence 486, and /privacy and /subprocessors printed Last updated 2026-12-21, the dates POLICY_LAST_UPDATED gives at that commit. The history rewrite of 2026-12-22 changed that commit's id; 808f2b7a1f is the same commit on main today, with the same dates. The privacy policy and the subprocessors page of 2026-12-21 were therefore published and apply until their replacements ship. 954f55e594 is the commit on this branch that moves both to 2026-12-24; it has to reach main by a merge commit, not a squash or a rebase. No email notice is asserted."
+    },
+    {
+      "checkedOn": "2026-12-25",
+      "served": "808f2b7a1f006ef2b4eab78654cbe25009065d98",
+      "main": "95fdc1c4a79965df0be6d96d80d8d9201d1540ff",
+      "note": "Production read on 2026-12-25 (UTC) with public requests: /api/version returned application commit e6a9340529e8ec1d392103af3b220e92fcc36218 and deployment dpl_6Ye5cJTeAZcxLcbqUof2HMZcJG1J, the same as on 2026-12-24, and /privacy and /subprocessors printed Last updated 2026-12-21. The versions dated 2026-12-24 were therefore replaced before this site published them. main is the commit that joins pull request 736 with the December work and moves nine policies to 2026-12-25; it has to reach main by a merge, not a rebase or a squash, or this record names a commit no clone can read."
     }
   ],
   "documents": {
@@ -644,15 +650,10 @@
           "note": "Substantive, two rows removed. FreePlanTrainingNotice and FreeModelPromotionNotice were deleted in 9cbc4f9b4e and nothing writes their keys. Needs owner and human legal review before release. Re-dated to 2026-12-04, the day it is first deployed to production, under the owner's standing rule that a release carrying policy text moves the date to the ship day. The text is unchanged (same digest). Production served the 2026-11-21 build (application commit c3bbccd914) until this release, so the version under the earlier date was never published by this site."
         },
         {
-          "date": "2026-12-04",
-          "digest": "d070467499dc7533",
-          "note": "Editorial, recorded 2026-12-24. The local storage row said a chat is marked as an AGI Chat or an AGI Work thread. D-2026-12-24-01 retired that product name, so the row now says the entry holds whether a chat ran a multi-step task. The same entry holds the same value for the same time and nothing is collected, read or kept differently, so the date does not move and no visitor is asked to choose again."
-        },
-        {
           "date": "2026-12-25",
           "digest": "0f33d7dd5b7b58d9",
           "summary": "The table of what your browser stores is complete now. It names your unsent messages, text on its way between screens, settings that have not reached your account, and what is kept for up to seven days when your session runs out, so that your words come back to you and to nobody else. It no longer says that everything else holds no personal data.",
-          "note": "Substantive, Device storage table, recorded 2026-12-25. New rows: agi-composer-draft (features/chat/components/Composer/composer-draft-storage.ts), the session storage handoffs (support, schedules, projects, connectors), agi.unsent-work-kept:v1 and agi.logging-out (shared/stores/kept-unsent-work.ts), agi.session-note (shared/stores/session-note.ts). Changed rows: artifacts and their drafts, agiworkforce-web-settings with its unsent mark, and the last row, which said the remaining entries hold no personal data although some stand under an account or chat id. Keeping words after a session ran out is new behaviour of the same release; an explicit log out, Log out everywhere and an account deletion erase them. The proof is device-storage-table.test.ts. The date is the day it was written and moves to the day the release ships. Not legal advice; no counsel is retained (D-2026-12-02-24)."
+          "note": "Substantive, Device storage table, recorded 2026-12-25. New rows: agi-composer-draft (features/chat/components/Composer/composer-draft-storage.ts), the session storage handoffs (support, schedules, projects, connectors), agi.unsent-work-kept:v1 and agi.logging-out (shared/stores/kept-unsent-work.ts), agi.session-note (shared/stores/session-note.ts). Changed rows: artifacts and their drafts, agiworkforce-web-settings with its unsent mark, and the last row, which said the remaining entries hold no personal data although some stand under an account or chat id. Keeping words after a session ran out is new behaviour of the same release; an explicit log out, Log out everywhere and an account deletion erase them. The proof is device-storage-table.test.ts. The date is the day it was written and moves to the day the release ships. Not legal advice; no counsel is retained (D-2026-12-02-24). Also in this version: Editorial, recorded 2026-12-24. The local storage row said a chat is marked as an AGI Chat or an AGI Work thread. D-2026-12-24-01 retired that product name, so the row now says the entry holds whether a chat ran a multi-step task. The same entry holds the same value for the same time and nothing is collected, read or kept differently, so the date does not move and no visitor is asked to choose again."
         }
       ]
     },
@@ -1137,15 +1138,10 @@
           "note": "Editorial, recorded 2026-12-24. The page now says how long ago it was last updated, so the locale string that formatted its date left the source. The exact date stays in the page's time element and in the list of versions. No commitment, target or credit changes, so the date does not move."
         },
         {
-          "date": "2026-12-21",
-          "digest": "9a3a14d9e8fc5488",
-          "note": "Editorial, recorded 2026-12-24. D-2026-12-24-05 ended the Basic plan, so the list of individual plans in the support response table reads Free, Premium, Max and Ultra. The list is built from the plan catalog, so the text the digest covers is the same (same digest). The response target, the channels and every Team and Enterprise commitment are unchanged. Checkout was never open for the plan, so nobody loses a commitment and the date does not move."
-        },
-        {
           "date": "2026-12-25",
-          "digest": "068274161d7a5578",
+          "digest": "de613215429b7837",
           "summary": "We withdraw the 99.9% uptime target and the service credit formula, which were plans and never commitments. Cloud runs on one server, so the page now gives no uptime figure and says how an outage can happen, that it can last hours or longer, and that up to one day of data can be lost. The support response commitments are unchanged.",
-          "note": "Substantive, recorded 2026-12-25. The live site printed the 2026-12-21 version on 2026-12-24 (publications), so this is a version of its own; the date moves to the day it ships. True only from the day the service runs on our own server, so it must not ship before. The table of measured domains now reads publishedSlos() in apps/web/lib/server/slo/catalogue.ts, which leaves out the two domains marked internal that the page printed by mistake, and shows no objective. /status still prints each internal objective beside its result. Not legal advice; no counsel is retained (D-2026-12-02-24)."
+          "note": "Substantive, recorded 2026-12-25. The live site printed the 2026-12-21 version on 2026-12-24 (publications), so this is a version of its own; the date moves to the day it ships. True only from the day the service runs on our own server, so it must not ship before. The table of measured domains now reads publishedSlos() in apps/web/lib/server/slo/catalogue.ts, which leaves out the two domains marked internal that the page printed by mistake, and shows no objective. /status still prints each internal objective beside its result. Not legal advice; no counsel is retained (D-2026-12-02-24). Also in this version: Editorial, recorded 2026-12-24. D-2026-12-24-05 ended the Basic plan, so the list of individual plans in the support response table reads Free, Premium, Max and Ultra. The list is built from the plan catalog, so the text the digest covers is the same (same digest). The response target, the channels and every Team and Enterprise commitment are unchanged. Checkout was never open for the plan, so nobody loses a commitment and the date does not move."
         }
       ]
     },
@@ -1396,15 +1392,10 @@
           "note": "Editorial, recorded 2026-12-24. The change record's entries now say how long ago each was made, with the exact date in each time element, so the date strings left the prose. No claim or control status changes, so the date does not move."
         },
         {
-          "date": "2026-12-21",
-          "digest": "a1a5c88a03cf1f98",
-          "note": "Not substantive: only the page title and the search description in the metadata were reworded. No statement in the body changed, so the date stays."
-        },
-        {
           "date": "2026-12-25",
           "digest": "82d2b1a393d4d94e",
           "summary": "Six rows change because Cloud now runs on a server we operate ourselves: business continuity and the two documents behind it, production access, DPDP data residency and Cloud maturity. They say it is one server with no second one, that up to one day of data can be lost, that the founder can open the database directly, and that no certificate covers the server.",
-          "note": "Substantive, recorded 2026-12-25. The live site printed the 2026-12-21 version on 2026-12-24 (publications), so this is a version of its own; the date moves to the day it ships. True only from the day the service runs on our own server, so it must not ship before. docs/compliance/trust-claims.json records the review of the six rows and their proofs, among them 'restores each nightly copy on the server before it is encrypted and sent away' in apps/web/app/trust/posture-claims.test.ts. Not legal advice; no counsel is retained (D-2026-12-02-24)."
+          "note": "Substantive, recorded 2026-12-25. The live site printed the 2026-12-21 version on 2026-12-24 (publications), so this is a version of its own; the date moves to the day it ships. True only from the day the service runs on our own server, so it must not ship before. docs/compliance/trust-claims.json records the review of the six rows and their proofs, among them 'restores each nightly copy on the server before it is encrypted and sent away' in apps/web/app/trust/posture-claims.test.ts. Not legal advice; no counsel is retained (D-2026-12-02-24). Also in this version: Not substantive: only the page title and the search description in the metadata were reworded. No statement in the body changed, so the date stays."
         }
       ]
     },

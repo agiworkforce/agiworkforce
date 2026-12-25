@@ -1,0 +1,338 @@
+{
+  "key": "supportedCountries",
+  "route": "/supported-countries",
+  "date": "2026-12-21",
+  "replacedOn": "2026-12-25",
+  "commit": "808f2b7a1f006ef2b4eab78654cbe25009065d98",
+  "committedAt": "2026-12-21T23:28:03+00:00",
+  "title": "Supported countries and regions.",
+  "blocks": [
+    {
+      "type": "eyebrow",
+      "content": [
+        {
+          "text": "Legal"
+        }
+      ]
+    },
+    {
+      "type": "heading",
+      "level": 1,
+      "anchor": "agi-supported-countries-title",
+      "content": [
+        {
+          "text": "Supported countries and regions."
+        }
+      ]
+    },
+    {
+      "type": "paragraph",
+      "content": [
+        {
+          "text": "AGI Workforce is offered in every country and territory except the ones listed on this page. Some are closed to AGI Automation LLC by United States sanctions law, and the rest are places where we do not offer the service. Last updated: 2026-12-21. "
+        },
+        {
+          "text": "Previous versions",
+          "href": "/legal/archive/supported-countries"
+        }
+      ]
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "anchor": "offered",
+      "content": [
+        {
+          "text": "Where it is offered."
+        }
+      ]
+    },
+    {
+      "type": "paragraph",
+      "content": [
+        {
+          "text": "You can create an account and use AGI from any country or territory that is not in the list below. That includes the European Economic Area, the United Kingdom, and India. A territory or dependency of a country where AGI is offered is covered too, such as Puerto Rico, Guam, Jersey, Gibraltar or Curaçao."
+        }
+      ]
+    },
+    {
+      "type": "paragraph",
+      "content": [
+        {
+          "text": "Being able to open this site or create an account does not mean the service is lawful to use where you are. Section 02 of the "
+        },
+        {
+          "text": "terms",
+          "href": "/terms"
+        },
+        {
+          "text": " asks you not to use AGI if the laws of your country, or of the United States, bar you from doing so. The same section sets the age rules."
+        }
+      ]
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "anchor": "excluded",
+      "content": [
+        {
+          "text": "Where it is not offered."
+        }
+      ]
+    },
+    {
+      "type": "paragraph",
+      "content": [
+        {
+          "text": "AGI Automation LLC is a United States limited liability company, so United States export control and economic sanctions law binds it wherever you are. We do not offer AGI in these countries and regions:"
+        }
+      ]
+    },
+    {
+      "type": "rows",
+      "caption": "Countries and regions where AGI is not offered",
+      "rows": [
+        {
+          "label": [
+            {
+              "text": "Barred by United States sanctions"
+            }
+          ],
+          "value": [
+            {
+              "text": "Crimea (Ukraine), Cuba, Donetsk region (Ukraine), Iran, Luhansk region (Ukraine), North Korea, and Sevastopol (Ukraine)."
+            }
+          ]
+        },
+        {
+          "label": [
+            {
+              "text": "Not offered"
+            }
+          ],
+          "value": [
+            {
+              "text": "Afghanistan, Antarctica, Belarus, China, Hong Kong, Kherson region (Ukraine), Kosovo, Macao, Myanmar, Russia, Syria, Venezuela, Western Sahara, Yemen, and Zaporizhzhia region (Ukraine)."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "paragraph",
+      "content": [
+        {
+          "text": "An organisation that is incorporated or headquartered in one of these places, or that is majority owned or controlled by people or organisations there, may not use AGI from anywhere. Section 13 of the "
+        },
+        {
+          "text": "terms",
+          "href": "/terms"
+        },
+        {
+          "text": " also bars anyone on a United States restricted-party list."
+        }
+      ]
+    },
+    {
+      "type": "paragraph",
+      "content": [
+        {
+          "text": "What you see from one of those places.",
+          "strong": true
+        },
+        {
+          "text": " We judge where a request comes from by its network address. A page request gets a page that reads “Not available in your region”, and the apps and the API get the same refusal. These legal pages, including this one, stay open everywhere. Judging by address is not exact: a network address can be placed in the wrong country or region, and for the regions of Ukraine it can only be as precise as the address data. If you are refused somewhere you should not be, write to us."
+        }
+      ]
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "anchor": "europe",
+      "content": [
+        {
+          "text": "The European Economic Area and the United Kingdom."
+        }
+      ]
+    },
+    {
+      "type": "paragraph",
+      "content": [
+        {
+          "text": "Sign-up is open in the European Economic Area and in the United Kingdom. "
+        },
+        {
+          "text": "We have not appointed a representative in the European Union or in the United Kingdom.",
+          "strong": true
+        },
+        {
+          "text": " The law asks a company outside those places that offers a service to people there to appoint one, so this is an obligation we have not met. The current position, and where to send a privacy request in the meantime, is on the "
+        },
+        {
+          "text": "EU representative page",
+          "href": "/legal/eu-representative"
+        },
+        {
+          "text": ". Your rights are not reduced by the gap."
+        }
+      ]
+    },
+    {
+      "type": "paragraph",
+      "content": [
+        {
+          "text": "The product has a switch that can refuse visitors from the European Economic Area with a page that reads “Not available in your region”. It is off unless we turn it on, and our decision is to keep the European Economic Area open. If that changes, this page will say so."
+        }
+      ]
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "anchor": "by-place",
+      "content": [
+        {
+          "text": "What is the same everywhere, and what is not."
+        }
+      ]
+    },
+    {
+      "type": "rows",
+      "caption": "What depends on your country",
+      "rows": [
+        {
+          "label": [
+            {
+              "text": "The Free plan"
+            }
+          ],
+          "value": [
+            {
+              "text": "The same in every country. Nothing in its limits reads where you are, and there is no country-specific version of it."
+            }
+          ]
+        },
+        {
+          "label": [
+            {
+              "text": "Paid plans"
+            }
+          ],
+          "value": [
+            {
+              "text": "Opening in stages. An upgrade needs an access code or a place on the upgrade waitlist, wherever you are."
+            }
+          ]
+        },
+        {
+          "label": [
+            {
+              "text": "Apps"
+            }
+          ],
+          "value": [
+            {
+              "text": "Web, CLI, VS Code and Chrome are available now. Desktop and Mobile are coming soon."
+            }
+          ]
+        },
+        {
+          "label": [
+            {
+              "text": "Connectors"
+            }
+          ],
+          "value": [
+            {
+              "text": "Which connectors you can connect depends on what is offered to your account, and two are limited to the United States wherever they are offered: HealthEx, which reads your own health records, and Bank accounts, which reads your own balances and transactions. Where either is offered, a request to connect it from another country is refused with a message that says so."
+            }
+          ]
+        },
+        {
+          "label": [
+            {
+              "text": "Where your data is kept"
+            }
+          ],
+          "value": [
+            {
+              "text": "Our primary database and sign-in service are in the United States, whichever country you use AGI from. We do not offer data residency in the EU, the UK, or India. The model providers and other companies that handle data for us, and the region each one gives, are listed at /subprocessors; several are listed as Global edge."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "paragraph",
+      "content": [
+        {
+          "text": "India has its own privacy notice at "
+        },
+        {
+          "text": "/privacy/india",
+          "href": "/privacy/india"
+        },
+        {
+          "text": ". Data processing terms for the European Economic Area and the United Kingdom are in the "
+        },
+        {
+          "text": "data processing addendum",
+          "href": "/dpa"
+        },
+        {
+          "text": "."
+        }
+      ]
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "anchor": "languages",
+      "content": [
+        {
+          "text": "Languages."
+        }
+      ]
+    },
+    {
+      "type": "paragraph",
+      "content": [
+        {
+          "text": "The interface can be set to English and Spanish. A language is offered only once its translation is complete and reviewed, so the list is short. These policy pages and the help centre are published in English."
+        }
+      ]
+    },
+    {
+      "type": "paragraph",
+      "content": [
+        {
+          "text": "The language you write to a model in is a separate matter. It depends on the model you pick, and we do not test or promise any particular language."
+        }
+      ]
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "anchor": "contact",
+      "content": [
+        {
+          "text": "Questions about your country."
+        }
+      ]
+    },
+    {
+      "type": "paragraph",
+      "content": [
+        {
+          "text": "If you are not sure whether you may use AGI where you are, or something on this page looks wrong for your country, write to "
+        },
+        {
+          "text": "contact@agiworkforce.com",
+          "href": "mailto:contact@agiworkforce.com?subject=Country%20availability"
+        },
+        {
+          "text": ". We cannot give you legal advice about your own country’s law."
+        }
+      ]
+    }
+  ]
+}
