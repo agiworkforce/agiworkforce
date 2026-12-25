@@ -633,12 +633,14 @@ finish_erasures() {
 
 # Copies a restore put aside hold people who may be gone from the live database.
 drop_replaced() {
-  local name day today
+  local name day today replaced_at kept_seconds
   today=$(date -u +%s)
   agi_db postgres psql -X -q -At -c "SELECT datname FROM pg_database WHERE datname LIKE '${DATABASE}_before_%'" </dev/null |
     while IFS= read -r name; do
       day=${name##*_before_}
-      [ $(((today - $(date -u -d "${day:0:8}" +%s)) / 86400)) -ge "$KEEP_REPLACED_DAYS" ] || continue
+      replaced_at=$(date -u -d "${day:0:8}" +%s)
+      kept_seconds=$((today - replaced_at))
+      [ $((kept_seconds / 86400)) -ge "$KEEP_REPLACED_DAYS" ] || continue
       agi_db postgres psql -X -q -c "DROP DATABASE \"$name\"" </dev/null
       say "Removed $name, which a restore had replaced."
     done
@@ -796,7 +798,7 @@ recover() {
 # ---------------------------------------------------------------- looking
 
 show_status() {
-  local age line
+  local age line now backed_up_at
   if [ -z "$(current)" ]; then
     say "Nothing runs here yet."
     return 0
@@ -805,7 +807,10 @@ show_status() {
   compose ps --format '  {{.Service}}: {{.Status}}' 2>/dev/null
   if systemctl is-active --quiet agi-tunnel; then say "Tunnel: on"; else say "Tunnel: OFF, nobody can reach the product"; fi
   if [ -f "$VAR/last-backup" ]; then
-    age=$((($(date +%s) - $(cat "$VAR/last-backup")) / 3600))
+    now=$(date +%s)
+    backed_up_at=$(cat "$VAR/last-backup")
+    age=$((now - backed_up_at))
+    age=$((age / 3600))
     line="Last backup: $age hours ago"
     [ "$age" -le 30 ] || line="$line. That is too long; look with: live.sh logs backup"
     say "$line"

@@ -223,7 +223,9 @@ ask_settings() {
   for name in "AGI_PUBLIC_HOST|The address people use, without https://" \
     "AGI_BACKUP_ENDPOINT|The R2 address for backups, https://....r2.cloudflarestorage.com" \
     "AGI_BACKUP_BUCKET|The name of the private R2 bucket for backups"; do
-    [ -n "$(setting "${name%%|*}")" ] || change_setting "${name%%|*}" "$(ask "${name#*|}:")"
+    key=${name%%"|"*}
+    question=${name#*"|"}
+    [ -n "$(setting "$key")" ] || change_setting "$key" "$(ask "$question:")"
   done
   if [ -z "$(setting AGI_RELAY_HOST)" ]; then
     change_setting AGI_RELAY_HOST "$(ask "The name for Remote Control's relay, for example signaling.example.com, or nothing for none:")"
@@ -427,7 +429,7 @@ check_address() {
   forged=$(public_answer -H 'CF-Connecting-IP: 192.0.2.7' -H 'X-Real-IP: 192.0.2.7' -H 'X-Forwarded-For: 192.0.2.7' \
     -H 'CF-IPCountry: KP' -H 'X-Vercel-IP-Country: KP' -H 'CF-Region-Code: 43' -H 'X-Vercel-IP-Country-Region: 43')
   case "$honest" in
-    *country=\ * | *address=\ *) fail "Cloudflare does not say where visitors are. In the domain: Rules, Settings, turn on Add visitor location headers." ;;
+    *"country= "* | *"address= "*) fail "Cloudflare does not say where visitors are. In the domain: Rules, Settings, turn on Add visitor location headers." ;;
   esac
   case "$honest" in
     *region=) fail "Cloudflare does not say which region a visitor is in, so occupied regions of Ukraine are not refused. In the domain: Rules, Settings, turn on Add visitor location headers." ;;

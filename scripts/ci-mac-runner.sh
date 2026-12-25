@@ -69,7 +69,8 @@ fail() {
 # Memory, processor cores and an optional request, in; how many Linux checks fit, out.
 plan_jobs() {
   local memory_gb="$1" cores="$2" requested="$3" by_memory by_cores jobs
-  by_memory=$(((memory_gb - MACOS_KEEP_GB) / VM_MEMORY_GB))
+  by_memory=$((memory_gb - MACOS_KEEP_GB))
+  by_memory=$((by_memory / VM_MEMORY_GB))
   by_cores=$((cores / VM_CPUS))
   jobs=$by_memory
   [ "$by_cores" -lt "$jobs" ] && jobs=$by_cores
@@ -556,7 +557,7 @@ stop_all() {
 }
 
 show_status() {
-  local slot=1 age state
+  local slot=1 age state now built_at
   if launchctl print "gui/$(id -u)/$AGENT_LABEL" >/dev/null 2>&1; then say "Linux checks: on"; else say "Linux checks: off"; fi
   while [ -f "$STATE/linux-$slot.tar" ]; do
     state=$(grep -E 'Running job|Listening for Jobs|completed with result|not private' "$LOGS/linux-$slot.log" 2>/dev/null | tail -1 || true)
@@ -572,7 +573,10 @@ show_status() {
   if repository_is_private; then say "Repository: private"; else say "Repository: public, or GitHub did not answer. No check runs here until it is private."; fi
   say "Free disk: $(($(df -Pk "$HOME" | awk 'NR == 2 { print $4 }') / 1048576)) GB"
   if [ -f "$STATE/built-at" ]; then
-    age=$((($(date +%s) - $(cat "$STATE/built-at")) / 86400))
+    now=$(date +%s)
+    built_at=$(cat "$STATE/built-at")
+    age=$((now - built_at))
+    age=$((age / 86400))
     say "Virtual machine: $age days old"
     if [ "$age" -ge "$UPDATE_AFTER_DAYS" ]; then
       say "  Update it now: git pull, then bash scripts/ci-mac-runner.sh update"
