@@ -2605,7 +2605,14 @@ impl TuiApp {
         {
             return String::new();
         }
-        crate::output::format_session_credits(self.session.cost_ledger.total_usd)
+        let ledger = &self.session.cost_ledger;
+        if ledger.total_usd == 0.0
+            && self.session.total_input_tokens > 0
+            && crate::models::named::facts_unknown(&self.session.provider, &self.session.model)
+        {
+            return "price not known".to_string();
+        }
+        crate::output::format_session_credits(ledger.total_usd)
     }
 
     /// The status-line notice while it is still within its TTL.
@@ -3627,10 +3634,11 @@ static DISCOVERED_LOCAL_MODELS: std::sync::OnceLock<
 
 /// Compose every live picker source in one place so opening, searching, and
 /// keyboard navigation cannot silently drop a dynamic source.
-fn available_picker_models() -> Vec<crate::model_catalog::Model> {
+fn available_picker_models(config: &crate::config::CliConfig) -> Vec<crate::model_catalog::Model> {
     let mut models = crate::model_catalog::catalog().all().to_vec();
     crate::models::openrouter_models::refresh_cache_if_stale();
     models.extend(crate::models::openrouter_models::load_cached_models());
+    models.extend(crate::models::named::picker_models(config));
     models.extend(crate::models::gateway_models::cached_picker_models());
     if let Some(cache) = DISCOVERED_LOCAL_MODELS.get() {
         if let Ok(local) = cache.lock() {
@@ -5385,7 +5393,7 @@ fn handle_agent_picker_key(app: &mut TuiApp, key: KeyEvent) -> InputAction {
 fn handle_model_picker_key(app: &mut TuiApp, key: KeyEvent) -> InputAction {
     use super::widgets::model_picker::{handle_key, PickerAction};
 
-    let all_models = available_picker_models();
+    let all_models = available_picker_models(&app.config);
     let action = handle_key(&mut app.model_picker, key, &all_models);
 
     match action {
@@ -5506,7 +5514,7 @@ fn cycle_model(app: &mut TuiApp) {
 
     let boundary = provider_access_mode(&app.session.provider);
     let mut picker = ModelPickerState::default();
-    picker.rebuild_rows(&available_picker_models());
+    picker.rebuild_rows(&available_picker_models(&app.config));
     let candidates: Vec<(String, crate::design_system::ProviderId)> = picker
         .rows
         .iter()
@@ -6021,7 +6029,7 @@ fn handle_slash(input: &str, app: &mut TuiApp) -> SlashResult {
         "/model" | "/m" => {
             if arg.is_empty() {
                 // Open the interactive model picker overlay.
-                let all = available_picker_models();
+                let all = available_picker_models(&app.config);
                 let current = app.model_name.clone();
                 app.model_picker.open_in_mode(
                     &all,
@@ -6328,8 +6336,7 @@ fn handle_slash(input: &str, app: &mut TuiApp) -> SlashResult {
         )),
 
         "/models" if !arg.is_empty() => SlashResult::SystemMessage(
-            crate::provider::find_model(arg)
-                .map(|model| crate::provider::format_model_detail(&model))
+            crate::provider::model_detail(arg)
                 .unwrap_or_else(|| format!("No model named {arg} in the catalog.")),
         ),
 

@@ -849,9 +849,12 @@ impl AcpConnection {
         match option {
             acp_options::MODEL_OPTION => {
                 self.with_session(session_id, |session| {
-                    let choice = session.options.find_model(value).cloned().ok_or_else(|| {
-                        format!("{value} is not a model this session can run")
-                    })?;
+                    let choice = session
+                        .options
+                        .find_model(value)
+                        .cloned()
+                        .or_else(|| acp_options::ModelChoice::named(value))
+                        .ok_or_else(|| format!("{value} is not a model this session can run"))?;
                     if session.prompted && choice.trust != session.trust {
                         return Err(format!(
                             "This session is {}, and {} is {}. Start a new session to use it, so that what was said here stays where it is.",

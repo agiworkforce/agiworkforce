@@ -48,6 +48,17 @@ impl ModelChoice {
         }
     }
 
+    /// A model the person names at a provider with a key of their own.
+    pub fn named(id: &str) -> Option<Self> {
+        let provider = crate::models::named::provider_named_in(id)?;
+        Some(Self {
+            id: id.to_string(),
+            name: id.to_string(),
+            provider: crate::models::endpoint::config_key(&provider).to_string(),
+            trust: DeveloperSessionTrustMode::Byok,
+        })
+    }
+
     fn is_auto(&self) -> bool {
         self.provider.is_empty()
     }

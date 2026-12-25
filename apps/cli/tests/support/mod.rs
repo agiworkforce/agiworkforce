@@ -84,21 +84,29 @@ pub struct Gateway {
 
 impl Gateway {
     pub fn answering(answer: &str) -> Self {
+        let answer = answer.to_string();
+        Self::replying(move |request| (200, reply_to(request, &answer)))
+    }
+
+    /// `reply` gives the status, the content type and the body.
+    pub fn replying(
+        reply: impl Fn(&Request) -> (u16, (&'static str, String)) + Send + 'static,
+    ) -> Self {
         let listener = TcpListener::bind("127.0.0.1:0").expect("bind the gateway");
         let host = listener.local_addr().expect("address").to_string();
         let requests = Arc::new(Mutex::new(Vec::new()));
-        let (answer, noted) = (answer.to_string(), Arc::clone(&requests));
+        let noted = Arc::clone(&requests);
         std::thread::spawn(move || {
             for stream in listener.incoming().flatten() {
                 let mut reader = BufReader::new(stream);
                 let Some(request) = read_request(&mut reader) else {
                     continue;
                 };
-                let (kind, reply) = reply_to(&request, &answer);
+                let (status, (kind, reply)) = reply(&request);
                 noted.lock().expect("notes").push(request);
                 let _ = write!(
                     reader.get_mut(),
-                    "HTTP/1.1 200 OK\r\ncontent-type: {kind}\r\ncontent-length: {}\r\nconnection: close\r\n\r\n{reply}",
+                    "HTTP/1.1 {status} X\r\ncontent-type: {kind}\r\ncontent-length: {}\r\nconnection: close\r\n\r\n{reply}",
                     reply.len()
                 );
             }
@@ -139,7 +147,7 @@ fn read_request(reader: &mut BufReader<std::net::TcpStream>) -> Option<Request> 
     })
 }
 
-fn reply_to(request: &Request, answer: &str) -> (&'static str, String) {
+pub fn reply_to(request: &Request, answer: &str) -> (&'static str, String) {
     let stream = "text/event-stream";
     if !request.head.starts_with("POST") {
         let list = serde_json::json!({ "object": "list", "data": [] });

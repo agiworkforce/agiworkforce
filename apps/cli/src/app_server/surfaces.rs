@@ -572,7 +572,9 @@ pub fn write_settings(
         if model.is_empty() {
             return Err(invalid("defaultModel cannot be empty"));
         }
-        if crate::model_catalog::find(model).is_none() {
+        if let Some(provider) = crate::models::named::provider_with_key_named_in(&config, model) {
+            config.default.provider = crate::models::endpoint::config_key(&provider).to_string();
+        } else if crate::model_catalog::find(model).is_none() {
             return Err(invalid(format!(
                 "'{model}' is not in this build's model catalog"
             )));

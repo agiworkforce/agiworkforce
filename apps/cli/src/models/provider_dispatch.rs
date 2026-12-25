@@ -112,6 +112,10 @@ pub fn try_detect_provider(model: &str) -> Option<Provider> {
         return Some(provider);
     }
 
+    if let Some(provider) = super::named::provider_named_in(model) {
+        return Some(provider);
+    }
+
     let m = model.to_lowercase();
     if looks_like_local_ollama_model(&m) {
         Some(Provider::Ollama(OllamaMode::Local))
@@ -127,7 +131,9 @@ pub fn detect_provider(model: &str) -> Provider {
 fn provider_allows_uncataloged_models(provider: &Provider) -> bool {
     match provider {
         Provider::Ollama(_) | Provider::Custom { .. } => true,
-        Provider::OpenAICompatible { name, .. } => matches!(*name, "lmstudio" | "openrouter"),
+        Provider::OpenAICompatible { name, .. } => {
+            matches!(*name, "lmstudio" | "openrouter") || super::named::runs_named_models(provider)
+        }
         Provider::ManagedCloud | Provider::Anthropic | Provider::Google => false,
     }
 }
@@ -152,6 +158,11 @@ pub fn resolve_selected_provider(model: &str, provider_override: Option<&str>) -
                 ),
             })
         })?;
+
+        // Its own names may be those of a gateway's catalog entries.
+        if super::named::runs_named_models(&provider) {
+            return Ok(provider);
+        }
 
         if let Some(catalog_model) = crate::model_catalog::find(model) {
             if provider == Provider::ManagedCloud {
@@ -852,6 +863,10 @@ pub fn decide_turn_route(
 
     if account.runs_managed(model) {
         return TurnRoute::Runnable(Provider::ManagedCloud);
+    }
+
+    if let Some(provider) = super::named::provider_with_key_named_in(config, model) {
+        return TurnRoute::Runnable(provider);
     }
 
     let vendor = resolve_selected_provider(model, None);

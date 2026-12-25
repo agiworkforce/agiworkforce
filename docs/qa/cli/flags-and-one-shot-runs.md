@@ -423,3 +423,55 @@ Take a screenshot of the whole window and of Terminal 1, and write the step numb
 ### Reset
 
 Run `rm -rf .agiworkforce/config.toml`, unset the three variables, then close the window.
+
+## Flow CLI-RUN-03: Run a model by the name its provider gives it
+
+Covers: `flag:cli/model`, `flag:cli/provider`
+
+First run: to confirm.
+
+The test model stands in for NVIDIA NIM and Perplexity, and the key is made up.
+
+### Preconditions and visual anchors
+
+- Start: Terminal, set up CLI-RUN, then `export NVIDIA_API_KEY=qa-made-up PERPLEXITY_API_KEY=qa-made-up`.
+- State: The home's `config.toml` names only the test model.
+- Anchors: the shell prompt in `proj`; Terminal 1 with the numbered answers.
+
+### Steps
+
+| Step | Do | See | Wait |
+| --- | --- | --- | --- |
+| 1 | Run `printf '\n[providers.nvidia]\nbase_url = "http://127.0.0.1:1234/v1"\n[providers.perplexity]\nbase_url = "http://127.0.0.1:1234"\n' >> ~/.agiworkforce/config.toml` | The shell prompt | 2 s |
+| 2 | Run `agi --model nvidia/vendor/qa-model "QA short"` | The answer; Terminal 1 names the model "vendor/qa-model" | 20 s |
+| 3 | Run `agi --model perplexity/qa-model "QA short"` | The answer; Terminal 1 names the model "qa-model" | 20 s |
+| 4 | Run `agi exec --model nvidia/vendor/qa-model "QA short"` | The answer | 20 s |
+| 5 | Run `agi models list` | A part "NVIDIA NIM" with "Tools, context size and price: not known" and "nvidia/agi-test-model" | 30 s |
+| 6 | Run `agi models set nvidia/vendor/qa-model` | "Default model set to nvidia/vendor/qa-model (nvidia)" | 10 s |
+
+### Edge cases
+
+| Step | Case | Do | See | Wait |
+| --- | --- | --- | --- | --- |
+| 7 | Loading | Run `agi "QA slow"` | "Thinking..." then the answer | 60 s |
+| 8 | Repeated press | Run step 2 again | The answer again | 20 s |
+| 9 | Session ends while idle | Not applicable: an own key uses no account session. | - | - |
+| 10 | Session ends mid-action | Not applicable: an own key uses no account session. | - | - |
+| 11 | Empty | Run `agi --model nvidia/ "QA short"` | "Unknown model 'nvidia/'." and no answer | 10 s |
+| 12 | Input limits | Run `NVIDIA_API_KEY= agi --model nvidia/vendor/qa-model "QA short"` | A message that names "NVIDIA_API_KEY" and no answer | 10 s |
+| 13 | Error | Press Control C in Terminal 1 | The test model stops | 2 s |
+| 14 | Offline | Run step 2 again | A message that the connection failed; never an answer | 30 s |
+| 15 | Refresh | Run `node scripts/qa/model-server.mjs` in Terminal 1 | The test model prints its address | 5 s |
+| 16 | Refresh | Run step 2 again | The answer | 20 s |
+
+### Pass
+
+Each name reached the provider it names, written as that provider writes it, and what is not known about the model was said to be unknown.
+
+### Fail
+
+Take a screenshot of the whole window and of Terminal 1, and write the step number, the command and the words printed.
+
+### Reset
+
+Unset the two variables, then close the window.

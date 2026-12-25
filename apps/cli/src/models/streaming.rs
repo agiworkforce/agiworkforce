@@ -213,7 +213,7 @@ fn local_provider_client() -> Result<&'static Client> {
 
 /// An address on this machine is reached directly: a proxy from the
 /// environment would take the text and the key off it.
-fn client_for_endpoint(
+pub(super) fn client_for_endpoint(
     provider: &Provider,
     endpoint: &super::endpoint::ProviderEndpoint,
 ) -> Result<&'static Client> {
@@ -253,7 +253,11 @@ fn cached_ollama_tool_support(model: &str) -> Option<bool> {
 /// when the full-screen UI owns the terminal, else to stderr (a raw `eprintln!`
 /// would corrupt the alternate screen, which is why the TUI path is separate).
 fn notify_tools_dropped(model: &str, reason: &str) {
-    let msg = format!("Local model '{model}': {reason}. Running this turn without tools.");
+    notify_without_tools(&format!("Local model '{model}': {reason}"));
+}
+
+fn notify_without_tools(reason: &str) {
+    let msg = format!("{reason}. Running this turn without tools.");
     if crate::tui::tui_active() {
         crate::tui::push_tui_notice(msg);
     } else {
@@ -837,8 +841,11 @@ async fn run_spec_observing(
     // catalog selection work even when its provider wire ID differs;
     // display/pricing/provider-inference keep the dotted id. Unknown ids
     // (local/Ollama/custom) fall through unchanged.
+    let named = super::named::wire_name(&spec.id, model);
     let wire_model = if spec.id == super::provider_name(&Provider::ManagedCloud) {
         crate::model_catalog::canonical_model_id(model)
+    } else if named != model {
+        named.to_string()
     } else {
         crate::model_catalog::api_wire_id(model)
     };
@@ -1193,6 +1200,67 @@ pub(crate) async fn renew_managed_session_before_turn(provider: &Provider) -> Re
 // Streaming completion (main entry point)
 // ---------------------------------------------------------------------------
 
+/// Named models whose provider refused a request with tools in this process.
+static NAMED_WITHOUT_TOOLS: std::sync::Mutex<std::collections::BTreeSet<String>> =
+    std::sync::Mutex::new(std::collections::BTreeSet::new());
+
+/// Run a model that is only a name. Whether it takes tools is not known, so
+/// they are offered, and a refusal that names them is followed by the same
+/// turn without them. A refused request answered nothing, so nothing is
+/// shown twice.
+#[allow(clippy::too_many_arguments)]
+async fn run_named_model(
+    client: &Client,
+    spec: &ProviderSpec,
+    model: &str,
+    messages: &[Message],
+    max_tokens: u32,
+    temperature: Option<f32>,
+    tools: Option<&[ToolDefinition]>,
+    on_chunk: &mut StreamCallback,
+    effort: Option<crate::design_system::Effort>,
+) -> Result<CompletionResult> {
+    let refused_before = NAMED_WITHOUT_TOOLS
+        .lock()
+        .is_ok_and(|models| models.contains(model));
+    let tools = tools.filter(|tools| !tools.is_empty() && !refused_before);
+    let answered = run_spec(
+        client,
+        spec,
+        model,
+        messages,
+        max_tokens,
+        temperature,
+        tools,
+        on_chunk,
+        None,
+        effort,
+    )
+    .await;
+    match answered {
+        Err(error) if tools.is_some() && super::named::refuses_tools(&error) => {
+            if let Ok(mut models) = NAMED_WITHOUT_TOOLS.lock() {
+                models.insert(model.to_string());
+            }
+            notify_without_tools(&format!("{model} does not take tools"));
+            run_spec(
+                client,
+                spec,
+                model,
+                messages,
+                max_tokens,
+                temperature,
+                None,
+                on_chunk,
+                None,
+                effort,
+            )
+            .await
+        }
+        answered => answered,
+    }
+}
+
 /// Send a streaming chat completion request and invoke `on_chunk` for each text delta.
 /// Returns a `CompletionResult` with text, tool calls, and token usage.
 #[allow(clippy::too_many_arguments)]
@@ -1211,6 +1279,8 @@ pub async fn stream_completion(
     let endpoint = super::endpoint::provider_endpoint(config, provider)?;
     let client = client_for_endpoint(provider, &endpoint)?.clone();
     let temperature = config.default.temperature;
+    let model = super::named::session_name(provider, model);
+    let model = model.as_str();
 
     renew_managed_session_before_turn(provider).await?;
 
@@ -1347,23 +1417,9 @@ pub async fn stream_completion(
             )
             .await
         }
-        Provider::Ollama(OllamaMode::Cloud) => {
-            run_spec(
-                &client,
-                &openai_compat_spec("ollama-cloud", &endpoint.url, None, key),
-                model,
-                messages,
-                max_tokens,
-                temperature,
-                tools,
-                &mut on_chunk,
-                None,
-                effort,
-            )
-            .await
-        }
-        Provider::OpenAICompatible { name, .. } => {
-            let completion_url = if *name == "lmstudio" {
+        Provider::Ollama(OllamaMode::Cloud) | Provider::OpenAICompatible { .. } => {
+            let name = super::endpoint::config_key(provider);
+            let completion_url = if name == "lmstudio" {
                 let configured_base_url =
                     crate::local_models::configured_local_base_url(config, "lmstudio");
                 let verified_base_url = crate::local_models::ensure_local_model_available(
@@ -1377,24 +1433,40 @@ pub async fn stream_completion(
             } else {
                 endpoint.url.clone()
             };
-            run_spec(
-                &client,
-                &openai_compat_spec(
-                    name,
-                    &completion_url,
-                    super::endpoint::protocol_url(provider),
-                    key,
-                ),
-                model,
-                messages,
-                max_tokens,
-                temperature,
-                tools,
-                &mut on_chunk,
-                None,
-                effort,
-            )
-            .await
+            let spec = openai_compat_spec(
+                name,
+                &completion_url,
+                super::endpoint::protocol_url(provider),
+                key,
+            );
+            if super::named::runs_named_models(provider) {
+                run_named_model(
+                    &client,
+                    &spec,
+                    model,
+                    messages,
+                    max_tokens,
+                    temperature,
+                    tools,
+                    &mut on_chunk,
+                    effort,
+                )
+                .await
+            } else {
+                run_spec(
+                    &client,
+                    &spec,
+                    model,
+                    messages,
+                    max_tokens,
+                    temperature,
+                    tools,
+                    &mut on_chunk,
+                    None,
+                    effort,
+                )
+                .await
+            }
         }
         Provider::Custom { name, .. } => {
             run_spec(

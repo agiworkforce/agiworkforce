@@ -4994,6 +4994,9 @@ async fn infer_provider_for_model(config: &config::CliConfig, model: &str) -> Re
         );
     }
 
+    if let Some(provider) = models::named::provider_with_key_named_in(config, model) {
+        return Ok(models::endpoint::config_key(&provider).to_string());
+    }
     if let Some(provider) = model_catalog::provider_for(model) {
         return Ok(provider.to_string());
     }
@@ -5066,9 +5069,30 @@ async fn models_json_with_discovery(config: &config::CliConfig) -> serde_json::V
     let catalog = provider::model_catalog();
     let mut models: Vec<serde_json::Value> = catalog.iter().map(catalog_model_json).collect();
 
-    let (probes, gateway) = tokio::join!(
+    let (probes, gateway, named) = tokio::join!(
         local_models::discover_all(config),
         models::gateway_models::discover_gateway_models(),
+        models::named::list(config),
+    );
+    models.extend(
+        named
+            .into_iter()
+            .flat_map(|listed| listed.models.unwrap_or_default())
+            .map(|model| {
+                serde_json::json!({
+                    "id": model.id,
+                    "provider": model.provider,
+                    "source": "provider",
+                    "status": model.status,
+                    "context_window": null,
+                    "max_output_tokens": null,
+                    "input_price_per_1m": null,
+                    "output_price_per_1m": null,
+                    "supports_tools": null,
+                    "supports_vision": null,
+                    "supports_reasoning": null,
+                })
+            }),
     );
     let gateway = gateway.and_then(models::gateway_models::current_discovery);
     match gateway {

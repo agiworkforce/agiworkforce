@@ -1388,6 +1388,14 @@ pub async fn interactive_api_key_login_for_provider(provider: &str) -> Result<()
         provider.label,
         credential_storage_label(),
     );
+    if crate::models::provider_from_name(provider.id)
+        .is_some_and(|named| crate::models::named::runs_named_models(&named))
+    {
+        println!(
+            "  Name the model yourself: `agi --model {}/<model>`, with the name {} gives it.",
+            provider.id, provider.label
+        );
+    }
     Ok(())
 }
 

@@ -265,8 +265,8 @@ pub(super) async fn handle_slash_command(
         "/raw" => {
             output::print_block(&registry::render_raw_last_response(session, arg));
         }
-        "/models" if !arg.is_empty() => match crate::provider::find_model(arg) {
-            Some(model) => output::print_block(&crate::provider::format_model_detail(&model)),
+        "/models" if !arg.is_empty() => match crate::provider::model_detail(arg) {
+            Some(detail) => output::print_block(&detail),
             None => output::print_warn(&format!("No model named {arg} in the catalog.")),
         },
         "/models" => {

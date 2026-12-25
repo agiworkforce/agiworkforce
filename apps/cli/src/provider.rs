@@ -102,6 +102,9 @@ pub fn provider_for_model(model_id: &str) -> Option<&'static str> {
     if let Some(model) = lower.strip_prefix("models/").and_then(model_catalog::find) {
         return Some(model.provider.as_str());
     }
+    if let Some(provider) = crate::models::named::provider_named_in(model_id) {
+        return Some(crate::models::endpoint::config_key(&provider));
+    }
     if looks_like_local_ollama_model(&lower) {
         Some("ollama")
     } else {
@@ -159,6 +162,13 @@ pub fn format_model_detail(model: &ModelInfo) -> String {
         yes_no(model.supports_audio_output),
         yes_no(model.supports_pdf),
     )
+}
+
+/// What is known about the model a person names, and `None` for no model.
+pub fn model_detail(model_id: &str) -> Option<String> {
+    find_model(model_id)
+        .map(|model| format_model_detail(&model))
+        .or_else(|| crate::models::named::describe(model_id))
 }
 
 /// Format the model catalog as a display string for --list-models / /models.
@@ -235,10 +245,29 @@ pub fn format_model_list() -> String {
 /// Format static catalog models plus live managed-gateway and local discovery.
 pub async fn format_model_list_with_discovery(config: &crate::config::CliConfig) -> String {
     let mut out = format_model_list();
-    let (probes, gateway) = tokio::join!(
+    let (probes, gateway, named) = tokio::join!(
         crate::local_models::discover_all(config),
         crate::models::gateway_models::discover_gateway_models(),
+        crate::models::named::list(config),
     );
+    for listed in named {
+        out.push_str(&format!(
+            "\n{} (live, your key). {}\n",
+            listed.label.to_uppercase(),
+            crate::models::named::FACTS_UNKNOWN
+        ));
+        match listed.models {
+            Ok(models) => {
+                for model in models {
+                    out.push_str(&format!("  {}\n", model.id));
+                }
+            }
+            Err(error) => out.push_str(&format!(
+                "  The list could not be read ({}). Type the name: --model <provider>/<model>\n",
+                crate::terminal_text::sanitize_single_line(&error.to_string())
+            )),
+        }
+    }
     let gateway = gateway.and_then(crate::models::gateway_models::current_discovery);
     match gateway {
         Ok(catalog) => {

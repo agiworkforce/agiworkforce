@@ -20,9 +20,6 @@ struct BuiltIn {
     catalog: Option<&'static str>,
     path: &'static str,
     key_header: &'static str,
-    /// No model can be named for it yet: the catalog lists none and the CLI
-    /// takes no other. `streaming.rs` tests its address without the program.
-    without_models: bool,
 }
 
 const fn compatible(name: &'static str, key_variable: &'static str) -> BuiltIn {
@@ -32,7 +29,6 @@ const fn compatible(name: &'static str, key_variable: &'static str) -> BuiltIn {
         catalog: Some(name),
         path: "/v1/chat/completions",
         key_header: "authorization: bearer ",
-        without_models: false,
     }
 }
 
@@ -55,7 +51,6 @@ fn built_in() -> Vec<BuiltIn> {
         BuiltIn {
             path: "/chat/completions",
             catalog: None,
-            without_models: true,
             ..compatible("perplexity", "PERPLEXITY_API_KEY")
         },
         compatible("qwen", "QWEN_API_KEY"),
@@ -71,7 +66,6 @@ fn built_in() -> Vec<BuiltIn> {
         },
         BuiltIn {
             catalog: None,
-            without_models: true,
             ..compatible("nvidia", "NVIDIA_API_KEY")
         },
         BuiltIn {
@@ -79,12 +73,6 @@ fn built_in() -> Vec<BuiltIn> {
             ..compatible("ollama-cloud", "OLLAMA_API_KEY")
         },
     ]
-}
-
-fn with_models() -> impl Iterator<Item = BuiltIn> {
-    built_in()
-        .into_iter()
-        .filter(|provider| !provider.without_models)
 }
 
 impl BuiltIn {
@@ -163,7 +151,7 @@ fn address(provider: &str, address: &str) -> String {
 
 #[test]
 fn every_built_in_provider_goes_to_the_address_set_for_it_and_nowhere_else() {
-    for provider in with_models() {
+    for provider in built_in() {
         let gateway = Gateway::answering("from the gateway");
         let home = Home::new(&address(provider.name, &format!("http://{}", gateway.host)));
         let ran = home.ask(&provider);
@@ -216,7 +204,7 @@ fn a_provider_without_an_address_is_stopped_at_the_way_out() {
 
 #[test]
 fn an_address_that_cannot_be_followed_stops_the_run_before_anything_is_sent() {
-    for provider in with_models() {
+    for provider in built_in() {
         for wrong in [
             "http://gateway.example/v1",
             "https://person:hidden@gateway.example",

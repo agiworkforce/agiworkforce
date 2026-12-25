@@ -18,6 +18,12 @@ impl AgentSession {
         let mut lines = vec![compaction::format_context_report(
             &self.context_usage(reserved_output_tokens),
         )];
+        if crate::models::named::facts_unknown(&self.provider, &self.model) {
+            lines.push(
+                "How much this model can read is not known; the limit above is an assumption."
+                    .to_string(),
+            );
+        }
         lines.push(String::new());
         lines.push("In context:".to_string());
         let system_chars = self

@@ -181,6 +181,28 @@ api_key_env = "GROQ_API_KEY"
 address must be `https://`, or `http://` on this computer, without a user name
 or password in it.
 
+### Run a model by its name
+
+The model catalog lists no models for NVIDIA NIM, Perplexity and Ollama Cloud.
+With your key for one of them (`agi login nvidia`, or its key variable) you run
+any model it serves by the name it gives it:
+
+```bash
+agi --model nvidia/<vendor>/<model> "..."
+agi --model perplexity/<model> "..."
+agi --model ollama-cloud/<model> "..."
+```
+
+The same names work in `/model`, `agi exec`, `agi models set` and as a choice in
+an editor. NVIDIA NIM and Ollama Cloud list their models for your key, so
+`/model`, `agi models list` and the editor offer that list; for Perplexity you
+type the name. The CLI does not know the tools, context size or price of such a
+model and says so. It offers its tools, and when the provider refuses them it
+runs the turn without them. A name the provider does not know gets the
+provider's own refusal. A name that OpenRouter lists too, such as
+`perplexity/<model>`, goes to the provider when its key is here and to
+OpenRouter otherwise.
+
 ### Send a built-in provider to an address of yours
 
 A company gateway or a proxy on this computer that speaks a provider's own

@@ -3019,7 +3019,7 @@ impl DeveloperSessionHost for CliDeveloperSessionHost {
         let mut managed =
             ManagedSession::with_messages(id.clone(), chrono::Utc::now(), agent.messages.clone());
         managed.title = title;
-        managed.model = Some(model.clone());
+        managed.model = Some(agent.model.clone());
         managed.routing_authority = Some(agent.current_routing_authority());
         managed.auto_routing = resolved_model.auto_routing;
         managed.fallback_model_ids = (!resolved_model.fallback_model_ids.is_empty())
@@ -4445,7 +4445,7 @@ impl DeveloperSessionHost for CliDeveloperSessionHost {
                         } else if agent.privacy_mode == crate::agent::PrivacyMode::Managed {
                             agent.switch_managed_model(model)
                         } else {
-                            agent.switch_model(model)
+                            agent.switch_model_by_name(model)
                         };
                         if let Err(error) = switched {
                             if error.chain().any(|cause| {

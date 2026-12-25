@@ -958,7 +958,7 @@ impl AgentSession {
 
         Self {
             messages: vec![system_message],
-            model: model.to_string(),
+            model: models::named::session_name(&provider, model),
             provider,
             managed_origin: models::ManagedRouteOrigin::Chosen,
             total_input_tokens: 0,
@@ -1265,26 +1265,32 @@ impl AgentSession {
 
     /// Switch the model mid-session (keeps conversation history).
     pub fn switch_model(&mut self, model: &str) -> Result<()> {
-        let next_provider = models::try_detect_provider(model)
-            .or_else(|| {
-                // OpenRouter BYOK models are fetched at runtime and aren't in the
-                // static catalog. If the selected model is in the OpenRouter
-                // cache (i.e. the picker listed it), route it via openrouter.
-                if crate::models::openrouter_models::load_cached_models()
-                    .iter()
-                    .any(|m| m.id == model)
-                {
-                    models::provider_from_name("openrouter")
-                } else {
-                    None
-                }
-            })
-            .with_context(|| {
-                format!(
-                    "Unknown model '{}'. Run `agi models scan` for local models or `agi models list` for catalog models, then choose a listed model.",
-                    model
-                )
-            })?;
+        // OpenRouter BYOK models are fetched at runtime and aren't in the
+        // static catalog. If the selected model is in the OpenRouter
+        // cache (i.e. the picker listed it), route it via openrouter.
+        let listed_by_openrouter = || {
+            crate::models::openrouter_models::load_cached_models()
+                .iter()
+                .any(|m| m.id == model)
+                .then(|| models::provider_from_name("openrouter"))
+                .flatten()
+        };
+        let next_provider = match models::try_detect_provider(model) {
+            Some(named) if models::named::facts_unknown(&named, model) => {
+                listed_by_openrouter().or(Some(named))
+            }
+            detected => detected.or_else(listed_by_openrouter),
+        }
+        .with_context(|| {
+            format!(
+                "Unknown model '{}'. Run `agi models scan` for local models or `agi models list` for catalog models, then choose a listed model.",
+                model
+            )
+        })?;
+        self.switch_to_route(model, next_provider)
+    }
+
+    fn switch_to_route(&mut self, model: &str, next_provider: Provider) -> Result<()> {
         let current_provider_mode = self.provider_privacy_mode();
         if current_provider_mode != self.privacy_mode && self.privacy_mode != PrivacyMode::Local {
             anyhow::bail!(
@@ -1313,7 +1319,7 @@ impl AgentSession {
         self.managed_origin = self
             .managed_origin
             .after_route_change(&self.provider, &provider);
-        self.model = model.to_string();
+        self.model = models::named::session_name(&provider, model);
         self.provider = provider;
     }
 
@@ -1331,7 +1337,11 @@ impl AgentSession {
             self.land_on_route(model, models::Provider::ManagedCloud);
             return Ok(());
         }
-        self.switch_model(model)
+        let config = models::endpoint::with_launch_providers(crate::config::CliConfig::default());
+        match models::named::provider_with_key_named_in(&config, model) {
+            Some(provider) => self.switch_to_route(model, provider),
+            None => self.switch_model(model),
+        }
     }
 
     /// A model the user typed that no catalog names can still be one the local
@@ -2346,7 +2356,7 @@ impl AgentSession {
         let provider =
             resolve_persisted_session_provider(&model, &authority, &managed_session.session_id)?;
 
-        self.model = model;
+        self.model = models::named::session_name(&provider, &model);
         self.provider = provider;
         self.set_privacy_mode(authority.privacy_mode);
         if let Some(pm) = managed_session.permission_mode {

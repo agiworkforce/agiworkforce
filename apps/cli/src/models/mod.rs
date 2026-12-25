@@ -1,6 +1,7 @@
 pub(crate) mod endpoint;
 pub mod gateway_models;
 pub mod managed_approvals;
+pub(crate) mod named;
 pub mod openrouter_models;
 pub mod provider_dispatch;
 pub mod streaming;
