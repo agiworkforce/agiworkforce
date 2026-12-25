@@ -89,10 +89,12 @@ import {
   applyWorktreesRootChange,
   configureDeveloperSessions,
   interruptDeveloperTurn,
+  agentProgramEnvironment,
   killAllDeveloperRuntimes,
   readDeveloperSession,
   readPendingApproval,
   resolveBinaryPath,
+  syncMachineAccount,
 } from './runtime/developerSessionService';
 import {
   configureRemoteControl,
@@ -105,6 +107,15 @@ import {
 import { getRoot, listRoots } from './runtime/workspaceStore';
 import { configurePreviousVersions } from './runtime/filesystemService';
 import { configureBrowserPane } from './browserPane';
+import {
+  agiCodeAvailable,
+  agiCodeIsRunning,
+  agiCodeRunningTurns,
+  configureAgiCode,
+  haltAgiCode,
+  killAgiCodeNow,
+  stopAgiCode,
+} from './agiCode';
 import { agentAllowedIn, agentConsentAt } from './runtime/agentAccess';
 import { openOpenSourceNotices, openSourceNoticesPath } from './openSourceNoticesFile';
 import { NOT_THIS_APP, shownValue, visibleInDialog } from './runtime/dialogText';
@@ -1784,13 +1795,18 @@ function trayActivity(): TrayActivity {
   };
 }
 
-function liveWork(): LiveWork {
+function liveWorkWith(agiCodeTurns: number | null): LiveWork {
   const remote = remoteControlState();
   return {
+    agiCodeTurns,
     shellRuns: activeShellRunCount(),
     agentTurns: agentNotifier.activity().runningTurns.length,
     remoteControl: { status: remote.status, phoneName: remote.phoneName },
   };
+}
+
+async function liveWork(): Promise<LiveWork> {
+  return liveWorkWith(await agiCodeRunningTurns());
 }
 
 async function askGuardPrompt(prompt: GuardPrompt): Promise<boolean> {
@@ -1817,8 +1833,8 @@ function stopAgents(): number {
   return turns.length;
 }
 
-function stopAgentsFromShortcut(): void {
-  const stopped = stopAgents();
+async function stopAgentsFromShortcut(): Promise<void> {
+  const stopped = stopAgents() + (await stopAgiCodeTurns());
   if (!Notification.isSupported()) return;
   const screenHeld = computerUsePhase() === 'paused';
   createNativeNotification({
@@ -1835,10 +1851,18 @@ function stopAgentsFromShortcut(): void {
   }).show();
 }
 
+/** Returns how many turns AGI Code had running; an unknown number counts as one. */
+async function stopAgiCodeTurns(): Promise<number> {
+  const turns = (await agiCodeRunningTurns()) ?? 1;
+  if (turns > 0) await haltAgiCode();
+  return turns;
+}
+
 async function confirmStopAll(): Promise<void> {
-  const prompt = stopAgentsPrompt(liveWork());
-  if (!prompt) return;
-  if (await askGuardPrompt(prompt)) stopAgents();
+  const prompt = stopAgentsPrompt(await liveWork());
+  if (!prompt || !(await askGuardPrompt(prompt))) return;
+  stopAgents();
+  await stopAgiCodeTurns();
 }
 
 const COMPUTER_COMMAND_PREFIX = 'computer_';
@@ -1953,7 +1977,7 @@ const garnishHandlers = {
   onScreenshot: () => void captureToChat(mainWindow),
   onWindowShot: () => void captureWindowToChat(mainWindow, () => frontWindowIdOutside(process.pid)),
   onVoice: () => void dictateFromShortcut(),
-  onStopAgents: stopAgentsFromShortcut,
+  onStopAgents: () => void stopAgentsFromShortcut(),
   onStopAll: () => void confirmStopAll(),
   onHandBackScreen: handBackScreen,
   onRevokeComputerUse: () => void confirmRevokeComputerUse(),
@@ -2010,6 +2034,7 @@ function hostPreferencesState(): HostPreferencesState {
       worktreeLocation: preferences.worktreeLocation,
       autoArchiveIdleDays: preferences.autoArchiveIdleDays,
       terminal: preferences.terminal,
+      ...(agiCodeAvailable() ? { agiCode: preferences.agiCode } : {}),
     },
     shortcutStatus: Object.fromEntries(
       SHORTCUT_KEYS.map((key) => [
@@ -2100,6 +2125,37 @@ async function confirmDictateIntoApps(window: BrowserWindow | null): Promise<boo
     title: 'Dictate into other apps?',
     message: 'Type what you dictate into the app you are using?',
     detail: `When another app is in front, the dictation shortcut opens a small bar there and types what you said into that app when you press it again. Line breaks become spaces and nothing is typed into a password field. macOS asks you to allow Accessibility for ${PRODUCT_NAMES.desktop}.`,
+    noLink: true,
+  });
+}
+
+/**
+ * AGI Code runs an agent that changes files and runs commands, and it keeps
+ * its own list of trusted folders. Both are said here, where a page cannot
+ * answer for the person.
+ */
+async function confirmAgiCode(window: BrowserWindow | null): Promise<boolean> {
+  return confirmPreference(window, 'agi-code', {
+    type: 'question',
+    buttons: ['Cancel', 'Turn On AGI Code'],
+    defaultId: 0,
+    cancelId: 0,
+    title: 'Turn on AGI Code?',
+    message: `Open AGI Code in ${PRODUCT_NAMES.desktop}?`,
+    detail: `AGI Code works on projects on this computer. It asks before it trusts a folder and before it changes a file or runs a command. Folders you allowed in ${PRODUCT_NAMES.desktop} do not count there, so it asks for each one again. Its threads stay on this computer.`,
+    noLink: true,
+  });
+}
+
+async function confirmTurnOffAgiCode(window: BrowserWindow | null): Promise<boolean> {
+  return confirmPreference(window, 'agi-code', {
+    type: 'warning',
+    buttons: ['Cancel', 'Stop and Turn Off'],
+    defaultId: 0,
+    cancelId: 0,
+    title: 'Turn off AGI Code?',
+    message: 'A turn is still running in AGI Code.',
+    detail: 'It stops where it is. Your threads and the changes it already made are kept.',
     noLink: true,
   });
 }
@@ -2273,6 +2329,19 @@ async function writeHostPreferences(
     else dictationElsewhere.closeAll();
   }
 
+  if (
+    typeof patch.agiCode === 'boolean' &&
+    patch.agiCode !== before.agiCode &&
+    (!patch.agiCode || (agiCodeAvailable() && (await confirmAgiCode(window))))
+  ) {
+    if (!patch.agiCode) {
+      const turns = await agiCodeRunningTurns();
+      if (turns !== 0 && !(await confirmTurnOffAgiCode(window))) return hostPreferencesState();
+    }
+    saveSettingsDurably({ agiCode: patch.agiCode });
+    if (!patch.agiCode) await stopAgiCode();
+  }
+
   return hostPreferencesState();
 }
 
@@ -2308,7 +2377,7 @@ async function clearCacheAndRestart(): Promise<void> {
     noLink: true,
   });
   if (choice.response !== 1) return;
-  const prompt = quitPrompt(liveWork());
+  const prompt = quitPrompt(await liveWork());
   if (prompt && !(await askGuardPrompt(prompt))) return;
 
   const cloudSession = session.fromPartition(REMOTE_SESSION_PARTITION);
@@ -2452,8 +2521,9 @@ async function cloudUpdateAvailability(): Promise<DesktopCloudUpdateAvailability
  */
 async function restartToUpdate(): Promise<HostRestartOutcome> {
   if (downloadedUpdate() === null) return 'not-ready';
-  const prompt = quitPrompt(liveWork());
+  const prompt = quitPrompt(await liveWork());
   if (prompt && !(await askGuardPrompt(prompt))) return 'deferred';
+  await stopAgiCode();
   quitConfirmed = true;
   setTimeout(() => {
     quitConfirmed = false;
@@ -2613,6 +2683,9 @@ if (!hasSingleInstanceLock) {
     registerIpcHandlers();
     signedInAccount = readShellWindowState().lastAccount;
     onShellIdentityReported((identity) => adoptReportedAccount(accountFingerprint(identity)));
+    onShellIdentityReported(() => {
+      if (agiCodeIsRunning()) void syncMachineAccount();
+    });
     onShellIdentityReported((identity) =>
       followSignedInState(identity.signedIn, accountFingerprint(identity)),
     );
@@ -2689,6 +2762,17 @@ if (!hasSingleInstanceLock) {
     });
     configurePreviousVersions((copy) => shell.trashItem(copy));
     configureBrowserPane({ emit: (state) => sendRuntimeEvent({ kind: 'browser-pane', state }) });
+    configureAgiCode({
+      enabled: () => getPreferences().agiCode,
+      emit: (window, state) => {
+        if (showsTrustedPage(window.webContents)) {
+          window.webContents.send(DESKTOP_RUNTIME_EVENT_CHANNEL, { kind: 'agi-code', state });
+        }
+      },
+      openExternally,
+      agentEnvironment: agentProgramEnvironment,
+      syncAccount: syncMachineAccount,
+    });
     configureDeveloperSessions({
       emit: (rootId, event) => {
         noteBackgroundSessionEvent(rootId, event);
@@ -2740,24 +2824,27 @@ if (!hasSingleInstanceLock) {
     });
   });
 
-  let quitPromptOpen = false;
+  let quitDecisionOpen = false;
+
+  /** Answers whether the app may quit now, after AGI Code closed its threads and database. */
+  const settleQuit = async (): Promise<boolean> => {
+    const prompt = quitPrompt(await liveWork());
+    if (prompt && !(await askGuardPrompt(prompt))) return false;
+    await stopAgiCode();
+    return true;
+  };
 
   app.on('before-quit', (event) => {
-    if (quitConfirmed) {
-      appQuitting = true;
-      return;
-    }
-    const prompt = quitPrompt(liveWork());
-    if (!prompt) {
+    if (quitConfirmed || (!agiCodeIsRunning() && quitPrompt(liveWorkWith(0)) === null)) {
       appQuitting = true;
       return;
     }
     event.preventDefault();
-    if (quitPromptOpen) return;
-    quitPromptOpen = true;
-    void askGuardPrompt(prompt)
-      .then((confirmed) => {
-        if (confirmed) {
+    if (quitDecisionOpen) return;
+    quitDecisionOpen = true;
+    void settleQuit()
+      .then((quits) => {
+        if (quits) {
           quitConfirmed = true;
           app.quit();
           return;
@@ -2765,7 +2852,7 @@ if (!hasSingleInstanceLock) {
         if (liveWindows().length === 0 && process.platform !== 'darwin') showMainWindow();
       })
       .finally(() => {
-        quitPromptOpen = false;
+        quitDecisionOpen = false;
       });
   });
 
@@ -2779,6 +2866,7 @@ if (!hasSingleInstanceLock) {
     cancelAllShellRuns();
     stopRemoteControl();
     killAllDeveloperRuntimes();
+    killAgiCodeNow();
     shutDownComputerUse();
     void stopBrowserBridge();
   });

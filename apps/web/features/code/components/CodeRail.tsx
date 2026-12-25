@@ -1,6 +1,7 @@
 'use client';
 
 import Link from 'next/link';
+import { useTranslation } from 'react-i18next';
 import {
   memo,
   useCallback,
@@ -17,6 +18,7 @@ import {
   ArchiveRestore,
   CalendarClock,
   ChevronDown,
+  ChevronLeft,
   ChevronRight,
   Code2,
   GitBranch,
@@ -50,10 +52,12 @@ import {
 } from '@agiworkforce/ui';
 import {
   CLOUD_CODE_SESSION_STATUS_FILTER_LABELS,
+  PRODUCT_NAMES,
   cloudCodeRepositoryLabel,
   type CloudCodeNetworkAccess,
   type CloudCodeSession,
 } from '@agiworkforce/types';
+import { useOpenAgiCode } from '../agi-code-tab';
 import {
   CODE_COPY,
   CODE_NETWORK_OPTIONS,
@@ -515,6 +519,8 @@ export function CodeRail({
   showLocalSearchSection = false,
   localSection,
 }: CodeRailProps) {
+  const { t } = useTranslation('settings');
+  const openAgiCode = useOpenAgiCode();
   const [customizeOpen, setCustomizeOpen] = useState(false);
   const pins = useSettingsStore((state) => state.codeRailPins);
   const railItems = useRailItems();
@@ -599,6 +605,15 @@ export function CodeRail({
           {CODE_COPY.toCode}
         </span>
       </div>
+
+      {openAgiCode !== null && (
+        <button type="button" className={styles['action']} onClick={openAgiCode}>
+          <ChevronLeft size={RAIL_GLYPH_SIZE} aria-hidden="true" />
+          <span className={styles['actionLabel']}>
+            {t('agiCode.back', { code: PRODUCT_NAMES.code })}
+          </span>
+        </button>
+      )}
 
       {onNewSession && (
         <button type="button" className={styles['action']} onClick={onNewSession}>

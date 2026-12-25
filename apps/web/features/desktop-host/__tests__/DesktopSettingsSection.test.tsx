@@ -552,4 +552,22 @@ describe('the desktop settings section search index', () => {
       expect(await screen.findByRole('switch', { name: field.label })).toBeInTheDocument();
     }
   });
+
+  it(`offers ${PRODUCT_NAMES.code} only in an app that carries it, off until it is turned on`, async () => {
+    installHost();
+    const { unmount } = render(<DesktopSettingsSection />);
+    await screen.findByText('Using agi 1.7.1 from ~/.cargo/bin/agi');
+    expect(screen.queryByRole('switch', { name: PRODUCT_NAMES.code })).toBeNull();
+    unmount();
+
+    const { writePreferences } = installHost({
+      preferences: { ...DEFAULT_STATE.preferences, agiCode: false },
+    });
+    render(<DesktopSettingsSection />);
+    const control = await screen.findByRole('switch', { name: PRODUCT_NAMES.code });
+    expect(control).not.toBeChecked();
+    await userEvent.click(control);
+    expect(writePreferences).toHaveBeenCalledWith({ agiCode: true });
+    await waitFor(() => expect(control).toBeChecked());
+  });
 });

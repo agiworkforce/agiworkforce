@@ -84,6 +84,7 @@ import {
   STORAGE_READ_COMMAND,
   OLD_ARCHIVE_AGE_DAYS,
   isStorageCleanup,
+  AGI_CODE_COMMANDS,
   BROWSER_PANE_COMMANDS,
   type BrowserPaneBounds,
 } from '@agiworkforce/local-runtime-contract';
@@ -117,6 +118,13 @@ import {
 } from './applicationLaunch';
 import { openInEditor, openWithDefaultApplication, revealInFileManager } from './appsService';
 import { openLocalPreview, readPreviewConsoleErrors } from '../previewWindow';
+import {
+  AgiCodeRefused,
+  actOnAgiCode,
+  hideAgiCode,
+  openAgiCodeThread,
+  showAgiCode,
+} from '../agiCode';
 import {
   BrowserPaneRefused,
   blockBrowserSite,
@@ -1536,7 +1544,7 @@ async function openMcpConfig(): Promise<boolean> {
 
 function requirePaneWindow(window: BrowserWindow | null): BrowserWindow {
   if (!window || window.isDestroyed()) {
-    throw new InvalidArguments('The browser pane opens inside an app window.');
+    throw new InvalidArguments('This opens inside an app window.');
   }
   return window;
 }
@@ -2564,6 +2572,14 @@ async function execute(
     case 'browser_pane_clear_data':
       await clearBrowserPaneData();
       return true;
+    case 'agi_code_show':
+      return showAgiCode(requirePaneWindow(window), requireBounds(args), args['focus'] === true);
+    case 'agi_code_hide':
+      return hideAgiCode(requirePaneWindow(window));
+    case 'agi_code_open_thread':
+      return openAgiCodeThread(requirePaneWindow(window), requireBounds(args), args['threadId']);
+    case 'agi_code_act':
+      return actOnAgiCode(requirePaneWindow(window), args['action']);
     case 'simulator_supported':
       return simulatorSupported();
     case 'simulator_status':
@@ -3240,6 +3256,7 @@ function toFailure(error: unknown): DesktopRuntimeResponse<never> {
   if (error instanceof DeveloperAgentNotAllowedError) {
     return runtimeFailure('permission-denied', error.message);
   }
+  if (error instanceof AgiCodeRefused) return runtimeFailure('runtime-unavailable', error.message);
   if (error instanceof DeveloperRuntimeUnavailableError) {
     return runtimeFailure('runtime-unavailable', `${error.message} ${error.hint}`);
   }
@@ -3318,6 +3335,7 @@ const UNGATED_COMMANDS: ReadonlySet<string> = new Set([
   STORAGE_READ_COMMAND,
   STORAGE_CLEAN_COMMAND,
   ...BROWSER_PANE_COMMANDS,
+  ...AGI_CODE_COMMANDS,
   BROWSER_SIGN_IN_START,
   BROWSER_SIGN_IN_CANCEL,
   BROWSER_SIGN_IN_STATE,

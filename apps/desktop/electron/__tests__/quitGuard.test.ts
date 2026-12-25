@@ -11,10 +11,18 @@ import {
 const idle: LiveWork = {
   shellRuns: 0,
   agentTurns: 0,
+  agiCodeTurns: 0,
   remoteControl: { status: 'idle', phoneName: null },
 };
 
 describe('quit guard', () => {
+  it('names AGI Code turns, and asks when AGI Code does not say', () => {
+    expect(quitPrompt({ ...idle, agiCodeTurns: 1 })?.detail).toContain('1 AGI Code turn still');
+    expect(quitPrompt({ ...idle, agiCodeTurns: 2 })?.detail).toContain('2 AGI Code turns still');
+    expect(quitPrompt({ ...idle, agiCodeTurns: null })?.detail).toContain('may still be working');
+    expect(stopAgentsPrompt({ ...idle, agiCodeTurns: 1 })).not.toBeNull();
+  });
+
   it('asks nothing when no work would stop', () => {
     expect(quitPrompt(idle)).toBeNull();
     expect(quitPrompt({ ...idle, remoteControl: { status: 'error', phoneName: null } })).toBeNull();

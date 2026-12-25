@@ -323,7 +323,7 @@ describe('DesktopUpdateRow', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Check for updates' }));
     await waitFor(() => {
       expect(screen.getByRole('alert')).toHaveTextContent(
-        `${PRODUCT_NAMES.desktop} update information is unavailable (503).`,
+        'Something went wrong on our side. Try again shortly.',
       );
     });
     expect(screen.queryByRole('status')).toBeNull();

@@ -118,6 +118,19 @@ afterEach(async () => {
 });
 
 describe('the browser pane', () => {
+  it('lets its window close after the pane was closed, when the view has no page left', async () => {
+    const pane = await load();
+    const window = fakeWindow();
+    await pane.openBrowserPane(window as never, BOUNDS, 'localhost:3000');
+    pane.closeBrowserPane(window as never);
+    // As Electron does: a view whose page is destroyed answers undefined for it.
+    Object.assign(views[0]!, { webContents: undefined });
+
+    const [event, closed] = window.once.mock.calls[0] as [string, () => void];
+    expect(event).toBe('closed');
+    expect(closed).not.toThrow();
+  });
+
   it('opens a page on this computer without asking', async () => {
     const pane = await load();
     const window = fakeWindow();

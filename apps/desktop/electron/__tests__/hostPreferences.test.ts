@@ -127,6 +127,7 @@ vi.mock('../settingsStore', () => ({
       sound: true,
     },
     dictateIntoFocusedApp: storedSettings['dictateIntoFocusedApp'] === true,
+    agiCode: storedSettings['agiCode'] === true,
     preventSleepWhileRunning: storedSettings['preventSleepWhileRunning'] !== false,
   }),
   saveSettings: vi.fn((patch: Record<string, unknown>) => {
@@ -150,6 +151,13 @@ vi.mock('../tray', () => ({
   refreshTrayMenu: vi.fn(),
 }));
 
+const agiCode = vi.hoisted(() => ({ carried: false, turns: 0 as number | null, stop: vi.fn() }));
+vi.mock('../agiCode', async (importOriginal) => ({
+  ...(await importOriginal<object>()),
+  agiCodeAvailable: () => agiCode.carried,
+  agiCodeRunningTurns: async () => agiCode.turns,
+  stopAgiCode: agiCode.stop,
+}));
 vi.mock('../browser/bridgeServer', () => ({
   startBrowserBridge: vi.fn(),
   stopBrowserBridge: vi.fn(),
@@ -404,6 +412,46 @@ describe('the host preferences channel', () => {
     showMessageBox.mockResolvedValueOnce({ response: 0, checkboxChecked: false });
     await invoke({ dictateIntoFocusedApp: true });
     expect(storedSettings['dictateIntoFocusedApp']).not.toBe(true);
+  });
+
+  describe('AGI Code', () => {
+    beforeEach(() => {
+      agiCode.carried = true;
+      agiCode.turns = 0;
+      agiCode.stop.mockClear();
+    });
+    afterEach(() => {
+      agiCode.carried = false;
+    });
+
+    it('is not offered or turned on by an app that does not carry it', async () => {
+      agiCode.carried = false;
+      const state = (await invoke({ agiCode: true })) as State;
+      expect(state.preferences).not.toHaveProperty('agiCode');
+      expect(storedSettings['agiCode']).not.toBe(true);
+      expect(showMessageBox).not.toHaveBeenCalled();
+    });
+
+    it('is off until the user says yes here', async () => {
+      showMessageBox.mockResolvedValueOnce({ response: 0, checkboxChecked: false });
+      expect(((await invoke({ agiCode: true })) as State).preferences['agiCode']).toBe(false);
+
+      resetNativeQuestions();
+      showMessageBox.mockResolvedValueOnce({ response: 1, checkboxChecked: false });
+      expect(((await invoke({ agiCode: true })) as State).preferences['agiCode']).toBe(true);
+    });
+
+    it('stops when turned off, asking first only when a turn runs', async () => {
+      storedSettings = { ...storedSettings, agiCode: true };
+      agiCode.turns = 1;
+      showMessageBox.mockResolvedValueOnce({ response: 0, checkboxChecked: false });
+      expect(((await invoke({ agiCode: false })) as State).preferences['agiCode']).toBe(true);
+      expect(agiCode.stop).not.toHaveBeenCalled();
+
+      agiCode.turns = 0;
+      expect(((await invoke({ agiCode: false })) as State).preferences['agiCode']).toBe(false);
+      expect(agiCode.stop).toHaveBeenCalledOnce();
+    });
   });
 
   it('re-registers the global shortcuts when one changes', async () => {

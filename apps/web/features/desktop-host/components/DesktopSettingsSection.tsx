@@ -1,6 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import {
   DEFAULT_SESSION_COMPLETION_ALERTS,
   HOST_AGENT_NOTIFICATION_KINDS,
@@ -30,6 +31,7 @@ import { PRODUCT_NAMES } from '@agiworkforce/types';
 import { Switch } from '@agiworkforce/ui';
 import { isImeComposingKey } from '@agiworkforce/unified-chat/ime-composition';
 import { toUserMessage } from '@/lib/user-error-message';
+import { noteAgiCodeSetting } from '../lib/agi-code';
 import { useDesktopHost } from '../lib/host';
 import { readDeveloperRuntimeStatus } from '../lib/runtime-client';
 import { BackgroundActivitySection } from './BackgroundActivitySection';
@@ -179,6 +181,7 @@ function choicesFor(key: HostShortcutKey, current: string): string[] {
 
 export function DesktopSettingsSection() {
   const host = useDesktopHost();
+  const { t } = useTranslation('settings');
   const [state, setState] = useState<HostPreferencesState | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [cliStatus, setCliStatus] = useState<DeveloperRuntimeStatus | null>(null);
@@ -241,7 +244,10 @@ export function DesktopSettingsSection() {
       writes.current += 1;
       return host
         .writePreferences(patch)
-        .then(setState)
+        .then((next) => {
+          setState(next);
+          noteAgiCodeSetting(next.preferences);
+        })
         .catch((cause: unknown) => setError(toUserMessage(cause, SAVE_FAILED)));
     },
     [host],
@@ -435,6 +441,19 @@ export function DesktopSettingsSection() {
               platform={host.platform}
               onChange={editNotifications}
             />
+          )}
+
+          {preferences?.agiCode !== undefined && (
+            <Row
+              label={PRODUCT_NAMES.code}
+              hint={t('agiCode.settingHint', { desktop: PRODUCT_NAMES.desktop })}
+            >
+              <Switch
+                checked={preferences.agiCode}
+                onCheckedChange={(checked) => write({ agiCode: checked })}
+                aria-label={PRODUCT_NAMES.code}
+              />
+            </Row>
           )}
 
           <DesktopUpdateRow />

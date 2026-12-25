@@ -4,6 +4,8 @@ import { PRODUCT_NAMES } from '@agiworkforce/types';
 export interface LiveWork {
   shellRuns: number;
   agentTurns: number;
+  /** Turns running in AGI Code; null when it did not say, which counts as work in progress. */
+  agiCodeTurns: number | null;
   remoteControl: Pick<RemoteControlState, 'status' | 'phoneName'>;
 }
 
@@ -34,6 +36,10 @@ export function liveWorkLines(work: LiveWork): string[] {
     lines.push(
       `${plural(work.agentTurns, 'coding agent turn', 'coding agent turns')} still running`,
     );
+  }
+  if (work.agiCodeTurns === null) lines.push('AGI Code may still be working');
+  else if (work.agiCodeTurns > 0) {
+    lines.push(`${plural(work.agiCodeTurns, 'AGI Code turn', 'AGI Code turns')} still running`);
   }
   if (work.shellRuns > 0) {
     lines.push(`${plural(work.shellRuns, 'local command', 'local commands')} still running`);
@@ -100,7 +106,11 @@ export function withdrawFolderPrompt(
   folder: string,
   work: Pick<LiveWork, 'shellRuns' | 'agentTurns'>,
 ): GuardPrompt | null {
-  const lines = liveWorkLines({ ...work, remoteControl: { status: 'idle', phoneName: null } });
+  const lines = liveWorkLines({
+    ...work,
+    agiCodeTurns: 0,
+    remoteControl: { status: 'idle', phoneName: null },
+  });
   if (lines.length === 0) return null;
   return {
     type: 'warning',

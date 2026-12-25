@@ -21,16 +21,16 @@ import {
   navigateBrowserPane,
   onBrowserPaneState,
   openBrowserPane,
+  placeOf,
   setBrowserPaneBounds,
   stepBrowserPane,
+  useNativeViewPlace,
 } from '@/features/desktop-host';
 import { toUserMessage } from '@/lib/user-error-message';
 import { LOCAL_CODE_COPY } from '../local-code';
 import styles from '../CloudCodePage.module.css';
 
 const GLYPH_SIZE = 15;
-const MODAL_SELECTOR =
-  '[aria-modal="true"], [role="alertdialog"], [role="dialog"][data-state="open"]';
 
 export interface LocalBrowserPanelProps {
   /** A page to open, such as the address a running command is serving. */
@@ -42,14 +42,13 @@ export interface LocalBrowserPanelProps {
   toolSwitcher?: ReactNode;
 }
 
-function boundsOf(element: HTMLElement): BrowserPaneBounds {
-  const rect = element.getBoundingClientRect();
-  return { x: rect.left, y: rect.top, width: rect.width, height: rect.height };
-}
-
-function modalOpen(): boolean {
-  return document.querySelector(MODAL_SELECTOR) !== null;
-}
+const PLACE_HANDLERS = {
+  place: (bounds: BrowserPaneBounds, returning: boolean) => {
+    const placed = returning ? openBrowserPane(bounds, null) : setBrowserPaneBounds(bounds);
+    void placed.catch(() => undefined);
+  },
+  conceal: () => void hideBrowserPane().catch(() => undefined),
+};
 
 export function LocalBrowserPanel({
   address,
@@ -84,7 +83,7 @@ export function LocalBrowserPanel({
     const opened = openedAddress.current;
     const changed = opened === null || opened.key !== addressKey || opened.address !== address;
     openedAddress.current = { address, key: addressKey };
-    void run(() => openBrowserPane(boundsOf(viewport), changed ? address : null));
+    void run(() => openBrowserPane(placeOf(viewport), changed ? address : null));
     if (changed && address) {
       setDraft(null);
       setLastAsked(address);
@@ -92,49 +91,7 @@ export function LocalBrowserPanel({
     return undefined;
   }, [address, addressKey, run, visible]);
 
-  useEffect(() => {
-    const viewport = viewportRef.current;
-    if (!viewport || !visible) return undefined;
-    let frame = 0;
-    let hidden = false;
-    const sync = () => {
-      cancelAnimationFrame(frame);
-      frame = requestAnimationFrame(() => {
-        if (modalOpen()) {
-          if (!hidden) {
-            hidden = true;
-            void hideBrowserPane().catch(() => undefined);
-          }
-          return;
-        }
-        if (hidden) {
-          hidden = false;
-          void openBrowserPane(boundsOf(viewport), null).catch(() => undefined);
-          return;
-        }
-        void setBrowserPaneBounds(boundsOf(viewport)).catch(() => undefined);
-      });
-    };
-    const resize = new ResizeObserver(sync);
-    resize.observe(viewport);
-    const modals = new MutationObserver(sync);
-    modals.observe(document.body, {
-      childList: true,
-      subtree: true,
-      attributes: true,
-      attributeFilter: ['aria-modal', 'data-state', 'role'],
-    });
-    window.addEventListener('resize', sync);
-    window.addEventListener('scroll', sync, true);
-    return () => {
-      cancelAnimationFrame(frame);
-      resize.disconnect();
-      modals.disconnect();
-      window.removeEventListener('resize', sync);
-      window.removeEventListener('scroll', sync, true);
-      void hideBrowserPane().catch(() => undefined);
-    };
-  }, [visible]);
+  useNativeViewPlace(viewportRef, visible, PLACE_HANDLERS);
 
   const shownAddress = draft ?? state.url ?? address ?? '';
   const submit = (event: FormEvent) => {

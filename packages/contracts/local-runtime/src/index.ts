@@ -572,6 +572,27 @@ export type {
   StorageUsage,
 } from './storage';
 export {
+  AGI_CODE_ACTIONS,
+  AGI_CODE_COMMANDS,
+  AGI_CODE_FAILURES,
+  AGI_CODE_MIN_SIZE,
+  AGI_CODE_STATUSES,
+  AGI_CODE_SWITCH_KEY,
+  STOPPED_AGI_CODE,
+  agiCodeSetting,
+  isAgiCodeAction,
+  isAgiCodeThreadId,
+} from './agi-code';
+export type {
+  AgiCodeAction,
+  AgiCodeBounds,
+  AgiCodeCommand,
+  AgiCodeFailure,
+  AgiCodeSetting,
+  AgiCodeState,
+  AgiCodeStatus,
+} from './agi-code';
+export {
   BROWSER_PANE_COMMANDS,
   CLOSED_BROWSER_PANE,
   MAX_BROWSER_ADDRESS_LENGTH,

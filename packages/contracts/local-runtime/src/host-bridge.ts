@@ -363,6 +363,11 @@ export interface HostPreferences {
   autoArchiveIdleDays?: AutoArchiveIdleDays;
   /** How the terminal in coding sessions draws its cursor, copies and keeps history. */
   terminal?: HostTerminalPreferences;
+  /**
+   * Whether AGI Code opens in this app. Off until the person turns it on and
+   * confirms in a native dialog; absent from shells that do not carry it.
+   */
+  agiCode?: boolean;
 }
 
 export const DEFAULT_WORKTREE_BRANCH_PREFIX = 'agi/';

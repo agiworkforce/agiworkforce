@@ -54,17 +54,26 @@ class FakeWindow {
   }
 }
 
+let beforeRequest: (
+  details: { url: string },
+  callback: (answer: { cancel: boolean }) => void,
+) => void;
+
 vi.mock('electron', () => ({
   BrowserWindow: FakeWindow,
   session: {
     fromPartition: () => ({
       setPermissionRequestHandler: vi.fn(),
       setPermissionCheckHandler: vi.fn(),
+      webRequest: {
+        onBeforeRequest: (handler: typeof beforeRequest) => (beforeRequest = handler),
+      },
     }),
   },
   shell: { openExternal: vi.fn() },
 }));
 
+const { setPrivatePort } = await import('../agiCode/privatePort');
 const { openLocalPreview, readPreviewConsoleErrors, closeLocalPreview } =
   await import('../previewWindow');
 const { shell } = await import('electron');
@@ -196,5 +205,21 @@ describe('where the preview window may go', () => {
 
     expect(event.preventDefault).toHaveBeenCalledTimes(1);
     expect(shell.openExternal).not.toHaveBeenCalled();
+  });
+
+  it('stays off the port AGI Code listens on, by any name, and off no other', async () => {
+    await openLocalPreview(PAGE);
+    const cancelled = (url: string): boolean => {
+      let answer = false;
+      beforeRequest({ url }, ({ cancel }) => (answer = cancel));
+      return answer;
+    };
+
+    setPrivatePort('http://127.0.0.1:52011');
+    expect(cancelled('http://localhost:52011/')).toBe(true);
+    expect(cancelled('http://a-name-that-resolves-here.example:52011/')).toBe(true);
+    expect(cancelled(PAGE)).toBe(false);
+    setPrivatePort(null);
+    expect(cancelled('http://localhost:52011/')).toBe(false);
   });
 });

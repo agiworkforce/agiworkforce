@@ -1,6 +1,13 @@
 import { readFileSync, renameSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
-import { WebContentsView, app, session, type BrowserWindow, type Session } from 'electron';
+import {
+  WebContentsView,
+  app,
+  session,
+  type BrowserWindow,
+  type Session,
+  type WebContents,
+} from 'electron';
 import {
   CLOSED_BROWSER_PANE,
   MAX_BROWSER_SITES,
@@ -12,6 +19,7 @@ import {
   type BrowserSites,
   type PreviewConsoleReport,
 } from '@agiworkforce/local-runtime-contract';
+import { isPrivatePort } from './agiCode/privatePort';
 import { PreviewConsoleBuffer } from './previewConsole';
 import { showNativeMessage } from './runtime/nativeSurface';
 
@@ -127,6 +135,10 @@ function ensureSession(): Session {
   created.setDevicePermissionHandler(() => false);
   created.setDisplayMediaRequestHandler((_request, callback) => callback({}));
   created.webRequest.onBeforeRequest((details, callback) => {
+    if (isPrivatePort(details.url)) {
+      callback({ cancel: true });
+      return;
+    }
     if (details.resourceType !== 'mainFrame' || mayLoadNow(details.url)) {
       callback({});
       return;
@@ -141,8 +153,18 @@ function ensureSession(): Session {
   return created;
 }
 
+/**
+ * Electron drops `webContents` from a view once its page is destroyed, although
+ * the types say it is always there. Reading through it then throws, and an
+ * exception while windows close leaves the app unable to quit.
+ */
+export function viewIsGone(view: WebContentsView): boolean {
+  const contents = view.webContents as WebContents | undefined;
+  return !contents || contents.isDestroyed();
+}
+
 function stateOf(pane: Pane | undefined): BrowserPaneState {
-  if (!pane || pane.view.webContents.isDestroyed()) return CLOSED_BROWSER_PANE;
+  if (!pane || viewIsGone(pane.view)) return CLOSED_BROWSER_PANE;
   const contents = pane.view.webContents;
   const url = contents.getURL();
   return {
@@ -162,7 +184,7 @@ function report(pane: Pane): void {
 
 function refuse(pane: Pane, host: string): void {
   pane.refusedHost = host;
-  if (!pane.view.webContents.isDestroyed()) pane.view.setVisible(false);
+  if (!viewIsGone(pane.view)) pane.view.setVisible(false);
   report(pane);
 }
 
@@ -210,7 +232,7 @@ async function navigate(pane: Pane, url: string): Promise<void> {
     allowBrowserSite(host);
   }
   pane.refusedHost = null;
-  if (pane.view.webContents.isDestroyed()) return;
+  if (viewIsGone(pane.view)) return;
   pane.view.setVisible(pane.visibleRequested);
   await pane.view.webContents.loadURL(url).catch(() => undefined);
   report(pane);
@@ -262,7 +284,7 @@ function watch(pane: Pane): void {
   });
 }
 
-function clampBounds(window: BrowserWindow, bounds: BrowserPaneBounds): Electron.Rectangle {
+export function clampBounds(window: BrowserWindow, bounds: BrowserPaneBounds): Electron.Rectangle {
   const zoom = window.webContents.getZoomFactor() || 1;
   const content = window.getContentBounds();
   const value = (n: number) => (Number.isFinite(n) ? Math.min(Math.max(n, 0), MAX_BOUND) : 0);
@@ -278,7 +300,7 @@ function clampBounds(window: BrowserWindow, bounds: BrowserPaneBounds): Electron
 
 function paneFor(window: BrowserWindow): Pane | undefined {
   const pane = panes.get(window.id);
-  if (pane && pane.view.webContents.isDestroyed()) {
+  if (pane && viewIsGone(pane.view)) {
     panes.delete(window.id);
     return undefined;
   }
@@ -323,7 +345,7 @@ export async function openBrowserPane(
     const created = pane;
     window.once('closed', () => {
       panes.delete(window.id);
-      if (!created.view.webContents.isDestroyed()) created.view.webContents.close();
+      if (!viewIsGone(created.view)) created.view.webContents.close();
     });
   }
   pane.visibleRequested = true;

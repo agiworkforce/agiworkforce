@@ -119,6 +119,7 @@ import {
 import { app } from 'electron';
 import { CLOUD_APP_ORIGIN } from '../config';
 import { rememberShellSignedCliIn, shellSignedCliIn } from './cliAccountStore';
+import { openAccountConnection, type AccountConnection } from './accountConnection';
 import { reconcileDeveloperAccount, type DeveloperAccountBridge } from './developerAccountSync';
 import { recordDesktopEvent } from './desktopTelemetryService';
 import {
@@ -1241,6 +1242,19 @@ function runtimeEnvironment(): NodeJS.ProcessEnv {
 }
 
 /**
+ * What AGI Code hands the agent it starts: the program this app runs coding
+ * sessions with, and the service this app is signed in to. With no program
+ * found, AGI Code looks for one itself and says so when there is none.
+ */
+export function agentProgramEnvironment(): Record<string, string> {
+  const resolved = resolveBinaryPath(selectRuntimeBinary().binary);
+  return {
+    ...cloudEnvironment(),
+    ...(resolved !== null && path.isAbsolute(resolved) ? { AGI_CODE_AGI_PATH: resolved } : {}),
+  };
+}
+
+/**
  * Reachability is cached per app-server, so the one that reconciled is not the
  * only one whose answer the account just changed.
  */
@@ -1366,6 +1380,45 @@ export function syncDeveloperAccounts(): Promise<void> {
     return accountSyncChain;
   }
   for (const server of running) queueAccountSync(server);
+  return accountSyncChain;
+}
+
+/**
+ * Signs the CLI on this computer in to the account this app shows, or out with
+ * it, for a surface that starts the CLI itself. No folder is opened: the
+ * connection serves the account and nothing else. An answer that did not come
+ * is kept for the settings page, like every other account sync.
+ */
+export function syncMachineAccount(): Promise<void> {
+  const running = [...servers.values()].some((server) => !server.closed);
+  if (running) return syncDeveloperAccounts();
+  accountSyncChain = accountSyncChain.then(async () => {
+    const bridge = accountBridge;
+    if (!bridge) return;
+    let connection: AccountConnection | null = null;
+    try {
+      const opened = openAccountConnection(
+        { name: CLIENT_NAME, title: CLIENT_TITLE },
+        PROTOCOL_VERSION,
+        (args, options) =>
+          spawnRuntime(runtimeBinary(), args, { ...options, env: runtimeEnvironment() }),
+      );
+      connection = opened;
+      await reconcileDeveloperAccount(
+        // An account-only process holds no model list to refresh.
+        (method, params, timeoutMs) =>
+          method === 'model/list' ? Promise.resolve(null) : opened.call(method, params, timeoutMs),
+        bridge,
+        shellSignedCliIn(),
+        rememberShellSignedCliIn,
+      );
+      accountSyncError = null;
+    } catch (error) {
+      accountSyncError = error instanceof Error ? error.message : String(error);
+    } finally {
+      connection?.close();
+    }
+  });
   return accountSyncChain;
 }
 
