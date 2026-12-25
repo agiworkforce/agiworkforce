@@ -15,16 +15,16 @@ export const INSPIRATION: readonly InspirationCard[] = [
     type: 'html',
     description: 'A self-contained HTML snippet with CSS keyframe animation.',
     content: `<style>
-  body { margin: 0; display: flex; align-items: center; justify-content: center; min-height: 100vh; background: #171813; }
+  body { margin: 0; display: flex; align-items: center; justify-content: center; min-height: 100vh; background: #f8fafc; }
   .btn {
     padding: 14px 32px;
     font-size: 15px;
     font-weight: 600;
     border: none;
     border-radius: 10px;
-    background: linear-gradient(135deg, #a98248, #d1b27a, #a98248);
+    background: linear-gradient(135deg, #2563eb, #111827, #2563eb);
     background-size: 200% 200%;
-    color: #24231e;
+    color: #ffffff;
     cursor: pointer;
     animation: shift 3s ease infinite;
     font-family: system-ui, sans-serif;
@@ -55,10 +55,9 @@ export const INSPIRATION: readonly InspirationCard[] = [
     language: 'svg',
     type: 'svg',
     description: 'A two-tone wordmark drawn entirely in SVG, with no image files.',
-    content: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 60" width="200" height="60">
-  <rect width="200" height="60" rx="8" fill="#1a1b17"/>
-  <text x="20" y="38" font-family="Georgia, serif" font-size="26" font-weight="700" fill="#b9985c">AGI</text>
-  <text x="72" y="38" font-family="Georgia, serif" font-size="26" font-weight="400" fill="#e7e0d2"> AGI Workforce</text>
+    content: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 64" width="240" height="64">
+  <rect width="240" height="64" rx="12" fill="#111827"/>
+  <text x="120" y="41" text-anchor="middle" font-family="system-ui, sans-serif" font-size="26" font-weight="700" fill="#ffffff">AGI <tspan font-weight="400" fill="#9ca3af">Workforce</tspan></text>
 </svg>`,
   },
   {
@@ -105,18 +104,18 @@ asyncio.run(main())`,
     type: 'html',
     description: 'Auto-filling card grid with CSS Grid and media queries.',
     content: `<style>
-  body { margin: 0; padding: 24px; background: #171813; font-family: system-ui, sans-serif; }
+  body { margin: 0; padding: 24px; background: #f8fafc; font-family: system-ui, sans-serif; }
   .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 16px; }
   .card {
-    background: #1a1b17;
-    border: 1px solid rgba(226,220,207,0.12);
+    background: #ffffff;
+    border: 1px solid #e5e7eb;
     border-radius: 12px;
     padding: 20px 16px;
-    color: #e7e0d2;
+    color: #374151;
     font-size: 13px;
   }
-  .card h3 { margin: 0 0 6px; font-size: 15px; color: #b9985c; }
-  .card p  { margin: 0; color: #c8c0b2; line-height: 1.5; }
+  .card h3 { margin: 0 0 6px; font-size: 15px; color: #111827; }
+  .card p  { margin: 0; color: #374151; line-height: 1.5; }
 </style>
 <div class="grid">
   <div class="card"><h3>Speed</h3><p>Answers stream in as they are written.</p></div>
