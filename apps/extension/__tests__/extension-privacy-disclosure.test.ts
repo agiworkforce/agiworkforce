@@ -220,10 +220,12 @@ describe('options data-handling disclosure', () => {
     expect(pageInjection.body).toContain('read and change all your data on all websites');
     expect(pageInjection.body).toContain(`${MAX_PAGE_TEXT_CHARACTERS.toLocaleString()} characters`);
     expect(pageInjection.body).toContain('redacted');
-    // The attach is explicit and per-request; the list governs the in-page
-    // surfaces. Saying it reads page text "only on approved sites" was the
-    // wrong gate and made the disclosure both narrower and untrue.
-    expect(pageInjection.body).not.toMatch(/only when you ask for it on a site you approved/);
+    // A page goes with every message on an allowed site until the person stops
+    // it, so "only when you ask" is not true of the default.
+    expect(pageInjection.body).toContain('goes with each message you send');
+    expect(pageInjection.body).toContain('Share the open page by default');
+    expect(pageInjection.body).not.toMatch(/only when you ask/);
+    expect(readSource('src/side_panel.ts')).toMatch(/^let pageSharingEnabled = true;$/mu);
 
     const captured = boundPageText('x'.repeat(MAX_PAGE_TEXT_CHARACTERS + 1));
     expect(captured.text).toHaveLength(MAX_PAGE_TEXT_CHARACTERS);

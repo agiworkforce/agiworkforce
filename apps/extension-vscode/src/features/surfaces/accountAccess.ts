@@ -21,9 +21,15 @@ import {
   signInToAgiCloud,
   tryOpenDeviceAuthorizationUrl,
 } from '../account-auth/deviceAuth';
-import { presentDeviceCode } from '../account-auth/deviceCodeActions';
+import {
+  cancelPendingSignIn,
+  currentPendingSignIn,
+  onDidChangePendingSignIn,
+  presentDeviceCode,
+} from '../account-auth/deviceCodeActions';
 import { resolveConfiguredCli } from '../../platform/config';
 import { CLI_NOT_FOUND_MARKER } from '../../integrations/localRuntimeClient';
+import { t } from '../../l10n';
 import {
   CLI_WORKSPACE_REQUIREMENT,
   type CliAccountStatus,
@@ -404,13 +410,57 @@ function isTrustedVerificationUrl(value: string): boolean {
   }
 }
 
+/** The sign-in a second start joins: only while its code can still be approved. */
+let waitingSignIn: Promise<boolean> | undefined;
+
 /**
  * The editor and the agent are one sign-in. The CLI holds the credential the
  * agent runs on, so the sign-in goes through the CLI and the editor adopts it.
  * Only when the CLI cannot start a login does the editor sign in on its own, and
  * then "Signed in." is claimed only if the agent can run too.
  */
-export async function signIn(
+export function signIn(
+  secrets: vscode.SecretStorage,
+  adapter: CliCapabilityAdapter,
+): Promise<boolean> {
+  if (waitingSignIn !== undefined) {
+    offerWaitingSignIn();
+    return waitingSignIn;
+  }
+  const attempt = startSignIn(secrets, adapter);
+  waitingSignIn = attempt;
+  const release = (): void => {
+    if (waitingSignIn === attempt) waitingSignIn = undefined;
+  };
+  const watcher = onDidChangePendingSignIn((pending) => {
+    if (pending === null) release();
+    else waitingSignIn ??= attempt;
+  });
+  const settle = (): void => {
+    watcher.dispose();
+    release();
+  };
+  void attempt.then(settle, settle);
+  return attempt;
+}
+
+function offerWaitingSignIn(): void {
+  const pending = currentPendingSignIn();
+  if (pending === null) return;
+  const openPage = t('webview.signInPending.openPage');
+  const cancel = t('webview.signInPending.cancel');
+  void vscode.window
+    .showInformationMessage(t('signIn.alreadyWaiting'), openPage, cancel)
+    .then(async (choice) => {
+      if (choice === openPage) {
+        await vscode.env.openExternal(vscode.Uri.parse(pending.verificationUrl));
+      } else if (choice === cancel) {
+        cancelPendingSignIn();
+      }
+    });
+}
+
+async function startSignIn(
   secrets: vscode.SecretStorage,
   adapter: CliCapabilityAdapter,
 ): Promise<boolean> {
@@ -544,8 +594,9 @@ async function signInThroughCli(
       ? undefined
       : describeDeviceAuthorizationBrowser(vscode.env.remoteName),
   );
+  let approved: boolean;
   try {
-    return await vscode.window.withProgress<boolean>(
+    approved = await vscode.window.withProgress<boolean>(
       {
         location: vscode.ProgressLocation.Notification,
         title: 'Signing in…',
@@ -575,11 +626,7 @@ async function signInThroughCli(
           vscode.window.showErrorMessage(plainSignInFailure(grant.reason));
           return false;
         }
-        if (grant.value.outcome === 'completed') {
-          await liftSharedAccountDisable(secrets);
-          forgetSharedCredentialRefusal();
-          return confirmAdoptedSession(secrets, adapter);
-        }
+        if (grant.value.outcome === 'completed') return true;
         vscode.window.showWarningMessage(
           plainSignInFailure(grant.value.message ?? 'Sign-in expired. Start again.'),
         );
@@ -589,4 +636,8 @@ async function signInThroughCli(
   } finally {
     prompt.settle();
   }
+  if (!approved) return false;
+  await liftSharedAccountDisable(secrets);
+  forgetSharedCredentialRefusal();
+  return confirmAdoptedSession(secrets, adapter);
 }

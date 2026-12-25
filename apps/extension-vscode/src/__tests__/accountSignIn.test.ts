@@ -128,6 +128,44 @@ describe('sign-in through the CLI', () => {
     expect(vscode.window.showWarningMessage).not.toHaveBeenCalled();
   });
 
+  it('joins a second start to the sign-in that waits instead of making a second code', async () => {
+    const secrets = emptySecrets();
+    let approve!: () => void;
+    const approved = new Promise<void>((resolve) => {
+      approve = resolve;
+    });
+    const startAccountLogin = vi.fn(async () => ({
+      loginId: 'login-1',
+      verificationUrl: `${getCloudWebOrigin()}/auth/device`,
+      userCode: 'AB12-CD34',
+    }));
+    const adapter = new CliCapabilityAdapter(
+      poolWith({
+        startAccountLogin,
+        waitForAccountLogin: async () => {
+          await approved;
+          await setAccountToken(secrets, 'fixture-confirmed-token');
+          return { outcome: 'completed', account: { signedIn: true } };
+        },
+      }),
+    );
+
+    const first = signIn(secrets, adapter);
+    const doubleClick = signIn(secrets, adapter);
+    await vi.waitFor(() => expect(reported).toHaveLength(1));
+    const later = signIn(secrets, adapter);
+    expect(vscode.window.showInformationMessage).toHaveBeenCalledWith(
+      'A sign-in is already waiting for approval in your browser.',
+      'Open sign-in page',
+      'Cancel',
+    );
+    approve();
+
+    await expect(Promise.all([first, doubleClick, later])).resolves.toEqual([true, true, true]);
+    expect(startAccountLogin).toHaveBeenCalledOnce();
+    expect(reported).toHaveLength(1);
+  });
+
   it('ends the code prompt once the sign-in finished, so copying it says it ended', async () => {
     const secrets = emptySecrets();
     const write = vi.spyOn(vscode.env.clipboard, 'writeText').mockResolvedValue(undefined);

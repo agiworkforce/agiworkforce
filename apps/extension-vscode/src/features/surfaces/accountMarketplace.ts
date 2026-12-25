@@ -10,7 +10,11 @@ import {
   PluginMarketplaceSourcesSchema,
 } from '@agiworkforce/cloud-contracts';
 import { accountRequestHeaders } from '../../platform/accountHeaders';
-import { boundedRefusalText, readAccountRefusal } from '../../utils/accountRefusal';
+import {
+  boundedRefusalText,
+  connectionFailureMessage,
+  readAccountRefusal,
+} from '../../utils/accountRefusal';
 import { getAccountToken, getCloudWebOrigin } from '../../utils/api';
 import { manageMarketplaceSources, type MarketplaceRequest } from './accountMarketplaceSources';
 
@@ -162,7 +166,12 @@ export async function browseAccountMarketplace(secrets: vscode.SecretStorage): P
       void vscode.window.showInformationMessage(`Installed “${label}” in AGI Cloud.`);
     }
   } catch (error) {
+    const offline = connectionFailureMessage(error);
     const message = error instanceof Error ? boundedRefusalText(error.message) : undefined;
-    void vscode.window.showWarningMessage(message ?? 'Could not open the AGI Cloud marketplace.');
+    void vscode.window.showWarningMessage(
+      offline === undefined
+        ? (message ?? 'Could not open the AGI Cloud marketplace.')
+        : `${PRODUCT_NAMES.code}: ${offline}.`,
+    );
   }
 }

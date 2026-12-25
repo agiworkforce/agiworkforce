@@ -5709,11 +5709,11 @@
     "description": "Title of the card that asks for the one approval to work on websites"
   },
   "spAllSitesBody": {
-    "message": "Chrome will ask once. After that AGI does not ask about routine steps.",
+    "message": "Chrome will ask once. After that the page you are on goes with each message you send, and AGI does not ask about routine steps.",
     "description": "Body of the onboarding and upgrade card"
   },
   "spAllSitesHeldBody": {
-    "message": "AGI can read the page you are on and act when you ask.",
+    "message": "The page you are on goes with each message you send, and AGI acts when you ask. You can take a page off above the message box.",
     "description": "The one sentence of the onboarding card when Chrome already gives AGI site access; its button only records the approval"
   },
   "spAllSitesContinue": {

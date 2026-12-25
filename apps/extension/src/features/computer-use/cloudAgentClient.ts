@@ -388,7 +388,7 @@ async function callCloudRequest(
     }
     if (response.status === 401 && gatewayError?.code !== 'provider_credentials_rejected') {
       throw new CloudAgentGatewayError(
-        'Sign in to AGI Cloud again from the extension drawer.',
+        'Sign in to AGI Cloud again from the side panel.',
         response.status,
         gatewayError?.code,
       );

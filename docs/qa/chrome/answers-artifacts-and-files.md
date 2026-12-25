@@ -1,6 +1,10 @@
 # Chrome extension: answers, artifacts, memory, tasks and schedules
 
-Status: Current Owner: Repository maintainers Last updated: 2026-12-25
+Status: Current
+
+Owner: Repository maintainers
+
+Last updated: 2026-12-25
 
 The buttons under an answer, the cards and panels inside it, memory, tasks, phone handoff, the Command K list and schedules. Writing and history are in [install-sign-in-and-panel.md](install-sign-in-and-panel.md); acting on a page is in [page-control-and-approvals.md](page-control-and-approvals.md). Do "Set up for this file" of the first one.
 

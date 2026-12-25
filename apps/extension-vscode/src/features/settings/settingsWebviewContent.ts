@@ -1676,7 +1676,7 @@ ${LOCAL_CAPABILITY_TABS.map(
               <div>
                 <label class="setting-name" for="setting-api-endpoint">API endpoint</label>
                 <span class="setting-description">
-                  User-scoped endpoint for legacy cloud editor utilities.
+                  The AGI Cloud server this editor uses for sign-in, your account and the cloud editor utilities. Only your own user settings can change it.
                 </span>
               </div>
               <input
@@ -1789,7 +1789,7 @@ ${LOCAL_CAPABILITY_TABS.map(
           <div class="card">
             <div class="card-heading">
               <h3>Memory</h3>
-              <p>Facts you save stay in this workspace.</p>
+              <p>Facts you save live in your AGI Cloud account, shared with the web app, the CLI and mobile.</p>
             </div>
             <div class="setting-row">
               <div>

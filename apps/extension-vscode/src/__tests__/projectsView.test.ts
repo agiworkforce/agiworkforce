@@ -1,7 +1,12 @@
 import { describe, expect, it, vi } from 'vitest';
 import * as vscode from 'vscode';
 import { Config } from '../platform/config';
-import { applyProjectToChat, projectEdit } from '../features/projects/projectActions';
+import {
+  applyProjectToChat,
+  buildProjectDetailItems,
+  projectEdit,
+} from '../features/projects/projectActions';
+import { PROJECT_ROW_ACTIONS } from '../features/surfaces';
 import { SYNTHETIC_LOCAL_MODEL_ID } from './catalogModelFixtures';
 import type { ManagedCloudProject } from '@agiworkforce/cloud-contracts';
 import {
@@ -11,7 +16,12 @@ import {
   REFRESH_PROJECTS_COMMAND,
   readProjectCommandArgument,
 } from '../features/projects/projectsTree';
+import { describeArtifactFailure } from '../features/artifacts/artifactPresentation';
+import { describeCloudRunFailure } from '../features/cloud-tasks/cloudRunApproval';
+import { describeCloudTaskFailure } from '../features/cloud-tasks/cloudTasksTree';
+import { describeConnectorFailure } from '../features/connectors/connectorPresentation';
 import { describeProjectFailure } from '../features/projects/projectPresentation';
+import { describeScheduleFailure } from '../features/schedules/schedulePresentation';
 import {
   formatActiveProjectPrelude,
   getActiveCloudProject,
@@ -115,6 +125,74 @@ describe('projects tree', () => {
     expect(readProjectCommandArgument(new ProjectTreeItem(makeProject()))?.id).toBe('proj_1');
     expect(readProjectCommandArgument({ project: { id: '' } })).toBeUndefined();
     expect(readProjectCommandArgument('proj_1')).toBeUndefined();
+  });
+});
+
+describe('projects shared with the caller', () => {
+  const shared = (sharedAccess: 'read' | 'write') =>
+    makeProject({ isOrgShared: true, sharedAccess });
+  const rowActions = (project: ManagedCloudProject): string[] => {
+    const contextValue = new ProjectTreeItem(project).contextValue ?? '';
+    return PROJECT_ROW_ACTIONS.filter((action) => action.matches(contextValue)).map(
+      (action) => action.tooltip,
+    );
+  };
+  const detailActions = (project: ManagedCloudProject): string[] =>
+    buildProjectDetailItems({
+      project,
+      knowledgeFiles: [],
+      conversations: [],
+      isActive: false,
+    }).flatMap((item) => (item.action === undefined ? [] : [item.action]));
+
+  it('offers deleting only to the owner', () => {
+    expect(rowActions(makeProject())).toEqual([
+      'Use this project in the chat',
+      'Delete this project',
+    ]);
+    expect(rowActions(makeProject({ isArchived: true }))).toContain('Delete this project');
+    for (const project of [
+      shared('read'),
+      shared('write'),
+      { ...shared('read'), isArchived: true },
+    ])
+      expect(rowActions(project)).toEqual(['Use this project in the chat']);
+    expect(detailActions(makeProject())).toContain('delete');
+    expect(detailActions(shared('write'))).not.toContain('delete');
+  });
+
+  it('offers changes to an editor and not to a viewer', () => {
+    expect(detailActions(shared('write'))).toEqual([
+      'use-in-chat',
+      'edit-name',
+      'edit-description',
+      'edit-instructions',
+      'edit-default-model',
+      'open-web',
+    ]);
+    expect(detailActions(shared('read'))).toEqual(['use-in-chat', 'open-web']);
+  });
+
+  it('says in the list what a shared project allows', () => {
+    expect(new ProjectTreeItem(shared('read')).description).toContain('Shared with you, view only');
+    expect(new ProjectTreeItem(shared('write')).description).toContain('Shared with you, can edit');
+    expect(new ProjectTreeItem(makeProject()).description).not.toContain('Shared');
+  });
+});
+
+describe('a request that never reached the server', () => {
+  it('is said in plain words on every account list', () => {
+    const lost = new TypeError('fetch failed');
+    const words = 'AGI Cloud could not be reached, check your connection';
+    for (const describe of [
+      describeProjectFailure,
+      describeScheduleFailure,
+      describeConnectorFailure,
+      describeArtifactFailure,
+      describeCloudTaskFailure,
+      describeCloudRunFailure,
+    ])
+      expect(describe(lost)).toBe(words);
   });
 });
 

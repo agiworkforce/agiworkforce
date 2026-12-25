@@ -98,4 +98,30 @@ describe('VS Code sidebar plan visualization', () => {
 
     expect(postMessage).toHaveBeenCalledWith(expect.objectContaining({ type: 'openPlanDocument' }));
   });
+
+  it('offers the plan decision again, with the typed changes, when it was not sent', () => {
+    const postMessage = vi.fn();
+    boot(postMessage);
+    const deliver = (data: unknown) => window.dispatchEvent(new MessageEvent('message', { data }));
+    deliver({ type: 'modeChanged', payload: { mode: 'plan' } });
+    sendPlan({ plan: [{ step: 'Run tests', status: 'pending' }] });
+    const button = (label: string) =>
+      Array.from(document.querySelectorAll<HTMLButtonElement>('.plan-card button')).find(
+        (candidate) => candidate.textContent === label,
+      );
+    button('Revise')!.click();
+    document.querySelector<HTMLTextAreaElement>('.plan-card textarea')!.value = 'Keep the guard';
+    button('Send')!.click();
+    expect(button('Send')).toBeUndefined();
+
+    deliver({ type: 'planDecisionNotSent' });
+
+    expect(document.querySelector<HTMLTextAreaElement>('.plan-card textarea')?.value).toBe(
+      'Keep the guard',
+    );
+    button('Send')!.click();
+    expect(
+      postMessage.mock.calls.filter(([message]) => message.type === 'planDecision'),
+    ).toHaveLength(2);
+  });
 });

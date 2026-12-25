@@ -44,7 +44,7 @@ function record(
 ): ArtifactRecordState {
   const state = { ...emptyArtifactRecord('user-1'), ...over };
   for (const entry of entries) {
-    const live = entry.versions.at(-1)!;
+    const live = entry.versions.slice(-1)[0]!;
     state.artifacts = [...state.artifacts, live];
     state.versionsById = { ...state.versionsById, [live.id]: entry.versions };
     if (entry.pending) state.pendingById = { ...state.pendingById, [live.id]: entry.pending };
@@ -127,7 +127,7 @@ describe('two tabs writing one record', () => {
       mergeArtifactRecords(base, edited, renamed),
     ]) {
       expect(merged.artifacts[0]).toMatchObject({ title: 'Renamed', content: 'edited' });
-      expect(merged.versionsById['a1']?.at(-1)).toEqual(merged.artifacts[0]);
+      expect(merged.versionsById['a1']?.slice(-1)[0]).toEqual(merged.artifacts[0]);
     }
   });
 

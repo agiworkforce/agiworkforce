@@ -3,6 +3,8 @@ import * as vscode from 'vscode';
 import {
   PROJECT_DESCRIPTION_MAX_LENGTH,
   PROJECT_INSTRUCTIONS_MAX_LENGTH,
+  PROJECT_NAME_MAX_LENGTH,
+  managedCloudProjectAccess,
   type ManagedCloudConversation,
   type ManagedCloudProject,
   type ManagedCloudProjectKnowledgeFile,
@@ -40,7 +42,6 @@ const DELETE_CONFIRMATION = 'Delete project';
 const RETRY_ACTION = 'Retry';
 const SWITCH_TO_PROJECT_MODEL = 'Choose the model';
 const PROJECT_CONVERSATION_PAGE_LIMIT = 10;
-const MAX_PROJECT_NAME_CHARS = 200;
 
 export interface ProjectActionHost {
   onChanged: () => void;
@@ -84,6 +85,7 @@ export function buildProjectDetailItems(input: {
   pausedReason?: string;
 }): ProjectDetailItem[] {
   const items: ProjectDetailItem[] = [];
+  const access = managedCloudProjectAccess(input.project);
 
   const description = input.project.description?.trim();
   const instructions = input.project.instructions?.trim();
@@ -144,37 +146,39 @@ export function buildProjectDetailItems(input: {
     ...(paused ? { detail: input.pausedReason } : {}),
     action: 'use-in-chat',
   });
-  items.push({ label: 'Edit', kind: vscode.QuickPickItemKind.Separator });
-  items.push(
-    {
-      label: '$(edit) Rename',
-      description: projectTitle(input.project),
-      action: 'edit-name',
-    },
-    {
-      label: '$(note) Description',
-      description: input.project.description?.trim() || 'Not set',
-      action: 'edit-description',
-    },
-    {
-      label: '$(law) Instructions',
-      description: input.project.instructions?.trim() ? 'Set' : 'Not set',
-      action: 'edit-instructions',
-    },
-    {
-      label: '$(symbol-namespace) Default model',
-      description: input.project.defaultModelId
-        ? modelDisplayLabel(input.project.defaultModelId)
-        : 'Not set',
-      action: 'edit-default-model',
-    },
-  );
+  if (access !== 'viewer') {
+    items.push({ label: 'Edit', kind: vscode.QuickPickItemKind.Separator });
+    items.push(
+      {
+        label: '$(edit) Rename',
+        description: projectTitle(input.project),
+        action: 'edit-name',
+      },
+      {
+        label: '$(note) Description',
+        description: input.project.description?.trim() || 'Not set',
+        action: 'edit-description',
+      },
+      {
+        label: '$(law) Instructions',
+        description: input.project.instructions?.trim() ? 'Set' : 'Not set',
+        action: 'edit-instructions',
+      },
+      {
+        label: '$(symbol-namespace) Default model',
+        description: input.project.defaultModelId
+          ? modelDisplayLabel(input.project.defaultModelId)
+          : 'Not set',
+        action: 'edit-default-model',
+      },
+    );
+  }
   items.push({
     label: '$(link-external) Open on web',
-    description: 'Knowledge files are added and removed there',
+    ...(access === 'viewer' ? {} : { description: 'Knowledge files are added and removed there' }),
     action: 'open-web',
   });
-  items.push({ label: '$(trash) Delete project', action: 'delete' });
+  if (access === 'owner') items.push({ label: '$(trash) Delete project', action: 'delete' });
   return items;
 }
 
@@ -310,8 +314,8 @@ export async function projectEdit(
       validateInput: (value) => {
         const trimmed = value.trim();
         if (trimmed === '') return 'A project needs a name.';
-        return trimmed.length > MAX_PROJECT_NAME_CHARS
-          ? `Keep the name under ${MAX_PROJECT_NAME_CHARS} characters.`
+        return trimmed.length > PROJECT_NAME_MAX_LENGTH
+          ? `Keep the name under ${PROJECT_NAME_MAX_LENGTH} characters.`
           : undefined;
       },
     });
@@ -458,8 +462,8 @@ export async function createProjectInteractively(
     validateInput: (value) => {
       const trimmed = value.trim();
       if (trimmed === '') return 'A project needs a name.';
-      if (trimmed.length > MAX_PROJECT_NAME_CHARS) {
-        return `Keep the name under ${MAX_PROJECT_NAME_CHARS} characters.`;
+      if (trimmed.length > PROJECT_NAME_MAX_LENGTH) {
+        return `Keep the name under ${PROJECT_NAME_MAX_LENGTH} characters.`;
       }
       return undefined;
     },

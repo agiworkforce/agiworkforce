@@ -1,11 +1,16 @@
 import {
   describeScheduleRunTiming,
+  getScheduleActionAvailability,
   type ManagedCloudScheduleRun,
   type ManagedCloudScheduleRunPendingApproval,
   type ManagedCloudScheduleTask,
 } from '@agiworkforce/cloud-contracts';
 import { tPlural } from '../../l10n';
-import { accountRefusalMessage, UNEXPLAINED_REFUSAL_SENTENCE } from '../../utils/accountRefusal';
+import {
+  accountRefusalMessage,
+  connectionFailureMessage,
+  UNEXPLAINED_REFUSAL_SENTENCE,
+} from '../../utils/accountRefusal';
 import { formatDuration, formatTimestamp } from '../../utils/format';
 
 export type ScheduleStatus = ManagedCloudScheduleTask['status'];
@@ -111,8 +116,14 @@ export function scheduleTooltipLines(task: ManagedCloudScheduleTask, now = Date.
   return lines;
 }
 
-export function scheduleContextValue(task: ManagedCloudScheduleTask): string {
-  return task.isEnabled ? 'scheduleActive' : 'schedulePaused';
+/** Which row buttons a schedule gets: one that ended keeps only its runs. */
+export function scheduleContextValue(
+  task: ManagedCloudScheduleTask,
+): 'scheduleActive' | 'scheduleHeld' | 'schedulePaused' | 'scheduleEnded' {
+  const { canRun, canToggle } = getScheduleActionAvailability(task);
+  if (!canToggle) return 'scheduleEnded';
+  if (!task.isEnabled) return 'schedulePaused';
+  return canRun ? 'scheduleActive' : 'scheduleHeld';
 }
 
 export function scheduleRunLabel(run: ManagedCloudScheduleRun): string {
@@ -174,6 +185,8 @@ const SCHEDULE_FAILURE_REASON_MAX_LENGTH = 240;
 export function describeScheduleFailure(error: unknown): string {
   const refusal = accountRefusalMessage(error);
   if (refusal) return refusal;
+  const offline = connectionFailureMessage(error);
+  if (offline) return offline;
   const status = (error as { status?: unknown } | null)?.status;
   if (status === 401) return 'your AGI Cloud session expired, sign in again';
   if (status === 403) return UNEXPLAINED_REFUSAL_SENTENCE;

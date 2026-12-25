@@ -110,6 +110,33 @@ describe('approval card', () => {
     expect(card.querySelector('input')).toBeNull();
   });
 
+  it('sends one answer for several presses and opens again when it was not sent', () => {
+    const post = boot();
+    requestApproval();
+    const card = document.querySelector('.approval-card')!;
+    const button = (decision: string) =>
+      card.querySelector<HTMLButtonElement>(`[data-decision="${decision}"]`)!;
+    const answers = () =>
+      post.mock.calls.filter(([message]) => message.type === 'respondToApproval');
+    button('once').click();
+    button('once').click();
+    button('deny').click();
+    expect(answers()).toHaveLength(1);
+    expect(button('deny').disabled).toBe(true);
+
+    deliver({ type: 'approvalNotSent', payload: { requestId: 'req-1' } });
+    expect(card.querySelector('[role="alert"]')?.textContent).toBe(
+      'Your answer was not sent, and AGI is still waiting. Try again.',
+    );
+    expect(card.querySelector('.approval-card__outcome')).toBeNull();
+    button('deny').click();
+    expect(answers()).toHaveLength(2);
+    expect(card.querySelector('[role="alert"]')).toBeNull();
+
+    deliver({ type: 'approvalResolved', payload: { requestId: 'req-1', outcome: 'deny' } });
+    expect(card.querySelector('.approval-card__outcome')?.textContent).toBe('Denied.');
+  });
+
   it('sends no answer when the user skips a question', () => {
     const post = boot();
     deliver({

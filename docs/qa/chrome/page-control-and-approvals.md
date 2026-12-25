@@ -1,6 +1,10 @@
 # Chrome extension: acting on a page, approvals and the page menus
 
-Status: Current Owner: Repository maintainers Last updated: 2026-12-25
+Status: Current
+
+Owner: Repository maintainers
+
+Last updated: 2026-12-25
 
 AGI clicking and typing on a page, the questions it asks, Stop, blocked sites, the right-click menu and the small assistant on the page. Do "Set up for this file" of [install-sign-in-and-panel.md](install-sign-in-and-panel.md) first.
 

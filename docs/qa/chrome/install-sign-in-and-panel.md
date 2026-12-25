@@ -1,6 +1,10 @@
 # Chrome extension: install, sign in, side panel, chat and history
 
-Status: Current Owner: Repository maintainers Last updated: 2026-12-25
+Status: Current
+
+Owner: Repository maintainers
+
+Last updated: 2026-12-25
 
 Loading, first run, side panel, sign in, messages, model picker, plus menu and Recent chats. Answers and their buttons are in [answers-artifacts-and-files.md](answers-artifacts-and-files.md), acting on a page in [page-control-and-approvals.md](page-control-and-approvals.md), settings in [options.md](options.md).
 

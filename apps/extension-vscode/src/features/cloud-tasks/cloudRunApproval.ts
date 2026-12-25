@@ -3,6 +3,7 @@ import * as vscode from 'vscode';
 import type { CloudAgentRun, ManagedCloudAgentRunClient } from '@agiworkforce/cloud-contracts';
 import { TOOL_APPROVAL_GUIDANCE_MAX_LENGTH } from '@agiworkforce/cloud-contracts';
 import { cloudRunTitle } from './cloudRunPresentation';
+import { connectionFailureMessage } from '../../utils/accountRefusal';
 
 export type CloudRunApprovalClient = Pick<ManagedCloudAgentRunClient, 'resumeRun'>;
 
@@ -35,6 +36,8 @@ export function describeCloudRunFailure(error: unknown): string {
   const status = (error as { status?: unknown } | null)?.status;
   if (status === 409) return 'another device already answered this one';
   if (status === 410) return 'the approval expired, so the task cannot continue from it';
+  const offline = connectionFailureMessage(error);
+  if (offline) return offline;
   const message = error instanceof Error ? error.message.trim() : String(error).trim();
   return message === '' ? 'AGI Cloud gave no reason' : message;
 }

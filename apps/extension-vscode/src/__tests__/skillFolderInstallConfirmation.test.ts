@@ -69,3 +69,55 @@ describe('installing a skill from a folder (VSCODE-SKILL-FOLDER-TRUST-CONFIRMATI
     expect(call).toHaveBeenCalledWith('skillsInstall', FOLDER);
   });
 });
+
+describe('an action that runs inside an open list', () => {
+  it('runs once however often Return is pressed while it works', async () => {
+    const skill = { name: 'notes', consented: false, enabled: true, scope: 'project' };
+    let finish!: () => void;
+    const consented = new Promise<{ status: 'ok' }>((resolve) => {
+      finish = () => resolve({ status: 'ok' });
+    });
+    const call = vi.fn((method: string) =>
+      method === 'skills'
+        ? Promise.resolve({
+            status: 'ok',
+            value: {
+              skills: [
+                {
+                  ...skill,
+                  path: '/w/notes/SKILL.md',
+                  description: 'Notes',
+                  missingTools: [],
+                  missingEnvVars: [],
+                  requiredTools: [],
+                  requiredEnvVars: [],
+                },
+              ],
+              projectSkillsDigest: 'digest',
+            },
+          })
+        : consented,
+    );
+    const managed = manageSkills({
+      offers: vi.fn(async () => false),
+      call,
+    } as unknown as CliCapabilityAdapter);
+    const allow = '$(shield) Allow this folder’s project skills';
+    await vi.waitFor(() => {
+      const open = vi.mocked(vscode.window.createQuickPick).mock.results.at(-1)?.value;
+      expect(open?.items.map((item: vscode.QuickPickItem) => item.label)).toContain(allow);
+    });
+    const pick = vi.mocked(vscode.window.createQuickPick).mock.results.at(-1)?.value;
+    pick.selectedItems = pick.items.filter((item: vscode.QuickPickItem) => item.label === allow);
+
+    pick.fire('accept');
+    pick.fire('accept');
+    pick.fire('accept');
+    finish();
+    await vi.waitFor(() => expect(call.mock.calls.filter(([m]) => m === 'skills')).toHaveLength(2));
+    pick.hide();
+    await managed;
+
+    expect(call.mock.calls.filter(([method]) => method === 'skillsConsent')).toHaveLength(1);
+  });
+});

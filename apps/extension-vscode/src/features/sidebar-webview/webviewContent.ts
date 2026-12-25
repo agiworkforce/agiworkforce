@@ -1234,6 +1234,12 @@ export function getWebviewContent(
       color: var(--agi-vscode-button-text);
     }
     .approval-card__action--danger { color: var(--error); border-color: var(--error-border); }
+    .approval-card__not-sent {
+      margin-top: 10px;
+      color: var(--error);
+      font-size: var(--type-caption-size);
+      line-height: var(--type-caption-height);
+    }
     .approval-card__outcome {
       margin-top: 10px;
       color: var(--text-secondary);
@@ -8325,6 +8331,38 @@ export function getWebviewContent(
       return lines;
     }
 
+    // The answer is shown only after the host confirms it. Until then the card
+    // is busy, so a second press cannot send a second answer.
+    function setApprovalControlsBusy(card, actions, busy) {
+      if (busy) card.setAttribute('aria-busy', 'true');
+      else card.removeAttribute('aria-busy');
+      actions.querySelectorAll('button, input').forEach(function(control) {
+        control.disabled = busy;
+      });
+    }
+
+    function sendApprovalAnswer(card, actions, answer) {
+      if (card.getAttribute('aria-busy') === 'true') return;
+      var note = card.querySelector('.approval-card__not-sent');
+      if (note) note.remove();
+      setApprovalControlsBusy(card, actions, true);
+      vscode.postMessage({ type: 'respondToApproval', payload: answer });
+    }
+
+    function reopenApprovalCard(requestId) {
+      var entry = approvalCards[requestId];
+      if (!entry) return;
+      setApprovalControlsBusy(entry.el, entry.actions, false);
+      var note = document.createElement('div');
+      note.className = 'approval-card__not-sent';
+      note.setAttribute('role', 'alert');
+      note.textContent = L10N.approvalNotSent;
+      entry.el.insertBefore(note, entry.actions);
+      followTranscriptEnd(true);
+      var first = entry.actions.querySelector('.approval-card__action');
+      if (first && document.activeElement !== userInput) first.focus({ preventScroll: true });
+    }
+
     function renderApprovalCard(payload) {
       hideEmptyState();
       var card = document.createElement('section');
@@ -8420,9 +8458,9 @@ export function getWebviewContent(
               ? APPROVE_VERB + ' ' + payload.toolLabel + ' for session'
               : action.label;
           button.addEventListener('click', function () {
-            vscode.postMessage({
-              type: 'respondToApproval',
-              payload: { requestId: payload.requestId, decision: action.decision },
+            sendApprovalAnswer(card, actions, {
+              requestId: payload.requestId,
+              decision: action.decision,
             });
           });
           actions.appendChild(button);
@@ -8436,10 +8474,7 @@ export function getWebviewContent(
         always.textContent = L10N.alwaysAllow;
         always.title = L10N.alwaysAllowHint;
         always.addEventListener('click', function () {
-          vscode.postMessage({
-            type: 'respondToApproval',
-            payload: { requestId: payload.requestId, decision: 'always' },
-          });
+          sendApprovalAnswer(card, actions, { requestId: payload.requestId, decision: 'always' });
         });
         var denyButton = actions.querySelector('[data-decision="deny"]');
         actions.insertBefore(always, denyButton);
@@ -8454,9 +8489,10 @@ export function getWebviewContent(
         if (event.key !== 'Enter' || event.isComposing || event.keyCode === 229) return;
         if (!guidance.value.trim()) return;
         event.preventDefault();
-        vscode.postMessage({
-          type: 'respondToApproval',
-          payload: { requestId: payload.requestId, decision: 'deny', guidance: guidance.value.trim() },
+        sendApprovalAnswer(card, actions, {
+          requestId: payload.requestId,
+          decision: 'deny',
+          guidance: guidance.value.trim(),
         });
       });
       actions.appendChild(guidance);
@@ -8502,17 +8538,9 @@ export function getWebviewContent(
       card.appendChild(summary);
 
       function respond(decision, text) {
-        if (card.getAttribute('aria-busy') === 'true') return;
-        card.setAttribute('aria-busy', 'true');
-        actions.querySelectorAll('button, input').forEach(function(control) {
-          control.disabled = true;
-        });
-        vscode.postMessage({
-          type: 'respondToApproval',
-          payload: text
-            ? { requestId: payload.requestId, decision: decision, answer: text }
-            : { requestId: payload.requestId, decision: decision },
-        });
+        sendApprovalAnswer(card, actions, text
+          ? { requestId: payload.requestId, decision: decision, answer: text }
+          : { requestId: payload.requestId, decision: decision });
       }
 
       var actions = document.createElement('div');
@@ -8618,6 +8646,8 @@ export function getWebviewContent(
       if (!entry) return;
       delete approvalCards[requestId];
       entry.el.removeAttribute('aria-busy');
+      var notSent = entry.el.querySelector('.approval-card__not-sent');
+      if (notSent) notSent.remove();
       entry.actions.remove();
       var outcomeEl = document.createElement('div');
       outcomeEl.className = 'approval-card__outcome';
@@ -9175,6 +9205,13 @@ export function getWebviewContent(
       else if (msg.type === 'planUpdate') {
         removeTyping();
         upsertPlanCard(msg.payload);
+      }
+
+      else if (msg.type === 'planDecisionNotSent') {
+        if (activePlanCard) {
+          activePlanCard.decided = false;
+          renderPlanDecision();
+        }
       }
 
       else if (msg.type === 'toolCallStart') {
@@ -9758,6 +9795,10 @@ export function getWebviewContent(
         resolveApprovalCard(msg.payload.requestId, msg.payload.outcome, msg.payload.answer, msg.payload.reason);
       }
 
+      else if (msg.type === 'approvalNotSent') {
+        reopenApprovalCard(msg.payload.requestId);
+      }
+
       else if (msg.type === 'editorContext') {
         renderEditorContext((msg.payload && msg.payload.chips) || []);
       }
@@ -10003,6 +10044,7 @@ export function getWebviewContent(
       activePlanCard.steps = steps.length;
       activePlanCard.decided = false;
       activePlanCard.revising = false;
+      activePlanCard.feedback = '';
       var completed = steps.filter(function(item) { return item.status === 'completed'; }).length;
       activePlanCard.count.textContent = completed + '/' + steps.length + ' complete';
       activePlanCard.explanation.textContent = plan.explanation || '';
@@ -10063,11 +10105,13 @@ export function getWebviewContent(
         feedback.maxLength = 4000;
         feedback.placeholder = L10N.revisePlanPlaceholder;
         feedback.setAttribute('aria-label', L10N.revisePlanPlaceholder);
+        feedback.value = planCard.feedback || '';
         var revisionActions = document.createElement('div');
         revisionActions.className = 'approval-card__actions';
         var send = planDecisionButton(L10N.sendRevision, true, function() {
           var text = feedback.value.trim();
           if (!text) { feedback.focus(); return; }
+          planCard.feedback = text;
           planCard.decided = true;
           renderPlanDecision();
           vscode.postMessage({ type: 'planDecision', payload: { decision: 'reject', feedback: text } });

@@ -1,6 +1,7 @@
 import { PRODUCT_NAMES } from '@agiworkforce/types';
 import { TurnTextJoiner } from '../chat/turnTextJoiner';
 import * as vscode from 'vscode';
+import { t } from '../../l10n';
 import { type ConversationTreeProvider } from '../trees';
 import {
   normalizeSelectableConfiguredModelId,
@@ -10,6 +11,8 @@ import { getWorkspaceDisplayName } from '../../platform/workspaceFolders';
 import { modelDisplayLabel, providerDisplayLabel } from '../model-picker/modelConstants';
 import { Config } from '../../platform/config';
 import {
+  LocalRuntimeProtocolError,
+  RUNTIME_NOT_FOUND_CODE,
   type LocalRuntimeClient,
   type LocalRuntimeEvent,
 } from '../../integrations/localRuntimeClient';
@@ -497,65 +500,58 @@ export function createChatHandler(
           if (/^https?:\/\//iu.test(source.url)) stream.reference(vscode.Uri.parse(source.url));
         }
       } else if (event.type === 'approval_requested') {
+        const stillAsking = (): boolean =>
+          !cancelled &&
+          !token.isCancellationRequested &&
+          !terminal &&
+          threadId === event.threadId &&
+          turnId === event.turnId;
         void (async () => {
-          try {
+          const question =
+            event.detail.trim() === '' ? event.summary : `${event.summary}\n\n${event.detail}`;
+          let notSent = false;
+          while (stillAsking()) {
             const choice = await vscode.window.showWarningMessage(
-              event.detail.trim() === '' ? event.summary : `${event.summary}\n\n${event.detail}`,
+              notSent ? `${t('webview.approvalNotSent')}\n\n${question}` : question,
               { modal: true },
               'Approve once',
               'Approve for session',
               'Deny',
               'Abort turn',
             );
-            if (
-              cancelled ||
-              token.isCancellationRequested ||
-              terminal ||
-              threadId !== event.threadId ||
-              turnId !== event.turnId
-            ) {
-              return;
-            }
-            if (choice === 'Abort turn') {
-              await runtime.interruptTurn({ threadId: event.threadId, turnId: event.turnId });
-              finish();
-              return;
-            }
-            const decision =
-              choice === 'Approve once'
-                ? 'approved'
-                : choice === 'Approve for session'
-                  ? 'approved_for_session'
-                  : 'denied';
-            await runtime.respondToApproval({
-              threadId: event.threadId,
-              turnId: event.turnId,
-              requestId: event.requestId,
-              decision,
-            });
-          } catch (error) {
-            if (
-              cancelled ||
-              token.isCancellationRequested ||
-              terminal ||
-              threadId !== event.threadId ||
-              turnId !== event.turnId
-            ) {
-              return;
-            }
-            const message =
-              error instanceof Error ? error.message : 'The approval response failed.';
-            stream.markdown(`\n\n> **Error**: ${message}`);
+            if (!stillAsking()) return;
             try {
-              await runtime.interruptTurn({ threadId: event.threadId, turnId: event.turnId });
-            } catch (interruptError) {
-              stream.markdown(
-                `\n\n> **Cancellation error**: ${
-                  interruptError instanceof Error ? interruptError.message : 'Cancellation failed.'
-                }`,
-              );
-            } finally {
-              finish();
+              if (choice === 'Abort turn') {
+                await runtime.interruptTurn({ threadId: event.threadId, turnId: event.turnId });
+                finish();
+                return;
+              }
+              await runtime.respondToApproval({
+                threadId: event.threadId,
+                turnId: event.turnId,
+                requestId: event.requestId,
+                decision:
+                  choice === 'Approve once'
+                    ? 'approved'
+                    : choice === 'Approve for session'
+                      ? 'approved_for_session'
+                      : 'denied',
+              });
+              return;
+            } catch (error) {
+              if (!stillAsking()) return;
+              if (
+                error instanceof LocalRuntimeProtocolError &&
+                error.code === RUNTIME_NOT_FOUND_CODE
+              ) {
+                return;
+              }
+              // Closing the question asks nothing more: the turn ends and the step does not run.
+              if (choice === undefined || choice === 'Abort turn') {
+                await interruptCancelledTurn();
+                return;
+              }
+              notSent = true;
             }
           }
         })();

@@ -169,7 +169,7 @@ describe('palette entries that a tree row usually fills in', () => {
   it('asks which memory to edit or delete when run from the palette', async () => {
     const fact = { id: 'fact-1', text: 'Prefer tabs', createdAt: '2026-11-11T00:00:00.000Z' };
     const store = {
-      cachedFacts: () => [fact],
+      refresh: async () => ({ status: 'ready', facts: [fact] }),
       update: vi.fn().mockResolvedValue({ applied: true, refusals: [] }),
       remove: vi.fn().mockResolvedValue({ applied: true, refusals: [] }),
     };
@@ -189,13 +189,42 @@ describe('palette entries that a tree row usually fills in', () => {
   });
 
   it('says there is nothing to edit instead of failing when no memory is saved', async () => {
-    setAccountMemoryStore({ cachedFacts: () => [] } as unknown as AccountMemoryStore);
+    setAccountMemoryStore({
+      refresh: async () => ({ status: 'ready', facts: [] }),
+    } as unknown as AccountMemoryStore);
     const handlers = register({});
 
     await expect(handlers.get('agi-workforce.memory.edit')?.()).resolves.toBeUndefined();
     await expect(handlers.get('agi-workforce.memory.delete')?.()).resolves.toBeUndefined();
     expect(vscode.window.showInformationMessage).toHaveBeenCalledWith(
       expect.stringContaining('no memories are saved'),
+    );
+  });
+
+  it('asks the account before it says no memory is saved', async () => {
+    setAccountMemoryStore({
+      cachedFacts: () => [],
+      refresh: async () => ({ status: 'signed-out', facts: [], detail: 'signed out' }),
+    } as unknown as AccountMemoryStore);
+    const handlers = register({});
+
+    await handlers.get('agi-workforce.memory.delete')?.();
+
+    expect(vscode.window.showInformationMessage).toHaveBeenCalledWith(
+      'Sign in to AGI Cloud to change the memory your account shares across clients.',
+      'Sign in',
+    );
+    expect(vscode.window.showInformationMessage).not.toHaveBeenCalledWith(
+      expect.stringContaining('no memories are saved'),
+    );
+
+    setAccountMemoryStore({
+      cachedFacts: () => [],
+      refresh: async () => ({ status: 'unreachable', facts: [], detail: 'no connection' }),
+    } as unknown as AccountMemoryStore);
+    await handlers.get('agi-workforce.memory.edit')?.();
+    expect(vscode.window.showWarningMessage).toHaveBeenCalledWith(
+      expect.stringContaining('your memory could not be read: no connection'),
     );
   });
 

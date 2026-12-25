@@ -1642,7 +1642,7 @@ export function buildComputerUsePanel(): ComputerUsePanelAPI {
         } else {
           authChip.className = 'sp-cu-auth-chip unauthed';
           authLabel.textContent = 'Sign in required';
-          authChip.title = 'Sign in to AGI Cloud from the extension drawer to enable the agent.';
+          authChip.title = 'Sign in to AGI Cloud from the side panel to enable the agent.';
         }
       })
       .catch(() => {

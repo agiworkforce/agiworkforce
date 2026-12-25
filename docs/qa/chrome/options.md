@@ -1,6 +1,10 @@
 # Chrome extension: settings
 
-Status: Current Owner: Repository maintainers Last updated: 2026-12-25
+Status: Current
+
+Owner: Repository maintainers
+
+Last updated: 2026-12-25
 
 The extension's settings page: permissions and sites, options, keys, theme, shortcuts, account, privacy, Desktop and help. Schedules on the same page are in [answers-artifacts-and-files.md](answers-artifacts-and-files.md). Do "Set up for this file" of [install-sign-in-and-panel.md](install-sign-in-and-panel.md) and of [page-control-and-approvals.md](page-control-and-approvals.md) first.
 

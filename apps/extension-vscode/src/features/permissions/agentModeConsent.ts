@@ -1,5 +1,6 @@
 import { PRODUCT_NAMES } from '@agiworkforce/types';
 import {
+  DEVELOPER_AGENT_MODE_LABELS,
   DEVELOPER_REASONING_EFFORTS,
   type DeveloperReasoningEffort,
 } from '@agiworkforce/local-runtime-contract';
@@ -260,7 +261,7 @@ export async function reconcileAgentModeConsent(context: vscode.ExtensionContext
   if (await setAgentModeWithConsent(context, 'bypass')) return;
 
   vscode.window.showInformationMessage(
-    `${PRODUCT_NAMES.code} kept Auto mode. Bypass Permissions was not enabled.`,
+    `${PRODUCT_NAMES.code} is set to ${DEVELOPER_AGENT_MODE_LABELS.auto}. ${DEVELOPER_AGENT_MODE_LABELS.bypass} was not turned on.`,
   );
 }
 
