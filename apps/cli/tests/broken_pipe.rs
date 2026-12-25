@@ -1,10 +1,11 @@
+#![cfg(unix)]
+
 mod support;
 
 use std::io::Read;
 use std::process::Stdio;
 use tempfile::tempdir;
 
-#[cfg(unix)]
 #[test]
 fn a_reader_that_stops_early_ends_the_cli_quietly_with_the_sigpipe_status() {
     let home = tempdir().expect("home");

@@ -832,6 +832,7 @@ mod tests {
         });
     }
 
+    #[cfg(unix)]
     #[test]
     fn validate_workspace_path_rejects_new_file_under_symlinked_parent_outside_workspace() {
         let _guard = lock_roots();
