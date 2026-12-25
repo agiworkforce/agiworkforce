@@ -486,7 +486,7 @@
     },
     {
       "id": "saved-deny-enforced-server-side",
-      "section": "1.1b A Block is absolute, with the accurate scope of \"absolute\"",
+      "section": "1.1b A Deny is absolute, with the accurate scope of \"absolute\"",
       "kind": "prose",
       "sentence": "A saved `deny` is enforced server-side before any side effect: every execution site calls `connectorPermissions.isDenied`, on the tool loop in `tool-loop.ts` and again on the approve/resume path in `approve/route.ts`, so an approving client, or a hand-rolled POST, cannot execute a blocked tool.",
       "implementation": [

@@ -610,9 +610,7 @@ describe('chat attachment uploads and the large file option', () => {
 
         await expect(
           clientFor(fixture, limits).upload([sizedFile('report.pdf', 'application/pdf', 30 * MIB)]),
-        ).rejects.toThrow(
-          `Chat attachments are limited to ${chatAttachmentSizeLabel(MAX_CHAT_ATTACHMENT_MESSAGE_BYTES)} total per message.`,
-        );
+        ).rejects.toThrow('"report.pdf" is larger than the 25 MB limit for one file.');
         expect(fixture.calls).toEqual([]);
       },
     );
@@ -658,9 +656,7 @@ describe('chat attachment uploads and the large file option', () => {
         ).rejects.toThrow(`Attach at most ${MAX_CHAT_ATTACHMENT_COUNT} files per message.`);
         await expect(
           clientFor(fixture, limits).upload([sizedFile('report.pdf', 'application/pdf', 30 * MIB)]),
-        ).rejects.toThrow(
-          `Chat attachments are limited to ${chatAttachmentSizeLabel(MAX_CHAT_ATTACHMENT_MESSAGE_BYTES)} total per message.`,
-        );
+        ).rejects.toThrow('"report.pdf" is larger than the 25 MB limit for one file.');
       }
       expect(fixture.calls).toEqual([]);
     });
@@ -817,9 +813,7 @@ describe('chat attachment uploads and the large file option', () => {
         clientFor(fixture, limits).upload([sizedFile('page.html', 'text/html', htmlCap + 1)], {
           largeFiles: true,
         }),
-      ).rejects.toThrow(
-        `"page.html" is larger than the ${htmlCap / MIB} MB chat attachment limit.`,
-      );
+      ).rejects.toThrow(`"page.html" is larger than the ${htmlCap / MIB} MB limit for one file.`);
       expect(fixture.calls).toEqual([]);
     });
 
@@ -832,9 +826,7 @@ describe('chat attachment uploads and the large file option', () => {
         clientFor(fixture).upload([sizedFile('page.html', 'text/html', htmlCap + 1)], {
           largeFiles: true,
         }),
-      ).rejects.toThrow(
-        `"page.html" is larger than the ${htmlCap / MIB} MB chat attachment limit.`,
-      );
+      ).rejects.toThrow(`"page.html" is larger than the ${htmlCap / MIB} MB limit for one file.`);
       await expect(
         clientFor(fixture).upload(
           [sizedFile('photo.png', 'image/png', MAX_CHAT_ATTACHMENT_BYTES + 1)],
@@ -848,7 +840,7 @@ describe('chat attachment uploads and the large file option', () => {
           [sizedFile('notes.txt', 'text/plain', 30 * MIB + 1)],
           { largeFiles: true },
         ),
-      ).rejects.toThrow('"notes.txt" is larger than the 30 MB chat attachment limit.');
+      ).rejects.toThrow('"notes.txt" is larger than the 30 MB limit for one file.');
       expect(fixture.calls).toEqual([]);
     });
 

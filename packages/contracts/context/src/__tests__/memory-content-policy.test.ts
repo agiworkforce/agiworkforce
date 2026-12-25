@@ -913,7 +913,7 @@ describe('sensitive memory topics', () => {
   it('points a refusal at the settings that carry the opt-in, on the web and in the desktop and mobile apps', () => {
     for (const topic of SENSITIVE_MEMORY_TOPICS) {
       expect(sensitiveMemoryMessage(topic)).toContain(
-        'Settings > Memory on the web or in the desktop or mobile app',
+        'on in the Memory settings on the web or in the desktop or mobile app',
       );
     }
   });

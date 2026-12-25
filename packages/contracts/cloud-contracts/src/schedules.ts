@@ -403,6 +403,10 @@ export type ManagedCloudScheduleShareResponse = z.input<
   typeof ManagedCloudScheduleShareResponseSchema
 >;
 
+export const ManagedCloudScheduleShareStateResponseSchema = z.object({
+  share: ManagedCloudScheduleShareSchema.nullable(),
+});
+
 export const MANAGED_CLOUD_SCHEDULE_SHARES_PATH = '/api/schedule-shares';
 
 export function managedCloudScheduleSharedPath(token: string): string {

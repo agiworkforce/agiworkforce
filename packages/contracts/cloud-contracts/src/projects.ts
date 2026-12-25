@@ -66,6 +66,23 @@ export const ManagedCloudProjectSchema = z.object({
 });
 export type ManagedCloudProject = z.infer<typeof ManagedCloudProjectSchema>;
 
+export type ManagedCloudProjectAccess = 'owner' | 'editor' | 'viewer';
+
+/**
+ * What the caller may do with a project. The routes set `isOrgShared` only for
+ * a project shared with the caller, never for one the caller owns, so an owner
+ * reads as not shared even after sharing the project out. An editor changes
+ * the name, instructions, appearance and sources; pinning, archiving, copying
+ * and deleting stay with the owner.
+ */
+export function managedCloudProjectAccess(project: {
+  isOrgShared?: boolean | null;
+  sharedAccess?: 'read' | 'write' | null;
+}): ManagedCloudProjectAccess {
+  if (project.isOrgShared !== true) return 'owner';
+  return project.sharedAccess === 'write' ? 'editor' : 'viewer';
+}
+
 export const ManagedCloudProjectListQuerySchema = z.object({
   cursor: z.string().min(1).optional(),
   limit: z.number().int().min(1).max(projectContract.listMaxPageSize).optional(),
@@ -136,4 +153,8 @@ export const ManagedCloudProjectDeleteResponseSchema = z.object({ success: z.lit
 
 export function managedCloudProjectPath(projectId: string): string {
   return `${MANAGED_CLOUD_PROJECTS_PATH}/${encodeURIComponent(projectId)}`;
+}
+
+export function managedCloudProjectDuplicatePath(projectId: string): string {
+  return `${managedCloudProjectPath(projectId)}/duplicate`;
 }
