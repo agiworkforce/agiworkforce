@@ -9,9 +9,10 @@ import { createHmac } from 'node:crypto';
 const BASE32 = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567';
 const PASSWORD_LENGTH = 20;
 const TOTP_STEP_MS = 30_000;
+const TOTP_SECRET_BYTES = 20;
 
 function derive(clerkSecretKey: string, name: string, purpose: string): Buffer {
-  return createHmac('sha1', clerkSecretKey).update(`agi-dev-account:${purpose}:${name}`).digest();
+  return createHmac('sha256', clerkSecretKey).update(`agi-dev-account:${purpose}:${name}`).digest();
 }
 
 export function devAccountPassword(clerkSecretKey: string, name: string): string {
@@ -26,7 +27,7 @@ function base32Encode(bytes: Buffer): string {
 }
 
 export function devAccountTotpSecret(clerkSecretKey: string, name: string): string {
-  return base32Encode(derive(clerkSecretKey, name, 'totp'));
+  return base32Encode(derive(clerkSecretKey, name, 'totp').subarray(0, TOTP_SECRET_BYTES));
 }
 
 function base32Decode(secret: string): Buffer {
