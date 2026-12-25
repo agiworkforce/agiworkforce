@@ -186,6 +186,8 @@
 [data-site] .s-seg {
   position: relative;
   display: inline-flex;
+  /* A fieldset is as wide as its content by default, which would win over the limit below. */
+  min-inline-size: 0;
   max-inline-size: 100%;
   padding: 0.25rem;
   overflow-x: auto;

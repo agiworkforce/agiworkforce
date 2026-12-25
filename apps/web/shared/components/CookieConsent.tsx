@@ -35,7 +35,8 @@ import {
 const CLOSE_ICON_SIZE = 16;
 const PROMPT_DELAY_MS = 1000;
 const ACTION_CLASS = 'h-11 rounded-md px-4 text-sm font-medium';
-const BAR_ACTION_CLASS = 'h-11 rounded-menu px-4 text-sm font-medium sm:h-9 sm:px-3.5';
+const BAR_ACTION_CLASS =
+  'h-11 rounded-menu px-4 text-sm font-medium max-[24rem]:px-2.5 sm:h-9 sm:px-3.5';
 const BAR_LINK_CLASS =
   'whitespace-nowrap text-card-foreground underline underline-offset-2 hover:no-underline';
 
@@ -200,12 +201,12 @@ export const CookieConsent = () => {
               </p>
               <div
                 data-cookie-actions
-                className="flex items-center gap-2 short:shrink-0 short:flex-nowrap"
+                className="flex items-center gap-2 max-[22.25rem]:flex-wrap short:shrink-0 short:flex-nowrap"
               >
                 <Button
                   variant="outline"
                   data-variant="primary"
-                  className={`${BAR_ACTION_CLASS} flex-1 sm:flex-none`}
+                  className={`${BAR_ACTION_CLASS} flex-1 max-[22.25rem]:basis-full sm:flex-none`}
                   onClick={() => savePreferences(NECESSARY_ONLY_PREFERENCES)}
                 >
                   Necessary only

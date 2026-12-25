@@ -185,6 +185,18 @@
   }
 }
 
+/* On the narrowest phones the button stands under the app's name instead of beside it. */
+@media (max-width: 22.5rem) {
+  .row summary {
+    padding-inline-end: 1.125rem;
+  }
+
+  .action {
+    position: static;
+    padding: 0 1.125rem 1rem 3.375rem;
+  }
+}
+
 @media (pointer: coarse) {
   [data-site] .action :global(.s-btn[data-size='small']) {
     min-block-size: 2.75rem;

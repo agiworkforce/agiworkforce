@@ -90,3 +90,22 @@ for (const [route, control] of [
     await target.click({ timeout: 10_000 });
   });
 }
+
+for (const width of [320, 360, 390]) {
+  test(`every choice of the banner is inside it at ${width}px`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 700 });
+    await page.goto('/download', { waitUntil: 'domcontentloaded' });
+    const banner = page.getByRole('region', { name: 'Cookie consent' });
+    const answers = banner.getByRole('button');
+    await expect(answers).toHaveCount(4);
+    await expect(async () => {
+      for (const answer of await answers.all()) {
+        const box = await answer.boundingBox();
+        const name = await answer.evaluate((button) => button.ariaLabel ?? button.textContent);
+        expect(box, `${name} is drawn`).not.toBeNull();
+        expect(box!.x, `${name} starts inside`).toBeGreaterThanOrEqual(12);
+        expect(box!.x + box!.width, `${name} ends inside`).toBeLessThanOrEqual(width - 12);
+      }
+    }).toPass({ timeout: 10_000 });
+  });
+}
