@@ -327,14 +327,15 @@ describe('GalleryClient card thumbnails', () => {
     expect(within(thumbnail).getByTestId('mermaid-diagram')).not.toBeVisible();
   });
 
-  it('shows a code card its source excerpt in a frame that can run nothing', () => {
+  it('shows a code card the start of its source as text, in no frame', () => {
     render(<GalleryClient />);
 
-    const frame = thumbnailOf('Payroll script').querySelector('iframe');
+    const thumbnail = thumbnailOf('Payroll script');
 
-    expect(frame).not.toBeNull();
-    expect(frame).toHaveAttribute('sandbox', '');
-    expect(frame!.getAttribute('srcdoc')).toContain('rate = hours &lt; 40');
+    expect(thumbnail.querySelector('iframe')).toBeNull();
+    expect(thumbnail).toHaveTextContent('rate = hours < 40');
+    expect(thumbnail).toHaveTextContent('<script>alert(1)</script>');
+    expect(thumbnail.querySelector('script')).toBeNull();
   });
 
   it('frames an html card through the sanitized preview document, under the artifact policy', () => {
@@ -394,23 +395,6 @@ describe('GalleryClient card thumbnails', () => {
 
     expect(thumbnail.querySelector('iframe')).toBeNull();
     expect(within(thumbnail).getByTestId('artifact-card-thumbnail-icon')).toBeInTheDocument();
-  });
-
-  it('gives a source excerpt the artifact policy too', () => {
-    render(<GalleryClient />);
-
-    const srcdoc = thumbnailOf('Payroll script').querySelector('iframe')!.getAttribute('srcdoc');
-
-    expect(srcdoc).toContain('http-equiv="Content-Security-Policy"');
-  });
-
-  it('escapes markup in a code excerpt so the frame shows it as text', () => {
-    render(<GalleryClient />);
-
-    const srcdoc = thumbnailOf('Payroll script').querySelector('iframe')!.getAttribute('srcdoc');
-
-    expect(srcdoc).toContain('&lt;script&gt;alert(1)&lt;&#x2F;script&gt;');
-    expect(srcdoc).not.toContain('<script');
   });
 
   it('gives a card whose content is on another device the same thumbnail box with a type icon', () => {

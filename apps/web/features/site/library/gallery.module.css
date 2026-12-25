@@ -145,9 +145,20 @@
   block-size: 17rem;
 }
 
-.thumbnail[data-kind='excerpt'],
 .thumbnail[data-kind='frame'] {
   background: var(--c-white);
+}
+
+.excerpt {
+  display: block;
+  block-size: 100%;
+  overflow: hidden;
+  padding: 1rem 1.25rem 0;
+  background: var(--s-card);
+  color: var(--s-soft);
+  font-size: 0.75rem;
+  line-height: 1.5;
+  white-space: pre;
 }
 
 .icon {
