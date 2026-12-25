@@ -1,6 +1,8 @@
 import type { ReactNode } from 'react';
 import type { EditorLine } from '../EditorScene';
 
+const GREET_MODULE = './greet';
+
 export interface SlashScene {
   file: string;
   symbol?: string;
@@ -79,7 +81,7 @@ export const SLASH_SCENES: Record<string, SlashScene> = {
   '/tests': {
     file: 'greet.test.ts',
     lines: [
-      { text: "import { greet } from './greet';", change: 'add' },
+      { text: `import { greet } from '${GREET_MODULE}';`, change: 'add' },
       { text: '', change: 'add' },
       { text: "it('greets a person by name', () => {", change: 'add' },
       { text: "  expect(greet('Ada')).toBe('Hello, Ada');", change: 'add' },
