@@ -11,6 +11,7 @@ import {
 import { SitePage } from '@/features/site/components/SitePage';
 import { VideoPage } from '@/features/site/features/VideoPage';
 import { SURFACE_STATUS } from '@/lib/marketing-constants';
+import { mediaAdapterProvider } from '@/lib/services/media-model-availability-service';
 import {
   capabilityNote,
   capabilityService,
@@ -42,10 +43,7 @@ const CLIP_LENGTHS =
 const PICTURES = Math.max(
   0,
   ...MODELS.map((model) =>
-    managedMediaVideoInputImageLimit(
-      model.provider === 'open_router' ? 'openrouter' : model.provider,
-      model,
-    ),
+    managedMediaVideoInputImageLimit(mediaAdapterProvider(model, 'video'), model),
   ),
 );
 const SOURCES =

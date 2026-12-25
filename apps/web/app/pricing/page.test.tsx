@@ -28,6 +28,8 @@ import {
   planCapabilityReleased,
 } from '@/features/billing/lib/plan-capability-release';
 
+type ServedCapabilitiesModule = typeof import('@/lib/served-capabilities');
+
 const testState = vi.hoisted(() => ({
   auth: { user: null as null | { id: string; email: string }, initialized: true },
   billing: null as null | { plan: string; status: string },
@@ -85,7 +87,7 @@ type ReactI18nextModule = typeof import('react-i18next');
 
 vi.mock('next/navigation', () => ({ useRouter: () => routerMocks }));
 vi.mock('@/lib/served-capabilities', async (importOriginal) => {
-  const actual = await importOriginal<typeof import('@/lib/served-capabilities')>();
+  const actual = await importOriginal<ServedCapabilitiesModule>();
   return { ...actual, capabilityService: vi.fn(actual.capabilityService) };
 });
 vi.mock('react-i18next', async (importOriginal) => {

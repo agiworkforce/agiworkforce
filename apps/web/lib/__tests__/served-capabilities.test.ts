@@ -1,12 +1,14 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
+type TypesModule = typeof import('@agiworkforce/types');
+
 const catalog = vi.hoisted(() => ({
   slots: {} as Record<string, string | null>,
   pickable: true,
 }));
 
 vi.mock('@agiworkforce/types', async (load) => {
-  const actual = await load<typeof import('@agiworkforce/types')>();
+  const actual = await load<TypesModule>();
   return {
     ...actual,
     findRoutingSlotModel: (slot: string) => catalog.slots[slot] ?? null,
