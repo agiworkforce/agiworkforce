@@ -490,7 +490,7 @@ describe.skipIf(!connectionString)(
       await expect(fetch('https://api.stripe.com/v1/charges')).rejects.toMatchObject({
         cause: { name: 'OutsideConnectionRefusedError', target: 'api.stripe.com:443' },
       });
-      await expect(fetch('http://127.0.0.1:18080/')).rejects.toMatchObject({
+      await expect(fetch('https://127.0.0.1:18080/')).rejects.toMatchObject({
         cause: { name: 'OutsideConnectionRefusedError' },
       });
       expect((await db.query<{ one: number }>('select 1 as one'))[0]?.one).toBe(1);
