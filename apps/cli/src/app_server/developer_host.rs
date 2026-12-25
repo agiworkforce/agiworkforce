@@ -2991,12 +2991,11 @@ impl DeveloperSessionHost for CliDeveloperSessionHost {
         managed.worktree_root = git.worktree_root;
         managed.repository = git.repository;
         let store = self.store.clone();
-        let managed_to_save = managed.clone();
         let writer = self.writer;
-        let path = tokio::task::spawn_blocking(move || {
-            let path = store.save(&managed_to_save)?;
+        let (managed, path) = tokio::task::spawn_blocking(move || {
+            let path = store.save(&managed)?;
             writer_lease::claim(&path, writer)?;
-            anyhow::Ok(path)
+            anyhow::Ok((managed, path))
         })
         .await
         .map_err(internal_error)?
@@ -3532,20 +3531,36 @@ impl DeveloperSessionHost for CliDeveloperSessionHost {
             })?
             .to_string();
         let new_title = title.clone();
-        tokio::task::spawn_blocking(move || {
+        let live = self.sessions.lock().await.get(&params.thread_id).cloned();
+        let mut live_agent = match live.as_ref() {
+            Some(session) => Some(session.lock().await),
+            None => None,
+        };
+        // Turns another process added since this copy was read are still to be
+        // loaded, so only a copy that matched the file may follow the rename.
+        let matched_file = live_agent.as_ref().is_some_and(|agent| {
+            agent.loaded_fingerprint == crate::runtime::session::session_fingerprint(&path)
+        });
+        let renamed = tokio::task::spawn_blocking(move || {
             let conn = crate::sessions::open_db_in(base_dir)?;
             crate::sessions::rename_session(&conn, &rename_path, &new_title)
         })
         .await
         .map_err(internal_error)?
         .map_err(invalid_request)?;
-        if let Some(session) = self.sessions.lock().await.get(&params.thread_id).cloned() {
-            let mut agent = session.lock().await;
+        if let Some(agent) = live_agent.as_mut() {
             if let Some(managed) = agent.managed_session.as_mut() {
-                managed.title = Some(title.clone());
+                if matched_file {
+                    managed.adopt_rename(&renamed);
+                } else {
+                    managed.title = Some(title.clone());
+                }
             }
-            agent.loaded_fingerprint = crate::runtime::session::session_fingerprint(&path);
+            if matched_file {
+                agent.loaded_fingerprint = crate::runtime::session::session_fingerprint(&path);
+            }
         }
+        drop(live_agent);
 
         let store = self.store.clone();
         let thread_id = params.thread_id.clone();
@@ -9260,6 +9275,131 @@ mod tests {
         let failure = failure_of(&refused);
         assert_eq!(failure.code, TurnFailureCode::ProviderUnavailable);
         assert_eq!(failure.provider.as_deref(), Some("lmstudio"));
+    }
+
+    async fn kept_copies_after_a_turn(
+        host: &CliDeveloperSessionHost,
+        thread_id: &str,
+    ) -> Vec<PathBuf> {
+        let session = host
+            .sessions
+            .lock()
+            .await
+            .get(thread_id)
+            .cloned()
+            .expect("live session");
+        let mut agent = session.lock().await;
+        agent
+            .messages
+            .push(crate::models::Message::text("user", "hello"));
+        agent.persist_managed_session().expect("save the turn");
+        let path = agent.managed_session_path.clone().expect("session file");
+        crate::runtime::session_control::kept_copies_of(&path)
+    }
+
+    #[tokio::test]
+    async fn a_new_thread_saves_its_turns_without_keeping_a_copy_of_itself() {
+        let (base, server) = crate::local_models::tests::serve_local_fixture(
+            crate::local_models::tests::ollama_fixture(&[("chat-fixture:latest", &["completion"])]),
+        )
+        .await;
+        let (host, _store, workspace, _store_dir) = local_thread_host(&base);
+        let thread = host
+            .start_thread(local_thread_params(&workspace, None), vscode_client())
+            .await
+            .expect("a local thread");
+        server.abort();
+
+        assert_eq!(
+            kept_copies_after_a_turn(&host, &thread.id).await,
+            Vec::<PathBuf>::new(),
+            "no other process wrote this session"
+        );
+    }
+
+    #[tokio::test]
+    async fn a_renamed_thread_keeps_its_title_and_no_copy_of_itself() {
+        let (base, server) = crate::local_models::tests::serve_local_fixture(
+            crate::local_models::tests::ollama_fixture(&[("chat-fixture:latest", &["completion"])]),
+        )
+        .await;
+        let (host, store, workspace, _store_dir) = local_thread_host(&base);
+        let thread = host
+            .start_thread(local_thread_params(&workspace, None), vscode_client())
+            .await
+            .expect("a local thread");
+        server.abort();
+        host.rename_thread(ThreadRenameParams {
+            thread_id: thread.id.clone(),
+            title: "Checkout tax".to_string(),
+        })
+        .await
+        .expect("rename");
+
+        assert_eq!(
+            kept_copies_after_a_turn(&host, &thread.id).await,
+            Vec::<PathBuf>::new(),
+            "no other process wrote this session"
+        );
+        let saved = store
+            .load(ManagedSessionReference::SessionId(thread.id))
+            .expect("saved thread");
+        assert_eq!(saved.title.as_deref(), Some("Checkout tax"));
+    }
+
+    #[tokio::test]
+    async fn a_rename_still_loads_the_turns_a_terminal_added_before_it() {
+        let (base, server) = crate::local_models::tests::serve_local_fixture(
+            crate::local_models::tests::ollama_fixture(&[("chat-fixture:latest", &["completion"])]),
+        )
+        .await;
+        let (host, store, workspace, _store_dir) = local_thread_host(&base);
+        let thread = host
+            .start_thread(local_thread_params(&workspace, None), vscode_client())
+            .await
+            .expect("a local thread");
+        server.abort();
+        let mut terminal = store
+            .load(ManagedSessionReference::SessionId(thread.id.clone()))
+            .expect("the terminal opens the thread");
+        terminal.messages.push(crate::models::Message::text(
+            "user",
+            "asked in the terminal",
+        ));
+        store.save(&terminal).expect("the terminal saves its turn");
+
+        host.rename_thread(ThreadRenameParams {
+            thread_id: thread.id.clone(),
+            title: "Checkout tax".to_string(),
+        })
+        .await
+        .expect("rename");
+
+        let session = host
+            .sessions
+            .lock()
+            .await
+            .get(&thread.id)
+            .cloned()
+            .expect("live session");
+        host.refresh_from_disk(&thread.id, &session, false)
+            .await
+            .expect("the next turn reads the file");
+        let agent = session.lock().await;
+        assert!(
+            agent
+                .messages
+                .iter()
+                .any(|message| message.text_content().contains("asked in the terminal")),
+            "the terminal's turn was dropped"
+        );
+        assert_eq!(
+            agent
+                .managed_session
+                .as_ref()
+                .and_then(|managed| managed.title.as_deref()),
+            Some("Checkout tax")
+        );
     }
 
     #[tokio::test]

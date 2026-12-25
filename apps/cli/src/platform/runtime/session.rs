@@ -1791,6 +1791,13 @@ impl ManagedSession {
         Ok(buf)
     }
 
+    /// Take over a rename that was written to this session's file for it, so the
+    /// next save does not mistake that write for another process's.
+    pub(crate) fn adopt_rename(&mut self, renamed: &ManagedSession) {
+        self.title = renamed.title.clone();
+        self.persistence = renamed.persistence.clone();
+    }
+
     /// Load a managed session from a JSONL or JSON file.
     pub fn load_from_path(path: impl AsRef<Path>) -> Result<Self> {
         let target = session_target(path.as_ref())?;

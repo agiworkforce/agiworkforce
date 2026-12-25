@@ -882,7 +882,11 @@ pub fn load_session(conn: &Connection, session_id: &str) -> Result<Vec<Message>>
 /// one fails before the sidecar has been touched rather than leaving the two
 /// disagreeing. The load above remembers the file's fingerprint, so the save
 /// below is the same process writing what it just read.
-pub fn rename_session(conn: &Connection, session_id: &str, new_title: &str) -> Result<()> {
+pub fn rename_session(
+    conn: &Connection,
+    session_id: &str,
+    new_title: &str,
+) -> Result<ManagedSession> {
     let path = resolve_reference_path(&conn.base_dir, session_id)?;
     let mut session = load_managed_session_from_path(&path)?;
     session.title = Some(new_title.to_string());
@@ -891,7 +895,8 @@ pub fn rename_session(conn: &Connection, session_id: &str, new_title: &str) -> R
     let mut metadata = read_metadata(&conn.base_dir, &session.session_id)?.unwrap_or_default();
     metadata.title = Some(new_title.to_string());
     metadata.custom_title = true;
-    write_metadata(&conn.base_dir, &session.session_id, &metadata)
+    write_metadata(&conn.base_dir, &session.session_id, &metadata)?;
+    Ok(session)
 }
 
 fn normalize_for_search(input: &str) -> String {

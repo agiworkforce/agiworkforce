@@ -1039,7 +1039,7 @@ pub fn rename_session_for_display(arg: &str) -> Result<String, String> {
     let conn = sessions::open_db().map_err(|e| format!("Failed to open session store: {:#}", e))?;
 
     sessions::rename_session(&conn, session_id, new_title)
-        .map(|()| format!("Renamed session {} to '{}'", session_id, new_title))
+        .map(|_| format!("Renamed session {} to '{}'", session_id, new_title))
         .map_err(|e| format!("Failed to rename: {:#}", e))
 }
 
