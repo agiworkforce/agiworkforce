@@ -86,7 +86,7 @@ interface Setup {
   topics?: AdProvider['availableTopics'];
   select?: AdProvider['select'];
   config?: Partial<AdsConfig>;
-  classifierProvider?: string | null;
+  classifierProviders?: readonly string[];
   /** The first read for an existing decision finds nothing, whatever the table holds: a request that raced. */
   missesExisting?: boolean;
   /** The platform-wide call count cannot be read. */
@@ -256,8 +256,7 @@ function build(setup: Setup = {}) {
     db,
     provider,
     classifier: classifier as unknown as AdDecisionDeps['classifier'],
-    classifierProvider: () =>
-      setup.classifierProvider === undefined ? SERVED_PROVIDER : setup.classifierProvider,
+    classifierProviders: () => new Set(setup.classifierProviders ?? [SERVED_PROVIDER]),
     resolveArm,
     readAdultEligibility: vi.fn(async () => setup.adult ?? 'confirmed'),
     config: { ...ADS_CONFIG_DEFAULTS, ...setup.config },
@@ -911,16 +910,16 @@ describe('decideAd: the provider that served the answer', () => {
     [
       'an answer served by another provider',
       pathRows({ answer: { served_provider: 'provider-b' } }),
-      SERVED_PROVIDER,
+      [SERVED_PROVIDER],
     ],
     [
       'an answer whose provider was not recorded',
       pathRows({ answer: { served_provider: null } }),
-      SERVED_PROVIDER,
+      [SERVED_PROVIDER],
     ],
-    ['a topic check whose provider cannot be read', pathRows(), null],
-  ])('makes no model call for %s', async (_label, path, classifierProvider) => {
-    const { deps, classifier, table } = build({ path, classifierProvider });
+    ['a topic check whose providers cannot be read', pathRows(), []],
+  ])('makes no model call for %s', async (_label, path, classifierProviders) => {
+    const { deps, classifier, table } = build({ path, classifierProviders });
 
     expect(await decideAd(deps, INPUT)).toEqual({ outcome: 'none' });
     expect(classifier).not.toHaveBeenCalled();

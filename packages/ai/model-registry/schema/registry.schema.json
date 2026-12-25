@@ -1060,6 +1060,28 @@
         "$ref": "#/definitions/providerDefaultEntry"
       }
     },
+    "creditPurchaseFee": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "What the provider keeps when credits are bought, as a share of the credits. It is AGI's cost on every request those credits pay for, and never part of what a customer is charged.",
+      "required": ["rate", "source", "verifiedOn"],
+      "properties": {
+        "rate": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "maximum": 0.5
+        },
+        "source": {
+          "$ref": "#/definitions/nonEmptyString"
+        },
+        "verifiedOn": {
+          "$ref": "#/definitions/isoDate"
+        },
+        "note": {
+          "$ref": "#/definitions/nonEmptyString"
+        }
+      }
+    },
     "providerGovernance": {
       "type": "object",
       "additionalProperties": false,
@@ -1094,6 +1116,15 @@
         },
         "operatorJurisdiction": {
           "$ref": "#/definitions/operatorJurisdiction"
+        },
+        "creditPurchaseFee": {
+          "$ref": "#/definitions/creditPurchaseFee"
+        },
+        "buyerSalesTaxRate": {
+          "description": "The sales tax AGI pays on this provider's prices and purchase fee together. Compiled from buyerSalesTax in provider-governance.json, never written on a record there.",
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "maximum": 0.5
         },
         "zeroDataRetention": {
           "$ref": "#/definitions/transportZeroDataRetention"
@@ -1315,6 +1346,11 @@
           "type": "number",
           "minimum": 0,
           "description": "Published price for one minute of a live session, for models the provider bills by session duration rather than by token."
+        },
+        "audioPerMinute": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "description": "Published price for one minute of transcribed audio, for models the provider bills by recording length rather than by token."
         },
         "videoPerSecond": {
           "type": "number",
@@ -1926,6 +1962,10 @@
                   "routeId": {
                     "$ref": "#/definitions/nonEmptyString"
                   },
+                  "legalOnly": {
+                    "description": "Lifts the legal exclusion alone; a workspace that names a region still refuses the route when it runs elsewhere.",
+                    "const": true
+                  },
                   "reason": {
                     "$ref": "#/definitions/nonEmptyString"
                   },
@@ -2121,6 +2161,20 @@
           "minProperties": 1,
           "additionalProperties": {
             "$ref": "#/definitions/autoSlot"
+          }
+        },
+        "unavailableSlots": {
+          "type": "object",
+          "description": "Slots nothing serves today, each with the reason. Never listed in slots, tierAllowedSlots or any task.",
+          "additionalProperties": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["reason"],
+            "properties": {
+              "reason": {
+                "$ref": "#/definitions/nonEmptyString"
+              }
+            }
           }
         },
         "taskFamilies": {

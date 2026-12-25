@@ -5,6 +5,7 @@ import { toast } from 'sonner';
 import { useSettingsStore, VOICE_SPEED_RATES } from '@shared/stores/web-settings-store';
 import { createRequestAuthority, type RequestAuthority } from '@/lib/identity/request-authority';
 import { useReadonlyIdentityLifetime, useSessionSnapshot } from '@/lib/identity/useSessionSnapshot';
+import { serverReadAloudServed } from '@/lib/voice/server-read-aloud';
 import { createManagedChatIdempotencyKey } from '@agiworkforce/utils/managed-chat-idempotency';
 
 const SPEECH_ENDPOINT = '/api/voice/speech';
@@ -430,7 +431,7 @@ export function useTTS(ownerScope?: string | null, allowed = true): UseTTSReturn
       }
       const operation = begin(clean, options?.canSpeak);
       if (!operation) return;
-      const session = options?.deviceVoice ? null : captureSession();
+      const session = options?.deviceVoice || !serverReadAloudServed() ? null : captureSession();
       const context = session ? speechAudioContext() : null;
       if (!context || !session) {
         speakWithDevice(operation);

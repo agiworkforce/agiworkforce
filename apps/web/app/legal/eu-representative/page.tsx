@@ -18,6 +18,7 @@ import {
   PaperBody,
   PaperHead,
 } from '@/features/site/reading/Paper';
+import { RelativeDate } from '@shared/components/RelativeDate';
 
 export const metadata = buildMetadata({
   title: 'EU representative',
@@ -40,7 +41,8 @@ export default function EuRepresentativePage() {
               27 GDPR.
             </strong>{' '}
             We would rather state that than defer it. Last updated:{' '}
-            {POLICY_LAST_UPDATED.euRepresentative}. <PolicyVersionsLink policy="euRepresentative" />
+            <RelativeDate date={POLICY_LAST_UPDATED.euRepresentative} />.{' '}
+            <PolicyVersionsLink policy="euRepresentative" />
           </>
         }
       />

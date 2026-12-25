@@ -189,7 +189,14 @@
     "hoursAgo_one": "{{count}} ora fa",
     "hoursAgo_other": "{{count}} ore fa",
     "daysAgo_one": "{{count}} giorno fa",
-    "daysAgo_other": "{{count}} giorni fa"
+    "daysAgo_other": "{{count}} giorni fa",
+    "today": "oggi",
+    "weeksAgo_one": "{{count}} settimana fa",
+    "weeksAgo_other": "{{count}} settimane fa",
+    "monthsAgo_one": "{{count}} mese fa",
+    "monthsAgo_other": "{{count}} mesi fa",
+    "yearsAgo_one": "{{count}} anno fa",
+    "yearsAgo_other": "{{count}} anni fa"
   },
   "unsavedChanges": {
     "title": "Scartare le modifiche non salvate?",

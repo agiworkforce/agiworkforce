@@ -131,6 +131,12 @@ function bannedCatalogReason(value, retiredAndGuardedIds, canonicalGptIdentifier
   return null;
 }
 
+/** The platform offers no chat model that reads only text (owner decision, 2026-12-22). */
+function readsOnlyText(model) {
+  const input = model.architecture?.input_modalities;
+  return Array.isArray(input) && input.length === 1 && input[0] === 'text';
+}
+
 function slugToModelKey(openRouterId) {
   const normalized = openRouterId
     .toLowerCase()
@@ -341,6 +347,7 @@ export async function buildSyncedCatalog({ fetchImpl = fetch, now = new Date() }
   let skippedCuratedCount = 0;
   let skippedRetiredCount = 0;
   let skippedStaleGptCount = 0;
+  let skippedTextOnlyCount = 0;
   let freeCount = 0;
 
   for (const model of [...rawModels].sort((a, b) => a.id.localeCompare(b.id))) {
@@ -358,6 +365,10 @@ export async function buildSyncedCatalog({ fetchImpl = fetch, now = new Date() }
     }
     if (reason === 'stale-gpt') {
       skippedStaleGptCount += 1;
+      continue;
+    }
+    if (readsOnlyText(model)) {
+      skippedTextOnlyCount += 1;
       continue;
     }
     const isFree = model.id.endsWith(FREE_ID_SUFFIX);
@@ -398,7 +409,8 @@ export async function buildSyncedCatalog({ fetchImpl = fetch, now = new Date() }
         'being a canonical GPT identifier in models.curation.json, mirroring the stale-GPT check ' +
         "in scripts/check-model-catalog-integrity.mjs; both are the guard's only supported " +
         'outcome for a banned id, since it scans catalog structures for id/apiModelId membership ' +
-        'directly and carries no lifecycle-stage exemption. Re-run to refresh.',
+        'directly and carries no lifecycle-stage exemption. A model that reads only text is ' +
+        'skipped too. Re-run to refresh.',
       modelCount: includedCount,
       models: sortedModels,
     },
@@ -408,6 +420,7 @@ export async function buildSyncedCatalog({ fetchImpl = fetch, now = new Date() }
       skippedCuratedCount,
       skippedRetiredCount,
       skippedStaleGptCount,
+      skippedTextOnlyCount,
       freeCount,
     },
   };
@@ -421,7 +434,8 @@ async function main() {
       `[sync-openrouter] wrote ${stats.includedCount} entries to ${path.relative(process.cwd(), OUTPUT_JSON)} ` +
       `(${stats.freeCount} free variants, ${stats.skippedCuratedCount} skipped as already curated, ` +
       `${stats.skippedRetiredCount} skipped as retired/guarded, ` +
-      `${stats.skippedStaleGptCount} skipped as a stale GPT identifier)\n`,
+      `${stats.skippedStaleGptCount} skipped as a stale GPT identifier, ` +
+      `${stats.skippedTextOnlyCount} skipped because they read only text)\n`,
   );
 }
 

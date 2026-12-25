@@ -1219,6 +1219,14 @@ const CONFIG_KEY_DESCRIPTORS: readonly ConfigKeyDescriptor[] = [
     requiredIn: [],
     description: 'the credential the free quota completions lane authenticates with',
   }),
+  secret('QWEN_US_API_KEY', {
+    type: 'string',
+    owner: 'apps/web/lib/services',
+    defaultValue: null,
+    requiredIn: [],
+    description:
+      'the Qwen Cloud key managed chat uses, from a US (Virginia) workspace whose deployment scope is US',
+  }),
   secret('RUNWAY_API_KEY', {
     type: 'string',
     owner: 'apps/web/lib/services',

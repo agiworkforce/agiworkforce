@@ -19,6 +19,7 @@ import { ASSISTANT_NAME } from './MessengerMessage';
 import { MESSENGER_SHEET_QUERY } from '../lib/layout';
 import { SUPPORT_SUGGESTED_QUESTIONS } from '../lib/suggested-questions';
 import styles from './Messenger.module.css';
+import { translateDaysAgo } from '@agiworkforce/ui';
 
 const HOME_RECENT_COUNT = 3;
 
@@ -31,8 +32,7 @@ function relativeTime(iso: string): string {
   if (abs < 60) return format.format(0, 'second');
   if (abs < 3600) return format.format(Math.round(seconds / 60), 'minute');
   if (abs < 86_400) return format.format(Math.round(seconds / 3600), 'hour');
-  if (abs < 604_800) return format.format(Math.round(seconds / 86_400), 'day');
-  return new Date(at).toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
+  return translateDaysAgo(at);
 }
 
 function statusFor(summary: SupportConversationSummary): {

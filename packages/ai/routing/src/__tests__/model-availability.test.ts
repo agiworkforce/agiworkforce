@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { modelRegistry } from '@agiworkforce/model-registry';
 import { canAccessModelForSubscriptionTier, getMinimumRequiredTier } from '@agiworkforce/types';
 
-import { modelsPastDeprecationDate, resolveAutoRoute, type AutoRoutingRequest } from '../auto';
+import { resolveAutoRoute, type AutoRoutingRequest } from '../auto';
 import { resolveModelAvailability } from '../model-availability';
 
 const registry = modelRegistry as unknown as {
@@ -118,14 +118,22 @@ describe('managed availability', () => {
   });
 
   it('says retired for a model past its deprecation date', () => {
-    const [retired] = [...modelsPastDeprecationDate()];
-    expect(retired).toBeDefined();
-    const answer = resolveModelAvailability({
-      modelKey: retired!,
-      managedRequest: managedRequest('enterprise'),
-      byokProviderIds: null,
-    });
-    expect(answer.managed).toMatchObject({ available: false, reason: 'retired' });
+    const retired = modelRegistry.policies.auto.slots.coding_balanced.modelKey;
+    const { lifecycle } = registry.models[retired] as {
+      lifecycle: { deprecationDate: string | null };
+    };
+    const published = lifecycle.deprecationDate;
+    lifecycle.deprecationDate = '2020-01-01';
+    try {
+      const answer = resolveModelAvailability({
+        modelKey: retired,
+        managedRequest: managedRequest('enterprise'),
+        byokProviderIds: null,
+      });
+      expect(answer.managed).toMatchObject({ available: false, reason: 'retired' });
+    } finally {
+      lifecycle.deprecationDate = published;
+    }
   });
 
   it('says unknown for a model the registry does not know', () => {

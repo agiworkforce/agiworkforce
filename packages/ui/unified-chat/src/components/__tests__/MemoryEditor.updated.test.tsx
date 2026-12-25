@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { render, screen } from '@testing-library/react';
 import { MemoryEditor, type MemoryEditorDataAdapter } from '../MemoryEditor';
 import type { MemoryFact } from '../../stores/memoryStore';
@@ -17,16 +17,16 @@ function adapter(facts: MemoryFact[]): MemoryEditorDataAdapter {
   };
 }
 
-function formatted(iso: string, withYear: boolean): string {
-  return new Intl.DateTimeFormat(
-    undefined,
-    withYear
-      ? { month: 'short', day: 'numeric', year: 'numeric' }
-      : { month: 'short', day: 'numeric' },
-  ).format(new Date(iso));
-}
-
 describe('MemoryEditor updated date', () => {
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date('2024-03-10T12:00:00.000Z'));
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
   it('shows when each memory was last updated, not when it was first saved', () => {
     render(
       <MemoryEditor
@@ -42,23 +42,18 @@ describe('MemoryEditor updated date', () => {
       />,
     );
 
-    expect(
-      screen.getByText(`Added by you · Updated ${formatted('2024-03-02T12:00:00.000Z', true)}`),
-    ).toBeTruthy();
+    expect(screen.getByText('Added by you · Updated 8 days ago')).toBeTruthy();
     expect(screen.queryByText(/edited/)).toBeNull();
   });
 
-  it('drops the year for a memory updated this year', () => {
-    const thisYear = new Date();
-    thisYear.setMonth(0, 15);
-    thisYear.setHours(12, 0, 0, 0);
-    const iso = thisYear.toISOString();
+  it('says today for a memory updated today', () => {
+    const iso = '2024-03-10T09:00:00.000Z';
     render(
       <MemoryEditor
         adapter={adapter([{ id: 'a', text: 'Works in Lisbon', createdAt: iso, updatedAt: iso }])}
       />,
     );
 
-    expect(screen.getByText(`Added · Updated ${formatted(iso, false)}`)).toBeTruthy();
+    expect(screen.getByText('Added · Updated today')).toBeTruthy();
   });
 });

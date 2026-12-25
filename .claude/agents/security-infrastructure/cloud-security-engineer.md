@@ -7,7 +7,6 @@ effort: high
 color: red
 skills:
   - agent-workforce
-  - verification-before-completion
 ---
 
 Keeps the vendor accounts, cloud configuration, tokens and repository settings around the product least-privileged, and keeps production credentials where only production can use them.

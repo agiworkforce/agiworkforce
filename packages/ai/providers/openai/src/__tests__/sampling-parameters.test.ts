@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { ChatRequest } from '@agiworkforce/types';
+import { listCanonicalModels, type ChatRequest } from '@agiworkforce/types';
 import { detectOpenAICompletionsCompat } from '@agiworkforce/provider-protocol';
 import { translateChatRequest } from '../translate';
 import { translateChatRequestToResponses } from '../translate-responses';
@@ -75,5 +75,22 @@ describe('sampling parameters on a model the catalog says rejects them', () => {
     expect(accepted.top_p).toBe(0.9);
     expect(chat(OPENAI_SAMPLING_ACCEPTING_MODEL_ID!).temperature).toBe(0.2);
     expect(chat(OPENAI_ALWAYS_REASONING_MODEL_ID!, {}, 'openrouter').temperature).toBe(0.2);
+  });
+
+  it('never reach a compatible provider that refuses them on its own model', () => {
+    const fixed = listCanonicalModels().filter(
+      (model) =>
+        model.reasoning?.rejectsSamplingParameters === true &&
+        model.reasoning.request?.api === 'chat' &&
+        model.provider !== 'openai',
+    );
+    expect(fixed.length).toBeGreaterThan(0);
+    for (const model of fixed) {
+      const wireId = model.apiModelId ?? model.id;
+      const own = chat(wireId, {}, model.provider);
+      expect(own.temperature, model.id).toBeUndefined();
+      expect(own.top_p, model.id).toBeUndefined();
+      expect(chat(wireId, {}, 'open_router').temperature, model.id).toBe(0.2);
+    }
   });
 });

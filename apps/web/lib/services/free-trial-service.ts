@@ -333,6 +333,40 @@ export function estimateConservativeFreeInputTokens(input: {
   return utf8ByteLength(serializedWithoutEncodedMedia) + PROMPT_FRAMING_TOKENS + imageTokens;
 }
 
+/**
+ * The tokens of a request's system text and tools, the only part a provider's
+ * cache keeps at a long lifetime, or undefined when the call writes no cache.
+ * An adapter may mark its breakpoints whatever the request's flag says, so a
+ * model the catalog gives a write price always counts as writing.
+ */
+function cachePrefixTokens(
+  modelId: string,
+  request: { messages: unknown; tools?: unknown; usePromptCache?: boolean },
+): number | undefined {
+  if (request.usePromptCache !== true && !getModelMetadataById(modelId)?.cachePolicy) {
+    return undefined;
+  }
+  const messages: unknown[] = Array.isArray(request.messages) ? request.messages : [];
+  const system = messages.filter(
+    (message) => (message as { role?: unknown } | null)?.role === 'system',
+  );
+  return utf8ByteLength(JSON.stringify([system, request.tools ?? null])) + PROMPT_FRAMING_TOKENS;
+}
+
+function providerCallCeilingMicrousd(
+  call: { provider: string; model: string; cachePrefixTokens?: number },
+  usage: Pick<TokenUsage, 'promptTokens' | 'completionTokens' | 'totalTokens'>,
+): number {
+  return call.cachePrefixTokens === undefined
+    ? LLMCostCalculator.calculateCostMicrousd(call.provider, call.model, usage)
+    : LLMCostCalculator.calculateCacheWriteCeilingMicrousd(
+        call.provider,
+        call.model,
+        usage,
+        call.cachePrefixTokens,
+      );
+}
+
 export function fitFreeTrialOutputBudget(input: {
   reservation: FreeTrialReservation;
   provider: string;
@@ -340,6 +374,8 @@ export function fitFreeTrialOutputBudget(input: {
   estimatedInputTokens: number;
   requestedMaxOutputTokens: number;
   priorCostMicrousd?: number;
+  /** Set when the call may write to the provider's prompt cache: see `cachePrefixTokens`. */
+  cachePrefixTokens?: number;
 }): FreeTrialBudgetResult {
   const promptTokens = toNonNegativeInteger(input.estimatedInputTokens);
   const priorCostMicrousd = nonNegativeMicrousd(input.priorCostMicrousd);
@@ -355,7 +391,7 @@ export function fitFreeTrialOutputBudget(input: {
   const costFor = (nextOutputTokens: number): number =>
     chargeMicrousdForProviderCost(
       priorCostMicrousd +
-        LLMCostCalculator.calculateCostMicrousd(input.provider, input.model, {
+        providerCallCeilingMicrousd(input, {
           promptTokens,
           completionTokens: nextOutputTokens,
           totalTokens: promptTokens + nextOutputTokens,
@@ -394,7 +430,13 @@ const FREE_TOOL_STEP_GROWTH = 2;
 export function estimateFreeTurnHoldMicrousd(input: {
   provider: string;
   model: string;
-  request: { model: string; messages: unknown; tools?: unknown; max_tokens: number };
+  request: {
+    model: string;
+    messages: unknown;
+    tools?: unknown;
+    max_tokens: number;
+    usePromptCache?: boolean;
+  };
   priorCostMicrousd?: number;
 }): { estimatedMicrousd: number; minimumMicrousd: number } {
   const promptTokens = estimateConservativeFreeInputTokens({
@@ -403,19 +445,37 @@ export function estimateFreeTurnHoldMicrousd(input: {
     tools: input.request.tools,
   });
   const completionTokens = toNonNegativeInteger(input.request.max_tokens);
-  const stepMicrousd = LLMCostCalculator.calculateCostMicrousd(input.provider, input.model, {
+  const stepUsage = {
     promptTokens,
     completionTokens,
     totalTokens: promptTokens + completionTokens,
-  });
+  };
+  const stepMicrousd = LLMCostCalculator.calculateCostMicrousd(
+    input.provider,
+    input.model,
+    stepUsage,
+  );
+  // Only the first step can write the whole prompt to the cache; a later one
+  // reads it back at a fraction of the plain price and writes what was added.
+  const firstStepMicrousd = providerCallCeilingMicrousd(
+    {
+      provider: input.provider,
+      model: input.model,
+      cachePrefixTokens: cachePrefixTokens(input.request.model, input.request),
+    },
+    stepUsage,
+  );
   const hasTools = Array.isArray(input.request.tools) && input.request.tools.length > 0;
   // A tool turn's later steps resend its tool results and earlier output, so
   // each is allowed twice the first step's size; one step with no tools.
   const steps = hasTools ? DEFAULT_CHAT_TOOL_MAX_STEPS * FREE_TOOL_STEP_GROWTH : 1;
   const prior = nonNegativeMicrousd(input.priorCostMicrousd);
   return {
-    estimatedMicrousd: Math.max(1, Math.ceil(prior + steps * stepMicrousd)),
-    minimumMicrousd: Math.max(1, Math.ceil(prior + stepMicrousd)),
+    estimatedMicrousd: Math.max(
+      1,
+      Math.ceil(prior + firstStepMicrousd + (steps - 1) * stepMicrousd),
+    ),
+    minimumMicrousd: Math.max(1, Math.ceil(prior + firstStepMicrousd)),
   };
 }
 
@@ -451,10 +511,13 @@ export function applyFreeTrialProviderBudget(input: {
         }),
         requestedMaxOutputTokens: input.request.max_tokens,
         priorCostMicrousd: input.priorCostMicrousd,
+        cachePrefixTokens: cachePrefixTokens(input.request.model, input.request),
       });
   if (result.ok) {
     input.request.max_tokens = result.maxOutputTokens;
-    input.request.usePromptCache = false;
+    // The promotion reserves its turns at the plain input price, and its models
+    // are Anthropic's, whose adapter writes no cache without this flag.
+    if (input.reservation.promotion) input.request.usePromptCache = false;
   }
   return result;
 }

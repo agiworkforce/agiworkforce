@@ -3,12 +3,8 @@ import 'server-only';
 import { randomUUID } from 'node:crypto';
 
 import { NextRequest, NextResponse } from 'next/server';
-import {
-  PLACES_CARD_PHOTO_REFERENCE_MAX_LENGTH,
-  resolveFeatureRate,
-  type RateCardFeature,
-} from '@agiworkforce/types';
-import { getClerkAuthUser } from '@/lib/api-auth';
+import { PLACES_CARD_PHOTO_REFERENCE_MAX_LENGTH, resolveFeatureRate } from '@agiworkforce/types';
+import type { FundingClass } from '@/lib/billing/funding-class';
 import { getSecurityHeaders, handleCorsPreflightRequest, withCorsRoute } from '@/lib/cors';
 import { withErrorHandler } from '@/lib/error-handler';
 import {
@@ -20,7 +16,9 @@ import {
 } from '@agiworkforce/cloud-contracts';
 import { logger } from '@/lib/logger';
 import { createGooglePlacesProvider } from '@/lib/places/google-places-provider';
-import { withRateLimit } from '@/lib/rate-limit';
+import { holdPlacePhoto, PLACE_PHOTO_FEATURE } from '@/lib/places/place-photo-budget';
+import { clientIpRateLimitIdentifier, withRateLimit } from '@/lib/rate-limit';
+import { getUserScopedDb } from '@/lib/server/rls-db';
 import { recordSettledProviderCost } from '@/lib/services/cogs-ledger-service';
 import { ledgerCentsFromMicrousd } from '@/lib/services/credit-service';
 
@@ -28,7 +26,6 @@ export const runtime = 'nodejs';
 
 const PHOTO_CACHE_CONTROL = 'private, max-age=86400';
 
-const PLACE_PHOTO_FEATURE = 'places_photo' satisfies RateCardFeature;
 const PLACE_PHOTO_COST_SOURCE_PREFIX = 'places_photo';
 
 /** The widths the web and mobile cards ask for, smallest first. */
@@ -47,16 +44,18 @@ function parseWidth(raw: string | null): number {
 }
 
 /**
- * Each delivered photo is a billed provider request. Nobody is charged for it,
- * so the cost row is the only place the spend is seen.
+ * Each delivered photo is a billed provider request. A Free account's windows
+ * hold it (`holdPlacePhoto`); a paid plan is not charged for it, so there the
+ * cost row is the only place the spend is seen.
  */
 async function recordPhotoCost(input: {
   userId: string;
   provider: string;
   maxWidthPx: number;
+  providerCostMicrousd: number;
+  fundingClass: FundingClass | null;
 }): Promise<void> {
-  const rate = resolveFeatureRate(PLACE_PHOTO_FEATURE);
-  const providerCostMicrousd = rate.providerCogsMicrousd ?? 0;
+  const { providerCostMicrousd } = input;
   if (!(providerCostMicrousd > 0)) {
     logger.error(
       { feature: PLACE_PHOTO_FEATURE },
@@ -71,6 +70,7 @@ async function recordPhotoCost(input: {
     providerEstimatedCostMicrousd: providerCostMicrousd,
     customerCanonicalMicrousd: 0,
     billedCents: 0,
+    ...(input.fundingClass ? { fundingClass: input.fundingClass } : {}),
     feature: PLACE_PHOTO_FEATURE,
     sourceRef: `${PLACE_PHOTO_COST_SOURCE_PREFIX}:${randomUUID()}`,
     taskOutcome: 'delivered',
@@ -87,7 +87,7 @@ async function handleGetPlacePhoto(request: NextRequest): Promise<NextResponse> 
   const preflight = handleCorsPreflightRequest(request);
   if (preflight) return preflight;
 
-  const { userId } = await getClerkAuthUser(request);
+  const { db, userId } = await getUserScopedDb(request, { resolveOrganization: false });
 
   const limited = await withRateLimit(request, 'place-photo', `user:${userId}`);
   if (limited) return limited;
@@ -103,7 +103,23 @@ async function handleGetPlacePhoto(request: NextRequest): Promise<NextResponse> 
   }
 
   const maxWidthPx = parseWidth(request.nextUrl.searchParams.get(PLACE_PHOTO_WIDTH_PARAM));
-  const outcome = await provider.photo({ reference, maxWidthPx });
+  const providerCostMicrousd = resolveFeatureRate(PLACE_PHOTO_FEATURE).providerCogsMicrousd ?? 0;
+  const hold = await holdPlacePhoto({
+    db,
+    userId,
+    provider: provider.id,
+    microusd: providerCostMicrousd,
+    networkId: clientIpRateLimitIdentifier(request),
+  });
+  if (!hold) {
+    return NextResponse.json({ error: 'Usage limit reached.' }, { status: 429 });
+  }
+
+  const outcome = await provider.photo({ reference, maxWidthPx }).catch(async (error: unknown) => {
+    await hold.settle(false);
+    throw error;
+  });
+  const settled = await hold.settle(outcome.ok);
 
   if (!outcome.ok) {
     return NextResponse.json(
@@ -112,7 +128,16 @@ async function handleGetPlacePhoto(request: NextRequest): Promise<NextResponse> 
     );
   }
 
-  await recordPhotoCost({ userId, provider: provider.id, maxWidthPx });
+  // An unsettled hold is booked as this photo's cost when its lease expires.
+  if (settled) {
+    await recordPhotoCost({
+      userId,
+      provider: provider.id,
+      maxWidthPx,
+      providerCostMicrousd,
+      fundingClass: hold.fundingClass,
+    });
+  }
 
   return new NextResponse(outcome.body, {
     status: 200,

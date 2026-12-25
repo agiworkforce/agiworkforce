@@ -3,6 +3,7 @@ import type { ReactNode } from 'react';
 import { Arrow } from '@/features/site/components/Action';
 import { Fold } from '@/features/site/components/Fold';
 import styles from './home-sections.module.css';
+import { RelativeDate } from '@shared/components/RelativeDate';
 
 export interface HomeQuestion {
   question: string;
@@ -62,9 +63,9 @@ export function HomeReleases({
         {releases.map((release) => (
           <li key={release.href}>
             <Link href={release.href} className={styles['release']}>
-              <time className="s-mono" dateTime={release.date}>
-                {release.date}
-              </time>
+              <span className="s-mono">
+                <RelativeDate date={release.date} />
+              </span>
               <span className={styles['releaseTitle']}>{release.title}</span>
               <span className={styles['releaseBody']}>{release.body}</span>
             </Link>

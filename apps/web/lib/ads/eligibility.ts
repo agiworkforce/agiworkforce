@@ -14,7 +14,7 @@ import { ADS_MAX_PATH_MESSAGES, AD_SENSITIVE_DECISION_REASONS } from './constant
  * moments ago, the path is whole (it reaches the conversation's first message
  * without a missing or deleted ancestor and fits the length limit), every
  * assistant answer on that path has a facts row that passes, and the newest
- * answer was served by the provider the topic check will call, so no text
+ * answer was served by a provider the topic check runs on, so no text
  * reaches a provider that has not already processed it. Whatever writes
  * answers without going through the chat route leaves no row, so it fails
  * closed without an exclusion of its own.
@@ -109,7 +109,7 @@ export const AD_ELIGIBILITY_DENIALS = [
   'stale',
   'facts_missing',
   'facts_block',
-  /** The server did not record which provider served the answer, or the check's provider is unknown. */
+  /** The server did not record which provider served the answer, or the check's providers are unknown. */
   'provider_unknown',
   'provider_different',
 ] as const;
@@ -208,8 +208,8 @@ export interface AdEligibilityInput {
   messageId: string;
   /** The longest an answer may have been saved before a decision is no longer asked for. */
   freshnessMs: number;
-  /** The provider the topic check will call, from the registry, or null when it cannot be read. */
-  classifierProvider: string | null;
+  /** The providers whose own answers the topic check can read, from the registry; empty when none can be read. */
+  classifierProviders: ReadonlySet<string>;
 }
 
 /**
@@ -251,10 +251,12 @@ export async function evaluateAdEligibility(
   }
 
   const served = newest.served_provider;
-  if (served === null || served === undefined || input.classifierProvider === null) {
+  if (served === null || served === undefined || input.classifierProviders.size === 0) {
     return { eligible: false, reason: 'provider_unknown' };
   }
-  if (served !== input.classifierProvider) return { eligible: false, reason: 'provider_different' };
+  if (!input.classifierProviders.has(served)) {
+    return { eligible: false, reason: 'provider_different' };
+  }
 
   const reply = rows[1];
   return {

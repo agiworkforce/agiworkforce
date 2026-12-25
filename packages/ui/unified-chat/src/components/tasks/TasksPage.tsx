@@ -1,5 +1,4 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { formatDistanceToNow } from 'date-fns';
 import {
   Archive,
   ArchiveRestore,
@@ -38,6 +37,7 @@ import {
   taskStateTone,
   workModeLabel,
 } from './task-display';
+import { formatRelativeTime } from '@agiworkforce/utils/format';
 
 type TaskFilter = 'active' | 'needs_you' | 'all' | 'archived';
 
@@ -763,9 +763,7 @@ export function TasksPage({
                           {getManagedModelPresentationLabel(run.model)}
                         </span>
                         <span aria-hidden>·</span>
-                        <span className="shrink-0">
-                          {formatDistanceToNow(new Date(run.createdAt), { addSuffix: true })}
-                        </span>
+                        <span className="shrink-0">{formatRelativeTime(run.createdAt)}</span>
                         {run.usage && run.usage.costCents !== null ? (
                           <>
                             <span aria-hidden>·</span>
@@ -916,12 +914,7 @@ export function TasksPage({
                       onApprove={() => void handleApproval(run, 'approved')}
                       onDeny={() => void handleApproval(run, 'rejected')}
                       pending={resolvingApprovalId === run.id}
-                      meta={`asked ${formatDistanceToNow(
-                        new Date(run.pendingApproval.requestedAt),
-                        {
-                          addSuffix: true,
-                        },
-                      )}`}
+                      meta={`asked ${formatRelativeTime(run.pendingApproval.requestedAt)}`}
                     >
                       <textarea
                         data-testid={`task-approval-guidance-${run.id}`}

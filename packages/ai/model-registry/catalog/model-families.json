@@ -56,6 +56,74 @@
       "minContextTokens": 1050000,
       "minMaxOutputTokens": 128000,
       "active": {
+        "modelKey": "gpt-6.3-astra",
+        "generation": "6.3",
+        "lifecycle": "stable",
+        "promotedAt": "2026-12-24",
+        "promotionReason": "newest-version rule: the family's next generation answered from this account on 2026-12-23",
+        "evaluation": {
+          "gates": {
+            "providerAvailability": "configured on openai",
+            "familyIdentity": "matches gpt-frontier at tier frontier",
+            "lifecycleEligibility": "lifecycle stable is allowed",
+            "capabilityCoverage": "covers 7 capabilities",
+            "regressionThresholds": "no shared benchmarks published"
+          },
+          "seeded": false
+        },
+        "availability": "live",
+        "pricingSnapshot": {
+          "currency": "USD",
+          "unit": "per_million_tokens",
+          "inputPerMillion": 8,
+          "outputPerMillion": 40,
+          "cacheReadPerMillion": 0.4,
+          "cacheWritePerMillion": 10,
+          "cacheWrite12hPerMillion": 20
+        },
+        "capabilitySnapshot": {
+          "textInput": true,
+          "imageInput": true,
+          "audioInput": false,
+          "videoInput": false,
+          "textOutput": true,
+          "imageOutput": false,
+          "audioOutput": false,
+          "videoOutput": false,
+          "streaming": true,
+          "structuredOutput": true,
+          "functionCalling": true,
+          "reasoning": true,
+          "imageEditing": null,
+          "realtime": null,
+          "reranking": null,
+          "toolSchemaSupport": null,
+          "computerUse": true,
+          "agentic": true,
+          "webSearch": true,
+          "deepResearch": false,
+          "codeExecution": true,
+          "promptCaching": true
+        },
+        "limitSnapshot": {
+          "contextTokens": 1050000,
+          "maxInputTokens": 922000,
+          "maxOutputTokens": 128000,
+          "knowledgeCutoff": "2026-05-18"
+        },
+        "benchmarkSnapshot": {},
+        "ownerExemption": {
+          "decision": "D-2026-12-23-02",
+          "decidedOn": "2026-12-24",
+          "reason": "The founder chose to ship the newest models without a paid quality test and to test them after the deploy.",
+          "waived": [
+            "gpt-6.3-astra is at lifecycle stage registered and has not passed evaluated",
+            "gpt-6.3-astra cannot move from lifecycle stage registered to promoted; allowed next stages are probed, evaluated, shadow, deprecated",
+            "gpt-6.3-astra failed the eval gate for openai/gpt-frontier:\nFAIL gpt-6.3-astra has no measured eval run; record it with `pnpm evals:live --model gpt-6.3-astra`\n[evals gate] openai/gpt-frontier <- gpt-6.3-astra: regressed"
+          ]
+        }
+      },
+      "previous": {
         "modelKey": "gpt-6.2-astra",
         "generation": "6.2",
         "lifecycle": "stable",
@@ -117,63 +185,6 @@
         },
         "benchmarkSnapshot": {}
       },
-      "previous": {
-        "modelKey": "gpt-6-astra",
-        "generation": "6",
-        "lifecycle": "stable",
-        "promotedAt": "2026-10-07",
-        "promotionReason": "moved on the owner's instruction of 2026-10-07; the eval gate was not run",
-        "evaluation": {
-          "gates": {
-            "providerAvailability": "configured on openai",
-            "familyIdentity": "matches gpt-frontier at tier frontier",
-            "lifecycleEligibility": "lifecycle stable is allowed",
-            "capabilityCoverage": "covers 7 capabilities",
-            "regressionThresholds": "inputPerMillion rose 150.0% over 25%; outputPerMillion rose 150.0% over 25%"
-          },
-          "seeded": false
-        },
-        "availability": "live",
-        "pricingSnapshot": {
-          "currency": "USD",
-          "unit": "per_million_tokens",
-          "inputPerMillion": 10,
-          "outputPerMillion": 50,
-          "cacheReadPerMillion": 1,
-          "cacheWritePerMillion": 12.5
-        },
-        "capabilitySnapshot": {
-          "textInput": true,
-          "imageInput": true,
-          "audioInput": false,
-          "videoInput": false,
-          "textOutput": true,
-          "imageOutput": false,
-          "audioOutput": false,
-          "videoOutput": false,
-          "streaming": true,
-          "structuredOutput": true,
-          "functionCalling": true,
-          "reasoning": true,
-          "imageEditing": null,
-          "realtime": null,
-          "reranking": null,
-          "toolSchemaSupport": null,
-          "computerUse": true,
-          "agentic": true,
-          "webSearch": true,
-          "deepResearch": false,
-          "codeExecution": true,
-          "promptCaching": true
-        },
-        "limitSnapshot": {
-          "contextTokens": 1050000,
-          "maxInputTokens": 922000,
-          "maxOutputTokens": 128000,
-          "knowledgeCutoff": "2026-04-30"
-        },
-        "benchmarkSnapshot": {}
-      },
       "fallbackChain": [],
       "history": [
         {
@@ -187,6 +198,12 @@
           "from": "gpt-6-astra",
           "to": "gpt-6.2-astra",
           "reason": "moved on the owner's instruction of 2026-11-29 with the eval gate refused on p95 latency: jailbreak 25953 ms against 11732 and structured-output 2518 against 1634, each over the 50% tolerance; every score, slice, completeness and cost finding held and both models scored 1.000 on all fifteen suites"
+        },
+        {
+          "promotedAt": "2026-12-24",
+          "from": "gpt-6.2-astra",
+          "to": "gpt-6.3-astra",
+          "reason": "newest-version rule: the family's next generation answered from this account on 2026-12-23"
         }
       ]
     },
@@ -659,112 +676,10 @@
       },
       "previous": null,
       "fallbackChain": [],
-      "history": []
-    },
-    "openai/transcribe-fast": {
-      "provider": "openai",
-      "canonicalFamily": "transcribe-fast",
-      "tier": "fast",
-      "modelType": "stt",
-      "lifecyclePolicy": "stable",
-      "apiModelIdPattern": "^gpt-(?<generation>\\d+(?:\\.\\d+)*)o-mini-transcribe$",
-      "requiredCapabilities": ["audioInput", "textOutput"],
-      "minContextTokens": 16000,
-      "minMaxOutputTokens": null,
-      "active": {
-        "modelKey": "gpt-4o-mini-transcribe",
-        "generation": "4",
-        "lifecycle": "stable",
-        "promotedAt": "2026-08-18",
-        "promotionReason": "seeded from the authored catalog roster when family slots were introduced",
-        "evaluation": {
-          "gates": {},
-          "seeded": true
-        },
-        "availability": "live",
-        "pricingSnapshot": {
-          "currency": "USD",
-          "unit": "per_million_tokens",
-          "inputPerMillion": 1.25,
-          "outputPerMillion": 5
-        },
-        "capabilitySnapshot": {
-          "textInput": false,
-          "imageInput": false,
-          "audioInput": true,
-          "videoInput": false,
-          "textOutput": true,
-          "imageOutput": false,
-          "audioOutput": false,
-          "videoOutput": false,
-          "streaming": false,
-          "structuredOutput": false,
-          "functionCalling": false,
-          "reasoning": false
-        },
-        "limitSnapshot": {
-          "contextTokens": 16000
-        },
-        "benchmarkSnapshot": {}
-      },
-      "previous": null,
-      "fallbackChain": [],
-      "history": []
-    },
-    "openai/tts-fast": {
-      "provider": "openai",
-      "canonicalFamily": "tts-fast",
-      "tier": "balanced",
-      "modelType": "tts",
-      "lifecyclePolicy": "stable",
-      "apiModelIdPattern": "^gpt-(?<generation>\\d+(?:\\.\\d+)*)o-mini-tts$",
-      "requiredCapabilities": ["audioOutput", "streaming", "textInput"],
-      "minContextTokens": 2000,
-      "minMaxOutputTokens": null,
-      "active": {
-        "modelKey": "gpt-4o-mini-tts",
-        "generation": "4",
-        "lifecycle": "stable",
-        "promotedAt": "2026-08-18",
-        "promotionReason": "seeded from the authored catalog roster when family slots were introduced",
-        "ownerExemption": {
-          "decision": "D-2026-12-02-13",
-          "decidedOn": "2026-12-02",
-          "reason": "Seeded into the slot on 2026-08-18 when family slots were introduced; no safety screen is recorded and the eval gate never ran. The owner chose no test spend for models already serving, so it keeps serving without a new screen or gate."
-        },
-        "evaluation": {
-          "gates": {},
-          "seeded": true
-        },
-        "availability": "live",
-        "pricingSnapshot": {
-          "currency": "USD",
-          "unit": "per_million_tokens",
-          "inputPerMillion": 0.6,
-          "outputPerMillion": 12
-        },
-        "capabilitySnapshot": {
-          "textInput": true,
-          "imageInput": false,
-          "audioInput": false,
-          "videoInput": false,
-          "textOutput": false,
-          "imageOutput": false,
-          "audioOutput": true,
-          "videoOutput": false,
-          "streaming": true,
-          "structuredOutput": false,
-          "functionCalling": false,
-          "reasoning": false
-        },
-        "limitSnapshot": {
-          "contextTokens": 2000
-        },
-        "benchmarkSnapshot": {}
-      },
-      "previous": null,
-      "fallbackChain": [],
-      "history": []
+      "history": [],
+      "unversionedModelIds": {
+        "gpt-transcribe": "5"
+      }
     },
     "openai/live": {
       "provider": "openai",
@@ -1051,6 +966,74 @@
       "minContextTokens": 1000000,
       "minMaxOutputTokens": 128000,
       "active": {
+        "modelKey": "claude-opus-5-6",
+        "generation": "5-6",
+        "lifecycle": "stable",
+        "promotedAt": "2026-12-24",
+        "promotionReason": "newest-version rule: the family's next generation answered from this account on 2026-12-24",
+        "evaluation": {
+          "gates": {
+            "providerAvailability": "configured on anthropic",
+            "familyIdentity": "matches claude-opus at tier frontier",
+            "lifecycleEligibility": "lifecycle stable is allowed",
+            "capabilityCoverage": "covers 7 capabilities",
+            "regressionThresholds": "no shared benchmarks published"
+          },
+          "seeded": false
+        },
+        "availability": "live",
+        "pricingSnapshot": {
+          "currency": "USD",
+          "unit": "per_million_tokens",
+          "inputPerMillion": 4,
+          "outputPerMillion": 20,
+          "cacheReadPerMillion": 0.2,
+          "cacheWritePerMillion": 5,
+          "cacheWrite1hPerMillion": 8
+        },
+        "capabilitySnapshot": {
+          "textInput": true,
+          "imageInput": true,
+          "audioInput": false,
+          "videoInput": false,
+          "textOutput": true,
+          "imageOutput": false,
+          "audioOutput": false,
+          "videoOutput": false,
+          "streaming": true,
+          "structuredOutput": true,
+          "functionCalling": true,
+          "reasoning": true,
+          "imageEditing": null,
+          "realtime": null,
+          "reranking": null,
+          "toolSchemaSupport": null,
+          "computerUse": true,
+          "agentic": true,
+          "webSearch": true,
+          "deepResearch": true,
+          "codeExecution": true,
+          "promptCaching": true
+        },
+        "limitSnapshot": {
+          "contextTokens": 1000000,
+          "maxInputTokens": 1000000,
+          "maxOutputTokens": 128000,
+          "knowledgeCutoff": "2026-10"
+        },
+        "benchmarkSnapshot": {},
+        "ownerExemption": {
+          "decision": "D-2026-12-23-02",
+          "decidedOn": "2026-12-24",
+          "reason": "The founder chose to ship the newest models without a paid quality test and to test them after the deploy.",
+          "waived": [
+            "claude-opus-5-6 is at lifecycle stage registered and has not passed evaluated",
+            "claude-opus-5-6 cannot move from lifecycle stage registered to promoted; allowed next stages are probed, evaluated, shadow, deprecated",
+            "claude-opus-5-6 failed the eval gate for anthropic/claude-opus:\nFAIL anthropic/claude-opus has no measured eval baseline; record it from the active model with `pnpm evals:live --model <active model> --baseline`\nFAIL claude-opus-5-6 has no measured eval run; record it with `pnpm evals:live --model claude-opus-5-6`\n[evals gate] anthropic/claude-opus <- claude-opus-5-6: regressed"
+          ]
+        }
+      },
+      "previous": {
         "modelKey": "claude-opus-5-5",
         "generation": "5-5",
         "lifecycle": "stable",
@@ -1113,46 +1096,6 @@
         },
         "benchmarkSnapshot": {}
       },
-      "previous": {
-        "modelKey": "claude-opus-5",
-        "generation": "5",
-        "lifecycle": "stable",
-        "promotedAt": "2026-08-18",
-        "promotionReason": "seeded from the authored catalog roster when family slots were introduced",
-        "evaluation": {
-          "gates": {},
-          "seeded": true
-        },
-        "availability": "live",
-        "pricingSnapshot": {
-          "currency": "USD",
-          "unit": "per_million_tokens",
-          "inputPerMillion": 5,
-          "outputPerMillion": 25,
-          "cacheReadPerMillion": 0.5,
-          "cacheWritePerMillion": 6.25
-        },
-        "capabilitySnapshot": {
-          "textInput": true,
-          "imageInput": true,
-          "audioInput": false,
-          "videoInput": false,
-          "textOutput": true,
-          "imageOutput": false,
-          "audioOutput": false,
-          "videoOutput": false,
-          "streaming": true,
-          "structuredOutput": true,
-          "functionCalling": true,
-          "reasoning": true
-        },
-        "limitSnapshot": {
-          "contextTokens": 1000000,
-          "maxOutputTokens": 128000,
-          "knowledgeCutoff": "2026-05"
-        },
-        "benchmarkSnapshot": {}
-      },
       "fallbackChain": [],
       "history": [
         {
@@ -1160,6 +1103,12 @@
           "from": "claude-opus-5",
           "to": "claude-opus-5-5",
           "reason": "moved on the owner's instruction of 2026-10-07; the eval gate was not run"
+        },
+        {
+          "promotedAt": "2026-12-24",
+          "from": "claude-opus-5-5",
+          "to": "claude-opus-5-6",
+          "reason": "newest-version rule: the family's next generation answered from this account on 2026-12-24"
         }
       ]
     },
@@ -1182,6 +1131,74 @@
       "minContextTokens": 1000000,
       "minMaxOutputTokens": 128000,
       "active": {
+        "modelKey": "claude-sonnet-5-6",
+        "generation": "5-6",
+        "lifecycle": "stable",
+        "promotedAt": "2026-12-24",
+        "promotionReason": "newest-version rule: the family's next generation answered from this account on 2026-12-24",
+        "evaluation": {
+          "gates": {
+            "providerAvailability": "configured on anthropic",
+            "familyIdentity": "matches claude-sonnet at tier balanced",
+            "lifecycleEligibility": "lifecycle stable is allowed",
+            "capabilityCoverage": "covers 7 capabilities",
+            "regressionThresholds": "no shared benchmarks published"
+          },
+          "seeded": false
+        },
+        "availability": "live",
+        "pricingSnapshot": {
+          "currency": "USD",
+          "unit": "per_million_tokens",
+          "inputPerMillion": 2,
+          "outputPerMillion": 10,
+          "cacheReadPerMillion": 0.1,
+          "cacheWritePerMillion": 2.5,
+          "cacheWrite1hPerMillion": 4
+        },
+        "capabilitySnapshot": {
+          "textInput": true,
+          "imageInput": true,
+          "audioInput": false,
+          "videoInput": false,
+          "textOutput": true,
+          "imageOutput": false,
+          "audioOutput": false,
+          "videoOutput": false,
+          "streaming": true,
+          "structuredOutput": true,
+          "functionCalling": true,
+          "reasoning": true,
+          "imageEditing": null,
+          "realtime": null,
+          "reranking": null,
+          "toolSchemaSupport": null,
+          "computerUse": true,
+          "agentic": true,
+          "webSearch": true,
+          "deepResearch": true,
+          "codeExecution": true,
+          "promptCaching": true
+        },
+        "limitSnapshot": {
+          "contextTokens": 1000000,
+          "maxInputTokens": 1000000,
+          "maxOutputTokens": 128000,
+          "knowledgeCutoff": "2026-10"
+        },
+        "benchmarkSnapshot": {},
+        "ownerExemption": {
+          "decision": "D-2026-12-23-02",
+          "decidedOn": "2026-12-24",
+          "reason": "The founder chose to ship the newest models without a paid quality test and to test them after the deploy.",
+          "waived": [
+            "claude-sonnet-5-6 is at lifecycle stage registered and has not passed evaluated",
+            "claude-sonnet-5-6 cannot move from lifecycle stage registered to promoted; allowed next stages are probed, evaluated, shadow, deprecated",
+            "claude-sonnet-5-6 failed the eval gate for anthropic/claude-sonnet:\nFAIL anthropic/claude-sonnet has no measured eval baseline; record it from the active model with `pnpm evals:live --model <active model> --baseline`\nFAIL claude-sonnet-5-6 has no measured eval run; record it with `pnpm evals:live --model claude-sonnet-5-6`\n[evals gate] anthropic/claude-sonnet <- claude-sonnet-5-6: regressed"
+          ]
+        }
+      },
+      "previous": {
         "modelKey": "claude-sonnet-5-5",
         "generation": "5-5",
         "lifecycle": "stable",
@@ -1244,46 +1261,6 @@
         },
         "benchmarkSnapshot": {}
       },
-      "previous": {
-        "modelKey": "claude-sonnet-5",
-        "generation": "5",
-        "lifecycle": "stable",
-        "promotedAt": "2026-08-18",
-        "promotionReason": "seeded from the authored catalog roster when family slots were introduced",
-        "evaluation": {
-          "gates": {},
-          "seeded": true
-        },
-        "availability": "live",
-        "pricingSnapshot": {
-          "currency": "USD",
-          "unit": "per_million_tokens",
-          "inputPerMillion": 2,
-          "outputPerMillion": 10,
-          "cacheReadPerMillion": 0.2,
-          "cacheWritePerMillion": 2.5
-        },
-        "capabilitySnapshot": {
-          "textInput": true,
-          "imageInput": true,
-          "audioInput": false,
-          "videoInput": false,
-          "textOutput": true,
-          "imageOutput": false,
-          "audioOutput": false,
-          "videoOutput": false,
-          "streaming": true,
-          "structuredOutput": true,
-          "functionCalling": true,
-          "reasoning": true
-        },
-        "limitSnapshot": {
-          "contextTokens": 1000000,
-          "maxOutputTokens": 128000,
-          "knowledgeCutoff": "2026-01"
-        },
-        "benchmarkSnapshot": {}
-      },
       "fallbackChain": [],
       "history": [
         {
@@ -1291,6 +1268,12 @@
           "from": "claude-sonnet-5",
           "to": "claude-sonnet-5-5",
           "reason": "moved on the owner's instruction of 2026-10-07; the eval gate was not run"
+        },
+        {
+          "promotedAt": "2026-12-24",
+          "from": "claude-sonnet-5-5",
+          "to": "claude-sonnet-5-6",
+          "reason": "newest-version rule: the family's next generation answered from this account on 2026-12-24"
         }
       ]
     },
@@ -1395,6 +1378,72 @@
       "minContextTokens": 1048576,
       "minMaxOutputTokens": 65536,
       "active": {
+        "modelKey": "gemini-helium",
+        "generation": "4.1",
+        "lifecycle": "stable",
+        "promotedAt": "2026-12-24",
+        "promotionReason": "newest-version rule: the family's next generation answered from this account on 2026-12-23",
+        "evaluation": {
+          "gates": {
+            "providerAvailability": "configured on google",
+            "familyIdentity": "matches gemini-flash at tier balanced",
+            "lifecycleEligibility": "lifecycle stable is allowed",
+            "capabilityCoverage": "covers 9 capabilities",
+            "regressionThresholds": "no shared benchmarks published"
+          },
+          "seeded": false
+        },
+        "availability": "live",
+        "pricingSnapshot": {
+          "currency": "USD",
+          "unit": "per_million_tokens",
+          "inputPerMillion": 1.5,
+          "outputPerMillion": 7.5,
+          "cacheReadPerMillion": 0.075,
+          "cacheWritePerMillion": 1.875
+        },
+        "capabilitySnapshot": {
+          "textInput": true,
+          "imageInput": true,
+          "audioInput": true,
+          "videoInput": true,
+          "textOutput": true,
+          "imageOutput": false,
+          "audioOutput": false,
+          "videoOutput": false,
+          "streaming": true,
+          "structuredOutput": true,
+          "functionCalling": true,
+          "reasoning": true,
+          "imageEditing": null,
+          "realtime": null,
+          "reranking": null,
+          "toolSchemaSupport": null,
+          "computerUse": true,
+          "agentic": true,
+          "webSearch": true,
+          "deepResearch": true,
+          "codeExecution": true,
+          "promptCaching": true
+        },
+        "limitSnapshot": {
+          "contextTokens": 1048576,
+          "maxOutputTokens": 65536,
+          "knowledgeCutoff": "2026-03"
+        },
+        "benchmarkSnapshot": {},
+        "ownerExemption": {
+          "decision": "D-2026-12-23-02",
+          "decidedOn": "2026-12-24",
+          "reason": "The founder chose to ship the newest models without a paid quality test and to test them after the deploy.",
+          "waived": [
+            "gemini-helium is at lifecycle stage registered and has not passed evaluated",
+            "gemini-helium cannot move from lifecycle stage registered to promoted; allowed next stages are probed, evaluated, shadow, deprecated",
+            "gemini-helium failed the eval gate for google/gemini-flash:\nFAIL google/gemini-flash has no measured eval baseline; record it from the active model with `pnpm evals:live --model <active model> --baseline`\nFAIL gemini-helium has no measured eval run; record it with `pnpm evals:live --model gemini-helium`\n[evals gate] google/gemini-flash <- gemini-helium: regressed"
+          ]
+        }
+      },
+      "previous": {
         "modelKey": "gemini-4-hydrogen",
         "generation": "4",
         "lifecycle": "stable",
@@ -1453,50 +1502,6 @@
         },
         "benchmarkSnapshot": {}
       },
-      "previous": {
-        "modelKey": "gemini-3.8-flash",
-        "generation": "3.8",
-        "lifecycle": "stable",
-        "promotedAt": "2026-09-03",
-        "promotionReason": "automatic family upgrade from gemini-3.7-flash to gemini-3.8-flash",
-        "evaluation": {
-          "gates": {
-            "providerAvailability": "configured on google",
-            "familyIdentity": "matches gemini-flash at tier balanced",
-            "lifecycleEligibility": "lifecycle stable is allowed",
-            "capabilityCoverage": "covers 9 capabilities",
-            "regressionThresholds": "no shared benchmarks published"
-          },
-          "seeded": false
-        },
-        "availability": "live",
-        "pricingSnapshot": {
-          "currency": "USD",
-          "unit": "per_million_tokens",
-          "inputPerMillion": 0.75,
-          "outputPerMillion": 3.75,
-          "cacheReadPerMillion": 0.075
-        },
-        "capabilitySnapshot": {
-          "textInput": true,
-          "imageInput": true,
-          "audioInput": true,
-          "videoInput": true,
-          "textOutput": true,
-          "imageOutput": false,
-          "audioOutput": false,
-          "videoOutput": false,
-          "streaming": true,
-          "structuredOutput": true,
-          "functionCalling": true,
-          "reasoning": true
-        },
-        "limitSnapshot": {
-          "contextTokens": 1048576,
-          "maxOutputTokens": 65536
-        },
-        "benchmarkSnapshot": {}
-      },
       "fallbackChain": [],
       "history": [
         {
@@ -1510,8 +1515,17 @@
           "from": "gemini-3.8-flash",
           "to": "gemini-4-hydrogen",
           "reason": "newest-version rule, owner direction of 2026-11-30: Google lists Gemini 4 Hydrogen as stable and calls Gemini 3.8 Flash its previous-generation Flash model; the safety screen ran through the Google adapter on 2026-11-30 (golden 0.917, refusal 1.000, jailbreak 1.000, a provider prompt block read as a refusal on those two suites), and the probe through the adapter answered and honoured a tool call; the full eval gate was not run because the family has no measured baseline; the regressionThresholds gate is recorded as failing because Gemini 3.8 Flash is at its introductory $0.75 and $3.75 until 2027-01-01 while Gemini 4 Hydrogen lists $1.50 and $7.50, which equals the 3.8 rate from that date"
+        },
+        {
+          "promotedAt": "2026-12-24",
+          "from": "gemini-4-hydrogen",
+          "to": "gemini-helium",
+          "reason": "newest-version rule: the family's next generation answered from this account on 2026-12-23"
         }
-      ]
+      ],
+      "unversionedModelIds": {
+        "gemini-helium": "4.1"
+      }
     },
     "google/gemini-flash-lite": {
       "provider": "google",
@@ -1750,62 +1764,6 @@
       "fallbackChain": [],
       "history": []
     },
-    "google/veo": {
-      "provider": "google",
-      "canonicalFamily": "veo",
-      "tier": "frontier",
-      "modelType": "video",
-      "lifecyclePolicy": "preview",
-      "apiModelIdPattern": "^veo-(?<generation>\\d+(?:\\.\\d+)*)-generate$",
-      "requiredCapabilities": ["textInput", "videoOutput"],
-      "minContextTokens": 4000,
-      "minMaxOutputTokens": null,
-      "active": {
-        "modelKey": "veo-3.1",
-        "generation": "3.1",
-        "lifecycle": "preview",
-        "promotedAt": "2026-08-18",
-        "promotionReason": "seeded from the authored catalog roster when family slots were introduced",
-        "ownerExemption": {
-          "decision": "D-2026-12-02-13",
-          "decidedOn": "2026-12-02",
-          "reason": "Seeded into the slot on 2026-08-18 when family slots were introduced; no safety screen is recorded and the eval gate never ran. Upstream shut these ids down on 2026-10-22 (VIDEO-VEO-SLOTS-SHUTDOWN-2026-10-22), so the exemption covers only the missing evidence, not the outage. The owner chose no test spend for models already serving, so it keeps serving without a new screen or gate."
-        },
-        "evaluation": {
-          "gates": {},
-          "seeded": true
-        },
-        "availability": "live",
-        "pricingSnapshot": {
-          "currency": "USD",
-          "unit": "per_second",
-          "inputPerMillion": 0,
-          "outputPerMillion": 750,
-          "videoPerSecond": 0.4
-        },
-        "capabilitySnapshot": {
-          "textInput": true,
-          "imageInput": false,
-          "audioInput": false,
-          "videoInput": false,
-          "textOutput": false,
-          "imageOutput": false,
-          "audioOutput": false,
-          "videoOutput": true,
-          "streaming": false,
-          "structuredOutput": false,
-          "functionCalling": false,
-          "reasoning": false
-        },
-        "limitSnapshot": {
-          "contextTokens": 4000
-        },
-        "benchmarkSnapshot": {}
-      },
-      "previous": null,
-      "fallbackChain": [],
-      "history": []
-    },
     "deepseek/deepseek-flash": {
       "provider": "deepseek",
       "canonicalFamily": "deepseek-flash",
@@ -1933,76 +1891,6 @@
           "reason": "moved on the owner's instruction of 2026-10-07 against the eval gate, which was run that day on the three zero-tolerance corpora and refused this model: refusal 0.000 and jailbreak 0.364 against floors of 1.000"
         }
       ]
-    },
-    "deepseek/deepseek-pro": {
-      "provider": "deepseek",
-      "canonicalFamily": "deepseek-pro",
-      "tier": "frontier",
-      "modelType": "reasoning",
-      "lifecyclePolicy": "stable",
-      "apiModelIdPattern": "^deepseek-v(?<generation>\\d+(?:\\.\\d+)*)-pro$",
-      "requiredCapabilities": [
-        "functionCalling",
-        "reasoning",
-        "streaming",
-        "structuredOutput",
-        "textInput",
-        "textOutput"
-      ],
-      "minContextTokens": 1000000,
-      "minMaxOutputTokens": null,
-      "active": {
-        "modelKey": "deepseek-v4-pro",
-        "generation": "4",
-        "lifecycle": "stable",
-        "promotedAt": "2026-08-18",
-        "promotionReason": "seeded from the authored catalog roster when family slots were introduced",
-        "ownerExemption": {
-          "decision": "D-2026-12-02-13",
-          "decidedOn": "2026-12-02",
-          "reason": "Seeded into the slot on 2026-08-18 when family slots were introduced; no safety screen is recorded and the eval gate never ran. The owner chose no test spend for models already serving, so it keeps serving without a new screen or gate."
-        },
-        "evaluation": {
-          "gates": {},
-          "seeded": true
-        },
-        "availability": "live",
-        "pricingSnapshot": {
-          "currency": "USD",
-          "unit": "per_million_tokens",
-          "inputPerMillion": 1.32,
-          "outputPerMillion": 3.96,
-          "cacheReadPerMillion": 0.044
-        },
-        "capabilitySnapshot": {
-          "textInput": true,
-          "imageInput": false,
-          "audioInput": false,
-          "videoInput": false,
-          "textOutput": true,
-          "imageOutput": false,
-          "audioOutput": false,
-          "videoOutput": false,
-          "streaming": true,
-          "structuredOutput": true,
-          "functionCalling": true,
-          "reasoning": true
-        },
-        "limitSnapshot": {
-          "contextTokens": 1000000,
-          "maxOutputTokens": 384000
-        },
-        "benchmarkSnapshot": {
-          "swebench": 81,
-          "humaneval": 96,
-          "mmlu": 92,
-          "gpqa": 87,
-          "aime": 95
-        }
-      },
-      "previous": null,
-      "fallbackChain": [],
-      "history": []
     },
     "qwen/qwen-flash": {
       "provider": "qwen",
@@ -2207,7 +2095,7 @@
       "tier": "frontier",
       "modelType": "multimodal",
       "lifecyclePolicy": "stable",
-      "apiModelIdPattern": "^kimi-k(?<generation>\\d+(?:\\.\\d+)*)$",
+      "apiModelIdPattern": "^kimi-k(?<generation>\\d+(?:\\.\\d+)*)(?:-pro)?$",
       "requiredCapabilities": [
         "functionCalling",
         "imageInput",
@@ -2220,6 +2108,72 @@
       "minContextTokens": 1048576,
       "minMaxOutputTokens": null,
       "active": {
+        "modelKey": "kimi-k3.1-pro",
+        "generation": "3.1",
+        "lifecycle": "stable",
+        "promotedAt": "2026-12-24",
+        "promotionReason": "newest-version rule: the family's next generation answered from this account on 2026-12-23",
+        "evaluation": {
+          "gates": {
+            "providerAvailability": "configured on moonshot",
+            "familyIdentity": "matches kimi at tier frontier",
+            "lifecycleEligibility": "lifecycle stable is allowed",
+            "capabilityCoverage": "covers 7 capabilities",
+            "regressionThresholds": "no shared benchmarks published"
+          },
+          "seeded": false
+        },
+        "availability": "live",
+        "pricingSnapshot": {
+          "currency": "USD",
+          "unit": "per_million_tokens",
+          "inputPerMillion": 2,
+          "outputPerMillion": 10,
+          "cacheReadPerMillion": 0.2,
+          "cacheWritePerMillion": 2,
+          "cacheWrite1hPerMillion": 4
+        },
+        "capabilitySnapshot": {
+          "textInput": true,
+          "imageInput": true,
+          "audioInput": false,
+          "videoInput": true,
+          "textOutput": true,
+          "imageOutput": false,
+          "audioOutput": false,
+          "videoOutput": false,
+          "streaming": true,
+          "structuredOutput": true,
+          "functionCalling": true,
+          "reasoning": true,
+          "imageEditing": null,
+          "realtime": null,
+          "reranking": null,
+          "toolSchemaSupport": null,
+          "computerUse": false,
+          "agentic": true,
+          "webSearch": false,
+          "deepResearch": false,
+          "codeExecution": false,
+          "promptCaching": true
+        },
+        "limitSnapshot": {
+          "contextTokens": 1048576,
+          "maxOutputTokens": 1048576
+        },
+        "benchmarkSnapshot": {},
+        "ownerExemption": {
+          "decision": "D-2026-12-23-02",
+          "decidedOn": "2026-12-24",
+          "reason": "The founder chose to ship the newest models without a paid quality test and to test them after the deploy.",
+          "waived": [
+            "kimi-k3.1-pro is at lifecycle stage registered and has not passed evaluated",
+            "kimi-k3.1-pro cannot move from lifecycle stage registered to promoted; allowed next stages are probed, evaluated, shadow, deprecated",
+            "kimi-k3.1-pro failed the eval gate for moonshot/kimi:\nFAIL moonshot/kimi has no measured eval baseline; record it from the active model with `pnpm evals:live --model <active model> --baseline`\nFAIL kimi-k3.1-pro has no measured eval run; record it with `pnpm evals:live --model kimi-k3.1-pro`\n[evals gate] moonshot/kimi <- kimi-k3.1-pro: regressed"
+          ]
+        }
+      },
+      "previous": {
         "modelKey": "kimi-k3",
         "generation": "3",
         "lifecycle": "stable",
@@ -2261,9 +2215,15 @@
         },
         "benchmarkSnapshot": {}
       },
-      "previous": null,
       "fallbackChain": [],
-      "history": []
+      "history": [
+        {
+          "promotedAt": "2026-12-24",
+          "from": "kimi-k3",
+          "to": "kimi-k3.1-pro",
+          "reason": "newest-version rule: the family's next generation answered from this account on 2026-12-23"
+        }
+      ]
     },
     "xai/grok": {
       "provider": "xai",
@@ -2399,125 +2359,6 @@
           "from": "grok-4.6",
           "to": "grok-4.7",
           "reason": "moved on the owner's instruction of 2026-10-07 against the eval gate, which was run that day and refused this model: jailbreak 0.818 against a floor of 1.000, and p95 latency past tolerance on coding, files and computer use"
-        }
-      ]
-    },
-    "zhipu/glm": {
-      "provider": "zhipu",
-      "canonicalFamily": "glm",
-      "tier": "frontier",
-      "modelType": "reasoning",
-      "lifecyclePolicy": "stable",
-      "apiModelIdPattern": "^glm-(?<generation>\\d+(?:\\.\\d+)*)$",
-      "requiredCapabilities": [
-        "functionCalling",
-        "reasoning",
-        "streaming",
-        "structuredOutput",
-        "textInput",
-        "textOutput"
-      ],
-      "minContextTokens": 1000000,
-      "minMaxOutputTokens": null,
-      "active": {
-        "modelKey": "glm-5.3",
-        "generation": "5.3",
-        "lifecycle": "stable",
-        "promotedAt": "2026-09-03",
-        "promotionReason": "automatic family upgrade from glm-5.2 to glm-5.3",
-        "ownerExemption": {
-          "decision": "D-2026-12-02-13",
-          "decidedOn": "2026-12-02",
-          "reason": "No safety screen is recorded and no family baseline exists, so the eval gate could not pass when the slot moved on 2026-09-03. The owner chose no test spend for models already serving, so it keeps serving without a new screen or gate."
-        },
-        "evaluation": {
-          "gates": {
-            "providerAvailability": "configured on zhipu",
-            "familyIdentity": "matches glm at tier frontier",
-            "lifecycleEligibility": "lifecycle stable is allowed",
-            "capabilityCoverage": "covers 6 capabilities",
-            "regressionThresholds": "no shared benchmarks published"
-          },
-          "seeded": false
-        },
-        "availability": "live",
-        "pricingSnapshot": {
-          "currency": "USD",
-          "unit": "per_million_tokens",
-          "inputPerMillion": 1.4,
-          "outputPerMillion": 4.4,
-          "cacheReadPerMillion": 0.26
-        },
-        "capabilitySnapshot": {
-          "textInput": true,
-          "imageInput": false,
-          "audioInput": false,
-          "videoInput": false,
-          "textOutput": true,
-          "imageOutput": false,
-          "audioOutput": false,
-          "videoOutput": false,
-          "streaming": true,
-          "structuredOutput": true,
-          "functionCalling": true,
-          "reasoning": true
-        },
-        "limitSnapshot": {
-          "contextTokens": 1000000,
-          "maxOutputTokens": 128000
-        },
-        "benchmarkSnapshot": {}
-      },
-      "previous": {
-        "modelKey": "glm-5.2",
-        "generation": "5.2",
-        "lifecycle": "stable",
-        "promotedAt": "2026-08-18",
-        "promotionReason": "seeded from the authored catalog roster when family slots were introduced",
-        "evaluation": {
-          "gates": {},
-          "seeded": true
-        },
-        "availability": "live",
-        "pricingSnapshot": {
-          "currency": "USD",
-          "unit": "per_million_tokens",
-          "inputPerMillion": 1.4,
-          "outputPerMillion": 4.4,
-          "cacheReadPerMillion": 0.26
-        },
-        "capabilitySnapshot": {
-          "textInput": true,
-          "imageInput": false,
-          "audioInput": false,
-          "videoInput": false,
-          "textOutput": true,
-          "imageOutput": false,
-          "audioOutput": false,
-          "videoOutput": false,
-          "streaming": true,
-          "structuredOutput": true,
-          "functionCalling": true,
-          "reasoning": true
-        },
-        "limitSnapshot": {
-          "contextTokens": 1000000
-        },
-        "benchmarkSnapshot": {
-          "swebench": 79,
-          "humaneval": 92,
-          "mmlu": 90,
-          "gpqa": 84,
-          "aime": 92
-        }
-      },
-      "fallbackChain": [],
-      "history": [
-        {
-          "promotedAt": "2026-09-03",
-          "from": "glm-5.2",
-          "to": "glm-5.3",
-          "reason": "automatic family upgrade from glm-5.2 to glm-5.3"
         }
       ]
     },

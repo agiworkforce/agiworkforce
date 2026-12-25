@@ -54,6 +54,7 @@ import {
   canAccessAutoRoutingProfileForTier,
   getModelFamilySlotForModel,
   getModelReasoning,
+  thinkingOnByDefault,
   type Effort,
 } from '@agiworkforce/types';
 import {
@@ -679,7 +680,7 @@ export function ModelPickerSheet({
           isSelected={rowSelectedModel === model.id}
           isFavorite={favorites.includes(model.id)}
           isExpanded={expandedModelId === model.id && rowSelectedModel === model.id}
-          thinkingEnabled={thinkingEnabledPerModel[model.id] ?? false}
+          thinkingEnabled={thinkingEnabledPerModel[model.id] ?? thinkingOnByDefault(model.id)}
           installStatus={installStatus}
           nested={placement.nested}
           trailing={placement.trailing}

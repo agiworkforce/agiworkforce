@@ -887,8 +887,7 @@
     "newChat": "محادثة جديدة"
   },
   "timeDivider": {
-    "today": "اليوم",
-    "yesterday": "أمس"
+    "today": "اليوم"
   },
   "liveVoice": {
     "pauseCall": "إيقاف المكالمة مؤقتًا",

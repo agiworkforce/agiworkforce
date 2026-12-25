@@ -310,7 +310,8 @@ pub trait TextToSpeech: Send + Sync {
 ///
 /// Speech synthesis has no task-routing slot, so the catalog's servable balanced
 /// `tts` entry is the maintained default. Returning its provider wire ID keeps
-/// `/v1/audio/speech` correct even when the internal catalog key differs.
+/// `/v1/audio/speech` correct even when the internal catalog key differs. Empty
+/// while the catalog serves no OpenAI voice model.
 pub(crate) fn openai_default_tts_model() -> &'static str {
     let entry = crate::core::llm::models_config::get_all_model_entries()
         .values()
@@ -321,6 +322,16 @@ pub(crate) fn openai_default_tts_model() -> &'static str {
     entry
         .map(|entry| entry.api_model_id.as_deref().unwrap_or(&entry.id))
         .unwrap_or("")
+}
+
+/// The OpenAI voice model a request would use: the configured one, else the
+/// catalog's. `None` when neither exists, so the provider reads as unavailable
+/// instead of sending a request that names no model.
+pub(crate) fn openai_tts_model(config: &TtsConfig) -> Option<&str> {
+    let configured = config.model_id.as_deref().map(str::trim);
+    configured
+        .or_else(|| Some(openai_default_tts_model()))
+        .filter(|model_id| !model_id.is_empty())
 }
 
 /// ElevenLabs TTS implementation
@@ -467,11 +478,10 @@ impl OpenAiTts {
         self.config.voice_id.as_deref().unwrap_or("alloy")
     }
 
-    fn model(&self) -> &str {
-        match self.config.model_id.as_deref() {
-            Some(model_id) => model_id,
-            None => openai_default_tts_model(),
-        }
+    fn model(&self) -> Result<&str> {
+        openai_tts_model(&self.config).ok_or_else(|| {
+            Error::Config("OpenAI has no voice model available. Choose the system voice.".into())
+        })
     }
 }
 
@@ -481,7 +491,7 @@ impl TextToSpeech for OpenAiTts {
         let api_key = self.api_key()?;
 
         let payload = serde_json::json!({
-            "model": self.model(),
+            "model": self.model()?,
             "input": text,
             "voice": self.voice(),
             "response_format": "pcm"
@@ -863,6 +873,19 @@ mod tests {
     ///
     #[test]
     fn openai_default_is_a_canonical_registry_model() {
+        if openai_default_tts_model().is_empty() {
+            assert!(
+                !crate::core::llm::models_config::get_all_model_entries()
+                    .values()
+                    .any(|entry| {
+                        entry.provider == "openai"
+                            && entry.model_type == "tts"
+                            && entry.is_servable()
+                    }),
+                "the catalog serves an OpenAI TTS model that the default did not pick"
+            );
+            return;
+        }
         let catalog_id =
             crate::core::llm::models_config::get_canonicalized_id(openai_default_tts_model());
         let entry = crate::core::llm::models_config::get_all_model_entries()
@@ -888,7 +911,10 @@ mod tests {
             voice_id: None,
             model_id: None,
         });
-        assert_eq!(openai.model(), openai_default_tts_model());
+        match openai_default_tts_model() {
+            "" => assert!(openai.model().is_err()),
+            default => assert_eq!(openai.model().unwrap(), default),
+        }
     }
 
     #[test]

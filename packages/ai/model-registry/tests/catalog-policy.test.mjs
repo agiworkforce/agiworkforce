@@ -212,6 +212,8 @@ test('pins the Qwen deployment-scope pricing bands and standard Anthropic prices
   assert.deepEqual(flash.costOverride, {
     inputCost: 0.15,
     outputCost: 0.47,
+    cached_input: 0.016,
+    cached_write: 0.2,
   });
   assert.equal(
     flash.inputTokenPricingTiers,

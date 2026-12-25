@@ -6,6 +6,7 @@ import type {
   ProductComparisonCardBody,
   ProductComparisonPrice,
 } from '@agiworkforce/types';
+import { formatDaysAgo } from '@agiworkforce/utils/format';
 
 const NEW_TAB_HINT = '(opens in a new tab)';
 const PRICE_NOT_FOUND = 'Price not found';
@@ -19,10 +20,6 @@ function formatPrice(price: ProductComparisonPrice): string {
   } catch {
     return `${price.amount} ${price.currency}`;
   }
-}
-
-function formatCheckedAt(checkedAt: string): string {
-  return new Intl.DateTimeFormat(undefined, { dateStyle: 'medium' }).format(new Date(checkedAt));
 }
 
 function hostnameOf(url: string): string {
@@ -72,7 +69,7 @@ export function ProductComparisonCard({ body }: ProductComparisonCardProps) {
           <span className="truncate">{body.title}</span>
         </p>
         <p className="mt-0.5 text-xs text-[color:var(--chat-text-muted)]">
-          Prices checked {formatCheckedAt(body.checkedAt)}
+          Prices checked {formatDaysAgo(body.checkedAt)}
         </p>
       </div>
 

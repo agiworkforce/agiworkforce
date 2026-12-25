@@ -154,6 +154,7 @@ import {
   isFreeBillingPlanTier,
   normalizeBillingPlanTier,
   getModelReasoning,
+  resolveRequestedThinking,
   isAutoModeModelId,
   admitInteractiveCard,
   INTERACTIVE_CARDS_MAX_PER_MESSAGE,
@@ -631,6 +632,7 @@ import { installSidePanelErrorReporting } from './features/observability/errorRe
 import { flushProductEvents, trackProductEvent } from './features/observability/productAnalytics';
 import type { ContactAutofillProfile } from './features/content/autofill/contactProfile';
 import type { FormFillPlan } from './features/content/formFillPlan';
+import { formatDaysAgoIn } from '@agiworkforce/utils/format';
 
 installSidePanelErrorReporting();
 
@@ -1148,7 +1150,8 @@ export interface SharedSidePanelContext {
   lastRenderedCount: number;
   needsMessageRebuild: boolean;
   isConnected: boolean;
-  thinkingEnabled: boolean;
+  /** Null until the person touches the switch; each model then starts on its own default. */
+  thinkingEnabled: boolean | null;
   quickMode: boolean;
   /** Deep Research for the next turns; the server adds its research prompt and searches widely. */
   research: boolean;
@@ -1177,7 +1180,7 @@ function createSharedSidePanelContext(): SharedSidePanelContext {
     lastRenderedCount: 0,
     needsMessageRebuild: false,
     isConnected: false,
-    thinkingEnabled: false,
+    thinkingEnabled: null,
     quickMode: false,
     research: false,
     conversationId: createBrowserConversationId(),
@@ -12265,7 +12268,7 @@ function sendChatTurn(
         payload.files.length > 0
           ? payload.files.map(({ assetId, mimeType }) => ({ assetId, mimeType }))
           : undefined,
-      extendedThinking: _ctx.thinkingEnabled || undefined,
+      extendedThinking: _ctx.thinkingEnabled ?? undefined,
       modelSelection: _ctx.selectedModel,
       quickMode: quickMode || undefined,
       ...(payload.agiWorkPlan ? { workMode: 'agiwork', agiWorkPlan: payload.agiWorkPlan } : {}),
@@ -15039,11 +15042,7 @@ function buildUI(): void {
       case 'week':
         return t('spAgeWeeks', [String(age.value)]);
       case 'date':
-        return new Intl.DateTimeFormat(undefined, {
-          month: 'short',
-          day: 'numeric',
-          ...(new Date(ts).getFullYear() === new Date().getFullYear() ? {} : { year: 'numeric' }),
-        }).format(ts);
+        return formatDaysAgoIn(chrome.i18n.getUILanguage(), ts);
     }
   }
 
@@ -19092,7 +19091,7 @@ function buildUI(): void {
     t('spThinking'),
     t('spThinkingDescription'),
     () => {
-      _ctx.thinkingEnabled = !_ctx.thinkingEnabled;
+      _ctx.thinkingEnabled = !resolveRequestedThinking(_ctx.selectedModel, _ctx.thinkingEnabled);
       chrome.storage.local.set({ agi_thinking_enabled: _ctx.thinkingEnabled }).catch(() => {});
     },
   );
@@ -19104,7 +19103,10 @@ function buildUI(): void {
     const reasoning = getModelReasoning(_ctx.selectedModel);
     const thinkingOffered =
       reasoning.capable && reasoning.canDisableThinking !== false && reasoning.control !== 'none';
-    thinkingMode.set(_ctx.thinkingEnabled, !thinkingOffered);
+    thinkingMode.set(
+      resolveRequestedThinking(_ctx.selectedModel, _ctx.thinkingEnabled),
+      !thinkingOffered,
+    );
   };
 
   const attachMenuItems = [

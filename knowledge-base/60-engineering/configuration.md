@@ -85,7 +85,7 @@ A name starting NEXT_PUBLIC_, VITE_ or EXPO_PUBLIC_ is compiled into client code
 | Name | Purpose |
 |---|---|
 | OPENAI_API_KEY, ANTHROPIC_API_KEY, GOOGLE_API_KEY (aliases GOOGLE_AI_API_KEY, GEMINI_API_KEY), DEEPSEEK_API_KEY, XAI_API_KEY, PERPLEXITY_API_KEY, MOONSHOT_API_KEY, OPENROUTER_API_KEY | Managed-cloud provider keys, server-only and optional [code] (apps/web/.env.example:311-321) |
-| MINIMAX_API_KEY, QWEN_API_KEY, ZHIPU_API_KEY, DASHSCOPE_API_KEY | Direct routes; MiniMax, Qwen, Zhipu default through OpenRouter while a key is set [code] (apps/web/.env.example:325-329, 374-376) |
+| MINIMAX_API_KEY, ZHIPU_API_KEY, QWEN_US_API_KEY, QWEN_API_KEY | Direct routes. Open-weight models of these developers go through OpenRouter; a closed one goes to its creator while the key is set. QWEN_US_API_KEY is managed Qwen chat, from a US (Virginia) workspace with the US deployment scope; QWEN_API_KEY is the free quota lane only [code] (apps/web/.env.example) |
 | ANTHROPIC_PROMO_API_KEY | Second account that pays first for the free model promotion [code] (apps/web/.env.example:313-315; apps/web/config/free-model-promotion.json credentials) |
 | <PROVIDER>_BASE_URL (OPENAI, ANTHROPIC, GOOGLE, OPENROUTER, MINIMAX, MOONSHOT, ZHIPU, QWEN, DEEPSEEK, XAI, PERPLEXITY) | Allowlisted endpoint overrides [code] (apps/web/.env.example:331-347) |
 | AGI_OPENROUTER_ROUTED_PROVIDERS | Which providers route via OpenRouter; code default minimax,qwen,zhipu [code] (apps/web/.env.example:374-376) |

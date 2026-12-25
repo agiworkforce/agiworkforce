@@ -118,16 +118,12 @@ no ads suite and no live app.
   - the cookie-consent test sentence;
   - the sale-and-share analysis in `docs/compliance/compliance-matrix.md`.
 - [ ] **A data-protection assessment** for detecting sensitive topics in chats.
-- [ ] **The owner's decision on cross-provider classification.** Until then, only turns served by
-      the topic check's own provider can carry an ad. The local walk-through of 2026-12-08 showed
-      what that means for fill: Free's default Auto resolves to the fast OpenAI model, the topic
-      check runs on Anthropic only, so a default Free answer is never eligible and only answers on
-      Anthropic's small model carry a card. Two ways out:
-  - a topic check per serving provider (the same provider's fast model reads the turn, so the text
-    reaches no new recipient). Each provider's check needs its own evaluation run, and the OpenAI
-    one needs test spend that is not approved today;
-  - classifying across providers, which gives chat text a second recipient and has to be said in
-    the public statements above.
+- [ ] **An evaluation run of the topic check on the Free Auto model.** Since 2026-12-22 the provider
+      that served an answer runs its own topic check, so the text reaches no new recipient and a
+      default Free answer can carry an ad. The committed recording measured only the Anthropic slot;
+      the `free_workhorse` slot's provider needs a run of its own (`tools/evals/ads-classifier`,
+      whose live runner accepts Anthropic only today), and its test spend is not approved. Answers
+      by any other provider or through a gateway still get no ad.
 - [ ] **Two-person review of ads** (one admin drafts, another approves), once staff roles exist.
 - [ ] **Counsel's view** on whether contextual first-party ads need consent, and an ads consent
       purpose if they do. Adding one changes the public consent centre.

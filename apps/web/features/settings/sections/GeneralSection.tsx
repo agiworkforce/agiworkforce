@@ -14,6 +14,7 @@ import {
   SettingsSectionLink,
 } from '@/features/settings/components/SettingsSectionLink';
 import { useTTS } from '@/lib/hooks/useTTS';
+import { serverReadAloudServed } from '@/lib/voice/server-read-aloud';
 import { clampVoicePace, useVoiceSessionStore } from '@/features/chat/stores/voice-session-store';
 import { useModelStore, type AIModel } from '@shared/stores/model-store';
 import { recordPickedModel } from '@features/chat/lib/last-picked-model';
@@ -46,6 +47,7 @@ import {
   PLAN_LABEL,
   getMinimumRequiredTier,
   getEffortLadder,
+  resolveRequestedThinking,
   isFreeBillingPlanTier,
 } from '@agiworkforce/types';
 import { toUserMessage } from '@/lib/user-error-message';
@@ -475,13 +477,14 @@ const DEFAULT_EFFORT_STOPS: readonly EffortLevel[] = [
  * message from "your plan does not include this".
  */
 function ReasoningEffortRow() {
-  const enabled = useThinkingStore((state) => state.enabled);
+  const pickedThinking = useThinkingStore((state) => state.enabled);
   const pickedEffort = useThinkingStore((state) => state.effort);
   const setEnabled = useThinkingStore((state) => state.setEnabled);
   const setEffort = useThinkingStore((state) => state.setEffort);
   const tier = useBillingStore((state) => state.subscription?.tier ?? null);
   const billingReady = useBillingStore((state) => state.initialized);
   const selectedModelId = useModelStore((state) => state.selectedModelId);
+  const enabled = resolveRequestedThinking(selectedModelId, pickedThinking, pickedEffort);
 
   // Until billing has loaded we do not know the tier, and guessing would either
   // gate a paying customer or promise a level the server will clamp. Offer
@@ -826,11 +829,16 @@ function LiveVoicePaceRow() {
 function ReadAloudVoiceRow() {
   const { isSupported, voices, voiceUri, setVoiceUri, speak, stop, isSpeaking } = useTTS();
 
+  const backup = serverReadAloudServed();
+  const label = backup ? 'Backup read-aloud voice' : 'Read-aloud voice';
+
   if (!isSupported || voices.length === 0) {
     return (
-      <SettingsPreferenceRow label="Backup read-aloud voice">
+      <SettingsPreferenceRow label={label}>
         <span className="text-xs text-muted-foreground sm:text-end">
-          This browser has no voices, so read-aloud has no backup.
+          {backup
+            ? 'This browser has no voices, so read-aloud has no backup.'
+            : 'This browser has no voices, so read-aloud can’t play.'}
         </span>
       </SettingsPreferenceRow>
     );
@@ -838,12 +846,12 @@ function ReadAloudVoiceRow() {
 
   return (
     <>
-      <SettingsPreferenceRow label="Backup read-aloud voice">
+      <SettingsPreferenceRow label={label}>
         <div className="flex min-w-0 items-center gap-2">
           <select
             value={voiceUri ?? ''}
             onChange={(event) => setVoiceUri(event.target.value || null)}
-            aria-label="Backup read-aloud voice"
+            aria-label={label}
             className="h-8 min-w-0 flex-1 rounded-md border border-border bg-background px-2 text-sm text-foreground sm:max-w-[220px]"
           >
             <option value="">Browser default</option>
@@ -858,9 +866,12 @@ function ReadAloudVoiceRow() {
             onClick={() =>
               isSpeaking
                 ? stop()
-                : speak('This is how read-aloud sounds when it falls back to this voice.', {
-                    deviceVoice: true,
-                  })
+                : speak(
+                    backup
+                      ? 'This is how read-aloud sounds when it falls back to this voice.'
+                      : 'This is how read-aloud sounds in this voice.',
+                    { deviceVoice: true },
+                  )
             }
             className="h-8 shrink-0 rounded-md border border-border px-2.5 text-xs text-foreground transition-colors hover:bg-muted"
           >
@@ -869,8 +880,8 @@ function ReadAloudVoiceRow() {
         </div>
       </SettingsPreferenceRow>
       <p className="-mt-3 text-xs leading-relaxed text-muted-foreground">
-        The AGI voice uses a few credits per reply. Audio plays on your system default output
-        device.
+        {backup ? 'The AGI voice uses a few credits per reply. ' : null}
+        Audio plays on your system default output device.
       </p>
     </>
   );

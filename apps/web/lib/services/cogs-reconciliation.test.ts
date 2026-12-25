@@ -26,6 +26,7 @@ import {
   type DeliveredUsagePosition,
   type SettledCostPosition,
 } from './cogs-ledger-service';
+import { usageCostCentsSql } from './provider-purchase-costs';
 
 const WINDOW_START = new Date('2026-09-01T00:00:00.000Z');
 const WINDOW_END = new Date('2026-10-01T00:00:00.000Z');
@@ -230,6 +231,7 @@ describe('both sides are read in whole microUSD out of the period asked for', ()
       `${MANAGED_USAGE_COST_SOURCE_PREFIX}%`,
     ]);
     expect(calls[0]?.sql).toContain('e.source_ref like $3::text');
+    expect(calls[0]?.sql).toContain(`${usageCostCentsSql('e')} as provider_cost_cents`);
     expect(positions[0]?.providerCostMicrousd).toBe(4 * MICROUSD_PER_CENT);
     expect(positions[0]?.customerChargedMicrousd).toBe(9 * MICROUSD_PER_CENT);
   });

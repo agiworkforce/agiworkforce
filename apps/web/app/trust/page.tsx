@@ -16,6 +16,7 @@ import {
   ERASED_TABLE_COUNT,
   ROUTE_ISOLATION_COUNTS as ROUTE_ISOLATION,
 } from '@/lib/legal/published-counts';
+import { RelativeDate } from '@shared/components/RelativeDate';
 
 export const metadata = buildMetadata({
   title: 'Trust center: security and compliance status',
@@ -508,7 +509,7 @@ export default function TrustPage() {
         </div>
         <section id="review" className={styles['review']} aria-labelledby="agi-trust-review-title">
           <h2 className="s-h3" id="agi-trust-review-title">
-            Last updated {LAST_UPDATED}. Next review {NEXT_REVIEW}.
+            Last updated <RelativeDate date={LAST_UPDATED} inline />. Next review {NEXT_REVIEW}.
           </h2>
           <p className="s-small">
             Cloud is in public alpha. <PolicyVersionsLink policy="trust" />
@@ -606,7 +607,7 @@ export default function TrustPage() {
         </h2>
         <div>
           <article className={styles['change']}>
-            <time>{latest.label}</time>
+            <RelativeDate date={latest.label} />
             <p>{latest.value}</p>
           </article>
           <details className={styles['earlier']}>
@@ -614,7 +615,7 @@ export default function TrustPage() {
             <ol>
               {earlier.map((change, index) => (
                 <li className={styles['change']} key={index}>
-                  <time>{change.label}</time>
+                  <RelativeDate date={change.label} />
                   <p>{change.value}</p>
                 </li>
               ))}

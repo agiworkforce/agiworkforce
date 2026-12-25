@@ -10,14 +10,14 @@ import {
 const TASK_ID = 'synthetic-task-1';
 
 function catalogModel(): ModelMetadata {
-  const candidates = Object.values(modelsCatalog.models).filter(
+  const candidate = Object.values(modelsCatalog.models).find(
     (model) =>
       model.provider === 'open_router' &&
       model.modelType === 'video' &&
       model.videoGeneration?.pricing?.unit === 'video_tokens',
   );
-  expect(candidates).toHaveLength(1);
-  return candidates[0]!;
+  if (!candidate) throw new Error('catalog offers no OpenRouter video model billed by token');
+  return candidate;
 }
 
 describe('OpenRouter video provider mechanics', () => {

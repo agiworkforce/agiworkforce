@@ -21,6 +21,7 @@ import {
   type LedgerRow,
   Terms,
 } from '@/features/site/reading/Paper';
+import { RelativeDate } from '@shared/components/RelativeDate';
 
 export const metadata = buildMetadata({
   title: `${PRODUCT_NAMES.mobile} privacy policy and terms`,
@@ -246,8 +247,8 @@ export default function MobileLegalPage() {
         title="Privacy policy and terms of service."
         lede={
           <>
-            Effective {EFFECTIVE_DATE}. Applies to {PRODUCT_NAMES.mobile} on iOS and Android.{' '}
-            <PolicyVersionsLink policy="mobile" />{' '}
+            Effective <RelativeDate date={EFFECTIVE_DATE} inline />. Applies to{' '}
+            {PRODUCT_NAMES.mobile} on iOS and Android. <PolicyVersionsLink policy="mobile" />{' '}
             <strong>
               {MOBILE_UNRELEASED
                 ? `${PRODUCT_NAMES.mobile} is not published. This page describes the planned Local and cloud boundaries for a future release.`
@@ -385,7 +386,8 @@ export default function MobileLegalPage() {
           <p>
             These terms are a legal agreement between you and {COMPANY} ({COMPANY_STATE}).
             &ldquo;App&rdquo; means {PRODUCT_NAMES.mobile} on iOS and Android. By installing or
-            using the App, you agree to these terms. Effective date: {EFFECTIVE_DATE}.
+            using the App, you agree to these terms. Effective date:{' '}
+            <RelativeDate date={EFFECTIVE_DATE} />.
           </p>
 
           <Terms caption="Terms of service" rows={TERMS} />

@@ -5,15 +5,10 @@ import { ConfirmDialog } from '@agiworkforce/ui';
 import { useChatStore } from '@shared/stores/web-chat-store';
 import { useManagedChatList } from '../hooks/useManagedChatList';
 import { SettingsSectionLink } from '../components/SettingsSectionLink';
+import { formatUpdatedLabel } from '@agiworkforce/utils/format';
 
 function formatUpdatedAt(value: string): string {
-  const date = new Date(value);
-  if (Number.isNaN(date.getTime())) return 'Updated date unavailable';
-  return `Updated ${date.toLocaleDateString(undefined, {
-    year: 'numeric',
-    month: 'short',
-    day: 'numeric',
-  })}`;
+  return formatUpdatedLabel(value) || 'Updated date unavailable';
 }
 
 const actionButtonStyle = {

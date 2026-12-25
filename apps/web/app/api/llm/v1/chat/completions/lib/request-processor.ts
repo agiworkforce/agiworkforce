@@ -331,6 +331,7 @@ import {
   getModelRegistryFacts,
   listManagedRoutesForModel,
   getModelReasoning,
+  thinkingOnByDefault,
   clampEffortToEntitlement,
   clampReasoningEffort,
   resolveTurnEffort,
@@ -2717,7 +2718,13 @@ export function buildThinkingConfig({
   thinkingMode: boolean | undefined;
   effort: Effort | undefined;
 }): { type: string; budget_tokens?: number } | undefined {
-  if (provider !== 'anthropic') return undefined;
+  if (provider !== 'anthropic') {
+    // Only the explicit form counts: `thinking_mode: false` is what released apps send for a
+    // switch nobody touched (see `thinkingRequestFields`).
+    return explicitThinking?.type === 'disabled' && thinkingOnByDefault(model)
+      ? { type: 'disabled' }
+      : undefined;
+  }
 
   const reasoning = getModelReasoning(model);
   const usesAdaptive = anthropicUsesAdaptiveThinking(model);
@@ -2727,6 +2734,9 @@ export function buildThinkingConfig({
 
   if (explicitlyDisabled) {
     if (reasoning.canDisableThinking === false) {
+      // The switch is a preference, and Auto or Compare can land it on a model that
+      // always thinks: that model answers at its own setting. An explicit block is refused.
+      if (explicitThinking === undefined) return undefined;
       throw new Error(`Thinking cannot be disabled for ${model}.`);
     }
     if (effortExceeds(effort, reasoning.maxEffortWhenThinkingDisabled)) {
@@ -7302,7 +7312,7 @@ async function processAdmittedRequest(
 
   const providerBaseUrlEnvMap: Record<string, string> = {
     openai: 'OPENAI_BASE_URL',
-    qwen: 'QWEN_BASE_URL',
+    qwen: 'QWEN_US_BASE_URL',
     deepseek: 'DEEPSEEK_BASE_URL',
     moonshot: 'MOONSHOT_BASE_URL',
     anthropic: 'ANTHROPIC_BASE_URL',

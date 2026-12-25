@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { listCanonicalModels, type ModelMetadata } from '@agiworkforce/types';
+import { isModelLive, listCanonicalModels, type ModelMetadata } from '@agiworkforce/types';
 import {
   anthropicUsesAdaptiveThinking,
   buildThinkingConfig,
@@ -119,6 +119,30 @@ describe('buildThinkingConfig (Anthropic)', () => {
       ).toThrow(/thinking.*disabled.*high/i);
     },
   );
+
+  it('answers a thinking-off turn on a model that always thinks, and refuses an explicit off', () => {
+    const always = listCanonicalModels().filter(
+      (model) =>
+        model.provider === 'anthropic' &&
+        isModelLive(model) &&
+        model.reasoning?.canDisableThinking === false,
+    );
+    expect(always.length).toBeGreaterThan(0);
+    for (const model of always) {
+      const request = { provider: 'anthropic', model: model.id, effort: undefined } as const;
+      expect(
+        buildThinkingConfig({ ...request, explicitThinking: undefined, thinkingMode: false }),
+        model.id,
+      ).toBeUndefined();
+      expect(() =>
+        buildThinkingConfig({
+          ...request,
+          explicitThinking: { type: 'disabled' },
+          thinkingMode: undefined,
+        }),
+      ).toThrow(/cannot be disabled/u);
+    }
+  });
 
   it('preserves an explicit disabled block for an adaptive model', () => {
     const cfg = buildThinkingConfig({

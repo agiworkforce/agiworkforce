@@ -14,6 +14,10 @@ import {
   voiceLiveDatabaseEnabled,
   voiceLiveDatabaseUrl,
 } from './voice-live-database';
+import { purchaseAddedMicrousdSql } from '@/lib/services/provider-purchase-costs';
+
+// What the usage alone cost: the recorded figure also carries the sales tax we pay on it.
+const USAGE_COST_SQL = `(e.provider_estimated_cost_microusd - ${purchaseAddedMicrousdSql('e')}) as provider_estimated_cost_microusd`;
 type AutoReloadServiceModule = typeof import('@/lib/services/auto-reload-service');
 type NeonDbModule = typeof import('@/lib/server/neon-db');
 
@@ -318,9 +322,9 @@ async function costEvents(userId: string) {
     customer_canonical_microusd: string | null;
     capability: string;
   }>(
-    `select source_ref, billed_cents, provider_estimated_cost_microusd, feature,
+    `select source_ref, billed_cents, ${USAGE_COST_SQL}, feature,
             customer_canonical_microusd, capability
-       from public.provider_cost_events where user_id = $1 order by source_ref`,
+       from public.provider_cost_events e where user_id = $1 order by source_ref`,
     [userId],
   );
 }
@@ -641,7 +645,7 @@ describe.skipIf(!voiceLiveDatabaseEnabled)('live voice funded cutoff against Pos
     });
     expect(dearCost.totalMicrousd).toBeGreaterThan(planCost.totalMicrousd);
     const [row] = await control.query<{ provider_estimated_cost_microusd: string; model: string }>(
-      `select provider_estimated_cost_microusd, model from public.provider_cost_events
+      `select ${USAGE_COST_SQL}, model from public.provider_cost_events e
         where user_id = $1 and source_ref = $2`,
       [fixture.userId, `${LIVE_VOICE_BACKEND_COST_SOURCE}:${fixture.providerSessionId}`],
     );

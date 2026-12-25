@@ -28,7 +28,7 @@ const INPUT = {
   conversationId: CONVERSATION_ID,
   messageId: ANSWER_ID,
   freshnessMs: 120_000,
-  classifierProvider: SERVED_PROVIDER as string | null,
+  classifierProviders: new Set([SERVED_PROVIDER]) as ReadonlySet<string>,
 };
 
 const routes = (path: unknown[], conversation: unknown[] = [{ active_leaf_message_id: null }]) =>
@@ -261,10 +261,10 @@ describe('evaluateAdEligibility', () => {
     expect(await evaluateAdEligibility(db, INPUT)).toEqual({ eligible: false, reason });
   });
 
-  it('refuses when the topic check’s own provider cannot be read', async () => {
+  it('refuses when the topic check’s own providers cannot be read', async () => {
     const db = fakeDb(routes(pathRows()));
 
-    expect(await evaluateAdEligibility(db, { ...INPUT, classifierProvider: null })).toEqual({
+    expect(await evaluateAdEligibility(db, { ...INPUT, classifierProviders: new Set() })).toEqual({
       eligible: false,
       reason: 'provider_unknown',
     });

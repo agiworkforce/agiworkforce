@@ -1,7 +1,7 @@
 import { Alert } from 'react-native';
 import { create } from 'zustand';
 import { persist, createJSONStorage } from 'zustand/middleware';
-import { getModelReasoning, normalizeModelId } from '@agiworkforce/types';
+import { getModelReasoning, normalizeModelId, thinkingOnByDefault } from '@agiworkforce/types';
 import { mmkvStorage, rehydrateWhenMmkvReady } from '@/lib/mmkv';
 import {
   DEFAULT_LOCAL_MODEL_ID,
@@ -133,7 +133,7 @@ function activeSelectionPatch(
   return {
     selectedModel: modelId,
     selectedProvider: providerForModelId(modelId),
-    thinkingModeEnabled: requiresThinking || (perModel[modelId] ?? false),
+    thinkingModeEnabled: requiresThinking || (perModel[modelId] ?? thinkingOnByDefault(modelId)),
     thinkingEnabledPerModel: requiresThinking ? { ...perModel, [modelId]: true } : perModel,
   };
 }
@@ -307,7 +307,10 @@ export const useModelStore = create<ModelState>()(
         }
 
         const current = get().thinkingEnabledPerModel;
-        const next = { ...current, [resolvedModelId]: !current[resolvedModelId] };
+        const next = {
+          ...current,
+          [resolvedModelId]: !(current[resolvedModelId] ?? thinkingOnByDefault(resolvedModelId)),
+        };
         const updates: Partial<ModelState> = { thinkingEnabledPerModel: next };
 
         if (get().selectedModel === resolvedModelId) {
@@ -319,7 +322,8 @@ export const useModelStore = create<ModelState>()(
       isThinkingEnabledForSelected: () => {
         const { selectedModel, thinkingEnabledPerModel } = get();
         return (
-          modelRequiresThinking(selectedModel) || (thinkingEnabledPerModel[selectedModel] ?? false)
+          modelRequiresThinking(selectedModel) ||
+          (thinkingEnabledPerModel[selectedModel] ?? thinkingOnByDefault(selectedModel))
         );
       },
     }),
@@ -384,7 +388,7 @@ export const useModelStore = create<ModelState>()(
           thinkingEnabledPerModel,
           thinkingModeEnabled:
             modelRequiresThinking(selectedModel) ||
-            (thinkingEnabledPerModel[selectedModel] ?? false),
+            (thinkingEnabledPerModel[selectedModel] ?? thinkingOnByDefault(selectedModel)),
         };
       },
       skipHydration: true,
@@ -429,7 +433,8 @@ function revalidateSelectedModelForTier(tier: string): void {
       ? {
           selectedModel: fallbackId,
           selectedProvider: providerForModelId(fallbackId),
-          thinkingModeEnabled: thinkingEnabledPerModel[fallbackId] ?? false,
+          thinkingModeEnabled:
+            thinkingEnabledPerModel[fallbackId] ?? thinkingOnByDefault(fallbackId),
         }
       : {}),
   });

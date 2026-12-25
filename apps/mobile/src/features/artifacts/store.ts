@@ -42,6 +42,7 @@ import {
 } from './artifactDrafts';
 import { normalizedArtifactProvenance, normalizedCloudOwnerId } from './provenance';
 import { artifactDisplayTitle, storedArtifactTitle, studyPreviewLines } from './artifactTitle';
+import { translateDaysAgo } from '@/src/i18n/daysAgo';
 
 const MAX_ARTIFACTS = 200;
 
@@ -1089,14 +1090,7 @@ export function formatAgeLabel(iso: string): string {
   if (diffMin < 60) return `${diffMin} min ago`;
   const diffHours = Math.floor(diffMin / 60);
   if (diffHours < 24) return `${diffHours}h ago`;
-  const diffDays = Math.floor(diffHours / 24);
-  if (diffDays < 7) {
-    return translatePlural('common', 'relative.daysAgo', diffDays, {
-      one: '{{count}} day ago',
-      other: '{{count}} days ago',
-    });
-  }
-  return new Date(iso).toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
+  return translateDaysAgo(iso);
 }
 
 export function canonicalToMobileArtifact(

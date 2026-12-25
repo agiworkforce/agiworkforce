@@ -10,7 +10,6 @@ experimental:
 skills:
   - agent-workforce
   - vitest
-  - verification-before-completion
 ---
 
 Proves each API route keeps its contract, auth, entitlement and error behaviour, with tests that fail for the right reason.

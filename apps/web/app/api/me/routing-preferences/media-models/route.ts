@@ -6,7 +6,7 @@ import {
   type ImageModelPreferenceOption,
   type MediaModelPreferenceOptionsReply,
 } from '@agiworkforce/cloud-contracts';
-import { getModelMetadataById, getRoutingSlotModel } from '@agiworkforce/types';
+import { findRoutingSlotModel, getModelMetadataById } from '@agiworkforce/types';
 import { resolveImageModelChoice } from '@/app/api/media/image/lib/image-model-choice';
 import { handleCorsPreflightRequest } from '@/lib/cors';
 import { withErrorHandler } from '@/lib/error-handler';
@@ -29,13 +29,8 @@ function staleNotice(
 function automaticVideo(
   options: readonly ImageModelPreferenceOption[],
 ): { model_id: string; name: string } | null {
-  let slotModelId: string;
-  try {
-    slotModelId = getRoutingSlotModel('video_generation');
-  } catch {
-    return null;
-  }
-  const model = getModelMetadataById(slotModelId);
+  const slotModelId = findRoutingSlotModel('video_generation');
+  const model = slotModelId ? getModelMetadataById(slotModelId) : null;
   if (!model || !options.some((option) => option.model_id === model.id && option.runnable)) {
     return null;
   }

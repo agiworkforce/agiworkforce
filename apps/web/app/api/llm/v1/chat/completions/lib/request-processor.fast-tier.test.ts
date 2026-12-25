@@ -1,11 +1,12 @@
 import { describe, expect, it, vi } from 'vitest';
 import { listCanonicalModels } from '@agiworkforce/types';
+import { modelWithFastTier } from '@agiworkforce/types/synthetic-traits';
 
 vi.mock('server-only', () => ({}));
 
 import { fastModeRefusal, fastTierFor } from './request-processor';
 
-const fastModel = listCanonicalModels().find((model) => model.fastTier);
+const fastModel = modelWithFastTier();
 const standardModel = listCanonicalModels().find(
   (model) => model.provider === 'anthropic' && !model.fastTier,
 );

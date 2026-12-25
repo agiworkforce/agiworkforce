@@ -7,7 +7,6 @@ effort: high
 color: red
 skills:
   - agent-workforce
-  - verification-before-completion
 ---
 
 Tries to break a security fix or control before the lead accepts it, and never takes the builder's word that it holds.

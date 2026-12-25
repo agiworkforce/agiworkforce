@@ -37,6 +37,7 @@ import {
   DocAction,
   DocActions,
 } from '@/features/site/reading/Paper';
+import { RelativeDate } from '@shared/components/RelativeDate';
 
 const STATUTORY_RECORD_RETENTION_YEARS = Math.round(STATUTORY_RECORD_RETENTION_DAYS / 365.25);
 const METERING_EVIDENCE_RETENTION_YEARS = Math.round(METERING_EVIDENCE_RETENTION_DAYS / 365.25);
@@ -1115,8 +1116,8 @@ export default function PrivacyPage() {
               upgrade waitlist. The CLI supports Local and BYOK, including sessions started in VS
               Code. Managed cloud is open by default, not invite-only.
             </strong>{' '}
-            Last updated: {POLICY_LAST_UPDATED.privacy}. Cloud is in public alpha.{' '}
-            <PolicyVersionsLink policy="privacy" />
+            Last updated: <RelativeDate date={POLICY_LAST_UPDATED.privacy} />. Cloud is in public
+            alpha. <PolicyVersionsLink policy="privacy" />
           </>
         }
       />
@@ -1155,18 +1156,20 @@ export default function PrivacyPage() {
           </p>
           <p className="s-small">
             <strong>Hosted AI providers we may route requests to (Cloud):</strong> Anthropic,
-            OpenAI, Google and xAI directly. Qwen models go through OpenRouter to Alibaba Cloud, and
-            DeepSeek, Moonshot and Zhipu models go through OpenRouter, to hosts named on
-            /subprocessors. Cloud sends nothing to those three developers&rsquo; own services today,
-            because their operators are in a country on our exclusion list. MiniMax models receive
-            nothing from Cloud and are reachable only with your own key. Which one depends on the
-            model you select, with one exception.{' '}
+            OpenAI, Google and xAI directly. DeepSeek, Moonshot, Qwen and Zhipu models whose weights
+            are public go through OpenRouter, to hosts named on /subprocessors. A Qwen or Zhipu
+            model whose weights are closed goes to its developer&rsquo;s own service first: Alibaba
+            Cloud&rsquo;s Qwen Cloud in the United States, or Z.ai, the service of a Chinese
+            company, which generally processes this data in Singapore and may pass it to its group
+            companies in other countries. Cloud sends nothing to DeepSeek&rsquo;s or
+            Moonshot&rsquo;s own services, because their operators are in a country on our exclusion
+            list. MiniMax models receive nothing from Cloud and are reachable only with your own
+            key. Which one depends on the model you select, with one exception.{' '}
             <strong>On the Free plan, a chat on the default model goes to OpenAI</strong>. A Free
             account may also pick a model from Anthropic or Qwen. A chat on the Anthropic model goes
             to Anthropic, and a chat on the Qwen model goes through OpenRouter to Alibaba Cloud,
-            which processes it in its US East region. Cloud sends nothing to Alibaba Cloud Model
-            Studio&rsquo;s own service today, so no model on the free models list is served while
-            that route is held under review. The reply shows the model that answered.
+            which processes it in its US East region. Cloud serves no model on the free models list
+            while that route is held under review. The reply shows the model that answered.
             Alibaba&rsquo;s published privacy notice says it never uses your data for model
             training; we rely on that statement and cannot verify it.{' '}
             <strong>

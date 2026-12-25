@@ -11,7 +11,6 @@ skills:
   - agent-workforce
   - agiworkforce-design
   - playwright-cli
-  - verification-before-completion
 ---
 
 Makes a new user's first minutes on every surface work and feel like the leaders: sign-up, first run, first conversation and the empty states they meet on the way.

@@ -107,6 +107,9 @@ import {
   MANAGED_MEMORY_CITATIONS_HEADER,
   managedMemoryLocalTurnContext,
   resolveThinkingSendPolicy,
+  resolveRequestedThinking,
+  thinkingOnByDefault,
+  thinkingRequestFields,
   resolveModelEffort,
   turnRequestsReasoning,
   WEB_SEARCH_CITATION_DELTA_KEY,
@@ -271,6 +274,7 @@ import {
 import { useBillingStore } from '@shared/stores/web-auth-store';
 import {
   createSendReplayMetadata,
+  replayedThinking,
   hasWebSearchSources,
   type SearchResult,
 } from '@/features/chat/types/message-metadata';
@@ -1672,7 +1676,7 @@ export async function reattachRunningTurn(
         metadata: {
           reasoningRequested: turnRequestsReasoning({
             modelId: run.model,
-            requestedThinking: parent.metadata?.sendReplay?.thinkingEnabled,
+            requestedThinking: replayedThinking(run.model, parent.metadata?.sendReplay),
             requestedEffort: parent.metadata?.sendReplay?.thinkingEffort,
           }),
           agentActivity: startAgentActivityLocally({
@@ -4850,7 +4854,7 @@ export function useChatStream(
       const latencyTrace = localModel ? undefined : startChatLatencyTrace();
       const thinkingAtSend = useThinkingStore.getState();
       const conversationThinkingAtSend = thinkingAtSend.byConversation[conversationId];
-      const requestedThinking =
+      const pickedThinking =
         options.thinkingEnabled ?? conversationThinkingAtSend?.enabled ?? thinkingAtSend.enabled;
       const inheritedEffort =
         conversationThinkingAtSend?.effort ?? thinkingAtSend.effort ?? undefined;
@@ -4859,10 +4863,14 @@ export function useChatStream(
         (options.thinkingEnabled === true && inheritedEffort === 'none'
           ? resolveModelEffort(model, undefined)
           : inheritedEffort);
+      const requestedThinking = resolveRequestedThinking(model, pickedThinking, requestedEffort);
+      const startsOn = thinkingOnByDefault(model);
       const sendReplay = createSendReplayMetadata({
         webSearchEnabled: options.webSearch,
-        thinkingEnabled: requestedThinking,
-        thinkingEffort: requestedEffort,
+        // On a model that starts on, only a pick is saved, and a picked off is saved with the
+        // `none` effort: older messages hold an off nobody chose.
+        thinkingEnabled: startsOn ? (pickedThinking ?? undefined) : requestedThinking,
+        thinkingEffort: startsOn && !requestedThinking ? 'none' : requestedEffort,
         codeExecutionEnabled: options.codeExecution,
         officeCreationEnabled: options.officeCreation,
         officeOutputFormat: options.officeFormat,
@@ -5348,8 +5356,12 @@ export function useChatStream(
               // does; it no longer stops for the plan to be approved first. Actions
               // that change things outside the chat still ask through the approvals
               // policy. API callers can still send agi_work_plan_approval.
-              thinking_mode: thinkingPolicy.thinkingEnabled,
-              effort: thinkingPolicy.effort,
+              ...thinkingRequestFields({
+                modelId: model,
+                picked: pickedThinking,
+                thinkingEnabled: thinkingPolicy.thinkingEnabled,
+              }),
+              effort: startsOn && !requestedEffort ? undefined : thinkingPolicy.effort,
               speed:
                 thinkingState.fast &&
                 useFastModeAllowanceStore.getState().allowed &&
@@ -5375,7 +5387,11 @@ export function useChatStream(
                   ...findConversationMessage(conversationId, assistantMessageId)?.metadata,
                   reasoningRequested: turnRequestsReasoning({
                     modelId: resolvedModel,
-                    requestedThinking,
+                    requestedThinking: resolveRequestedThinking(
+                      resolvedModel,
+                      pickedThinking,
+                      requestedEffort,
+                    ),
                     requestedEffort,
                   }),
                 },
@@ -5678,14 +5694,16 @@ export function useChatStream(
         const replay = originUser?.metadata?.sendReplay ?? message.metadata?.sendReplay;
         const thinkingState = useThinkingStore.getState();
         const inherited = thinkingState.byConversation[conversationId] ?? thinkingState;
+        const pickedThinking = replayedThinking(model, replay) ?? inherited.enabled;
+        const replayedEffort =
+          replay?.thinkingEffort ??
+          (replay?.thinkingEnabled === true && inherited.effort === 'none'
+            ? resolveModelEffort(model, undefined)
+            : (inherited.effort ?? undefined));
         const thinkingPolicy = resolveThinkingSendPolicy({
           modelId: model,
-          requestedThinking: replay?.thinkingEnabled ?? inherited.enabled,
-          requestedEffort:
-            replay?.thinkingEffort ??
-            (replay?.thinkingEnabled === true && inherited.effort === 'none'
-              ? resolveModelEffort(model, undefined)
-              : (inherited.effort ?? undefined)),
+          requestedThinking: resolveRequestedThinking(model, pickedThinking, replayedEffort),
+          requestedEffort: replayedEffort,
         });
 
         requestAuthoritiesRef.current.set(conversationId, authority);
@@ -5754,8 +5772,13 @@ export function useChatStream(
               assistant_message_id: assistantMessageId,
               stream: true,
               [PAST_CHAT_LINKS_REQUEST_KEY]: true,
-              thinking_mode: thinkingPolicy.thinkingEnabled,
-              effort: thinkingPolicy.effort,
+              ...thinkingRequestFields({
+                modelId: model,
+                picked: pickedThinking,
+                thinkingEnabled: thinkingPolicy.thinkingEnabled,
+              }),
+              effort:
+                thinkingOnByDefault(model) && !replayedEffort ? undefined : thinkingPolicy.effort,
               use_prompt_cache: true,
               replays_reply_effort: true,
               ...turnPrivacyRequestFields(

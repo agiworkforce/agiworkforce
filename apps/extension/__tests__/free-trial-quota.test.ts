@@ -11,6 +11,7 @@
  * @vitest-environment jsdom
  */
 
+import { listCanonicalModels, thinkingOnByDefault } from '@agiworkforce/types';
 import { SURFACE_REQUEST_HEADER } from '@agiworkforce/cloud-contracts';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import catalog from '../_locales/en/messages.json';
@@ -1956,6 +1957,33 @@ describe('streamFreeChat, model routing', () => {
     const [, fetchOpts] = fetchMock.mock.calls[0] as [string, RequestInit];
     const body = JSON.parse(fetchOpts.body as string) as { thinking_mode?: boolean };
     expect(body.thinking_mode).toBe(true);
+  });
+
+  it('sends an explicit off only for a model that thinks unless told not to', async () => {
+    const sentFor = async (model: string, extendedThinking: boolean | undefined) => {
+      fetchMock.mockResolvedValueOnce(
+        makeStreamResponse([
+          JSON.stringify({ choices: [{ delta: { content: 'ok' }, finish_reason: 'stop' }] }),
+        ]),
+      );
+      await collectChunks(
+        streamFreeChat(SAMPLE_MESSAGES, 'token', {
+          model,
+          ...(extendedThinking === undefined ? {} : { extendedThinking }),
+        }),
+      );
+      const [, fetchOpts] = fetchMock.mock.calls.at(-1) as [string, RequestInit];
+      return JSON.parse(fetchOpts.body as string) as Record<string, unknown>;
+    };
+    const startsOn = listCanonicalModels().find((model) => thinkingOnByDefault(model.id))!;
+    const other = listCanonicalModels().find((model) => !thinkingOnByDefault(model.id))!;
+
+    expect(await sentFor(startsOn.id, false)).toMatchObject({
+      thinking_mode: false,
+      thinking: { type: 'disabled' },
+    });
+    expect(await sentFor(startsOn.id, undefined)).not.toHaveProperty('thinking');
+    expect(await sentFor(other.id, false)).not.toHaveProperty('thinking');
   });
 
   it('forwards the catalog-reconciled reasoning effort', async () => {

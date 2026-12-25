@@ -11,11 +11,11 @@ describe('formatClock', () => {
 
 describe('formatRelativeTime', () => {
   const now = Date.now();
-  it('buckets by unit and falls back to a date past 7 days', () => {
+  it('counts minutes, hours, then whole days, weeks and months', () => {
     expect(formatRelativeTime(new Date(now).toISOString())).toBe('just now');
     expect(formatRelativeTime(new Date(now - 5 * 60_000).toISOString())).toBe('5m ago');
     expect(formatRelativeTime(new Date(now - 3 * 3_600_000).toISOString())).toBe('3h ago');
-    expect(formatRelativeTime(new Date(now - 2 * 86_400_000).toISOString())).toBe('2d ago');
-    expect(formatRelativeTime(new Date(now - 30 * 86_400_000).toISOString())).toMatch(/\d/);
+    expect(formatRelativeTime(new Date(now - 2 * 86_400_000).toISOString())).toBe('2 days ago');
+    expect(formatRelativeTime(new Date(now - 40 * 86_400_000).toISOString())).toBe('1 month ago');
   });
 });

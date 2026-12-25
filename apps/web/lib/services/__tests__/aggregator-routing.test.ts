@@ -121,8 +121,9 @@ describe('aggregator routing', () => {
   });
 
   it('requires a catalog-owned slug for every model belonging to a routed provider', () => {
-    const routedModels = listCanonicalModels().filter((model) =>
-      ROUTED_PROVIDERS.has(model.provider),
+    // A closed model of a routed developer goes to that developer, so it maps to no slug here.
+    const routedModels = listCanonicalModels().filter(
+      (model) => ROUTED_PROVIDERS.has(model.provider) && model.openWeight !== false,
     );
     const missing = routedModels.filter((model) => !model.openRouterSlug).map(providerApiModelId);
 

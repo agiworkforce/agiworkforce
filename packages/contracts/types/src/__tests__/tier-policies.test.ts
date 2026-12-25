@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { canUseBillingPlanCapability } from '../billing-catalog';
+import { modelRegistry } from '@agiworkforce/model-registry';
 import {
   TIER_POLICIES,
+  findRoutingSlotModel,
   getModelMetadataById,
   getRoutingSlotModel,
   getTierPolicy,
@@ -26,7 +28,6 @@ describe('TIER_POLICIES, Free chat tier', () => {
       'voice_live',
       'voice_live_backend_free',
       'voice_rewrite',
-      'voice_speech',
     ]);
   });
 
@@ -239,7 +240,6 @@ describe('getTierPolicy, public getter', () => {
         'voice_live',
         'voice_live_backend_free',
         'voice_rewrite',
-        'voice_speech',
       ],
       allowMediaGeneration: false,
       allowImageGeneration: false,
@@ -264,7 +264,6 @@ describe('getTierPolicy, public getter', () => {
         'voice_live',
         'voice_live_backend_free',
         'voice_rewrite',
-        'voice_speech',
       ],
       allowMediaGeneration: false,
       allowManualSelection: false,
@@ -287,5 +286,22 @@ describe('Task #26, TierPolicy declaration consolidation', () => {
     expect(getTierPolicy('basic').manualModelSelection).toBe(false);
     expect(getTierPolicy('premium').manualModelSelection).toBe(true);
     expect(getTierPolicy('premium').allowManualSelection).toBe(true);
+  });
+});
+
+describe('routing slots nothing serves', () => {
+  const unavailable = Object.keys(modelRegistry.policies.auto.unavailableSlots) as Array<
+    keyof typeof modelRegistry.policies.auto.unavailableSlots
+  >;
+
+  it('answers null for an empty slot and the model for a served one', () => {
+    for (const slot of unavailable) expect(findRoutingSlotModel(slot)).toBeNull();
+    expect(findRoutingSlotModel('image_generation')).toBe(getRoutingSlotModel('image_generation'));
+  });
+
+  it('never lists an empty slot in a plan', () => {
+    for (const policy of Object.values(TIER_POLICIES)) {
+      for (const slot of unavailable) expect(policy.allowedSlots).not.toContain(slot);
+    }
   });
 });

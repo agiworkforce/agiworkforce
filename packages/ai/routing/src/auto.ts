@@ -62,7 +62,13 @@ export type RouteDependentCapability = RouteDependentCapabilityName;
 export type ModelCapabilityName = RegistryCapabilityName;
 
 interface RegistryModel {
-  identity: { key: string; provider: string; providerModelId: string; developer?: string | null };
+  identity: {
+    key: string;
+    provider: string;
+    providerModelId: string;
+    developer?: string | null;
+    openWeight?: boolean;
+  };
   lifecycle: { availability: string; deprecated: boolean; deprecationDate?: string | null };
 }
 
@@ -1565,7 +1571,9 @@ function routeAdmission(
  * Never a model substitution: each candidate serves the same canonical model
  * through a different provider, harness and price sheet. Ranking is
  * health, then credential availability, then the operator's chosen route,
- * then observed penalty, then the route's own expected cost,
+ * then observed penalty, then, for a closed-weight model, its creator's own
+ * route (a gateway hosts it at the same price plus a fee, so it is a backup),
+ * then the route's own expected cost,
  * then the model's default route, then route id, the last two so two
  * equally priced routes cannot reorder between runs or between the
  * TypeScript and Rust resolvers.
@@ -1577,6 +1585,8 @@ function rankRoutes(
   const modelKey = candidates[0]?.route.modelKey;
   const operatorRouteId =
     modelKey !== undefined ? (request.operatorRouteOrder?.[modelKey] ?? null) : null;
+  const creatorFirst =
+    modelKey !== undefined && registry.models[modelKey]?.identity.openWeight === false;
   const ordered = [...candidates].sort((left, right) => {
     if (left.healthy !== right.healthy) return left.healthy ? -1 : 1;
     if (left.hasCredential !== right.hasCredential) return left.hasCredential ? -1 : 1;
@@ -1586,6 +1596,9 @@ function rankRoutes(
     }
     if (left.observedPenalty !== right.observedPenalty) {
       return left.observedPenalty - right.observedPenalty;
+    }
+    if (creatorFirst && left.route.isDefault !== right.route.isDefault) {
+      return left.route.isDefault ? -1 : 1;
     }
     if (left.expectedCents !== right.expectedCents) return left.expectedCents - right.expectedCents;
     if (left.route.isDefault !== right.route.isDefault) return left.route.isDefault ? -1 : 1;

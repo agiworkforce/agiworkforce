@@ -521,9 +521,9 @@ accounting uncertainty and source-only validation limits.
 
 Video generation is requested through Google's interactions API for Gemini Omni
 Flash (`apps/web/app/api/media/video/generate/route.ts`); the Veo path is gone.
-The `google/veo` family slots still name the Veo rows Google shut down on
-2026-10-22, and they move to Omni Flash only after the owner approves a probe and
-an eval run. `VIDEO-VEO-SLOTS-SHUTDOWN-2026-10-22` in
+No model serves the video routing slots: Google shut down
+the last model that did on 2026-10-22, and Omni Flash takes them only after the owner approves a
+probe and an eval run. `VIDEO-VEO-SLOTS-SHUTDOWN-2026-10-22` in
 `audit/registers/known-flaws.md` tracks it.
 
 The provider-funded free chat models on the Free plan are the same kind of

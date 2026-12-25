@@ -8,7 +8,12 @@ import type {
   ToolDef,
   ToolChoice,
 } from '@agiworkforce/types';
-import { buildPromptCachePlan, inlineFileBlockAsText } from '@agiworkforce/types';
+import {
+  buildPromptCachePlan,
+  effortModelAccepts,
+  getModelMetadataById,
+  inlineFileBlockAsText,
+} from '@agiworkforce/types';
 import type { OpenAICompletionsCompatDefaults } from '@agiworkforce/provider-protocol';
 import {
   normalizeOpenAIStrictToolParameters,
@@ -328,7 +333,10 @@ export function translateChatRequest(
   const metadata = wireMetadata(req);
 
   const reasoningEffort = resolveChatReasoningEffort(req, compat, provider, hasTools);
-  const sampling = provider !== 'openai' || acceptsSamplingParameters(req.model, reasoningEffort);
+  // Only the model's own provider refuses them; a gateway takes them and drops what it must.
+  const servedByOwnProvider =
+    provider === 'openai' || getModelMetadataById(req.model)?.provider === provider;
+  const sampling = !servedByOwnProvider || acceptsSamplingParameters(req.model, reasoningEffort);
 
   const params: OpenAIChatCompletionCreateParams = {
     model: req.model,
@@ -373,6 +381,12 @@ function resolveChatReasoningEffort(
   provider: string,
   hasTools: boolean,
 ): string | undefined {
+  if (provider !== 'openai') {
+    const metadata = getModelMetadataById(req.model);
+    if (metadata?.reasoning?.request?.effortPath === 'reasoning_effort') {
+      return effortModelAccepts(metadata.id, req.effort);
+    }
+  }
   if (!compat.supportsReasoningEffort) return undefined;
   if (req.effort === undefined && req.thinking?.type !== 'enabled') return undefined;
   if (provider === 'openai' && hasTools) return undefined;

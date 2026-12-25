@@ -33,7 +33,7 @@ vi.mock('../media-model-options', () => ({
 }));
 vi.mock('@agiworkforce/types', async (importOriginal) => ({
   ...(await importOriginal<TypesModule>()),
-  getRoutingSlotModel: () => 'video-runnable',
+  findRoutingSlotModel: () => 'video-runnable',
   getModelMetadataById: (id: string) =>
     id === 'video-runnable' ? { id, name: 'Runnable Video' } : undefined,
 }));

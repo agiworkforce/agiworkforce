@@ -4,13 +4,13 @@ import {
   type ManagedCloudProjectAccess,
   type ManagedCloudProjectKnowledgeFile,
 } from '@agiworkforce/cloud-contracts';
-import { t, tPlural } from '../../l10n';
+import { currentLocale, t, tPlural } from '../../l10n';
 import {
   accountRefusalMessage,
   connectionFailureMessage,
   UNEXPLAINED_REFUSAL_SENTENCE,
 } from '../../utils/accountRefusal';
-import { formatTimestamp } from '../../utils/format';
+import { formatPast } from '../../utils/format';
 
 const PROJECT_FAILURE_REASON_MAX_LENGTH = 240;
 
@@ -43,7 +43,9 @@ export function projectDescription(project: ManagedCloudProject): string {
   parts.push(tPlural('project.files', project.knowledgeFileCount ?? 0));
   parts.push(tPlural('project.chats', project.conversationCount ?? 0));
   if (project.lastUsedAt !== null && project.lastUsedAt !== undefined) {
-    parts.push(t('project.lastUsed', { date: formatTimestamp(project.lastUsedAt) }));
+    parts.push(
+      t('project.lastUsed', { date: formatPast(project.lastUsedAt, Date.now(), currentLocale()) }),
+    );
   }
   return parts.join(' · ');
 }
@@ -59,7 +61,7 @@ export function projectTooltipLines(project: ManagedCloudProject): string[] {
   if (project.defaultModelId !== null && project.defaultModelId !== undefined) {
     lines.push(`Default model: ${project.defaultModelId}`);
   }
-  lines.push(`Created ${formatTimestamp(project.createdAt)}`);
+  lines.push(`Created ${formatPast(project.createdAt)}`);
   return lines;
 }
 
@@ -73,7 +75,7 @@ export function knowledgeFileLabel(file: ManagedCloudProjectKnowledgeFile): stri
 }
 
 export function knowledgeFileDetail(file: ManagedCloudProjectKnowledgeFile): string {
-  return [byteLabel(file.byteCount), file.mimeType, `added ${formatTimestamp(file.addedAt)}`].join(
+  return [byteLabel(file.byteCount), file.mimeType, `added ${formatPast(file.addedAt)}`].join(
     ' · ',
   );
 }

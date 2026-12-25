@@ -128,6 +128,15 @@ export function createVercelGatewayAdapter(
           req.zeroDataRetentionOnly,
         );
 
+        // The gateway maps this to each vendor's own field. The caller already chose a level the
+        // model lists, because a gateway's model name is not a catalog ID.
+        if (req.thinking?.type === 'disabled' && !req.model.startsWith('anthropic/')) {
+          delete params.reasoning_effort;
+          (params as unknown as Record<string, unknown>)['reasoning'] = { enabled: false };
+        } else if (req.effort) {
+          params.reasoning_effort = req.effort;
+        }
+
         params.stream_options = { include_usage: true };
 
         const normalizer = createVercelGatewayUsageNormalizer();

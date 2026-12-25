@@ -77,6 +77,7 @@ import { selectIsFreePlan, useTierStore } from '../../stores/tierStore';
 import { FileKindIcon } from './FileKindIcon';
 import { FileTextPreview, useFileTextPreview } from './FileTextPreview';
 import { MediaJobsSection, type MediaJobsTransport } from './MediaJobsSection';
+import { translateDaysAgoLabel } from '@agiworkforce/ui';
 
 export type SurfaceFilter = 'all' | 'artifact' | 'file';
 export type LibraryTab =
@@ -350,32 +351,32 @@ function pdfPreviewUri(uri: string): string {
   return `${uri}${uri.includes('?') ? '&' : '?'}preview=pdf`;
 }
 
-const MODIFIED_DATE_FORMAT: Intl.DateTimeFormatOptions = {
+const KEPT_UNTIL_FORMAT: Intl.DateTimeFormatOptions = {
   year: 'numeric',
   month: 'short',
   day: 'numeric',
 };
 
-function formatModified(iso: string): string {
+function formatKeptUntil(iso: string): string {
   const date = new Date(iso);
   if (Number.isNaN(date.getTime())) return '';
-  return date.toLocaleDateString(undefined, MODIFIED_DATE_FORMAT);
+  return date.toLocaleDateString(undefined, KEPT_UNTIL_FORMAT);
 }
 
-const MODIFIED_TIME_FORMAT: Intl.DateTimeFormatOptions = {
+const SAVED_TIME_FORMAT: Intl.DateTimeFormatOptions = {
   hour: 'numeric',
   minute: '2-digit',
 };
 
-function formatModifiedWithTime(iso: string): string {
-  const date = new Date(iso);
-  if (Number.isNaN(date.getTime())) return '';
-  return `${formatModified(iso)}, ${date.toLocaleTimeString(undefined, MODIFIED_TIME_FORMAT)}`;
+/** The time stays beside the age, so two saves of one file can be told apart. */
+function formatSavedAt(iso: string): string {
+  const ago = translateDaysAgoLabel(iso);
+  return ago && `${ago}, ${new Date(iso).toLocaleTimeString(undefined, SAVED_TIME_FORMAT)}`;
 }
 
 function libraryItemMeta(item: LibraryItem, viewDeleted: boolean): string {
-  if (viewDeleted && item.erase_after) return `Kept until ${formatModified(item.erase_after)}`;
-  const modified = formatModifiedWithTime(item.updated_at ?? item.created_at);
+  if (viewDeleted && item.erase_after) return `Kept until ${formatKeptUntil(item.erase_after)}`;
+  const modified = formatSavedAt(item.updated_at ?? item.created_at);
   const projectName = item.project?.name.trim();
   return projectName ? `${projectName} · ${modified}` : modified;
 }
@@ -1625,7 +1626,7 @@ function LibraryGrid(props: LibraryListProps) {
           key={folder.id}
           testId="library-folder-tile"
           name={folder.name}
-          meta={formatModifiedWithTime(folder.updatedAt)}
+          meta={formatSavedAt(folder.updatedAt)}
           ariaLabel={`Open ${folder.name}`}
           onOpen={() => props.onOpenFolder?.(folder)}
         >
@@ -1755,7 +1756,7 @@ function LibraryList(props: LibraryListProps) {
                 </span>
               </td>
               <td className="px-3 py-2 text-[var(--chat-text-muted)]">
-                {formatModifiedWithTime(folder.updatedAt)}
+                {formatSavedAt(folder.updatedAt)}
               </td>
               <td className="hidden px-3 py-2 text-[var(--chat-text-muted)] sm:table-cell" />
               <td className="px-3 py-2" />

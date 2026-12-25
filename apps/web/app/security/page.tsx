@@ -18,6 +18,7 @@ import { PolicyVersionsLink } from '@shared/components/legal/PolicyVersionsLink'
 import { ERASED_TABLE_COUNT } from '@/lib/legal/published-counts';
 import { PUBLISHED_RETENTION_CRON_TIMES } from '@/lib/legal/published-cron-schedules';
 import { ARTIFACT_SCRIPT_CDN_HOSTS } from '@agiworkforce/types';
+import { RelativeDate } from '@shared/components/RelativeDate';
 
 export const metadata = buildMetadata({
   title: 'Security: where data lives and who can read it',
@@ -538,7 +539,7 @@ export default function SecurityPage() {
           aria-labelledby="agi-security-review-title"
         >
           <h2 className="s-h3" id="agi-security-review-title">
-            Last updated {LAST_UPDATED}.
+            Last updated <RelativeDate date={LAST_UPDATED} inline />.
           </h2>
           <p className="s-small">
             Cloud is in public alpha. No certifications are claimed.{' '}

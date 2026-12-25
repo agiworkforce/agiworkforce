@@ -19,3 +19,12 @@
  * either region.
  */
 export const QWEN_DEFAULT_BASE_URL = 'https://dashscope-intl.aliyuncs.com/compatible-mode/v1';
+
+/**
+ * Qwen Cloud's US (Virginia) region, the one managed traffic uses. A key works only in the region
+ * and workspace it was made in, and the workspace's deployment scope decides where inference runs:
+ * the region's default workspace is Global, which can run in mainland China, so the key must come
+ * from a workspace created with the US scope. The address is the same for both, so nothing here can
+ * check it (https://docs.qwencloud.com/developer-guides/getting-started/regions, read 2026-12-22).
+ */
+export const QWEN_US_BASE_URL = 'https://us-east-1.maas.qwencloudapi.com/compatible-mode/v1';

@@ -60,7 +60,7 @@ import {
   ComposerScenePreview,
   ConsoleScenePreview,
   MEMORY_SCENE_REQUESTS,
-  MEMORY_SCENE_UPDATED_AT,
+  MEMORY_SCENE_DAYS_AGO,
   MemoryScenePreview,
   PROJECT_SCENE_DRAFT,
   ProjectScenePreview,
@@ -400,7 +400,7 @@ describe('project page with its settings dialog', () => {
       "work: 'Tasks',",
       "sources: 'Sources',",
       "scheduled: 'Scheduled',",
-      "if (diffDays === 1) return 'Yesterday';",
+      'return translateDaysAgoLabel(d);',
       'maxWidth: 720,',
     ]);
     expectSource('packages/ui/ui/src/sidebar/project-icons.ts', [
@@ -491,7 +491,7 @@ describe('memory settings', () => {
     const rows = facts.querySelectorAll('.agi-scene-fact');
     expect(rows).toHaveLength(5);
     for (const footer of texts(facts, '.agi-scene-fact-foot > span:first-child')) {
-      expect(footer).toMatch(/^Added by you · Updated [A-Z][a-z]{2} \d{1,2}(?:, \d{4})?$/u);
+      expect(footer).toMatch(/^Added by you · Updated (?:today|\d+ (?:day|week)s? ago)$/u);
     }
     for (const row of rows) expect(row.querySelectorAll('svg')).toHaveLength(2);
     expect(facts.querySelector('.agi-scene-pane-title')).toBeNull();
@@ -527,9 +527,8 @@ describe('memory settings', () => {
       '{draft.length} / {MAX_FACT_CHARS}',
       'placeholder="Search memory"',
       "return <>{fact.source ? 'Added by you' : 'Added'}</>;",
-      "{ month: 'short', day: 'numeric' }",
-      "{ month: 'short', day: 'numeric', year: 'numeric' }",
-      'return ` · Updated ${new Intl.DateTimeFormat(undefined, options).format(date)}`;',
+      'formatUpdatedLabel(fact.updatedAt || fact.createdAt)',
+      'return label && ` · ${label}`;',
       '<Pin size={13} strokeWidth={1.75} />',
       '<Trash2 size={13} strokeWidth={1.75} />',
     ]);
@@ -823,7 +822,7 @@ describe('workspace console', () => {
       "label: 'Redact',",
       "hint: 'The secret is removed from the message before it is sent, and the member is told how many were removed.',",
       'role="switch"',
-      '`Last changed ${new Date(overview.policy.updatedAt).toLocaleString()}`',
+      '`Last changed ${formatRelativeTime(overview.policy.updatedAt)}`',
       "'Save policy'",
     ]);
     expectSource('apps/web/features/settings/sections/WorkspaceAuditSection.tsx', [
@@ -1251,7 +1250,7 @@ describe('memory facts correspond to the native editor', () => {
     );
 
   beforeAll(async () => {
-    expect(MEMORY_SCENE_UPDATED_AT).toHaveLength(requests.length);
+    expect(MEMORY_SCENE_DAYS_AGO).toHaveLength(requests.length);
     const storage = Array.from({ length: localStorage.length }, (_, index) => {
       const key = localStorage.key(index) ?? '';
       return [key, localStorage.getItem(key) ?? ''] as const;
@@ -1376,7 +1375,9 @@ describe('memory facts correspond to the native editor', () => {
       await act(async () => {
         useMemoryStore.setState({
           facts: requests.map((request, index) => {
-            const at = MEMORY_SCENE_UPDATED_AT[index] ?? '';
+            const at = new Date(
+              Date.now() - (MEMORY_SCENE_DAYS_AGO[index] ?? 0) * 86_400_000,
+            ).toISOString();
             return {
               id: `scene-fact-${index}`,
               text: request.content,

@@ -70,8 +70,8 @@ export interface AdDecisionDeps {
   classifier: AdClassifier;
   resolveArm: (subject: FlagSubject) => Promise<AdsHoldoutArm>;
   readAdultEligibility: (userId: string) => Promise<string>;
-  /** The provider the topic check will call, from the registry; null when it cannot be read. */
-  classifierProvider: () => string | null;
+  /** The providers whose own answers the topic check can read, from the registry. */
+  classifierProviders: () => ReadonlySet<string>;
   config: AdsConfig;
   now?: () => number;
 }
@@ -268,7 +268,7 @@ async function passCheapChecks(deps: AdDecisionDeps, input: AdDecisionInput): Pr
     conversationId: input.conversationId,
     messageId: input.messageId,
     freshnessMs: deps.config.decisionFreshnessMs,
-    classifierProvider: deps.classifierProvider(),
+    classifierProviders: deps.classifierProviders(),
   });
   if (!eligibility.eligible) {
     logger.debug({ event: 'ads_ineligible', reason: eligibility.reason }, '[ads] ineligible');

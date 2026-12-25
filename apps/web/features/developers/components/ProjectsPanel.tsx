@@ -46,6 +46,7 @@ import {
 } from '../hooks/use-developer-projects';
 import { useDeveloperUsage } from '../hooks/use-developer-usage';
 import type { DeveloperProject, DeveloperUsageFigures } from '../types';
+import { formatDaysAgo } from '@agiworkforce/utils/format';
 
 const NAME_MAX = 100;
 
@@ -565,12 +566,7 @@ function OwnedProjectsPanel({
               <li key={project.id} className="flex flex-col gap-0.5 py-2.5">
                 <span className="truncate text-sm text-muted-foreground">{project.name}</span>
                 <span className="text-xs text-muted-foreground">
-                  Archived{' '}
-                  {new Date(project.archivedAt ?? project.createdAt).toLocaleDateString(undefined, {
-                    day: 'numeric',
-                    month: 'short',
-                    year: 'numeric',
-                  })}
+                  Archived {formatDaysAgo(project.archivedAt ?? project.createdAt)}
                 </span>
               </li>
             ))}

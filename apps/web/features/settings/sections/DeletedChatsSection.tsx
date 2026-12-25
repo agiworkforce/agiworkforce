@@ -3,15 +3,11 @@
 import { ArrowLeft } from 'lucide-react';
 import { useManagedChatList } from '../hooks/useManagedChatList';
 import { SettingsSectionLink } from '../components/SettingsSectionLink';
+import { formatDaysAgo } from '@agiworkforce/utils/format';
 
 function formatUpdatedAt(value: string): string {
-  const date = new Date(value);
-  if (Number.isNaN(date.getTime())) return 'Date unavailable';
-  return `Last updated ${date.toLocaleDateString(undefined, {
-    year: 'numeric',
-    month: 'short',
-    day: 'numeric',
-  })}`;
+  const ago = formatDaysAgo(value);
+  return ago ? `Last updated ${ago}` : 'Date unavailable';
 }
 
 const actionButtonStyle = {

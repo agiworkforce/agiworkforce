@@ -221,14 +221,10 @@ describe('Chats and tasks page', () => {
     expect(chat.getAttribute('href')).toBe('/chat/chat-greeting');
   });
 
-  it('shows relative times for the last week and a short date after that', () => {
+  it('says how long ago each chat was last used', () => {
     expect(formatListTime(at(17 * MINUTE), NOW)).toBe('17 minutes ago');
-    expect(formatListTime(at(DAY), NOW)).toBe('yesterday');
-    expect(formatListTime(at(40 * DAY), NOW)).toBe(
-      new Intl.DateTimeFormat(undefined, { month: 'short', day: 'numeric' }).format(
-        new Date(at(40 * DAY)),
-      ),
-    );
+    expect(formatListTime(at(DAY), NOW)).toBe('1 day ago');
+    expect(formatListTime(at(40 * DAY), NOW)).toBe('1 month ago');
     expect(formatListTime('not a date', NOW)).toBe('');
   });
 

@@ -36,6 +36,7 @@ import { useSettingsModal } from '@/features/settings/components/SettingsModalPr
 import { useGuardedRouter } from '@shared/hooks/use-guarded-router';
 import { openUpgrade } from '@shared/lib/app-commands';
 import { SlackChannelPolicies } from '@/features/slack/components/SlackChannelPolicies';
+import { formatDaysAgo } from '@agiworkforce/utils/format';
 
 const OVERVIEW_UNREADABLE = 'Your Slack settings could not be loaded.';
 const INSTALL_IN_BROWSER =
@@ -83,12 +84,6 @@ const rowStyle = {
 } as const;
 
 const destructiveStyle = { color: 'var(--settings-destructive-text)' } as const;
-
-function formatDate(value: string): string {
-  const date = new Date(value);
-  if (Number.isNaN(date.getTime())) return 'Date unavailable';
-  return date.toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' });
-}
 
 function formatDateTime(value: string): string {
   const date = new Date(value);
@@ -606,7 +601,7 @@ function SlackSettingsContent({ view }: { view: SlackSettingsView }) {
                       </p>
                       <p style={{ margin: 0, fontSize: 12, color: 'var(--text-3)' }}>
                         Answers in {link.workspaceName ?? 'your personal workspace'} · Linked{' '}
-                        {formatDate(link.linkedAt)}
+                        {formatDaysAgo(link.linkedAt)}
                       </p>
                     </div>
                     <Button
@@ -683,7 +678,7 @@ function SlackSettingsContent({ view }: { view: SlackSettingsView }) {
                         {installation.teamName}
                       </p>
                       <p style={{ margin: 0, fontSize: 12, color: 'var(--text-3)' }}>
-                        Added {formatDate(installation.installedAt)}
+                        Added {formatDaysAgo(installation.installedAt)}
                       </p>
                       <SlackChannelPolicies
                         view={view}

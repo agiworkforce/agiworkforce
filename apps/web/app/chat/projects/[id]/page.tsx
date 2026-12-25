@@ -66,6 +66,7 @@ import {
 } from '@/features/chat/components/Composer/composer-scope-handover';
 import { useProjectChatDefaults } from '@/features/projects/hooks/use-project-chat-defaults';
 import { projectComposerScope } from '@/features/projects/lib/project-chat-defaults';
+import { translateDaysAgoLabel } from '@agiworkforce/ui';
 
 type Tab = 'chats' | 'artifacts' | 'work' | 'sources' | 'scheduled';
 
@@ -105,9 +106,7 @@ function formatChatDate(dateStr: string | undefined | null): string {
     if (diffDays === 0) {
       return d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
     }
-    if (diffDays === 1) return 'Yesterday';
-    if (diffDays < 7) return d.toLocaleDateString([], { weekday: 'short' });
-    return d.toLocaleDateString([], { month: 'short', day: 'numeric' });
+    return translateDaysAgoLabel(d);
   } catch {
     return '';
   }

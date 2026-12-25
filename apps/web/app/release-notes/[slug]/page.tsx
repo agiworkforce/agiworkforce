@@ -8,6 +8,7 @@ import { releasePath, releaseSlug } from '@/lib/changelog-entries';
 import { buildMetadata, searchSummary } from '@/lib/seo/metadata';
 import { EmbeddedVariant } from '../EmbeddedVariant';
 import { RELEASE_NOTES, releaseStateLine } from '../release-notes-data';
+import { RelativeDate } from '@shared/components/RelativeDate';
 
 type PageProps = { params: Promise<{ slug: string }> };
 
@@ -44,13 +45,17 @@ function Neighbours({ note, notes }: { note: Note; notes: readonly Note[] }) {
     <nav className={styles['neighbours']} aria-label="Other releases">
       {older ? (
         <PageLink href={releasePath(older)}>
-          <span>Earlier, {older.date}</span>
+          <span>
+            Earlier, <RelativeDate date={older.date} inline />
+          </span>
           <strong>{older.headline}</strong>
         </PageLink>
       ) : null}
       {newer ? (
         <PageLink href={releasePath(newer)} data-side="end">
-          <span>Later, {newer.date}</span>
+          <span>
+            Later, <RelativeDate date={newer.date} inline />
+          </span>
           <strong>{newer.headline}</strong>
         </PageLink>
       ) : null}
@@ -79,7 +84,7 @@ export default async function ReleaseAnnouncementPage({ params }: PageProps) {
           {note.headline}
         </h1>
         <p className={styles['stamp']}>
-          <span>{note.date}</span> {releaseStateLine(note)}
+          <RelativeDate date={note.date} /> {releaseStateLine(note)}
         </p>
       </header>
       <ReleaseLines entry={note} as="h2" />

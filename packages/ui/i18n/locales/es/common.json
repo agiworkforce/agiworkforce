@@ -189,7 +189,14 @@
     "hoursAgo_one": "hace {{count}} hora",
     "hoursAgo_other": "hace {{count}} horas",
     "daysAgo_one": "hace {{count}} día",
-    "daysAgo_other": "hace {{count}} días"
+    "daysAgo_other": "hace {{count}} días",
+    "today": "hoy",
+    "weeksAgo_one": "hace {{count}} semana",
+    "weeksAgo_other": "hace {{count}} semanas",
+    "monthsAgo_one": "hace {{count}} mes",
+    "monthsAgo_other": "hace {{count}} meses",
+    "yearsAgo_one": "hace {{count}} año",
+    "yearsAgo_other": "hace {{count}} años"
   },
   "unsavedChanges": {
     "title": "¿Descartar los cambios sin guardar?",

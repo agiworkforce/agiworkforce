@@ -26,6 +26,7 @@ import {
   type LedgerRow,
   Terms,
 } from '@/features/site/reading/Paper';
+import { RelativeDate } from '@shared/components/RelativeDate';
 
 export const metadata = buildMetadata({
   title: 'India: DPDP notice',
@@ -268,8 +269,8 @@ export default function IndiaDpdpNoticePage() {
             <PageLink href={CANONICAL_POLICY_ROUTES.privacy}>main privacy policy</PageLink>, which
             describes the same processing in more detail;{' '}
             <strong>where the two differ on your rights in India, this page governs.</strong> Last
-            updated: {POLICY_LAST_UPDATED.indiaPrivacy}. Cloud is in public alpha.{' '}
-            <PolicyVersionsLink policy="indiaPrivacy" />
+            updated: <RelativeDate date={POLICY_LAST_UPDATED.indiaPrivacy} />. Cloud is in public
+            alpha. <PolicyVersionsLink policy="indiaPrivacy" />
           </>
         }
       />

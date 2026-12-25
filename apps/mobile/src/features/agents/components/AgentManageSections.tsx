@@ -51,6 +51,7 @@ import {
   updateAgentShare,
   uploadAgentFile,
 } from '../service';
+import { translateDaysAgoLabel } from '@/src/i18n/daysAgo';
 
 const VISIBILITY_LABELS: Record<AgentVisibility, string> = {
   private: 'Only you',
@@ -272,7 +273,7 @@ function AgentPublishSection({
                 </Text>
                 <MetaText>
                   {[
-                    new Date(version.publishedAt).toLocaleDateString(),
+                    translateDaysAgoLabel(version.publishedAt),
                     version.publishedByName,
                     version.note,
                   ]

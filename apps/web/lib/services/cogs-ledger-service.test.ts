@@ -43,7 +43,7 @@ import {
   setRouteRegistryPricingLookup,
 } from '@/lib/services/llm-cost-calculator';
 import { listCanonicalModels } from '@agiworkforce/types';
-import { getRoutePricingForModel } from '@agiworkforce/model-registry';
+import { getProviderPurchaseRates, getRoutePricingForModel } from '@agiworkforce/model-registry';
 import {
   accumulateObservedProviderUsage,
   createObservedProviderUsage,
@@ -115,7 +115,7 @@ describe('cogs ledger · writes', () => {
       {
         userId: 'user-1',
         capability: 'image',
-        provider: 'openai',
+        provider: 'e2b',
         model: 'catalog-model',
         unitBasis: 'image',
         units: 2,
@@ -133,7 +133,7 @@ describe('cogs ledger · writes', () => {
     expect(params.slice(0, 10)).toEqual([
       'user-1',
       'image',
-      'openai',
+      'e2b',
       'catalog-model',
       'image',
       2,
@@ -143,6 +143,108 @@ describe('cogs ledger · writes', () => {
       '{}',
     ]);
     expect(insertedColumn(db, 'organization_id')).toBeNull();
+  });
+
+  it.each(['openrouter', 'open_router'])(
+    'adds the fee and sales tax of buying %s credits to our cost and leaves the customer charge alone',
+    async (provider) => {
+      const db = fakeDb();
+      const rates = getProviderPurchaseRates('open_router');
+      expect(rates.fee).toBeGreaterThan(0);
+      expect(rates.salesTax).toBeGreaterThan(0);
+      await recordProviderCostEvent(
+        {
+          userId: 'user-1',
+          capability: 'chat',
+          provider,
+          model: 'catalog-model',
+          unitBasis: 'token',
+          units: 1_000,
+          providerCostCents: 100,
+          providerEstimatedCostMicrousd: 1_000_000,
+          providerReportedCostMicrousd: 1_000_000,
+          customerCanonicalMicrousd: 1_400_000,
+          billedCents: 140,
+          sourceRef: 'managed_usage:user-1:fee',
+          metadata: { servedRouteId: 'open_router/catalog-model' },
+        },
+        db as never,
+      );
+
+      const feeMicrousd = Math.round(1_000_000 * rates.fee);
+      const taxMicrousd = Math.round((1_000_000 + feeMicrousd) * rates.salesTax);
+      const addedCents = Math.round((feeMicrousd + taxMicrousd) / 10_000);
+      expect(insertedColumn(db, 'provider_estimated_cost_microusd')).toBe(
+        1_000_000 + feeMicrousd + taxMicrousd,
+      );
+      expect(insertedColumn(db, 'provider_cost_cents')).toBe(100 + addedCents);
+      expect(insertedColumn(db, 'provider_reported_cost_microusd')).toBe(1_000_000);
+      expect(insertedColumn(db, 'billed_cents')).toBe(140);
+      expect(insertedColumn(db, 'customer_canonical_microusd')).toBe(1_400_000);
+      expect(JSON.parse(String(insertedColumn(db, 'metadata')))).toEqual({
+        servedRouteId: 'open_router/catalog-model',
+        purchaseFeeMicrousd: feeMicrousd,
+        purchaseTaxMicrousd: taxMicrousd,
+        purchaseAddedCents: addedCents,
+      });
+    },
+  );
+
+  it.each(['openai', 'anthropic', 'google', 'xai', 'perplexity'])(
+    'adds sales tax and no credit fee to what %s costs us',
+    async (provider) => {
+      const db = fakeDb();
+      const rates = getProviderPurchaseRates(provider);
+      expect(rates.fee).toBe(0);
+      expect(rates.salesTax).toBe(getProviderPurchaseRates('open_router').salesTax);
+      await recordProviderCostEvent(
+        {
+          userId: 'user-1',
+          capability: 'chat',
+          provider,
+          unitBasis: 'token',
+          units: 1_000,
+          providerCostCents: 100,
+          providerEstimatedCostMicrousd: 1_000_000,
+          billedCents: 100,
+          sourceRef: `managed_usage:user-1:${provider}`,
+        },
+        db as never,
+      );
+      const taxMicrousd = Math.round(1_000_000 * rates.salesTax);
+      expect(insertedColumn(db, 'provider_estimated_cost_microusd')).toBe(1_000_000 + taxMicrousd);
+      expect(insertedColumn(db, 'billed_cents')).toBe(100);
+      expect(JSON.parse(String(insertedColumn(db, 'metadata')))).toEqual({
+        purchaseFeeMicrousd: 0,
+        purchaseTaxMicrousd: taxMicrousd,
+        purchaseAddedCents: Math.round(taxMicrousd / 10_000),
+      });
+    },
+  );
+
+  it('adds no fee or tax for a provider that charges neither or for a free answer', async () => {
+    for (const [provider, costMicrousd] of [
+      ['e2b', 1_000_000],
+      ['openrouter', 0],
+    ] as const) {
+      const db = fakeDb();
+      await recordProviderCostEvent(
+        {
+          userId: 'user-1',
+          capability: 'chat',
+          provider,
+          unitBasis: 'token',
+          units: 1_000,
+          providerCostCents: costMicrousd / 10_000,
+          providerEstimatedCostMicrousd: costMicrousd,
+          billedCents: 0,
+          sourceRef: `managed_usage:user-1:${provider}`,
+        },
+        db as never,
+      );
+      expect(insertedColumn(db, 'provider_estimated_cost_microusd')).toBe(costMicrousd);
+      expect(insertedColumn(db, 'metadata')).toBe('{}');
+    }
   });
 
   it('writes the given organization id', async () => {
@@ -222,7 +324,7 @@ describe('cogs ledger · writes', () => {
     const db = fakeDb();
     await recordSettledProviderCost({
       userId: 'user-1',
-      provider: 'openai',
+      provider: 'e2b',
       model: 'catalog-model',
       actualCostCents: 9,
       sourceRef: 'managed_usage:user-1:key:hash',

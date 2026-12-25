@@ -356,7 +356,7 @@ describe('ComposerFooter · picker rows', () => {
         description: 'top plan fixture',
       },
     ]);
-    const dialog = mountAndOpen();
+    const dialog = openAllLines(mountAndOpen());
     const row = within(dialog).getByRole('button', {
       name: `${topPlan.name} - ${topPlan.planLabel}`,
     });

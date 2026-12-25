@@ -7,7 +7,6 @@ effort: medium
 color: purple
 skills:
   - agent-workforce
-  - verification-before-completion
 ---
 
 Makes a fresh clone reach a working local setup, keeps the developer scripts honest on small machines, and records every trap so the next developer or agent skips it.

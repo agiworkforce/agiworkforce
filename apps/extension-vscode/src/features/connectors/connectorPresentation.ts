@@ -8,7 +8,7 @@ import {
   connectionFailureMessage,
   UNEXPLAINED_REFUSAL_SENTENCE,
 } from '../../utils/accountRefusal';
-import { formatTimestamp } from '../../utils/format';
+import { formatPast } from '../../utils/format';
 
 const CONNECTOR_FAILURE_REASON_MAX_LENGTH = 240;
 
@@ -43,8 +43,8 @@ export function connectorIcon(connector: ConnectorConnection): string {
 
 export function connectorDescription(connector: ConnectorConnection): string {
   const parts = [HEALTH_FACES[connectorHealth(connector)].label, SOURCE_LABELS[connector.source]];
-  const connectedAt = formatTimestamp(connector.connectedAt);
-  if (connectedAt !== '') parts.push(`since ${connectedAt}`);
+  const connectedAt = formatPast(connector.connectedAt);
+  if (connectedAt !== '') parts.push(`connected ${connectedAt}`);
   return parts.join(' · ');
 }
 

@@ -40,6 +40,7 @@ import {
   DIRECTORY_FOCUS_RING,
 } from './styles';
 import type { DirectoryPluginConnectorSetting, DirectorySkillDetail } from './types';
+import { formatDaysAgo } from '@agiworkforce/utils/format';
 
 const SKILL_DELETE_LABEL = 'Delete skill';
 const SKILL_DELETE_HINT = 'Deleting removes this skill for good. It cannot be recovered.';
@@ -47,9 +48,7 @@ const EMPTY_TOOLS: readonly string[] = [];
 const EMPTY_CONNECTORS: readonly DirectoryPluginConnectorSetting[] = [];
 
 function formatAddedAt(value: string | undefined): string {
-  if (!value) return '';
-  const parsed = new Date(value);
-  return Number.isNaN(parsed.getTime()) ? '' : parsed.toLocaleDateString();
+  return value ? formatDaysAgo(value) : '';
 }
 
 function AccessRow({ label, children }: { label: string; children: ReactNode }) {

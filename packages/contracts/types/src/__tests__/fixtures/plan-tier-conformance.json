@@ -306,7 +306,6 @@
           "voice_live",
           "voice_live_backend_free",
           "voice_rewrite",
-          "voice_speech",
           "voice_transcription",
           "workhorse_general"
         ],
@@ -411,7 +410,6 @@
           "voice_live",
           "voice_live_backend",
           "voice_rewrite",
-          "voice_speech",
           "voice_transcription",
           "workhorse_general"
         ],
@@ -505,7 +503,6 @@
           "voice_live",
           "voice_live_backend_free",
           "voice_rewrite",
-          "voice_speech",
           "voice_transcription",
           "workhorse_general"
         ],
@@ -613,7 +610,6 @@
           "voice_live",
           "voice_live_backend",
           "voice_rewrite",
-          "voice_speech",
           "voice_transcription",
           "workhorse_general"
         ],
@@ -703,7 +699,6 @@
           "voice_live",
           "voice_live_backend_free",
           "voice_rewrite",
-          "voice_speech",
           "voice_transcription",
           "workhorse_general"
         ],
@@ -769,7 +764,6 @@
           "voice_live",
           "voice_live_backend_free",
           "voice_rewrite",
-          "voice_speech",
           "voice_transcription",
           "workhorse_general"
         ],
@@ -934,13 +928,10 @@
           "reasoning_premium_pro",
           "search_fast",
           "search_premium",
-          "video_generation",
-          "video_generation_pro_plus",
           "vision_premium",
           "voice_live",
           "voice_live_backend",
           "voice_rewrite",
-          "voice_speech",
           "voice_transcription",
           "workhorse_general"
         ],
@@ -1048,7 +1039,6 @@
           "voice_live",
           "voice_live_backend_free",
           "voice_rewrite",
-          "voice_speech",
           "voice_transcription",
           "workhorse_general"
         ],
@@ -1259,7 +1249,6 @@
           "voice_live",
           "voice_live_backend_free",
           "voice_rewrite",
-          "voice_speech",
           "voice_transcription",
           "workhorse_general"
         ],
@@ -1402,13 +1391,10 @@
           "reasoning_premium_pro",
           "search_fast",
           "search_premium",
-          "video_generation",
-          "video_generation_pro_plus",
           "vision_premium",
           "voice_live",
           "voice_live_backend",
           "voice_rewrite",
-          "voice_speech",
           "voice_transcription",
           "workhorse_general"
         ],
@@ -1980,7 +1966,6 @@
           "voice_live",
           "voice_live_backend",
           "voice_rewrite",
-          "voice_speech",
           "voice_transcription",
           "workhorse_general"
         ],
@@ -2268,7 +2253,6 @@
           "voice_live",
           "voice_live_backend",
           "voice_rewrite",
-          "voice_speech",
           "voice_transcription",
           "workhorse_general"
         ],
@@ -2415,13 +2399,10 @@
           "reasoning_premium_pro",
           "search_fast",
           "search_premium",
-          "video_generation",
-          "video_generation_pro_plus",
           "vision_premium",
           "voice_live",
           "voice_live_backend",
           "voice_rewrite",
-          "voice_speech",
           "voice_transcription",
           "workhorse_general"
         ],
@@ -2568,13 +2549,10 @@
           "reasoning_premium_pro",
           "search_fast",
           "search_premium",
-          "video_generation",
-          "video_generation_pro_plus",
           "vision_premium",
           "voice_live",
           "voice_live_backend",
           "voice_rewrite",
-          "voice_speech",
           "voice_transcription",
           "workhorse_general"
         ],

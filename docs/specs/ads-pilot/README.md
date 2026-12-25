@@ -199,8 +199,8 @@ Then all of these must hold, or the decision is denied with the reason in bracke
   so this can be detected;
 - every assistant message on the path has a facts row (`facts_missing`) that passes
   (`facts_block`);
-- the newest answer's `served_provider` equals the provider the topic check would call,
-  `adsClassifierProvider()` (`provider_unknown`, `provider_different`).
+- the newest answer's `served_provider` is one of the providers the topic check runs on,
+  `adsClassifierProviders()` (`provider_unknown`, `provider_different`).
 
 The denial codes are `AD_ELIGIBILITY_DENIALS`: `conversation`, `path_too_long`, `path_broken`,
 `not_newest`, `stale`, `facts_missing`, `facts_block`, `provider_unknown`, `provider_different`.
@@ -447,7 +447,10 @@ the person's own, is the limit reached.
 **Then one model call** (`apps/web/lib/ads/classifier/index.ts`). It reads the last user message
 and the answer, each cut to `classifierInputChars`.
 
-- **Model.** The registry's `fast_anthropic` routing slot; no model ID in code.
+- **Model.** The provider that served the answer runs the check: the registry's `fast_anthropic`
+  slot for an Anthropic answer, and the `free_workhorse` slot, which Free's Auto answers on, for
+  that slot's provider. No model ID in code. Only the first has an evaluation run; the second needs
+  its own before switch-on.
 - **Admission.**
   - It is a platform call on the Free routing tier, admitted under the person's own routing rules
     and tightened by the turn's recorded provider limits.

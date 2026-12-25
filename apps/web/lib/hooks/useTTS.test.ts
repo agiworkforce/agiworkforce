@@ -6,6 +6,11 @@ import { useTTS } from './useTTS';
 const toastMock = vi.hoisted(() => ({ error: vi.fn() }));
 vi.mock('sonner', () => ({ toast: toastMock }));
 
+const serverVoice = vi.hoisted(() => ({ served: true }));
+vi.mock('@/lib/voice/server-read-aloud', () => ({
+  serverReadAloudServed: () => serverVoice.served,
+}));
+
 const identity = vi.hoisted(() => ({
   generation: 0,
   session: null as null | {
@@ -88,6 +93,7 @@ function emitVoicesChanged(next: SpeechSynthesisVoice[]) {
 
 beforeEach(() => {
   toastMock.error.mockClear();
+  serverVoice.served = true;
   identity.generation = 0;
   identity.session = null;
   installSpeechSynthesis();
@@ -383,6 +389,19 @@ describe('useTTS, owner lifetime fixtures', () => {
     expect(token).not.toHaveBeenCalled();
     expect(fetcher).not.toHaveBeenCalled();
     expect(spoken).toHaveLength(0);
+    audio.close();
+  });
+
+  it('speaks with the device at once, sending nothing, while no cloud voice is served', () => {
+    serverVoice.served = false;
+    signedIn();
+    const audio = installAudio();
+    const fetcher = vi.fn();
+    vi.stubGlobal('fetch', fetcher);
+    const hook = renderHook(() => useTTS());
+    act(() => hook.result.current.speak('Hello there'));
+    expect(spoken.map((utterance) => utterance.text)).toEqual(['Hello there']);
+    expect(fetcher).not.toHaveBeenCalled();
     audio.close();
   });
 

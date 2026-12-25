@@ -7,7 +7,6 @@ effort: medium
 color: purple
 skills:
   - agent-workforce
-  - verification-before-completion
 ---
 
 Keeps what the project knows findable and true across sessions: the knowledge base, the progress and continuity records, and the promotion of every in-flight discovery to its owner.

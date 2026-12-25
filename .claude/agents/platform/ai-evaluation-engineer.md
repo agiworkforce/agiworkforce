@@ -9,7 +9,6 @@ experimental:
   cacheTtl: 1h
 skills:
   - agent-workforce
-  - verification-before-completion
 ---
 
 Owns the evidence that a model, route, prompt or agent change is at least as good as what customers have: suites, baselines, grading and the promotion gate.

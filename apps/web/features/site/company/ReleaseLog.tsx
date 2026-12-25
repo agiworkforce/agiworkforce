@@ -3,6 +3,7 @@ import { ALL_DOC_PLATFORMS, DOC_PLATFORM_LABELS } from '@/lib/support/doc-metada
 import { PageLink } from '@shared/components/layout/EmbeddedPage';
 import { releaseGroups, byMonth, releaseSurfaces, type ReleaseEntry } from './release-lines';
 import styles from './release-notes.module.css';
+import { RelativeDate } from '@shared/components/RelativeDate';
 
 /** A release says this much without being opened; a longer one lists its apps and opens. */
 const LINES_SHOWN = 6;
@@ -47,7 +48,9 @@ function Release({ entry }: { entry: LoggedRelease }) {
   return (
     <article className={styles['release']} data-apps={releaseSurfaces(entry).join(' ')}>
       <p className={styles['stamp']}>
-        <span className={styles['date']}>{entry.date}</span>
+        <span className={styles['date']}>
+          <RelativeDate date={entry.date} />
+        </span>
         <span>{entry.state}</span>
       </p>
       <h4 className={styles['headline']}>

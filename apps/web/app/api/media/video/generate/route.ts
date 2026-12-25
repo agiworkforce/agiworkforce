@@ -36,10 +36,10 @@ import { annotateActiveSpan } from '@/lib/observability/span';
 import { getClerkAuthUser } from '@/lib/api-auth';
 import { buildAdultEligibilityGateResponse } from '@/lib/server/adult-eligibility-gate';
 import {
+  findRoutingSlotModel,
   getModelMetadataById,
   getModels,
   getProviderDefaultModel,
-  getRoutingSlotModel,
   isExecutableVideoModel,
   isModelLive,
   BILLING_PLAN_CAPABILITY_TIERS,
@@ -391,8 +391,8 @@ function resolveVideoModel(
     return { provider, model: requestedModel };
   }
 
-  const slotModelId = getRoutingSlotModel('video_generation');
-  const slotModel = getModelMetadataById(slotModelId);
+  const slotModelId = findRoutingSlotModel('video_generation');
+  const slotModel = slotModelId ? getModelMetadataById(slotModelId) : null;
   let provider: VideoProvider;
   if (requestedProvider) {
     provider = requestedProvider;

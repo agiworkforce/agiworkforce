@@ -1,5 +1,4 @@
 import { useId, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
-import { formatDistanceToNow } from 'date-fns';
 import type { CloudAgentRun, ManagedCloudScheduleTask } from '@agiworkforce/cloud-contracts';
 import { agentRunLabelOfRun, agentRunLabelTextOfRun } from '@agiworkforce/cloud-contracts';
 import { safeLinkTarget } from '@agiworkforce/types';
@@ -7,6 +6,7 @@ import { Spinner, useConfirmAction, useUiTranslation } from '@agiworkforce/ui';
 import { cn } from '../../lib/utils';
 import type { MemoryFact } from '../../stores/memoryStore';
 import { AgentStatusPill } from './AgentStatusPill';
+import { formatRelativeTime } from '@agiworkforce/utils/format';
 
 export const AGENT_PANEL_TABS = ['activity', 'upcoming', 'memory', 'outputs', 'computer'] as const;
 export type AgentPanelTab = (typeof AGENT_PANEL_TABS)[number];
@@ -151,7 +151,7 @@ function ActivityTab({
                     <span className="break-words text-sm font-medium text-foreground">{title}</span>
                   )}
                   <time dateTime={run.updatedAt} className="text-sm text-muted-foreground">
-                    {formatDistanceToNow(new Date(run.updatedAt), { addSuffix: true })}
+                    {formatRelativeTime(run.updatedAt)}
                   </time>
                 </div>
                 <AgentStatusPill
@@ -370,7 +370,7 @@ function OutputsTab({ section }: { section: AgentPanelSection<AgentPanelOutput> 
                     dateTime={file.createdAt}
                     className="shrink-0 text-sm text-muted-foreground"
                   >
-                    {formatDistanceToNow(new Date(file.createdAt), { addSuffix: true })}
+                    {formatRelativeTime(file.createdAt)}
                   </time>
                 ) : null}
                 {file.sizeLabel ? (

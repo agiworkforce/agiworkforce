@@ -2158,102 +2158,51 @@ mod tests {
                 .single()
                 .expect("a valid instant")
         };
-        let mut served = 0;
-        // The introductory price that ended on 2026-12-01 is gone from the catalog, which now
-        // lists that model's post-rise price as its base, so 2027-01-01 is the one date left.
-        for (expiry, last_second_before, first_second_after) in [(
-            "2027-01-01T00:00:00Z",
-            at(2026, 12, 31, 23, 59, 59),
-            at(2027, 1, 1, 0, 0, 0),
-        )] {
-            let ending: Vec<&SharedModelMetadata> = catalog
-                .models
-                .values()
-                .filter(|model| model.promo_expires_at.as_deref() == Some(expiry))
-                .collect();
-            assert!(!ending.is_empty(), "no model's promotion ends at {expiry}");
-            let before_models = shared_bundled_models_at(last_second_before).expect("catalog");
-            let after_models = shared_bundled_models_at(first_second_after).expect("catalog");
-            for model in ending {
-                let before = model.rates_at(last_second_before);
-                let after = model.rates_at(first_second_after);
-                assert_eq!(after.input, before.input * 2.0, "{} input", model.id);
-                assert_eq!(after.output, before.output * 2.0, "{} output", model.id);
-                let wire_id = model
-                    .api_model_id
-                    .clone()
-                    .unwrap_or_else(|| model.id.clone());
-                let price_of = |models: &[Model]| {
-                    models
+        // The catalog may run no promotion, so a served model's own catalog entry is given a
+        // doubling one: the CLI lists a model at `rates_at`, so this is the rule its price follows.
+        let today = at(2026, 12, 2, 0, 0, 0);
+        let listed = shared_bundled_models_at(today).expect("catalog");
+        let wire_id_of = |model: &SharedModelMetadata| {
+            model
+                .api_model_id
+                .clone()
+                .unwrap_or_else(|| model.id.clone())
+        };
+        let (key, model) = catalog
+            .models
+            .iter()
+            .find(|(_, model)| {
+                model.input_cost > 0.0
+                    && listed
                         .iter()
-                        .find(|candidate| candidate.id == wire_id)
-                        .map(|candidate| {
-                            (candidate.input_price_per_1m, candidate.output_price_per_1m)
-                        })
-                };
-                // A promotional model the CLI does not serve (speech, for one) is
-                // not in the list; the ones it does serve must follow the date.
-                if let Some(before_price) = price_of(&before_models) {
-                    assert_eq!(before_price, (before.input, before.output));
-                    assert_eq!(price_of(&after_models), Some((after.input, after.output)));
-                    served += 1;
-                }
-            }
-        }
-        // An expiry may belong only to a model the CLI does not serve (the 2027-01-01 one belongs
-        // to a speech model). When no served model carries a promotion, a served model's own
-        // catalog entry, given a doubling promotion, stands in: the CLI lists a model at
-        // `rates_at`, so this is the rule a served model's listed price follows.
-        if served == 0 {
-            let today = at(2026, 12, 2, 0, 0, 0);
-            let listed = shared_bundled_models_at(today).expect("catalog");
-            let wire_id_of = |model: &SharedModelMetadata| {
-                model
-                    .api_model_id
-                    .clone()
-                    .unwrap_or_else(|| model.id.clone())
-            };
-            let (key, model) = catalog
-                .models
-                .iter()
-                .find(|(_, model)| {
-                    model.input_cost > 0.0
-                        && listed
-                            .iter()
-                            .any(|candidate| candidate.id == wire_id_of(model))
-                })
-                .expect("the CLI serves a priced model");
-            let mut root: serde_json::Value =
-                serde_json::from_str(SHARED_MODELS_JSON).expect("the shared catalog parses");
-            let entry = root["models"][key.as_str()]
-                .as_object_mut()
-                .expect("the served model's entry");
-            entry.insert("promo_expires_at".into(), "2030-01-01T00:00:00Z".into());
-            entry.insert(
-                "post_promo_prices".into(),
-                serde_json::json!({
-                    "input": model.input_cost * 2.0,
-                    "output": model.output_cost * 2.0,
-                }),
-            );
-            let stand_in: SharedModelMetadata =
-                serde_json::from_value(serde_json::Value::Object(entry.clone()))
-                    .expect("the stand-in parses");
-            let before = stand_in.rates_at(at(2029, 12, 31, 23, 59, 59));
-            let after = stand_in.rates_at(at(2030, 1, 1, 0, 0, 0));
-            assert_eq!(
-                (before.input, before.output),
-                (model.input_cost, model.output_cost)
-            );
-            assert_eq!(
-                (after.input, after.output),
-                (model.input_cost * 2.0, model.output_cost * 2.0)
-            );
-            served += 1;
-        }
-        assert!(
-            served > 0,
-            "the CLI serves no model with an introductory price"
+                        .any(|candidate| candidate.id == wire_id_of(model))
+            })
+            .expect("the CLI serves a priced model");
+        let mut root: serde_json::Value =
+            serde_json::from_str(SHARED_MODELS_JSON).expect("the shared catalog parses");
+        let entry = root["models"][key.as_str()]
+            .as_object_mut()
+            .expect("the served model's entry");
+        entry.insert("promo_expires_at".into(), "2030-01-01T00:00:00Z".into());
+        entry.insert(
+            "post_promo_prices".into(),
+            serde_json::json!({
+                "input": model.input_cost * 2.0,
+                "output": model.output_cost * 2.0,
+            }),
+        );
+        let stand_in: SharedModelMetadata =
+            serde_json::from_value(serde_json::Value::Object(entry.clone()))
+                .expect("the stand-in parses");
+        let before = stand_in.rates_at(at(2029, 12, 31, 23, 59, 59));
+        let after = stand_in.rates_at(at(2030, 1, 1, 0, 0, 0));
+        assert_eq!(
+            (before.input, before.output),
+            (model.input_cost, model.output_cost)
+        );
+        assert_eq!(
+            (after.input, after.output),
+            (model.input_cost * 2.0, model.output_cost * 2.0)
         );
     }
 

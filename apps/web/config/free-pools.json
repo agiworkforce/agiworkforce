@@ -21,42 +21,6 @@
       "hardStopsBeforePaid": false
     },
     {
-      "routeId": "qwen/deepseek-v4-pro",
-      "poolId": "modelstudio-promo-deepseek-v4-pro",
-      "terms": {
-        "commercialUseAllowed": true,
-        "thirdPartyServingAllowed": true,
-        "proxyingAllowed": true,
-        "promptsExcludedFromTraining": true
-      },
-      "evidenceUrl": "https://www.alibabacloud.com/help/en/model-studio/new-free-quota",
-      "reviewedBy": null,
-      "verifiedAtMs": null,
-      "expiresAtMs": 1792540800000,
-      "window": "allocation",
-      "limit": 1000000,
-      "unit": "tokens",
-      "hardStopsBeforePaid": false
-    },
-    {
-      "routeId": "qwen/kimi-k3",
-      "poolId": "modelstudio-promo-kimi-k3",
-      "terms": {
-        "commercialUseAllowed": true,
-        "thirdPartyServingAllowed": true,
-        "proxyingAllowed": true,
-        "promptsExcludedFromTraining": true
-      },
-      "evidenceUrl": "https://www.alibabacloud.com/help/en/model-studio/new-free-quota",
-      "reviewedBy": null,
-      "verifiedAtMs": null,
-      "expiresAtMs": 1794960000000,
-      "window": "allocation",
-      "limit": 1000000,
-      "unit": "tokens",
-      "hardStopsBeforePaid": false
-    },
-    {
       "routeId": "qwen/qwen-3.8-flash",
       "poolId": "modelstudio-promo-qwen-3.8-flash",
       "terms": {
@@ -3460,7 +3424,10 @@
     "tokensPerUser": 120000
   },
   "limitedMediaOffer": {
-    "dailyCapPerUser": { "image": 10, "video": 5 }
+    "dailyCapPerUser": {
+      "image": 10,
+      "video": 5
+    }
   },
   "quotaExperimentPolicy": {
     "verificationMaxAgeMs": 3600000,

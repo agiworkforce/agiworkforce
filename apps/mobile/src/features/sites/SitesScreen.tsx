@@ -31,6 +31,7 @@ import {
 import { SharedSitesList } from './SharedSitesList';
 import { useSitesListLifetime, type SitesListLifetime } from './useSitesListLifetime';
 import { contentColumn } from '@/src/shared/layout/contentColumn';
+import { formatUpdatedLabel } from '@agiworkforce/utils/format';
 
 interface SitesListState {
   view: SitesListLifetime;
@@ -326,7 +327,7 @@ export function SitesScreen() {
                   {[
                     SITE_VISIBILITY_LABELS[item.visibility],
                     item.version > 0 ? `Version ${item.version}` : null,
-                    `Updated ${new Date(item.updatedAt).toLocaleDateString()}`,
+                    formatUpdatedLabel(item.updatedAt),
                   ]
                     .filter(Boolean)
                     .join(' · ')}

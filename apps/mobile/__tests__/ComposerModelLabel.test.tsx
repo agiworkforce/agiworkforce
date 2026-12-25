@@ -25,6 +25,7 @@ jest.mock('@/services/api', () => ({
 
 import { act, waitFor } from '@testing-library/react-native';
 import { EFFORT_LABEL, getModelEffortOptions, getModelMetadataById } from '@agiworkforce/types';
+import { modelWithFastTier } from '@agiworkforce/types/synthetic-traits';
 import { requireCatalogModel } from '@/test-utils/modelFixtures';
 import { useFastModeStore } from '@/src/features/model-picker/fastMode';
 import {
@@ -55,10 +56,7 @@ const effortModel = catalog.find(
   (model) => isNamed(model.id) && getModelEffortOptions(model.id).length > 1,
 );
 
-const fastModel = requireCatalogModel(
-  (model) => model.provider === 'anthropic' && model.fastTier !== undefined,
-  'Anthropic model with a fast tier',
-);
+const fastModel = modelWithFastTier();
 
 function setPlan(planTier: 'free' | 'max') {
   useTierStore.setState({ tier: planTier, lastRefreshedAt: '2026-10-22T00:00:00.000Z' });

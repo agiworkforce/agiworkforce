@@ -1,4 +1,5 @@
 import React from 'react';
+import { formatUpdatedLabel } from '@agiworkforce/utils/format';
 import { Alert, FlatList, RefreshControl, StyleSheet } from 'react-native';
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-native';
 
@@ -197,9 +198,7 @@ describe('Sites page with Yours and Shared with you', () => {
     expect(screen.getByText('Team handbook')).toBeOnTheScreen();
     expect(screen.getByText('Shared by Maya')).toBeOnTheScreen();
     expect(
-      screen.getByLabelText(
-        `${INVITED.title}. Updated ${new Date(INVITED.updatedAt).toLocaleDateString()}`,
-      ),
+      screen.getByLabelText(`${INVITED.title}. ${formatUpdatedLabel(INVITED.updatedAt)}`),
     ).toBeOnTheScreen();
     expect(screen.queryByText(OWN_SITE.title)).toBeNull();
 

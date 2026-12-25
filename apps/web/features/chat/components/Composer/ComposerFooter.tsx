@@ -80,6 +80,7 @@ import {
   describeEffortStop,
   effortDescriptionKey,
   effortLadderFor,
+  requestedThinkingFor,
   isFlagshipPickerModel,
   evaluateModelEnvironment,
   featureDefinition,
@@ -165,6 +166,7 @@ function ladderOffset(index: number, length: number): string {
   return `${(index / Math.max(length - 1, 1)) * LADDER_FULL_PERCENT}%`;
 }
 const EFFORT_OFF_LABEL = 'Off';
+const THINKING_ON_LABEL = 'Thinking';
 const TOP_PLAN_BADGE_TIER = 'max';
 const FAST_MODE_LABEL = 'Fast mode';
 const FAST_PILL_CLASS =
@@ -1091,7 +1093,7 @@ export function ComposerFooter({
   const conversationThinking = useThinkingStore((s) =>
     thinkingScopeKey ? s.byConversation?.[thinkingScopeKey] : undefined,
   );
-  const thinkingEnabled = conversationThinking?.enabled ?? globalThinkingEnabled;
+  const pickedThinking = conversationThinking?.enabled ?? globalThinkingEnabled;
   const thinkingEffort = conversationThinking?.effort ?? globalThinkingEffort;
   const setGlobalThinkingEnabled = useThinkingStore((s) => s.setEnabled);
   const setGlobalThinkingEffort = useThinkingStore((s) => s.setEffort);
@@ -1485,9 +1487,10 @@ export function ComposerFooter({
   const selectedProviderKey = (lockModelSelector ? lockedDisplayModel : selectedModel).providerKey;
   const reasoning = reasoningFor(selectedModel);
   const supportsAdaptive = modelSupportsThinking(selectedModel);
+  const thinkingStartsOn = reasoning.chatThinkingDefault === 'on';
   const thinkingPolicy = resolveReasoningSettings({
     reasoning,
-    requestedThinking: thinkingEnabled,
+    requestedThinking: requestedThinkingFor(reasoning, pickedThinking, thinkingEffort),
     requestedEffort: thinkingEffort,
   });
   const isAlwaysOn = thinkingPolicy.alwaysOn;
@@ -1507,6 +1510,9 @@ export function ComposerFooter({
     promotedModelId !== null && selectedModel.id === promotedModelId;
   const hasEffortControl = supportsAdaptive && effortChips.length > 0 && !reasoningFixedByPromotion;
   const showThinkingSwitch = showsThinkingSwitch(reasoning) && !reasoningFixedByPromotion;
+  // A model with a switch and no levels still gets the control when the switch works for it.
+  const hasThinkingControl =
+    hasEffortControl || (supportsAdaptive && showThinkingSwitch && thinkingStartsOn);
   const fastTier = getModelMetadataById(selectedModel.id)?.fastTier;
   const fastModeDefinition = featureDefinition('fast_mode');
   const fastModeMaturityLabel = fastModeDefinition
@@ -1525,18 +1531,31 @@ export function ComposerFooter({
       ? thinkingPolicy.effort
       : ladderDefaultEffort;
 
+  const globalThinkingOn = requestedThinkingFor(
+    reasoning,
+    globalThinkingEnabled,
+    globalThinkingEffort,
+  );
   const globalDefaultEffort = isAlwaysOn
     ? resolveReasoningSettings({
         reasoning,
-        requestedThinking: globalThinkingEnabled,
+        requestedThinking: requestedThinkingFor(
+          reasoning,
+          globalThinkingEnabled,
+          globalThinkingEffort,
+        ),
         requestedEffort: globalThinkingEffort,
       }).effort
     : undefined;
   const globalDefaultLabel = globalDefaultEffort
     ? EFFORT_LABEL[globalDefaultEffort]
-    : globalThinkingEnabled && (globalThinkingEffort ?? ladderDefaultEffort)
-      ? EFFORT_LABEL[(globalThinkingEffort ?? ladderDefaultEffort)!]
-      : EFFORT_OFF_LABEL;
+    : !globalThinkingOn
+      ? EFFORT_OFF_LABEL
+      : (globalThinkingEffort ?? ladderDefaultEffort) && hasEffortControl
+        ? EFFORT_LABEL[(globalThinkingEffort ?? ladderDefaultEffort)!]
+        : thinkingStartsOn
+          ? THINKING_ON_LABEL
+          : EFFORT_OFF_LABEL;
 
   useEffect(() => {
     if (!billingPolicyReady || !promotionReady) return;
@@ -1601,14 +1620,19 @@ export function ComposerFooter({
     (!showThinkingSwitch || thinkingPolicy.thinkingEnabled === true);
   const effortLadder = [...effortChips, ...gatedEffortChips];
   const firstGatedIndex = gatedEffortChips.length > 0 ? effortChips.length : -1;
+  const thinkingOnWithoutLevels = !hasEffortControl && thinkingPolicy.thinkingEnabled === true;
   const effortCaption = offRefusedInThisChat
     ? "Off is not supported by this model. Using the model's default."
     : isAlwaysOn
       ? 'Always on for this model'
-      : effortSliderVisible
+      : effortSliderVisible || thinkingOnWithoutLevels
         ? null
         : 'Extended thinking is off for this model.';
-  const effortTriggerLabel = effortSliderVisible ? selectedEffortLabel : EFFORT_OFF_LABEL;
+  const effortTriggerLabel = effortSliderVisible
+    ? selectedEffortLabel
+    : thinkingOnWithoutLevels
+      ? THINKING_ON_LABEL
+      : EFFORT_OFF_LABEL;
   const showChatOverride = !!conversationThinking && globalDefaultLabel !== effortTriggerLabel;
   const effortMarks = effortLadder
     .map((_, index) => index)
@@ -2115,7 +2139,7 @@ export function ComposerFooter({
               );
             })()}
 
-          {showModelSelector && !lockModelSelector && hasEffortControl && (
+          {showModelSelector && !lockModelSelector && hasThinkingControl && (
             <Popover open={effortOpen} onOpenChange={setEffortOpen}>
               <PopoverTrigger asChild>
                 <button
@@ -2149,7 +2173,9 @@ export function ComposerFooter({
               >
                 {(showThinkingSwitch || !effortSliderVisible) && (
                   <div className="flex items-center justify-between gap-3">
-                    <span className="text-sm font-medium text-foreground">Effort</span>
+                    <span className="text-sm font-medium text-foreground">
+                      {hasEffortControl ? 'Effort' : THINKING_ON_LABEL}
+                    </span>
                     {showThinkingSwitch && (
                       <Switch
                         checked={thinkingPolicy.thinkingEnabled === true}

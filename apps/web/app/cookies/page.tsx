@@ -20,6 +20,7 @@ import {
   type LedgerRow,
   Terms,
 } from '@/features/site/reading/Paper';
+import { RelativeDate } from '@shared/components/RelativeDate';
 
 export const metadata = buildMetadata({
   title: 'Cookie policy',
@@ -365,7 +366,8 @@ export default function CookiesPage() {
           <>
             We use the minimum needed to keep you signed in and the site functional. No advertising
             cookies, ever. Analytics is opt-in and the consent check fails closed: if we cannot read
-            your choice, analytics stays off. Last updated: {POLICY_LAST_UPDATED.cookies}.{' '}
+            your choice, analytics stays off. Last updated:{' '}
+            <RelativeDate date={POLICY_LAST_UPDATED.cookies} />.{' '}
             <PolicyVersionsLink policy="cookies" />
           </>
         }

@@ -33,6 +33,7 @@ import {
 import { translatePlural } from '@/src/i18n/plural';
 import { BottomSearchBar } from '@/src/shared/components/BottomSearchBar';
 import { contentColumn } from '@/src/shared/layout/contentColumn';
+import { formatUpdatedLabel } from '@agiworkforce/utils/format';
 
 interface ArchivedList {
   conversations: ArchivedConversation[];
@@ -55,9 +56,7 @@ type LoadState =
   | { kind: 'error'; owner: ArchivedSession; message: string };
 
 function formatUpdatedAt(value: string): string {
-  const date = new Date(value);
-  if (Number.isNaN(date.getTime())) return 'Updated date unavailable';
-  return `Updated ${date.toLocaleDateString()}`;
+  return formatUpdatedLabel(value) || 'Updated date unavailable';
 }
 
 export default function ArchivedChatsScreen() {

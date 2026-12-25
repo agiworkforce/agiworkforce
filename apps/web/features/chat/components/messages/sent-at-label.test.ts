@@ -10,13 +10,13 @@ describe('sentAtLabel', () => {
     expect(sentAtLabel(sent, NOW, 'en-US')).toBe('09:05 AM');
   });
 
-  it('adds the day for a message from an earlier day this year', () => {
+  it('adds how long ago for a message from an earlier day', () => {
     const sent = new Date(2026, 11, 3, 14, 30);
-    expect(sentAtLabel(sent, NOW, 'en-US')).toBe('Dec 3, 02:30 PM');
+    expect(sentAtLabel(sent, NOW, 'en-US')).toBe('9 days ago, 02:30 PM');
   });
 
-  it('adds the year for a message from another year', () => {
+  it('counts years for a message from an earlier year', () => {
     const sent = new Date(2024, 4, 4, 8, 37);
-    expect(sentAtLabel(sent, NOW, 'en-US')).toBe('May 4, 2024, 08:37 AM');
+    expect(sentAtLabel(sent, NOW, 'en-US')).toBe('2 years ago, 08:37 AM');
   });
 });

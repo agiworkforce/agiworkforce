@@ -51,9 +51,8 @@ import {
   type OpenAIChatCompletionChunk,
 } from '@agiworkforce/providers-openai';
 
+import { ZHIPU_DEFAULT_BASE_URL } from './base-url';
 import { ZHIPU_MODEL_CATALOG } from './catalog';
-
-const ZHIPU_DEFAULT_BASE_URL = 'https://open.bigmodel.cn/api/paas/v4';
 
 const ZHIPU_ALLOWED_BASE_HOSTS: readonly string[] = [
   'open.bigmodel.cn',
@@ -168,4 +167,5 @@ export function createZhipuAdapter(config: ZhipuAdapterConfig = {}): ProviderAda
   };
 }
 
+export { ZHIPU_DEFAULT_BASE_URL, ZHIPU_INTERNATIONAL_BASE_URL } from './base-url';
 export { ZHIPU_MODEL_CATALOG } from './catalog';

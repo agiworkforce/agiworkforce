@@ -1,7 +1,7 @@
 import {
+  findRoutingSlotModel,
   getModelsForTierAndSurface,
   getAutoRoutingProfiles,
-  getRoutingSlotModel,
   getVideoAspectOptionsForModel,
   isModelLive,
   modelsCatalog,
@@ -81,8 +81,12 @@ export function requireLocalModel(
 }
 
 export function requireMediaSlotModel(kind: 'image' | 'video'): ModelMetadata {
-  const modelId = getRoutingSlotModel(`${kind}_generation`);
-  if (!modelId) throw new Error(`Canonical routing policy has no ${kind} generation model`);
+  const modelId =
+    findRoutingSlotModel(`${kind}_generation`) ??
+    Object.values(modelsCatalog.models).find(
+      (candidate) => candidate.modelType === kind && isModelLive(candidate),
+    )?.id;
+  if (!modelId) throw new Error(`The catalog has no ${kind} generation model`);
   const model = modelsCatalog.models[modelId];
   if (!model || model.modelType !== kind) {
     throw new Error(`Canonical ${kind} routing slot does not resolve to a ${kind} model`);

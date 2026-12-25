@@ -4,6 +4,7 @@ import { useDeferredValue, useId, useState, type ReactNode } from 'react';
 import { Plus, Search } from 'lucide-react';
 import type { Claim, ClaimKind } from './claims';
 import styles from './claim-ledger.module.css';
+import { RelativeDate } from '@shared/components/RelativeDate';
 
 export interface ClaimGroup {
   id: string;
@@ -121,11 +122,7 @@ export function ClaimLedger({ groups }: { groups: readonly ClaimGroup[] }) {
                       <strong>{claim.label}</strong>
                       <span className={styles['state']}>{claim.state}</span>
                       <span className={styles['date']}>
-                        {claim.checked ? (
-                          <time dateTime={claim.checked}>{claim.checked}</time>
-                        ) : (
-                          'At each build'
-                        )}
+                        {claim.checked ? <RelativeDate date={claim.checked} /> : 'At each build'}
                       </span>
                       <Plus aria-hidden="true" strokeWidth={1.5} />
                     </summary>

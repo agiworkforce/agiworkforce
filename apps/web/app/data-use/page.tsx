@@ -12,6 +12,7 @@ import {
   PaperBody,
   PaperHead,
 } from '@/features/site/reading/Paper';
+import { RelativeDate } from '@shared/components/RelativeDate';
 
 export const metadata = buildMetadata({
   title: 'How we use your data',
@@ -184,7 +185,8 @@ export default function DataUsePage() {
             Where the two ever disagree, the{' '}
             <PageLink href={CANONICAL_POLICY_ROUTES.privacy}>privacy policy</PageLink> wins: this
             page is a guide to it, not a replacement for it. Last updated:{' '}
-            {POLICY_LAST_UPDATED.dataUse}. <PolicyVersionsLink policy="dataUse" />
+            <RelativeDate date={POLICY_LAST_UPDATED.dataUse} />.{' '}
+            <PolicyVersionsLink policy="dataUse" />
           </>
         }
       />

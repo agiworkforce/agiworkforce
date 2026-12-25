@@ -478,6 +478,7 @@ vi.mock('@/lib/services/llm-cost-calculator', async (importOriginal) => ({
     estimateCostMicrousd: vi.fn(() => 50000),
     calculateCost: vi.fn(() => 4),
     calculateCostMicrousd: vi.fn(() => 40000),
+    calculateCacheWriteCeilingMicrousd: vi.fn(() => 50000),
     getInputCostPerMtok: vi.fn(() => 3.0),
     getCacheWriteCostPerMtok: vi.fn(() => 3.0),
   },

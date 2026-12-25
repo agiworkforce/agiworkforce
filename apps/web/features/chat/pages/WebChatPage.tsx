@@ -189,7 +189,11 @@ import {
   resolveMessageVariantsEnabled,
 } from '../lib/message-variants-gate';
 import { useThinkingStore } from '@shared/stores/thinking-store';
-import { resolveThinkingSendPolicy, type Effort } from '@agiworkforce/types';
+import {
+  resolveThinkingSendPolicy,
+  resolveRequestedThinking,
+  type Effort,
+} from '@agiworkforce/types';
 import { addCsrfHeaders } from '@/lib/client/csrf';
 import {
   isSelectableModelId,
@@ -2130,7 +2134,11 @@ export default function WebChatPage({ compact = false }: WebChatPageProps) {
     modelId: activeModelId,
     requestedThinking: promotedModelActive
       ? false
-      : (conversationThinking?.enabled ?? globalThinkingEnabled),
+      : resolveRequestedThinking(
+          activeModelId,
+          conversationThinking?.enabled ?? globalThinkingEnabled,
+          conversationThinking?.effort ?? globalThinkingEffort,
+        ),
     requestedEffort: promotedModelActive
       ? undefined
       : (conversationThinking?.effort ?? globalThinkingEffort),

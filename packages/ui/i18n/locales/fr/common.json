@@ -189,7 +189,14 @@
     "hoursAgo_one": "il y a {{count}} heure",
     "hoursAgo_other": "il y a {{count}} heures",
     "daysAgo_one": "il y a {{count}} jour",
-    "daysAgo_other": "il y a {{count}} jours"
+    "daysAgo_other": "il y a {{count}} jours",
+    "today": "aujourd’hui",
+    "weeksAgo_one": "il y a {{count}} semaine",
+    "weeksAgo_other": "il y a {{count}} semaines",
+    "monthsAgo_one": "il y a {{count}} mois",
+    "monthsAgo_other": "il y a {{count}} mois",
+    "yearsAgo_one": "il y a {{count}} an",
+    "yearsAgo_other": "il y a {{count}} ans"
   },
   "unsavedChanges": {
     "title": "Abandonner les modifications non enregistrées ?",

@@ -231,24 +231,28 @@ describe('Mobile i18n applies the stored app language within the selectable set'
     const localesDir = join(__dirname, '../../../packages/ui/i18n/locales');
     const read = (locale: string) =>
       JSON.parse(readFileSync(join(localesDir, locale, 'chat.json'), 'utf8')) as {
-        timeDivider?: { today?: string; yesterday?: string };
+        timeDivider?: { today?: string };
       };
     const locales = readdirSync(localesDir);
     const english = read('en').timeDivider;
 
     expect(locales).toHaveLength(12);
-    expect(english).toEqual({ today: 'Today', yesterday: 'Yesterday' });
+    expect(english).toEqual({ today: 'Today' });
     for (const locale of locales.filter((entry) => entry !== 'en')) {
       const divider = read(locale).timeDivider;
       expect(divider?.today).toBeTruthy();
-      expect(divider?.yesterday).toBeTruthy();
       expect(divider?.today).not.toBe(english?.today);
-      expect(divider?.yesterday).not.toBe(english?.yesterday);
     }
 
     await i18nModule.restoreStoredLanguage();
     expect(i18nModule.default.t('chat:timeDivider.today')).toBe('Hoy');
-    expect(i18nModule.default.t('chat:timeDivider.yesterday')).toBe('Ayer');
+    const { translateDaysAgo, translateDaysAgoLabel } =
+      jest.requireActual<typeof import('@/src/i18n/daysAgo')>('@/src/i18n/daysAgo');
+    const now = new Date(2026, 11, 24, 12).getTime();
+    expect(translateDaysAgo(new Date(2026, 11, 24, 9), now)).toBe('hoy');
+    expect(translateDaysAgo(new Date(2026, 11, 23, 9), now)).toBe('hace 1 día');
+    expect(translateDaysAgoLabel(new Date(2026, 11, 16, 9), now)).toBe('Hace 8 días');
+    expect(translateDaysAgo(new Date(2026, 10, 1, 9), now)).toBe('hace 1 mes');
   });
 });
 

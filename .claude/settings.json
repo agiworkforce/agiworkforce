@@ -7,6 +7,31 @@
     "deny": ["Bash(rm -rf /)", "Bash(sudo *)", "Bash(git push --force*)"]
   },
   "skillOverrides": {
+    "animate": "name-only",
+    "api-and-interface-design": "name-only",
+    "chrome-extensions": "name-only",
+    "clerk-chrome-extension-patterns": "name-only",
+    "clerk-nextjs-patterns": "name-only",
+    "clerk-testing": "name-only",
+    "core-web-vitals": "name-only",
+    "eas-app-stores": "name-only",
+    "expo-dev-client": "name-only",
+    "expo-native-ui": "name-only",
+    "expo-router": "name-only",
+    "mobile-native": "name-only",
+    "neon-postgres": "name-only",
+    "neon-postgres-branches": "name-only",
+    "observability-and-instrumentation": "name-only",
+    "performance-optimization": "name-only",
+    "react-native-testing": "name-only",
+    "rust-async-patterns": "name-only",
+    "rust-best-practices": "name-only",
+    "tanstack-query-best-practices": "name-only",
+    "typescript-advanced-types": "name-only",
+    "vercel-react-best-practices": "name-only",
+    "vercel-react-native-skills": "name-only",
+    "vitest": "name-only",
+    "agent-workforce": "name-only",
     "supabase-postgres-best-practices": "off",
     "vercel:ai-sdk": "off",
     "vercel:auth": "off",
@@ -45,7 +70,9 @@
     "anthropic-skills:slack-gif-creator": "off",
     "anthropic-skills:theme-factory": "off",
     "anthropic-skills:web-artifacts-builder": "off",
-    "anthropic-skills:xlsx": "off"
+    "anthropic-skills:xlsx": "off",
+    "expo-animation": "name-only",
+    "expo-data-fetching": "name-only"
   },
   "hooks": {
     "PreToolUse": [

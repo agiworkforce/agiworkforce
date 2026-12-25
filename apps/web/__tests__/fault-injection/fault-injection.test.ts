@@ -256,6 +256,9 @@ const injections: Record<string, () => Promise<void> | void> = {
       { role: 'user' as const, content: filler },
       { role: 'assistant' as const, content: filler },
       { role: 'user' as const, content: filler },
+      { role: 'assistant' as const, content: filler },
+      // The newest question is never cut, so it has to fit the smallest window on its own.
+      { role: 'user' as const, content: 'and the last question?' },
     ];
 
     const result = trimMessagesToContextWindow(messages, model, 1024);

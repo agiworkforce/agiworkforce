@@ -48,6 +48,7 @@ import {
   INTERACTIVE_CARD_REQUEST_KEY,
   MAX_ATTACHMENT_BYTES,
   messageKindForAgentEvent,
+  thinkingOnByDefault,
   normalizeBillingPlanTier,
   parseManagedUsageSummaryResponse,
   WEB_SEARCH_CITATION_DELTA_KEY,
@@ -1703,7 +1704,11 @@ export async function* streamFreeChat(
             ...(options.research ? { research: true } : {}),
             ...(options.webSearch ? { web_search: true } : {}),
             ...(options.webFetch !== undefined ? { web_fetch: options.webFetch } : {}),
-            ...(options.extendedThinking ? { thinking_mode: true } : {}),
+            ...(options.extendedThinking
+              ? { thinking_mode: true }
+              : options.extendedThinking === false && thinkingOnByDefault(model)
+                ? { thinking_mode: false, thinking: { type: 'disabled' } }
+                : {}),
             ...(options.effort ? { effort: options.effort } : {}),
             ...(options.conversationId ? { conversation_id: options.conversationId } : {}),
             ...(options.assistantMessageId

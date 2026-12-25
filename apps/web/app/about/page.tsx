@@ -31,6 +31,7 @@ import {
   LEGAL_ENTITY_DESCRIPTOR,
   REGISTERED_AGENT_ADDRESS,
 } from '../../lib/legal-constants';
+import { RelativeDate } from '@shared/components/RelativeDate';
 
 const CLI_CTA = surfaceCta('cli');
 
@@ -89,7 +90,12 @@ const FACTS = [
   { label: 'Surfaces', value: SURFACE_STATES },
   {
     label: 'Model catalog',
-    value: `${CATALOG_SCOPES.catalogueEntries.text} · ${CATALOG_SCOPES.providerRecords.text}, as of ${CATALOG_AS_OF}`,
+    value: (
+      <>
+        {CATALOG_SCOPES.catalogueEntries.text} · {CATALOG_SCOPES.providerRecords.text}, updated{' '}
+        <RelativeDate date={CATALOG_AS_OF} inline />
+      </>
+    ),
   },
   {
     label: 'Trust modes',
@@ -249,7 +255,7 @@ export default function AboutPage() {
           <ol className={styles['days']}>
             {PROGRESS.map((release) => (
               <li key={release.date}>
-                <time dateTime={release.date}>{release.date}</time>
+                <RelativeDate date={release.date} />
                 <Link href={releasePath(release)}>{release.headline}</Link>
               </li>
             ))}

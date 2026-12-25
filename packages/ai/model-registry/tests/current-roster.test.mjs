@@ -193,13 +193,13 @@ test('publishes the current Anthropic roster with canonical API IDs, limits, and
 
   const standardReasoning = compatibility.models[anthropicStandardModelKey].reasoning;
   assert.deepEqual(standardReasoning.supportedEfforts, ['low', 'medium', 'high', 'xhigh', 'max']);
-  assert.equal(standardReasoning.defaultEffort, 'high');
-  assert.equal(standardReasoning.canDisableThinking, true);
-  assert.equal(standardReasoning.request.togglePath, 'thinking.type');
+  assert.equal(standardReasoning.defaultEffort, 'medium');
+  assert.equal(standardReasoning.canDisableThinking, false);
+  assert.equal(standardReasoning.request.togglePath, null);
 
   const premium = compatibility.models[anthropicPremiumModelKey];
-  assert.equal(premium.knowledgeCutoff, '2026-06');
-  assert.equal(premium.released, 'September 2026');
+  assert.equal(premium.knowledgeCutoff, '2026-10');
+  assert.equal(premium.released, 'December 21, 2026');
   assert.equal(premium.tierPolicy.minTier, 'max');
   assert.equal(premium.promptCacheMinimumTokens, 512);
   assert.deepEqual(premium.providerCompatibility, {
@@ -258,7 +258,12 @@ test('records only verified openness metadata and leaves the rest unknown', () =
   for (const providerId of openWeightProviders) {
     for (const modelKey of registry.providerModelKeys[providerId]) {
       const authored = authoredOpenness(modelKey);
-      assert.equal(authored.openWeight, true, `${modelKey} must be authored as open weight`);
+      // A provider of open models can sell a newer one closed. Its row says so, and claims no license.
+      if (authored.openWeight === false) {
+        assert.equal(authored.license, 'proprietary', `${modelKey} must not claim an open license`);
+      } else {
+        assert.equal(authored.openWeight, true, `${modelKey} must be authored as open weight`);
+      }
       assert.equal(authored.commercialRestrictions, undefined);
       assert.deepEqual(
         openness(modelKey),

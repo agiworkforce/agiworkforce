@@ -31,6 +31,7 @@ import {
   DocAction,
   DocActions,
 } from '@/features/site/reading/Paper';
+import { RelativeDate } from '@shared/components/RelativeDate';
 
 function regionName(country: string): string {
   return new Intl.DisplayNames('en-US', { type: 'region' }).of(country) ?? country;
@@ -258,7 +259,8 @@ export default function TermsPage() {
               By installing the software or creating an account you accept them. Cloud is in public
               alpha; section 06 says what that means for what you can rely on.
             </strong>{' '}
-            Last updated: {POLICY_LAST_UPDATED.terms}. <PolicyVersionsLink policy="terms" />
+            Last updated: <RelativeDate date={POLICY_LAST_UPDATED.terms} />.{' '}
+            <PolicyVersionsLink policy="terms" />
           </>
         }
       />

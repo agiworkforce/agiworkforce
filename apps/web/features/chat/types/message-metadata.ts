@@ -1,6 +1,7 @@
 import type { SearchResponse, SearchResult } from './search-media';
 import {
   isEffort,
+  thinkingOnByDefault,
   type CloudWorkMode,
   type CloudWorkModeRequest,
   type Effort,
@@ -71,6 +72,25 @@ export function hasWebSearchSources(searchResults: WebSearchResults | undefined)
 
 function isWebChatStyleMode(value: unknown): value is WebChatStyleMode {
   return value === 'concise' || value === 'formal' || value === 'explanatory';
+}
+
+/**
+ * The switch position a saved turn was sent with, or undefined when nobody picked one. Messages
+ * saved before the switch worked on a model that starts on hold an off that was only the default,
+ * and a picked off is saved with the `none` effort.
+ */
+export function replayedThinking(
+  modelId: string | null | undefined,
+  replay: SendReplayMetadata | undefined,
+): boolean | undefined {
+  if (
+    replay?.thinkingEnabled === false &&
+    replay.thinkingEffort !== 'none' &&
+    thinkingOnByDefault(modelId)
+  ) {
+    return undefined;
+  }
+  return replay?.thinkingEnabled;
 }
 
 export function createSendReplayMetadata(params: {

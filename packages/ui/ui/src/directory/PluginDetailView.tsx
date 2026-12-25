@@ -114,14 +114,13 @@ import type {
   DirectoryPluginVersionOption,
   DirectoryPluginVersions,
 } from './types';
+import { formatDaysAgo } from '@agiworkforce/utils/format';
 
 const EMPTY_VALUES: readonly string[] = [];
 const EMPTY_CONNECTORS: readonly DirectoryPluginConnectorSetting[] = [];
 
 function formatUpdatedAt(value: string | undefined): string {
-  if (!value) return '';
-  const parsed = new Date(value);
-  return Number.isNaN(parsed.getTime()) ? '' : parsed.toLocaleDateString();
+  return value ? formatDaysAgo(value) : '';
 }
 const CHIP_CLASS = 'rounded-full bg-muted px-2.5 py-0.5 text-xs text-foreground';
 const MONO_CHIP_CLASS =

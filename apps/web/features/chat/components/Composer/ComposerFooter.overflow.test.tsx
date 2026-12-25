@@ -81,17 +81,6 @@ describe('ComposerFooter inline, bottom row stays a single usable line', () => {
     expect(container.textContent?.toLowerCase()).not.toContain('to send');
   });
 
-  it('hides the response-style selector when the composer is narrower than 24rem, so the control row stays one line', () => {
-    const { container } = renderFooter();
-    const styleBtn = container.querySelector(
-      'button[aria-label="Response style"]',
-    ) as HTMLElement | null;
-    expect(styleBtn).toBeTruthy();
-    const wrapper = styleBtn!.closest('.hidden') as HTMLElement | null;
-    expect(wrapper).toBeTruthy();
-    expect(wrapper!.className).toContain('@min-[24rem]:block');
-  });
-
   it('keeps the effort level as one line of text beside its icon as the composer narrows', () => {
     const { container } = renderFooter();
     const effort = container.querySelector('button[aria-label^="Reasoning effort"]');

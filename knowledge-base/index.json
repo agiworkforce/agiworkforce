@@ -14078,7 +14078,7 @@
    "type": "system",
    "title": "Voice, images and video",
    "path": "40-systems/voice-and-media.md",
-   "words": 6364,
+   "words": 6394,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -14508,7 +14508,7 @@
    "type": "engineering",
    "title": "Configuration",
    "path": "60-engineering/configuration.md",
-   "words": 5279,
+   "words": 5309,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"

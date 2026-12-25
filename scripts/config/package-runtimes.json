@@ -138,7 +138,8 @@
       "./models.json": "asset",
       "./product-routes": "universal",
       "./protocol": "universal",
-      "./synthetic-catalog": "universal"
+      "./synthetic-catalog": "universal",
+      "./synthetic-traits": "universal"
     },
     "packages/guardian/core": {
       ".": "universal",

@@ -65,6 +65,7 @@ import {
 } from '@agiworkforce/cloud-contracts';
 import {
   CLOUD_WORK_MODE_AUTO,
+  findRoutingSlotModel,
   getModelMetadataById,
   getRoutingSlotModel,
 } from '@agiworkforce/types';
@@ -628,7 +629,7 @@ export class CloudRuntime implements ChatRuntime {
           conversationId,
           assistantMessageId,
           '',
-          getRoutingSlotModel('video_generation'),
+          findRoutingSlotModel('video_generation') ?? 'auto',
           undefined,
           undefined,
           undefined,

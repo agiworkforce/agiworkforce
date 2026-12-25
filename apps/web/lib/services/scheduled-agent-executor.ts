@@ -77,6 +77,7 @@ import {
 } from '@/app/api/llm/v1/chat/completions/lib/tool-approval-policy';
 import {
   resolveWebOpenAIReasoningEffort,
+  toCanonicalChatCompletionsEffort,
   toCanonicalEffort,
   toCanonicalGoogleThinking,
   toCanonicalThinking,
@@ -1046,7 +1047,8 @@ function applyScheduledReasoning(
   if (thinking) chatRequest.thinking = thinking;
   const effort =
     toCanonicalEffort(provider, reasoning.effort) ??
-    resolveWebOpenAIReasoningEffort(provider, reasoning.effort, model);
+    resolveWebOpenAIReasoningEffort(provider, reasoning.effort, model) ??
+    toCanonicalChatCompletionsEffort(provider, reasoning.effort, model);
   if (effort) chatRequest.effort = effort;
 }
 

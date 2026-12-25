@@ -86,10 +86,8 @@ vi.mock('@agiworkforce/types', async (importOriginal) => {
   const actual = await importOriginal<ScanModule0>();
   return {
     ...actual,
-    getRoutingSlotModel: (slot: Parameters<typeof actual.getRoutingSlotModel>[0]) =>
-      slot === 'video_generation' && trainingMocks.videoSlot
-        ? trainingMocks.videoSlot
-        : actual.getRoutingSlotModel(slot),
+    findRoutingSlotModel: (slot: Parameters<typeof actual.findRoutingSlotModel>[0]) =>
+      slot === 'video_generation' ? trainingMocks.videoSlot : actual.findRoutingSlotModel(slot),
     getModelMetadataById: (id: string) => {
       const model = actual.getModelMetadataById(id);
       if (model?.provider === 'runway') {
@@ -352,8 +350,8 @@ global.fetch = mockFetch;
 
 import { POST, OPTIONS } from '@/app/api/media/video/generate/route';
 import {
+  findRoutingSlotModel,
   getModelMetadataById,
-  getRoutingSlotModel,
   isExecutableVideoModel,
   isModelLive,
   modelsCatalog,
@@ -409,7 +407,7 @@ if (!RUNWAY_MODEL.apiModelId) {
 const RUNWAY_MODEL_ID = RUNWAY_MODEL.id;
 const RUNWAY_API_MODEL_ID = RUNWAY_MODEL.apiModelId;
 
-const slotVideoModel = getModelMetadataById(getRoutingSlotModel('video_generation'));
+const slotVideoModel = getModelMetadataById(findRoutingSlotModel('video_generation'));
 const GOOGLE_DEFAULT_MODEL =
   slotVideoModel?.provider === 'google' && isExecutableVideoModel(slotVideoModel)
     ? slotVideoModel
@@ -597,8 +595,10 @@ describe('POST /api/media/video/generate', () => {
           model.provider === 'open_router' &&
           model.videoGeneration?.pricing?.unit === 'video_tokens',
       );
-      expect(candidates).toHaveLength(1);
-      const model = candidates[0]!;
+      const model = candidates.find((candidate) =>
+        resolveVideoGenerationOutputSize(candidate, '480p', '21:9'),
+      )!;
+      expect(model, 'no token-priced video model offers 480p at 21:9').toBeDefined();
       const output = resolveVideoGenerationOutputSize(model, '480p', '21:9');
       const estimatedCostCents = calculateCatalogVideoCostCents({
         model,
@@ -1606,6 +1606,16 @@ describe('POST /api/media/video/generate', () => {
       expect((await response.json()).provider).toBe('google');
       const [{ model }] = managedUsageMocks.reserve.mock.calls[0] as [{ model: string }];
       expect(getModelMetadataById(model)?.provider).toBe('google');
+    });
+
+    it('answers unavailable, holding nothing, while no model serves the video slot', async () => {
+      trainingMocks.videoSlot = null;
+
+      const response = await POST(makeAuthedRequest({ prompt: 'a snowy mountain' }));
+
+      expect(response.status).toBe(503);
+      expect(managedUsageMocks.reserve).not.toHaveBeenCalled();
+      expect(mockFetch).not.toHaveBeenCalled();
     });
 
     it('refuses when no video model keeps inputs out of training', async () => {

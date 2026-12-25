@@ -578,6 +578,9 @@ struct ResidencyAdmissionPolicy {
 #[serde(rename_all = "camelCase")]
 struct ResidencyExemption {
     route_id: String,
+    /// Lifts the legal exclusion alone; a named region still applies.
+    #[serde(default)]
+    legal_only: bool,
 }
 
 /// A price sheet as the registry records it, for a model (its canonical list
@@ -638,6 +641,8 @@ struct RegistryIdentity {
     family: Option<String>,
     #[serde(default)]
     provider_model_id: Option<String>,
+    #[serde(default)]
+    open_weight: Option<bool>,
 }
 
 #[derive(Debug, Deserialize)]
@@ -1521,7 +1526,7 @@ fn unconstrained_gateway_rejection(
         .residency_admission
         .exempt_routes
         .iter()
-        .any(|exemption| exemption.route_id == route_id)
+        .any(|exemption| exemption.route_id == route_id && !exemption.legal_only)
     {
         return None;
     }
@@ -1562,7 +1567,7 @@ fn inference_region_rejection(
     if policy
         .exempt_routes
         .iter()
-        .any(|exemption| exemption.route_id == route_id)
+        .any(|exemption| exemption.route_id == route_id && !exemption.legal_only)
     {
         return None;
     }
@@ -1741,11 +1746,31 @@ fn route_admission_rejections(
     reasons
 }
 
-fn rank_routes(mut candidates: Vec<RankedRoute<'_>>) -> Vec<RankedRoute<'_>> {
+/// A closed-weight model tries its creator's own route first: a gateway hosts it at the
+/// same price plus a fee, so it is a backup. Mirrors `rankRoutes` in
+/// `packages/ai/routing/src/auto.ts`.
+fn rank_routes<'a>(
+    registry: &Registry,
+    mut candidates: Vec<RankedRoute<'a>>,
+) -> Vec<RankedRoute<'a>> {
+    let creator_first = candidates.first().is_some_and(|candidate| {
+        registry
+            .models
+            .get(&candidate.route.model_key)
+            .is_some_and(|model| model.identity.open_weight == Some(false))
+    });
     candidates.sort_by(|left, right| {
-        left.expected_cents
-            .partial_cmp(&right.expected_cents)
-            .unwrap_or(Ordering::Equal)
+        let creator = if creator_first {
+            right.route.is_default.cmp(&left.route.is_default)
+        } else {
+            Ordering::Equal
+        };
+        creator
+            .then_with(|| {
+                left.expected_cents
+                    .partial_cmp(&right.expected_cents)
+                    .unwrap_or(Ordering::Equal)
+            })
             .then_with(|| right.route.is_default.cmp(&left.route.is_default))
             .then_with(|| left.route_id.cmp(right.route_id))
     });
@@ -2034,7 +2059,7 @@ fn evaluate_eligibility<'a>(
         };
     }
 
-    let ranked_routes = rank_routes(admissible);
+    let ranked_routes = rank_routes(registry, admissible);
     let Some(selected) = ranked_routes.first() else {
         return Eligibility {
             route_id: None,
@@ -2838,6 +2863,7 @@ mod tests {
             .exempt_routes
             .push(ResidencyExemption {
                 route_id: "gateway/m".to_string(),
+                legal_only: false,
             });
         assert_eq!(
             inference_region_rejection(&undocumented, "gateway/m", &unpinned, "us"),
@@ -2901,6 +2927,7 @@ mod tests {
             .exempt_routes
             .push(ResidencyExemption {
                 route_id: "gateway/m".to_string(),
+                legal_only: false,
             });
         assert_eq!(
             legal_exclusion_rejection(&exempt, "gateway/m", &unpinned),
@@ -3008,25 +3035,19 @@ mod tests {
 
     #[test]
     fn a_model_past_its_deprecation_date_is_never_routed_even_unflagged() {
-        let registry = registry().expect("generated registry should load");
-        let now = utc_date_prefix(SystemTime::now());
-        let past: Vec<&str> = registry
-            .models
+        // The catalog retires such a row, so models Auto serves today are given a past date.
+        let mut registry: Registry =
+            serde_json::from_str(generated::MODEL_REGISTRY_JSON).expect("the registry parses");
+        let past: Vec<String> = ["free_workhorse", "coding_balanced"]
             .iter()
-            .filter(|(_, model)| {
-                model
-                    .lifecycle
-                    .deprecation_date
-                    .as_deref()
-                    .is_some_and(|date| deprecation_date_passed(date, &now))
-            })
-            .map(|(key, _)| key.as_str())
+            .map(|slot| registry.policies.auto.slots[*slot].model_key.clone())
             .collect();
-        assert!(
-            !past.is_empty(),
-            "the catalog records models past their date"
-        );
-        for model_key in past {
+        for model_key in &past {
+            let model = registry.models.get_mut(model_key).expect("a served model");
+            model.lifecycle.deprecation_date = Some("2020-01-01".to_string());
+        }
+        let registry = &registry;
+        for model_key in past.iter().map(String::as_str) {
             for trust_mode in [TrustMode::ManagedCloud, TrustMode::Byok] {
                 let request = AutoRoutingRequest {
                     selection: Some(model_key),
@@ -3104,83 +3125,42 @@ mod tests {
         assert_eq!(parse_utc_instant("2026-12-01"), None);
     }
 
-    fn promotion_routes() -> Vec<(String, String)> {
-        let registry = registry().expect("generated registry should load");
-        let mut found = registry
-            .routes
-            .iter()
-            .filter(|(_, route)| route.pricing.post_promo_prices.is_some())
-            .filter_map(|(id, route)| Some((id.clone(), route.pricing.promo_expires_at.clone()?)))
-            .collect::<Vec<_>>();
-        found.sort();
-        found
-    }
-
     #[test]
     fn a_route_prices_at_the_introductory_rate_until_its_expiry_and_after_it_from_then_on() {
-        let routes = promotion_routes();
-        assert!(!routes.is_empty(), "the catalog runs no promotion");
-        for (route_id, expires_at) in routes {
-            let expiry = parse_utc_instant(&expires_at).expect("expiry parses");
-            let before = route_pricing_at(&route_id, expiry - 1)
-                .expect("registry loads")
-                .expect("route exists");
-            let after = route_pricing_at(&route_id, expiry)
-                .expect("registry loads")
-                .expect("route exists");
-            let registry = registry().expect("generated registry should load");
-            let pricing = &registry.routes[&route_id].pricing;
-            let promo = pricing.post_promo_prices.as_ref().expect("promotion");
-            assert_eq!(
-                before.input_per_million, pricing.input_per_million,
-                "{route_id}"
-            );
-            assert_eq!(after.input_per_million, promo.input, "{route_id}");
-            assert_eq!(after.output_per_million, promo.output, "{route_id}");
-            assert_eq!(
-                after.cache_read_per_million, promo.cached_input,
-                "{route_id}"
-            );
-        }
-    }
+        // The catalog may run no promotion, so a shipped route's pricing is given a doubling one.
+        let registry: Registry =
+            serde_json::from_str(generated::MODEL_REGISTRY_JSON).expect("the registry parses");
+        let mut pricing = registry
+            .routes
+            .into_values()
+            .map(|route| route.pricing)
+            .find(|pricing| {
+                pricing.input_per_million.is_some_and(|rate| rate > 0.0)
+                    && pricing.output_per_million.is_some_and(|rate| rate > 0.0)
+                    && pricing.cache_read_per_million.is_some()
+                    && pricing.post_promo_prices.is_none()
+            })
+            .expect("the catalog prices a route");
+        pricing.promo_expires_at = Some("2030-01-01T00:00:00Z".to_string());
+        pricing.post_promo_prices = serde_json::from_value(serde_json::json!({
+            "input": pricing.input_per_million.map(|rate| rate * 2.0),
+            "output": pricing.output_per_million.map(|rate| rate * 2.0),
+        }))
+        .expect("the promotion parses");
 
-    // The 2026-12-01 rise has happened, so the catalog now lists that model's post-rise price as
-    // its base and only the 2027-01-01 rise is still published.
-    #[test]
-    fn the_published_price_rise_lands_on_its_date() {
-        let expiring = |instant: &str| {
-            promotion_routes()
-                .into_iter()
-                .filter(|(_, expires_at)| expires_at == instant)
-                .map(|(id, _)| id)
-                .collect::<Vec<_>>()
-        };
-        for (instant, last_second_before, first_second_after) in [(
-            "2027-01-01T00:00:00Z",
-            midnight(2027, 1, 1) - 1,
-            midnight(2027, 1, 1),
-        )] {
-            let routes = expiring(instant);
-            assert!(!routes.is_empty(), "no route's promotion ends at {instant}");
-            for route_id in routes {
-                let before = route_pricing_at(&route_id, last_second_before)
-                    .expect("registry loads")
-                    .expect("route exists");
-                let after = route_pricing_at(&route_id, first_second_after)
-                    .expect("registry loads")
-                    .expect("route exists");
-                assert_eq!(
-                    after.input_per_million,
-                    before.input_per_million.map(|rate| rate * 2.0),
-                    "{route_id} should double at {instant}"
-                );
-                assert_eq!(
-                    after.output_per_million,
-                    before.output_per_million.map(|rate| rate * 2.0),
-                    "{route_id} should double at {instant}"
-                );
-            }
-        }
+        let before = pricing.in_force_at(midnight(2030, 1, 1) - 1);
+        let after = pricing.in_force_at(midnight(2030, 1, 1));
+        assert_eq!(before.input_per_million, pricing.input_per_million);
+        assert_eq!(before.output_per_million, pricing.output_per_million);
+        assert_eq!(
+            after.input_per_million,
+            pricing.input_per_million.map(|rate| rate * 2.0)
+        );
+        assert_eq!(
+            after.output_per_million,
+            pricing.output_per_million.map(|rate| rate * 2.0)
+        );
+        assert_eq!(after.cache_read_per_million, pricing.cache_read_per_million);
     }
 
     #[test]

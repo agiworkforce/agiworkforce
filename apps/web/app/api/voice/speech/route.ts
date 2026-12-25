@@ -17,8 +17,8 @@ import { buildManagedRouteGateResponse } from '@/lib/server/managed-cloud-routin
 import { usageRefusalForAccount } from '@/lib/services/account-usage-refusal';
 import { authenticatedRequestSurface } from '@/app/api/llm/v1/chat/completions/lib/request-surface';
 import {
+  findRoutingSlotModel,
   getModelMetadataById,
-  getRoutingSlotModel,
   isModelLive,
   MICROUSD_PER_USD,
   resolveEffectiveModelPricingForInputTokens,
@@ -99,7 +99,17 @@ async function handleSpeech(request: NextRequest) {
     );
   }
 
-  const model = getModelMetadataById(getRoutingSlotModel('voice_speech'));
+  const speechModelId = findRoutingSlotModel('voice_speech');
+  if (!speechModelId) {
+    // Every client answers this by reading the message with the device's own voice.
+    return speechError(
+      request,
+      503,
+      'Read aloud is using the voice on this device.',
+      'speech_model_unavailable',
+    );
+  }
+  const model = getModelMetadataById(speechModelId);
   if (!model || model.provider !== 'openai' || model.modelType !== 'tts' || !isModelLive(model)) {
     throw new Error('The voice_speech slot is not a live OpenAI TTS model');
   }

@@ -12,6 +12,7 @@ import { openWebContentPage } from '@/src/platform/webContentPage';
 import { PRIVACY_CENTER_ROUTE } from './ChatPrivacyScreen';
 import { PrivacyCenterSection } from './PrivacyCenterSection';
 import { openOrAlert } from './privacyCenterLinks';
+import { serverReadAloudServed } from '@/src/features/voice/services/serverReadAloud';
 
 interface ProcessingLocation {
   feature: string;
@@ -66,8 +67,9 @@ const PROCESSING_LOCATIONS: readonly ProcessingLocation[] = [
   },
   {
     feature: 'Read aloud',
-    where:
-      'In AGI Cloud, the answer’s text goes from AGI Cloud to OpenAI’s speech service. In Local Mode, this device’s voice reads it.',
+    where: serverReadAloudServed()
+      ? 'In AGI Cloud, the answer’s text goes from AGI Cloud to OpenAI’s speech service. In Local Mode, this device’s voice reads it.'
+      : 'On this device, with its own voice.',
   },
   {
     feature: 'Text scanning and translation',

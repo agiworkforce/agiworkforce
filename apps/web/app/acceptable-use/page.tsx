@@ -24,6 +24,7 @@ import {
   type LedgerRow,
   Terms,
 } from '@/features/site/reading/Paper';
+import { RelativeDate } from '@shared/components/RelativeDate';
 
 const CRISIS_RESOURCES_ARTICLE = 'crisis-resources';
 
@@ -273,7 +274,8 @@ export default function AcceptableUsePage() {
               page is those rules.
             </strong>{' '}
             It sits alongside the <PageLink href="/terms">terms of service</PageLink>; where they
-            overlap, both apply. Last updated: {POLICY_LAST_UPDATED.acceptableUse}.{' '}
+            overlap, both apply. Last updated:{' '}
+            <RelativeDate date={POLICY_LAST_UPDATED.acceptableUse} />.{' '}
             <PolicyVersionsLink policy="acceptableUse" />
           </>
         }

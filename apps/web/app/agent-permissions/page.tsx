@@ -20,6 +20,7 @@ import {
   PaperHead,
   Terms,
 } from '@/features/site/reading/Paper';
+import { RelativeDate } from '@shared/components/RelativeDate';
 
 export const metadata = buildMetadata({
   title: 'Approvals',
@@ -92,7 +93,7 @@ export default function AgentPermissionsPage() {
             back.{' '}
             <strong>It states the limits of these protections as well as what they do.</strong> The
             rules that govern how you use it are at <a href="/acceptable-use">/acceptable-use</a>.
-            Last updated: {POLICY_LAST_UPDATED.agentPermissions}.{' '}
+            Last updated: <RelativeDate date={POLICY_LAST_UPDATED.agentPermissions} />.{' '}
             <PolicyVersionsLink policy="agentPermissions" />
           </>
         }

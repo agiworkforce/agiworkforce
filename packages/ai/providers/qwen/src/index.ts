@@ -52,6 +52,7 @@ export {
 const QWEN_ALLOWED_BASE_HOSTS: readonly string[] = [
   'dashscope.aliyuncs.com',
   'dashscope-intl.aliyuncs.com',
+  'us-east-1.maas.qwencloudapi.com',
   'localhost',
   '127.0.0.1',
 ];
@@ -152,6 +153,9 @@ export function createQwenAdapter(config: QwenAdapterConfig = {}): ProviderAdapt
             compat: detected.defaults,
             provider: 'qwen',
           });
+          if (req.thinking?.type === 'disabled') {
+            (params as unknown as Record<string, unknown>)['enable_thinking'] = false;
+          }
           const sdkStream = await client.chat.completions.create(
             params as unknown as Parameters<typeof client.chat.completions.create>[0],
             { signal },
@@ -188,4 +192,4 @@ export function createQwenAdapter(config: QwenAdapterConfig = {}): ProviderAdapt
 }
 
 export { QWEN_MODEL_CATALOG } from './catalog';
-export { QWEN_DEFAULT_BASE_URL } from './base-url';
+export { QWEN_DEFAULT_BASE_URL, QWEN_US_BASE_URL } from './base-url';

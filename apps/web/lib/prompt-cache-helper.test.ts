@@ -21,10 +21,18 @@ vi.mock('@agiworkforce/types', async (importOriginal) => {
       },
     ],
   };
+  // Every catalog model with caching publishes a read price today, so this case has its own.
+  const fullRate = {
+    id: 'fixture-no-cache-read-price',
+    provider: 'anthropic',
+    inputCost: 1,
+    outputCost: 4,
+    capabilities: { caching: true },
+  };
   return {
     ...actual,
     getModelMetadataById: (id: string) =>
-      id === fixture.id ? fixture : actual.getModelMetadataById(id),
+      [fixture, fullRate].find((model) => model.id === id) ?? actual.getModelMetadataById(id),
   };
 });
 
@@ -55,13 +63,7 @@ const DEEPLY_DISCOUNTED_CACHE_MODEL = requireCatalogFixture(
     model.cached_input < model.inputCost * 0.1,
   'deeply discounted cache-read model',
 );
-const FULL_RATE_CACHE_MODEL = requireCatalogFixture(
-  (model) =>
-    model.capabilities.caching === true &&
-    typeof model.inputCost === 'number' &&
-    model.cached_input === undefined,
-  'full-rate cache-read model',
-);
+const FULL_RATE_CACHE_MODEL = { id: 'fixture-no-cache-read-price', inputCost: 1 };
 
 describe('calculateCacheSavings cache-write reporting', () => {
   const response = {
@@ -191,7 +193,7 @@ describe('calculateCacheSavings cache-read savings', () => {
   it('reports no saving for a caching model that publishes no read price', () => {
     const metrics = calculateCacheSavings(
       { model: FULL_RATE_CACHE_MODEL.id, cachedInputTokens: 1_000_000 },
-      FULL_RATE_CACHE_MODEL.inputCost!,
+      FULL_RATE_CACHE_MODEL.inputCost,
     );
     expect(metrics.savedCostCents).toBe(0);
   });

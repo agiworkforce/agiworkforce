@@ -111,6 +111,8 @@
       "semver@>=6.0.0 <6.3.2": "6.3.2",
       "semver@>=7.0.0 <7.8.6": "7.8.6",
       "css-what@<8.1.0": "8.1.0",
+      "domutils@<4.1.0": "4.1.2",
+      "es-toolkit@<1.53.1": "^1.53.1",
       "glob@>=9.0.0 <14.0.6": "14.0.6",
       "terser@>=5.0.0 <5.51.3": "5.51.3",
       "@wdio/mocha-framework>mocha": "11.8.0",
@@ -134,7 +136,8 @@
       "@eslint/config-array@0.21.2": "patches/@eslint__config-array@0.21.2.patch",
       "@eslint/eslintrc@3.3.7": "patches/@eslint__eslintrc@3.3.7.patch",
       "picomatch@4.0.7": "patches/picomatch@4.0.7.patch",
-      "node-gyp@12.4.0": "patches/node-gyp@12.4.0.patch"
+      "node-gyp@12.4.0": "patches/node-gyp@12.4.0.patch",
+      "domutils@4.1.2": "patches/domutils@4.1.2.patch"
     }
   },
   "scripts": {

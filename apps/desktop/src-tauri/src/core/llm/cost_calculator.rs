@@ -619,44 +619,40 @@ mod tests {
 
     #[test]
     fn calculated_cost_follows_an_introductory_price_across_its_end() {
-        let flat_promotional = |model: &&ModelEntry| {
-            model.input_token_pricing_tiers.is_empty() && model.long_context.is_none()
-        };
-        let expiries: std::collections::BTreeSet<&str> = super::super::models_config::config()
+        const EXPIRY: &str = "2030-01-01T00:00:00Z";
+        let first_day_after = super::super::models_config::promotion_first_post_day(EXPIRY)
+            .expect("an RFC 3339 expiry");
+        let last_day_before = first_day_after.pred_opt().expect("a day before the expiry");
+        // The catalog may run no promotion, so a flat-priced shipped model is given one.
+        let mut model = super::super::models_config::config()
             .models
             .values()
-            .filter(flat_promotional)
-            .filter_map(|model| model.promo_expires_at.as_deref())
-            .collect();
-        assert!(
-            !expiries.is_empty(),
-            "the catalog carries no flat introductory price to check"
-        );
-        for expiry in expiries {
-            let first_day_after = super::super::models_config::promotion_first_post_day(expiry)
-                .expect("an RFC 3339 expiry");
-            let last_day_before = first_day_after.pred_opt().expect("a day before the expiry");
-            let ending: Vec<&ModelEntry> = super::super::models_config::config()
-                .models
-                .values()
-                .filter(|model| model.promo_expires_at.as_deref() == Some(expiry))
-                .filter(flat_promotional)
-                .collect();
-            let calc = CostCalculator::new();
-            for model in ending {
-                let provider = Provider::from_string(&model.provider)
-                    .expect("a promotional catalog model maps to a native provider");
-                let cost = |date| calc.calculate(provider, &model.id, 1_000_000, 1_000_000, date);
-                let before = cost(last_day_before);
-                let after = cost(first_day_after);
-                assert!(
-                    (before - (model.input_cost + model.output_cost)).abs() < 1e-9,
-                    "{} before",
-                    model.id
-                );
-                assert!((after - before * 2.0).abs() < 1e-9, "{} after", model.id);
-            }
-        }
+            .find(|model| {
+                model.input_cost > 0.0
+                    && model.output_cost > 0.0
+                    && model.input_token_pricing_tiers.is_empty()
+                    && model.long_context.is_none()
+                    && Provider::from_string(&model.provider).is_some()
+            })
+            .expect("the catalog prices a flat-rate model")
+            .clone();
+        model.pricing_schedule.clear();
+        model.promo_expires_at = Some(EXPIRY.to_string());
+        model.post_promo_prices = Some(super::super::models_config::PostPromoPrices {
+            input: Some(model.input_cost * 2.0),
+            output: Some(model.output_cost * 2.0),
+            cached_input: None,
+            cached_write: None,
+            cached_write_1h: None,
+        });
+        let provider = Provider::from_string(&model.provider).expect("checked above");
+        let mut calc = CostCalculator::new();
+        calc.pricing
+            .insert((provider, model.id.clone()), catalog_pricing(&model));
+        let cost = |date| calc.calculate(provider, &model.id, 1_000_000, 1_000_000, date);
+        let before = cost(last_day_before);
+        assert!((before - (model.input_cost + model.output_cost)).abs() < 1e-9);
+        assert!((cost(first_day_after) - before * 2.0).abs() < 1e-9);
     }
 
     fn catalog_token_pricing_model(

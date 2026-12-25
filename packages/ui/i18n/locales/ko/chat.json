@@ -589,8 +589,7 @@
     "newChat": "새 채팅"
   },
   "timeDivider": {
-    "today": "오늘",
-    "yesterday": "어제"
+    "today": "오늘"
   },
   "liveVoice": {
     "pauseCall": "통화 일시정지",

@@ -2,7 +2,7 @@
 
 Status: Current
 Owner: Founder, recorded by the model catalog lane
-Last updated: 2026-12-09
+Last updated: 2026-12-22
 
 ## D-2026-12-09-01 Two-month shutdown window (2026-12-09)
 
@@ -39,6 +39,14 @@ a fixed review day, not today. A date announced on a provider page but never cop
 invisible to it.
 
 **First application (2026-12-09).** The catalog's verification log entry of 2026-12-09 lists what
-left and why. Two dated rows could not leave that day because each is the only holder of a typed
-routing slot that the contracts give no way to leave empty (the video and read-aloud slots); they
-are tracked in `audit/registers/known-flaws.md` until that changes.
+left and why. Two dated rows stayed that day because each was the only holder of a routing slot that
+the contracts could not leave empty.
+
+**Second application (2026-12-22).** The founder asked for the catalog to hold no discontinued or
+soon-to-close model and for January price changes to be handled at once. A routing slot can now
+declare `unavailable` with a reason; the compiler takes it out of the served slots and the plan
+lists, and `findRoutingSlotModel` answers null so each surface shows the capability as unavailable or
+falls back. The last Google preview video model, OpenAI's mini speech model and its unused mini transcription model left, and
+discovered marketplace rows that the marketplace no longer lists, dates inside the window, or lists
+beside a newer catalog model of the same line left with them. `retired-models.json` records each one
+under that day, and the verification log entry says why. The founder declined live test spend the same day, so no successor took a slot.

@@ -25,6 +25,7 @@ import {
   type LedgerRow,
   Terms,
 } from '@/features/site/reading/Paper';
+import { RelativeDate } from '@shared/components/RelativeDate';
 
 export const metadata = buildMetadata({
   title: 'Refund policy',
@@ -129,8 +130,8 @@ export default async function RefundPolicyPage() {
         lede={
           <>
             We review billing problems promptly. Eligibility depends on the type of charge, account
-            usage, applicable law, and any contract-specific terms. Last updated: {lastUpdated}.{' '}
-            <PolicyVersionsLink policy="refunds" />
+            usage, applicable law, and any contract-specific terms. Last updated:{' '}
+            <RelativeDate date={lastUpdated} />. <PolicyVersionsLink policy="refunds" />
           </>
         }
       />

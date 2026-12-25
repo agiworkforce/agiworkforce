@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { describe, it, expect, vi, beforeEach, afterEach, type Mock } from 'vitest';
+import { describe, it, onTestFinished, expect, vi, beforeEach, afterEach, type Mock } from 'vitest';
 import { act, render, screen, fireEvent, waitFor, within } from '@testing-library/react';
 import { useSettingsStore } from '@shared/stores/web-settings-store';
 import userEvent from '@testing-library/user-event';
@@ -1430,11 +1430,14 @@ describe('ChatComposerNew', () => {
   });
 
   it('offers explicit recovery choices when an image conflicts with the selected model', async () => {
-    const textOnlyModel = getSelectableModels().find(
-      (model) => model.capabilities.vision === false,
-    );
-    expect(textOnlyModel, 'the canonical registry must expose a text-only model').toBeDefined();
-    act(() => useModelStore.getState().setSelectedModelId(textOnlyModel!.id));
+    // The catalog offers no text-only model, so one model plays the part for this test.
+    const textOnlyModel = getSelectableModels()[0]!;
+    const { vision } = textOnlyModel.capabilities;
+    onTestFinished(() => {
+      textOnlyModel.capabilities.vision = vision;
+    });
+    textOnlyModel.capabilities.vision = false;
+    act(() => useModelStore.getState().setSelectedModelId(textOnlyModel.id));
 
     const { container } = render(<ChatComposerNew onSend={vi.fn()} />);
     const input = container.querySelector('input[type="file"]') as HTMLInputElement | null;

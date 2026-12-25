@@ -1,4 +1,5 @@
 import type { PublishedSite, SiteVisibility } from '../services/sites-service';
+import { formatDaysAgo } from '@agiworkforce/utils/format';
 
 export const SITE_VISIBILITY_LABELS: Record<SiteVisibility, string> = {
   public: 'Public',
@@ -29,10 +30,13 @@ const RELATIVE_UNITS: ReadonlyArray<[Intl.RelativeTimeFormatUnit, number]> = [
   ['minute', 60],
 ];
 
+const SECONDS_PER_DAY = 24 * 60 * 60;
+
 export function formatRelativeTime(value: string, now: number = Date.now()): string | null {
   const time = new Date(value).getTime();
   if (Number.isNaN(time)) return null;
   const seconds = Math.round((time - now) / 1000);
+  if (seconds <= -SECONDS_PER_DAY) return formatDaysAgo(time, now);
   const format = new Intl.RelativeTimeFormat(undefined, { numeric: 'auto' });
   for (const [unit, size] of RELATIVE_UNITS) {
     if (Math.abs(seconds) >= size) return format.format(Math.round(seconds / size), unit);

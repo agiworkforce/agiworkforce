@@ -1,17 +1,18 @@
-import { render, screen } from '@testing-library/react';
+import { render } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import { POLICY_LAST_UPDATED } from '@/lib/legal-constants';
 
 vi.mock('@shared/components/layout/Header', () => ({ Header: () => null }));
 
 import AccessibilityPage from './page';
+import { formatDaysAgoLabel } from '@agiworkforce/utils/format';
 
 describe('AccessibilityPage', () => {
   it('states when the page was last updated', () => {
     render(<AccessibilityPage />);
 
-    expect(
-      screen.getByText(new RegExp(`Last updated:\\s*${POLICY_LAST_UPDATED.accessibility}`)),
-    ).toBeInTheDocument();
+    const updated = document.querySelector(`time[datetime="${POLICY_LAST_UPDATED.accessibility}"]`);
+    expect(updated).toHaveTextContent(formatDaysAgoLabel(POLICY_LAST_UPDATED.accessibility));
+    expect(updated?.parentElement?.textContent).toContain('Last updated: ');
   });
 });

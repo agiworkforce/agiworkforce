@@ -30,6 +30,7 @@ import {
   type LedgerRow,
   Terms,
 } from '@/features/site/reading/Paper';
+import { RelativeDate } from '@shared/components/RelativeDate';
 
 export const metadata = buildMetadata({
   title: 'Data rights and consent',
@@ -73,8 +74,9 @@ export default async function DataRightsPage() {
         lede={
           <>
             Each control on this page says whether it is self-serve or needs a person, and what
-            happens when you use it. Last updated: {POLICY_LAST_UPDATED.dataRights}. The notice that
-            explains what we collect and why is at{' '}
+            happens when you use it. Last updated:{' '}
+            <RelativeDate date={POLICY_LAST_UPDATED.dataRights} />. The notice that explains what we
+            collect and why is at{' '}
             <PageLink href={CANONICAL_POLICY_ROUTES.indiaPrivacy}>/privacy/india</PageLink> for
             India, and <PageLink href={CANONICAL_POLICY_ROUTES.privacy}>/privacy</PageLink>{' '}
             generally. <PolicyVersionsLink policy="dataRights" />

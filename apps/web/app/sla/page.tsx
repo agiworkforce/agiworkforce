@@ -15,19 +15,13 @@ import {
   type LedgerRow,
   Terms,
 } from '@/features/site/reading/Paper';
+import { RelativeDate } from '@shared/components/RelativeDate';
 
 export const metadata = buildMetadata({
   title: 'SLA',
   description:
     'Support response commitments by plan, current today, and a plain statement of what we do not promise: Cloud is in public alpha, runs on one server and has no uptime figure.',
   path: '/sla',
-});
-
-const LAST_UPDATED = new Date(`${POLICY_LAST_UPDATED.sla}T00:00:00Z`).toLocaleDateString('en-GB', {
-  day: 'numeric',
-  month: 'long',
-  year: 'numeric',
-  timeZone: 'UTC',
 });
 
 const AVAILABILITY: readonly LedgerRow[] = [
@@ -152,7 +146,8 @@ export default function SlaPage() {
               what this page says about availability is a description, not a binding commitment.
             </strong>{' '}
             Local and BYOK modes have no AGI service in the request path, so there is nothing for us
-            to commit to there. Last updated {LAST_UPDATED}. <PolicyVersionsLink policy="sla" />
+            to commit to there. Last updated <RelativeDate date={POLICY_LAST_UPDATED.sla} inline />.{' '}
+            <PolicyVersionsLink policy="sla" />
           </>
         }
         ctas={[

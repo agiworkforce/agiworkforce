@@ -7,6 +7,7 @@ import { SUBSCRIPTION_APPROACHES } from '@/features/site/company/subscription-ap
 import { RELEASES, releasePath } from '@/lib/changelog-entries';
 import { SUBSCRIPTION_GUIDE } from '@/lib/blog-posts';
 import { blogArticlePath, publishedBlogArticles } from '@/lib/blog/articles';
+import { RelativeDate } from '@shared/components/RelativeDate';
 
 const RELEASE_NOTES_PATH = '/release-notes';
 const LATEST_ANNOUNCEMENT_COUNT = 3;
@@ -18,8 +19,6 @@ export const metadata = buildMetadata({
     'Practical guides to choosing AI models and plans, using your own API key and getting work done with more than one model.',
   path: '/blog',
 });
-
-const checkedOn = new Intl.DateTimeFormat('en-US', { dateStyle: 'long', timeZone: 'UTC' });
 
 export default function BlogPage() {
   const engineering = publishedBlogArticles().filter(
@@ -58,10 +57,7 @@ export default function BlogPage() {
             <p className="s-lead">{SUBSCRIPTION_GUIDE.summary}</p>
             <p className={styles['foot']}>
               <span>
-                Facts checked{' '}
-                <time dateTime={SUBSCRIPTION_GUIDE.updated}>
-                  {checkedOn.format(new Date(SUBSCRIPTION_GUIDE.updated))}
-                </time>
+                Facts checked <RelativeDate date={SUBSCRIPTION_GUIDE.updated} inline />
               </span>
               <span className="s-box-go" aria-hidden="true">
                 <Arrow />
@@ -95,9 +91,7 @@ export default function BlogPage() {
           <ul role="list">
             {engineering.map((article) => (
               <li key={article.slug}>
-                <time dateTime={article.published ?? article.updated}>
-                  {article.published ?? article.updated}
-                </time>
+                <RelativeDate date={article.published ?? article.updated} />
                 <h3>
                   <Link href={blogArticlePath(article)}>{article.title}</Link>
                 </h3>
@@ -119,7 +113,7 @@ export default function BlogPage() {
         <ul role="list">
           {LATEST_ANNOUNCEMENTS.map((release) => (
             <li key={release.date}>
-              <time dateTime={release.date}>{release.date}</time>
+              <RelativeDate date={release.date} />
               <h3>
                 <Link href={releasePath(release)}>{release.headline}</Link>
               </h3>

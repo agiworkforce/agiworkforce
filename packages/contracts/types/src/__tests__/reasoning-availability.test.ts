@@ -62,8 +62,9 @@ describe('per-model reasoning capability', () => {
 
   it('exposes only the provider-supported Google reasoning-route effort levels', () => {
     const r = getModelReasoning(googleReasoningModelId);
-    expect(r.supportedEfforts).toEqual(['low', 'medium', 'high']);
-    expect(r.supportedEfforts).not.toContain('minimal');
+    // Every thinking level Google documents for its general model, and no "none": it always thinks.
+    expect(r.supportedEfforts).toEqual(['minimal', 'low', 'medium', 'high', 'xhigh']);
+    expect(r.canDisableThinking).toBe(false);
   });
 
   it('hides effort for a non-reasoning model', () => {

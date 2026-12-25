@@ -31,6 +31,7 @@ import {
   isModelLive,
   MICROUSD_PER_USD,
   resolveEffectiveModelPricingForInputTokens,
+  type ModelMetadata,
   type PricedModel,
   isFlagshipModel,
 } from '@agiworkforce/types';
@@ -109,11 +110,11 @@ function isLikelyAudio(head: Uint8Array): boolean {
   return false;
 }
 
-// OpenAI publishes ~$0.006 per audio minute for the transcription model against the catalog's
-// $2.50/1M input-token rate, i.e. ~2,400 audio tokens per minute. Spoken English near
+// OpenAI publishes ~$0.006 per audio minute for the transcription model against its $6/1M
+// audio-input rate, i.e. ~1,000 audio tokens per minute. Spoken English near
 // 150 wpm lands around 4 transcript tokens per second. Used only to bound the pre-flight
 // reservation and to settle when the provider omits a usage block.
-const INPUT_TOKENS_PER_AUDIO_SECOND = 40;
+const INPUT_TOKENS_PER_AUDIO_SECOND = 17;
 const OUTPUT_TOKENS_PER_AUDIO_SECOND = 4;
 
 // Lowest plausible byte rates, so bytes / rate is an upper bound on duration rather than a guess.
@@ -172,6 +173,7 @@ export function estimateAudioSeconds(
 }
 
 const MICROUSD_PER_LEDGER_CENT = 10_000;
+const SECONDS_PER_MINUTE = 60;
 
 export function estimateTranscriptionCostMicrousd(
   model: PricedModel,
@@ -194,6 +196,29 @@ export function estimateTranscriptionCostCents(
   return Math.ceil(
     estimateTranscriptionCostMicrousd(model, inputTokens, outputTokens, pricedAt) /
       MICROUSD_PER_LEDGER_CENT,
+  );
+}
+
+/** The price of a recording on a model its provider bills by the audio minute. */
+export function audioMinuteCostMicrousd(usdPerMinute: number, seconds: number): number {
+  if (!(usdPerMinute > 0) || !(seconds > 0)) return 0;
+  return Math.max(1, Math.ceil((seconds / SECONDS_PER_MINUTE) * usdPerMinute * MICROUSD_PER_USD));
+}
+
+type TranscriptionPricedModel = PricedModel & Pick<ModelMetadata, 'audioPerMinuteCost'>;
+
+/** What a recording of at most this length can cost, whichever unit its model is billed in. */
+export function reserveTranscriptionCostMicrousd(
+  model: TranscriptionPricedModel,
+  estimatedSeconds: number,
+): number {
+  if (model.audioPerMinuteCost !== undefined) {
+    return audioMinuteCostMicrousd(model.audioPerMinuteCost, estimatedSeconds);
+  }
+  return estimateTranscriptionCostMicrousd(
+    model,
+    estimatedSeconds * INPUT_TOKENS_PER_AUDIO_SECOND,
+    estimatedSeconds * OUTPUT_TOKENS_PER_AUDIO_SECOND,
   );
 }
 
@@ -246,6 +271,48 @@ export function settleTranscriptionTokens(
   };
 }
 
+interface SettledTranscription {
+  costMicrousd: number;
+  source: SettledTokens['source'] | 'measured_duration';
+  usage: { inputTokens: number; outputTokens: number } | { billedAudioSeconds: number };
+}
+
+/**
+ * What the call cost. A model billed by the audio minute settles on the length
+ * the provider reports, then on the length the recording decodes to, and only
+ * then on the size-derived bound; a token count never prices one.
+ */
+export function settleTranscription(
+  model: TranscriptionPricedModel,
+  payload: unknown,
+  audio: { estimatedSeconds: number; measuredSeconds: number | null },
+): SettledTranscription {
+  if (model.audioPerMinuteCost === undefined) {
+    const { source, ...tokens } = settleTranscriptionTokens(payload, audio.estimatedSeconds);
+    return {
+      costMicrousd: estimateTranscriptionCostMicrousd(
+        model,
+        tokens.inputTokens,
+        tokens.outputTokens,
+      ),
+      source,
+      usage: tokens,
+    };
+  }
+  const reported = (payload as { usage?: { seconds?: unknown } } | null | undefined)?.usage
+    ?.seconds;
+  const [seconds, source] = isPositiveNumber(reported)
+    ? ([reported, 'provider_duration'] as const)
+    : audio.measuredSeconds !== null
+      ? ([audio.measuredSeconds, 'measured_duration'] as const)
+      : ([audio.estimatedSeconds, 'estimated_duration'] as const);
+  return {
+    costMicrousd: audioMinuteCostMicrousd(model.audioPerMinuteCost, seconds),
+    source,
+    usage: { billedAudioSeconds: seconds },
+  };
+}
+
 /**
  * Seconds a free dictation is charged: its byte-floor length, or the provider-reported
  * duration when longer. Token-billed models report no duration and their audio-token
@@ -269,7 +336,7 @@ function freeDictationAudioSeconds(
 
 function freeDictationBilledSeconds(
   payload: unknown,
-  settled: SettledTokens,
+  settled: Pick<SettledTranscription, 'source'>,
   floorSeconds: number,
 ): number {
   if (settled.source !== 'provider_duration') return floorSeconds;
@@ -594,16 +661,16 @@ async function handleTranscriptions(request: NextRequest, admit?: TranscriptionA
 
   const language = formData.get('language');
   if (typeof language === 'string' && language.trim()) {
-    forwardForm.append('language', language);
+    // Sent under the one name the model takes; the two may not go together.
+    if (selectedModel.transcriptionLanguageField === 'languages') {
+      forwardForm.append('languages[]', language.trim());
+    } else {
+      forwardForm.append('language', language);
+    }
   }
 
   const estimatedSeconds = estimateAudioSeconds(file.size, mimeEssence, headBytes);
-  const estimatedInputTokens = estimatedSeconds * INPUT_TOKENS_PER_AUDIO_SECOND;
-  const estimatedCostMicrousd = estimateTranscriptionCostMicrousd(
-    selectedModel,
-    estimatedInputTokens,
-    estimatedSeconds * OUTPUT_TOKENS_PER_AUDIO_SECOND,
-  );
+  const estimatedCostMicrousd = reserveTranscriptionCostMicrousd(selectedModel, estimatedSeconds);
 
   const scoped = await getUserScopedDb(request, { apiKeyScope: 'inference:write' });
   if (scoped.userId !== userId) {
@@ -818,19 +885,18 @@ async function handleTranscriptions(request: NextRequest, admit?: TranscriptionA
     parsedJson = false;
   }
 
-  const settled = settleTranscriptionTokens(parsedJson ? json : undefined, estimatedSeconds);
-  const actualCostMicrousd = estimateTranscriptionCostMicrousd(
-    selectedModel,
-    settled.inputTokens,
-    settled.outputTokens,
-  );
+  const settled = settleTranscription(selectedModel, parsedJson ? json : undefined, {
+    estimatedSeconds,
+    measuredSeconds:
+      selectedModel.audioPerMinuteCost === undefined ? null : measureAudioSeconds(audioBytes),
+  });
+  const actualCostMicrousd = settled.costMicrousd;
   const transcriptionUsage = {
     operation: TRANSCRIPTION_OPERATION,
     provider: selectedModel.provider,
     model: selectedModel.id,
     estimatedAudioSeconds: estimatedSeconds,
-    inputTokens: settled.inputTokens,
-    outputTokens: settled.outputTokens,
+    ...settled.usage,
     usageSource: settled.source,
   };
   if (reservation !== null) {

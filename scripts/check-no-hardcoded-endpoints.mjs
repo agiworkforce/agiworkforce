@@ -61,6 +61,7 @@ const PROVIDER_HOSTS = [
   'open.bigmodel.cn',
   'dashscope.aliyuncs.com',
   'dashscope-intl.aliyuncs.com',
+  'us-east-1.maas.qwencloudapi.com',
   'openrouter.ai',
   'api.mulerouter.ai',
   'api.together.xyz',

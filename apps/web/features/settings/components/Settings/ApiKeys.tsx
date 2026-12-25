@@ -70,6 +70,7 @@ import {
   type WorkspaceOwner,
 } from '@/features/workspaces/lib/workspace-admission';
 import { StepUpCancelledError } from '@/features/auth/step-up-fetch';
+import { formatDaysAgo } from '@agiworkforce/utils/format';
 
 const DEFAULT_PROJECT_LABEL = 'Default project';
 const MANAGED_API_UPGRADE_MESSAGE = billingPlanCapabilityUpgradeMessage('managed_api');
@@ -267,9 +268,8 @@ export const ApiKeysPanel: React.FC<ApiKeysPanelProps> = ({
                         .join(' · ')}
                     </p>
                     <p className="text-xs text-muted-foreground">
-                      Created: {new Date(apiKey.created_at).toLocaleDateString()}
-                      {apiKey.last_used_at &&
-                        ` - Last used: ${new Date(apiKey.last_used_at).toLocaleDateString()}`}
+                      Created {formatDaysAgo(apiKey.created_at)}
+                      {apiKey.last_used_at && ` - Last used ${formatDaysAgo(apiKey.last_used_at)}`}
                       {apiKey.expires_at
                         ? ` - ${new Date(apiKey.expires_at).getTime() <= Date.now() ? 'Expired' : 'Expires'}: ${new Date(apiKey.expires_at).toLocaleDateString()}`
                         : ' - Never expires'}

@@ -13,6 +13,7 @@ import {
 import { modelRegistry } from '@agiworkforce/model-registry';
 import {
   BILLING_PLAN_PRICING,
+  getModelEffortOptions,
   getModelMetadataById,
   getRoutingSlotModel,
   resolveReasoningSettings,
@@ -67,22 +68,37 @@ export type AdClassifier = (
 export const ADS_CLASSIFIER_PROMPT_ID = 'ads.classifier';
 
 /**
- * The provider the classifier's slot model is made by, read from the registry, or null when the slot
- * holds no known model. The decision's eligibility compares the provider that served an answer with
- * this one before any text is read; the admission below repeats the comparison on the route it
- * actually dispatches to.
+ * The registry's routing slot for the Anthropic fast family slot, so the model is whatever
+ * generation that family slot holds and no model is named here. It is one of the Free tier's
+ * allowed slots, and the one the committed evaluation measured (`tools/evals/ads-classifier`).
  */
-export function adsClassifierProvider(): string | null {
-  const provider = getModelMetadataById(getRoutingSlotModel(ADS_CLASSIFIER_ROUTING_SLOT))?.provider;
+export const ADS_CLASSIFIER_ROUTING_SLOT: RoutingSlot = 'fast_anthropic';
+
+/**
+ * One slot per provider that may read a turn: an answer is checked by the provider that served it,
+ * so its text reaches no new recipient. The second is the slot Free's Auto answers on; the switch-on
+ * checklist (docs/specs/ads-pilot/build-plan.md) holds it to an evaluation run of its own.
+ */
+export const ADS_CLASSIFIER_ROUTING_SLOTS: readonly RoutingSlot[] = [
+  ADS_CLASSIFIER_ROUTING_SLOT,
+  'free_workhorse',
+];
+
+function slotProvider(slot: RoutingSlot): string | null {
+  const provider = getModelMetadataById(getRoutingSlotModel(slot))?.provider;
   return provider === undefined ? null : String(provider);
 }
 
 /**
- * The registry's routing slot for the Anthropic fast family slot, so the model is whatever
- * generation that family slot holds and no model is named here. It is one of the Free tier's
- * allowed slots.
+ * The providers whose answers the topic check can read, from the registry. The decision's
+ * eligibility requires the provider that served an answer to be one of them before any text is
+ * read; the admission below repeats the comparison on the route it actually dispatches to.
  */
-export const ADS_CLASSIFIER_ROUTING_SLOT: RoutingSlot = 'fast_anthropic';
+export function adsClassifierProviders(): ReadonlySet<string> {
+  return new Set(
+    ADS_CLASSIFIER_ROUTING_SLOTS.map(slotProvider).filter((provider) => provider !== null),
+  );
+}
 
 /**
  * The hard ceiling on each text, whatever budget the caller was configured with: the caller
@@ -212,6 +228,7 @@ function breaksUsOnly(admission: ManagedCloudAdmitted): boolean {
 
 async function admitClassifier(
   input: AdClassifierInput,
+  slot: RoutingSlot,
   modelKey: string,
 ): Promise<ManagedCloudAdmitted | null> {
   const call: ManagedCloudCall = {
@@ -221,7 +238,7 @@ async function admitClassifier(
     need: {
       selection: modelKey,
       exactSelection: true,
-      preferSlots: [ADS_CLASSIFIER_ROUTING_SLOT],
+      preferSlots: [slot],
       requiredCapabilities: ['structuredOutput'],
       taskType: 'simple_chat',
     },
@@ -272,6 +289,9 @@ function dispatchable(
  * new generation in the slot is handled by its own metadata.
  */
 export function reasoningOff(modelKey: string): Pick<ChatRequest, 'thinking' | 'effort'> {
+  // A model that offers "none" as an effort takes it alone: beside a disabled thinking block the
+  // OpenAI adapter sends no effort at all, and the model then thinks at its own default.
+  if (getModelEffortOptions(modelKey).includes('none')) return { effort: 'none' };
   const reasoning = getModelMetadataById(modelKey)?.reasoning;
   if (!reasoning) return {};
   const policy = resolveReasoningSettings({
@@ -410,11 +430,18 @@ async function classify(
     return null;
   }
 
-  const modelKey = getRoutingSlotModel(ADS_CLASSIFIER_ROUTING_SLOT);
+  const slot = ADS_CLASSIFIER_ROUTING_SLOTS.find(
+    (candidate) => slotProvider(candidate) === input.servedProvider,
+  );
+  if (!slot) {
+    report('no_route', startedAt, null);
+    return null;
+  }
+  const modelKey = getRoutingSlotModel(slot);
   const aborted = whenAborted(signal);
   let admission: ManagedCloudAdmitted | null;
   try {
-    admission = await Promise.race([admitClassifier(input, modelKey), aborted.promise]);
+    admission = await Promise.race([admitClassifier(input, slot, modelKey), aborted.promise]);
   } catch (error) {
     report(error instanceof ClassifierStop ? error.outcome : 'no_route', startedAt, null);
     return null;

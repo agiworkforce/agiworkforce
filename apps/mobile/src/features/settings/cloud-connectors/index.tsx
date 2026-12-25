@@ -70,6 +70,7 @@ import {
   connectorOutcomeNotice,
   type ConnectorOutcomeNotice,
 } from '@agiworkforce/cloud-contracts';
+import { formatDaysAgo } from '@agiworkforce/utils/format';
 
 const BANK_LINK_LABEL = 'Link a bank account';
 const BANK_LINK_HINT = 'Read-only US bank balances and transactions via Plaid. Can’t move money.';
@@ -156,7 +157,7 @@ function ConnectorCard({ row, onPress }: { row: ConnectorRow; onPress: () => voi
         ? 'Not responding'
         : status === 'connected'
           ? connectedAt
-            ? `Connected ${new Date(connectedAt).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}`
+            ? `Connected ${formatDaysAgo(connectedAt)}`
             : 'Connected'
           : null;
   const statusColor =

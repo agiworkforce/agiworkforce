@@ -1,3 +1,5 @@
+import { formatDaysAgo } from '@agiworkforce/utils/format';
+
 export function formatClock(ms: number): string {
   const totalSeconds = Math.floor(ms / 1000);
   const minutes = Math.floor(totalSeconds / 60);
@@ -15,8 +17,5 @@ export function formatRelativeTime(isoDate: string): string {
   const hours = Math.floor(minutes / 60);
   if (hours < 24) return `${hours}h ago`;
 
-  const days = Math.floor(hours / 24);
-  if (days < 7) return `${days}d ago`;
-
-  return new Date(isoDate).toLocaleDateString();
+  return formatDaysAgo(isoDate, now);
 }

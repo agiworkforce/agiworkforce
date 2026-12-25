@@ -7,7 +7,6 @@ effort: medium
 color: cyan
 skills:
   - agent-workforce
-  - verification-before-completion
 ---
 
 Keeps the record of what has been seen working honest, current and findable.

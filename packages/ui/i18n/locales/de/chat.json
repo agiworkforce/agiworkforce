@@ -591,8 +591,7 @@
     "newChat": "Neuer Chat"
   },
   "timeDivider": {
-    "today": "Heute",
-    "yesterday": "Gestern"
+    "today": "Heute"
   },
   "liveVoice": {
     "pauseCall": "Anruf pausieren",

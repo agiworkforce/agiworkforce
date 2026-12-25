@@ -1,6 +1,7 @@
 import './scene-preview.css';
 import type { ReactNode } from 'react';
 import { PRODUCT_NAMES } from '@agiworkforce/types';
+import { formatUpdatedLabel } from '@agiworkforce/utils/format';
 import {
   AlertCircle,
   BarChart3,
@@ -402,9 +403,9 @@ const PROJECT = PROJECT_SCENE_DRAFT;
 const PROJECT_SIDEBAR_CHATS = ['Deck outline', 'Market size notes', 'Speaker notes'];
 const PROJECT_TABS = ['Chats', 'Artifacts', 'Tasks', 'Sources', 'Scheduled'];
 const PROJECT_CHATS = [
-  ['Deck outline', 'Yesterday'],
-  ['Market size notes', 'Mon'],
-  ['Speaker notes', 'Sep 24'],
+  ['Deck outline', '1 day ago'],
+  ['Market size notes', '3 days ago'],
+  ['Speaker notes', '1 week ago'],
 ] as const;
 
 function ProjectSettingsDialog() {
@@ -539,40 +540,32 @@ const MEMORY_SIDEBAR_CHATS = ['Weekly plan', 'Trip packing list', 'Release notes
 const MEMORY_FACTS = [
   {
     request: { content: 'I prefer concise answers.', source: 'web' },
-    updatedAt: '2026-10-21T12:00:00.000Z',
+    daysAgo: 0,
   },
   {
     request: { content: 'My reports use British spelling.', source: 'web' },
-    updatedAt: '2026-10-21T12:00:00.000Z',
+    daysAgo: 0,
   },
   {
     request: { content: 'Our team plans in two-week sprints.', source: 'web' },
-    updatedAt: '2026-10-18T12:00:00.000Z',
+    daysAgo: 3,
   },
   {
     request: { content: 'I work in Pacific time.', source: 'web' },
-    updatedAt: '2026-10-14T12:00:00.000Z',
+    daysAgo: 7,
   },
   {
     request: { content: 'I use metric units.', source: 'web' },
-    updatedAt: '2026-09-29T12:00:00.000Z',
+    daysAgo: 22,
   },
-] as const satisfies ReadonlyArray<{ request: ManagedMemoryCreateRequest; updatedAt: string }>;
+] as const satisfies ReadonlyArray<{ request: ManagedMemoryCreateRequest; daysAgo: number }>;
 
-export const MEMORY_SCENE_UPDATED_AT: readonly string[] = MEMORY_FACTS.map(
-  (fact) => fact.updatedAt,
-);
+export const MEMORY_SCENE_DAYS_AGO: readonly number[] = MEMORY_FACTS.map((fact) => fact.daysAgo);
 
-function memoryFactUpdated(updatedAt: string): string {
-  const date = new Date(updatedAt);
-  const sameYear = date.getUTCFullYear() === new Date().getUTCFullYear();
-  const format = new Intl.DateTimeFormat('en-US', {
-    month: 'short',
-    day: 'numeric',
-    ...(sameYear ? {} : { year: 'numeric' }),
-    timeZone: 'UTC',
-  });
-  return ` · Updated ${format.format(date)}`;
+const DAY_MS = 86_400_000;
+
+function memoryFactUpdated(daysAgo: number): string {
+  return ` · ${formatUpdatedLabel(-daysAgo * DAY_MS, 0)}`;
 }
 
 export const MEMORY_SCENE_REQUESTS: readonly ManagedMemoryCreateRequest[] = MEMORY_FACTS.map(
@@ -674,11 +667,11 @@ function MemoryFacts() {
         Search memory
       </span>
       <div className="agi-scene-facts">
-        {MEMORY_FACTS.map(({ request, updatedAt }) => (
+        {MEMORY_FACTS.map(({ request, daysAgo }) => (
           <span key={request.content} className="agi-scene-fact">
             <span>{request.content}</span>
             <span className="agi-scene-fact-foot">
-              <span>Added by you{memoryFactUpdated(updatedAt)}</span>
+              <span>Added by you{memoryFactUpdated(daysAgo)}</span>
               <span className="agi-scene-fact-actions">
                 <Pin className="agi-app-icon agi-app-icon--sm" />
                 <Trash2 className="agi-app-icon agi-app-icon--sm" />
@@ -1215,7 +1208,7 @@ function ConsolePolicy() {
         </div>
       ))}
       <div className="agi-scene-sheet-foot">
-        <span className="agi-scene-sheet-note">Last changed 9/29/2026, 10:42:07 AM</span>
+        <span className="agi-scene-sheet-note">Last changed 2 hours ago</span>
         <span className="agi-scene-btn" data-size="sm">
           Save policy
         </span>

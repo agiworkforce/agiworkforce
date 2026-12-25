@@ -22,6 +22,7 @@ import {
   type LedgerRow,
   Terms,
 } from '@/features/site/reading/Paper';
+import { RelativeDate } from '@shared/components/RelativeDate';
 
 export const metadata = buildMetadata({
   title: 'Referral program terms',
@@ -90,7 +91,8 @@ export default function ReferralTermsPage() {
             These terms govern the referral program run by {LEGAL_ENTITY}. They add to our{' '}
             <Link href={CANONICAL_POLICY_ROUTES.terms}>terms of service</Link>, which also apply;
             where the two differ about the program, these terms control. Last updated:{' '}
-            {POLICY_LAST_UPDATED.referralTerms}. <PolicyVersionsLink policy="referralTerms" />
+            <RelativeDate date={POLICY_LAST_UPDATED.referralTerms} />.{' '}
+            <PolicyVersionsLink policy="referralTerms" />
           </>
         }
       />

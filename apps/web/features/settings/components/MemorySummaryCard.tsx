@@ -14,6 +14,7 @@ import {
 } from '@/features/memory/use-cloud-memory';
 import type { CloudMemoryController } from '@/features/memory/cloud-memory-controller';
 import { toUserMessage } from '@/lib/user-error-message';
+import { formatUpdatedLabel } from '@agiworkforce/utils/format';
 import { SignInAgain } from './SignInAgain';
 
 const LOAD_FAILED = 'Your memory summary could not be loaded.';
@@ -201,8 +202,7 @@ function OwnedMemorySummaryCard({
             </button>
             {data?.generatedAt ? (
               <span style={{ fontSize: 12, color: 'var(--text-3)' }}>
-                Updated{' '}
-                {new Date(data.generatedAt).toLocaleDateString(undefined, { dateStyle: 'medium' })}
+                {formatUpdatedLabel(data.generatedAt)}
               </span>
             ) : null}
           </div>

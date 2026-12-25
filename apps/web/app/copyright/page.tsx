@@ -19,6 +19,7 @@ import {
   type LedgerRow,
   Terms,
 } from '@/features/site/reading/Paper';
+import { RelativeDate } from '@shared/components/RelativeDate';
 
 export const metadata = buildMetadata({
   title: 'Copyright and IP complaints',
@@ -96,7 +97,8 @@ export default function CopyrightPage() {
             This page is that route. It sits alongside the{' '}
             <Link href="/terms">terms of service</Link> and the{' '}
             <Link href="/acceptable-use">acceptable use policy</Link>. Last updated:{' '}
-            {POLICY_LAST_UPDATED.copyright}. <PolicyVersionsLink policy="copyright" />
+            <RelativeDate date={POLICY_LAST_UPDATED.copyright} />.{' '}
+            <PolicyVersionsLink policy="copyright" />
           </>
         }
         ctas={[{ href: '/copyright/report', label: 'Send a notice' }]}

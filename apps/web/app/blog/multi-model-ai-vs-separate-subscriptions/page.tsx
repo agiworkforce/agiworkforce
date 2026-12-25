@@ -14,16 +14,13 @@ import { SUBSCRIPTION_GUIDE } from '@/lib/blog-posts';
 import { MANAGED_CLOUD_STATUS, LEGAL_ENTITY } from '@/lib/legal-constants';
 import { buildMetadata } from '@/lib/seo/metadata';
 import { surfaceAvailabilitySummary } from '@/lib/surface-status';
+import { RelativeDate } from '@shared/components/RelativeDate';
 
 const { premium, max } = BILLING_PLAN_PRICING;
 const usd = (amount: number) => formatCurrency(amount, 'USD', 'en-US');
 const hypotheticalSubscriptions = 3;
 const hypotheticalOldBill = hypotheticalSubscriptions * premium.monthlyPriceUsd;
 const hypotheticalMonthlyDifference = hypotheticalOldBill - premium.monthlyPriceUsd;
-const updatedLabel = new Intl.DateTimeFormat('en-US', {
-  dateStyle: 'long',
-  timeZone: 'UTC',
-}).format(new Date(SUBSCRIPTION_GUIDE.updated));
 
 const PARTS = [
   { id: 'what-you-buy', title: 'Model access and an app subscription buy different things' },
@@ -51,8 +48,8 @@ export default function SubscriptionGuidePage() {
       about={
         <>
           Published by the team behind this workspace, operated by {LEGAL_ENTITY}. Facts checked{' '}
-          <time dateTime={SUBSCRIPTION_GUIDE.updated}>{updatedLabel}</time>. This comparison
-          describes documented workflows, without a hands-on quality benchmark.
+          <RelativeDate date={SUBSCRIPTION_GUIDE.updated} inline />. This comparison describes
+          documented workflows, without a hands-on quality benchmark.
         </>
       }
       parts={PARTS}

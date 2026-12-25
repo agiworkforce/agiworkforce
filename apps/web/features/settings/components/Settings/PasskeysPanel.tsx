@@ -18,17 +18,11 @@ import {
   type SessionAuthority,
   type RequestAuthority,
 } from '@/lib/identity/request-authority';
-
-function formatDate(value: Date | null): string | null {
-  if (!value) return null;
-  const date = value instanceof Date ? value : new Date(value);
-  if (Number.isNaN(date.getTime())) return null;
-  return date.toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' });
-}
+import { formatDaysAgo } from '@agiworkforce/utils/format';
 
 function describePasskey(passkey: IdentityPasskey): string {
-  const created = formatDate(passkey.createdAt);
-  const used = formatDate(passkey.lastUsedAt);
+  const created = formatDaysAgo(passkey.createdAt);
+  const used = passkey.lastUsedAt ? formatDaysAgo(passkey.lastUsedAt) : '';
   return [created ? `Added ${created}` : null, used ? `Last used ${used}` : 'Not used yet']
     .filter(Boolean)
     .join(' · ');

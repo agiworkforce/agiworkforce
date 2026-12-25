@@ -21,9 +21,9 @@ Three families of capability share one backend in `apps/web/app/api`:
 
 Every one of them spends money at an outside provider, so every one goes through the AGI Subscription system: entitlement lookup, plan gate, usage reservation, settlement and monthly or daily limits. [requirement] `AGENTS.md` section 7 (cost is a first-class constraint) and section 9 (an irreversible action asks first).
 
-Provider choice is not hard-coded in the routes. Voice and media models are resolved from routing slots (`voice_live`, `voice_transcription`, `voice_speech`, `image_generation`, `video_generation`) and the model catalog. Model identifiers live in `packages/ai/model-registry/catalog/models.curation.json` and `packages/ai/model-registry/catalog/model-families.json`, not in this page. [code] (packages/contracts/types/src/model-catalog.ts:1252-1392 lists the slots each plan may use)
+Provider choice is not hard-coded in the routes. Voice and media models are resolved from routing slots (`voice_live`, `voice_transcription`, `voice_speech`, `image_generation`, `video_generation`) and the model catalog. Since 2026-12-22 no model serves `voice_speech` or `video_generation`: read-aloud uses the device's own voice and video is off. Model identifiers live in `packages/ai/model-registry/catalog/models.curation.json` and `packages/ai/model-registry/catalog/model-families.json`, not in this page. [code] (packages/contracts/types/src/model-catalog.ts:1252-1392 lists the slots each plan may use)
 
-Execution boundary in one sentence: live voice, read-aloud, image and video generation always need AGI servers and an outside provider (mode:cloud). The one fully on-device voice path is mobile dictation. [code] (apps/mobile/src/features/voice/services/voiceInput.ts:438, :493 set `requiresOnDeviceRecognition: true`; apps/mobile/src/features/voice/services/liveVoiceAvailability.ts, LIVE_VOICE_LOCAL_MODE_REASON)
+Execution boundary in one sentence: live voice, image and video generation always need AGI servers and an outside provider (mode:cloud); read-aloud does only while a cloud voice is served. The one fully on-device voice path is mobile dictation. [code] (apps/mobile/src/features/voice/services/voiceInput.ts:438, :493 set `requiresOnDeviceRecognition: true`; apps/mobile/src/features/voice/services/liveVoiceAvailability.ts, LIVE_VOICE_LOCAL_MODE_REASON)
 
 Status split used in this page: **implementation** means the code exists and is connected. **Verification** means someone ran it. Nothing here is verified by a recorded run; see How to verify.
 
@@ -216,7 +216,7 @@ For Free: before granting, abandoned sessions are settled so their seconds retur
 
 ### Modes
 
-- mode:cloud: live voice, read-aloud (server voice), dictation through the server, all image and video generation.
+- mode:cloud: live voice, read-aloud (server voice, when one is served), dictation through the server, all image and video generation.
 - mode:local: mobile dictation is on-device; mobile read-aloud uses the device voice (`expo-speech`) when the conversation is not Cloud; live voice is refused in Local Mode with the text 'Live voice runs in AGI Cloud, so Local Mode stays turn based.' [code] (apps/mobile/src/features/voice/services/voiceOutput.ts, tts.ts, liveVoiceAvailability.ts)
 - mode:own-key: the CLI can transcribe with a user's own OpenAI key or a local `whisper` program, and Local privacy mode suppresses the OpenAI path. Whether any app lets a user bring their own key for live voice, image or video is [unknown]; the managed routes read server keys only. [code] (apps/cli/src/voice.rs header and lines 72-141)
 - Local features need no paid plan. Whether mobile dictation and device read-aloud need sign-in was not established. [unknown]

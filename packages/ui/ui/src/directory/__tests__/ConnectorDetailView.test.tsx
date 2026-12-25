@@ -147,9 +147,9 @@ describe('ConnectorDetailView anatomy', () => {
   });
 
   it('renders the added date only when the record carries one', () => {
-    renderDetail({ addedAt: '2026-08-14T00:00:00Z' });
+    renderDetail({ addedAt: new Date(Date.now() - 8 * 86_400_000).toISOString() });
     expect(screen.getByText('Added')).toBeTruthy();
-    expect(screen.getByText(/2026/)).toBeTruthy();
+    expect(screen.getByText('8 days ago')).toBeTruthy();
     cleanup();
     renderDetail({ addedAt: 'not a date' });
     expect(screen.queryByText('Added')).toBeNull();

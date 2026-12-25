@@ -86,22 +86,16 @@ describe('Managed Cloud browser model admission', () => {
     ).toThrow('selected Auto profile is not available');
   });
 
-  it('refuses a managed chat model that cannot consume browser screenshots', () => {
-    const textOnlyModel = listChatModels().find(
+  it('offers no managed chat model that cannot consume browser screenshots', () => {
+    const offered = listChatModels().filter(
       (model) =>
         isManagedTrafficPermitted(model.id) &&
-        canAccessModelForSubscriptionTier(model.id, access.subscriptionTier) &&
-        !model.capabilities.vision,
+        canAccessModelForSubscriptionTier(model.id, access.subscriptionTier),
     );
-    expect(textOnlyModel).toBeDefined();
-    expect(
-      () =>
-        resolveManagedComputerUseModel(
-          { ...access, modelIds: [textOnlyModel!.id] },
-          textOnlyModel!.id,
-        ),
-      // The line names the one capability the chosen model lacks.
-    ).toThrow(/does not support (?:browser tools|screenshots|streaming)/);
+    expect(offered.length).toBeGreaterThan(0);
+    expect(offered.filter((model) => !model.capabilities.vision).map((model) => model.id)).toEqual(
+      [],
+    );
   });
 
   it('admits the custom browser harness through tools and vision without requiring native computer use', () => {

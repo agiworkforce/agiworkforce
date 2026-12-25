@@ -18,6 +18,7 @@ import {
 } from '../hooks/use-settings-queries';
 import { isValidIpOrCidr } from '../schemas/settings-validation';
 import { useMfaStatus } from '../hooks/use-mfa-readers';
+import { formatRelativeTime } from '@agiworkforce/utils/format';
 
 type PolicyDraft = Omit<
   WorkspaceAdminPolicy,
@@ -765,7 +766,7 @@ export function WorkspacePolicySection() {
         >
           {coherenceError ??
             (overview.configured
-              ? `Last changed ${new Date(overview.policy.updatedAt).toLocaleString()}`
+              ? `Last changed ${formatRelativeTime(overview.policy.updatedAt)}`
               : 'Not yet configured.')}
         </div>
         <button

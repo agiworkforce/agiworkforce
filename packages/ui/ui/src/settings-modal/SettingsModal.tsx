@@ -53,6 +53,7 @@ import {
   parseCustomMcpJsonConfig,
   describeCustomMcpJsonImportError,
 } from './custom-mcp-json-import';
+import { translateDaysAgoLabel } from '../lib/days-ago';
 
 const ADD_CUSTOM_CONNECTOR_LABEL = 'Add custom connector';
 const BROWSE_CONNECTORS_LABEL = 'Browse connectors';
@@ -91,9 +92,7 @@ const FOCUS_RING =
   'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background';
 
 function formatSettingsDate(value: string): string {
-  const date = new Date(value);
-  if (Number.isNaN(date.getTime())) return 'Unavailable';
-  return new Intl.DateTimeFormat(undefined, { dateStyle: 'medium' }).format(date);
+  return translateDaysAgoLabel(value) || 'Unavailable';
 }
 
 function isValidHttpsUrl(value: string): boolean {
