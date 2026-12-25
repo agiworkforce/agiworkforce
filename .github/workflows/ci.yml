@@ -441,11 +441,13 @@ jobs:
       - name: Verify bought credits, their purchase limits and what a run holds (0488)
         # The money invariants of credits without a plan, on the database
         # migrated above. The files remove the accounts they commit.
+        # One after another: one of them runs 0488's down migration in a
+        # transaction it rolls back, and its table locks deadlock with the rest.
         if: matrix.lane == 'web' && matrix.shard == 1
         env:
           AGI_PAY_PER_USE_TEST_DATABASE_URL: postgres://postgres:postgres@localhost:5432/agiworkforce_test
         run: >-
-          pnpm --filter @agiworkforce/web exec vitest run
+          pnpm --filter @agiworkforce/web exec vitest run --no-file-parallelism
           lib/services/__tests__/credits-without-a-plan.live.test.ts
           lib/services/__tests__/credit-purchase-limits.live.test.ts
           lib/services/__tests__/run-holds.live.test.ts
