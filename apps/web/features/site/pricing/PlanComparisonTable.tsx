@@ -61,8 +61,8 @@ function PlanComparisonList({
 }) {
   const pickedIndex = plans.indexOf(picked);
   return (
-    <div className={styles.list} data-testid="plan-comparison-list">
-      <div className={styles.picker}>
+    <div className={styles['list']} data-testid="plan-comparison-list">
+      <div className={styles['picker']}>
         <div className="s-seg" role="group" aria-labelledby={labelledBy}>
           {plans.map((plan) => (
             <button
@@ -77,28 +77,28 @@ function PlanComparisonList({
           ))}
         </div>
       </div>
-      <div className={styles.listHead}>
+      <div className={styles['listHead']}>
         <p aria-live="polite" data-part="picked-plan">
-          <span className={styles.planName} data-part="compare-plan-name">
+          <span className={styles['planName']} data-part="compare-plan-name">
             {picked.label}
           </span>{' '}
-          <span className={styles.planPrice} data-part="compare-plan-price">
+          <span className={styles['planPrice']} data-part="compare-plan-price">
             {picked.price}
             {picked.billing ? `, ${picked.billing}` : ''}
           </span>
         </p>
         {picked.action ? (
-          <Link href={picked.action.href} className={styles.action}>
+          <Link href={picked.action.href} className={styles['action']}>
             {picked.action.label}
           </Link>
         ) : null}
       </div>
       {groups.map((group) => (
-        <section key={group.id} className={styles.listGroup}>
-          <h3 className={styles.listHeading} data-part="compare-group">
+        <section key={group.id} className={styles['listGroup']}>
+          <h3 className={styles['listHeading']} data-part="compare-group">
             {group.label}
           </h3>
-          <dl className={styles.listRows} key={picked.planId}>
+          <dl className={styles['listRows']} key={picked.planId}>
             {group.rows.map((row) => (
               <div
                 key={row.id}
@@ -106,11 +106,11 @@ function PlanComparisonList({
                 data-differs={differsFromPlanBefore(row, plans, pickedIndex) || undefined}
               >
                 <dt>
-                  <span className={styles.rowLabel} data-part="row-label">
+                  <span className={styles['rowLabel']} data-part="row-label">
                     {row.label}
                   </span>
                   {row.note ? (
-                    <span className={styles.rowNote} data-part="row-note">
+                    <span className={styles['rowNote']} data-part="row-note">
                       {row.note}
                     </span>
                   ) : null}
@@ -129,25 +129,25 @@ function PlanComparisonList({
 
 function PlanComparisonGrid({ labelledBy, plans, groups }: PlanComparisonParts) {
   return (
-    <table aria-labelledby={labelledBy} className={styles.table} data-plans={plans.length}>
+    <table aria-labelledby={labelledBy} className={styles['table']} data-plans={plans.length}>
       <thead>
         <tr>
           <td />
           {plans.map((plan, index) => (
             <th key={plan.planId} scope="col" data-column={index}>
-              <span className={styles.planName} data-part="compare-plan-name">
+              <span className={styles['planName']} data-part="compare-plan-name">
                 {plan.label}
               </span>
-              <span className={styles.planPrice} data-part="compare-plan-price">
+              <span className={styles['planPrice']} data-part="compare-plan-price">
                 {plan.price}
               </span>
               {plan.billing ? (
-                <span className={styles.planPrice} data-part="compare-plan-price">
+                <span className={styles['planPrice']} data-part="compare-plan-price">
                   {plan.billing}
                 </span>
               ) : null}
               {plan.action ? (
-                <Link href={plan.action.href} className={styles.action}>
+                <Link href={plan.action.href} className={styles['action']}>
                   {plan.action.label}
                 </Link>
               ) : null}
@@ -165,11 +165,11 @@ function PlanComparisonGrid({ labelledBy, plans, groups }: PlanComparisonParts) 
           {group.rows.map((row) => (
             <tr key={row.id}>
               <th scope="row">
-                <span className={styles.rowLabel} data-part="row-label">
+                <span className={styles['rowLabel']} data-part="row-label">
                   {row.label}
                 </span>
                 {row.note ? (
-                  <span className={styles.rowNote} data-part="row-note">
+                  <span className={styles['rowNote']} data-part="row-note">
                     {row.note}
                   </span>
                 ) : null}

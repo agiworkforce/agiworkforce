@@ -100,7 +100,6 @@ for (const width of [320, 390]) {
       '/web',
       '/cli',
       '/mobile',
-      '/features',
       '/features/tools',
       '/enterprise',
       '/use-cases',
@@ -126,7 +125,7 @@ for (const width of [320, 390]) {
         let inspected = 0;
         for (const preview of await page
           .locator(
-            '.agi-dev, .agi-ds-codetabs, .agi-lp-console, .agi-lp-terminal, .agi-dw, .agi-ap',
+            '.agi-dev, .agi-ds-codetabs, .agi-lp-console, .agi-lp-terminal, .agi-dw, .agi-ap, [data-code-example], [data-terminal]',
           )
           .all()) {
           if (!(await preview.isVisible())) continue;

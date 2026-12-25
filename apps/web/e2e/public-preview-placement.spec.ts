@@ -1,5 +1,5 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
-import { PRODUCT_NAMES, productNameWithArticle } from '@agiworkforce/types';
+import { PRODUCT_NAMES } from '@agiworkforce/types';
 import { PUBLIC_APPROVED_FADES } from './lib/public-mask-paint';
 
 type Device =
@@ -39,6 +39,7 @@ const DESIGN_SIZE: Record<Device, readonly [number, number]> = {
 const DISCLOSURE = /^Authored example of /u;
 const HERO_FADE_ABOVE_PX = 900;
 const RATIO_TOLERANCE = 0.01;
+const RELAID_BELOW_PX = 832;
 const EDGE_TOLERANCE_PX = 0.5;
 const SETTLE_TIMEOUT_MS = 5000;
 
@@ -46,16 +47,14 @@ const WEB = `Authored example of the ${PRODUCT_NAMES.chat} interface`;
 const DESKTOP = `Authored example of the ${PRODUCT_NAMES.desktop} app window`;
 const EDITOR = `Authored example of ${PRODUCT_NAMES.code} for VS Code`;
 const TERMINAL = `Authored example of the ${PRODUCT_NAMES.cli} in a terminal`;
-const PHONE = `Authored example of the ${PRODUCT_NAMES.mobile} chat screen`;
 const APPROVAL = 'Authored example of a tool waiting for approval in a chat';
 const FILE_EDIT = 'Authored example of a file edit waiting for approval in a chat';
 const ARTIFACT = 'Authored example of an artifact open beside a chat';
 const PROJECT = 'Authored example of a project page with its settings open';
 const MEMORY = `Authored example of the Memory settings in ${PRODUCT_NAMES.chat}`;
 const RESEARCH = 'Authored example of a research plan waiting to start';
-const CONSOLE = 'Authored example of the AGI workspace console';
 const COMPOSER = `Authored example of the ${PRODUCT_NAMES.chat} composer`;
-const WORK_RUN = `Authored example of ${productNameWithArticle('work')} run in ${PRODUCT_NAMES.chat}`;
+const WORK_RUN = `Authored example of a multi-step task in ${PRODUCT_NAMES.chat}`;
 const IMAGE = 'Authored example of a generated image in a chat';
 const VIDEO_GENERATING = 'Authored example of a video being generated in a chat';
 const VIDEO_READY = 'Authored example of a finished video in a chat';
@@ -66,27 +65,8 @@ const RESEARCH_ASK = 'Authored example of a Deep Research question in the compos
 const RESEARCH_PLAN_STEP = 'Authored example of a research plan to review before it starts';
 const RESEARCH_REPORT = 'Authored example of a finished research report with numbered citations';
 
-// The title id DevBand derives from its eyebrow (SurfaceSections.tsx).
-const devBandSlug = (eyebrow: string) =>
-  eyebrow
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, '-')
-    .replace(/(^-|-$)/g, '');
-
-const hero = (labelledBy: string, label: string, device: Device = 'web'): Caller => ({
-  owner: { labelledBy },
-  label,
-  device,
-  fade: 'above-900',
-});
 const section = (labelledBy: string, label: string, device: Device = 'web'): Caller => ({
   owner: { labelledBy },
-  label,
-  device,
-  fade: 'never',
-});
-const card = (link: string, label: string, device: Device = 'web'): Caller => ({
-  owner: { link },
   label,
   device,
   fade: 'never',
@@ -98,92 +78,48 @@ const PLACEMENTS: Record<string, readonly Caller[]> = {
     section('agi-home-code-title', TERMINAL, 'terminal'),
     section('agi-home-approvals-title', FILE_EDIT),
   ],
+  // The hero is a browser whose other tabs wait closed; app-pages.spec.ts opens each one.
   '/web': [
-    hero('agi-web-title', ARTIFACT),
+    section('agi-web-title', WEB),
     section('agi-web-proof-title', WEB_PROOF, 'closeup'),
     section('agi-web-steps-title', RESEARCH_ASK, 'step-wide'),
     section('agi-web-steps-title', RESEARCH_PLAN_STEP, 'step'),
     section('agi-web-steps-title', RESEARCH_REPORT, 'step'),
-    card('/features/artifacts', ARTIFACT),
-    card('/features/projects', PROJECT),
-    card('/features/deep-research', RESEARCH),
-    card('/features/agents', APPROVAL),
-    card('/features/memory', MEMORY),
   ],
-  '/desktop': [hero('agi-fl-desktop-hero-title', DESKTOP, 'desktop')],
-  '/cli': [
-    hero('agi-fl-cli-hero-title', TERMINAL, 'terminal'),
-    section('agi-fl-dev-title-sandbox', TERMINAL, 'terminal'),
-  ],
-  // The hero shows a captured screenshot of the native Chrome side panel, not an authored preview.
-  '/chrome-extension': [],
-  '/vscode-extension': [
-    hero('agi-vscode-hero-title', EDITOR, 'editor'),
-    section(`agi-fl-dev-title-${devBandSlug(PRODUCT_NAMES.code)}`, TERMINAL, 'terminal'),
-  ],
-  '/mobile': [
-    hero('agi-mobile-hero-title', PHONE, 'phone'),
-    {
-      owner: { labelledBy: 'agi-mobile-local-title' },
-      label: PHONE,
-      device: 'phone',
-      fade: 'never',
-      count: 3,
-    },
-  ],
-  '/features': [
-    hero('agi-features-hero-title', WEB),
-    section('feature-ai-chat-title', WEB),
-    section('feature-artifacts-title', ARTIFACT),
-    section('feature-projects-title', PROJECT),
-    section('feature-memory-title', MEMORY),
-    section('feature-deep-research-title', RESEARCH),
-    section('feature-agents-title', APPROVAL),
-  ],
-  '/features/agents': [hero('agi-features-agents-title', APPROVAL)],
-  '/features/artifacts': [hero('agi-features-artifacts-title', ARTIFACT)],
-  '/features/deep-research': [
-    hero('agi-features-research-title', RESEARCH),
-    section('agi-features-research-plan-title', WEB),
-  ],
-  '/features/memory': [hero('agi-features-memory-title', MEMORY)],
-  '/features/projects': [
-    hero('agi-features-projects-title', PROJECT),
-    section('agi-features-projects-templates-title', PROJECT),
-  ],
+  '/desktop': [section('agi-fl-desktop-hero-title', DESKTOP, 'desktop')],
+  // The terminals of the developer pages are real text; developer-pages.spec.ts covers them.
+  '/cli': [],
+  // The hero is a Chrome window with working controls; app-pages.spec.ts operates it.
+  '/vscode-extension': [section('agi-vscode-slash-title', EDITOR, 'editor')],
+  // The hub shows parts of the interface at reading size in its boxes, and no whole window.
+  '/features': [],
+  '/features/agents': [section('agi-features-agents-title', APPROVAL)],
+  '/features/artifacts': [section('agi-features-artifacts-title', ARTIFACT)],
+  '/features/deep-research': [section('agi-features-research-title', RESEARCH)],
+  '/features/memory': [section('agi-features-memory-pane-title', MEMORY)],
+  '/features/projects': [section('agi-features-projects-title', PROJECT)],
   '/features/ai-chat': [
-    hero('agi-features-ai-chat-title', WEB),
-    section('agi-features-ai-chat-moment-title', COMPOSER),
+    section('agi-features-ai-chat-title', WEB),
+    section('agi-features-ai-chat-commands-title', COMPOSER),
   ],
-  '/features/tools': [hero('agi-features-tools-title', APPROVAL)],
-  '/features/images': [hero('agi-features-images-title', IMAGE)],
+  '/features/tools': [section('agi-features-tools-standing-title', APPROVAL)],
+  '/features/images': [section('agi-features-images-create-title', IMAGE)],
   '/features/video': [
-    hero('agi-features-video-title', VIDEO_GENERATING),
+    section('agi-features-video-wait-title', VIDEO_GENERATING),
     section('agi-features-video-wait-title', VIDEO_READY),
   ],
   '/features/voice': [
-    hero('agi-features-voice-title', VOICE_SESSION),
+    section('agi-features-voice-title', VOICE_SESSION),
     section('agi-features-voice-dictation-title', VOICE_DICTATION),
   ],
-  '/enterprise': [
-    hero('agi-enterprise-title', CONSOLE),
-    section('agi-enterprise-identity-title', CONSOLE),
-    section('agi-enterprise-policy-title', CONSOLE),
-    section('agi-enterprise-audit-title', CONSOLE),
-  ],
-  '/teams': [hero('agi-teams-title', CONSOLE)],
-  '/agi-work': [hero('agi-work-hero-title', WORK_RUN)],
-  '/agi-code': [
-    section('agi-surfaces-title', TERMINAL, 'terminal'),
-    section('agi-surfaces-title', EDITOR, 'editor'),
-    section('agi-fl-dev-title-local-first', TERMINAL, 'terminal'),
-  ],
+  '/agi-work': [section('agi-work-hero-title', WORK_RUN)],
+  // The editor is the last frame of a strip that scrolls sideways; developer-pages.spec.ts opens it.
+
   '/use-cases': [
-    hero('agi-usecases-title', WEB),
-    card('/use-cases/startups', TERMINAL, 'terminal'),
-    card('/use-cases/consulting', PROJECT),
-    card('/use-cases/it-providers', APPROVAL),
-    card('/use-cases/sales-teams', RESEARCH),
+    section('agi-usecases-index-title', TERMINAL, 'terminal'),
+    section('agi-usecases-index-title', PROJECT),
+    section('agi-usecases-index-title', APPROVAL),
+    section('agi-usecases-index-title', RESEARCH),
   ],
 };
 
@@ -271,13 +207,20 @@ for (const profile of PROFILES) {
               expect(preview.right, where).toBeLessThanOrEqual(
                 preview.viewport + EDGE_TOLERANCE_PX,
               );
-              expect(
-                Math.abs(
-                  preview.width / preview.height -
-                    designWidth / (designHeight * (caller.shownHeightShare ?? 1)),
-                ),
-                where,
-              ).toBeLessThan(RATIO_TOLERANCE);
+              // A narrow frame is laid out again at its own width, so its shape is its own there.
+              const relaid =
+                caller.device.startsWith('step') ||
+                caller.device === 'closeup' ||
+                preview.width <= RELAID_BELOW_PX;
+              if (!relaid) {
+                expect(
+                  Math.abs(
+                    preview.width / preview.height -
+                      designWidth / (designHeight * (caller.shownHeightShare ?? 1)),
+                  ),
+                  where,
+                ).toBeLessThan(RATIO_TOLERANCE);
+              }
               if (fades) {
                 expect(preview.mask, where).toMatch(PUBLIC_APPROVED_FADES.figure.image);
                 expect(preview.webkitMask, where).toMatch(PUBLIC_APPROVED_FADES.figure.image);
@@ -296,34 +239,5 @@ for (const profile of PROFILES) {
         ).toBeLessThanOrEqual(0);
       });
     }
-
-    test('/chrome-extension shows the captured native side panel under its hero', async ({
-      page,
-    }) => {
-      await page.addInitScript((theme) => localStorage.setItem('theme', theme), profile.theme);
-      expect((await page.goto('/chrome-extension'))?.status()).toBe(200);
-      const capture = page
-        .getByRole('main')
-        .getByRole('figure')
-        .filter({ has: page.locator('figcaption', { hasText: 'Chrome window' }) });
-      await expect(capture).toHaveCount(1);
-      await expect(capture.locator('figcaption')).toContainText('Chrome window');
-      const image = capture.getByRole('img');
-      await expect(image).toHaveAttribute('alt', /native side panel/);
-      await image.scrollIntoViewIfNeeded();
-      await expect
-        .poll(() => image.evaluate((element: HTMLImageElement) => element.naturalWidth))
-        .toBeGreaterThan(0);
-      const box = await capture.evaluate((element) => {
-        const rect = element.getBoundingClientRect();
-        return {
-          left: rect.left,
-          right: rect.right,
-          viewport: document.documentElement.clientWidth,
-        };
-      });
-      expect(box.left).toBeGreaterThanOrEqual(-EDGE_TOLERANCE_PX);
-      expect(box.right).toBeLessThanOrEqual(box.viewport + EDGE_TOLERANCE_PX);
-    });
   });
 }

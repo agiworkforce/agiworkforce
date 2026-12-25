@@ -1,12 +1,13 @@
-import { readFileSync } from 'node:fs';
+import { readFileSync, readdirSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 
 const SYSTEM = readFileSync(resolve(__dirname, '..', 'system.css'), 'utf8');
-const COMPANY = readFileSync(
-  resolve(__dirname, '..', '..', 'pages', 'company', 'company.css'),
-  'utf8',
-);
+const COMPANY_DIR = resolve(__dirname, '..', '..', '..', '..', 'site', 'company');
+const COMPANY = readdirSync(COMPANY_DIR)
+  .filter((file) => file.endsWith('.css'))
+  .map((file) => readFileSync(resolve(COMPANY_DIR, file), 'utf8'))
+  .join('\n');
 
 function rule(css: string, selector: string): string {
   const start = css.indexOf(`${selector} {`);
@@ -23,6 +24,7 @@ describe('public form fields share one shape', () => {
   });
 
   it('leaves a page family no field of its own', () => {
+    expect(COMPANY).not.toBe('');
     expect(COMPANY).not.toContain('.agi-ds-input');
   });
 });

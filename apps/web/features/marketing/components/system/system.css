@@ -2151,70 +2151,6 @@
   }
 }
 
-[data-design='agi'] .agi-ds-codetabs {
-  margin: 0;
-  width: 100%;
-  min-width: 0;
-  max-width: 100%;
-  overflow: hidden;
-  border: 1px solid var(--agi-rule-strong);
-  border-radius: var(--agi-radius-frame);
-  background: var(--agi-ground-2);
-}
-[data-design='agi'] .agi-ds-codetabs-bar {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--agi-space-2);
-  padding: 0.5rem 0.75rem;
-  border-bottom: 1px solid var(--agi-rule);
-}
-[data-design='agi'] .agi-ds-codetabs-tabs {
-  display: flex;
-  flex-wrap: wrap;
-  min-width: 0;
-  gap: 0.25rem;
-}
-[data-design='agi'] .agi-ds-codetabs-tab,
-[data-design='agi'] .agi-ds-codetabs-copy {
-  min-height: 36px;
-  padding: 0.25rem 0.75rem;
-  border: 0;
-  border-radius: var(--corner-control);
-  background: none;
-  font-size: var(--agi-text-label);
-  color: var(--agi-ink-2);
-  cursor: pointer;
-}
-[data-design='agi'] .agi-ds-codetabs-tab[aria-selected='true'] {
-  background: var(--agi-choice-soft);
-  color: var(--agi-ink);
-  font-weight: 600;
-}
-[data-design='agi'] .agi-ds-codetabs-copy:hover {
-  color: var(--agi-ink);
-}
-[data-design='agi'] .agi-ds-codetabs-code {
-  margin: 0;
-  padding: 1.125rem 1.25rem;
-  overflow-x: auto;
-  font-family: var(--agi-font-mono);
-  font-size: var(--agi-text-label);
-  line-height: 1.65;
-  color: var(--agi-ink);
-}
-[data-design='agi'] .agi-ds-codetabs-line {
-  display: block;
-  white-space: pre;
-}
-[data-design='agi'] .agi-ds-codetabs-note {
-  padding: 0.75rem 1.25rem;
-  border-top: 1px solid var(--agi-rule);
-  font-size: var(--agi-text-sm);
-  color: var(--agi-ink-quiet, var(--agi-ink-3));
-}
-
 [data-design='agi'] .agi-ds-scrollfeatures {
   display: grid;
   width: 100%;
@@ -2499,11 +2435,6 @@
   [data-design='agi'] .agi-ds-scrollfeatures-stage .agi-ds-scrollfeature-visual {
     transition: none;
   }
-}
-
-[data-design='agi'] .agi-lp-hero-grid .agi-ds-codetabs,
-[data-design='agi'] .agi-ds-grid-2 > .agi-ds-codetabs {
-  align-self: start;
 }
 
 [data-design='agi'] .agi-ds-navgroup-chevron {

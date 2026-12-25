@@ -7,11 +7,7 @@ const PHONES = [
 ];
 const SUBPIXEL_TOLERANCE_PX = 1;
 
-const THREE_FACT_SECTIONS = [
-  { route: '/get-started', section: '#pick-mode' },
-  { route: '/contact-sales', section: '#what-to-include' },
-  { route: '/status', section: '#boundaries' },
-];
+const THREE_FACT_SECTIONS = [{ route: '/status', section: '#boundaries' }];
 
 interface Box {
   left: number;

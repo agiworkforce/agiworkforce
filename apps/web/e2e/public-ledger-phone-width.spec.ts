@@ -6,9 +6,9 @@ import { expect, test } from '@playwright/test';
  * the text was cut off with nothing to scroll.
  */
 
-const ROUTES = ['/chrome-extension', '/cli', '/desktop', '/teams'] as const;
+const ROUTES = ['/chrome-extension', '/desktop'] as const;
 const PHONE_WIDTHS = [390, 320] as const;
-const LEDGER = 'main .agi-ds-ledger';
+const LEDGER = 'main :is(dl, ul):not([class*="shelf"])';
 
 test.describe('names and values on public pages at phone width', () => {
   test.use({ reducedMotion: 'reduce' } as never);

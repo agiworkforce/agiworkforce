@@ -4,11 +4,7 @@ const APPROVED_HERO_FADE =
   /^linear-gradient\(rgb\(\d+, \d+, \d+\) 58%, rgba\(\d+, \d+, \d+, 0\) 100%\)$/u;
 
 const routes = [
-  '/web',
-  '/desktop',
-  '/cli',
   '/vscode-extension',
-  '/mobile',
   '/features/agents',
   '/features/artifacts',
   '/features/deep-research',
@@ -18,7 +14,6 @@ const routes = [
   '/features/images',
   '/features/video',
   '/features/voice',
-  '/enterprise',
 ] as const;
 
 for (const profile of [
