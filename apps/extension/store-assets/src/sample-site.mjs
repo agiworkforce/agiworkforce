@@ -1,21 +1,23 @@
 const STYLE = `
   * { box-sizing: border-box; }
-  body { margin: 0; background: #ffffff; color: #1f2328; font: 16px/1.6 -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif; }
-  header { display: flex; align-items: center; gap: 32px; padding: 0 40px; height: 56px; border-bottom: 1px solid #e5e7eb; }
-  header strong { font-size: 17px; }
-  header nav { display: flex; gap: 24px; color: #57606a; font-size: 14px; }
-  main { max-width: 700px; padding: 32px 40px 80px; }
-  .crumb { margin: 0 0 8px; color: #57606a; font-size: 14px; }
-  h1 { margin: 0 0 12px; font-size: 32px; line-height: 1.2; letter-spacing: -0.02em; }
-  h2 { margin: 32px 0 8px; font-size: 20px; line-height: 1.3; }
-  p { margin: 0 0 12px; }
-  .lede { color: #3d444d; font-size: 18px; }
-  ul { margin: 0 0 12px; padding-left: 22px; }
-  li { margin: 4px 0; }
-  form { display: grid; gap: 16px; max-width: 460px; }
-  label { display: grid; gap: 6px; font-size: 14px; font-weight: 600; }
-  input, select, textarea { font: inherit; padding: 9px 12px; border: 1px solid #d0d7de; border-radius: 8px; background: #ffffff; color: #1f2328; }
-  button { justify-self: start; font: inherit; font-weight: 600; padding: 10px 18px; border: 0; border-radius: 8px; background: #1f2328; color: #ffffff; }
+  body { margin: 0; background: #ffffff; color: #4b4b4f; font: 16px/1.55 -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif; }
+  header { display: flex; align-items: center; gap: 32px; padding: 0 48px; height: 60px; border-bottom: 1px solid #e6e6e8; }
+  header strong { color: #0b0b0c; font-size: 17px; font-weight: 650; letter-spacing: -0.01em; }
+  header nav { display: flex; gap: 24px; font-size: 15px; }
+  main { max-width: 860px; padding: 48px 48px 80px; }
+  h1 { margin: 0; color: #0b0b0c; font-size: 42px; font-weight: 650; line-height: 1.1; letter-spacing: -0.03em; }
+  h2 { margin: 0 0 4px; color: #0b0b0c; font-size: 17px; font-weight: 650; line-height: 1.35; }
+  p { margin: 0; }
+  .lede { margin: 14px 0 32px; font-size: 19px; }
+  .facts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1px; margin: 0; padding: 0; overflow: hidden; border: 1px solid #e6e6e8; border-radius: 16px; background: #e6e6e8; list-style: none; }
+  .facts li { padding: 22px 24px 24px; background: #ffffff; }
+  .facts strong { display: block; margin-bottom: 6px; color: #0b0b0c; font-size: 32px; font-weight: 620; line-height: 1.15; letter-spacing: -0.03em; }
+  .rules { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 28px 1px; margin-top: 32px; }
+  .rules section { padding: 0 24px; }
+  form { display: grid; gap: 18px; max-width: 480px; }
+  label { display: grid; gap: 7px; color: #0b0b0c; font-size: 15px; font-weight: 600; }
+  input, select, textarea { font: inherit; font-weight: 400; padding: 11px 14px; border: 1px solid #c9c9cd; border-radius: 12px; background: #ffffff; color: #0b0b0c; }
+  button { justify-self: start; font: inherit; font-weight: 600; padding: 12px 22px; border: 0; border-radius: 999px; background: #0b0b0c; color: #ffffff; }
 `;
 
 const NAV = `<header><strong>Employee handbook</strong><nav><span>Policies</span><span>Benefits</span><span>IT help</span><span>People</span></nav></header>`;
@@ -26,30 +28,24 @@ function document(title, body) {
 
 const TRAVEL_EXPENSES = document(
   'Travel and expense policy',
-  `<p class="crumb">Policies / Finance</p>
-<h1>Travel and expense policy</h1>
-<p class="lede">This policy explains which business travel costs are reimbursed and how to claim them.</p>
-<h2 id="booking">Booking travel</h2>
-<p>Book flights and hotels through the travel portal at least 14 days before you leave.</p>
-<ul>
-  <li>Fly economy on flights shorter than 6 hours. Premium economy is allowed on longer flights.</li>
-  <li>Hotels are reimbursed up to $220 a night in major cities and $160 elsewhere.</li>
-  <li>If you need something outside these rules, ask your manager before you book.</li>
+  `<h1>Travel and expense policy</h1>
+<p class="lede">What the company pays for on a work trip, and how to claim it.</p>
+<ul class="facts">
+  <li><strong>14 days</strong>Book flights and hotels in the travel portal at least this far ahead.</li>
+  <li><strong>$220</strong>For a hotel night in a major city. Up to $160 elsewhere.</li>
+  <li><strong>$70</strong>For meals on each day of travel. Alcohol is not reimbursed.</li>
+  <li><strong>30 days</strong>To send your claim after you return, with an itemised receipt for anything over $25.</li>
 </ul>
-<h2 id="meals">Meals while travelling</h2>
-<p>You can claim up to $70 a day for meals while you travel. Alcohol is not reimbursed.</p>
-<h2 id="claims">Claiming expenses</h2>
-<p>Submit your claim within 30 days of returning, with an itemised receipt for any expense over $25.</p>
-<ul>
-  <li>Claims under $500 are approved by your manager within 5 business days.</li>
-  <li>Larger claims also need approval from the finance team.</li>
-</ul>`,
+<div class="rules">
+  <section><h2 id="flights">Flights</h2><p>Economy on flights shorter than 6 hours. Premium economy is allowed on longer ones.</p></section>
+  <section><h2 id="exceptions">Exceptions</h2><p>If you need something outside these rules, ask your manager before you book.</p></section>
+  <section><h2 id="approval">Approval</h2><p>Your manager approves claims under $500 within 5 business days. Larger claims also need the finance team.</p></section>
+</div>`,
 );
 
 const EXPENSE_CLAIM = document(
   'New expense claim',
-  `<p class="crumb">Finance / Expenses</p>
-<h1>New expense claim</h1>
+  `<h1>New expense claim</h1>
 <p class="lede">Add the details of your trip and attach your receipts.</p>
 <form onsubmit="return false">
   <label>Trip name<input value="Customer visit, March" /></label>

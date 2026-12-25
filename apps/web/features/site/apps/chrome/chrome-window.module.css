@@ -79,49 +79,78 @@
 }
 
 .article {
-  display: grid;
-  max-inline-size: calc(var(--u) * 640);
-  padding: calc(var(--u) * 28) calc(var(--u) * 40);
-}
-
-.crumb {
-  --picture-text: calc(var(--u) * 13);
-  font-size: var(--picture-text);
+  max-inline-size: calc(var(--u) * 760);
+  padding: calc(var(--u) * 36) calc(var(--u) * 40);
 }
 
 .article strong {
-  margin-block: calc(var(--u) * 6);
+  display: block;
   color: var(--chat-text-primary);
-  --picture-text: calc(var(--u) * 28);
+  --picture-text: calc(var(--u) * 34);
   font-size: var(--picture-text);
-  font-weight: 650;
-  letter-spacing: -0.02em;
-  line-height: 1.25;
+  font-weight: 620;
+  letter-spacing: -0.028em;
+  line-height: 1.12;
 }
 
 [data-site] .intro {
-  --picture-text: calc(var(--u) * 16);
-  font-size: var(--picture-text);
-}
-
-.article b {
-  margin-block: calc(var(--u) * 20) calc(var(--u) * 4);
-  color: var(--chat-text-primary);
+  margin-block: calc(var(--u) * 10) calc(var(--u) * 26);
   --picture-text: calc(var(--u) * 16.5);
   font-size: var(--picture-text);
 }
 
-.article ul,
+.facts {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1px;
+  margin: 0;
+  padding: 0;
+  overflow: clip;
+  border: 1px solid var(--chat-border);
+  border-radius: calc(var(--u) * 14);
+  background: var(--chat-border);
+  list-style: none;
+}
+
+.facts li {
+  padding: calc(var(--u) * 18) calc(var(--u) * 20) calc(var(--u) * 20);
+  background: var(--chat-bg);
+}
+
+.facts b {
+  display: block;
+  margin-block-end: calc(var(--u) * 6);
+  color: var(--chat-text-primary);
+  --picture-text: calc(var(--u) * 27);
+  font-size: var(--picture-text);
+  font-weight: 600;
+  letter-spacing: -0.025em;
+  line-height: 1.15;
+}
+
+.rules {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: calc(var(--u) * 20);
+  margin-block-start: calc(var(--u) * 26);
+}
+
+.rules p {
+  padding-inline-start: calc(var(--u) * 20);
+}
+
+.rules b {
+  display: block;
+  color: var(--chat-text-primary);
+  font-weight: 600;
+}
+
 .answer {
   display: grid;
   gap: calc(var(--u) * 5);
   margin: 0;
   padding-inline-start: calc(var(--u) * 18);
   list-style: disc;
-}
-
-.article ul {
-  margin-block-start: calc(var(--u) * 8);
 }
 
 /* ---- the panel ---- */

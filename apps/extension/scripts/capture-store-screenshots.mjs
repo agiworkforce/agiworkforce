@@ -566,7 +566,7 @@ async function withSidePanelBesidePage(session, { sitePath, setup, removed, driv
 
 async function captureChatAnswer(session, outputPath) {
   await withSidePanelBesidePage(session, {
-    sitePath: `${SAMPLE_SITE_PATHS.policy}#booking`,
+    sitePath: `${SAMPLE_SITE_PATHS.policy}#flights`,
     setup: { [CONVERSATIONS_KEY]: conversationStore(chatAnswer(SITE_ORIGIN)) },
     removed: [SITE_ALLOWLIST_KEY, BROWSER_CONTROL_CONSENT_KEY, ASK_BEFORE_ACTING_KEY],
     drive: async ({ panel }) => waitForText(panel, 'Book early.'),

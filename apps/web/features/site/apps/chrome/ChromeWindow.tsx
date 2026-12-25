@@ -33,6 +33,12 @@ const PAGE = {
   address: 'handbook.example.com/travel-expenses',
   site: 'Employee handbook',
   nav: ['Policies', 'Benefits', 'IT help', 'People'],
+  facts: [
+    { figure: '14 days', text: 'Book flights and hotels in the travel portal this far ahead.' },
+    { figure: '$220', text: 'For a hotel night in a major city. Up to $160 elsewhere.' },
+    { figure: '$70', text: 'For meals on each day of travel. Alcohol is not reimbursed.' },
+    { figure: '30 days', text: 'To send your claim, with a receipt for anything over $25.' },
+  ],
 } as const;
 
 interface Answer {
@@ -77,28 +83,28 @@ function Handbook() {
         ))}
       </div>
       <div className={styles['article']}>
-        <span className={styles['crumb']}>Policies / Finance</span>
         <strong>{PAGE.title}</strong>
         <p className={styles['intro']}>
-          This policy explains which business travel costs are reimbursed and how to claim them.
+          What the company pays for on a work trip, and how to claim it.
         </p>
-        <b>Booking travel</b>
-        <p>Book flights and hotels through the travel portal at least 14 days before you leave.</p>
-        <ul>
-          <li>
-            Fly economy on flights shorter than 6 hours. Premium economy is allowed on longer
-            flights.
-          </li>
-          <li>Hotels are reimbursed up to $220 a night in major cities and $160 elsewhere.</li>
-          <li>If you need something outside these rules, ask your manager before you book.</li>
+        <ul className={styles['facts']}>
+          {PAGE.facts.map((fact) => (
+            <li key={fact.figure}>
+              <b>{fact.figure}</b>
+              {fact.text}
+            </li>
+          ))}
         </ul>
-        <b>Meals while travelling</b>
-        <p>You can claim up to $70 a day for meals while you travel. Alcohol is not reimbursed.</p>
-        <b>Claiming expenses</b>
-        <p>
-          Submit your claim within 30 days of returning, with an itemised receipt for any expense
-          over $25.
-        </p>
+        <div className={styles['rules']}>
+          <p>
+            <b>Flights</b>
+            Economy on flights shorter than 6 hours. Premium economy is allowed on longer ones.
+          </p>
+          <p>
+            <b>Exceptions</b>
+            If you need something outside these rules, ask your manager before you book.
+          </p>
+        </div>
       </div>
     </div>
   );
