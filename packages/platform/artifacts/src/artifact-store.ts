@@ -57,6 +57,8 @@ export interface ArtifactStoreState {
 
 export interface CreateArtifactStoreOptions {
   maxArtifacts?: number;
+  /** Artifacts that make room last when `maxArtifacts` is reached, such as edits not saved elsewhere. */
+  keepsLongest?: (id: string) => boolean;
 }
 
 export type ArtifactStore = StoreApi<ArtifactStoreState>;
@@ -66,15 +68,19 @@ interface Collection {
   versionsById: Record<string, SharedArtifact[]>;
 }
 
-function upsertOne(state: Collection, incoming: SharedArtifact, maxArtifacts?: number): Collection {
+function upsertOne(
+  state: Collection,
+  incoming: SharedArtifact,
+  { maxArtifacts, keepsLongest }: CreateArtifactStoreOptions,
+): Collection {
   const existing = state.artifacts.find((a) => a.id === incoming.id);
 
   if (!existing) {
     let artifacts = [...state.artifacts, incoming];
     const versionsById = { ...state.versionsById, [incoming.id]: [incoming] };
     if (maxArtifacts && maxArtifacts > 0 && artifacts.length > maxArtifacts) {
-      const dropped = artifacts[0]!;
-      artifacts = artifacts.slice(1);
+      const dropped = state.artifacts.find((a) => !keepsLongest?.(a.id)) ?? artifacts[0]!;
+      artifacts = artifacts.filter((a) => a !== dropped);
       delete versionsById[dropped.id];
     }
     return { artifacts, versionsById };
@@ -118,8 +124,6 @@ function upsertOne(state: Collection, incoming: SharedArtifact, maxArtifacts?: n
 }
 
 export function createArtifactStore(options: CreateArtifactStoreOptions = {}): ArtifactStore {
-  const { maxArtifacts } = options;
-
   return createStore<ArtifactStoreState>((set, get) => ({
     artifacts: [],
     versionsById: {},
@@ -127,10 +131,10 @@ export function createArtifactStore(options: CreateArtifactStoreOptions = {}): A
     panelOpen: false,
     editRequestedArtifactId: null,
 
-    upsertArtifact: (artifact) => set((s) => upsertOne(s, artifact, maxArtifacts)),
+    upsertArtifact: (artifact) => set((s) => upsertOne(s, artifact, options)),
 
     upsertArtifacts: (incoming) =>
-      set((s) => incoming.reduce<Collection>((acc, a) => upsertOne(acc, a, maxArtifacts), s)),
+      set((s) => incoming.reduce<Collection>((acc, a) => upsertOne(acc, a, options), s)),
 
     removeArtifact: (id) =>
       set((s) => {
@@ -179,7 +183,7 @@ export function createArtifactStore(options: CreateArtifactStoreOptions = {}): A
         upsertOne(
           s,
           { ...target, version: current.version, updatedAt: new Date().toISOString() },
-          maxArtifacts,
+          options,
         ),
       );
       return true;

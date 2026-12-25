@@ -1,6 +1,10 @@
 # Phone: limits, paywall, plans and billing
 
-Status: Current Owner: Repository maintainers Last updated: 2026-12-25
+Status: Current
+
+Owner: Repository maintainers
+
+Last updated: 2026-12-25
 
 What AGI Mobile shows near and at a usage limit, how it offers a plan, and the usage and billing screens. This build of the phone app sells nothing: it has no purchase, upgrade, top-up or restore control, and the steps check that none shows.
 

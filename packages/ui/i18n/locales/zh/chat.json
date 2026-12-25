@@ -63,6 +63,10 @@
   "openPanels": "面板",
   "artifactPublish": {
     "untitled": "已发布的工件",
+    "publishing": "正在发布…",
+    "checkFoundNoLink": "上次检查没有找到已发布的链接。请重新发布，或稍后再检查一次。",
+    "checkFoundEarlierVersion": "上次检查找到的是之前发布的内容，而不是新版本。请重新发布，或稍后再检查一次。",
+    "checkFailed": "无法检查发布状态。请检查网络连接后重试。",
     "publishedOn": "发布于 {{date}}",
     "sharedFrom": "来自 AGI 的分享",
     "sharedWithWorkspace": "已与您的工作区共享",
@@ -86,6 +90,7 @@
     "saveCopyFailed": "无法复制此工件。"
   },
   "sidebar": {
+    "nameLimit": "名称最多 {{limit}} 个字符。",
     "activeConversation": "当前对话",
     "agiWork": "任务",
     "archive": "归档",
@@ -108,7 +113,6 @@
     "collapseProjects": "折叠项目",
     "collapseSidebar": "收起侧边栏",
     "conversationActions": "对话操作",
-    "customInstructions": "自定义指令",
     "delete": "删除",
     "deleteProject": "删除项目",
     "expandProject": "展开项目 {{name}}",
@@ -149,6 +153,8 @@
     "restore": "恢复",
     "running": "运行中",
     "unread": "未读",
+    "noPinnedChats": "还没有置顶的聊天",
+    "noUnreadChats": "没有未读的聊天",
     "needsYou": "需要你处理",
     "searchConversations": "搜索对话",
     "searchConversationsDescription": "搜索你的对话历史，并打开匹配的对话。",
@@ -283,6 +289,7 @@
     "scrollToLatestUnread": "滚动到最新（{{count}} 条新消息）"
   },
   "projects": {
+    "deleteConsequence": "其说明和文件将被删除，与之共享的人将失去访问权限。其中的聊天会移至“所有聊天”。此操作无法撤销。",
     "none": "未找到项目",
     "searchPlaceholder": "搜索项目..."
   },
@@ -657,6 +664,16 @@
     "publicLinksOff": "你的工作区已关闭公开链接。你仍然可以将此聊天与工作区共享。",
     "createWorkspaceFailed": "无法将此聊天与你的工作区共享。"
   },
+  "followUps": {
+    "sendNow": "立即发送",
+    "editing": "正在编辑",
+    "attachAgain": "请重新附加：{{files}}",
+    "leftWaiting": "你离开的聊天中仍有一条排队的消息。重新打开该聊天之前不会发送。"
+  },
+  "question": {
+    "sendFailed": "你的回答未发送。请重试。"
+  },
+  "editMessageTooLong": "超出 {{over}} 个字符。一条消息最多 {{limit}} 个字符。请缩短后再保存。",
   "reportResponse": {
     "menuItem": "举报此回复",
     "reported": "已举报",
@@ -696,6 +713,8 @@
     "keptAsTextWithReason": "{{reason}} 粘贴的内容已作为文本保留在消息中。"
   },
   "library": {
+    "askFailed": "无法附加该文件。请先下载，再手动附加。",
+    "previewFailed": "无法加载预览。",
     "unsafeFileAddress": "此文件保存在资料库无法打开的地址。"
   }
 }

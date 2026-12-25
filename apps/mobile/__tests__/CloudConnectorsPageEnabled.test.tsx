@@ -11,7 +11,7 @@ const mockAuthState = {
 };
 let mockAccountOwner = 'user-a';
 let mockAccountEpoch = 1;
-const mockRefreshTier = jest.fn();
+const mockRefreshTier = jest.fn(async () => true);
 const mockTierState = {
   grantedCapabilities: ['canUseConnectors'],
   isRefreshing: false,
@@ -252,6 +252,22 @@ describe('Cloud Connectors screen, shipped-feature state', () => {
     expect(mockRefreshTier).toHaveBeenCalledTimes(1);
     expect(mockFetchDirectory).not.toHaveBeenCalled();
     expect(mockBrowseListings).not.toHaveBeenCalled();
+  });
+
+  it('offers a retry when the access check fails, instead of checking for ever', async () => {
+    Object.assign(mockTierState, {
+      grantedCapabilities: [],
+      isRefreshing: false,
+      lastRefreshedAt: null,
+    });
+    mockRefreshTier.mockResolvedValueOnce(false);
+    const { findByText, getByLabelText, queryByLabelText } = render(<CloudConnectorsScreen />);
+
+    expect(await findByText('Could not load connectors. Retry.')).toBeTruthy();
+    expect(queryByLabelText('Checking connector access')).toBeNull();
+    fireEvent.press(getByLabelText('Try again'));
+    expect(mockRefreshTier).toHaveBeenCalledTimes(2);
+    expect(getByLabelText('Checking connector access')).toBeTruthy();
   });
 
   it('does not render an account-A directory response after switching to account B', async () => {

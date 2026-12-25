@@ -3,11 +3,13 @@ import { getAuthToken } from '@/services/authSession';
 import {
   clearLocalCloudAccountState,
   clearUnsentCloudWork,
+  type ClearCloudAccountOptions,
 } from '@/src/features/auth/services/cloudAccountTeardown';
 import {
   activateCloudAccount,
   captureCloudAccountEpoch,
   invalidateCloudAccount,
+  recordedCloudAccountOwnerId,
 } from '@/src/features/auth/services/cloudAccountSession';
 import {
   CLOUD_CHAT_POST_AUTH_INTENT,
@@ -39,6 +41,11 @@ import {
   type DeviceAccountsClerk,
 } from '@/src/features/accounts/deviceAccounts';
 
+interface SignOutOptions {
+  /** For a log out the person did not ask for: their unsent words wait for them. */
+  keepUnsentWork?: boolean;
+}
+
 interface AuthState {
   isLoading: boolean;
   isInitialized: boolean;
@@ -50,7 +57,7 @@ interface AuthState {
   setClerkLoaded: (value: boolean) => void;
 
   initialize: () => Promise<void>;
-  signOut: () => Promise<void>;
+  signOut: (options?: SignOutOptions) => Promise<void>;
   signOutAllAccounts: () => Promise<void>;
   switchAccount: (sessionId: string) => Promise<void>;
 }
@@ -109,14 +116,22 @@ async function retireCloudCredentials(
 
 type SetAuthState = (partial: Partial<AuthState>) => void;
 
-function retireActiveCloudAccount(set: SetAuthState) {
+function unsentWorkOnSignOut(
+  clerkUserId: string | null,
+  options: SignOutOptions | undefined,
+): ClearCloudAccountOptions {
+  const ownerId = recordedCloudAccountOwnerId() ?? clerkUserId;
+  return options?.keepUnsentWork ? { sessionEndedFor: ownerId } : { unsentWorkOwnerId: ownerId };
+}
+
+function retireActiveCloudAccount(set: SetAuthState, unsentWork: ClearCloudAccountOptions) {
   set({
     isLoading: false,
     isClerkSignedIn: false,
     clerkUserId: null,
   });
   invalidateCloudAccount();
-  clearLocalCloudAccountState();
+  clearLocalCloudAccountState(unsentWork);
 }
 
 async function endEveryDeviceSession(
@@ -125,8 +140,9 @@ async function endEveryDeviceSession(
   scope: SignOutScope,
   pushEnding: PushSessionEnding,
   siriTarget: AskIntentSignOutTarget,
+  unsentWork: ClearCloudAccountOptions = {},
 ) {
-  retireActiveCloudAccount(set);
+  retireActiveCloudAccount(set, unsentWork);
 
   await retireCloudCredentials(capturedAuthTokenPromise, pushEnding, siriTarget);
 
@@ -228,7 +244,8 @@ export const useAuthStore = create<AuthState>()((set, get) => ({
     });
   },
 
-  signOut: async () => {
+  signOut: async (options) => {
+    const unsentWork = unsentWorkOnSignOut(get().clerkUserId, options);
     const pushEnding = markPushSessionEnding();
     const siriTarget = captureAskIntentForSignOut();
     const capturedAuthTokenPromise = getAuthToken();
@@ -236,12 +253,19 @@ export const useAuthStore = create<AuthState>()((set, get) => ({
     const scope = captureSignOutScope(clerk);
     const handover = planSignOutHandover(readDeviceAccounts(clerk));
     if (!clerk || !handover) {
-      await endEveryDeviceSession(set, capturedAuthTokenPromise, scope, pushEnding, siriTarget);
+      await endEveryDeviceSession(
+        set,
+        capturedAuthTokenPromise,
+        scope,
+        pushEnding,
+        siriTarget,
+        unsentWork,
+      );
       return;
     }
 
     const continueInCloud = wasInCloudMode();
-    retireActiveCloudAccount(set);
+    retireActiveCloudAccount(set, unsentWork);
     const capturedAuthToken = await capturedAuthTokenPromise.catch(() => null);
     try {
       await releasePushDeviceForSignOut(capturedAuthToken, pushEnding);
@@ -332,7 +356,7 @@ export const useAuthStore = create<AuthState>()((set, get) => ({
       }
     }
 
-    clearUnsentCloudWork();
+    clearUnsentCloudWork(previous.ownerId);
     void revokeAskIntentForAccount(Promise.resolve(capturedAuthToken), siriTarget);
   },
 }));

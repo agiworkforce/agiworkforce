@@ -217,5 +217,55 @@
     "memoriesSelected_other": "Import {{count}} memories"
   },
   "autoCorrectSpelling": "Auto-correct spelling",
-  "defaultEffort": "Default effort"
+  "defaultEffort": "Default effort",
+  "providerSharingOff": {
+    "title": "Stop sharing with AI providers?",
+    "body": "Active schedules and running tasks on your account are paused on every device. On this phone, answers in progress stop and the app goes to Local Mode. Nothing is deleted. To bring it back, turn this switch on, then resume each schedule and task.",
+    "siri": "Ask from Siri turns off too. Turn it on again in Security and login.",
+    "confirm": "Stop sharing"
+  },
+  "timeNotValid": "That is not a time. Type hours and minutes from 00:00 to 23:59.",
+  "fieldTooLong": "Too long by {{over}}. This field can hold {{limit}} characters. Shorten it to save.",
+  "agiCode": {
+    "settingHint": "Work on projects on this computer in the Code tab of {{desktop}}. It asks before it trusts a folder, changes a file or runs a command.",
+    "earlier": "Earlier sessions",
+    "back": "Back to {{code}}",
+    "switchHint": "Press {{key}} to move between {{code}} and the rest of the app.",
+    "tryAgain": "Try again",
+    "copyDetails": "Copy details",
+    "copied": "Copied",
+    "openApp": "Open {{code}}",
+    "starting": {
+      "title": "Starting {{code}}",
+      "body": "This can take a minute the first time."
+    },
+    "tooSmall": {
+      "title": "Not enough room",
+      "body": "Make this window larger to use {{code}}."
+    },
+    "elsewhere": {
+      "title": "{{code}} is already open",
+      "body": "Its own app is using your threads on this computer. Continue there, or quit it and use {{code}} here."
+    },
+    "missing": {
+      "title": "{{code}} is not installed",
+      "body": "This copy of {{desktop}} does not include it. Update {{desktop}}, then try again."
+    },
+    "startFailed": {
+      "title": "{{code}} did not start",
+      "body": "Your threads are safe. Try again, or copy the details for support."
+    },
+    "startTimeout": {
+      "title": "{{code}} is taking too long",
+      "body": "It did not answer within a minute, so it was stopped. Security software that blocks programs on this computer can cause this."
+    },
+    "stopped": {
+      "title": "{{code}} stopped",
+      "body": "Your threads are saved. A turn that was running stopped where it was."
+    },
+    "notAccepted": {
+      "title": "{{code}} did not open",
+      "body": "It is running but did not accept this window. Try again."
+    }
+  }
 }

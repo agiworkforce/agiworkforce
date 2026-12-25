@@ -615,6 +615,28 @@ describe('syncNow, pull', () => {
     expect(useCloudSyncStateStore.getState().cursor).toBe('20');
   });
 
+  it('pulls from where the artifact copies end and leaves alone the chats already here', async () => {
+    useCloudSyncStateStore.setState({ cursor: '50' });
+    useArtifactStore.setState({
+      cloudArtifactsOwnerId: 'sync-test-user',
+      cloudArtifactsCursor: '20',
+    });
+    mockGet.mockResolvedValueOnce({
+      conversations: [convDelta('already-here', '30'), convDelta('new', '60')],
+      messages: [],
+      artifacts: [],
+      cursor: '60',
+      hasMore: false,
+    } as never);
+
+    await syncNow();
+
+    expect(mockGet).toHaveBeenNthCalledWith(1, '/api/chat/sync?since=20');
+    expect(useChatCloudMessageStore.getState().conversations.map((c) => c.id)).toEqual(['new']);
+    expect(useCloudSyncStateStore.getState().cursor).toBe('60');
+    expect(useArtifactStore.getState().cloudArtifactSyncCursor('sync-test-user')).toBe('60');
+  });
+
   it('trusts the server safe cursor and never overshoots to a per-row max', async () => {
     mockGet
       .mockResolvedValueOnce({

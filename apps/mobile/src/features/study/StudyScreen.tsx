@@ -103,6 +103,7 @@ export function StudyScreen() {
   const appMode = useChatAppModeStore((s) => s.appMode);
   const { switchToCloud } = useAppModeSwitch();
   const createConversation = useChatStore((s) => s.createConversation);
+  const discardUnsentConversation = useChatStore((s) => s.discardUnsentConversation);
   const [topic, setTopic] = useState('');
   const [mode, setMode] = useState<StudyMode>('learn');
   const [level, setLevel] = useState<StudyLevel>('beginner');
@@ -162,6 +163,9 @@ export function StudyScreen() {
         topic: normalizedTopic,
         mode,
         level,
+      }).catch((cause: unknown) => {
+        void discardUnsentConversation(conversationId);
+        throw cause;
       });
       router.replace({ pathname: '/(app)/chat/[id]', params: { id: session.conversationId } });
       resetForm();
@@ -169,7 +173,16 @@ export function StudyScreen() {
       setError(toUserMessage(cause, 'The study session could not be started.'));
       setStarting(false);
     }
-  }, [createConversation, level, mode, normalizedTopic, resetForm, router, starting]);
+  }, [
+    createConversation,
+    discardUnsentConversation,
+    level,
+    mode,
+    normalizedTopic,
+    resetForm,
+    router,
+    starting,
+  ]);
 
   if (!isCloud) {
     return (

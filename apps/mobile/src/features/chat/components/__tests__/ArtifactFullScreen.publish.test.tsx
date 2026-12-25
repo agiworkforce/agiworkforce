@@ -54,6 +54,7 @@ jest.mock('../MessageContentRenderer', () => ({
 
 jest.mock('../GeneratedFileCard', () => ({ GeneratedFileCard: () => null }));
 
+import '@/src/i18n';
 import { ArtifactFullScreen, publishableKindFor } from '../ArtifactFullScreen';
 import { PublishedArtifactControls } from '../PublishedArtifactControls';
 import type { Artifact } from '@/types/chat';
@@ -94,6 +95,8 @@ const audienceReceipt = {
   organizationId: 'org-1',
   updatedAt: '2026-11-07T00:00:00Z',
 };
+const noLinkLabel =
+  'The last check found no published link. Publish again, or check once more in a moment.';
 const uncertainLabel =
   'A publish is unconfirmed. Any link shown is the last known publication and may contain an earlier version. No automatic retry was made.';
 
@@ -384,7 +387,7 @@ describe('ArtifactFullScreen publish-to-link', () => {
     expect(mockGet).toHaveBeenCalledTimes(1);
   });
 
-  it('allows a single read-only status retry after reconciliation failure without clearing uncertainty', async () => {
+  it('allows a single read-only status retry after reconciliation failure and says what it found', async () => {
     useChatAppModeStore.setState({ appMode: 'cloud' });
     mockGet
       .mockResolvedValueOnce({ artifact: null, workspace: null })
@@ -409,9 +412,70 @@ describe('ArtifactFullScreen publish-to-link', () => {
     await act(async () => {
       status.resolve({ artifact: null, workspace: null });
     });
-    expect(view.getByText(uncertainLabel)).toBeTruthy();
+    expect(view.queryByText(uncertainLabel)).toBeNull();
+    expect(view.getByText(noLinkLabel)).toBeTruthy();
     expect(view.queryByText(privateLabel)).toBeNull();
     expect(mockPost).toHaveBeenCalledTimes(1);
+  });
+
+  it('ends the uncertainty once a check finds the new publication', async () => {
+    mockGet
+      .mockResolvedValueOnce(lookupReply())
+      .mockRejectedValueOnce(new Error('offline'))
+      .mockRejectedValueOnce(new Error('offline'))
+      .mockResolvedValueOnce(lookupReply());
+    mockPost.mockRejectedValueOnce(new Error('response lost'));
+    const view = render(
+      <ArtifactFullScreen artifact={htmlArtifact} visible onClose={() => undefined} />,
+    );
+    await waitFor(() => expect(view.getByTestId('artifact-published-url')).toBeTruthy());
+    fireEvent.press(view.getByLabelText('Republish artifact link'));
+    tapAlertButton('Publish');
+    const checkStatus = async () => {
+      await waitFor(() => expect(view.getByLabelText('Check publication status')).toBeEnabled());
+      await act(async () => {
+        fireEvent.press(view.getByLabelText('Check publication status'));
+      });
+    };
+
+    await checkStatus();
+    expect(
+      await view.findByText(
+        'The publication status could not be checked. Check your connection and try again.',
+      ),
+    ).toBeTruthy();
+
+    await checkStatus();
+    expect(
+      await view.findByText(
+        'The last check found the earlier publication, not the new version. Publish again, or check once more in a moment.',
+      ),
+    ).toBeTruthy();
+
+    const landed = lookupReply();
+    landed.artifact.updatedAt = '2026-11-07T00:05:00Z';
+    mockGet.mockResolvedValueOnce(landed);
+    await checkStatus();
+    expect(view.queryByLabelText('Check publication status')).toBeNull();
+    expect(view.getByTestId('artifact-published-url')).toBeTruthy();
+    expect(mockPost).toHaveBeenCalledTimes(1);
+  });
+
+  it('shows that a publish is running until it is answered', async () => {
+    const reply = deferred();
+    mockPost.mockReturnValueOnce(reply.promise);
+    const view = render(
+      <ArtifactFullScreen artifact={htmlArtifact} visible onClose={() => undefined} />,
+    );
+    fireEvent.press(view.getByLabelText('Publish artifact to a public link'));
+    tapAlertButton('Publish');
+
+    expect(await view.findByLabelText('Publishing…')).toBeBusy();
+    expect(view.getByTestId('artifact-publishing', { includeHiddenElements: true })).toBeTruthy();
+
+    await act(async () => reply.resolve(publishReceipt));
+    expect(view.queryByLabelText('Publishing…')).toBeNull();
+    expect(view.getByLabelText('Republish artifact link')).toBeEnabled();
   });
 
   it('does not certify private after an uncertain publish followed by unpublish and null readback', async () => {
@@ -533,7 +597,7 @@ describe('ArtifactFullScreen publish-to-link', () => {
       mockGet.mockResolvedValueOnce({ artifact: null, workspace: null });
       fireEvent.press(view.getByLabelText('Check publication status'));
       await waitFor(() => expect(mockGet).toHaveBeenCalledTimes(priorReads + 1));
-      expect(view.getByText(uncertainLabel)).toBeTruthy();
+      expect(await view.findByText(noLinkLabel)).toBeTruthy();
       expect(view.queryByText(privateLabel)).toBeNull();
       expect(mockPost).toHaveBeenCalledTimes(1);
     },
@@ -871,7 +935,11 @@ describe('ArtifactFullScreen publish-to-link', () => {
     const view = render(
       <PublishedArtifactControls
         title="Landing page"
-        publication={{ shareUrl: publishedUrl, visibility: 'public' }}
+        publication={{
+          shareUrl: publishedUrl,
+          visibility: 'public',
+          updatedAt: '2026-11-07T00:00:00Z',
+        }}
         workspaceMemberCount={7}
         onChanged={onChanged}
         onUnpublished={onUnpublished}

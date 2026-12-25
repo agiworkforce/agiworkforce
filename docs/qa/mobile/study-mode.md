@@ -1,6 +1,10 @@
 # Phone: study mode
 
-Status: Current Owner: Repository maintainers Last updated: 2026-12-25
+Status: Current
+
+Owner: Repository maintainers
+
+Last updated: 2026-12-25
 
 Study and learn in AGI Mobile: start a topic, the line in the chat, leaving it and turning it back on. The other modes of the plus sheet are in `chat-composer.md`; study sets as documents are in `artifacts-and-files.md`.
 

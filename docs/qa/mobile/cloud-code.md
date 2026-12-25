@@ -1,6 +1,10 @@
 # Phone: AGI Code sessions in the cloud and GitHub
 
-Status: Current Owner: Repository maintainers Last updated: 2026-12-25
+Status: Current
+
+Owner: Repository maintainers
+
+Last updated: 2026-12-25
 
 AGI Code on the phone: the list of cloud sessions, the sheet that starts one, the AGI Code settings, GitHub and saved environments. Running a session needs a cloud sandbox and GitHub, which the local stack does not have; those steps are in the last flow.
 

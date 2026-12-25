@@ -11,6 +11,7 @@ export * from './artifact-derivation';
 export * from './artifacts';
 export * from './conversation-origin';
 export * from './artifact-sync';
+export * from './artifact-record';
 export * from './artifact-store';
 export * from './artifact-changes';
 export * from './change-review';

@@ -9,10 +9,19 @@ import {
 } from 'react-native';
 import { PressableBox as Pressable } from '@/components/ui/PressableBox';
 import { Clock, X } from 'lucide-react-native';
+import { useTranslation } from 'react-i18next';
 import { Text } from '@/components/ui/Text';
 import { useThemeColors } from '@/src/ui/theme';
 import { typeScale } from '@/src/ui/theme/tokens';
 import { useEscapeKey } from '@/src/features/keyboard-commands';
+
+const TYPED_TIME = /^(\d{1,2}):(\d{1,2})$/;
+
+function normalizedTime(typed: string): string | null {
+  const match = TYPED_TIME.exec(typed.trim());
+  if (!match || Number(match[1]) > 23 || Number(match[2]) > 59) return null;
+  return `${(match[1] ?? '').padStart(2, '0')}:${(match[2] ?? '').padStart(2, '0')}`;
+}
 
 export interface TimePickerModalProps {
   visible: boolean;
@@ -34,27 +43,25 @@ export function TimePickerModal({
   onConfirm,
 }: TimePickerModalProps) {
   const colors = useThemeColors();
+  const { t } = useTranslation(['settings']);
   const { width } = useWindowDimensions();
   const [value, setValue] = useState(currentValue);
+  const [refused, setRefused] = useState(false);
   const modalWidth = Math.min(width - 48, 320);
 
+  const changeValue = useCallback((next: string) => {
+    setValue(next);
+    setRefused(false);
+  }, []);
+
   const handleConfirm = useCallback(() => {
-    const parts = value.split(':');
-    const hours = parseInt(parts[0] ?? '', 10);
-    const minutes = parseInt(parts[1] ?? '', 10);
-    if (
-      parts.length === 2 &&
-      !isNaN(hours) &&
-      !isNaN(minutes) &&
-      hours >= 0 &&
-      hours <= 23 &&
-      minutes >= 0 &&
-      minutes <= 59
-    ) {
-      const normalised = `${String(hours).padStart(2, '0')}:${String(minutes).padStart(2, '0')}`;
-      onConfirm(normalised);
-      onClose();
+    const time = normalizedTime(value);
+    if (time === null) {
+      setRefused(true);
+      return;
     }
+    onConfirm(time);
+    onClose();
   }, [value, onConfirm, onClose]);
 
   useEscapeKey(visible, onClose, 'close');
@@ -98,13 +105,17 @@ export function TimePickerModal({
 
               <View
                 className="rounded-xl px-4 py-3 mb-4 flex-row items-center"
-                style={{ backgroundColor: colors.surfaceElevated }}
+                style={{
+                  backgroundColor: colors.surfaceElevated,
+                  borderWidth: 1,
+                  borderColor: refused ? colors.agentError : colors.transparent,
+                }}
               >
                 <Clock size={16} color={colors.textMuted} style={{ marginRight: 10 }} />
                 <TextInput
                   accessibilityLabel={inputLabel}
                   value={value}
-                  onChangeText={setValue}
+                  onChangeText={changeValue}
                   placeholder="HH:MM"
                   placeholderTextColor={colors.textMuted}
                   keyboardType="numbers-and-punctuation"
@@ -121,25 +132,36 @@ export function TimePickerModal({
                 />
               </View>
 
+              {refused ? (
+                <Text
+                  accessibilityRole="alert"
+                  className="text-sm mb-4"
+                  style={{ color: colors.agentError }}
+                >
+                  {t('settings:timeNotValid')}
+                </Text>
+              ) : null}
+
               <View className="flex-row flex-wrap gap-2 mb-4">
-                {quickTimes.map((t) => (
+                {quickTimes.map((time) => (
                   <Pressable
-                    accessibilityLabel={`Set time to ${t}`}
+                    accessibilityLabel={`Set time to ${time}`}
                     accessibilityRole="button"
-                    key={t}
-                    onPress={() => setValue(t)}
+                    key={time}
+                    onPress={() => changeValue(time)}
                     className="px-3 py-1.5 rounded-lg active:opacity-70"
                     style={{
-                      backgroundColor: value === t ? colors.accentSurface : colors.surfaceElevated,
-                      borderWidth: value === t ? 1 : 0,
+                      backgroundColor:
+                        value === time ? colors.accentSurface : colors.surfaceElevated,
+                      borderWidth: value === time ? 1 : 0,
                       borderColor: colors.accentBorder,
                     }}
                   >
                     <Text
                       className="text-sm"
-                      style={{ color: value === t ? colors.teal : colors.textSecondary }}
+                      style={{ color: value === time ? colors.teal : colors.textSecondary }}
                     >
-                      {t}
+                      {time}
                     </Text>
                   </Pressable>
                 ))}

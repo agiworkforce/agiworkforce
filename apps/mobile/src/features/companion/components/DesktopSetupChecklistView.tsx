@@ -10,6 +10,7 @@ import { persist, createJSONStorage } from 'zustand/middleware';
 import { Text } from '@/components/ui/Text';
 import { Button } from '@/components/ui/Button';
 import { mmkvStorage, rehydrateWhenMmkvReady } from '@/lib/mmkv';
+import { webPageUrl } from '@/src/platform/webContentPage';
 import { useThemeColors, motion } from '@/src/ui/theme';
 import { PairingChecklist } from './ConnectionStateViews';
 import { PairingRiskDisclosure } from './PairingRiskDisclosure';
@@ -40,14 +41,14 @@ export const useDispatchSetupStore = create<DispatchSetupState>()(
 
 rehydrateWhenMmkvReady(useDispatchSetupStore, 'dispatch-setup-store');
 
-export const DESKTOP_DOWNLOAD_URL = 'https://agiworkforce.com/download';
+export const DESKTOP_DOWNLOAD_PATH = '/download';
 
 export function buildDesktopLinkMailto(accountEmail: string | null): string {
   const subject = encodeURIComponent('AGI Desktop');
   const body = encodeURIComponent(
     [
       'Download AGI Desktop here:',
-      DESKTOP_DOWNLOAD_URL,
+      webPageUrl(DESKTOP_DOWNLOAD_PATH),
       '',
       'Then open it, sign in, go to Settings → Capabilities → Remote Control, and choose Pair a phone.',
     ].join('\n'),

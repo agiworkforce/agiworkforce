@@ -23,8 +23,9 @@ import { showVoicePermissionAlert } from '@/src/features/voice/components/voiceP
 import { useScheduleStore, type CreateScheduleInput } from '../store';
 import { requestsSubDailySchedule } from '../policy';
 import { isoToZonedDateInput, scheduleTimingProblem, zonedDateAndTimeToIso } from '../timing';
+import { cloudActionError } from '@/src/shared/utils/cloudActionError';
+import { scheduleDraftFromPrompt } from '../templates';
 import { DEFAULT_AUTO_MODE_ID } from '@/lib/models';
-import { clientProvisionalTitle } from '@agiworkforce/cloud-contracts';
 
 interface ParsedSchedule {
   recurrence: 'daily' | 'weekly' | 'monthly' | 'once';
@@ -402,7 +403,7 @@ export function QuickSchedule({
     setLoading(true);
     try {
       const scheduleInput: CreateScheduleInput = {
-        name: clientProvisionalTitle(input) || input,
+        name: scheduleDraftFromPrompt(prompt).name,
         prompt: prompt.trim(),
         model: DEFAULT_AUTO_MODE_ID,
         recurrence: parsed.recurrence,
@@ -422,12 +423,12 @@ export function QuickSchedule({
       setInput('');
       setPrompt('');
       onCreated?.();
-    } catch {
-      setError('Failed to create schedule. Please try again.');
+    } catch (createError) {
+      setError(cloudActionError(createError, 'Failed to create schedule. Please try again.'));
     } finally {
       setLoading(false);
     }
-  }, [parsed, prompt, input, createSchedule, handleClose, onCreated]);
+  }, [parsed, prompt, createSchedule, handleClose, onCreated]);
 
   const handleSuggestion = useCallback((suggestion: string) => {
     setInput(suggestion);

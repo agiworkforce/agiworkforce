@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useMemo, useRef, useState } from 'react';
 import {
   Alert,
   FlatList,
@@ -9,7 +9,7 @@ import {
   View,
 } from 'react-native';
 import { PressableBox } from '@/components/ui/PressableBox';
-import { useRouter } from 'expo-router';
+import { useFocusEffect, useRouter } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { keyboardAvoidingBehavior } from '@/src/features/chat/chrome/keyboardSafeComposer';
 import {
@@ -32,9 +32,10 @@ import {
 import { prefillComposer } from '@/src/features/chat/store/composerPrefillStore';
 import { FULL_SCREEN_TOUCH_TARGET } from '@/src/features/chat/chrome/fullScreenChrome';
 import { FEATURES } from '@/lib/v1FeatureFlags';
-import { useAuthStore } from '@/src/features/auth/store';
 import { useChatAppModeStore } from '@/src/features/chat/store/appModeStore';
+import { CloudFeatureGate } from '@/src/shared/components/cloud-screen';
 import { FeatureUnavailable } from '@/src/shared/components/FeatureUnavailable';
+import { useCloudFeatureAccess } from '@/src/shared/hooks/useCloudFeatureAccess';
 import { ResearchSourcesAppendix } from '@/src/features/chat/components/research/ResearchSourcesAppendix';
 import { renderMarkdownContent } from '@/src/features/chat/components/MessageContentRenderer';
 import { renderInlineMarkdown } from '@/src/features/chat/components/MarkdownInline';
@@ -524,7 +525,7 @@ export function ReportsScreen() {
   const router = useRouter();
   const colors = useThemeColors();
   const appMode = useChatAppModeStore((s) => s.appMode);
-  const isClerkSignedIn = useAuthStore((s) => s.isClerkSignedIn);
+  const access = useCloudFeatureAccess();
   const [reports, setReports] = useState<MobileResearchReport[]>([]);
   const [state, setState] = useState<'loading' | 'loaded' | 'error'>('loading');
   const [error, setError] = useState<string | null>(null);
@@ -534,24 +535,26 @@ export function ReportsScreen() {
   const [loadingMore, setLoadingMore] = useState(false);
   const [moreFailed, setMoreFailed] = useState(false);
   const listGenerationRef = useRef(0);
+  const shownRef = useRef(false);
 
-  const signedInCloud = appMode === 'cloud' && isClerkSignedIn;
+  const signedInCloud = appMode === 'cloud' && access.signedIn;
 
   const load = useCallback(
-    async (signal?: AbortSignal) => {
+    async (signal?: AbortSignal, keepShown = false) => {
       if (!signedInCloud) return;
       setError(null);
       try {
         const loaded = await fetchResearchReports({ ...(signal ? { signal } : {}) });
         if (signal?.aborted) return;
         listGenerationRef.current += 1;
+        shownRef.current = loaded.reports.length > 0;
         setReports(loaded.reports);
         setNextCursor(loaded.nextCursor);
         setLoadingMore(false);
         setMoreFailed(false);
         setState('loaded');
       } catch (loadError) {
-        if (signal?.aborted) return;
+        if (signal?.aborted || (keepShown && shownRef.current)) return;
         setError('Could not load reports. Check your connection and try again.');
         setState('error');
       }
@@ -559,11 +562,13 @@ export function ReportsScreen() {
     [signedInCloud],
   );
 
-  useEffect(() => {
-    const controller = new AbortController();
-    void load(controller.signal);
-    return () => controller.abort();
-  }, [load]);
+  useFocusEffect(
+    useCallback(() => {
+      const controller = new AbortController();
+      void load(controller.signal, true);
+      return () => controller.abort();
+    }, [load]),
+  );
 
   const loadMore = useCallback(async () => {
     if (!signedInCloud || !nextCursor || loadingMore) return;
@@ -602,22 +607,14 @@ export function ReportsScreen() {
 
   if (!signedInCloud) {
     return (
-      <SafeAreaView style={{ flex: 1, backgroundColor: colors.background }} edges={['top']}>
-        <ScreenHeader title="Reports" onBack={handleBack} />
-        <View
-          testID="research-reports-signed-out"
-          style={{ ...contentColumn('reading'), paddingHorizontal: 16, gap: 6 }}
-        >
-          <Text
-            style={{ fontSize: typeScale.subhead, fontWeight: '600', color: colors.textPrimary }}
-          >
-            Sign in to read your reports
-          </Text>
-          <Text style={{ fontSize: typeScale.footnote, color: colors.textSecondary }}>
-            Research reports are saved to your Managed Cloud account.
-          </Text>
-        </View>
-      </SafeAreaView>
+      <CloudFeatureGate
+        title="Reports"
+        feature="Reports"
+        description="Reports live in AGI Cloud; switching won’t upload your local chats."
+        signedIn={access.signedIn}
+        onBack={handleBack}
+        onContinue={access.continueToCloud}
+      />
     );
   }
 

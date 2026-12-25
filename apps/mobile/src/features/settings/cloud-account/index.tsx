@@ -40,6 +40,7 @@ import {
 import { ACCOUNT_DETAILS_SCREEN_TITLE } from '@/src/features/settings/screenTitles';
 import { beginCloudPostAuthIntentForDestination } from '@/src/features/auth/services/postAuthIntent';
 import { useAuthStore } from '@/src/features/auth/store';
+import { clearUnsentCloudWork } from '@/src/features/auth/services/cloudAccountTeardown';
 import { forgetRememberedAccount } from '@/src/features/auth/services/rememberedAccount';
 import { api } from '@/services/api';
 import { ApiHttpError } from '@/services/apiErrors';
@@ -499,6 +500,7 @@ function SignedInCloudAccount() {
               }),
             )
               .then(async (res) => {
+                clearUnsentCloudWork(account?.ownerId);
                 if (!deletionIntentIsCurrent(intent)) return;
                 const receipt = parseAccountDeletionScheduleReceipt(res);
                 await forgetRememberedAccount();

@@ -41,7 +41,7 @@ import {
   isCloudAccountEpochCurrent,
 } from '@/src/features/auth/services/cloudAccountSession';
 import { useKeyboardSafeComposer } from '@/src/features/chat/chrome/keyboardSafeComposer';
-import { getDraft, setDraft as persistDraft } from '@/src/features/chat/draftStore';
+import { addToDraft, getDraft, setDraft as persistDraft } from '@/src/features/chat/draftStore';
 import { getManagedDisplayName } from '@/src/features/model-picker/service';
 import { useModelStore } from '@/src/features/model-picker/store';
 import { useCodePreferences } from '@/src/features/settings/code/store';
@@ -298,6 +298,17 @@ function SessionView({
     },
     [draftAccount, draftKey],
   );
+  const restoreRefusedGoal = useCallback(
+    (goal: string) => {
+      const ownerId = draftAccount?.ownerId;
+      if (ownerId && !isCloudAccountEpochCurrent(draftAccount)) {
+        addToDraft(draftKey, goal, { scope: 'cloud', ownerId });
+        return;
+      }
+      setDraft((current) => cloudCodeRestoreRefusedGoal(current, goal));
+    },
+    [draftAccount, draftKey, setDraft],
+  );
   const scrollRef = useRef<ScrollView>(null);
   const nearBottom = useRef(true);
   const stagedGoal = useRef<string | null>(null);
@@ -319,9 +330,9 @@ function SessionView({
     if (view.status !== 'ready' || view.session?.state !== 'ready') return;
     stagedGoal.current = null;
     void send(goal, turnOptions).then((sent) => {
-      if (!sent) setDraft((current) => cloudCodeRestoreRefusedGoal(current, goal));
+      if (!sent) restoreRefusedGoal(goal);
     });
-  }, [send, setDraft, turnOptions, view.session?.state, view.status]);
+  }, [restoreRefusedGoal, send, turnOptions, view.session?.state, view.status]);
 
   useEffect(() => {
     if (
@@ -350,17 +361,25 @@ function SessionView({
     nearBottom.current = true;
     keyboardDismissBaseline.current = dismissKeyboardAfterSend ? latestTaskId : undefined;
     const sent = await send(goal, turnOptions);
-    if (!mounted.current || (draftAccount && !isCloudAccountEpochCurrent(draftAccount))) return;
     if (!sent) {
       keyboardDismissBaseline.current = undefined;
-      setDraft((current) => cloudCodeRestoreRefusedGoal(current, goal));
+      restoreRefusedGoal(goal);
       return;
     }
+    if (!mounted.current || (draftAccount && !isCloudAccountEpochCurrent(draftAccount))) return;
     if (keyboardDismissBaseline.current !== undefined) {
       keyboardDismissBaseline.current = undefined;
       Keyboard.dismiss();
     }
-  }, [dismissKeyboardAfterSend, draftAccount, latestTaskId, send, setDraft, turnOptions]);
+  }, [
+    dismissKeyboardAfterSend,
+    draftAccount,
+    latestTaskId,
+    restoreRefusedGoal,
+    send,
+    setDraft,
+    turnOptions,
+  ]);
 
   const session = view.session;
   const pullRequestLabel = session ? cloudCodePullRequestLabel(session) : null;

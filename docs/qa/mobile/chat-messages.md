@@ -1,6 +1,10 @@
 # Phone chat: messages, actions, edit, retry, share and export
 
-Status: Current Owner: Repository maintainers Last updated: 2026-12-25
+Status: Current
+
+Owner: Repository maintainers
+
+Last updated: 2026-12-25
 
 What a person does with messages already in a chat on AGI Mobile: actions, editing, retrying, rating, reporting, exporting, the chat menu and the chats others shared. Tables, code and tool cards are in `chat-answers-and-cards.md`.
 

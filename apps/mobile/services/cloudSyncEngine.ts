@@ -462,16 +462,24 @@ function applyMessageDeltas(deltas: MessageWireDelta[]): void {
 }
 
 async function pull(account: CloudAccountEpoch): Promise<void> {
-  let cursor = useCloudSyncStateStore.getState().cursor;
+  // The artifact copies on the phone can reach less far than its chats, because they carry their own
+  // cursor. The pull starts at the earlier of the two and leaves alone the chats already here.
+  let chatCursor = useCloudSyncStateStore.getState().cursor;
+  const artifactCursor =
+    useArtifactStore.getState().cloudArtifactSyncCursor(account.ownerId) ?? chatCursor;
+  let cursor = bigintGreater(chatCursor, artifactCursor) ? artifactCursor : chatCursor;
   for (let page = 0; page < PULL_PAGE_GUARD; page += 1) {
     const raw = await api.get<unknown>(`${SYNC_PATH}?since=${encodeURIComponent(cursor)}`);
     assertCloudAccountEpochCurrent(account);
     const res = ChatSyncPullResponseSchema.parse(raw);
-    applyConversationDeltas(res.conversations);
-    applyMessageDeltas(res.messages);
-    useArtifactStore.getState().applyCloudArtifactDeltas(res.artifacts, account.ownerId);
+    const reached = chatCursor;
+    const isNew = (row: { server_version: string }) => bigintGreater(row.server_version, reached);
+    applyConversationDeltas(res.conversations.filter(isNew));
+    applyMessageDeltas(res.messages.filter(isNew));
     cursor = selectNextCursor(cursor, res.cursor);
-    useCloudSyncStateStore.getState().setCursor(cursor);
+    useArtifactStore.getState().applyCloudArtifactDeltas(res.artifacts, account.ownerId, cursor);
+    chatCursor = selectNextCursor(chatCursor, cursor);
+    useCloudSyncStateStore.getState().setCursor(chatCursor);
     if (!res.hasMore) break;
   }
 }
@@ -787,6 +795,7 @@ async function push(account: CloudAccountEpoch): Promise<void> {
   let acceptedRequests = 0;
   const refusedAlone: Array<{ key: string; signature: string; error: ApiHttpError }> = [];
   const sendBatch = async (batch: PushBatch): Promise<void> => {
+    useArtifactStore.getState().markArtifactPushesSent(batch.artifacts);
     let raw: unknown;
     try {
       raw = await api.post<unknown>(SYNC_PATH, {

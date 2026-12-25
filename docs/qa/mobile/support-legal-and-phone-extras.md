@@ -1,6 +1,10 @@
 # Phone: about, legal, feedback, support tickets
 
-Status: Current Owner: Repository maintainers Last updated: 2026-12-25
+Status: Current
+
+Owner: Repository maintainers
+
+Last updated: 2026-12-25
 
 The About and legal pages, sending feedback and support tickets of AGI Mobile. The share sheet, the widget, app shortcuts and Siri are in `share-sheet-widget-and-siri.md`. The network gate steps cut only the traffic to the test server. Before flows 02 and 03 `apps/web/.env.local` has no mail key (no line with `RESEND_API_KEY`), so that nothing is mailed to a real person.
 

@@ -468,7 +468,6 @@ export default function MemoryImportScreen() {
               placeholder="Paste memories here, one per line"
               placeholderTextColor={colors.textMuted}
               accessibilityLabel="Memories to import"
-              maxLength={MAX_IMPORT_TEXT_CHARS}
               className="mt-5 rounded-xl px-3 py-3"
               style={{
                 minHeight: 180,

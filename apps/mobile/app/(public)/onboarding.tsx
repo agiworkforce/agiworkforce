@@ -42,7 +42,11 @@ import { beginCloudPostAuthIntent } from '@/src/features/auth/services/postAuthI
 import { markAccountSetUpThisSession } from '@/src/features/onboarding/promptCoordinator';
 import { useModelStore } from '@/src/features/model-picker/store';
 import { formatAttachmentSize } from '@/src/features/chat/utils/attachmentSize';
-import { useModelInstallStore } from '@/src/features/model-picker/installStore';
+import {
+  localModelForNewChats,
+  selectFinishedDownload,
+  useModelInstallStore,
+} from '@/src/features/model-picker/installStore';
 import { getSelectableModelById } from '@/src/features/model-picker/service';
 
 const HERO_SYMBOL_SIZE = 72;
@@ -135,6 +139,7 @@ export default function OnboardingScreen() {
   const [downloadError, setDownloadError] = useState<string | null>(null);
   const downloadTimerRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const onboardingOpenRef = useRef(true);
+  const choiceWhenLeftRef = useRef<string | null>(null);
   const modelPickerRef = useRef<BottomSheet>(null);
 
   useEffect(() => {
@@ -230,6 +235,16 @@ export default function OnboardingScreen() {
     [router],
   );
 
+  const handleModelReady = useCallback(
+    (modelId: string) => {
+      if (onboardingOpenRef.current) finishOnboarding(modelId);
+      else if (choiceWhenLeftRef.current) {
+        selectFinishedDownload(modelId, choiceWhenLeftRef.current);
+      }
+    },
+    [finishOnboarding],
+  );
+
   const leaveDownloadScreen = useCallback(() => {
     onboardingOpenRef.current = false;
     if (downloadTimerRef.current) {
@@ -295,9 +310,7 @@ export default function OnboardingScreen() {
         useModelInstallStore
           .getState()
           .prepareModel(presetModel)
-          .then(() => {
-            if (onboardingOpenRef.current) finishOnboarding(modelId);
-          })
+          .then(() => handleModelReady(modelId))
           .catch((err: unknown) => {
             if (!onboardingOpenRef.current) return;
             if (err instanceof ModelDownloadError && err.kind === 'cancelled') return;
@@ -322,9 +335,7 @@ export default function OnboardingScreen() {
               setDownloadSpeedMBs(Math.round(speedBps / (1024 * 1024)));
             },
           })
-          .then(() => {
-            if (onboardingOpenRef.current) finishOnboarding(recommendedModel.id);
-          })
+          .then(() => handleModelReady(recommendedModel.id))
           .catch((err: unknown) => {
             const kind = err instanceof ModelDownloadError ? err.kind : 'network_error';
             if (kind === 'cancelled') {
@@ -337,7 +348,7 @@ export default function OnboardingScreen() {
 
       setDownloadError('This model cannot be downloaded yet. Pick a different model to continue.');
     },
-    [recommendedModel, finishOnboarding, modelUnavailable],
+    [recommendedModel, finishOnboarding, handleModelReady, modelUnavailable],
   );
 
   const canRetryDownload = Boolean(
@@ -350,6 +361,7 @@ export default function OnboardingScreen() {
   }, [handleStartDownload]);
 
   const handleSkipToChat = useCallback(() => {
+    choiceWhenLeftRef.current = localModelForNewChats();
     leaveDownloadScreen();
     finishOnboarding();
   }, [leaveDownloadScreen, finishOnboarding]);

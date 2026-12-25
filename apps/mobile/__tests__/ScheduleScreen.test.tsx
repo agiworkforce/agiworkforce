@@ -117,6 +117,7 @@ describe('Schedules screen Cloud boundary', () => {
       schedules: [],
       runs: {},
       loading: false,
+      loadFailed: false,
       error: null,
       fetchSchedules: mockFetchSchedules,
     });
@@ -178,10 +179,23 @@ describe('Schedules screen Cloud boundary', () => {
     const { getByText, getByLabelText } = render(<SchedulesScreen />);
 
     expect(getByText('No Schedules')).toBeTruthy();
+    expect(getByText(/runs at the times you choose.*every 15 minutes/)).toBeTruthy();
     expect(getByText('Try a template')).toBeTruthy();
     expect(getByLabelText('Use Daily briefing template')).toBeTruthy();
     expect(getByLabelText('Schedule a task')).toBeTruthy();
     await waitFor(() => expect(mockFetchSchedules).toHaveBeenCalledTimes(1));
+  });
+
+  it('says a failed load failed, never that there are no schedules, and tries again', () => {
+    useChatAppModeStore.setState({ appMode: 'cloud' });
+    useScheduleStore.setState({ loadFailed: true, error: 'Could not load scheduled tasks.' });
+    const { getByLabelText, getByText, queryByText } = render(<SchedulesScreen />);
+
+    expect(getByText('Scheduled tasks could not be loaded')).toBeTruthy();
+    expect(queryByText('No Schedules')).toBeNull();
+    mockFetchSchedules.mockClear();
+    fireEvent.press(getByLabelText('Retry loading scheduled tasks'));
+    expect(mockFetchSchedules).toHaveBeenCalledTimes(1);
   });
 
   it('keeps a dictated task in the pinned composer and opens scheduling details', () => {
@@ -607,6 +621,23 @@ describe('Schedules screen Cloud boundary', () => {
       );
       await waitFor(() => expect(utils.queryByDisplayValue(SENTENCE)).toBeNull());
       expect(utils.queryByText('Quick Schedule')).toBeNull();
+    });
+
+    it('names the schedule after its task, not after its time', async () => {
+      const createSchedule = jest.fn(async () => true);
+      useScheduleStore.setState({ createSchedule });
+      const utils = render(<SchedulesScreen />);
+
+      typeIntoComposer(utils, 'Summarize my inbox');
+      fireEvent.press(utils.getByLabelText('Continue scheduling task'));
+      fireEvent.press(utils.getByText('Weekdays at 8am'));
+      pressCreateInSheet(utils);
+
+      await waitFor(() =>
+        expect(createSchedule).toHaveBeenCalledWith(
+          expect.objectContaining({ name: 'Summarize my inbox', prompt: 'Summarize my inbox' }),
+        ),
+      );
     });
 
     it('opens the sheet with an empty cadence when none can be read', () => {

@@ -1,6 +1,10 @@
 # Phone: Customize, skills and plugins
 
-Status: Current Owner: Repository maintainers Last updated: 2026-12-25
+Status: Current
+
+Owner: Repository maintainers
+
+Last updated: 2026-12-25
 
 The Customize screen of AGI Mobile with its search and suggestions, the Skills screens and the Plugins screens. Connectors are in `connectors.md`; agents are in `agents-and-sites.md`.
 

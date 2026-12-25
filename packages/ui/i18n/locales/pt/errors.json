@@ -224,12 +224,14 @@
     "unreachable": "Não foi possível acessar o servidor."
   },
   "http": {
+    "signInAgain": "Entrar novamente",
     "sessionExpired": "Sua sessão expirou. Entre novamente para continuar.",
     "forbidden": "Você não tem acesso a isto.",
     "notFound": "Isto não está mais disponível.",
     "timeout": "O servidor demorou demais para responder. Tente novamente.",
     "rateLimited": "Você está indo um pouco rápido. Aguarde um momento e tente novamente.",
-    "server": "Algo deu errado do nosso lado. Tente novamente em instantes."
+    "server": "Algo deu errado do nosso lado. Tente novamente em instantes.",
+    "notSent": "Nada foi enviado. Recarregue a página e tente novamente."
   },
   "boundary": {
     "title": "Algo deu errado",

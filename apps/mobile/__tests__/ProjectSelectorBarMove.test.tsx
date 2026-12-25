@@ -9,7 +9,7 @@ jest.mock('lucide-react-native', () => {
   const icon = ({ size, color }: { size?: number; color?: string }) => (
     <Text>{`icon-${size}-${color}`}</Text>
   );
-  return { FolderOpen: icon, ChevronDown: icon, X: icon, Check: icon, FolderMinus: icon };
+  return new Proxy({}, { get: (_target, name) => (name === '__esModule' ? true : icon) });
 });
 
 const mockSetCloudActive = jest.fn();
@@ -56,6 +56,16 @@ jest.mock('@/src/features/chat/store/appModeStore', () => ({
   useChatAppModeStore: (selector: (state: { appMode: 'cloud' | 'local' }) => unknown) =>
     selector({ appMode: 'cloud' }),
 }));
+
+jest.mock('@/src/features/projects/useProjectEditor', () => ({
+  useProjectEditor: () => ({ scopeReady: true, visible: false, openCreate: jest.fn() }),
+}));
+
+jest.mock('@/src/features/projects/components/ProjectEditorModal', () => ({
+  ProjectEditorModal: () => null,
+}));
+
+jest.mock('@/services/cloudSyncEngine', () => ({ syncNow: jest.fn() }));
 
 jest.mock('@/stores/chatStore', () => ({
   useChatStore: (

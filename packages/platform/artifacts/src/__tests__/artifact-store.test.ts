@@ -205,3 +205,10 @@ it('keeps artifact identity and metadata coherent after reload, edit and version
     content: '<h1>Counter</h1><output>0</output>',
   });
 });
+
+it('drops an artifact held elsewhere before one that is only here', () => {
+  const store = createArtifactStore({ maxArtifacts: 2, keepsLongest: (id) => id === 'unsent' });
+  for (const id of ['unsent', 'saved', 'new']) store.getState().upsertArtifact(artifact({ id }));
+  expect(store.getState().artifacts.map(({ id }) => id)).toEqual(['unsent', 'new']);
+  expect(store.getState().getArtifactVersions('saved')).toEqual([]);
+});

@@ -9,6 +9,7 @@ import {
   View,
   type SectionListData,
 } from 'react-native';
+import { useTranslation } from 'react-i18next';
 import { useFocusEffect, useNavigation } from 'expo-router';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -116,6 +117,11 @@ const FILTER_LABELS: Record<ChatListFilter, string> = {
   unread: 'Unread',
 };
 
+const EMPTY_FILTER_KEYS: Record<Exclude<ChatListFilter, 'all'>, string> = {
+  pinned: 'chat:sidebar.noPinnedChats',
+  unread: 'chat:sidebar.noUnreadChats',
+};
+
 function toChatItem(conversation: ConversationSummary): ChatsListItem {
   return {
     kind: 'chat',
@@ -179,6 +185,7 @@ function SearchKindIcon({ kind, color }: { kind: SearchKind; color: string }) {
 }
 
 export function ChatsListScreen({ searchOnly = false }: { searchOnly?: boolean }) {
+  const { t } = useTranslation();
   const { colors, isDark } = useTheme();
   const pageBackground = isDark ? colors.background : colors.surfaceBase;
   const headerWindowInsets = useHeaderWindowInsets();
@@ -905,9 +912,11 @@ export function ChatsListScreen({ searchOnly = false }: { searchOnly?: boolean }
                         ? 'No matches'
                         : filter === 'all'
                           ? 'No chats yet'
-                          : 'No chats here'}
+                          : t(EMPTY_FILTER_KEYS[filter])}
               </Text>
-              {searchPending || (appMode === 'cloud' && isLoadingConversations) ? null : (
+              {searchPending ||
+              (appMode === 'cloud' && isLoadingConversations) ||
+              (!searchOnly && !isSearching && filter !== 'all') ? null : (
                 <Text
                   style={{
                     color: colors.textMuted,
@@ -919,9 +928,7 @@ export function ChatsListScreen({ searchOnly = false }: { searchOnly?: boolean }
                     ? 'Search chats, projects, files, images and artifacts in this mode.'
                     : isSearching
                       ? `Nothing in ${appMode === 'cloud' ? PRIVACY_MODE_DISPLAY.managed.label : 'Local Mode'} matches “${query.trim()}”.`
-                      : filter === 'all'
-                        ? 'Start a new chat to begin your history.'
-                        : `No ${FILTER_LABELS[filter].toLocaleLowerCase()} are available in this mode.`}
+                      : 'Start a new chat to begin your history.'}
                 </Text>
               )}
             </View>

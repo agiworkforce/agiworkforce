@@ -72,6 +72,7 @@ jest.mock('../src/features/artifacts/store', () => ({
     getState: jest.fn(),
   },
   clearAccountScopedArtifactState: jest.fn(),
+  clearUnsentArtifactWork: jest.fn(),
 }));
 
 jest.mock('../src/features/chat/store/appModeStore', () => ({
@@ -92,6 +93,7 @@ jest.mock('../src/features/siri/askIntentToken', () => ({
 
 jest.mock('../src/features/auth/services/cloudAccountSession', () => ({
   invalidateCloudAccount: jest.fn(),
+  recordedCloudAccountOwnerId: jest.fn(() => null),
 }));
 
 jest.mock('../services/cloudSyncEngine', () => ({

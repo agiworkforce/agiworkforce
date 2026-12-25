@@ -1,4 +1,3 @@
-import React from 'react';
 import { act, fireEvent, render, waitFor } from '@testing-library/react-native';
 
 jest.mock('expo-speech-recognition', () => {
@@ -52,55 +51,7 @@ import { VOICE_UNAVAILABLE_MESSAGE } from '@/src/features/voice/services/voiceFa
 import { ExpoSpeechRecognitionModule } from 'expo-speech-recognition';
 import { useSettingsStore } from '@/stores/settingsStore';
 
-describe('VoiceInputButton long-press handoff', () => {
-  beforeEach(async () => {
-    await VoiceInput.cancelCapture();
-    jest.clearAllMocks();
-    useSettingsStore.setState({ dictationOnboardingSeen: true });
-  });
-
-  it('cancels an in-flight PTT recording instead of orphaning it when long-press fires', async () => {
-    const onRecordingStart = jest.fn();
-    const onRecordingStop = jest.fn();
-    const onLongPress = jest.fn();
-    const onTranscription = jest.fn();
-
-    const { getByTestId } = render(
-      <VoiceInputButton
-        onTranscription={onTranscription}
-        onRecordingStart={onRecordingStart}
-        onRecordingStop={onRecordingStop}
-        onLongPress={onLongPress}
-      />,
-    );
-
-    const button = getByTestId('voice-input-button');
-    expect(button).toHaveStyle({ width: 44, height: 44 });
-
-    await act(async () => {
-      fireEvent(button, 'pressIn');
-    });
-    await waitFor(() => expect(ExpoSpeechRecognitionModule.start).toHaveBeenCalledTimes(1));
-    await waitFor(() => expect(onRecordingStart).toHaveBeenCalledTimes(1));
-    expect(VoiceInput.isCapturing()).toBe(true);
-
-    await act(async () => {
-      fireEvent(button, 'longPress');
-    });
-
-    expect(VoiceInput.isCapturing()).toBe(false);
-    expect(onRecordingStop).toHaveBeenCalledTimes(1);
-    expect(onLongPress).toHaveBeenCalledTimes(1);
-    expect(onTranscription).not.toHaveBeenCalled();
-
-    await act(async () => {
-      fireEvent(button, 'pressOut');
-    });
-    expect(onRecordingStop).toHaveBeenCalledTimes(1);
-  });
-});
-
-describe('VoiceInputButton long-press after the hold could not start speech', () => {
+describe('VoiceInputButton held down', () => {
   const recognizerError = () =>
     new VoiceInput.VoiceCaptureError('recognition-error', 'Failed to initialize recognizer');
 
@@ -111,119 +62,60 @@ describe('VoiceInputButton long-press after the hold could not start speech', ()
     useSettingsStore.setState({ dictationOnboardingSeen: true, voiceEnabled: true });
   });
 
-  function renderComposerButton() {
-    const notices: string[] = [];
-    const openVoiceMode = jest.fn();
-    function ComposerButton() {
-      const [resetSignal, setResetSignal] = React.useState(0);
-      return (
-        <VoiceInputButton
-          onTranscription={jest.fn()}
-          onLongPress={openVoiceMode}
-          onError={(message) => {
-            notices.push(message);
-            setResetSignal((value) => value + 1);
-          }}
-          onFailure={() => notices.push('missed')}
-          resetSignal={resetSignal}
-        />
-      );
-    }
-    const screen = render(<ComposerButton />);
-    return { button: screen.getByTestId('voice-input-button'), notices, openVoiceMode };
-  }
+  it('keeps recording however long it is held and transcribes on release', async () => {
+    const onRecordingStart = jest.fn();
+    const onRecordingStop = jest.fn();
+    const { getByTestId } = render(
+      <VoiceInputButton
+        onTranscription={jest.fn()}
+        onRecordingStart={onRecordingStart}
+        onRecordingStop={onRecordingStop}
+      />,
+    );
+    const button = getByTestId('voice-input-button');
+    expect(button).toHaveStyle({ width: 44, height: 44 });
+    expect(button.props.accessibilityLabel).toBe('Tap to record, hold for push-to-talk');
+    expect(button.props.accessibilityHint).not.toMatch(/voice conversation/);
 
-  async function longPress(button: ReturnType<typeof renderComposerButton>['button']) {
     await act(async () => {
-      fireEvent(button, 'longPress');
+      fireEvent(button, 'pressIn');
     });
+    await waitFor(() => expect(onRecordingStart).toHaveBeenCalledTimes(1));
+    await act(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 700));
+    });
+
+    expect(VoiceInput.isCapturing()).toBe(true);
+    expect(button.props.accessibilityLabel).toBe('Release to transcribe');
+    expect(onRecordingStop).not.toHaveBeenCalled();
+
     await act(async () => {
       fireEvent(button, 'pressOut');
     });
-  }
+    expect(ExpoSpeechRecognitionModule.stop).toHaveBeenCalledTimes(1);
+    expect(onRecordingStop).toHaveBeenCalledTimes(1);
+  });
 
-  it('gives one notice and does not open voice mode when the start is refused', async () => {
+  it('gives one notice when speech could not start, and none on release', async () => {
     jest.spyOn(VoiceService, 'startRecording').mockRejectedValue(recognizerError());
-    const { button, notices, openVoiceMode } = renderComposerButton();
+    const notices: string[] = [];
+    const { getByTestId } = render(
+      <VoiceInputButton
+        onTranscription={jest.fn()}
+        onError={(message) => notices.push(message)}
+        onFailure={() => notices.push('missed')}
+      />,
+    );
+    const button = getByTestId('voice-input-button');
 
     await act(async () => {
       fireEvent(button, 'pressIn');
     });
     await waitFor(() => expect(notices).toEqual([VOICE_UNAVAILABLE_MESSAGE]));
-    await longPress(button);
-
-    expect(openVoiceMode).not.toHaveBeenCalled();
-    expect(notices).toEqual([VOICE_UNAVAILABLE_MESSAGE]);
-  });
-
-  it('gives one notice and does not open voice mode when the recognizer fails right after starting', async () => {
-    const { button, notices, openVoiceMode } = renderComposerButton();
-
-    await act(async () => {
-      fireEvent(button, 'pressIn');
-    });
-    await waitFor(() => expect(ExpoSpeechRecognitionModule.start).toHaveBeenCalledTimes(1));
-    const errorListeners = jest
-      .mocked(ExpoSpeechRecognitionModule.addListener)
-      .mock.calls.filter(([name]) => name === 'error')
-      .map(([, listener]) => listener as (payload: unknown) => void);
-    await act(async () => {
-      for (const listener of errorListeners)
-        listener({ error: 'audio-capture', message: 'Failed to initialize recognizer' });
-    });
-    await waitFor(() => expect(notices).toEqual([VOICE_UNAVAILABLE_MESSAGE]));
-    await longPress(button);
-
-    expect(openVoiceMode).not.toHaveBeenCalled();
-    expect(notices).toEqual([VOICE_UNAVAILABLE_MESSAGE]);
-  });
-
-  it('still opens voice mode when a recording from an earlier tap fails during this press', async () => {
-    const { button, notices, openVoiceMode } = renderComposerButton();
-
-    await act(async () => {
-      fireEvent(button, 'pressIn');
-    });
     await act(async () => {
       fireEvent(button, 'pressOut');
     });
-    await waitFor(() => expect(ExpoSpeechRecognitionModule.start).toHaveBeenCalledTimes(1));
-    await act(async () => {
-      fireEvent(button, 'pressIn');
-    });
-    const errorListeners = jest
-      .mocked(ExpoSpeechRecognitionModule.addListener)
-      .mock.calls.filter(([name]) => name === 'error')
-      .map(([, listener]) => listener as (payload: unknown) => void);
-    await act(async () => {
-      for (const listener of errorListeners)
-        listener({ error: 'audio-capture', message: 'Failed to initialize recognizer' });
-    });
-    await waitFor(() => expect(notices).toEqual([VOICE_UNAVAILABLE_MESSAGE]));
-    await longPress(button);
 
-    expect(openVoiceMode).toHaveBeenCalledTimes(1);
     expect(notices).toEqual([VOICE_UNAVAILABLE_MESSAGE]);
-  });
-
-  it('opens voice mode on the next long-press once speech starts again', async () => {
-    jest.spyOn(VoiceService, 'startRecording').mockRejectedValueOnce(recognizerError());
-    const { button, notices, openVoiceMode } = renderComposerButton();
-
-    await act(async () => {
-      fireEvent(button, 'pressIn');
-    });
-    await waitFor(() => expect(notices).toHaveLength(1));
-    await longPress(button);
-
-    await act(async () => {
-      fireEvent(button, 'pressIn');
-    });
-    await waitFor(() => expect(ExpoSpeechRecognitionModule.start).toHaveBeenCalledTimes(1));
-    await longPress(button);
-
-    expect(openVoiceMode).toHaveBeenCalledTimes(1);
-    expect(VoiceInput.isCapturing()).toBe(false);
-    expect(notices).toHaveLength(1);
   });
 });

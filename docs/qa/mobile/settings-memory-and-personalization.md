@@ -1,6 +1,10 @@
 # Phone settings: personalization, memory
 
-Status: Current Owner: Repository maintainers Last updated: 2026-12-25
+Status: Current
+
+Owner: Repository maintainers
+
+Last updated: 2026-12-25
 
 The Personalization page, the Memory page and "Never remember" in AGI Mobile. Importing memories, the summary, replaced memories, Reflect and "Reset memory" are in `settings-memory-import-and-reflect.md`; skills and connectors are in other files. The network gate steps cut only the traffic to the test server.
 

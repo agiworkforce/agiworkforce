@@ -63,6 +63,10 @@
   "openPanels": "Pannelli",
   "artifactPublish": {
     "untitled": "Artefatto pubblicato",
+    "publishing": "Pubblicazione…",
+    "checkFoundNoLink": "L'ultimo controllo non ha trovato alcun link pubblicato. Pubblica di nuovo o ricontrolla tra poco.",
+    "checkFoundEarlierVersion": "L'ultimo controllo ha trovato la pubblicazione precedente, non la nuova versione. Pubblica di nuovo o ricontrolla tra poco.",
+    "checkFailed": "Impossibile controllare lo stato della pubblicazione. Controlla la connessione e riprova.",
     "publishedOn": "Pubblicato il {{date}}",
     "sharedFrom": "Condiviso da AGI",
     "sharedWithWorkspace": "Condiviso con il tuo spazio di lavoro",
@@ -86,6 +90,7 @@
     "saveCopyFailed": "Impossibile copiare questo artefatto."
   },
   "sidebar": {
+    "nameLimit": "Un nome può contenere al massimo {{limit}} caratteri.",
     "activeConversation": "Conversazione attiva",
     "agiWork": "Attività",
     "archive": "Archivia",
@@ -110,7 +115,6 @@
     "collapseProjects": "Comprimi progetti",
     "collapseSidebar": "Comprimi barra laterale",
     "conversationActions": "Azioni conversazione",
-    "customInstructions": "Istruzioni personalizzate",
     "delete": "Elimina",
     "deleteProject": "Elimina progetto",
     "expandProject": "Espandi progetto {{name}}",
@@ -151,6 +155,8 @@
     "restore": "Ripristina",
     "running": "In esecuzione",
     "unread": "Non letto",
+    "noPinnedChats": "Ancora nessuna chat fissata",
+    "noUnreadChats": "Nessuna chat non letta",
     "needsYou": "Richiede la tua azione",
     "searchConversations": "Cerca conversazioni",
     "searchConversationsDescription": "Cerca nella cronologia delle conversazioni e apri la conversazione corrispondente.",
@@ -285,6 +291,7 @@
     "scrollToLatestUnread": "Scorri fino agli ultimi ({{count}} nuovi)"
   },
   "projects": {
+    "deleteConsequence": "Le istruzioni e i file vengono eliminati e le persone con cui è condiviso perdono l’accesso. Le chat passano a “Tutte le chat”. L’operazione non può essere annullata.",
     "none": "Nessun progetto trovato",
     "searchPlaceholder": "Cerca progetti..."
   },
@@ -659,6 +666,16 @@
     "publicLinksOff": "Il tuo spazio di lavoro ha disattivato i link pubblici. Puoi comunque condividere questa chat con il tuo spazio di lavoro.",
     "createWorkspaceFailed": "Impossibile condividere questa chat con il tuo spazio di lavoro."
   },
+  "followUps": {
+    "sendNow": "Invia ora",
+    "editing": "In modifica",
+    "attachAgain": "Allega di nuovo: {{files}}",
+    "leftWaiting": "Un messaggio in coda è ancora in attesa nella chat che hai lasciato. Non verrà inviato finché non riapri quella chat."
+  },
+  "question": {
+    "sendFailed": "La tua risposta non è stata inviata. Riprova."
+  },
+  "editMessageTooLong": "Troppo lungo di {{over}}. Un messaggio può contenere {{limit}} caratteri. Accorcialo per salvarlo.",
   "reportResponse": {
     "menuItem": "Segnala questa risposta",
     "reported": "Segnalata",
@@ -698,6 +715,8 @@
     "keptAsTextWithReason": "{{reason}} Il contenuto incollato è rimasto nel messaggio come testo."
   },
   "library": {
+    "askFailed": "Impossibile allegare il file. Scaricalo e allegalo tu.",
+    "previewFailed": "Impossibile caricare l’anteprima.",
     "unsafeFileAddress": "Questo file è salvato a un indirizzo che la libreria non può aprire."
   }
 }

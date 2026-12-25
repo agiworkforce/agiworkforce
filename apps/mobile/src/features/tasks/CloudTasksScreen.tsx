@@ -14,7 +14,7 @@ import {
 } from 'react-native';
 import { PressableBox } from '@/components/ui/PressableBox';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { useRouter } from 'expo-router';
+import { useFocusEffect, useRouter } from 'expo-router';
 import {
   ArrowLeft,
   BellOff,
@@ -29,6 +29,7 @@ import { MOBILE_REMOTE_SCREEN_LABEL } from '@agiworkforce/types';
 import { Text } from '@/components/ui/Text';
 import { Button } from '@/components/ui/Button';
 import { FEATURES } from '@/lib/v1FeatureFlags';
+import { ErrorBanner } from '@/src/shared/components/cloud-screen';
 import { FeatureUnavailable } from '@/src/shared/components/FeatureUnavailable';
 import {
   FLOATING_PRIMARY_ACTION_STANDALONE_LIST_PADDING,
@@ -40,7 +41,6 @@ import { useChatAppModeStore } from '@/src/features/chat/store/appModeStore';
 import { useWaitlistStore } from '@/src/features/waitlist/store';
 import { useChatStore } from '@/stores/chatStore';
 import { clearNewChatProjectScope } from '@/stores/projects/newChatProjectScope';
-import { useSettingsStore } from '@/stores/settingsStore';
 import { useTierStore } from '@/src/features/billing/store';
 import { useTheme, useThemeColors } from '@/src/ui/theme';
 import { radii, typeScale } from '@/src/ui/theme/tokens';
@@ -58,6 +58,7 @@ import {
   CLOUD_RUN_FILTERS,
 } from './runPresentation';
 import { useCloudTaskStore } from './store';
+import { useApprovalAlertsOff } from './useApprovalAlertsOff';
 import { useCloudRunApprovalSignal } from './useApprovalSignal';
 import { canRerunCloudRun, loadRerunGoal, shareCloudRun } from './taskActions';
 import { contentColumn } from '@/src/shared/layout/contentColumn';
@@ -391,7 +392,7 @@ export function CloudTasksScreen() {
   const cloudUnlocked = useWaitlistStore((state) => state.cloudUnlocked);
   const clerkUserId = useAuthStore((state) => state.clerkUserId);
   const conversations = useChatStore((state) => state.conversations);
-  const backgroundFetchEnabled = useSettingsStore((state) => state.backgroundFetchEnabled);
+  const approvalAlertsOff = useApprovalAlertsOff();
 
   const filter = useCloudTaskStore((state) => state.filter);
   const searchQuery = useCloudTaskStore((state) => state.searchQuery);
@@ -458,16 +459,20 @@ export function CloudTasksScreen() {
 
   useEffect(() => reset, [clerkUserId, reset]);
 
-  useEffect(() => {
-    if (!canLoad || !isForeground) return;
-    void load('initial');
-  }, [canLoad, clerkUserId, isForeground, load]);
+  useFocusEffect(
+    useCallback(() => {
+      if (!canLoad || !clerkUserId || !isForeground) return;
+      void load('initial');
+    }, [canLoad, clerkUserId, isForeground, load]),
+  );
 
-  useEffect(() => {
-    if (!canLoad || !isForeground || !hasSteerableRuns || detail !== null) return undefined;
-    const timer = setInterval(() => void load('background'), CLOUD_TASK_LIST_POLL_INTERVAL_MS);
-    return () => clearInterval(timer);
-  }, [canLoad, detail, hasSteerableRuns, isForeground, load]);
+  useFocusEffect(
+    useCallback(() => {
+      if (!canLoad || !isForeground || !hasSteerableRuns || detail !== null) return undefined;
+      const timer = setInterval(() => void load('background'), CLOUD_TASK_LIST_POLL_INTERVAL_MS);
+      return () => clearInterval(timer);
+    }, [canLoad, detail, hasSteerableRuns, isForeground, load]),
+  );
 
   useEffect(() => {
     if (!searchOpen) return undefined;
@@ -744,9 +749,15 @@ export function CloudTasksScreen() {
           ListHeaderComponent={
             <View style={{ gap: 10, paddingBottom: 12 }}>
               <ScopeNote onOpenRemote={handleOpenRemote} />
-              {backgroundFetchEnabled ? null : (
+              {approvalAlertsOff ? (
                 <BackgroundAlertsNote onOpenSettings={handleOpenNotificationSettings} />
-              )}
+              ) : null}
+              {error && runs.length > 0 ? (
+                <ErrorBanner
+                  message={`${error}. Check your connection and try again.`}
+                  onRetry={() => void load('refresh')}
+                />
+              ) : null}
             </View>
           }
           renderSectionHeader={({ section }) => (

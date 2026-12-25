@@ -1,6 +1,10 @@
 # Phone: tasks, research and reports
 
-Status: Current Owner: Repository maintainers Last updated: 2026-12-25
+Status: Current
+
+Owner: Repository maintainers
+
+Last updated: 2026-12-25
 
 The Tasks screen of AGI Mobile with one task's sheet, the Reports screen and the research card in a chat. Turning on research from the Add to Chat sheet is in `chat-composer.md`; study mode is in `study-mode.md`, scheduled tasks are in `schedules-and-reminders.md`.
 

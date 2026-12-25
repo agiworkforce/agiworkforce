@@ -312,7 +312,7 @@ export function useConversationActions(): ConversationActions {
             Alert.alert(
               'Delete chat?',
               isCloudConversation
-                ? `"${title || 'Chat'}" is removed from every device; restore it from Recently deleted on the web.`
+                ? `"${title || 'Chat'}" is removed from every device; restore it from Recently deleted on the web. Its share links stop working, and pages published from it are deleted for good.`
                 : `"${title || 'Chat'}" is deleted from this device and cannot be restored.`,
               [
                 { text: 'Cancel', style: 'cancel' },

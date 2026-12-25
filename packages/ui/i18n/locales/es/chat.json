@@ -63,6 +63,10 @@
   "openPanels": "Paneles",
   "artifactPublish": {
     "untitled": "Artefacto publicado",
+    "publishing": "Publicando…",
+    "checkFoundNoLink": "La última comprobación no encontró ningún enlace publicado. Publica de nuevo o vuelve a comprobarlo en un momento.",
+    "checkFoundEarlierVersion": "La última comprobación encontró la publicación anterior, no la versión nueva. Publica de nuevo o vuelve a comprobarlo en un momento.",
+    "checkFailed": "No se pudo comprobar el estado de la publicación. Revisa tu conexión e inténtalo de nuevo.",
     "publishedOn": "Publicado el {{date}}",
     "sharedFrom": "Compartido desde AGI",
     "sharedWithWorkspace": "Compartido con tu espacio de trabajo",
@@ -86,6 +90,7 @@
     "saveCopyFailed": "No se pudo copiar este artefacto."
   },
   "sidebar": {
+    "nameLimit": "Un nombre puede tener como máximo {{limit}} caracteres.",
     "activeConversation": "Conversación activa",
     "agiWork": "Tarea",
     "archive": "Archivar",
@@ -110,7 +115,6 @@
     "collapseProjects": "Contraer proyectos",
     "collapseSidebar": "Contraer barra lateral",
     "conversationActions": "Acciones de la conversación",
-    "customInstructions": "Instrucciones personalizadas",
     "delete": "Eliminar",
     "deleteProject": "Eliminar proyecto",
     "expandProject": "Expandir proyecto {{name}}",
@@ -151,6 +155,8 @@
     "restore": "Restaurar",
     "running": "En ejecución",
     "unread": "No leído",
+    "noPinnedChats": "Aún no hay chats fijados",
+    "noUnreadChats": "No hay chats sin leer",
     "needsYou": "Te necesita",
     "searchConversations": "Buscar conversaciones",
     "searchConversationsDescription": "Busca tu historial de conversaciones y abre la conversación coincidente.",
@@ -285,6 +291,7 @@
     "scrollToLatestUnread": "Desplazarse a lo más reciente ({{count}} nuevos)"
   },
   "projects": {
+    "deleteConsequence": "Se eliminan sus instrucciones y archivos, y las personas con quienes lo compartiste pierden el acceso. Sus chats pasan a «Todos los chats». Esta acción no se puede deshacer.",
     "none": "No se encontraron proyectos",
     "searchPlaceholder": "Buscar proyectos..."
   },
@@ -659,6 +666,16 @@
     "publicLinksOff": "Tu espacio de trabajo ha desactivado los enlaces públicos. Aun así puedes compartir este chat con tu espacio de trabajo.",
     "createWorkspaceFailed": "No se pudo compartir este chat con tu espacio de trabajo."
   },
+  "followUps": {
+    "sendNow": "Enviar ahora",
+    "editing": "Editando",
+    "attachAgain": "Vuelve a adjuntar: {{files}}",
+    "leftWaiting": "Un mensaje en cola sigue esperando en el chat que dejaste. No se enviará hasta que vuelvas a abrir ese chat."
+  },
+  "question": {
+    "sendFailed": "Tu respuesta no se envió. Inténtalo de nuevo."
+  },
+  "editMessageTooLong": "Sobran {{over}}. Un mensaje admite {{limit}} caracteres. Acórtalo para guardarlo.",
   "reportResponse": {
     "menuItem": "Denunciar esta respuesta",
     "reported": "Denunciada",
@@ -698,6 +715,8 @@
     "keptAsTextWithReason": "{{reason}} Lo que pegaste se quedó en tu mensaje como texto."
   },
   "library": {
+    "askFailed": "No se pudo adjuntar ese archivo. Descárgalo y adjúntalo tú.",
+    "previewFailed": "No se pudo cargar la vista previa.",
     "unsafeFileAddress": "Este archivo está guardado en una dirección que la biblioteca no puede abrir."
   }
 }

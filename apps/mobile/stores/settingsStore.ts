@@ -44,7 +44,6 @@ export interface SettingsState {
   toolApprovalPolicy: ToolApprovalPolicy;
   hapticsEnabled: boolean;
   voiceEnabled: boolean;
-  backgroundFetchEnabled: boolean;
   reduceSensitiveContent: boolean;
   selectedVoiceId: string | null;
   speechRate: number;
@@ -66,7 +65,6 @@ export interface SettingsState {
   setToolApprovalPolicy: (policy: ToolApprovalPolicy) => void;
   setHapticsEnabled: (enabled: boolean) => void;
   setVoiceEnabled: (enabled: boolean) => void;
-  setBackgroundFetchEnabled: (enabled: boolean) => void;
   setReduceSensitiveContent: (enabled: boolean) => void;
   setSelectedVoiceId: (voiceId: string | null) => void;
   setSpeechRate: (rate: number) => void;
@@ -98,10 +96,15 @@ const MIGRATED_APPROVAL_MODES: Record<string, ToolApprovalPolicy> = {
 };
 
 /**
- * `ttsProvider` and `capabilities` were persisted by older builds and nothing
- * reads them any more, so they are dropped rather than carried forward.
+ * Persisted by older builds and read by nothing any more, so they are dropped
+ * rather than carried forward.
  */
-const RETIRED_SETTINGS_KEYS = ['ttsProvider', 'capabilities', 'autoApproveMode'] as const;
+const RETIRED_SETTINGS_KEYS = [
+  'ttsProvider',
+  'capabilities',
+  'autoApproveMode',
+  'backgroundFetchEnabled',
+] as const;
 
 export function migratePersistedSettings(
   persisted: unknown,
@@ -124,7 +127,6 @@ export const useSettingsStore = create<SettingsState>()(
       toolApprovalPolicy: DEFAULT_TOOL_APPROVAL_POLICY,
       hapticsEnabled: true,
       voiceEnabled: true,
-      backgroundFetchEnabled: true,
       reduceSensitiveContent: false,
       selectedVoiceId: null,
       speechRate: 1.0,
@@ -146,7 +148,6 @@ export const useSettingsStore = create<SettingsState>()(
       setToolApprovalPolicy: (policy) => set({ toolApprovalPolicy: policy }),
       setHapticsEnabled: (enabled) => set({ hapticsEnabled: enabled }),
       setVoiceEnabled: (enabled) => set({ voiceEnabled: enabled }),
-      setBackgroundFetchEnabled: (enabled) => set({ backgroundFetchEnabled: enabled }),
       setReduceSensitiveContent: (enabled) => set({ reduceSensitiveContent: enabled }),
       setSelectedVoiceId: (voiceId) => set({ selectedVoiceId: voiceId }),
       setSpeechRate: (rate) => set({ speechRate: Math.min(Math.max(rate, 0.5), 2.0) }),
@@ -169,7 +170,7 @@ export const useSettingsStore = create<SettingsState>()(
     {
       name: 'settings-store',
       storage: createJSONStorage(() => mmkvStorage),
-      version: 3,
+      version: 4,
       migrate: migratePersistedSettings,
       partialize: ({ isTemporaryChat: _sessionOnly, ...persisted }) => persisted,
       merge: (persisted, current) => ({

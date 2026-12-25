@@ -1,6 +1,10 @@
 # Phone: Remote, pairing with a computer
 
-Status: Current Owner: Repository maintainers Last updated: 2026-12-25
+Status: Current
+
+Owner: Repository maintainers
+
+Last updated: 2026-12-25
 
 Remote pairs the phone with a computer and follows or steers its agents. This build has it switched off: every Remote screen says it is coming soon, and nothing in the app leads to it. The first flow checks that. The second lists every Remote control, all BLOCKED until a build switches Remote on.
 

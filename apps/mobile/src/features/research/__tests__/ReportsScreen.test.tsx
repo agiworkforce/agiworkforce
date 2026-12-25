@@ -13,6 +13,7 @@ jest.mock('expo-router', () => ({
     push: jest.fn(),
     canGoBack: () => true,
   }),
+  useFocusEffect: jest.requireActual('@/test-utils/screenFocus').useControlledFocusEffect,
 }));
 
 jest.mock('react-native-safe-area-context', () => ({
@@ -21,13 +22,7 @@ jest.mock('react-native-safe-area-context', () => ({
 
 jest.mock('lucide-react-native', () => {
   const icon = jest.fn().mockReturnValue(null);
-  return {
-    AlertCircle: icon,
-    ArrowLeft: icon,
-    MoreHorizontal: icon,
-    Telescope: icon,
-    TriangleAlert: icon,
-  };
+  return new Proxy({}, { get: () => icon });
 });
 
 jest.mock('@clerk/expo', () => ({
@@ -63,6 +58,7 @@ jest.mock('../service', () => ({
 
 import { useAuthStore } from '@/src/features/auth/store';
 import { useChatAppModeStore } from '@/src/features/chat/store/appModeStore';
+import { leaveAndReturn } from '@/test-utils/screenFocus';
 import { ReportsScreen } from '../ReportsScreen';
 import { RESEARCH_REPORTS_LIMIT } from '../service';
 
@@ -127,7 +123,7 @@ describe('Reports list paging', () => {
     });
   });
 
-  it('holds the loading, empty, error and signed-out states to the same reading column', async () => {
+  it('holds the loading, empty and error states to the same reading column', async () => {
     const column = { width: '100%', maxWidth: READING_COLUMN_MAX_WIDTH, alignSelf: 'center' };
     mockFetchResearchReports.mockReturnValueOnce(new Promise(() => undefined));
     const loading = render(<ReportsScreen />);
@@ -149,12 +145,30 @@ describe('Reports list paging', () => {
       StyleSheet.flatten((await failed.findByTestId('research-reports-error')).props.style),
     ).toMatchObject(column);
     failed.unmount();
+  });
 
-    useAuthStore.setState({ isClerkSignedIn: false });
-    const signedOut = render(<ReportsScreen />);
-    expect(
-      StyleSheet.flatten(signedOut.getByTestId('research-reports-signed-out').props.style),
-    ).toMatchObject(column);
+  it('offers a signed-in person in Local mode the way to Cloud, not a sign-in they have done', () => {
+    useChatAppModeStore.setState({ appMode: 'local' });
+    const { getByText } = render(<ReportsScreen />);
+
+    fireEvent.press(getByText('Switch to AGI Cloud'));
+    expect(useChatAppModeStore.getState().appMode).toBe('cloud');
+  });
+
+  it('reads the list again on return, and keeps it when that read fails', async () => {
+    mockFetchResearchReports
+      .mockResolvedValueOnce(page(0, 1, null))
+      .mockResolvedValueOnce(page(1, 1, null))
+      .mockRejectedValueOnce(new Error('down'));
+    const { findByText, getByText } = render(<ReportsScreen />);
+    await findByText('Report 0');
+
+    leaveAndReturn();
+    await findByText('Report 1');
+
+    leaveAndReturn();
+    await waitFor(() => expect(mockFetchResearchReports).toHaveBeenCalledTimes(3));
+    expect(getByText('Report 1')).toBeTruthy();
   });
 
   it('stops asking for more once the server sends no cursor, whatever the page size', async () => {

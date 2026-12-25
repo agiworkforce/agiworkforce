@@ -1,6 +1,10 @@
 # Phone: connectors, API keys, banks and device access
 
-Status: Current Owner: Repository maintainers Last updated: 2026-12-25
+Status: Current
+
+Owner: Repository maintainers
+
+Last updated: 2026-12-25
 
 The Connectors screens of AGI Mobile and the Device Integrations screen. The local stack has no vendor sign-in, so nothing on the Mac gets connected: one flow connects a real Todoist test account, and what needs still more is in the last flow.
 

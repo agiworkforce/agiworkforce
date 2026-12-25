@@ -1,6 +1,10 @@
 # Phone settings: notifications, focus, permissions
 
-Status: Current Owner: Repository maintainers Last updated: 2026-12-25
+Status: Current
+
+Owner: Repository maintainers
+
+Last updated: 2026-12-25
 
 The Notifications pages, Time and focus, and the phone's Permissions pages and questions in AGI Mobile. Capabilities and Action approvals are in `settings-capabilities-and-approvals.md`. Pushes that really arrive need a real phone and are in the last flow. The network gate steps cut only the traffic to the test server.
 

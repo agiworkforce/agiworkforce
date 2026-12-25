@@ -27,7 +27,7 @@ import { contentColumn } from '@/src/shared/layout/contentColumn';
 
 interface ScheduleFormProps {
   initialData?: Partial<Schedule>;
-  onSubmit: (data: Partial<CreateScheduleInput>) => void;
+  onSubmit: (data: Partial<CreateScheduleInput>) => Promise<boolean>;
   onCancel: () => void;
   onDelete?: () => void;
   isLoading?: boolean;
@@ -174,12 +174,12 @@ export function ScheduleForm({
     [],
   );
 
-  const handleSubmit = useCallback(() => {
+  const handleSubmit = useCallback(async () => {
     const validation = validate();
     if (!validation.valid) return;
 
     setSubmittedDraft(draft);
-    onSubmit({
+    const saved = await onSubmit({
       name: name.trim(),
       prompt: prompt.trim(),
       model,
@@ -195,6 +195,7 @@ export function ScheduleForm({
       agentId,
       connectors,
     });
+    if (!saved) setSubmittedDraft(null);
   }, [
     validate,
     onSubmit,
@@ -338,7 +339,7 @@ export function ScheduleForm({
             title={isEditing ? 'Save Changes' : 'Create Schedule'}
             variant="primary"
             size="lg"
-            onPress={handleSubmit}
+            onPress={() => void handleSubmit()}
             loading={isLoading}
             disabled={isLoading}
             className="w-full"

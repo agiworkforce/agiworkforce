@@ -1,6 +1,10 @@
 # Phone: event triggers of a schedule
 
-Status: Current Owner: Repository maintainers Last updated: 2026-12-25
+Status: Current
+
+Owner: Repository maintainers
+
+Last updated: 2026-12-25
 
 What starts a schedule besides its timer: GitHub, Slack and signed webhooks, their conditions and their secret. Making the schedule itself is in `schedules-and-reminders.md`.
 

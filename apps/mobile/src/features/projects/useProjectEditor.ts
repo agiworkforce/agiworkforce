@@ -62,7 +62,10 @@ const EMPTY_FIELDS: EditorFields = {
   memoryScope: 'default',
 };
 
-export function useProjectEditor(onScopeChange?: () => void): ProjectEditor {
+export function useProjectEditor(
+  onScopeChange?: () => void,
+  onCreated?: (projectId: string) => void,
+): ProjectEditor {
   const appMode = useChatAppModeStore((s) => s.appMode);
   const isCloud = appMode === 'cloud';
   const clerkUserId = useAuthStore((state) => state.clerkUserId);
@@ -190,13 +193,14 @@ export function useProjectEditor(onScopeChange?: () => void): ProjectEditor {
       });
     } else {
       const projectOnly = isCloud && memoryScope === 'projectOnly';
-      createProject(
+      const projectId = createProject(
         trimmedName,
         formDescription.trim(),
         formInstructions.trim(),
         projectOnly ? { usesGlobalMemory: false } : undefined,
       );
       if (projectOnly) void syncNow().catch(() => undefined);
+      onCreated?.(projectId);
     }
     close();
   }, [
@@ -209,6 +213,7 @@ export function useProjectEditor(onScopeChange?: () => void): ProjectEditor {
     isCloud,
     isScopeCurrent,
     memoryScope,
+    onCreated,
     updateProject,
   ]);
 

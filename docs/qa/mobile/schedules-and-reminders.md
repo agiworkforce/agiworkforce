@@ -1,6 +1,10 @@
 # Phone: schedules and reminders
 
-Status: Current Owner: Repository maintainers Last updated: 2026-12-25
+Status: Current
+
+Owner: Repository maintainers
+
+Last updated: 2026-12-25
 
 Scheduled tasks in AGI Mobile: the list, the form, the quick bar, run history, and the screen that reviews an Apple Reminder. Event triggers are in `schedule-triggers.md`. Notification settings and reminder notifications are in `settings-notifications-and-permissions.md`.
 

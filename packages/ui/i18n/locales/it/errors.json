@@ -224,12 +224,14 @@
     "unreachable": "Impossibile raggiungere il server."
   },
   "http": {
+    "signInAgain": "Accedi di nuovo",
     "sessionExpired": "La sessione è scaduta. Accedi di nuovo per continuare.",
     "forbidden": "Non hai accesso a questo contenuto.",
     "notFound": "Non è più disponibile.",
     "timeout": "Il server ha impiegato troppo tempo a rispondere. Riprova.",
     "rateLimited": "Stai andando un po’ troppo veloce. Attendi un momento e riprova.",
-    "server": "Qualcosa è andato storto da parte nostra. Riprova tra poco."
+    "server": "Qualcosa è andato storto da parte nostra. Riprova tra poco.",
+    "notSent": "Non è stato inviato nulla. Ricarica la pagina e riprova."
   },
   "boundary": {
     "title": "Qualcosa è andato storto",

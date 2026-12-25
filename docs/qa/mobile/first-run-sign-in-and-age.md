@@ -1,6 +1,10 @@
 # Phone: first run, age, sign in, sign up, reset and app lock
 
-Status: Current Owner: Repository maintainers Last updated: 2026-12-25
+Status: Current
+
+Owner: Repository maintainers
+
+Last updated: 2026-12-25
 
 The first launch of AGI Mobile, the age question, signing in and up to AGI Cloud, password recovery, App Lock, and the screens shown when the app cannot open. Adding a second account and account security settings are in the settings files.
 

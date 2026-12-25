@@ -42,6 +42,7 @@ import {
 } from './service';
 import type { ModelDef } from './service';
 import { useModelStore } from './store';
+import { useChatAppModeStore } from '@/src/features/chat/store/appModeStore';
 import {
   isTemporarySystemModelState,
   platformSystemModelId,
@@ -300,6 +301,25 @@ function moveOffLocalModel(modelId: string, readiness: LocalReadiness): void {
       newChatModels: { ...current.newChatModels, local: modelId },
     }));
   }
+}
+
+export function localModelForNewChats(): string {
+  return useModelStore.getState().newChatModels.local ?? DEFAULT_LOCAL_MODEL_ID;
+}
+
+/**
+ * Selects a model whose download finished after the person moved on from asking
+ * for it, unless they chose another one for new Local chats in the meantime. A
+ * chat already open, or Cloud mode, keeps the model it shows.
+ */
+export function selectFinishedDownload(modelId: string, choiceWhenLeft: string): void {
+  if (localModelForNewChats() !== choiceWhenLeft) return;
+  const models = useModelStore.getState();
+  if (!models.conversationModelShown && useChatAppModeStore.getState().appMode === 'local') {
+    models.setModel(modelId);
+    return;
+  }
+  useModelStore.setState({ newChatModels: { ...models.newChatModels, local: modelId } });
 }
 
 function activateReadyLocalModel(readiness: LocalReadiness): void {

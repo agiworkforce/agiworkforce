@@ -34,6 +34,7 @@ jest.mock('@/src/features/auth/services/cloudAccountSession', () => {
 
 import {
   canonicalToMobileArtifact,
+  clearUnsentArtifactWork,
   deriveAndMapToMobileArtifacts,
   useArtifactStore,
 } from '@/src/features/artifacts/store';
@@ -102,6 +103,7 @@ beforeEach(() => {
     versionsById: {},
     cloudArtifacts: [],
     cloudArtifactsOwnerId: null,
+    cloudArtifactsCursor: '0',
     pendingCloudPushes: {},
   });
 });
@@ -168,7 +170,7 @@ describe('pending pushes of edited Cloud artifacts', () => {
         id: derived.id,
         conversationId: CONVERSATION_ID,
         messageId: MESSAGE_ID,
-        title: derived.title,
+        title: 'Code',
         artifactType: 'html',
         language: derived.language,
         content: EDITED,
@@ -322,6 +324,10 @@ describe('pending pushes of edited Cloud artifacts', () => {
     useArtifactStore.getState().saveArtifactEdit({ ...derived, content: `${EDITED}\n// again` });
     expect(useArtifactStore.getState().pendingCloudArtifactPushes('user-a')).toHaveLength(1);
     useArtifactStore.getState().clearAccountScopedArtifacts();
+    expect(useArtifactStore.getState().pendingCloudArtifactPushes('user-a')).toHaveLength(1);
+    clearUnsentArtifactWork('user-b');
+    expect(useArtifactStore.getState().pendingCloudArtifactPushes('user-a')).toHaveLength(1);
+    clearUnsentArtifactWork('user-a');
     expect(useArtifactStore.getState().pendingCloudPushes).toEqual({});
   });
 
@@ -338,5 +344,160 @@ describe('pending pushes of edited Cloud artifacts', () => {
       ownerId: 'user-a',
       item: { content: EDITED, baseVersion: '0' },
     });
+  });
+});
+
+describe('two places changing the same artifact', () => {
+  const store = () => useArtifactStore.getState();
+  const waiting = () => store().pendingCloudArtifactPushes('user-a');
+  const versionTexts = (id: string) => store().versionsById[id]?.map((version) => version.content);
+  const pull = (...rows: ArtifactWireDelta[]) => store().applyCloudArtifactDeltas(rows, 'user-a');
+  const save = (id: string, content: string) => {
+    const live = store().artifacts.find((artifact) => artifact.id === id);
+    if (!live) throw new Error('expected the artifact on the phone');
+    store().saveArtifactEdit({ ...live, content });
+  };
+  const restart = async () => {
+    const persisted = mockMmkv.get('artifact-store')!;
+    useArtifactStore.setState(useArtifactStore.getInitialState());
+    mockMmkv.set('artifact-store', persisted);
+    await useArtifactStore.persist.rehydrate();
+  };
+
+  it('keeps the base of the first unsent edit, so a change from elsewhere is refused and both texts stay', async () => {
+    const { id } = deriveCloudArtifact();
+    pull(delta(id));
+    save(id, 'mine 1');
+    pull(delta(id, { content: 'theirs', server_version: '9' }));
+    await restart();
+    save(id, 'mine 2');
+
+    expect(waiting()).toEqual([expect.objectContaining({ content: 'mine 2', baseVersion: '7' })]);
+
+    store().settleArtifactPushConflict(id, delta(id, { content: 'theirs', server_version: '9' }));
+    expect(liveContent(id)).toBe('theirs');
+    expect(versionTexts(id)).toEqual([ORIGINAL, 'mine 1', 'mine 2', 'theirs']);
+    expect(waiting()).toEqual([]);
+  });
+
+  it('does not take an earlier version restored elsewhere for its own', () => {
+    const { id } = deriveCloudArtifact();
+    pull(delta(id));
+    save(id, 'second');
+    store().markArtifactPushed(id, '8', 'second');
+    save(id, 'third');
+
+    const restored = delta(id, { content: ORIGINAL, server_version: '9' });
+    pull(restored);
+    expect(waiting()).toEqual([expect.objectContaining({ baseVersion: '8' })]);
+    store().settleArtifactPushConflict(id, restored);
+
+    expect(liveContent(id)).toBe(ORIGINAL);
+    expect(versionTexts(id)).toContain('third');
+    expect(waiting()).toEqual([]);
+  });
+
+  it('knows its own send when the answer was lost to a restart, and sends what came after it', async () => {
+    const { id } = deriveCloudArtifact();
+    pull(delta(id));
+    save(id, 'sent');
+    store().markArtifactPushesSent(waiting());
+    await restart();
+    save(id, 'sent, then more');
+
+    pull(delta(id, { content: 'sent', server_version: '8' }));
+
+    expect(liveContent(id)).toBe('sent, then more');
+    expect(waiting()).toEqual([
+      expect.objectContaining({ content: 'sent, then more', baseVersion: '8' }),
+    ]);
+  });
+
+  it('starts an edit from the newest saved text and keeps the name given elsewhere', () => {
+    const { id } = deriveCloudArtifact();
+    pull(delta(id));
+    pull(delta(id, { content: 'theirs', server_version: '9', title: 'Renamed' }));
+
+    expect(liveContent(id)).toBe('theirs');
+    save(id, 'theirs and mine');
+    expect(waiting()).toEqual([
+      expect.objectContaining({ content: 'theirs and mine', baseVersion: '9', title: 'Renamed' }),
+    ]);
+  });
+
+  it('never puts the first text of the reply over a saved one, whichever arrives first', () => {
+    const [derived] = deriveAndMapToMobileArtifacts(
+      ['```html', ORIGINAL, '```'].join('\n'),
+      CONVERSATION_ID,
+      MESSAGE_ID,
+      CREATED_AT,
+      'Cloud chat',
+      CLOUD_A,
+    );
+    pull(delta(derived!.id, { content: 'saved elsewhere', server_version: '9' }));
+    store().addArtifacts([derived!]);
+    expect(liveContent(derived!.id)).toBe('saved elsewhere');
+
+    store().addArtifacts([derived!]);
+    expect(liveContent(derived!.id)).toBe('saved elsewhere');
+  });
+
+  it('leaves an unsent edit of an earlier build to the server, and keeps both texts', async () => {
+    const { id } = deriveCloudArtifact();
+    pull(delta(id));
+    save(id, 'never sent');
+    const record = JSON.parse(mockMmkv.get('artifact-store')!) as {
+      state: { pendingCloudPushes: Record<string, { basis?: string; sent?: string[] }> };
+    };
+    delete record.state.pendingCloudPushes[id]!.basis;
+    delete record.state.pendingCloudPushes[id]!.sent;
+    mockMmkv.set('artifact-store', JSON.stringify(record));
+    await restart();
+
+    store().settleArtifactPushConflict(id, delta(id, { content: 'theirs', server_version: '9' }));
+
+    expect(liveContent(id)).toBe('theirs');
+    expect(versionTexts(id)).toContain('never sent');
+  });
+});
+
+describe('an artifact deleted elsewhere while an edit of it waits here', () => {
+  const tombstone = (id: string) =>
+    delta(id, { content: '', deleted_at: CREATED_AT, server_version: '9' });
+
+  function editSynced() {
+    const artifact = deriveCloudArtifact();
+    useArtifactStore.getState().applyCloudArtifactDeltas([delta(artifact.id)], 'user-a', '7');
+    useArtifactStore.getState().saveArtifactEdit({ ...artifact, content: EDITED });
+    return artifact;
+  }
+
+  it.each(['a pull', 'a refused push'])('goes on as an artifact of its own after %s', (how) => {
+    const artifact = editSynced();
+    const store = useArtifactStore.getState();
+    if (how === 'a pull') store.applyCloudArtifactDeltas([tombstone(artifact.id)], 'user-a', '9');
+    else store.settleArtifactPushConflict(artifact.id, tombstone(artifact.id));
+
+    const state = useArtifactStore.getState();
+    const [kept, ...others] = state.artifacts;
+    expect(others).toEqual([]);
+    expect(kept?.id).not.toBe(artifact.id);
+    expect(kept?.content).toBe(EDITED);
+    expect(state.getArtifactVersions(kept!.id).map((version) => version.content)).toEqual([
+      ORIGINAL,
+      EDITED,
+    ]);
+    expect(state.pendingCloudArtifactPushes('user-a')).toEqual([
+      expect.objectContaining({ id: kept!.id, content: EDITED, baseVersion: '0' }),
+    ]);
+
+    store.applyCloudArtifactDeltas([tombstone(artifact.id)], 'user-a', '9');
+    expect(useArtifactStore.getState().artifacts).toHaveLength(1);
+  });
+
+  it('takes nothing back when no edit was waiting', () => {
+    const artifact = deriveCloudArtifact();
+    useArtifactStore.getState().applyCloudArtifactDeltas([tombstone(artifact.id)], 'user-a', '9');
+    expect(useArtifactStore.getState().pendingCloudArtifactPushes('user-a')).toEqual([]);
   });
 });

@@ -237,7 +237,7 @@ describe('Connector detail', () => {
 
     for (const toolName of ['create_issue', 'close_issue', 'list_issues']) {
       expect(screen.getByText(toolName)).toBeTruthy();
-      for (const label of ['Allow', 'Ask', 'Block']) {
+      for (const label of ['Allow', 'Ask', 'Deny']) {
         expect(screen.getByRole('radio', { name: `${label} ${toolName}` })).toBeTruthy();
       }
     }
@@ -251,7 +251,7 @@ describe('Connector detail', () => {
     expect(screen.getByLabelText('Reset create_issue to default')).toBeTruthy();
 
     expect(screen.getByLabelText('close_issue permission. Not set')).toBeTruthy();
-    for (const label of ['Allow', 'Ask', 'Block']) {
+    for (const label of ['Allow', 'Ask', 'Deny']) {
       expect(
         screen.getByRole('radio', { name: `${label} close_issue`, checked: false }),
       ).toBeTruthy();
@@ -264,28 +264,26 @@ describe('Connector detail', () => {
     expect(screen.getByText('Set for all read-only tools')).toBeTruthy();
     expect(screen.queryByLabelText('Reset list_issues to default')).toBeNull();
 
-    fireEvent.press(screen.getByRole('radio', { name: 'Block close_issue' }));
+    fireEvent.press(screen.getByRole('radio', { name: 'Deny close_issue' }));
     await waitFor(() =>
       expect(mockSetPermission).toHaveBeenCalledWith('github', 'close_issue', 'deny'),
     );
-    await waitFor(() =>
-      expect(screen.getByLabelText('close_issue permission. Block')).toBeTruthy(),
-    );
+    await waitFor(() => expect(screen.getByLabelText('close_issue permission. Deny')).toBeTruthy());
     expect(screen.getByLabelText('Reset close_issue to default')).toBeTruthy();
   });
 
   it('updates and resets the exact server-owned permission key', async () => {
     const screen = render(<ConnectorDetailScreen connectorId="github" />);
 
-    await waitFor(() => expect(screen.getByLabelText('Block create_issue')).toBeTruthy());
-    fireEvent.press(screen.getByLabelText('Block create_issue'));
+    await waitFor(() => expect(screen.getByLabelText('Deny create_issue')).toBeTruthy());
+    fireEvent.press(screen.getByLabelText('Deny create_issue'));
     await waitFor(() =>
       expect(mockSetPermission).toHaveBeenCalledWith('github', 'create_issue', 'deny'),
     );
     await waitFor(() =>
       expect(screen.getByLabelText('Reset create_issue to default').props.disabled).not.toBe(true),
     );
-    expect(screen.getByLabelText('create_issue permission. Block')).toBeTruthy();
+    expect(screen.getByLabelText('create_issue permission. Deny')).toBeTruthy();
 
     fireEvent.press(screen.getByLabelText('Reset create_issue to default'));
     await waitFor(() => expect(mockResetPermission).toHaveBeenCalledWith('github', 'create_issue'));
@@ -293,7 +291,7 @@ describe('Connector detail', () => {
       expect(screen.getByLabelText('create_issue permission. Not set')).toBeTruthy(),
     );
     expect(screen.queryByLabelText('Reset create_issue to default')).toBeNull();
-    expect(screen.getByRole('radio', { name: 'Block create_issue', checked: false })).toBeTruthy();
+    expect(screen.getByRole('radio', { name: 'Deny create_issue', checked: false })).toBeTruthy();
   });
 
   it('keeps saved permissions editable when the tool list fails, without the raw error', async () => {

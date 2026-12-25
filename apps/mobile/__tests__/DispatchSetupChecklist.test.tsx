@@ -100,16 +100,17 @@ jest.mock('@/src/ui/theme', () => {
 
 import {
   DesktopSetupChecklistView,
-  DESKTOP_DOWNLOAD_URL,
+  DESKTOP_DOWNLOAD_PATH,
   buildDesktopLinkMailto,
   useDispatchSetupStore,
 } from '../src/features/companion/components/DesktopSetupChecklistView';
 import {
-  DISPATCH_SAFETY_URL,
+  DISPATCH_SAFETY_PATH,
   PairingRiskDisclosure,
 } from '../src/features/companion/components/PairingRiskDisclosure';
 import { DisconnectedView } from '../src/features/companion/components/ConnectionStateViews';
 import { isAllowedExternalUrl } from '../lib/safeOpenURL';
+import { webContentPageUrl, webPageUrl } from '../src/platform/webContentPage';
 
 const WEB_APP_ROOT = path.resolve(__dirname, '../../web/app');
 
@@ -196,7 +197,7 @@ describe('PAR-M28, DesktopSetupChecklistView', () => {
     await waitFor(() => expect(openURLSpy).toHaveBeenCalledTimes(1));
     const url = openURLSpy.mock.calls[0][0];
     expect(url.startsWith('mailto:founder@agiworkforce.com?')).toBe(true);
-    expect(decodeURIComponent(url)).toContain(DESKTOP_DOWNLOAD_URL);
+    expect(decodeURIComponent(url)).toContain(webPageUrl(DESKTOP_DOWNLOAD_PATH));
   });
 
   it('opens the mail link without asking iOS first, since iOS answers no for an unlisted scheme', async () => {
@@ -212,7 +213,7 @@ describe('PAR-M28, DesktopSetupChecklistView', () => {
   it('builds an unaddressed mailto when no account email is known', () => {
     const url = buildDesktopLinkMailto(null);
     expect(url.startsWith('mailto:?')).toBe(true);
-    expect(decodeURIComponent(url)).toContain(DESKTOP_DOWNLOAD_URL);
+    expect(decodeURIComponent(url)).toContain(webPageUrl(DESKTOP_DOWNLOAD_PATH));
   });
 
   it('sends the desktop to the Remote Control pairing it actually has', () => {
@@ -233,22 +234,21 @@ describe('PAR-M28, PairingRiskDisclosure', () => {
     fireEvent.press(screen.getByText('Learn how to use this safely'));
 
     await waitFor(() =>
-      expect(mockOpenInAppBrowser).toHaveBeenCalledWith(`${DISPATCH_SAFETY_URL}?from=mobile`),
+      expect(mockOpenInAppBrowser).toHaveBeenCalledWith(webContentPageUrl(DISPATCH_SAFETY_PATH)),
     );
     expect(mockOpenExternalUrl).not.toHaveBeenCalled();
     expect(openURLSpy).not.toHaveBeenCalled();
   });
 
   it('targets a URL the allowlist actually accepts', () => {
-    expect(isAllowedExternalUrl(DISPATCH_SAFETY_URL)).toBe(true);
-    expect(isAllowedExternalUrl(DESKTOP_DOWNLOAD_URL)).toBe(true);
+    expect(isAllowedExternalUrl(webPageUrl(DISPATCH_SAFETY_PATH))).toBe(true);
+    expect(isAllowedExternalUrl(webPageUrl(DESKTOP_DOWNLOAD_PATH))).toBe(true);
   });
 
   it('targets pages that exist under apps/web/app (no repeat of the dead /licenses row)', () => {
-    for (const url of [DISPATCH_SAFETY_URL, DESKTOP_DOWNLOAD_URL]) {
-      const route = new URL(url).pathname.replace(/^\//, '');
+    for (const route of [DISPATCH_SAFETY_PATH, DESKTOP_DOWNLOAD_PATH]) {
       const page = path.join(WEB_APP_ROOT, route, 'page.tsx');
-      expect({ url, exists: fs.existsSync(page) }).toEqual({ url, exists: true });
+      expect({ route, exists: fs.existsSync(page) }).toEqual({ route, exists: true });
     }
   });
 });

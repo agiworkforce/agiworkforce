@@ -43,7 +43,7 @@ export function useSessionIdleLimit(): () => boolean {
     endingRef.current = true;
     void useAuthStore
       .getState()
-      .signOut()
+      .signOut({ keepUnsentWork: true })
       .then(() => {
         Alert.alert(
           'Logged out',

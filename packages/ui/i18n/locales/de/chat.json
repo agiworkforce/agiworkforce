@@ -63,6 +63,10 @@
   "openPanels": "Panels",
   "artifactPublish": {
     "untitled": "Veröffentlichtes Artefakt",
+    "publishing": "Wird veröffentlicht…",
+    "checkFoundNoLink": "Die letzte Prüfung hat keinen veröffentlichten Link gefunden. Veröffentlichen Sie erneut oder prüfen Sie es gleich noch einmal.",
+    "checkFoundEarlierVersion": "Die letzte Prüfung hat die frühere Veröffentlichung gefunden, nicht die neue Version. Veröffentlichen Sie erneut oder prüfen Sie es gleich noch einmal.",
+    "checkFailed": "Der Veröffentlichungsstatus konnte nicht geprüft werden. Prüfen Sie Ihre Verbindung und versuchen Sie es erneut.",
     "publishedOn": "Veröffentlicht am {{date}}",
     "sharedFrom": "Geteilt über AGI",
     "sharedWithWorkspace": "Mit deinem Arbeitsbereich geteilt",
@@ -86,6 +90,7 @@
     "saveCopyFailed": "Dieses Artefakt konnte nicht kopiert werden."
   },
   "sidebar": {
+    "nameLimit": "Ein Name kann höchstens {{limit}} Zeichen lang sein.",
     "activeConversation": "Aktive Unterhaltung",
     "agiWork": "Aufgabe",
     "archive": "Archivieren",
@@ -110,7 +115,6 @@
     "collapseProjects": "Projekte einklappen",
     "collapseSidebar": "Seitenleiste einklappen",
     "conversationActions": "Unterhaltungsaktionen",
-    "customInstructions": "Benutzerdefinierte Anweisungen",
     "delete": "Löschen",
     "deleteProject": "Projekt löschen",
     "expandProject": "Projekt {{name}} ausklappen",
@@ -151,6 +155,8 @@
     "restore": "Wiederherstellen",
     "running": "Wird ausgeführt",
     "unread": "Ungelesen",
+    "noPinnedChats": "Noch keine angehefteten Chats",
+    "noUnreadChats": "Keine ungelesenen Chats",
     "needsYou": "Wartet auf dich",
     "searchConversations": "Unterhaltungen durchsuchen",
     "searchConversationsDescription": "Durchsuchen Sie Ihren Unterhaltungsverlauf und öffnen Sie eine passende Unterhaltung.",
@@ -285,6 +291,7 @@
     "scrollToLatestUnread": "Zum neuesten scrollen ({{count}} neu)"
   },
   "projects": {
+    "deleteConsequence": "Anweisungen und Dateien werden gelöscht, und alle, mit denen es geteilt ist, verlieren den Zugriff. Die Chats wechseln zu „Alle Chats“. Das lässt sich nicht rückgängig machen.",
     "none": "Keine Projekte gefunden",
     "searchPlaceholder": "Projekte durchsuchen..."
   },
@@ -659,6 +666,16 @@
     "publicLinksOff": "Dein Workspace hat öffentliche Links deaktiviert. Du kannst diesen Chat trotzdem mit deinem Workspace teilen.",
     "createWorkspaceFailed": "Dieser Chat konnte nicht mit deinem Workspace geteilt werden."
   },
+  "followUps": {
+    "sendNow": "Jetzt senden",
+    "editing": "In Bearbeitung",
+    "attachAgain": "Erneut anhängen: {{files}}",
+    "leftWaiting": "Im verlassenen Chat wartet noch eine Nachricht. Sie wird erst gesendet, wenn du den Chat wieder öffnest."
+  },
+  "question": {
+    "sendFailed": "Deine Antwort wurde nicht gesendet. Versuche es erneut."
+  },
+  "editMessageTooLong": "Um {{over}} zu lang. Eine Nachricht fasst {{limit}} Zeichen. Kürze sie, um sie zu speichern.",
   "reportResponse": {
     "menuItem": "Diese Antwort melden",
     "reported": "Gemeldet",
@@ -698,6 +715,8 @@
     "keptAsTextWithReason": "{{reason}} Der eingefügte Inhalt bleibt als Text in Ihrer Nachricht."
   },
   "library": {
+    "askFailed": "Die Datei konnte nicht angehängt werden. Laden Sie sie herunter und hängen Sie sie selbst an.",
+    "previewFailed": "Die Vorschau konnte nicht geladen werden.",
     "unsafeFileAddress": "Diese Datei ist unter einer Adresse gespeichert, die die Bibliothek nicht öffnen kann."
   }
 }

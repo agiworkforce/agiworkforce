@@ -63,6 +63,10 @@
   "openPanels": "パネル",
   "artifactPublish": {
     "untitled": "公開されたアーティファクト",
+    "publishing": "公開しています…",
+    "checkFoundNoLink": "直前の確認では公開済みのリンクが見つかりませんでした。もう一度公開するか、少し待ってから再度確認してください。",
+    "checkFoundEarlierVersion": "直前の確認では以前の公開内容が見つかり、新しいバージョンはまだ公開されていません。もう一度公開するか、少し待ってから再度確認してください。",
+    "checkFailed": "公開状況を確認できませんでした。接続を確認して、もう一度お試しください。",
     "publishedOn": "{{date}} に公開",
     "sharedFrom": "AGI から共有",
     "sharedWithWorkspace": "ワークスペースと共有",
@@ -86,6 +90,7 @@
     "saveCopyFailed": "このアーティファクトをコピーできませんでした。"
   },
   "sidebar": {
+    "nameLimit": "名前は{{limit}}文字までです。",
     "activeConversation": "アクティブな会話",
     "agiWork": "タスク",
     "archive": "アーカイブ",
@@ -108,7 +113,6 @@
     "collapseProjects": "プロジェクトを折りたたむ",
     "collapseSidebar": "サイドバーを折りたたむ",
     "conversationActions": "会話の操作",
-    "customInstructions": "カスタム指示",
     "delete": "削除",
     "deleteProject": "プロジェクトを削除",
     "expandProject": "プロジェクト {{name}} を展開",
@@ -149,6 +153,8 @@
     "restore": "復元",
     "running": "実行中",
     "unread": "未読",
+    "noPinnedChats": "ピン留めされたチャットはまだありません",
+    "noUnreadChats": "未読のチャットはありません",
     "needsYou": "対応が必要",
     "searchConversations": "会話を検索",
     "searchConversationsDescription": "会話履歴を検索して、該当する会話を開きます。",
@@ -283,6 +289,7 @@
     "scrollToLatestUnread": "最新までスクロール（{{count}}件の新着）"
   },
   "projects": {
+    "deleteConsequence": "指示とファイルは削除され、共有相手はアクセスできなくなります。チャットは「すべてのチャット」に移ります。この操作は取り消せません。",
     "none": "プロジェクトが見つかりません",
     "searchPlaceholder": "プロジェクトを検索..."
   },
@@ -657,6 +664,16 @@
     "publicLinksOff": "ワークスペースで公開リンクがオフになっています。このチャットはワークスペースと共有できます。",
     "createWorkspaceFailed": "このチャットをワークスペースと共有できませんでした。"
   },
+  "followUps": {
+    "sendNow": "今すぐ送信",
+    "editing": "編集中",
+    "attachAgain": "もう一度添付: {{files}}",
+    "leftWaiting": "離れたチャットに、送信待ちのメッセージが残っています。そのチャットをもう一度開くまで送信されません。"
+  },
+  "question": {
+    "sendFailed": "回答は送信されませんでした。もう一度お試しください。"
+  },
+  "editMessageTooLong": "{{over}} 文字超えています。1 件のメッセージは {{limit}} 文字までです。保存するには短くしてください。",
   "reportResponse": {
     "menuItem": "この回答を報告",
     "reported": "報告済み",
@@ -696,6 +713,8 @@
     "keptAsTextWithReason": "{{reason}} 貼り付けた内容はテキストとしてメッセージに残しています。"
   },
   "library": {
+    "askFailed": "そのファイルを添付できませんでした。ダウンロードしてから添付してください。",
+    "previewFailed": "プレビューを読み込めませんでした。",
     "unsafeFileAddress": "このファイルは、ライブラリで開けないアドレスに保存されています。"
   }
 }

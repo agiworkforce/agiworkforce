@@ -1,6 +1,10 @@
 # Phone chat: tables, code, cards, maps, sources and tools
 
-Status: Current Owner: Repository maintainers Last updated: 2026-12-25
+Status: Current
+
+Owner: Repository maintainers
+
+Last updated: 2026-12-25
 
 What an answer can contain on AGI Mobile and what each part does when touched. The test model can make text, tables, code and a web page. Cards, maps, charts and connected tools need a live model, so those steps are written fully and marked BLOCKED with the test model.
 

@@ -75,7 +75,7 @@ import { cardRadius, useThemeColors } from '@/src/ui/theme';
 import { typeScale } from '@/src/ui/theme/tokens';
 import { codeFontFamily } from '@/src/ui/theme/codeFont';
 import { ConnectorApiKeySheet } from './ConnectorApiKeySheet';
-import { connectorReleased } from '@agiworkforce/types';
+import { connectorReleased, TOOL_APPROVAL_ACTION_LABELS } from '@agiworkforce/types';
 import { connectorFailureMessage } from './connectorFailureMessage';
 import { connectorAuthorizationNotice } from './connectorAuthorizationOutcome';
 import { ConnectorAccountRows } from './ConnectorAccountSummary';
@@ -92,9 +92,9 @@ const PERMISSION_OPTIONS: {
   level: ConnectorToolPermissionLevel;
   label: string;
 }[] = [
-  { level: 'allow', label: 'Allow' },
-  { level: 'ask', label: 'Ask' },
-  { level: 'deny', label: 'Block' },
+  { level: 'allow', label: TOOL_APPROVAL_ACTION_LABELS.allow },
+  { level: 'ask', label: TOOL_APPROVAL_ACTION_LABELS.ask },
+  { level: 'deny', label: TOOL_APPROVAL_ACTION_LABELS.deny },
 ];
 
 const SIGN_IN_LABELS: Record<ConnectorListing['authMode'], string> = {
@@ -751,7 +751,10 @@ export default function ConnectorDetailScreen({ connectorId }: { connectorId: st
           icon={Plug}
         />
       ) : !isCloudModeActive ? (
-        <CloudSyncBlockedBanner onSwitchToCloud={() => setAppMode('cloud')} />
+        <CloudSyncBlockedBanner
+          onSwitchToCloud={() => setAppMode('cloud')}
+          message="Switch to AGI Cloud to connect your apps and choose what they may do."
+        />
       ) : loading && !loaded ? (
         <View style={{ alignItems: 'center', gap: 10, paddingVertical: 36 }}>
           <LoadingIndicator size="large" />

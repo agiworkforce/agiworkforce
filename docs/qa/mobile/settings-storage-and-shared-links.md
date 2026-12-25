@@ -1,6 +1,10 @@
 # Phone settings: shared links, storage, erase the phone
 
-Status: Current Owner: Repository maintainers Last updated: 2026-12-25
+Status: Current
+
+Owner: Repository maintainers
+
+Last updated: 2026-12-25
 
 Shared Links and Storage of AGI Mobile, deleting the chats on the phone and erasing all of AGI from it. The card "Cloud files" on Storage is in `settings-media-and-performance.md`; the Privacy page and Data controls in Cloud mode are in `settings-privacy-and-data.md`. The network gate steps cut only the traffic to the test server.
 

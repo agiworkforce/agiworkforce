@@ -2,6 +2,7 @@ import { render } from '@testing-library/react-native';
 import type { ScheduleRun } from '../store';
 
 let mockRuns: ScheduleRun[] = [];
+let mockRunsError: Record<string, string> = {};
 
 jest.mock('lucide-react-native', () => {
   const icon = jest.fn().mockReturnValue(null);
@@ -18,7 +19,7 @@ jest.mock('../store', () => ({
       fetchRuns: jest.fn(),
       getRuns: () => mockRuns,
       runsLoadingBySchedule: {},
-      runsErrorBySchedule: {},
+      runsErrorBySchedule: mockRunsError,
       approvalPendingByRun: {},
       resolveRunApproval: jest.fn(),
     }),
@@ -61,5 +62,20 @@ describe('the approval card of a scheduled run', () => {
     expect(input.props.numberOfLines).toBeUndefined();
     const name = screen.getByText('mcp__gmail__send_email_with_a_long_connector_tool_name');
     expect(name.props.numberOfLines).toBeUndefined();
+  });
+
+  it('says why an approval or a refresh failed while the runs stay on screen', () => {
+    mockRunsError = {
+      'schedule-1': 'The approval could not be sent. Check your connection and retry.',
+    };
+    try {
+      const screen = render(<ScheduleRunHistory scheduleId="schedule-1" />);
+      expect(screen.getByRole('alert')).toHaveTextContent(
+        'The approval could not be sent. Check your connection and retry.',
+      );
+      expect(screen.getByText(LONG_INPUT)).toBeTruthy();
+    } finally {
+      mockRunsError = {};
+    }
   });
 });

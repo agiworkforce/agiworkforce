@@ -36,6 +36,7 @@ import {
   SettingsSwitchRow,
 } from '@/src/features/settings/Common';
 import { useStepUp } from '@/src/features/auth/hooks/useStepUp';
+import { clearUnsentCloudWork } from '@/src/features/auth/services/cloudAccountTeardown';
 import { isStepUpCancelled, StepUpCancelledError } from '@/src/features/auth/services/stepUp';
 import { ChangePasswordModal } from './ChangePasswordModal';
 import { PasskeysSection } from './PasskeysSection';
@@ -49,7 +50,7 @@ import {
 import { AskFromSiriSetting } from '@/src/features/siri';
 import { SECURITY_LOGIN_SCREEN_TITLE } from '@/src/features/settings/screenTitles';
 import {
-  WEB_SECURITY_URL,
+  WEB_SECURITY_PATH,
   changeAccountPassword,
   fetchAccountSecurityStatus,
   fetchAccountSessions,
@@ -122,7 +123,7 @@ function formatSessionLabel(row: AccountSessionRow): string {
   return row.isCurrent ? `${parts.join(' · ')} (this device)` : parts.join(' · ');
 }
 
-const WEB_ACCOUNT_URL = 'https://agiworkforce.com/settings/account';
+const WEB_ACCOUNT_PATH = '/settings/account';
 
 export default function AccountSecurityScreen() {
   const router = useRouter();
@@ -355,6 +356,7 @@ export default function AccountSecurityScreen() {
                   if (!current()) throw new StepUpCancelledError();
                   return revokeAllAccountSessions(headers, account);
                 });
+                clearUnsentCloudWork(account.ownerId);
                 if (!current()) return;
                 await signOut().catch((signOutError: unknown) => {
                   console.warn(
@@ -599,7 +601,7 @@ export default function AccountSecurityScreen() {
           <SettingsRow
             label="Advanced Account Security"
             icon={ShieldCheck}
-            onPress={() => openOwnedWebPage(WEB_SECURITY_URL)}
+            onPress={() => openOwnedWebPage(WEB_SECURITY_PATH)}
             isLast
           />
         </SettingsGroup>
@@ -661,7 +663,7 @@ export default function AccountSecurityScreen() {
               label="Add or remove a sign-in method"
               icon={ExternalLink}
               value="Web"
-              onPress={() => openOwnedWebPage(WEB_SECURITY_URL)}
+              onPress={() => openOwnedWebPage(WEB_SECURITY_PATH)}
               isLast
             />
           ) : null}
@@ -678,7 +680,7 @@ export default function AccountSecurityScreen() {
           stepUpModal={passkeysPageOpen ? stepUpModal : null}
           onRetry={retrySignInKeys}
           onChanged={() => void refreshSignInKeys()}
-          onOpenWeb={() => openOwnedWebPage(WEB_SECURITY_URL, webPagesInApp ? 'in-app' : 'system')}
+          onOpenWeb={() => openOwnedWebPage(WEB_SECURITY_PATH, webPagesInApp ? 'in-app' : 'system')}
         />
       ) : null}
 
@@ -802,7 +804,7 @@ export default function AccountSecurityScreen() {
               label="Open Web account"
               icon={ExternalLink}
               value="Web"
-              onPress={() => openOwnedWebPage(WEB_ACCOUNT_URL)}
+              onPress={() => openOwnedWebPage(WEB_ACCOUNT_PATH)}
               isLast
             />
           ) : null}

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useState } from 'react';
 import { Share, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import * as DocumentPicker from 'expo-document-picker';
@@ -390,22 +390,18 @@ function AgentShareSection({
 function AgentActivitySection({ agent }: { agent: ManagedCloudAgent }) {
   const router = useRouter();
   const colors = useThemeColors();
-  const [usage, setUsage] = useState<AgentUsageResponse | null>(null);
-  const [activity, setActivity] = useState<AgentActivityResponse | null>(null);
-
-  useEffect(() => {
-    let cancelled = false;
-    void Promise.allSettled([getAgentUsage(agent.id), getAgentActivity(agent.id)]).then(
-      ([usageResult, activityResult]) => {
-        if (cancelled) return;
-        setUsage(usageResult.status === 'fulfilled' ? usageResult.value : null);
-        setActivity(activityResult.status === 'fulfilled' ? activityResult.value : null);
-      },
-    );
-    return () => {
-      cancelled = true;
-    };
-  }, [agent.id]);
+  const loadUsage = useCallback(() => getAgentUsage(agent.id), [agent.id]);
+  const loadActivity = useCallback(() => getAgentActivity(agent.id), [agent.id]);
+  const {
+    value: usage,
+    failed: usageFailed,
+    retry: retryUsage,
+  } = useRetryableRead<AgentUsageResponse>(loadUsage);
+  const {
+    value: activity,
+    failed: activityFailed,
+    retry: retryActivity,
+  } = useRetryableRead<AgentActivityResponse>(loadActivity);
 
   return (
     <SectionCard title="Activity">
@@ -413,9 +409,18 @@ function AgentActivitySection({ agent }: { agent: ManagedCloudAgent }) {
         <MetaText>
           {`Last ${usage.windowDays} days: ${usage.conversations} chats, ${usage.people} people, ${usage.turns} messages`}
         </MetaText>
-      ) : (
-        <MetaText>Usage is not available right now.</MetaText>
+      ) : usageFailed ? null : (
+        <MetaText>Loading…</MetaText>
       )}
+      {usageFailed || activityFailed ? (
+        <ErrorBanner
+          message="Usage is not available right now."
+          onRetry={() => {
+            if (usageFailed) retryUsage();
+            if (activityFailed) retryActivity();
+          }}
+        />
+      ) : null}
       {activity?.conversations.length ? (
         <View style={{ gap: 4 }}>
           <Text

@@ -1,6 +1,10 @@
 # Phone: agents and sites
 
-Status: Current Owner: Repository maintainers Last updated: 2026-12-25
+Status: Current
+
+Owner: Repository maintainers
+
+Last updated: 2026-12-25
 
 The Agents and Sites screens of AGI Mobile: make, publish and manage an agent, and manage a published site. Publishing a page from a chat is in `artifacts-and-files.md`; running an agent on a timer is in `schedules-and-reminders.md`.
 

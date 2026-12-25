@@ -1,6 +1,10 @@
 # Phone: share sheet, widget, app shortcuts, Siri
 
-Status: Current Owner: Repository maintainers Last updated: 2026-12-25
+Status: Current
+
+Owner: Repository maintainers
+
+Last updated: 2026-12-25
 
 What arrives from another app's share sheet, the page "Quick Access", the home screen widget, the app shortcuts and the Siri actions of AGI Mobile. The camera and voice pages themselves are in `images-video-camera-and-scan.md` and `voice.md`. The network gate steps cut only the traffic to the test server.
 

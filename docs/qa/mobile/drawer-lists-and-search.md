@@ -1,6 +1,10 @@
 # Phone: drawer, chats list, search, library and notifications
 
-Status: Current Owner: Repository maintainers Last updated: 2026-12-25
+Status: Current
+
+Owner: Repository maintainers
+
+Last updated: 2026-12-25
 
 The side drawer of AGI Mobile and the lists reached from it: chats, search, Library, notifications, profile and the notices that lie over them. Projects have their own file.
 

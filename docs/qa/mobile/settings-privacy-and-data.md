@@ -1,6 +1,10 @@
 # Phone settings: privacy, data controls, archived chats
 
-Status: Current Owner: Repository maintainers Last updated: 2026-12-25
+Status: Current
+
+Owner: Repository maintainers
+
+Last updated: 2026-12-25
 
 The Privacy pages, Data controls and Archived Chats of AGI Mobile. Shared Links, Storage and erasing the phone are in `settings-storage-and-shared-links.md`; deleting the account is in `settings-account-and-security.md`. The network gate steps cut only the traffic to the test server.
 

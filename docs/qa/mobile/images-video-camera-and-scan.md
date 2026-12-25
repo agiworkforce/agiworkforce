@@ -1,6 +1,10 @@
 # Phone: images, video, camera, scan and translate
 
-Status: Current Owner: Repository maintainers Last updated: 2026-12-25
+Status: Current
+
+Owner: Repository maintainers
+
+Last updated: 2026-12-25
 
 Making and changing pictures, video, the camera, text scanning and translation on AGI Mobile. A simulator camera shows only the layout, so capture steps are for a real phone. The test model makes a blue square with a darker frame for every picture request, whatever the words. Video is BLOCKED. Translation runs on the phone, not on the server.
 

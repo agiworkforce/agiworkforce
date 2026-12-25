@@ -1,6 +1,10 @@
 # Phone settings: list, search, general, appearance
 
-Status: Current Owner: Repository maintainers Last updated: 2026-12-25
+Status: Current
+
+Owner: Repository maintainers
+
+Last updated: 2026-12-25
 
 The Settings list of AGI Mobile, its search and help menu, and the General pages. The image model and the Performance page are in `settings-media-and-performance.md`; account pages are in `settings-account-and-security.md`; data pages are in `settings-privacy-and-data.md`; Time and focus and Permissions are in `settings-notifications-and-permissions.md`; the Quick Access page is in `support-legal-and-phone-extras.md`. The network gate steps cut only the traffic to the test server.
 

@@ -188,6 +188,60 @@ describe('Create schedule template handoff', () => {
     }
   });
 
+  it('tells the form when a create failed instead of leaving it to look saved', async () => {
+    useScheduleStore.setState({ createSchedule: jest.fn().mockRejectedValue(new Error('down')) });
+    render(<CreateScheduleScreen />);
+    const props = mockScheduleForm.mock.lastCall?.[0] as unknown as {
+      onSubmit: (data: unknown) => Promise<boolean>;
+    };
+
+    await expect(props.onSubmit({ name: 'Digest', prompt: 'Summarise' })).resolves.toBe(false);
+    expect(mockBack).not.toHaveBeenCalled();
+  });
+
+  it('does not go Back a second time when the create ends after the person left', async () => {
+    let settle: (created: boolean) => void = () => undefined;
+    useScheduleStore.setState({
+      createSchedule: jest.fn(() => new Promise<boolean>((resolve) => (settle = resolve))),
+    });
+    const screen = render(<CreateScheduleScreen />);
+    const props = mockScheduleForm.mock.lastCall?.[0] as unknown as {
+      onSubmit: (data: unknown) => Promise<boolean>;
+    };
+    const saving = props.onSubmit({ name: 'Digest', prompt: 'Summarise' });
+    screen.unmount();
+    settle(true);
+    await saving;
+
+    expect(mockBack).not.toHaveBeenCalled();
+  });
+
+  it('shows progress, not a missing schedule, while a delete is on its way', async () => {
+    mockSearchParams = { id: 'schedule-1' };
+    let settle: (deleted: boolean) => void = () => undefined;
+    useScheduleStore.setState({
+      schedules: [{ id: 'schedule-1', name: 'Existing schedule' }] as never,
+      fetchSchedules: jest.fn().mockResolvedValue(undefined),
+      deleteSchedule: jest.fn(() => {
+        useScheduleStore.setState({ schedules: [] });
+        return new Promise<boolean>((resolve) => (settle = resolve));
+      }),
+    });
+    const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => undefined);
+    const screen = render(<CreateScheduleScreen />);
+    const formProps = mockScheduleForm.mock.lastCall?.[0] as unknown as { onDelete: () => void };
+    formProps.onDelete();
+    act(() => {
+      void alert.mock.lastCall?.[2]?.find((button) => button.text === 'Delete')?.onPress?.();
+    });
+
+    expect(screen.queryByText('Schedule not found')).toBeNull();
+    expect(screen.getByLabelText('Deleting schedule')).toBeTruthy();
+    await act(async () => settle(true));
+    expect(mockBack).toHaveBeenCalledTimes(1);
+    alert.mockRestore();
+  });
+
   it('keeps the edit screen open when deletion fails', async () => {
     mockSearchParams = { id: 'schedule-1' };
     useScheduleStore.setState({

@@ -155,7 +155,7 @@ jest.mock('../src/features/settings/account-security/service', () => ({
   groupAuditEntries: jest.requireActual('../src/features/settings/account-security/service')
     .groupAuditEntries,
   DEFAULT_SESSION_TIMEOUT: 0,
-  WEB_SECURITY_URL: 'https://agiworkforce.com/settings/security',
+  WEB_SECURITY_PATH: '/settings/security',
   fetchLockdownMode: (...args: unknown[]) => mockFetchLockdown(...args),
   saveLockdownMode: (...args: unknown[]) => mockSaveLockdown(...args),
   revokeAllAccountSessions: (...args: unknown[]) => mockRevokeAll(...args),

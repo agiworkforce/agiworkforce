@@ -35,10 +35,18 @@ import {
 } from '@/src/features/auth/store/adultEligibilityStore';
 import { useWaitlistStore } from '@/src/features/waitlist/store';
 import { useTierStore } from '@/src/features/billing/store';
-import { clearLocalCloudAccountState } from '@/src/features/auth/services/cloudAccountTeardown';
+import {
+  clearLocalCloudAccountState,
+  clearUnsentCloudWork,
+} from '@/src/features/auth/services/cloudAccountTeardown';
+import {
+  dropUnsentWorkKeptForOthers,
+  expireKeptUnsentWork,
+  hasKeptUnsentWork,
+  restoreKeptUnsentWork,
+} from '@/src/features/auth/services/keptUnsentWork';
 import {
   activateCloudAccount,
-  hasCloudAccountOwner,
   invalidateCloudAccount,
   recordedCloudAccountOwnerId,
 } from '@/src/features/auth/services/cloudAccountSession';
@@ -108,7 +116,6 @@ import {
 import { setLinkBrowserPreferenceReader } from '@/lib/safeOpenURL';
 import { useNotificationPrefsStore } from '@/stores/notificationPrefsStore';
 import { registerBackgroundFetch, unregisterBackgroundFetch } from '@/services/backgroundFetch';
-import { useSettingsStore } from '@/stores/settingsStore';
 import { isAgeGateConfirmed } from '@/src/features/auth/services/ageGate';
 import {
   CLOUD_SIGN_IN_RETURN_PATH,
@@ -379,6 +386,8 @@ function ClerkTokenBridge() {
       if (!userId) {
         return;
       }
+      expireKeptUnsentWork();
+      dropUnsentWorkKeptForOthers(userId);
       setClerkTokenMinter(getToken, () => userId ?? null);
       setClerkUserId(userId);
       if (termsUserId !== userId) {
@@ -407,7 +416,11 @@ function ClerkTokenBridge() {
           (recordedOwnerId !== null && recordedOwnerId !== userId)
         ) {
           invalidateCloudAccount();
-          clearLocalCloudAccountState();
+          clearLocalCloudAccountState(
+            recordedOwnerId !== null && recordedOwnerId !== userId
+              ? { unsentWorkOwnerId: recordedOwnerId }
+              : { sessionEndedFor: userId },
+          );
         }
         setCloudAccess(false);
         setClerkSignedIn(false);
@@ -421,7 +434,12 @@ function ClerkTokenBridge() {
       }
       const owner = activateCloudAccount(userId);
       if (owner.changed) {
-        clearLocalCloudAccountState();
+        clearLocalCloudAccountState(
+          owner.previousOwnerId === null
+            ? { keepUnsentWork: true }
+            : { unsentWorkOwnerId: owner.previousOwnerId },
+        );
+        restoreKeptUnsentWork(userId);
         useRolloutStore.getState().clear();
         startCloudSyncLoop();
       }
@@ -443,7 +461,8 @@ function ClerkTokenBridge() {
     } else {
       // Every sign-out the person chooses retires the Cloud owner before Clerk
       // answers, so an owner still recorded here means the session ended under them.
-      if (hasCloudAccountOwner()) oweSignInForEndedSession();
+      const endedOwnerId = recordedCloudAccountOwnerId();
+      if (endedOwnerId !== null) oweSignInForEndedSession();
       useRolloutStore.getState().clear();
       clearPostAuthIntent();
       if (wasSignedIn.current) {
@@ -457,7 +476,12 @@ function ClerkTokenBridge() {
       setClerkSignedIn(false);
       invalidateCloudAccount();
       setCloudAccess(false);
-      clearLocalCloudAccountState();
+      // Unsent work no record says who and how long for would stay on the phone for good.
+      clearLocalCloudAccountState(
+        endedOwnerId !== null || hasKeptUnsentWork()
+          ? { keepUnsentWork: true, sessionEndedFor: endedOwnerId }
+          : {},
+      );
       answerCloudSession(null);
       setClerkLoaded(true);
     }
@@ -557,7 +581,6 @@ export default function RootLayout() {
   const backPressCount = useRef(0);
   const { colors: themeColors, statusBarStyle } = useTheme();
   const isCloud = useChatAppModeStore((s) => s.appMode) === 'cloud';
-  const backgroundFetchEnabled = useSettingsStore((s) => s.backgroundFetchEnabled);
   const cloudNotificationsEnabled = useCloudSettingsStore((s) => s.notificationsEnabled);
   const previousIsCloudRef = useRef(isCloud);
   const localThemeMode = useLocalSettingsStore((s) => s.themeMode);
@@ -608,6 +631,7 @@ export default function RootLayout() {
           onPress: () => {
             void (async () => {
               invalidateCloudAccount();
+              clearUnsentCloudWork();
               await clearAuthSession();
               await clearBiometricFlag();
             })().catch((err) => {
@@ -746,6 +770,15 @@ export default function RootLayout() {
   }, [isClerkSignedIn, clerkUserId, isInitialized, refreshTier]);
 
   useEffect(() => {
+    if (!isMmkvReady) return;
+    expireKeptUnsentWork();
+    const subscription = AppState.addEventListener('change', (nextState) => {
+      if (nextState === 'active') expireKeptUnsentWork();
+    });
+    return () => subscription.remove();
+  }, [isMmkvReady]);
+
+  useEffect(() => {
     if (!isClerkSignedIn || !clerkUserId) return;
 
     const handleAppStateChange = (nextState: AppStateStatus) => {
@@ -822,7 +855,7 @@ export default function RootLayout() {
   // (MOBILE-076).
   useEffect(() => {
     if (!FEATURES.dispatch || !isClerkSignedIn || !clerkUserId || !isCloud) return;
-    if (!backgroundFetchEnabled || !cloudNotificationsEnabled) return;
+    if (!cloudNotificationsEnabled) return;
 
     let disposed = false;
     const ownerId = clerkUserId;
@@ -848,7 +881,7 @@ export default function RootLayout() {
         console.warn('[RootLayout] Background fetch unregister failed:', err);
       });
     };
-  }, [isClerkSignedIn, clerkUserId, isCloud, backgroundFetchEnabled, cloudNotificationsEnabled]);
+  }, [isClerkSignedIn, clerkUserId, isCloud, cloudNotificationsEnabled]);
 
   useEffect(() => {
     if (!isInitialized || !isMmkvReady) return;

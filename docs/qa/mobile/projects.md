@@ -1,6 +1,10 @@
 # Phone: projects, sources, instructions, notebook and sharing
 
-Status: Current Owner: Repository maintainers Last updated: 2026-12-25
+Status: Current
+
+Owner: Repository maintainers
+
+Last updated: 2026-12-25
 
 Projects on AGI Mobile: create, find, edit and delete them, give them sources, instructions and memory, run a notebook and share them with a workspace. A project is saved on the phone first and sent to the server afterwards.
 

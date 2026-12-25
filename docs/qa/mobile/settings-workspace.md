@@ -1,6 +1,10 @@
 # Phone settings: workspace
 
-Status: Current Owner: Repository maintainers Last updated: 2026-12-25
+Status: Current
+
+Owner: Repository maintainers
+
+Last updated: 2026-12-25
 
 The Workspace page of AGI Mobile: the active workspace, members, roles, seats and invitations. The other Account pages are in `settings-account-and-security.md`. The network gate steps cut only the traffic to the test server.
 

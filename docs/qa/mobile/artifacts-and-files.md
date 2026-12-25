@@ -1,6 +1,10 @@
 # Phone: artifacts, file viewers, study sets and generated files
 
-Status: Current Owner: Repository maintainers Last updated: 2026-12-25
+Status: Current
+
+Owner: Repository maintainers
+
+Last updated: 2026-12-25
 
 Things an answer makes that live outside the text: artifacts, files, tables, slides, study sets, publishing and export. Files that need a live model are written fully and marked BLOCKED with the test model.
 

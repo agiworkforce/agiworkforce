@@ -2,9 +2,15 @@ import { create } from 'zustand';
 import { persist, createJSONStorage } from 'zustand/middleware';
 import { mmkvStorage, rehydrateWhenMmkvReady } from '@/lib/mmkv';
 import {
+  INITIAL_ARTIFACT_CURSOR,
+  artifactFingerprint,
+  cloudCopiesWithinBudget,
+  cloudServerVersion,
   computeDerivedArtifactId,
+  wireToCloudArtifact,
   deriveArtifacts,
   detectArtifactType,
+  keptEditArtifactId,
   extractCodeBlocks,
   applyArtifactDeltas,
   mergeCloudArtifacts,
@@ -15,7 +21,7 @@ import {
 } from '@agiworkforce/artifacts';
 import { isUuidV7, uuidV7TimestampMs } from '@agiworkforce/utils';
 import { offersMessageArtifact } from '@/stores/chat/derivedMessageArtifact';
-import type { CloudArtifact, DerivedCodeBlock } from '@agiworkforce/artifacts';
+import type { CloudArtifact, DerivedCodeBlock, PendingArtifactEdit } from '@agiworkforce/artifacts';
 import { ArtifactSyncPushItemSchema } from '@agiworkforce/cloud-contracts';
 import type { ArtifactSyncPushItem, ArtifactWireDelta } from '@agiworkforce/cloud-contracts';
 import type { SharedArtifact, SharedArtifactType } from '@agiworkforce/types';
@@ -29,42 +35,61 @@ import type {
   ScopedMobileArtifact,
 } from './types';
 import { translatePlural } from '@/src/i18n/plural';
-import { clearAccountScopedArtifactDrafts, discardArtifactDraft } from './artifactDrafts';
+import {
+  clearAccountScopedArtifactDrafts,
+  discardArtifactDraft,
+  keepArtifactDraft,
+} from './artifactDrafts';
 import { normalizedArtifactProvenance, normalizedCloudOwnerId } from './provenance';
 import { artifactDisplayTitle, storedArtifactTitle, studyPreviewLines } from './artifactTitle';
 
 const MAX_ARTIFACTS = 200;
 
-function cloudRowRecency(row: CloudArtifact): number {
-  const at = Date.parse(row.updatedAt ?? row.createdAt ?? '');
-  return Number.isFinite(at) ? at : 0;
-}
-
-function compareServerVersions(a: string, b: string): number {
-  if (a.length !== b.length) return a.length - b.length;
-  return a < b ? -1 : a > b ? 1 : 0;
-}
+const CLOUD_COPIES_MAX_CHARS = 2_000_000;
+const CURSOR_NOT_RECORDED = '9223372036854775807';
 
 /**
- * Sync pages arrive oldest server_version first, so array position is not recency. Keep the
- * newest rows, and always keep a row a pending push is based on.
+ * The account copies written to the phone, with the sync cursor they still stand for. When they do
+ * not all fit, the cursor falls back to just before the first one left out, so the next pull brings
+ * it again instead of never.
  */
-export function retainedCloudArtifacts(
+function storedCloudCopies(
   rows: ReadonlyArray<CloudArtifact>,
-  pendingCloudPushes: PendingCloudPushesById = {},
-): CloudArtifact[] {
-  const newestFirst = [...rows].sort(
-    (a, b) =>
-      cloudRowRecency(b) - cloudRowRecency(a) ||
-      compareServerVersions(cloudServerVersion(b), cloudServerVersion(a)),
-  );
-  const kept = newestFirst.slice(0, MAX_ARTIFACTS);
-  const keptIds = new Set(kept.map((row) => row.id));
-  const pinnedByPush = newestFirst.filter(
-    (row) =>
-      !keptIds.has(row.id) && Object.prototype.hasOwnProperty.call(pendingCloudPushes, row.id),
-  );
-  return [...kept, ...pinnedByPush];
+  cursor: string | null,
+): { cloudArtifacts: CloudArtifact[]; cloudArtifactsCursor: string | null } {
+  const kept = cloudCopiesWithinBudget(rows, cursor ?? CURSOR_NOT_RECORDED, CLOUD_COPIES_MAX_CHARS);
+  return {
+    cloudArtifacts: kept.cloudArtifacts,
+    cloudArtifactsCursor: kept.cursor === CURSOR_NOT_RECORDED ? null : kept.cursor,
+  };
+}
+
+/** Builds before 2026-12-25 kept 200 copies and no cursor beside them; a full set may have lost some. */
+const UNRECORDED_CURSOR_ROW_LIMIT = 200;
+
+function readCloudCopies(
+  persisted: Partial<ArtifactStoreState> | undefined,
+): Pick<ArtifactStoreState, 'cloudArtifacts' | 'cloudArtifactsOwnerId' | 'cloudArtifactsCursor'> {
+  const ownerId = normalizedCloudOwnerId(persisted?.cloudArtifactsOwnerId);
+  if (!ownerId || !Array.isArray(persisted?.cloudArtifacts)) {
+    return {
+      cloudArtifacts: [],
+      cloudArtifactsOwnerId: ownerId,
+      cloudArtifactsCursor: INITIAL_ARTIFACT_CURSOR,
+    };
+  }
+  const cloudArtifacts = persisted.cloudArtifacts;
+  const cursor = persisted.cloudArtifactsCursor;
+  return {
+    cloudArtifacts,
+    cloudArtifactsOwnerId: ownerId,
+    cloudArtifactsCursor:
+      typeof cursor === 'string' && /^\d+$/.test(cursor)
+        ? cursor
+        : cloudArtifacts.length < UNRECORDED_CURSOR_ROW_LIMIT
+          ? null
+          : INITIAL_ARTIFACT_CURSOR,
+  };
 }
 
 interface LegacyIdAdoption {
@@ -101,9 +126,37 @@ export type CloudLinkedMobileArtifact = ScopedMobileArtifact & {
   artifactType?: SharedArtifactType;
 };
 
-export interface PendingCloudArtifactPush {
+/** `item.baseVersion` is the account's version the first edit not sent yet was made on. */
+export interface PendingCloudArtifactPush extends Pick<PendingArtifactEdit, 'basis' | 'sent'> {
   ownerId: string;
   item: ArtifactSyncPushItem;
+}
+
+/** The phone never renames an artifact, so only its text says whose change it is. */
+function textFingerprint(content: string): string {
+  return artifactFingerprint({ title: '', type: 'document', content });
+}
+
+function pendingPushKnows(pending: PendingCloudArtifactPush, content: string): boolean {
+  const fingerprint = textFingerprint(content);
+  return pending.basis === fingerprint || pending.sent.includes(fingerprint);
+}
+
+/** The edit goes on top of a copy of the account it already knew, keeping a name given elsewhere. */
+function rebasedPush(
+  pending: PendingCloudArtifactPush,
+  onto: { content: string; title: string | null; server_version: string },
+): PendingCloudArtifactPush {
+  return {
+    ownerId: pending.ownerId,
+    basis: textFingerprint(onto.content),
+    sent: [],
+    item: {
+      ...pending.item,
+      ...(onto.title ? { title: onto.title } : {}),
+      baseVersion: onto.server_version,
+    },
+  };
 }
 
 type PendingCloudPushesById = Record<string, PendingCloudArtifactPush>;
@@ -117,11 +170,6 @@ function cloudLinkOf(artifact: MobileArtifact): {
     conversationId: typeof linked.conversationId === 'string' ? linked.conversationId : undefined,
     artifactType: typeof linked.artifactType === 'string' ? linked.artifactType : undefined,
   };
-}
-
-function cloudServerVersion(cloud: CloudArtifact | undefined): string {
-  const serverVersion = cloud?.metadata?.['serverVersion'];
-  return typeof serverVersion === 'string' ? serverVersion : '0';
 }
 
 function ownedCloudRow(
@@ -147,7 +195,7 @@ function cloudPushItemFor(
     id: artifact.id,
     conversationId: cloud?.conversationId ?? link.conversationId,
     messageId: cloud?.messageId ?? artifact.messageId ?? null,
-    title: artifact.title,
+    title: cloud?.title || artifact.title,
     artifactType: cloud?.type ?? link.artifactType ?? mobileToCanonicalArtifact(artifact).type,
     language: artifact.language ?? null,
     content: artifact.content,
@@ -169,6 +217,7 @@ function withPendingCloudPush(
   >,
   id: string,
   ownerId: string | null,
+  startedFrom: string,
 ): PendingCloudPushesById {
   if (!ownerId) return pending;
   const artifact = state.artifacts.find((candidate) => candidate.id === id);
@@ -182,7 +231,25 @@ function withPendingCloudPush(
   }
   const item = cloudPushItemFor(state, artifact, ownerId);
   if (!item) return pending;
-  return { ...pending, [id]: { ownerId, item } };
+  const waiting = pending[id]?.ownerId === ownerId ? pending[id] : undefined;
+  if (waiting) {
+    const { title, baseVersion } = waiting.item;
+    return { ...pending, [id]: { ...waiting, item: { ...item, title, baseVersion } } };
+  }
+  // The account holds a text this edit was not made on: with no base the server refuses the push,
+  // and the conflict keeps both texts.
+  const cloud = ownedCloudRow(state, id, ownerId);
+  const baseVersion =
+    cloud && cloud.content !== startedFrom ? INITIAL_ARTIFACT_CURSOR : item.baseVersion;
+  return {
+    ...pending,
+    [id]: {
+      ownerId,
+      item: { ...item, baseVersion },
+      basis: textFingerprint(startedFrom),
+      sent: [],
+    },
+  };
 }
 
 function withoutPendingPush(pending: PendingCloudPushesById, id: string): PendingCloudPushesById {
@@ -199,7 +266,15 @@ function validPendingPushes(pending: unknown): PendingCloudPushesById {
     const ownerId = normalizedCloudOwnerId(candidate?.ownerId);
     if (!ownerId) continue;
     const parsed = ArtifactSyncPushItemSchema.safeParse(candidate?.item);
-    if (parsed.success && parsed.data.id === id) kept[id] = { ownerId, item: parsed.data };
+    if (!parsed.success || parsed.data.id !== id) continue;
+    kept[id] = {
+      ownerId,
+      item: parsed.data,
+      basis: typeof candidate?.basis === 'string' ? candidate.basis : '',
+      sent: Array.isArray(candidate?.sent)
+        ? candidate.sent.filter((entry) => typeof entry === 'string')
+        : [],
+    };
   }
   return kept;
 }
@@ -223,6 +298,82 @@ function versionsForArtifacts(
         : [artifact];
   }
   return kept;
+}
+
+/** The account's newer text becomes the newest version here, unless an edit made here is waiting. */
+function withAdoptedCloudCopies(
+  state: Pick<ArtifactStoreState, 'versionsById'> & { artifacts: ScopedMobileArtifact[] },
+  rows: ReadonlyArray<CloudArtifact>,
+  pending: PendingCloudPushesById,
+): Pick<ArtifactStoreState, 'artifacts' | 'versionsById'> {
+  const rowById = new Map(rows.map((row) => [row.id, row]));
+  let versionsById = state.versionsById;
+  const artifacts = state.artifacts.map((artifact) => {
+    const cloud = rowById.get(artifact.id);
+    if (
+      !cloud ||
+      cloud.deletedAt ||
+      cloud.content === artifact.content ||
+      artifact.provenance.scope !== 'cloud' ||
+      pending[artifact.id]
+    ) {
+      return artifact;
+    }
+    const adopted: ScopedMobileArtifact = { ...artifact, ...cloudTextFor(artifact, cloud) };
+    const versions = state.versionsById[artifact.id] ?? [artifact];
+    // The same first version, read from the reply a little differently by the server.
+    const sameVersion = cloud.version <= 1 && versions.length <= 1 && !artifact.editedAt;
+    versionsById = {
+      ...versionsById,
+      [artifact.id]: sameVersion ? [adopted] : appendVersion(versions, adopted),
+    };
+    return adopted;
+  });
+  return { artifacts, versionsById };
+}
+
+/**
+ * An artifact deleted elsewhere while an edit of it waited here: the edit goes on as an artifact of
+ * its own, which the person can delete, instead of disappearing with the one that was deleted.
+ */
+function withKeptEdit(
+  state: Pick<ArtifactStoreState, 'artifacts' | 'versionsById' | 'pendingCloudPushes'>,
+  deleted: Pick<ArtifactWireDelta, 'id' | 'server_version'>,
+): Pick<ArtifactStoreState, 'artifacts' | 'versionsById' | 'pendingCloudPushes'> {
+  const pending = state.pendingCloudPushes[deleted.id];
+  if (!pending) return state;
+  const id = keptEditArtifactId(pending.item.conversationId, deleted.id, deleted.server_version);
+  const { [deleted.id]: versions, ...versionsById } = state.versionsById;
+  return {
+    artifacts: state.artifacts.map((artifact) =>
+      artifact.id === deleted.id ? { ...artifact, id } : artifact,
+    ),
+    versionsById: versions
+      ? { ...versionsById, [id]: versions.map((version) => ({ ...version, id })) }
+      : versionsById,
+    pendingCloudPushes: {
+      ...withoutPendingPush(state.pendingCloudPushes, deleted.id),
+      [id]: {
+        ownerId: pending.ownerId,
+        item: { ...pending.item, id, baseVersion: INITIAL_ARTIFACT_CURSOR },
+        basis: '',
+        sent: [],
+      },
+    },
+  };
+}
+
+function cloudTextFor(
+  artifact: MobileArtifact,
+  cloud: CloudArtifact,
+): Pick<MobileArtifact, 'title' | 'content' | 'language' | 'previewLines' | 'editedAt'> {
+  return {
+    title: cloud.title || artifact.title,
+    content: cloud.content,
+    language: cloud.language ?? artifact.language,
+    previewLines: buildPreviewLines(cloud.content),
+    editedAt: cloud.updatedAt ?? cloud.createdAt,
+  };
 }
 
 type IncomingArtifactOrigin = 'derived' | 'edited';
@@ -291,13 +442,22 @@ function mergeIncomingArtifacts(
       revision,
     );
   }
+  // A reply read again gives the first text; what the account saved for it since is newer.
+  const novelIds = new Set(novel.map((artifact) => artifact.id));
+  const adopted = withAdoptedCloudCopies(
+    { artifacts, versionsById },
+    state.cloudArtifactsOwnerId === activeOwnerId
+      ? state.cloudArtifacts.filter((row) => novelIds.has(row.id))
+      : [],
+    state.pendingCloudPushes,
+  );
   const hasIncomingCloud = novel.some((artifact) => artifact.provenance.scope === 'cloud');
   const ownerChanged =
     state.cloudArtifactsOwnerId !== null && state.cloudArtifactsOwnerId !== activeOwnerId;
   return {
-    artifacts,
-    versionsById,
+    ...adopted,
     cloudArtifacts: ownerChanged ? [] : state.cloudArtifacts,
+    ...(ownerChanged ? { cloudArtifactsCursor: INITIAL_ARTIFACT_CURSOR } : {}),
     cloudArtifactsOwnerId: hasIncomingCloud
       ? activeOwnerId
       : ownerChanged
@@ -323,15 +483,21 @@ interface ArtifactStoreState {
 
   clearArtifacts: () => void;
 
+  /** Drops the account's artifacts; the edits waiting to sync go through `clearUnsentArtifactWork`. */
   clearAccountScopedArtifacts: () => void;
 
   cloudArtifacts: CloudArtifact[];
   cloudArtifactsOwnerId: string | null;
-  applyCloudArtifactDeltas: (deltas: ArtifactWireDelta[], ownerId: string) => void;
+  /** How far `cloudArtifacts` reach in the account's sync; null when an earlier build did not say. */
+  cloudArtifactsCursor: string | null;
+  cloudArtifactSyncCursor: (ownerId: string) => string | null;
+  applyCloudArtifactDeltas: (deltas: ArtifactWireDelta[], ownerId: string, cursor?: string) => void;
   clearCloudArtifacts: () => void;
 
   pendingCloudPushes: PendingCloudPushesById;
   pendingCloudArtifactPushes: (ownerId: string) => ArtifactSyncPushItem[];
+  /** Written before the request leaves, so an answer that never arrives still leaves the edit known as ours. */
+  markArtifactPushesSent: (items: ReadonlyArray<ArtifactSyncPushItem>) => void;
   markArtifactPushed: (id: string, serverVersion: string, pushedContent?: string) => void;
   settleArtifactPushConflict: (id: string, current: ArtifactWireDelta | null) => void;
 }
@@ -380,6 +546,7 @@ export const useArtifactStore = create<ArtifactStoreState>()(
               next,
               artifact.id,
               activeOwnerId,
+              current.content,
             ),
           };
         });
@@ -406,6 +573,7 @@ export const useArtifactStore = create<ArtifactStoreState>()(
               { ...state, artifacts, versionsById },
               id,
               activeOwnerId,
+              versions[versions.length - 1]?.content ?? '',
             ),
           };
         });
@@ -442,50 +610,80 @@ export const useArtifactStore = create<ArtifactStoreState>()(
             versionsById: versionsForArtifacts(state.versionsById, artifacts),
             cloudArtifacts: [],
             cloudArtifactsOwnerId: null,
-            pendingCloudPushes: {},
+            cloudArtifactsCursor: INITIAL_ARTIFACT_CURSOR,
           };
         });
       },
 
       cloudArtifacts: [],
       cloudArtifactsOwnerId: null,
+      cloudArtifactsCursor: INITIAL_ARTIFACT_CURSOR,
 
-      applyCloudArtifactDeltas: (deltas, ownerId) => {
+      cloudArtifactSyncCursor: (ownerId) =>
+        get().cloudArtifactsOwnerId === normalizedCloudOwnerId(ownerId)
+          ? get().cloudArtifactsCursor
+          : INITIAL_ARTIFACT_CURSOR,
+
+      applyCloudArtifactDeltas: (deltas, ownerId, cursor) => {
         const normalizedOwnerId = normalizedCloudOwnerId(ownerId);
         if (!normalizedOwnerId) return;
         if (captureCloudAccountEpoch()?.ownerId !== normalizedOwnerId) return;
         set((state) => {
-          const artifacts = state.artifacts.filter(
+          let held: Pick<ArtifactStoreState, 'artifacts' | 'versionsById' | 'pendingCloudPushes'> =
+            state;
+          for (const delta of deltas) {
+            if (!delta.deleted_at) continue;
+            if (held.pendingCloudPushes[delta.id]?.ownerId !== normalizedOwnerId) continue;
+            held = withKeptEdit(held, delta);
+          }
+          const artifacts = held.artifacts.filter(
             (artifact): artifact is ScopedMobileArtifact =>
               isScopedMobileArtifact(artifact) &&
               (artifact.provenance.scope === 'local' ||
                 artifact.provenance.ownerId === normalizedOwnerId),
           );
-          let pendingCloudPushes = state.pendingCloudPushes;
+          let { pendingCloudPushes } = held;
           for (const delta of deltas) {
             const pending = pendingCloudPushes[delta.id];
-            if (
-              pending?.ownerId === normalizedOwnerId &&
-              (delta.deleted_at || delta.content === pending.item.content)
-            ) {
+            if (pending?.ownerId !== normalizedOwnerId) continue;
+            if (delta.content === pending.item.content) {
               pendingCloudPushes = withoutPendingPush(pendingCloudPushes, delta.id);
+            } else if (
+              delta.server_version !== pending.item.baseVersion &&
+              pendingPushKnows(pending, delta.content)
+            ) {
+              pendingCloudPushes = {
+                ...pendingCloudPushes,
+                [delta.id]: rebasedPush(pending, delta),
+              };
             }
           }
+          const sameOwner = state.cloudArtifactsOwnerId === normalizedOwnerId;
+          const cloudArtifacts = applyArtifactDeltas(sameOwner ? state.cloudArtifacts : [], deltas);
+          const pulled = new Set(deltas.map((delta) => delta.id));
+          const adopted = withAdoptedCloudCopies(
+            { artifacts, versionsById: versionsForArtifacts(held.versionsById, artifacts) },
+            cloudArtifacts.filter((row) => pulled.has(row.id)),
+            pendingCloudPushes,
+          );
           return {
-            cloudArtifacts: applyArtifactDeltas(
-              state.cloudArtifactsOwnerId === normalizedOwnerId ? state.cloudArtifacts : [],
-              deltas,
-            ),
-            artifacts,
-            versionsById: versionsForArtifacts(state.versionsById, artifacts),
+            cloudArtifacts,
+            ...adopted,
             cloudArtifactsOwnerId: normalizedOwnerId,
+            cloudArtifactsCursor:
+              cursor ?? (sameOwner ? state.cloudArtifactsCursor : INITIAL_ARTIFACT_CURSOR),
             pendingCloudPushes,
           };
         });
       },
 
       clearCloudArtifacts: () =>
-        set({ cloudArtifacts: [], cloudArtifactsOwnerId: null, pendingCloudPushes: {} }),
+        set({
+          cloudArtifacts: [],
+          cloudArtifactsOwnerId: null,
+          cloudArtifactsCursor: INITIAL_ARTIFACT_CURSOR,
+          pendingCloudPushes: {},
+        }),
 
       pendingCloudPushes: {},
 
@@ -495,6 +693,22 @@ export const useArtifactStore = create<ArtifactStoreState>()(
         return Object.values(get().pendingCloudPushes)
           .filter((entry) => entry.ownerId === normalizedOwnerId)
           .map((entry) => entry.item);
+      },
+
+      markArtifactPushesSent: (items) => {
+        set((state) => {
+          let pendingCloudPushes = state.pendingCloudPushes;
+          for (const item of items) {
+            const pending = pendingCloudPushes[item.id];
+            const fingerprint = textFingerprint(item.content);
+            if (!pending || pending.sent.includes(fingerprint)) continue;
+            pendingCloudPushes = {
+              ...pendingCloudPushes,
+              [item.id]: { ...pending, sent: [...pending.sent, fingerprint] },
+            };
+          }
+          return pendingCloudPushes === state.pendingCloudPushes ? {} : { pendingCloudPushes };
+        });
       },
 
       markArtifactPushed: (id, serverVersion, pushedContent) => {
@@ -538,10 +752,11 @@ export const useArtifactStore = create<ArtifactStoreState>()(
             pendingCloudPushes: stillNewer
               ? {
                   ...state.pendingCloudPushes,
-                  [id]: {
-                    ownerId: pending.ownerId,
-                    item: { ...pending.item, baseVersion: serverVersion },
-                  },
+                  [id]: rebasedPush(pending, {
+                    content: pushed.content,
+                    title: null,
+                    server_version: serverVersion,
+                  }),
                 }
               : withoutPendingPush(state.pendingCloudPushes, id),
           };
@@ -550,6 +765,24 @@ export const useArtifactStore = create<ArtifactStoreState>()(
 
       settleArtifactPushConflict: (id, current) => {
         const activeOwnerId = captureCloudAccountEpoch()?.ownerId ?? null;
+        const refused = get().pendingCloudPushes[id];
+        // An edit kept through an ended session has no copy here to fall back on,
+        // so it becomes the artifact's unsaved draft over the version that won.
+        if (
+          refused &&
+          refused.ownerId === activeOwnerId &&
+          current?.id === id &&
+          !current.deleted_at &&
+          current.content !== refused.item.content &&
+          !pendingPushKnows(refused, current.content) &&
+          !get().artifacts.some((artifact) => artifact.id === id)
+        ) {
+          keepArtifactDraft(
+            id,
+            { scope: 'cloud', ownerId: refused.ownerId },
+            { base: current.content, content: refused.item.content },
+          );
+        }
         set((state) => {
           const pending = state.pendingCloudPushes[id];
           if (!pending || pending.ownerId !== activeOwnerId) return {};
@@ -561,34 +794,33 @@ export const useArtifactStore = create<ArtifactStoreState>()(
           );
           const live = state.artifacts.find((artifact) => artifact.id === id);
           const versions = state.versionsById[id] ?? [];
-          const serverIsKnownVersion =
+          if (
             !current.deleted_at &&
-            live !== undefined &&
-            live.content !== current.content &&
-            versions.some((version) => version.content === current.content);
-          if (serverIsKnownVersion) {
+            current.content !== pending.item.content &&
+            pendingPushKnows(pending, current.content)
+          ) {
             return {
               cloudArtifacts,
               cloudArtifactsOwnerId: activeOwnerId,
               pendingCloudPushes: {
                 ...state.pendingCloudPushes,
-                [id]: {
-                  ownerId: pending.ownerId,
-                  item: { ...pending.item, baseVersion: current.server_version },
-                },
+                [id]: rebasedPush(pending, current),
               },
             };
           }
-          if (!live || current.deleted_at || live.content === current.content) {
+          if (current.deleted_at) {
+            return {
+              cloudArtifacts,
+              cloudArtifactsOwnerId: activeOwnerId,
+              ...withKeptEdit(state, current),
+            };
+          }
+          if (!live || live.content === current.content) {
             return { cloudArtifacts, cloudArtifactsOwnerId: activeOwnerId, pendingCloudPushes };
           }
           const serverCopy: MobileArtifact = {
             ...live,
-            title: current.title ?? live.title,
-            content: current.content,
-            language: current.language ?? live.language,
-            previewLines: buildPreviewLines(current.content),
-            editedAt: current.updated_at,
+            ...cloudTextFor(live, wireToCloudArtifact(current)),
           };
           return {
             artifacts: state.artifacts.map((artifact) =>
@@ -617,7 +849,7 @@ export const useArtifactStore = create<ArtifactStoreState>()(
         return {
           artifacts,
           versionsById: versionsForArtifacts(state.versionsById, artifacts),
-          cloudArtifacts: retainedCloudArtifacts(state.cloudArtifacts, state.pendingCloudPushes),
+          ...storedCloudCopies(state.cloudArtifacts, state.cloudArtifactsCursor),
           cloudArtifactsOwnerId: state.cloudArtifactsOwnerId,
           pendingCloudPushes: validPendingPushes(state.pendingCloudPushes),
         };
@@ -625,7 +857,6 @@ export const useArtifactStore = create<ArtifactStoreState>()(
       version: ARTIFACT_STORE_VERSION,
       migrate: (persistedState, version) => {
         const persisted = persistedState as Partial<ArtifactStoreState> | undefined;
-        const ownerId = normalizedCloudOwnerId(persisted?.cloudArtifactsOwnerId);
         const scoped = Array.isArray(persisted?.artifacts)
           ? persisted.artifacts.filter(isScopedMobileArtifact)
           : [];
@@ -642,20 +873,12 @@ export const useArtifactStore = create<ArtifactStoreState>()(
               : persisted?.versionsById,
             artifacts,
           ),
-          cloudArtifacts:
-            ownerId && Array.isArray(persisted?.cloudArtifacts)
-              ? retainedCloudArtifacts(
-                  persisted.cloudArtifacts,
-                  validPendingPushes(persisted?.pendingCloudPushes),
-                )
-              : [],
-          cloudArtifactsOwnerId: ownerId,
+          ...readCloudCopies(persisted),
           pendingCloudPushes: validPendingPushes(persisted?.pendingCloudPushes),
         };
       },
       merge: (persistedState, currentState) => {
         const persisted = persistedState as Partial<ArtifactStoreState> | undefined;
-        const ownerId = normalizedCloudOwnerId(persisted?.cloudArtifactsOwnerId);
         const artifacts = Array.isArray(persisted?.artifacts)
           ? persisted.artifacts.filter(isScopedMobileArtifact).slice(0, MAX_ARTIFACTS)
           : [];
@@ -663,14 +886,7 @@ export const useArtifactStore = create<ArtifactStoreState>()(
           ...currentState,
           artifacts,
           versionsById: versionsForArtifacts(persisted?.versionsById, artifacts),
-          cloudArtifacts:
-            ownerId && Array.isArray(persisted?.cloudArtifacts)
-              ? retainedCloudArtifacts(
-                  persisted.cloudArtifacts,
-                  validPendingPushes(persisted?.pendingCloudPushes),
-                )
-              : [],
-          cloudArtifactsOwnerId: ownerId,
+          ...readCloudCopies(persisted),
           pendingCloudPushes: validPendingPushes(persisted?.pendingCloudPushes),
         };
       },
@@ -680,9 +896,21 @@ export const useArtifactStore = create<ArtifactStoreState>()(
 
 rehydrateWhenMmkvReady(useArtifactStore, 'artifactStore');
 
+/** Without an owner every account's unsynced edits and drafts go; with one, only that account's. */
+export function clearUnsentArtifactWork(ownerId?: string): void {
+  const owner = normalizedCloudOwnerId(ownerId);
+  useArtifactStore.setState((state) => ({
+    pendingCloudPushes: owner
+      ? Object.fromEntries(
+          Object.entries(state.pendingCloudPushes).filter(([, push]) => push.ownerId !== owner),
+        )
+      : {},
+  }));
+  clearAccountScopedArtifactDrafts(owner ?? undefined);
+}
+
 export function clearAccountScopedArtifactState(): void {
   useArtifactStore.getState().clearAccountScopedArtifacts();
-  clearAccountScopedArtifactDrafts();
   // Loaded on demand so this store never imports the file service, which reaches the API client.
   const fileService =
     // eslint-disable-next-line @typescript-eslint/no-require-imports

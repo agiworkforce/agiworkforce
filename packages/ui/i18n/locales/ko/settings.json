@@ -217,5 +217,55 @@
     "memoriesSelected_other": "메모리 {{count}}개 가져오기"
   },
   "autoCorrectSpelling": "맞춤법 자동 수정",
-  "defaultEffort": "기본 추론 수준"
+  "defaultEffort": "기본 추론 수준",
+  "providerSharingOff": {
+    "title": "AI 제공업체와의 공유를 중지할까요?",
+    "body": "계정의 활성 일정과 실행 중인 작업이 모든 기기에서 일시 중지됩니다. 이 휴대전화에서는 진행 중인 답변이 멈추고 앱이 로컬 모드로 전환됩니다. 삭제되는 것은 없습니다. 되돌리려면 이 스위치를 켠 다음 일정과 작업을 하나씩 다시 시작하세요.",
+    "siri": "Ask from Siri도 꺼집니다. Security and login에서 다시 켜세요.",
+    "confirm": "공유 중지"
+  },
+  "timeNotValid": "올바른 시간이 아닙니다. 00:00부터 23:59까지 시와 분을 입력하세요.",
+  "fieldTooLong": "{{over}}자 초과했습니다. 이 칸에는 {{limit}}자까지 쓸 수 있습니다. 저장하려면 줄이세요.",
+  "agiCode": {
+    "settingHint": "{{desktop}}의 Code 탭에서 이 컴퓨터의 프로젝트로 작업하세요. 폴더를 신뢰하거나 파일을 변경하거나 명령을 실행하기 전에 먼저 묻습니다.",
+    "earlier": "이전 세션",
+    "back": "{{code}}(으)로 돌아가기",
+    "switchHint": "{{key}} 키를 누르면 {{code}}와(과) 앱의 나머지 부분 사이를 이동합니다.",
+    "tryAgain": "다시 시도",
+    "copyDetails": "세부 정보 복사",
+    "copied": "복사됨",
+    "openApp": "{{code}} 열기",
+    "starting": {
+      "title": "{{code}} 시작 중",
+      "body": "처음에는 1분 정도 걸릴 수 있습니다."
+    },
+    "tooSmall": {
+      "title": "공간이 부족합니다",
+      "body": "{{code}}을(를) 사용하려면 이 창을 더 크게 만드세요."
+    },
+    "elsewhere": {
+      "title": "{{code}}이(가) 이미 열려 있습니다",
+      "body": "전용 앱이 이 컴퓨터의 스레드를 사용하고 있습니다. 그 앱에서 계속하거나, 앱을 종료하고 여기에서 {{code}}을(를) 사용하세요."
+    },
+    "missing": {
+      "title": "{{code}}이(가) 설치되어 있지 않습니다",
+      "body": "이 {{desktop}}에는 포함되어 있지 않습니다. {{desktop}}을(를) 업데이트한 후 다시 시도하세요."
+    },
+    "startFailed": {
+      "title": "{{code}}이(가) 시작되지 않았습니다",
+      "body": "스레드는 안전합니다. 다시 시도하거나 지원 요청을 위해 세부 정보를 복사하세요."
+    },
+    "startTimeout": {
+      "title": "{{code}} 시작이 너무 오래 걸립니다",
+      "body": "1분 안에 응답하지 않아 중지했습니다. 이 컴퓨터에서 프로그램을 차단하는 보안 소프트웨어가 원인일 수 있습니다."
+    },
+    "stopped": {
+      "title": "{{code}}이(가) 중지되었습니다",
+      "body": "스레드는 저장되어 있습니다. 실행 중이던 턴은 그 지점에서 멈췄습니다."
+    },
+    "notAccepted": {
+      "title": "{{code}}이(가) 열리지 않았습니다",
+      "body": "실행 중이지만 이 창을 받아들이지 않았습니다. 다시 시도하세요."
+    }
+  }
 }

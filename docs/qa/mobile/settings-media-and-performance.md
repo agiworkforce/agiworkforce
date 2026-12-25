@@ -1,6 +1,10 @@
 # Phone settings: image model, performance, cloud file sizes
 
-Status: Current Owner: Repository maintainers Last updated: 2026-12-25
+Status: Current
+
+Owner: Repository maintainers
+
+Last updated: 2026-12-25
 
 The Media page with the image model, the Performance page, and the card "Cloud files" on the Storage page. The rest of Storage is in `settings-privacy-and-data.md`; the Settings list is in `settings-general-and-look.md`. The network gate steps cut only the traffic to the test server.
 

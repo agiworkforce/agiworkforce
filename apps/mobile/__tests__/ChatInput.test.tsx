@@ -101,18 +101,21 @@ jest.mock('../services/authSession', () => ({
 }));
 
 jest.mock('../src/features/chat/draftStore', () => ({
+  addToDraft: jest.fn(() => true),
   getDraft: jest.fn(() => ''),
   getDraftAttachments: jest.fn(() => []),
   setDraft: jest.fn(),
   clearDraft: jest.fn(),
 }));
 const mockDraftStore = require('../src/features/chat/draftStore') as {
+  addToDraft: jest.Mock;
   getDraft: jest.Mock;
   setDraft: jest.Mock;
   clearDraft: jest.Mock;
 };
 const mockGetDraft = mockDraftStore.getDraft;
 const mockSetDraft = mockDraftStore.setDraft;
+const mockAddToDraft = mockDraftStore.addToDraft;
 
 let capturedAttachmentPreviewProps:
   | {
@@ -1592,7 +1595,7 @@ describe('ChatInput', () => {
         resolveSend(false);
       });
 
-      expect(mockSetDraft).toHaveBeenCalledWith('conversation-1', 'Book the room', local, []);
+      expect(mockAddToDraft).toHaveBeenCalledWith('conversation-1', 'Book the room', local);
       expect(view.getByLabelText('Message input').props.value).toBe('');
     });
 
@@ -1616,7 +1619,7 @@ describe('ChatInput', () => {
         resolveSend(false);
       });
 
-      expect(mockSetDraft).toHaveBeenCalledWith('conversation-1', 'Book the room', local, []);
+      expect(mockAddToDraft).toHaveBeenCalledWith('conversation-1', 'Book the room', local);
     });
 
     it('puts the message back when the send handler throws before it returns', async () => {
@@ -2164,7 +2167,7 @@ describe('ChatInput', () => {
               send.resolve(false);
             });
 
-            expect(mockSetDraft).toHaveBeenCalledWith('new-chat', sent, local, []);
+            expect(mockAddToDraft).toHaveBeenCalledWith('new-chat', sent, local);
             expect(view.getByLabelText('Message input').props.value).toBe('Cloud words');
             expect(useComposerPrefillStore.getState().pending['conversation-9']).toBeUndefined();
           } finally {

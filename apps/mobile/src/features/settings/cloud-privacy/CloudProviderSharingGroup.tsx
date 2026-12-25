@@ -1,6 +1,7 @@
-import { useCallback, useState } from 'react';
+import { useCallback, useRef, useState } from 'react';
 import { useFocusEffect } from 'expo-router';
-import { View } from 'react-native';
+import { Alert, View } from 'react-native';
+import { useTranslation } from 'react-i18next';
 import { Share2 } from 'lucide-react-native';
 import {
   MANAGED_CLOUD_SCHEDULES_MAX_PAGE_OFFSET,
@@ -270,7 +271,9 @@ function sharingStillAllowed(): boolean {
 
 export function CloudProviderSharingGroup() {
   const colors = useThemeColors();
+  const { t } = useTranslation(['settings', 'common']);
   const isCloud = useChatAppModeStore((s) => s.appMode) === 'cloud';
+  const askingRef = useRef(false);
   const [sharing, setSharing] = useState<Sharing>(readSharing);
   const [busy, setBusy] = useState(false);
 
@@ -308,11 +311,42 @@ export function CloudProviderSharingGroup() {
     }
   }, [follow]);
 
+  const askToWithdraw = useCallback(() => {
+    if (askingRef.current) return;
+    askingRef.current = true;
+    setBusy(true);
+    const keepSharing = () => {
+      askingRef.current = false;
+      setBusy(false);
+    };
+    const message = [
+      t('settings:providerSharingOff.body'),
+      ...(askFromSiriStillOn() ? [t('settings:providerSharingOff.siri')] : []),
+    ].join(' ');
+    Alert.alert(
+      t('settings:providerSharingOff.title'),
+      message,
+      [
+        { text: t('common:cancel'), style: 'cancel', onPress: keepSharing },
+        {
+          text: t('settings:providerSharingOff.confirm'),
+          style: 'destructive',
+          onPress: () => {
+            askingRef.current = false;
+            void withdraw();
+          },
+        },
+      ],
+      { cancelable: true, onDismiss: keepSharing },
+    );
+  }, [t, withdraw]);
+
   const onValueChange = useCallback(
     (next: boolean) => {
-      void (next ? allow() : withdraw());
+      if (next) void allow();
+      else askToWithdraw();
     },
-    [allow, withdraw],
+    [allow, askToWithdraw],
   );
 
   if (!isCloud && !sharing.recorded) return null;

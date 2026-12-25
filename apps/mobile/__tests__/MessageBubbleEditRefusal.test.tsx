@@ -66,4 +66,18 @@ describe('editing a user message', () => {
     );
     expect(screen.queryByLabelText('Edit message text')).toBeNull();
   });
+
+  it('offers no Send for a message emptied of words', () => {
+    const onEditMessage = jest.fn().mockReturnValue(true);
+    render(<MessageBubble message={userMessage} onEditMessage={onEditMessage} />);
+
+    openEditor();
+    expect(screen.getByLabelText('Submit edit')).toBeEnabled();
+    fireEvent.changeText(screen.getByLabelText('Edit message text'), '   ');
+
+    expect(screen.getByLabelText('Submit edit')).toBeDisabled();
+    fireEvent.press(screen.getByLabelText('Submit edit'));
+    expect(screen.getByLabelText('Edit message text')).toBeTruthy();
+    expect(onEditMessage).not.toHaveBeenCalled();
+  });
 });

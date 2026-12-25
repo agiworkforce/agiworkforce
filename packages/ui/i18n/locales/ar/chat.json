@@ -63,6 +63,10 @@
   "openPanels": "اللوحات",
   "artifactPublish": {
     "untitled": "عنصر منشور",
+    "publishing": "جارٍ النشر…",
+    "checkFoundNoLink": "لم يعثر آخر تحقق على أي رابط منشور. انشر مرة أخرى أو تحقق من جديد بعد قليل.",
+    "checkFoundEarlierVersion": "عثر آخر تحقق على النشر السابق وليس على الإصدار الجديد. انشر مرة أخرى أو تحقق من جديد بعد قليل.",
+    "checkFailed": "تعذّر التحقق من حالة النشر. تحقق من اتصالك وحاول مرة أخرى.",
     "publishedOn": "نُشر في {{date}}",
     "sharedFrom": "تمت المشاركة من AGI",
     "sharedWithWorkspace": "تمت المشاركة مع مساحة عملك",
@@ -86,6 +90,7 @@
     "saveCopyFailed": "تعذّر نسخ هذا العنصر."
   },
   "sidebar": {
+    "nameLimit": "يمكن أن يتكون الاسم من {{limit}} حرفًا كحد أقصى.",
     "activeConversation": "المحادثة النشطة",
     "agiWork": "مهمة",
     "archive": "أرشفة",
@@ -118,7 +123,6 @@
     "collapseProjects": "طي المشاريع",
     "collapseSidebar": "طي الشريط الجانبي",
     "conversationActions": "إجراءات المحادثة",
-    "customInstructions": "تعليمات مخصصة",
     "delete": "حذف",
     "deleteProject": "حذف المشروع",
     "expandProject": "توسيع المشروع {{name}}",
@@ -159,6 +163,8 @@
     "restore": "استعادة",
     "running": "قيد التشغيل",
     "unread": "غير مقروءة",
+    "noPinnedChats": "لا توجد محادثات مثبّتة بعد",
+    "noUnreadChats": "لا توجد محادثات غير مقروءة",
     "needsYou": "بحاجة إليك",
     "searchConversations": "البحث في المحادثات",
     "searchConversationsDescription": "ابحث في سجل محادثاتك وافتح المحادثة المطابقة.",
@@ -293,6 +299,7 @@
     "scrollToLatestUnread": "الانتقال إلى الأحدث ({{count}} جديد)"
   },
   "projects": {
+    "deleteConsequence": "تُحذف تعليماته وملفاته، ويفقد كل من شورك معه إمكانية الوصول إليه. تنتقل دردشاته إلى «كل الدردشات». لا يمكن التراجع عن ذلك.",
     "none": "لم يتم العثور على مشاريع",
     "searchPlaceholder": "البحث في المشاريع..."
   },
@@ -955,6 +962,16 @@
     "publicLinksOff": "أوقفت مساحة عملك الروابط العامة. لا يزال بإمكانك مشاركة هذه المحادثة مع مساحة عملك.",
     "createWorkspaceFailed": "تعذّرت مشاركة هذه المحادثة مع مساحة عملك."
   },
+  "followUps": {
+    "sendNow": "إرسال الآن",
+    "editing": "قيد التحرير",
+    "attachAgain": "أرفق مجددًا: {{files}}",
+    "leftWaiting": "ما زالت رسالة في قائمة الانتظار في المحادثة التي غادرتها. لن تُرسل حتى تفتح تلك المحادثة مرة أخرى."
+  },
+  "question": {
+    "sendFailed": "لم تُرسل إجابتك. حاول مرة أخرى."
+  },
+  "editMessageTooLong": "النص أطول من المسموح بمقدار {{over}}. تتسع الرسالة إلى {{limit}} من الأحرف. قصّرها لحفظها.",
   "reportResponse": {
     "menuItem": "الإبلاغ عن هذا الرد",
     "reported": "تم الإبلاغ",
@@ -994,6 +1011,8 @@
     "keptAsTextWithReason": "{{reason}} بقي المحتوى الملصق في رسالتك كنص عادي."
   },
   "library": {
+    "askFailed": "تعذّر إرفاق هذا الملف. نزّله ثم أرفقه بنفسك.",
+    "previewFailed": "تعذّر تحميل المعاينة.",
     "unsafeFileAddress": "هذا الملف محفوظ في عنوان لا يمكن للمكتبة فتحه."
   }
 }

@@ -1,6 +1,10 @@
 # Phone settings: account, security, passkeys, delete the account
 
-Status: Current Owner: Repository maintainers Last updated: 2026-12-25
+Status: Current
+
+Owner: Repository maintainers
+
+Last updated: 2026-12-25
 
 The Account pages of AGI Mobile, Security and login, Safety and Age, and deleting an account. The Workspace page is in `settings-workspace.md`; data pages are in `settings-privacy-and-data.md`; the sign-in screens are in `first-run-sign-in-and-age.md`. Rows marked "Web" open pages of the test server; when an address starts with `https://agiworkforce.com`, stop: the build is an old one. The network gate steps cut only the traffic to the test server.
 

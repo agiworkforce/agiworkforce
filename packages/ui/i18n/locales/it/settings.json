@@ -217,5 +217,55 @@
     "memoriesSelected_other": "Importa {{count}} ricordi"
   },
   "autoCorrectSpelling": "Correzione ortografica automatica",
-  "defaultEffort": "Impegno predefinito"
+  "defaultEffort": "Impegno predefinito",
+  "providerSharingOff": {
+    "title": "Interrompere la condivisione con i fornitori di IA?",
+    "body": "Le pianificazioni attive e le attività in corso del tuo account vengono messe in pausa su tutti i dispositivi. Su questo telefono le risposte in corso si fermano e l’app passa alla modalità locale. Non viene eliminato nulla. Per ripristinare tutto, riattiva questo interruttore e poi riprendi ogni pianificazione e ogni attività.",
+    "siri": "Anche Ask from Siri viene disattivato. Riattivalo in Security and login.",
+    "confirm": "Interrompi la condivisione"
+  },
+  "timeNotValid": "Non è un orario. Scrivi ore e minuti da 00:00 a 23:59.",
+  "fieldTooLong": "Troppo lungo di {{over}}. Questo campo può contenere {{limit}} caratteri. Accorcialo per salvarlo.",
+  "agiCode": {
+    "settingHint": "Lavora sui progetti di questo computer nella scheda Code di {{desktop}}. Chiede conferma prima di considerare attendibile una cartella, modificare un file o eseguire un comando.",
+    "earlier": "Sessioni precedenti",
+    "back": "Torna a {{code}}",
+    "switchHint": "Premi {{key}} per passare da {{code}} al resto dell’app.",
+    "tryAgain": "Riprova",
+    "copyDetails": "Copia dettagli",
+    "copied": "Copiato",
+    "openApp": "Apri {{code}}",
+    "starting": {
+      "title": "Avvio di {{code}}",
+      "body": "La prima volta può richiedere un minuto."
+    },
+    "tooSmall": {
+      "title": "Spazio insufficiente",
+      "body": "Ingrandisci questa finestra per usare {{code}}."
+    },
+    "elsewhere": {
+      "title": "{{code}} è già aperto",
+      "body": "La sua app sta usando i tuoi thread su questo computer. Continua lì, oppure chiudila e usa {{code}} qui."
+    },
+    "missing": {
+      "title": "{{code}} non è installato",
+      "body": "Questa copia di {{desktop}} non lo include. Aggiorna {{desktop}}, poi riprova."
+    },
+    "startFailed": {
+      "title": "{{code}} non si è avviato",
+      "body": "I tuoi thread sono al sicuro. Riprova oppure copia i dettagli per l’assistenza."
+    },
+    "startTimeout": {
+      "title": "{{code}} impiega troppo tempo",
+      "body": "Non ha risposto entro un minuto, quindi è stato arrestato. La causa può essere un software di sicurezza che blocca i programmi su questo computer."
+    },
+    "stopped": {
+      "title": "{{code}} si è arrestato",
+      "body": "I tuoi thread sono salvati. Un turno in corso si è fermato dov’era."
+    },
+    "notAccepted": {
+      "title": "{{code}} non si è aperto",
+      "body": "È in esecuzione ma non ha accettato questa finestra. Riprova."
+    }
+  }
 }

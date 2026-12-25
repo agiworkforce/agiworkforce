@@ -122,6 +122,7 @@ import { useCloudLatestMessageMaxChars } from '@/src/features/chat/upload/messag
 import { MAX_INPUT_LINES } from '@/lib/constants';
 import { FEATURES } from '@/lib/v1FeatureFlags';
 import {
+  addToDraft,
   getDraft,
   getDraftAttachments,
   setDraft,
@@ -989,14 +990,7 @@ export function ChatInput({
           updateText((current) => (current.trim() ? `${sentText}\n\n${current}` : sentText));
           return;
         }
-        if (!draftKey || !draftProvenance) return;
-        const kept = getDraft(draftKey, draftProvenance);
-        setDraft(
-          draftKey,
-          kept.trim() ? `${sentText}\n\n${kept}` : sentText,
-          draftProvenance,
-          draftAttachmentsFor(draftKey, draftProvenance),
-        );
+        addToDraft(draftKey, sentText, draftProvenance);
       };
       const releaseHandOver = () => {
         const target = handOverTargetRef.current;
@@ -2453,7 +2447,6 @@ ${current}`
                 onRecordingStart={handleRecordingStart}
                 onRecordingStop={handleRecordingStop}
                 onMetering={handleMetering}
-                onLongPress={onOpenVoiceMode}
                 onError={handleVoiceError}
                 onFailure={handleDictationFailure}
                 resetSignal={voiceResetSignal}

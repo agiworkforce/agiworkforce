@@ -432,7 +432,7 @@ describe('iOS submission config', () => {
 
     const workspace = readFileSync(join(mobileRoot, 'app/(app)/settings/workspace.tsx'), 'utf8');
     expect(workspace).toContain('useWebBillingLinksAllowed()');
-    expect(workspace.match(/openExternalUrl\(WEB_TEAM_URL\)/g)?.length).toBe(
+    expect(workspace.match(/openExternalUrl\(webPageUrl\(WEB_TEAM_PATH\)\)/g)?.length).toBe(
       workspace.match(/\{webLinksAllowed \? \(/g)?.length,
     );
   });

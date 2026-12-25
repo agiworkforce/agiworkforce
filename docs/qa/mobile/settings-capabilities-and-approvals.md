@@ -1,6 +1,10 @@
 # Phone settings: capabilities, action approvals
 
-Status: Current Owner: Repository maintainers Last updated: 2026-12-25
+Status: Current
+
+Owner: Repository maintainers
+
+Last updated: 2026-12-25
 
 The page "Capabilities", which switches what AGI can use, and the page "Action approvals", which says when AGI asks first. The cards that ask in a chat are in `chat-answers-and-cards.md`. The network gate steps cut only the traffic to the test server.
 

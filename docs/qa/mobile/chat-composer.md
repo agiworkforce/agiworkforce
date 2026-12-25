@@ -1,6 +1,10 @@
 # Phone chat: composer, attach, modes, model and effort
 
-Status: Current Owner: Repository maintainers Last updated: 2026-12-25
+Status: Current
+
+Owner: Repository maintainers
+
+Last updated: 2026-12-25
 
 The message box of AGI Mobile: write, send, stop, queue, the Add to Chat sheet, models, effort, temporary chat, commands and Compare. Messages already sent are in `chat-messages.md`; camera and pictures are in `images-video-camera-and-scan.md`; dictation is in `voice.md`.
 

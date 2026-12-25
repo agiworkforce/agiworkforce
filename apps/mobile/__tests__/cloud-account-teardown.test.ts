@@ -28,6 +28,7 @@ jest.mock('../stores/connectionStore', () => ({
 
 jest.mock('../src/features/artifacts/store', () => ({
   clearAccountScopedArtifactState: jest.fn(),
+  clearUnsentArtifactWork: jest.fn(),
 }));
 
 jest.mock('../services/offlineQueue', () => ({

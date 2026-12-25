@@ -1,6 +1,10 @@
 # Phone settings: import memories, memory summary, Reflect
 
-Status: Current Owner: Repository maintainers Last updated: 2026-12-25
+Status: Current
+
+Owner: Repository maintainers
+
+Last updated: 2026-12-25
 
 Importing memories from another assistant, the memory summary, replaced memories, "Reset memory" and Reflect in AGI Mobile. The Memory page itself is in `settings-memory-and-personalization.md`. The network gate steps cut only the traffic to the test server.
 

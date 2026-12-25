@@ -46,7 +46,7 @@ import { useTierStore } from '@/src/features/billing/store';
 import { planCheckOf } from '@/src/features/billing/planCheck';
 import { fetchPortalSessionUrl } from '@/src/features/billing/service';
 import { openExternalUrl } from '@/lib/safeOpenURL';
-import { openWebContentPage } from '@/src/platform/webContentPage';
+import { openWebContentPage, webPageUrl } from '@/src/platform/webContentPage';
 import { FEATURES } from '@/lib/v1FeatureFlags';
 import { useChatAppModeStore } from '@/src/features/chat/store/appModeStore';
 import { useAuthStore } from '@/src/features/auth/store';
@@ -62,7 +62,7 @@ import { ApiHttpError } from '@/services/apiErrors';
 import { billingRequestMessage } from '@/src/features/billing/mobileIapService';
 import { NATIVE_PURCHASES_AVAILABLE } from '@/src/features/billing/nativePurchaseAvailability';
 
-const PURCHASE_HELP_URL = 'https://agiworkforce.com/help?q=purchase+billing+credits+refund';
+const PURCHASE_HELP_PATH = '/help?q=purchase+billing+credits+refund';
 
 const AUTO_RENEWAL_TERMS: Readonly<Record<'apple' | 'google', string>> = {
   apple:
@@ -544,7 +544,7 @@ export default function CloudBillingScreen() {
               value={webBillingLinksAllowed ? undefined : 'Managed on the web'}
               onPress={
                 webBillingLinksAllowed
-                  ? () => void openExternalUrl('https://agiworkforce.com/settings/team')
+                  ? () => void openExternalUrl(webPageUrl('/settings/team'))
                   : undefined
               }
               isLast={isFreeTier || (!managementTarget && !billingManagedOnWeb)}
@@ -828,7 +828,7 @@ export default function CloudBillingScreen() {
             value={webBillingLinksAllowed ? undefined : 'On the web'}
             onPress={
               webBillingLinksAllowed
-                ? () => void openExternalUrl('https://agiworkforce.com/billing')
+                ? () => void openExternalUrl(webPageUrl('/billing'))
                 : undefined
             }
           />
@@ -839,7 +839,7 @@ export default function CloudBillingScreen() {
           icon={CircleHelp}
           onPress={
             webBillingLinksAllowed
-              ? () => void openExternalUrl(PURCHASE_HELP_URL)
+              ? () => void openExternalUrl(webPageUrl(PURCHASE_HELP_PATH))
               : () => router.push('/(app)/support' as Parameters<typeof router.push>[0])
           }
           isLast

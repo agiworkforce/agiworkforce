@@ -1,6 +1,10 @@
 # Phone: voice conversation, voices and languages
 
-Status: Current Owner: Repository maintainers Last updated: 2026-12-25
+Status: Current
+
+Owner: Repository maintainers
+
+Last updated: 2026-12-25
 
 Dictation, the voice companion, live voice, and the voice settings on AGI Mobile. Speaking needs a real phone or a person at a simulator with a microphone. The phone turns speech into text by itself, so the words are the words you say. Live voice needs a live provider and is BLOCKED with the test model.
 
