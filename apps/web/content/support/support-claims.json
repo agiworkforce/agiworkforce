@@ -9730,9 +9730,18 @@
       "doc": "privacy-controls",
       "section": "What is stored where",
       "kind": "prose",
-      "sentence": "Managed cloud conversations are encrypted in transit, and at rest by the database and object-storage vendors that hold them, as a property of those vendors' platforms and not a layer AGI adds.",
-      "implementation": ["apps/web/lib/server/neon-db.ts"],
-      "reason": "Encryption at rest is a property of the hosting provider's storage rather than of any statement this repository makes, so no assertion here can fail when it stops being true."
+      "sentence": "Managed cloud conversations are encrypted in transit.",
+      "implementation": ["apps/web/next.config.ts"],
+      "reason": "Cloudflare ends the visitor's encrypted connection and its settings are outside this repository, so no assertion here can fail when it stops being true."
+    },
+    {
+      "id": "privacy-server-disk-and-files-encrypted-at-rest",
+      "doc": "privacy-controls",
+      "section": "What is stored where",
+      "kind": "prose",
+      "sentence": "At rest, the disk of our server is encrypted, and Cloudflare encrypts the files it stores for us.",
+      "implementation": ["infrastructure/self-host/live.sh#fdesetup isactive"],
+      "reason": "live.sh refuses to set the server up while its disk is not encrypted, but whether the disk is encrypted today is a state of that machine, and Cloudflare's encryption is its own practice."
     },
     {
       "id": "privacy-server-side-error-reporting",
@@ -9764,12 +9773,21 @@
   ],
   "narrative": [
     {
-      "id": "delete-vendor-logs-and-snapshots",
+      "id": "delete-encrypted-backups-kept-35-days",
       "doc": "delete-your-account",
       "section": "What is deleted and what is kept",
       "kind": "prose",
-      "sentence": "Platform logs and database or object-storage snapshots, retained according to our hosting vendors' own configuration.",
+      "sentence": "Encrypted backups of the database, for up to 35 days.",
       "implementation": ["apps/web/app/privacy/page.tsx"],
+      "why": "external-fact"
+    },
+    {
+      "id": "delete-erased-again-after-a-restore",
+      "doc": "delete-your-account",
+      "section": "What is deleted and what is kept",
+      "kind": "prose",
+      "sentence": "If we restore one, your account is erased again before the service opens.",
+      "implementation": ["apps/web/lib/server/erasure-tombstones.ts#replayErasureTombstones"],
       "why": "external-fact"
     },
     {
@@ -9786,9 +9804,9 @@
       "doc": "privacy-controls",
       "section": "Where managed cloud data is hosted",
       "kind": "prose",
-      "sentence": "EU and UK residency hosting is on the roadmap and is not available today.",
+      "sentence": "We do not offer EU or UK residency hosting.",
       "implementation": ["apps/web/app/faq/page.tsx"],
-      "why": "roadmap-statement"
+      "why": "external-fact"
     },
     {
       "id": "privacy-local-never-leaves",
@@ -9923,9 +9941,9 @@
       "doc": "managed-cloud",
       "section": "Where AGI managed cloud data is hosted",
       "kind": "prose",
-      "sentence": "EU and UK residency hosting is on the roadmap and is not available today.",
+      "sentence": "We do not offer EU or UK residency hosting.",
       "implementation": ["apps/web/app/faq/page.tsx"],
-      "why": "roadmap-statement"
+      "why": "external-fact"
     },
     {
       "id": "managed-cloud-local-never-leaves",
@@ -9995,9 +10013,9 @@
       "doc": "enterprise-security",
       "section": "Data residency",
       "kind": "prose",
-      "sentence": "EU and UK residency hosting is on the roadmap and is not available today.",
+      "sentence": "We do not offer EU or UK residency hosting.",
       "implementation": ["apps/web/app/faq/page.tsx"],
-      "why": "roadmap-statement"
+      "why": "external-fact"
     },
     {
       "id": "models-picker-is-the-source-of-truth",

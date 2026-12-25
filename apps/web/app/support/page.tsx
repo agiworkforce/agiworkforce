@@ -99,8 +99,8 @@ export default async function SupportPage({ searchParams }: SupportProps) {
             <p>
               One table names the channels for each tier. {TEAM_AND_ENTERPRISE} carry a contracted
               first-response target; for everyone else, the messenger shows the response target when
-              you ask for a person. The uptime and credit targets on{' '}
-              <PageLink href="/sla">/sla</PageLink> are the ones still labeled as planned.
+              you ask for a person. <PageLink href="/sla">/sla</PageLink> says what we commit to and
+              what we do not, uptime included.
             </p>
           </div>
           <ul role="list" aria-label="Support by tier">

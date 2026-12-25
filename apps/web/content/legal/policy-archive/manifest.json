@@ -29,7 +29,7 @@
       "versions": [
         {
           "date": "2026-12-21",
-          "summary": "We correct where your data is processed. The terms said in the United States. Our primary database and sign-in service are there; the other providers that receive your data, and their regions, are listed at /subprocessors, several of them Global edge. We still do not offer data residency in India or in the EU or UK, so your data is transferred to and processed in the United States and by those providers.",
+          "summary": "Cloud now runs on one server that we operate ourselves. It can be unavailable for hours or longer, up to a day of recent data can be lost if it fails, and we give no uptime figure. We also correct where your data is processed. The terms said in the United States. Our primary database and sign-in service are there; the other providers that receive your data, and their regions, are listed at /subprocessors, several of them Global edge. We still do not offer data residency in India or in the EU or UK, so your data is transferred to and processed in the United States and by those providers.",
           "status": "current",
           "published": null
         },
@@ -90,7 +90,7 @@
       "versions": [
         {
           "date": "2026-12-21",
-          "summary": "We correct two statements. Section 08 said AGI data is hosted in the United States. Our primary database and sign-in service are there; the other providers that receive your data are listed on /subprocessors with their regions, several of them Global edge and some outside the United States. We still do not offer EU or UK data residency, so European data is transferred to and processed in the United States and by those providers. Section 06 said consent is withdrawn in one click; that is so for consent held against your account, while consent you gave without an account, as on an early-access form, is withdrawn by a request on the form at /privacy/requests. Two sentences about connectors also change. They said connectors are coming soon and none can be connected yet, which does not hold wherever a connector is offered. The Google user data section now says which connectors you can connect depends on what is offered to your account, and that it applies wherever a Google connector is offered and you connect it; the health paragraph in section 07 describes the limits HealthEx has wherever it is offered. How Google data is handled, including the Limited Use statement, is unchanged.",
+          "summary": "Our database, app and logs moved to a server we run ourselves in the United States. We keep encrypted backups for up to 35 days, Cloudflare carries all traffic, and the founder, who runs the server, could open the database directly. We also correct two statements. Section 08 said AGI data is hosted in the United States. Our primary database and sign-in service are there; the other providers that receive your data are listed on /subprocessors with their regions, several of them Global edge and some outside the United States. We still do not offer EU or UK data residency, so European data is transferred to and processed in the United States and by those providers. Section 06 said consent is withdrawn in one click; that is so for consent held against your account, while consent you gave without an account, as on an early-access form, is withdrawn by a request on the form at /privacy/requests. Two sentences about connectors also change. They said connectors are coming soon and none can be connected yet, which does not hold wherever a connector is offered. The Google user data section now says which connectors you can connect depends on what is offered to your account, and that it applies wherever a Google connector is offered and you connect it; the health paragraph in section 07 describes the limits HealthEx has wherever it is offered. How Google data is handled, including the Limited Use statement, is unchanged.",
           "status": "current",
           "published": null
         },
@@ -230,7 +230,7 @@
       "versions": [
         {
           "date": "2026-12-21",
-          "summary": "We correct where personal data is processed. Section 06 said AGI hosts data in the United States, and the DPDP annex said personal data is processed and stored there. AGI's primary database and sign-in service are in the United States; the other vendors in Annex III give their own regions, several of them Global edge. Personal data of EU, UK and Swiss data subjects is transferred to and processed in the United States and by those vendors in the regions they give. The transfer mechanisms are unchanged, and AGI still offers no European, United Kingdom or Indian data residency. Annex I also said the HealthEx connector, like every connector, is coming soon and cannot be connected yet, which does not hold wherever a connector is offered. It now says an individual may connect HealthEx where it is offered, and that it is offered only in the United States and not inside an organisation workspace, so it stays outside the DPA.",
+          "summary": "AGI now runs the application and the database on one server that it operates itself in the United States. Annex II describes that server and its limits, and backups are kept for up to 35 days. We also correct where personal data is processed. Section 06 said AGI hosts data in the United States, and the DPDP annex said personal data is processed and stored there. AGI's primary database and sign-in service are in the United States; the other vendors in Annex III give their own regions, several of them Global edge. Personal data of EU, UK and Swiss data subjects is transferred to and processed in the United States and by those vendors in the regions they give. The transfer mechanisms are unchanged, and AGI still offers no European, United Kingdom or Indian data residency. Annex I also said the HealthEx connector, like every connector, is coming soon and cannot be connected yet, which does not hold wherever a connector is offered. It now says an individual may connect HealthEx where it is offered, and that it is offered only in the United States and not inside an organisation workspace, so it stays outside the DPA.",
           "status": "current",
           "published": null
         },
@@ -310,7 +310,7 @@
       "versions": [
         {
           "date": "2026-12-21",
-          "summary": "The support assistant now runs on an Anthropic model, and the entry says what it receives (support messages, the recent support conversation including the team's replies, and account facts it looks up, never card details). Support emails no longer carry the conversation: customers get a notice with the case reference and a link, and the team gets case alerts with reference, category, priority and a desk link.",
+          "summary": "Our app and database moved to a server we run ourselves in the United States. Upstash and Fly.io leave the list. Neon gets no new data and keeps only the copy from the day of the move until we delete it. Vercel no longer runs the app and stays for its AI gateway. Cloudflare, already listed, now carries all our traffic and keeps our encrypted backups. No company is added. Also: the support assistant now runs on an Anthropic model, and the entry says what it receives (support messages, the recent support conversation including the team's replies, and account facts it looks up, never card details). Support emails no longer carry the conversation: customers get a notice with the case reference and a link, and the team gets case alerts with reference, category, priority and a desk link.",
           "status": "current",
           "published": null
         },
@@ -391,13 +391,19 @@
     "security": {
       "route": "/security",
       "slug": "security",
-      "current": "2026-12-08",
+      "current": "2026-12-25",
       "versions": [
+        {
+          "date": "2026-12-25",
+          "summary": "Cloud now runs on a server we operate ourselves in the United States. The page says what protects it (an encrypted disk, no port open to the internet, backups encrypted before they leave) and what does not: it is one server, not in a commercial data centre, with no second one to take over; up to one day of data can be lost; Cloudflare can technically see traffic as it passes; and the founder, who runs the server, could open the database directly. No certificate covers this server. The file storage row is corrected: new uploads and generated files go to a private bucket.",
+          "status": "current",
+          "published": null
+        },
         {
           "date": "2026-12-08",
           "summary": "Describes who can reach our staff console. Besides the founder, a person needs a staff role the founder granted, a verified company email address and two-factor sign-in, all checked on every request; consequential changes need a fresh re-verification and are logged with who made them, what changed and when. A new row says staff dashboards show an account's details, plan, usage and billing, never the text of your conversations. The page used to say admin access came from an admin or owner role on the sign-in identity, which now applies only to your organisation's directory sync and workspace deletion pages.",
-          "status": "current",
-          "published": null
+          "status": "archived",
+          "published": true
         },
         {
           "date": "2026-12-04",
@@ -444,7 +450,7 @@
       "versions": [
         {
           "date": "2026-12-21",
-          "summary": "Individual plans gain a support target: the support assistant at any time and a person on request, with a target first response of 24 to 48 business hours (Monday to Friday, Central Time). Support requests now open cases in one queue with plan-derived priority and calendar-based deadlines, and first response is measured internally. Team and Enterprise commitments are unchanged.",
+          "summary": "We withdraw the 99.9% uptime target and the service credit formula, because Cloud runs on one server; the page gives no uptime figure. Individual plans gain a support target: the support assistant at any time and a person on request, with a target first response of 24 to 48 business hours (Monday to Friday, Central Time). Support requests now open cases in one queue with plan-derived priority and calendar-based deadlines, and first response is measured internally. Team and Enterprise commitments are unchanged.",
           "status": "current",
           "published": null
         },
@@ -568,7 +574,7 @@
       "versions": [
         {
           "date": "2026-12-21",
-          "summary": "Records the review of thirty-one rows and corrects eight; the other eight rows were not re-checked and keep their earlier review dates. Incident handling says the severity ladder is on /status and that no postmortem has been published. Security mechanisms names the five subjects docs/security/security.md covers. DPDP consent says one-click withdrawal is for consent held against an account, and consent given without one is withdrawn by a request; DPDP data principal rights says the same. DPDP data residency says the primary database and sign-in service are in the United States and points to /subprocessors for the regions of the other providers, several of them Global edge. Database row-level isolation says the count reads only the four connection helpers a route file names, so a route that reaches the database through a shared helper or another helper is missed. Rate limiting says about half of all limits fail open and an operator setting can open the rest. Release signing says the app in each disk image is signed and each image is notarized, and that /download offers no Windows installer.",
+          "summary": "Six rows change because Cloud now runs on one server that we operate ourselves. The page also records the review of thirty-one rows and corrects eight; the other eight rows were not re-checked and keep their earlier review dates. Incident handling says the severity ladder is on /status and that no postmortem has been published. Security mechanisms names the five subjects docs/security/security.md covers. DPDP consent says one-click withdrawal is for consent held against an account, and consent given without one is withdrawn by a request; DPDP data principal rights says the same. DPDP data residency says the primary database and sign-in service are in the United States and points to /subprocessors for the regions of the other providers, several of them Global edge. Database row-level isolation says the count reads only the four connection helpers a route file names, so a route that reaches the database through a shared helper or another helper is missed. Rate limiting says about half of all limits fail open and an operator setting can open the rest. Release signing says the app in each disk image is signed and each image is notarized, and that /download offers no Windows installer.",
           "status": "current",
           "published": null
         },
@@ -638,13 +644,19 @@
     "mobile": {
       "route": "/mobile/legal",
       "slug": "mobile-legal",
-      "current": "2026-11-21",
+      "current": "2026-12-25",
       "versions": [
+        {
+          "date": "2026-12-25",
+          "summary": "The Account data row says your account data is held by our sign-in provider and in a database we run ourselves on an encrypted disk, both in the United States. It used to say a managed database.",
+          "status": "current",
+          "published": null
+        },
         {
           "date": "2026-11-21",
           "summary": "Mobile is now for adults: you must be at least 18. The app checks before anything else, Local mode included, using the phone's age range where the operating system offers one and a typed age otherwise, keeps only the outcome and the operating system's answer, never a typed age, and refuses a phone found to be used by someone under 18 except for sign-out, export and erasure. The earlier page allowed accounts from 13 with a parent or guardian's permission.",
-          "status": "current",
-          "published": null
+          "status": "archived",
+          "published": true
         },
         {
           "date": "2026-10-08",
@@ -723,7 +735,7 @@
       "versions": [
         {
           "date": "2026-12-21",
-          "summary": "We correct five statements. Sections 00 and 06 said your data is hosted, processed and stored in the United States. Our primary database and sign-in service are there; the other providers that receive your data are listed on /subprocessors with their regions, several of them Global edge and some outside the United States. We still do not offer data residency in India. Section 10 said the breach procedure has been rehearsed; it is written down and runs against a 72-hour clock, but it has not yet been rehearsed. Sections 03 and 07 said consent is withdrawn at /privacy/requests without contacting anyone; that is so for consent held against your account, while consent you gave without an account, as on an early-access form, is withdrawn by a request on the form there. Section 10 now says, as the privacy policy does, that a breach notice could also reach you by email where we hold your address and a person sends it by hand, and that neither the in-product notice nor the public page exists as a built feature today.",
+          "summary": "What you store in Cloud is now in a database on a server we run ourselves in the United States. Cloudflare carries all traffic to it, and encrypted backups are kept for up to 35 days. We also correct five statements. Sections 00 and 06 said your data is hosted, processed and stored in the United States. Our primary database and sign-in service are there; the other providers that receive your data are listed on /subprocessors with their regions, several of them Global edge and some outside the United States. We still do not offer data residency in India. Section 10 said the breach procedure has been rehearsed; it is written down and runs against a 72-hour clock, but it has not yet been rehearsed. Sections 03 and 07 said consent is withdrawn at /privacy/requests without contacting anyone; that is so for consent held against your account, while consent you gave without an account, as on an early-access form, is withdrawn by a request on the form there. Section 10 now says, as the privacy policy does, that a breach notice could also reach you by email where we hold your address and a person sends it by hand, and that neither the in-product notice nor the public page exists as a built feature today.",
           "status": "current",
           "published": null
         },
@@ -815,7 +827,7 @@
       "versions": [
         {
           "date": "2026-12-21",
-          "summary": "We correct where your data is. The page said AGI stores it in the United States. Our primary database and sign-in service are there; the other providers that receive your data are listed on /subprocessors with their regions, several of them Global edge. We still do not offer data residency in the EU, the UK or India. Using Cloud means your data is transferred to and processed in the United States and by those providers.",
+          "summary": "We now run the database ourselves, on one server that is not in a commercial data centre. We also correct where your data is. The page said AGI stores it in the United States. Our primary database and sign-in service are there; the other providers that receive your data are listed on /subprocessors with their regions, several of them Global edge. We still do not offer data residency in the EU, the UK or India. Using Cloud means your data is transferred to and processed in the United States and by those providers.",
           "status": "current",
           "published": null
         },
@@ -950,7 +962,7 @@
       "versions": [
         {
           "date": "2026-12-21",
-          "summary": "We correct where your data is kept. The page said our hosting is in the United States. Our primary database and sign-in service are there; the model providers and other companies that handle data for us are listed at /subprocessors with their regions, several of them Global edge. We still do not offer data residency in the EU, the UK or India. The Connectors row also changes. It said connectors are coming soon and cannot be connected yet in any country, which does not hold wherever a connector is offered. It now says which connectors you can connect depends on what is offered to your account, and that HealthEx and Bank accounts are limited to the United States wherever they are offered.",
+          "summary": "We now run the database ourselves. We also correct where your data is kept. The page said our hosting is in the United States. Our primary database and sign-in service are there; the model providers and other companies that handle data for us are listed at /subprocessors with their regions, several of them Global edge. We still do not offer data residency in the EU, the UK or India. The Connectors row also changes. It said connectors are coming soon and cannot be connected yet in any country, which does not hold wherever a connector is offered. It now says which connectors you can connect depends on what is offered to your account, and that HealthEx and Bank accounts are limited to the United States wherever they are offered.",
           "status": "current",
           "published": null
         },

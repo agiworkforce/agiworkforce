@@ -998,7 +998,7 @@
         "remove my data"
       ],
       "description": "How to delete your account on the web or in the AGI Mobile app, what is deleted and what is kept, how to cancel a scheduled deletion and how to delete conversations without deleting the account.",
-      "updated": "2026-11-16",
+      "updated": "2026-12-25",
       "source": "content/support/delete-your-account.md",
       "onPhone": true,
       "chunks": [
@@ -1021,8 +1021,8 @@
           "ordinal": 2,
           "heading": "What is deleted and what is kept",
           "headingPath": "Delete your account, or cancel a scheduled deletion › What is deleted and what is kept",
-          "text": "The daily job erases your user-scoped records and stored objects and deletes\nyour identity at our authentication provider. Section 05 of the\n[privacy policy](https://agiworkforce.com/privacy#s-05) holds the full retention\nschedule and says why each of these is kept after erasure:\n\n- Security and organisation audit log entries naming you. Erasure does not purge\n  them. The security audit log keeps an entry for 90 days. Organisation audit log\n  entries have no automatic end date: a separate privileged routine exists to\n  purge them, and it is not part of the automatic path.\n- A record that you were erased, so the system can tell that you must stay\n  erased.\n- Double-charge protection keys, deleted once their 24-hour window closes, and\n  any payment still moving when you delete.\n- Rows that belong to an organisation rather than to you, such as its billing\n  ledger row with your user id removed. Books of account are kept\n  {{RETENTION.statutoryRecordYears}} years and then deleted.\n- Stripe's own record of your payments and invoices, under Stripe's retention.\n- Platform logs and database or object-storage snapshots, retained according to\n  our hosting vendors' own configuration.",
-          "phoneText": "The daily job erases your user-scoped records and stored objects and deletes\nyour identity at our authentication provider. Section 05 of the\n[privacy policy](https://agiworkforce.com/privacy#s-05) holds the full retention\nschedule and says why each of these is kept after erasure:\n\n- Security and organisation audit log entries naming you. Erasure does not purge\n  them. The security audit log keeps an entry for 90 days. Organisation audit log\n  entries have no automatic end date: a separate privileged routine exists to\n  purge them, and it is not part of the automatic path.\n- A record that you were erased, so the system can tell that you must stay\n  erased.\n- Platform logs and database or object-storage snapshots, retained according to\n  our hosting vendors' own configuration."
+          "text": "The daily job erases your user-scoped records and stored objects and deletes\nyour identity at our authentication provider. Section 05 of the\n[privacy policy](https://agiworkforce.com/privacy#s-05) holds the full retention\nschedule and says why each of these is kept after erasure:\n\n- Security and organisation audit log entries naming you. Erasure does not purge\n  them. The security audit log keeps an entry for 90 days. Organisation audit log\n  entries have no automatic end date: a separate privileged routine exists to\n  purge them, and it is not part of the automatic path.\n- A record that you were erased, so the system can tell that you must stay\n  erased.\n- Double-charge protection keys, deleted once their 24-hour window closes, and\n  any payment still moving when you delete.\n- Rows that belong to an organisation rather than to you, such as its billing\n  ledger row with your user id removed. Books of account are kept\n  {{RETENTION.statutoryRecordYears}} years and then deleted.\n- Stripe's own record of your payments and invoices, under Stripe's retention.\n- Encrypted backups of the database, for up to 35 days. If we restore one, your\n  account is erased again before the service opens.\n- Logs on our server, until newer entries push them out.",
+          "phoneText": "The daily job erases your user-scoped records and stored objects and deletes\nyour identity at our authentication provider. Section 05 of the\n[privacy policy](https://agiworkforce.com/privacy#s-05) holds the full retention\nschedule and says why each of these is kept after erasure:\n\n- Security and organisation audit log entries naming you. Erasure does not purge\n  them. The security audit log keeps an entry for 90 days. Organisation audit log\n  entries have no automatic end date: a separate privileged routine exists to\n  purge them, and it is not part of the automatic path.\n- A record that you were erased, so the system can tell that you must stay\n  erased.\n- Encrypted backups of the database, for up to 35 days. If we restore one, your\n  account is erased again before the service opens.\n- Logs on our server, until newer entries push them out."
         },
         {
           "id": "delete-your-account#3",
@@ -1130,7 +1130,7 @@
         "evaluation"
       ],
       "description": "What to evaluate before you sign: what is claimed, administrator controls, audit evidence and data residency.",
-      "updated": "2026-12-19",
+      "updated": "2026-12-25",
       "source": "content/support/enterprise-security.md",
       "onPhone": true,
       "chunks": [
@@ -1167,7 +1167,7 @@
           "ordinal": 4,
           "heading": "Data residency",
           "headingPath": "Security review of AGI for an enterprise › Data residency",
-          "text": "Our primary database and sign-in service are in the United States. The other\nproviders that handle hosted data, and the region each one gives, are listed on\n[/subprocessors](https://agiworkforce.com/subprocessors); several are listed as Global edge. EU and UK\nresidency hosting is on the roadmap and is not available today. Local conversations never leave the device\nin the first place, which is the residency answer for the strictest cases.\n\nLocal mode runs in the CLI, which is {{STATUS.cli}}."
+          "text": "Our primary database and sign-in service are in the United States. We run the\ndatabase ourselves, on one server, so ask about outages and backups as well as\nabout place. The other\nproviders that handle hosted data, and the region each one gives, are listed on\n[/subprocessors](https://agiworkforce.com/subprocessors); some are listed as Global edge. We do not offer\nEU or UK residency hosting. Local conversations never leave the device\nin the first place, which is the residency answer for the strictest cases.\n\nLocal mode runs in the CLI, which is {{STATUS.cli}}."
         }
       ]
     },
@@ -1796,7 +1796,7 @@
         "limit"
       ],
       "description": "How AGI managed cloud works: access, usage, running out of capacity, where data is hosted and training.",
-      "updated": "2026-12-19",
+      "updated": "2026-12-25",
       "source": "content/support/managed-cloud.md",
       "onPhone": true,
       "chunks": [
@@ -1828,7 +1828,7 @@
           "ordinal": 3,
           "heading": "Where AGI managed cloud data is hosted",
           "headingPath": "AGI managed cloud › Where AGI managed cloud data is hosted",
-          "text": "Our primary database and sign-in service are in the United States. The other\nproviders that handle hosted data, and the region each one gives, are listed on\n[/subprocessors](https://agiworkforce.com/subprocessors); several are listed as Global edge. EU and UK\nresidency hosting is on the roadmap and is not available today. Local conversations never leave your device in\nthe first place."
+          "text": "Our primary database and sign-in service are in the United States. We run the\ndatabase ourselves, on one server. The other\nproviders that handle hosted data, and the region each one gives, are listed on\n[/subprocessors](https://agiworkforce.com/subprocessors); some are listed as Global edge. We do not offer\nEU or UK residency hosting. Local conversations never leave your device in\nthe first place."
         },
         {
           "id": "managed-cloud#4",
@@ -2219,7 +2219,7 @@
         "anonymized usage"
       ],
       "description": "What is stored where, how diagnostics and temporary chats work and how to manage your data and sessions.",
-      "updated": "2026-12-19",
+      "updated": "2026-12-25",
       "source": "content/support/privacy-controls.md",
       "onPhone": true,
       "chunks": [
@@ -2228,7 +2228,7 @@
           "ordinal": 0,
           "heading": "What is stored where",
           "headingPath": "Privacy controls in Settings › What is stored where",
-          "text": "In Local mode on the CLI, conversations stay on your device and are never\nuploaded. On your own key, the CLI sends requests directly to the provider you select. The CLI is\n{{STATUS.cli}}. VS Code is {{STATUS.vscode}}. Web, Mobile, Desktop and Chrome\nuse managed cloud and do not accept provider keys. Managed cloud conversations\nare encrypted in transit, and at rest by the database and object-storage vendors\nthat hold them, as a property of those vendors' platforms and not a layer AGI\nadds. AGI does not sell your\ndata, and does not use customer conversation content to train AGI-owned models.\nOn the {{PLAN.free}} plan, the default model runs on its developer's own route.\nIf a turn fails, AGI retries it only on a route that serves the same model, or\nunder Auto on another model. A retry goes through OpenRouter only on a route\npinned to the providers that run the model. Some providers' terms may allow\ntraining on what you send; to keep your chats out of training, turn on **Only\nuse models that do not train on your chats** in Settings, Privacy."
+          "text": "In Local mode on the CLI, conversations stay on your device and are never\nuploaded. On your own key, the CLI sends requests directly to the provider you select. The CLI is\n{{STATUS.cli}}. VS Code is {{STATUS.vscode}}. Web, Mobile, Desktop and Chrome\nuse managed cloud and do not accept provider keys. Managed cloud conversations\nare encrypted in transit. At rest, the disk of our server is encrypted, and\nCloudflare encrypts the files it stores for us. AGI does not sell your\ndata, and does not use customer conversation content to train AGI-owned models.\nOn the {{PLAN.free}} plan, the default model runs on its developer's own route.\nIf a turn fails, AGI retries it only on a route that serves the same model, or\nunder Auto on another model. A retry goes through OpenRouter only on a route\npinned to the providers that run the model. Some providers' terms may allow\ntraining on what you send; to keep your chats out of training, turn on **Only\nuse models that do not train on your chats** in Settings, Privacy."
         },
         {
           "id": "privacy-controls#1",
@@ -2256,7 +2256,7 @@
           "ordinal": 4,
           "heading": "Where managed cloud data is hosted",
           "headingPath": "Privacy controls in Settings › Where managed cloud data is hosted",
-          "text": "Our primary database and sign-in service are in the United States. The other\nproviders that handle hosted data, and the region each one gives, are listed on\n[/subprocessors](https://agiworkforce.com/subprocessors); several are listed as Global edge. EU and UK\nresidency hosting is on the roadmap and is not available today. Local conversations never leave your device\nin the first place."
+          "text": "Our primary database and sign-in service are in the United States. We run the\ndatabase ourselves, on one server. The other\nproviders that handle hosted data, and the region each one gives, are listed on\n[/subprocessors](https://agiworkforce.com/subprocessors); some are listed as Global edge. We do not offer\nEU or UK residency hosting. Local conversations never leave your device\nin the first place."
         },
         {
           "id": "privacy-controls#5",

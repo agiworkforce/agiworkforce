@@ -1,6 +1,6 @@
 import { buildMetadata } from '@/lib/seo/metadata';
 import { PageLink } from '@shared/components/layout/EmbeddedPage';
-import { POLICY_LAST_UPDATED } from '@/lib/legal-constants';
+import { LEGAL_ENTITY, POLICY_LAST_UPDATED } from '@/lib/legal-constants';
 import { PolicyVersionsLink } from '@shared/components/legal/PolicyVersionsLink';
 
 import { CHANGELOG_FEED_LINKS } from '../release-notes/changelog-feed';
@@ -33,7 +33,8 @@ interface Subprocessor {
 const SUBS: Subprocessor[] = [
   {
     name: 'Neon',
-    purpose: 'Primary Postgres data store for account, chat, and application data.',
+    purpose:
+      'Held our database until we moved it to a server we run ourselves. It gets no new data. It still keeps the copy from the day of the move, so that we can go back if the new server fails. When that copy is deleted, this row goes.',
     region: 'United States',
     registryProviderIds: [],
   },
@@ -46,16 +47,9 @@ const SUBS: Subprocessor[] = [
   {
     name: 'Vercel',
     purpose:
-      'Two roles. (1) Hosting and edge delivery for the web surface (agiworkforce.com). (2) Vercel AI Gateway: an inference route that can serve a Cloud chat request, sending your prompt and any attached content to the gateway, which forwards it to the provider that serves the model. That route carries a request only when AGI has configured a gateway credential for it and it is the cheapest admissible route for the model you picked, so it is neither every request nor every model. Vercel states the gateway keeps no prompts or outputs, deletes user data immediately after a request completes, and does not use prompts or responses for training (checked 2026-09-06). What happens to the content after the gateway hands it on is the serving provider’s practice, not the gateway’s. On the same condition of a configured credential, two other things can travel through this gateway: the text of files and notes when they are indexed for search, which is sent to be turned into embeddings, and, where response assessment is switched on, a shortened copy of a message that our routing sends to a small model to judge what kind of task it is.',
+      'Vercel ran our web app until we moved it to our own server. It no longer does, and its logs from that time are deleted on its own schedule. One role is left. Vercel AI Gateway: an inference route that can serve a Cloud chat request, sending your prompt and any attached content to the gateway, which forwards it to the provider that serves the model. That route carries a request only when AGI has configured a gateway credential for it and it is the cheapest admissible route for the model you picked, so it is neither every request nor every model. Vercel states the gateway keeps no prompts or outputs, deletes user data immediately after a request completes, and does not use prompts or responses for training (checked 2026-09-06). What happens to the content after the gateway hands it on is the serving provider’s practice, not the gateway’s. On the same condition of a configured credential, two other things can travel through this gateway: the text of files and notes when they are indexed for search, which is sent to be turned into embeddings, and, where response assessment is switched on, a shortened copy of a message that our routing sends to a small model to judge what kind of task it is.',
     region: 'Global edge',
     registryProviderIds: ['vercel_gateway'],
-  },
-  {
-    name: 'Fly.io',
-    purpose:
-      'Runtime for a service we operate ourselves: the real-time signaling server used by collaborative and multi-device sessions.',
-    region: 'United States (San Jose)',
-    registryProviderIds: [],
   },
   {
     name: 'Stripe',
@@ -66,7 +60,7 @@ const SUBS: Subprocessor[] = [
   {
     name: 'Cloudflare',
     purpose:
-      'Three roles. (1) Cloudflare R2 object storage: files you upload and files the model generates are stored here. AGI serves catalogued files through a signed-in, active-workspace-scoped app route and does not return raw storage URLs in normal responses. Generated videos use a private bucket; images and other non-video files remain in a public bucket and can be opened without AGI sign-in if their underlying URL is obtained. (2) Edge delivery and DDoS protection for the marketing site. (3) Workers AI: an inference route that can serve a Cloud chat request on Cloudflare’s own hosting of open-weight models. Your prompt and any attached content go to api.cloudflare.com when an operator has turned gateway routing on, has configured this gateway’s endpoint and key, and this is the cheapest admissible route for the model you picked. It reaches Workers AI directly rather than through Cloudflare’s AI Gateway proxy, so no gateway request log sits in that path. Cloudflare states that content sent to Workers AI is stored only where the customer pairs it with a storage service, and that it does not use that content to train any model on Workers AI or to improve any Cloudflare or third-party service without explicit consent (checked 2026-09-06).',
+      'Five roles. (1) All traffic: every request to our website, app and API passes through Cloudflare on its way to our server. Cloudflare ends the encrypted connection from your device and sends the request on to us through an encrypted tunnel, so it can technically see what passes. It works out your country, region and approximate location from your network address and tells us. (2) Cloudflare R2 file storage: files you upload and files the model generates are stored here. We serve them through a signed-in, active-workspace-scoped app route. New uploads and generated files go to a private bucket. Profile pictures, and files stored before we made that change, can be in a public bucket, where anyone who has the storage address can open them without signing in. (3) Cloudflare R2 backups: an encrypted copy of our database every night. We encrypt it before it leaves our server, with a key Cloudflare does not have. (4) The separate address that shows artifacts. (5) Workers AI: an inference route that can serve a Cloud chat request on Cloudflare’s own hosting of open-weight models. Your prompt and any attached content go to api.cloudflare.com when an operator has turned gateway routing on, has configured this gateway’s endpoint and key, and this is the cheapest admissible route for the model you picked. It reaches Workers AI directly rather than through Cloudflare’s AI Gateway proxy, so no gateway request log sits in that path. Cloudflare states that content sent to Workers AI is stored only where the customer pairs it with a storage service, and that it does not use that content to train any model on Workers AI or to improve any Cloudflare or third-party service without explicit consent (checked 2026-09-06).',
     region: 'Global edge',
     registryProviderIds: ['workers_ai'],
   },
@@ -142,12 +136,6 @@ const SUBS: Subprocessor[] = [
       'An inference gateway AGI has configured for Cloud chat. Its routes are not qualified for Cloud: the operator does not publish where it processes and stores requests, how long it keeps them, or that it does not train on them. Cloud refuses routes that are not qualified, so it receives nothing from Cloud today. The free Experiential Labs models AGI offered were removed on 27 November 2026.',
     region: 'Not published by the operator',
     registryProviderIds: ['experientiallabs', 'experientiallabs_anthropic'],
-  },
-  {
-    name: 'Upstash',
-    purpose: 'Rate limiting and ephemeral request state.',
-    region: 'Global edge',
-    registryProviderIds: [],
   },
   {
     name: 'Expo',
@@ -287,6 +275,31 @@ export default function SubprocessorsPage() {
         <Clause id="current" labelledBy="agi-subprocessors-current-title">
           <ClauseTitle id="agi-subprocessors-current-title">Current subprocessors.</ClauseTitle>
           <Terms caption="Subprocessors" rows={subRows()} />
+        </Clause>
+
+        <Clause id="own-server" labelledBy="agi-subprocessors-own-server-title">
+          <ClauseTitle id="agi-subprocessors-own-server-title">
+            What runs on our own server.
+          </ClauseTitle>
+          <p>
+            {LEGAL_ENTITY} runs the web app, the database, the store that counts request limits and
+            their logs on one server, which we operate ourselves in the United States. It is not in
+            a commercial data centre. We are not our own subprocessor, so it has no row above. What
+            that means for security and for outages is on{' '}
+            <PageLink href="/security">/security</PageLink>.
+          </p>
+          <p>
+            <strong>What the move changed.</strong> No new company receives your data because of it.
+            Upstash and Fly.io have left the list. Neon gets no new data. Vercel no longer runs the
+            app. Cloudflare, which was already here, now carries all of our traffic and keeps our
+            encrypted backups. If you object to that, write to us within 30 days of the date at the
+            top of this page, and section 05 of the <PageLink href="/dpa#s-05">DPA</PageLink>{' '}
+            applies as it does for a new subprocessor.
+          </p>
+          <p>
+            The outside alarm that tells us when the server stops gets a short signal from it, with
+            no customer data.
+          </p>
         </Clause>
 
         <Clause id="changes" labelledBy="agi-subprocessors-changes-title">

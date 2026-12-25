@@ -61,7 +61,7 @@ const DOCS: { href: string; label: string; body: string }[] = [
   {
     href: '/sla',
     label: 'Service level agreement',
-    body: 'Uptime targets and response-time commitments.',
+    body: 'Response-time commitments, and what we do not promise about uptime.',
   },
   {
     href: '/subprocessors',

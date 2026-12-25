@@ -51,6 +51,7 @@ import security_2026_11_10 from './security/2026-11-10.json';
 import security_2026_11_13 from './security/2026-11-13.json';
 import security_2026_11_21 from './security/2026-11-21.json';
 import security_2026_12_04 from './security/2026-12-04.json';
+import security_2026_12_08 from './security/2026-12-08.json';
 import sla_2026_09_04 from './sla/2026-09-04.json';
 import sla_2026_10_08 from './sla/2026-10-08.json';
 import refunds_2026_08_13 from './refunds/2026-08-13.json';
@@ -75,6 +76,7 @@ import mobile_2026_08_13 from './mobile/2026-08-13.json';
 import mobile_2026_09_21 from './mobile/2026-09-21.json';
 import mobile_2026_09_29 from './mobile/2026-09-29.json';
 import mobile_2026_10_08 from './mobile/2026-10-08.json';
+import mobile_2026_11_21 from './mobile/2026-11-21.json';
 import copyright_2026_08_06 from './copyright/2026-08-06.json';
 import copyright_2026_09_27 from './copyright/2026-09-27.json';
 import modelLicenses_2026_08_06 from './modelLicenses/2026-08-06.json';
@@ -175,6 +177,7 @@ export const ARCHIVED_POLICY_TEXT = {
     '2026-11-13': security_2026_11_13,
     '2026-11-21': security_2026_11_21,
     '2026-12-04': security_2026_12_04,
+    '2026-12-08': security_2026_12_08,
   },
   sla: {
     '2026-09-04': sla_2026_09_04,
@@ -213,6 +216,7 @@ export const ARCHIVED_POLICY_TEXT = {
     '2026-09-21': mobile_2026_09_21,
     '2026-09-29': mobile_2026_09_29,
     '2026-10-08': mobile_2026_10_08,
+    '2026-11-21': mobile_2026_11_21,
   },
   copyright: {
     '2026-08-06': copyright_2026_08_06,

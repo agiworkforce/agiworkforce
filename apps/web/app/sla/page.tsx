@@ -1,8 +1,7 @@
 import { buildMetadata } from '@/lib/seo/metadata';
 import { POLICY_LAST_UPDATED } from '@/lib/legal-constants';
 import Link from 'next/link';
-import { CONTACT_EMAIL, contactMailto } from '@/lib/legal-constants';
-import { formatObjective, SLO_CATALOGUE } from '@/lib/server/slo/catalogue';
+import { publishedSlos } from '@/lib/server/slo/catalogue';
 import { BILLING_PLAN_PRICING } from '@agiworkforce/types';
 import { PolicyVersionsLink } from '@shared/components/legal/PolicyVersionsLink';
 import {
@@ -20,7 +19,7 @@ import {
 export const metadata = buildMetadata({
   title: 'SLA',
   description:
-    'Support response commitments by plan, current today, plus the uptime and credit targets Cloud is building toward in public alpha. This page says which is which.',
+    'Support response commitments by plan, current today, and a plain statement of what we do not promise: Cloud is in public alpha, runs on one server and has no uptime figure.',
   path: '/sla',
 });
 
@@ -31,12 +30,25 @@ const LAST_UPDATED = new Date(`${POLICY_LAST_UPDATED.sla}T00:00:00Z`).toLocaleDa
   timeZone: 'UTC',
 });
 
-const PLATFORM_UPTIME: readonly LedgerRow[] = [
-  { label: 'Web (agiworkforce.com)', value: '99.9% target · monthly window' },
-  { label: 'API gateway', value: '99.9% target · monthly window' },
+const AVAILABILITY: readonly LedgerRow[] = [
   {
-    label: 'Provider passthrough',
-    value: "Inherits the provider's own SLA · not measured by us",
+    label: 'Website, app and API',
+    value:
+      'No uptime figure. They run on one server that we operate ourselves, and no second server takes over. A power cut, a line fault, a broken part, an update or a restart stops them.',
+  },
+  {
+    label: 'How long an outage can last',
+    value:
+      'No promise. A person has to repair the server, and there is no round-the-clock cover, so it can take hours or longer.',
+  },
+  {
+    label: 'What can be lost',
+    value:
+      'Up to one day of data, because the database is backed up once a night. Uploaded files are not part of that backup. Export what you cannot afford to lose.',
+  },
+  {
+    label: 'Model providers',
+    value: "The provider's own service terms apply · not measured by us",
     quiet: true,
   },
   {
@@ -46,16 +58,18 @@ const PLATFORM_UPTIME: readonly LedgerRow[] = [
   },
 ];
 
-const SERVICE_LEVELS: readonly LedgerRow[] = SLO_CATALOGUE.map((slo) => ({
+const PUBLISHED = publishedSlos();
+
+const MEASURED: readonly LedgerRow[] = PUBLISHED.map((slo) => ({
   label: slo.domain,
   value: slo.source
-    ? `${formatObjective(slo.objective)} · ${slo.windowDays}-day window · measured from ${slo.source.table}`
-    : `${formatObjective(slo.objective)} · ${slo.windowDays}-day window · not measured: ${slo.missingInstrument ?? ''}`,
+    ? `Measured over ${slo.windowDays} days from ${slo.source.table}`
+    : `Not measured: ${slo.missingInstrument ?? ''}`,
   quiet: slo.source === null,
 }));
 
-const UNMEASURED_COUNT = SLO_CATALOGUE.filter((slo) => slo.source === null).length;
-const UNMEASURED_DOMAINS = `${UNMEASURED_COUNT} of the ${SLO_CATALOGUE.length} domains ${UNMEASURED_COUNT === 1 ? 'has' : 'have'} no instrument yet`;
+const UNMEASURED_COUNT = PUBLISHED.filter((slo) => slo.source === null).length;
+const UNMEASURED_DOMAINS = `${UNMEASURED_COUNT} of the ${PUBLISHED.length} domains ${UNMEASURED_COUNT === 1 ? 'has' : 'have'} no instrument yet`;
 
 const INDIVIDUAL_PLAN_LABELS = new Intl.ListFormat('en', {
   style: 'long',
@@ -88,13 +102,13 @@ const RESPONSE: readonly LedgerRow[] = [
 
 const NOT_YET: readonly LedgerRow[] = [
   {
-    label: 'Uptime targets are not contractual',
+    label: 'No uptime commitment',
     value:
-      'The uptime numbers above take effect only if and when a plan agreement says so. Until then they describe what we are building toward, and nothing on this page creates an uptime obligation. The support response commitments in the table above are current policy, not a future target.',
+      'This page used to give a 99.9% uptime target and a credit formula as plans for general availability. We have withdrawn both. One server cannot carry them. If we ever commit to an uptime figure, it will be in a plan agreement that says so.',
   },
   {
     label: 'No published history',
-    value: `The measured objectives below are computed over a rolling window and shown on /status; nothing older than that window is published, and we have no incident archive. ${UNMEASURED_DOMAINS}, and the table says which and why rather than reporting a number we cannot stand behind.`,
+    value: `The measurements listed on this page are computed over a rolling window and shown on /status; nothing older than that window is published, and we have no incident archive. They count the requests that reached us, so time when the server was off does not lower them. ${UNMEASURED_DOMAINS}, and the table says which and why.`,
   },
   {
     label: 'Support routing is manual',
@@ -114,12 +128,12 @@ const NOT_YET: readonly LedgerRow[] = [
   {
     label: 'No recovery objectives',
     value:
-      'No recovery point objective, recovery time objective, or restore test evidence has been published.',
+      'We give no recovery point objective and no recovery time objective. A full recovery onto another machine has not been measured.',
   },
   {
-    label: 'No credit process yet',
+    label: 'No service credits',
     value:
-      'The credit formula below describes intended policy. No automated credit issuance exists, and final terms would be confirmed in a plan agreement.',
+      'We do not pay or credit you for downtime. Your rights under the refund policy, and any right the law gives you, are not affected.',
   },
 ];
 
@@ -129,14 +143,13 @@ export default function SlaPage() {
       <PaperHead
         id="agi-sla-title"
         eyebrow="Service levels"
-        title="Support commitments that hold today; uptime targets we are building toward."
+        title="Support commitments that hold today, and no uptime promise."
         lede={
           <>
             Cloud is in public alpha.{' '}
             <strong>
-              The support response commitments below are current policy. The uptime and credit
-              numbers are planned targets, not a binding commitment, and they take effect only when
-              a plan agreement says so.
+              The support response commitments below are current policy. We give no uptime figure:
+              what this page says about availability is a description, not a binding commitment.
             </strong>{' '}
             Local and BYOK modes have no AGI service in the request path, so there is nothing for us
             to commit to there. Last updated {LAST_UPDATED}. <PolicyVersionsLink policy="sla" />
@@ -150,51 +163,31 @@ export default function SlaPage() {
 
       <PaperBody>
         <Clause id="uptime" labelledBy="agi-sla-uptime-title">
-          <ClauseTitle id="agi-sla-uptime-title">
-            What we intend to commit to at general availability.
-          </ClauseTitle>
-          <Terms caption="Planned uptime targets" rows={PLATFORM_UPTIME} />
+          <ClauseTitle id="agi-sla-uptime-title">What to expect from Cloud.</ClauseTitle>
+          <Terms caption="Availability" rows={AVAILABILITY} />
           <p>
-            Below each service level names the objective, the window it is computed over, and the
-            production table it is computed from. A domain with no instrument yet says so instead of
-            carrying a number. The list comes from the same file the burn-rate alerting reads.
-            Current attainment is on <Link href="/status">/status</Link>.
+            The list below names what we measure and the production table each measurement comes
+            from. It is there so that you can see how we watch the service. It is not a target we
+            owe you. Current results are on <Link href="/status">/status</Link>.
           </p>
-          <Terms caption="Service levels by domain" rows={SERVICE_LEVELS} />
+          <Terms caption="What we measure" rows={MEASURED} />
         </Clause>
 
         <Clause id="response" labelledBy="agi-sla-response-title">
           <ClauseTitle id="agi-sla-response-title">First response, by plan.</ClauseTitle>
           <p>
-            These are current support commitments, not planned targets. Plan names match the billing
-            catalogue. Plan pricing is on <Link href="/pricing">/pricing</Link>; it is not restated
-            here so there is only one source of truth for it. Full detail, including how to reach
-            us, is on <Link href="/support">/support</Link>.
+            These are current support commitments. Plan names match the billing catalogue. Plan
+            pricing is on <Link href="/pricing">/pricing</Link>; it is not restated here so there is
+            only one source of truth for it. Full detail, including how to reach us, is on{' '}
+            <Link href="/support">/support</Link>.
           </p>
 
           <Terms caption="Support response commitments" rows={RESPONSE} />
         </Clause>
 
-        <Clause id="credits" labelledBy="agi-sla-credits-title">
-          <ClauseTitle id="agi-sla-credits-title">
-            What we intend to owe you when we miss.
-          </ClauseTitle>
-          <p>
-            Once paid plans reach general availability, the intended policy is a service credit
-            equal to 10% of the monthly fee for each 0.1% below the uptime target in that month,
-            capped at 50% of the monthly fee. To claim, email{' '}
-            <a href={contactMailto()}>{CONTACT_EMAIL}</a> within 30 days of the incident. Final
-            credit terms would be confirmed in your plan agreement; today no automated credit
-            process exists.
-          </p>
-        </Clause>
-
         <Clause id="limits" labelledBy="agi-sla-limits-title">
           <ClauseTitle id="agi-sla-limits-title">What this page is not.</ClauseTitle>
-          <p>
-            A reviewer should be able to tell the difference between a commitment and an intention
-            without reading the fine print, so here is the difference:
-          </p>
+          <p>What we do not promise, so that you can plan for it:</p>
 
           <Terms caption="Limits" rows={NOT_YET} />
         </Clause>

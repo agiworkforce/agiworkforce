@@ -328,7 +328,7 @@ export default function EnterprisePage() {
             {
               label: 'Service levels',
               value:
-                'Your named contact gets a first response within 4 business hours (Central Time) for a service-down report, and within 1 business day otherwise, with an escalation path and the status page. Uptime numbers remain planned targets rather than binding commitments; see the SLA page for exactly which is which.',
+                'Your named contact gets a first response within 4 business hours (Central Time) for a service-down report, and within 1 business day otherwise, with an escalation path and the status page. We give no uptime figure; the SLA page says what we commit to and what we do not.',
             },
             {
               label: 'MSA',

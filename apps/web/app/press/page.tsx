@@ -120,7 +120,7 @@ const NOT_CLAIMED: string[] = [
   'No security certifications. SOC 2 and ISO 27001 are not held: no report or certificate exists, no auditor or certification body is engaged, and no audit is in progress. HIPAA workflows are not offered. The trust page carries the dated ledger.',
   'No named customers, logos, or testimonials, and no case studies. We publish those only with written permission, and we have none cleared to publish.',
   'No usage, revenue, headcount, or funding figures.',
-  'No published uptime history or incident archive. The status page shows service levels measured over a rolling window, and the SLA page states targets, not guarantees.',
+  'No published uptime history or incident archive. The status page shows service levels measured over a rolling window, and the SLA page gives no uptime figure.',
   'No general availability claim for cloud.',
 ];
 

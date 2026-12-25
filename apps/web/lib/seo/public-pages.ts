@@ -453,7 +453,7 @@ export const PUBLIC_PAGES: readonly PublicPage[] = [
   {
     path: '/sla',
     label: 'Service levels',
-    summary: 'Support commitments and uptime targets.',
+    summary: 'Support commitments, and what we do not promise about uptime.',
     section: 'trust',
   },
   {

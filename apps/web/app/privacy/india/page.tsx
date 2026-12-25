@@ -192,9 +192,14 @@ const RETENTION: readonly LedgerRow[] = [
     ),
   },
   {
-    label: 'Server logs and backups',
+    label: 'Backups',
     value:
-      'Vendor-governed. We do not operate a process that reaches into vendor snapshots to remove individual records, and we will not claim a number we do not set.',
+      'Up to 35 days. Every night we store an encrypted copy of the database in Cloudflare R2, where a storage rule deletes old copies. Data you delete can stay in a backup for that long. We do not open backups to take one person out. If we ever restore one, we carry out again the account deletions made since that copy, before we open the service. Neon, which ran our database before we moved it to our own server, still holds the copy from the day of the move until we delete it.',
+  },
+  {
+    label: 'Server logs',
+    value:
+      'By size, not by days. Each program on our server keeps about 100 MB of logs and then deletes the oldest part. Cloudflare, which carries our traffic, keeps its own connection records for the time it sets.',
   },
 ];
 
@@ -345,10 +350,11 @@ export default function IndiaDpdpNoticePage() {
           <p>
             The published list, with what each one receives and where it runs, is at{' '}
             <PageLink href={CANONICAL_POLICY_ROUTES.subprocessors}>/subprocessors</PageLink>. In
-            summary: an identity provider holds your login, Stripe holds your payments, our hosting
-            and database vendors hold what you store in Cloud, object storage holds your files, and
-            error/analytics vendors receive only what section 02 describes and only with your
-            consent.
+            summary: an identity provider holds your login, and Stripe holds your payments. What you
+            store in Cloud is in a database on a server we run ourselves. Cloudflare carries all
+            traffic to that server and stores your files and our encrypted backups. Error and
+            analytics vendors receive what section 02 describes; the reports from your browser are
+            sent only with your consent.
           </p>
           <p className="s-small">
             <strong>An earlier version of this notice said that list was incomplete.</strong> It
@@ -393,10 +399,11 @@ export default function IndiaDpdpNoticePage() {
             06 &middot; Where it goes, and out of India.
           </ClauseTitle>
           <p>
-            <strong>Our primary database and sign-in service are in the United States.</strong> The
-            other providers that receive your data are listed on{' '}
+            <strong>Our primary database and sign-in service are in the United States.</strong> We
+            run the database ourselves, on one server. The other providers that receive your data
+            are listed on{' '}
             <PageLink href={CANONICAL_POLICY_ROUTES.subprocessors}>/subprocessors</PageLink> with
-            the region each one gives; several are listed as Global edge, and some are outside the
+            the region each one gives; some are listed as Global edge, and some are outside the
             United States. AGI does not offer data residency in India, so using this service means
             your personal data leaves India. The Act permits transfer outside India except to
             territories the Central Government restricts by notification; whether any notification

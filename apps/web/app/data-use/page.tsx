@@ -47,7 +47,8 @@ const QUESTIONS = [
         they stop, is section 01 of the{' '}
         <PageLink href={CANONICAL_POLICY_ROUTES.privacy}>privacy policy</PageLink> and the measures
         table in the <PageLink href={CANONICAL_POLICY_ROUTES.dpa}>DPA</PageLink>, which states the
-        limit of each control next to the control.
+        limit of each control next to the control. The founder runs the server that holds the
+        database, and could open it directly.
       </>
     ),
   },
@@ -122,13 +123,15 @@ const QUESTIONS = [
     title: 'Where is my data physically?',
     body: (
       <>
-        <strong>Our primary database and sign-in service are in the United States.</strong> The
-        other providers that receive your data are listed on{' '}
+        <strong>Our primary database and sign-in service are in the United States.</strong> We run
+        the database ourselves, on one server that is not in a commercial data centre. Your files
+        and our encrypted backups are stored with Cloudflare, which also carries all traffic to the
+        server. The other providers that receive your data are listed on{' '}
         <PageLink href={CANONICAL_POLICY_ROUTES.subprocessors}>/subprocessors</PageLink> with the
-        region each one gives; several are listed as Global edge. We do not offer data residency in
-        the EU, the UK or India, so using Cloud means your data is transferred to and processed in
-        the United States and by the providers on that list. If you require data residency, we do
-        not currently meet that requirement. A chat is also processed where the model provider that
+        region each one gives; some are listed as Global edge. We do not offer data residency in the
+        EU, the UK or India, so using Cloud means your data is transferred to and processed in the
+        United States and by the providers on that list. If you require data residency, we do not
+        currently meet that requirement. A chat is also processed where the model provider that
         answers it runs that model: on the Free plan, Alibaba Cloud&rsquo;s US East region for the
         Qwen model you may pick, as described above. The transfer mechanisms are section 08 of the{' '}
         <PageLink href={CANONICAL_POLICY_ROUTES.privacy}>privacy policy</PageLink> and section 06 of

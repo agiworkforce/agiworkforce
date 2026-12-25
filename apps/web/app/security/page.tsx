@@ -66,21 +66,21 @@ const DATA_ROWS: { label: string; value: string }[] = [
   {
     label: 'Chats and messages',
     value:
-      'Local: CLI JSON and JSONL session files on your device. BYOK: those local files, plus your provider. Cloud: Neon Postgres (United States).',
+      'Local: CLI JSON and JSONL session files on your device. BYOK: those local files, plus your provider. Cloud: a database on our own server (United States).',
   },
   {
     label: 'Artifacts and generated files',
     value:
-      'Local: your device. BYOK: your device. Cloud: Neon Postgres; rendered on a separate sandbox origin.',
+      'Local: your device. BYOK: your device. Cloud: the database on our own server; rendered on a separate sandbox origin.',
   },
   {
     label: 'Uploaded and generated media',
     value:
-      'Local: your device. BYOK: your device. Cloud: Cloudflare R2, catalogued in Neon and served by an authenticated owner-and-workspace-scoped app route; videos use a private bucket, while images and non-video files remain in a public bucket whose raw URLs are not returned by normal product responses.',
+      'Local: your device. BYOK: your device. Cloud: Cloudflare R2, listed in our database and served by an authenticated owner-and-workspace-scoped app route. New uploads and generated files go to a private bucket. Profile pictures, and files stored before that change, can be in a public bucket, where anyone who has the storage address can open them.',
   },
   {
     label: 'Memories, projects, settings',
-    value: 'Local: your device. BYOK: your device. Cloud: Neon Postgres.',
+    value: 'Local: your device. BYOK: your device. Cloud: the database on our own server.',
   },
   {
     label: 'Provider API keys',
@@ -95,7 +95,12 @@ const DATA_ROWS: { label: string; value: string }[] = [
   {
     label: 'Security and error logs',
     value:
-      'Local: local audit log on your device. BYOK: local audit log on your device. Cloud: Neon (security events) and Sentry (errors, PII off).',
+      'Local: local audit log on your device. BYOK: local audit log on your device. Cloud: our own server (security events and program logs) and Sentry (errors, PII off).',
+  },
+  {
+    label: 'Backups',
+    value:
+      'Local: your own. BYOK: your own. Cloud: an encrypted copy of the database every night, stored in Cloudflare R2 and deleted within 35 days. Uploaded files are not in that copy.',
   },
   {
     label: 'Code execution',
@@ -109,6 +114,11 @@ const TRANSIT: { label: string; value: string }[] = [
     label: 'HSTS',
     value:
       'Every response carries Strict-Transport-Security with max-age=63072000 (two years), includeSubDomains, and preload. After the first visit a browser will not speak plaintext HTTP to us or any subdomain.',
+  },
+  {
+    label: 'The way to our server',
+    value:
+      'All traffic goes through Cloudflare. Your encrypted connection ends there, and Cloudflare sends the request on to our server through a second encrypted connection, a tunnel that our server opens outwards. So our server has no port open to the internet, and Cloudflare can technically see traffic as it passes.',
   },
   {
     label: 'Mixed content',
@@ -129,9 +139,19 @@ const TRANSIT: { label: string; value: string }[] = [
 
 const AT_REST: { label: string; value: string }[] = [
   {
+    label: 'Our server',
+    value:
+      'The disk of the server that holds the database is encrypted, and after a restart it opens only with a password. That protects a server that is switched off or stolen, not one that is running. We add no separate layer of encryption over stored chats.',
+  },
+  {
+    label: 'Backups and files',
+    value:
+      'Each nightly backup is encrypted before it leaves our server, and Cloudflare does not have the key that opens it. Files you upload are stored with Cloudflare, which encrypts them at rest under its own keys.',
+  },
+  {
     label: 'Desktop account data',
     value:
-      'Desktop chat conversations, projects, and account state use the same encrypted hosted stores as Web, and Desktop keeps no chat database of its own. For a local coding session, Desktop signs the CLI in to your account, and the CLI keeps that sign-in in the operating system credential store.',
+      'Desktop chat conversations, projects, and account state use the same hosted stores as Web, and Desktop keeps no chat database of its own. For a local coding session, Desktop signs the CLI in to your account, and the CLI keeps that sign-in in the operating system credential store.',
   },
   {
     label: 'CLI provider credentials',
@@ -184,12 +204,17 @@ const ACCESS: { label: string; value: string }[] = [
   {
     label: 'Rate limiting and abuse',
     value:
-      'Limits are enforced per endpoint through Upstash Redis, which is required at production runtime. The module throws on start if it is not configured. Security-sensitive endpoints are marked fail-closed and reject requests when the limiter is unreachable; a few business-critical paths such as checkout are deliberately fail-open, and are marked as such in the code.',
+      'Limits are enforced per endpoint through a Redis store on our own server, which is required at production runtime. The module throws on start if it is not configured. Security-sensitive endpoints are marked fail-closed and reject requests when the limiter is unreachable; a few business-critical paths such as checkout are deliberately fail-open, and are marked as such in the code.',
   },
   {
     label: 'Support access to your workspace',
     value:
-      'Holding our production credentials is not access. Reading a workspace as support requires a grant naming that workspace, the scopes, a ticket and a written reason, requested by one operator and approved by a different one, and it expires: one hour by default and never more than eight, enforced by a database constraint rather than by a code path. Every grant, every read taken under one, and every read refused for want of one is appended to a log your owners and admins can read for themselves.',
+      'Inside the product, being on our staff is not access. Reading a workspace as support requires a grant naming that workspace, the scopes, a ticket and a written reason, requested by one operator and approved by a different one, and it expires: one hour by default and never more than eight, enforced by a database constraint rather than by a code path. Every grant, every read taken under one, and every read refused for want of one is appended to a log your owners and admins can read for themselves.',
+  },
+  {
+    label: 'Who runs the server',
+    value:
+      'One person, the founder. That person holds the password of the server and could open the database directly, without a grant and without an entry in the log above. We name this because no control inside the product can prevent it.',
   },
   {
     label: 'Whether that log can be edited',
@@ -394,12 +419,17 @@ const NOT_DONE: { label: string; value: string }[] = [
   {
     label: 'Production access controls',
     value:
-      'The break-glass mechanism described under access is built and audited, and the offboarding steps are written down as a runbook. Two things remain: there is no periodic access review on a schedule, and the platform key is currently held in the deployment environment rather than in a key-management service, so unsealing it leaves a record only in our own trail and not in a vendor’s. Assume both until this row says otherwise.',
+      'The break-glass mechanism described under access is built and writes its own trail, and the offboarding steps are written down as a runbook. Three things remain. There is no periodic access review on a schedule. The platform key is kept in a settings file on our server and not in a key-management service, so unsealing it leaves a record only in our own trail. And no log that a customer can read shows when the person who runs the server signs in to it. Assume all three until this row says otherwise.',
+  },
+  {
+    label: 'A second server, or a data centre',
+    value:
+      'Cloud runs on one server that we operate ourselves, and it is not in a commercial data centre. No second server takes over. A power cut, a line fault or a broken part stops the service, and after a power cut it stays down until a person types the password that opens the disk. No certificate held by Cloudflare or any other company covers this server.',
   },
   {
     label: 'Availability commitments',
     value:
-      'No published recovery point or recovery time objective. A weekly host-neutral restore drill checks commands and schema against a disposable database, but there is no scheduled restore test against production data and no measured production recovery time. The planned targets on /sla are targets, not commitments.',
+      'We give no uptime figure, no recovery point objective and no recovery time objective. Backups are made once a night, so up to one day of data can be lost. Each night’s copy is restored on the same server before it is sent away, which shows that the copy opens. A full recovery onto another machine has not been measured. /sla lists what we do commit to.',
   },
   {
     label: 'On-call',

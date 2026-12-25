@@ -175,7 +175,7 @@ test('/security: a boundary can be marked, and is the one a phone shows', async 
   await lanes.getByRole('button', { name: 'Cloud' }).click();
   await expect(page.getByText('We host it, so we hold it. Public alpha.')).toBeVisible();
   await expect(page.getByText('Nothing we operate is in the path.')).toBeHidden();
-  await expect(page.getByText('Neon Postgres (United States).')).toBeVisible();
+  await expect(page.getByText('a database on our own server (United States).')).toBeVisible();
 });
 
 test('/contact-sales: the answers become a message, and an email alone is enough', async ({
