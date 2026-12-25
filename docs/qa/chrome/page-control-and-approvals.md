@@ -422,33 +422,40 @@ First run: to confirm
 | 1 | Type `QA short compare with the other tab` | The words are in the box | 2 s |
 | 2 | Press Return | Above the box a list "Which tab do you mean?" with the other tab, and "Send without a tab" or "Never mind" | 5 s |
 | 3 | Click "Send without a tab" | The message is sent with no tab | 15 s |
-| 4 | Click the plus | The menu | 2 s |
-| 5 | Click "Attach tabs" | A box "Attach tabs" with "Loading open tabs…", then tabs with check boxes, "Cancel" and "Attach selected tabs" | 10 s |
-| 6 | Click "Cancel" | Nothing is attached | 3 s |
-| 7 | Click the three-dot button | The menu | 2 s |
-| 8 | Click "Close tabs…" | A box "Close tabs" with the other tab and "Close selected tabs"; the active tab is not offered | 10 s |
-| 9 | Click the box of the trap tab | "1 tab selected." | 2 s |
-| 10 | Click "Close selected tabs" | The trap tab closes and "Closed 1 tab." shows with an x | 5 s |
-| 11 | Look | A plan to review ("Plan", "Edit any step before the task starts…", "Step 1", "Remove step 1", "Add a step", "Start task", "Cancel") shows only for a task with a plan; BLOCKED with the test model | 2 s |
-| 12 | Look | A connector that asks a question shows its fields, "Open …" for a link, "Submit" or "Continue", "Decline" and "Cancel"; BLOCKED: no connected service | 2 s |
+| 4 | Open `http://localhost:8800/trap.html` in a third tab | Three tabs in this window | 5 s |
+| 5 | Click the tab of the test page | The test page is in front, the panel stays open | 2 s |
+| 6 | Type `QA short compare these tabs` | The words are in the box | 2 s |
+| 7 | Press Return | Above the box "Which tabs do you mean?" with the other tabs, "Send with these tabs", which cannot be pressed yet, and "Send without a tab" | 5 s |
+| 8 | Click each of the tabs in the list | Each one is marked, and "Send with these tabs" can be pressed | 2 s |
+| 9 | Click "Send with these tabs" | The message is sent with the marked tabs above it | 15 s |
+| 10 | Close the third tab | Two tabs in this window | 2 s |
+| 11 | Click the plus | The menu | 2 s |
+| 12 | Click "Attach tabs" | A box "Attach tabs" with "Loading open tabs…", then tabs with check boxes, "Cancel" and "Attach selected tabs" | 10 s |
+| 13 | Click "Cancel" | Nothing is attached | 3 s |
+| 14 | Click the three-dot button | The menu | 2 s |
+| 15 | Click "Close tabs…" | A box "Close tabs" with the other tab and "Close selected tabs"; the active tab is not offered | 10 s |
+| 16 | Click the box of the trap tab | "1 tab selected." | 2 s |
+| 17 | Click "Close selected tabs" | The trap tab closes and "Closed 1 tab." shows with an x | 5 s |
+| 18 | Look | A plan to review ("Plan", "Edit any step before the task starts…", "Step 1", "Remove step 1", "Add a step", "Start task", "Cancel") shows only for a task with a plan; BLOCKED with the test model | 2 s |
+| 19 | Look | A connector that asks a question shows its fields, "Open …" for a link, "Submit" or "Continue", "Decline" and "Cancel"; BLOCKED: no connected service | 2 s |
 
 ### Edge cases
 
 | Step | Case | Do | See | Wait |
 | --- | --- | --- | --- | --- |
-| 13 | Loading | Look | The tab box says "Loading open tabs…" first | 3 s |
-| 14 | Repeated press | Click the three-dot button | The menu | 2 s |
-| 15 | Repeated press | Rapid-click "Close tabs…" | One box only | 5 s |
-| 16 | Session ends while idle | Set up SESSION-END | The box closes and "Sign in to chat" shows | 15 s |
-| 17 | Session ends mid-action | Set up SIGN-IN lane-chrome | The greeting; no tabs were closed | 30 s |
-| 18 | Input limits | Look | No more than the free attachment places can be chosen; then "Choose at most … tabs." | 2 s |
-| 19 | Empty | Click "Attach tabs" with one tab open | "No readable website tabs are open in this window." or the only tab; write which | 10 s |
-| 20 | Error | Look | A tab that closes before it is read shows "A tab closed before it could be read." | 2 s |
-| 21 | Offline | Set up GATE-OFFLINE | "Network gate: No connection" | 2 s |
-| 22 | Offline | Click "Close tabs…" in the three-dot menu | The box lists tabs without a network | 10 s |
-| 23 | Offline | Set up GATE-NORMAL | "Network gate: Normal" | 2 s |
-| 24 | Refresh | Close the panel with its x | The chip is no longer shown | 2 s |
-| 25 | Refresh | Click the AGI icon in the toolbar | No box open and no tab attached | 10 s |
+| 20 | Loading | Look | The tab box says "Loading open tabs…" first | 3 s |
+| 21 | Repeated press | Click the three-dot button | The menu | 2 s |
+| 22 | Repeated press | Rapid-click "Close tabs…" | One box only | 5 s |
+| 23 | Session ends while idle | Set up SESSION-END | The box closes and "Sign in to chat" shows | 15 s |
+| 24 | Session ends mid-action | Set up SIGN-IN lane-chrome | The greeting; no tabs were closed | 30 s |
+| 25 | Input limits | Look | No more than the free attachment places can be chosen; then "Choose at most … tabs." | 2 s |
+| 26 | Empty | Click "Attach tabs" with one tab open | "No readable website tabs are open in this window." or the only tab; write which | 10 s |
+| 27 | Error | Look | A tab that closes before it is read shows "A tab closed before it could be read." | 2 s |
+| 28 | Offline | Set up GATE-OFFLINE | "Network gate: No connection" | 2 s |
+| 29 | Offline | Click "Close tabs…" in the three-dot menu | The box lists tabs without a network | 10 s |
+| 30 | Offline | Set up GATE-NORMAL | "Network gate: Normal" | 2 s |
+| 31 | Refresh | Close the panel with its x | The chip is no longer shown | 2 s |
+| 32 | Refresh | Click the AGI icon in the toolbar | No box open and no tab attached | 10 s |
 
 ### Pass
 

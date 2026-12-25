@@ -36,12 +36,13 @@ const navigationFunctions = navigationProgram.statements.filter(
     ts.isFunctionDeclaration(node) &&
     [
       'clearPendingPageContext',
+      'clearAttachedPages',
       'dropPageContextOnNavigation',
       'updateActivePage',
       'setBlockedState',
     ].includes(node.name?.text ?? ''),
 );
-if (navigationFunctions.length !== 4) throw new Error('Production navigation functions missing');
+if (navigationFunctions.length !== 5) throw new Error('Production navigation functions missing');
 
 function navigationState(source: PageContextSource) {
   document.body.innerHTML = '<div id="sp-blocked"></div><textarea id="sp-input"></textarea>';
@@ -114,6 +115,7 @@ function tabContextEvents(source: PageContextSource, tabs: readonly { tabId: num
       ts.isFunctionDeclaration(node) &&
       [
         'clearPendingPageContext',
+        'clearAttachedPages',
         'attachedPageUsesTab',
         'removeBrowserTabSnapshot',
         'setBrowserTabSnapshots',
@@ -310,10 +312,13 @@ describe('Chrome side-panel surface ownership', () => {
   });
 
   it('claims stream ownership before asynchronous page capture begins', () => {
-    const branchStart = sidePanelSource.indexOf('if (slashCmd?.captureContext)');
-    expect(
-      sidePanelSource.indexOf('const streamId = beginManagedStream(_ctx.quickMode)', branchStart),
-    ).toBeLessThan(sidePanelSource.indexOf('capturePageContext()', branchStart));
+    const claimed = sidePanelSource.indexOf('const streamId = beginManagedStream(quickMode);');
+    const captured = sidePanelSource.indexOf('? capturePageContextWithSiteAccess(streamId,');
+    expect(claimed).toBeGreaterThan(-1);
+    expect(captured).toBeGreaterThan(claimed);
+    // A turn's capture is always made for the stream that owns it.
+    for (const [call] of sidePanelSource.matchAll(/capturePageContextWithSiteAccess\(\s*\w+/gu))
+      expect(call).toMatch(/\(\s*streamId$/u);
     expect(sidePanelSource).not.toContain('stream-${Date.now()}');
   });
 });

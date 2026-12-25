@@ -29,13 +29,14 @@ describe('readRedisWithinBudget', () => {
   });
 
   it('abandons a read that outlives the budget', async () => {
-    const slow = new Promise((resolve) => {
-      setTimeout(() => resolve({ hit: true }), OUTLIVES_BUDGET_MS);
+    let settle!: (value: { hit: boolean }) => void;
+    const slow = new Promise<{ hit: boolean }>((resolve) => {
+      settle = resolve;
     });
-    const startedAt = Date.now();
+
     const result = await readRedisWithinBudget(slow, TINY_BUDGET_MS);
     expect(wasRedisReadAbandoned(result)).toBe(true);
-    expect(Date.now() - startedAt).toBeLessThan(OUTLIVES_BUDGET_MS);
+    settle({ hit: true });
     await slow;
   });
 
@@ -48,17 +49,20 @@ describe('readRedisWithinBudget', () => {
   it('does not surface a rejection that arrives after abandonment', async () => {
     const unhandled = vi.fn();
     process.on('unhandledRejection', unhandled);
-    const late = new Promise((_, reject) => {
-      setTimeout(() => reject(new Error('late failure')), TINY_BUDGET_MS * 2);
+    let failLate!: (error: Error) => void;
+    const late = new Promise<never>((_, reject) => {
+      failLate = reject;
     });
 
-    const result = await readRedisWithinBudget(late, TINY_BUDGET_MS);
-    expect(wasRedisReadAbandoned(result)).toBe(true);
-    await late.catch(() => undefined);
-    await new Promise((resolve) => setTimeout(resolve, TINY_BUDGET_MS * 4));
-
-    process.off('unhandledRejection', unhandled);
-    expect(unhandled).not.toHaveBeenCalled();
+    try {
+      const result = await readRedisWithinBudget(late, TINY_BUDGET_MS);
+      expect(wasRedisReadAbandoned(result)).toBe(true);
+      failLate(new Error('late failure'));
+      await new Promise((resolve) => setImmediate(resolve));
+      expect(unhandled).not.toHaveBeenCalled();
+    } finally {
+      process.off('unhandledRejection', unhandled);
+    }
   });
 });
 

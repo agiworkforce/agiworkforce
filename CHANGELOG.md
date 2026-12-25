@@ -2,9 +2,23 @@
 
 Status: Current
 Owner: Platform lead
-Last updated: 2026-12-24
+Last updated: 2026-12-25
 
 All notable changes to AGI Workforce. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
+
+## [Unreleased, attaching tabs in Chrome], 2026-12-25
+
+### Changed
+
+- When a message to AGI Extension means several open tabs, you can pick more than one before it is sent.
+
+### Fixed
+
+- Attaching a tab or selected text from a private or sensitive site now asks in the panel and then continues, instead of sending you to Extension settings.
+- After you decline a tab, sending the same message again offers the tabs again instead of going without one.
+- A site you block while AGI Extension is asking about it is no longer read or approved when you answer that question.
+- Blocking a site now takes its pages and selected text off a message you have not sent yet.
+- The question about a site on a private network now also says that the page's text is sent to AGI Cloud.
 
 ## [Unreleased, public website], 2026-12-24
 

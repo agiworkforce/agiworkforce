@@ -1560,9 +1560,10 @@ export function buildSiteGrantCard(options: {
       : t('spBrowserReadTitle', [options.host]);
   const body = document.createElement('div');
   body.className = 'sp-browser-grant__body';
-  const scopeBody =
-    options.addressNote ??
-    (options.scope === 'act' ? t('spBrowserAccessActBody') : t('spBrowserAccessReadBody'));
+  // What the person agrees to always comes first; where the page was loaded from is added to it.
+  const agreement =
+    options.scope === 'act' ? t('spBrowserAccessActBody') : t('spBrowserAccessReadBody');
+  const scopeBody = options.addressNote ? `${agreement} ${options.addressNote}` : agreement;
   // The one step that is not this card is named on it, so Chrome's prompt is expected, not a surprise.
   body.textContent = options.chromeWillAsk
     ? `${scopeBody} ${t('spBrowserAccessChromeNext')}`

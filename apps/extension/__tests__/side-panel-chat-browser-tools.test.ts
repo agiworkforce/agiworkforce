@@ -88,6 +88,8 @@ if (start < 0 || end < start) throw new Error('Chat browser tool executor was no
 const liveStart = source.indexOf('function chatStreamIsLive(');
 if (liveStart < 0) throw new Error('chatStreamIsLive was not found');
 const liveSource = source.slice(liveStart, source.indexOf('\n}\n', liveStart) + 3);
+const rulesStart = source.indexOf('async function siteReadPolicyRefusal(');
+const rulesSource = source.slice(rulesStart, source.indexOf('\n}\n', rulesStart) + 3);
 
 const catalog = JSON.parse(
   readFileSync(
@@ -228,6 +230,7 @@ function harness(
   const armWatchdog = vi.fn();
   const awaitSitesApproval = vi.fn(async () => options.consent !== false);
   const localToolHandoffs = new Set<string>();
+  const writeSensitiveReadApproval = vi.fn(async () => undefined);
   const dependencies = {
     prepareChatToolResults,
     parseFormObservationReference,
@@ -298,7 +301,7 @@ function harness(
     classifySensitiveSite: () => (options.sensitive === true ? 'banking' : null),
     readAllSitesApproval: async () => options.allSites === true,
     originApprovedForSensitiveRead: async () => options.sensitiveRead === true,
-    writeSensitiveReadApproval: vi.fn(),
+    writeSensitiveReadApproval,
     showAccessCard,
     actedTurnIds: new Set<string>(),
     SETTLING_READ_ATTEMPTS: 2,
@@ -392,7 +395,7 @@ function harness(
     handleStreamError: vi.fn(),
   };
   const compiled = ts.transpileModule(
-    `${liveSource}\n${source.slice(start, end)}\nreturn { handle: handleChatToolHandoff, dismissPendingSiteGrants, activeBrowserToolTier, taskSiteGrants, requestBrowserSiteAccess };`,
+    `${liveSource}\n${rulesSource}\n${source.slice(start, end)}\nreturn { handle: handleChatToolHandoff, dismissPendingSiteGrants, activeBrowserToolTier, taskSiteGrants, requestBrowserSiteAccess };`,
     { compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.None } },
   );
   // llm-guardrail-allow: executes repository-owned browser code inside this isolated test fixture.
@@ -428,6 +431,7 @@ function harness(
     forgetTransientHostPermissions,
     removeHost,
     grantConsent,
+    writeSensitiveReadApproval,
     storageSet,
     startComposerBrowserTask,
     showAccessCard,
@@ -1027,6 +1031,31 @@ describe('chat turns run browser tools the model chose', () => {
     expect(h.grantConsent).toHaveBeenCalledWith(ORIGIN);
     expect(h.recordTransientHostPermission).not.toHaveBeenCalled();
   });
+
+  it.each([
+    ['an action card', 'act', false],
+    ['a sensitive site’s read card', 'read', true],
+  ] as const)(
+    'stores no approval from %s when the site was blocked while it was open',
+    async (_card, scope, sensitive) => {
+      const blocked: string[] = [];
+      const h = harness({ sensitive, blocked });
+      const asking = h.api.requestBrowserSiteAccess('stream-1', scope);
+      await flush();
+      blocked.push(ORIGIN);
+      await approve(h.controls, 'Always allow on this site');
+      const access = await asking;
+      expect(access).toMatchObject({
+        status: 'unavailable',
+        reason: expect.stringContaining('You blocked AGI on example.com'),
+      });
+      expect(h.allowlist).toEqual([]);
+      expect(h.grantConsent).not.toHaveBeenCalled();
+      expect(h.writeSensitiveReadApproval).not.toHaveBeenCalled();
+      await vi.waitFor(() => expect(h.removeHost).toHaveBeenCalledWith(ORIGIN));
+      expect(h.controls.cards.querySelector('button')).toBeNull();
+    },
+  );
 
   it('removes the Chrome permission when the card is gone before Chrome grants it', async () => {
     const h = harness({ deferHostRequest: true });

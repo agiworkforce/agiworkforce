@@ -854,6 +854,8 @@ export interface PageContextSource {
   windowId?: number;
   documentId?: string;
   url: string;
+  /** The embedded frame selected text came from, when it is not the page itself. */
+  frameUrl?: string;
   title?: string;
   chosen?: boolean;
 }

@@ -156,12 +156,12 @@ describe('the tab the user picked, judged as it is at the click', () => {
   it('is applied again at the click, and the click refuses a tab that is elsewhere now', () => {
     const source = readFileSync(join(SRC, 'side_panel.ts'), 'utf8');
     const attach = source.slice(
-      source.indexOf('async function attachOtherTab('),
-      source.indexOf('async function attachOtherTab(') + 3500,
+      source.indexOf('async function attachOtherTabs('),
+      source.indexOf('async function attachOtherTabs(') + 3500,
     );
     expect(attach).toContain('await judgeOtherTab(live!, await buildOtherTabChecks())');
     expect(attach).toContain('judged.url !== candidate.url');
-    expect(attach).toContain('judged.keepsCard !== null');
+    expect(attach).toContain('askBeforeSending: true');
   });
 });
 
