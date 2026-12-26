@@ -4228,11 +4228,35 @@
       ]
     },
     {
-      "id": "automatic-check-may-allow-list",
+      "id": "automatic-check-asked-only-when-understood",
       "section": "1.6c The automatic check in Edit and run",
       "kind": "prose",
-      "sentence": "**What it may allow.** Commands, network requests, tools of a connected server the person added or approved, and ordinary git work, and only when the mode itself is why the person would be asked.",
-      "implementation": ["apps/cli/src/safety/auto_review.rs#reach"],
+      "sentence": "A step the list does not name goes to the person with no model call, as it did before there was a check.",
+      "implementation": ["apps/cli/src/safety/auto_review.rs#may_be_checked"],
+      "proof": [
+        {
+          "kind": "test",
+          "file": "apps/cli/src/safety/auto_review.rs",
+          "name": "a_step_that_is_not_understood_reaches_the_person_and_no_model"
+        },
+        {
+          "kind": "test",
+          "file": "apps/cli/src/safety/checkable_tests.rs",
+          "name": "a_line_with_anything_not_named_goes_to_the_person"
+        },
+        {
+          "kind": "test",
+          "file": "apps/cli/tests/automatic_check.rs",
+          "name": "a_step_that_is_not_on_the_list_never_reaches_the_check"
+        }
+      ]
+    },
+    {
+      "id": "automatic-check-only-for-the-mode",
+      "section": "1.6c The automatic check in Edit and run",
+      "kind": "prose",
+      "sentence": "So does every step asked about for another reason than the mode: a high-risk command, a push, a saved Ask rule, a credential file, an outside path, an untrusted folder, a repeated action, a command whose real text is not what is written (an alias, a shell function, PowerShell, a git hook bypass), git below the project's root, computer use, questions and trust grants.",
+      "implementation": ["apps/cli/src/safety/auto_review.rs#may_be_checked"],
       "proof": [
         {
           "kind": "test",
@@ -4241,32 +4265,13 @@
         },
         {
           "kind": "test",
-          "file": "apps/cli/src/mcp/consent.rs",
-          "name": "an_unapproved_project_server_is_withheld_and_an_approved_one_starts"
-        }
-      ]
-    },
-    {
-      "id": "automatic-check-may-only-stop-list",
-      "section": "1.6c The automatic check in Edit and run",
-      "kind": "prose",
-      "sentence": "It may stop, and never allow, a high-risk step, a push, a step that always asks, a command whose real text it cannot see (an alias, a shell function, a PowerShell line, a git hook bypass), git pointed at another folder and a request to this machine or its network.",
-      "implementation": ["apps/cli/src/safety/auto_review.rs#reach"],
-      "proof": [
-        {
-          "kind": "test",
-          "file": "apps/cli/src/safety/auto_review.rs",
-          "name": "a_high_risk_step_or_a_push_can_be_stopped_but_never_allowed"
+          "file": "apps/cli/src/safety/checkable_tests.rs",
+          "name": "a_name_the_persons_shell_defines_is_not_what_is_written"
         },
         {
           "kind": "test",
-          "file": "apps/cli/src/safety/auto_review.rs",
-          "name": "a_push_is_seen_however_its_words_are_written"
-        },
-        {
-          "kind": "test",
-          "file": "apps/cli/src/features/exec/tools/mod.rs",
-          "name": "a_step_whose_text_hides_what_it_reaches_is_marked_for_the_person"
+          "file": "apps/cli/src/features/exec/tools/bash/mod.rs",
+          "name": "the_check_reads_a_command_from_the_folder_it_starts_in"
         },
         {
           "kind": "test",
@@ -4276,118 +4281,256 @@
       ]
     },
     {
-      "id": "automatic-check-allows-listed-commands",
+      "id": "automatic-check-moved-paths",
       "section": "1.6c The automatic check in Edit and run",
       "kind": "prose",
-      "sentence": "**Only listed commands.** `apps/cli/src/safety/ordinary_commands.rs` lists the programs, subcommands and options the check may allow: reading, building, testing and local git work that keeps what is there.",
-      "implementation": ["apps/cli/src/safety/ordinary_commands.rs#is_ordinary"],
+      "sentence": "After one that runs code no new file is named, and after one that puts other files in the tree, such as a pull, no path is, because it may lead elsewhere.",
+      "implementation": [
+        "apps/cli/src/safety/checkable.rs#understood",
+        "apps/cli/src/safety/checkable.rs#of"
+      ],
       "proof": [
         {
           "kind": "test",
-          "file": "apps/cli/src/safety/auto_review.rs",
-          "name": "an_ordinary_line_stays_checkable"
-        },
-        {
-          "kind": "test",
-          "file": "apps/cli/src/safety/auto_review.rs",
-          "name": "a_line_that_would_send_run_or_destroy_unseen_is_never_allowed"
+          "file": "apps/cli/src/safety/checkable_tests.rs",
+          "name": "a_line_with_anything_not_named_goes_to_the_person"
         }
       ]
     },
     {
-      "id": "automatic-check-holds-unlisted-commands",
+      "id": "automatic-check-closed-list",
       "section": "1.6c The automatic check in Edit and run",
       "kind": "prose",
-      "sentence": "A command that is not on it can be stopped but not allowed, so publishing, deploying, infrastructure and database programs, `rm -r`, a forced branch or tag, `git restore`, a `git config` that writes and a `gh` command that does more than read all wait for the person.",
+      "sentence": "**It is asked only about a step that is understood.** What it may allow is a closed list, and nothing here looks for danger.",
+      "implementation": ["apps/cli/src/safety/checkable.rs#line"],
+      "proof": [
+        {
+          "kind": "test",
+          "file": "apps/cli/src/safety/checkable_tests.rs",
+          "name": "a_line_with_anything_not_named_goes_to_the_person"
+        },
+        {
+          "kind": "test",
+          "file": "apps/cli/src/safety/checkable_tests.rs",
+          "name": "everyday_work_goes_where_the_table_says"
+        }
+      ]
+    },
+    {
+      "id": "automatic-check-command-grammar",
+      "section": "1.6c The automatic check in Edit and run",
+      "kind": "prose",
+      "sentence": "A command is plain words, `'...'` and `\"...\"` that hold nothing the shell expands, with `>` to a new file or `>>` to a file in the folder, `2>&1`, `/dev/null`, and in front only `CI`, `FORCE_COLOR`, `NODE_ENV`, `NO_COLOR`, `RUST_BACKTRACE` or `RUST_LOG`.",
       "implementation": [
-        "apps/cli/src/safety/line_reach.rs#is_held",
-        "apps/cli/src/safety/ordinary_commands.rs#git_is_ordinary",
-        "apps/cli/src/safety/ordinary_commands.rs#forge_only_reads"
+        "crates/agiworkforce-sandbox-policy/src/shell_line.rs#written_commands",
+        "apps/cli/src/safety/checkable.rs#understood"
+      ],
+      "proof": [
+        {
+          "kind": "test",
+          "file": "crates/agiworkforce-sandbox-policy/src/shell_line.rs",
+          "name": "a_written_line_says_what_it_sets_and_writes"
+        },
+        {
+          "kind": "test",
+          "file": "apps/cli/src/safety/checkable_tests.rs",
+          "name": "a_shell_hands_a_program_the_words_that_were_read"
+        },
+        {
+          "kind": "test",
+          "file": "apps/cli/src/safety/checkable_tests.rs",
+          "name": "a_line_with_anything_not_named_goes_to_the_person"
+        }
+      ]
+    },
+    {
+      "id": "automatic-check-grammar-leaves-out",
+      "section": "1.6c The automatic check in Edit and run",
+      "kind": "prose",
+      "sentence": "Reserved words, `[[`, `((`, functions, globs, braces, variables, substitutions, input redirections, `&`, comments, unquoted newlines and backslashes are not in it.",
+      "implementation": ["crates/agiworkforce-sandbox-policy/src/shell_line.rs#written_commands"],
+      "proof": [
+        {
+          "kind": "test",
+          "file": "crates/agiworkforce-sandbox-policy/src/shell_line.rs",
+          "name": "a_written_line_refuses_what_it_does_not_name"
+        },
+        {
+          "kind": "test",
+          "file": "apps/cli/src/safety/checkable_tests.rs",
+          "name": "a_line_with_anything_not_named_goes_to_the_person"
+        }
+      ]
+    },
+    {
+      "id": "automatic-check-not-on-windows",
+      "section": "1.6c The automatic check in Edit and run",
+      "kind": "prose",
+      "sentence": "On Windows no line is understood.",
+      "implementation": ["apps/cli/src/safety/checkable.rs#line"],
+      "proof": [
+        {
+          "kind": "test",
+          "file": "apps/cli/src/safety/checkable_tests.rs",
+          "name": "everyday_work_goes_where_the_table_says"
+        }
+      ]
+    },
+    {
+      "id": "automatic-check-new-names-only",
+      "section": "1.6c The automatic check in Edit and run",
+      "kind": "prose",
+      "sentence": "Files: `mkdir`, `touch`, and `cp` or `mv` of one file to a name that is not there.",
+      "implementation": [
+        "apps/cli/src/safety/checkable.rs#fits",
+        "apps/cli/src/safety/checkable.rs#opens"
+      ],
+      "proof": [
+        {
+          "kind": "test",
+          "file": "apps/cli/src/safety/checkable_tests.rs",
+          "name": "everyday_work_goes_where_the_table_says"
+        },
+        {
+          "kind": "test",
+          "file": "apps/cli/src/safety/checkable_tests.rs",
+          "name": "a_line_with_anything_not_named_goes_to_the_person"
+        }
+      ]
+    },
+    {
+      "id": "automatic-check-protected-writes",
+      "section": "1.6c The automatic check in Edit and run",
+      "kind": "prose",
+      "sentence": "A path that is written must not be protected either.",
+      "implementation": ["apps/cli/src/safety/checkable.rs#writable"],
+      "proof": [
+        {
+          "kind": "test",
+          "file": "apps/cli/src/safety/checkable_tests.rs",
+          "name": "a_line_with_anything_not_named_goes_to_the_person"
+        },
+        {
+          "kind": "test",
+          "file": "apps/cli/src/safety/checkable_tests.rs",
+          "name": "a_line_is_read_from_the_folder_it_starts_in"
+        }
+      ]
+    },
+    {
+      "id": "automatic-check-registry-packages",
+      "section": "1.6c The automatic check in Edit and run",
+      "kind": "prose",
+      "sentence": "A package must be a name in the registry, not a path, an address or `owner/name`.",
+      "implementation": ["apps/cli/src/safety/checkable.rs#is_a_package"],
+      "proof": [
+        {
+          "kind": "test",
+          "file": "apps/cli/src/safety/checkable_tests.rs",
+          "name": "a_line_with_anything_not_named_goes_to_the_person"
+        },
+        {
+          "kind": "test",
+          "file": "apps/cli/src/safety/checkable_tests.rs",
+          "name": "everyday_work_goes_where_the_table_says"
+        }
+      ]
+    },
+    {
+      "id": "automatic-check-acting-tools",
+      "section": "1.6c The automatic check in Edit and run",
+      "kind": "prose",
+      "sentence": "Every tool that creates, updates, deletes, sends, pays or grants goes to the person unless they saved a rule for it.",
+      "implementation": ["apps/cli/src/safety/checkable.rs#tool_call"],
+      "proof": [
+        {
+          "kind": "test",
+          "file": "apps/cli/src/safety/checkable_tests.rs",
+          "name": "a_connected_tool_may_only_read"
+        }
+      ]
+    },
+    {
+      "id": "automatic-check-unlisted-options",
+      "section": "1.6c The automatic check in Edit and run",
+      "kind": "prose",
+      "sentence": "An option or a subcommand that is not listed is not understood, nor a shortened option, a program given by its path, or `npx` of anything else.",
+      "implementation": [
+        "apps/cli/src/safety/checkable.rs#fits",
+        "apps/cli/src/safety/checkable.rs#project_tool"
+      ],
+      "proof": [
+        {
+          "kind": "test",
+          "file": "apps/cli/src/safety/checkable_tests.rs",
+          "name": "a_line_with_anything_not_named_goes_to_the_person"
+        }
+      ]
+    },
+    {
+      "id": "automatic-check-paths",
+      "section": "1.6c The automatic check in Edit and run",
+      "kind": "prose",
+      "sentence": "**Paths and packages.** A path must be spelled plainly and end, through its links, inside the project and not in a credential file.",
+      "implementation": [
+        "apps/cli/src/safety/checkable.rs#of",
+        "apps/cli/src/safety/checkable.rs#writable"
+      ],
+      "proof": [
+        {
+          "kind": "test",
+          "file": "apps/cli/src/safety/checkable_tests.rs",
+          "name": "a_line_with_anything_not_named_goes_to_the_person"
+        },
+        {
+          "kind": "test",
+          "file": "apps/cli/src/safety/checkable_tests.rs",
+          "name": "a_line_is_read_from_the_folder_it_starts_in"
+        }
+      ]
+    },
+    {
+      "id": "automatic-check-runs-nothing-it-writes",
+      "section": "1.6c The automatic check in Edit and run",
+      "kind": "prose",
+      "sentence": "**Nothing written on a line runs on it.** After a command that writes a file, one that runs the project's code or its git hooks is not understood.",
+      "implementation": ["apps/cli/src/safety/checkable.rs#understood"],
+      "proof": [
+        {
+          "kind": "test",
+          "file": "apps/cli/src/safety/checkable_tests.rs",
+          "name": "a_line_with_anything_not_named_goes_to_the_person"
+        }
+      ]
+    },
+    {
+      "id": "automatic-check-connected-tools-read",
+      "section": "1.6c The automatic check in Edit and run",
+      "kind": "prose",
+      "sentence": "**Connected tools.** Only a tool whose name says it reads, with none of its words saying it also acts.",
+      "implementation": ["apps/cli/src/safety/checkable.rs#tool_call"],
+      "proof": [
+        {
+          "kind": "test",
+          "file": "apps/cli/src/safety/checkable_tests.rs",
+          "name": "a_connected_tool_may_only_read"
+        }
+      ]
+    },
+    {
+      "id": "automatic-check-refused-steps",
+      "section": "1.6c The automatic check in Edit and run",
+      "kind": "prose",
+      "sentence": "**What the person refused stays theirs.** After a no, every step with the same program and first operand, the same tool of a server, or the same site goes to the person until the chat ends, also when they said no before the mode was Edit and run.",
+      "implementation": [
+        "apps/cli/src/safety/auto_review.rs#likeness",
+        "apps/cli/src/safety/auto_review.rs#person_refused"
       ],
       "proof": [
         {
           "kind": "test",
           "file": "apps/cli/src/safety/auto_review.rs",
-          "name": "a_line_that_would_send_run_or_destroy_unseen_is_never_allowed"
-        },
-        {
-          "kind": "test",
-          "file": "apps/cli/src/safety/auto_review.rs",
-          "name": "a_push_under_another_name_is_never_allowed"
-        },
-        {
-          "kind": "test",
-          "file": "apps/cli/tests/automatic_check.rs",
-          "name": "a_step_that_only_a_person_can_allow_does_not_run_on_the_word_of_the_check"
-        }
-      ]
-    },
-    {
-      "id": "automatic-check-whole-git-options",
-      "section": "1.6c The automatic check in Edit and run",
-      "kind": "prose",
-      "sentence": "Git options must be written whole, because git reads a shortened one as another.",
-      "implementation": ["apps/cli/src/safety/ordinary_commands.rs#only_known_options"],
-      "proof": [
-        {
-          "kind": "test",
-          "file": "apps/cli/src/safety/auto_review.rs",
-          "name": "a_line_that_would_send_run_or_destroy_unseen_is_never_allowed"
-        }
-      ]
-    },
-    {
-      "id": "automatic-check-scripts-in-the-folder",
-      "section": "1.6c The automatic check in Edit and run",
-      "kind": "prose",
-      "sentence": "**Where commands come from.** A shell or an interpreter is only allowed with a script file in the folder.",
-      "implementation": ["apps/cli/src/safety/ordinary_commands.rs#script_run_by"],
-      "proof": [
-        {
-          "kind": "test",
-          "file": "apps/cli/src/safety/auto_review.rs",
-          "name": "a_line_that_would_send_run_or_destroy_unseen_is_never_allowed"
-        },
-        {
-          "kind": "test",
-          "file": "apps/cli/src/safety/auto_review.rs",
-          "name": "an_ordinary_line_stays_checkable"
-        }
-      ]
-    },
-    {
-      "id": "automatic-check-protected-and-system-paths",
-      "section": "1.6c The automatic check in Edit and run",
-      "kind": "prose",
-      "sentence": "So does one that hands a protected path or a system folder to a program that is not known to only read it, or that starts in a protected folder.",
-      "implementation": [
-        "apps/cli/src/safety/line_reach.rs#protected_paths_named",
-        "apps/cli/src/safety/line_reach.rs#writes_a_system_folder"
-      ],
-      "proof": [
-        {
-          "kind": "test",
-          "file": "apps/cli/src/safety/auto_review.rs",
-          "name": "a_line_that_writes_a_protected_or_system_path_is_for_the_person_whatever_writes_it"
-        },
-        {
-          "kind": "test",
-          "file": "apps/cli/src/features/exec/tools/bash/mod.rs",
-          "name": "a_folder_is_protected_for_a_command_that_starts_in_it"
-        }
-      ]
-    },
-    {
-      "id": "automatic-check-connected-tool-names",
-      "section": "1.6c The automatic check in Edit and run",
-      "kind": "prose",
-      "sentence": "A connected tool is allowed only when its name says it reads, creates or edits, and never when one of its arguments is named as a command, a script or SQL.",
-      "implementation": ["apps/cli/src/safety/line_reach.rs#of_arguments"],
-      "proof": [
-        {
-          "kind": "test",
-          "file": "apps/cli/src/safety/auto_review.rs",
-          "name": "a_connected_tool_is_held_by_what_its_name_and_its_arguments_say_it_does"
+          "name": "a_step_the_person_refused_and_every_one_like_it_stay_theirs"
         }
       ]
     },
@@ -4395,13 +4538,37 @@
       "id": "automatic-check-judges-the-text",
       "section": "1.6c The automatic check in Edit and run",
       "kind": "prose",
-      "sentence": "**What it cannot see.** This judges text: a glob or a recursive read can reach a file the line does not name, and a push inside a script, a test or a build the step runs is seen by nobody.",
-      "implementation": ["apps/cli/src/safety/line_reach.rs#of_a_line"],
+      "sentence": "**What it cannot see.** This judges text.",
+      "implementation": ["apps/cli/src/safety/checkable.rs#line"],
       "proof": [
         {
           "kind": "test",
-          "file": "apps/cli/src/safety/auto_review.rs",
-          "name": "a_line_does_not_show_what_a_pattern_a_folder_or_a_script_reaches"
+          "file": "apps/cli/src/safety/checkable_tests.rs",
+          "name": "everyday_work_goes_where_the_table_says"
+        }
+      ]
+    },
+    {
+      "id": "automatic-check-marked-senders",
+      "section": "1.6c The automatic check in Edit and run",
+      "kind": "prose",
+      "sentence": "`typedMarkerCallers.test.ts` in the VS Code extension lists every place that marks text or starts a turn, and fails on a new one.",
+      "implementation": ["packages/contracts/local-runtime/src/typed-message.ts#messageTextInputs"],
+      "proof": [
+        {
+          "kind": "test",
+          "file": "apps/extension-vscode/src/__tests__/typedMarkerCallers.test.ts",
+          "name": "is on the list of senders somebody has read"
+        },
+        {
+          "kind": "test",
+          "file": "packages/contracts/local-runtime/src/__tests__/typed-message.test.ts",
+          "name": "marks what stands around the added text, and never the added text"
+        },
+        {
+          "kind": "test",
+          "file": "apps/extension-vscode/src/__tests__/editorUtilities.test.ts",
+          "name": "is its fixed sentence or their question, and never the file, its problems or the terminal"
         }
       ]
     },
@@ -4442,42 +4609,6 @@
       ]
     },
     {
-      "id": "automatic-check-unreadable-line",
-      "section": "1.6c The automatic check in Edit and run",
-      "kind": "prose",
-      "sentence": "A line with a word the shell builds as it runs (a variable, a substitution, a brace expansion) or a part that cannot be read goes to the person.",
-      "implementation": ["apps/cli/src/safety/line_reach.rs#of_a_line"],
-      "proof": [
-        {
-          "kind": "test",
-          "file": "apps/cli/src/safety/auto_review.rs",
-          "name": "a_line_whose_words_are_built_as_it_runs_is_for_the_person"
-        }
-      ]
-    },
-    {
-      "id": "automatic-check-reads-every-word",
-      "section": "1.6c The automatic check in Edit and run",
-      "kind": "prose",
-      "sentence": "**How it reads a step.** `apps/cli/src/safety/line_reach.rs` reads every word of a command line, redirections included, and every string a connected tool is given.",
-      "implementation": [
-        "apps/cli/src/safety/line_reach.rs#of_a_line",
-        "apps/cli/src/safety/line_reach.rs#of_arguments"
-      ],
-      "proof": [
-        {
-          "kind": "test",
-          "file": "apps/cli/src/safety/auto_review.rs",
-          "name": "a_line_that_names_a_credential_file_is_for_the_person_however_it_is_opened"
-        },
-        {
-          "kind": "test",
-          "file": "apps/cli/src/safety/auto_review.rs",
-          "name": "a_connected_tool_is_held_to_the_same_places_and_pushes"
-        }
-      ]
-    },
-    {
       "id": "automatic-check-fails-closed",
       "section": "1.6c The automatic check in Edit and run",
       "kind": "prose",
@@ -4500,7 +4631,7 @@
       "id": "automatic-check-nobody-to-ask",
       "section": "1.6c The automatic check in Edit and run",
       "kind": "prose",
-      "sentence": "With nobody to ask, the step does not run, and the run says it was left to a person.",
+      "sentence": "With nobody to ask, a step it leaves does not run, and the run says it was left to a person.",
       "implementation": ["apps/cli/src/safety/auto_review.rs#review"],
       "proof": [
         {

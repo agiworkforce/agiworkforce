@@ -1649,6 +1649,7 @@ message -- revise and call `update_plan` again.\n\n",
         };
         let turn_project = self.turn_project().await;
         let turn_review = self.turn_review(config);
+        let chat_review = self.auto_review.clone();
         let (run_result, completion_usage, managed_request_ids, superseded, incomplete, sources) = {
             let mut adapter = TurnHostAdapter {
                 session: &mut *self,
@@ -1675,6 +1676,7 @@ message -- revise and call `update_plan` again.\n\n",
                         managed_tool_approval,
                         crate::cost_ledger::collect_side_requests(
                             crate::safety::auto_review::reviewing(
+                                chat_review,
                                 turn_review,
                                 run_turn(&mut adapter, params, &mut tracker),
                             ),

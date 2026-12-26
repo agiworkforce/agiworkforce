@@ -240,7 +240,7 @@ fn classify_segment(segment: &str) -> FilesystemEffect {
 }
 
 /// The effect of `base`, a program without its folder, run with `rest`.
-pub(super) fn effect_of(base: &str, rest: &[&str]) -> FilesystemEffect {
+fn effect_of(base: &str, rest: &[&str]) -> FilesystemEffect {
     let arguments: Vec<String> = rest.iter().map(|word| word.to_string()).collect();
     let writes_by_option = || arguments_have_effect(base, &arguments);
     match base {
@@ -295,7 +295,7 @@ pub(super) fn effect_of(base: &str, rest: &[&str]) -> FilesystemEffect {
 
 /// `tar -t` and `--list` read an archive; every other mode writes one, or
 /// writes what is in it. The first word may hold the mode without a dash.
-pub(super) fn tar_only_lists(arguments: &[String]) -> bool {
+fn tar_only_lists(arguments: &[String]) -> bool {
     const WRITING_MODES: &[&str] = &[
         "--append",
         "--catenate",

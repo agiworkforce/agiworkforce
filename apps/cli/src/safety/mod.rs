@@ -3,12 +3,11 @@
 pub(crate) mod approval;
 pub(crate) mod argv;
 pub(crate) mod auto_review;
+pub(crate) mod checkable;
 pub(crate) mod command_shape;
 pub(crate) mod dangerous_commands;
 pub(crate) mod filesystem_effect;
-pub(crate) mod line_reach;
 pub(crate) mod network_target;
-pub(crate) mod ordinary_commands;
 pub(crate) mod program;
 pub mod push_consent;
 

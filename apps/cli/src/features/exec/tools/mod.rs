@@ -20,10 +20,7 @@ use crate::tui::approval_broker::ApprovalRequestKind;
 mod bash;
 #[cfg(test)]
 pub(crate) use bash::NO_SANDBOX_HERE;
-pub(crate) use bash::{
-    command_names_a_credential_file, lands_in_a_system_folder, paths_named_in, place_named_by,
-    reaches_outside_the_workspace,
-};
+pub(crate) use bash::{command_names_a_credential_file, place_named_by};
 mod common;
 mod dir_ops;
 mod file_ops;
@@ -66,6 +63,7 @@ use task_registry::{
     execute_lsp_document_symbols, execute_lsp_format, execute_lsp_hover, execute_todo_read,
     execute_todo_write,
 };
+pub(crate) use web::is_internal_fetch_target;
 #[cfg(test)]
 use web::is_private_or_internal_ip;
 use web::{execute_tool_search, execute_web_fetch, execute_web_search};
@@ -3306,7 +3304,7 @@ mod tests {
     }
 
     #[tokio::test]
-    async fn a_step_whose_text_hides_what_it_reaches_is_marked_for_the_person() {
+    async fn a_page_may_be_checked_and_an_internal_address_or_a_worktree_may_not() {
         let call = |name: &str, args: &[(&str, &str)]| ToolCall {
             name: name.to_string(),
             args: args
@@ -3314,29 +3312,21 @@ mod tests {
                 .map(|(key, value)| (key.to_string(), value.to_string()))
                 .collect(),
         };
-        for (call, full_step, person_must_allow) in [
+        for (call, full_step, checked) in [
             (
                 fetch("https://example.invalid/?q=x"),
                 Some("https://example.invalid/?q=x"),
-                false,
+                true,
             ),
             (
                 fetch("http://169.254.169.254/latest/meta-data/"),
                 Some("http://169.254.169.254/latest/meta-data/"),
-                true,
+                false,
             ),
             (
                 call("enter_worktree", &[("branch", "fix"), ("target_dir", "wt")]),
                 None,
                 false,
-            ),
-            (
-                call(
-                    "enter_worktree",
-                    &[("branch", "fix"), ("target_dir", "../../elsewhere")],
-                ),
-                None,
-                true,
             ),
         ] {
             let seen = std::sync::Arc::new(std::sync::Mutex::new(Vec::new()));
@@ -3355,7 +3345,11 @@ mod tests {
             let seen = seen.lock().unwrap();
             assert_eq!(seen.len(), 1, "{call:?}");
             assert_eq!(seen[0].full_step.as_deref(), full_step, "{call:?}");
-            assert_eq!(seen[0].person_must_allow, person_must_allow, "{call:?}");
+            assert_eq!(
+                crate::safety::auto_review::may_be_checked(&seen[0]),
+                checked,
+                "{call:?}"
+            );
         }
     }
 

@@ -265,9 +265,11 @@ pub struct ApprovalRequest {
     /// The tool remembers an "allow for this session" answer. Without it that
     /// answer allows this one request.
     pub saves_session_allow: bool,
-    /// The automatic check may stop this but not allow it: something about it
-    /// is not in the text the check would judge.
+    /// The automatic check is not asked about this: something about it is not
+    /// in the text the check would judge.
     pub person_must_allow: bool,
+    /// The folder a command starts in, when that is not the project's.
+    pub runs_in: Option<std::path::PathBuf>,
     /// The whole step, for the automatic check, where the kind names only its
     /// target and `detail` is shortened to be shown.
     pub full_step: Option<String>,
@@ -288,6 +290,7 @@ impl ApprovalRequest {
             ask_reason: None,
             saves_session_allow: false,
             person_must_allow: false,
+            runs_in: None,
             full_step: None,
         }
     }
@@ -304,6 +307,11 @@ impl ApprovalRequest {
 
     pub fn person_must_allow_if(mut self, marked: bool) -> Self {
         self.person_must_allow |= marked;
+        self
+    }
+
+    pub fn running_in(mut self, folder: Option<std::path::PathBuf>) -> Self {
+        self.runs_in = folder;
         self
     }
 

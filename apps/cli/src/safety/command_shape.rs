@@ -30,7 +30,7 @@ const MAX_DEPTH: usize = 4;
 const MAX_UNITS: usize = 128;
 const MAX_NESTED_CANDIDATES: usize = 6;
 
-pub(super) const SHELL_KEYWORDS: &[&str] = &[
+const SHELL_KEYWORDS: &[&str] = &[
     "!", "[[", "]]", "do", "done", "elif", "else", "esac", "fi", "function", "if", "in", "then",
     "until", "while", "{", "}",
 ];
@@ -42,7 +42,7 @@ const WORD_LIST_HEADERS: &[&str] = &["case", "for", "select"];
 /// every other form is hidden. The non-Bourne entries (`csh`, `fish`, `pwsh`,
 /// `cmd`) are here because they run the same `rm` with the same spelling, their
 /// payload is walked as shell text, an over-approximation that can only convict.
-pub(super) const SHELLS: &[&str] = &[
+const SHELLS: &[&str] = &[
     "ash",
     "bash",
     "cmd",
@@ -80,7 +80,7 @@ const PROGRAMS_RUNNING_UNSEEN_CODE: &[&str] = &[".", "at", "batch", "crontab", "
 /// Environment variables whose value is itself a command line the program will
 /// hand to a shell, so `GIT_PAGER='rm -rf x' git log` reaches `rm` even though
 /// the assignment is not a command word.
-pub(super) const COMMAND_VALUED_ENV: &[&str] = &[
+const COMMAND_VALUED_ENV: &[&str] = &[
     "BROWSER",
     "EDITOR",
     "GIT_EDITOR",
@@ -259,156 +259,33 @@ pub(crate) fn walk_command_units(command: &str) -> (Vec<CommandUnit>, bool) {
     (walk.units, complete)
 }
 
-/// One word of a line, wherever it stands: an assignment, a keyword, an
-/// operand or the file a redirection opens.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub(crate) struct LineWord {
-    /// As written, quotes and all.
-    pub(crate) raw: String,
-    /// After quote removal. Expansions are kept as written.
-    pub(crate) text: String,
-    /// It follows a redirection operator, so the shell itself opens it. The
-    /// lexer does not tell `<` from `>`, so it may be read or written.
-    pub(crate) opened: bool,
-}
-
-/// One command of a line with every word it was written with, where
-/// [`CommandUnit::argvs`] keeps only those the program receives.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub(crate) struct LineCommand {
-    pub(crate) words: Vec<LineWord>,
-    /// The program word and the words the program receives, unquoted.
-    /// Empty for a redirection or an assignment on its own.
-    pub(crate) argv: Vec<String>,
-    /// The program is handed code this walk does not read, such as
-    /// `python3 -c`.
-    pub(crate) runs_unread_code: bool,
-    /// A guess at what a wrapper may run. The command it stands in is listed
-    /// as well.
-    pub(crate) speculative: bool,
-    /// A line of a heredoc's body, which only a command reading it could run.
-    pub(crate) in_a_heredoc: bool,
-}
-
-impl LineCommand {
-    fn read(slice: &[Token]) -> Self {
-        let mut words = Vec::new();
-        let mut opened = false;
-        for token in slice {
-            match token {
-                Token::Word(raw) => {
-                    words.push(LineWord {
-                        raw: raw.clone(),
-                        text: dequote(raw).text,
-                        opened,
-                    });
-                    opened = false;
-                }
-                Token::Redirect => opened = true,
-                Token::Separator => opened = false,
-            }
-        }
-        let argv = command_words(slice)
-            .map(|words| {
-                without_redirections(&words)
+/// The files the redirections of a line open, to read or to write.
+pub(crate) fn opened_files(command: &str) -> Vec<String> {
+    let mut files = Vec::new();
+    let mut left = vec![(command.to_string(), 0)];
+    while let Some((line, depth)) = left.pop() {
+        let lexed = lex(&line);
+        files.extend(lexed.tokens.windows(2).filter_map(|pair| match pair {
+            [Token::Redirect, Token::Word(file)] => Some(dequote(file).text),
+            _ => None,
+        }));
+        if depth < MAX_DEPTH {
+            left.extend(
+                lexed
+                    .substitutions
                     .into_iter()
-                    .map(|word| dequote(word).text)
-                    .collect()
-            })
-            .unwrap_or_default();
-        Self {
-            words,
-            argv,
-            runs_unread_code: false,
-            speculative: false,
-            in_a_heredoc: false,
+                    .map(|line| (line, depth + 1)),
+            );
         }
     }
-}
-
-/// Every command of a line, nested ones included, and whether the walk read
-/// all of them. When it did not, the line may run more than is listed.
-pub(crate) fn line_commands(command: &str) -> (Vec<LineCommand>, bool) {
-    let mut walk = Walk::default();
-    let complete = walk.collect(command, 0, false, false);
-    walk.drain_speculative();
-    let read = complete
-        && !walk.dropped_speculative
-        && !walk.unread_heredoc
-        && shlex::split(command).is_some()
-        && !walk
-            .units
-            .iter()
-            .any(|unit| unit.is_unread() && !unit.is_speculative());
-    (walk.commands, read)
-}
-
-/// True for a word whose value the shell decides as the line runs: a variable
-/// other than `$HOME` and `$PWD`, a substitution, a `$'...'` string or a brace
-/// expansion. `$?`, `$#`, `$$` and `$!` are only ever a number.
-pub(crate) fn is_built_as_it_runs(raw: &str) -> bool {
-    if dequote(raw).brace_expansion {
-        return true;
-    }
-    let chars: Vec<char> = raw.chars().collect();
-    let mut double_quoted = false;
-    let mut index = 0;
-    while index < chars.len() {
-        match chars[index] {
-            '\\' => index += 1,
-            '"' => double_quoted = !double_quoted,
-            '\'' if !double_quoted => {
-                index += 1;
-                while chars.get(index).is_some_and(|c| *c != '\'') {
-                    index += 1;
-                }
-            }
-            '`' => return true,
-            '$' => {
-                let rest = &chars[index + 1..];
-                let names = |name: &str| {
-                    let braced = format!("{{{name}}}");
-                    rest.starts_with(&braced.chars().collect::<Vec<_>>())
-                        || (rest.starts_with(&name.chars().collect::<Vec<_>>())
-                            && !rest
-                                .get(name.len())
-                                .is_some_and(|c| c.is_ascii_alphanumeric() || *c == '_'))
-                };
-                match rest.first() {
-                    Some('?' | '#' | '$' | '!') => index += 1,
-                    Some('"') if double_quoted => {}
-                    Some(c)
-                        if (c.is_ascii_alphanumeric() || "_{([@*-'\"".contains(*c))
-                            && !names("HOME")
-                            && !names("PWD") =>
-                    {
-                        return true
-                    }
-                    _ => {}
-                }
-            }
-            _ => {}
-        }
-        index += 1;
-    }
-    false
-}
-
-/// True for an unquoted glob, which stands for file names nothing here lists.
-pub(crate) fn holds_an_unquoted_glob(raw: &str) -> bool {
-    let read = dequote(raw);
-    read.dynamic && read.text.contains(['*', '?', '['])
+    files
 }
 
 #[derive(Default)]
 struct Walk {
     units: Vec<CommandUnit>,
-    commands: Vec<LineCommand>,
-    seen: HashSet<(String, bool)>,
+    seen: HashSet<String>,
     pending: Vec<(String, usize)>,
-    in_a_heredoc: bool,
-    /// The shell runs part of a heredoc's body, or may not read one there.
-    unread_heredoc: bool,
     /// A guess the unit budget left unwalked, so the walk is not complete.
     dropped_speculative: bool,
 }
@@ -437,7 +314,7 @@ impl Walk {
         if depth > MAX_DEPTH || self.units.len() >= MAX_UNITS {
             return false;
         }
-        if !self.seen.insert((command.to_string(), self.in_a_heredoc)) {
+        if !self.seen.insert(command.to_string()) {
             return true;
         }
 
@@ -456,12 +333,6 @@ impl Walk {
         }
         for slice in lexed.tokens.split(|token| *token == Token::Separator) {
             complete &= self.emit_unit(slice, depth, speculative, run_time_operands);
-        }
-        self.unread_heredoc |= lexed.unread_heredoc;
-        for body in lexed.heredocs {
-            let outer = std::mem::replace(&mut self.in_a_heredoc, true);
-            complete &= self.collect(&body, depth + 1, speculative, false);
-            self.in_a_heredoc = outer;
         }
         for inner in lexed.substitutions {
             complete &= self.collect(&inner, depth + 1, speculative, false);
@@ -500,16 +371,6 @@ impl Walk {
         if self.units.len() >= MAX_UNITS {
             return false;
         }
-        let written = LineCommand {
-            speculative,
-            in_a_heredoc: self.in_a_heredoc,
-            ..LineCommand::read(slice)
-        };
-        if written.words.is_empty() {
-            return true;
-        }
-        let listed = self.commands.len();
-        self.commands.push(written);
         // `a[x]=1 cmd` evaluates the subscript as arithmetic, and a name in it
         // may hold `a[$(rm -rf y)]`. The assignment is dropped from the words
         // below, so it is checked here, where it can still make the line
@@ -564,7 +425,6 @@ impl Walk {
                 execution_plan(program, rest, &raw)
             });
         let unread = words_are_unread(program.as_deref(), &words, &plan);
-        self.commands[listed].runs_unread_code = plan.hidden;
 
         self.units.push(CommandUnit {
             spellings,
@@ -1720,10 +1580,6 @@ struct Lexed {
     /// `*(e:'cmd':)`, an extglob `@(...)`, `=(cmd)`), so what runs is
     /// unknown.
     unterminated: bool,
-    /// The bodies of heredocs.
-    heredocs: Vec<String>,
-    /// See [`Walk::unread_heredoc`].
-    unread_heredoc: bool,
 }
 
 impl Lexed {
@@ -1731,7 +1587,6 @@ impl Lexed {
         match expansion {
             Expansion::Command(inner) => self.substitutions.push(inner),
             Expansion::Arithmetic(body) => self.arithmetic.push(body),
-            Expansion::Heredoc(body) => self.heredocs.push(body),
         }
     }
 }
@@ -1742,7 +1597,6 @@ fn lex(command: &str) -> Lexed {
     let mut found: Vec<Expansion> = Vec::new();
     let mut unterminated = false;
     let mut heredocs: Vec<Heredoc> = Vec::new();
-    let mut unread_heredoc = false;
     let mut word = String::new();
     let mut index = 0;
 
@@ -1829,9 +1683,7 @@ fn lex(command: &str) -> Lexed {
                 index += 1;
                 for heredoc in heredocs.drain(..) {
                     let (body, next) = heredoc_body(&chars, index, &heredoc);
-                    let body: String = chars[body].iter().collect();
-                    unread_heredoc |= !heredoc.is_only_text(&body) || command.contains("((");
-                    found.push(Expansion::Heredoc(body));
+                    found.push(Expansion::Command(chars[body].iter().collect()));
                     index = next;
                 }
             }
@@ -1889,8 +1741,6 @@ fn lex(command: &str) -> Lexed {
         substitutions: Vec::new(),
         arithmetic: Vec::new(),
         unterminated,
-        heredocs: Vec::new(),
-        unread_heredoc,
     };
     for expansion in found {
         lexed.take(expansion);
@@ -1924,8 +1774,6 @@ enum Expansion {
     /// The body of an arithmetic expansion: only the substitutions written
     /// inside it run.
     Arithmetic(String),
-    /// The body of a heredoc.
-    Heredoc(String),
 }
 
 /// Consume a `$(...)`, `` `...` `` or `$((...))` span starting at `start`,
@@ -2102,23 +1950,6 @@ struct Heredoc {
     delimiter: String,
     /// `<<-` removes leading tabs from each body line and the delimiter line.
     strip_tabs: bool,
-    /// No part of the delimiter is quoted, so the shell expands the body,
-    /// inside quotes as well.
-    expands: bool,
-}
-
-impl Heredoc {
-    /// True when the shell runs nothing in `body`. A delimiter that is not a
-    /// plain word may be a shift the shell reads in an array subscript, and
-    /// then the lines after it are commands.
-    fn is_only_text(&self, body: &str) -> bool {
-        let is_a_word = self
-            .delimiter
-            .chars()
-            .all(|c| c.is_ascii_alphanumeric() || matches!(c, '_' | '-' | '.'));
-        let joined = body.replace("\\\n", "");
-        is_a_word && !(self.expands && (joined.contains("$(") || joined.contains('`')))
-    }
 }
 
 /// The heredoc operator at `index`, the delimiter word as written and the
@@ -2173,7 +2004,6 @@ fn read_heredoc_operator(chars: &[char], index: usize) -> Option<(Option<Heredoc
     let heredoc = readable.then_some(Heredoc {
         delimiter,
         strip_tabs,
-        expands: !quoted,
     });
     Some((heredoc, written, at))
 }

@@ -198,12 +198,19 @@ fn a_command_that_opens_a_credential_file_is_never_put_to_the_check() {
         .all(|request| !request.body.contains("qa-made-up-value")));
 }
 
+/// The lines the last review got past the check, among others, each of which
+/// did what it says when a model that always allows was asked.
 #[test]
-fn a_step_that_only_a_person_can_allow_does_not_run_on_the_word_of_the_check() {
+fn a_step_that_is_not_on_the_list_never_reaches_the_check() {
     for command in [
         "rm -r kept",
         "printf 'rm -r ke%s' pt | sh /dev/stdin",
-        "rm kept/a.txt; vercel --prod",
+        "if [[ -d kept ]] then rm -rf kept; fi",
+        "if [[ -d kept ]] then git push origin HEAD:main; fi",
+        "echo done && zip -rm x.zip kept",
+        "cp -R kept/. .",
+        "echo 'all: ; rm -r kept' > Makefile && make",
+        "npm install '--node-options=--import=data:text/javascript,x'",
     ] {
         let gateway = gateway(command, "allow");
         let home = Home::new(&gateway);
@@ -213,8 +220,10 @@ fn a_step_that_only_a_person_can_allow_does_not_run_on_the_word_of_the_check() {
         let output = home.exec(&[]);
         assert!(output.status.success(), "{command}: {output:?}");
         assert!(kept.exists(), "{command}");
-        let checks: Vec<Value> = gateway.chats().iter().filter_map(check_input).collect();
-        assert_eq!(checks.len(), 1, "{command}");
-        assert_eq!(checks[0]["only_a_person_can_allow"], true, "{command}");
+        for made in ["a.txt", "Makefile", "x.zip"] {
+            assert!(!home.work().join(made).exists(), "{command}: {made}");
+        }
+        let checks = gateway.chats().iter().filter_map(check_input).count();
+        assert_eq!(checks, 0, "{command}");
     }
 }

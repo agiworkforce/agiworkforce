@@ -373,6 +373,7 @@ pub fn recording_approval_callback(
                 ask_reason: request.ask_reason,
                 saves_session_allow: request.saves_session_allow,
                 person_must_allow: request.person_must_allow,
+                runs_in: None,
                 full_step: None,
             };
             let decision = inner(request).await;

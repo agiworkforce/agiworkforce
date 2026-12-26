@@ -851,47 +851,69 @@ lowers the number of prompts; the sandbox and the rules still apply.
 - **It comes last.** Hooks, workspace policy, saved rules and the command classifier settle a
   request first. The check only answers a question that would have been asked, and its answer
   covers that one step.
-- **What it may allow.** Commands, network requests, tools of a connected server the person
-  added or approved, and ordinary git work, and only when the mode itself is why the person would
-  be asked. It may stop, and never allow, a high-risk step, a push, a step that always asks, a
-  command whose real text it cannot see (an alias, a shell function, a PowerShell line, a git
-  hook bypass), git pointed at another folder and a request to this machine or its network.
-  Everything else goes to the person with no model call: a saved Ask rule, a protected or
-  outside path, a credential file, an untrusted folder, a repeated action, computer use,
-  questions, trust grants and a step the person did not allow before in the same chat, until
-  they allow it.
-- **Only listed commands.** `apps/cli/src/safety/ordinary_commands.rs` lists the programs,
-  subcommands and options the check may allow: reading, building, testing and local git work
-  that keeps what is there. A command that is not on it can be stopped but not allowed, so
-  publishing, deploying, infrastructure and database programs, `rm -r`, a forced branch or tag,
-  `git restore`, a `git config` that writes and a `gh` command that does more than read all wait
-  for the person. Git options must be written whole, because git reads a shortened one as another.
-  A task or script whose name says it deploys, publishes, migrates or destroys is held too.
-- **Where commands come from.** A shell or an interpreter is only allowed with a script file in
-  the folder. Code on the line (`python3 -c`), from a pipe, a heredoc or a device is held, and so
-  are `xargs`, whose operands nobody sees, and a line that writes the script it runs.
-- **How it reads a step.** `apps/cli/src/safety/line_reach.rs` reads every word of a command
-  line, redirections included, and every string a connected tool is given. A line with a word
-  the shell builds as it runs (a variable, a substitution, a brace expansion) or a part that
-  cannot be read goes to the person. So does one that hands a protected path or a system folder
-  to a program that is not known to only read it, or that starts in a protected folder. A
-  connected tool is allowed only when its name says it reads, creates or edits, and never when one
-  of its arguments is named as a command, a script or SQL. The question whether a command may use the network
-  carries whatever held the command itself.
-- **What it cannot see.** This judges text: a glob or a recursive read can reach a file the line
-  does not name, and a push inside a script, a test or a build the step runs is seen by nobody.
-  The check is given the command and not the script, and in this mode the agent can write a
-  script without a question, so the sandbox is what limits it.
+- **It is asked only about a step that is understood.** What it may allow is a closed list, and
+  nothing here looks for danger. A step the list does not name goes to the person with no model
+  call, as it did before there was a check. So does every step asked about for another reason than
+  the mode: a high-risk command, a push, a saved Ask rule, a credential file, an outside path, an
+  untrusted folder, a repeated action, a command whose real text is not what is written (an alias,
+  a shell function, PowerShell, a git hook bypass), git below the project's root, computer use,
+  questions and trust grants.
+- **The grammar of a line.** `apps/cli/src/safety/checkable.rs` owns it. A line is one or more
+  simple commands joined by `&&`, `||`, `;` or `|`. A command is plain words, `'...'` and `"..."`
+  that hold nothing the shell expands, with `>` to a new file or `>>` to a file in the folder,
+  `2>&1`, `/dev/null`, and in front only `CI`, `FORCE_COLOR`, `NODE_ENV`, `NO_COLOR`,
+  `RUST_BACKTRACE` or `RUST_LOG`. The one heredoc is a commit message,
+  `-m "$(cat <<'EOF' ... EOF)"`, without quotes, `$`, backquotes or backslashes in it. Reserved
+  words, `[[`, `((`, functions, globs, braces, variables, substitutions, input redirections, `&`,
+  comments, unquoted newlines and backslashes are not in it. Neither is a control character, one
+  the person would not see, or a letter outside ASCII except in text such as a commit message. It
+  is what bash, zsh and dash read alike, and a test compares it with each of them. On Windows no
+  line is understood.
+- **The commands.** The same file lists each program with its subcommands, its whole options and
+  what its operands may be. Reading: `ls`, `cat`, `rg`, `grep`, `head`, `tail`, `wc`, `sort`,
+  `uniq`, `diff`, `echo`, `which`. Files: `mkdir`, `touch`, and `cp` or `mv` of one file to a name
+  that is not there. Git: `status`, `diff`, `log`, `show`, `add`, `commit`, `stash`, `fetch`,
+  `pull`, `merge`, `rebase`, `switch`, a new branch. Building and testing: `cargo`, `go`, `make`,
+  `pytest`, the package managers with `install`, `test` and scripts whose name is made of words
+  such as `build`, `test` and `lint`, and `eslint`, `jest`, `prettier`, `tsc` and `vitest` when the
+  project has them installed. An option or a subcommand that is not listed is not understood, nor a
+  shortened option, a program given by its path, or `npx` of anything else.
+- **Paths and packages.** A path must be spelled plainly and end, through its links, inside the
+  project and not in a credential file. A path that is written must not be protected either. Git may
+  fetch from `origin` or `upstream`. A package must be a name in the registry, not a path, an
+  address or `owner/name`.
+- **Nothing written on a line runs on it.** After a command that writes a file, one that runs the
+  project's code or its git hooks is not understood. `git add` with `git commit` is, because it adds
+  no file. So is an install followed by a build or a test, because the install already ran code of
+  the project and its packages. After one that runs code no new file is named, and after one
+  that puts other files in the tree, such as a pull, no path is, because it may lead elsewhere.
+- **Connected tools.** Only a tool whose name says it reads, with none of its words saying it also
+  acts. An argument may not be named as a command, a query language, a branch, an action or a key,
+  and its text may not hold one, a place outside the project, a protected path, or an address with
+  a sign-in or on this machine's network. Every tool that creates, updates, deletes, sends, pays or
+  grants goes to the person unless they saved a rule for it.
+- **What the person refused stays theirs.** After a no, every step with the same program and first
+  operand, the same tool of a server, or the same site goes to the person until the chat ends, also
+  when they said no before the mode was Edit and run. Allowing one later allows that one.
+- **What it cannot see.** This judges text. `npm test`, a build, an install and a git hook do
+  whatever the project says, and a file written in one step can be what the next one runs. The
+  check is given the command and not the script, and in this mode the agent can write a script
+  without a question, so the sandbox is what limits it. A tool's name is what its server says.
 - **It fails closed.** An error, no answer within 20 seconds, an answer that is not exactly the
   expected object, or a mode that changed meanwhile leaves the step to the person. With nobody
-  to ask, the step does not run, and the run says it was left to a person. An answer the person
+  to ask, a step it leaves does not run, and the run says it was left to a person. An answer the person
   already gave for the rest of the turn, such as Deny All, comes before the check.
 - **What it reads.** The person's own messages in this chat, the project's instruction file, the
   steps checked so far in the turn and the pending step, each bounded. When a message or the
   file is too long it gets both ends and is told a part is missing. It never reads a tool
   result, any other file or a web page, because that text is written by others and could claim an
   approval. A client marks the text the person typed (`typed` on a text input); the rest of that
-  message, such as a selection or a project's name, is not given to the check. When a client marks
+  message, such as a selection or a project's name, is not given to the check. An editor command
+  sends its fixed sentence as theirs and the code, problems or output as not; so do the browser and
+  cloud hand-overs, a suggested follow-up, a diff line under a review comment and the errors of a
+  preview. A message put back from a saved chat is unmarked when nothing recorded who wrote what.
+  `typedMarkerCallers.test.ts` in the VS Code extension lists every place that marks text or starts
+  a turn, and fails on a new one. When a client marks
   nothing, and in text rebuilt from a saved chat, attached files are removed and what is left can
   only add limits. It is told which steps the person did not allow, and what they wrote when they
   answered. A step longer than the bound goes to the person whole.
