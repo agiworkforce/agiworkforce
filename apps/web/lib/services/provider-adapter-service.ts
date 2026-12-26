@@ -129,14 +129,18 @@ function managedProviderBaseUrl(providerId: string): string | undefined {
   return undefined;
 }
 
+const THIS_MACHINE = ['localhost', '127.0.0.1'] as const;
+
 /**
  * Where a provider's configured address may point. A provider pinned to a region may only stay on
- * that region's host: the shared list also holds its mainland China and Singapore addresses, which
- * are for a person's own key.
+ * that region's host, or on this machine, where a stand-in for it runs: the shared list also holds
+ * its mainland China and Singapore addresses, which are for a person's own key.
  */
 function allowedManagedHosts(providerId: string): ReadonlySet<string> {
   const pinned = managedProviderBaseUrl(providerId);
-  return pinned ? new Set([new URL(pinned).hostname]) : ALLOWED_MANAGED_PROVIDER_HOSTS;
+  return pinned
+    ? new Set([new URL(pinned).hostname, ...THIS_MACHINE])
+    : ALLOWED_MANAGED_PROVIDER_HOSTS;
 }
 
 function configuredProviderUrl(providerId: string, envKey: string): string | undefined {
