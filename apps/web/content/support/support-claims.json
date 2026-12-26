@@ -10818,23 +10818,6 @@
       ]
     },
     {
-      "id": "limits-sso-coming-soon",
-      "doc": "known-limitations",
-      "section": "Coming soon",
-      "kind": "prose",
-      "sentence": "**Workspace sign-in:** {{AVAILABILITY.single_sign_on}}",
-      "implementation": [
-        "packages/contracts/types/src/sso-release.ts#ENTERPRISE_SSO_RELEASE_STATE"
-      ],
-      "proof": [
-        {
-          "kind": "test",
-          "file": "packages/contracts/types/src/__tests__/sso-release.test.ts",
-          "name": "ships as coming soon until the founder turns it on"
-        }
-      ]
-    },
-    {
       "id": "limits-differences-between-apps",
       "doc": "known-limitations",
       "section": "What differs between the apps",
