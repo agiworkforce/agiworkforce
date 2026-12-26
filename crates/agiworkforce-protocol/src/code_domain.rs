@@ -1262,6 +1262,7 @@ impl CodeSession {
             writer: None,
             pinned: None,
             location: None,
+            account_standing: None,
         }
     }
 

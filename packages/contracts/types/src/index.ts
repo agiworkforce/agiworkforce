@@ -270,6 +270,7 @@ export type {
   ThreadListResponse,
   ThreadReadResponse,
   ThreadStartParams,
+  ThreadAccountStanding,
   ThreadSummary,
   TurnInterruptParams,
   TurnSteerParams,

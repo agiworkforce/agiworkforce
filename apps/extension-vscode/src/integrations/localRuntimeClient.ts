@@ -268,6 +268,7 @@ const capabilitiesSchema = z.object({
   requireShellApproval: z.boolean().optional(),
   reasoningEffortLadder: z.boolean().optional(),
   mcpSetEnabled: z.boolean().optional(),
+  cloudProjectInstructions: z.boolean().optional(),
 });
 
 const worktreeSummarySchema = z.object({
@@ -352,6 +353,15 @@ const threadSummarySchema = z.object({
   worktreeRoot: z.string().min(1).max(16_384).optional(),
   client: z.string().min(1).max(200).optional(),
   writer: threadWriterSchema.optional().catch(undefined),
+  accountStanding: z
+    .discriminatedUnion('kind', [
+      z.object({ kind: z.literal('not_shown') }),
+      z.object({ kind: z.literal('not_in_project'), projectId: z.string().min(1) }),
+      z.object({ kind: z.literal('not_saved'), projectId: z.string().min(1) }),
+      z.object({ kind: z.literal('project_unavailable'), projectId: z.string().min(1) }),
+    ])
+    .optional()
+    .catch(undefined),
 });
 
 const threadStartResponseSchema = z.object({ thread: threadSummarySchema });

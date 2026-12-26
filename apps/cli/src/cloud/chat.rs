@@ -72,6 +72,9 @@ pub struct ConversationPushItem {
     pub id: String,
     pub title: String,
     pub model: Option<String>,
+    /// Left out when this device has no project for the chat: sent empty, it
+    /// would take the chat out of the project it is in.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub project_id: Option<String>,
     pub base_version: String,
 }
@@ -334,14 +337,19 @@ pub fn message_metadata(session_id: &str) -> serde_json::Value {
     })
 }
 
+/// A version no row reaches. A conversation the account had is asked for with
+/// it: the first version would make the conversation again if it is gone.
+const NO_VERSION: &str = "9223372036854775807";
+
 /// Build a push of the turns the account does not have, as many as one push
 /// takes. Records whose base version the hosted side already told us about are
 /// sent as updates; everything else is an insert.
 ///
 /// The conversation goes with them unless the account has it and this device
 /// never learned its version, as with a chat opened from the web: that push
-/// could only be refused.
-pub fn build_push(snapshot: &SessionSnapshot, state: &SyncState) -> ChatPushRequest {
+/// could only be refused. It goes all the same when `asks` for where the account
+/// keeps it, which the refusal says.
+pub fn build_push(snapshot: &SessionSnapshot, state: &SyncState, asks: bool) -> ChatPushRequest {
     let conversation_id = conversation_id_for(&snapshot.session_id);
     let title = {
         let trimmed = snapshot.title.trim();
@@ -353,14 +361,19 @@ pub fn build_push(snapshot: &SessionSnapshot, state: &SyncState) -> ChatPushRequ
     };
 
     let known = state.conversations.versions.contains_key(&conversation_id);
+    let base_version = if !known && snapshot.copy.is_given() {
+        NO_VERSION.to_string()
+    } else {
+        state.conversations.base_version(&conversation_id)
+    };
     let new = !snapshot.copy.is_given() && !snapshot.turns.is_empty();
-    let conversations = if known || new {
+    let conversations = if known || new || asks {
         vec![ConversationPushItem {
             id: conversation_id.clone(),
             title,
             model: snapshot.model.clone(),
             project_id: snapshot.project_id.clone(),
-            base_version: state.conversations.base_version(&conversation_id),
+            base_version,
         }]
     } else {
         Vec::new()
@@ -397,16 +410,42 @@ pub fn build_push(snapshot: &SessionSnapshot, state: &SyncState) -> ChatPushRequ
     }
 }
 
+/// A push that puts the account's `row` under `project` and changes nothing else.
+pub fn file_under(row: ConversationDelta, project: String) -> ChatPushRequest {
+    ChatPushRequest {
+        protocol_version: SYNC_PROTOCOL_VERSION,
+        conversations: vec![ConversationPushItem {
+            id: row.id,
+            title: row.title,
+            model: row.model,
+            project_id: Some(project),
+            base_version: row.server_version,
+        }],
+        messages: Vec::new(),
+    }
+}
+
 /// What the account made of a push.
-#[derive(Debug, Clone, Default, PartialEq, Eq)]
+#[derive(Debug, PartialEq)]
 pub struct PushAnswer {
     /// Whether it answered for any of the pushed messages, so that asking again
     /// gets further.
     pub moved: bool,
     /// Whether the account has something else in place of what was pushed.
     pub differs: bool,
-    /// Whether it took no new message because it does not show the conversation.
-    pub not_shown: bool,
+    /// What it said of the conversation, if anything.
+    pub conversation: Option<ConversationAnswer>,
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub enum ConversationAnswer {
+    /// The account took what was pushed. Where it keeps the conversation it
+    /// says only by taking this project.
+    Taken { project: Option<String> },
+    /// The account has it as this row, which the push did not match.
+    Shown(ConversationDelta),
+    /// The account does not show it.
+    NotShown,
 }
 
 /// Fold a push response into the device's sync state and into the turns that
@@ -434,24 +473,47 @@ pub fn apply_push_response(
         state.messages.record(&row.id, &row.server_version);
     }
 
-    let (mut differs, mut not_shown) = (false, false);
+    let mut differs = false;
+    let mut conversation = request
+        .conversations
+        .iter()
+        .find(|pushed| {
+            let applied = &response.applied.conversations;
+            applied.iter().any(|row| row.id == pushed.id)
+        })
+        .map(|pushed| ConversationAnswer::Taken {
+            project: pushed.project_id.clone(),
+        });
     for conflict in &response.conflicts.conversations {
+        let Some(pushed) = request
+            .conversations
+            .iter()
+            .find(|pushed| pushed.id == conflict.id)
+        else {
+            continue;
+        };
+        let current = conflict
+            .current
+            .as_ref()
+            .filter(|current| current.deleted_at.is_none());
+        let Some(current) = current else {
+            conversation = Some(ConversationAnswer::NotShown);
+            continue;
+        };
+        let filed = pushed.project_id.is_none() || pushed.project_id == current.project_id;
         // The model is only what the chat last ran on, so another one in the
         // account is nothing the person has to settle.
-        let same = conflict.current.as_ref().filter(|current| {
-            current.deleted_at.is_none()
-                && request.conversations.iter().any(|pushed| {
-                    pushed.id == conflict.id
-                        && pushed.title == current.title
-                        && pushed.project_id == current.project_id
-                })
-        });
-        match same {
-            Some(current) => state
+        if filed && pushed.title == current.title {
+            state
                 .conversations
-                .record(&conflict.id, &current.server_version),
-            None => differs = true,
+                .record(&conflict.id, &current.server_version);
+        } else {
+            // Without a version this device never knew the account's title.
+            // Another project is said apart from this, by how the chat stands.
+            differs |= pushed.title != current.title
+                && ![INITIAL_CURSOR, NO_VERSION].contains(&pushed.base_version.as_str());
         }
+        conversation = Some(ConversationAnswer::Shown(current.clone()));
     }
 
     let pushed: HashMap<&str, &MessagePushItem> = request
@@ -467,7 +529,7 @@ pub fn apply_push_response(
         };
         match &conflict.current {
             None if pushed.base_version == INITIAL_CURSOR => {
-                not_shown = true;
+                conversation = Some(ConversationAnswer::NotShown);
                 refused.insert(conflict.id.as_str());
             }
             None => {}
@@ -493,10 +555,12 @@ pub fn apply_push_response(
             turn.standing = Standing::Held;
         }
     }
+    let took_some = !response.applied.messages.is_empty();
     PushAnswer {
         moved,
         differs,
-        not_shown,
+        conversation: conversation
+            .or(took_some.then_some(ConversationAnswer::Taken { project: None })),
     }
 }
 
@@ -617,6 +681,8 @@ pub fn apply_pull_response(response: &ChatPullResponse, state: &mut SyncState) {
 /// A hosted conversation with the messages this pull carried for it.
 #[derive(Debug, Clone, PartialEq)]
 pub struct HostedConversation {
+    /// Whose account it was read from. A listing does not say.
+    pub owner: Option<String>,
     pub id: String,
     pub title: String,
     pub model: Option<String>,
@@ -654,6 +720,7 @@ pub fn assemble(response: &ChatPullResponse) -> Vec<HostedConversation> {
         .iter()
         .filter(|conversation| conversation.deleted_at.is_none())
         .map(|conversation| HostedConversation {
+            owner: None,
             id: conversation.id.clone(),
             title: conversation.title.clone(),
             model: conversation.model.clone(),
@@ -1362,6 +1429,7 @@ pub async fn fetch_conversation(
         };
         let read = page.messages.len();
         let conversation = found.get_or_insert_with(|| HostedConversation {
+            owner: Some(client.owner().to_string()),
             id: page.conversation.id,
             title: page.conversation.title.unwrap_or_default(),
             model: page.conversation.model,
@@ -1700,7 +1768,7 @@ mod tests {
 
     #[test]
     fn turns_the_account_has_are_not_sent_again() {
-        let request = build_push(&held(snapshot(), 1), &SyncState::default());
+        let request = build_push(&held(snapshot(), 1), &SyncState::default(), false);
         assert_eq!(request.protocol_version, SYNC_PROTOCOL_VERSION);
         assert_eq!(
             request
@@ -1710,9 +1778,11 @@ mod tests {
                 .collect::<Vec<_>>(),
             ["hi"]
         );
-        assert!(build_push(&held(snapshot(), 2), &SyncState::default())
-            .messages
-            .is_empty());
+        assert!(
+            build_push(&held(snapshot(), 2), &SyncState::default(), false)
+                .messages
+                .is_empty()
+        );
     }
 
     #[test]
@@ -1721,7 +1791,7 @@ mod tests {
             turns: Vec::new(),
             ..snapshot()
         };
-        assert!(build_push(&empty, &SyncState::default()).is_empty());
+        assert!(build_push(&empty, &SyncState::default(), false).is_empty());
     }
 
     #[test]
@@ -1749,7 +1819,7 @@ mod tests {
         continued.copy.adopt(Vec::new());
         let mut state = SyncState::default();
 
-        let request = build_push(&continued, &state);
+        let request = build_push(&continued, &state, false);
         assert!(
             request.conversations.is_empty(),
             "a version this device never learned cannot be updated"
@@ -1758,13 +1828,13 @@ mod tests {
         assert_eq!(request.messages[0].base_version, INITIAL_CURSOR);
 
         state.conversations.record(&continued.session_id, "40");
-        let request = build_push(&continued, &state);
+        let request = build_push(&continued, &state, false);
         assert_eq!(request.conversations[0].base_version, "40");
     }
 
     #[test]
     fn an_unsynced_session_pushes_as_an_insert() {
-        let request = build_push(&snapshot(), &SyncState::default());
+        let request = build_push(&snapshot(), &SyncState::default(), false);
         assert_eq!(request.conversations[0].base_version, INITIAL_CURSOR);
         assert!(request
             .messages
@@ -1775,7 +1845,7 @@ mod tests {
     #[test]
     fn a_second_push_updates_the_rows_the_server_returned() {
         let mut state = SyncState::default();
-        let first = build_push(&snapshot(), &state);
+        let first = build_push(&snapshot(), &state, false);
         let response = ChatPushResponse {
             applied: AppliedGroups {
                 conversations: vec![AppliedRow {
@@ -1799,7 +1869,7 @@ mod tests {
         assert!(answer.moved && !answer.differs);
         assert!(turns.iter().all(AccountTurn::is_held));
 
-        let second = build_push(&snapshot(), &state);
+        let second = build_push(&snapshot(), &state, false);
         assert_eq!(second.conversations[0].base_version, "11");
         assert!(second
             .messages
@@ -1814,7 +1884,7 @@ mod tests {
             for deleted_at in [None, Some("2026-09-13T00:00:00Z")] {
                 let local = snapshot();
                 let mut state = SyncState::default();
-                let request = build_push(&local, &state);
+                let request = build_push(&local, &state, false);
                 let conversation_id = request.conversations[0].id.clone();
                 let message_id = request.messages[0].id.clone();
                 if let Some(version) = known_version {
@@ -1824,7 +1894,7 @@ mod tests {
                 state.conversations.advance("5");
                 state.messages.advance("6");
                 let before = state.clone();
-                let original_request = build_push(&local, &state);
+                let original_request = build_push(&local, &state, false);
                 let response = ChatPushResponse {
                     applied: AppliedGroups::default(),
                     conflicts: ConflictGroups {
@@ -1867,7 +1937,7 @@ mod tests {
                         "the account has its own version of them"
                     );
                     assert_eq!(state, before);
-                    assert_eq!(build_push(&local, &state), original_request);
+                    assert_eq!(build_push(&local, &state, false), original_request);
                 }
                 assert_eq!(local, snapshot());
             }
@@ -1878,7 +1948,7 @@ mod tests {
     fn applied_rows_advance_while_conflicted_rows_keep_their_original_bases() {
         let local = snapshot();
         let mut state = SyncState::default();
-        let request = build_push(&local, &state);
+        let request = build_push(&local, &state, false);
         let conversation_id = request.conversations[0].id.clone();
         let applied_message_id = request.messages[0].id.clone();
         let conflicted_message_id = request.messages[1].id.clone();
@@ -1914,7 +1984,7 @@ mod tests {
         };
 
         apply_push_response(&request, &response, &mut state, &mut snapshot().turns);
-        let next = build_push(&local, &state);
+        let next = build_push(&local, &state, false);
         assert_eq!(next.conversations[0].base_version, "8");
         assert_eq!(next.messages[0].base_version, "9");
         assert_eq!(next.messages[1].base_version, "4");
@@ -1924,7 +1994,7 @@ mod tests {
     }
 
     #[test]
-    fn a_conflict_the_server_could_not_describe_leaves_the_record_alone() {
+    fn a_conversation_the_account_does_not_show_leaves_the_record_alone() {
         let mut state = SyncState::default();
         state.conversations.record("c1", "3");
         state.messages.record("m1", "4");
@@ -1945,17 +2015,25 @@ mod tests {
         };
         let request = ChatPushRequest {
             protocol_version: SYNC_PROTOCOL_VERSION,
-            conversations: Vec::new(),
+            conversations: vec![ConversationPushItem {
+                id: "c1".to_string(),
+                title: "The chat".to_string(),
+                model: None,
+                project_id: None,
+                base_version: "3".to_string(),
+            }],
             messages: Vec::new(),
         };
-        assert!(apply_push_response(&request, &response, &mut state, &mut []).differs);
+        let answer = apply_push_response(&request, &response, &mut state, &mut []);
+        assert_eq!(answer.conversation, Some(ConversationAnswer::NotShown));
+        assert!(!answer.differs, "there is nothing to compare it with");
         assert_eq!(state, before);
     }
 
     #[test]
     fn a_row_that_already_reads_as_it_was_pushed_is_no_conflict() {
         let mut state = SyncState::default();
-        let request = build_push(&snapshot(), &state);
+        let request = build_push(&snapshot(), &state, false);
         let pushed = request.conversations[0].clone();
         let response = ChatPushResponse {
             applied: AppliedGroups::default(),
@@ -1998,7 +2076,7 @@ mod tests {
         let answer = apply_push_response(&request, &response, &mut state, &mut turns);
         assert_eq!(state.conversations.base_version(&pushed.id), "7");
         assert_eq!(state.messages.base_version("row-1"), "8");
-        assert!(answer.moved && answer.not_shown && !answer.differs);
+        assert!(answer.moved && !answer.differs);
         assert_eq!(
             turns.iter().map(AccountTurn::is_held).collect::<Vec<_>>(),
             [true, false],
@@ -2010,7 +2088,7 @@ mod tests {
     fn an_answer_for_a_row_that_is_not_this_turn_leaves_the_turn_to_be_sent() {
         let mut state = SyncState::default();
         state.messages.record("row-2", "5");
-        let request = build_push(&snapshot(), &state);
+        let request = build_push(&snapshot(), &state, false);
         let response = ChatPushResponse {
             applied: AppliedGroups::default(),
             conflicts: ConflictGroups {
@@ -2288,7 +2366,7 @@ mod tests {
 
     #[test]
     fn a_push_request_serializes_to_the_hosted_field_names() {
-        let request = build_push(&snapshot(), &SyncState::default());
+        let request = build_push(&snapshot(), &SyncState::default(), false);
         let json = serde_json::to_value(&request).expect("serializes");
         assert_eq!(json["protocolVersion"], 2);
         assert!(json["conversations"][0]["baseVersion"].is_string());

@@ -8910,8 +8910,11 @@ describe('ChatStateManager with the editor and the agent on different accounts',
   });
 
   /** The editor signed in on its own as a@example.com, with a project and memory of that account. */
-  async function harnessWithEditorAccount(cliEmail: string) {
-    const harness = makeHarness();
+  async function harnessWithEditorAccount(
+    cliEmail: string,
+    options?: Parameters<typeof makeHarness>[0],
+  ) {
+    const harness = makeHarness(options);
     const cli = { email: cliEmail };
     Object.assign(harness.runtime, {
       accountStatus: vi.fn(async () => ({ signedIn: true, email: cli.email, tier: 'premium' })),
@@ -8936,6 +8939,7 @@ describe('ChatStateManager with the editor and the agent on different accounts',
     const turn = harness.runtime.startTurn.mock.calls[calls]![0] as {
       input: Array<{ text?: string }>;
       cloudProjectId?: string;
+      cloudProjectInstructions?: string;
     };
     harness.emit({
       type: 'turn_completed',
@@ -8947,7 +8951,7 @@ describe('ChatStateManager with the editor and the agent on different accounts',
       outputTokens: 1,
     });
     await send;
-    return { cloudProjectId: turn.cloudProjectId, text: turn.input.map((i) => i.text).join('\n') };
+    return { ...turn, text: turn.input.map((i) => i.text).join('\n') };
   }
 
   function projectStrip(harness: ReturnType<typeof makeHarness>) {
@@ -9102,5 +9106,314 @@ describe('ChatStateManager with the editor and the agent on different accounts',
       outputTokens: 1,
     });
     await send;
+  });
+
+  const NOT_SHOWN = { kind: 'not_shown' } as const;
+  const NOT_IN_PROJECT = { kind: 'not_in_project', projectId: 'project-a' } as const;
+  const COPY = 'Continue in a copy';
+
+  /** A managed chat whose standing with the account is what the runtime reads from its file. */
+  async function managedHarness(options?: Parameters<typeof makeHarness>[0]) {
+    const { harness } = await harnessWithEditorAccount('a@example.com', options);
+    const saved: { standing: ThreadSummary['accountStanding'] } = { standing: undefined };
+    const summary = (id = 'thread-1') =>
+      threadSummary({
+        id,
+        trustMode: 'managed',
+        ...(saved.standing === undefined || id !== 'thread-1'
+          ? {}
+          : { accountStanding: saved.standing }),
+      });
+    harness.runtime.offers.mockImplementation(
+      async (capability: string) => capability === 'cloudProjectInstructions',
+    );
+    harness.runtime.startThread.mockImplementation(async () => summary());
+    harness.runtime.resumeThread.mockImplementation(async (id: string) => summary(id));
+    harness.runtime.readThread.mockImplementation(async (id: string) => ({
+      thread: summary(id),
+      messages: [],
+      transcriptTruncated: false,
+    }));
+    return { harness, saved, summary };
+  }
+
+  const notices = () =>
+    vi.mocked(vscode.window.showWarningMessage).mock.calls.map((call) => String(call[0]));
+
+  it('gives the runtime the instructions of a managed chat, which adds them if the server does not', async () => {
+    const { harness } = await managedHarness();
+
+    const turn = await sendTurn(harness, 'First');
+
+    expect(turn.cloudProjectId).toBe('project-a');
+    expect(turn.cloudProjectInstructions).toBe('Confidential roadmap.');
+    expect(turn.text).not.toContain('Confidential roadmap.');
+    expect(projectStrip(harness)?.payload).toEqual({ name: 'Roadmap', paused: null });
+    expect(notices()).toEqual([]);
+  });
+
+  it('keeps the instructions in a managed turn for a CLI that would drop them', async () => {
+    const { harness } = await managedHarness();
+    harness.runtime.offers.mockResolvedValue(false);
+
+    const turn = await sendTurn(harness, 'First');
+
+    expect(turn.cloudProjectId).toBe('project-a');
+    expect(turn.text).toContain('Confidential roadmap.');
+    // The server may still have added the files, so the turn must not deny them.
+    expect(turn.text).not.toContain('knowledge files are not attached here');
+  });
+
+  it.each(['managed', 'byok', 'local'] as const)(
+    'tells the CLI that the project of a %s turn has no instructions',
+    async (trustMode) => {
+      const { harness } = await managedHarness();
+      harness.runtime.startThread.mockResolvedValue(threadSummary({ trustMode }));
+      await setActiveCloudProject(harness.context.workspaceState, { ...PROJECT, instructions: '' });
+
+      const turn = await sendTurn(harness, 'First');
+
+      expect(turn.cloudProjectId).toBe('project-a');
+      expect(turn.cloudProjectInstructions).toBe('');
+    },
+  );
+
+  it.each([
+    [
+      NOT_SHOWN,
+      'New messages here are still answered, but may be missing from your chats on the website and your other devices. If you continue in a copy, the copy is saved to your account.',
+      [COPY],
+    ],
+    [NOT_IN_PROJECT, 'Your account does not keep this chat in "Roadmap"', [COPY]],
+    [
+      { kind: 'not_saved', projectId: 'project-a' } as const,
+      'This chat could not be saved to your account',
+      [],
+    ],
+    [
+      { kind: 'project_unavailable', projectId: 'project-a' } as const,
+      '"Roadmap" is archived, deleted or not in your account',
+      [],
+    ],
+  ])(
+    'says once that the project does not reach the chat, and offers what helps (%o)',
+    async (standing, said, offered) => {
+      const { harness, saved } = await managedHarness();
+      vi.mocked(vscode.window.showWarningMessage).mockClear();
+      harness.runtime.startTurn.mockImplementation(async () => {
+        saved.standing = standing;
+        return { id: 'turn-1' };
+      });
+
+      await sendTurn(harness, 'First');
+      await vi.waitFor(() =>
+        expect(projectStrip(harness)?.payload).toMatchObject({
+          name: 'Roadmap',
+          paused: { label: 'Instructions only' },
+        }),
+      );
+      expect(vi.mocked(vscode.window.showWarningMessage).mock.calls).toEqual([
+        [expect.stringContaining(said), ...offered],
+      ]);
+
+      const second = await sendTurn(harness, 'Second');
+      expect(second.cloudProjectId).toBe('project-a');
+      expect(second.cloudProjectInstructions).toBe('Confidential roadmap.');
+      expect(notices()).toHaveLength(1);
+    },
+  );
+
+  it('shows what a chat read again has become, and says it again only when it is apart again', async () => {
+    const { harness, saved } = await managedHarness();
+    vi.mocked(vscode.window.showWarningMessage).mockClear();
+    await sendTurn(harness, 'First');
+    const strip = (paused: unknown) =>
+      vi.waitFor(() => expect(projectStrip(harness)?.payload).toEqual({ name: 'Roadmap', paused }));
+    const instructionsOnly = expect.objectContaining({ label: 'Instructions only' });
+
+    saved.standing = NOT_IN_PROJECT;
+    await harness.manager.syncStoredTranscript();
+    await strip(instructionsOnly);
+    expect(notices()).toEqual([]);
+    await sendTurn(harness, 'Second');
+    expect(notices()).toHaveLength(1);
+
+    saved.standing = undefined;
+    await harness.manager.syncStoredTranscript();
+    await strip(null);
+    await sendTurn(harness, 'Third');
+    expect(notices()).toHaveLength(1);
+
+    saved.standing = NOT_IN_PROJECT;
+    await sendTurn(harness, 'Fourth');
+    expect(notices()).toHaveLength(2);
+  });
+
+  it('says it once for each chat, however often the person goes from one to the other', async () => {
+    const read = (id: string): ThreadReadResponse => ({
+      thread: threadSummary({
+        id,
+        status: 'idle',
+        trustMode: 'managed',
+        accountStanding: NOT_SHOWN,
+      }),
+      messages: [],
+      transcriptTruncated: false,
+    });
+    const { harness } = await managedHarness({ resolvedConversation: read('thread-1') });
+    vi.mocked(vscode.window.showWarningMessage).mockClear();
+    harness.runtime.resumeThread.mockImplementation(async (id: string) => read(id).thread);
+    harness.runtime.readThread.mockImplementation(async (id: string) => read(id));
+    const { resolveThread } = harness.conversationTreeProvider!;
+    const resolved = await resolveThread('thread-1');
+    vi.mocked(resolveThread).mockImplementation(async (id: string) => ({
+      ...resolved!,
+      response: read(id),
+    }));
+    const say = async (id: string) => {
+      await expect(harness.manager.resumeConversation(id)).resolves.toBe(true);
+      const calls = harness.runtime.startTurn.mock.calls.length;
+      const send = harness.manager.handleMessage({ type: 'sendMessage', payload: { text: 'Hi' } });
+      await vi.waitFor(() => expect(harness.runtime.startTurn).toHaveBeenCalledTimes(calls + 1));
+      harness.emit({
+        type: 'turn_completed',
+        threadId: id,
+        turnId: 'turn-1',
+        status: 'completed',
+        response: 'done',
+        inputTokens: 1,
+        outputTokens: 1,
+      });
+      await send;
+    };
+
+    for (const id of ['thread-1', 'thread-2', 'thread-1', 'thread-2']) await say(id);
+
+    expect(notices()).toHaveLength(2);
+  });
+
+  it('marks the project as instructions only as soon as a chat that is apart is opened', async () => {
+    const thread = threadSummary({ status: 'idle', trustMode: 'managed' });
+    const { harness } = await harnessWithEditorAccount('a@example.com', {
+      resolvedConversation: { thread, messages: [], transcriptTruncated: false },
+      resumedThread: { ...thread, accountStanding: NOT_IN_PROJECT },
+    });
+    harness.manager.pushActiveProject();
+    await vi.waitFor(() =>
+      expect(projectStrip(harness)?.payload).toEqual({ name: 'Roadmap', paused: null }),
+    );
+
+    await expect(harness.manager.resumeConversation('thread-1')).resolves.toBe(true);
+
+    await vi.waitFor(() =>
+      expect(projectStrip(harness)?.payload).toMatchObject({
+        name: 'Roadmap',
+        paused: { label: 'Instructions only' },
+      }),
+    );
+  });
+
+  it('does not hold an earlier project against one picked since', async () => {
+    const { harness, saved } = await managedHarness();
+    saved.standing = NOT_IN_PROJECT;
+    await sendTurn(harness, 'First');
+
+    await setActiveCloudProject(harness.context.workspaceState, {
+      id: 'project-b',
+      name: 'Launch',
+      instructions: 'Launch plan.',
+    });
+    harness.manager.pushActiveProject();
+    await vi.waitFor(() =>
+      expect(projectStrip(harness)?.payload).toEqual({ name: 'Launch', paused: null }),
+    );
+    const second = await sendTurn(harness, 'Second');
+    expect(second.cloudProjectInstructions).toBe('Launch plan.');
+    await vi.waitFor(() =>
+      expect(projectStrip(harness)?.payload).toEqual({ name: 'Launch', paused: null }),
+    );
+  });
+
+  it('offers the copy again after the reply that kept it from being made', async () => {
+    const { harness, saved } = await managedHarness();
+    saved.standing = NOT_SHOWN;
+    const forkThread = vi.fn();
+    Object.assign(harness.runtime, { forkThread });
+    const offers: Array<(choice: string) => void> = [];
+    vi.mocked(vscode.window.showWarningMessage).mockImplementation(((
+      _message: string,
+      ...actions: string[]
+    ) =>
+      actions.includes(COPY)
+        ? new Promise<string>((resolve) => offers.push(resolve))
+        : Promise.resolve(undefined)) as never);
+    try {
+      await sendTurn(harness, 'First');
+      expect(offers).toHaveLength(1);
+
+      harness.runtime.startTurn.mockImplementation(async () => {
+        offers[0]!(COPY);
+        await vi.waitFor(() =>
+          expect(notices()).toContainEqual(expect.stringContaining('stop the current reply first')),
+        );
+        return { id: 'turn-1' };
+      });
+      await sendTurn(harness, 'Second');
+
+      expect(forkThread).not.toHaveBeenCalled();
+      expect(offers).toHaveLength(2);
+    } finally {
+      vi.mocked(vscode.window.showWarningMessage).mockReset();
+    }
+  });
+
+  it('offers the copy again after the next reply when it could not be made', async () => {
+    const { harness, saved } = await managedHarness();
+    saved.standing = NOT_SHOWN;
+    Object.assign(harness.runtime, {
+      forkThread: vi.fn().mockRejectedValue(new Error('the disk is full')),
+    });
+    const offers: Array<(choice: string) => void> = [];
+    vi.mocked(vscode.window.showWarningMessage).mockImplementation(
+      (() => new Promise<string>((resolve) => offers.push(resolve))) as never,
+    );
+    try {
+      await sendTurn(harness, 'First');
+      offers[0]!(COPY);
+      await vi.waitFor(() =>
+        expect(vscode.window.showErrorMessage).toHaveBeenCalledWith(
+          expect.stringContaining('the disk is full'),
+        ),
+      );
+      await sendTurn(harness, 'Second');
+
+      expect(offers).toHaveLength(2);
+    } finally {
+      vi.mocked(vscode.window.showWarningMessage).mockReset();
+    }
+  });
+
+  it('goes on in a copy of the chat when the person asks for it, and in a new chat says nothing', async () => {
+    const { harness, saved } = await managedHarness();
+    saved.standing = NOT_SHOWN;
+    const forkThread = vi.fn(async () => threadSummary({ id: 'copy', trustMode: 'managed' }));
+    Object.assign(harness.runtime, { forkThread });
+    const resumed = vi.spyOn(harness.manager, 'resumeConversation').mockResolvedValue(true);
+    let press = (_choice: string): void => undefined;
+    vi.mocked(vscode.window.showWarningMessage).mockImplementation(
+      (() => new Promise<string>((resolve) => (press = resolve))) as never,
+    );
+
+    await sendTurn(harness, 'First');
+    press(COPY);
+
+    await vi.waitFor(() => expect(resumed).toHaveBeenCalledWith('copy'));
+    expect(forkThread).toHaveBeenCalledWith('thread-1', 'Developer session (branch)');
+
+    harness.manager.resetConversation();
+    await vi.waitFor(() =>
+      expect(projectStrip(harness)?.payload).toEqual({ name: 'Roadmap', paused: null }),
+    );
+    vi.mocked(vscode.window.showWarningMessage).mockReset();
   });
 });

@@ -819,6 +819,8 @@ describe('chat participant approval lifecycle', () => {
         });
         return threadSummary({ trustMode: 'managed' });
       }),
+      offers: vi.fn().mockResolvedValue(true),
+      readThread: vi.fn(async () => ({ thread: threadSummary({ trustMode: 'managed' }) })),
       startTurn: vi.fn().mockResolvedValue({ id: 'turn-1' }),
       interruptTurn: vi.fn().mockResolvedValue(undefined),
       onEvent: vi.fn((listener: (event: LocalRuntimeEvent) => void) => {
@@ -1973,7 +1975,19 @@ describe('participant turns with the editor and the agent on different accounts'
     setAccountMemoryStore(undefined);
   });
 
-  async function participantTurn(cliEmail: string | Error, trustMode: ThreadSummary['trustMode']) {
+  async function participantTurn(
+    cliEmail: string | Error,
+    trustMode: ThreadSummary['trustMode'],
+    apart: {
+      resumed?: true;
+      standing?: ThreadSummary['accountStanding'];
+      olderCli?: true;
+    } = {},
+  ) {
+    const saved = threadSummary({
+      trustMode,
+      ...(apart.standing === undefined ? {} : { accountStanding: apart.standing }),
+    });
     const listeners = new Set<(event: LocalRuntimeEvent) => void>();
     const context = new vscode.ExtensionContext();
     await setActiveCloudProject(context.workspaceState, PROJECT);
@@ -1983,7 +1997,13 @@ describe('participant turns with the editor and the agent on different accounts'
         if (cliEmail instanceof Error) throw cliEmail;
         return { signedIn: true, email: cliEmail, tier: 'premium' };
       }),
+      offers: vi.fn(
+        async (capability: string) =>
+          capability === 'cloudProjectInstructions' && apart.olderCli === undefined,
+      ),
       startThread: vi.fn(async () => threadSummary({ trustMode })),
+      resumeThread: vi.fn(async () => saved),
+      readThread: vi.fn(async () => ({ thread: saved })),
       startTurn: vi.fn().mockResolvedValue({ id: 'turn-1' }),
       interruptTurn: vi.fn().mockResolvedValue(undefined),
       onEvent: vi.fn((listener: (event: LocalRuntimeEvent) => void) => {
@@ -2003,7 +2023,12 @@ describe('participant turns with the editor and the agent on different accounts'
     );
     const response = handler(
       request(undefined, 'Implement the CLI command'),
-      { history: [] } as vscode.ChatContext,
+      {
+        history:
+          apart.resumed === undefined
+            ? []
+            : [new vscode.ChatResponseTurn([], { metadata: threadHistoryMetadata(saved) })],
+      } as unknown as vscode.ChatContext,
       {
         progress: vi.fn(),
         markdown,
@@ -2018,6 +2043,7 @@ describe('participant turns with the editor and the agent on different accounts'
     const turn = runtime.startTurn.mock.calls[0]![0] as {
       input: Array<{ text?: string }>;
       cloudProjectId?: string;
+      cloudProjectInstructions?: string;
     };
     const shownBeforeTheReply = markdown.mock.calls.map((call) => String(call[0])).join('');
     for (const listener of listeners) {
@@ -2034,15 +2060,61 @@ describe('participant turns with the editor and the agent on different accounts'
     await response;
     return {
       cloudProjectId: turn.cloudProjectId,
+      cloudProjectInstructions: turn.cloudProjectInstructions,
       text: turn.input.map((item) => item.text ?? '').join('\n'),
       shownBeforeTheReply,
+      shown: markdown.mock.calls.map((call) => String(call[0])).join(''),
     };
   }
+
+  it('says after the answer that the account does not show the chat', async () => {
+    const turn = await participantTurn('a@example.com', 'managed', {
+      standing: { kind: 'not_shown' },
+    });
+
+    expect(turn.shownBeforeTheReply).not.toContain('Your account');
+    expect(turn.shown).toContain('Your account does not show this chat');
+  });
+
+  it.each([
+    [undefined, undefined],
+    [{ kind: 'not_shown' }, 'Your account does not show this chat'],
+    [
+      { kind: 'not_in_project', projectId: 'project-a' },
+      'Your account does not keep this chat in "Roadmap"',
+    ],
+    [{ kind: 'not_saved', projectId: 'project-a' }, 'This chat could not be saved to your account'],
+    [
+      { kind: 'project_unavailable', projectId: 'project-a' },
+      '"Roadmap" is archived, deleted or not in your account',
+    ],
+    [{ kind: 'not_in_project', projectId: 'another' }, undefined],
+  ] as const)(
+    'gives the runtime the instructions of a managed turn and says what is apart (%o)',
+    async (standing, said) => {
+      const turn = await participantTurn('a@example.com', 'managed', { resumed: true, standing });
+
+      expect(turn.cloudProjectId).toBe('project-a');
+      expect(turn.cloudProjectInstructions).toBe('Confidential roadmap.');
+      expect(turn.text).not.toContain('Confidential roadmap.');
+      if (said === undefined) expect(turn.shown).not.toMatch(/account|archived/);
+      else expect(turn.shown).toContain(said);
+    },
+  );
+
+  it('puts the instructions in a managed turn for a CLI that would drop them', async () => {
+    const turn = await participantTurn('a@example.com', 'managed', { olderCli: true });
+
+    expect(turn.cloudProjectId).toBe('project-a');
+    expect(turn.text).toContain('Confidential roadmap.');
+    expect(turn.text).not.toContain('knowledge files are not attached here');
+  });
 
   it('carries the project, its instructions and the account memory when both are one account', async () => {
     const turn = await participantTurn('a@example.com', 'byok');
 
     expect(turn.cloudProjectId).toBe('project-a');
+    expect(turn.cloudProjectInstructions).toBe('Confidential roadmap.');
     expect(turn.text).toContain('Confidential roadmap.');
     expect(turn.text).toContain('Prefers tabs over spaces');
     expect(turn.shownBeforeTheReply).not.toContain('is not applied to chats');
@@ -2065,6 +2137,7 @@ describe('participant turns with the editor and the agent on different accounts'
       const turn = await participantTurn('b@example.com', trustMode);
 
       expect(turn.cloudProjectId).toBeUndefined();
+      expect(turn.cloudProjectInstructions).toBeUndefined();
       expect(turn.text).not.toContain('Roadmap');
       expect(turn.text).not.toContain('Confidential roadmap.');
       expect(turn.text).not.toContain('Prefers tabs over spaces');

@@ -21,8 +21,15 @@ import {
   buildProjectDetailItems,
   showProjectDetail,
 } from '../features/projects/projectActions';
+import * as projectsClient from '../features/projects/projectsClient';
 import type { ProjectsWorkspace } from '../features/projects/projectsClient';
-import { getActiveCloudProject, setActiveCloudProject } from '../features/projects/activeProject';
+import {
+  ACTIVE_CLOUD_PROJECT_KEY,
+  clearActiveCloudProject,
+  getActiveCloudProject,
+  PROJECT_READ_FRESH_MS,
+  setActiveCloudProject,
+} from '../features/projects/activeProject';
 import { declineTurnMemoryCommand } from '../memory/memoryCommands';
 import { fetchAccountIdentity } from '../utils/api';
 import { ExtensionContext } from './__mocks__/vscode';
@@ -461,6 +468,96 @@ describe('what a turn takes from the editor account', () => {
     ).toEqual(PROJECT);
   });
 
+  describe('the project as the account has it now', () => {
+    const WEBSITE = { ...PROJECT, name: 'Roadmap 2027', instructions: 'Answer in French.' };
+    let getProject: ReturnType<typeof vi.fn>;
+
+    beforeEach(() => {
+      getProject = vi.fn(async () => WEBSITE);
+      vi.spyOn(projectsClient, 'resolveProjectsWorkspace').mockResolvedValue({
+        status: 'ready',
+        workspace: { projects: { getProject } } as unknown as ProjectsWorkspace,
+      });
+      return () => vi.mocked(projectsClient.resolveProjectsWorkspace).mockRestore();
+    });
+
+    async function openedWindow() {
+      const context = new ExtensionContext();
+      await context.workspaceState.update(ACTIVE_CLOUD_PROJECT_KEY, PROJECT);
+      const secrets = editorSession();
+      const { adapter } = cli({ signedIn: true, email: 'a@example.com' });
+      const turn = () => resolveTurnAccountContext(context.workspaceState, secrets, adapter);
+      return { state: context.workspaceState, turn };
+    }
+
+    it('carries what the website says now, and keeps it', async () => {
+      const { state, turn } = await openedWindow();
+
+      expect((await turn()).project).toEqual(WEBSITE);
+      expect(getProject).toHaveBeenCalledWith(PROJECT.id, { signal: expect.any(AbortSignal) });
+      expect(getActiveCloudProject(state)).toEqual(WEBSITE);
+    });
+
+    it('asks once for turns close together, and again later', async () => {
+      const { state, turn } = await openedWindow();
+      vi.useFakeTimers();
+
+      await Promise.all([turn(), turn()]);
+      await turn();
+      expect(getProject).toHaveBeenCalledTimes(1);
+
+      vi.advanceTimersByTime(PROJECT_READ_FRESH_MS);
+      await turn();
+      expect(getProject).toHaveBeenCalledTimes(2);
+
+      await setActiveCloudProject(state, WEBSITE);
+      vi.advanceTimersByTime(PROJECT_READ_FRESH_MS - 1);
+      await turn();
+      expect(getProject).toHaveBeenCalledTimes(2);
+    });
+
+    it('keeps the copy it has when the account cannot be read, and does not ask on every turn', async () => {
+      const { state, turn } = await openedWindow();
+      getProject.mockRejectedValue(new Error('HTTP 404'));
+
+      expect((await turn()).project).toEqual(PROJECT);
+      expect((await turn()).project).toEqual(PROJECT);
+      expect(getProject).toHaveBeenCalledTimes(1);
+      expect(getActiveCloudProject(state)).toEqual(PROJECT);
+    });
+
+    it('does not hold a turn for a slow account, and uses its answer from then on', async () => {
+      const { turn } = await openedWindow();
+      let answer = (_project: typeof WEBSITE): void => undefined;
+      getProject.mockImplementation(() => new Promise((resolve) => (answer = resolve)));
+      vi.useFakeTimers();
+
+      const first = turn();
+      await vi.advanceTimersByTimeAsync(TURN_COMPARISON_BUDGET_MS);
+      expect((await first).project).toEqual(PROJECT);
+
+      answer(WEBSITE);
+      await vi.advanceTimersByTimeAsync(0);
+      expect((await turn()).project).toEqual(WEBSITE);
+    });
+
+    it.each([
+      ['stopped using it', undefined],
+      ['picked another', { id: 'project-b', name: 'Launch', instructions: 'Launch plan.' }],
+      ['edited it here', { ...PROJECT, instructions: 'Answer in German.' }],
+    ])('leaves alone what the person did meanwhile (%s)', async (_did, chosen) => {
+      const { state, turn } = await openedWindow();
+      getProject.mockImplementation(async () => {
+        if (chosen === undefined) await clearActiveCloudProject(state);
+        else await setActiveCloudProject(state, chosen);
+        return WEBSITE;
+      });
+
+      expect((await turn()).project).toEqual(chosen);
+      expect(getActiveCloudProject(state)).toEqual(chosen);
+    });
+  });
+
   it('does not run a typed memory command, and says nothing was saved or deleted', () => {
     const ui = { confirmForget: vi.fn(), notify: vi.fn() };
 
@@ -513,6 +610,9 @@ describe('who may read what a turn takes from the editor account', () => {
       'core/commandSetup.ts',
       'features/projects/activeProject.ts',
       'features/projects/projectActions.ts',
+    ]);
+    expect(filesCalling('readActiveCloudProject(')).toEqual([
+      'features/projects/activeProject.ts',
       'features/surfaces/turnAccountContext.ts',
     ]);
   });

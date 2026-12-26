@@ -130,6 +130,7 @@ fn thread_response_keeps_cli_and_vscode_on_one_session_identity() {
         writer: None,
         pinned: None,
         location: None,
+        account_standing: None,
     };
     let response = AppServerResponse::success(
         10,
@@ -169,6 +170,7 @@ fn thread_read_reports_when_only_a_bounded_transcript_window_is_returned() {
             writer: None,
             pinned: None,
             location: None,
+            account_standing: None,
         },
         messages: vec![DeveloperMessage {
             role: "assistant".to_string(),
@@ -223,6 +225,7 @@ fn the_wider_thread_summary_stays_additive() {
         writer: None,
         pinned: None,
         location: None,
+        account_standing: None,
     };
     let value = serde_json::to_value(&bare).expect("serialize bare summary");
     for absent in [
