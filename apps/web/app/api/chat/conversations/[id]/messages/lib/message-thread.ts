@@ -900,6 +900,24 @@ async function newestDescendant(
   return endId ?? messageId;
 }
 
+/**
+ * Where a reader is shown the end of a chat, from the end it records: the newest turn
+ * below it, or without one what {@link resolveUnrecordedLeaves} finds. Null when the
+ * turns stand in a line, so that every message is on the path. The recorded end is read
+ * with {@link RECORDED_LEAF_SQL}.
+ */
+export async function readShownEnd(
+  db: DatabaseAdapter,
+  conversationId: string,
+  activeLeafMessageId: string | null,
+): Promise<string | null> {
+  if (activeLeafMessageId !== null) {
+    return newestDescendant(db, conversationId, activeLeafMessageId);
+  }
+  const leaves = await resolveUnrecordedLeaves(db, [conversationId]);
+  return leaves.get(conversationId) ?? null;
+}
+
 /** {@link newestDescendant} for one message in each of several conversations. */
 export async function newestDescendants(
   db: DatabaseAdapter,

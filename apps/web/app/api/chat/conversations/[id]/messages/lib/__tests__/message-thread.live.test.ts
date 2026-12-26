@@ -23,8 +23,13 @@ type GenerateTitleModule = typeof import('../generate-title');
 type IndexArtifactsModule = typeof import('../index-artifacts');
 type NeonDbModule = typeof import('@/lib/server/neon-db');
 type ClaimedScopeModule = typeof import('@/lib/server/claimed-user-scope-db');
+type CompactionModule = typeof import('@/app/api/llm/v1/chat/completions/lib/context-compaction');
 
-const scope = vi.hoisted(() => ({ db: null as DatabaseAdapter | null, userId: '' }));
+const scope = vi.hoisted(() => ({
+  db: null as DatabaseAdapter | null,
+  userId: '',
+  summarized: [] as string[],
+}));
 
 vi.mock('server-only', () => ({}));
 vi.mock('@/lib/server/rls-db', async (importOriginal) => ({
@@ -80,6 +85,15 @@ vi.mock('../index-artifacts', async (importOriginal) => ({
   ...(await importOriginal<IndexArtifactsModule>()),
   scheduleArtifactIndexing: vi.fn(),
 }));
+vi.mock('@/app/api/llm/v1/chat/completions/lib/context-compaction', async (importOriginal) => ({
+  ...(await importOriginal<CompactionModule>()),
+  summarizeConversationForContinuation: vi.fn(
+    async ({ spanMessages }: { spanMessages: Array<{ content: unknown }> }) => {
+      scope.summarized = spanMessages.map((message) => String(message.content));
+      return { summary: 'summary', completed: async () => {}, absorb: async () => {} };
+    },
+  ),
+}));
 vi.mock('../resolve-source-urls', () => ({
   resolveSavedMessageSourceUrls: async (metadata: Record<string, unknown>) => metadata,
 }));
@@ -93,6 +107,9 @@ const { persistAssistantTurn } =
 const { GET: PULL, POST: PUSH } = await import('@/app/api/chat/sync/route');
 const { postAgentThreadCard } = await import('@/lib/agents/agent-thread-cards');
 const { createAgent, getOrCreateAgentThread } = await import('@/lib/services/custom-agent-service');
+const { POST: CONTINUE } = await import('../../../continuations/route');
+const { loadLiveVoiceContext } =
+  await import('@/app/api/voice/live/sessions/lib/live-voice-context');
 
 const liveDatabaseUrl = process.env['AGI_LIVE_DATABASE_URL'] ?? '';
 const LOOPBACK_HOSTS = new Set(['localhost', '127.0.0.1', '[::1]']);
@@ -201,6 +218,8 @@ interface Chat {
   answer: (name: string, question: string) => Promise<void>;
   /** The visible path the page read gives, and the same path from a sync pull. */
   shown: () => Promise<{ page: string[]; pull: string[] }>;
+  /** What a live voice call and a new chat with a summary are told of the chat. */
+  told: () => Promise<{ voice: string[]; summary: string[] }>;
   /** Syncs as a phone does, from where it stopped, and gives the path it then shows. */
   phone: () => () => Promise<string[]>;
   /** Runs `other` once, right after the next read that matches: another device writing in between. */
@@ -464,6 +483,22 @@ async function runChat(
           ),
         ),
       };
+    },
+    told: async () => {
+      const voice = await loadLiveVoiceContext(scope.db ?? connection, {
+        userId: scope.userId,
+        conversationId,
+        memoryEnabled: false,
+      });
+      const response = await CONTINUE(
+        new NextRequest('https://agiworkforce.com/continuations', {
+          method: 'POST',
+          body: JSON.stringify({ id: randomUUID() }),
+        }),
+        { params: Promise.resolve({ id: conversationId }) },
+      );
+      expect(response.status).toBe(201);
+      return { voice: voice.turns.map((turn) => turn.content), summary: scope.summarized };
     },
     phone: () => {
       const held = new Map<string, Awaited<ReturnType<typeof pulled>>['messages'][number]>();
@@ -984,6 +1019,24 @@ describe.skipIf(!live)('a message saved again', () => {
     await withChat(LINE, 'a3', async (chat) => {
       await askQ2Again(chat);
       expect(await chat.shown()).toEqual({ page: WHOLE, pull: WHOLE });
+    });
+  });
+
+  it('is told whole to a live voice call and to the summary of a new chat', async () => {
+    await withChat(LINE, 'a3', async (chat) => {
+      await askQ2Again(chat);
+      expect(await chat.told()).toEqual({ voice: WHOLE, summary: WHOLE });
+    });
+    await withChat(LINE, null, async (chat) => {
+      expect(await chat.told()).toEqual({ voice: WHOLE, summary: WHOLE });
+    });
+    const inLine: SeedRow[] = [...SIRI, ['q2', 'user', null], ['a2', 'assistant', null]];
+    await withChat(inLine, null, async (chat) => {
+      const whole = ['q1', 'a1', 'q2', 'a2'];
+      expect(await chat.told()).toEqual({ voice: whole, summary: whole });
+    });
+    await withChat(LEAFLESS_VERSIONS, null, async (chat) => {
+      expect(await chat.told()).toEqual({ voice: ['q1b', 'a1b'], summary: ['q1b', 'a1b'] });
     });
   });
 

@@ -181,9 +181,9 @@ function withoutRefusedTurns(path: readonly StoredPathMessage[]): StoredPathMess
 }
 
 /**
- * The active path of a stored conversation, oldest first: walked up from the
- * active leaf (else the newest row) by parent ids when the conversation is
- * threaded, chronological when no row names a parent. Stored system rows are
+ * The active path of a stored conversation, oldest first: walked up by parent ids
+ * from the end its reader is shown (else the newest row, when these rows stop short
+ * of it), chronological when it has none and its turns stand in a line. Stored system rows are
  * replayed to clients as assistant turns, so they are summarised as such.
  * Turns refused as full are left out.
  */
@@ -191,14 +191,12 @@ export function activePathMessages(
   newestFirst: readonly StoredPathMessage[],
   activeLeafMessageId: string | null,
 ): TrimmableMessage[] {
-  const threaded = newestFirst.some((row) => row.parent_id !== null);
   let path: StoredPathMessage[];
-  if (threaded) {
+  if (activeLeafMessageId !== null) {
     const byId = new Map(newestFirst.map((row) => [row.id, row]));
     path = [];
     const seen = new Set<string>();
-    let cursor =
-      (activeLeafMessageId ? byId.get(activeLeafMessageId) : undefined) ?? newestFirst[0];
+    let cursor = byId.get(activeLeafMessageId) ?? newestFirst[0];
     while (cursor && !seen.has(cursor.id)) {
       seen.add(cursor.id);
       path.push(cursor);
