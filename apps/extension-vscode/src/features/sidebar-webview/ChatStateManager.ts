@@ -1478,6 +1478,12 @@ export class ChatStateManager {
     this._post({ type: 'nextEffort', payload: {} });
   }
 
+  private _readEffortLadder(runtime: LocalRuntimeClient): void {
+    void this._syncEffortLadder(runtime).catch((error: unknown) => {
+      console.warn(`[${PRODUCT_NAMES.code}] could not read the CLI's effort levels`, error);
+    });
+  }
+
   private async _syncEffortLadder(
     runtime: LocalRuntimeClient,
   ): Promise<readonly DeveloperReasoningEffort[]> {
@@ -3132,7 +3138,8 @@ export class ChatStateManager {
             ? `Managed Cloud · ${heading}`
             : `Unavailable · ${heading}`;
       group.description = keyMissing
-        ? `Sign in to AGI to use these on your plan, or add your ${heading} key in Settings`
+        ? // The sheet lists every such provider under one heading; each row names its own.
+          'Sign in to AGI to use these on your plan, or add your own provider key in Settings'
         : group.boundary === 'byok'
           ? 'Requests go directly to this provider using your key'
           : group.boundary === 'cloud'
@@ -3420,9 +3427,7 @@ export class ChatStateManager {
           .includes(resumed.id) === true;
       if (this._editAutomatically) this._mode = 'auto';
       this._postAgentMode();
-      void this._syncEffortLadder(resolved.runtime).catch((error: unknown) => {
-        console.warn(`[${PRODUCT_NAMES.code}] could not read the CLI's effort levels`, error);
-      });
+      this._readEffortLadder(resolved.runtime);
 
       this._loadedConversation = this._conversationPayload(
         resumed,
@@ -4308,6 +4313,10 @@ export class ChatStateManager {
       return;
     }
     const fork = choice.restore === 'fork_and_code';
+    if (choice.restore === 'both' || choice.restore === 'conversation') {
+      await this.syncStoredTranscript();
+      if (!this._isCurrentNavigation(navigation, true)) return;
+    }
     const confirmAction = fork ? FORK_AND_REWIND : REWIND;
     const confirmed = await vscode.window.showWarningMessage(
       fork ? `Fork from “${picked.label}” and rewind code?` : `Rewind to “${picked.label}”?`,
@@ -4392,6 +4401,7 @@ export class ChatStateManager {
       void vscode.window.showErrorMessage(`${PRODUCT_NAMES.code}: ${error.message}`);
       return true;
     }
+    if (restore === 'both') await this.syncStoredTranscript();
     if (!this._isCurrentNavigation(navigation, true)) return true;
     type FileItem = vscode.QuickPickItem & { path: string };
     const optional: FileItem[] = [
@@ -5187,6 +5197,8 @@ export class ChatStateManager {
       this._runtimeReady = true;
       this._cliMissingMessage = undefined;
       this._post({ type: 'runtimeStatus', payload: { status: 'ready' } });
+      // A new chat has no thread yet, and its first message can already need any level.
+      this._readEffortLadder(activeRuntime);
       if (!wasReady && (await getAccountAuthState(this._secrets)).status !== 'signed-in') {
         forgetSharedCredentialRefusal();
         void this.refreshAccountPresentation();
@@ -6781,6 +6793,8 @@ export class ChatStateManager {
       void vscode.window.showWarningMessage(t('messageActions.needsUpdate'));
       return;
     }
+    await this.syncStoredTranscript();
+    if (!this._isCurrentNavigation(navigation)) return;
     const resend = t('messageActions.resend');
     const confirmed = await vscode.window.showWarningMessage(
       t('messageActions.resendTitle'),

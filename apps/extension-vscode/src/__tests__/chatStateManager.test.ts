@@ -3096,6 +3096,22 @@ describe('ChatStateManager local turn lifecycle', () => {
     await send;
   });
 
+  it('offers every effort level the CLI takes before the first message of a new chat', async () => {
+    const harness = makeHarness();
+    harness.runtime.offers.mockImplementation(
+      async (capability: string) => capability === 'reasoningEffortLadder',
+    );
+    await harness.manager.handleMessage({ type: 'retryRuntime' });
+
+    await vi.waitFor(() =>
+      expect(
+        harness.posted.filter((message) => message.type === 'effortChanged').at(-1)?.payload
+          .efforts,
+      ).toContain('xhigh'),
+    );
+    expect(harness.runtime.startTurn).not.toHaveBeenCalled();
+  });
+
   it('keeps a model choice when the default effort changes and uses the new default on other models', async () => {
     const harness = makeHarness();
     harness.runtime.offers.mockImplementation(
@@ -8117,6 +8133,79 @@ describe('ChatStateManager composer-bound conversation navigation', () => {
     expect(harness.rewindThread).not.toHaveBeenCalled();
   });
 
+  it.each([
+    ['restoring code and conversation', 'Restore code and conversation', true],
+    ['restoring code and conversation without a turn checkpoint', 'Restore code and conversation'],
+    ['restoring the conversation', 'Restore conversation'],
+    ['editing a message', undefined],
+  ])(
+    'shows messages another program added before asking about %s',
+    async (_name, choice, hasTurnCheckpoint = false) => {
+      const harness = await navigationHarness();
+      const outcome = {
+        threadId: 'navigation-source',
+        turnId: 'turn-1',
+        preview: true,
+        files: [],
+        writtenFiles: ['src/pricing.js'],
+        changedDuringFiles: [],
+        changedSinceFiles: [],
+        outsideFiles: [],
+        skippedFiles: [],
+        messagesRemoved: 2,
+      };
+      Object.assign(harness.runtime, {
+        revertThread: hasTurnCheckpoint
+          ? vi.fn().mockResolvedValue(outcome)
+          : vi.fn().mockRejectedValue(new LocalRuntimeProtocolError('no turn checkpoint', -32009)),
+      });
+      const listed = await harness.listCheckpoints();
+      harness.listCheckpoints.mockResolvedValueOnce({
+        checkpoints: [{ ...listed.checkpoints[0], trackedFiles: 1 }],
+      });
+      harness.runtime.readThread.mockResolvedValue({
+        thread: threadSummary({ id: 'navigation-source', updatedAt: '2026-12-25T12:00:00Z' }),
+        messages: [
+          { role: 'user', text: 'First prompt', index: 0 },
+          { role: 'assistant', text: 'First answer', index: 1 },
+          { role: 'user', text: 'Continue here', index: 2 },
+          { role: 'user', text: 'Asked in the terminal', index: 3 },
+        ],
+        transcriptTruncated: false,
+      } satisfies ThreadReadResponse);
+      let shownWhenAsked = '';
+      vi.mocked(vscode.window.showWarningMessage).mockImplementationOnce(async () => {
+        shownWhenAsked = JSON.stringify(
+          harness.posted.filter((message) => message.type === 'transcriptRefreshed'),
+        );
+        return undefined as never;
+      });
+      vi.mocked(vscode.window.showQuickPick)
+        .mockImplementationOnce(async (items) => (await items)[0] as never)
+        .mockImplementationOnce(
+          async (items) =>
+            (await items).find((item: { label: string }) => item.label === choice) as never,
+        );
+
+      if (choice === undefined) {
+        await harness.manager.handleMessage({
+          type: 'messageAction',
+          payload: {
+            action: 'resend',
+            text: 'Continue here',
+            occurrence: 0,
+            composer: { ...composer },
+          },
+        });
+      } else {
+        await harness.manager.showCheckpoints();
+      }
+
+      expect(shownWhenAsked).toContain('Asked in the terminal');
+      expect(harness.rewindThread).not.toHaveBeenCalled();
+    },
+  );
+
   it('opens the new fork returned by checkpoint recovery and restores the prompt as a draft', async () => {
     const harness = await navigationHarness();
     harness.runtime.offers.mockImplementation(
@@ -8633,7 +8722,8 @@ describe('ChatStateManager first-run journey', () => {
     });
     expect(openai).toMatchObject({
       boundary: 'unavailable',
-      description: 'Sign in to AGI to use these on your plan, or add your OpenAI key in Settings',
+      description:
+        'Sign in to AGI to use these on your plan, or add your own provider key in Settings',
     });
     expect(openai?.models.every((model) => model.disabled === true)).toBe(true);
     expect(groups.find((group) => group.label === 'Your providers · OpenAI')).toBeUndefined();

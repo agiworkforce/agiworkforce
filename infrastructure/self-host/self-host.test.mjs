@@ -32,6 +32,10 @@ const HERE = fileURLToPath(new URL('.', import.meta.url));
 const REPO = path.join(HERE, '../..');
 // The Mac still ships bash 3.2; the machine has a current one.
 const MAC_SHELL = process.env.AGI_MAC_RUNNER_TEST_SHELL || 'bash';
+// db.sh runs only inside the postgres container, so it may use what bash 3.2 cannot parse.
+const CONTAINER_SCRIPTS = ['db.sh'];
+const CURRENT_BASH =
+  Number(spawnSync('bash', ['-c', 'echo "${BASH_VERSINFO[0]}"'], { encoding: 'utf8' }).stdout) >= 4;
 const OLD = 'a'.repeat(40);
 const NEW = 'b'.repeat(40);
 const HOST = 'product.example';
@@ -93,6 +97,10 @@ function machine(t, { well = [OLD, NEW], ledger, live = OLD } = {}) {
   stub('chown');
   stub('systemctl');
   stub('install', 'exit 0');
+  if (!['/usr/bin', '/bin'].some((directory) => existsSync(`${directory}/sha256sum`)))
+    writeFileSync(path.join(bin, 'sha256sum'), '#!/bin/bash\nexec shasum -a 256 "$@"\n', {
+      mode: 0o755,
+    });
   stub(
     'curl',
     [
@@ -513,7 +521,8 @@ test('everything written for the machine and the Mac parses', () => {
     { input: generate(MAC_SHELL, 'live.sh', 'live_daemon') },
   );
   assert.equal(plist.status, 0);
-  for (const file of readdirSync(HERE).filter((name) => name.endsWith('.sh')))
+  const scripts = readdirSync(HERE).filter((name) => name.endsWith('.sh'));
+  for (const file of scripts.filter((name) => CURRENT_BASH || !CONTAINER_SCRIPTS.includes(name)))
     assert.equal(spawnSync('bash', ['-n', path.join(HERE, file)]).status, 0, file);
   assert.ok(existsSync(path.join(REPO, 'vercel.json')));
 });

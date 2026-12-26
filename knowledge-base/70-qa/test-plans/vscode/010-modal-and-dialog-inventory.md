@@ -73,7 +73,7 @@ The line **Code** says what the code audit found and whether the code it pointed
 
 - **Expected:** When a usage limit is reached, the user sees which limit, when it resets, and what they can do.
 - **Code:** done. Evidence present: apps/extension-vscode/src/features/sidebar-webview/webviewContent.ts:4166; apps/extension-vscode/src/core/cloudUtilityErrorActions.ts:270; apps/extension-vscode/src/utils/api.ts:1544
-- **Where to find it:** Chat: the usage banner or the error message in the chat when a usage limit is hit ("Managed Cloud quota exhausted" or "You have reached a usage limit on your account.") (labels found in the code)
+- **Where to find it:** Chat: the usage banner or the error message in the chat when a usage limit is hit ("Plan limit reached" or "You have reached a usage limit on your account.") (labels found in the code)
 - **Needs:** an account that has hit a usage limit (hard to reach in a test; a Free or near-limit account)
 
 ## S10.37 Folder-access permission.

@@ -2060,8 +2060,9 @@ export function getWebviewContent(
 
     .usage-bucket-row {
       display: flex;
+      flex-wrap: wrap;
       align-items: baseline;
-      gap: 6px;
+      gap: 0 6px;
       min-width: 0;
       padding: 2px 0;
     }
@@ -2099,21 +2100,15 @@ export function getWebviewContent(
     .usage-credit-topup:focus-visible { color: var(--link-active); }
 
     .usage-bucket-label {
-      flex: 1;
+      flex: 1 1 auto;
       min-width: 0;
-      overflow: hidden;
-      text-overflow: ellipsis;
-      white-space: nowrap;
     }
 
     .usage-bucket-remaining { flex-shrink: 0; }
 
     .usage-bucket-reset {
-      flex-shrink: 2;
       min-width: 0;
-      overflow: hidden;
-      text-overflow: ellipsis;
-      white-space: nowrap;
+      margin-left: auto;
       opacity: 0.7;
     }
 
@@ -2150,33 +2145,18 @@ export function getWebviewContent(
     }
 
     /*
-     * The two text children MUST be allowed to shrink. They previously carried
-     * flex-shrink:0 alongside white-space:nowrap, so at any sidebar narrower than
-     * ~405px, including the 300px default, they held their full intrinsic width
-     * and pushed the Upgrade button and the collapse × clean off the right edge.
-     * That was worst in the .warn state, i.e. exactly when the upgrade CTA is the
-     * point of the banner.
-     *
-     * flex-shrink:0 belongs on the icons and the two buttons below (which have
-     * it), never on variable-length text. .usage-reset shrinks first because a
-     * truncated reset time costs less than a truncated quota figure.
+     * The words wrap, and only the icons and the two buttons below hold their
+     * width: in a narrow sidebar an ellipsis hid the percentage, and text that
+     * could not shrink pushed Upgrade and the collapse × off the right edge.
      */
-    .usage-text {
-      white-space: nowrap;
+    .usage-line {
       min-width: 0;
-      overflow: hidden;
-      text-overflow: ellipsis;
-      flex-shrink: 1;
+      overflow-wrap: anywhere;
     }
 
     .usage-reset {
-      white-space: nowrap;
       color: var(--text-secondary);
       opacity: 0.7;
-      min-width: 0;
-      overflow: hidden;
-      text-overflow: ellipsis;
-      flex-shrink: 2;
     }
 
     .upgrade-btn {
@@ -3483,7 +3463,6 @@ export function getWebviewContent(
       <span
         class="session-identity"
         id="sessionIdentity"
-        style="display: none"
         role="status"
         aria-live="polite"
       >
@@ -3660,8 +3639,10 @@ export function getWebviewContent(
         <div class="usage-progress-fill" id="meterFill"></div>
       </div>
     </div>
-    <span class="usage-text" id="meterText"></span>
-    <span class="usage-reset" id="meterReset"></span>
+    <div class="usage-line">
+      <span id="meterText"></span>
+      <span class="usage-reset" id="meterReset"></span>
+    </div>
     <button class="upgrade-btn" id="upgradeBtn">Upgrade</button>
     <button class="meter-dismiss-btn" id="meterDismissBtn" title="Collapse meter" aria-label="Collapse usage meter">&#215;</button>
   </div>
@@ -3705,7 +3686,7 @@ export function getWebviewContent(
       <div class="side-question__answer" id="sideQuestionAnswer" aria-live="polite"></div>
     </section>
     <!-- Hidden model select (keeps JS working; pill shows selected label) -->
-    <select class="model-row" id="modelSelect" aria-label="Model" style="display:none">
+    <select class="model-row" id="modelSelect" aria-label="Model">
       ${modelOptionsHtml}
     </select>
 
@@ -4733,10 +4714,10 @@ export function getWebviewContent(
         }
         var exhausted = payload.remaining !== null && payload.remaining <= 0;
         meterText.textContent = exhausted
-          ? 'Managed Cloud quota exhausted'
-          : 'Usage: ' + (payload.usageLabel || 'Managed Cloud usage unavailable');
+          ? 'Plan limit reached'
+          : 'Usage: ' + (payload.usageLabel || 'Cloud usage unavailable');
         meterReset.textContent = payload.resetsIn ? '· ' + payload.resetsIn : '';
-        if (exhausted && meterCollapsedLabel) meterCollapsedLabel.textContent = 'Quota exhausted';
+        if (exhausted && meterCollapsedLabel) meterCollapsedLabel.textContent = 'Plan limit reached';
         if (payload.showUpgrade) {
           upgradeBtn.style.display = 'inline-block';
           usageMeterBanner.classList.add('warn');

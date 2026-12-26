@@ -13858,9 +13858,9 @@
    "type": "surface",
    "title": "vscode app",
    "path": "30-surfaces/vscode.md",
-   "words": 7468,
+   "words": 7755,
    "has_metadata": true,
-   "last_reviewed": "2026-12-13",
+   "last_reviewed": "2026-12-25",
    "revision": "aaedd36ae5"
   },
   {
@@ -15128,7 +15128,7 @@
    "type": "qa-method",
    "title": "Free launch readiness",
    "path": "70-qa/start-here/free-launch-readiness.md",
-   "words": 2934,
+   "words": 2961,
    "has_metadata": true,
    "last_reviewed": "2026-12-12",
    "revision": "2a321c7b5f"
@@ -18298,7 +18298,7 @@
    "type": "test-plan",
    "title": "VS Code \u00b7 10. Modal and dialog inventory",
    "path": "70-qa/test-plans/vscode/010-modal-and-dialog-inventory.md",
-   "words": 1014,
+   "words": 1013,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -18798,7 +18798,7 @@
    "type": "test-plan",
    "title": "VS Code \u00b7 82. Usage dashboard and limit UI",
    "path": "70-qa/test-plans/vscode/082-usage-dashboard-and-limit-ui.md",
-   "words": 1103,
+   "words": 1102,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"

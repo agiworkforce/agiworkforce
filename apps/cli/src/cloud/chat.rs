@@ -261,6 +261,29 @@ fn continued_message_id_for(conversation_id: &str, last_hosted_id: &str, ordinal
     .to_string()
 }
 
+/// The account's id for every message it is sent, beside that message's index.
+/// Rows the account already told us about keep the id it gave them.
+pub fn synced_message_ids<'a>(
+    conversation_id: &str,
+    hosted_message_ids: &[String],
+    messages: impl Iterator<Item = (&'a str, &'a str)>,
+) -> Vec<(usize, String)> {
+    let last_hosted_id = hosted_message_ids.last();
+    messages
+        .enumerate()
+        .filter(|(_, (role, content))| SYNCED_ROLES.contains(role) && !content.trim().is_empty())
+        .enumerate()
+        .map(|(ordinal, (index, _))| {
+            let id = match (hosted_message_ids.get(ordinal), last_hosted_id) {
+                (Some(hosted), _) => hosted.clone(),
+                (None, Some(last)) => continued_message_id_for(conversation_id, last, ordinal),
+                (None, None) => message_id_for(conversation_id, index),
+            };
+            (index, id)
+        })
+        .collect()
+}
+
 fn truncate(value: &str, max_chars: usize) -> String {
     if value.chars().count() <= max_chars {
         return value.to_string();
@@ -300,20 +323,18 @@ pub fn build_push(snapshot: &SessionSnapshot, state: &SyncState) -> ChatPushRequ
     }];
 
     let metadata = message_metadata(&snapshot.session_id);
-    let last_hosted_id = snapshot.hosted_message_ids.last();
-    let messages = snapshot
-        .messages
-        .iter()
-        .enumerate()
-        .filter(|(_, message)| SYNCED_ROLES.contains(&message.role.as_str()))
-        .filter(|(_, message)| !message.content.trim().is_empty())
-        .enumerate()
-        .map(|(ordinal, (index, message))| {
-            let id = match (snapshot.hosted_message_ids.get(ordinal), last_hosted_id) {
-                (Some(hosted), _) => hosted.clone(),
-                (None, Some(last)) => continued_message_id_for(&conversation_id, last, ordinal),
-                (None, None) => message_id_for(&conversation_id, index),
-            };
+    let ids = synced_message_ids(
+        &conversation_id,
+        &snapshot.hosted_message_ids,
+        snapshot
+            .messages
+            .iter()
+            .map(|message| (message.role.as_str(), message.content.as_str())),
+    );
+    let messages = ids
+        .into_iter()
+        .map(|(index, id)| {
+            let message = &snapshot.messages[index];
             MessagePushItem {
                 base_version: state.messages.base_version(&id),
                 id,

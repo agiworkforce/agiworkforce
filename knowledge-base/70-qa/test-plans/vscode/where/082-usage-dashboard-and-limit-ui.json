@@ -174,7 +174,7 @@
   "labels": [
    {
     "file": "apps/extension-vscode/src/features/sidebar-webview/webviewContent.ts",
-    "text": "Managed Cloud quota exhausted"
+    "text": "Plan limit reached"
    },
    {
     "file": "apps/extension-vscode/src/core/cloudUtilityErrorActions.ts",
@@ -188,7 +188,7 @@
   "needs": "a Managed Cloud account at its limit",
   "note": "The limit message text comes from the server, so the exact words of the reason are not in the code.",
   "reachable": "yes",
-  "where": "Sidebar chat > send a message when the Managed Cloud quota is used up > warning popup at the bottom of VS Code with \"Add credits\", \"Upgrade\" or \"View usage\"; the bar shows \"Managed Cloud quota exhausted\""
+  "where": "Sidebar chat > send a message when the Managed Cloud quota is used up > warning popup at the bottom of VS Code with \"Add credits\", \"Upgrade\" or \"View usage\"; the bar shows \"Plan limit reached\""
  },
  "S82.26": {
   "labels": [
