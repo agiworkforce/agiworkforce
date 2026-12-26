@@ -16,8 +16,9 @@ type Handler = (event: unknown, payload: unknown) => Promise<unknown>;
 
 const handlers = new Map<string, Handler>();
 let systemOpensAtLogin = false;
+let systemHoldsLoginItem: 'requires-approval' | 'not-found' | null = null;
 const loginItem = vi.fn((settings: { openAtLogin: boolean }) => {
-  systemOpensAtLogin = settings.openAtLogin;
+  if (systemHoldsLoginItem === null) systemOpensAtLogin = settings.openAtLogin;
 });
 const trayCalls: string[] = [];
 let registeredAccelerators: string[] = [];
@@ -72,7 +73,10 @@ vi.mock('electron', () => {
       setPath: vi.fn(),
       setAsDefaultProtocolClient: vi.fn(),
       setLoginItemSettings: loginItem,
-      getLoginItemSettings: () => ({ openAtLogin: systemOpensAtLogin }),
+      getLoginItemSettings: () => ({
+        openAtLogin: systemOpensAtLogin,
+        status: systemHoldsLoginItem ?? (systemOpensAtLogin ? 'enabled' : 'not-registered'),
+      }),
       on: vi.fn(),
       whenReady: () => Promise.resolve(),
       isReady: () => true,
@@ -219,6 +223,7 @@ async function refusalOf(patch: Record<string, unknown>): Promise<string> {
 beforeEach(() => {
   storedSettings = {};
   systemOpensAtLogin = false;
+  systemHoldsLoginItem = null;
   diskRefusesWrites = false;
   trayCalls.length = 0;
   registeredAccelerators = [];
@@ -376,6 +381,29 @@ describe('the host preferences channel', () => {
     expect(off.preferences['launchAtLogin']).toBe(false);
     expect(loginItem).toHaveBeenCalledWith({ openAtLogin: false });
     expect(showMessageBox).not.toHaveBeenCalled();
+  });
+
+  // Regression: the switch went back by itself and nothing said why.
+  it.each([
+    ['requires-approval', /turn on AGI Desktop in System Settings, General, Login Items/u],
+    ['not-found', /did not add AGI Desktop/u],
+  ] as const)('says what to do when the system answers %s', async (status, reason) => {
+    systemHoldsLoginItem = status;
+    showMessageBox.mockResolvedValueOnce({ response: 1, checkboxChecked: false });
+
+    const answer = (await invoke({ launchAtLogin: true })) as State;
+
+    expect(answer.preferences['launchAtLogin']).toBe(false);
+    expect(answer.refusal).toMatch(reason);
+    expect(storedSettings['launchAtLogin']).toBe(false);
+  });
+
+  it('says so when the system keeps a login item the person turned off', async () => {
+    systemOpensAtLogin = true;
+    systemHoldsLoginItem = 'not-found';
+
+    expect(await refusalOf({ launchAtLogin: false })).toMatch(/still opens AGI Desktop/u);
+    expect(storedSettings['launchAtLogin']).toBe(true);
   });
 
   it('reports the login item the system holds after the person removed it in System Settings', async () => {
