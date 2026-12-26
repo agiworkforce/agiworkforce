@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { useChatStore, type Message } from '@shared/stores/web-chat-store';
 import { useThinkingStore } from '@shared/stores/thinking-store';
 import { useFreeTrialStore } from '@/features/chat/stores/freeTrialStore';
-import { isQuestionUnsent, transcriptBeforeRead } from '@/features/chat/lib/cached-transcript';
+import { isMessageUnsent, transcriptBeforeRead } from '@/features/chat/lib/cached-transcript';
 import { retryableUserMessageId } from '@/features/chat/lib/retryable-turn';
 import { useChatStream } from './useChatStream';
 
@@ -409,7 +409,7 @@ describe('useChatStream, variant-aware context assembly', () => {
         seedBranchedConversation(ANSWER_ONE);
         const { result } = renderHook(() => useChatStream());
         await sendOffline(result.current.sendMessage, unsent, 'typed offline');
-        expect(isQuestionUnsent(unsent)).toBe(true);
+        expect(isMessageUnsent(unsent)).toBe(true);
 
         const captured = captureRequests();
         await act(async () => {
@@ -420,7 +420,7 @@ describe('useChatStream, variant-aware context assembly', () => {
         });
 
         expect(userAdmission(captured)).toMatchObject({ id: unsent, parent_id: ANSWER_ONE });
-        expect(isQuestionUnsent(unsent)).toBe(false);
+        expect(isMessageUnsent(unsent)).toBe(false);
       });
 
       it('is still known to be unsent when the retry is refused as well', async () => {
@@ -436,7 +436,7 @@ describe('useChatStream, variant-aware context assembly', () => {
 
         const rows = useChatStore.getState().messagesByConversation[CONVERSATION.id] ?? [];
         expect(transcriptBeforeRead(rows).saved.has(unsent)).toBe(false);
-        expect(isQuestionUnsent(unsent)).toBe(true);
+        expect(isMessageUnsent(unsent)).toBe(true);
       });
 
       it('is passed over by the next question, which names a parent the server has', async () => {
@@ -457,6 +457,112 @@ describe('useChatStream, variant-aware context assembly', () => {
           id: later,
           parent_id: ANSWER_ONE,
         });
+      });
+    });
+
+    describe('a limit card, which is only on this page', () => {
+      /** Refuses a message whose parent it was never sent, as the server does. */
+      function strictServer(refusal: (turn: number) => string | null) {
+        const held = new Set([USER_ONE, ANSWER_ONE, ANSWER_TWO, USER_TWO]);
+        const admissions: Array<Record<string, unknown> | undefined> = [];
+        const json = (status: number, body: unknown) =>
+          new Response(JSON.stringify(body), {
+            status,
+            headers: { 'content-type': 'application/json' },
+          });
+        vi.mocked(fetch).mockImplementation(async (input, init) => {
+          const url = String(input);
+          const body = init?.body ? (JSON.parse(String(init.body)) as Record<string, unknown>) : {};
+          if (isCompletionsTurn(url)) {
+            const question = body['user_message'] as Record<string, unknown> | undefined;
+            admissions.push(question);
+            const parent = question ? question['parent_id'] : body['assistant_parent_id'];
+            if (typeof parent === 'string' && !held.has(parent)) {
+              return json(503, { error: { message: 'Your message could not be saved.' } });
+            }
+            if (question) held.add(String(question['id']));
+            const code = refusal(admissions.length);
+            if (code) return json(429, { error: { message: 'Limit reached.', code } });
+            held.add(String(body['assistant_message_id']));
+            return mockSseStream('Answered.');
+          }
+          if (url.includes('/completions/runs')) return json(200, { runs: [] });
+          const parent = body['parentId'];
+          if (typeof parent === 'string' && !held.has(parent)) {
+            return json(404, { error: { message: 'Parent message not found' } });
+          }
+          held.add(String(body['id']));
+          return json(200, { message: { id: body['id'] } });
+        });
+        return admissions;
+      }
+
+      it.each([
+        'flagship_weekly_limit_reached',
+        'free_capacity_unavailable',
+        'model_exceeds_remaining_usage',
+      ])('is not named as the parent of the next message after %s', async (code) => {
+        seedBranchedConversation(ANSWER_ONE);
+        const admissions = strictServer((turn) => (turn === 1 ? code : null));
+        const { result } = renderHook(() => useChatStream());
+        const [first, second, third] = [
+          crypto.randomUUID(),
+          crypto.randomUUID(),
+          crypto.randomUUID(),
+        ];
+        const send = (content: string, id: string) =>
+          act(async () => {
+            await result.current.sendMessage(content, {
+              conversationId: CONVERSATION.id,
+              userMessageId: id,
+            });
+          });
+        await send('first', first);
+        await send('second', second);
+        await send('third', third);
+
+        expect(admissions.map((question) => question?.['parent_id'])).toEqual([
+          ANSWER_ONE,
+          first,
+          expect.any(String),
+        ]);
+        expect(useChatStore.getState().messages.at(-1)?.content).toBe('Answered.');
+        expect(useChatStore.getState().messages.map((row) => row.content)).toEqual(
+          expect.arrayContaining(['first', 'second', 'third']),
+        );
+      });
+
+      it('is not named by a retry of the message after it', async () => {
+        seedBranchedConversation(ANSWER_ONE);
+        const admissions = strictServer((turn) =>
+          turn <= 2 ? 'flagship_weekly_limit_reached' : null,
+        );
+        const { result } = renderHook(() => useChatStream());
+        const [first, second] = [crypto.randomUUID(), crypto.randomUUID()];
+        for (const [content, id] of [
+          ['first', first],
+          ['second', second],
+        ] as const) {
+          await act(async () => {
+            await result.current.sendMessage(content, {
+              conversationId: CONVERSATION.id,
+              userMessageId: id,
+            });
+          });
+        }
+        await act(async () => {
+          await result.current.sendMessage('second', {
+            conversationId: CONVERSATION.id,
+            regenerateParentMessageId: second,
+          });
+        });
+
+        expect(admissions.map((question) => question?.['parent_id'])).toEqual([
+          ANSWER_ONE,
+          first,
+          undefined,
+        ]);
+        expect(useChatStore.getState().messages.at(-1)?.content).toBe('Answered.');
       });
     });
 

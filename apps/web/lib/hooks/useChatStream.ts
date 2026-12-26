@@ -9,10 +9,12 @@ import {
 import type { FreeLimit } from '@agiworkforce/cloud-contracts';
 import { readFreeLimit } from '@/features/chat/lib/freeLimitRecovery';
 import {
-  isQuestionUnsent,
+  isMessageHeld,
+  isMessageUnsent,
+  noteMessageHeld,
   noteMessageSaved,
   noteMessageSaving,
-  noteQuestionUnsent,
+  noteMessageUnsent,
 } from '@/features/chat/lib/cached-transcript';
 import { trackMessageSave } from '@/features/chat/lib/pending-message-saves';
 import type { ChatOutputFormat } from '@/lib/chat-output-format';
@@ -913,6 +915,7 @@ async function saveMessageToDb(
     else assertTokenOwner(getAuthToken);
     return { id: saved.id };
   } catch (error) {
+    noteMessageUnsent(id);
     if (error instanceof ManagedCloudChatHttpError) {
       if (error.status === 409 && error.reason === ASSISTANT_CONTENT_CHANGED_REASON) throw error;
       if (error.status === RATE_LIMITED_SAVE_STATUS) {
@@ -1052,20 +1055,25 @@ async function clearSavedAnswerDeletedMark(
 }
 
 /**
- * The parent to name to the server: the nearest one it can hold. A question that
- * never reached it is passed over, and so is the failed answer under it. Undefined
- * leaves the place to the server.
+ * The parent to name to the server: the nearest row it holds. A row that is only on
+ * this page is passed over, such as a question that never got there or the card of a
+ * limit that refused a turn: the server refuses a message whose parent it cannot find.
+ * A row whose save is still on its way is waited for. Undefined leaves the place to
+ * the server.
  */
-function sentParentId(conversationId: string, parentId: string | null): string | null | undefined {
+async function sentParentId(
+  conversationId: string,
+  parentId: string | null,
+): Promise<string | null | undefined> {
   if (parentId === null) return null;
   const byId = new Map(readConversationRows(conversationId).map((row) => [row.id, row]));
   const seen = new Set<string>();
   let id: string | null | undefined = parentId;
   while (id && !seen.has(id)) {
     seen.add(id);
-    const above: string | null | undefined = byId.get(id)?.parentId;
-    if (!isQuestionUnsent(id) && !(above && isQuestionUnsent(above))) return id;
-    id = above;
+    if (!isMessageHeld(id)) await messageSavesInFlight.get(id)?.catch(() => undefined);
+    if (!isMessageUnsent(id)) return id;
+    id = byId.get(id)?.parentId;
   }
   return undefined;
 }
@@ -3275,6 +3283,8 @@ async function consumeAssistantStream(ctx: ConsumeStreamContext): Promise<Stream
     );
     if (!fullContent && !hasMeaningfulMetadata) return;
     const save = () => {
+      // The server saves the answer it streamed, whatever becomes of this copy.
+      noteMessageHeld(assistantMessageId);
       void trackSettlement(
         getAuthToken,
         saveMessageToDb(
@@ -5212,13 +5222,14 @@ export function useChatStream(
           .getState()
           .conversations.find((conversation) => conversation.id === conversationId)?.isTemporary,
       );
-      if (!localModel && !isTemporaryConversation && !regenerateParentId) {
-        noteQuestionUnsent(userMessageId);
+      if (!localModel && !isTemporaryConversation) {
+        if (!regenerateParentId) noteMessageUnsent(userMessageId);
+        noteMessageUnsent(assistantMessageId);
       }
       // A question asked again travels with the turn when the server never got it, or
       // its answer would name a parent nobody can find and be refused.
       const sendsQuestion =
-        !isTemporaryConversation && (!regenerateParentId || isQuestionUnsent(regenerateParentId));
+        !isTemporaryConversation && (!regenerateParentId || isMessageUnsent(regenerateParentId));
       const asked = readConversationRows(conversationId).find((row) => row.id === userMessageId);
       const questionToSave = sendsQuestion
         ? {
@@ -5228,7 +5239,7 @@ export function useChatStream(
             parentId:
               asked?.parentId === undefined
                 ? undefined
-                : sentParentId(conversationId, asked.parentId),
+                : await sentParentId(conversationId, asked.parentId),
           }
         : null;
 

@@ -25,15 +25,27 @@ function copyOf(row: Message): string {
   return fingerprint(JSON.stringify([row.content, row.metadata ?? null]));
 }
 
-/** Questions this tab sent that the server has not been seen to hold. */
-const unsentQuestions = new Set<string>();
+/** Rows the server holds, whether or not this tab knows what its copy says. */
+const heldByServer = new Set<string>();
 
-export function noteQuestionUnsent(messageId: string): void {
-  if (!savedCopies.has(messageId)) unsentQuestions.add(messageId);
+/** Rows this tab wrote that the server has not been seen to hold. */
+const unsentRows = new Set<string>();
+
+export function noteMessageUnsent(messageId: string): void {
+  if (!heldByServer.has(messageId)) unsentRows.add(messageId);
 }
 
-export function isQuestionUnsent(messageId: string): boolean {
-  return unsentQuestions.has(messageId);
+export function isMessageUnsent(messageId: string): boolean {
+  return unsentRows.has(messageId);
+}
+
+export function noteMessageHeld(messageId: string): void {
+  heldByServer.add(messageId);
+  unsentRows.delete(messageId);
+}
+
+export function isMessageHeld(messageId: string): boolean {
+  return heldByServer.has(messageId);
 }
 
 /** A save of this row is on its way, so what the server has is behind this tab. */
@@ -43,19 +55,20 @@ export function noteMessageSaving(messageId: string): void {
 
 export function noteMessageSaved(messageId: string): void {
   savedCopies.set(messageId, null);
-  unsentQuestions.delete(messageId);
+  noteMessageHeld(messageId);
 }
 
 export function noteServerRows(rows: readonly Message[]): void {
   for (const row of rows) {
     savedCopies.set(row.id, copyOf(row));
-    unsentQuestions.delete(row.id);
+    noteMessageHeld(row.id);
   }
 }
 
 export function __resetSavedCopiesForTests(): void {
   savedCopies.clear();
-  unsentQuestions.clear();
+  heldByServer.clear();
+  unsentRows.clear();
 }
 
 /** What was on screen and known to be saved when a read of the chat was sent. */
