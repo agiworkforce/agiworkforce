@@ -37,6 +37,7 @@ import { useDesktopHost } from '../lib/host';
 import { readDeveloperRuntimeStatus } from '../lib/runtime-client';
 import { BackgroundActivitySection } from './BackgroundActivitySection';
 import { DesktopPermissionsSection } from './DesktopPermissionsSection';
+import { DesktopDownloadRows } from './DesktopDownloadRows';
 import {
   DESKTOP_SETTINGS_BUTTON_CLASS,
   DesktopSettingsHeading,
@@ -457,6 +458,8 @@ export function DesktopSettingsSection() {
               />
             </Row>
           )}
+
+          {preferences && <DesktopDownloadRows preferences={preferences} write={write} />}
 
           <DesktopUpdateRow />
         </div>

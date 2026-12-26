@@ -140,6 +140,7 @@ export const HOSTED_SETTINGS_NAV_FIELDS: Partial<Record<SettingsNavKey, Settings
     { label: 'Run on startup', keywords: ['launch at login', 'open at login'] },
     { label: 'Menu bar', keywords: ['tray'] },
     { label: 'Keep computer awake', keywords: ['prevent sleep', 'sleep', 'caffeinate'] },
+    { label: 'Ask where to save downloads', keywords: ['download folder', 'save location'] },
   ],
   'computer-use': [
     { label: 'Any app', keywords: ['control apps', 'mouse', 'keyboard'] },

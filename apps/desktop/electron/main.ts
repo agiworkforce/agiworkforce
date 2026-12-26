@@ -171,6 +171,7 @@ import {
   type GuardPrompt,
   type LiveWork,
 } from './quitGuard';
+import { followDownloadChoice } from './appDownloads';
 import { installAppMenu, installDockMenu } from './appMenu';
 import {
   browserSignInState,
@@ -941,6 +942,11 @@ function configureSession(targetSession: Electron.Session): void {
     },
     { useSystemPicker: true },
   );
+
+  followDownloadChoice(targetSession, () => {
+    const { askWhereToSave, downloadFolder } = getPreferences();
+    return { ask: askWhereToSave, folder: downloadFolder };
+  });
 }
 
 /**
@@ -2089,6 +2095,8 @@ function hostPreferencesState(): HostPreferencesState {
       preventSleepWhileRunning: preferences.preventSleepWhileRunning,
       worktreeBranchPrefix: preferences.worktreeBranchPrefix,
       worktreeLocation: preferences.worktreeLocation,
+      askWhereToSave: preferences.askWhereToSave,
+      downloadFolder: preferences.downloadFolder,
       autoArchiveIdleDays: preferences.autoArchiveIdleDays,
       terminal: preferences.terminal,
       ...(agiCodeAvailable() ? { agiCode: preferences.agiCode } : {}),
@@ -2260,12 +2268,13 @@ async function confirmCliPath(
   return (await confirmPreference(window, `cli-path ${resolved}`, options)) ? resolved : null;
 }
 
-async function chooseWorktreeLocation(
+async function chooseFolder(
   window: BrowserWindow | null,
+  title: string,
   current: string,
 ): Promise<string | null> {
   const options = {
-    title: 'Choose where new worktrees go',
+    title,
     buttonLabel: 'Use This Folder',
     properties: ['openDirectory' as const, 'createDirectory' as const],
     ...(current === '' ? {} : { defaultPath: current }),
@@ -2361,10 +2370,26 @@ async function writeHostPreferences(
   if (typeof patch.worktreeLocation === 'string') {
     if (patch.worktreeLocation === '') saveSettingsDurably({ worktreeLocation: '' });
     else {
-      const chosen = await chooseWorktreeLocation(window, before.worktreeLocation);
+      const chosen = await chooseFolder(
+        window,
+        'Choose where new worktrees go',
+        before.worktreeLocation,
+      );
       if (chosen !== null) saveSettingsDurably({ worktreeLocation: chosen });
     }
     if (getPreferences().worktreeLocation !== before.worktreeLocation) applyWorktreesRootChange();
+  }
+
+  if (typeof patch.askWhereToSave === 'boolean') {
+    saveSettingsDurably({ askWhereToSave: patch.askWhereToSave });
+  }
+
+  if (typeof patch.downloadFolder === 'string') {
+    const chosen =
+      patch.downloadFolder === ''
+        ? ''
+        : await chooseFolder(window, 'Choose where downloads go', before.downloadFolder);
+    if (chosen !== null) saveSettingsDurably({ downloadFolder: chosen });
   }
 
   if (isAutoArchiveIdleDays(patch.autoArchiveIdleDays)) {

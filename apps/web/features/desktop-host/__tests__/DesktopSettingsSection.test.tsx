@@ -616,7 +616,11 @@ describe('the desktop settings section', () => {
 describe('the desktop settings section search index', () => {
   it('renders every control the settings search lists under the desktop app', async () => {
     installHost({
-      preferences: { ...DEFAULT_STATE.preferences, preventSleepWhileRunning: true },
+      preferences: {
+        ...DEFAULT_STATE.preferences,
+        preventSleepWhileRunning: true,
+        askWhereToSave: true,
+      },
     });
 
     render(<DesktopSettingsSection />);

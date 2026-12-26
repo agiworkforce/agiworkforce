@@ -1,6 +1,6 @@
 import { SettingRefused } from '../settingRefused';
 import { PRODUCT_NAMES } from '@agiworkforce/types';
-import { chmodSync, mkdtempSync, writeFileSync } from 'node:fs';
+import { chmodSync, mkdtempSync, realpathSync, writeFileSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -93,7 +93,7 @@ vi.mock('electron', () => {
     protocol: { handle: vi.fn(), registerSchemesAsPrivileged: vi.fn() },
     session: { defaultSession: {}, fromPartition: vi.fn(() => ({})) },
     shell: { openExternal: vi.fn(), openPath: vi.fn() },
-    dialog: { showMessageBox: vi.fn() },
+    dialog: { showMessageBox: vi.fn(), showOpenDialog: vi.fn() },
     desktopCapturer: { getSources: vi.fn() },
     globalShortcut: {
       register: vi.fn((accelerator: string) => {
@@ -135,6 +135,8 @@ vi.mock('../settingsStore', () => ({
     dictateIntoFocusedApp: storedSettings['dictateIntoFocusedApp'] === true,
     agiCode: storedSettings['agiCode'] === true,
     preventSleepWhileRunning: storedSettings['preventSleepWhileRunning'] !== false,
+    askWhereToSave: storedSettings['askWhereToSave'] !== false,
+    downloadFolder: storedSettings['downloadFolder'] ?? '',
   }),
   saveSettings: vi.fn((patch: Record<string, unknown>) => {
     storedSettings = { ...storedSettings, ...patch };
@@ -192,6 +194,7 @@ vi.mock('../windowPolicy', async (importOriginal) => ({
 await import('../main');
 const { dialog } = await import('electron');
 const showMessageBox = vi.mocked(dialog.showMessageBox);
+const showOpenDialog = vi.mocked(dialog.showOpenDialog);
 const { resetNativeQuestions } = await import('../runtime/nativeQuestions');
 // The IPC handlers register inside app.whenReady(); give that microtask chain a
 // turn before any test reaches for the channel.
@@ -726,6 +729,37 @@ describe('the host preferences channel', () => {
 
     expect(storedSettings['preventSleepWhileRunning']).toBe(false);
     expect(state.preferences['preventSleepWhileRunning']).toBe(false);
+  });
+
+  it('asks where to save downloads until that is turned off', async () => {
+    expect(((await invoke(null)) as State).preferences['askWhereToSave']).toBe(true);
+
+    const state = (await invoke({ askWhereToSave: false })) as State;
+
+    expect(state.preferences).toMatchObject({ askWhereToSave: false, downloadFolder: '' });
+  });
+
+  // The page is a website: it may ask for the folder window, never name a folder.
+  it('takes the download folder only from the system window, and the default back without it', async () => {
+    const chosen = mkdtempSync(path.join(realpathSync(os.tmpdir()), 'agi-chosen-'));
+    showOpenDialog.mockResolvedValueOnce({ canceled: true, filePaths: [] });
+    expect(
+      ((await invoke({ downloadFolder: '/etc' })) as State).preferences['downloadFolder'],
+    ).toBe('');
+
+    showOpenDialog.mockResolvedValueOnce({ canceled: false, filePaths: [chosen] });
+    expect(
+      ((await invoke({ downloadFolder: '/etc' })) as State).preferences['downloadFolder'],
+    ).toBe(chosen);
+    expect(showOpenDialog.mock.calls.at(-1)?.at(-1)).toMatchObject({
+      title: 'Choose where downloads go',
+    });
+
+    showOpenDialog.mockClear();
+    expect(((await invoke({ downloadFolder: '' })) as State).preferences['downloadFolder']).toBe(
+      '',
+    );
+    expect(showOpenDialog).not.toHaveBeenCalled();
   });
 
   it('stores the attention preference with the other agent notification settings', async () => {

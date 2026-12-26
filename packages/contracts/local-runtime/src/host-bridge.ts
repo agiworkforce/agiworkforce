@@ -393,6 +393,14 @@ export interface HostPreferences {
    * path is always one the user chose there.
    */
   worktreeLocation?: string;
+  /** Whether the system asks for a place for each file downloaded from the app's own windows. */
+  askWhereToSave?: boolean;
+  /**
+   * The folder those files go to while it does not ask. Empty means the
+   * system's Downloads folder. Written like `worktreeLocation`: a page never
+   * names the folder, it only opens the system folder picker.
+   */
+  downloadFolder?: string;
   /** Days without activity after which a local session is archived; 0 is off. */
   autoArchiveIdleDays?: AutoArchiveIdleDays;
   /** How the terminal in coding sessions draws its cursor, copies and keeps history. */
