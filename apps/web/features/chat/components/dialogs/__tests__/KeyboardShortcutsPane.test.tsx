@@ -58,6 +58,25 @@ describe('KeyboardShortcutsPane', () => {
     expect(restore).toBeDisabled();
   });
 
+  it.each([
+    ['Escape', (button: HTMLElement) => fireEvent.keyDown(button, { key: 'Escape' })],
+    ['Tab', (button: HTMLElement) => fireEvent.keyDown(button, { key: 'Tab' })],
+    ['a press elsewhere', (button: HTMLElement) => fireEvent.blur(button)],
+  ])('takes the refusal away when %s ends the recording', (_way, cancel) => {
+    renderPane();
+    const button = recorder('Toggle artifacts panel');
+    const keysBefore = button.getAttribute('aria-label');
+    fireEvent.click(button);
+    fireEvent.keyDown(button, { key: 'C', shiftKey: true, ctrlKey: true });
+    expect(screen.getByRole('alert')).toHaveTextContent('already used by Copy last message');
+
+    cancel(button);
+
+    expect(screen.queryByRole('alert')).toBeNull();
+    expect(button).toHaveAttribute('aria-label', keysBefore);
+    expect(useSettingsStore.getState().shortcutBindings).toEqual({});
+  });
+
   it('records a new combination when the keys are selected and a chord is pressed', () => {
     renderPane();
     const button = recorder('Copy last message');

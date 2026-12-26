@@ -105,16 +105,21 @@ function ShortcutRow({ shortcut, effective, isMac, enabled, onEnabledChange }: S
   const errorId = useId();
   const keys = formatShortcutKeys(shortcut, isMac);
 
+  const cancelRecording = () => {
+    setRecording(false);
+    setError(null);
+  };
+
   const handleKeyDown = (event: React.KeyboardEvent<HTMLButtonElement>) => {
     if (!recording) return;
     if (event.key === 'Tab') {
-      setRecording(false);
+      cancelRecording();
       return;
     }
     event.preventDefault();
     event.stopPropagation();
     if (event.key === 'Escape' && !event.metaKey && !event.ctrlKey) {
-      setRecording(false);
+      cancelRecording();
       return;
     }
     const chord = chordFromKeyboardEvent(event.nativeEvent, isMac);
@@ -152,7 +157,7 @@ function ShortcutRow({ shortcut, effective, isMac, enabled, onEnabledChange }: S
               setRecording((value) => !value);
             }}
             onKeyDown={handleKeyDown}
-            onBlur={() => setRecording(false)}
+            onBlur={cancelRecording}
             className={`${KEY_GROUP_CLASS} min-h-8 rounded-md px-1 transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring aria-pressed:ring-2 aria-pressed:ring-ring pointer-coarse:min-h-11`}
           >
             {recording ? (
