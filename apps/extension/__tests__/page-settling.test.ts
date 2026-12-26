@@ -17,7 +17,8 @@ import {
 
 type Scripted = ReturnType<typeof createScriptedAgentRun>;
 const TAB = 42;
-const click = (index: number) => ['click', { index, commits: 'none' }] as const;
+const click = (index: number) =>
+  ['click', { index, commits: 'none' }] as [string, Record<string, unknown>];
 const lastResults = () => run.toolResults(run.requests.at(-1)!);
 
 beforeEach(() => {
@@ -123,6 +124,78 @@ describe('waiting for a page to take an action', () => {
     clearInterval(growing);
     expect(lastResults()[0]).toContain('still loading or changing');
   }, 15_000);
+});
+
+describe('a page that is still sending what a press started', () => {
+  const PAGE =
+    '<input name="who"><button type="button" id="save">Save</button><button type="button" id="next">Next</button><input type="checkbox" aria-label="Row">';
+  const NEXT = click(3);
+
+  /** A page whose Save (or checkbox) starts one request, answered after `answerAfter` ms or never. */
+  function pageThatSends(method: string, answerAfter?: number) {
+    const { document } = run.page(PAGE);
+    const next = { pressed: 0 };
+    const send = () => {
+      run.report('Network.requestWillBeSent', {
+        requestId: 'save',
+        type: 'Fetch',
+        request: { url: 'https://example.com/api/save', method },
+      });
+      if (answerAfter !== undefined)
+        setTimeout(
+          () => run.report('Network.responseReceived', { requestId: 'save' }),
+          answerAfter,
+        );
+    };
+    document.querySelector('#save')!.addEventListener('click', send);
+    document.querySelector('[type=checkbox]')!.addEventListener('click', send);
+    document.querySelector('#next')!.addEventListener('click', () => (next.pressed += 1));
+    return next;
+  }
+
+  it('does nothing more in that turn while a save has no answer, and says why', async () => {
+    const next = pageThatSends('POST');
+    run.model([{ calls: [click(2), NEXT, ['read_console', {}]] }, { text: 'Done.' }]);
+    await runAgentLoop('Save, then go on', TAB);
+    const [saved, skipped, read] = lastResults();
+    expect(next.pressed).toBe(0);
+    expect(saved).toContain('still loading or changing');
+    expect(skipped).toContain('had not yet answered what the page sent after the click call');
+    expect(read).not.toContain('Not run');
+  });
+
+  it('goes on once the save is answered, and may wait for that in the same turn', async () => {
+    const next = pageThatSends('POST', 2_200);
+    run.model([{ calls: [click(2), ['wait', { seconds: 1.5 }], NEXT] }, { text: 'Done.' }]);
+    await runAgentLoop('Save, then go on', TAB);
+    expect(next.pressed).toBe(1);
+  });
+
+  it('goes on past a page that is only slow to load something', async () => {
+    const next = pageThatSends('GET');
+    run.model([{ calls: [click(2), NEXT] }, { text: 'Done.' }]);
+    await runAgentLoop('Show, then go on', TAB);
+    expect(next.pressed).toBe(1);
+  });
+
+  it('goes on ticking while a tick is being saved, but does not leave the page', async () => {
+    const next = pageThatSends('POST');
+    run.model([
+      { calls: [click(4), NEXT, ['navigate', { url: 'https://example.com/other' }]] },
+      { text: 'Done.' },
+    ]);
+    await runAgentLoop('Tick, then leave', TAB);
+    expect(next.pressed).toBe(1);
+    expect(run.sent('Page.navigate')).toEqual([]);
+    expect(lastResults()[2]).toContain('Not run');
+  });
+
+  it('never takes a save that keeps being slow for a step that keeps failing', async () => {
+    pageThatSends('POST');
+    const saveAndGo = { calls: [click(2), NEXT] };
+    run.model([...Array.from({ length: 6 }, () => saveAndGo), { text: 'Saved six.' }]);
+    expect((await runAgentLoop('Save six', TAB)).finalMessage).toBe('Saved six.');
+  }, 30_000);
 });
 
 describe('the requests a page is waited for', () => {

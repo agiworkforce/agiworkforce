@@ -16,12 +16,16 @@ const LONGEST_SETTLING_REQUEST_MS = 1_500;
 /** The same for a read of an address the page asked for before the input: often a page that keeps asking. */
 const REPEATED_REQUEST_MS = 500;
 const MAX_KNOWN_ADDRESSES = 200;
+const MAX_SENDING = 50;
 const READS: ReadonlySet<unknown> = new Set(['GET', 'HEAD']);
 
 interface TabActivity {
   input: number;
   inputAt: number;
   open: Map<string, number>;
+  /** Requests that send something and have had no answer yet, by when they were sent. */
+  sending: Map<string, number>;
+  lastSentAt: number;
   finished: number;
   known: Map<string, number>;
 }
@@ -31,7 +35,15 @@ const activityByTab = new Map<number, TabActivity>();
 function activityOf(tabId: number): TabActivity {
   let activity = activityByTab.get(tabId);
   if (!activity) {
-    activity = { input: 0, inputAt: 0, open: new Map(), finished: 0, known: new Map() };
+    activity = {
+      input: 0,
+      inputAt: 0,
+      open: new Map(),
+      sending: new Map(),
+      lastSentAt: 0,
+      finished: 0,
+      known: new Map(),
+    };
     activityByTab.set(tabId, activity);
   }
   return activity;
@@ -58,6 +70,15 @@ export function noteRequestEvent(
     const request = params['request'] as { url?: unknown; method?: unknown } | undefined;
     const url = request?.url;
     const address = typeof url === 'string' ? url.split(/[?#]/u, 1)[0]! : '';
+    const reads = READS.has(request?.method);
+    // A form's own request goes on under the same number as a read once the server sends it elsewhere.
+    activity.sending.delete(id);
+    if (!reads) {
+      activity.sending.set(id, now);
+      activity.lastSentAt = now;
+      if (activity.sending.size > MAX_SENDING)
+        activity.sending.delete(activity.sending.keys().next().value!);
+    }
     const askedBefore = (activity.known.get(address) ?? Infinity) < activity.inputAt;
     if (!activity.known.has(address)) activity.known.set(address, now);
     if (activity.known.size > MAX_KNOWN_ADDRESSES)
@@ -65,13 +86,13 @@ export function noteRequestEvent(
     if (now >= activity.inputAt)
       activity.open.set(
         id,
-        now +
-          (askedBefore && READS.has(request?.method)
-            ? REPEATED_REQUEST_MS
-            : LONGEST_SETTLING_REQUEST_MS),
+        now + (askedBefore && reads ? REPEATED_REQUEST_MS : LONGEST_SETTLING_REQUEST_MS),
       );
+  } else if (method === 'Network.responseReceived') {
+    activityByTab.get(tabId)?.sending.delete(id);
   } else if (method === 'Network.loadingFinished' || method === 'Network.loadingFailed') {
     const activity = activityByTab.get(tabId);
+    activity?.sending.delete(id);
     if (activity?.open.delete(id)) activity.finished += 1;
   }
 }
@@ -86,6 +107,15 @@ export function requestState(tabId: number, now = Date.now()): string | null {
   if (!activity) return '0';
   for (const [id, until] of activity.open) if (until <= now) activity.open.delete(id);
   return activity.open.size > 0 ? null : String(activity.finished);
+}
+
+/** Whether the page sent something from `since` on, and whether the server has yet to answer it. */
+export function sentSince(tabId: number, since: number): { sent: boolean; unanswered: boolean } {
+  const activity = activityByTab.get(tabId);
+  return {
+    sent: activity !== undefined && activity.lastSentAt >= since,
+    unanswered: [...(activity?.sending.values() ?? [])].some((at) => at >= since),
+  };
 }
 
 export function pageInputNumber(tabId: number): number {

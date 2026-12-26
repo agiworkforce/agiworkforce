@@ -110,6 +110,7 @@ import {
   StalePageError,
   StaleResultCounter,
 } from './taskNavigation';
+import { sentSince } from './pageSettling';
 import { takeOpenedTabs } from '../browser-tools/openedTabs';
 import type { PageWaitCondition } from '../content/domPageRead';
 import { MAX_PAGE_FIND_CHARACTERS } from '../content/pageTextWindow';
@@ -490,6 +491,8 @@ interface ToolExecution {
   readonly verification: AutomationVerification;
   readonly target: string | null;
   readonly screenshotBase64?: string;
+  /** The step ticked or switched something: the page takes many of these one after another. */
+  readonly choice?: boolean;
   /** A key outcome of this step for the task's durable record (AGI's words, no page text). */
   readonly keyOutcome?: string;
 }
@@ -886,11 +889,8 @@ async function executeTool(
           ),
         );
       const pressed = await readControl();
-      const settled = await settleAfterAction(
-        tabId,
-        options,
-        typeof pressed?.state.checked === 'boolean',
-      );
+      const choice = typeof pressed?.state.checked === 'boolean';
+      const settled = await settleAfterAction(tabId, options, choice);
       // A question the press raised late may still be on the person's card: read the page after it.
       await waitForPageDialogToClose(tabId, APPROVAL_TIMEOUT_MS, options.signal);
       const urlAfter = await runOwnedOperation(options, () => getTabUrl(tabId));
@@ -907,6 +907,7 @@ async function executeTool(
       const controlState = control ? JSON.stringify(control.state) : null;
       return {
         result: `${clickResult}\nverified: page URL after click = ${urlAfter ?? 'unknown'}${controlState ? `\nObserved clicked control state: ${controlState}` : ''}${settled ? '' : `\n${STILL_CHANGING}`}`,
+        choice,
         verification: {
           check: controlState
             ? 'the clicked control state was read after settlement on an approved site'
@@ -1579,6 +1580,19 @@ function skippedAfter(tool: string): string {
   return `Not run: the ${tool} call before it in this turn did not finish, so nothing after it was done. Look at the current page and decide again.`;
 }
 
+// Leaving a page cancels what it was still sending.
+const LEAVES_PAGE: ReadonlySet<string> = new Set([
+  'navigate',
+  'go_back',
+  'go_forward',
+  'reload',
+  'close_tab',
+]);
+
+function skippedWhileSending(tool: string): string {
+  return `Not run: the server had not yet answered what the page sent after the ${tool} call before it in this turn, and going on could lose it or send it twice. Look at the current page and decide again; if it is still working, wait for its answer.`;
+}
+
 /** How a `find` that matched nothing begins; the page as it is follows, so it is one more look at it. */
 const FOUND_NOTHING = 'Nothing on this page holds these words';
 
@@ -1869,6 +1883,10 @@ export async function runAgentLoop(
 
       let unfinished: string | null = null;
       let unfinishedReason = '';
+      let lastActed = '';
+      let actedSince: number | null = null;
+      let pressedAt: number | null = null;
+      let sending: string | null = null;
       for (const toolCall of message.tool_calls) {
         await syncTarget();
         const called = toolCall.function.name;
@@ -1888,15 +1906,42 @@ export async function runAgentLoop(
           observeAfterBatch = true;
           continue;
         }
+        if (!readsWithoutActing(called) && !options.isTakenOver?.()) {
+          const since = LEAVES_PAGE.has(called) ? actedSince : pressedAt;
+          if (sending === null && since !== null) {
+            const unanswered = () => sentSince(drivenTabId, since).unanswered;
+            if (unanswered() && !readyToRead.has(options))
+              await runOwnedOperation(options, () =>
+                waitForStable(drivenTabId, { timeoutMs: 1_500, signal: options.signal }),
+              );
+            if (unanswered()) sending = lastActed;
+          }
+          if (sending !== null) {
+            toolResults.push({
+              role: 'tool',
+              content: skippedWhileSending(sending),
+              tool_call_id: toolCall.id,
+              name: called,
+            });
+            observeAfterBatch = true;
+            continue;
+          }
+        }
         readyToRead.delete(options);
+        const calledAt = Date.now();
         const result = await dispatchToolCall(
           drivenTabId,
           toolCall,
           stepNumber,
           options,
           runId,
-          () => {
+          ({ choice, activates }) => {
             const name = toolCall.function.name;
+            if (!readsWithoutActing(name)) {
+              lastActed = name;
+              actedSince ??= calledAt;
+            }
+            if (activates && !choice) pressedAt = calledAt;
             if (name === 'screenshot') {
               visualTab = drivenTabId;
               reviewAfterBatch = false;
@@ -2194,6 +2239,15 @@ interface ActionTargetSignatures {
   focusUnreadable?: boolean;
 }
 
+/** Whether the step presses a control, by click or by key. */
+function pressesControl(toolName: string, args: Record<string, unknown>): boolean {
+  return (
+    ((toolName === 'press_key' || toolName === 'type') &&
+      activatesFocusedControl(toolName, args)) ||
+    (toolName === 'click' && args['button'] !== 'right')
+  );
+}
+
 async function actionTargetSignatures(
   tabId: number,
   toolName: string,
@@ -2307,11 +2361,7 @@ async function actionTargetSignatures(
     });
     return nearby ? { nearby } : {};
   };
-  const pressesControl =
-    ((toolName === 'press_key' || toolName === 'type') &&
-      activatesFocusedControl(toolName, args)) ||
-    (toolName === 'click' && args['button'] !== 'right');
-  if (pressesControl)
+  if (pressesControl(toolName, args))
     return {
       targetSignature,
       documentUrl,
@@ -3032,7 +3082,7 @@ async function dispatchToolCall(
   stepNumber: number,
   options: AgentLoopOptions,
   runId: string,
-  onExecuted?: () => void,
+  onExecuted?: (done: { choice: boolean; activates: boolean }) => void,
   onSettled?: (outcome: AutomationOutcome) => void,
 ): Promise<AgentMessage> {
   const toolName = toolCall.function.name;
@@ -3434,7 +3484,7 @@ async function dispatchToolCall(
       const opened = await openedTabsReport(tabId, startedAt, options);
       if (opened) execution = { ...execution, result: `${execution.result}\n${opened}` };
     }
-    onExecuted?.();
+    onExecuted?.({ choice: execution.choice === true, activates: pressesControl(toolName, args) });
   } catch (err) {
     throwIfCancelled(options.signal);
     const dialogsDuringFailure = stepDialogReport(options, toolName, tabId);
@@ -3520,10 +3570,7 @@ async function dispatchToolCall(
   if (downloadReport)
     execution = { ...execution, result: `${execution.result}\n${downloadReport}` };
   if (execution.keyOutcome) keyOutcomesFor(options).add(execution.keyOutcome);
-  const pressed =
-    (toolName === 'click' && args['button'] !== 'right') ||
-    ((toolName === 'press_key' || toolName === 'type') && activatesFocusedControl(toolName, args));
-  if (pressed && approvedTargets.activation?.submitsForm)
+  if (pressesControl(toolName, args) && approvedTargets.activation?.submitsForm)
     keyOutcomesFor(options).add(formSubmitOutcome(pageForOutcomes));
   const actionOutcome = await settle(
     { claim: 'succeeded', verification: execution.verification },
