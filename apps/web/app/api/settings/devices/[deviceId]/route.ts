@@ -247,12 +247,17 @@ async function handleUnlink(
   });
 }
 
+const LOCAL_WORK_CONTINUES =
+  'Work started on the device itself carries on. Stop it in its chat, or unlink the device.';
+
 const StopRequestSchema = z.object({ action: z.literal('stop-remote-work') }).strict();
 
 /**
- * Stops what one device is doing without unlinking it. The device stays signed
- * in; it is only withdrawn from remote work, which every durable run re-reads
- * before its next step, so the step after this call is refused.
+ * Withdraws one device from remote work without unlinking it. The device stays
+ * signed in. Every durable run another device asked for reads this again before
+ * its next step, so the step after this call is refused. A run started in the
+ * device's own window is not remote work and carries on; cancelling that run or
+ * unlinking the device stops it, and the answer says so.
  */
 async function handleStopRemoteWork(
   request: NextRequest,
@@ -311,9 +316,11 @@ async function handleStopRemoteWork(
   });
 
   return NextResponse.json({
-    message: delivery.remoteWorkStopped
-      ? 'Remote work stopped on this device'
-      : 'This device was already withdrawn from remote work',
+    message: `${
+      delivery.remoteWorkStopped
+        ? 'Remote work stopped on this device.'
+        : 'This device was already withdrawn from remote work.'
+    } ${LOCAL_WORK_CONTINUES}`,
     remoteWorkStopped: delivery.remoteWorkStopped,
     liveSessionsDropped: delivery.liveSessionsDropped,
     signalingReachable: delivery.signalingReachable,

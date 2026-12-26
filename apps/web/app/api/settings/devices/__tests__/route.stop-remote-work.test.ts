@@ -103,6 +103,17 @@ describe('stopping remote work on one device', () => {
     expect(statements.some((sql) => sql.includes('delete from'))).toBe(false);
   });
 
+  it('says that work started on the device itself carries on, and how to stop it', async () => {
+    registered();
+
+    const response = await POST(stopRequest(), params(DEVICE_ID));
+
+    await expect(response.json()).resolves.toMatchObject({
+      message:
+        'Remote work stopped on this device. Work started on the device itself carries on. Stop it in its chat, or unlink the device.',
+    });
+  });
+
   it('records the revocation in the audit trail', async () => {
     registered();
 
