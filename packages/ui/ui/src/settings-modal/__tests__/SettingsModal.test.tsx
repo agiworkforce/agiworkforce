@@ -18,7 +18,11 @@ import {
 import type { SettingsNavGroupResolved } from '../../settings-nav';
 import type { SettingsDataAdapter } from '../types';
 
-vi.mock('../../lib/scroll-within-column', () => ({ scrollWithinColumn: vi.fn() }));
+type ScrollWithinColumnModule = typeof import('../../lib/scroll-within-column');
+vi.mock('../../lib/scroll-within-column', async (importOriginal) => ({
+  ...(await importOriginal<ScrollWithinColumnModule>()),
+  scrollWithinColumn: vi.fn(),
+}));
 
 /**
  * Settings modal shell plus the connectors, skills and plugins panes: nav
