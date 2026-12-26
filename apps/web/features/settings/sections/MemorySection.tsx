@@ -11,7 +11,7 @@ import {
   useMemoryView,
 } from '@/features/memory/use-cloud-memory';
 import type { CloudMemoryController } from '@/features/memory/cloud-memory-controller';
-import { Switch, useConfirmAction, translateUiPlural } from '@agiworkforce/ui';
+import { Switch, scrollWithinColumn, useConfirmAction, translateUiPlural } from '@agiworkforce/ui';
 
 import { MemoryConflicts } from '@/features/settings/components/MemoryConflicts';
 import { MemorySummaryCard } from '@/features/settings/components/MemorySummaryCard';
@@ -207,7 +207,8 @@ function OwnedMemorySection({
   }, [controller, capture]);
 
   const onManageMemories = useCallback(() => {
-    document.getElementById(MEMORY_EDITOR_ANCHOR_ID)?.scrollIntoView({ behavior: 'smooth' });
+    const editor = document.getElementById(MEMORY_EDITOR_ANCHOR_ID);
+    if (editor) scrollWithinColumn(editor, 'start', 'smooth');
   }, []);
 
   const onClearAll = useCallback(() => {

@@ -25,6 +25,7 @@ export {
   type UiTranslation,
 } from './i18n';
 export { translateUi, translateUiPlural } from './lib/translate';
+export { scrollColumnOf, scrollWithinColumn } from './lib/scroll-within-column';
 export { translateDaysAgo, translateDaysAgoLabel } from './lib/days-ago';
 export {
   isApplePlatform,

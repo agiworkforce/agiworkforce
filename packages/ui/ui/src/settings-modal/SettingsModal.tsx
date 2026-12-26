@@ -54,6 +54,7 @@ import {
   describeCustomMcpJsonImportError,
 } from './custom-mcp-json-import';
 import { translateDaysAgoLabel } from '../lib/days-ago';
+import { scrollWithinColumn } from '../lib/scroll-within-column';
 
 const ADD_CUSTOM_CONNECTOR_LABEL = 'Add custom connector';
 const BROWSE_CONNECTORS_LABEL = 'Browse connectors';
@@ -2196,7 +2197,7 @@ export function SettingsModal({
   useEffect(() => {
     if (!fieldToReveal || fieldToReveal.section !== activeSection) return;
     const control = findControlByLabel(paneRef.current, fieldToReveal.label);
-    control?.scrollIntoView({ block: 'center' });
+    if (control) scrollWithinColumn(control, 'center');
     const focusControl = () => {
       control?.focus({ preventScroll: true });
       setFieldToReveal(null);
