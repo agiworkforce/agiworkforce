@@ -29,6 +29,7 @@ import { CliCapabilityAdapter } from '../surfaces/cliCapabilities';
 import {
   chatApartReason,
   chatStandingFor,
+  projectAddedBy,
   projectTurnParams,
   pausedProjectReason,
   resolveTurnAccountContext,
@@ -646,7 +647,7 @@ export function createChatHandler(
               { globalState, workspaceState },
               {
                 project: activeProject ?? null,
-                projectAppliedByRuntime: threadAuthority?.trustMode === 'managed',
+                projectAddedBy: await projectAddedBy(runtime, threadAuthority?.trustMode),
               },
             );
       const turn = await runtime.startTurn({
@@ -661,7 +662,7 @@ export function createChatHandler(
         agentMode: planOnly ? 'plan' : Config.agentMode() === 'plan' ? 'auto' : Config.agentMode(),
         reasoningEffort: Config.agentEffort(),
         ...(await contextFilesParam(cwd)),
-        ...projectTurnParams(activeProject, threadAuthority?.trustMode),
+        ...projectTurnParams(activeProject),
         ...(isAutoRoutingModel(model)
           ? {
               model: routingProfileForModel(model) === undefined ? model : 'auto',

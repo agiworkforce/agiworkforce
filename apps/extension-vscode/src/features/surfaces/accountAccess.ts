@@ -28,6 +28,7 @@ import {
   presentDeviceCode,
 } from '../account-auth/deviceCodeActions';
 import { resolveConfiguredCli } from '../../platform/config';
+import { settledWithin } from '../../utils/settledWithin';
 import { CLI_NOT_FOUND_MARKER } from '../../integrations/localRuntimeClient';
 import { t } from '../../l10n';
 import {
@@ -244,16 +245,6 @@ function standingOf(known: StandingComparison | undefined): AccountStanding {
 export const TURN_COMPARISON_BUDGET_MS = 3_000;
 
 let comparing: { owner: string; done: Promise<void> } | undefined;
-
-function settledWithin(work: Promise<void>, budgetMs: number): Promise<void> {
-  return new Promise((resolve) => {
-    const timer = setTimeout(resolve, budgetMs);
-    void work.finally(() => {
-      clearTimeout(timer);
-      resolve();
-    });
-  });
-}
 
 /**
  * Asked before every turn. A turn runs as the agent's account, so while the

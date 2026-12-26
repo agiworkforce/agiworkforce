@@ -819,6 +819,7 @@ describe('chat participant approval lifecycle', () => {
         });
         return threadSummary({ trustMode: 'managed' });
       }),
+      offers: vi.fn().mockResolvedValue(true),
       readThread: vi.fn(async () => ({ thread: threadSummary({ trustMode: 'managed' }) })),
       startTurn: vi.fn().mockResolvedValue({ id: 'turn-1' }),
       interruptTurn: vi.fn().mockResolvedValue(undefined),
@@ -1977,7 +1978,11 @@ describe('participant turns with the editor and the agent on different accounts'
   async function participantTurn(
     cliEmail: string | Error,
     trustMode: ThreadSummary['trustMode'],
-    apart: { resumed?: true; standing?: ThreadSummary['accountStanding'] } = {},
+    apart: {
+      resumed?: true;
+      standing?: ThreadSummary['accountStanding'];
+      olderCli?: true;
+    } = {},
   ) {
     const saved = threadSummary({
       trustMode,
@@ -1992,6 +1997,10 @@ describe('participant turns with the editor and the agent on different accounts'
         if (cliEmail instanceof Error) throw cliEmail;
         return { signedIn: true, email: cliEmail, tier: 'premium' };
       }),
+      offers: vi.fn(
+        async (capability: string) =>
+          capability === 'cloudProjectInstructions' && apart.olderCli === undefined,
+      ),
       startThread: vi.fn(async () => threadSummary({ trustMode })),
       resumeThread: vi.fn(async () => saved),
       readThread: vi.fn(async () => ({ thread: saved })),
@@ -2093,11 +2102,19 @@ describe('participant turns with the editor and the agent on different accounts'
     },
   );
 
+  it('puts the instructions in a managed turn for a CLI that would drop them', async () => {
+    const turn = await participantTurn('a@example.com', 'managed', { olderCli: true });
+
+    expect(turn.cloudProjectId).toBe('project-a');
+    expect(turn.text).toContain('Confidential roadmap.');
+    expect(turn.text).not.toContain('knowledge files are not attached here');
+  });
+
   it('carries the project, its instructions and the account memory when both are one account', async () => {
     const turn = await participantTurn('a@example.com', 'byok');
 
     expect(turn.cloudProjectId).toBe('project-a');
-    expect(turn.cloudProjectInstructions).toBeUndefined();
+    expect(turn.cloudProjectInstructions).toBe('Confidential roadmap.');
     expect(turn.text).toContain('Confidential roadmap.');
     expect(turn.text).toContain('Prefers tabs over spaces');
     expect(turn.shownBeforeTheReply).not.toContain('is not applied to chats');
