@@ -38,6 +38,7 @@ async function handlePost(request: NextRequest) {
       surface: parsed.data.surface ?? 'web',
       request,
     });
+    // A confirmed refund may have opened a review case, or queued the customer's update.
     dispatchSupportNotificationsAfterResponse();
     return NextResponse.json({ outcome: 'success', actionId, result });
   } catch (error) {

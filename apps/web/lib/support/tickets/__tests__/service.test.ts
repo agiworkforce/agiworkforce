@@ -23,6 +23,7 @@ const mocks = vi.hoisted(() => ({
   findRepeatedCustomerSend: vi.fn(async (): Promise<string | null> => null),
   onCustomerMessage: vi.fn(),
   closeCaseForCustomer: vi.fn(),
+  alertStaffOfCase: vi.fn(async () => true),
 }));
 
 vi.mock('@/lib/server/neon-db', async (importOriginal) => ({
@@ -32,6 +33,9 @@ vi.mock('@/lib/server/neon-db', async (importOriginal) => ({
 vi.mock('@/lib/server/incident/dispatch', async (importOriginal) => ({
   ...(await importOriginal<ModuleLibServerIncidentDispatch>()),
   notifyIncident: vi.fn(),
+}));
+vi.mock('../staff-alert', () => ({
+  alertStaffOfCase: mocks.alertStaffOfCase,
 }));
 vi.mock('../intake', async (importOriginal) => ({
   ...(await importOriginal<ModuleIntake>()),
@@ -126,6 +130,19 @@ describe('openTicket', () => {
     });
     expect(String(intake['message'])).not.toContain('sk-live-');
     expect(String(intake['message']).length).toBeLessThanOrEqual(MAX_TICKET_MESSAGE_CHARS + 20);
+    expect(opened).toEqual({ ticket: TICKET, staffNotified: true });
+    expect(mocks.alertStaffOfCase).toHaveBeenCalledWith(expect.anything(), TICKET.id);
+  });
+
+  it('does not say the team was notified when the alert did not go out', async () => {
+    mocks.alertStaffOfCase.mockResolvedValueOnce(false);
+    const opened = await openTicket({
+      userId: USER,
+      name: 'Casey',
+      email: 'casey@example.com',
+      subject: 'Billing discrepancy',
+      message: 'The export is empty.',
+    });
     expect(opened).toEqual({ ticket: TICKET, staffNotified: false });
   });
 

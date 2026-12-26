@@ -1,36 +1,40 @@
-import { NextRequest, NextResponse, after } from 'next/server';
+import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
 import { withErrorHandler } from '@/lib/error-handler';
 import { withRateLimit } from '@/lib/rate-limit';
 import { requireCsrfToken } from '@/lib/csrf';
 import { createError } from '@/lib/errors';
 import { logger } from '@/lib/logger';
-import type { DatabaseAdapter } from '@agiworkforce/data-layer';
 import { getNeonDb } from '@/lib/server/neon-db';
 import { createClaimedUserScopedDb } from '@/lib/server/claimed-user-scope-db';
 import {
+  MAX_FEEDBACK_LOGS_CHARS,
+  feedbackRow,
+  queueFeedbackAnalysis,
+  reportedClient,
+  submitFeedbackReport,
+  type FeedbackFacts,
+  type IncomingFeedback,
+} from '@/lib/server/feedback-intake';
+import { reportSender } from '@/lib/server/feedback-sender';
+import {
   FeedbackScreenshotSchema,
   INSERT_FEEDBACK_SQL,
-  discardFeedbackScreenshot,
-  insertFeedbackReport,
-  storeFeedbackScreenshot,
+  feedbackInsertParams,
+  type FeedbackInsertRow,
 } from '@/lib/server/feedback-screenshot-store';
-import { redactReportText } from '@/lib/support/handoff/transcript';
-import { mailBugReportWithinLimits } from '@/lib/support/handoff/bug-report-mail';
-import { normalizeDiagnostics } from '@/lib/support/diagnostics/schema';
-import { deployEnvironment, releaseSha } from '@/lib/server/hosting';
-import type { SupportDiagnostics } from '@agiworkforce/cloud-contracts/support';
 import { getOptionalAuthUser } from '@/lib/api-auth';
 import {
+  FEEDBACK_REPORT_MESSAGE_MAX,
+  FEEDBACK_REPORT_SUBJECT_MAX,
+  FEEDBACK_REPORT_TYPES,
   FEEDBACK_SOURCES,
+  FeedbackReportIdSchema,
   RESPONSE_RATING_COMMENT_MAX_CHARS,
   RESPONSE_RATING_MESSAGE_MAX_CHARS,
   RESPONSE_RATING_REASONS,
   answerlessResponseRatingMessage,
 } from '@agiworkforce/cloud-contracts';
-
-const MAX_LOGS_CHARS = 20_000;
-const FEEDBACK_TYPES = ['bug', 'feature', 'general'] as const;
 
 const LOCK_RESPONSE_RATING_SQL = 'select pg_advisory_xact_lock(hashtextextended($1, 0))';
 
@@ -43,20 +47,37 @@ const ResponseRatingTarget = z.object({
   message_id: z.string().trim().min(1).max(200),
 });
 
+/** A fact about the client that is cut, not refused: a long user agent never costs the report. */
+const clipped = (max: number) =>
+  z
+    .string()
+    .trim()
+    .transform((value) => value.slice(0, max));
+
 const FeedbackSchema = z.object({
-  subject: z.string().trim().min(1).max(200),
-  message: z.string().trim().min(1).max(10_000),
+  report_id: FeedbackReportIdSchema.nullish(),
+  occurred_at: z.unknown().optional(),
+  /**
+   * The account the report was written under, null for none, from a client that keeps unsent
+   * reports. Absent, whoever sends the request is the author.
+   */
+  written_by: z.string().trim().min(1).max(200).nullish(),
+  subject: z.string().trim().min(1).max(FEEDBACK_REPORT_SUBJECT_MAX),
+  message: z.string().trim().min(1).max(FEEDBACK_REPORT_MESSAGE_MAX),
   user_id: z.string().trim().max(200).nullish(),
   metadata: z
     .object({
       source: z.enum(FEEDBACK_SOURCES).optional(),
-      type: z.enum(FEEDBACK_TYPES).optional(),
-      platform: z.string().trim().max(100),
-      version: z.string().trim().max(100),
-      user_agent: z.string().trim().max(500),
-      page_path: z.string().trim().max(2_000).optional(),
+      type: z.enum(FEEDBACK_REPORT_TYPES).optional(),
+      platform: clipped(100),
+      version: clipped(100),
+      user_agent: clipped(500),
+      page_path: clipped(2_000).optional(),
       conversation_id: z.string().trim().max(200).optional(),
-      feedback_context: z.enum(['safety_refusal', 'response_rating', 'task_feedback']).optional(),
+      client: z.unknown().optional(),
+      feedback_context: z
+        .enum(['safety_refusal', 'response_rating', 'task_feedback', 'article_feedback'])
+        .optional(),
       message_id: z.string().trim().max(200).optional(),
       run_id: z.string().trim().max(200).optional(),
       finish_reason: z.enum(['refusal', 'content_filter']).optional(),
@@ -131,7 +152,7 @@ const FeedbackSchema = z.object({
         });
       }
     }),
-  logs: z.string().max(MAX_LOGS_CHARS).nullish(),
+  logs: z.string().max(MAX_FEEDBACK_LOGS_CHARS).nullish(),
   screenshot: FeedbackScreenshotSchema.nullish(),
   diagnostics: z.unknown().optional(),
 });
@@ -158,182 +179,105 @@ const FeedbackPayloadSchema = FeedbackSchema.superRefine((feedback, context) => 
 
 type Feedback = z.infer<typeof FeedbackPayloadSchema>;
 
-interface FeedbackAttachments {
-  logs: string | null;
-  screenshotKey: string | null;
-  diagnostics: SupportDiagnostics | null;
-}
-
-const NO_ATTACHMENTS: FeedbackAttachments = { logs: null, screenshotKey: null, diagnostics: null };
-
 function answerlessRatingMessage(metadata: Feedback['metadata']): string | undefined {
   if (metadata.feedback_context !== 'response_rating' || !metadata.source) return undefined;
   return answerlessResponseRatingMessage(metadata.source);
 }
 
-function isAnswerlessResponseRating(metadata: Feedback['metadata']): boolean {
-  return answerlessRatingMessage(metadata) !== undefined;
+/** Says whose words a rating's message is, for a reader that must not take a fixed note for them. */
+function ratingMessageSource(metadata: Feedback['metadata']): 'comment' | 'note' | undefined {
+  if (metadata.comment) return 'comment';
+  return answerlessRatingMessage(metadata) === undefined ? undefined : 'note';
 }
 
 function storedMessage({ message, metadata }: Feedback): string {
-  if (metadata.comment) return metadata.comment;
-  return answerlessRatingMessage(metadata) ?? message;
+  return metadata.comment ?? answerlessRatingMessage(metadata) ?? message;
 }
 
-function feedbackRow(
-  userId: string | null,
-  feedback: Feedback,
-  { logs, screenshotKey, diagnostics }: FeedbackAttachments,
-): unknown[] {
-  // The deploy that served the report, which a browser build cannot state about itself.
-  const serverRelease = releaseSha() ?? null;
+function incomingFeedback(feedback: Feedback): IncomingFeedback {
   const { subject, user_id: claimedUserId, metadata } = feedback;
-  return [
-    userId,
-    redactReportText(subject),
-    redactReportText(storedMessage(feedback)),
-    JSON.stringify({
-      source: metadata.source ?? 'desktop',
-      ...(metadata.type ? { type: metadata.type } : {}),
-      ...(serverRelease ? { server_release: serverRelease } : {}),
-      platform: metadata.platform,
-      version: metadata.version,
-      user_agent: metadata.user_agent,
-      ...(metadata.page_path ? { page_path: metadata.page_path } : {}),
-      ...(metadata.conversation_id ? { conversation_id: metadata.conversation_id } : {}),
-      ...(metadata.feedback_context ? { feedback_context: metadata.feedback_context } : {}),
-      ...(metadata.message_id ? { message_id: metadata.message_id } : {}),
-      ...(metadata.run_id ? { run_id: metadata.run_id } : {}),
-      ...(metadata.rating ? { rating: metadata.rating } : {}),
-      ...(metadata.reason ? { reason: metadata.reason } : {}),
-      ...(isAnswerlessResponseRating(metadata)
-        ? { message_source: metadata.comment ? 'comment' : 'note' }
-        : {}),
-      ...(metadata.finish_reason ? { finish_reason: metadata.finish_reason } : {}),
+  const { source, comment: _stored, client: described, ...facts } = metadata;
+  const client = reportedClient(described);
+  const messageSource = ratingMessageSource(metadata);
+  return {
+    subject,
+    message: storedMessage(feedback),
+    facts: {
+      source: source ?? 'desktop',
+      ...facts,
+      ...(messageSource ? { message_source: messageSource } : {}),
       ...(claimedUserId ? { claimed_user_id: claimedUserId } : {}),
-      ...(logs ? { logs } : {}),
-      ...(screenshotKey ? { screenshot_key: screenshotKey } : {}),
-      ...(diagnostics ? { diagnostics } : {}),
-    }),
-  ];
+      ...(client ? { client } : {}),
+    } satisfies FeedbackFacts,
+    reportId: feedback.report_id,
+    occurredAt: feedback.occurred_at,
+  };
 }
 
+/** Puts `replacement` in the place of whatever this person said about the answer before. */
 async function replaceResponseRating(
   userId: string,
   messageId: string,
-  replacement: unknown[] | null,
-): Promise<void> {
+  replacement: FeedbackInsertRow | null,
+): Promise<string | null> {
   const db = createClaimedUserScopedDb(getNeonDb(), { userId, organizationId: null });
-  await db.transaction(async (tx) => {
+  return db.transaction(async (tx) => {
     await tx.execute(LOCK_RESPONSE_RATING_SQL, [`agi:response-rating:${userId}:${messageId}`]);
     await tx.execute(DELETE_RESPONSE_RATING_SQL, [userId, messageId]);
-    if (replacement) await tx.execute(INSERT_FEEDBACK_SQL, replacement);
+    if (!replacement) return null;
+    const [stored] = await tx.query<{ id: string }>(
+      INSERT_FEEDBACK_SQL,
+      feedbackInsertParams(replacement),
+    );
+    if (!stored) throw new Error('A response rating was not stored');
+    return stored.id;
   });
 }
 
-async function submitResponseRating(request: NextRequest, feedback: Feedback) {
-  const userId = (await getOptionalAuthUser(request))?.userId;
+async function submitResponseRating(userId: string | null, feedback: Feedback) {
   if (!userId) throw createError.unauthorized('Sign in to rate a response');
   const { message_id: messageId } = ResponseRatingTarget.parse(feedback.metadata);
+  const incoming = incomingFeedback(feedback);
 
+  let id: string | null;
   try {
-    await replaceResponseRating(userId, messageId, feedbackRow(userId, feedback, NO_ATTACHMENTS));
+    // One row per answer is the rating's own identity, so a report id would only get in its way.
+    id = await replaceResponseRating(
+      userId,
+      messageId,
+      feedbackRow(userId, { ...incoming, reportId: null }),
+    );
   } catch (error) {
     logger.error(
       {
         error,
         userId,
         feedbackContext: 'response_rating',
-        source: feedback.metadata.source ?? 'desktop',
+        source: incoming.facts.source,
       },
       'Failed to store feedback',
     );
     throw createError.internal('Failed to submit feedback');
   }
+  // Only what the person wrote is worth reading; a bare thumb is counted.
+  if (id && feedback.metadata.comment) queueFeedbackAnalysis(id);
 
   return NextResponse.json({ success: true });
 }
 
-function reportStoreFailure(error: unknown, userId: string | null, feedback: Feedback) {
-  logger.error(
-    {
-      error,
-      userId,
-      feedbackContext: feedback.metadata.feedback_context ?? null,
-      source: feedback.metadata.source ?? 'desktop',
-    },
-    'Failed to store feedback',
-  );
-  return createError.internal('Failed to submit feedback');
-}
-
 async function submitReport(request: NextRequest, feedback: Feedback) {
+  const userId = await reportSender(request, feedback.written_by);
   const reportLimitResponse = await withRateLimit(request, 'mobile-feedback');
   if (reportLimitResponse) return reportLimitResponse;
 
-  const logs =
-    typeof feedback.logs === 'string'
-      ? redactReportText(feedback.logs).slice(0, MAX_LOGS_CHARS)
-      : null;
-
-  // Validated, clamped and secret-redacted rather than trusted, as on the
-  // mobile route; a bundle that fails validation is dropped, never the report.
-  const diagnostics =
-    feedback.diagnostics === undefined
-      ? null
-      : normalizeDiagnostics(feedback.diagnostics, {
-          releaseSha: releaseSha() ?? null,
-          deployEnv: deployEnvironment() ?? null,
-        });
-
-  const userId = (await getOptionalAuthUser(request))?.userId ?? null;
-  let db: DatabaseAdapter;
-  try {
-    const ownerDb = getNeonDb();
-    db = userId ? createClaimedUserScopedDb(ownerDb, { userId, organizationId: null }) : ownerDb;
-  } catch (error) {
-    throw reportStoreFailure(error, userId, feedback);
-  }
-  const screenshotKey = feedback.screenshot
-    ? await storeFeedbackScreenshot(db, feedback.screenshot.data_url, userId)
-    : null;
-
-  try {
-    await insertFeedbackReport(
-      db,
-      feedbackRow(userId, feedback, { logs, screenshotKey, diagnostics }),
-      screenshotKey,
-    );
-  } catch (error) {
-    if (screenshotKey) await discardFeedbackScreenshot(db, screenshotKey, userId);
-    throw reportStoreFailure(error, userId, feedback);
-  }
-
-  // Signed-out reports stay in the inbox only: this route takes anonymous
-  // posts, and a mail per anonymous post would let anyone fill the inbox. The
-  // mail goes after the response: the report is already stored, and a stalled
-  // mail provider must not hold the reply until the sender retries and files
-  // a duplicate.
-  if (userId && feedback.metadata.type === 'bug') {
-    const report = {
-      userId,
-      source: feedback.metadata.source ?? 'desktop',
-      subject: feedback.subject,
-      message: feedback.message,
-      appVersion: feedback.metadata.version,
-      serverRelease: releaseSha() ?? null,
-      pagePath: feedback.metadata.page_path ?? null,
-      conversationId: feedback.metadata.conversation_id ?? null,
-      screenshotAttached: screenshotKey !== null,
-      diagnostics,
-    };
-    after(() => mailBugReportWithinLimits(request, report));
-  }
-
-  return NextResponse.json({
-    success: true,
-    ...(feedback.screenshot ? { screenshot_stored: screenshotKey !== null } : {}),
+  const receipt = await submitFeedbackReport(request, {
+    ...incomingFeedback(feedback),
+    userId,
+    screenshotDataUrl: feedback.screenshot?.data_url,
+    logs: feedback.logs,
+    diagnostics: feedback.diagnostics,
   });
+  return NextResponse.json({ success: true, ...receipt });
 }
 
 async function handleSubmitFeedback(request: NextRequest) {
@@ -348,9 +292,14 @@ async function handleSubmitFeedback(request: NextRequest) {
     throw createError.badRequest('Invalid feedback payload', parsed.error.flatten());
   }
 
-  return parsed.data.metadata.feedback_context === 'response_rating'
-    ? submitResponseRating(request, parsed.data)
-    : submitReport(request, parsed.data);
+  if (parsed.data.metadata.feedback_context !== 'response_rating') {
+    return submitReport(request, parsed.data);
+  }
+  const userId = (await getOptionalAuthUser(request))?.userId ?? null;
+  if (parsed.data.written_by !== undefined && parsed.data.written_by !== userId) {
+    throw createError.conflict('This was written under another account');
+  }
+  return submitResponseRating(userId, parsed.data);
 }
 
 async function handleRemoveResponseRating(request: NextRequest) {

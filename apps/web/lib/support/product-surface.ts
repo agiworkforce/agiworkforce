@@ -20,11 +20,10 @@ function named(surface: string): SupportProductSurface | null {
 }
 
 /** The mobile app calls itself `mobile` and states its system separately. */
-export function phoneSurface(platform: string | null | undefined): SupportProductSurface | null {
-  const system = platform?.trim().toLowerCase() ?? '';
-  if (/^(ios|ipados)\b/.test(system)) return 'ios';
-  if (/^android\b/.test(system)) return 'android';
-  return null;
+export function phoneSurface(platform: string | null | undefined): 'ios' | 'android' | null {
+  const system = platform?.toLowerCase() ?? '';
+  if (/\b(ios|ipados|iphone|ipad)\b/.test(system)) return 'ios';
+  return /\bandroid\b/.test(system) ? 'android' : null;
 }
 
 export function productSurfaceOfDiagnostics(

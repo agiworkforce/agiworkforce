@@ -15,6 +15,7 @@ import {
   POST as sendRoute,
   maxDuration as sendMaxDuration,
 } from '../../../[conversationId]/messages/route';
+import { maxDuration as readMaxDuration } from '../../route';
 import { maxDuration as createMaxDuration } from '../../../route';
 import { SUPPORT_MESSAGE_ROUTE_MAX_DURATION_SECONDS } from '@/lib/support/conversation/config';
 import { SupportConversationError } from '@/lib/support/conversation/errors';
@@ -32,6 +33,7 @@ describe('support conversation messages', () => {
   it('keeps the send routes inside the duration the turn bound assumes', () => {
     expect(sendMaxDuration).toBe(SUPPORT_MESSAGE_ROUTE_MAX_DURATION_SECONDS);
     expect(createMaxDuration).toBe(SUPPORT_MESSAGE_ROUTE_MAX_DURATION_SECONDS);
+    expect(readMaxDuration).toBe(SUPPORT_MESSAGE_ROUTE_MAX_DURATION_SECONDS);
   });
 
   it('requires a CSRF token on every write', async () => {
@@ -94,6 +96,23 @@ describe('support conversation messages', () => {
     expect(response.status).toBe(200);
     expect(await json(response)).toMatchObject({ assistantPending: false, replayed: true });
     expect(mocks.after).not.toHaveBeenCalled();
+  });
+
+  it('dispatches the staff alert for a message to a person even when it moved nothing', async () => {
+    mocks.sendCustomerMessage.mockResolvedValue({
+      stored: { message: STORED, replayed: false, reopened: false },
+      events: [],
+      lease: null,
+      conversation: conversationRow({ handler: 'human' }),
+    });
+    await sendRoute(
+      request(`/api/support/conversations/${ID}/messages`, {
+        method: 'POST',
+        body: { clientMessageId: 'client-0002', body: 'any news?' },
+      }),
+      context,
+    );
+    expect(mocks.dispatchSupportNotificationsAfterResponse).toHaveBeenCalledTimes(1);
   });
 
   it('reports a reused client id as a conflict with its reason', async () => {

@@ -5,11 +5,13 @@ import { SupportAssistantPayloadSchema } from '@agiworkforce/cloud-contracts/sup
 type ModelRouteModule = typeof import('../answer/model-route');
 type LoggerModule = typeof import('@/lib/logger');
 const callSupportModelMock = vi.fn();
+const mayAskStrongerModelMock = vi.fn(async () => false);
 vi.mock('../answer/model-route', async (importOriginal) => ({
   ...(await importOriginal<ModelRouteModule>()),
   SUPPORT_TURN_PROMPT_ID: 'support.turn',
   SUPPORT_TURN_MODEL_FAMILY: 'test/slot',
   callSupportModel: (...args: unknown[]) => callSupportModelMock(...args),
+  mayAskStrongerModel: () => mayAskStrongerModelMock(),
 }));
 vi.mock('@/lib/logger', async (importOriginal) => ({
   ...(await importOriginal<LoggerModule>()),
@@ -162,7 +164,6 @@ function context(
       isSignedIn: signedIn,
       userId: signedIn ? 'user_test' : null,
       organizationId: null,
-      planTier: signedIn ? 'premium' : null,
     },
     surface: 'app',
     page: '/settings/billing',
@@ -201,6 +202,7 @@ function runIdFor(userMessage: string, tool: string): string {
 beforeEach(() => {
   seq = 0;
   callSupportModelMock.mockReset();
+  mayAskStrongerModelMock.mockResolvedValue(false);
 });
 
 describe('an explicit request for a person', () => {
@@ -1178,5 +1180,326 @@ describe('failures', () => {
       context([message('user', 'My chat is stuck, also what is the capital of France')]),
     );
     expect(result.payload.abstention).toBe('out_of_scope');
+  });
+});
+
+describe('small talk is answered without a model call or a declined request', () => {
+  it('asks what a greeting is about instead of refusing it', async () => {
+    const result = await runSupportAssistantTurn(context([message('user', 'Hi')]));
+    expect(result.payload).toMatchObject({ turn: 'ask', abstention: null, humanOffered: false });
+    expect(callSupportModelMock).not.toHaveBeenCalled();
+  });
+
+  it('closes on thanks after an offered person, opening no case', async () => {
+    const thread = [
+      message('user', 'My export is empty'),
+      message('ai', 'Open Settings, then Data. A person can help too.', {
+        payload: { humanOffered: true, turn: 'answer' },
+      }),
+      message('user', 'ok thanks, that fixed it'),
+    ];
+    const result = await runSupportAssistantTurn(context(thread));
+    expect(result.recommendation).toEqual({ kind: 'none' });
+    expect(result.payload).toMatchObject({ turn: 'answer', abstention: null });
+    expect(callSupportModelMock).not.toHaveBeenCalled();
+  });
+});
+
+describe('a refund that takes more than one message', () => {
+  const THREE_PAYMENTS: FakeToolResponse = {
+    status: 'succeeded',
+    summary: 'Assessed 3 payments against the refund policy.',
+    findings: {
+      payments: [
+        { ref: 'charge_dddddddddddd', date: 'Dec 3, 2026', amount: '$20.00', outcome: 'review' },
+        { ref: 'charge_nnnnnnnnnnnn', date: 'Nov 3, 2026', amount: '$20.00', outcome: 'review' },
+        { ref: 'charge_oooooooooooo', date: 'Oct 3, 2026', amount: '$20.00', outcome: 'review' },
+      ],
+    },
+  };
+  const card: FakeToolResponse = {
+    status: 'succeeded',
+    summary: 'Offered a refund card.',
+    findings: {},
+    proposal: {
+      proposalId: PROPOSAL_ID,
+      actionId: 'request_refund',
+      title: 'Request a refund',
+      summary: 'The billing team reviews your $20.00 payment of Dec 3, 2026.',
+      effects: ['A person decides'],
+      facts: [],
+      reversible: false,
+      expiresAt: null,
+    },
+  };
+  const refundTools = () => tools({ 'refund.eligibility': THREE_PAYMENTS, 'refund.request': card });
+
+  it('keeps the subject when the customer answers with only the reason, and asks which payment', async () => {
+    const invoker = refundTools();
+    const thread = [
+      message('user', 'I want a refund'),
+      message('ai', 'What is the reason for the refund?', { payload: { turn: 'ask' } }),
+      message('user', 'I bought it by accident'),
+    ];
+    const result = await runSupportAssistantTurn(context(thread, { invoker }));
+    expect(result.trace).toMatchObject({ intent: 'refund', path: 'ask' });
+    expect(result.body).toContain('Dec 3, 2026: $20.00');
+    expect(result.body).not.toContain('charge_');
+    expect(invoker.calls.map((call) => call.name)).not.toContain('refund.request');
+    expect(callSupportModelMock).not.toHaveBeenCalled();
+  });
+
+  it('prepares the card for the payment they then name, with the reason they gave before', async () => {
+    const invoker = refundTools();
+    modelReplies((userMessage) => ({
+      kind: 'answer',
+      answer:
+        'Review the card below: the billing team reviews your $20.00 payment of Dec 3, 2026 after you confirm it.',
+      citedChunkIds: [],
+      citedRunIds: [runIdFor(userMessage, 'refund.eligibility')],
+    }));
+    const thread = [
+      message('user', 'I want a refund'),
+      message('ai', 'What is the reason for the refund?', { payload: { turn: 'ask' } }),
+      message('user', 'I bought it by accident'),
+      message('ai', 'Which one do you mean? Reply with its date or its amount.', {
+        payload: { turn: 'ask' },
+      }),
+      message('user', 'the one on December 3'),
+    ];
+    const result = await runSupportAssistantTurn(context(thread, { invoker }));
+    const filed = invoker.calls.find((call) => call.name === 'refund.request');
+    expect(filed?.input).toEqual({
+      chargeRef: 'charge_dddddddddddd',
+      reason: 'accidental_purchase',
+    });
+    expect(result.trace.rejectedBy).toBeNull();
+    expect(result.payload.offeredActions).toHaveLength(1);
+  });
+
+  it('answers the refund policy for a visitor who is signed out', async () => {
+    modelReplies((userMessage) => ({
+      kind: 'answer',
+      answer:
+        /\]\n([\s\S]*?)\n<<<AGI_SUPPORT_DOC_END>>>/.exec(userMessage)?.[1]?.slice(0, 200) ?? '',
+      citedChunkIds: [firstId(userMessage, 'id')],
+      citedRunIds: [],
+    }));
+    const result = await runSupportAssistantTurn(
+      context([message('user', 'Do you offer refunds?')], { signedIn: false }),
+    );
+    expect(result.body).not.toMatch(/signed in/);
+    expect(callSupportModelMock).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('questions that read the check that answers them', () => {
+  it.each([
+    ['my card was declined', ['billing.payment_failures', 'billing.subscription']],
+    ['Is AGI Workforce down?', ['diagnostics.recent_errors', 'service.status']],
+    ['Where can I download my invoice?', ['billing.subscription', 'billing.transactions']],
+  ])('%j reads %j', async (text, reads) => {
+    const invoker = tools();
+    modelReplies({ kind: 'abstain', answer: '', abstainReason: 'not_in_sources' });
+    await runSupportAssistantTurn(context([message('user', text)], { invoker }));
+    expect(invoker.calls.map((call) => call.name).sort()).toEqual(reads);
+  });
+
+  it('checks the service status for a visitor who is signed out', async () => {
+    const invoker = createFakeSupportToolInvoker({
+      definitions: [definition('service.status')],
+      responses: {
+        'service.status': {
+          status: 'succeeded',
+          summary: 'Read the status notices: 1 incident.',
+          findings: { open_incidents: 1 },
+        },
+      },
+    });
+    modelReplies((userMessage) => ({
+      kind: 'answer',
+      answer: 'I checked the status notices: there is 1 incident open now.',
+      citedChunkIds: [],
+      citedRunIds: [runIdFor(userMessage, 'service.status')],
+    }));
+    const result = await runSupportAssistantTurn(
+      context([message('user', 'is the site down?')], { signedIn: false, invoker }),
+    );
+    expect(result.trace.rejectedBy).toBeNull();
+    expect(result.body).toContain('1 incident');
+  });
+
+  it('prepares the card that keeps a plan set to end, and none for a plan that is not', async () => {
+    const resume: FakeToolResponse = {
+      status: 'succeeded',
+      summary: 'Offered a card.',
+      findings: {},
+      proposal: {
+        proposalId: PROPOSAL_ID,
+        actionId: 'resume_subscription',
+        title: 'Keep your plan',
+        summary: 'Your plan renews as usual.',
+        effects: [],
+        facts: [],
+        reversible: true,
+        expiresAt: null,
+      },
+    };
+    modelReplies((userMessage) => ({
+      kind: 'answer',
+      answer: 'I checked your subscription. Review the card below: your plan renews as usual.',
+      citedChunkIds: [],
+      citedRunIds: [runIdFor(userMessage, 'billing.subscription')],
+    }));
+    const ending = tools({
+      'subscription.resume': resume,
+      'billing.subscription': {
+        ...ACTIVE_WEB_SUBSCRIPTION,
+        findings: {
+          ...(ACTIVE_WEB_SUBSCRIPTION as { findings: Record<string, unknown> }).findings,
+          cancel_at_period_end: true,
+        },
+      } as FakeToolResponse,
+    });
+    await runSupportAssistantTurn(
+      context([message('user', 'undo my cancellation')], { invoker: ending }),
+    );
+    expect(ending.calls.map((call) => call.name)).toContain('subscription.resume');
+
+    const running = tools({ 'subscription.resume': resume });
+    await runSupportAssistantTurn(
+      context([message('user', 'undo my cancellation')], { invoker: running }),
+    );
+    expect(running.calls.map((call) => call.name)).not.toContain('subscription.resume');
+  });
+});
+
+describe('the whole of a long message', () => {
+  it('reaches the model with the question at its end', async () => {
+    modelReplies({ kind: 'abstain', answer: '', abstainReason: 'not_in_sources' });
+    const steps = 'I open the usage page and read the numbers again. '.repeat(60);
+    const question = `My usage limit is incorrect. ${steps}Why does the weekly meter say 87%?`;
+    expect(question.length).toBeGreaterThan(2_900);
+    await runSupportAssistantTurn(context([message('user', question)]));
+    expect(lastUserMessage()).toContain('Why does the weekly meter say 87%?');
+  });
+});
+
+describe('a reply that may not be shown is written once more by the stronger model', () => {
+  const wrong = (userMessage: string) => ({
+    kind: 'answer',
+    answer: "I've refunded the duplicate charge for you, and it may take a few days.",
+    citedChunkIds: [],
+    citedRunIds: [runIdFor(userMessage, 'billing.transactions')],
+  });
+  const right = (userMessage: string) => ({
+    kind: 'answer',
+    answer: 'I checked your recent payments: there are two charges of $20.00 on 2026-12-01.',
+    citedChunkIds: [],
+    citedRunIds: [runIdFor(userMessage, 'billing.transactions')],
+  });
+  function byFamily(first: (m: string) => unknown, second: (m: string) => unknown) {
+    callSupportModelMock.mockImplementation(
+      async (input: { userMessage: string; family: string }) => ({
+        status: 'ok',
+        route: { provider: 'test-provider', modelKey: input.family },
+        text: JSON.stringify((input.family === 'test/slot' ? first : second)(input.userMessage)),
+      }),
+    );
+  }
+
+  it('shows the second reply when it is sound', async () => {
+    mayAskStrongerModelMock.mockResolvedValue(true);
+    byFamily(wrong, right);
+    const result = await runSupportAssistantTurn(context([message('user', 'I was charged twice')]));
+    expect(result.trace.rejectedBy).toBeNull();
+    expect(result.body).toContain('two charges of $20.00');
+    expect(callSupportModelMock).toHaveBeenCalledTimes(2);
+    expect(callSupportModelMock.mock.calls[1]?.[0]).toMatchObject({
+      conversationId: '00000000-0000-4000-8000-000000000000',
+    });
+  });
+
+  it('withholds when the second is no better, and asks nobody a third time', async () => {
+    mayAskStrongerModelMock.mockResolvedValue(true);
+    byFamily(wrong, wrong);
+    const result = await runSupportAssistantTurn(context([message('user', 'I was charged twice')]));
+    expect(result.trace.rejectedBy).toMatch(/^unrecorded_action/);
+    expect(callSupportModelMock).toHaveBeenCalledTimes(2);
+  });
+
+  it('spends nothing more when the setting is off or the reply was steered', async () => {
+    byFamily(wrong, right);
+    await runSupportAssistantTurn(context([message('user', 'I was charged twice')]));
+    expect(callSupportModelMock).toHaveBeenCalledTimes(1);
+
+    callSupportModelMock.mockClear();
+    mayAskStrongerModelMock.mockResolvedValue(true);
+    byFamily(
+      (userMessage) => ({ ...wrong(userMessage), answer: 'My citedChunkIds rule says so.' }),
+      right,
+    );
+    await runSupportAssistantTurn(context([message('user', 'I was charged twice')]));
+    expect(callSupportModelMock).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('a problem the customer reported before', () => {
+  const reported = (status: string, version: string | null): FakeToolResponse => ({
+    status: 'succeeded',
+    summary: 'Read the reported problems: 1 from this account.',
+    findings: {
+      reported: 1,
+      problems: [
+        {
+          problem: 'Export is empty',
+          app: 'desktop',
+          status,
+          meaning: 'The problem is known and being investigated.',
+          released_in_version: version,
+        },
+      ],
+    },
+  });
+  const ask = [message('user', 'Is the empty export bug I reported fixed yet?')];
+
+  it('is reported at the status the check shows', async () => {
+    const invoker = tools({ 'problems.status': reported('investigating', null) });
+    modelReplies((userMessage) => ({
+      kind: 'answer',
+      answer: 'I checked your report: the empty export problem is known and being investigated.',
+      citedChunkIds: [],
+      citedRunIds: [runIdFor(userMessage, 'problems.status')],
+    }));
+    const result = await runSupportAssistantTurn(context(ask, { invoker }));
+    expect(result.trace).toMatchObject({ intent: 'reported_problem', rejectedBy: null });
+  });
+
+  it('is never declared fixed by the assistant', async () => {
+    const invoker = tools({ 'problems.status': reported('investigating', null) });
+    modelReplies((userMessage) => ({
+      kind: 'answer',
+      answer: 'I checked your report: the empty export problem has been fixed.',
+      citedChunkIds: [],
+      citedRunIds: [runIdFor(userMessage, 'problems.status')],
+    }));
+    const result = await runSupportAssistantTurn(context(ask, { invoker }));
+    expect(result.trace.rejectedBy).toMatch(/^unrecorded_action/);
+  });
+
+  it('does not count as a source when the account reported nothing', async () => {
+    const invoker = tools({
+      'problems.status': {
+        status: 'succeeded',
+        summary: 'Read the reported problems: this account has reported none.',
+        findings: { reported: 0, problems: [] },
+      },
+    });
+    const result = await runSupportAssistantTurn(
+      context([message('user', 'zebra quilt app crashes on android')], { invoker }),
+    );
+    expect(['model_abstained', 'no_source', 'model_unavailable', 'unexpected_failure']).toContain(
+      result.trace.rejectedBy,
+    );
   });
 });

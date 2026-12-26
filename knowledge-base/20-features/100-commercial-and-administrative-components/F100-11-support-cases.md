@@ -93,7 +93,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 
 **What the person sees and gets**
 
-- Response includes the ticket and a staffNotified flag that is always false, so no client claims an email (apps/web/lib/support/tickets/service.ts, openTicket).
+- Response includes the ticket and a staffNotified flag that is true only when the alert went out; no current client claims an email (apps/web/lib/support/tickets/service.ts, openTicket).
 - Email to the customer: 'Support replied to your ticket "<subject>":' (apps/web/lib/support/tickets/service.ts, emailStaffReply).
 - Mobile states: 'Loading your tickets', 'No tickets yet', 'Your tickets could not be loaded' (apps/mobile/src/features/support/SupportTicketsScreen.tsx:239-252).
 - Panel states: spinner 'Reading your tickets' (apps/web/features/support/components/SupportTicketsPanel.tsx:507).
@@ -146,7 +146,7 @@ From reading the code. Not a test result.
 1. A signed-in person with a confirmed email can raise a ticket; without a confirmed email the request is refused with a plain message.
 2. A write without a CSRF token is refused.
 3. A ticket from an account with a contracted support tier gets the mapped priority; an account with no contract gets normal.
-4. The case is in the support desk whether or not an email can be sent, and staffNotified is always false.
+4. The case is in the support desk whether or not an email can be sent, and staffNotified says whether one was.
 5. A staff reply sends exactly one customer email even if retried (same idempotency key).
 6. A customer reply on a resolved or closed ticket reopens it: in progress when someone is assigned, open when nobody is.
 7. On mobile, Local mode shows a prompt to use Cloud instead of calling the account.

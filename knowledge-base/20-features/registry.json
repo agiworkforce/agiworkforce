@@ -68880,7 +68880,7 @@
     "Creating a ticket needs a signed-in user, a valid anti-forgery token, and a reply email. The server asks for the reply email before it opens the ticket.",
     "Each request is rate limited (keys 'support-tickets-read' and 'support-tickets-write').",
     "Priority comes from the organisation's support tier; anonymous or plain accounts get the default priority.",
-    "The response never claims that the support team was emailed (staffNotified is always false).",
+    "The response says the support team was emailed (staffNotified) only when the email provider took the alert.",
     "Replies from support show in the same thread.",
     "Empty and loading states for the list were not verified.",
     "Failure: a validation error is returned for a bad ticket body."

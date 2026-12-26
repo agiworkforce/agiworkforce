@@ -688,6 +688,81 @@ const ALLOWLIST = [
       'is a device credential, not a user, and the whole point is that it may belong to anyone',
   },
   {
+    match: /lib\/improvement\/((agents|tasks|delivery)\/|(settings|advance)\.ts$)/,
+    tables: [
+      'improvement_issues',
+      'improvement_reports',
+      'improvement_issue_events',
+      'improvement_tasks',
+      'improvement_task_steps',
+      'improvement_fixes',
+      'improvement_fix_releases',
+      'improvement_deployments',
+      'improvement_approvals',
+      'improvement_area_pauses',
+      'improvement_history',
+      'improvement_agents',
+      'improvement_runners',
+      'platform_settings',
+      'feedback',
+      'support_tickets',
+      'provider_cost_events',
+      'background_jobs',
+    ],
+    reason:
+      'the product improvement engine (docs/specs/product-improvement-engine). Its thirteen tables ' +
+      'belong to the company, hold no customer account id and are closed to app_rls. It runs from ' +
+      'the job drain, the runner API behind IMPROVEMENT_RUNNER_TOKEN and the staff console behind the ' +
+      'improvement.* capabilities, never for a customer. From feedback and support_tickets it reads ' +
+      'user_id only, to count distinct reporters and to know that a notice has somebody to go to; no ' +
+      'id or text of theirs reaches a runner. provider_cost_events is summed for the support ' +
+      'assistant and background_jobs is probed for a notice already queued.',
+  },
+  {
+    match: /lib\/improvement\/((issue-service|high-risk-kind)\.ts$|intake\/[\w-]+\.ts$)/,
+    tables: [
+      'improvement_issues',
+      'improvement_reports',
+      'improvement_issue_events',
+      'improvement_fixes',
+      'improvement_fix_releases',
+      'improvement_history',
+      'feedback',
+      'support_tickets',
+    ],
+    reason:
+      'the feedback analyst, the one writer of an issue and what raises its kind. They run in the background job drain ' +
+      'and behind the staff improvement.* capabilities, never for a customer, and sort reports of ' +
+      'every account by design. A report is read by its own id; what the analyst stores about it is ' +
+      'cleared of personal data before it reaches a table an engineer reads',
+  },
+  {
+    match: /lib\/improvement\/console\/[\w-]+\.ts$/,
+    tables: [
+      'improvement_issues',
+      'improvement_reports',
+      'improvement_issue_events',
+      'improvement_tasks',
+      'improvement_task_steps',
+      'improvement_fixes',
+      'improvement_fix_releases',
+      'improvement_approvals',
+      'improvement_deployments',
+      'improvement_area_pauses',
+      'improvement_history',
+      'improvement_runners',
+      'feedback',
+      'support_tickets',
+      'support_notifications',
+      'support_review_items',
+    ],
+    reason:
+      'the product improvement console: staff-only tables app_rls holds no grant on, reached only ' +
+      'from api/admin/improvement routes behind requireStaffCapability (a 404 to anyone else) and ' +
+      "spanning every account by design; people's own words are returned only to feedback.read or " +
+      'tickets.manage and that read is audited',
+  },
+  {
     match: /lib\/support\/conversation\/store\.ts$/,
     tables: ['support_handoff_sessions', 'support_tickets'],
     reason:

@@ -12,7 +12,6 @@ import { logger } from '@/lib/logger';
 import { withRateLimit } from '@/lib/rate-limit';
 import { readJsonBody } from '@/lib/read-json-body';
 import { getUserScopedDb } from '@/lib/server/rls-db';
-import { dispatchSupportNotificationsAfterResponse } from '@/lib/support/notifications/after-response';
 import { productSurfaceOfRequest } from '@/lib/support/product-surface';
 import { openTicket } from '@/lib/support/tickets/service';
 import {
@@ -191,7 +190,6 @@ async function handleCreate(request: NextRequest) {
     category: 'billing',
     productSurface: productSurfaceOfRequest(request),
   });
-  dispatchSupportNotificationsAfterResponse();
 
   logger.info({ userId, ticketId: ticket.id }, '[usage-discrepancy] reported');
 

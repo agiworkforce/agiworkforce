@@ -320,6 +320,7 @@ function ReportSection({ report }: { report: SupportDeskCaseReport }) {
       </h3>
       <dl className={DL}>
         <Fact label="Sent">{formatDateTime(report.sentAt)}</Fact>
+        {report.writtenAt ? <Fact label="Written">{formatDateTime(report.writtenAt)}</Fact> : null}
         {report.pagePath ? <Fact label="Page">{report.pagePath}</Fact> : null}
         {SUPPORT_REPORT_FIELDS.map((field) => {
           const value = report.context[field];

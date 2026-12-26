@@ -4,7 +4,7 @@ Status: Current
 
 Owner: Repository maintainers
 
-Last updated: 2026-12-25
+Last updated: 2026-12-26
 
 The About and legal pages, sending feedback and support tickets of AGI Mobile. The share sheet, the widget, app shortcuts and Siri are in `share-sheet-widget-and-siri.md`. The network gate steps cut only the traffic to the test server. Before flows 02 and 03 `apps/web/.env.local` has no mail key (no line with `RESEND_API_KEY`), so that nothing is mailed to a real person.
 
@@ -16,7 +16,10 @@ The About and legal pages, sending feedback and support tickets of AGI Mobile. T
 - `mobile:/legal/article-50`
 - `panel:mobile/help-article-link`
 - `mobile:/feedback`
-- `panel:mobile/feedback-index`
+- `panel:mobile/feedback-form`
+- `panel:mobile/feedback-attachments`
+- `panel:mobile/kept-feedback`
+- `menu:mobile/feedback-type-picker`
 - `mobile:/support`
 - `mobile:/support/[ticketId]`
 - `panel:mobile/support-tickets-screen`
@@ -122,89 +125,105 @@ Take a screenshot of the whole phone screen, and write the step number, what you
 
 ## Flow MOBILE-SUPPORT-02: Send feedback to the team
 
-Covers: `mobile:/feedback`, `panel:mobile/feedback-index`
+Covers: `mobile:/feedback`, `panel:mobile/feedback-form`, `panel:mobile/feedback-attachments`, `panel:mobile/kept-feedback`, `menu:mobile/feedback-type-picker`
 
 First run: to confirm
 
 ### Preconditions and visual anchors
 
 - Start: "Report App Issue" (Set up PHONE-LINK feedback), signed in as `lane-mobile` in Cloud mode, gate on Normal. No mail key on the server.
-- State: A picture and a picture over 4 MB are in the phone's photos. One Cloud chat with an answer exists (send `QA short` in a new chat).
+- State: A picture and a picture over 4 MB are in the phone's photos. One Cloud chat with an answer exists (send `QA short` in a new chat). No words were left in the feedback form.
 - Anchors: the title "Report App Issue"; "Type" with three tiles; a large field; "Send feedback".
 
 ### Steps
 
 | Step | Do | See | Wait |
 | --- | --- | --- | --- |
-| 1 | Set up PHONE-LINK feedback | "Report App Issue" with "Type" and the tiles "Bug", "Feature request" and "General feedback" (marked), "Your feedback" with the grey "Tell us what you think..." (read aloud "Feedback message"), "0/2000", "Add a screenshot or photo" and a faded "Send feedback" | 10 s |
+| 1 | Set up PHONE-LINK feedback | "Report App Issue" with "Type" and the tiles "Bug", "Feature request" and "General feedback" (marked), "Your feedback" with the grey "Tell us what you think..." (read aloud "Feedback message"), "0/10000", "Add a screenshot or photo", a switch with "Attach diagnostics: language, time zone, screen size, device type and app mode. Your chats and files are not included.", on (read aloud "Attach diagnostics"), a line "Sent with your report:" with the app version, the system and the phone model, and a faded "Send feedback" | 10 s |
 | 2 | Tap "Feature request" | Only this tile is marked and the field says "Describe the feature you would like..." | 3 s |
 | 3 | Tap "Bug" | Only this tile is marked; "Describe the issue" with "What happened? What did you expect to happen?" | 3 s |
-| 4 | Type `QA test report` in the field (read aloud "Bug description") | "14/2000" and "Send feedback" is bright | 3 s |
+| 4 | Type `QA test report` in the field (read aloud "Bug description") | "14/10000" and "Send feedback" is bright | 3 s |
 | 5 | Tap "Add a screenshot or photo" | The phone's photo picker | 5 s |
-| 6 | Choose the small picture | The picture in small with "Remove picture" beside it | 10 s |
+| 6 | Choose the small picture | The picture in small (read aloud "Attached picture") with "Remove picture" beside it | 10 s |
 | 7 | Tap "Remove picture" | "Add a screenshot or photo" is back | 3 s |
 | 8 | Tap "Add a screenshot or photo" | The phone's photo picker | 5 s |
-| 9 | Choose the picture over 4 MB | "Picture too large" with "Choose a picture under 4 MB."; when the phone made it smaller first, the picture is attached instead. Write which | 10 s |
-| 10 | Tap "Send feedback" | "Sending...", then "Thank you" with "Your feedback has been submitted." | 20 s |
-| 11 | Tap "OK" | "Settings" | 5 s |
-| 12 | Set up PHONE-LINK chats | The list of chats | 5 s |
-| 13 | Tap the chat you made | The chat with its answer | 5 s |
-| 14 | Tap "Conversation menu" at the top right | A menu with "Report a problem" | 3 s |
-| 15 | Tap "Report a problem" | "Report App Issue" with a switch "Send this conversation's ID, not its messages", off | 5 s |
-| 16 | Tap the switch "Send this conversation's ID, not its messages" | The switch is on | 3 s |
-| 17 | Tap the back arrow ("Go back") | The same chat; nothing was sent | 3 s |
-| 18 | Set up PHONE-LINK settings | "Settings" | 5 s |
-| 19 | Tap "Local" | "Profile" is the first row | 3 s |
-| 20 | Set up PHONE-LINK feedback | "Report App Issue" with a faded "Email feedback" and no "Add a screenshot or photo" | 10 s |
-| 21 | Type `QA local report` in the field | "Email feedback" is bright | 3 s |
-| 22 | Tap "Email feedback" | "No mail app" with the support address: nothing went to the server | 5 s |
-| 23 | Tap "OK" | "Report App Issue" with "QA local report" still in the field | 3 s |
+| 9 | Choose the picture over 4 MB | "Picture too large" with "Choose a picture under 3 MB."; when the phone made it smaller first, the picture is attached instead. Write which | 10 s |
+| 10 | Tap the switch "Attach diagnostics" | The switch is off | 3 s |
+| 11 | Tap the switch "Attach diagnostics" | The switch is on | 3 s |
+| 12 | Tap "Send feedback" | "Sending...", then "Thank you" with "Your feedback has been submitted."; the gate's page lists "POST /api/feedback" | 20 s |
+| 13 | Tap "OK" | "Settings" | 5 s |
+| 14 | Set up PHONE-LINK chats | The list of chats | 5 s |
+| 15 | Tap the chat you made | The chat with its answer | 5 s |
+| 16 | Tap "Conversation menu" at the top right | A menu with "Report a problem" | 3 s |
+| 17 | Tap "Report a problem" | "Report App Issue" with a switch "Send this conversation's ID, not its messages", off, above "Attach diagnostics" | 5 s |
+| 18 | Tap the switch "Send this conversation's ID, not its messages" | The switch is on | 3 s |
+| 19 | Tap the back arrow ("Go back") | The same chat; nothing was sent | 3 s |
+| 20 | Set up PHONE-LINK settings | "Settings" | 5 s |
+| 21 | Tap "Local" | "Profile" is the first row | 3 s |
+| 22 | Set up PHONE-LINK feedback | "Report App Issue" with a faded "Email feedback" and no "Add a screenshot or photo", switch or "Sent with your report:" | 10 s |
+| 23 | Type `QA local report` in the field | "Email feedback" is bright | 3 s |
+| 24 | Tap "Email feedback" | "No mail app" with the support address: nothing went to the server | 5 s |
+| 25 | Tap "OK" | "Report App Issue" with "QA local report" still in the field | 3 s |
+| 26 | Clear the field | "0/10000" | 3 s |
+
+A refused answer marked as one has "Report" (read aloud "Report this refusal as incorrect"), which opens "Report an incorrect refusal" with "What should the answer have been?", no types or picture, and a line that the ID of the refused answer and the ID of its chat go with the report. The test model's refusal is not marked, so this is BLOCKED.
 
 ### Edge cases
 
 | Step | Case | Do | See | Wait |
 | --- | --- | --- | --- | --- |
-| 24 | Loading | Set up PHONE-LINK settings | "Settings" | 5 s |
-| 25 | Loading | Tap "Cloud" | "Account" is the first row | 3 s |
-| 26 | Loading | Set up PHONE-LINK feedback | An empty field with "General feedback" marked | 10 s |
-| 27 | Loading | Type `QA slow` | "Send feedback" is bright | 3 s |
-| 28 | Loading | Set up GATE-SLOW | The gate's page says "Network gate: Slow" | 5 s |
-| 29 | Loading | Tap "Send feedback" | "Sending..." (read aloud "Sending feedback") for about 5 seconds, then "Thank you" | 40 s |
-| 30 | Loading | Tap "OK" | "Settings" | 5 s |
-| 31 | Loading | Set up GATE-NORMAL | The gate's page says "Network gate: Normal" | 5 s |
-| 32 | Repeated press | Set up PHONE-LINK feedback | An empty field | 10 s |
-| 33 | Repeated press | Type `QA rapid` | "Send feedback" is bright | 3 s |
-| 34 | Repeated press | Rapid-tap "Send feedback" | One "Thank you"; the gate's page lists one new line "POST /api/mobile/feedback" | 20 s |
-| 35 | Session ends while idle | Set up SESSION-REVOKED | "Log in or sign up" with "Your session ended. Sign in again to continue." | 120 s |
-| 36 | Session ends mid-action | Set up PHONE-SIGN-IN lane-mobile | A chat in Cloud mode | 90 s |
-| 37 | Session ends mid-action | Set up PHONE-LINK feedback | An empty field | 10 s |
-| 38 | Session ends mid-action | Type `half a report` | The words are in the field | 3 s |
-| 39 | Session ends mid-action | Set up SESSION-REVOKED | "Log in or sign up" with "Your session ended. Sign in again to continue." | 120 s |
+| 27 | Loading | Set up PHONE-LINK settings | "Settings" | 5 s |
+| 28 | Loading | Tap "Cloud" | "Account" is the first row | 3 s |
+| 29 | Loading | Set up PHONE-LINK feedback | An empty field with "General feedback" marked | 10 s |
+| 30 | Loading | Type `QA slow` | "Send feedback" is bright | 3 s |
+| 31 | Loading | Set up GATE-SLOW | The gate's page says "Network gate: Slow" | 5 s |
+| 32 | Loading | Tap "Send feedback" | "Sending..." (read aloud "Sending feedback") for about 5 seconds, then "Thank you" | 40 s |
+| 33 | Loading | Tap "OK" | "Settings" | 5 s |
+| 34 | Loading | Set up GATE-NORMAL | The gate's page says "Network gate: Normal" | 5 s |
+| 35 | Repeated press | Set up PHONE-LINK feedback | An empty field | 10 s |
+| 36 | Repeated press | Type `QA rapid` | "Send feedback" is bright | 3 s |
+| 37 | Repeated press | Rapid-tap "Send feedback" | One "Thank you"; the gate's page lists one new line "POST /api/feedback" | 20 s |
+| 38 | Repeated press | Tap "OK" | "Settings" | 5 s |
+| 39 | Session ends while idle | Set up SESSION-REVOKED | "Log in or sign up" with "Your session ended. Sign in again to continue." | 120 s |
 | 40 | Session ends mid-action | Set up PHONE-SIGN-IN lane-mobile | A chat in Cloud mode | 90 s |
-| 41 | Input limits | Set up PHONE-LINK feedback | An empty field: the half report is not kept | 10 s |
-| 42 | Input limits | Type `   ` | "Send feedback" stays faded | 3 s |
-| 43 | Input limits | Clear the field | "0/2000" | 3 s |
-| 44 | Input limits | Paste a text of 2100 letters | "2000/2000": the field takes no more | 5 s |
-| 45 | Input limits | Clear the field | "0/2000" | 3 s |
-| 46 | Input limits | Type `<b>7 😀 سلام` | The characters as typed | 3 s |
-| 47 | Empty | Clear the field | "Send feedback" is faded, so empty feedback cannot be sent | 3 s |
-| 48 | Error | Type `QA fails` | "Send feedback" is bright | 3 s |
-| 49 | Error | Set up GATE-FAILING | The gate's page says "Network gate: Server errors" | 5 s |
-| 50 | Error | Tap "Send feedback" | "Feedback not sent" with "Check your connection and try again." | 30 s |
-| 51 | Error | Tap "OK" | "QA fails" is still in the field and "Send feedback" is bright | 3 s |
-| 52 | Error | Set up GATE-NORMAL | The gate's page says "Network gate: Normal" | 5 s |
-| 53 | Offline | Set up GATE-OFFLINE | The gate's page says "Network gate: No connection" | 5 s |
-| 54 | Offline | Set up PHONE-OFFLINE (BLOCKED for an agent on the iPhone simulator; go on without it) | A bar at the top of every page: "You're offline. Local chats still work on this device." | 20 s |
-| 55 | Offline | Tap "Send feedback" | "Feedback not sent" with "Check your connection and try again." | 30 s |
-| 56 | Offline | Tap "OK" | "QA fails" is still in the field | 3 s |
-| 57 | Offline | Set up PHONE-ONLINE | The bar at the top is gone | 20 s |
-| 58 | Offline | Set up GATE-NORMAL | The gate's page says "Network gate: Normal" | 5 s |
-| 59 | Refresh | Set up PHONE-RESTART | AGI Mobile starts again | 40 s |
-| 60 | Refresh | Set up PHONE-LINK feedback | An empty field: an unsent report is not kept | 10 s |
+| 41 | Session ends mid-action | Set up PHONE-LINK feedback | An empty field | 10 s |
+| 42 | Session ends mid-action | Type `half a report` | The words are in the field | 3 s |
+| 43 | Session ends mid-action | Set up SESSION-REVOKED | "Log in or sign up" with "Your session ended. Sign in again to continue." | 120 s |
+| 44 | Session ends mid-action | Set up PHONE-SIGN-IN lane-mobile | A chat in Cloud mode | 90 s |
+| 45 | Input limits | Set up PHONE-LINK feedback | "half a report" is still in the field: the same account keeps it | 10 s |
+| 46 | Input limits | Clear the field | "0/10000" | 3 s |
+| 47 | Input limits | Type `   ` | "Send feedback" stays faded | 3 s |
+| 48 | Input limits | Clear the field | "0/10000" | 3 s |
+| 49 | Input limits | Paste a text of 10100 letters | "10000/10000": the field takes no more | 5 s |
+| 50 | Input limits | Clear the field | "0/10000" | 3 s |
+| 51 | Input limits | Type `<b>7 😀 سلام` | The characters as typed | 3 s |
+| 52 | Empty | Clear the field | "Send feedback" is faded, so empty feedback cannot be sent | 3 s |
+| 53 | Error | Type `QA fails` | "Send feedback" is bright | 3 s |
+| 54 | Error | Set up GATE-FAILING | The gate's page says "Network gate: Server errors" | 5 s |
+| 55 | Error | Tap "Send feedback" | "Saved on this device" with "Your report could not be sent right now. The app sends it when the connection is back." | 30 s |
+| 56 | Error | Tap "OK" | "Settings" | 5 s |
+| 57 | Error | Set up PHONE-LINK feedback | An empty field and, above the button, "A report you wrote earlier is saved on this device. The app sends it when it can." | 10 s |
+| 58 | Error | Set up GATE-NORMAL | The gate's page says "Network gate: Normal" | 5 s |
+| 59 | Error | Set up PHONE-RESTART | AGI Mobile starts again and sends the report; the gate's page lists "POST /api/feedback" | 60 s |
+| 60 | Error | Set up PHONE-LINK feedback | The line about an earlier report is gone | 10 s |
+| 61 | Error | Look | A report the server will never take says "This report was not accepted. Remove the picture or shorten the text, then try again." One it refuses later stays above the button with "AGI did not accept this report.", your words, "Send again" and "Delete", for 14 days. One that could not be sent for 14 days leaves the line "Your report from" its date "could not be sent." with "OK". Too many in an hour say "Hourly limit reached". BLOCKED: the gate cannot make these | 3 s |
+| 62 | Offline | Type `QA offline` | "Send feedback" is bright | 3 s |
+| 63 | Offline | Set up GATE-OFFLINE | The gate's page says "Network gate: No connection" | 5 s |
+| 64 | Offline | Set up PHONE-OFFLINE (BLOCKED for an agent on the iPhone simulator; go on without it) | A bar at the top of every page: "You're offline. Local chats still work on this device." | 20 s |
+| 65 | Offline | Tap "Send feedback" | "Saved on this device" with "Your report could not be sent right now. The app sends it when the connection is back." | 30 s |
+| 66 | Offline | Tap "OK" | "Settings" | 5 s |
+| 67 | Offline | Set up GATE-NORMAL | The gate's page says "Network gate: Normal" | 5 s |
+| 68 | Offline | Set up PHONE-ONLINE | The bar at the top is gone, and the gate's page lists "POST /api/feedback". Without PHONE-OFFLINE the report goes at the next step | 30 s |
+| 69 | Offline | Set up PHONE-RESTART | AGI Mobile starts again | 60 s |
+| 70 | Refresh | Set up PHONE-LINK feedback | An empty field and no line about an earlier report | 10 s |
+| 71 | Refresh | Type `QA draft` | The words are in the field | 3 s |
+| 72 | Refresh | Set up PHONE-RESTART | AGI Mobile starts again | 40 s |
+| 73 | Refresh | Set up PHONE-LINK feedback | "QA draft" is still in the field | 10 s |
+| 74 | Refresh | Clear the field | "0/10000" | 3 s |
 
 ### Pass
 
-One press sent one report to the test server only, a failed send kept the words, and Local mode offered email and uploaded nothing.
+One press sent one report to the test server only, a report that could not go was kept and went out later, the typed words stayed for their account, and Local mode offered email and uploaded nothing.
 
 ### Fail
 

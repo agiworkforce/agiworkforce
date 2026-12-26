@@ -664,6 +664,8 @@ export const lm = {
   selectChatModels: vi.fn().mockResolvedValue([]),
 };
 
+export const ChatResultFeedbackKind = { Unhelpful: 0, Helpful: 1 };
+
 export const chat = {
   createChatParticipant: vi.fn((_id: string, _handler: unknown) => ({
     iconPath: undefined,

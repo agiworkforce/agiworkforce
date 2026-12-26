@@ -297,6 +297,7 @@ import WebChatPage from '../WebChatPage';
 import { useChatStore } from '@shared/stores/web-chat-store';
 import { getAutoRoutingProfileTiers, isAutoModeModelId } from '@agiworkforce/types';
 import { getLastPick, resetLastPickedModelForTest } from '@features/chat/lib/last-picked-model';
+import { freeModelNoticeFor } from '@/features/models/lib/named-provider-consent-client';
 import { AVAILABLE_MODELS, isSelectableModelId, useModelStore } from '@shared/stores/model-store';
 import { hostBridgeStub } from '@/test/host-bridge-stub';
 import { useBillingStore } from '@shared/stores/web-auth-store';
@@ -606,6 +607,114 @@ describe('the public chat window composer', () => {
 
     await waitFor(() => expect(getLastPick()?.modelId).toBe(next.id));
     nav.pathname = `/chat/${CONVERSATION_ID}`;
+  });
+
+  describe('a model chosen in a saved chat while the choice is still being saved', () => {
+    const next = AVAILABLE_MODELS.find(
+      (model) =>
+        !isAutoModeModelId(model.id) &&
+        isSelectableModelId(model.id) &&
+        freeModelNoticeFor(model.id) === null,
+    )!;
+
+    beforeEach(() => {
+      resetLastPickedModelForTest();
+      useModelStore.setState({ selectedModelId: 'auto', routingProfile: 'auto' });
+      const entry = {
+        id: next.id,
+        displayName: next.name,
+        provider: next.providerKey,
+        providerLabel: next.provider,
+        developer: 'fixture',
+        developerLabel: 'Fixture',
+        routes: [],
+        family: null,
+        isRouter: false,
+        releasedOn: null,
+        stage: null,
+        openWeight: false,
+        contextTokens: null,
+        maxOutputTokens: null,
+        inputPerMillion: 0,
+        outputPerMillion: 0,
+        priceBand: null,
+        capabilities: {},
+        admitted: true,
+        minimumPlanLabel: null,
+        availability: 'live',
+        requiresEnvironment: null,
+      };
+      vi.stubGlobal(
+        'fetch',
+        vi.fn(async (url: string) =>
+          url === '/api/models/catalogue'
+            ? new Response(
+                JSON.stringify({
+                  models: [entry],
+                  count: 1,
+                  planTier: 'free',
+                  planLabel: 'Free',
+                  version: 'test',
+                  lastUpdated: '2026-12-09',
+                }),
+              )
+            : new Response(null, { status: 404 }),
+        ),
+      );
+    });
+
+    afterEach(() => {
+      useModelStore.setState({ selectedModelId: 'auto', routingProfile: 'auto' });
+      resetLastPickedModelForTest();
+    });
+
+    async function chooseWithTheSaveHeld(): Promise<(saved: boolean) => void> {
+      const user = userEvent.setup();
+      let finishSave: (saved: boolean) => void = () => undefined;
+      mocks.updateConversation.mockImplementationOnce(
+        () =>
+          new Promise<boolean>((resolve) => {
+            finishSave = resolve;
+          }),
+      );
+      openConversation();
+      render(<WebChatPage />, { wrapper: PublicComposer });
+      await user.click(screen.getByRole('button', { name: /, change model$/ }));
+      await user.click(await screen.findByRole('button', { name: /^All models/ }));
+      await user.click(await screen.findByRole('option', { name: new RegExp(next.name) }));
+      expect(mocks.updateConversation).toHaveBeenLastCalledWith(CONVERSATION_ID, {
+        model: next.id,
+      });
+      return (saved) => finishSave(saved);
+    }
+
+    it('answers a message sent before the save finishes with the chosen model', async () => {
+      const finishSave = await chooseWithTheSaveHeld();
+
+      const draft = screen.getByRole('textbox', { name: /message input/i });
+      fireEvent.change(draft, { target: { value: 'Which model is this?' } });
+      fireEvent.keyDown(draft, { key: 'Enter', metaKey: true });
+
+      await waitFor(() => expect(mocks.sendMessage).toHaveBeenCalledTimes(1));
+      expect(mocks.sendMessage.mock.calls[0]).toEqual([
+        'Which model is this?',
+        expect.objectContaining({ model: next.id, conversationId: CONVERSATION_ID }),
+      ]);
+
+      await act(async () => finishSave(true));
+      expect(useModelStore.getState().selectedModelId).toBe(next.id);
+      expect(getLastPick()?.modelId).toBe(next.id);
+    });
+
+    it('goes back to the previous model when the choice cannot be saved', async () => {
+      const finishSave = await chooseWithTheSaveHeld();
+      expect(useModelStore.getState().selectedModelId).toBe(next.id);
+
+      await act(async () => finishSave(false));
+
+      await waitFor(() => expect(useModelStore.getState().selectedModelId).toBe('auto'));
+      expect(getLastPick()).toBeNull();
+    });
   });
 
   it('switches the model on the public chat page without sending the draft', async () => {

@@ -18,6 +18,7 @@ const REPORT: FeedbackRow = {
   subject: 'Export',
   message: 'The export button does nothing.',
   createdAt: '2026-12-04T10:00:00.000Z',
+  writtenAt: null,
   pagePath: null,
   screenshotKey: 'feedback/user_1/shot.png',
   context: { source: 'mobile', type: 'bug', platform: 'iOS', os_version: '26.1', build: '88' },
@@ -96,6 +97,17 @@ describe('FeedbackInboxPanel', () => {
     expect(item.getByText('Platform').nextSibling).toHaveTextContent('iOS');
     expect(item.getByText('System version').nextSibling).toHaveTextContent('26.1');
     expect(item.getByText('Build').nextSibling).toHaveTextContent('88');
+  });
+
+  it('says when a report that waited in the app was written', async () => {
+    fetchMock.mockImplementation(async () =>
+      json({
+        ...PAGE,
+        feedback: [{ ...REPORT, writtenAt: '2026-12-02T08:00:00.000Z' }],
+      }),
+    );
+    render(<FeedbackInboxPanel accounts={null} />);
+    expect(await screen.findByText(/^Written /)).toBeInTheDocument();
   });
 
   it('opens the account where this viewer’s role may go', async () => {

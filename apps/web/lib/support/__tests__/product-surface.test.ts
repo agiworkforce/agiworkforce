@@ -18,7 +18,10 @@ describe('productSurfaceOfDiagnostics', () => {
     ['extension-chrome', null, 'chrome'],
     ['extension-vscode', null, 'vscode'],
     ['mobile', 'ios 27.1', 'ios'],
+    ['mobile', 'iOS 18.2', 'ios'],
+    ['mobile', 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_2 like Mac OS X)', 'ios'],
     ['mobile', 'android 16', 'android'],
+    ['mobile', 'Android 15', 'android'],
     ['mobile', null, null],
     ['mobile', 'windows phone', null],
   ] as const)('reads %s on %s as %s', (surface, platform, expected) => {

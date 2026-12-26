@@ -150,12 +150,19 @@ describe('support ticket routes', () => {
     await expect(response.json()).resolves.toEqual({ ticket: TICKET, staffNotified: false });
   });
 
-  it('sends the queued alert to the team once a ticket is raised, and none when it is refused', async () => {
-    await createTicketRoute(post({ subject: 'Invoice doubled', message: 'twice' }) as never);
-    expect(mocks.dispatch).toHaveBeenCalledTimes(1);
+  it('says the team was told only when the alert went out', async () => {
+    mocks.openTicket.mockResolvedValue({ ticket: TICKET, staffNotified: true });
+    const response = await createTicketRoute(
+      post({ subject: 'Invoice doubled', message: 'twice what it should be' }) as never,
+    );
 
-    await createTicketRoute(post({ subject: 'Invoice doubled' }) as never);
-    expect(mocks.dispatch).toHaveBeenCalledTimes(1);
+    await expect(response.json()).resolves.toEqual({ ticket: TICKET, staffNotified: true });
+  });
+
+  it('opens nothing, and so tells nobody, when the form is refused', async () => {
+    const response = await createTicketRoute(post({ subject: 'Invoice doubled' }) as never);
+    expect(response.status).toBe(400);
+    expect(mocks.openTicket).not.toHaveBeenCalled();
   });
 
   it('passes a reply on with the id its app gave it, then sends the queued alert', async () => {

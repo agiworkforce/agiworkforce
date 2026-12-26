@@ -14,6 +14,8 @@ import { SupportRecoveryRequestSchema } from '@agiworkforce/cloud-contracts/supp
 import { dispatchSupportNotificationsAfterResponse } from '@/lib/support/notifications/after-response';
 import { submitAccountRecoveryRequest } from '@/lib/support/tickets/recovery';
 
+import { answerSteadily } from '../steady-answer';
+
 export const runtime = 'nodejs';
 
 async function handleRecovery(request: NextRequest) {
@@ -30,15 +32,26 @@ async function handleRecovery(request: NextRequest) {
     throw createError.validation('Invalid recovery request', parsed.error);
   }
 
-  const recoveryRequest = { ...parsed.data, request };
-  after(async () => {
-    try {
-      await submitAccountRecoveryRequest(recoveryRequest);
-      dispatchSupportNotificationsAfterResponse();
-    } catch (error) {
-      logger.error({ error }, '[support-recovery] a recovery request could not be filed');
-    }
-  });
+  let tellTheOwner: (() => Promise<void>) | null;
+  try {
+    tellTheOwner = await answerSteadily(() =>
+      submitAccountRecoveryRequest({ ...parsed.data, request }),
+    );
+  } catch (error) {
+    logger.error({ error }, '[support-recovery] a recovery request could not be filed');
+    throw createError
+      .serviceUnavailable('Your request was not sent. Try again in a few minutes.')
+      .asUserSafe();
+  }
+  if (tellTheOwner) {
+    const announce = tellTheOwner;
+    dispatchSupportNotificationsAfterResponse();
+    after(() =>
+      announce().catch((error: unknown) => {
+        logger.error({ error }, '[support-recovery] the account owner was not told');
+      }),
+    );
+  }
   return NextResponse.json(
     { received: true },
     { status: 202, headers: { 'cache-control': 'no-store' } },

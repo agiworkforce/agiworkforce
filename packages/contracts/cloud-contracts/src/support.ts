@@ -396,7 +396,7 @@ export interface SupportTicketListResponse {
 
 export interface OpenedSupportTicket {
   ticket: SupportTicket;
-  /** Always false: no alert is known to have been sent when the answer is written. */
+  /** True only when the alert to the support inbox was accepted for delivery. */
   staffNotified: boolean;
 }
 
@@ -1701,11 +1701,14 @@ export const SUPPORT_REPORT_FIELDS = [
   'rating',
   'reason',
   'platform',
+  'os',
   'os_version',
+  'arch',
   'device',
   'version',
   'build',
   'app_mode',
+  'component',
   'server_release',
   'feedback_context',
   'finish_reason',
@@ -1722,11 +1725,14 @@ export const SUPPORT_REPORT_FIELD_LABEL: Record<SupportReportField, string> = {
   rating: 'Rating',
   reason: 'Reason',
   platform: 'Platform',
+  os: 'System',
   os_version: 'System version',
+  arch: 'Processor',
   device: 'Device',
   version: 'Version',
   build: 'Build',
   app_mode: 'App mode',
+  component: 'Part of the app',
   server_release: 'Server release',
   feedback_context: 'Report type',
   finish_reason: 'Finish reason',
@@ -1739,6 +1745,8 @@ export const SUPPORT_REPORT_FIELD_LABEL: Record<SupportReportField, string> = {
 export interface SupportDeskCaseReport {
   feedbackId: string;
   sentAt: string;
+  /** When it was written, for one that waited in the app before it was sent. */
+  writtenAt: string | null;
   pagePath: string | null;
   screenshotKey: string | null;
   context: SupportReportContext;

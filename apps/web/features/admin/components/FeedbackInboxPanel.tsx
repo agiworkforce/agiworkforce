@@ -403,6 +403,11 @@ export default function FeedbackInboxPanel({
               {row.pagePath ? (
                 <p className="mt-1 font-mono text-sm text-muted-foreground">{row.pagePath}</p>
               ) : null}
+              {row.writtenAt ? (
+                <p className="mt-1 text-sm text-muted-foreground">
+                  Written {formatDateTime(row.writtenAt)}
+                </p>
+              ) : null}
               <p className="mt-2 whitespace-pre-wrap text-sm">{row.message}</p>
               <ReportContext context={row.context} />
               {row.diagnostics ? (

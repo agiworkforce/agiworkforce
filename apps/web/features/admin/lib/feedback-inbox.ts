@@ -44,6 +44,8 @@ export interface FeedbackRow {
   subject: string | null;
   message: string;
   createdAt: string;
+  /** When it was written, for one that waited in the app before it was sent. */
+  writtenAt: string | null;
   pagePath: string | null;
   screenshotKey: string | null;
   context: SupportReportContext;

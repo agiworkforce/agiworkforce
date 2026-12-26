@@ -118,6 +118,17 @@ describe.skipIf(!connectionString)('feedback inbox against PostgreSQL', () => {
     expect(seen.size).toBe(ratingsBefore.counts.all + 150);
   });
 
+  it('puts a report that waited in the app at its arrival, with the time it was written', async () => {
+    const waited = await report({ source: 'cli', type: 'bug' });
+    await db.execute(
+      `update public.feedback set written_at = created_at - interval '3 days' where id = $1`,
+      [waited],
+    );
+    const [first] = (await inbox({ source: 'cli' })).feedback;
+    expect(first?.id).toBe(waited);
+    expect(Date.parse(first!.createdAt) - Date.parse(first!.writtenAt!)).toBe(3 * 86_400_000);
+  });
+
   it('filters by kind and source on the server, and finds one report by id', async () => {
     const idea = await report({ source: 'chrome', type: 'feature' });
     const page = await inbox({ kind: 'feature', source: 'chrome' });
@@ -194,6 +205,7 @@ describe.skipIf(!connectionString)('feedback inbox against PostgreSQL', () => {
     expect(await readCaseReport(db, ticketId)).toMatchObject({
       feedbackId: id,
       screenshotKey: 'feedback/live/shot.png',
+      writtenAt: null,
       context: { type: 'bug', platform: 'Android', os_version: '15', version: '1.4.0' },
     });
 

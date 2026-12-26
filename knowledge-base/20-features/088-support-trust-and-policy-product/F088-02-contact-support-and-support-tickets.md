@@ -110,7 +110,7 @@ From reading the code. Not a test result.
 - Web: list, open, create, reply, close, paging (50 per page) (apps/web/app/api/support/tickets/route.ts, apps/web/app/api/support/tickets/[ticketId]/route.ts:45-90, packages/contracts/cloud-contracts/src/support.ts:370-372).
 - Server: create needs sign-in, anti-forgery token, rate limit 'support-tickets-write', valid body, and a reply email before the ticket is opened (apps/web/app/api/support/tickets/route.ts:46-59).
 - Server: priority resolved from the contracted support tier (apps/web/lib/support/tickets/service.ts:159, apps/web/lib/support/handoff/priority.ts:60-98).
-- Server: response carries staffNotified, always false, because the alert to the support inbox is queued and may never be sent (apps/web/lib/support/tickets/service.ts, openTicket).
+- Server: response carries staffNotified, true only when the alert to the support inbox was accepted for delivery within 4 seconds (apps/web/lib/support/tickets/staff-alert.ts, alertStaffOfCase).
 - Server: a reply on a resolved or closed ticket reopens it, to 'in_progress' when someone is assigned and to 'open' when nobody is (apps/web/lib/support/tickets/case-service.ts, openOrReopenCase).
 - Mobile: list and ticket screens, create, reply, close, paging, Cloud-only guard (apps/mobile/src/features/support/SupportTicketsScreen.tsx, SupportTicketScreen.tsx, service.ts:77-132).
 - Desktop: Help, Support opens the public page (apps/desktop/electron/main.ts:2271-2273).
@@ -145,7 +145,7 @@ From reading the code. Not a test result.
 1. A signed-out request to POST /api/support/tickets is refused.
 2. A request without a valid anti-forgery token is refused and nothing is written.
 3. A body with no message is refused with a validation error.
-4. A new ticket returns HTTP 201 with ticket and staffNotified false.
+4. A new ticket returns HTTP 201 with ticket and staffNotified, which is false when the alert did not go out.
 5. A user can never read another user's ticket (404).
 6. A reply to a closed ticket is stored and reopens it.
 7. A reply to a resolved ticket sets it to In progress.
@@ -192,7 +192,7 @@ From reading the code. Not a test result.
 | User fills the form; web adds an anti-forgery header, mobile sends its bearer token. | device | apps/web/features/support/lib/ticket-client.ts:53-61, apps/mobile/src/features/support/service.ts:99 |
 | Server authenticates, checks anti-forgery (bearer tokens that validate skip it), applies the write rate limit and validates the body. | our servers | apps/web/app/api/support/tickets/route.ts:46-57, apps/web/lib/csrf.ts:190-207 |
 | Server requires a reply email, resolves priority from the organisation support contract, redacts and clamps text, inserts the ticket. | our servers | apps/web/app/api/support/tickets/route.ts:59, apps/web/lib/support/tickets/service.ts:159-176 |
-| Server puts the case in the support desk, queues an alert to the support inbox when email is configured, and returns staffNotified false. | outside service | apps/web/lib/support/tickets/service.ts:109-127 (email sender provider is unknown) |
+| Server puts the case in the support desk, sends an alert to the support inbox when email is configured, and returns staffNotified as the result. | outside service | apps/web/lib/support/tickets/service.ts:109-127 (email sender provider is unknown) |
 | Client opens the new thread; later reads call GET and show replies. | device and our servers | apps/web/features/support/components/SupportTicketsPanel.tsx:516-521 |
 | A staff reply is stored and emailed to the customer. | our servers | apps/web/lib/support/tickets/service.ts:129-151 |
 
@@ -272,7 +272,7 @@ What has actually been seen by a person is in the Status table above. This secti
 
 - Log lines '[support-ticket] opened', '[support-ticket] support team was not emailed about a new ticket', '[support-ticket] listed', '[support-ticket] read'.
 - Tables support_tickets and support_ticket_replies.
-- Response field staffNotified (always false).
+- Response field staffNotified (true only when the alert went out).
 
 **Hands-on test plans**
 

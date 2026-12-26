@@ -7,6 +7,7 @@ import {
   feedbackPagePath,
   feedbackReportContext,
   feedbackScreenshotKey,
+  feedbackWrittenAt,
   type ReportMetadata,
 } from '@/lib/support/feedback-report';
 
@@ -18,9 +19,10 @@ export async function readCaseReport(
   const [row] = await db.query<{
     id: string;
     created_at: string | Date;
+    written_at: string | Date | null;
     metadata: ReportMetadata;
   }>(
-    `select f.id, f.created_at, f.metadata
+    `select f.id, f.created_at, f.written_at, f.metadata
        from public.feedback f
       where f.support_ticket_id = $1::uuid
       order by f.created_at, f.id
@@ -31,6 +33,7 @@ export async function readCaseReport(
   return {
     feedbackId: row.id,
     sentAt: new Date(row.created_at).toISOString(),
+    writtenAt: feedbackWrittenAt(row),
     pagePath: feedbackPagePath(row.metadata),
     screenshotKey: feedbackScreenshotKey(row.metadata),
     context: feedbackReportContext(row.metadata),

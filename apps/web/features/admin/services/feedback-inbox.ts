@@ -13,6 +13,7 @@ import {
   feedbackPagePath,
   feedbackReportContext,
   feedbackScreenshotKey,
+  feedbackWrittenAt,
   type ReportMetadata,
 } from '@/lib/support/feedback-report';
 
@@ -45,6 +46,7 @@ interface ListRow {
   subject: string | null;
   message: string;
   created_at: string | Date;
+  written_at: string | Date | null;
   metadata: ReportMetadata;
   status: FeedbackTriageStatus;
   ticket_id: string | null;
@@ -63,6 +65,7 @@ function rowOf(row: ListRow): FeedbackRow {
     subject: row.subject && redactReportText(row.subject),
     message: redactReportText(row.message),
     createdAt: new Date(row.created_at).toISOString(),
+    writtenAt: feedbackWrittenAt(row),
     pagePath: feedbackPagePath(row.metadata),
     screenshotKey: feedbackScreenshotKey(row.metadata),
     context: feedbackReportContext(row.metadata),
@@ -132,7 +135,7 @@ export async function readFeedbackInbox(query: FeedbackInboxQuery): Promise<Feed
   }
   const [rows, summary] = await Promise.all([
     getNeonDb().query<ListRow>(
-      `select f.id, f.user_id, p.email, f.subject, f.message, f.created_at, f.metadata,
+      `select f.id, f.user_id, p.email, f.subject, f.message, f.created_at, f.written_at, f.metadata,
               ${STATUS_SQL} as status, t.id as ticket_id, t.status as ticket_status,
               s.reference_id as ticket_reference, ${SORT_KEY_SQL} as sort_key
          ${FROM_SQL}

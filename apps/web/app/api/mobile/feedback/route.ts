@@ -1,22 +1,18 @@
-import { NextRequest, NextResponse, after } from 'next/server';
+import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
 import { withErrorHandler } from '@/lib/error-handler';
 import { withRateLimit } from '@/lib/rate-limit';
 import { requireCsrfToken } from '@/lib/csrf';
 import { createError } from '@/lib/errors';
-import { logger } from '@/lib/logger';
 import { getNeonDb } from '@/lib/server/neon-db';
-import { getOptionalAuthUser } from '@/lib/api-auth';
-import { normalizeDiagnostics } from '@/lib/support/diagnostics/schema';
-import { deployEnvironment, releaseSha } from '@/lib/server/hosting';
-import { redactReportText } from '@/lib/support/handoff/transcript';
-import { mailBugReportWithinLimits } from '@/lib/support/handoff/bug-report-mail';
+import { submitFeedbackReport } from '@/lib/server/feedback-intake';
+import { reportSender } from '@/lib/server/feedback-sender';
+import { FeedbackScreenshotSchema } from '@/lib/server/feedback-screenshot-store';
 import {
-  FeedbackScreenshotSchema,
-  discardFeedbackScreenshot,
-  insertFeedbackReport,
-  storeFeedbackScreenshot,
-} from '@/lib/server/feedback-screenshot-store';
+  FEEDBACK_REPORT_TYPES,
+  FeedbackReportIdSchema,
+  type FeedbackReportType,
+} from '@agiworkforce/cloud-contracts';
 
 const SafetyRefusalContextSchema = z.object({
   kind: z.literal('safety_refusal'),
@@ -44,8 +40,11 @@ const ConversationReferenceSchema = z.object({
   include: z.literal(true),
 });
 
+/** The body installed apps send. Newer ones send the shared report body to `/api/feedback`. */
 const FeedbackSchema = z.object({
-  type: z.enum(['bug', 'feature', 'general']),
+  report_id: FeedbackReportIdSchema.nullish(),
+  occurred_at: z.unknown().optional(),
+  type: z.enum(FEEDBACK_REPORT_TYPES),
   message: z.string().trim().min(1).max(2000),
   diagnostics: z.unknown().optional(),
   client: z.unknown().optional(),
@@ -53,6 +52,12 @@ const FeedbackSchema = z.object({
   screenshot: FeedbackScreenshotSchema.nullish(),
   conversation: ConversationReferenceSchema.optional(),
 });
+
+const SUBJECTS: Readonly<Record<FeedbackReportType, string>> = {
+  bug: 'Bug report · Mobile',
+  feature: 'Feature request · Mobile',
+  general: 'General feedback · Mobile',
+};
 
 async function handleSubmitFeedback(request: NextRequest) {
   const csrfResponse = await requireCsrfToken(request);
@@ -66,78 +71,42 @@ async function handleSubmitFeedback(request: NextRequest) {
   if (!parsed.success) {
     throw createError.badRequest('Invalid feedback payload', parsed.error.flatten());
   }
-  const { type, context } = parsed.data;
-  const message = redactReportText(parsed.data.message);
-  // Validated, clamped and secret-redacted here rather than trusted: a mobile
-  // build is a client. A bundle that fails validation is dropped, because
-  // losing the machine context must not lose the feedback.
-  const diagnostics = normalizeDiagnostics(parsed.data.diagnostics, {
-    releaseSha: releaseSha() ?? null,
-    deployEnv: deployEnvironment() ?? null,
-  });
-  const client = ClientContextSchema.safeParse(parsed.data.client);
+  const { type, message, context } = parsed.data;
+  const described = ClientContextSchema.safeParse(parsed.data.client);
+  const client = described.success ? described.data : null;
 
-  const userId = (await getOptionalAuthUser(request))?.userId ?? null;
-
-  const db = getNeonDb();
-  const conversationId =
-    userId && parsed.data.conversation
-      ? await ownedConversationId(db, parsed.data.conversation.id, userId)
+  const userId = await reportSender(request);
+  const conversationId = context
+    ? context.conversationId
+    : userId && parsed.data.conversation
+      ? await ownedConversationId(getNeonDb(), parsed.data.conversation.id, userId)
       : null;
-  const screenshotKey = parsed.data.screenshot
-    ? await storeFeedbackScreenshot(db, parsed.data.screenshot.data_url, userId)
-    : null;
-  try {
-    await insertFeedbackReport(
-      db,
-      [
-        userId ?? null,
-        context ? 'Incorrect safety refusal · Mobile chat' : type,
-        message,
-        JSON.stringify({
-          type,
-          source: 'mobile',
-          ...(context
-            ? {
-                feedback_context: context.kind,
-                message_id: context.messageId,
-                ...(context.conversationId ? { conversation_id: context.conversationId } : {}),
-                ...(context.finishReason ? { finish_reason: context.finishReason } : {}),
-              }
-            : {}),
-          ...(client.success ? { client: client.data } : {}),
-          ...(diagnostics ? { diagnostics } : {}),
-          ...(screenshotKey ? { screenshot_key: screenshotKey } : {}),
-          ...(conversationId && !context ? { conversation_id: conversationId } : {}),
-        }),
-      ],
-      screenshotKey,
-    );
-  } catch (error) {
-    if (screenshotKey) await discardFeedbackScreenshot(db, screenshotKey, userId);
-    logger.error({ error, userId, type }, 'Failed to store mobile feedback');
-    throw createError.internal('Failed to submit feedback');
-  }
 
-  // Signed-out reports stay in the inbox only, and the mail goes after the
-  // response under its own fail-closed ceiling, as on /api/feedback.
-  if (userId && type === 'bug' && !context) {
-    const report = {
-      userId,
+  const receipt = await submitFeedbackReport(request, {
+    userId,
+    subject: context ? 'Incorrect safety refusal · Mobile chat' : SUBJECTS[type],
+    message,
+    facts: {
       source: 'mobile',
-      subject: 'Bug report · Mobile',
-      message,
-      appVersion: (client.success ? client.data.appVersion : null) ?? 'unknown',
-      serverRelease: releaseSha() ?? null,
-      pagePath: null,
-      conversationId,
-      screenshotAttached: screenshotKey !== null,
-      diagnostics,
-    };
-    after(() => mailBugReportWithinLimits(request, report));
-  }
+      type,
+      ...(client ? { platform: client.platform, client: { ...client, os: client.platform } } : {}),
+      ...(client?.appVersion ? { version: client.appVersion } : {}),
+      ...(conversationId ? { conversation_id: conversationId } : {}),
+      ...(context
+        ? {
+            feedback_context: context.kind,
+            message_id: context.messageId,
+            ...(context.finishReason ? { finish_reason: context.finishReason } : {}),
+          }
+        : {}),
+    },
+    reportId: parsed.data.report_id,
+    occurredAt: parsed.data.occurred_at,
+    screenshotDataUrl: parsed.data.screenshot?.data_url,
+    diagnostics: parsed.data.diagnostics,
+  });
 
-  return NextResponse.json({ success: true });
+  return NextResponse.json({ success: true, ...receipt });
 }
 
 async function ownedConversationId(
