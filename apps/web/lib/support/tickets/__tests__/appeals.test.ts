@@ -17,13 +17,14 @@ vi.mock('@/lib/support/handoff/escalation-email', async (importOriginal) => ({
 
 const service = vi.hoisted(() => ({
   findLatestTicket: vi.fn(),
-  openTicket: vi.fn(),
+  fileTicket: vi.fn(),
   readTicket: vi.fn(),
   replyToTicket: vi.fn(),
 }));
 vi.mock('../service', () => service);
 
 import { APPEAL_TICKET_SUBJECT } from '@agiworkforce/cloud-contracts/support';
+import { sendCustomerTicketEmail } from '@/lib/support/handoff/escalation-email';
 import {
   SIGNED_OUT_APPEAL_NOTICE,
   readLatestAppeal,
@@ -59,7 +60,7 @@ const MESSAGE = 'Please review my suspension.';
 
 function storedMessage(): string {
   const reply = service.replyToTicket.mock.calls[0]?.[0] as { message: string } | undefined;
-  const opened = service.openTicket.mock.calls[0]?.[0] as { message: string } | undefined;
+  const opened = service.fileTicket.mock.calls[0]?.[0] as { message: string } | undefined;
   return (reply ?? opened)?.message ?? '';
 }
 
@@ -75,7 +76,7 @@ describe('appeal authorship', () => {
       ticket: { ...OPEN_APPEAL, id: ticketId, updatedAt: '2026-12-05T10:00:00.000Z' },
       replies: [],
     }));
-    service.openTicket.mockResolvedValue({ ticket: { ...OPEN_APPEAL, id: 'appeal-new' } });
+    service.fileTicket.mockResolvedValue({ ...OPEN_APPEAL, id: 'appeal-new' });
   });
 
   it('marks a signed-out reply to an open appeal as unverified before the sender text', async () => {
@@ -93,8 +94,21 @@ describe('appeal authorship', () => {
 
     await submitSignedOutAppeal({ email: 'owner@example.com', message: MESSAGE });
 
-    expect(service.openTicket).toHaveBeenCalledTimes(1);
+    expect(service.fileTicket).toHaveBeenCalledTimes(1);
     expect(storedMessage().split('\n')[0]).toBe(SIGNED_OUT_APPEAL_NOTICE);
+  });
+
+  it('stores the appeal without emailing the receipt, which the caller sends after answering', async () => {
+    service.findLatestTicket.mockResolvedValue(null);
+
+    const filed = await submitSignedOutAppeal({ email: 'owner@example.com', message: MESSAGE });
+    expect(filed).toMatchObject({ userId: 'user_1', ticketId: 'appeal-new' });
+    expect(sendCustomerTicketEmail).not.toHaveBeenCalled();
+
+    await filed?.sendReceipt();
+    expect(sendCustomerTicketEmail).toHaveBeenCalledWith(
+      expect.objectContaining({ to: 'owner@example.com', ticketId: 'appeal-new' }),
+    );
   });
 
   it('stores a signed-in appeal as the owner wrote it, with no unverified line', async () => {

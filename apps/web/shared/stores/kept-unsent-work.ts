@@ -23,6 +23,8 @@ const SEEN_STEP_MS = 60_000;
 
 const ARTIFACT_KEYS: readonly string[] = [ARTIFACT_RECORD_KEY, ARTIFACT_RECORD_KEY_BESIDE_NEWER];
 const ARTIFACT_DRAFT_PREFIX = 'agi.artifact-draft:';
+/** UNSENT_REPORT_PREFIX of lib/feedback/unsent-reports.ts, which reads this module. */
+const FEEDBACK_REPORT_PREFIX = 'agi.feedback-report:';
 const COMPOSER_DRAFT_KEY = /^agi-composer-draft:v\d+:/;
 
 type Entries = Record<string, string>;
@@ -50,7 +52,11 @@ function accountNamedIn(value: string): string | null {
  */
 function unsentPart(key: string, value: string, accountId: string): string | null {
   if (ARTIFACT_KEYS.includes(key)) return unsentPartOfArtifactRecord(value, accountId);
-  if (key.startsWith(ARTIFACT_DRAFT_PREFIX) || COMPOSER_DRAFT_KEY.test(key)) {
+  if (
+    key.startsWith(ARTIFACT_DRAFT_PREFIX) ||
+    key.startsWith(FEEDBACK_REPORT_PREFIX) ||
+    COMPOSER_DRAFT_KEY.test(key)
+  ) {
     return accountNamedIn(value) === accountId ? value : null;
   }
   return null;

@@ -90,6 +90,17 @@ describe('the worker is only woken when there is work', () => {
     );
   });
 
+  it('sends reports left unsent at worker start and on their own alarm, and sets none itself', () => {
+    const alarmHandler = background.slice(
+      background.indexOf('chrome.alarms.onAlarm.addListener'),
+      background.indexOf('chrome.runtime.onSuspendCanceled.addListener'),
+    );
+    expect(alarmHandler).toMatch(
+      /alarm\.name === FEEDBACK_OUTBOX_ALARM\) \{\s*deliverQueuedReports\(\);\s*return;/,
+    );
+    expect(background).toMatch(/^deliverQueuedReports\(\);$/mu);
+  });
+
   it('clears the alarms older builds registered, which Chrome would keep firing', () => {
     expect(background).toContain("const RETIRED_ALARM_NAMES = ['keep-alive', SYNC_SWEEP_ALARM]");
     expect(background).toMatch(

@@ -147,6 +147,46 @@ const NON_COOKIE_PRINCIPAL: Record<string, { call: RegExp; reason: string }> = {
     call: BEARER_GATE,
     reason: 'runAuthGate refuses any request without a Bearer header before identity resolves.',
   },
+  'improvement/runner/claim/route.ts': {
+    call: /assertRunner\s*\(/,
+    reason:
+      'The engineering runner authenticates with IMPROVEMENT_RUNNER_TOKEN as its Bearer token.',
+  },
+  'improvement/runner/deployments/[deploymentId]/route.ts': {
+    call: /assertRunner\s*\(/,
+    reason:
+      'The engineering runner authenticates with IMPROVEMENT_RUNNER_TOKEN as its Bearer token.',
+  },
+  'improvement/runner/history/route.ts': {
+    call: /assertRunner\s*\(/,
+    reason:
+      'The engineering runner authenticates with IMPROVEMENT_RUNNER_TOKEN as its Bearer token.',
+  },
+  'improvement/runner/observations/route.ts': {
+    call: /assertRunner\s*\(/,
+    reason:
+      'The engineering runner authenticates with IMPROVEMENT_RUNNER_TOKEN as its Bearer token.',
+  },
+  'improvement/runner/tasks/[taskId]/finish/route.ts': {
+    call: /assertRunner\s*\(/,
+    reason:
+      'The engineering runner authenticates with IMPROVEMENT_RUNNER_TOKEN as its Bearer token.',
+  },
+  'improvement/runner/tasks/[taskId]/heartbeat/route.ts': {
+    call: /assertRunner\s*\(/,
+    reason:
+      'The engineering runner authenticates with IMPROVEMENT_RUNNER_TOKEN as its Bearer token.',
+  },
+  'improvement/runner/tasks/[taskId]/steps/route.ts': {
+    call: /assertRunner\s*\(/,
+    reason:
+      'The engineering runner authenticates with IMPROVEMENT_RUNNER_TOKEN as its Bearer token.',
+  },
+  'improvement/runner/watch/route.ts': {
+    call: /assertRunner\s*\(/,
+    reason:
+      'The engineering runner authenticates with IMPROVEMENT_RUNNER_TOKEN as its Bearer token.',
+  },
   'llm/v1/chat/completions/resume-input/route.ts': {
     call: BEARER_GATE,
     reason: 'runAuthGate refuses any request without a Bearer header before identity resolves.',

@@ -330,6 +330,9 @@
     "support_review_items": {
       "updatedAt": "reviewed_at"
     },
+    "support_ticket_escalations": {
+      "updatedAt": "resolved_at"
+    },
     "support_tool_runs": {
       "createdAt": "started_at",
       "updatedAt": "finished_at"

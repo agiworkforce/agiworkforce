@@ -84,3 +84,47 @@ export function settingChangeResource(
 export function accountStatusResource(action: string, targetUserId: string): string {
   return `account-status|${action}|${targetUserId}`;
 }
+
+/**
+ * A decision on an agent's change names the approval, what was decided and the commit the
+ * person was shown, so a proof for one commit never lets a later one through.
+ */
+export function improvementApprovalResource(
+  approvalId: string,
+  decision: 'approved' | 'rejected',
+  headSha: string | null,
+): string {
+  return `improvement-approval|${approvalId}|${decision}|${headSha ?? 'no-commit'}`;
+}
+
+/**
+ * A change to an AI employee names it and a digest of every value it will hold. The digest
+ * keeps the string inside the length a proof may have, whatever the instructions' length.
+ * Runs in the browser and on the server (Web Crypto in both).
+ */
+export async function improvementAgentResource(
+  key: string,
+  change: {
+    expectedVersion: number;
+    enabled?: boolean | undefined;
+    modelTier?: string | undefined;
+    instructions?: string | undefined;
+    dailyBudgetMicrousd?: number | undefined;
+  },
+): Promise<string> {
+  const values = JSON.stringify([
+    change.expectedVersion,
+    change.enabled ?? null,
+    change.modelTier?.trim() ?? null,
+    change.instructions?.trim() ?? null,
+    change.dailyBudgetMicrousd ?? null,
+  ]);
+  const digest = await globalThis.crypto.subtle.digest('SHA-256', new TextEncoder().encode(values));
+  const hex = Array.from(new Uint8Array(digest), (byte) => byte.toString(16).padStart(2, '0'));
+  return `improvement-agent|${key}|${hex.join('')}`;
+}
+
+/** Letting agents back into an area where they were stopped. */
+export function improvementAreaResource(area: string): string {
+  return `improvement-area|${area.trim()}|resume`;
+}

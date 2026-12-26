@@ -33,7 +33,9 @@ import {
 import { generateReferenceId } from '@/lib/support/handoff/reference-id';
 
 import { closeCaseForCustomer, onCustomerMessage } from './case-service';
+import { announceEscalation } from './escalations';
 import { openCaseFromIntake } from './intake';
+import { alertStaffOfCase } from './staff-alert';
 import {
   findLatestTicketBySubject,
   getTicketForStaff,
@@ -100,11 +102,12 @@ export interface OpenTicketInput {
 }
 
 /**
- * Opens a case for a signed-in account from a form. The same subject and text from the
- * same account is one case, so a double submit does not file twice. Priority comes from
- * the contracted support tier, as for every case.
+ * Stores a form as a case on the account and queues the staff alert, which the caller sends
+ * (`dispatchSupportNotificationsAfterResponse`). The same subject and text from the same
+ * account is one case, so a double submit does not file twice. Priority comes from the
+ * contracted support tier, as for every case.
  */
-export async function openTicket(input: OpenTicketInput): Promise<OpenedSupportTicket> {
+export async function fileTicket(input: OpenTicketInput): Promise<SupportTicket> {
   const subject = clamp(input.subject, MAX_TICKET_SUBJECT_CHARS);
   const message = clamp(input.message, MAX_TICKET_MESSAGE_CHARS);
   const opened = await openCaseFromIntake(getNeonDb(), {
@@ -123,9 +126,13 @@ export async function openTicket(input: OpenTicketInput): Promise<OpenedSupportT
     { ticketId: ticket.id, created: opened.created },
     '[support-ticket] opened from a form',
   );
-  // The case is in the desk's New view the moment it commits; the email alert to the
-  // support inbox is queued separately and reported in the outbox, not here.
-  return { ticket, staffNotified: true };
+  return ticket;
+}
+
+/** Files the case and alerts the support team; `staffNotified` only when that alert went out. */
+export async function openTicket(input: OpenTicketInput): Promise<OpenedSupportTicket> {
+  const ticket = await fileTicket(input);
+  return { ticket, staffNotified: await alertStaffOfCase(getNeonDb(), ticket.id) };
 }
 
 export function findLatestTicket(userId: string, subject: string): Promise<SupportTicket | null> {
@@ -221,7 +228,7 @@ export interface EscalateTicketInput {
 
 /**
  * Carries a case out of support and into engineering. A p0 or p1 uses the on-call
- * tracker while lower severities use support engineering.
+ * tracker; a lower severity becomes a report the product improvement engine sorts.
  */
 export async function escalateTicket(input: EscalateTicketInput): Promise<TicketEscalation> {
   const ticket = await getTicketForStaff(input.ticketId);
@@ -274,6 +281,7 @@ export async function escalateTicket(input: EscalateTicketInput): Promise<Ticket
   if (!escalation) throw new Error('Failed to persist support escalation');
 
   if (ticket.status === 'open') await startTicketForStaff(ticket.id);
+  await announceEscalation(getNeonDb(), escalation);
 
   logger.info(
     {
