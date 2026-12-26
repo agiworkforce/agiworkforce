@@ -6118,10 +6118,8 @@ async function handleMessageAsync(
       if (sameManagedCloudOwner(maintenanceObservedOwner, previousOwner)) {
         observeMaintenanceOwner(null);
       }
-      await endAllTaskSiteGrants();
-      // The approval to work on websites belongs to the person who gave it: signing out or
-      // switching accounts ends it, and the next account is asked.
-      await writeAllSitesApproval(false).catch(() => undefined);
+      // The tasks end first: once a permission they run on is gone they would stop for that instead,
+      // and say so to the person.
       clearPendingComputerUseStart();
       for (const queuedRunId of computerUseSlots.queued())
         computerUseSlots.withdraw(queuedRunId, new ComputerUseRunCancelledError('account_changed'));
@@ -6129,6 +6127,10 @@ async function handleMessageAsync(
         if (sameManagedCloudOwner(computerUseLease.authOwner, previousOwner))
           cancelActiveComputerUseRun('account_changed', computerUseLease.runId);
       }
+      await endAllTaskSiteGrants();
+      // The approval to work on websites belongs to the person who gave it: signing out or
+      // switching accounts ends it, and the next account is asked.
+      await writeAllSitesApproval(false).catch(() => undefined);
       await invalidateManagedCloudOwner(previousOwner, true);
       await releaseDesktopPairing('The signed-in account changed.', false);
       await discardAllRecordingSessions();
