@@ -491,13 +491,18 @@ pending delete.
   answers the site-class rule and nothing after it: unidentified controls, sign-in paths,
   authorization and permission pages, dropdowns and console and network reads keep asking.
   "Allow for this task" is not offered there or in YOLO. Such a grant has one owner, the task it was
-  given for, named by the id of the chat reply that asked (or of the run, when the person started it
-  from the composer), and one module holds the grants and the whole rule
+  given for, named by the id of the chat reply that asked, and one module holds the grants and the whole
+  rule
   ([`taskSiteGrants.ts`](../src/features/computer-use/taskSiteGrants.ts), in the worker's memory
   only). Only the person's press on the card creates one. A check counts it only when the caller names
   the owner: another task on the same site, or on its way there, is asked for itself, and a caller with
-  no task (the in-page assistant, the page's own autofill, a saved or scheduled shortcut, the paired
-  desktop) never counts one. The tab a run drives answers for that run only (its site tools and the
+  no task (a run the person started from the composer, the in-page assistant, the page's own autofill, a
+  saved or scheduled shortcut, the paired desktop) never counts one. Every check that can count one takes
+  the task as a required argument (`RunSiteApproval`), so a caller that forgets it does not compile. That a
+  run has worked on a site is no permission: a frame of that site on a later page is let in while the
+  grant or the site's own approval holds, asked again each time, and gets its card once it is gone. The
+  console and network capture is held per run under that run's own task and is dropped when the task may
+  no longer use the site; a read with no capture says that nothing was recorded. The tab a run drives answers for that run only (its site tools and the
   person's input there). The grant ends with the reply, by itself after 30 minutes, when its tab closes
   or leaves the site while none of the task's runs is going, when its panel or the last panel closes,
   when the account changes and when the worker restarts; opening another chat, coming back, starting,
