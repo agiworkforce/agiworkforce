@@ -34,6 +34,14 @@ import {
 import { noteAgentNavigation, noteNavigationEvent } from './navigationEvidence';
 import { notePageOpening } from '../browser-tools/openedTabs';
 import {
+  forgetPageActivity,
+  notePageInput,
+  noteRequestEvent,
+  pageInputNumber,
+  readPageChanges,
+  requestState,
+} from './pageSettling';
+import {
   MAX_FRAME_DEPTH,
   MAX_FRAMES_PER_READ,
   frameInTree,
@@ -349,11 +357,13 @@ function ensureIsolatedWorldListeners(): void {
   isolatedWorldListenersInstalled = true;
   onDebuggerSessionEnded((tabId, session) => {
     if (isolatedWorlds.get(tabId)?.session === session) isolatedWorlds.delete(tabId);
+    forgetPageActivity(tabId);
   });
   onDebuggerEvent((tabId, method, params) => {
     recordNetworkEvent(tabId, method, params);
     noteNavigationEvent(tabId, method, params);
     notePageOpening(tabId, method, params);
+    noteRequestEvent(tabId, method, params);
     const world = isolatedWorlds.get(tabId);
     if (!world) return;
     if (method === 'Runtime.executionContextCreated') {
@@ -675,6 +685,7 @@ async function sendCommand<T = unknown>(
       throw new Error('Browser inspection cannot select an arbitrary JavaScript execution world.');
     contextId = await isolatedWorldContext(tabId, signal);
   }
+  if (method.startsWith('Input.')) notePageInput(tabId);
   let result: T;
   try {
     result = await sendDebuggerCommand<T>(
@@ -885,6 +896,14 @@ export function ensureOnDetachListener(): void {
   });
 }
 
+const SETTLE_POLL_MS = 50;
+/** Looks a page must hold still for before it is read: about half a second. */
+const SETTLED_FOR_READING = 9;
+/** And before the next action of the same turn. What an action started late is met by the read after. */
+export const SETTLED_BETWEEN_ACTIONS = 2;
+/** And before the read that follows a turn, whose last action already saw it hold still. */
+export const SETTLED_AFTER_ACTIONS = 6;
+
 export interface WaitForStableOptions {
   timeoutMs?: number;
   pollIntervalMs?: number;
@@ -912,7 +931,7 @@ async function waitForPollInterval(delayMs: number, signal?: AbortSignal): Promi
   });
 }
 
-async function pollDomHash(tabId: number, signal?: AbortSignal): Promise<string> {
+async function pollPageState(tabId: number, signal?: AbortSignal): Promise<string> {
   try {
     return await withDebugger(
       tabId,
@@ -921,21 +940,14 @@ async function pollDomHash(tabId: number, signal?: AbortSignal): Promise<string>
           tabId,
           'Runtime.evaluate',
           {
-            expression: `(() => {
-          const ready = document.readyState;
-          const els = document.querySelectorAll(
-            'button,a[href],input,textarea,select,[role="button"],[role="link"],[tabindex]'
-          );
-          return ready + '|' + els.length + '|' + Array.from(els).map(e =>
-            (e.tagName + (e.id || '') + (e.getAttribute('name') || '') + (e.textContent || '').trim().slice(0,20))
-          ).join(',').slice(0, 500);
-        })()`,
+            expression: `(${readPageChanges.toString()})(${pageInputNumber(tabId)})`,
             returnByValue: true,
           },
           signal,
         );
         const val = result.result.value;
-        return typeof val === 'string' ? val : '';
+        const requests = requestState(tabId);
+        return typeof val === 'string' && requests !== null ? `${val}|${requests}` : '';
       },
       signal,
     );
@@ -945,32 +957,37 @@ async function pollDomHash(tabId: number, signal?: AbortSignal): Promise<string>
   }
 }
 
+/**
+ * Waits until the page is loaded and has held still, its requests answered, for `stableCount` looks in
+ * a row; resolves false when `timeoutMs` ran out first.
+ */
 export async function waitForStable(
   tabId: number,
   options: WaitForStableOptions = {},
-): Promise<void> {
+): Promise<boolean> {
   const timeoutMs = options.timeoutMs ?? 3_000;
-  const pollIntervalMs = options.pollIntervalMs ?? 250;
-  const stableCount = options.stableCount ?? 2;
+  const pollIntervalMs = options.pollIntervalMs ?? SETTLE_POLL_MS;
+  const stableCount = options.stableCount ?? SETTLED_FOR_READING;
   const signal = options.signal;
 
   const deadline = Date.now() + timeoutMs;
   let consecutiveStable = 0;
-  let lastHash = '';
+  let lastState = '';
 
   while (Date.now() < deadline) {
     throwIfCdpCancelled(signal);
-    const hash = await pollDomHash(tabId, signal);
+    const state = await pollPageState(tabId, signal);
     throwIfCdpCancelled(signal);
-    if (hash !== '' && hash === lastHash && hash.startsWith('complete|')) {
+    if (state !== '' && state === lastState && state.startsWith('complete|')) {
       consecutiveStable++;
-      if (consecutiveStable >= stableCount) return;
+      if (consecutiveStable >= stableCount) return true;
     } else {
       consecutiveStable = 0;
-      lastHash = hash;
+      lastState = state;
     }
-    await waitForPollInterval(pollIntervalMs, signal);
+    await waitForPollInterval(Math.min(pollIntervalMs, Math.max(0, deadline - Date.now())), signal);
   }
+  return false;
 }
 
 /**

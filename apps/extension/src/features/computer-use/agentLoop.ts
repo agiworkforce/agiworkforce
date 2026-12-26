@@ -10,6 +10,8 @@ import {
 import {
   assertDestinationAllowlisted,
   scanForInjection,
+  SETTLED_AFTER_ACTIONS,
+  SETTLED_BETWEEN_ACTIONS,
   waitForStable,
   registerActiveTab,
   unregisterActiveTab,
@@ -535,15 +537,26 @@ function pointerTarget(args: Record<string, unknown>, prefix = ''): cdp.BrowserT
   return { x, y };
 }
 
+const STILL_CHANGING =
+  'The page was still loading or changing when this was read: check it again before you rely on it.';
+
+/** Waits for what an action started, and no longer: the read after the turn waits for the rest. */
+async function settleAfterAction(tabId: number, signal?: AbortSignal): Promise<boolean> {
+  const settled = await waitForStable(tabId, {
+    timeoutMs: 1_500,
+    stableCount: SETTLED_BETWEEN_ACTIONS,
+    ...(signal ? { signal } : {}),
+  });
+  return settled !== false;
+}
+
 async function interactionReceipt(
   tabId: number,
   before: string | null,
   description: string,
   options: AgentLoopOptions,
 ): Promise<ToolExecution> {
-  await runOwnedOperation(options, () =>
-    waitForStable(tabId, { timeoutMs: 1_500, signal: options.signal }),
-  );
+  const settled = await runOwnedOperation(options, () => settleAfterAction(tabId, options.signal));
   await waitForPageDialogToClose(tabId, APPROVAL_TIMEOUT_MS, options.signal);
   const after = await runOwnedOperation(options, () =>
     cdp.readInteractionState(tabId, options.signal),
@@ -579,7 +592,7 @@ async function interactionReceipt(
   }
   const partOfDate = !changed && segmented;
   return {
-    result: `${description}. Native input accepted. ${changed ? 'Observed page, focus, selection or field state changed.' : partOfDate ? 'The key went to a date or time field, which shows its value only once every part is set; read the page after the last part to check it.' : 'No observable state change; inspect read_dom or screenshot before claiming the task succeeded.'}${focus ? ` Current focused control: ${focus}.` : ''}${controlState ? ` Observed control state: ${controlState}.` : ''}`,
+    result: `${description}. Native input accepted. ${changed ? 'Observed page, focus, selection or field state changed.' : partOfDate ? 'The key went to a date or time field, which shows its value only once every part is set; read the page after the last part to check it.' : 'No observable state change; inspect read_dom or screenshot before claiming the task succeeded.'}${focus ? ` Current focused control: ${focus}.` : ''}${controlState ? ` Observed control state: ${controlState}.` : ''}${settled ? '' : ` ${STILL_CHANGING}`}`,
     verification: {
       check: 'page, focus, selection and field state were observed before and after native input',
       passed: changed || partOfDate,
@@ -853,8 +866,8 @@ async function executeTool(
       }
       if (point) options.onActionPoint?.(point);
 
-      await runOwnedOperation(options, () =>
-        waitForStable(tabId, { timeoutMs: 1_500, signal: options.signal }),
+      const settled = await runOwnedOperation(options, () =>
+        settleAfterAction(tabId, options.signal),
       );
       // A question the press raised late may still be on the person's card: read the page after it.
       await waitForPageDialogToClose(tabId, APPROVAL_TIMEOUT_MS, options.signal);
@@ -878,7 +891,7 @@ async function executeTool(
       );
       const controlState = control ? JSON.stringify(control.state) : null;
       return {
-        result: `${clickResult}\nverified: page URL after click = ${urlAfter ?? 'unknown'}${controlState ? `\nObserved clicked control state: ${controlState}` : ''}`,
+        result: `${clickResult}\nverified: page URL after click = ${urlAfter ?? 'unknown'}${controlState ? `\nObserved clicked control state: ${controlState}` : ''}${settled ? '' : `\n${STILL_CHANGING}`}`,
         verification: {
           check: controlState
             ? 'the clicked control state was read after settlement on an approved site'
@@ -1894,6 +1907,13 @@ export async function runAgentLoop(
       }
       if (observeAfterBatch && !options.pendingTakeover?.()) {
         await syncTarget();
+        await runOwnedOperation(options, () =>
+          waitForStable(drivenTabId, {
+            timeoutMs: 1_500,
+            stableCount: SETTLED_AFTER_ACTIONS,
+            signal: options.signal,
+          }),
+        );
         const currentDom = await readGuardedPageContent(drivenTabId, options);
         const lastResult = toolResults[toolResults.length - 1]!;
         lastResult.content = `${lastResult.content}\n\n${DOM_SUMMARY_HEADING}:\n${currentDom}`;
