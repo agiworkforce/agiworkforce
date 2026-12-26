@@ -1,0 +1,188 @@
+import type { CouncilResolvedSeat } from '@agiworkforce/cloud-contracts';
+import { describe, expect, it } from 'vitest';
+
+import { MICROUSD_PER_CREDIT } from '@agiworkforce/types';
+
+import {
+  amountOf,
+  councilEstimate,
+  defaultLimitMicrousd,
+  limitToMicrousd,
+  priceCouncil,
+  type CouncilPayer,
+} from '../estimate';
+import { listCostMicrousd, roomWithin, shapeOf, stepCeilingMicrousd } from '../pricing';
+import { buildCouncilPrompt } from '../prompts';
+import { newCouncil, play, quietScript, testConfig, testModel } from './council-world';
+
+const PLAN: CouncilPayer = { funding: 'plan', weeklyBudgetMicrousd: 10_000_000 };
+const CREDITS: CouncilPayer = { funding: 'credits', weeklyBudgetMicrousd: null };
+
+function seatsOf(config: ReturnType<typeof testConfig>): CouncilResolvedSeat[] {
+  return config.seats.map((seat, index) => ({
+    seatId: seat.id,
+    function: seat.function,
+    role: seat.role,
+    roleLabel: seat.role,
+    name: seat.role,
+    model: testModel(index),
+    modelName: 'Model',
+    maker: `maker-${index}`,
+    makerName: `Maker ${index}`,
+    chosenByCouncil: true,
+    issue: null,
+  }));
+}
+
+function costOf(config: ReturnType<typeof testConfig>, sharedTokens = 3_000) {
+  return priceCouncil({
+    config,
+    seats: seatsOf(config),
+    sharedTokens,
+    planTier: 'max',
+    added: null,
+  });
+}
+
+describe('what a council is expected to use', () => {
+  it('grows with the people in it, the rounds and the length of the chat', () => {
+    const small = testConfig(undefined, 'low-cost');
+    const large = testConfig(undefined, 'deep-reasoning');
+    expect(costOf(large).typicalMicrousd).toBeGreaterThan(costOf(small).typicalMicrousd);
+    expect(costOf(small, 60_000).typicalMicrousd).toBeGreaterThan(costOf(small).typicalMicrousd);
+  });
+
+  it('keeps what must happen below what usually does, and that below the most', () => {
+    for (const starter of ['low-cost', 'research', 'deep-reasoning', 'software-engineering']) {
+      const cost = costOf(testConfig(undefined, starter));
+      expect(cost.necessaryMicrousd).toBeGreaterThan(0);
+      expect(cost.necessaryMicrousd).toBeLessThanOrEqual(cost.typicalMicrousd);
+      expect(cost.typicalMicrousd).toBeLessThanOrEqual(cost.mostMicrousd);
+      const limit = defaultLimitMicrousd(cost, 1_000_000_000);
+      expect(limit).toBeGreaterThanOrEqual(cost.typicalMicrousd);
+      expect(limit).toBeLessThanOrEqual(cost.mostMicrousd);
+      expect(defaultLimitMicrousd(cost, 5_000)).toBe(5_000);
+    }
+  });
+
+  it('gives shares that add up, by agent and by model', () => {
+    const config = testConfig(undefined, 'research');
+    const cost = costOf(config);
+    const estimate = councilEstimate({
+      config,
+      seats: seatsOf(config),
+      cost,
+      limitMicrousd: 1_000_000,
+      payer: PLAN,
+      shortfall: null,
+    });
+    const sum = (rows: ReadonlyArray<{ sharePercent: number }>) =>
+      rows.reduce((total, row) => total + row.sharePercent, 0);
+    expect(sum(estimate.seats)).toBeCloseTo(100, 0);
+    expect(sum(estimate.models)).toBeCloseTo(100, 0);
+    expect(estimate.priced).toBe(true);
+  });
+
+  it('gives no amount at all when a model has no price, rather than a low one', () => {
+    const config = testConfig(undefined, 'low-cost');
+    const seats = seatsOf(config);
+    seats[0] = { ...seats[0]!, model: 'no-such-model' };
+    const cost = priceCouncil({ config, seats, sharedTokens: 0, planTier: 'max', added: null });
+    expect(cost.unpriced).toEqual(['no-such-model']);
+    const estimate = councilEstimate({
+      config,
+      seats,
+      cost,
+      limitMicrousd: 1_000_000,
+      payer: PLAN,
+      shortfall: null,
+    });
+    expect(estimate.priced).toBe(false);
+    expect(estimate.typical).toEqual({ planPercent: null, credits: null });
+    expect(estimate.ceiling).toEqual({ planPercent: null, credits: null });
+  });
+});
+
+describe('the unit a person sees', () => {
+  it('is a share of the week on a plan and credits when credits pay, never both', () => {
+    expect(amountOf(1_000_000, PLAN)).toEqual({ planPercent: 10, credits: null });
+    const paid = amountOf(25 * MICROUSD_PER_CREDIT, CREDITS);
+    expect(paid.planPercent).toBeNull();
+    expect(paid.credits).toBe(25);
+  });
+
+  it('turns a limit into the ledger’s unit, or says that it cannot', () => {
+    expect(limitToMicrousd({ unit: 'plan_percent', value: 5 }, PLAN)).toBe(500_000);
+    expect(limitToMicrousd({ unit: 'credits', value: 3 }, CREDITS)).toBe(3 * MICROUSD_PER_CREDIT);
+    expect(limitToMicrousd({ unit: 'plan_percent', value: 5 }, CREDITS)).toBeNull();
+  });
+});
+
+describe('how much room a call gets', () => {
+  const world = play(newCouncil(testConfig(undefined, 'low-cost')), quietScript);
+  const state = world.state;
+  const answer = state.tasks.find((task) => task.kind === 'respond')!;
+  const prompt = buildCouncilPrompt(state, answer);
+  const model = state.agents.find((agent) => agent.id === answer.agentId)!.model;
+  const shape = shapeOf(state, answer, 'max', prompt);
+  const full = stepCeilingMicrousd(model, shape, shape.maxTokens, 0);
+
+  it('is all it could use when the allowance covers it', () => {
+    expect(roomWithin(model, prompt, shape, full)).toEqual({
+      maxTokens: shape.maxTokens,
+      steps: 1,
+      holdMicrousd: full,
+    });
+  });
+
+  it('never costs more than its allowance, and is refused when nothing useful fits', () => {
+    for (const share of [0.9, 0.7, 0.5, 0.35, 0.2, 0.1, 0.01]) {
+      const allowance = full * share;
+      const room = roomWithin(model, prompt, shape, allowance);
+      if (!room) continue;
+      expect(room.maxTokens).toBeLessThan(shape.maxTokens);
+      expect(stepCeilingMicrousd(model, shape, room.maxTokens, 0)).toBeLessThanOrEqual(
+        allowance + 1,
+      );
+    }
+    expect(roomWithin(model, prompt, shape, full * 0.01)).toBeNull();
+  });
+
+  it('takes fewer tool steps before it takes a shorter answer', () => {
+    const tools = { ...shape, tools: true };
+    const total = (steps: number) =>
+      Array.from({ length: steps }, (_, step) =>
+        stepCeilingMicrousd(model, tools, tools.maxTokens, step),
+      ).reduce((sum, cost) => sum + cost, 0);
+    const room = roomWithin(model, prompt, tools, total(3) + 1);
+    expect(room).toMatchObject({ steps: 3, maxTokens: tools.maxTokens });
+  });
+});
+
+describe('asking a provider to keep the opening of a prompt', () => {
+  const long = { objective: 'Which? '.repeat(3_000) };
+
+  it('pays the write rate only when the same model will read it again', () => {
+    const config = testConfig((change) => {
+      change.limits.reviewRounds = 0;
+    }, 'low-cost');
+    const asked = (modelOf: (index: number) => string) => {
+      const { state } = play(newCouncil(config, long), quietScript);
+      state.agents.forEach((agent, index) => (agent.model = modelOf(index)));
+      return state.tasks
+        .filter((task) => task.kind === 'respond')
+        .map((task) => shapeOf(state, task, 'max').cacheable);
+    };
+    expect(new Set(config.seats.map((_, index) => testModel(index))).size).toBe(
+      config.seats.length,
+    );
+    expect(asked(testModel)).toEqual([false, false]);
+    expect(asked(() => testModel(0))).toEqual([true, true]);
+  });
+});
+
+it('prices a call on the list price of its model', () => {
+  const model = testModel(0);
+  expect(listCostMicrousd(model, 2_000, 0) * 2).toBeCloseTo(listCostMicrousd(model, 4_000, 0), 3);
+  expect(() => listCostMicrousd('no-such-model', 1_000, 1_000)).toThrow();
+});

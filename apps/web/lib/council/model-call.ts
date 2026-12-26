@@ -18,6 +18,7 @@ import {
   resolveWireMode,
 } from '@/app/api/llm/v1/chat/completions/lib/adapter-providers';
 import { drainToLlmResponse } from '@/app/api/llm/v1/chat/completions/lib/adapter-response';
+import { AssistantTurnSourceCollector } from '@/app/api/llm/v1/chat/completions/lib/assistant-turn-sources';
 import { extractAssistantTextDelta } from '@/app/api/llm/v1/chat/completions/lib/assistant-turn-persistence';
 import { createPublicTextDeltaProjector } from '@/app/api/llm/v1/chat/completions/lib/agent-event-stream';
 import { extractManagedAgentEventEnvelopes } from '@/app/api/llm/v1/chat/completions/lib/managed-agent-stream';
@@ -373,28 +374,15 @@ async function complete(
   };
 }
 
-function sourcesIn(chunk: Uint8Array): CouncilSource[] {
-  const found: CouncilSource[] = [];
-  for (const line of new TextDecoder().decode(chunk).split('\n')) {
-    if (!line.startsWith('data: ') || !line.includes('x_search_results')) continue;
-    try {
-      const event = JSON.parse(line.slice(6)) as {
-        choices?: Array<{ delta?: { x_search_results?: { content?: unknown } } }>;
-      };
-      const content = event.choices?.[0]?.delta?.x_search_results?.content;
-      for (const entry of Array.isArray(content) ? content : []) {
-        const { url, title } = entry as { url?: unknown; title?: unknown };
-        if (typeof url !== 'string' || !/^https?:\/\//iu.test(url)) continue;
-        found.push({
-          url: url.slice(0, 2_000),
-          title: (typeof title === 'string' && title.trim() ? title.trim() : url).slice(0, 300),
-        });
-      }
-    } catch {
-      // A line cut by the network is repeated whole by the loop’s next event.
-    }
+/** What the searches of a call found, the pages the text cites first. */
+function sourcesFound(collector: AssistantTurnSourceCollector, text: string): CouncilSource[] {
+  const found = [...(collector.citationSnapshot() ?? []), ...(collector.snapshot(text) ?? [])];
+  const byUrl = new Map<string, CouncilSource>();
+  for (const { url, title } of found) {
+    if (!/^https?:\/\//iu.test(url) || byUrl.has(url)) continue;
+    byUrl.set(url, { url: url.slice(0, 2_000), title: title.trim().slice(0, 300) || url });
   }
-  return found;
+  return [...byUrl.values()].slice(0, MAX_SOURCES);
 }
 
 async function completeWithTools(
@@ -406,7 +394,7 @@ async function completeWithTools(
   const usage = createObservedProviderUsage();
   const projector = createPublicTextDeltaProjector();
   const toolsUsed = new Set<string>();
-  const sources = new Map<string, CouncilSource>();
+  const found = new AssistantTurnSourceCollector();
   let text = '';
   let reported: string | null = null;
   const inputs = classifyToolLoopInputs([], tools.tools, tools.toolApprovalPolicy);
@@ -424,9 +412,7 @@ async function completeWithTools(
   })) {
     text += projector.push(extractAssistantTextDelta(chunk));
     call.onText(text);
-    for (const source of sourcesIn(chunk)) {
-      if (sources.size < MAX_SOURCES) sources.set(source.url, source);
-    }
+    found.ingestWireBytes(chunk);
     for (const envelope of extractManagedAgentEventEnvelopes(chunk)) {
       if (envelope.event.type === 'tool-execution-start') toolsUsed.add(envelope.event.name);
       if (envelope.event.type === 'server-tool-use') toolsUsed.add(envelope.event.name);
@@ -437,12 +423,13 @@ async function completeWithTools(
   signal.throwIfAborted();
   // Text written before an error is not a finished result.
   if (reported !== null) throw new Error(reported);
+  text = text.trim();
   return {
-    text: text.trim(),
+    text,
     usage,
     finishReason: null,
     toolsUsed: [...toolsUsed],
-    sources: [...sources.values()],
+    sources: sourcesFound(found, text),
   };
 }
 

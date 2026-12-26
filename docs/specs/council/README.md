@@ -20,16 +20,16 @@ Several models work on one request as a team, and the person gets one answer. De
 
 ## How it works
 
-| Stage       | Who                          | What happens                                                                                       | Skipped when                         |
-| ----------- | ---------------------------- | -------------------------------------------------------------------------------------------------- | ------------------------------------ |
-| `plan`      | Architect                    | Reads the request, writes the plan, workstreams, completion criteria and what must be checked      | never                                |
-| `challenge` | Second architects, architect | Each criticises the plan alone. The architect revises it only for objections that matter           | no second architect sits             |
-| `work`      | Specialists and team leads   | The task board: research, design, analysis. Leads review their team and may add specialists        | the plan needs no workstream         |
-| `respond`   | Independent responders       | Each answers alone and at the same time. None sees another answer, or that others exist            | never                                |
-| `review`    | Critics                      | Each criticises the answers under letters, without knowing which model wrote them                  | never                                |
-| `revise`    | Only the authors objected to | Each gets the objections to its own answer and nothing else. Critics then look at the changed ones | no major objection, or no round left |
-| `decide`    | Adjudicator                  | Weighs arguments and evidence, not votes, and writes the final answer                              | never                                |
-| `verify`    | Checks, fact checkers        | Sums are recalculated, cited sources compared with what was read, claims tested with tools         | nothing to check                     |
+| Stage       | Who                          | What happens                                                                                                             | Skipped when                         |
+| ----------- | ---------------------------- | ------------------------------------------------------------------------------------------------------------------------ | ------------------------------------ |
+| `plan`      | Architect                    | Reads the request, writes the plan, workstreams, completion criteria and what must be checked                            | never                                |
+| `challenge` | Second architects, architect | Each criticises the plan alone. The architect revises it only for objections that matter                                 | no second architect sits             |
+| `work`      | Specialists and team leads   | The task board: research, design, analysis. Leads review their team and may add specialists                              | the plan needs no workstream         |
+| `respond`   | Independent responders       | Each answers alone and at the same time. None sees another answer, or that others exist                                  | never                                |
+| `review`    | Critics                      | Each criticises the answers under letters, without knowing which model wrote them                                        | never                                |
+| `revise`    | Only the authors objected to | Each gets the objections to its own answer and nothing else. Critics look at the changed ones when another round is left | no major objection, or no round left |
+| `decide`    | Adjudicator                  | Weighs arguments and evidence, not votes, and writes the final answer                                                    | never                                |
+| `verify`    | Checks, fact checkers        | Sums are recalculated, cited sources compared with what was read, claims tested with tools                               | nothing to check                     |
 
 Rules the engine keeps:
 
@@ -88,9 +88,10 @@ finished results. A message from the person reaches every later turn word for wo
 | Execution     | `apps/web/lib/council/run-task.ts`, `model-call.ts`, `apps/web/lib/workflows/council-*` |
 | Review        | `apps/web/lib/council/prompts.ts`, `parse.ts`                                           |
 | Checks        | `apps/web/lib/council/checks.ts`                                                        |
-| Usage         | `apps/web/lib/council/estimate.ts`, `billing.ts`                                        |
+| Usage         | `apps/web/lib/council/estimate.ts`, `pricing.ts`, `model-call.ts`                       |
 | Persistence   | `apps/web/lib/council/store.ts`, migration 0489                                         |
 | API           | `apps/web/app/api/council/**`                                                           |
+| Client        | `packages/client/client-runtime/src/council.ts`, shared by every app                    |
 | Interface     | `apps/web/features/council/**`                                                          |
 
 A council is one `cloud_agent_runs` row, stored with work mode `agiwork`, so Tasks on every surface

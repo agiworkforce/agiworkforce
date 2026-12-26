@@ -2,7 +2,8 @@ import 'server-only';
 
 import type { DatabaseAdapter } from '@agiworkforce/data-layer';
 
-import { logger } from '@/lib/logger';
+import { createError } from '@/lib/errors';
+import { loadManagedMemoryPolicy } from '@/lib/services/managed-memory-context-service';
 import {
   formatProjectSystemPrompt,
   loadProjectContext,
@@ -99,23 +100,39 @@ async function readProject(
   const [conversation] = await db.query<{
     project_id: string | null;
     instructions: string | null;
+    is_temporary: boolean;
   }>(
-    `select project_id, instructions from public.web_conversations
+    `select project_id, instructions, is_temporary from public.web_conversations
       where id = $1 and user_id = $2 and organization_id is not distinct from $3::uuid
         and deleted_at is null`,
     [input.conversationId, input.userId, input.organizationId],
   );
+  const isTemporary = conversation?.is_temporary === true;
+  if (isTemporary) {
+    // A council is kept with its run. A temporary chat promises that nothing is.
+    throw createError
+      .conflict('Council needs a saved chat. Turn off temporary chat, then try again.', {
+        code: 'council_needs_saved_chat',
+      })
+      .asUserSafe();
+  }
   const parts: string[] = [];
   if (conversation?.instructions?.trim()) {
     parts.push(`Standing instructions for this chat:\n${conversation.instructions.trim()}`);
   }
   if (conversation?.project_id) {
+    const memory = await loadManagedMemoryPolicy(db, {
+      userId: input.userId,
+      organizationId: input.organizationId,
+    });
     const project = await loadProjectContext(db, {
       projectId: conversation.project_id,
       userId: input.userId,
       organizationId: input.organizationId,
       currentConversationId: input.conversationId,
       currentUserQuery: input.question,
+      // Every agent, of every maker, would read them, so only a person who lets chats be searched shares them.
+      includeChats: memory.enabled && memory.searchPastChats,
     });
     const text = project ? formatProjectSystemPrompt(project) : null;
     if (text) parts.push(text.slice(0, MOST_PROJECT_CHARS));
@@ -136,11 +153,8 @@ export async function readCouncilContext(
 ): Promise<string> {
   const [history, project] = await Promise.all([
     readHistory(db, input),
-    readProject(db, input).catch((error: unknown) => {
-      // Answering without the project would look like an answer about it.
-      logger.error({ error }, '[council] the project of a chat could not be read');
-      throw error;
-    }),
+    // Answering without the project would look like an answer about it, so a failure here is one.
+    readProject(db, input),
   ]);
   return [project, history].filter((part) => part !== '').join('\n\n---\n\n');
 }

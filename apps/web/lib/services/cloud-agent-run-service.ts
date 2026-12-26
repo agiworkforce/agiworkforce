@@ -60,6 +60,7 @@ import { logger } from '@/lib/logger';
 import { OBSERVABILITY_ATTRIBUTE } from '@/lib/observability/attributes';
 import { recordFailure } from '@/lib/observability/metrics';
 import { withSpan } from '@/lib/observability/span';
+import { COUNCIL_REQUEST_PREFIX } from '@/lib/council/run-id';
 import { toIsoTimestamp } from '@/lib/server/iso-timestamps';
 import { fingerprintRequestBody } from '@/lib/server/idempotency';
 import { containsLikePattern, LIKE_ESCAPE_CLAUSE } from '@/lib/server/sql-like-pattern';
@@ -932,6 +933,10 @@ export async function createCloudAgentRun(
   return requireRun(rows);
 }
 
+/**
+ * The turn that is answering in a chat now, if one is. A council is not one: it
+ * writes into a message of its own, so the chat goes on beside it.
+ */
 export async function findActiveCloudAgentRunForConversation(
   db: DatabaseAdapter,
   input: { userId: string; conversationId: string; excludeRequestId?: string },
@@ -943,6 +948,7 @@ export async function findActiveCloudAgentRunForConversation(
           and state = any($4::text[])
           and cancellation_requested_at is null
           and ($3::text is null or request_id <> $3)
+          and not starts_with(request_id, '${COUNCIL_REQUEST_PREFIX}')
         order by created_at asc
         limit 1`,
     [

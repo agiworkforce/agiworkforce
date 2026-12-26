@@ -52,6 +52,9 @@ export const UNAUDITED_MUTATING_ROUTES: readonly UnauditedRoute[] = [
   { route: 'chat/conversations/route.ts', reason: 'own_content' },
   { route: 'code/local-sessions/activity/route.ts', reason: 'no_governed_state' },
   { route: 'consent/route.ts', reason: 'dedicated_record' },
+  { route: 'council/estimate/route.ts', reason: 'no_governed_state' },
+  { route: 'council/presets/[id]/route.ts', reason: 'own_content' },
+  { route: 'council/presets/route.ts', reason: 'own_content' },
   { route: 'eligibility/route.ts', reason: 'dedicated_record' },
   { route: 'email/unsubscribe/route.ts', reason: 'dedicated_record' },
   { route: 'devices/heartbeat/route.ts', reason: 'no_governed_state' },
@@ -313,6 +316,8 @@ export const REQUIRED_ROUTE_AUDIT_EVENTS: readonly RequiredRouteAuditEvents[] = 
     route: 'llm/v1/chat/completions/runs/[runId]/resume/route.ts',
     eventTypes: ['agent_run_lifecycle_changed'],
   },
+  { route: 'council/runs/route.ts', eventTypes: ['agent_run_lifecycle_changed'] },
+  { route: 'council/runs/[id]/actions/route.ts', eventTypes: ['agent_run_lifecycle_changed'] },
   { route: 'custom-agents/[id]/computer/route.ts', eventTypes: ['agent_computer_changed'] },
   {
     route: 'custom-agents/[id]/computer/control/route.ts',

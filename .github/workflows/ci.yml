@@ -453,6 +453,19 @@ jobs:
           lib/services/__tests__/run-holds.live.test.ts
           lib/services/__tests__/paid-turns-keep-room.live.test.ts
 
+      - name: Verify councils from start to finish, and who may read them (0489)
+        # Whole councils on the database migrated above: the real ledger, steps and
+        # workflow function, with stand-ins for the model providers. The files remove
+        # what they commit or roll it back.
+        if: matrix.lane == 'web' && matrix.shard == 1
+        env:
+          AGI_LEDGER_CONCURRENCY_TEST_DATABASE_URL: postgres://postgres:postgres@localhost:5432/agiworkforce_test
+        run: >-
+          pnpm --filter @agiworkforce/web exec vitest run --no-file-parallelism
+          db/neon/council-migration.live.test.ts
+          features/admin/services/__tests__/council-metrics.live.test.ts
+          lib/council/__tests__/council.live.test.ts
+
       - name: Verify both database driver contracts
         if: matrix.lane == 'rest'
         env:
