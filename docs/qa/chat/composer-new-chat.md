@@ -4,7 +4,7 @@ Status: Current
 
 Owner: Repository maintainers
 
-Last updated: 2026-12-25
+Last updated: 2026-12-26
 
 The message box on the page of a new chat: write, send, stop, attach files, choose the model, use the tools menu. Queued messages, long pastes, dictation, picture and video modes are in `chat/composer-drafts-queue-and-files.md`.
 
@@ -349,10 +349,10 @@ Small words at the end of a line, each in its state: "Checking" while the plan l
 | 44 | Session ends while idle | Wait 70 seconds | The list is still open or closed by itself; the old sign-in ticket has run out | 75 s |
 | 45 | Session ends while idle | Choose "Ask for changes" | "Could not change tool approvals. Try again." and the row still reads "Ask", or the row is gone with your session. Write which; a row that reads "Ask for changes" is FAIL | 10 s |
 | 46 | Session ends while idle | Set up SIGN-IN premium | The same chat, "Tool approvals: Ask" | 15 s |
-| 47 | Session ends mid-action | Type `Half a thought` | The words are in the box | 1 s |
+| 47 | Session ends mid-action | Type `Half a thought` | The words are in the box of the new chat | 1 s |
 | 48 | Session ends mid-action | Click the plus | The menu is open over the text | 2 s |
-| 49 | Session ends mid-action | Set up SESSION-END | The first tab shows the menu, a notice or the sign-in page | 10 s |
-| 50 | Session ends mid-action | Set up SIGN-IN premium | The message box is empty, because logging out erases unsent words, and no menu is open | 15 s |
+| 49 | Session ends mid-action | Set up SESSION-END | The first tab loses your name and chats or shows a sign-in page, without "Your session ended. Sign in again to continue.", because you logged out yourself | 10 s |
+| 50 | Session ends mid-action | Set up SIGN-IN premium | A new chat with an empty message box and no open menu: logging out throws away words never sent in a new chat, while the draft of a saved chat would come back | 15 s |
 | 51 | Input limits | Resize the window to 390 by 844 | The row fits: no control lies over another, "Tool approvals" may be its icon alone | 3 s |
 | 52 | Input limits | Click the plus | The whole menu is inside the window; the last line can be reached by scrolling | 2 s |
 | 53 | Input limits | Resize the window to 1280 by 800 | The row is as in the anchors | 3 s |

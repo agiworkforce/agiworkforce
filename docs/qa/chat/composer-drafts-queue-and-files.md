@@ -4,7 +4,7 @@ Status: Current
 
 Owner: Repository maintainers
 
-Last updated: 2026-12-25
+Last updated: 2026-12-26
 
 The rest of the message box: messages queued while an answer runs, long and code pastes, unsent drafts, dictation, picture and video modes, library files, starters and running a past task again. Writing, sending, attaching, the model and the tools menu are in `chat/composer-new-chat.md`.
 
@@ -189,7 +189,7 @@ The dialog may not come when the first tab learned of the change before you type
 | 59 | Session ends mid-action | Set up SESSION-IDLE | The same "Signed out due to inactivity." sentence | 920 s |
 | 60 | Session ends mid-action | Set up SIGN-IN free | No chat, draft, queued row or page of `premium` shows anywhere | 30 s |
 | 61 | Session ends mid-action | Set up SESSION-END | The second tab is signed out | 30 s |
-| 62 | Session ends mid-action | Set up SIGN-IN premium | In chat B the box is empty: another account signing in erased what was kept | 30 s |
+| 62 | Session ends mid-action | Set up SIGN-IN premium | In chat B "Idle draft" is in the box again: the draft of a saved chat belongs to the account | 30 s |
 | 63 | Input limits | Run `head -c 100001 /dev/zero \| tr '\0' a \| pbcopy` | Terminal is ready for the next command | 10 s |
 | 64 | Input limits | Clear the box | The field is empty | 2 s |
 | 65 | Input limits | Press Command V | A card with "That paste was long, so it was attached as Pasted text.txt", not a filled box | 10 s |
