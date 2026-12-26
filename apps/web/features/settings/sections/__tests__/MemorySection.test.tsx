@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { render, screen, waitFor, within } from '@testing-library/react';
+import { act, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import {
   MANAGED_CLOUD_ORGANIZATION_HEADER,
@@ -211,6 +211,47 @@ describe('Unexecuted cloud MemorySection top-level settings entry', () => {
       } finally {
         vi.useRealTimers();
       }
+    });
+
+    it('keeps a term being typed when only the workspace was unread and comes back', async () => {
+      vi.useFakeTimers({ shouldAdvanceTime: true });
+      try {
+        cloud.retire();
+        cloud = createCloudMemoryFixture({ admitted: false });
+        const server = failing(MANAGED_CLOUD_WORKSPACES_PATH);
+        const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTimeAsync });
+        render(<MemorySection />, { wrapper: cloud.wrapper });
+        await screen.findByText(/could not be checked/);
+        const term = screen.getByRole('textbox', { name: 'Term to never remember' });
+        await waitFor(() => expect(term).toBeEnabled());
+        await user.type(term, 'my home address');
+
+        server.down = false;
+        await vi.advanceTimersByTimeAsync(60_000);
+
+        await waitFor(() => expect(memorySwitch()).toBeEnabled());
+        expect(await screen.findByRole('textbox', { name: 'Add a new fact' })).toBeInTheDocument();
+        const after = screen.getByRole('textbox', { name: 'Term to never remember' });
+        expect(after).toHaveValue('my home address');
+        expect(after).toHaveFocus();
+      } finally {
+        vi.useRealTimers();
+      }
+    });
+
+    it('takes back a question about memories when their workspace is no longer the one shown', async () => {
+      const { admitWorkspace } = await import('@/features/workspaces/lib/workspace-admission');
+      rows = [fact()];
+      const user = userEvent.setup();
+      render(<MemorySection />, { wrapper: cloud.wrapper });
+      const clear = screen.getByRole('button', { name: 'Clear all memories' });
+      await waitFor(() => expect(clear).toBeEnabled());
+      await user.click(clear);
+      await screen.findByRole('alertdialog');
+
+      act(() => admitWorkspace(cloud.owner, cloud.owner.epoch, 'another workspace'));
+
+      await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull());
     });
 
     it('asks for a reload, not another try, when the workspace changed elsewhere', async () => {
