@@ -310,6 +310,27 @@ describe('web settings rail order', () => {
     expect(railKeys(HOSTED_SETTINGS_NAV_GROUPS).slice(-3)).toEqual(['team', 'plugins', 'slack']);
   });
 
+  it('finds every Quick Write row by its name on the switch that shows them', () => {
+    const field = HOSTED_SETTINGS_NAV_GROUPS.flatMap((group) => group.items)
+      .find((item) => item.key === 'desktop')
+      ?.fields?.find((candidate) => candidate.label === 'Write anywhere');
+    expect(field?.keywords).toEqual(
+      expect.arrayContaining([
+        'dictate key',
+        'speak key',
+        'type key',
+        'clean up dictation',
+        'show words as you speak',
+        'words to recognize',
+        'read the window for context',
+        'recognize speech',
+        'mute other audio while you speak',
+        'apps quick write never types into',
+        'keep a list of requests',
+      ]),
+    );
+  });
+
   it('labels the Personalization row and keeps memory findable in settings search', () => {
     const item = WEB_SETTINGS_NAV_GROUPS.flatMap((group) => group.items).find(
       (entry) => entry.key === 'personalization',

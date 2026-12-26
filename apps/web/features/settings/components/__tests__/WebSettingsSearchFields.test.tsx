@@ -331,6 +331,17 @@ describe('web settings search reaches the chat font controls', () => {
     expect(matchedFields(searchSettings('launch at login'))).toEqual({
       General: 'Run on startup',
     });
+    for (const query of [
+      'quick write',
+      'clean up dictation',
+      'words to recognize',
+      'read the window',
+      'mute other audio',
+      'never types into',
+      'list of requests',
+    ]) {
+      expect(matchedFields(searchSettings(query)), query).toEqual({ General: 'Write anywhere' });
+    }
   });
 
   it('keeps the desktop-only controls out of the browser index', () => {
