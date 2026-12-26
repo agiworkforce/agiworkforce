@@ -523,8 +523,10 @@ pending delete.
   it. When that panel has closed, or another panel has adopted the reply, the worker answers the
   step itself from the task's own ending (its final report, or why it stopped with what it had
   done, fenced as untrusted page content exactly as the panel would) and writes the steps the
-  closed panel missed into the stored turn. A linked task ends with its step: the step's
-  15-minute limit, a stopped reply or a changed account stops it. Other calls in the same step,
+  closed panel missed into the stored turn. A linked task ends with its step: a stopped reply
+  or a changed account stops it. The step's 15-minute limit does not run while its task is at
+  work; the task has its own bounds (a pause every 100 steps that ends it after 15 unanswered
+  minutes, approvals that expire after five, a bounded number of tries for a model request). Other calls in the same step,
   if any, are answered as not run.
   Approval requests use random ids, accept responses only from trusted
   extension pages, and skip the action after five minutes without a response
