@@ -484,6 +484,7 @@
   "webview.archivedSessions": "Sessions archivées",
   "messageActions.resendTitle": "Renvoyer ce message ?",
   "messageActions.resendDetail": "La réponse à ce message et tout ce qui suit sont supprimés de cette session, puis le message est renvoyé. Les fichiers ne changent pas.",
+  "messageActions.resendDetailCloud": "La réponse à ce message et tout ce qui suit sont supprimés de cette session et de votre compte, puis le message est renvoyé. Les fichiers ne changent pas.",
   "messageActions.resend": "Renvoyer",
   "messageActions.stopFirst": "Code : arrêtez d'abord la réponse en cours.",
   "messageActions.notFound": "Code : ce message n'est plus dans cette session. Rouvrez la session et réessayez.",

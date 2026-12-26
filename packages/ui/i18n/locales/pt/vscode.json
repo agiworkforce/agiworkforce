@@ -484,6 +484,7 @@
   "webview.archivedSessions": "Sessões arquivadas",
   "messageActions.resendTitle": "Reenviar esta mensagem?",
   "messageActions.resendDetail": "A resposta a ela e tudo o que vem depois são removidos desta sessão; depois, a mensagem é enviada novamente. Os arquivos não mudam.",
+  "messageActions.resendDetailCloud": "A resposta a ela e tudo o que vem depois são removidos desta sessão e da sua conta; depois, a mensagem é enviada novamente. Os arquivos não mudam.",
   "messageActions.resend": "Reenviar",
   "messageActions.stopFirst": "AGI Code: interrompa primeiro a resposta em andamento.",
   "messageActions.notFound": "AGI Code: essa mensagem não está mais nesta sessão. Reabra a sessão e tente novamente.",
