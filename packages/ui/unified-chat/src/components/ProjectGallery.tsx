@@ -420,7 +420,7 @@ export function ProjectGallery({
       )}
 
       {/* Project list */}
-      <div className="flex-1 overflow-y-auto">
+      <div className="-m-1 flex-1 overflow-y-auto p-1">
         {visibleProjects.length === 0 ? (
           <div
             className="flex flex-col items-center justify-center gap-2 rounded-md border border-dashed px-4 py-12 text-center"

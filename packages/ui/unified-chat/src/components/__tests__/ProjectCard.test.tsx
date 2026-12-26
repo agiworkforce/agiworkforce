@@ -1,5 +1,6 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest';
-import { render, screen, fireEvent } from '@testing-library/react';
+import { render, screen, fireEvent, waitFor } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { ProjectCard } from '../ProjectCard';
 import { useProjectStore } from '../../stores/projectStore';
 import type { Project } from '../../lib/types';
@@ -17,6 +18,8 @@ const PROJECT: Project = {
 beforeEach(() => {
   useProjectStore.setState({ projects: [{ ...PROJECT }], activeProjectId: null });
 });
+
+const openMenu = () => userEvent.click(screen.getByRole('button', { name: 'Project options' }));
 
 describe('ProjectCard, valid HTML nesting', () => {
   it('does not render a <button> nested inside another <button>', () => {
@@ -93,27 +96,27 @@ describe('ProjectCard, independent click handlers', () => {
 });
 
 describe('ProjectCard, archive/unarchive menu', () => {
-  it('shows Archive for an active project and calls onArchive', () => {
+  it('shows Archive for an active project and calls onArchive', async () => {
     const onArchive = vi.fn();
     render(<ProjectCard project={PROJECT} onArchive={onArchive} onUnarchive={vi.fn()} />);
-    fireEvent.click(screen.getByRole('button', { name: 'Project options' }));
-    fireEvent.click(screen.getByRole('menuitem', { name: 'Archive' }));
+    await openMenu();
+    await userEvent.click(screen.getByRole('menuitem', { name: 'Archive' }));
     expect(onArchive).toHaveBeenCalledWith(PROJECT);
   });
 
-  it('shows Unarchive for an archived project and calls onUnarchive', () => {
+  it('shows Unarchive for an archived project and calls onUnarchive', async () => {
     const archived = { ...PROJECT, isArchived: true };
     const onUnarchive = vi.fn();
     render(<ProjectCard project={archived} onArchive={vi.fn()} onUnarchive={onUnarchive} />);
-    fireEvent.click(screen.getByRole('button', { name: 'Project options' }));
+    await openMenu();
     expect(screen.queryByRole('menuitem', { name: 'Archive' })).toBeNull();
-    fireEvent.click(screen.getByRole('menuitem', { name: 'Unarchive' }));
+    await userEvent.click(screen.getByRole('menuitem', { name: 'Unarchive' }));
     expect(onUnarchive).toHaveBeenCalledWith(archived);
   });
 });
 
 describe('ProjectCard, kebab menu (leader-matched shape)', () => {
-  it('lists Share, Edit details, Archive, Delete in that order, without a duplicate Star', () => {
+  it('lists Share, Edit details, Archive, Delete in that order, without a duplicate Star', async () => {
     render(
       <ProjectCard
         project={PROJECT}
@@ -123,23 +126,23 @@ describe('ProjectCard, kebab menu (leader-matched shape)', () => {
         onDelete={vi.fn()}
       />,
     );
-    fireEvent.click(screen.getByRole('button', { name: 'Project options' }));
+    await openMenu();
     const items = screen.getAllByRole('menuitem').map((el) => el.textContent?.trim());
     expect(items).toEqual(['Share', 'Edit details', 'Archive', 'Delete']);
   });
 
-  it('calls onShare with the project and closes the menu', () => {
+  it('calls onShare with the project and closes the menu', async () => {
     const onShare = vi.fn();
     render(<ProjectCard project={PROJECT} onShare={onShare} onEdit={vi.fn()} />);
-    fireEvent.click(screen.getByRole('button', { name: 'Project options' }));
-    fireEvent.click(screen.getByRole('menuitem', { name: 'Share' }));
+    await openMenu();
+    await userEvent.click(screen.getByRole('menuitem', { name: 'Share' }));
     expect(onShare).toHaveBeenCalledWith(PROJECT);
     expect(screen.queryByRole('menu')).toBeNull();
   });
 
-  it('omits Share when the host supplies no handler', () => {
+  it('omits Share when the host supplies no handler', async () => {
     render(<ProjectCard project={PROJECT} onEdit={vi.fn()} />);
-    fireEvent.click(screen.getByRole('button', { name: 'Project options' }));
+    await openMenu();
     expect(screen.queryByRole('menuitem', { name: 'Share' })).toBeNull();
   });
 });
@@ -211,6 +214,64 @@ describe('ProjectCard as a link', () => {
   });
 });
 
+describe('ProjectCard, a menu that no container can cut off', () => {
+  const renderInScrollBox = () => {
+    const handlers = {
+      onSelect: vi.fn(),
+      onShare: vi.fn(),
+      onEdit: vi.fn(),
+      onArchive: vi.fn(),
+      onDelete: vi.fn(),
+    };
+    const { container } = render(
+      <div style={{ height: 80, overflowY: 'auto' }}>
+        <ProjectCard project={PROJECT} {...handlers} />
+      </div>,
+    );
+    return { container, handlers };
+  };
+
+  it('draws the open menu outside the scrolling list the card sits in', async () => {
+    const { container } = renderInScrollBox();
+    await openMenu();
+    expect(screen.getAllByRole('menuitem')).toHaveLength(4);
+    expect(container.contains(screen.getByRole('menu'))).toBe(false);
+  });
+
+  it('opens, moves, chooses and gives focus back from the keyboard', async () => {
+    const { handlers } = renderInScrollBox();
+    const trigger = screen.getByRole('button', { name: 'Project options' });
+    trigger.focus();
+    await userEvent.keyboard('{Enter}');
+    await waitFor(() =>
+      expect(document.activeElement).toBe(screen.getByRole('menuitem', { name: 'Share' })),
+    );
+    await userEvent.keyboard('{Escape}');
+    expect(screen.queryByRole('menu')).toBeNull();
+    await waitFor(() => expect(document.activeElement).toBe(trigger));
+
+    await userEvent.keyboard('{Enter}');
+    await waitFor(() =>
+      expect(document.activeElement).toBe(screen.getByRole('menuitem', { name: 'Share' })),
+    );
+    await userEvent.keyboard('{ArrowDown}{Enter}');
+    expect(handlers.onEdit).toHaveBeenCalledWith(PROJECT);
+    expect(handlers.onSelect).not.toHaveBeenCalled();
+  });
+
+  it('returns focus to the three dots when a deletion is called off', async () => {
+    const { handlers } = renderInScrollBox();
+    await openMenu();
+    await userEvent.click(screen.getByRole('menuitem', { name: 'Delete' }));
+    await userEvent.click(await screen.findByRole('button', { name: 'Cancel' }));
+    await waitFor(() =>
+      expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Project options' })),
+    );
+    expect(handlers.onDelete).not.toHaveBeenCalled();
+    expect(document.body.style.pointerEvents).not.toBe('none');
+  });
+});
+
 describe('ProjectCard, what the role allows', () => {
   const handlers = () => ({
     onShare: vi.fn(),
@@ -218,28 +279,30 @@ describe('ProjectCard, what the role allows', () => {
     onArchive: vi.fn(),
     onDelete: vi.fn(),
   });
-  const menuOf = (project: Project) => {
+  const menuOf = async (project: Project) => {
     render(<ProjectCard project={project} {...handlers()} />);
-    fireEvent.click(screen.getByRole('button', { name: 'Project options' }));
+    await openMenu();
     return screen.getAllByRole('menuitem').map((item) => item.textContent?.trim());
   };
 
-  it('offers a member who may only read neither edit, archive, delete nor star', () => {
-    expect(menuOf({ ...PROJECT, isOrgShared: true, sharedAccess: 'read' })).toEqual(['Share']);
+  it('offers a member who may only read neither edit, archive, delete nor star', async () => {
+    expect(await menuOf({ ...PROJECT, isOrgShared: true, sharedAccess: 'read' })).toEqual([
+      'Share',
+    ]);
     expect(screen.queryByRole('button', { name: 'Star project' })).toBeNull();
   });
 
-  it('offers an editor the details, and leaves archiving and deleting to the owner', () => {
-    expect(menuOf({ ...PROJECT, isOrgShared: true, sharedAccess: 'write' })).toEqual([
+  it('offers an editor the details, and leaves archiving and deleting to the owner', async () => {
+    expect(await menuOf({ ...PROJECT, isOrgShared: true, sharedAccess: 'write' })).toEqual([
       'Share',
       'Edit details',
     ]);
   });
 
-  it('names what a deletion takes, from whom, and that it is final', () => {
+  it('names what a deletion takes, from whom, and that it is final', async () => {
     render(<ProjectCard project={PROJECT} {...handlers()} />);
-    fireEvent.click(screen.getByRole('button', { name: 'Project options' }));
-    fireEvent.click(screen.getByRole('menuitem', { name: 'Delete' }));
+    await openMenu();
+    await userEvent.click(screen.getByRole('menuitem', { name: 'Delete' }));
 
     const dialog = screen.getByRole('alertdialog');
     expect(dialog.textContent).toContain('instructions and files are deleted');
