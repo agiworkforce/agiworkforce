@@ -136,6 +136,11 @@ describe('GET /api/projects/sync, pull', () => {
     expect(body.projects).toHaveLength(1);
     expect(body.projects[0].deleted_at).not.toBeNull();
     const call = queryMock.mock.calls.find((c) => String(c[0]).includes('from user_projects'));
-    expect(String(call![0])).not.toContain('deleted_at is null');
+    const [columns, conditions] = String(call![0]).split(/\bwhere\b/);
+    expect(conditions).not.toContain('deleted_at');
+    // A deleted project is delivered without what was in it.
+    for (const column of ['name', 'description', 'instructions', 'metadata']) {
+      expect(columns).toMatch(new RegExp(`case when deleted_at is null then ${column}\\b`));
+    }
   });
 });
