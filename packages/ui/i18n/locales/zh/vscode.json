@@ -472,7 +472,7 @@
   "webview.attachments.overflow_other": "另有 {count} 项未附加：一次最多 {max} 项",
   "webview.mode.hint.plan": "先制定计划；在你批准前不做任何编辑",
   "webview.mode.hint.ask": "编辑和运行命令前先询问",
-  "webview.mode.hint.auto": "进行编辑并运行安全命令；其余操作由第二个模型检查",
+  "webview.mode.hint.auto": "进行编辑并运行安全命令；其余操作由第二个模型检查；使用本地模型时会改为询问你",
   "webview.mode.hint.bypass": "从不询问；仅适用于沙盒工作区",
   "webview.modelSheet.showMore_other": "显示另外 {count} 个 {provider} 模型",
   "webview.modelSheet.hideMore_other": "隐藏另外 {count} 个 {provider} 模型",

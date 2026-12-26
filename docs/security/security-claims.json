@@ -4250,7 +4250,7 @@
       "id": "automatic-check-may-only-stop-list",
       "section": "1.6c The automatic check in Edit and run",
       "kind": "prose",
-      "sentence": "It may stop, and never allow, a high-risk step, a push, a step that always asks, a command whose real text it cannot see (an alias, a shell function, a PowerShell line, a git hook bypass) and a request to this machine or its network.",
+      "sentence": "It may stop, and never allow, a high-risk step, a push, a step that always asks, a command whose real text it cannot see (an alias, a shell function, a PowerShell line, a git hook bypass), git pointed at another folder and a request to this machine or its network.",
       "implementation": ["apps/cli/src/safety/auto_review.rs#reach"],
       "proof": [
         {
@@ -4276,16 +4276,71 @@
       ]
     },
     {
-      "id": "automatic-check-reads-a-push-from-the-text",
+      "id": "automatic-check-unreadable-line",
       "section": "1.6c The automatic check in Edit and run",
       "kind": "prose",
-      "sentence": "A push is read from the text of the step, so one inside a script the step runs is seen only by the model.",
-      "implementation": ["apps/cli/src/safety/auto_review.rs#may_push"],
+      "sentence": "A line with a word the shell builds as it runs (a variable, a substitution, a brace expansion) or a part that cannot be read goes to the person.",
+      "implementation": ["apps/cli/src/safety/line_reach.rs#of_a_line"],
       "proof": [
         {
           "kind": "test",
           "file": "apps/cli/src/safety/auto_review.rs",
+          "name": "a_line_whose_words_are_built_as_it_runs_is_for_the_person"
+        }
+      ]
+    },
+    {
+      "id": "automatic-check-reads-every-word",
+      "section": "1.6c The automatic check in Edit and run",
+      "kind": "prose",
+      "sentence": "**How it reads a step.** `apps/cli/src/safety/line_reach.rs` reads every word of a command line, redirections included, and every string a connected tool is given.",
+      "implementation": [
+        "apps/cli/src/safety/line_reach.rs#of_a_line",
+        "apps/cli/src/safety/line_reach.rs#of_arguments"
+      ],
+      "proof": [
+        {
+          "kind": "test",
+          "file": "apps/cli/src/safety/auto_review.rs",
+          "name": "a_line_that_names_a_credential_file_is_for_the_person_however_it_is_opened"
+        },
+        {
+          "kind": "test",
+          "file": "apps/cli/src/safety/auto_review.rs",
+          "name": "a_connected_tool_is_held_to_the_same_places_and_pushes"
+        }
+      ]
+    },
+    {
+      "id": "automatic-check-reads-a-push-from-the-text",
+      "section": "1.6c The automatic check in Edit and run",
+      "kind": "prose",
+      "sentence": "A git command that is not one of a known list that sends nothing counts as a push, and so does a `gh` command that does more than read.",
+      "implementation": ["apps/cli/src/safety/line_reach.rs#may_push"],
+      "proof": [
+        {
+          "kind": "test",
+          "file": "apps/cli/src/safety/auto_review.rs",
+          "name": "a_push_under_another_name_is_never_allowed"
+        },
+        {
+          "kind": "test",
+          "file": "apps/cli/src/safety/auto_review.rs",
           "name": "a_push_is_seen_however_its_words_are_written"
+        }
+      ]
+    },
+    {
+      "id": "automatic-check-judges-the-text",
+      "section": "1.6c The automatic check in Edit and run",
+      "kind": "prose",
+      "sentence": "This judges text: a glob or a recursive read can reach a file the line does not name, and a push inside a script the step runs is seen only by the model.",
+      "implementation": ["apps/cli/src/safety/line_reach.rs#of_a_line"],
+      "proof": [
+        {
+          "kind": "test",
+          "file": "apps/cli/src/safety/auto_review.rs",
+          "name": "a_line_that_only_mentions_a_push_is_an_ordinary_one"
         }
       ]
     },
@@ -4312,7 +4367,7 @@
       "id": "automatic-check-nobody-to-ask",
       "section": "1.6c The automatic check in Edit and run",
       "kind": "prose",
-      "sentence": "With nobody to ask, the step does not run.",
+      "sentence": "With nobody to ask, the step does not run, and the run says it was left to a person.",
       "implementation": ["apps/cli/src/safety/auto_review.rs#review"],
       "proof": [
         {

@@ -189,6 +189,9 @@ describe('Config DEFAULTS ↔ package.json parity', () => {
     );
     expect(autoDescription).toBe(DEVELOPER_AUTO_MODE_DESCRIPTION);
     expect(autoDescription).toContain('It can be wrong');
+    for (const text of [description, autoDescription]) {
+      expect(text).toContain('With a local model you are asked instead.');
+    }
     expect(pkgSettings['agiWorkforce.agent.requireShellApproval']?.description).toContain(
       'including commands classified as safe',
     );

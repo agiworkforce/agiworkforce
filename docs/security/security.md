@@ -855,27 +855,39 @@ lowers the number of prompts; the sandbox and the rules still apply.
   added or approved, and ordinary git work, and only when the mode itself is why the person would
   be asked. It may stop, and never allow, a high-risk step, a push, a step that always asks, a
   command whose real text it cannot see (an alias, a shell function, a PowerShell line, a git
-  hook bypass) and a request to this machine or its network. A push is read from the text of the
-  step, so one inside a script the step runs is seen only by the model. Everything else goes to the person
-  with no model call: a saved Ask rule, a protected or outside path, a credential file, an
-  untrusted folder, a repeated action, computer use, questions and trust grants.
+  hook bypass), git pointed at another folder and a request to this machine or its network.
+  Everything else goes to the person with no model call: a saved Ask rule, a protected or
+  outside path, a credential file, an untrusted folder, a repeated action, computer use,
+  questions and trust grants.
+- **How it reads a step.** `apps/cli/src/safety/line_reach.rs` reads every word of a command
+  line, redirections included, and every string a connected tool is given. A line with a word
+  the shell builds as it runs (a variable, a substitution, a brace expansion) or a part that
+  cannot be read goes to the person. A git command that is not one of a known list that sends
+  nothing counts as a push, and so does a `gh` command that does more than read. The question
+  whether a command may use the network carries whatever held the command itself. This judges
+  text: a glob or a recursive read can reach a file the line does not name, and a push inside
+  a script the step runs is seen only by the model.
 - **It fails closed.** An error, no answer within 20 seconds, an answer that is not exactly the
   expected object, or a mode that changed meanwhile leaves the step to the person. With nobody
-  to ask, the step does not run.
+  to ask, the step does not run, and the run says it was left to a person. An answer the person
+  already gave for the rest of the turn, such as Deny All, comes before the check.
 - **What it reads.** The person's own messages in this chat, the project's instruction file, the
-  steps checked so far in the turn and the pending step, each bounded. It never reads a tool
+  steps checked so far in the turn and the pending step, each bounded. When a message or the
+  file is too long it gets both ends and is told a part is missing. It never reads a tool
   result, any other file or a web page, because that text is written by others and could claim an
   approval. Text quoted into a message, such as an attached file, is removed, and text rebuilt
   from a saved chat can only add limits. A step longer than the bound goes to the person whole.
 - **Where it runs.** The session's own provider and trust boundary, with the configured fast
-  model when that provider serves it. A Local session has no check and asks as before. The
-  request is counted in the session's cost.
+  model when that provider serves it. A Local session has no check and asks as before. On
+  Managed Cloud the request names no conversation and turns off memory, past chats, custom
+  instructions and connector tools. It is counted in the session's cost.
 - **It stops itself.** After 3 stops in a row or 20 in a session it pauses and the person is
   asked, until they allow a step. Subagents and teammates share the person's words and the
   counts of the session that started them, and what the agent writes to them is never taken as
   the person's words.
-- **It is recorded.** The approval log (`agi approvals`) says whether a person, a rule or the
-  automatic check settled each request. A stop is shown to the person and explained to the
+- **It is recorded.** The approval log (`agi approvals history`) says whether a person, a rule or
+  the automatic check settled each request, and names nobody for one that was cancelled or not
+  answered. A stop is shown to the person and explained to the
   agent, which is told not to reach the same result another way.
 
 ---
