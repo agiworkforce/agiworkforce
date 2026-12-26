@@ -264,6 +264,7 @@ const PAGE_READING_TOOLS: ReadonlySet<string> = new Set([
   'scroll',
   'read_dom',
   'find',
+  'wait',
   'list_tabs',
   'discover_site_tools',
 ]);
@@ -1057,6 +1058,7 @@ export const TOOL_CHANNELS: Readonly<Record<string, ToolChannel>> = {
   read_console: 'read',
   read_network: 'read',
   find: 'read',
+  wait: 'read',
   navigate: 'navigate',
   go_back: 'navigate',
   go_forward: 'navigate',

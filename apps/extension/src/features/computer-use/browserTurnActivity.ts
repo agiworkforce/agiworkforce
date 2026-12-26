@@ -38,6 +38,7 @@ export function pageDialogStepOutput(
 export const READ_ONLY_STEP_TOOLS: ReadonlySet<string> = new Set([
   'read_dom',
   'find',
+  'wait',
   'screenshot',
   'read_console',
   'read_network',
@@ -114,6 +115,8 @@ export function describeBrowserStep(toolName: string, args: Record<string, unkno
     case 'read_dom':
     case 'find':
       return t('spBrowserStepReading');
+    case 'wait':
+      return t('spBrowserStepWaiting');
     case 'screenshot':
       return t('spBrowserStepScreenshot');
     case 'click':

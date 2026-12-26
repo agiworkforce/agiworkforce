@@ -405,3 +405,102 @@ describe('a click that opens a new tab', () => {
     expect(run.toolResults(run.requests.at(-1)!)[0]).not.toContain('77');
   });
 });
+
+describe('waiting for a slow page', () => {
+  const REPORT =
+    '<title>Report</title><p id="state">Checking rows</p><button id="get" disabled>Download report</button>';
+  const wait = (args: Record<string, unknown>) => ({ calls: [['wait', args]] }) as const;
+
+  function report() {
+    const { document } = run.page(REPORT);
+    return {
+      state: document.querySelector('#state')!,
+      get: document.querySelector<HTMLButtonElement>('#get')!,
+    };
+  }
+
+  it.each([
+    ['a text', { text: 'rows  Checked' }, 'state', 'All rows checked'],
+    ['a text to go away', { text: 'Checking rows', gone: true }, 'state', 'Ready'],
+    ['a control that can be used', { element: 'Download report' }, 'get', null],
+  ] as const)(
+    'waits for %s in one step, then sees the page as it is',
+    async (_n, args, id, text) => {
+      const elements = report();
+      run.model([wait({ ...args, seconds: 20 }), { text: 'Done.' }]);
+      const from = Date.now();
+      setTimeout(() => {
+        if (text) elements[id].textContent = text;
+        else elements.get.disabled = false;
+      }, 1_200);
+      const result = await runAgentLoop('Get the report', TAB);
+      expect(Date.now() - from).toBeGreaterThanOrEqual(1_150);
+      expect(Date.now() - from).toBeLessThan(4_500);
+      expect(result.stepsUsed).toBe(2);
+      const [answer] = run.toolResults(run.requests.at(-1)!);
+      expect(answer).toContain('is over: it happened');
+      expect(answer).toContain('INTERACTABLE ELEMENTS');
+      if (text) expect(answer).toContain(text);
+    },
+  );
+
+  it('says a wait ran out and runs nothing after it in that turn', async () => {
+    const { get } = report();
+    get.disabled = false;
+    let pressed = 0;
+    get.addEventListener('click', () => (pressed += 1));
+    run.model([
+      {
+        calls: [
+          ['wait', { text: 'Finished', seconds: 1 }],
+          ['click', { index: 1, commits: 'none' }],
+        ],
+      },
+      { text: 'Done.' },
+    ]);
+    await runAgentLoop('Get the report', TAB);
+    const [waited, skipped] = run.toolResults(run.requests.at(-1)!);
+    expect(waited).toContain('Waited in vain for the text "Finished"');
+    expect(skipped).toContain('Not run');
+    expect(pressed).toBe(0);
+  });
+
+  it('ends at once when the person stops the task', async () => {
+    report();
+    run.model([wait({ text: 'Finished', seconds: 60 })]);
+    const stop = new AbortController();
+    const result = runAgentLoop('Get the report', TAB, { signal: stop.signal });
+    const ended = expect(result).rejects.toThrow('Stopped by the person');
+    await vi.waitFor(() => expect(run.requests).toHaveLength(1), 3_000);
+    await new Promise((resolve) => setTimeout(resolve, 600));
+    const from = Date.now();
+    stop.abort(new Error('Stopped by the person'));
+    await ended;
+    expect(Date.now() - from).toBeLessThan(500);
+  });
+
+  it('waits a given time, and refuses a wait it cannot understand', async () => {
+    report();
+    run.model([
+      wait({ text: 'rows', element: 'Download' }),
+      wait({ gone: true }),
+      wait({ seconds: -1 }),
+      wait({ seconds: 0.2 }),
+      { text: 'Done.' },
+    ]);
+    await runAgentLoop('Get the report', TAB);
+    const [both, nothing, negative, short] = run.toolResults(run.requests.at(-1)!);
+    expect(both).toContain('not both');
+    expect(nothing).toContain('Name the text');
+    expect(negative).toContain('positive number');
+    expect(short).toContain('Waited 0.2 s');
+  });
+
+  it('still ends a task that waits in vain again and again', async () => {
+    report();
+    run.model([wait({ text: 'Finished', seconds: 0.1 })]);
+    const result = await runAgentLoop('Get the report', TAB);
+    expect(result.finalMessage).toContain('did not change over');
+    expect(result.stepsUsed).toBeLessThanOrEqual(9);
+  }, 20_000);
+});

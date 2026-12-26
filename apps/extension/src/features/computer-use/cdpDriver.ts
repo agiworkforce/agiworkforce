@@ -3,11 +3,13 @@ import { MAX_DOM_ELEMENTS_FOR_EXTRACTION } from '../../dom-helpers';
 import { createDomTargetHelpers } from '../content/domTargets';
 import {
   describeDomControl,
+  pageMeetsCondition,
   readDomPage,
   type DomPageRead,
   type DomPageReadLimits,
   type DomPageReadRequest,
   type DomPageReadWords,
+  type PageWaitCondition,
 } from '../content/domPageRead';
 import { describePageTextWindow, windowPageText } from '../content/pageTextWindow';
 import { ELEMENT_LABEL_MAX_CHARS, createDomElementReader } from '../content/elementReader';
@@ -4581,6 +4583,62 @@ export function findInPage(
   signal?: AbortSignal,
 ): Promise<string | null> {
   return readPage(tabId, { find }, signal);
+}
+
+const WAIT_POLL_MS = 250;
+
+/**
+ * Waits until the page meets `condition`, for at most `timeoutMs`; with no condition, for that long.
+ * It asks the page again on every turn, so a page that loads anew in between is simply asked next.
+ * Resolves false when the time ran out or `interrupted` says so, and rejects as soon as `signal` aborts.
+ */
+export async function waitForPageCondition(
+  tabId: number,
+  condition: PageWaitCondition | null,
+  timeoutMs: number,
+  signal?: AbortSignal,
+  interrupted: () => boolean = () => false,
+): Promise<boolean> {
+  const deadline = Date.now() + timeoutMs;
+  const expression = condition
+    ? `(${pageMeetsCondition.toString()})(${toScriptLiteral(condition)}, ${toScriptLiteral(INTERACTABLE_SELECTOR)}, ${toScriptLiteral(PAGE_READ_LIMITS)}, ${DOM_ELEMENT_READER_JS}, ${DOM_TARGET_HELPERS_JS}, ${DESCRIBE_CONTROL_JS})`
+    : null;
+  let failure: unknown = null;
+  while (!interrupted()) {
+    const askedAt = Date.now();
+    if (expression) {
+      try {
+        const result = await withDebugger(
+          tabId,
+          () =>
+            sendCommand<CdpObjectResult>(
+              tabId,
+              'Runtime.evaluate',
+              { expression, returnByValue: true },
+              signal,
+            ),
+          signal,
+        );
+        failure = result.exceptionDetails
+          ? new Error('The page could not be checked while waiting.')
+          : null;
+        if (result.result.value === true) return true;
+      } catch (error) {
+        throwIfCdpCancelled(signal);
+        // A page between two documents, or behind its own dialog, answers again on a later turn.
+        failure = error;
+      }
+    }
+    const now = Date.now();
+    if (now >= deadline) break;
+    // A page that is slow to answer is asked less often.
+    await waitForPollInterval(
+      Math.min(deadline - now, Math.max(WAIT_POLL_MS, 2 * (now - askedAt))),
+      signal,
+    );
+  }
+  if (failure) throw failure;
+  return expression === null && !interrupted();
 }
 
 async function readPage(

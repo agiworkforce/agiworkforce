@@ -320,3 +320,43 @@ export function readDomPage(
   lines.push(...statuses, words.fenceEnd);
   return { summary: lines.join('\n'), indexMap, total: controls.length };
 }
+
+/** What a task waits for: words in the page's text, or a control that can be used, or either gone. */
+export interface PageWaitCondition {
+  text?: string;
+  element?: string;
+  gone?: boolean;
+}
+
+/** Whether the page meets a wait's condition now. Runs in the page. */
+export function pageMeetsCondition(
+  condition: PageWaitCondition,
+  interactable: string,
+  limits: Pick<DomPageReadLimits, 'maxLabelCharacters' | 'maxOptionCharacters'>,
+  reader: ReturnType<typeof createDomElementReader>,
+  targets: ReturnType<typeof createDomTargetHelpers>,
+  describe: typeof describeDomControl,
+): boolean {
+  const plain = (text: string): string => text.replace(/\s+/gu, ' ').trim().toLowerCase();
+  if (condition.text !== undefined)
+    return (
+      plain(document.body?.innerText || '').includes(plain(condition.text)) !==
+      (condition.gone === true)
+    );
+  const sought = plain(condition.element ?? '').match(/[\p{L}\p{N}]+/gu) ?? [];
+  const found = targets.elements().elements.some((element) => {
+    if (!element.matches(interactable)) return false;
+    const box = element.getBoundingClientRect();
+    if ((!box.width && !box.height) || !element.checkVisibility({ visibilityProperty: true }))
+      return false;
+    // A control that is there but switched off is not ready to use, and is not gone either.
+    if (
+      condition.gone !== true &&
+      (element.matches(':disabled') || element.getAttribute('aria-disabled') === 'true')
+    )
+      return false;
+    const line = plain(describe(element, reader, limits));
+    return sought.every((word) => line.includes(word));
+  });
+  return found !== (condition.gone === true);
+}

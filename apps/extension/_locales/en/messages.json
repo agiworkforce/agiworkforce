@@ -4225,6 +4225,10 @@
     "message": "Reading the page",
     "description": "Activity step while AGI reads the page in a browser task"
   },
+  "spBrowserStepWaiting": {
+    "message": "Waiting for the page",
+    "description": "Activity step while AGI waits for something on the page to appear or go away"
+  },
   "spBrowserStepScreenshot": {
     "message": "Looking at the page",
     "description": "Activity step while AGI takes a screenshot"

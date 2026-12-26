@@ -78,6 +78,9 @@ export function getBrowserToolDefinitions(
   );
 }
 
+export const DEFAULT_WAIT_SECONDS = 15;
+export const MAX_WAIT_SECONDS = 60;
+
 export const BROWSER_TOOL_DEFINITIONS: ToolDefinition[] = [
   {
     type: 'function',
@@ -607,6 +610,35 @@ export const BROWSER_TOOL_DEFINITIONS: ToolDefinition[] = [
           limit: {
             type: 'number',
             description: 'Return at most this many of the most recent requests.',
+          },
+        },
+      },
+    },
+  },
+  {
+    type: 'function',
+    function: {
+      name: 'wait',
+      description:
+        'Wait for something slow (a report, an upload, a search) in one call: for words to appear in the page (text), for a control to be there and usable (element), or for either to go away (gone: true). With neither, waits the given seconds. Returns as soon as it happens, with the page as it is then.',
+      parameters: {
+        type: 'object',
+        properties: {
+          text: {
+            type: 'string',
+            description: 'Words to wait for in the page text.',
+          },
+          element: {
+            type: 'string',
+            description: 'The words on the control to wait for ("Download report").',
+          },
+          gone: {
+            type: 'boolean',
+            description: 'Wait for the text or element to go away instead.',
+          },
+          seconds: {
+            type: 'integer',
+            description: `At most this long. Default ${DEFAULT_WAIT_SECONDS}, limit ${MAX_WAIT_SECONDS}.`,
           },
         },
       },

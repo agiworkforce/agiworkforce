@@ -2101,6 +2101,8 @@ export function buildComputerUsePanel(): ComputerUsePanelAPI {
         return 'Read page DOM';
       case 'find':
         return `Find: "${String(args?.['description'] ?? '').slice(0, 50)}"`;
+      case 'wait':
+        return t('spBrowserStepWaiting');
       case 'download_file':
         return `Download: ${String(args?.['url'] ?? '').slice(0, 60)}`;
       case 'read_console':
