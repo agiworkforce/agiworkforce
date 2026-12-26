@@ -19,11 +19,21 @@ export interface ChatRequestSettlements {
   observe: (conversationId: string) => { isCurrent: () => boolean; release: () => void };
   isBusyWithOtherMessage: (conversationId: string, messageId: string) => boolean;
   dispose: () => void;
+  /** Says which server run a request follows, so that Stop ends it there. The result ends that. */
+  trackRun?: (
+    conversationId: string,
+    run: {
+      runId: string;
+      assistantMessageId: string;
+      authority?: RequestAuthority;
+      settlement: ChatRequestSettlement;
+    },
+  ) => () => void;
 }
 
 export function createChatRequestSettlements(
   controllers: Map<string, AbortController>,
-  onBegin?: (conversationId: string) => void,
+  onBegin?: (conversationId: string, messageId: string) => void,
 ): ChatRequestSettlements {
   const latest = new Map<string, ChatRequestSettlement>();
   const writers = new Map<string, ChatRequestSettlement>();
@@ -36,7 +46,7 @@ export function createChatRequestSettlements(
   return {
     begin: (initialConversationId, messageId) => {
       invalidateObservers(initialConversationId);
-      onBegin?.(initialConversationId);
+      onBegin?.(initialConversationId, messageId);
       controllers.get(initialConversationId)?.abort();
       const controller = new AbortController();
       controllers.set(initialConversationId, controller);

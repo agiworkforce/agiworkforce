@@ -8,6 +8,7 @@ import {
   createManagedCloudAgentRunClient,
   isCloudCodeTurnLive,
   ManagedCloudAgentRunHttpError,
+  type CloudAgentRun,
 } from '@agiworkforce/cloud-contracts';
 import { TERMINAL_AGENT_TASK_STATES } from '@agiworkforce/types';
 import {
@@ -39,6 +40,13 @@ import {
   type ServerTurn,
 } from '@shared/lib/server-turns';
 import { useChatStore } from '@shared/stores/web-chat-store';
+import { logger } from '@shared/lib/logger';
+import {
+  postDeviceStepResults,
+  readPendingDeviceSteps,
+  waitForDeviceSteps,
+} from '../lib/device-step-run';
+import { readDeviceHostDeclaration } from '../lib/device-steps';
 
 /** A page that saw a turn end is ahead of the server, which still closes the run. */
 const ENDED_TURN_CHECK_MS = 2_000;
@@ -54,7 +62,12 @@ const TURN_START_GRACE_MS = 15_000;
 const STOP_RECHECK_MS = 1_000;
 const STOP_ATTEMPTS = 30;
 
-type Answer = { state: 'working' | 'ended' | 'unknown'; runId?: string };
+type Answer = {
+  state: 'working' | 'ended' | 'unknown';
+  runId?: string;
+  /** The run waits for a step only this computer can carry out. */
+  waitsHere?: boolean;
+};
 
 function runClient(authority: RequestAuthority) {
   return createManagedCloudAgentRunClient({
@@ -69,6 +82,54 @@ function isGone(error: unknown): boolean {
     (error instanceof ManagedCloudAgentRunHttpError || error instanceof CloudCodeApiError) &&
     error.status === 404
   );
+}
+
+/** What the run does for a turn no page shows. One that waits for this computer is work here. */
+async function readRun(run: CloudAgentRun): Promise<Answer> {
+  if (isRunWorking(run)) return { state: 'working', runId: run.id };
+  if (!run.pendingDeviceStep) return { state: 'ended' };
+  const device = await readDeviceHostDeclaration().catch(() => null);
+  return device?.deviceId === run.pendingDeviceStep.deviceId
+    ? { state: 'working', runId: run.id, waitsHere: true }
+    : { state: 'ended' };
+}
+
+/** Carries out what the run waits for here and hands it the answer, with no page to show it on. */
+async function goOnHere(
+  authority: RequestAuthority,
+  turn: ServerTurn,
+  runId: string,
+  leave: { signal: AbortSignal; wasStopped: () => boolean },
+): Promise<void> {
+  const runs = runClient(authority);
+  try {
+    const { run } = await runs.getRun(runId, { limit: 1 });
+    const end = await waitForDeviceSteps({
+      runId,
+      conversationId: turn.id,
+      steps: await readPendingDeviceSteps(runs, runId, run.lastEventSequence),
+      lastSequence: run.lastEventSequence,
+      runs,
+      post: (deviceId, results) =>
+        postDeviceStepResults({
+          runId,
+          conversationId: turn.id,
+          deviceId,
+          results,
+          getToken: authority.getToken,
+          fetchImpl: authority.fetch,
+        }),
+      refusal: async ({ status }) => new Error(`The server refused the step result: ${status}`),
+      ...leave,
+    });
+    // Read to its end, because a run may not outlive the reader of its answer.
+    if (end.kind === 'answered') await end.response.body?.pipeTo(new WritableStream());
+    if (end.kind === 'expired') await runs.cancelRun(runId);
+  } catch (error) {
+    if (leave.signal.aborted) return;
+    logger.warn('[use-server-turns] A step on this computer did not reach its run', error);
+    await runs.cancelRun(runId);
+  }
 }
 
 async function ask(turn: ServerTurn, authority: RequestAuthority): Promise<Answer> {
@@ -87,7 +148,8 @@ async function ask(turn: ServerTurn, authority: RequestAuthority): Promise<Answe
   }
   if (turn.runId) {
     const { run } = await runClient(authority).getRun(turn.runId, { limit: 1 });
-    if (isRunWorking(run)) return { state: 'working', runId: turn.runId };
+    const answer = await readRun(run);
+    if (answer.state === 'working') return answer;
     const waits = !TERMINAL_AGENT_TASK_STATES.has(run.state);
     return turn.resumed && waits ? notFound : { state: 'ended' };
   }
@@ -100,7 +162,7 @@ async function ask(turn: ServerTurn, authority: RequestAuthority): Promise<Answe
   });
   const [run] = runs;
   if (!run) return notFound;
-  return isRunWorking(run) ? { state: 'working', runId: run.id } : { state: 'ended' };
+  return readRun(run);
 }
 
 function showChatEnded(turn: ServerTurn): void {
@@ -133,6 +195,7 @@ export function useServerTurns(): void {
       { since: number; timer: ReturnType<typeof setTimeout>; unanswered: number }
     >();
     const stopping = new Set<string>();
+    const goingOn = new Map<string, { leave: () => void; stop: () => void }>();
     let gone = false;
     const keyOf = (turn: ServerTurn): string => `${turn.kind}:${turn.id}`;
     const isMine = (turn: ServerTurn): boolean => !gone && isUnattendedServerTurn(turn);
@@ -168,6 +231,34 @@ export function useServerTurns(): void {
       } else if (stopping.has(sendOf(turn))) void stop(earlier);
     };
 
+    const goOn = (turn: ServerTurn, runId: string): void => {
+      const key = sendOf(turn);
+      if (goingOn.has(key)) return;
+      const controller = new AbortController();
+      let stopped = false;
+      goingOn.set(key, {
+        leave: () => controller.abort(),
+        stop: () => {
+          stopped = true;
+          controller.abort();
+        },
+      });
+      void withAuthority((authority) =>
+        goOnHere(authority, turn, runId, {
+          signal: controller.signal,
+          wasStopped: () => stopped,
+        }),
+      )
+        .catch((error: unknown) =>
+          logger.warn('[use-server-turns] A run that waits here could not go on', error),
+        )
+        .finally(() => {
+          goingOn.delete(key);
+          const current = unattendedServerTurns().find((other) => sendOf(other) === key);
+          if (!gone && current) schedule(current, 0);
+        });
+    };
+
     const check = async (turn: ServerTurn & { running: boolean }): Promise<void> => {
       const answer = await learn(turn);
       if (!isMine(turn)) return;
@@ -177,6 +268,7 @@ export function useServerTurns(): void {
       }
       const working = answer.state === 'working';
       if (working) confirmServerTurnRunning(turn, answer.runId);
+      if (answer.waitsHere && answer.runId) goOn(turn, answer.runId);
       const unanswered = working ? 0 : (checks.get(keyOf(turn))?.unanswered ?? 0) + 1;
       const delay = Math.max(
         Math.min(IN_FLIGHT_TURN_RECHECK_MS * 2 ** Math.max(0, unanswered - 1), MAX_RECHECK_MS),
@@ -206,6 +298,8 @@ export function useServerTurns(): void {
         clearTimeout(timer);
         checks.delete(key);
       }
+      const sends = new Set([...turns.values()].map(sendOf));
+      for (const [send, { leave }] of goingOn) if (!sends.has(send)) leave();
       for (const [key, turn] of turns) {
         if (!checks.has(key)) schedule(turn, turn.running ? 0 : ENDED_TURN_CHECK_MS);
       }
@@ -239,6 +333,7 @@ export function useServerTurns(): void {
       const key = sendOf(turn);
       if (stopping.has(key)) return;
       stopping.add(key);
+      goingOn.get(key)?.stop();
       try {
         let named = { ...turn };
         for (
@@ -277,6 +372,7 @@ export function useServerTurns(): void {
       gone = true;
       for (const release of releases) release();
       for (const { timer } of checks.values()) clearTimeout(timer);
+      for (const { leave } of goingOn.values()) leave();
     };
   }, [account, captureSession]);
 }

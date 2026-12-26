@@ -1,7 +1,12 @@
+import { settledActivityStatus } from '@agiworkforce/unified-chat';
 import type { Message } from '@shared/stores/web-chat-store';
 
 type ApprovalMessage = Pick<Message, 'role'> & {
   metadata?: Pick<NonNullable<Message['metadata']>, 'cloudApproval' | 'tools'>;
+};
+
+type WaitingMessage = ApprovalMessage & {
+  metadata?: Pick<NonNullable<Message['metadata']>, 'agentActivity' | 'finishReason'>;
 };
 
 type MessageTool = NonNullable<NonNullable<Message['metadata']>['tools']>[number];
@@ -24,6 +29,27 @@ function pendingApprovalsIn(message: ApprovalMessage): number {
 
 export function hasPendingMessageApproval(message: ApprovalMessage): boolean {
   return pendingApprovalsIn(message) > 0;
+}
+
+/** A device has a step of the turn, so the turn goes on however the reply was left. */
+export function turnWaitsForDevice(message: WaitingMessage): boolean {
+  const activity = message.metadata?.agentActivity;
+  return (
+    message.role === 'assistant' &&
+    message.metadata?.finishReason !== 'stopped' &&
+    activity !== undefined &&
+    settledActivityStatus(activity) === 'awaiting-device'
+  );
+}
+
+/** The turn stopped for an approval, a question or a device, and is not over. */
+export function turnWaitsToGoOn(message: WaitingMessage): boolean {
+  return (
+    hasPendingMessageApproval(message) ||
+    turnWaitsForDevice(message) ||
+    (message.role === 'assistant' &&
+      (message.metadata?.tools ?? []).some((tool) => tool.status === 'awaiting_input'))
+  );
 }
 
 export function hasPendingApproval(messages: readonly Message[]): boolean {

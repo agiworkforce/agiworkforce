@@ -260,7 +260,8 @@ import {
   isPausedAnswerUnsent,
   type ToolApprovalDecision,
 } from '@/lib/hooks/useChatStream';
-import { hasPendingMessageApproval } from '../../lib/pending-approval';
+import { hasPendingMessageApproval, turnWaitsForDevice } from '../../lib/pending-approval';
+import { deviceStepProgress, useDeviceStepProgressVersion } from '@/features/desktop-host';
 import { ToolApprovalCard } from '../approvals/ToolApprovalCard';
 import { ConnectorInputRequestForm } from '@/features/connectors/components/ConnectorInputRequestForm';
 import { OfficialConnectorLogo } from '@/features/connectors/components/OfficialConnectorLogo';
@@ -1211,6 +1212,22 @@ const MessageBubbleComponent = function MessageBubble({
       ));
   const inputTurnExpired =
     Boolean(resolveToolInput) && asksForInput && !isInputTurnLive(message.id);
+  const awaitingDevice = turnWaitsForDevice(message);
+  /** The turn is not over, so there is no answer yet to rate or to ask for again. */
+  const turnGoesOn = awaitingApproval || awaitingDevice || (asksForInput && !inputTurnExpired);
+  useDeviceStepProgressVersion();
+  const stepHere = awaitingDevice
+    ? message.metadata?.agentActivity?.entries.find(
+        (entry): entry is AgentActivityToolEntry =>
+          entry.kind === 'tool' && deviceStepProgress(entry.toolCallId) !== null,
+      )
+    : undefined;
+  const stepHereId = stepHere?.toolCallId;
+  const stepHereAsks = stepHereId ? deviceStepProgress(stepHereId)?.asking === true : false;
+  const deviceStepHere = useMemo(
+    () => (stepHereId ? { toolCallId: stepHereId, asking: stepHereAsks } : null),
+    [stepHereId, stepHereAsks],
+  );
   const renderConnectorInput = useCallback(
     (toolCallId: string, toolName: string, connectorId: string | undefined, requests: unknown) => {
       if (!requests || typeof requests !== 'object' || Array.isArray(requests)) return null;
@@ -2562,7 +2579,7 @@ const MessageBubbleComponent = function MessageBubble({
     // Observed live on a project turn whose header read "Approvals (1 pending)"
     // and whose activity row carried Approve and Reject, under this notice.
     if (hasOpenApprovalDecision(message.metadata?.agentActivity)) return false;
-    if (asksForInput) return false;
+    if (asksForInput || awaitingDevice) return false;
     if (hasStreamError({ metadata: message.metadata })) return false;
     if (turnFailed) return false;
     // The persisted "no text" placeholder is a zero-width space, not "". Written
@@ -2596,6 +2613,7 @@ const MessageBubbleComponent = function MessageBubble({
     isUser,
     awaitingApproval,
     asksForInput,
+    awaitingDevice,
     message.isStreaming,
     message.metadata,
     turnFailed,
@@ -3146,6 +3164,7 @@ const MessageBubbleComponent = function MessageBubble({
                 {...(toolStepSplit.notes.length > 0 ? { notes: toolStepSplit.notes } : {})}
                 reasoning={timelineReasoning(message.id, message.metadata)}
                 answerStarted={answerTextOnScreen}
+                deviceStepHere={deviceStepHere}
                 {...(isAgiWorkTurn ? { workMode: AGI_WORK_MODE } : {})}
                 {...(!message.isStreaming && citedSources.length > 0
                   ? {
@@ -4323,7 +4342,7 @@ const MessageBubbleComponent = function MessageBubble({
                       </Tooltip>
                     )}
 
-                    {!isUser && hasReadableTurn && !ratingUnavailable && (
+                    {!isUser && hasReadableTurn && !ratingUnavailable && !turnGoesOn && (
                       <>
                         <Tooltip>
                           <TooltipTrigger asChild>
@@ -4425,7 +4444,7 @@ const MessageBubbleComponent = function MessageBubble({
                     {!isUser && variantPager}
 
                     {!isUser &&
-                      !awaitingApproval &&
+                      !turnGoesOn &&
                       !voiceModeActive &&
                       onRegenerate &&
                       message.metadata?.toolType !== 'image-generation' &&
