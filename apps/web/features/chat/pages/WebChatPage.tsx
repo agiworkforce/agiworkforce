@@ -87,7 +87,10 @@ import {
 } from '@/lib/hooks/useChatStream';
 import { interactiveCardNeedsResume } from '@agiworkforce/cloud-contracts';
 import { useChatStreamRuntime } from '../components/ChatStreamRuntimeProvider';
-import { conversationUnavailableToastOptions } from '@/lib/conversation-load-error';
+import {
+  CONVERSATION_NOT_FOUND_MESSAGE,
+  conversationUnavailableToastOptions,
+} from '@/lib/conversation-load-error';
 import { useConversations } from '@/lib/hooks/useConversations';
 import {
   MAX_CHAT_ATTACHMENT_BYTES,
@@ -428,6 +431,7 @@ import {
 } from './web-chat-layout';
 import { useSidePanelWidth } from '../components/SidePanelResizeHandle';
 import { ChatConversationBoundary } from '../components/ChatConversationBoundary';
+import { ChatFailureNotice } from '../components/ChatFailureNotice';
 import type {
   ResearchPlanDecision,
   ResearchPlanOptions,
@@ -2662,10 +2666,19 @@ export default function WebChatPage({ compact = false }: WebChatPageProps) {
   // the empty new-chat surface and create persistence only when the user sends.
   const routeInitializedRef = useRef(false);
   const openedConversationRefreshRef = useRef<string | null>(null);
+  // Clearing the active chat renders before the failure below reaches state; without this the
+  // effect would read that render as a chat still to be loaded and ask again.
+  const failedConversationLoadRef = useRef(false);
+  const retryConversationLoad = useCallback(() => {
+    failedConversationLoadRef.current = false;
+    setConversationLoadFailure(null);
+  }, []);
+  useEffect(() => retryConversationLoad, [retryConversationLoad, urlConversationId]);
   useEffect(() => {
     if (!authLoaded) return;
     if (routeInitializedRef.current && !urlConversationId) return;
     routeInitializedRef.current = true;
+    if (conversationLoadFailure || failedConversationLoadRef.current) return;
 
     if (urlConversationId) {
       if (urlConversationId !== activeConversationId) {
@@ -2683,16 +2696,15 @@ export default function WebChatPage({ compact = false }: WebChatPageProps) {
               const message =
                 getConversationLoadError() ||
                 "Couldn't load this conversation. Check your connection and try again.";
-              setConversationLoadFailure({ conversationId: urlConversationId, message });
+              if (message !== CONVERSATION_NOT_FOUND_MESSAGE) {
+                failedConversationLoadRef.current = true;
+                setConversationLoadFailure({ conversationId: urlConversationId, message });
+              }
               setBareChatSessionId(null);
               setActiveConversation(null);
+              if (message !== CONVERSATION_NOT_FOUND_MESSAGE) return;
               router.replace(surfaceRootHref);
-              toast.error(
-                message,
-                conversationUnavailableToastOptions(message, urlConversationId, () =>
-                  router.push(surfaceConversationHref(urlConversationId)),
-                ),
-              );
+              toast.error(message, conversationUnavailableToastOptions(urlConversationId));
             }
           });
         }
@@ -2704,12 +2716,12 @@ export default function WebChatPage({ compact = false }: WebChatPageProps) {
   }, [
     activeConversationId,
     authLoaded,
+    conversationLoadFailure,
     getConversationLoadError,
     loadConversation,
     refreshOpenConversation,
     router,
     setActiveConversation,
-    surfaceConversationHref,
     surfaceRootHref,
     urlConversationId,
   ]);
@@ -7290,6 +7302,11 @@ export default function WebChatPage({ compact = false }: WebChatPageProps) {
     authLoaded,
     isConversationLoading,
   });
+  const failedConversationLoad =
+    isConversationTranscriptPending &&
+    conversationLoadFailure?.conversationId === displayedConversationId
+      ? conversationLoadFailure
+      : null;
   const isConversationSidebarPending = isConversationListPending({
     authLoaded,
     isConversationLoading,
@@ -8156,7 +8173,8 @@ export default function WebChatPage({ compact = false }: WebChatPageProps) {
                   !threadAgent &&
                   !temporaryChatActive &&
                   !hasMessages &&
-                  isConversationTranscriptPending && <ConversationTitlePlaceholder />}
+                  isConversationTranscriptPending &&
+                  !failedConversationLoad && <ConversationTitlePlaceholder />}
                 {!voiceModeActive &&
                   !threadAgent &&
                   hasMessages &&
@@ -8451,7 +8469,12 @@ export default function WebChatPage({ compact = false }: WebChatPageProps) {
                   'max-md:pb-[env(safe-area-inset-bottom,0px)] max-md:[&>*]:mt-auto',
               )}
             >
-              {isConversationTranscriptPending ? (
+              {failedConversationLoad ? (
+                <ChatFailureNotice
+                  error={new Error(failedConversationLoad.message)}
+                  onRetry={retryConversationLoad}
+                />
+              ) : isConversationTranscriptPending ? (
                 <div className="min-h-0 flex-1 overflow-hidden">
                   <ChatLoadingState className="w-full" />
                 </div>
@@ -8714,11 +8737,7 @@ export default function WebChatPage({ compact = false }: WebChatPageProps) {
         onOpenChange={setShareDialogOpen}
         conversationTitle={activeConversationTitle}
         conversationId={displayedConversationId}
-        conversationLoadError={
-          conversationLoadFailure?.conversationId === displayedConversationId
-            ? conversationLoadFailure.message
-            : null
-        }
+        conversationLoadError={failedConversationLoad?.message ?? null}
       />
       <ConversationInstructionsDialog
         open={instructionsDialogOpen}
