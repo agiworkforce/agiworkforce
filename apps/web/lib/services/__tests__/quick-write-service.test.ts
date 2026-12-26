@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import {
+  getModelReasoning,
   getRoutingSlotDefinition,
   getRoutingSlotModel,
   type StreamChunk,
@@ -249,6 +250,31 @@ describe('runQuickWrite', () => {
     await run({ task: 'clean', text: 'hello' });
 
     expect(sent().maxOutputTokens).toBeLessThan(200);
+  });
+
+  it('leaves room for the reasoning the default model cannot turn off, at its lowest effort', async () => {
+    mocks.stream.mockImplementation(() => chunks(reply('insert', 'Hello.')));
+    const clean = request({ task: 'clean', text: 'hello' });
+    const signal = new AbortController().signal;
+    const canStop = getRoutingSlotModel('free_workhorse');
+
+    for (const modelKey of [SLOT.modelId, canStop]) {
+      await runQuickWrite({
+        account: account(),
+        request: clean,
+        route: { ...ROUTE, modelKey },
+        signal,
+      });
+    }
+
+    expect(getModelReasoning(SLOT.modelId)).toMatchObject({
+      capable: true,
+      canDisableThinking: false,
+    });
+    expect(sent(0)).toMatchObject({ thinking: { type: 'enabled', thinkingLevel: 'minimal' } });
+    expect(sent(0).maxOutputTokens).toBeGreaterThan(1_000);
+    expect(sent(1)).toMatchObject({ effort: 'none' });
+    expect(sent(1).maxOutputTokens).toBeLessThan(200);
   });
 
   it('asks once more for a reply it cannot read, with the form repeated, and charges both', async () => {
