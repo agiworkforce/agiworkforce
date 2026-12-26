@@ -191,12 +191,14 @@ async function continueCouncil(
   if (!canContinue(state)) refuse('This council has nothing left to go on with.');
   const [adjudicator] = agentsWith(state, 'adjudicator');
   if (!adjudicator || !state.conversationId) refuse('This council cannot go on.');
+  const ended = await getCloudAgentRun(db, { ...key, limit: 1 });
+  if (!ended) throw createError.notFound('Council not found');
   const run = await createCloudAgentRun(db, {
     userId: key.userId,
     // One continuation per ended council: a second press finds the first one.
     requestId: `${COUNCIL_REQUEST_PREFIX}continue-${key.runId}`,
     conversationId: state.conversationId,
-    originSurface: 'web',
+    originSurface: ended.run.originSurface,
     workMode: 'agiwork',
     provider: getModelMetadataById(adjudicator.model)?.provider ?? 'council',
     model: adjudicator.model,

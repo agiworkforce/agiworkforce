@@ -70,6 +70,15 @@ describe('following a council', () => {
     await expect(gone.follow({ mostFailures: 3 })).rejects.toThrow('offline');
   });
 
+  it('does not ask again after a refusal that will not change', async () => {
+    const refused = (status: number) => Object.assign(new Error('no'), { status });
+    const gone = follower([refused(404)]);
+    await expect(gone.follow()).rejects.toThrow('no');
+    expect(gone.asked).toHaveLength(1);
+    const busy = follower([refused(429), refused(503), changed({ outcome: 'completed' })]);
+    expect((await busy.follow())?.outcome).toBe('completed');
+  });
+
   it('stops when it is told to, without an error', async () => {
     const stop = new AbortController();
     stop.abort();

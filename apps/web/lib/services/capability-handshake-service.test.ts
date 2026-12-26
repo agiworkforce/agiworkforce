@@ -121,13 +121,13 @@ describe('buildMeCapabilityHandshake, tier-layer honesty (the required property)
   });
 
   it.each(['premium', 'max', 'ultra', 'team', 'team_premium', 'enterprise'])(
-    '%s tier: grants Council on web and desktop, and not on mobile, which cannot start one',
+    '%s tier: grants Council on web, desktop and mobile',
     (tier) => {
       const granted = (surface: 'web' | 'desktop' | 'mobile') =>
         buildMeCapabilityHandshake({ ...BASE_INPUT, tier, surface }).granted;
       expect(granted('web')).toContain('canUseCouncil');
       expect(granted('desktop')).toContain('canUseCouncil');
-      expect(granted('mobile')).not.toContain('canUseCouncil');
+      expect(granted('mobile')).toContain('canUseCouncil');
     },
   );
 

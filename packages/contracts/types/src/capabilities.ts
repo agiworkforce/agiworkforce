@@ -117,7 +117,7 @@ const MOBILE: CapabilityRow = {
   canUseCloudExecution: true,
   canUseWebSearch: true,
   canUseDeepResearch: true,
-  canUseCouncil: false, // no composer choice starts one there; a council started elsewhere is listed in Tasks
+  canUseCouncil: true,
   canUseAgiWork: true,
   canUseVideoGeneration: true,
   canUseConnectors: true,

@@ -283,7 +283,7 @@ describe.skipIf(!connectionString)('a council on a real database', () => {
         userMessageId: randomUUID(),
         assistantMessageId: randomUUID(),
         objective: 'Which of the two options should we take?',
-        surface: 'web',
+        surface: 'cli',
         ...(config ? { config } : {}),
       },
     });
@@ -651,6 +651,11 @@ describe.skipIf(!connectionString)('a council on a real database', () => {
     const after = await read(who, { ...key, runId: nextId });
     expect(after.outcome).toBe('completed');
     expect(roles().slice(made)).toEqual(['review', 'review', 'decide']);
+    const surfaces = await who.db.query<{ origin_surface: string }>(
+      `select origin_surface from public.cloud_agent_runs where user_id = $1 and id = any($2::uuid[])`,
+      [who.userId, [key.runId, nextId]],
+    );
+    expect(surfaces.map((row) => row.origin_surface)).toEqual(['cli', 'cli']);
     const added = after.tasks.reduce((sum, task) => sum + task.chargeMicrousd, 0);
     expect(total(await ledger(who.userId))).toBe(spent + added);
     const [message] = await who.db.query<{ content: string }>(

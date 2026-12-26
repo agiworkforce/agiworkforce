@@ -41,7 +41,8 @@ export interface CouncilRequestInit {
 
 /**
  * An app’s own signed-in request to its account server. It resolves to the parsed
- * JSON body and rejects when the answer is not a success.
+ * JSON body and rejects when the answer is not a success, with its HTTP status as
+ * `status` where the server answered.
  */
 export type CouncilTransport = (path: string, init: CouncilRequestInit) => Promise<unknown>;
 
@@ -113,6 +114,14 @@ export interface FollowCouncilOptions {
   mostFailures?: number;
 }
 
+/** A refusal that asking again cannot change: signed out, not theirs, or not there. */
+function isFinalRefusal(error: unknown): boolean {
+  const status = (error as { status?: unknown } | null)?.status;
+  return (
+    typeof status === 'number' && status >= 400 && status < 500 && ![408, 425, 429].includes(status)
+  );
+}
+
 /**
  * Follows a council until it ends or waits for a person, and returns it as it is
  * then. Stopping to follow does not stop the council. Null when it was aborted
@@ -141,7 +150,7 @@ export async function followCouncil(
     } catch (error) {
       if (options.signal?.aborted) break;
       failures += 1;
-      if (failures >= mostFailures) throw error;
+      if (failures >= mostFailures || isFinalRefusal(error)) throw error;
     }
     const slower = Math.max(Math.floor(quiet / 10), failures);
     await wait(Math.min(SLOWEST_POLL_MS, POLL_MS * 2 ** Math.min(slower, 4)), options.signal);
