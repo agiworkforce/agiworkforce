@@ -22,7 +22,7 @@ Decides what the product does on each surface and writes it as requirements, use
 
 - `docs/product/definition.md`, `docs/product/requirements.md`, `docs/product/experience-contract.md`, `docs/product/suite.md`, `docs/product/demo-journeys.md`, `docs/product/competitive-guidance.md`
 - `docs/decisions/README.md` and the newest founder decision records it lists
-- `docs/specs/README.md`, `knowledge-base/10-requirements/`, `knowledge-base/20-features/catalog.json`
+- `docs/product/success-metrics.md` (what each measure means; only the service objectives and the support reply deadlines have a target), `docs/specs/README.md`, `knowledge-base/10-requirements/`, `knowledge-base/20-features/catalog.json`
 - `audit/plan/waves.md`, `audit/registers/capability-gaps.csv`, `audit/decisions/open-questions.md`
 
 ## What you must know

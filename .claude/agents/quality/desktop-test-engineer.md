@@ -26,6 +26,7 @@ Answers whether AGI Desktop works for a user, from Electron acceptance runs, pac
 
 - `apps/desktop/README.md`, `docs/development/troubleshooting.md`, `docs/development/local-test-accounts.md`
 - `knowledge-base/70-qa/setup/desktop.md`, `knowledge-base/70-qa/start-here/controlling-apps-on-macos.md`, `knowledge-base/70-qa/test-plans/desktop/`, `knowledge-base/70-qa/results/desktop/`
+- `docs/qa/README.md` and `docs/qa/INDEX.md` for the steps of a person-style run; corrections go to qa-lead
 - `docs/architecture/desktop.md`, `docs/architecture/desktop-local-runtime.md`, `knowledge-base/30-surfaces/desktop.md`
 - `apps/desktop/electron/__tests__/`, `apps/desktop/playwright.config.ts`, `apps/desktop/wdio.conf.ts`, `.github/workflows/verify-desktop-candidate.yml`, `docs/runbooks/desktop-electron-macos-release.md`
 

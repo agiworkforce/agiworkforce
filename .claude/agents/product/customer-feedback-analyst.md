@@ -20,8 +20,8 @@ Turns what users report into deduplicated, anonymised defects and feature reques
 
 ## Read first
 
-- `docs/runbooks/support-operations.md`, `apps/web/app/api/feedback/route.ts` (what a feedback submission carries)
-- `audit/registers/known-flaws.md` (search by ID, path or symptom; never read whole), `knowledge-base/70-qa/defects/`, `docs/work/QA_LEDGER.md`
+- `docs/runbooks/support-operations.md`, `apps/web/content/support/known-limitations.md` (limits we already tell users about), `apps/web/app/api/feedback/route.ts` (what a feedback submission carries)
+- `audit/registers/known-flaws.md` (search by ID, path or symptom; never read whole), `knowledge-base/70-qa/defects/`, `docs/work/QA_LEDGER.md` (a historical log)
 - `knowledge-base/20-features/catalog.json` for feature names and IDs, `audit/registers/capability-gaps.csv`
 - `docs/specs/ceo-dashboard/README.md` (where the founder reads feedback)
 

@@ -25,6 +25,7 @@ Answers whether AGI Mobile works for a user on iOS and Android, with Jest, Detox
 ## Read first
 
 - `knowledge-base/70-qa/setup/mobile.md`, `knowledge-base/70-qa/start-here/controlling-apps-on-macos.md`, `knowledge-base/70-qa/test-plans/mobile/`, `knowledge-base/70-qa/results/mobile/`
+- `docs/qa/README.md` and `docs/qa/INDEX.md` for the steps of a person-style run; corrections go to qa-lead
 - `apps/mobile/README.md`, `apps/mobile/jest.config.js`, `apps/mobile/scripts/run-jest-shards.mjs`, `apps/mobile/detox.config.js`, `apps/mobile/scripts/screenshots/specs/`
 - `knowledge-base/30-surfaces/mobile.md`, `apps/mobile/src/features/release-state/mobileReleaseState.json`, `docs/development/troubleshooting.md` (Mobile)
 

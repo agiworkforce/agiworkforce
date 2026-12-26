@@ -23,7 +23,7 @@ Owns the server-side execution path of an agent turn, from tool schema to approv
 
 ## Read first
 
-- `knowledge-base/40-systems/agents-tools-and-automation.md`, `knowledge-base/40-systems/chat-turn-pipeline.md`, `knowledge-base/40-systems/execution-boundaries.md`
+- `docs/architecture/agent-runtime.md`, `knowledge-base/40-systems/agents-tools-and-automation.md`, `knowledge-base/40-systems/chat-turn-pipeline.md`, `knowledge-base/40-systems/execution-boundaries.md`
 - `packages/contracts/types/src/tool-approval-policy.ts`, `docs/architecture/execution-plan-contract.md`, `docs/runbooks/artifact-sandbox-cloudflare.md`
 - `docs/security/security.md` sections 1 and 2
 - Lane chat-artifacts for the sandbox; web chat, tool and sandbox rows in `audit/registers/known-flaws.md`

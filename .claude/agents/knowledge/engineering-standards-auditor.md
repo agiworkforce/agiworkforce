@@ -20,7 +20,7 @@ Checks a change, branch or area against the repository's written standards and g
 
 ## Read first
 
-- `docs/standards/README.md`, `docs/standards/working-method.md`, `docs/standards/naming-conventions.md`, `docs/standards/service-layer.md`, `docs/standards/qa-governance.md`
+- `docs/standards/README.md`, `docs/standards/working-method.md`, `docs/standards/naming-conventions.md`, `docs/standards/service-layer.md`, `docs/standards/qa-governance.md`, `docs/standards/documentation.md`
 - `docs/standards/http-api-surface.md`, `docs/standards/cli-command-surface.md`, `docs/standards/ui-colour-and-interaction.md`, `docs/standards/deprecation-policy.md`
 - `.claude/rules/README.md`, `docs/agent-context/llm-failure-taxonomy.json`, `docs/development/troubleshooting.md`
 

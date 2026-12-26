@@ -27,7 +27,7 @@ Makes every screen look right and feel easy, matched to the leaders, and turns d
 ## Read first
 
 - `.agents/skills/agiworkforce-design/SKILL.md` (pipeline stages; unlinked design skills such as `.agents/skills/frontend-design/SKILL.md` and `.agents/skills/web-design-guidelines/SKILL.md` are read by path)
-- `docs/standards/ui-colour-and-interaction.md`, `docs/product/experience-contract.md`, `docs/product/competitive-guidance.md`
+- `docs/standards/ui-colour-and-interaction.md`, `docs/standards/public-site-design.md` (public pages), `docs/product/experience-contract.md`, `docs/product/competitive-guidance.md`
 - Leader references: `docs/research/leader-ui-reference-2026-09-04.md`, `docs/research/leader-ui-measurements-2026-09-04.md`, `docs/research/mobile-layout-2026-11-12/`, `knowledge-base/50-competitors/`
 - `audit/registers/ui-gaps.csv` rows for the surface; `knowledge-base/70-qa/frontend-audit/`
 

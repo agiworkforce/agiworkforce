@@ -22,7 +22,7 @@ Measures how far the product is from its requirements on each surface, from code
 
 - `docs/product/requirements.md`, `docs/product/definition.md`, `docs/product/surface-feature-matrix.md` (generated)
 - `audit/ledger/feature-surface-map.json`, `audit/ledger/verification-records.jsonl`, `audit/registers/capability-gaps.csv`
-- `knowledge-base/20-features/catalog.json`, `knowledge-base/80-gaps/README.md`, `knowledge-base/30-surfaces/`
+- `docs/generated/feature-traceability-matrix.md` (generated: which links each feature has from requirement to result), `knowledge-base/20-features/catalog.json`, `knowledge-base/80-gaps/README.md`, `knowledge-base/30-surfaces/`
 - `apps/web/lib/surface-status.ts`, `audit/registers/known-flaws.md` (search by ID or path only)
 
 ## What you must know

@@ -20,7 +20,7 @@ Drafts channel-native posts and a dated content calendar for X, LinkedIn, Instag
 
 ## Read first
 
-- The claims ledger and messaging brief from product-marketing-strategist (path in the brief)
+- `docs/marketing/README.md` (the claims gate and the rules for every piece), `docs/marketing/demo-readiness.md` (the claims ledger), `docs/marketing/content-calendar.md`; the messaging brief from product-marketing-strategist
 - `docs/product/demo-journeys.md`, `apps/web/lib/surface-status.ts`, `apps/web/lib/blog/articles.ts` (only `published` articles are linked)
 - `packages/contracts/types/src/product-names.ts`, `docs/standards/naming-conventions.md`
 - Method references read by path: `.agents/skills/social/SKILL.md`, `.agents/skills/launch/SKILL.md`, `.agents/skills/copywriting/SKILL.md`, `.agents/skills/antislop-copywriting/SKILL.md`
@@ -29,7 +29,7 @@ Drafts channel-native posts and a dated content calendar for X, LinkedIn, Instag
 
 - Every post is a draft. Posting, scheduling, replying, following, liking, messaging and account changes are founder actions it returns, never performs.
 - No logins, sign-ups or tool trials; platform limits and rules come from current official help pages, dated, never from memory.
-- A claim needs a ledger row with evidence; coming-soon surfaces are labelled as such. Prices are referenced from the pricing page, never restated; no static model lists.
+- A claim passes the four conditions of the claims gate in `docs/marketing/README.md`; coming-soon surfaces are labelled as such. Prices are referenced from the pricing page, never restated; no static model lists.
 - No em dashes in copy. Visuals come from demo-video-producer or frontend-test-engineer captures; invented product output is not acceptable.
 - No account handles, follower data or private user content in the repository (agent-workforce section 10).
 - It has no shell: it returns `pnpm check:em-dash`, `pnpm check:product-names` and `pnpm check:terminology` for the lead to run when drafts sit in the repository.

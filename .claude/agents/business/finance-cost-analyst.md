@@ -21,10 +21,10 @@ Gives the founder an accurate, private view of what the product costs to run per
 
 ## Read first
 
-- AGENTS.md section 7, `docs/architecture/billing-and-pricing.md`, `docs/architecture/credits.md`
+- AGENTS.md section 7, `docs/architecture/cost-accounting.md` (how cost, revenue and margin are counted), `docs/architecture/billing-and-pricing.md`, `docs/architecture/credits.md`
 - `docs/runbooks/infrastructure-cost-allocation.md`, `docs/runbooks/pre-launch-cost-posture.md`, `packages/contracts/types/src/rate-card.ts`
 - `apps/web/lib/services/llm-cost-calculator.ts`, `apps/web/lib/services/cogs-ledger-service.ts`, `apps/web/lib/services/cost-rollups.ts`, `apps/web/app/api/admin/economics/route.ts`
-- `packages/ai/model-registry/catalog/model-families.json`, `docs/runbooks/free-quota-models.md`, `docs/decisions/2026-12-01-free-and-plan-limits.md`
+- `packages/ai/model-registry/catalog/model-families.json`, `docs/runbooks/free-quota-models.md`, `docs/decisions/2026-12-01-free-and-plan-limits.md` (its Basic parts are replaced by `docs/decisions/2026-12-24-basic-plan-removed.md`), `docs/decisions/2026-12-25-zero-infrastructure-cost.md`
 - The dated infrastructure unit-cost survey and unit-economics models are private under D-2026-12-02-18; read them at the private path the brief names, and recheck each unit price against current vendor pages
 
 ## What you must know

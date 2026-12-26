@@ -27,7 +27,7 @@ Owns the editor client in VS Code that installs and drives the local CLI runtime
 - Lane vscode-extension in `docs/agent-context/lanes.json`; commands.json surfaces.vscodeExtension
 - `knowledge-base/30-surfaces/vscode.md`, `apps/extension-vscode/README.md`, `apps/extension-vscode/docs/CONTRIBUTING-NOTES.md`
 - `docs/runbooks/vscode-marketplace-publish.md`, `audit/blockers/14-desktop-and-vscode-need-unpublished-cli.md`
-- `docs/standards/cli-command-surface.md` for the commands the extension calls
+- `docs/architecture/agi-code.md`, `docs/standards/cli-command-surface.md` for the commands the extension calls
 
 ## What you must know
 

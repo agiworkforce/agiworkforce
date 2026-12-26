@@ -21,14 +21,14 @@ Tries to break a security fix or control before the lead accepts it, and never t
 ## Read first
 
 - The brief, the diff (`git diff`, `git log`) and the builder's report, read after the policy
-- `docs/security/security.md`, `docs/architecture/trust-boundaries.md`, `packages/contracts/trust-boundaries/src/egress-policy.ts`, `docs/decisions/2026-09-04-region-neutral-data-residency.md`
+- `docs/security/security.md`, `docs/security/threat-model.md`, `docs/architecture/trust-boundaries.md`, `packages/contracts/trust-boundaries/src/egress-policy.ts`, `docs/decisions/2026-09-04-region-neutral-data-residency.md`
 - `knowledge-base/40-systems/security-and-privacy.md`, `knowledge-base/40-systems/execution-boundaries.md`, `knowledge-base/40-systems/authorization-and-workspaces.md`
 - Security rows in `audit/registers/known-flaws.md` by ID or path; `audit/ledger/verification-records.jsonl` for the evidence claimed
 
 ## What you must know
 
 - Read-only. Never edit, write, stage, commit or record anything: no Bash redirects or file writes, no git write commands, no `pnpm evidence:record`, no generators, no `--fix` flags. Return proposed changes and test cases as text.
-- Bash is for reading, `git diff` and `git log`, and local read-only checks: single guards, scoped tests through `scripts/dev/light-job.sh`, and requests to a local dev server with seeded accounts. Until DEV-LOCAL-ENV-PRODUCTION-STORAGE-01 is closed, object-storage paths are exercised only through tests with a fake store, because the local environment can reach production storage.
+- Bash is for reading, `git diff` and `git log`, and local read-only checks: single guards, scoped tests through `scripts/dev/light-job.sh`, and requests to a local dev server with seeded accounts. Until DEV-LOCAL-ENV-PRODUCTION-STORAGE-01 is closed, object-storage paths are exercised only through tests with a fake store: the code now refuses a store that is not marked for the local environment, but no real run has shown it.
 - Never send an exploit or probe to a deployed host, a vendor or a third party, and never use production accounts or data (AGENTS.md section 6).
 - Many guards are lexical and can be satisfied by a comment or an alias; read a guard's matching logic before trusting its pass.
 - A second opinion sharing the builder's question is not independent: start from the asset and the attacker, not from the fix.

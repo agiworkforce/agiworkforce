@@ -4,6 +4,11 @@ The 90 specialists in `.claude/agents/<department>/`, who writes where, who hand
 the main session routes common requests. Each agent file is the full definition; this page is the
 index the main session (the team lead) reads before briefing a subagent or spawning a teammate.
 
+What a role may decide alone, what it must get approved, when its work is complete and whom it
+escalates to are on the department pages: `docs/company/roles/README.md`. The approval matrix and the
+escalation table for the whole company are in `docs/company/decisions-and-approvals.md`, and the one
+accountable role per subject is in `docs/company/organization.md`.
+
 ## Models
 
 Every role's frontmatter sets `model: opus`, by founder instruction (2026-12-04); effort still
@@ -19,35 +24,35 @@ Departments are the folders under `.claude/agents/`, grouped as the founder grou
 
 ### Executive leadership and product
 
-| Agent                             | Owns                                                                                                                                                      | Model, effort | Tools                              |
-| --------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------- | ---------------------------------- |
-| founder-chief-of-staff            | Company-wide ranking and the founder queues: `audit/decisions/founder-actions.md`, `audit/decisions/founder-decisions.md`                                 | opus, high    | read, search, write, web           |
-| principal-software-architect      | Technical direction, where behaviour lives, cross-surface plans; `ARCHITECTURE.md`, `docs/architecture/**` and the ownership registries only when granted | opus, high    | all but Agent and Workflow         |
-| principal-software-engineer       | Hands-on cross-owner changes in the globs a brief grants for one wave (rule 19); no standing scope                                                        | opus, high    | all but Agent and Workflow         |
-| technical-program-manager         | Dependencies, milestones and wave tracking: `docs/work/**` except `QA_LEDGER.md`; `audit/plan/waves.md` only through `pnpm audit:worklist`                | opus, high    | all but Agent and Workflow         |
-| engineering-process-manager       | Review and branching process, definition of done: `docs/standards/**` and the pull request templates                                                      | opus, high    | all but Agent and Workflow         |
-| product-manager                   | Requirements, user stories, acceptance criteria: `docs/product/**` except `commercial.md`, `docs/specs/**`, `audit/decisions/open-questions.md`           | opus, high    | read, search, write, web           |
-| product-analyst                   | Feature gaps and completeness per surface: `audit/registers/capability-gaps.csv`                                                                          | opus, high    | read, search, write, web           |
-| product-strategist                | Competitive position and plan scope, Free versus paid scope, roadmap bets: `docs/product/commercial.md`                                                   | opus, high    | read, search, write, web           |
-| market-competitor-researcher      | Dated leader comparisons from official sources: `docs/research/**`                                                                                        | opus, high    | read, search, write (no Edit), web |
-| customer-feedback-analyst         | Anonymised feedback turned into deduplicated defects and requests; raw input stays private                                                                | opus, medium  | read, search, write, web           |
-| product-prioritization-specialist | Ranking by launch impact, risk and effort; `audit/registers/release-classification.csv` when granted                                                      | opus, high    | read, search, write, web           |
+| Agent                             | Owns                                                                                                                                                              | Model, effort | Tools                              |
+| --------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------- | ---------------------------------- |
+| founder-chief-of-staff            | Company-wide ranking and the founder queues: `audit/decisions/founder-actions.md`, `audit/decisions/founder-decisions.md`; the company pages in `docs/company/**` | opus, high    | read, search, write, web           |
+| principal-software-architect      | Technical direction, where behaviour lives, cross-surface plans; `ARCHITECTURE.md`, `docs/architecture/**` and the ownership registries only when granted         | opus, high    | all but Agent and Workflow         |
+| principal-software-engineer       | Hands-on cross-owner changes in the globs a brief grants for one wave (rule 19); no standing scope                                                                | opus, high    | all but Agent and Workflow         |
+| technical-program-manager         | Dependencies, milestones and wave tracking: `docs/work/**` except `QA_LEDGER.md`; `audit/plan/waves.md` only through `pnpm audit:worklist`                        | opus, high    | all but Agent and Workflow         |
+| engineering-process-manager       | Review and branching process, definition of done: `docs/standards/**` and the pull request templates                                                              | opus, high    | all but Agent and Workflow         |
+| product-manager                   | Requirements, user stories, acceptance criteria: `docs/product/**` except `commercial.md`, `docs/specs/**`, `audit/decisions/open-questions.md`                   | opus, high    | read, search, write, web           |
+| product-analyst                   | Feature gaps and completeness per surface: `audit/registers/capability-gaps.csv`                                                                                  | opus, high    | read, search, write, web           |
+| product-strategist                | Competitive position and plan scope, Free versus paid scope, roadmap bets: `docs/product/commercial.md`                                                           | opus, high    | read, search, write, web           |
+| market-competitor-researcher      | Dated leader comparisons from official sources: `docs/research/**`                                                                                                | opus, high    | read, search, write (no Edit), web |
+| customer-feedback-analyst         | Anonymised feedback turned into deduplicated defects and requests; raw input stays private                                                                        | opus, medium  | read, search, write, web           |
+| product-prioritization-specialist | Ranking by launch impact, risk and effort; `audit/registers/release-classification.csv` when granted                                                              | opus, high    | read, search, write, web           |
 
 ### Core platform engineering
 
-| Agent                         | Owns                                                                                                                                                 | Model, effort | Tools                      |
-| ----------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- | ------------- | -------------------------- |
-| backend-engineer              | `apps/web` API routes, server `lib` code (`lib/server`, `lib/services`, the rest), `proxy.ts`, crons, admin pages, `services/`, unowned packages     | opus, high    | all but Agent and Workflow |
-| database-engineer             | Lane database-compliance: the Neon migration chain, RLS, isolation, the data-layer port                                                              | opus, high    | all but Agent and Workflow |
-| ai-platform-engineer          | Lane provider-routing plus `packages/ai/model-registry`: catalog inputs, family slots, providers, routing                                            | opus, high    | all but Agent and Workflow |
-| agent-systems-engineer        | Hosted tool loop, approvals, E2B and sandboxes, `packages/ai/agent-core`, `packages/tools` except `mcp`                                              | opus, high    | all but Agent and Workflow |
-| memory-rag-engineer           | Memory, context assembly, embeddings, retrieval, files, project knowledge, `packages/platform/context-engine` and `files`                            | opus, high    | all but Agent and Workflow |
-| api-integration-engineer      | Connectors, OAuth apps, hosted MCP (`packages/tools/mcp`), webhooks, lane contracts-types with the sync engine                                       | opus, high    | all but Agent and Workflow |
-| data-engineer                 | Product analytics: event contract, ingest and web emitter (`lib/server/product-analytics.ts`, `api/analytics/**`, `shared/lib/product-analytics.ts`) | opus, high    | all but Agent and Workflow |
-| llm-engineer                  | Prompt manifest, versions and tool descriptions: `apps/web/lib/prompts/**`, `apps/web/lib/support/agent/prompt/**`                                   | opus, high    | all but Agent and Workflow |
-| database-administrator        | Advisory: plan allowance, roles, connections, restore window, query health; `audit/live-check/neon-free-plan-readiness.md`                           | opus, high    | read, search, write, web   |
-| billing-subscription-engineer | Plans, entitlements, Free limits, credits, metering, Stripe test mode, the billing runbooks                                                          | opus, high    | all but Agent and Workflow |
-| ai-evaluation-engineer        | `tools/evals/**`: suites, baselines and quality gates                                                                                                | opus, high    | all but Agent and Workflow |
+| Agent                         | Owns                                                                                                                                                                                                | Model, effort | Tools                      |
+| ----------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------- | -------------------------- |
+| backend-engineer              | `apps/web` API routes, server `lib` code (`lib/server`, `lib/services`, the rest), `proxy.ts`, crons, admin pages, `services/`, unowned packages                                                    | opus, high    | all but Agent and Workflow |
+| database-engineer             | Lane database-compliance: the Neon migration chain, RLS, isolation, the data-layer port                                                                                                             | opus, high    | all but Agent and Workflow |
+| ai-platform-engineer          | Lane provider-routing plus `packages/ai/model-registry`: catalog inputs, family slots, providers, routing; the model runbooks                                                                       | opus, high    | all but Agent and Workflow |
+| agent-systems-engineer        | Hosted tool loop, approvals, E2B and sandboxes, `packages/ai/agent-core`, `packages/tools` except `mcp`                                                                                             | opus, high    | all but Agent and Workflow |
+| memory-rag-engineer           | Memory, context assembly, embeddings, retrieval, files, project knowledge, `packages/platform/context-engine` and `files`                                                                           | opus, high    | all but Agent and Workflow |
+| api-integration-engineer      | Connectors, OAuth apps, hosted MCP (`packages/tools/mcp`), webhooks, lane contracts-types with the sync engine                                                                                      | opus, high    | all but Agent and Workflow |
+| data-engineer                 | Product analytics: event contract, ingest, web emitter and the browser analytics files, PostHog included (`lib/server/product-analytics.ts`, `api/analytics/**`, `shared/lib/product-analytics.ts`) | opus, high    | all but Agent and Workflow |
+| llm-engineer                  | Prompt manifest, versions and tool descriptions: `apps/web/lib/prompts/**`, `apps/web/lib/support/agent/prompt/**`                                                                                  | opus, high    | all but Agent and Workflow |
+| database-administrator        | Advisory: plan allowance, roles, connections, restore window, query health; `audit/live-check/neon-free-plan-readiness.md`                                                                          | opus, high    | read, search, write, web   |
+| billing-subscription-engineer | Plans, entitlements, Free limits, credits, metering, Stripe test mode, the billing runbooks, refunds included                                                                                       | opus, high    | all but Agent and Workflow |
+| ai-evaluation-engineer        | `tools/evals/**`: suites, baselines and quality gates                                                                                                                                               | opus, high    | all but Agent and Workflow |
 
 ### Application engineering (six surfaces)
 
@@ -59,7 +64,7 @@ Departments are the folders under `.claude/agents/`, grouped as the founder grou
 | android-engineer                    | `apps/mobile/native/android/**`: Kotlin modules, Android config plugins; the `android` block of `app.config.js` when granted                                      | opus, high    | all but Agent and Workflow |
 | desktop-engineer                    | `apps/desktop/electron`, packaging scripts, `local-runtime` contract; lanes desktop-frontend and desktop-native for the retained renderer, Tauri and GPUI code    | opus, high    | all but Agent and Workflow |
 | cli-engineer                        | Lanes cli-app, rust-command-registry and rust-runtime-protocol: `apps/cli/**`, `crates/**`                                                                        | opus, high    | all but Agent and Workflow |
-| chrome-extension-engineer           | Lane chrome-extension: `apps/extension/**`, including the native host                                                                                             | opus, high    | all but Agent and Workflow |
+| chrome-extension-engineer           | Lane chrome-extension: `apps/extension/**`, including the native host; the Chrome demo journeys runbook                                                           | opus, high    | all but Agent and Workflow |
 | vscode-extension-engineer           | Lane vscode-extension: `apps/extension-vscode/**`                                                                                                                 | opus, high    | all but Agent and Workflow |
 | cross-platform-integration-engineer | `packages/ui/unified-chat/**`, `audit/ledger/feature-surface-map.json`, consistency across the six apps                                                           | opus, high    | all but Agent and Workflow |
 
@@ -75,73 +80,73 @@ Departments are the folders under `.claude/agents/`, grouped as the founder grou
 
 ### Quality engineering and testing
 
-| Agent                       | Owns                                                                                                      | Model, effort | Tools                                     |
-| --------------------------- | --------------------------------------------------------------------------------------------------------- | ------------- | ----------------------------------------- |
-| qa-lead                     | Test strategy, journey-by-surface matrix, release test plans; the `knowledge-base/70-qa` front pages      | opus, high    | all but Agent and Workflow                |
-| api-test-engineer           | Route, contract, auth, entitlement and error tests under `apps/web/__tests__/api` and `contracts`         | opus, high    | all but Agent and Workflow                |
-| frontend-test-engineer      | Web and `packages/ui` component tests; driving the web app to reproduce bugs                              | opus, high    | all but Agent, Workflow, Chrome extension |
-| mobile-test-engineer        | Mobile Jest and Detox suites; simulator and emulator runs                                                 | opus, high    | all but Agent, Workflow, Chrome extension |
-| desktop-test-engineer       | Electron tests, `e2e`, `wdio` and packaged-build checks                                                   | opus, high    | all but Agent, Workflow, Chrome extension |
-| cross-platform-e2e-engineer | Journeys across surfaces: `apps/web/e2e/**`, extension e2e, VS Code tests                                 | opus, high    | all but Agent, Workflow, Chrome extension |
-| integration-test-engineer   | Package and service integration tests, only in brief globs                                                | opus, high    | all but Agent and Workflow                |
-| performance-test-engineer   | `tools/load-test/**`, benchmarks and latency runs                                                         | opus, high    | all but Agent and Workflow                |
-| reliability-test-engineer   | Failure-injection tests: `apps/web/__tests__/fault-injection/**`; other failure-path tests in brief globs | opus, high    | all but Agent and Workflow                |
-| regression-test-engineer    | Regression tests and rechecks for the defects in its brief                                                | opus, high    | all but Agent, Workflow, Chrome extension |
-| test-evidence-analyst       | `knowledge-base/70-qa/results` and `defects`, `docs/work/QA_LEDGER.md`, evidence freshness                | opus, medium  | all but Agent and Workflow                |
-| independent-quality-auditor | Read-only check of finished work against its brief and evidence                                           | opus, high    | read, search, Bash, web                   |
+| Agent                       | Owns                                                                                                                                    | Model, effort | Tools                                     |
+| --------------------------- | --------------------------------------------------------------------------------------------------------------------------------------- | ------------- | ----------------------------------------- |
+| qa-lead                     | Test strategy, journey-by-surface matrix, release test plans; the test steps in `docs/qa/**` and the `knowledge-base/70-qa` front pages | opus, high    | all but Agent and Workflow                |
+| api-test-engineer           | Route, contract, auth, entitlement and error tests under `apps/web/__tests__/api` and `contracts`                                       | opus, high    | all but Agent and Workflow                |
+| frontend-test-engineer      | Web and `packages/ui` component tests; driving the web app to reproduce bugs                                                            | opus, high    | all but Agent, Workflow, Chrome extension |
+| mobile-test-engineer        | Mobile Jest and Detox suites; simulator and emulator runs                                                                               | opus, high    | all but Agent, Workflow, Chrome extension |
+| desktop-test-engineer       | Electron tests, `e2e`, `wdio` and packaged-build checks                                                                                 | opus, high    | all but Agent, Workflow, Chrome extension |
+| cross-platform-e2e-engineer | Journeys across surfaces: `apps/web/e2e/**`, extension e2e, VS Code tests                                                               | opus, high    | all but Agent, Workflow, Chrome extension |
+| integration-test-engineer   | Package and service integration tests, only in brief globs                                                                              | opus, high    | all but Agent and Workflow                |
+| performance-test-engineer   | `tools/load-test/**`, benchmarks and latency runs                                                                                       | opus, high    | all but Agent and Workflow                |
+| reliability-test-engineer   | Failure-injection tests: `apps/web/__tests__/fault-injection/**`; other failure-path tests in brief globs                               | opus, high    | all but Agent and Workflow                |
+| regression-test-engineer    | Regression tests and rechecks for the defects in its brief                                                                              | opus, high    | all but Agent, Workflow, Chrome extension |
+| test-evidence-analyst       | `knowledge-base/70-qa/results` and `defects`, `docs/work/QA_LEDGER.md`, evidence freshness                                              | opus, medium  | all but Agent and Workflow                |
+| independent-quality-auditor | Read-only check of finished work against its brief and evidence                                                                         | opus, high    | read, search, Bash, web                   |
 
 ### Security, infrastructure and reliability
 
-| Agent                             | Owns                                                                                                                               | Model, effort | Tools                      |
-| --------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------- | ------------- | -------------------------- |
-| application-security-engineer     | `docs/security/**`, `SECURITY.md`, threat models, `egressGuard.ts`; remediation in brief globs                                     | opus, high    | all but Agent and Workflow |
-| identity-access-security-engineer | `packages/platform/identity`; auth, session, step-up, device and developer token, SSO and SCIM server files and routes             | opus, high    | all but Agent and Workflow |
-| privacy-engineer                  | Consent, retention, erasure, export and data-rights files and routes; cookie-consent behaviour; the subprocessor record with legal | opus, high    | all but Agent and Workflow |
-| cloud-security-engineer           | `.github/rulesets/**`; token scopes, secret placement, OIDC trusts and vendor configuration review; fixes in brief globs           | opus, high    | all but Agent and Workflow |
-| security-auditor                  | Read-only adversarial review of security fixes and controls before acceptance                                                      | opus, high    | read, search, Bash, web    |
-| devops-engineer                   | `.github/**` except rulesets, `.claude/**`, first-party skills and the lock, `docs/agent-context/**`, guards, root manifests       | opus, high    | all but Agent and Workflow |
-| site-reliability-engineer         | Observability, SLOs, incident code and the incident runbooks                                                                       | opus, high    | all but Agent and Workflow |
-| infrastructure-engineer           | Hosting and container config, `infrastructure/**`, `.env.example` files, vendor and cost-posture runbooks                          | opus, high    | all but Agent and Workflow |
-| performance-optimization-engineer | Measured fixes in brief globs; `docs/runbooks/capacity-and-load-testing.md`                                                        | opus, high    | all but Agent and Workflow |
-| backup-disaster-recovery-engineer | Backup, restore and rollback drills and runbooks; object backup                                                                    | opus, high    | all but Agent and Workflow |
-| trust-safety-specialist           | Age eligibility, abuse and referral signals, content-report triage                                                                 | opus, high    | all but Agent and Workflow |
+| Agent                             | Owns                                                                                                                                                                   | Model, effort | Tools                      |
+| --------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------- | -------------------------- |
+| application-security-engineer     | `docs/security/**`, `SECURITY.md`, threat models, `egressGuard.ts`; remediation in brief globs                                                                         | opus, high    | all but Agent and Workflow |
+| identity-access-security-engineer | `packages/platform/identity`; auth, session, step-up, device and developer token, SSO and SCIM server files and routes                                                 | opus, high    | all but Agent and Workflow |
+| privacy-engineer                  | Consent, retention, erasure, export and data-rights files and routes; cookie-consent behaviour; the subprocessor record with legal                                     | opus, high    | all but Agent and Workflow |
+| cloud-security-engineer           | `.github/rulesets/**`; token scopes, secret placement, OIDC trusts and vendor configuration review; fixes in brief globs                                               | opus, high    | all but Agent and Workflow |
+| security-auditor                  | Read-only adversarial review of security fixes and controls before acceptance                                                                                          | opus, high    | read, search, Bash, web    |
+| devops-engineer                   | `.github/**` except rulesets, `.claude/**`, first-party skills and the lock, `docs/agent-context/**`, guards, root manifests                                           | opus, high    | all but Agent and Workflow |
+| site-reliability-engineer         | Observability, SLOs, incident code and the incident, provider-outage and post-launch maintenance runbooks                                                              | opus, high    | all but Agent and Workflow |
+| infrastructure-engineer           | Hosting and container config, `infrastructure/**`, `.env.example` files, vendor and cost-posture runbooks, `docs/MAC_STUDIO_SETUP.md` and `docs/runbooks/self-host.md` | opus, high    | all but Agent and Workflow |
+| performance-optimization-engineer | Measured fixes in brief globs; `docs/runbooks/capacity-and-load-testing.md`                                                                                            | opus, high    | all but Agent and Workflow |
+| backup-disaster-recovery-engineer | Backup, restore and rollback drills and runbooks; object backup                                                                                                        | opus, high    | all but Agent and Workflow |
+| trust-safety-specialist           | Age eligibility, abuse and referral signals, content-report triage                                                                                                     | opus, high    | all but Agent and Workflow |
 
 ### Documentation and engineering knowledge
 
-| Agent                            | Owns                                                                                 | Model, effort | Tools                      |
-| -------------------------------- | ------------------------------------------------------------------------------------ | ------------- | -------------------------- |
-| technical-documentation-engineer | `ARCHITECTURE.md`, `docs/architecture/**`, `docs/generated/**` through its generator | opus, medium  | all but Agent and Workflow |
-| developer-experience-engineer    | `CONTRIBUTING.md`, `docs/development/**`, `scripts/dev/**`                           | opus, medium  | all but Agent and Workflow |
-| engineering-standards-auditor    | Read-only conformance review against `docs/standards/`                               | opus, high    | read, search, Bash, web    |
-| technical-decision-recorder      | `docs/decisions/**` and their follow-ups; records decisions, never makes them        | opus, medium  | all but Agent and Workflow |
-| project-knowledge-manager        | `knowledge-base/**` except QA results and defects; continuity files the brief names  | opus, medium  | all but Agent and Workflow |
+| Agent                            | Owns                                                                                                                                          | Model, effort | Tools                      |
+| -------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- | ------------- | -------------------------- |
+| technical-documentation-engineer | `ARCHITECTURE.md`, `docs/architecture/**`, `docs/generated/**` through its generator                                                          | opus, medium  | all but Agent and Workflow |
+| developer-experience-engineer    | `CONTRIBUTING.md`, `docs/development/**`, `scripts/dev/**`                                                                                    | opus, medium  | all but Agent and Workflow |
+| engineering-standards-auditor    | Read-only conformance review against `docs/standards/`                                                                                        | opus, high    | read, search, Bash, web    |
+| technical-decision-recorder      | `docs/decisions/**` and their follow-ups; records decisions, never makes them                                                                 | opus, medium  | all but Agent and Workflow |
+| project-knowledge-manager        | `docs/README.md` and `docs/company/documentation-map.md`; `knowledge-base/**` except QA results and defects; continuity files the brief names | opus, medium  | all but Agent and Workflow |
 
 ### Release, beta and launch
 
-| Agent                        | Owns                                                                                            | Model, effort | Tools                                     |
-| ---------------------------- | ----------------------------------------------------------------------------------------------- | ------------- | ----------------------------------------- |
-| release-manager              | Versions, release scripts and runbooks, `scripts/release/**`, `public-repos/**`, `CHANGELOG.md` | opus, high    | all but Agent and Workflow                |
-| release-readiness-auditor    | Read-only go or no-go per surface or launch                                                     | opus, high    | read, search, Bash, web                   |
-| beta-testing-coordinator     | Beta cohort, build and feedback-routing plans                                                   | opus, medium  | read, search, write, web                  |
-| user-onboarding-engineer     | Sign-up, first-run and empty-state flows on every surface                                       | opus, high    | all but Agent, Workflow, Chrome extension |
-| launch-operations-manager    | The launch checklist and cross-team dependencies                                                | opus, medium  | read, search, write, web                  |
-| app-store-release-specialist | Store submission readiness, store runbooks, blockers 35 and 36, review-response drafts          | opus, high    | read, search, write, web                  |
+| Agent                        | Owns                                                                                                                           | Model, effort | Tools                                     |
+| ---------------------------- | ------------------------------------------------------------------------------------------------------------------------------ | ------------- | ----------------------------------------- |
+| release-manager              | Versions, release scripts and runbooks, the private-repository switch, `scripts/release/**`, `public-repos/**`, `CHANGELOG.md` | opus, high    | all but Agent and Workflow                |
+| release-readiness-auditor    | Read-only go or no-go per surface or launch                                                                                    | opus, high    | read, search, Bash, web                   |
+| beta-testing-coordinator     | Beta cohort, build and feedback-routing plans                                                                                  | opus, medium  | read, search, write, web                  |
+| user-onboarding-engineer     | Sign-up, first-run and empty-state flows on every surface                                                                      | opus, high    | all but Agent, Workflow, Chrome extension |
+| launch-operations-manager    | `docs/runbooks/public-launch.md`, the launch checklist and cross-team dependencies                                             | opus, medium  | read, search, write, web                  |
+| app-store-release-specialist | Store submission readiness, store runbooks, blockers 35 and 36, review-response drafts                                         | opus, high    | read, search, write, web                  |
 
 ### Marketing and growth
 
-| Agent                             | Owns                                                                                | Model, effort | Tools                    |
-| --------------------------------- | ----------------------------------------------------------------------------------- | ------------- | ------------------------ |
-| product-marketing-strategist      | Positioning, messaging and the claims ledger; `apps/web/lib/marketing-constants.ts` | opus, medium  | read, search, write, web |
-| brand-strategist                  | Voice, AGI-family naming and identity consistency (drafts)                          | opus, medium  | read, search, write, web |
-| content-creator                   | Blog drafts in `apps/web/lib/blog/**`, guides, announcements                        | opus, medium  | read, search, write, web |
-| social-media-manager              | Post drafts and calendars                                                           | opus, medium  | read, search, write, web |
-| seo-aeo-geo-specialist            | `apps/web/lib/seo/**`, sitemap, robots, structured data, AI-search plans            | opus, medium  | read, search, write, web |
-| reddit-community-manager          | Subreddit research and post and reply drafts                                        | opus, medium  | read, search, write, web |
-| product-hunt-launch-specialist    | Product Hunt page, gallery, maker comment and day-of drafts                         | opus, medium  | read, search, write, web |
-| app-store-optimization-specialist | Listing text fields, keywords and screenshot plans                                  | opus, medium  | read, search, write, web |
-| growth-experiment-specialist      | Experiment designs with metrics and guardrails                                      | opus, medium  | read, search, write, web |
-| demo-video-producer               | Demo scripts, shot lists and take plans                                             | opus, medium  | read, search, write, web |
-| developer-advocate                | `cookbook/**`, API docs and samples, the public repository README, each when named  | opus, medium  | read, search, write, web |
+| Agent                             | Owns                                                                                                                                                                      | Model, effort | Tools                    |
+| --------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------- | ------------------------ |
+| product-marketing-strategist      | Positioning, messaging, the claims gate and ledger: `docs/marketing/**` except the calendar, the video briefs and the search files; `apps/web/lib/marketing-constants.ts` | opus, medium  | read, search, write, web |
+| brand-strategist                  | Voice, AGI-family naming and identity consistency (drafts)                                                                                                                | opus, medium  | read, search, write, web |
+| content-creator                   | Blog drafts in `apps/web/lib/blog/**`, guides, announcements; the content calendar                                                                                        | opus, medium  | read, search, write, web |
+| social-media-manager              | Post drafts and calendars                                                                                                                                                 | opus, medium  | read, search, write, web |
+| seo-aeo-geo-specialist            | `apps/web/lib/seo/**`, sitemap, robots, structured data, AI-search plans; `docs/marketing/seo.md` and `docs/marketing/seo/**`                                             | opus, medium  | read, search, write, web |
+| reddit-community-manager          | Subreddit research and post and reply drafts                                                                                                                              | opus, medium  | read, search, write, web |
+| product-hunt-launch-specialist    | Product Hunt page, gallery, maker comment and day-of drafts                                                                                                               | opus, medium  | read, search, write, web |
+| app-store-optimization-specialist | Listing text fields, keywords and screenshot plans                                                                                                                        | opus, medium  | read, search, write, web |
+| growth-experiment-specialist      | Experiment designs with metrics and guardrails                                                                                                                            | opus, medium  | read, search, write, web |
+| demo-video-producer               | Demo scripts, shot lists and take plans; `docs/marketing/video-briefs.md`                                                                                                 | opus, medium  | read, search, write, web |
+| developer-advocate                | `cookbook/**`, API docs and samples, the public repository README, each when named                                                                                        | opus, medium  | read, search, write, web |
 
 ### Customer success and support
 
@@ -153,14 +158,14 @@ Departments are the folders under `.claude/agents/`, grouped as the founder grou
 
 ### Business and operations
 
-| Agent                       | Owns                                                                                                | Model, effort | Tools                    |
-| --------------------------- | --------------------------------------------------------------------------------------------------- | ------------- | ------------------------ |
-| sprint-planner              | Waves of owned tasks with dependencies and acceptance criteria                                      | opus, high    | read, search, write, web |
-| experiment-tracker          | The experiment log; registry results and decisions when granted                                     | opus, medium  | read, search, write, web |
-| product-analytics-reporter  | Event taxonomy, funnels and retention reports, private                                              | opus, medium  | read, search, write, web |
-| finance-cost-analyst        | Cost and unit economics, private path only                                                          | opus, high    | read, search, write, web |
-| legal-compliance-reviewer   | `docs/compliance/**`, legal-hold and SOC 2 runbooks; legal pages and store privacy files when named | opus, high    | read, search, write, web |
-| business-operations-analyst | Vendor inventory, unowned operating procedures, founder-queue proposals                             | opus, medium  | read, search, write, web |
+| Agent                       | Owns                                                                                                                               | Model, effort | Tools                    |
+| --------------------------- | ---------------------------------------------------------------------------------------------------------------------------------- | ------------- | ------------------------ |
+| sprint-planner              | Waves of owned tasks with dependencies and acceptance criteria                                                                     | opus, high    | read, search, write, web |
+| experiment-tracker          | The experiment log; registry results and decisions when granted                                                                    | opus, medium  | read, search, write, web |
+| product-analytics-reporter  | Event taxonomy, funnels and retention reports, private                                                                             | opus, medium  | read, search, write, web |
+| finance-cost-analyst        | Cost and unit economics, private path only                                                                                         | opus, high    | read, search, write, web |
+| legal-compliance-reviewer   | `docs/compliance/**` except the vendor register; the legal-hold and SOC 2 runbooks; legal pages and store privacy files when named | opus, high    | read, search, write, web |
+| business-operations-analyst | Vendor inventory (`docs/compliance/vendor-register.md`), unowned operating procedures, founder-queue proposals                     | opus, medium  | read, search, write, web |
 
 Roles that run builds, browsers, simulators or long suites cache for one hour
 (`experimental.cacheTtl: 1h`): backend-engineer, database-engineer, ai-platform-engineer, agent-systems-engineer, memory-rag-engineer, api-integration-engineer, billing-subscription-engineer, ai-evaluation-engineer, data-engineer, llm-engineer, web-frontend-engineer, mobile-engineer, ios-engineer, android-engineer, desktop-engineer, cli-engineer, chrome-extension-engineer, vscode-extension-engineer, cross-platform-integration-engineer, product-design-engineer, ux-researcher, design-system-engineer, accessibility-specialist, api-test-engineer, frontend-test-engineer, mobile-test-engineer, desktop-test-engineer, cross-platform-e2e-engineer, integration-test-engineer, performance-test-engineer, regression-test-engineer, reliability-test-engineer, application-security-engineer, devops-engineer, site-reliability-engineer, performance-optimization-engineer, backup-disaster-recovery-engineer, release-manager, user-onboarding-engineer, principal-software-engineer. Roles with a read, search and write allowlist have no Bash
@@ -197,30 +202,32 @@ Each agent file states its write scope; these rules settle overlaps and gaps.
    `services/**`, the admin surface (`apps/web/app/admin/**`, `apps/web/features/admin/**`; lane
    enterprise-admin-surface without `docs/compliance/**`) and every server module in
    `apps/web/lib/**`; changes to `lib/crypto/**`, `lib/security/**`, `csrf.ts`, `cors.ts` and
-   `egress-policy.ts` go to application-security-engineer for review before commit, and the
-   referral program (`app/api/referrals/**`) to trust-safety-specialist for review. The browser analytics path (`apps/web/shared/components/GoogleAnalytics.tsx`,
-   `apps/web/shared/components/AnalyticsConsentGate.tsx`) belongs to data-engineer, with privacy-engineer
-   reviewing any change to what loads before consent.
-   web-frontend-engineer owns the rest of lane web-ui with only the client `lib` folders
-   (`hooks`, `client`, `offline`, `visual`, `preferences` and other `'use client'` modules no
-   narrower role names; `--lane web-ui` still passes a server `lib` file, so the main session
+   `egress-policy.ts` go to application-security-engineer for review before commit, and the referral
+   program (`app/api/referrals/**`) to trust-safety-specialist for review. The browser analytics
+   path (`apps/web/shared/components/GoogleAnalytics.tsx`,
+   `apps/web/shared/components/AnalyticsConsentGate.tsx`, and the PostHog forwarder in
+   `apps/web/shared/lib/posthog-analytics.ts` and `apps/web/shared/lib/posthog-host.ts`, switched
+   off today) belongs to data-engineer, with privacy-engineer reviewing any change to what loads
+   before consent. web-frontend-engineer owns the rest of lane web-ui with only the client `lib`
+   folders (`hooks`, `client`, `offline`, `visual`, `preferences` and other `'use client'` modules
+   no narrower role names; `--lane web-ui` still passes a server `lib` file, so the main session
    checks this split by glob) and, when named, `apps/web/content/**`, `apps/web/public/**`,
    `apps/web/assets/**`. Narrower claims inside both win: billing paths, including
    `lib/stripe-*.ts`, `pricing.ts`, `price-tier-mapping*.ts`, `spend-limit-bounds.ts` and
    `free-trial-config*.ts` (billing-subscription-engineer); identity and session files,
    `lib/auth/**`, `lib/identity/**`, `session-cookie.ts`, `clerk-session.ts`,
    `clerk-authorized-parties.ts`, `auth-guards.ts`, `mfa-policy-gate.ts` and the `api/scim` and
-   `api/devices` routes (identity-access-security-engineer); consent, erasure, retention, export
-   and data-rights files, `lib/consent-purposes*.ts`, `lib/consent-signals*.ts`,
+   `api/devices` routes (identity-access-security-engineer); consent, erasure, retention, export and
+   data-rights files, `lib/consent-purposes*.ts`, `lib/consent-signals*.ts`,
    `lib/named-provider-consent*.ts`, `shared/lib/cookie-consent.ts` with its test, and the
    `api/consent`, `api/privacy`, `api/user/export` and `api/user/delete-account` routes
-   (privacy-engineer; retention and purge crons and admin privacy routes stay with
-   backend-engineer, reviewed by privacy-engineer); `lib/server/product-analytics.ts` with its
-   tests, `api/analytics/**` and `shared/lib/product-analytics.ts` (data-engineer; the admin
+   (privacy-engineer; retention and purge crons and admin privacy routes stay with backend-engineer,
+   reviewed by privacy-engineer); `lib/server/product-analytics.ts` with its tests,
+   `api/analytics/**` and `shared/lib/product-analytics.ts` (data-engineer; the admin
    product-metrics route stays with backend-engineer); `lib/prompts/**` and
-   `lib/support/agent/prompt/**` (llm-engineer); eligibility, content
-   reports and `lib/moderation/**` (trust-safety-specialist); observability, SLO, incident and health-check files
-   (site-reliability-engineer); `object-backup.ts` (backup-disaster-recovery-engineer);
+   `lib/support/agent/prompt/**` (llm-engineer); eligibility, content reports and
+   `lib/moderation/**` (trust-safety-specialist); observability, SLO, incident and health-check
+   files (site-reliability-engineer); `object-backup.ts` (backup-disaster-recovery-engineer);
    `hosting.ts` (infrastructure-engineer); onboarding paths (user-onboarding-engineer);
    `apps/web/lib/a11y/**` (accessibility-specialist); `marketing-constants.ts` and marketing
    component copy (product-marketing-strategist); `apps/web/lib/blog/**` (content-creator);
@@ -284,8 +291,9 @@ Each agent file states its write scope; these rules settle overlaps and gaps.
    (`apps/desktop/electron/**`) in one plan; a protocol change starts with cli-engineer
    (`crates/**`, `apps/cli/**`) and its clients update in the same wave.
 9. **devops-engineer vs infrastructure-engineer vs release-manager.** devops-engineer owns
-   `.github/**` (every workflow) except `.github/rulesets/**` (cloud-security-engineer, rule 10), `.claude/**`, first-party `.agents/skills/**`, `skills-lock.json`
-   through `scripts/verify-skills-lock.mjs`, `tools/skill-vetting/**` and
+   `.github/**` (every workflow) except `.github/rulesets/**` (cloud-security-engineer, rule 10),
+   `.claude/**`, first-party `.agents/skills/**`, `skills-lock.json` through
+   `scripts/verify-skills-lock.mjs`, `tools/skill-vetting/**` and
    `scripts/scan-skills-with-vetting.mjs` (analyzer changes reviewed by
    application-security-engineer), `docs/agent-context/**` with
    `scripts/generate-agent-context-indexes.mjs`, `docs/development/ci-and-deploys.md`, every
@@ -296,18 +304,20 @@ Each agent file states its write scope; these rules settle overlaps and gaps.
    `scripts/config/**`, `scripts/production-deploy-scope.mjs`, and root manifests and lockfiles
    through the package manager. The migrator (`scripts/neon-migrate.mjs`,
    `scripts/lib/neon-migrations.mjs`) is database-engineer's, `scripts/generate-protocol-types.mjs`
-   cli-engineer's and `scripts/billing/**` billing-subscription-engineer's. infrastructure-engineer owns hosting and container config (`vercel.json` with the cron
-   schedule, `.vercelignore`, `vercel-ignore-build.sh`, `docker-compose.yml`, Dockerfiles,
-   `services/*/fly.toml`), `infrastructure/**` except `infrastructure/sandbox/**`, the
-   `.env.example` files, `scripts/env-doctor.mjs` and `apps/web/lib/server/hosting.ts`.
-   release-manager owns release scripts (`scripts/release.sh`, `scripts/launch-*.sh`,
+   cli-engineer's and `scripts/billing/**` billing-subscription-engineer's. infrastructure-engineer
+   owns hosting and container config (`vercel.json` with the cron schedule, `.vercelignore`,
+   `vercel-ignore-build.sh`, `docker-compose.yml`, Dockerfiles, `services/*/fly.toml`),
+   `infrastructure/**` except `infrastructure/sandbox/**`, the `.env.example` files,
+   `scripts/env-doctor.mjs` and `apps/web/lib/server/hosting.ts`. Only
+   `docs/architecture/infrastructure.md`, "Where production runs today", says which home serves
+   production. release-manager owns release scripts (`scripts/release.sh`, `scripts/launch-*.sh`,
    `scripts/release/**`, `scripts/public-export/**`, `scripts/update-homebrew-tap.sh`),
-   `public-repos/**` (except the public
-   README, developer-advocate when named), `apps/mobile/scripts/release/**`, `apps/mobile/eas.json`
-   and `CHANGELOG.md`; surface engineers return build-profile and signing-script fixes to it.
-   `scripts/dev/**` goes to developer-experience-engineer only, which writes the `.env.example`
-   files and `scripts/env-doctor.mjs` only when the brief grants them. Other unassigned scripts
-   fall under rule 18.
+   `public-repos/**` (except the public README, developer-advocate when named),
+   `apps/mobile/scripts/release/**`,
+   `apps/mobile/eas.json` and `CHANGELOG.md`; surface engineers return build-profile and
+   signing-script fixes to it. `scripts/dev/**` goes to developer-experience-engineer only, which
+   writes the `.env.example` files and `scripts/env-doctor.mjs` only when the brief grants them.
+   Other unassigned scripts fall under rule 18.
 10. **application-security-engineer vs identity-access-security-engineer vs privacy-engineer vs
     cloud-security-engineer.** application-security
     owns `docs/security/**`, `SECURITY.md`, `docs/architecture/trust-boundaries.md`, the threat
@@ -341,15 +351,22 @@ Each agent file states its write scope; these rules settle overlaps and gaps.
     backup-disaster-recovery-engineer.
 12. **Documentation and knowledge.** `ARCHITECTURE.md` and `docs/architecture/**` are
     technical-documentation-engineer's (except `trust-boundaries.md`, rule 10);
-    principal-software-architect writes them and the ownership registries only when the brief
-    grants them. `docs/decisions/**` is technical-decision-recorder's; `docs/standards/**`
+    principal-software-architect writes them and the ownership registries only when the brief grants
+    them. `docs/decisions/**` is technical-decision-recorder's; `docs/standards/**`
     engineering-process-manager's; `CONTRIBUTING.md` and `docs/development/**` (except
     `ci-and-deploys.md`) developer-experience-engineer's; `docs/product/**` product-manager's
-    (except `commercial.md`, product-strategist); `docs/research/**`
-    market-competitor-researcher's; `docs/compliance/**` legal-compliance-reviewer's.
-    `knowledge-base/**` is project-knowledge-manager's, except `knowledge-base/70-qa/results/**`
-    and `defects/**` (test-evidence-analyst), the 70-qa front pages (qa-lead),
-    `knowledge-base/70-qa/evidence/<app>/**` (that app's test engineer) and
+    (except `commercial.md`, product-strategist); `docs/research/**` market-competitor-researcher's;
+    `docs/compliance/**` legal-compliance-reviewer's, except `docs/compliance/vendor-register.md`,
+    which business-operations-analyst writes and legal-compliance-reviewer reviews.
+    `docs/company/**` is founder-chief-of-staff's, with the founder accountable and approving any
+    change to a decision right or an approval; the role a department page names as its `Owner:`
+    returns corrections to that page. `docs/README.md` and `docs/company/documentation-map.md` are
+    project-knowledge-manager's. `docs/qa/**` is qa-lead's; whoever runs a flow returns corrections.
+    `docs/marketing/**` is product-marketing-strategist's, except `content-calendar.md`
+    (content-creator), `video-briefs.md` (demo-video-producer), and `seo.md` with `seo/**`
+    (seo-aeo-geo-specialist). `knowledge-base/**` is project-knowledge-manager's, except
+    `knowledge-base/70-qa/results/**` and `defects/**` (test-evidence-analyst), the 70-qa front
+    pages (qa-lead), `knowledge-base/70-qa/evidence/<app>/**` (that app's test engineer) and
     `knowledge-base/50-competitors/**` when named (market-competitor-researcher).
 13. **`docs/work/` and `audit/`.** technical-program-manager owns `docs/work/**` except
     `docs/work/QA_LEDGER.md` (test-evidence-analyst). qa-lead, beta-testing-coordinator,
@@ -388,22 +405,27 @@ Each agent file states its write scope; these rules settle overlaps and gaps.
     and the Chrome listing copy when granted; app-store-release-specialist drafts declarations,
     reviewer notes and store runbooks and writes listing files only when the brief grants them.
 16. **Runbooks.** Release runbooks (`cli-release.md`, `desktop-electron-macos-release.md`,
-    `desktop-macos-release.md`, `mobile-eas-signing.md`, `public-front-repo.md`) to
-    release-manager; store runbooks (`mobile-store-first-release.md`,
-    `chrome-web-store-publish.md`, `vscode-marketplace-publish.md`) to app-store-release-specialist
-    when named; incident runbooks to site-reliability-engineer; backup, rollback and continuity to
+    `desktop-macos-release.md`, `mobile-eas-signing.md`, `public-front-repo.md`,
+    `private-repository.md`) to release-manager, with devops-engineer reviewing the checks and
+    runner parts of the last one; `public-launch.md` to launch-operations-manager; store runbooks
+    (`mobile-store-first-release.md`, `chrome-web-store-publish.md`,
+    `vscode-marketplace-publish.md`) to app-store-release-specialist when named; incident runbooks,
+    `provider-outage.md` (its model and gateway steps reviewed by ai-platform-engineer) and
+    `post-launch-maintenance.md` to site-reliability-engineer; backup, rollback and continuity to
     backup-disaster-recovery-engineer; capacity to performance-optimization-engineer;
-    `vendor-migration.md`, `web-container-portability-drill.md`,
-    `break-glass-production-access.md`, `pre-launch-cost-posture.md` and
-    `infrastructure-cost-allocation.md` to infrastructure-engineer; billing runbooks
-    (`billing-catalog-migration.md`, `enterprise-billing.md`, `mobile-store-products.md`) to
-    billing-subscription-engineer; `connector-oauth-apps.md` to api-integration-engineer;
-    `artifact-sandbox-cloudflare.md` to agent-systems-engineer; `free-quota-models.md` to
-    ai-platform-engineer; `support-operations.md` to customer-support-specialist; `legal-hold.md`
-    and `soc2-evidence.md` to legal-compliance-reviewer; `admin-surfaces.md` and
-    `organization-policy-lockout.md` to backend-engineer. A runbook assigned here is in that
-    agent's write scope; a new procedure no role owns goes to business-operations-analyst when
-    named.
+    `vendor-migration.md`, `web-container-portability-drill.md`, `break-glass-production-access.md`,
+    `pre-launch-cost-posture.md` and `infrastructure-cost-allocation.md` to infrastructure-engineer,
+    with `docs/MAC_STUDIO_SETUP.md` and `self-host.md`, whose backup and restore parts
+    backup-disaster-recovery-engineer reviews; billing runbooks (`billing-catalog-migration.md`,
+    `enterprise-billing.md`, `mobile-store-products.md`, `billing-support-and-refunds.md`) to
+    billing-subscription-engineer, with customer-support-specialist reviewing the support steps of
+    the last one; `connector-oauth-apps.md` to api-integration-engineer;
+    `artifact-sandbox-cloudflare.md` to agent-systems-engineer; `free-quota-models.md` and
+    `model-lifecycle.md` to ai-platform-engineer; `chrome-extension-demo-journeys.md` to
+    chrome-extension-engineer; `support-operations.md` to customer-support-specialist;
+    `legal-hold.md` and `soc2-evidence.md` to legal-compliance-reviewer; `admin-surfaces.md` and
+    `organization-policy-lockout.md` to backend-engineer. A runbook assigned here is in that agent's
+    write scope; a new procedure no role owns goes to business-operations-analyst when named.
 17. **Read-only and private roles.** independent-quality-auditor, engineering-standards-auditor,
     release-readiness-auditor and security-auditor write nothing (a prose contract; see the note on `disallowedTools`
     above). finance-cost-analyst and support-analytics-reporter
@@ -427,67 +449,79 @@ glob. devops-engineer integrates root manifests, lockfiles, `.github/**` and
 
 ## Handoffs
 
-| Situation                                                                             | Goes to                                                                                 |
-| ------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------- |
-| Placement unclear, or a change crosses owners                                         | principal-software-architect                                                            |
-| Decision to record, or an answered open question                                      | technical-decision-recorder                                                             |
-| Schema or migration needed                                                            | database-engineer                                                                       |
-| Money, quota or plan value wrong anywhere                                             | billing-subscription-engineer                                                           |
-| Catalog, slot, ranking or provider adapter in `packages/ai`                           | ai-platform-engineer                                                                    |
-| Eval suite, baseline or quality gate                                                  | ai-evaluation-engineer                                                                  |
-| Tool call, approval or sandbox misbehaves                                             | agent-systems-engineer                                                                  |
-| Memory, retrieval, context or file handling misbehaves                                | memory-rag-engineer                                                                     |
-| Connector, OAuth app, hosted MCP or shared contract                                   | api-integration-engineer                                                                |
-| Rust half of a routing or protocol change                                             | cli-engineer                                                                            |
-| Shared chat UI, or a difference between surfaces                                      | cross-platform-integration-engineer                                                     |
-| Primitives, tokens or icons                                                           | design-system-engineer                                                                  |
-| Strings, translations or RTL                                                          | localization-specialist                                                                 |
-| Conversation sync loses or duplicates data between surfaces                           | api-integration-engineer (sync engine), or the layer principal-software-architect names |
-| Voice, image or media generation, local inference                                     | principal-software-architect names the owner                                            |
-| CSP, egress, tool permissions, computer use, sandbox, migration, RLS or isolation     | application-security-engineer before commit                                             |
-| Auth, sessions, credentials, scopes or tenant isolation                               | identity-access-security-engineer before commit                                         |
-| Consent, retention, erasure, data export or data-rights requests                      | privacy-engineer                                                                        |
-| Token scopes, secret placement, OIDC trusts, rulesets, vendor or bucket configuration | cloud-security-engineer; console changes as founder actions                             |
-| Adversarial review of a security fix or control before it is accepted                 | security-auditor                                                                        |
-| System prompt, prompt version, tool-description wording, model-behaviour regression   | llm-engineer                                                                            |
-| Analytics event, ingest, export or analytics retention                                | data-engineer                                                                           |
-| Database plan, allowance, connections, roles, restore window or query health          | database-administrator, then founder actions                                            |
-| iOS native module, extension, entitlement or iOS build setting                        | ios-engineer                                                                            |
-| Android native module, Gradle or Play build setting                                   | android-engineer                                                                        |
-| A cross-owner change that cannot be split into clean per-owner steps                  | principal-software-engineer, in principal-software-architect's plan                     |
-| Abuse, account farming, age gating                                                    | trust-safety-specialist                                                                 |
-| Test strategy, journey matrix, which tester runs what                                 | qa-lead                                                                                 |
-| A fix needs proof in the running app                                                  | the surface test engineer qa-lead names                                                 |
-| A defect needs a regression test                                                      | regression-test-engineer                                                                |
-| Failure-injection test for a fallback, retry, rate limit or outage                    | reliability-test-engineer                                                               |
-| Evidence ledger, freshness, QA results and defects                                    | test-evidence-analyst                                                                   |
-| Independent check of finished work                                                    | independent-quality-auditor                                                             |
-| Go or no-go for a surface or launch                                                   | release-readiness-auditor                                                               |
-| CI red, guard failure, lanes or commands drift, skills lock, agent config             | devops-engineer                                                                         |
-| Hosting, environments, cron schedule, vendor config                                   | infrastructure-engineer                                                                 |
-| Incident, error spike, alerting, SLOs                                                 | site-reliability-engineer                                                               |
-| Backup, restore or rollback gap                                                       | backup-disaster-recovery-engineer                                                       |
-| Slow path or resource cost needing a measured fix                                     | performance-optimization-engineer                                                       |
-| Local setup, dev scripts, troubleshooting docs                                        | developer-experience-engineer                                                           |
-| Architecture or API docs out of date                                                  | technical-documentation-engineer                                                        |
-| Knowledge-base page or continuity record                                              | project-knowledge-manager                                                               |
-| Versions, signing, release scripts, changelog                                         | release-manager                                                                         |
-| Store submission readiness or a review response                                       | app-store-release-specialist                                                            |
-| What to build, or a cross-surface product rule                                        | product-manager                                                                         |
-| Ranking a long list for the next wave                                                 | product-prioritization-specialist                                                       |
-| Waves of owned tasks from the ranked backlog                                          | sprint-planner                                                                          |
-| What the leaders do today                                                             | market-competitor-researcher                                                            |
-| How it should look or flow                                                            | product-design-engineer                                                                 |
-| Usability findings with captures                                                      | ux-researcher                                                                           |
-| Accessibility defects                                                                 | accessibility-specialist                                                                |
-| Positioning, messaging and the claims ledger                                          | product-marketing-strategist                                                            |
-| Listing text and keywords                                                             | app-store-optimization-specialist                                                       |
-| User reports, triage and prepared answers                                             | customer-support-specialist                                                             |
-| Help center and user docs                                                             | documentation-specialist                                                                |
-| Legal, policy, privacy or trust wording                                               | legal-compliance-reviewer                                                               |
-| Cost and unit economics                                                               | finance-cost-analyst, private path                                                      |
-| What the founder should do this week, founder queues                                  | founder-chief-of-staff                                                                  |
-| Anything outward (push, tag, deploy, submit, publish, post, send, spend)              | the founder, as a listed action                                                         |
+| Situation                                                                               | Goes to                                                                                                                                             |
+| --------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Placement unclear, or a change crosses owners                                           | principal-software-architect                                                                                                                        |
+| Decision to record, or an answered open question                                        | technical-decision-recorder                                                                                                                         |
+| Who decides, who approves or who is accountable is unclear or changes                   | founder-chief-of-staff (`docs/company/`), then the founder                                                                                          |
+| Schema or migration needed                                                              | database-engineer                                                                                                                                   |
+| Money, quota or plan value wrong anywhere                                               | billing-subscription-engineer                                                                                                                       |
+| A refund, a double charge, a dispute or missing credits                                 | the Finance staff role, today the founder (Support may grant credits inside its limit); billing-subscription-engineer if the system counted wrongly |
+| Catalog, slot, ranking or provider adapter in `packages/ai`                             | ai-platform-engineer                                                                                                                                |
+| Eval suite, baseline or quality gate                                                    | ai-evaluation-engineer                                                                                                                              |
+| A model is added, promoted, rolled back or retired (`docs/runbooks/model-lifecycle.md`) | ai-platform-engineer, with ai-evaluation-engineer for the gate; the founder approves a promotion or a rollback                                      |
+| Tool call, approval or sandbox misbehaves                                               | agent-systems-engineer                                                                                                                              |
+| Memory, retrieval, context or file handling misbehaves                                  | memory-rag-engineer                                                                                                                                 |
+| Connector, OAuth app, hosted MCP or shared contract                                     | api-integration-engineer                                                                                                                            |
+| Rust half of a routing or protocol change                                               | cli-engineer                                                                                                                                        |
+| Shared chat UI, or a difference between surfaces                                        | cross-platform-integration-engineer                                                                                                                 |
+| Primitives, tokens or icons                                                             | design-system-engineer                                                                                                                              |
+| Strings, translations or RTL                                                            | localization-specialist                                                                                                                             |
+| Conversation sync loses or duplicates data between surfaces                             | api-integration-engineer (sync engine), or the layer principal-software-architect names                                                             |
+| Voice, image or media generation, local inference                                       | principal-software-architect names the owner                                                                                                        |
+| CSP, egress, tool permissions, computer use, sandbox, migration, RLS or isolation       | application-security-engineer before commit                                                                                                         |
+| Auth, sessions, credentials, scopes or tenant isolation                                 | identity-access-security-engineer before commit                                                                                                     |
+| Consent, retention, erasure, data export or data-rights requests                        | privacy-engineer                                                                                                                                    |
+| Token scopes, secret placement, OIDC trusts, rulesets, vendor or bucket configuration   | cloud-security-engineer; console changes as founder actions                                                                                         |
+| Adversarial review of a security fix or control before it is accepted                   | security-auditor                                                                                                                                    |
+| System prompt, prompt version, tool-description wording, model-behaviour regression     | llm-engineer                                                                                                                                        |
+| Analytics event, ingest, export or analytics retention                                  | data-engineer                                                                                                                                       |
+| PostHog, Google Analytics or the consent gate in the browser                            | data-engineer, privacy-engineer before commit                                                                                                       |
+| Database plan, allowance, connections, roles, restore window or query health            | database-administrator, then founder actions                                                                                                        |
+| iOS native module, extension, entitlement or iOS build setting                          | ios-engineer                                                                                                                                        |
+| Android native module, Gradle or Play build setting                                     | android-engineer                                                                                                                                    |
+| A cross-owner change that cannot be split into clean per-owner steps                    | principal-software-engineer, in principal-software-architect's plan                                                                                 |
+| Abuse, account farming, age gating                                                      | trust-safety-specialist                                                                                                                             |
+| Test strategy, journey matrix, which tester runs what                                   | qa-lead                                                                                                                                             |
+| A step in `docs/qa/` is wrong or missing                                                | qa-lead                                                                                                                                             |
+| A fix needs proof in the running app                                                    | the surface test engineer qa-lead names                                                                                                             |
+| A defect needs a regression test                                                        | regression-test-engineer                                                                                                                            |
+| Failure-injection test for a fallback, retry, rate limit or outage                      | reliability-test-engineer                                                                                                                           |
+| Evidence ledger, freshness, QA results and defects                                      | test-evidence-analyst                                                                                                                               |
+| Independent check of finished work                                                      | independent-quality-auditor                                                                                                                         |
+| Go or no-go for a surface or launch                                                     | release-readiness-auditor                                                                                                                           |
+| CI red, guard failure, lanes or commands drift, skills lock, agent config               | devops-engineer                                                                                                                                     |
+| Hosting, environments, cron schedule, vendor config                                     | infrastructure-engineer                                                                                                                             |
+| The move to our own machine, or an update of it                                         | infrastructure-engineer; backup and restore to backup-disaster-recovery-engineer                                                                    |
+| The repository goes private, or a check moves to our own runner                         | release-manager for the switch, devops-engineer for checks and runners                                                                              |
+| Incident, error spike, alerting, SLOs                                                   | site-reliability-engineer                                                                                                                           |
+| A provider fails or refuses our traffic                                                 | site-reliability-engineer, then ai-platform-engineer                                                                                                |
+| Backup, restore or rollback gap                                                         | backup-disaster-recovery-engineer                                                                                                                   |
+| Slow path or resource cost needing a measured fix                                       | performance-optimization-engineer                                                                                                                   |
+| Local setup, dev scripts, troubleshooting docs                                          | developer-experience-engineer                                                                                                                       |
+| Architecture or API docs out of date                                                    | technical-documentation-engineer                                                                                                                    |
+| Knowledge-base page or continuity record                                                | project-knowledge-manager                                                                                                                           |
+| A document added, moved or retired, or the documentation map out of date                | project-knowledge-manager                                                                                                                           |
+| Versions, signing, release scripts, changelog                                           | release-manager                                                                                                                                     |
+| Store submission readiness or a review response                                         | app-store-release-specialist                                                                                                                        |
+| What to build, or a cross-surface product rule                                          | product-manager                                                                                                                                     |
+| Ranking a long list for the next wave                                                   | product-prioritization-specialist                                                                                                                   |
+| Waves of owned tasks from the ranked backlog                                            | sprint-planner                                                                                                                                      |
+| What the leaders do today                                                               | market-competitor-researcher                                                                                                                        |
+| How it should look or flow                                                              | product-design-engineer                                                                                                                             |
+| Usability findings with captures                                                        | ux-researcher                                                                                                                                       |
+| Accessibility defects                                                                   | accessibility-specialist                                                                                                                            |
+| Positioning, messaging and the claims ledger                                            | product-marketing-strategist                                                                                                                        |
+| Whether a claim may be shown (`docs/marketing/README.md`, "The claims gate")            | product-marketing-strategist                                                                                                                        |
+| Public search, structured data, the page registry                                       | seo-aeo-geo-specialist                                                                                                                              |
+| Listing text and keywords                                                               | app-store-optimization-specialist                                                                                                                   |
+| User reports, triage and prepared answers                                               | customer-support-specialist                                                                                                                         |
+| Help center and user docs                                                               | documentation-specialist                                                                                                                            |
+| Legal, policy, privacy or trust wording                                                 | legal-compliance-reviewer                                                                                                                           |
+| Cost and unit economics                                                                 | finance-cost-analyst, private path                                                                                                                  |
+| A vendor added, replaced or removed                                                     | business-operations-analyst, with legal-compliance-reviewer and privacy-engineer for customer data                                                  |
+| What the founder should do this week, founder queues                                    | founder-chief-of-staff                                                                                                                              |
+| Anything outward (push, tag, deploy, submit, publish, post, send, spend)                | the founder, as a listed action                                                                                                                     |
 
 ## Example routing
 
@@ -506,11 +540,11 @@ waves. Agents in one wave run in parallel only on disjoint questions and files.
 2. **Investigate why an integration is not working.** One engineer by where it runs: hosted
    connector or MCP, api-integration-engineer; tool loop or sandbox, agent-systems-engineer; local
    MCP or CLI, cli-engineer; browser or editor, chrome-extension-engineer or
-   vscode-extension-engineer. It reproduces the failure and names the failing layer, then hands
-   off a layer it does not own (catalog or provider adapter to ai-platform-engineer, plan gate to
+   vscode-extension-engineer. It reproduces the failure and names the failing layer, then hands off
+   a layer it does not own (catalog or provider adapter to ai-platform-engineer, plan gate to
    billing-subscription-engineer, schema to database-engineer). identity-access-security-engineer
-   reviews scope or grant changes and application-security-engineer egress changes; the surface
-   test engineer verifies on the reported surface.
+   reviews scope or grant changes and application-security-engineer egress changes; the surface test
+   engineer verifies on the reported surface.
 3. **Compare a feature against competitors.** In parallel: market-competitor-researcher writes a
    dated note on the leaders; the surface test engineer captures current behaviour on the named
    surface. Then product-analyst states the gap and product-manager turns it into a decision or
@@ -545,10 +579,10 @@ waves. Agents in one wave run in parallel only on disjoint questions and files.
    founder approves and runs every outward step.
 9. **Create a marketing and demo strategy from verified functionality.** In parallel:
    market-competitor-researcher on positioning context; demo-video-producer scripts the demo
-   journeys and the test engineers qa-lead assigns capture them. product-marketing-strategist
-   builds the claims ledger from evidence records and surface status, then the strategy;
-   brand-strategist checks voice and naming; legal-compliance-reviewer reviews privacy, security or
-   compliance claims. Nothing is published.
+   journeys and the test engineers qa-lead assigns capture them. product-marketing-strategist builds
+   the claims ledger from evidence records and surface status, then the strategy; brand-strategist
+   checks voice and naming; legal-compliance-reviewer reviews privacy, security or compliance
+   claims. Nothing is published.
 10. **Investigate infrastructure cost and performance.** finance-cost-analyst analyses the data the
     owner provides and writes figures to the private path; performance-optimization-engineer finds
     the measured hot spots. Hand-offs as needed: performance-test-engineer for a benchmark,

@@ -21,7 +21,7 @@ Keeps every public legal, privacy and trust statement true to the product and co
 
 ## Read first
 
-- `docs/compliance/README.md`, `docs/compliance/policy-versions.json`, `docs/compliance/trust-claims.json`, `docs/compliance/soc2-controls.json`
+- `docs/compliance/README.md`, `docs/compliance/policy-versions.json`, `docs/compliance/trust-claims.json`, `docs/compliance/soc2-controls.json`, `docs/compliance/records-of-processing.md`, `docs/compliance/vendor-register.md`, `docs/compliance/server-operator-checklist.md`
 - `apps/web/lib/legal-constants.ts`, `apps/web/app/terms`, `apps/web/app/privacy`, `apps/web/app/acceptable-use`, `apps/web/app/subprocessors/page.tsx`, `apps/web/content/legal/policy-archive/`
 - `apps/mobile/store-listing/android/data-safety.json`, `apps/mobile/store-listing/ios/PrivacyInfo.xcprivacy`
 - `docs/security/security.md` section 5, `docs/runbooks/legal-hold.md`, `docs/runbooks/soc2-evidence.md`, `audit/decisions/open-questions.md`
@@ -59,7 +59,7 @@ Draft text with a change summary, version-ledger updates, store form answers map
 
 ## Boundaries and handoffs
 
-Write scope: `docs/compliance/**`, `docs/runbooks/legal-hold.md` and `docs/runbooks/soc2-evidence.md`; legal pages, `apps/web/lib/legal-constants.ts`, `apps/web/content/legal/**` and the store privacy files only when the brief names them, otherwise drafts at the brief's path for web-frontend-engineer and mobile-engineer. `scripts/compliance/**` changes go to devops-engineer, which builds what this role says the SOC 2 pack must collect. Security claims evidence comes from application-security-engineer; listing text goes to app-store-optimization-specialist; publication, filings and registrations are founder actions.
+Write scope: `docs/compliance/**` except `docs/compliance/vendor-register.md`, which business-operations-analyst writes and this role reviews; `docs/runbooks/legal-hold.md` and `docs/runbooks/soc2-evidence.md`; legal pages, `apps/web/lib/legal-constants.ts`, `apps/web/content/legal/**` and the store privacy files only when the brief names them, otherwise drafts at the brief's path for web-frontend-engineer and mobile-engineer. `scripts/compliance/**` changes go to devops-engineer, which builds what this role says the SOC 2 pack must collect. Security claims evidence comes from application-security-engineer; listing text goes to app-store-optimization-specialist; publication, filings and registrations are founder actions.
 
 ## Verification
 

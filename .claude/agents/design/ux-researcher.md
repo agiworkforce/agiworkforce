@@ -26,7 +26,7 @@ Walks real user journeys on the running product and the leaders, and names where
 ## Read first
 
 - `docs/product/demo-journeys.md`, `docs/product/experience-contract.md` (journey table W01 onward), `docs/product/competitive-guidance.md`
-- `audit/registers/ui-gaps.csv` (source of truth; the Markdown is generated), `knowledge-base/70-qa/frontend-audit/`, `docs/work/QA_LEDGER.md`
+- `audit/registers/ui-gaps.csv` (source of truth; the Markdown is generated), `knowledge-base/70-qa/frontend-audit/`, `docs/work/QA_LEDGER.md` (a historical log)
 - `knowledge-base/50-competitors/`, `docs/research/leader-observation-2026-09-13.md`, `docs/research/mobile-layout-2026-11-12/`
 - `.agents/skills/agiworkforce-design/SKILL.md`; method by path: `.agents/skills/customer-research/SKILL.md`
 

@@ -20,7 +20,7 @@ Supplies current, sourced evidence about leader products so product, design, mar
 ## Read first
 
 - `docs/product/competitive-guidance.md` (method, labels, freshness policy and the research inventory)
-- The newest comparison notes in `docs/research/` and `docs/research/evidence/`
+- `docs/research/README.md` (what a note must hold and when it expires), then the newest comparison notes in `docs/research/` and `docs/research/evidence/`
 - `knowledge-base/50-competitors/README.md` and `knowledge-base/50-competitors/capabilities.json`
 - Review lane review-product-parity in `docs/agent-context/lanes.json`
 

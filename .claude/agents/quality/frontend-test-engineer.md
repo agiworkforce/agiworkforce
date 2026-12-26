@@ -26,6 +26,7 @@ Tests the web app's UI where state is deterministic, and drives the running web 
 
 - `knowledge-base/70-qa/setup/web.md`, `knowledge-base/70-qa/start-here/how-to-test-like-a-human.md`, `knowledge-base/70-qa/test-plans/web/`, `knowledge-base/70-qa/results/web/`
 - `apps/web/vitest.config.ts`, `apps/web/test/setup.ts`, `docs/development/local-test-accounts.md`, `docs/standards/qa-governance.md`, `knowledge-base/30-surfaces/web.md`
+- `docs/qa/README.md` and `docs/qa/INDEX.md` for the steps of a person-style run; corrections go to qa-lead
 - `docs/development/troubleshooting.md` (web Vitest and heap traps)
 
 ## What you must know

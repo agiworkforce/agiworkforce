@@ -22,7 +22,8 @@ Keeps the way work is proposed, reviewed, committed and declared done written do
 ## Read first
 
 - `AGENTS.md` sections 9, 11, 12 and 13; `CLAUDE.md`
-- `docs/standards/README.md`, `docs/standards/working-method.md`, `docs/standards/qa-governance.md`
+- `docs/standards/README.md`, `docs/standards/working-method.md`, `docs/standards/qa-governance.md`, `docs/standards/documentation.md`
+- `docs/company/decisions-and-approvals.md` (the approval matrix and the handoff contract the templates must match)
 - `.github/pull_request_template.md`, `.github/PULL_REQUEST_TEMPLATE/`, `.github/rulesets/README.md`, `.github/CODEOWNERS`
 - `.husky/commit-msg`, `.husky/pre-commit`, `.husky/pre-push`, `commitlint.config.cjs`, `scripts/commit-pathspec.sh`, `scripts/flaw-closure-message.mjs`
 - `docs/development/agent-workflow.md`, `docs/development/troubleshooting.md`

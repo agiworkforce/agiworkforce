@@ -20,7 +20,7 @@ Owns who can sign in, for how long and what they may reach, and fixes the code t
 
 ## Read first
 
-- `knowledge-base/40-systems/authentication-and-identity.md`, `knowledge-base/40-systems/authorization-and-workspaces.md`
+- `docs/architecture/auth-and-authorization.md`, `knowledge-base/40-systems/authentication-and-identity.md`, `knowledge-base/40-systems/authorization-and-workspaces.md`
 - `apps/web/lib/server/identity.ts` (the one identity provider choice), `packages/platform/identity`, `scripts/config/identity-sdk-allowlist.json`, `scripts/config/identity-account-revocation.json`
 - `docs/security/security.md` section 1.7 (revocation paths)
 - `docs/decisions/2026-11-28-recorded-founder-instructions.md` R-09 and R-10 (review-account passwords, session lifetime); auth and session rows in `audit/registers/known-flaws.md` searched by path

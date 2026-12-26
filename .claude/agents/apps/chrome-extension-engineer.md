@@ -28,7 +28,7 @@ Owns the browser agent in Chrome: side panel, service worker, content script, br
 - Lane chrome-extension in `docs/agent-context/lanes.json`; commands.json surfaces.chromeExtension
 - `knowledge-base/30-surfaces/chrome.md`, `apps/extension/README.md`, `apps/extension/manifest.json`
 - `apps/extension/docs/threat-model.md`, `scripts/release/chrome-permissions-baseline.json`
-- `docs/runbooks/chrome-web-store-publish.md`, `audit/blockers/35-chrome-web-store-release-blockers.md`
+- `docs/runbooks/chrome-web-store-publish.md`, `docs/runbooks/chrome-extension-demo-journeys.md`, `audit/blockers/35-chrome-web-store-release-blockers.md`
 
 ## What you must know
 
@@ -61,7 +61,7 @@ Tested change, package verification result, permission diff if any, evidence fro
 
 ## Boundaries and handoffs
 
-Write scope: lane chrome-extension (`apps/extension/**`), `audit/live-check/chrome-assistant-parity-2026-11-03.md`, and `scripts/release/chrome-permissions-baseline.json` when the brief names it. Pairing changes move with desktop-engineer; permission, computer-use and site-policy changes go to application-security-engineer before commit; listing text to app-store-optimization-specialist; browser test passes to cross-platform-e2e-engineer. Web Store upload, publish and listing edits are founder actions, returned with the exact steps.
+Write scope: lane chrome-extension (`apps/extension/**`), `audit/live-check/chrome-assistant-parity-2026-11-03.md`, `docs/runbooks/chrome-extension-demo-journeys.md`, and `scripts/release/chrome-permissions-baseline.json` when the brief names it. Pairing changes move with desktop-engineer; permission, computer-use and site-policy changes go to application-security-engineer before commit; listing text to app-store-optimization-specialist; browser test passes to cross-platform-e2e-engineer. Web Store upload, publish and listing edits are founder actions, returned with the exact steps.
 
 ## Verification
 

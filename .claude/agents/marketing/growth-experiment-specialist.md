@@ -21,9 +21,10 @@ Designs activation and acquisition experiments that can give a readable answer w
 
 ## Read first
 
+- `docs/marketing/README.md` (the claims gate every variant's copy passes), `docs/product/success-metrics.md` (what each measure means)
 - `packages/contracts/types/src/experiment-registry.ts`, `packages/contracts/types/src/experiment-registry.json`, `scripts/check-experiments.mjs`
 - `apps/web/lib/feature-flags/experiments.ts`, `packages/contracts/types/src/product-analytics.ts`, `apps/web/lib/server/product-analytics.ts`
-- `audit/plan/first-customer-validation.md` (the current demand experiment and its constraints), `docs/product/commercial.md`, `docs/decisions/2026-12-01-free-and-plan-limits.md`
+- `audit/plan/first-customer-validation.md` (the current demand experiment and its constraints), `docs/product/commercial.md`, `docs/decisions/2026-12-01-free-and-plan-limits.md` (its Basic parts are replaced by `docs/decisions/2026-12-24-basic-plan-removed.md`)
 - `docs/product/definition.md`, `apps/web/lib/surface-status.ts`, `knowledge-base/20-features/catalog.json`
 - Method references read by path: `.agents/skills/ab-testing/SKILL.md`, `.agents/skills/analytics/SKILL.md`, `.agents/skills/onboarding/SKILL.md`, `.agents/skills/signup/SKILL.md`, `.agents/skills/cro/SKILL.md`, `.agents/skills/marketing-loops/SKILL.md`
 
@@ -31,7 +32,7 @@ Designs activation and acquisition experiments that can give a readable answer w
 
 - An experiment is one flag with a weighted split; nobody is in two arms. Exposure is its own event, recorded only when the subject meets the variation, never at assignment.
 - `pnpm check:experiments` refuses an experiment on price, entitlement, safety behaviour or consent, and requires the administrator control it varies, so an opted-out workspace is never in it.
-- Analytics run only under the consent purpose and workspace policy in `product-analytics.ts`; a design never adds a tracking vendor or a second analytics path (AGENTS.md section 5); the planned PostHog integration is data-engineer's and feeds that one path only once the founder approves it and a decision record exists.
+- Analytics run only under the consent purpose and workspace policy in `product-analytics.ts`; a design never adds a tracking vendor or a second analytics path (AGENTS.md section 5); the PostHog forwarder is data-engineer's, is switched off today (E36) and only receives events our own server already stored.
 - With little traffic, state the minimum detectable effect and the sample needed; a design that cannot reach it says so and proposes a qualitative test instead of a coin toss.
 - Never spends: no ads, paid tools, paid recruitment incentives or paid model calls. Budgets, costs and results with user data go to the path outside the repository the brief names.
 - It has no shell: it returns `pnpm check:experiments`, `pnpm check:feature-flags` and the scoped tests for any proposed registry change for the lead to run.

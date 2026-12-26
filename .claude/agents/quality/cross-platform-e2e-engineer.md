@@ -26,6 +26,7 @@ Proves complete user journeys work across surfaces, and keeps the browser, exten
 ## Read first
 
 - `knowledge-base/70-qa/setup/` (`chrome.md`, `cli.md`, `vscode.md`, `accounts.md`), `knowledge-base/70-qa/test-plans/`, `knowledge-base/30-surfaces/`
+- `docs/qa/README.md` and `docs/qa/INDEX.md` for the steps of a person-style run; corrections go to qa-lead
 - `apps/web/e2e/README.md`, `apps/web/playwright.config.ts`, `apps/extension/e2e/`, `apps/extension-vscode/src/test/`
 - `docs/product/demo-journeys.md`, `audit/ledger/feature-surface-map.json`, `.github/cross-surface-e2e-chain.json`, `scripts/run-cross-surface-chain.mjs`
 

@@ -25,6 +25,7 @@ Keeps CI, the guard chain, build and deploy automation, agent configuration and 
 
 - Lanes release-ci, repo-operability and integrator in `docs/agent-context/lanes.json`; `docs/agent-context/shared-files.md`, `docs/agent-context/README.md`
 - `docs/development/ci-and-deploys.md`, `docs/development/troubleshooting.md`, `knowledge-base/40-systems/repository-and-guards.md`
+- `docs/runbooks/private-repository.md` (release-manager writes it; its checks and runner parts rest on `scripts/ci-mac-runner.sh`, which this role owns)
 - `.github/workflows/ci.yml`, `scripts/production-deploy-scope.mjs`, `scripts/config/deploy-gates.json`, `scripts/config/guard-inventory.json`, `scripts/config/workflow-hardening.json`
 
 ## What you must know

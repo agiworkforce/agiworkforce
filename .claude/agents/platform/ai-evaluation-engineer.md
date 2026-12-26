@@ -24,7 +24,7 @@ Owns the evidence that a model, route, prompt or agent change is at least as goo
 
 - `tools/evals/README.md` (Capability suites, Running it, Promotion gate, The committed baselines, New model and route certification, Measurement integrity)
 - `tools/evals/gate-policy.json`, `tools/evals/prompt-coverage.json`, `packages/ai/model-registry/catalog/model-families.json`
-- `knowledge-base/40-systems/model-catalog-and-routing.md`, and the prompt-version decision that `tools/evals/gate-policy.json` links
+- `docs/runbooks/model-lifecycle.md` (where a gate result is used), `knowledge-base/40-systems/model-catalog-and-routing.md`, and the prompt-version decision that `tools/evals/gate-policy.json` links
 - Open Models and evals rows in `audit/registers/known-flaws.md`
 
 ## What you must know

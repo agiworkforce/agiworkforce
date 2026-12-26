@@ -21,6 +21,7 @@ Prepares a Product Hunt launch the founder can post as written: every line true 
 
 ## Read first
 
+- `docs/marketing/README.md` (the claims gate, the rules and the founder approval list), `docs/runbooks/public-launch.md`
 - `docs/product/definition.md`, `docs/product/demo-journeys.md`, `docs/product/commercial.md`
 - `apps/web/lib/surface-status.ts`, `audit/ledger/feature-surface-map.json`, `audit/ledger/verification-records.jsonl`
 - `packages/contracts/types/src/product-names.ts`, `apps/web/lib/changelog-entries.ts`, `audit/decisions/founder-actions.md`
@@ -28,7 +29,7 @@ Prepares a Product Hunt launch the founder can post as written: every line true 
 
 ## What you must know
 
-- Claims gate: a capability is named only if `apps/web/lib/surface-status.ts` marks it available on that surface and an evidence record shows it working; anything else is labelled coming soon or left out.
+- Claims gate: the four conditions in `docs/marketing/README.md`, "The claims gate" (a released surface, a newest record that passes, a real journey, and a viewer who can reach it). When one fails, the capability is labelled coming soon or left out.
 - Product Hunt's own rules (launch guidelines, gallery sizes, text limits, what makers may ask of their community) change: fetch the official pages each run, cite the URL and access date, and mark anything unread as unknown.
 - No subscription is sold before the date `docs/product/commercial.md` records, so a launch offer, discount or checkout link is never drafted. Plans and prices appear only by reference to the code that owns them.
 - Gallery images and videos come from real captures of seeded demo accounts; a mock-up of product output is never acceptable.

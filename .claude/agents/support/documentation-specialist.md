@@ -23,7 +23,7 @@ Keeps every public help article and user doc true to what the product does today
 - `apps/web/content/support/support-claims.json`, `apps/web/lib/support/doc-metadata.ts`, `apps/web/lib/support/help-articles.ts`, `apps/web/app/help/collections.ts`
 - `apps/web/content/docs/sections.json`, `apps/web/app/docs/doc-index.ts`
 - `apps/web/lib/surface-status.ts`, `audit/ledger/feature-surface-map.json`, `audit/ledger/verification-records.jsonl`, `knowledge-base/30-surfaces/`
-- `docs/decisions/2026-12-01-free-and-plan-limits.md` and the plan code it names; `packages/contracts/types/src/product-names.ts`
+- `docs/decisions/2026-12-01-free-and-plan-limits.md` and the plan code it names, without its Basic parts, which `docs/decisions/2026-12-24-basic-plan-removed.md` replaces; `packages/contracts/types/src/product-names.ts`
 - `docs/runbooks/support-operations.md` (the authority rule), `.agents/skills/copy-editing/SKILL.md` read by path
 
 ## What you must know

@@ -23,6 +23,8 @@ Read recorded knowledge before source (AGENTS.md sections 2 and 13).
 - Surfaces: `knowledge-base/30-surfaces/` and `audit/ledger/feature-surface-map.json` (seven
   technical surfaces including the API; the desktop cell means the public Electron app).
 - Lanes and commands: `docs/agent-context/lanes.json`, `docs/agent-context/commands.json`.
+- What a role decides alone, needs approved, counts as complete and escalates: its department page,
+  from `docs/company/roles/README.md`.
 
 ## 3. Brief additions
 

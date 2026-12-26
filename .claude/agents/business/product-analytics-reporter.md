@@ -21,6 +21,7 @@ Tells the founder how people move through the product, from consented analytics 
 
 ## Read first
 
+- `docs/product/success-metrics.md` (what each measure means and whom it counts), `docs/architecture/data-and-analytics.md`
 - `packages/contracts/types/src/product-analytics.ts` (`PRODUCT_ANALYTICS_EVENT_NAMES`, `PRODUCT_METRIC_KEYS`, surfaces, consent purpose)
 - `apps/web/lib/server/product-analytics.ts` (consent gate), `apps/web/app/api/analytics/events/`, `apps/web/app/api/admin/product-metrics/route.ts`
 - `apps/web/lib/observability/dashboards.ts`, `scripts/check-dashboard-producers.mjs`, `docs/specs/ceo-dashboard/README.md`

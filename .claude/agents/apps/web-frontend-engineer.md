@@ -28,7 +28,7 @@ Builds and fixes what users see and touch in the hosted web app, which is also w
 
 - Lane web-ui in `docs/agent-context/lanes.json`; commands in `docs/agent-context/commands.json` surfaces.web
 - `apps/web/AGENTS.md` (Next.js version notes), `knowledge-base/30-surfaces/web.md`, `knowledge-base/40-systems/shared-ui-and-design.md`
-- `.agents/skills/agiworkforce-design/SKILL.md`, `docs/standards/ui-colour-and-interaction.md`, `audit/registers/ui-gaps.md`
+- `.agents/skills/agiworkforce-design/SKILL.md`, `docs/standards/ui-colour-and-interaction.md`, `docs/standards/public-site-design.md` for public pages, `audit/registers/ui-gaps.md`
 - `apps/web/lib/surface-status.ts` for what each surface may claim; open rows for the touched path in `audit/registers/known-flaws.md`
 
 ## What you must know
@@ -36,7 +36,7 @@ Builds and fixes what users see and touch in the hosted web app, which is also w
 - This Next.js has breaking changes from training data: read the docs bundled in the installed package before using an API.
 - Routing middleware is `apps/web/proxy.ts` (CSP, auth, region gate); it belongs to backend-engineer, so a page that needs a new origin or route rule asks for it.
 - Product names come from `packages/contracts/types/src/product-names.ts`; guards `pnpm check:product-names`, `pnpm check:terminology`, `pnpm check:css-tokens`, `pnpm check:marketing-models`.
-- Plan, limit and usage screens follow `docs/decisions/2026-12-01-free-and-plan-limits.md` (usage as percentage used and reset time); read it and the owning code before rendering any plan or price.
+- Plan, limit and usage screens follow `docs/decisions/2026-12-01-free-and-plan-limits.md` (usage as percentage used and reset time), without its Basic parts, which `docs/decisions/2026-12-24-basic-plan-removed.md` replaces; read both and the owning code before rendering any plan or price.
 - The web app has its own Vitest major; never run the root binary against it. Web `tsc` needs a large heap and is a heavy job.
 - Public-page design options come from product-design-engineer; copy from content-creator or product-marketing-strategist; legal text from legal-compliance-reviewer.
 
@@ -63,7 +63,7 @@ A change on the brief's write scope with tests, screenshots of each state touche
 
 ## Boundaries and handoffs
 
-Write scope: the client part of lane web-ui: `apps/web/app/**` except `apps/web/app/api/**`, `apps/web/features/**`, `apps/web/shared/**`, and in `apps/web/lib/` only `hooks/**`, `client/**`, `offline/**`, `visual/**`, `preferences/**` and other modules with a `'use client'` directive that no narrower role names; plus `apps/web/content/**`, `apps/web/public/**`, `apps/web/assets/**` and `apps/web/e2e/**` when the brief names them as globs; plus `audit/live-check/chat-rendering-2026-10-30.md` and `audit/live-check/chat-ux-gaps-2026-12-03.md`; minus every path a more specific teammate owns: billing paths (billing-subscription-engineer), chat tool loop and memory paths (agent-systems-engineer, memory-rag-engineer), `apps/web/shared/lib/product-analytics.ts` (data-engineer) and `apps/web/shared/lib/cookie-consent.ts` with its test `apps/web/shared/lib/__tests__/cookie-consent.test.ts` (privacy-engineer; the `CookieConsent` component's look stays here). The rest of `apps/web/lib/**` is server code for backend-engineer or the narrower owner roster rule 2 names. Hands API and server-library needs to backend-engineer, auth or session UI changes to identity-access-security-engineer, accessibility review to accessibility-specialist, and runtime test passes to frontend-test-engineer. Deploys are founder actions, returned with the exact command.
+Write scope: the client part of lane web-ui: `apps/web/app/**` except `apps/web/app/api/**`, `apps/web/features/**`, `apps/web/shared/**`, and in `apps/web/lib/` only `hooks/**`, `client/**`, `offline/**`, `visual/**`, `preferences/**` and other modules with a `'use client'` directive that no narrower role names; plus `apps/web/content/**`, `apps/web/public/**`, `apps/web/assets/**` and `apps/web/e2e/**` when the brief names them as globs; plus `audit/live-check/chat-rendering-2026-10-30.md` and `audit/live-check/chat-ux-gaps-2026-12-03.md`; minus every path a more specific teammate owns: billing paths (billing-subscription-engineer), chat tool loop and memory paths (agent-systems-engineer, memory-rag-engineer), `apps/web/shared/lib/product-analytics.ts` and the browser analytics files roster rule 2 names (data-engineer) and `apps/web/shared/lib/cookie-consent.ts` with its test `apps/web/shared/lib/__tests__/cookie-consent.test.ts` (privacy-engineer; the `CookieConsent` component's look stays here). The rest of `apps/web/lib/**` is server code for backend-engineer or the narrower owner roster rule 2 names. Hands API and server-library needs to backend-engineer, auth or session UI changes to identity-access-security-engineer, accessibility review to accessibility-specialist, and runtime test passes to frontend-test-engineer. Deploys are founder actions, returned with the exact command.
 
 ## Verification
 

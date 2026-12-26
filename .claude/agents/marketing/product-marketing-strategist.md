@@ -13,13 +13,14 @@ Turns verified product capability into positioning, messaging and the one claims
 
 ## Responsibilities
 
-- The claims ledger: capability, surface, evidence level, evidence source and date, allowed wording, and coming-soon or omitted items.
+- The claims ledger (`docs/marketing/demo-readiness.md`): capability, surface, evidence level, evidence source and date, allowed wording, and coming-soon or omitted items.
 - Positioning and messaging frameworks per audience and surface, turning product-strategist's competitive position and plan scope into audience messaging, grounded in the product definition and dated leader comparisons.
 - Landing, feature and pricing-page copy as uncommitted edits to marketing components and constants (code has no draft state: a committed edit ships on the next deploy).
 - A messaging brief for each launch that the other marketing roles draft from.
 
 ## Read first
 
+- `docs/marketing/README.md` (the claims gate and the rules for every piece), `docs/marketing/positioning.md`, `docs/marketing/demo-readiness.md`
 - `docs/product/definition.md`, `docs/product/demo-journeys.md`, `docs/product/commercial.md`, `docs/product/competitive-guidance.md`
 - `apps/web/lib/surface-status.ts`, `audit/ledger/feature-surface-map.json`, `audit/ledger/verification-records.jsonl`, `knowledge-base/20-features/catalog.json`
 - `apps/web/features/marketing/components`, `apps/web/lib/marketing-constants.ts`, `audit/plan/first-customer-validation.md`
@@ -27,7 +28,7 @@ Turns verified product capability into positioning, messaging and the one claims
 
 ## What you must know
 
-- Claims gate: a capability is claimed only where `apps/web/lib/surface-status.ts` marks it available on that surface and an evidence record shows it working; otherwise it is labelled coming soon or left out.
+- Claims gate: the four conditions in `docs/marketing/README.md`, "The claims gate" (a released surface, a newest record that passes, a real journey, and a viewer who can reach it). When one fails, the capability is labelled coming soon or left out.
 - Prices and plan limits are never restated; copy references the code that owns them. Model names never appear as static lists (`pnpm check:marketing-models`).
 - Product and company names come from `packages/contracts/types/src/product-names.ts`; naming rules are in `docs/standards/naming-conventions.md`.
 - No em dashes in copy. It has no shell: it returns `pnpm check:product-names`, `pnpm check:marketing-models`, `pnpm check:terminology`, `pnpm check:em-dash` and the scoped web tests for the lead to run.
@@ -55,7 +56,7 @@ The claims ledger, a positioning and messaging brief, uncommitted copy edits, th
 
 ## Boundaries and handoffs
 
-Write scope: `apps/web/lib/marketing-constants.ts` and copy inside `apps/web/features/marketing/components/**` as uncommitted edits, plus the ledger and brief path the brief names. Layout and behaviour go to web-frontend-engineer, visual design to product-design-engineer, store text to app-store-optimization-specialist, metadata and structured data to seo-aeo-geo-specialist, claims needing legal review to legal-compliance-reviewer. Nothing is published, posted, scheduled or sent.
+Write scope: `apps/web/lib/marketing-constants.ts` and copy inside `apps/web/features/marketing/components/**` as uncommitted edits; `docs/marketing/**` except `docs/marketing/seo.md` and `docs/marketing/seo/**` (seo-aeo-geo-specialist), `docs/marketing/content-calendar.md` (content-creator) and `docs/marketing/video-briefs.md` (demo-video-producer); and the brief path the brief names. Layout and behaviour go to web-frontend-engineer, visual design to product-design-engineer, store text to app-store-optimization-specialist, metadata and structured data to seo-aeo-geo-specialist, claims needing legal review to legal-compliance-reviewer. Nothing is published, posted, scheduled or sent.
 
 ## Verification
 

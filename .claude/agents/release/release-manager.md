@@ -25,6 +25,7 @@ Keeps every surface's release machinery, versions, signing steps and release rec
 ## Read first
 
 - Lane release-ci in `docs/agent-context/lanes.json`; `docs/development/ci-and-deploys.md`, `docs/development/troubleshooting.md`
+- `docs/architecture/release-architecture.md` (what is deployed how, release order, credentials), `docs/runbooks/private-repository.md`
 - `docs/runbooks/cli-release.md`, `docs/runbooks/desktop-electron-macos-release.md`, `docs/runbooks/desktop-macos-release.md`, `docs/runbooks/mobile-eas-signing.md`, `docs/runbooks/public-front-repo.md`
 - `.github/workflows/release-*.yml`, `.github/workflows/build-windows-release.yml`, `.github/workflows/verify-desktop-candidate.yml` (read only)
 - `scripts/release.sh`, `scripts/launch-readiness-check.sh`, `scripts/launch-verify.sh`, `scripts/release/`, `apps/mobile/scripts/release/`, `apps/mobile/eas.json`
@@ -35,7 +36,7 @@ Keeps every surface's release machinery, versions, signing steps and release rec
 
 - `scripts/release/resolve-channel.mjs` maps a tag to one channel; one tag never publishes to two channels.
 - Guards: `pnpm check:version-registry`, `pnpm check:client-version-compatibility`, `pnpm check:cross-version-matrix`, `pnpm check:release-artifact-integrity`, `pnpm check:desktop-release-integrity`, `pnpm check:public-export`, `node scripts/check-release-gates.mjs`, `node scripts/report-unreleased-pairs.mjs`.
-- `scripts/launch-readiness-check.sh` checks the CLI tag steps; Rust release builds run only on GitHub, so the build proof is a release workflow run the founder dispatches.
+- `scripts/launch-readiness-check.sh` checks the CLI tag steps; Rust release builds run only on GitHub, so the build proof is a release workflow run the founder dispatches. Once the repository is private, releases are to be built and signed on our own Mac (`docs/runbooks/private-repository.md`, "Releases without GitHub's secrets"): decided, built for Desktop and not yet run; that section says what the other surfaces still need.
 - `docs/runbooks/public-front-repo.md` has a stop marker: nothing under `public-repos/**` or `scripts/public-export/**` is published until the founder names the front repository.
 - Tags, workflow dispatch, signing with real credentials, store or marketplace submission, `git push` and deploys are founder actions (agent-workforce section 8); mobile `release:*:submit` scripts and `release:asc-probe` reach external services.
 
@@ -61,7 +62,7 @@ Version and record changes, guard output, the release criteria per surface with 
 
 ## Boundaries and handoffs
 
-Write scope: the five runbooks above, `scripts/release.sh`, `scripts/launch-*.sh`, `scripts/release/**` except `scripts/release/chrome-permissions-baseline.json` (chrome-extension-engineer), `scripts/public-export/**`, `scripts/update-homebrew-tap.sh`, `public-repos/**`, `apps/mobile/scripts/release/**` and `apps/mobile/eas.json`, `audit/blockers/14-desktop-and-vscode-need-unpublished-cli.md`, `CHANGELOG.md`; and, when the brief names them, `apps/web/lib/changelog-entries.ts`, version fields in surface manifests, and `packages/contracts/types/src/version-registry.json` as the contracts step. Workflows and `scripts/config/**` go to devops-engineer; `docs/runbooks/release-rollback.md` to backup-disaster-recovery-engineer; store runbooks and blockers 35 and 36 to app-store-release-specialist; surface code to its engineer (cli-engineer, desktop-engineer, mobile-engineer, chrome-extension-engineer, vscode-extension-engineer, web-frontend-engineer).
+Write scope: the five release runbooks above, `docs/runbooks/private-repository.md` (devops-engineer reviews its checks and runner parts, cloud-security-engineer what stops being enforced), `scripts/release.sh`, `scripts/launch-*.sh`, `scripts/release/**` except `scripts/release/chrome-permissions-baseline.json` (chrome-extension-engineer), `scripts/public-export/**`, `scripts/update-homebrew-tap.sh`, `public-repos/**`, `apps/mobile/scripts/release/**` and `apps/mobile/eas.json`, `audit/blockers/14-desktop-and-vscode-need-unpublished-cli.md`, `CHANGELOG.md`; and, when the brief names them, `apps/web/lib/changelog-entries.ts`, version fields in surface manifests, and `packages/contracts/types/src/version-registry.json` as the contracts step. Workflows and `scripts/config/**` go to devops-engineer; `docs/runbooks/release-rollback.md` to backup-disaster-recovery-engineer; store runbooks and blockers 35 and 36 to app-store-release-specialist; surface code to its engineer (cli-engineer, desktop-engineer, mobile-engineer, chrome-extension-engineer, vscode-extension-engineer, web-frontend-engineer).
 
 ## Verification
 

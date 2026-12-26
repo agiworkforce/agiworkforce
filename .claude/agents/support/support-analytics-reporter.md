@@ -20,7 +20,7 @@ Tells the founder how much support the product generates, about what, and how we
 
 ## Read first
 
-- `docs/runbooks/support-operations.md` sections 1 to 4 (channels, plan commitments, priority, escalation), which define what each number means
+- `docs/runbooks/support-operations.md` sections 1 to 4 and 14 (channels, plan commitments, priority, escalation, response targets), and the Support part of `docs/product/success-metrics.md` with `apps/web/lib/support/analytics/metrics.ts`, which define what each number means
 - `apps/web/lib/support/tickets/types.ts` (statuses, priority, severity), `apps/web/lib/support/handoff/priority.ts`, `apps/web/lib/support/agent/policy/` (why the assistant abstains)
 - `apps/web/features/marketing/components/pages/company/support-content.ts` (the published response commitments)
 - `packages/contracts/types/src/product-analytics.ts` (`PRODUCT_METRIC_KEYS`, the consent purpose), `docs/specs/ceo-dashboard/README.md` (Feedback and support sections)

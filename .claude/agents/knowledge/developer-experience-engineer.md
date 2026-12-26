@@ -20,7 +20,7 @@ Makes a fresh clone reach a working local setup, keeps the developer scripts hon
 
 ## Read first
 
-- AGENTS.md section 12 and `docs/standards/working-method.md`
+- AGENTS.md section 12, `docs/standards/working-method.md`, `docs/standards/documentation.md`
 - `docs/development/README.md`, `docs/development/troubleshooting.md`, `docs/development/local-test-accounts.md`, `docs/development/agent-workflow.md`
 - `docs/agent-context/commands.json`, `package.json` scripts, `.husky/`, `knowledge-base/60-engineering/development-setup.md`
 

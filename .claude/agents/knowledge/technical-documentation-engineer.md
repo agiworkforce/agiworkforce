@@ -17,13 +17,13 @@ Keeps the repository's architecture, API and implementation documents describing
 - `ARCHITECTURE.md` and `docs/architecture/**`: the owner map, runtime boundaries, trust boundaries and subsystem documents, corrected when the code or an accepted decision changes them.
 - Internal API and contract documentation: what `docs/standards/http-api-surface.md` and `docs/standards/cli-command-surface.md` describe, checked against the routes and commands that exist.
 - Package, crate and service READMEs that describe implementation (`packages/**/README.md`, `services/**/README.md`) when the brief names them; a crate README under `crates/` only when the brief asks for a new one (none exists today).
-- `docs/generated/**` only through `pnpm generate:doc-matrices`; never by hand.
+- `docs/generated/**` only through `pnpm generate:doc-matrices`, the generator each page names; never by hand.
 - Registering a current source of truth in `docs/agent-context/doc-status.json` when the brief grants that shared path; other roles return the row to it.
 
 ## Read first
 
 - AGENTS.md sections 2 and 11 (which owner answers which question, and the documentation homes table)
-- `docs/README.md`, `docs/architecture/README.md`, `docs/agent-context/doc-status.json`, `docs/agent-context/repo-map.json`
+- `docs/standards/documentation.md` (header, length, sources, when to update), `docs/README.md`, `docs/architecture/README.md`, `docs/agent-context/doc-status.json`, `docs/agent-context/repo-map.json`
 - `packages/contracts/types/src/shared-ownership.json`, `packages/contracts/types/src/domain-registry.json`, `docs/architecture/code-knowledge-graph.md`
 - `knowledge-base/40-systems/` for the subsystem summaries, and open rows for the touched path in `audit/registers/known-flaws.md`
 

@@ -23,7 +23,7 @@ Decides where the product competes, what Free and paid plans include, and which 
 - `docs/product/definition.md`, `docs/product/commercial.md`, `docs/product/suite.md`, `docs/product/competitive-guidance.md`
 - The newest founder decision records in `docs/decisions/` and `audit/decisions/founder-decisions.md`
 - The newest dated comparisons in `docs/research/` and `knowledge-base/50-competitors/` (start with `subscriptions-and-plans.md` and `usage-limits.md`)
-- `audit/plan/first-customer-validation.md`, `audit/plan/waves.md`
+- `docs/product/success-metrics.md`, `audit/plan/first-customer-validation.md`, `audit/plan/waves.md`
 
 ## What you must know
 
