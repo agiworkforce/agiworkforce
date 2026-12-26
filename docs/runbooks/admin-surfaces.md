@@ -160,5 +160,15 @@ saw the success message is in this list.
   audit event. When an action appears not to have been recorded, treat that as an
   incident rather than as a missing feature, and follow
   `docs/runbooks/incident-response.md`.
+- **A suspension or a ban stops the web plan from renewing.** The customer can no
+  longer reach billing, so the plan ends with the current period; nothing is
+  refunded. A failed payment is no longer retried. When the person pays for a
+  Team plan, everyone with a seat on it loses the plan on that day. Reactivating
+  the account turns the renewal back on, except where the suspension had to
+  remove a scheduled plan change: then the plan still ends. A failed payment
+  stays the customer's to pay from billing. When the result line says the
+  renewal could not be stopped, submit the action again or cancel the plan in
+  Stripe. A plan bought in an app store keeps charging until the customer
+  cancels it there.
 - **An organisation locked out of its own policy** is a different procedure:
   `docs/runbooks/organization-policy-lockout.md`.
