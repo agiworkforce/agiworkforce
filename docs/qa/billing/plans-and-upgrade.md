@@ -132,7 +132,7 @@ First run: to confirm
 | 10 | Reload | The same welcome without the confetti | 30 s |
 | 11 | Click "View billing" | Settings, Billing: "Premium plan", "Status" "Active" | 20 s |
 
-Without STRIPE-HOOKS the welcome stops after 30 seconds at "Your Premium plan has not activated yet. Check its status in billing before you buy again." with "View billing".
+Without STRIPE-HOOKS the welcome stops after 30 seconds at "Your Premium plan has not activated yet. Check its status in billing before you buy again." with "View billing" and "Check again". "Check again" asks Stripe for the payment once more: it reads "Checking…" and cannot be pressed while it does, then the plan starts, or the same words stay.
 
 ### Edge cases
 

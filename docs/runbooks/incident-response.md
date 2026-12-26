@@ -15,11 +15,13 @@ detection gaps that are still open.
 | Detector                              | Where                                                          | Cadence                                         | Reaches a human?                                                                                               |
 | ------------------------------------- | -------------------------------------------------------------- | ----------------------------------------------- | -------------------------------------------------------------------------------------------------------------- |
 | `/api/cron/health-probe`              | `apps/web/app/api/cron/health-probe/route.ts`                  | every 10 minutes; :00 and :10 in low-power mode | yes, through the dispatcher below                                                                              |
-| `/api/cron/evaluate-slo-burn`         | `apps/web/app/api/cron/evaluate-slo-burn/route.ts`             | :05 every hour                                  | yes, when an error budget is burning or a cost or latency anomaly appears                                      |
+| `/api/cron/evaluate-slo-burn`         | `apps/web/app/api/cron/evaluate-slo-burn/route.ts`             | :05 every hour                                  | yes, when an error budget burns, a cost or latency anomaly appears, or a service level cannot be read          |
 | `/api/cron/page-security-anomalies`   | `apps/web/app/api/cron/page-security-anomalies/route.ts`       | every 30 minutes                                | yes, on a triggered security alert                                                                             |
-| `/api/cron/reconcile-credits`         | `apps/web/app/api/cron/reconcile-credits/route.ts`             | daily, 00:07 UTC                                | yes, by email, only on terminal settlements                                                                    |
+| `/api/cron/reconcile-credits`         | `apps/web/app/api/cron/reconcile-credits/route.ts`             | daily, 00:07 UTC                                | yes, by email, on terminal settlements and on paid plans it could not apply                                    |
 | `/api/cron/remind-free-quota-renewal` | `apps/web/app/api/cron/remind-free-quota-renewal/route.ts`     | daily at 07:08 UTC                              | yes, by email and pager, when a free quota gate is about to lapse, has lapsed or is missing                    |
 | `/api/cron/recover-reservations`      | `apps/web/app/api/cron/recover-reservations/route.ts`          | hourly                                          | yes, on every incident channel, when a global Free budget line trips; raised again each run until one delivers |
+| `/api/cron/replay-stripe-events`      | `apps/web/app/api/cron/replay-stripe-events/route.ts`          | daily, 23:05 UTC                                | yes, by email, when a payment event stays unapplied or the list from Stripe cannot be read                     |
+| Provider account faults               | `apps/web/lib/server/incident/provider-account.ts`             | when a call is refused                          | yes, through the dispatcher, when a model provider has no credit left or refuses our key                       |
 | `/api/health`                         | `apps/web/app/api/health/route.ts`                             | on request                                      | only if something polls it                                                                                     |
 | External heartbeat (Better Stack)     | `apps/web/lib/observability/uptime-heartbeat.ts`               | each probe run                                  | yes, from outside the deployment, when `AGI_UPTIME_HEARTBEAT_URL` is set (see External monitoring)             |
 | External page monitor (Better Stack)  | the Better Stack account, no code                              | every few minutes                               | yes, from outside the deployment, once the founder creates it (see External monitoring)                        |
@@ -262,6 +264,11 @@ hours and is cleared the moment the condition clears, so the next incident of
 the same kind starts at level 1 again. With no key-value store configured every
 dispatch is level 1: escalation degrades to the old behaviour rather than
 failing the alert.
+
+An unchanged condition does not send a mail on every run. A warning is sent
+again after a day; a critical alert after about an hour, then two, four and
+eight hours, and at most once a day after that. A condition that gets worse is
+sent at once. The timing is in `apps/web/lib/server/incident/dispatch.ts`.
 
 ## Customer notice
 
