@@ -67,6 +67,15 @@ describe('resolveTurnToolProhibition', () => {
     ).toEqual({ allTools: false, codeExecution: false, webSearch: true });
   });
 
+  it('leaves search on when only the first step is limited to the project', () => {
+    expect(
+      resolveTurnToolProhibition(
+        "For the summary use only this project's notes, then search the web for competitors.",
+        WEB,
+      ),
+    ).toBeNull();
+  });
+
   it('rules out code alone when only code is refused', () => {
     expect(resolveTurnToolProhibition('Explain the bug. Do not run code.', WEB)).toEqual({
       allTools: false,

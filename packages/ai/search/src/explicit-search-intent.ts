@@ -170,8 +170,20 @@ const REFUSED_ITEM_LEADING_FILLER =
   /^(?:(?:use|using|run|running|call|calling|do|doing|perform|performing|make|making|execute|executing|access|accessing|invoke|invoking|any|a|an|the|your|some|external|outside|other|extra|additional)\s+)+/u;
 const REFUSED_WEB_SEARCH_ITEM =
   /^(?:(?:(?:public\s+)?(?:web|internet|online|live)\s+|public\s+)?(?:search(?:es|ing)?|brows(?:e|ing)|googl(?:e|ing))(?:\s+(?:(?:on|in)\s+)?(?:the\s+)?(?:(?:public\s+)?(?:web|internet)|online))?(?:\s+tools?)?|(?:the\s+)?(?:public\s+)?(?:web|internet)|look(?:ing)?\s+(?:(?:it|this|that|anything)\s+up|up\s+anything)|check(?:ing)?\s+(?:online|the\s+web))$/u;
-const PRIVATE_SCOPE_ONLY_PATTERN =
-  /\b(?:(?:only|just)\s+(?:search|use|check|look\s+(?:in|at|through)|draw\s+on)|(?:search|use|check)\s+only(?:\s+(?:in|through))?)\s+(?:(?:this|the)\s+project['’]s\s+(?:sources?|files?|notes?)|(?:my|our)\s+(?:own\s+)?(?:private\s+)?(?:(?:past|earlier|previous|prior|old|saved|other)\s+)?(?:chats?|conversations?|(?:chat\s+)?history|memor(?:y|ies)|files?|documents?|notes?))\b/iu;
+const PRIVATE_SCOPE_ONLY_PHRASES =
+  /\b(?:(?:only|just)\s+(?:search|use|check|look\s+(?:in|at|through)|draw\s+on)|(?:search|use|check)\s+only(?:\s+(?:in|through))?)\s+(?:(?:this|the)\s+project['’]s\s+(?:sources?|files?|notes?)|(?:my|our)\s+(?:own\s+)?(?:private\s+)?(?:(?:past|earlier|previous|prior|old|saved|other)\s+)?(?:chats?|conversations?|(?:chat\s+)?history|memor(?:y|ies)|files?|documents?|notes?))\b/giu;
+const WEB_SEARCH_NOUN = String.raw`web\s+search(?:es)?`;
+const NAMED_WEB_SEARCH = [
+  ...SEARCH_VERB_PHRASES.filter(
+    (phrase) => WEB_NOUN_PATTERN.test(phrase) && !new RegExp(WEB_SEARCH_NOUN, 'iu').test(phrase),
+  ).map(escapeForPattern),
+  String.raw`(?:do|run|use|perform|make)\s+(?:(?:a|the)\s+(?:quick\s+)?)?${WEB_SEARCH_NOUN}`,
+].join('|');
+/** A search that names the web and is asked for: "look it up" may mean the person's own notes. */
+const NAMED_WEB_SEARCH_REQUEST_PATTERN = new RegExp(
+  String.raw`(?<!\b(?:not|never|than|without|cannot|how)\s+(?:to\s+)?|n['\u2019]t\s+)\b(?:${NAMED_WEB_SEARCH})\b`,
+  'iu',
+);
 
 type RefusedItem = { text: string; start: number; end: number };
 
@@ -386,8 +398,17 @@ function asksForWebSources(text: string): boolean {
   return !OWN_CONTENT_SCOPE_PATTERN.test(text) || WEB_NOUN_PATTERN.test(text);
 }
 
+/** "Use only my notes" keeps the turn off the web, unless the rest of the message asks for it. */
+function staysInPrivateScope(text: string): boolean {
+  const outsideScope = text.replace(PRIVATE_SCOPE_ONLY_PHRASES, '\n');
+  return (
+    outsideScope !== text &&
+    !NAMED_WEB_SEARCH_REQUEST_PATTERN.test(outsideScope.replace(SEARCH_REFUSAL_PATTERN, '\n'))
+  );
+}
+
 export function hasExplicitWebSearchOptOut(text: string): boolean {
-  if (SEARCH_OPT_OUT_PATTERN.test(text) || PRIVATE_SCOPE_ONLY_PATTERN.test(text)) return true;
+  if (SEARCH_OPT_OUT_PATTERN.test(text) || staysInPrivateScope(text)) return true;
   const outsideRefusals = text.replace(SEARCH_REFUSAL_PATTERN, '\n');
   if (outsideRefusals !== text && !SEARCH_VERB_PATTERN.test(outsideRefusals)) return true;
   return hasListedWebSearchRefusal(text);

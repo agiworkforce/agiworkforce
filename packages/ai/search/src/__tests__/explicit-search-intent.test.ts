@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import {
+  asksForWebSearch,
   EXPLICIT_SEARCH_INTENT_PHRASES,
   detectExplicitWebSearchIntent,
   explicitWebSearchRequestSignals,
@@ -145,6 +146,11 @@ describe('detectExplicitWebSearchIntent', () => {
     ['a long gap inside an own-content scope', `cite sources from my${' '.repeat(150_000)}x`],
     ['a long gap inside a project scope', `cite sources, use only this${' '.repeat(150_000)}x`],
     ['many project scopes', `cite sources ${"use only this project's ".repeat(20_000)}end`],
+    [
+      'many project-only phrases',
+      "use only this project's notes, not search the web ".repeat(8_000),
+    ],
+    ['a long gap before a named search', `use only my notes${' '.repeat(150_000)}search the web`],
   ])('reads a pasted message with %s in linear time', (_shape, text) => {
     const startedAt = performance.now();
     detectExplicitWebSearchIntent(text);
@@ -616,5 +622,34 @@ describe('coordinated direct prohibitions without a final comma', () => {
   ])('preserves the separate affirmative lookup in %j', (text) => {
     expect(hasExplicitWebSearchOptOut(text)).toBe(false);
     expect(hasExplicitWebSearchIntent(text)).toBe(true);
+  });
+});
+
+describe('a private scope for one part of the message and the web for another', () => {
+  it.each([
+    "For the summary use only this project's notes, then search the web for competitors.",
+    "Use only the project's notes for the background. Then search the web for this week's prices and cite sources.",
+    'use only my notes, then search the web',
+    "Use only this project's sources for the outline, then do a quick web search for reviews.",
+    "Only check my files first; if they don't cover it, look for it online: search the internet.",
+  ])('searches for %j', (text) => {
+    expect(hasExplicitWebSearchOptOut(text)).toBe(false);
+    expect(hasExplicitWebSearchRequestOptOut(text)).toBe(false);
+    expect(asksForWebSearch(text)).toBe(true);
+  });
+
+  it.each([
+    'Only search my past chats and look up the agreed colour.',
+    'Use only my notes and search for the budget.',
+    "Use only this project's notes, not web search.",
+    'Use only my files instead of a web search.',
+    'Use only my notes rather than search the web.',
+    "Use only my notes. I'd rather you didn't search the web.",
+    "Use only this project's notes. Do not run code, search the web or use other tools.",
+    "Use only this project's notes to explain how to search the web for patents.",
+    "Use only this project's sources, then use only my notes. Cite the source of each point.",
+  ])('stays off the web for %j', (text) => {
+    expect(hasExplicitWebSearchOptOut(text)).toBe(true);
+    expect(asksForWebSearch(text)).toBe(false);
   });
 });
