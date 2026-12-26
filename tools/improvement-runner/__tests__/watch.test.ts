@@ -7,6 +7,7 @@ import { startFakeProduction } from './fake-production.ts';
 import { closeWorlds, createWorld, git } from './world.ts';
 import type { World } from './world.ts';
 import { GREEN } from './fake-github.ts';
+import type { FakePullRequest } from './fake-github.ts';
 
 afterEach(closeWorlds);
 
@@ -23,6 +24,7 @@ function watched(changes: Partial<RunnerWatchedFix> = {}): RunnerWatchedFix {
     mergeSha: null,
     surfaces: ['web'],
     merge: null,
+    mergeRequested: false,
     ...changes,
   };
 }
@@ -36,7 +38,7 @@ async function allowedMerge(): Promise<World> {
   const world = await createWorld();
   world.github.addPull({ headSha: HEAD });
   world.github.passChecks(HEAD);
-  world.server.watch.fixes.push(watched({ merge: { headSha: HEAD } }));
+  world.server.watch.fixes.push(watched({ merge: { headSha: HEAD, files: ['src/a.js'] } }));
   return world;
 }
 
@@ -62,6 +64,42 @@ describe('watching an open pull request', () => {
     expect(world.github.enqueued).toEqual([]);
   });
 
+  it('reports where it comes from and every path it touches, old names too', async () => {
+    const world = await createWorld();
+    const files = Array.from({ length: 120 }, (_, index) => ({ filename: `src/${index}.js` }));
+    world.github.addPull({
+      headSha: HEAD,
+      branch: 'somebody/else',
+      repository: 'mallory/shop',
+      files: [
+        ...files,
+        { filename: 'src/new.js', status: 'renamed', previous_filename: 'src/old.js' },
+        // What was copied is still where it was.
+        { filename: 'src/copy.js', status: 'copied', previous_filename: 'src/kept.js' },
+      ],
+    });
+    world.server.watch.fixes.push(watched());
+    await watchOnce(await world.runner());
+    expect(seen(world)).toMatchObject({
+      headBranch: 'somebody/else',
+      headRepository: 'mallory/shop',
+      files: [...files.map(({ filename }) => filename), 'src/new.js', 'src/old.js', 'src/copy.js'],
+    });
+  });
+
+  it('works for no other repository than the one the server is set to', async () => {
+    const world = await createWorld();
+    world.github.addPull({ headSha: HEAD });
+    world.server.watch.fixes.push(watched());
+    for (const repository of ['acme/other', null]) {
+      world.server.watch.repository = repository;
+      await expect(watchOnce(await world.runner())).rejects.toThrow(/web app/);
+    }
+    world.server.watch.repository = 'Acme/Shop';
+    await watchOnce(await world.runner());
+    expect(world.server.observations).toHaveLength(1);
+  });
+
   it('still reports the others when one cannot be read', async () => {
     const world = await createWorld();
     world.github.addPull({ headSha: HEAD });
@@ -80,6 +118,79 @@ describe('a merge the server allowed', () => {
     expect(seen(world)).toMatchObject({ mergeRequested: true, state: 'open' });
 
     await watchOnce(await world.runner());
+    expect(world.github.enqueued).toHaveLength(1);
+  });
+
+  it.each([
+    [
+      'comes from another branch',
+      (pull: FakePullRequest) => (pull.branch = 'somebody/else'),
+      /another branch/,
+    ],
+    [
+      'comes from a fork',
+      (pull: FakePullRequest) => (pull.repository = 'mallory/shop'),
+      /another repository/,
+    ],
+    [
+      'comes from a fork that is gone',
+      (pull: FakePullRequest) => (pull.repository = null),
+      /another repository/,
+    ],
+    [
+      'holds one more file',
+      (pull: FakePullRequest) => pull.files.push({ filename: 'src/pay.js' }),
+      /files are not the ones/,
+    ],
+    [
+      'hides the old name of a file',
+      (pull: FakePullRequest) =>
+        (pull.files = [
+          { filename: 'src/a.js', status: 'renamed', previous_filename: 'src/guard.js' },
+        ]),
+      /files are not the ones/,
+    ],
+    [
+      'holds more files than can be listed',
+      (pull: FakePullRequest) =>
+        (pull.files = Array.from({ length: 230 }, (_, index) => ({ filename: `src/${index}.js` }))),
+      /files are not the ones/,
+    ],
+  ])('never happens when the pull request %s', async (_name, change, reason) => {
+    const world = await allowedMerge();
+    change(world.github.pulls.get(7)!);
+    await watchOnce(await world.runner());
+    expect(world.github.enqueued).toEqual([]);
+    expect(world.github.merges).toEqual([]);
+    expect(world.logs.join('\n')).toMatch(reason);
+    expect(seen(world)).toMatchObject({ mergeRequested: false });
+  });
+
+  it('never happens for a file no agent may edit, whatever the server allowed', async () => {
+    const world = await allowedMerge();
+    const filename = '.github/workflows/ci.yml';
+    world.github.pulls.get(7)!.files = [{ filename }];
+    world.server.watch.fixes[0]!.merge!.files = [filename];
+    await watchOnce(await world.runner());
+    expect(world.github.enqueued).toEqual([]);
+    expect(world.logs.join('\n')).toContain('no agent may edit');
+  });
+
+  it('is not asked for twice, and the runner says when the queue dropped it', async () => {
+    const world = await allowedMerge();
+    const runner = await world.runner();
+    const before = Date.now();
+    await watchOnce(runner);
+    expect(seen(world)).toMatchObject({ mergeRequested: true, queued: null });
+    expect(Date.parse(seen(world)!.readAt)).toBeGreaterThanOrEqual(before);
+
+    // From here on the server knows, so it hands out no merge and asks what became of it.
+    world.server.watch.fixes[0] = watched({ mergeRequested: true });
+    await watchOnce(runner);
+    expect(seen(world)).toMatchObject({ state: 'open', mergeRequested: false, queued: true });
+    world.github.pulls.get(7)!.queued = false;
+    for (let pass = 0; pass < 3; pass += 1) await watchOnce(runner);
+    expect(seen(world)).toMatchObject({ state: 'open', mergeRequested: false, queued: false });
     expect(world.github.enqueued).toHaveLength(1);
   });
 
@@ -163,6 +274,22 @@ describe('where a merged fix is live', () => {
     await production.close();
   });
 
+  it('says when production was asked, and not when the last pull request was', async () => {
+    const { world, after } = await merged(['web']);
+    const production = await startFakeProduction(after);
+    const runner = await world.runner(undefined, { IMPROVEMENT_PRODUCTION_URL: production.url });
+    const second = world.commitToMain({ 'src/c.js': 'export {};\n' }, 'fix: three');
+    world.github.addPull({ headSha: second, mergeSha: second, state: 'closed' });
+    world.server.watch.fixes.push(
+      watched({ pullRequestNumber: 8, fixId: FIX_ID.replace(/^3/, '4'), mergeSha: second }),
+    );
+    await watchOnce(runner);
+    const [first, last] = world.server.observations.at(-1)?.fixes ?? [];
+    // Reading production takes longer than this, and the second look began after it.
+    expect(Date.parse(last!.readAt) - Date.parse(first!.readAt)).toBeLessThan(1_000);
+    await production.close();
+  });
+
   it('says nothing when production cannot be read, because "not live" would mean a rollback', async () => {
     const { world, before, after } = await merged(['web']);
     const production = await startFakeProduction(after);
@@ -220,6 +347,13 @@ describe('where a merged fix is live', () => {
       servingSha: before,
       onlyEngineChanges: false,
     });
+
+    // The server names every fix that waits, so the newest is offered when it cannot be read.
+    world.github.pulls.delete(8);
+    world.server.watch.waitingForWeb = [merge, late];
+    await watchOnce(await world.runner(undefined, settings));
+    expect(world.server.observations.at(-1)?.fixes).toHaveLength(1);
+    expect(world.server.observations.at(-1)?.deployCandidate?.commitSha).toBe(late);
 
     // A runner without a deploy command has nothing to offer.
     await watchOnce(await world.runner(undefined, { IMPROVEMENT_PRODUCTION_URL: production.url }));

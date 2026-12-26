@@ -4,6 +4,7 @@ import type { RunnerApi } from './api.ts';
 import type { RunnerConfig } from './config.ts';
 import type { TaskContext } from './context.ts';
 import type { RunnerFinishRequest, RunnerTask } from './contract.ts';
+import type { FindsCredential } from './credentials.ts';
 import type { Engine } from './engines/engine.ts';
 import { toolEnvironment } from './environment.ts';
 import type { Environment } from './environment.ts';
@@ -35,6 +36,7 @@ export interface Runner {
   readonly sandbox: Sandbox;
   readonly root: string;
   readonly redact: Redact;
+  readonly findsCredential: FindsCredential;
   readonly log: Log;
   readonly shutdown: AbortSignal;
   readonly heartbeatMs?: number;
@@ -99,6 +101,19 @@ export async function runTask(runner: Runner, task: RunnerTask): Promise<void> {
   }
 }
 
+/**
+ * A change for a security problem shows the weakness to whoever can read the repository, long
+ * before it is live. In a public one a person makes it, through a private advisory.
+ */
+async function requirePrivateFix(runner: Runner, task: RunnerTask): Promise<void> {
+  if (task.issue.kind !== 'security') return;
+  const { isPrivate } = await runner.github.repository();
+  if (isPrivate) return;
+  throw new TaskBlocked(
+    'The repository is public, so no agent writes this change. A person has to make it through a private security advisory.',
+  );
+}
+
 async function work(
   runner: Runner,
   task: RunnerTask,
@@ -112,7 +127,10 @@ async function work(
   let workspace: Workspace;
   try {
     try {
-      if (task.kind === 'fix') await runner.git.requireTaskBranch(task.branch);
+      if (task.kind === 'fix') {
+        await runner.git.requireTaskBranch(task.branch);
+        await requirePrivateFix(runner, task);
+      }
       workspace = await createWorkspace(runner.root, task.id, runner.git, signal);
       const install =
         task.kind === 'fix' ? await installPackages(workspace, runner.source, signal) : null;
@@ -147,6 +165,7 @@ async function work(
       git: runner.git,
       github: runner.github,
       redact: runner.redact,
+      findsCredential: runner.findsCredential,
     };
     const done = { leaseToken: task.leaseToken };
     if (task.kind === 'investigate') {

@@ -51,17 +51,3 @@ export function microusdFromUsd(usd: unknown): number | null {
 export function usdFromMicrousd(microusd: number): string {
   return (microusd / 1_000_000).toFixed(6);
 }
-
-/** The first complete JSON object in a text, for engines that cannot be held to a schema. */
-export function jsonIn(text: string): unknown {
-  for (let start = text.indexOf('{'); start !== -1; start = text.indexOf('{', start + 1)) {
-    for (let end = text.lastIndexOf('}'); end > start; end = text.lastIndexOf('}', end - 1)) {
-      try {
-        return JSON.parse(text.slice(start, end + 1));
-      } catch {
-        // Not the end of this object.
-      }
-    }
-  }
-  return null;
-}

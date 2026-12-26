@@ -47,6 +47,10 @@
       "reason": "holds deployment credentials, and the prebuilt output must carry x64 binaries"
     },
     {
+      "id": "improvement-runner.yml:verify:ubuntu-24.04",
+      "reason": "runs the code of a pull request with sudo, so it gets a machine nothing else uses"
+    },
+    {
       "id": "public-export.yml:export:ubuntu-latest",
       "reason": "holds the token that writes to a public repository"
     },

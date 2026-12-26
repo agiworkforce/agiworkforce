@@ -1,6 +1,8 @@
-import { mayDeploy } from './config.ts';
+import { randomUUID } from 'node:crypto';
+
 import type { RunnerConfig } from './config.ts';
 import type {
+  RunnerDeployment,
   RunnerDeploymentResult,
   RunnerFinishRequest,
   RunnerHeartbeatResponse,
@@ -22,6 +24,8 @@ const LOST = new Set([404, 409, 410]);
 /** The server's side of the work. It owns every decision; this only asks and reports. */
 export class RunnerApi {
   readonly #config: RunnerConfig;
+  /** The key of a deployment that was asked for and whose answer has not arrived yet. */
+  #deployLease: string | null = null;
 
   constructor(config: RunnerConfig) {
     this.#config = config;
@@ -93,14 +97,29 @@ export class RunnerApi {
     return said?.accepted ?? true;
   }
 
-  async watch(canDeploy = mayDeploy(this.#config)): Promise<RunnerWatchResponse> {
+  async #watch(deployLease: string | null, retries: number): Promise<RunnerWatchResponse> {
     const { runnerId, engine } = this.#config;
     const answer = this.#require(
-      await this.#post('/watch', { runnerId, engine, canDeploy }, 0),
+      await this.#post('/watch', { runnerId, engine, deployLease }, retries),
       'The server gave nothing to watch',
     );
-    const body = answer.body as Partial<RunnerWatchResponse> | null;
-    return { fixes: body?.fixes ?? [], deployment: body?.deployment ?? null };
+    return answer.body as RunnerWatchResponse;
+  }
+
+  /** What to look at. It takes nothing, so it may be asked at any time. */
+  watch(): Promise<RunnerWatchResponse> {
+    return this.#watch(null, 0);
+  }
+
+  /**
+   * Takes the deployment that was allowed, if there is one. The key makes asking again safe: a
+   * deployment whose answer was lost comes back under the same key, now or on the next pass.
+   */
+  async takeDeployment(): Promise<RunnerDeployment | null> {
+    this.#deployLease ??= randomUUID();
+    const { deployment } = await this.#watch(this.#deployLease, 3);
+    this.#deployLease = null;
+    return deployment;
   }
 
   async observe(body: Omit<RunnerObservationsRequest, 'runnerId'>): Promise<void> {

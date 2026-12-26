@@ -35,6 +35,9 @@ export type { ImprovementRiskAssessment } from '../../../packages/contracts/clou
 
 /** The most entries `RunnerHistoryRequestSchema` takes at once. */
 export const HISTORY_BATCH = 200;
+/** The most files `RunnerFixObservationSchema` takes, and the longest path. */
+export const LISTED_FILES = 200;
+export const PATH_LENGTH = 400;
 
 const COMMIT_SHA = /^[0-9a-f]{40}$/;
 

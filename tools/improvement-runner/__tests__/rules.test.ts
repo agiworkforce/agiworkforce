@@ -55,9 +55,63 @@ describe('a', () => {
     expect(weakenedTest(before, after)).toMatch(/lose 1/);
   });
 
-  it('notices an ignored Rust test', () => {
+  it.each([`#[${'ignore'}]`, '#[cfg(any())]'])('notices a Rust test under %s', (mark) => {
     const before = '#[test]\nfn a() { assert!(x); }';
-    expect(weakenedTest(before, before.replace('fn', `#[${'ignore'}]\nfn`))).toMatch(/skip/);
+    expect(weakenedTest(before, before.replace('fn', `${mark}\nfn`))).toMatch(/skip/);
+  });
+
+  // Each keeps its cases and its assertions, and runs none of them.
+  const adds = "it('adds', () => {";
+  it.each([
+    ['an empty table', "it.each([])('adds', () => {"],
+    ['an empty typed table', "it.each<[number]>([ ])('adds', () => {"],
+    ['an empty object', "it.each({})('adds', () => {"],
+    ['no table', "it.each()('adds', () => {"],
+    ['an empty list for vitest', "it.for([])('adds', () => {"],
+    ['an empty list of an object', "it.each(Object.entries({}))('adds', () => {"],
+    ['a table of its heading alone', "it.each`a | b`('adds', () => {"],
+    ['an empty template', "it.concurrent.each``('adds', () => {"],
+    ['an empty constant', "const none: number[] = [];\n  it.each(none)('adds', () => {"],
+    ['a return before anything', `${adds} return;`],
+    ['a return behind a brace', "it('adds', async ({ task }) => {\n    return\n"],
+    ['a return of nothing', "it('adds', function () { return undefined;"],
+    ['a condition that always leaves', `${adds} if (true) return;`],
+    ['a condition that never holds', `${adds} if (false)`],
+    ['half a condition that never holds', `${adds} if (false && ready)`],
+    ['a loop that never starts', `${adds} while (false)`],
+    ['a loop over nothing', `${adds} for (const row of [])`],
+    ['a loop over an empty constant', `${adds} const rows = []; for (const row of rows)`],
+    ['a callback for nothing', `${adds} [].forEach(() => {}); `],
+    ['a skip from inside', "it('adds', (context) => { context.skip();"],
+    ['a skip with its reason', "it('adds', ({ skip }) => { skip('later');"],
+    ['an option', "it('adds', { skip: true }, () => {"],
+    ['an option with its reason', "it('adds', { todo: 'later' }, () => {"],
+  ])('notices %s', (_name, start) => {
+    const after = test.replace(adds, start);
+    expect(after).not.toBe(test);
+    expect(weakenedTest(test, after)).toMatch(/skip a test/);
+  });
+
+  it('notices a whole group over an empty table or behind a return', () => {
+    for (const start of ["describe.each([])('a', () => {", "describe('a', () => { return;"]) {
+      const after = test.replace("describe('a', () => {", start);
+      expect(weakenedTest(test, after)).toMatch(/skip a test/);
+    }
+  });
+
+  it.each([
+    ['a table with rows', "it.each([[1]])('adds', () => {"],
+    ['a template with rows', "it.each`a\n${1}`('adds', () => {"],
+    ['a promise that is returned', `${adds} return ready();`],
+    ['a return of a value further on', `${adds} const x = () => { return; };`],
+    ['a constant that is filled', `${adds} const seen = []; seen.push(1); for (const x of seen)`],
+    ['a constant others fill', `${adds} const seen = []; collect(seen); for (const x of seen)`],
+    ['a letter of a word', `${adds} for (const letter of 'abc') read(letter);`],
+    ['a symbol', `${adds} Symbol.for('x');`],
+    ['rows of a query', `${adds} query.skip(10); find({ skip: 5 });`],
+    ['a condition', `${adds} if (ready)`],
+  ])('lets %s pass', (_name, start) => {
+    expect(weakenedTest(test, test.replace(adds, start))).toBeNull();
   });
 });
 
@@ -109,8 +163,9 @@ describe('settings', () => {
     [{ IMPROVEMENT_RUNNER_ID: 'Mac 1' }, /RUNNER_ID/],
     [{ IMPROVEMENT_REPOSITORY: 'clone' }, /full path/],
     [{ IMPROVEMENT_GITHUB_REPOSITORY: 'acme/shop/../x' }, /owner\/name/],
-    [{ IMPROVEMENT_ENGINE: 'other' }, /claude or agi/],
+    [{ IMPROVEMENT_ENGINE: 'other' }, /must be claude/],
     [{ IMPROVEMENT_DEPLOY_COMMAND: 'deploy {sha}' }, /PRODUCTION_URL is needed/],
+    [{ IMPROVEMENT_ENGINE: 'agi' }, /agi is refused: .*settings, hooks and instructions/],
     [{ IMPROVEMENT_DEPLOY_COMMAND: `deploy "x` }, /quote is not closed/],
   ])('refuses %j', (change, expected) => {
     expect(readConfig({ ...complete, ...change }).problems.join(' ')).toMatch(expected);

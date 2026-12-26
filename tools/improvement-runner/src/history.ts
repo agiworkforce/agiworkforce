@@ -4,6 +4,7 @@ import { DEFAULT_BRANCH } from './config.ts';
 import { HISTORY_BATCH, isCommitSha } from './contract.ts';
 import type { ImprovementSurface, RunnerHistoryEntry } from './contract.ts';
 import type { Git } from './git.ts';
+import { sameRepository } from './github.ts';
 import { Releases } from './releases.ts';
 import type { Runner } from './task.ts';
 
@@ -126,13 +127,21 @@ async function commitEntries(git: Git, main: string): Promise<RunnerHistoryEntry
   });
 }
 
-async function githubEntries({ github }: Runner): Promise<RunnerHistoryEntry[]> {
+const WRITERS = new Set(['OWNER', 'MEMBER', 'COLLABORATOR']);
+
+/**
+ * Records are read by a model that sorts customers' reports, and anybody with an account can
+ * write an issue or a pull request in a public repository. Only the words of people who may
+ * write to the repository are sent on. A branch of the repository itself, such as this runner's
+ * own, can be pushed by nobody else either.
+ */
+async function githubEntries({ github, config }: Runner): Promise<RunnerHistoryEntry[]> {
   const entries: RunnerHistoryEntry[] = [];
   for (let page = 1; page <= PAGES; page += 1) {
     const issues = await github.recentIssues(page);
     for (const issue of issues) {
       // GitHub lists pull requests as issues too.
-      if (issue.pull_request) continue;
+      if (issue.pull_request || !WRITERS.has(issue.author_association)) continue;
       const title = oneLine(issue.title, TITLE);
       if (!title) continue;
       entries.push({
@@ -149,6 +158,8 @@ async function githubEntries({ github }: Runner): Promise<RunnerHistoryEntry[]> 
   for (let page = 1; page <= PAGES; page += 1) {
     const pulls = await github.recentPullRequests(page);
     for (const pull of pulls) {
+      const ours = sameRepository(pull.head.repo?.full_name ?? null, config.github.repository);
+      if (!ours && !WRITERS.has(pull.author_association)) continue;
       const title = oneLine(pull.title, TITLE);
       if (!title) continue;
       const merged = pull.merged_at !== null;

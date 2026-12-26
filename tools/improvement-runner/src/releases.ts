@@ -70,16 +70,25 @@ export async function settledCommit(
  */
 export class Releases {
   readonly serving: string | null;
+  /** When production was asked, which is earlier than anything read for one pull request. */
+  readonly readAt: Date;
   readonly #git: Git;
   readonly #tags: readonly ReleaseTag[] | null;
 
-  private constructor(git: Git, serving: string | null, tags: readonly ReleaseTag[] | null) {
+  private constructor(
+    git: Git,
+    readAt: Date,
+    serving: string | null,
+    tags: readonly ReleaseTag[] | null,
+  ) {
+    this.readAt = readAt;
     this.#git = git;
     this.serving = serving;
     this.#tags = tags;
   }
 
   static async read(git: Git, config: RunnerConfig, log: Log): Promise<Releases> {
+    const readAt = new Date();
     const serving = config.productionUrl ? await settledCommit(config.productionUrl) : null;
     if (config.productionUrl && !serving) log('production did not name one commit');
     if (serving) await git.fetchCommit(serving);
@@ -102,7 +111,7 @@ export class Releases {
     } catch (error) {
       log(`the release tags could not be read (${messageOf(error)})`);
     }
-    return new Releases(git, serving, tags);
+    return new Releases(git, readAt, serving, tags);
   }
 
   tagsOf(surface: Installed): readonly ReleaseTag[] | null {

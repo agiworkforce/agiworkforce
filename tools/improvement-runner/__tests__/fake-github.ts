@@ -23,6 +23,9 @@ export interface FakePullRequest {
   threads: boolean[];
   queued: boolean;
   mergeSha: string | null;
+  repository: string | null;
+  files: { filename: string; status?: string; previous_filename?: string }[];
+  association: string;
 }
 
 /** As much of GitHub as the runner speaks to, over the same bare repository it pushes to. */
@@ -34,7 +37,10 @@ export interface FakeGitHub {
   readonly merges: { number: number; sha: string; method: string }[];
   readonly issues: Record<string, unknown>[];
   hasQueue: boolean;
+  isPrivate: boolean;
   behindBy: number;
+  /** How many opened pull requests are answered with a fault. */
+  lostAnswers: number;
   /** Runs before a merge or an enqueue is judged, to move things at the worst moment. */
   beforeMerge: (() => void) | null;
   addPull(changes: Partial<FakePullRequest> & { headSha: string }): FakePullRequest;
@@ -72,7 +78,12 @@ export async function startFakeGitHub(
     merge_commit_sha: pull.mergeSha ?? 'f'.repeat(40),
     created_at: '2026-12-26T09:00:00Z',
     closed_at: null,
-    head: { sha: pull.headSha },
+    head: {
+      sha: pull.headSha,
+      ref: pull.branch,
+      repo: pull.repository === null ? null : { full_name: pull.repository },
+    },
+    author_association: pull.association,
     base: { ref: pull.base },
   });
 
@@ -83,7 +94,9 @@ export async function startFakeGitHub(
     merges: [],
     issues: [],
     hasQueue: true,
+    isPrivate: false,
     behindBy: 0,
+    lostAnswers: 0,
     beforeMerge: null,
     addPull(changes) {
       const pull: FakePullRequest = {
@@ -97,6 +110,9 @@ export async function startFakeGitHub(
         threads: [],
         queued: false,
         mergeSha: null,
+        repository,
+        files: [{ filename: 'src/a.js' }],
+        association: 'OWNER',
         ...changes,
       };
       pulls.set(pull.number, pull);
@@ -115,7 +131,10 @@ export async function startFakeGitHub(
 
   const rest = (method: string, url: URL, body: Record<string, string>): [number, unknown] => {
     const path = url.pathname.replace(`/repos/${repository}`, '');
-    if (path === '') return [200, { permissions: { push: true }, allow_squash_merge: true }];
+    if (path === '') {
+      const answer = { private: fake.isPrivate, permissions: { push: true } };
+      return [200, { ...answer, allow_squash_merge: true }];
+    }
     if (path === '/issues') return [200, url.searchParams.get('page') === '1' ? fake.issues : []];
     if (path === '/pulls' && method === 'GET') {
       const branch = url.searchParams.get('head')?.split(':')[1];
@@ -134,6 +153,10 @@ export async function startFakeGitHub(
         body: body['body'] ?? '',
         base: body['base'] ?? '',
       });
+      if (fake.lostAnswers > 0) {
+        fake.lostAnswers -= 1;
+        return [502, null];
+      }
       return [201, show(pull)];
     }
     const commit = /^\/commits\/([0-9a-f]{40})\/check-runs$/.exec(path)?.[1];
@@ -148,6 +171,11 @@ export async function startFakeGitHub(
     if (path.startsWith('/compare/')) return [200, { behind_by: fake.behindBy }];
     const pull = pulls.get(Number(/^\/pulls\/(\d+)/.exec(path)?.[1]));
     if (!pull) return [404, { message: 'Not Found' }];
+    if (path.endsWith('/files')) {
+      const start = (Number(url.searchParams.get('page')) - 1) * 100;
+      const rows = pull.files.map((file) => ({ status: 'modified', ...file }));
+      return [200, rows.slice(start, start + 100)];
+    }
     if (method === 'GET') return [200, show(pull)];
     fake.beforeMerge?.();
     if (body['sha'] !== pull.headSha) return [409, { message: 'Head branch was modified' }];

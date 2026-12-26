@@ -6,7 +6,7 @@ import { messageOf } from './errors.ts';
 import { REQUIRED_CHECK } from './github.ts';
 import { pause } from './http.ts';
 import { run } from './process.ts';
-import { servingCommit } from './releases.ts';
+import { servingCommit, settledCommit } from './releases.ts';
 import type { Runner } from './task.ts';
 
 export interface DeployTimes {
@@ -68,11 +68,31 @@ async function refusal(runner: Runner, commit: string): Promise<string | null> {
 async function carryOut(runner: Runner, commit: string, times: DeployTimes): Promise<Outcome> {
   const { config, git, log, source } = runner;
   const { productionUrl, deployCommand, rollbackCommand } = config;
-  const previousSha = productionUrl ? await servingCommit(productionUrl) : null;
+  const previousSha = productionUrl ? await settledCommit(productionUrl, times.pollMs) : null;
+  const unstarted = (state: Outcome['state'], reason: string): Outcome => {
+    const evidence = `Nothing was started: ${reason}.`;
+    return { state, previousSha, servingSha: previousSha, evidence };
+  };
   const refused = await refusal(runner, commit);
-  if (refused !== null || !productionUrl || !deployCommand) {
-    const evidence = `Nothing was started: ${refused ?? 'this runner cannot deploy'}.`;
-    return { state: 'failed', previousSha, servingSha: previousSha, evidence };
+  if (refused !== null) return unstarted('failed', refused);
+  if (!productionUrl || !deployCommand) return unstarted('failed', 'this runner cannot deploy');
+  // Somebody may have deployed since this was allowed, and an older commit would undo that.
+  if (previousSha === null) {
+    return unstarted('failed', 'production does not say which commit it serves');
+  }
+  await git.fetchCommit(previousSha);
+  const held = await git.contains(previousSha, commit);
+  if (held === null) {
+    return unstarted(
+      'failed',
+      `this clone does not know ${named(previousSha)}, which production serves`,
+    );
+  }
+  if (held) {
+    return unstarted(
+      'already_live',
+      `production serves ${named(previousSha)}, which holds the change`,
+    );
   }
 
   const options = { cwd: config.repository, env: operatorEnvironment(source) };
@@ -93,11 +113,9 @@ async function carryOut(runner: Runner, commit: string, times: DeployTimes): Pro
     const evidence = `${found} It holds the change and more, so somebody deployed after this. Nothing was rolled back.`;
     return { state: 'failed', previousSha, servingSha, evidence };
   }
-  if (!rollbackCommand || !previousSha) {
-    const why = rollbackCommand
-      ? 'The commit it served before is not known, so nothing was rolled back.'
-      : 'No rollback command is set.';
-    return { state: 'failed', previousSha, servingSha, evidence: `${found} ${why}` };
+  if (!rollbackCommand) {
+    const evidence = `${found} No rollback command is set.`;
+    return { state: 'failed', previousSha, servingSha, evidence };
   }
 
   log(`deployment of ${commit.slice(0, 10)} failed, rolling back`);

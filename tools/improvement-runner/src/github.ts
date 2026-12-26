@@ -1,5 +1,6 @@
 import { DEFAULT_BRANCH } from './config.ts';
 import type { RunnerConfig } from './config.ts';
+import { LISTED_FILES, normalizeRepositoryPath, PATH_LENGTH } from './contract.ts';
 import type { ImprovementCheckState } from './contract.ts';
 import { HttpError, requestJson } from './http.ts';
 import type { HttpAnswer, HttpRequest } from './http.ts';
@@ -19,6 +20,9 @@ export interface PullRequest {
   readonly mergedAt: string | null;
   readonly mergeSha: string | null;
   readonly headSha: string;
+  readonly headBranch: string;
+  /** `owner/name`, or null when the repository it came from is gone. */
+  readonly headRepository: string | null;
   readonly baseBranch: string;
 }
 
@@ -39,8 +43,14 @@ interface RawPullRequest {
   merged?: boolean;
   merged_at?: string | null;
   merge_commit_sha?: string | null;
-  head: { sha: string };
+  head: RawHead;
   base: { ref: string };
+}
+
+interface RawHead {
+  sha: string;
+  ref: string;
+  repo?: { full_name: string } | null;
 }
 
 interface RawCheckRun {
@@ -140,9 +150,15 @@ export class GitHub {
     return body.data;
   }
 
-  async repository(): Promise<{ answer: HttpAnswer; mayPush: boolean; methods: string[] }> {
+  async repository(): Promise<{
+    answer: HttpAnswer;
+    mayPush: boolean;
+    isPrivate: boolean;
+    methods: string[];
+  }> {
     const answer = await this.#rest('GET', '');
     const body = answer.body as {
+      private?: boolean;
       permissions?: { push?: boolean };
       allow_merge_commit?: boolean;
       allow_squash_merge?: boolean;
@@ -151,6 +167,7 @@ export class GitHub {
     return {
       answer,
       mayPush: body.permissions?.push === true,
+      isPrivate: body.private === true,
       methods: [
         ...(body.allow_merge_commit === false ? [] : ['merge']),
         ...(body.allow_squash_merge === false ? [] : ['squash']),
@@ -163,6 +180,29 @@ export class GitHub {
     return readPullRequest((await this.#rest('GET', `/pulls/${number}`)).body as RawPullRequest);
   }
 
+  /**
+   * Every path a pull request changes, with the old name of one that moved, as GitHub lists it
+   * for the present head commit. Null when they are more, or longer, than can be handed on.
+   */
+  async pullRequestFiles(number: number): Promise<string[] | null> {
+    const names = new Set<string>();
+    for (let page = 1; ; page += 1) {
+      const query = new URLSearchParams({ per_page: '100', page: String(page) });
+      const answer = await this.#rest('GET', `/pulls/${number}/files?${query}`);
+      const rows = answer.body as RawChangedFile[];
+      for (const { filename, status, previous_filename } of rows) {
+        names.add(filename);
+        if (status === 'renamed' && previous_filename) names.add(previous_filename);
+      }
+      if (names.size > LISTED_FILES) return null;
+      if (rows.length < 100) break;
+    }
+    const paths = [...names];
+    const usable = (path: string) =>
+      path.length <= PATH_LENGTH && normalizeRepositoryPath(path) !== null;
+    return paths.every(usable) ? paths : null;
+  }
+
   /** Opens it, or finds the one a lost answer already opened for the same branch. */
   async openPullRequest(input: {
     readonly title: string;
@@ -173,6 +213,8 @@ export class GitHub {
     const answer = await this.#rest('POST', '/pulls', {
       body: { title, body, head: branch, base: DEFAULT_BRANCH, maintainer_can_modify: true },
       allow: [422],
+      // GitHub opens one for a branch, so asking again after a lost answer opens no second.
+      retries: 2,
     });
     if (answer.status < 300) return readPullRequest(answer.body as RawPullRequest);
     const owner = this.#config.repository.split('/')[0] ?? '';
@@ -275,12 +317,21 @@ export interface RawIssue {
   readonly state: 'open' | 'closed';
   readonly created_at: string;
   readonly closed_at: string | null;
+  /** OWNER, MEMBER and COLLABORATOR may write to the repository; anybody else only to its issues. */
+  readonly author_association: string;
   readonly pull_request?: unknown;
+}
+
+interface RawChangedFile {
+  readonly filename: string;
+  readonly status: string;
+  readonly previous_filename?: string;
 }
 
 export interface RawListedPullRequest extends Omit<RawIssue, 'pull_request'> {
   readonly merged_at: string | null;
   readonly merge_commit_sha: string | null;
+  readonly head: RawHead;
 }
 
 function readPullRequest(raw: RawPullRequest): PullRequest {
@@ -296,8 +347,15 @@ function readPullRequest(raw: RawPullRequest): PullRequest {
     // On an open pull request this names a trial merge, which is on no branch.
     mergeSha: merged ? (raw.merge_commit_sha ?? null) : null,
     headSha: raw.head.sha,
+    headBranch: raw.head.ref,
+    headRepository: raw.head.repo?.full_name ?? null,
     baseBranch: raw.base.ref,
   };
+}
+
+/** GitHub takes two spellings that differ only in capitals for one repository. */
+export function sameRepository(one: string | null, other: string | null): boolean {
+  return one !== null && other !== null && one.toLowerCase() === other.toLowerCase();
 }
 
 function messageIn(body: unknown): string {

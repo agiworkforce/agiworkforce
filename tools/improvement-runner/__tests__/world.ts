@@ -5,6 +5,7 @@ import { dirname, join } from 'node:path';
 
 import { RunnerApi } from '../src/api.ts';
 import { readConfig } from '../src/config.ts';
+import { createCredentialSearch, heldCredentials } from '../src/credentials.ts';
 import type { RunnerIssueBrief, RunnerTask } from '../src/contract.ts';
 import type { Engine, EngineRequest, EngineResult } from '../src/engines/engine.ts';
 import type { Environment } from '../src/environment.ts';
@@ -232,7 +233,8 @@ export async function createWorld(files: Readonly<Record<string, string>> = SEED
         git: new Git(config, source),
         github: new GitHub(config),
         sandbox: await openSandbox(config, source, root, shutdown.signal),
-        redact: createRedactor([RUNNER_TOKEN, GITHUB_TOKEN]),
+        redact: createRedactor(heldCredentials(source)),
+        findsCredential: createCredentialSearch(heldCredentials(source)),
         log: (message) => void logs.push(message),
         shutdown: shutdown.signal,
         ...options,

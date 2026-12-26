@@ -1,4 +1,4 @@
-import { existsSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
@@ -105,9 +105,10 @@ describe('a deployment', () => {
 
   it('does not take one of two servers for the whole of production', async () => {
     const runner = await world.runner(undefined, settings(tool('go.mjs', { moves: false })));
+    const answer = deploy(runner, { ...DEPLOYMENT, commitSha: commit }, QUICK);
+    while (calls('go.mjs').length === 0) await new Promise((resolve) => setTimeout(resolve, 5));
     production.alternate(commit);
-    const outcome = await deploy(runner, { ...DEPLOYMENT, commitSha: commit }, QUICK);
-    expect(outcome.state).toBe('failed');
+    expect((await answer).state).toBe('failed');
   });
 
   it('says so when the rollback did not bring the old commit back', async () => {
@@ -146,6 +147,64 @@ describe('a deployment', () => {
     expect(calls('back.mjs')).toEqual([]);
   });
 
+  it('starts nothing when production holds the commit already, as after a newer one', async () => {
+    const newer = world.commitToMain({ 'src/b.js': 'export {};\n' }, 'feat: two');
+    for (const serving of [newer, commit]) {
+      production.serve(serving);
+      const runner = await world.runner(undefined, settings(tool('go.mjs', { moves: true })));
+      const outcome = await deploy(runner, { ...DEPLOYMENT, commitSha: commit }, QUICK);
+      expect(outcome).toMatchObject({ state: 'already_live', servingSha: serving });
+    }
+    expect(calls('go.mjs')).toEqual([]);
+    expect(world.server.rejected).toEqual([]);
+    expect(world.server.deployments).toMatchObject([
+      { state: 'already_live' },
+      { state: 'already_live' },
+    ]);
+  });
+
+  it.each([
+    ['does not answer', () => (production.status = 503), /does not say which commit/],
+    ['gives two answers', () => production.alternate(commit), /does not say which commit/],
+    [
+      'serves a commit nobody here knows',
+      () => production.serve('d'.repeat(40)),
+      /does not know commit dddddddddd/,
+    ],
+  ])('starts nothing when production %s', async (_name, change, reason) => {
+    const runner = await world.runner(undefined, settings(tool('go.mjs', { moves: true })));
+    change();
+    const outcome = await deploy(runner, { ...DEPLOYMENT, commitSha: commit }, QUICK);
+    expect(outcome.state).toBe('failed');
+    expect(outcome.evidence).toMatch(reason);
+    expect(calls('go.mjs')).toEqual([]);
+  });
+
+  describe('that the server hands over', () => {
+    const handOver = () => {
+      world.server.watch.deployment = { ...DEPLOYMENT, commitSha: commit };
+    };
+
+    it('is taken only after everything else was looked at, so a fault loses nothing', async () => {
+      handOver();
+      world.server.watch.waitingForWeb = [commit];
+      const runner = await world.runner(undefined, settings(tool('go.mjs', { moves: true })));
+      renameSync(world.remote, `${world.remote}.gone`);
+      await expect(watchOnce(runner)).rejects.toThrow(/git fetch/);
+      expect(world.server.deployLeases).toEqual([]);
+    });
+
+    it('is asked for with the same key until an answer arrives', async () => {
+      const runner = await world.runner(undefined, settings(tool('go.mjs', { moves: true })));
+      world.server.lostAnswers = 2;
+      await watchOnce(runner);
+      expect(new Set(world.server.deployLeases).size).toBe(1);
+      expect(world.server.deployLeases).toHaveLength(3);
+      await watchOnce(runner);
+      expect(new Set(world.server.deployLeases).size).toBe(2);
+    });
+  });
+
   it.each([
     ['its check is not green', () => world.github.checks.clear(), /CI complete is pending/],
     [
@@ -166,7 +225,7 @@ describe('a deployment', () => {
   });
 
   it('is never taken by a runner that holds no deploy command', async () => {
-    world.server.watch = { fixes: [], deployment: { ...DEPLOYMENT, commitSha: commit } };
+    world.server.watch.deployment = { ...DEPLOYMENT, commitSha: commit };
     await watchOnce(await world.runner());
     expect(world.server.deployments).toEqual([]);
     expect(

@@ -79,7 +79,22 @@ describe('the program', () => {
     const bare = start(world, 'doctor', { IMPROVEMENT_RUNNER_TOKEN: '', IMPROVEMENT_ENGINE: 'x' });
     expect(await bare.ended).toBe(1);
     expect(bare.output()).toContain('IMPROVEMENT_RUNNER_TOKEN is not set');
-    expect(bare.output()).toContain('IMPROVEMENT_ENGINE must be claude or agi');
+    expect(bare.output()).toContain('IMPROVEMENT_ENGINE must be claude');
+
+    for (const command of ['doctor', 'once']) {
+      const refused = start(world, command, { IMPROVEMENT_ENGINE: 'agi' });
+      expect(await refused.ended).toBe(1);
+      expect(refused.output()).toContain('settings, hooks and instructions of this machine');
+    }
+
+    world.server.watch.repository = 'acme/other';
+    const elsewhere = start(world, 'doctor');
+    expect(await elsewhere.ended).toBe(1);
+    expect(elsewhere.output()).toContain('follows acme/other and this runner works on acme/shop');
+    world.server.watch.repository = null;
+    const unset = start(world, 'doctor');
+    expect(await unset.ended).toBe(1);
+    expect(unset.output()).toContain('the web app has no IMPROVEMENT_GITHUB_REPOSITORY');
 
     const wrong = start(world, 'doctor', {
       IMPROVEMENT_RUNNER_TOKEN: 'not-the-token-the-server-has',

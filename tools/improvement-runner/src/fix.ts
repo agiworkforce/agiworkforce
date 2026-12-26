@@ -8,7 +8,8 @@ import { commitMessage, commitSubject } from './commit-message.ts';
 import { askModel, requireAnswer } from './context.ts';
 import type { TaskContext } from './context.ts';
 import type { FixResult } from './contract.ts';
-import { messageOf, TaskBlocked, TaskFailed } from './errors.ts';
+import { messageOf, TaskBlocked, TaskFailed, TaskStopped } from './errors.ts';
+import type { PullRequest } from './github.ts';
 import { lastLine } from './git.ts';
 import { throwIfStopped } from './lease.ts';
 import { FIX_SCHEMA, fixPrompt, repairPrompt, REVIEW_SCHEMA, reviewPrompt } from './prompts.ts';
@@ -77,7 +78,7 @@ async function decide(context: TaskContext): Promise<{ change: Change; policy: P
     await report('change_policy', 'failed', { summary });
     throw new TaskFailed(summary);
   }
-  const policy = await assessChange(workspace, change, task.issue, signal);
+  const policy = await assessChange(workspace, change, task.issue, context.findsCredential, signal);
   const durationMs = Date.now() - startedAt;
   if (policy.stops.length > 0) {
     const summary = `The change is not allowed: ${policy.stops.join('; ')}`;
@@ -179,13 +180,17 @@ async function messageIsAccepted(context: TaskContext, message: string): Promise
   return result.exitCode === 0;
 }
 
-async function commit(context: TaskContext, draft: Draft): Promise<{ sha: string; title: string }> {
+async function subjectOf(context: TaskContext, draft: Draft): Promise<string> {
+  const { issue } = context.task;
+  const title = commitSubject(draft.answer.commitSubject, issue);
+  return (await messageIsAccepted(context, commitMessage(title, issue)))
+    ? title
+    : commitSubject('', issue);
+}
+
+async function commit(context: TaskContext, draft: Draft, title: string): Promise<string> {
   const { task, workspace, report, signal } = context;
   const startedAt = Date.now();
-  let title = commitSubject(draft.answer.commitSubject, task.issue);
-  if (!(await messageIsAccepted(context, commitMessage(title, task.issue)))) {
-    title = commitSubject('', task.issue);
-  }
   // Built from the recorded content, so what was checked and reviewed is what is committed.
   const result = await workspace.attemptGit(
     ['commit-tree', draft.change.tree, '-p', workspace.baseSha, '-F', '-'],
@@ -200,7 +205,7 @@ async function commit(context: TaskContext, draft: Draft): Promise<{ sha: string
     durationMs: Date.now() - startedAt,
   });
   if (!passed) throw new TaskFailed(`No commit was made: ${lastLine(result)}`);
-  return { sha, title };
+  return sha;
 }
 
 async function push(context: TaskContext, sha: string): Promise<void> {
@@ -218,14 +223,37 @@ async function push(context: TaskContext, sha: string): Promise<void> {
   if (!passed) throw new TaskFailed(`The push was refused: ${context.redact(lastLine(result))}`);
 }
 
+async function open(
+  context: TaskContext,
+  text: { readonly title: string; readonly body: string },
+): Promise<PullRequest> {
+  const { task, report, github, redact } = context;
+  const startedAt = Date.now();
+  let pullRequest: PullRequest;
+  try {
+    pullRequest = await github.openPullRequest({ ...text, branch: task.branch });
+  } catch (error) {
+    const summary = `The pull request could not be opened: ${redact(messageOf(error))}`;
+    await report('pull_request', 'failed', { summary, durationMs: Date.now() - startedAt });
+    throw new TaskFailed(summary);
+  }
+  try {
+    await report('pull_request', 'passed', {
+      summary: `Opened pull request ${pullRequest.number}`,
+      durationMs: Date.now() - startedAt,
+    });
+  } catch (error) {
+    // A stop that comes now changes nothing about the pull request, so it is handed in all the same.
+    if (!(error instanceof TaskStopped)) throw error;
+  }
+  return pullRequest;
+}
+
 export async function fix(context: TaskContext): Promise<FixResult> {
-  const { task, workspace, report, github, redact } = context;
+  const { task, workspace, redact } = context;
   const draft = await write(context);
   const { answer, change, policy, verification } = draft;
-  const committed = await commit(context, draft);
-  await push(context, committed.sha);
-
-  const startedAt = Date.now();
+  const title = await subjectOf(context, draft);
   const body = pullRequestBody({
     issue: task.issue,
     answer,
@@ -235,31 +263,25 @@ export async function fix(context: TaskContext): Promise<FixResult> {
     regressionTests: verification.regressionTests,
     notes: draft.notes,
   });
-  try {
-    const pullRequest = await github.openPullRequest({
-      title: committed.title,
-      body: redact(body),
-      branch: task.branch,
-    });
-    await report('pull_request', 'passed', {
-      summary: `Opened pull request ${pullRequest.number}`,
-      durationMs: Date.now() - startedAt,
-    });
-    return {
-      summary: answer.summary,
-      rootCause: answer.rootCause,
-      changedFiles: change.files.map(({ path }) => path),
-      regressionTests: verification.regressionTests.slice(0, 40),
-      testsFailWithoutFix: verification.regressionTests.length > 0,
-      linesChanged: Math.min(change.linesChanged, 100_000),
-      baseSha: workspace.baseSha,
-      headSha: committed.sha,
-      branch: task.branch,
-      pullRequest: { number: pullRequest.number, url: pullRequest.url },
-    };
-  } catch (error) {
-    const summary = `The pull request could not be opened: ${redact(messageOf(error))}`;
-    await report('pull_request', 'failed', { summary, durationMs: Date.now() - startedAt });
-    throw new TaskFailed(summary);
+  // Before the commit, because what is pushed cannot be taken back.
+  if ([title, body].some(context.findsCredential)) {
+    throw new TaskBlocked(
+      'The text of the pull request holds a credential, or something that looks like one',
+    );
   }
+  const headSha = await commit(context, draft, title);
+  await push(context, headSha);
+  const pullRequest = await open(context, { title, body: redact(body) });
+  return {
+    summary: redact(answer.summary),
+    rootCause: redact(answer.rootCause),
+    changedFiles: change.files.map(({ path }) => path),
+    regressionTests: verification.regressionTests.slice(0, 40),
+    testsFailWithoutFix: verification.regressionTests.length > 0,
+    linesChanged: Math.min(change.linesChanged, 100_000),
+    baseSha: workspace.baseSha,
+    headSha,
+    branch: task.branch,
+    pullRequest: { number: pullRequest.number, url: pullRequest.url },
+  };
 }

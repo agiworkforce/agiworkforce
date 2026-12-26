@@ -17,14 +17,13 @@ const NETWORK = [
   'GIT_SSL_CAINFO',
 ];
 
-/** What the engines read their own sign-in from, when it is not in their home folder. */
-const ENGINE = [
+/** What the engine signs in with, when that is not in its home folder. */
+export const ENGINE_CREDENTIALS = [
   'ANTHROPIC_API_KEY',
   'ANTHROPIC_AUTH_TOKEN',
-  'ANTHROPIC_BASE_URL',
   'CLAUDE_CODE_OAUTH_TOKEN',
-  'CLAUDE_CONFIG_DIR',
 ];
+const ENGINE = [...ENGINE_CREDENTIALS, 'ANTHROPIC_BASE_URL', 'CLAUDE_CONFIG_DIR'];
 
 /** The runner's own secrets. No child process is ever given one. */
 export const RUNNER_SECRETS = ['IMPROVEMENT_RUNNER_TOKEN', 'IMPROVEMENT_GITHUB_TOKEN'];

@@ -1,5 +1,6 @@
 import type { CheckContext } from './check-programs.ts';
 import type { RunnerTask } from './contract.ts';
+import type { FindsCredential } from './credentials.ts';
 import type { Engine, EngineMode, EngineResult } from './engines/engine.ts';
 import { TaskFailed } from './errors.ts';
 import type { GitHub } from './github.ts';
@@ -22,6 +23,7 @@ export interface TaskContext {
   readonly git: Git;
   readonly github: GitHub;
   readonly redact: Redact;
+  readonly findsCredential: FindsCredential;
   readonly signal: AbortSignal;
 }
 

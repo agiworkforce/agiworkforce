@@ -5,8 +5,14 @@ import { ConfigurationError } from './errors.ts';
 
 export const DEFAULT_BRANCH = 'main';
 
-export const ENGINE_NAMES = ['claude', 'agi'] as const;
-export type EngineName = (typeof ENGINE_NAMES)[number];
+const ENGINE = 'claude';
+/**
+ * `agi` always reads the settings, hooks and saved memory of the machine and the instructions
+ * of the folder it works in, and its --settings flag is accepted and ignored
+ * (apps/cli/src/lib.rs). An agent's folder is not one to take instructions from.
+ */
+const AGI_REFUSED =
+  'IMPROVEMENT_ENGINE=agi is refused: agi has no way yet to run without the settings, hooks and instructions of this machine and of the repository. Use claude';
 
 export interface RunnerConfig {
   readonly apiUrl: string;
@@ -21,7 +27,7 @@ export interface RunnerConfig {
     readonly graphqlUrl: string;
     readonly serverUrl: string;
   };
-  readonly engine: EngineName;
+  readonly engine: string;
   /** Both already split into arguments; `{sha}` is replaced inside an argument, never re-read. */
   readonly deployCommand: readonly string[] | null;
   readonly rollbackCommand: readonly string[] | null;
@@ -119,9 +125,8 @@ export function readConfig(env: Environment): ConfigReading {
   if (githubRepository && !GITHUB_REPOSITORY.test(githubRepository)) {
     problems.push('IMPROVEMENT_GITHUB_REPOSITORY must be owner/name');
   }
-  if (engine && !(ENGINE_NAMES as readonly string[]).includes(engine)) {
-    problems.push(`IMPROVEMENT_ENGINE must be ${ENGINE_NAMES.join(' or ')}`);
-  }
+  if (engine === 'agi') problems.push(AGI_REFUSED);
+  else if (engine && engine !== ENGINE) problems.push(`IMPROVEMENT_ENGINE must be ${ENGINE}`);
 
   const githubApiUrl = readUrl(
     'GITHUB_API_URL',
@@ -168,7 +173,7 @@ export function readConfig(env: Environment): ConfigReading {
           true,
         ),
       },
-      engine: engine === 'agi' ? 'agi' : 'claude',
+      engine: ENGINE,
       deployCommand,
       rollbackCommand,
       productionUrl: productionUrl

@@ -1,9 +1,11 @@
-import { existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 import { afterEach, describe, expect, it } from 'vitest';
 
 import type { FixResult } from '../src/contract.ts';
+import { SECRET_SHAPES } from '../src/credentials.ts';
+import { TaskStopped } from '../src/errors.ts';
 import { runTask } from '../src/task.ts';
 
 import {
@@ -195,11 +197,74 @@ describe('the change policy', () => {
     expectNothingDelivered(world, reason, true);
   });
 
+  it.each([
+    [
+      'given a name nothing runs',
+      { 'src/total.checks.js': SEED['src/total.test.js'] ?? '' },
+      /move to where nothing|no longer be a test|would be deleted/,
+    ],
+    [
+      'moved to a folder without tests',
+      { 'parked/total.test.js': SEED['src/total.test.js'] ?? '' },
+      /move to where nothing is known to run it/,
+    ],
+    [
+      'moved and renamed to a kind nothing runs',
+      { 'src/total.live.test.js': SEED['src/total.test.js'] ?? '' },
+      /move to where nothing is known to run it/,
+    ],
+  ])('stops a test that is %s', async (_name, files, reason) => {
+    const world = await createWorld();
+    const engine = scriptedEngine([
+      (request) => {
+        rmSync(join(request.cwd, 'src/total.test.js'));
+        return writes({ 'src/total.js': GOOD_FIX, ...files })(request);
+      },
+    ]);
+    await runTask(await world.runner(engine), task());
+    expectNothingDelivered(world, reason, true);
+  });
+
+  it('lets a test move beside others of its kind', async () => {
+    const world = await createWorld({
+      ...SEED,
+      'lib/other.test.js': GOOD_TEST.replace('./', '../src/'),
+    });
+    const moved = (SEED['src/total.test.js'] ?? '').replace('./total', '../src/total');
+    const engine = scriptedEngine([
+      (request) => {
+        rmSync(join(request.cwd, 'src/total.test.js'));
+        return writes(
+          { 'src/total.js': GOOD_FIX, 'lib/total.test.js': moved },
+          { noTestReason: 'x' },
+        )(request);
+      },
+      reviewPasses,
+    ]);
+    await runTask(await world.runner(engine), task());
+    expect(stateOf(world, 'change_policy')[0]).toBe('passed');
+  });
+
+  it('stops a change to what decides which tests run', async () => {
+    const world = await createWorld();
+    const config = { 'apps/x/vitest.config.ts': 'export default { test: { exclude: ["**"] } };\n' };
+    await runTask(await world.runner(scriptedEngine([writes({ ...GOOD, ...config })])), task());
+    expectNothingDelivered(world, /decides which tests are run/, true);
+  });
+
+  it('stops a test over an empty table beside a good fix', async () => {
+    const world = await createWorld({ ...SEED, 'src/other.test.js': GOOD_TEST });
+    const emptied = GOOD_TEST.replace("test('two", `test.${'each'}([])('two`);
+    const change = writes({ ...GOOD, 'src/other.test.js': emptied });
+    await runTask(await world.runner(scriptedEngine([change])), task());
+    expectNothingDelivered(world, /src\/other\.test\.js would skip a test/, true);
+  });
+
   it('stops a deleted test and a link out of the copy', async () => {
     const world = await createWorld();
     const engine = scriptedEngine([
       async (request) => {
-        const { rmSync, symlinkSync } = await import('node:fs');
+        const { symlinkSync } = await import('node:fs');
         rmSync(join(request.cwd, 'src/total.test.js'));
         symlinkSync('/etc/passwd', join(request.cwd, 'src/users.js'));
         return { output: FIXED };
@@ -407,8 +472,9 @@ describe('delivery', () => {
     expect(body).not.toMatch(/closes #1/i);
   });
 
-  it('keeps the cause of a security problem out of the public commit and pull request', async () => {
+  it('says nowhere in a private repository that a change is about security', async () => {
     const world = await createWorld();
+    world.github.isPrivate = true;
     const secret = 'Any visitor can read every basket.';
     const engine = scriptedEngine([
       writes(GOOD, { rootCause: secret, summary: secret, commitSubject: 'fix: stop open baskets' }),
@@ -418,8 +484,143 @@ describe('delivery', () => {
     const pull = world.github.pulls.get(7);
     expect(pull?.title).toBe('fix: correct the problem recorded as agi-42');
     expect(pull?.body).not.toContain(secret);
+    expect(pull?.body).toContain('AGI-42');
+    expect(`${pull?.title} ${pull?.body} ${pull?.branch}`).not.toMatch(/secur|weakness|vulnerab/i);
+    const said = git(world.remote, 'log', '--all', '--format=%B%D');
+    expect(said).not.toMatch(/secur/i);
     // The console still gets it.
     expect(world.server.results[0]).toMatchObject({ result: { rootCause: secret } });
+  });
+});
+
+describe('a security problem in a public repository', () => {
+  it('is left to a person before anything is written', async () => {
+    const world = await createWorld();
+    const engine = scriptedEngine([]);
+    await runTask(await world.runner(engine), task({ issue: issue({ kind: 'security' }) }));
+    expect(engine.requests).toHaveLength(0);
+    expectNothingDelivered(world, /private security advisory/, true);
+    // The log of a run is public too.
+    expect(world.logs.join()).not.toMatch(/secur|advisory/i);
+  });
+
+  it('may still be investigated', async () => {
+    const world = await createWorld();
+    const engine = scriptedEngine([
+      () => ({
+        output: {
+          outcome: 'cause_found',
+          rootCause: 'x',
+          evidence: ['src/total.js:2'],
+          proposedChange: null,
+          files: ['src/total.js'],
+          testPlan: null,
+          confidence: 0.9,
+        },
+      }),
+    ]);
+    const investigation = task({ kind: 'investigate', issue: issue({ kind: 'security' }) });
+    await runTask(await world.runner(engine), investigation);
+    expect(world.server.results[0]).toMatchObject({ outcome: 'investigated' });
+  });
+});
+
+describe('a pull request that was opened', () => {
+  it('is handed in although the task was stopped at that moment', async () => {
+    const world = await createWorld();
+    const runner = await world.runner(scriptedEngine([writes(GOOD), reviewPasses]));
+    const step = runner.api.step.bind(runner.api);
+    runner.api.step = async (of, said) => {
+      await step(of, said);
+      if (said.step === 'pull_request') throw new TaskStopped('The task was cancelled.');
+    };
+    await runTask(runner, task());
+    expect(world.github.pulls.size).toBe(1);
+    expect(world.server.results).toMatchObject([
+      { outcome: 'fixed', result: { pullRequest: { number: 7 } } },
+    ]);
+    expect(stateOf(world, 'pull_request')).toEqual(['passed']);
+  });
+
+  it('is found again when GitHub’s answer was lost', async () => {
+    const world = await createWorld();
+    world.github.lostAnswers = 1;
+    await runTask(await world.runner(scriptedEngine([writes(GOOD), reviewPasses])), task());
+    expect(world.github.pulls.size).toBe(1);
+    expect(world.server.results).toMatchObject([
+      { outcome: 'fixed', result: { pullRequest: { number: 7 } } },
+    ]);
+  });
+});
+
+describe('a credential in what the model wrote', () => {
+  const KEY = 'the-Engines_own/key+0123456789';
+  const written: [string, Record<string, string>][] = [
+    ['as it is', { 'src/note.js': `export const note = '${KEY}';\n` }],
+    [
+      'in two pieces',
+      { 'src/note.js': `export const a = '${KEY.slice(0, 9)}' +\n  '${KEY.slice(9)}';\n` },
+    ],
+    ['in base64', { 'src/note.js': `// ${Buffer.from(`xy${KEY}z`).toString('base64')}\n` }],
+    [
+      'in base64 for addresses',
+      { 'src/note.js': `// ${Buffer.from(`x${KEY}`).toString('base64url')}\n` },
+    ],
+    ['in hex', { 'src/note.js': `// ${Buffer.from(KEY).toString('hex').toUpperCase()}\n` }],
+    ['in an address', { 'src/note.js': `// https://e.com/?q=${encodeURIComponent(KEY)}\n` }],
+    ['backwards', { 'src/note.js': `// ${[...KEY].reverse().join('')}\n` }],
+    ['in a file that is not text', { 'src/note.bin': `\0\0${KEY}\0` }],
+    ['in the name of a file', { [`src/${KEY.replace('/', '')}.js`]: 'export {};\n' }],
+    ['of another service', { 'src/note.js': `// sk-ant-${'oat01'}-${'q7Zp'.repeat(8)}\n` }],
+  ];
+
+  it.each(written)('ends the task when it is there %s', async (_name, files) => {
+    const world = await createWorld();
+    const engine = scriptedEngine([writes({ ...GOOD, ...files })]);
+    await runTask(await world.runner(engine, { ANTHROPIC_API_KEY: KEY }), task());
+    expectNothingDelivered(world, /holds a credential/, true);
+    const told = JSON.stringify([world.server.results, world.server.steps, world.logs]);
+    expect(told).not.toContain(KEY);
+    expect(told).not.toContain(KEY.replace('/', ''));
+    // Nothing of it was run or shown to another model either.
+    expect(engine.requests).toHaveLength(1);
+  });
+
+  it.each([
+    ['the summary', { summary: `See ${KEY}.` }],
+    ['the title', { commitSubject: `fix(web): use ${KEY.toLowerCase()}` }],
+  ])('ends the task when it is in %s', async (_name, answer) => {
+    const world = await createWorld();
+    const engine = scriptedEngine([writes(GOOD, answer), reviewPasses]);
+    const key = _name === 'the title' ? KEY.toLowerCase() : KEY;
+    await runTask(await world.runner(engine, { CLAUDE_CODE_OAUTH_TOKEN: key }), task());
+    expectNothingDelivered(world, /holds a credential/, true);
+    expect(JSON.stringify([world.server.results, world.server.steps])).not.toContain(key);
+  });
+
+  it('looks for the runner’s own too, and not at what was there before', async () => {
+    const old = `// ${'xai-'}${'Zq3v'.repeat(8)}\n`;
+    const world = await createWorld({ ...SEED, 'src/note.js': `${old}export {};\n` });
+    const kept = writes({ ...GOOD, 'src/note.js': `${old}export const more = 1;\n` });
+    await runTask(await world.runner(scriptedEngine([kept, reviewPasses])), task());
+    expect(world.server.results[0]).toMatchObject({ outcome: 'fixed' });
+
+    const other = await createWorld();
+    const leak = writes({ ...GOOD, 'src/note.js': `// ${GITHUB_TOKEN}\n` });
+    await runTask(await other.runner(scriptedEngine([leak])), task());
+    expectNothingDelivered(other, /holds a credential/, true);
+  });
+
+  it('knows every shape the repository’s own scanner knows', () => {
+    const scanner = readFileSync(
+      new URL('../../../scripts/check-secrets.mjs', import.meta.url),
+      'utf8',
+    );
+    const table = scanner.slice(scanner.indexOf('const PATTERNS'), scanner.indexOf('];'));
+    const shapes = [...table.matchAll(/\bre: \/(.+)\/(gi?),?/g)].map(([, source]) => source);
+    expect(shapes.length).toBeGreaterThan(15);
+    const known = SECRET_SHAPES.map(({ source }) => source);
+    expect(shapes.filter((shape) => shape && !known.includes(shape))).toEqual([]);
   });
 });
 

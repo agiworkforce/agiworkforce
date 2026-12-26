@@ -11,6 +11,7 @@ import {
   RunnerObservationsRequestSchema,
   RunnerStepRequestSchema,
   RunnerWatchRequestSchema,
+  RunnerWatchResponseSchema,
 } from '../../../packages/contracts/cloud-contracts/src/improvement.ts';
 import type {
   RunnerDeploymentResult,
@@ -36,6 +37,10 @@ export interface FakeServer {
   readonly url: string;
   readonly tasks: RunnerTask[];
   watch: RunnerWatchResponse;
+  /** The keys a deployment was asked for with. */
+  readonly deployLeases: string[];
+  /** How many answers to a taken deployment never arrive. */
+  lostAnswers: number;
   /** What the next heartbeat is told. */
   heartbeat: { stop: boolean; reason: string | null };
   /** An answer that is not what the runner hopes for: lost lease, busy, gone. */
@@ -53,7 +58,9 @@ export interface FakeServer {
 export async function startFakeServer(token: string): Promise<FakeServer> {
   const state: Omit<FakeServer, 'url' | 'close'> = {
     tasks: [],
-    watch: { fixes: [], deployment: null },
+    watch: { repository: 'acme/shop', fixes: [], waitingForWeb: [], deployment: null },
+    deployLeases: [],
+    lostAnswers: 0,
     heartbeat: { stop: false, reason: null },
     heartbeatStatus: 200,
     steps: [],
@@ -71,8 +78,19 @@ export async function startFakeServer(token: string): Promise<FakeServer> {
       return [200, { task: state.tasks.shift() ?? null }];
     }
     if (path === '/watch') {
-      const { canDeploy } = RunnerWatchRequestSchema.parse(body);
-      return [200, { ...state.watch, deployment: canDeploy ? state.watch.deployment : null }];
+      const { deployLease } = RunnerWatchRequestSchema.parse(body);
+      const { repository, deployment } = state.watch;
+      if (deployLease === null) {
+        return [200, RunnerWatchResponseSchema.parse({ ...state.watch, deployment: null })];
+      }
+      state.deployLeases.push(deployLease);
+      if (state.lostAnswers > 0) {
+        state.lostAnswers -= 1;
+        return [503, null];
+      }
+      const taken = deployment && { ...deployment, leaseToken: deployLease };
+      const answer = { repository, fixes: [], waitingForWeb: [], deployment: taken };
+      return [200, RunnerWatchResponseSchema.parse(answer)];
     }
     if (path === '/observations') {
       state.observations.push(RunnerObservationsRequestSchema.parse(body));

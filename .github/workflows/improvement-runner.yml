@@ -34,7 +34,8 @@ jobs:
   verify:
     name: Improvement runner tests
     if: github.event_name == 'pull_request' || github.event_name == 'push'
-    runs-on: &linux ${{ github.event.repository.private == true && vars.AGI_RUNNERS == 'own' && 'agi-linux' || 'ubuntu-24.04' }}
+    # Runs the pull request's own code, with sudo, so never on a machine that is used again.
+    runs-on: ubuntu-24.04
     timeout-minutes: 20
     concurrency:
       group: improvement-runner-verify-${{ github.ref }}
@@ -66,7 +67,7 @@ jobs:
     if: >-
       github.event_name == 'workflow_dispatch' ||
       (github.event_name == 'schedule' && vars.IMPROVEMENT_RUNNER == 'on')
-    runs-on: *linux
+    runs-on: &linux ${{ github.event.repository.private == true && vars.AGI_RUNNERS == 'own' && 'agi-linux' || 'ubuntu-24.04' }}
     # Above the longest task, 90 minutes, and its packages.
     timeout-minutes: 120
     environment: improvement-runner

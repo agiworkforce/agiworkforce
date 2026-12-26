@@ -1,11 +1,9 @@
 #!/usr/bin/env node
 import { RunnerApi } from './api.ts';
 import { readConfig } from './config.ts';
-import type { RunnerConfig } from './config.ts';
+import { createCredentialSearch, heldCredentials } from './credentials.ts';
 import { examine } from './doctor.ts';
-import { createAgiEngine } from './engines/agi.ts';
 import { createClaudeEngine } from './engines/claude.ts';
-import type { Engine } from './engines/engine.ts';
 import type { Environment } from './environment.ts';
 import { ConfigurationError, messageOf } from './errors.ts';
 import { GitHub } from './github.ts';
@@ -38,10 +36,6 @@ Settings come from the environment: tools/improvement-runner/README.md.
 
 const COMMANDS = ['run', 'once', 'watch-once', 'index-history', 'doctor'] as const;
 type Command = (typeof COMMANDS)[number];
-
-function createEngine(config: RunnerConfig, source: Environment): Engine {
-  return config.engine === 'agi' ? createAgiEngine(source) : createClaudeEngine(source);
-}
 
 /** Repeats a piece of work until the runner is stopped. One failure never ends the loop. */
 async function every(
@@ -101,7 +95,7 @@ async function main(argument: string | undefined): Promise<number> {
     api: new RunnerApi(config),
     git: new Git(config, source),
     github: new GitHub(config),
-    engine: createEngine(config, source),
+    engine: createClaudeEngine(source),
   };
   if (command === 'doctor') {
     const findings = await examine({ ...parts, problems });
@@ -123,7 +117,8 @@ async function main(argument: string | undefined): Promise<number> {
     ...parts,
     root,
     log,
-    redact: createRedactor([config.runnerToken, config.github.token]),
+    redact: createRedactor(heldCredentials(source)),
+    findsCredential: createCredentialSearch(heldCredentials(source)),
     shutdown: stopping.signal,
   };
 

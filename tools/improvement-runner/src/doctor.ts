@@ -5,11 +5,13 @@ import type { Engine } from './engines/engine.ts';
 import { installEnvironment } from './environment.ts';
 import type { Environment } from './environment.ts';
 import { messageOf } from './errors.ts';
+import { sameRepository } from './github.ts';
 import type { GitHub } from './github.ts';
 import type { Git } from './git.ts';
 import { run } from './process.ts';
 import { servingCommit } from './releases.ts';
 import { checkSandbox } from './sandbox.ts';
+import { notOurs } from './watch.ts';
 import { workspaceRoot } from './workspace.ts';
 
 export interface Finding {
@@ -162,8 +164,11 @@ export async function examine(input: {
     [
       'Server',
       async () => {
-        // Asked as a runner that cannot deploy, so the server never hands over a deployment here.
-        const { fixes } = await api.watch(false);
+        const { fixes, repository } = await api.watch();
+        if (!sameRepository(repository, config.github.repository)) {
+          const detail = notOurs(repository, config.github.repository);
+          return { name: 'Server', state: 'missing', detail };
+        }
         return { name: 'Server', state: 'ok', detail: `answers; ${fixes.length} fixes to watch` };
       },
     ],

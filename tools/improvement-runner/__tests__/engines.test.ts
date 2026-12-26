@@ -1,11 +1,10 @@
-import { chmodSync, existsSync, readFileSync, writeFileSync } from 'node:fs';
+import { chmodSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 import { afterEach, describe, expect, it } from 'vitest';
 
-import { createAgiEngine, readAgiEvents } from '../src/engines/agi.ts';
 import { claudeArguments, createClaudeEngine, modelAlias } from '../src/engines/claude.ts';
-import { jsonIn, usdFromMicrousd } from '../src/engines/engine.ts';
+import { usdFromMicrousd } from '../src/engines/engine.ts';
 import type { EngineRequest } from '../src/engines/engine.ts';
 
 import { closeWorlds, createWorld, GITHUB_TOKEN, RUNNER_TOKEN } from './world.ts';
@@ -127,57 +126,8 @@ describe('the claude engine', () => {
   });
 });
 
-describe('the agi engine', () => {
-  const events = [
-    { event: 'spawning' },
-    { event: 'message_delta', text: 'I will look. {"not": "this"}' },
-    { event: 'running_tool', name: 'Read' },
-    { event: 'message_delta', text: 'Done:\n```json\n{"ok": {"a": 1}}' },
-    { event: 'message_delta', text: '\n```' },
-    { event: 'turn_usage', cumulative_dollars: 0.02 },
-    { event: 'finished', reason: 'completed' },
-  ];
-  const lines = (list: object[]) => `${list.map((entry) => JSON.stringify(entry)).join('\n')}\n`;
-
-  it('reads its answer after the last tool call and its cost from the events', async () => {
-    const { folder, program } = await stand(lines(events));
-    const result = await createAgiEngine(SOURCE, program).ask(request(folder));
-    expect(result).toMatchObject({ output: { ok: { a: 1 } }, failure: null, costMicrousd: 20_000 });
-    const { args, env } = started(folder);
-    expect(args).toContain('--allowedTools=Read,Grep,Glob,Edit,Write');
-    expect(args).toContain('--strict-mcp-config');
-    expect(args.at(-2)).toBe('--');
-    expect(Object.values(env).join(' ')).not.toContain(GITHUB_TOKEN);
-  });
-
-  it('does not use an answer that was cut short or went over its budget', () => {
-    expect(readAgiEvents(lines([...events, { event: 'turn_incomplete' }])).failure).toMatch(/cut/);
-    const over = readAgiEvents(lines([{ event: 'budget_exhausted', cumulative_dollars: 3 }]));
-    expect(over).toMatchObject({ costMicrousd: 3_000_000 });
-    expect(over.failure).toMatch(/money/);
-  });
-
-  it('refuses a prompt no argument can carry instead of cutting it', async () => {
-    const { folder, program } = await stand('');
-    const long = request(folder, { prompt: 'x'.repeat(200_000) });
-    const result = await createAgiEngine(SOURCE, program).ask(long);
-    expect(result.failure).toMatch(/too long/);
-    expect(existsSync(join(folder, 'started.json'))).toBe(false);
-  });
-
-  it('says when it is not installed', async () => {
-    const status = await createAgiEngine(SOURCE, '/nonexistent/agi').status();
-    expect(status.ok).toBe(false);
-  });
-});
-
-describe('reading answers', () => {
-  it('finds one object in a text and nothing in a text without one', () => {
-    expect(jsonIn('see {this} and {"a": "}"} ok')).toEqual({ a: '}' });
-    expect(jsonIn('nothing here')).toBeNull();
-  });
-
-  it('writes small amounts without an exponent', () => {
+describe('what a model call may cost', () => {
+  it('is written without an exponent, however small', () => {
     expect(usdFromMicrousd(1)).toBe('0.000001');
   });
 });
