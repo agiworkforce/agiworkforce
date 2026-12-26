@@ -700,6 +700,16 @@ const KEY_ENTER = 'Enter';
 const KEY_TAB = 'Tab';
 /** Focus after the commit that caused it has been painted, not during it. */
 const FOCUS_AFTER_COMMIT_MS = 0;
+const PRESS_BURST_MS = 500;
+
+type ComposerPress = 'send' | 'queue' | 'stop' | 'voice' | 'dictate';
+
+/**
+ * Send, Send update, Stop, voice and the microphone take each other's place under the pointer, so
+ * quick presses that began on one of the first three must not reach the control that moved in.
+ * Held by the document: the first send of a new chat puts another composer on screen.
+ */
+let pressBurst: { press: ComposerPress; at: number } | null = null;
 function matchesComposerShortcut(event: React.KeyboardEvent, id: string): boolean {
   const shortcut = findShortcut(id);
   return shortcut !== undefined && matchesShortcut(event, shortcut, safePlatform.isMac());
@@ -893,9 +903,10 @@ function subscribeSendPendingFlag(listener: () => void): () => void {
 function getSendPendingFlag(): boolean {
   return sendPendingFlag;
 }
-/** Test-only: the flag is module scope by design (see above), so a suite
- *  that renders more than one send must reset it between cases itself. */
+/** Test-only: the flag and the press burst are module scope by design (see above), so a
+ *  suite that renders more than one send must reset them between cases itself. */
 export function resetSendPendingFlagForTests(): void {
+  pressBurst = null;
   setSendPendingFlag(false);
 }
 
@@ -2372,6 +2383,21 @@ const ChatComposerNewComponent = ({
     wasTurnActiveRef.current = isTurnActive;
     if (wasTurnActive && !isTurnActive) takeIdleFocus();
   }, [isTurnActive, takeIdleFocus]);
+
+  const handlePress = useCallback(
+    (press: ComposerPress, act: () => void) => {
+      const now = performance.now();
+      if (pressBurst && pressBurst.press !== press && now - pressBurst.at < PRESS_BURST_MS) {
+        pressBurst.at = now;
+        return;
+      }
+      const isTurnPress = press === 'send' || press === 'queue' || press === 'stop';
+      pressBurst = isTurnPress ? { press, at: now } : null;
+      act();
+      if (isTurnPress) setTimeout(takeIdleFocus, FOCUS_AFTER_COMMIT_MS);
+    },
+    [takeIdleFocus],
+  );
 
   const clearComposerState = useCallback(() => {
     messageRef.current = '';
@@ -6918,7 +6944,7 @@ const ChatComposerNewComponent = ({
               {/* Dictation follows the textarea, which stays enabled during
                   streaming so a queued follow-up can be dictated. */}
               <VoiceInputButton
-                onStart={startDictation}
+                onStart={() => handlePress('dictate', startDictation)}
                 active={dictation.isActive}
                 disabled={composerDisabled || !dictationEnabled || dictationSwitchedOff !== null}
                 disabledReason={
@@ -6940,12 +6966,16 @@ const ChatComposerNewComponent = ({
                   hasContent={hasContent}
                   queuedCount={queuedFollowUps.length}
                   disabled={composerDisabled || online === false || hasAttachmentConflict}
-                  onClick={handleSubmit}
+                  onClick={() => handlePress('queue', handleSubmit)}
                   className="shrink-0"
                 />
               ) : null}
               {onEnterVoiceMode && canUseVoice && sendButtonMode !== 'stop' && !hasContent ? (
-                <VoiceEntryButton onStart={enterVoiceMode} disabled={composerDisabled} primary />
+                <VoiceEntryButton
+                  onStart={() => handlePress('voice', enterVoiceMode)}
+                  disabled={composerDisabled}
+                  primary
+                />
               ) : (
                 <SendButton
                   mode={sendButtonMode}
@@ -6966,7 +6996,11 @@ const ChatComposerNewComponent = ({
                         attachmentSendBlock !== null))
                   }
                   disabledReason={sendDisabledReason}
-                  onClick={sendButtonMode === 'stop' ? handleStop : handleSubmit}
+                  onClick={() =>
+                    sendButtonMode === 'stop'
+                      ? handlePress('stop', handleStop)
+                      : handlePress('send', handleSubmit)
+                  }
                   className={cn(
                     'shrink-0',
                     // Beside Queue, Stop is the quieter control so the two are told apart.

@@ -3,7 +3,12 @@ import { describe, it, onTestFinished, expect, vi, beforeEach, afterEach, type M
 import { act, render, screen, fireEvent, waitFor, within } from '@testing-library/react';
 import { useSettingsStore } from '@shared/stores/web-settings-store';
 import userEvent from '@testing-library/user-event';
-import { ChatComposerNew, VIDEO_MODELS, type ComposerProjectPicker } from './ChatComposerNew';
+import {
+  ChatComposerNew,
+  VIDEO_MODELS,
+  resetSendPendingFlagForTests,
+  type ComposerProjectPicker,
+} from './ChatComposerNew';
 import { PHONE_TOUCH_HIT_AREA_CLASS } from './touchHitArea';
 import { IMAGE_MODELS } from '../../lib/imageGenerationOptions';
 import { __resetComposerDraftStorageForTests } from './composer-draft-storage';
@@ -253,6 +258,7 @@ describe('ChatComposerNew', () => {
     useChatStore.setState({ queuedFollowUpsByConversation: {} });
     window.sessionStorage.clear();
     __resetComposerDraftStorageForTests();
+    resetSendPendingFlagForTests();
     chatComposerMocks.skillResult.skills = [
       {
         name: 'backend-engineer',
