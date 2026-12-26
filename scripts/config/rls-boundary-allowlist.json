@@ -66,6 +66,10 @@
       "reason": "cron route gated by verifyCronRequest against CRON_SECRET, tells every waitlisted account once paid upgrades open and runs with no request user"
     },
     {
+      "path": "apps/web/app/api/cron/reap-agent-runs/route.ts",
+      "reason": "cron route gated by verifyCronRequest against CRON_SECRET; it ends runs whose worker went away and lists the ids of councils that ended without being closed, across accounts by design, and each council is then closed on a connection claimed for its own account and workspace"
+    },
+    {
       "path": "apps/web/app/api/cron/purge-deleted-media/route.ts",
       "reason": "cron route gated by verifyCronRequest against CRON_SECRET, platform-scoped by design"
     },

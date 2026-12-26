@@ -89,8 +89,9 @@ export async function advanceCouncil(input: {
   const access = await readCouncilAccess({ db, ...key });
   const settings = await readCouncilSettings();
   const [run] = await db.query<{ conversation_id: string | null }>(
-    `select conversation_id from public.cloud_agent_runs where id = $1 and user_id = $2`,
-    [key.runId, key.userId],
+    `select conversation_id from public.cloud_agent_runs
+      where id = $1 and user_id = $2 and organization_id is not distinct from $3::uuid`,
+    [key.runId, key.userId, key.organizationId],
   );
   const { choices } = await readCouncilModels({
     db,

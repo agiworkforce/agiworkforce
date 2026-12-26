@@ -3,6 +3,7 @@ import {
   type CouncilApi,
   type CouncilRequestInit,
 } from '@agiworkforce/client-runtime';
+import { clientHandshakeHeaders } from '@agiworkforce/cloud-contracts';
 
 import { isDesktopHost } from '@/features/desktop-host/lib/host';
 import { addCsrfHeaders } from '@/lib/client/csrf';
@@ -39,7 +40,7 @@ async function failure(response: Response): Promise<CouncilRequestError> {
 async function request(path: string, { method, body, signal }: CouncilRequestInit) {
   const token = await getAuthToken();
   const base: Record<string, string> = {
-    'X-AGI-Surface': councilSurface(),
+    ...clientHandshakeHeaders({ surface: councilSurface(), version: undefined }),
     ...(body === undefined ? {} : { 'Content-Type': 'application/json' }),
     ...(token ? { Authorization: `Bearer ${token}` } : {}),
   };

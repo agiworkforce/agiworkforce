@@ -339,6 +339,15 @@ const WORKSPACE_SCOPE_ALLOWLIST = [
       'own chat by id and owner and returns a count, so a workspace predicate would only leave ' +
       'some deleted chats still shared',
   },
+  {
+    match: /lib\/council\/sweep\.ts$/,
+    functions: ['closeEndedCouncils'],
+    reason:
+      'the hourly sweep, reached only from api/cron/reap-agent-runs, finds councils whose run has ' +
+      'ended and that nobody closed, in every workspace at once; it reads only the run, account and ' +
+      'workspace ids, and each council is then closed on a connection claimed for exactly that ' +
+      'account and workspace',
+  },
 ];
 
 // An entry with `functions` covers only statements inside those functions; the same file's
@@ -915,6 +924,16 @@ const ALLOWLIST = [
       'as reapStuckCloudCodeTurns. Stated here because the statement would otherwise pass on the ' +
       '`user_id` in its RETURNING clause, which is a wording accident and not a scope. Every ' +
       'other statement over cloud_agent_runs stays policed.',
+  },
+  {
+    match: /lib\/council\/sweep\.ts$/,
+    tables: ['cloud_agent_runs', 'councils'],
+    functions: ['closeEndedCouncils'],
+    reason:
+      'a fleet-wide cron sweep with no caller to constrain by, like reapOrphanedCloudAgentRuns: it ' +
+      'reads the ids of ended councils nobody closed, and closes each on a connection claimed for ' +
+      'its own account and workspace. Stated here because the statement would otherwise pass on ' +
+      'the `user_id` of its join, which is no scope.',
   },
   {
     match: /lib\/services\/cloud-code-agent-service\.ts$/,

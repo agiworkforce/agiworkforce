@@ -3,6 +3,8 @@ import { afterEach, expect, it, vi } from 'vitest';
 vi.mock('@/lib/client/csrf', () => ({ addCsrfHeaders: async (headers: HeadersInit) => headers }));
 vi.mock('@shared/lib/get-auth-token', () => ({ getAuthToken: async () => 'fixture-token' }));
 
+import { SURFACE_REQUEST_HEADER } from '@agiworkforce/cloud-contracts';
+
 import * as host from '@/features/desktop-host/lib/host';
 import { councilApi } from '../lib/council-client';
 import { RUN_ID, runFixture } from './council-fixtures';
@@ -24,8 +26,8 @@ it.each([
   await councilApi.poll(RUN_ID, 7);
   await councilApi.act(RUN_ID, { action: 'pause' });
   expect(fetched.mock.calls.map(([, init]) => init.headers)).toEqual([
-    expect.objectContaining({ 'X-AGI-Surface': app }),
-    expect.objectContaining({ 'X-AGI-Surface': app }),
+    expect.objectContaining({ [SURFACE_REQUEST_HEADER]: app }),
+    expect.objectContaining({ [SURFACE_REQUEST_HEADER]: app }),
   ]);
 });
 
