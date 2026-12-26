@@ -2,7 +2,7 @@
 
 Status: Current
 Owner: Founder + commercial/platform lead
-Last updated: 2026-12-04
+Last updated: 2026-12-26
 
 ## Bootstrap Rule
 
@@ -40,7 +40,7 @@ numbers live in `packages/contracts/types/src/managed-usage-limits.ts` and
   with active Free accounts is an emergency brake only (D-2026-12-01-01,
   D-2026-12-02-08).
 - Free's short window is a rolling 24 hours, not five hours: up to 75% of its
-  month in any 24 hours and 90% in any week (D-2026-12-01-02).
+  month in any 24 hours and 90% in any week (D-2026-12-01-02), until 2027-01-01. From then on it is a fifth of Premium in every window (D-2026-12-24-06, `docs/architecture/credits.md`).
 - Free gets the everyday model class and one open-weight family it can pick;
   Auto stays on the everyday class (D-2026-12-01-04).
 - Free has no images and no deep research, and a daily count of uploads and web
@@ -196,7 +196,8 @@ to mean zero permitted usage, including for unknown plans.
 
 The account usage contract returns `credits.five_hour: null` for that tier. Clients
 omit the session meter and use the remaining active windows when calculating
-spendable credits. Revenue scaling preserves the absent session cap. Feature-specific
+spendable credits. The allowance comes from the plan and the catalog version it was
+sold at, never from the price paid, the channel or the country. Feature-specific
 limits, file limits and concurrency admission remain separate; the asterisk on the
 pricing card explains that a missing session cap is not unlimited overall usage.
 
@@ -242,10 +243,16 @@ the existing `token_credits` row in place, `credits_used_cents` is never reset a
 carry forward. The adjustment is keyed by `upgrade_allocation_key`, so a replayed
 webhook cannot allocate twice.
 
-Downgrade is not a code path in this repository. `apps/web/app/api/upgrade` refuses a
-non-upgrade target and directs the customer to the Stripe billing portal; the portal's
-proration behavior is Stripe dashboard configuration, not repo state. The webhook
-consequence is the policy that matters here: a mid-period tier change arrives with the
+Downgrade between individual plans is made in Settings, Billing.
+`apps/web/app/api/billing/downgrade-preview/route.ts` shows what changes and then schedules it in
+Stripe for the end of the paid period, with no proration (`scheduleDowngrade` in
+`apps/web/lib/server/stripe-plan-change.ts`). Nothing changes before that date, and the person can keep
+the current plan until then (`apps/web/app/api/billing/resume-cancellation/route.ts`). A Team plan
+is changed in the Stripe billing portal, whose proration is Stripe dashboard configuration, not repo
+state. `apps/web/app/api/upgrade` refuses any target that is not an upgrade.
+
+A smaller plan that arrives in the middle of a period, which only the portal or the Stripe
+Dashboard can cause, comes with the
 same `current_period_start`, so `updateSubscriptionFromStripeSubscription` takes the
 `allocateCreditsForPeriod` branch. That is a no-op on an existing account, so the
 already-granted billing-period allowance is not clawed back mid-period, while plan-tier
@@ -271,24 +278,33 @@ where an out-of-order Stripe update would move a `canceled` row back to entitled
 
 Disputes and chargebacks share the rank-1 `past_due` state. `charge.dispute.created`
 records the dispute in `billing_disputes` with the subscription state before it, stores
-`past_due`, sets `cancel_at_period_end`, revokes the remaining balance of the current
-credit period through `revoke_disputed_credits_microusd` and records how much of it was
-purchased. `apps/web/app/api/stripe-webhook/lib/dispute-events.ts` settles the outcome.
-A dispute that closes won, an inquiry that closes, or one that was prevented restores
-what the opening revoked, once: inside the same period the revocation is reversed; after
-a renewal only the purchased part comes back, because the period's allowance would have
-lapsed anyway; and the plan hold lifts to the subscription's state in Stripe once no
-other dispute on the account is open. A lost dispute is final, and a later win in Stripe
-still restores it.
+`past_due`, sets `cancel_at_period_end`, pauses collection in Stripe, takes the plan's allowance of the
+current credit period through `revoke_disputed_credits_microusd` and holds bought credits, every
+pack of them. `apps/web/app/api/stripe-webhook/lib/dispute-events.ts` settles the outcome.
+A dispute that closes won, an inquiry that closes, or one that was prevented gives back
+what the opening took, once: inside the same period the allowance returns; after
+a renewal it does not, because the period's allowance would have
+lapsed anyway; the bought credits can be spent again; and the plan hold lifts to the subscription's
+state in Stripe once no other dispute on the account is open. A lost dispute ends the subscription and
+takes what is left of the disputed pack. A later win in Stripe returns the plan's
+allowance if its period is still open and releases the hold. It does not bring back the ended
+subscription or the credits already taken.
+
+That is the behaviour with migration 0488, which production does not have yet. Before it, an opened dispute
+takes the whole balance and records how much of it was bought, and after a renewal only that bought
+part comes back.
 
 A plan refund takes back the refunded share of the plan allowance of the period the
 payment covered, through `revoke_plan_allowance_microusd`, and never purchased credits.
 It ends the entitlement only when the current period's payment is refunded in full; a
-refund of an earlier period's payment changes neither credits nor plan. A top-up refund
+refund of an earlier period's payment changes neither credits nor plan. An operator can
+also refund and keep the plan, and then the plan and its allowance stay as they are
+(`refundKeepsPlan` in `apps/web/app/api/stripe-webhook/lib/refund-events.ts`), or end the
+plan with a partial refund. A top-up refund
 calls `handle_top_up_refund`, which retires `top_up_allocated_cents` even after the
 balance was spent. Operators refund from `/admin/refunds`, and customers request refunds
-on `/refund-policy`; both issue the refund in Stripe, and the `charge.refunded` webhook is
-the only path that changes credits or plan.
+on `/refund-policy`; both issue the refund in Stripe, and cancel the subscription there when
+the plan is to end. Credits change only when the `charge.refunded` webhook arrives.
 
 An EU, EEA or UK customer who asks within 14 days of a plan payment or a top-up gets the
 payment back. Both checkouts require the statement in
@@ -378,31 +394,11 @@ renewal, and states the right to cancel before it applies.
 
 ## Cost Of Goods Ledger
 
-`managed_usage_requests.actual_cost_cents` is what the customer was charged. It is not a
-cost figure and it says nothing about the capabilities that are not bought by the token.
-Migration `0127_cogs_ledger.sql` adds the two tables that answer the margin question:
+What a provider charged us, how shared cost is spread, how margin is computed and what is reconciled
+against Stripe and the providers is in `docs/architecture/cost-accounting.md`. No cost or margin figure
+belongs in this repository (D-2026-12-02-18); the figures are in the private business archive.
 
-- `provider_cost_events`: one row per settled managed operation, written from
-  `finalizeManagedUsageRequest`, which every managed capability settles through except
-  video: a completed video job settles inside `finalize_video_generation_job`, so
-  `finalizeVideoGenerationJob` emits its own event. It
-  records the capability, the provider and model, the unit the capability is actually
-  bought in (`token`, `image`, `second`, `minute`, `request`), how many of those units
-  were consumed, what the provider cost, and what was billed. `source_ref` is the
-  settlement identity, so a retried settlement cannot double count.
-- `cogs_adjustments`: processing fees, refunds, chargebacks and their reserve,
-  discounts, support goodwill and tax. Stripe fees, refunds and chargebacks are imported
-  from `balanceTransactions.list` by the daily `/api/cron/reconcile-credits` run over a
-  three-day trailing window, which is wide enough for late settlement and idempotent
-  enough to overlap safely. `stripe_cogs_import_coverage` (0399) records how far the
-  import is complete: a run starts at the earlier of that point and its three-day
-  window, spans at most seven days, and advances it only after every read and ledger
-  write in the window succeeded, so a range a failed run missed is retried however old
-  it is. While coverage is behind the run's clock, the run reports
-  `cogs_import_coverage_behind` as a failure. One run holds the import at a time through
-  a ten-minute lease; an operator backfills by moving `covered_until` earlier.
+## What Was Read When
 
-`cogs_summary(start, end)` is the only aggregation. `gross_margin_cents` is billed spend
-less provider cost and every adjustment in the window. Both tables keep a nullable
-`user_id`: account erasure nulls it and the cost record survives, because a financial
-record with no payer is still a cost.
+The statements on usage windows, plan changes, disputes and refunds were read against the code on
+2026-12-26. The launch posture, the Free tables and the enterprise path were last read on 2026-12-04.

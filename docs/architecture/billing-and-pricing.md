@@ -2,13 +2,26 @@
 
 Status: Current
 Owner: Founder + platform lead
-Last updated: 2026-11-29
+Last updated: 2026-12-26
 
 How AGI Workforce prices plans and collects payment. One global USD catalog;
 Stripe, Apple and Google localize it. Decided in
 `docs/decisions/2026-11-28-global-usd-catalog.md`, which supersedes every earlier
 regional price and channel allowance decision. The identifier migration and the
 rollback procedure are in `docs/runbooks/billing-catalog-migration.md`.
+
+This page owns the catalog, how a price reaches Stripe and the stores, the subscription lifecycle,
+and the payment events we handle. Other owners: credits and top-ups are in
+[credits.md](credits.md), who gets what and why a plan is what it is in
+[commercial.md](../product/commercial.md), cost and margin method in
+[cost-accounting.md](cost-accounting.md), and the operator steps for a refund, a dispute or a
+missing plan in [billing-support-and-refunds.md](../runbooks/billing-support-and-refunds.md).
+
+Status on 2026-12-26: paid checkout is implemented on main and switched off. No plan is sold before
+2027-01-01 (`docs/product/commercial.md`, Bootstrap Rule). Credits without a plan (pay per use) are
+implemented on main, switched off and awaiting migration 0488. This page says what the code does,
+not what has been seen working in production. Sections 2, 3 and 7 and the tax alert were read against the
+code on 2026-12-26; sections 1 and 6 were last read on 2026-12-24 and the rest on 2026-11-29.
 
 Read this before touching a price, a plan, a Stripe object or a store product.
 Do not reintroduce a country price, an exchange rate, a tax rate or a per-channel
@@ -110,11 +123,16 @@ What a payment costs AGI is a versioned estimate, `PAYMENT_COST_POLICY` in
 `packages/contracts/types/src/billing-revenue.ts`, used only to decide whether a
 plan may be sold on a channel. It never changes an allowance.
 
-| Channel     | Cost counted                                                                                                                                        | Source                         |
-| ----------- | --------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------ |
-| Web, Stripe | 2.9% + $0.30 card, +1.5% international card (always assumed), 0.7% Billing, 0.5% Tax. Adaptive Pricing: 0% to AGI                                   | stripe.com/pricing, list rates |
-| iOS         | 30% first year, 15% after; 15% throughout once Small Business Program enrollment is recorded (`APPLE_SMALL_BUSINESS_PROGRAM.enrolled`, false today) | developer.apple.com            |
-| Google Play | 15% on subscriptions (10% service + 5% billing in the EEA, UK, US, Australia and Japan; 15% elsewhere)                                              | support.google.com 112622      |
+It holds, per channel and with a source and a reading date, the card and platform fees we count on:
+
+- **Web, Stripe:** card processing, the international card surcharge (always assumed), Billing and Tax.
+  Adaptive Pricing costs us nothing.
+- **iOS:** the store commission of the first year and the lower one after it. The small business rate
+  counts only once `APPLE_SMALL_BUSINESS_PROGRAM.enrolled` says so.
+- **Google Play:** the subscription commission, with the regions that split it.
+
+The rates are in the code and are not copied here. What we really paid is in the private business
+archive.
 
 Tax is never counted as revenue: web prices are tax-exclusive, so the charge
 before tax is the gross, and a top-up is credited from the Checkout subtotal,
@@ -123,13 +141,13 @@ Reconcile the estimate monthly against Stripe balance transactions, App Store
 proceeds and Google Play earnings; a persistent gap revises the policy version.
 
 **Sellability check.** `channelSellability(plan, channel)` passes when a month
-of expected net proceeds, less the 2% refund share, pays for the plan's whole
-monthly allowance plus a 5% provider-failure buffer, at the store's dearest
+of expected net proceeds, less an assumed refund share, pays for the plan's whole
+monthly allowance plus a provider-failure buffer, at the store's dearest
 (first-year) rate. `unsellableChannelOffers()` must be empty; the contracts test
 `billing-revenue.test.ts` fails CI otherwise. Both shares are the lead's assumed
 pass-rule inputs and are replaced by measured rates when they exist. The check
-covers inference only; infrastructure, support and fixed cost are in the
-economics model, not here.
+covers inference only; infrastructure, support and fixed cost are outside it
+([cost-accounting.md](cost-accounting.md)).
 
 ## 4. Web: Stripe
 
@@ -195,6 +213,12 @@ required (EU OSS, UK VAT, India OIDAR GST, Australia GST and so on) is an owner
 and accountant decision recorded in `audit/decisions/founder-actions.md`; this
 repository never represents a registration the account does not hold.
 
+When Stripe returns a completed checkout with no tax calculated, the webhook still gives the person
+what they paid for and logs an error that starts `TAX NOT COLLECTED`
+(`apps/web/app/api/stripe-webhook/lib/db.ts`). Nothing mails that line or puts it in a queue, so the
+monthly finance routine in [cost-accounting.md](cost-accounting.md) has to search the logs for it.
+Whether tax is owed on such a sale is a question for the accountant, never for this repository.
+
 ## 5. Mobile: App Store and Google Play
 
 - Store products are `MOBILE_IAP_PRODUCT_DEFINITIONS` in
@@ -226,16 +250,223 @@ Credits bought on the web expire 12 months after purchase, 6 in Japan
 (`billing-topups.ts`). Included,
 purchased, promotional and early-access usage stay separate ledger kinds.
 
-## 7. Refunds, cancellations and history
+## 7. Subscription lifecycle, refunds and history
 
-- Stripe refunds in the buyer's currency at the original exchange rate; tax is
-  reversed on the USD amount.
+One account has one `subscriptions` row. Its `plan_tier` and `status` follow Stripe or the store that
+sold it. What a status allows is decided in one place, the rank ladder in
+`apps/web/lib/services/subscription-access-policy.ts`, explained in `docs/product/commercial.md`
+("Plan Change, Proration, And Subscription State Transitions"). This section says how a subscription
+moves between states.
+
+### 7.1 The states
+
+```mermaid
+stateDiagram-v2
+    state "Free" as Free
+    state "Trial (trialing)" as Trial
+    state "Paid (active)" as Paid
+    state "Ending at period end" as Ending
+    state "Payment failed (past_due, unpaid)" as PastDue
+    state "Disputed (past_due and held)" as Disputed
+    [*] --> Free
+    Free --> Trial: checkout that carries a trial
+    Free --> Paid: checkout paid
+    Trial --> Paid: first charge succeeds
+    Trial --> Free: trial cancelled or no payment method
+    Paid --> Paid: renewal, upgrade, scheduled downgrade
+    Paid --> Ending: cancel
+    Ending --> Paid: resume before the date
+    Ending --> Free: the period ends
+    Paid --> PastDue: renewal charge refused
+    PastDue --> Paid: the open invoice is paid
+    PastDue --> Free: Stripe ends the subscription
+    Paid --> Disputed: the bank opens a dispute
+    Disputed --> Paid: dispute won
+    Disputed --> Free: dispute lost
+    Paid --> Free: withdrawal, or a refund that ends the plan
+```
+
+| State                 | Stored as                                     | What the person has                                                               | How it ends                                          |
+| --------------------- | --------------------------------------------- | --------------------------------------------------------------------------------- | ---------------------------------------------------- |
+| Free                  | no row, `free`, or an ended row               | Free's allowance and features                                                     | A paid checkout                                      |
+| Trial                 | `trialing`                                    | The plan. No catalog plan sets a trial length today; only a referral can give one | The first charge, or cancelled                       |
+| Paid                  | `active`                                      | The plan and its credit period                                                    | Any arrow above                                      |
+| Ending                | `active` with `cancel_at_period_end`          | The plan until the date                                                           | Resume, or the date                                  |
+| Payment failed        | `past_due` or `unpaid`                        | Self-serve: Free. Enterprise keeps access until its read-only stage               | The invoice is paid, or Stripe ends the subscription |
+| Disputed              | `past_due`, an open row in `billing_disputes` | Free. Bought credits are held                                                     | The dispute closes                                   |
+| Checkout not finished | `incomplete`, then `incomplete_expired`       | Free. Nothing is given before the money arrives                                   | The payment confirms, or the attempt expires         |
+
+Stripe's `paused` is stored as `unpaid`, and an unknown Stripe status is stored as `unpaid` with an
+error in the log (`apps/web/app/api/stripe-webhook/lib/subscription-status.ts`).
+
+### 7.2 Changing plan
+
+- **Up** between individual plans: `POST /api/upgrade` after `/api/upgrade/preview`. The new price is
+  charged that day, minus a credit for the unused time.
+- **Down** between individual plans: `/api/billing/downgrade-preview` puts a Stripe subscription
+  schedule on the subscription (`scheduleDowngrade` in `apps/web/lib/server/stripe-plan-change.ts`).
+  The smaller plan starts at the period end, without proration. The person can take it back until then.
+- **Team seats** change in the workspace settings (`apps/web/app/api/settings/team/seats/route.ts`).
+  Other changes of a Team plan go through the Stripe portal, whose proration is a Dashboard setting
+  this repository cannot see.
+- **Enterprise** changes in the Stripe Dashboard under its contract
+  (`docs/runbooks/enterprise-billing.md`).
+
+### 7.3 Webhook events
+
+The one endpoint is `apps/web/app/api/stripe-webhook/route.ts`. It checks in this order: rate limit,
+that Stripe is configured, the signature, that a live event meets a live key and a test event a test key (else 400),
+and that the event id was not handled before. A handled id answers 200, one still being handled 503
+with `Retry-After`. The handler and the "succeeded" mark then commit in one transaction. If the
+handler fails, everything it wrote is undone and the answer is 500, so Stripe sends the event again.
+
+An event that can never be matched to an account or an AGI price is not repeated for ever: after
+several attempts over at least an hour it is recorded as `unprocessable` and answered with 200
+(`apps/web/app/api/stripe-webhook/lib/unprocessable-event.ts`). A person has to settle those rows.
+Credits paid for after the account was erased are recorded so at once, because a mail has already asked
+the founder to refund them.
+
+| Event                                                                                       | What it changes                                                                                                                                                                  |
+| ------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `checkout.session.completed`                                                                | Starts the plan or adds the credits, once the money is confirmed. Records the withdrawal statement the buyer accepted                                                            |
+| `checkout.session.async_payment_succeeded`                                                  | The same, for a method that confirms later                                                                                                                                       |
+| `checkout.session.async_payment_failed`                                                     | Subscription: `past_due`. Credits: the open checkout is cleared                                                                                                                  |
+| `checkout.session.expired`                                                                  | An abandoned credit checkout stops counting against what the account may buy                                                                                                     |
+| `customer.subscription.created`, `.updated`, `.pending_update_applied`                      | Plan, status, period, price and seats; opens or carries the credit period; the Enterprise contract row                                                                           |
+| `customer.subscription.deleted`                                                             | The row becomes `canceled` and Free; seats are released; an Enterprise contract gets its end date                                                                                |
+| `invoice.paid`, `invoice.payment_succeeded`                                                 | Reads the subscription again from Stripe and applies it; Enterprise invoice row; referral reward                                                                                 |
+| `invoice.payment_failed`                                                                    | Stores the status Stripe has now and leaves an in-app notice. An open dispute keeps its own hold                                                                                 |
+| `invoice.created`, `.finalized`, `.updated`, `.marked_uncollectible`, `.voided`, `.overdue` | Enterprise invoice rows and collection dates only                                                                                                                                |
+| `charge.refunded`                                                                           | Takes back the refunded share of the credits, and ends the plan when the current period is refunded in full. Changes neither when the person who refunded chose to keep the plan |
+| `refund.created`, `refund.updated`, `refund.failed`, `charge.refund.updated`                | The state of a refund request, and the customer's update                                                                                                                         |
+| `charge.dispute.created`                                                                    | Opens the hold (section 7.5)                                                                                                                                                     |
+| `charge.dispute.updated`, `.closed`, `.funds_reinstated`                                    | Records the state; gives back on a win, ends on a loss                                                                                                                           |
+| `radar.early_fraud_warning.created`                                                         | A security event; a warned credit purchase holds the bought credits                                                                                                              |
+| `payment_intent.succeeded`, `.payment_failed`, `.requires_action`, `.canceled`              | Auto-reload purchases only                                                                                                                                                       |
+| `payment_intent.processing`, `payment_intent.payment_failed`                                | For cards under an Indian mandate: the waiting time, or a mandate that can no longer be charged                                                                                  |
+
+Any other event is logged as unhandled and answered with 200. The switch in
+`apps/web/app/api/stripe-webhook/lib/handlers.ts` (`dispatchStripeEvent`) and
+`auto-reload-events.ts` beside it are the source of this table. The live endpoint in Stripe has to be
+subscribed to all of these. Whether it is cannot be read from this repository; the founder's check is
+in `audit/decisions/founder-actions.md` ("Credits without a plan"), which names seven of them.
+
+Events can arrive twice and out of order. The time of the last applied event is kept on the row
+(`last_stripe_event_at`), an older snapshot is ignored, and two events of the same second make the
+handler ask Stripe for the subscription as it is now. One case is still open:
+WEB-STRIPE-REDELIVERY-RESTORES-SUBSCRIPTION-01 in `audit/registers/known-flaws.md`.
+
+### 7.4 Failed payments
+
+| Who sold it        | What the person keeps after a refused renewal                                         | Owner                                               |
+| ------------------ | ------------------------------------------------------------------------------------- | --------------------------------------------------- |
+| Stripe, self-serve | Nothing paid. There is no grace period; paid features return when the invoice is paid | this section                                        |
+| Stripe, Enterprise | Access, then the 30, 60 and 90 day stages                                             | `docs/runbooks/enterprise-billing.md`, section 5    |
+| Apple or Google    | The store's grace period, then Free                                                   | `docs/runbooks/mobile-store-products.md`, section 5 |
+
+For a self-serve plan, `invoice.payment_failed` stores Stripe's status and leaves one in-app notice per
+attempt. We send no email for it. Settings, Billing then offers "Update payment method" and, when an
+invoice is open, a button that pays it (`apps/web/features/billing/components/BillingPlanNotices.tsx`).
+Changing the card does not charge it by itself.
+
+Ending access at the first refused renewal is our choice, and the terms and the help article say so.
+Stripe leaves that decision to the business. How often Stripe tries again, and whether it then cancels
+the subscription or leaves it unpaid, are settings in the Stripe Dashboard. **Their values are not
+recorded anywhere in this repository.** The terms of service tell customers that the subscription is
+cancelled when Stripe stops retrying (`apps/web/app/terms/page.tsx`), so the setting has to be "cancel".
+Reading it in the Dashboard and writing it here settles it.
+
+### 7.5 Cancellation, refunds and disputes
+
+A subscription ends in one of these ways:
+
+1. The person cancels in the Stripe portal, opened from Settings, Billing (`/api/portal`). The plan
+   stays until the paid period ends. "Resume" undoes it (`/api/billing/resume-cancellation`).
+2. The person asks the support assistant, which does the same after a confirmation
+   (`apps/web/lib/support/actions/subscription.ts`).
+3. The person schedules the deletion of the account, which stops the renewal. Cancelling the deletion
+   restores it (`apps/web/lib/server/account-deletion-plan-renewal.ts`).
+4. A 14-day withdrawal, or a refund for which a person chose to end the plan.
+5. A dispute is lost.
+6. Stripe gives up on a failed payment.
+7. A store subscription ends in the App Store or Google Play. We cannot cancel it.
+
+Data is never deleted because a plan ended.
+
+A **refund** goes to the card that paid. Stripe refunds in the buyer's currency at the original
+exchange rate and reverses tax on the USD amount. The rules are in `docs/product/commercial.md` and
+the published refund policy; the steps are in
+[billing-support-and-refunds.md](../runbooks/billing-support-and-refunds.md).
+
+A **dispute** puts the plan on hold at once: the row becomes `past_due`, Stripe stops collecting, the plan's
+allowance is taken back and bought credits are held. A win gives them back. A loss ends the
+subscription and takes what is left of the disputed credit pack only. Holding bought credits instead
+of taking them needs migration 0488, which production does not have yet; before it, a dispute takes the
+whole balance.
+
+A **second subscription** for the same account, started by a second checkout, is cancelled and its
+payment refunded by the webhook itself, and the person is told
+(`apps/web/app/api/stripe-webhook/lib/duplicate-subscription-settlement.ts`).
+
+### 7.6 Daily checks, and recovering missed events
+
+| Job (`vercel.json`)          | What it compares or repairs                                                                                                                                                                         |
+| ---------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `reconcile-credits`          | Settles usage left in the queue. Reads known Stripe subscriptions again, the longest unread first, and repairs status, period and cancellation. Imports fees and refunds                            |
+| `reconcile-billed-plans`     | Compares the price Stripe charges with the plan we give. Repairs nothing; logs each difference, and mails a report only once enough subscriptions are compared (`STRIPE_RECONCILIATION_MIN_SAMPLE`) |
+| `reset-credits`              | Opens the next credit period                                                                                                                                                                        |
+| `expire-purchased-credits`   | Expires old credit packs and sends the reminder before it                                                                                                                                           |
+| `expire-bonus-credits`       | Expires granted credits                                                                                                                                                                             |
+| `run-auto-reloads`           | Buys a pack for accounts that asked for it                                                                                                                                                          |
+| `remind-trials`              | The mail before a trial ends                                                                                                                                                                        |
+| `enforce-billing-collection` | Enterprise overdue stages                                                                                                                                                                           |
+| `report-enterprise-usage`    | Enterprise overage to Stripe's meter                                                                                                                                                                |
+| `reconcile-provider-costs`   | Provider bills against our ledger ([cost-accounting.md](cost-accounting.md))                                                                                                                        |
+
+Stripe repeats a failed live delivery for up to three days, then stops. A longer outage loses
+events until a person asks for them. That includes the time the production database is paused: the
+endpoint cannot record an event without it and answers 500.
+
+To recover after an outage (a founder action, because it uses the live Stripe account):
+
+1. Find the last event before the gap. This read is safe:
+
+   ```sql
+   select event_id, status, processed_at, attempts
+     from public.processed_stripe_events
+    order by processed_at desc
+    limit 50;
+   ```
+
+2. In Stripe, list the events of the endpoint that were not delivered since then. Stripe returns only
+   the last 30 days.
+3. Resend each one. The Dashboard resends for 15 days, the Stripe CLI for 30. A second copy changes
+   nothing, because the endpoint checks the event id. Order does not matter, except for an account with a
+   lost dispute: check its plan afterwards (the open case in section 7.3).
+4. Read the rows whose status is `failed` or `unprocessable` and settle each by hand.
+5. Let `reconcile-credits` and `reconcile-billed-plans` run, or call them, and read what they report.
+
+What is missing today:
+
+- No script lists undelivered events, and nothing alerts on them. The webhook objective in
+  `apps/web/lib/server/slo/catalogue.ts` says itself that an event Stripe never delivered cannot
+  appear in it.
+- Both reconciliation jobs start from subscriptions our database already knows. A first purchase whose
+  events were all lost is found by neither. The support assistant can apply such a plan when the
+  person asks (`apps/web/lib/support/actions/resync-subscription.ts`); a lost credit purchase has no
+  such path and needs the event resent.
+- An event older than 30 days cannot be resent at all. The founder compares Stripe's payments with our
+  rows by hand.
+
+### 7.7 History we keep
+
 - Retired prices stay resolvable through their metadata. Never delete a Stripe
   price, product, customer, invoice or payment; archive a price only when no
   live subscription uses it.
 - Existing subscribers keep their price until a compliant migration moves them;
   nothing here migrates anyone.
-- Webhook processing is idempotent by event id (`stripe-webhook/lib/idempotency.ts`).
+- Webhook event ids are kept for replay protection and then purged on the schedule in
+  `apps/web/lib/billing/financial-record-retention.ts`.
 
 ## 8. Configuration
 
@@ -253,8 +484,9 @@ are removed from Vercel, and boot warns while one is still set.
 
 `/api/health` reads the price list and reports billing blocked when a keyed
 price exists but cannot be sold. The billed-plan reconciliation cron compares
-each subscription with its price and treats a retired price as expected. Watch
-the payment-cost estimate against settlement monthly.
+each subscription with its price and treats a retired price as expected. The daily jobs that touch
+money and what each one checks are in section 7.6. Watch the payment-cost estimate against
+settlement monthly.
 
 ## 10. Changing a price
 
@@ -265,3 +497,29 @@ the payment-cost estimate against settlement monthly.
    same with the live key and `--live`. The script creates the new price, moves
    the lookup key to it and leaves the old price stamped and resolvable.
 4. Deploy. Existing subscribers stay on their price.
+
+## 11. How it is tested
+
+- Webhook order, retries and replay: `apps/web/app/api/stripe-webhook/lib/__tests__/`, above all
+  `delivery-guarantees.test.ts`, `event-dispatch-contract.test.ts`, `event-replay-convergence.test.ts`
+  and `subscription-event-ordering.test.ts`.
+- Money paths against a real database and Stripe's test mode run only with their environment set:
+  `apps/web/lib/services/__tests__/billing-ledger-replay.live.test.ts`,
+  `apps/web/lib/support/actions/__tests__/refund.stripe-test.live.test.ts` and
+  `subscription.stripe-test.live.test.ts` beside it.
+- Prices on the page match the catalog: `apps/web/lib/billing/pricing-page-matches-catalog.test.ts`.
+- Guards: `pnpm check:entitlement-entry-point`, `pnpm check:billing-provider-ids`,
+  `pnpm check:money-paths`, `pnpm check:ledger-postings`, `pnpm check:retired-plan-keys`.
+- Steps for a person or a computer-use agent: `docs/qa/billing/`. Its flows say "First run: to
+  confirm", so none of them is evidence yet.
+
+## 12. External references
+
+Stripe's own documents, read 2026-12-26. They say how Stripe behaves, not what our product does.
+
+- Webhook delivery, retries and order: <https://docs.stripe.com/webhooks>
+- Events that were never delivered: <https://docs.stripe.com/events/manage-webhook-endpoints>
+- Subscription statuses: <https://docs.stripe.com/billing/subscriptions/overview>
+- Automatic payment retries: <https://docs.stripe.com/billing/revenue-recovery/smart-retries>
+- Refunds: <https://docs.stripe.com/refunds>
+- Disputes: <https://docs.stripe.com/disputes>

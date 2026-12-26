@@ -3,7 +3,7 @@
 Status: Draft. Exercised in Stripe test mode on 2026-09-04 (section 10); the
 mailbox item and section 2.2 in live mode are still open.
 Owner: Founder / billing operator
-Last updated: 2026-12-12
+Last updated: 2026-12-26
 
 This runbook is the operator procedure for provisioning, collecting, and
 enforcing an AGI Enterprise contract in Stripe. It describes the target design
@@ -25,6 +25,8 @@ own tests. **Do not repeat any claim from this runbook to a customer or
 on a public page until the test-mode lifecycle checklist in the last section
 has been run and passed in full**, per the founder's decision recorded in the
 work package spec this runbook was written against.
+
+Sections 2.2 and 5.1 were read against the code on 2026-12-26, the rest on 2026-12-12.
 
 ## 1. What is decided
 
@@ -79,15 +81,16 @@ stylistic:
 
 - If Stripe cancels the subscription, its status becomes `canceled`. The
   enterprise-aware entitlement helper this repository adds
-  (`packages/contracts/types/src/subscription-entitlement.ts`) only extends
-  entitlement to a `past_due` status; a `canceled` status drops entitlement
+  (`packages/contracts/types/src/subscription-entitlement.ts`) extends
+  entitlement to `past_due` and `unpaid`, never to `canceled`: access drops
   immediately and completely, which is a harder, more sudden cutoff than the
   decided 30/60/90 ramp and defeats the "workspace read-only, data retained"
   design at day 90.
-- If Stripe marks the subscription "unpaid" instead, the same problem occurs
-  one step earlier: `unpaid` is not the status the entitlement helper checks
-  for, so access drops the moment Stripe flips that flag, regardless of
-  which day-checkpoint fired it.
+- If Stripe marks the subscription "unpaid" instead, access stays:
+  `ENTERPRISE_GRACE_SUBSCRIPTION_STATUSES` in the same file holds both
+  `past_due` and `unpaid` until the contract is read-only. Still choose "past
+  due", so that Stripe keeps showing the state this runbook, its checklist and
+  its alerts were tested with.
 
 With every checkpoint set to "leave past due," the Stripe subscription
 status simply stays `past_due` for as long as the oldest invoice is unpaid,
@@ -255,9 +258,10 @@ from `collection_stage`:
 | `suspended`          | overdue by `overdue_suspend_after_days` or more, or the contract ended                                                                                                                                                          | no managed spend is admitted; reads, exports and settings stay available; no data is deleted              |
 
 The configuration row's seeded values are proposals awaiting the owner's
-approval: 10,000,000 microUSD (the Team seat's 2,000 credits) per seat per
-month as both the default and the activation ceiling, suspension at 14 days
-overdue, and alerts at 80% and 100%. Change them only in
+approval. They are at the end of the table's definition in
+`apps/web/db/neon/0436_organization_spend_ceiling_admission.sql`: one amount per seat per month,
+the same for the default and the activation ceiling, the days overdue before suspension, and two alert
+thresholds. Change them only in
 `organization_spend_policy`, or per contract in the three
 `organization_billing_contracts` override columns. Each crossing is written
 once per organization, month and threshold to
@@ -413,7 +417,7 @@ to advance time rather than waiting real days for the 30/60/90 checkpoints.
       that Stripe leaves past due) and cannot be dodged with the
       `x-agi-organization-id: personal` header. The earlier policy-gate check
       above exercised only the organization-scoped path. Verified 2026-09-04
-      over HTTP against the local server after db39ade91: with the contract's
+      over HTTP against the local server: with the contract's
       oldest open invoice set 100 days past due and the subscription row
       `active`, a managed chat completion from the owner account answered
       403 `billing_read_only` both with the personal header and without it;
@@ -421,8 +425,7 @@ to advance time rather than waiting real days for the 30/60/90 checkpoints.
 
 - [x] The hold also binds cloud code sessions (creation and every billable
       action on a session) and scheduled agent runs, which evaluate the same
-      workspace policy as chat through the shared managed compute gate
-      (faf0a2ee7); a scheduled run under a hold is recorded as skipped, not
+      workspace policy as chat through the shared managed compute gate; a scheduled run under a hold is recorded as skipped, not
       failed. Verified 2026-09-04 over HTTP against the local server: with the
       contract 100 days past due, creating a session on a harness that has a
       managed credential answered 403 `billing_read_only` with the personal

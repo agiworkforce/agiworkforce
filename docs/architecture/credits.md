@@ -1,6 +1,15 @@
 # Credits
 
 Status: Current
+Owner: Founder + platform lead
+Last updated: 2026-12-26
+
+What a credit is, what it buys, in which order allowances and credits are spent, and the rules for
+bought and granted credits. Prices, checkout and the subscription lifecycle are in
+[billing-and-pricing.md](billing-and-pricing.md), and what our own cost is and how it is recorded in
+[cost-accounting.md](cost-accounting.md). The allowance rules, the definition, the top-up rules and the
+dispute rules below were read against the code on 2026-12-26; the paragraphs on how a call is held and
+settled were last read on 2026-12-24.
 
 ## The one public definition
 
@@ -23,29 +32,28 @@ Every billable action is charged `credits = provider cost ÷ 5,000 microUSD`,
 rounded up to 0.01 credit and never below cost (`chargeCreditsForMicrousd`).
 Model tokens are priced from the model registry at list price; tools, media,
 voice, sandbox and search are priced from the rate card. There is no separate
-customer price: the plan price carries the margin, and a plan's full monthly
-allowance costs at most half its monthly price.
+price per action for the customer. What a plan's allowance may cost us against its price is checked by
+`channelSellability` (`docs/architecture/billing-and-pricing.md`, section 3); the figures are in the
+private business archive.
 
 ## Plan allowances
 
 The 5-hour and weekly figures are rolling sums over the trailing 5 and 168 hours, not fixed periods.
 
-| plan         | 5-hour   | weekly   | monthly           |
-| ------------ | -------- | -------- | ----------------- |
-| Free         | 50 a day | 100      | 400               |
-| Premium      | 50       | 500      | 2,000             |
-| Max          | 250      | 2,500    | 10,000            |
-| Ultra        | none     | 5,000    | 20,000            |
-| Team         | 50       | 500      | 2,000 (per seat)  |
-| Team Premium | 250      | 2,500    | 10,000 (per seat) |
-| Enterprise   | contract | contract | contract          |
+The numbers are `MANAGED_USAGE_LIMITS` in `packages/contracts/types/src/managed-usage-limits.ts`, one row
+for each plan, and are not copied here. The rules behind them:
 
-Free's figures start on 2027-01-01 (`FREE_ALLOWANCE_CHANGES_AT`); until then, while people are
-testing, Free has 1,500 a day, 1,800 a week and 2,000 a month, and a month that began before the
-date keeps its 2,000. From then on Free is a fifth of Premium in every window, over 24 hours where
-Premium has 5 (D-2026-12-24-06). A paid plan's 5-hour window is 10% of its week.
-Ultra has no 5-hour window. On every paid plan, proprietary models (closed
-weights, other than the everyday models Auto uses) may use at most 50% of the
+- A paid plan's 5-hour window is half of its week. Ultra has no 5-hour window.
+- Team is counted per seat like Premium, and Team Premium per seat like Max.
+- An Enterprise member has a Team Premium seat's allowance, and the organization's contract sets the
+  ceiling for everyone together (`docs/runbooks/enterprise-billing.md`, section 5.1).
+- Free's short window is 24 hours, not five. From 2027-01-01 (`FREE_ALLOWANCE_CHANGES_AT`) Free is a
+  fifth of Premium in every window (D-2026-12-24-06). Until then, while people are testing, it has a
+  larger allowance, and a month that began before the date keeps it.
+- A limit of zero means no managed usage. A missing limit (`null`) means that window does not apply.
+
+On every paid plan, proprietary models (closed
+weights, other than the everyday models Auto uses) may use at most half of the
 weekly allowance; past that they run only on usage credits that are turned on,
 and Auto turns to open models. Open-weight models keep the whole allowance.
 `isFlagshipModel` in `packages/contracts/types/src/model-catalog.ts` names the set.
@@ -82,7 +90,8 @@ plan left behind.
 ## Credits without a plan
 
 A person on Free may buy credits and spend them without subscribing
-(D-2026-12-24-06). It is off until the release: the founder console's "Credits
+(D-2026-12-24-06). It is implemented on main, switched off and awaiting migration 0488. It stays off
+until the release: the founder console's "Credits
 without a plan" switch (`platform.pay_per_use`, `PAY_PER_USE_ENABLED`) opens it,
 the staged access that gates plans gates it too, and an unreadable switch is off.
 
@@ -188,7 +197,7 @@ released, on Free, at 80 credits per $1 of pack size: $10 and $20 (no discount),
 (10% off), or any whole dollar amount from $10 to $1,000 at its bracket's
 discount. Auto-reload takes a further 5% off. A purchase is at most $1,000 and a
 user's top-ups at most $2,000 a day. The ledger is funded with the provider-cost
-value of the credits sold, so a $10 pack of 800 credits funds $4. Every plan gives
+value of the credits sold. Every plan gives
 more for the money than every pack, and `billing-topups.test.ts` fails when a
 price change turns that round. A checkout opened at the earlier 50 credits per $1
 is still credited at the rate it was sold at.
