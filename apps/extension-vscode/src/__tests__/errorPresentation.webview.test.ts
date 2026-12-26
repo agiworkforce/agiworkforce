@@ -223,6 +223,22 @@ describe('presentTurnFailure', () => {
     }
   });
 
+  it('names the context in German when a CLI sends no figures', () => {
+    const env = vscode.env as unknown as { language: string };
+    const language = env.language;
+    env.language = 'de';
+    const { headline } = presentTurnFailure({
+      ...base,
+      code: 'context_window_exceeded',
+      action: 'none',
+      provider: 'lmstudio',
+    });
+    env.language = language;
+    expect(headline).toMatch(
+      /^Dieser Chat ist länger als der Kontext, mit dem LM Studio das Modell geladen hat\./u,
+    );
+  });
+
   it('gives the figures of a local overflow and its one remedy in the reader’s language', () => {
     const localContext = {
       provider: 'lmstudio',
