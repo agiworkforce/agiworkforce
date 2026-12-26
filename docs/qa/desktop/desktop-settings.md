@@ -296,14 +296,14 @@ First run: to confirm
 
 | Step | Do | See | Wait |
 | --- | --- | --- | --- |
-| 1 | Look | "No MCP servers yet. Add one, or edit the config file." or the servers this Mac has. Without an allowed folder: "Approve a folder for coding sessions first." and "Add server" greyed out | 15 s |
+| 1 | Look | "No MCP servers yet. Add one, or edit the config file." or the servers this Mac has. With no approved folder: "Approve a folder for coding sessions first." and "Add server" greyed out | 15 s |
 | 2 | Click "Add server" | A dialog "Add server" with "The app asks once more before the CLI runs anything you add.", "Name", the two choices "Program on this computer" and "Server address", "Command" with the grey word "npx", "Arguments, one per line" and "Environment, NAME=value per line" | 3 s |
 | 3 | Type `qa` in "Name" | The word is there | 2 s |
 | 4 | Type `node` in "Command" | The word is there | 2 s |
 | 5 | Type `--version` in "Arguments, one per line" | The word is there | 2 s |
 | 6 | Type `QA_NAME=1` in "Environment, NAME=value per line" | The word is there | 2 s |
 | 7 | Click "Add server" in the dialog | A question of the program "Add qa as an MCP server for every folder?" with the program, its arguments and only the name of the value, "Cancel" and "Add server" | 10 s |
-| 8 | Click "Cancel" | Nothing is added; the dialog keeps your words and a red line says it | 5 s |
+| 8 | Click "Cancel" | Nothing is added; the dialog keeps your words and a red line in the dialog says it | 5 s |
 | 9 | Click "Add server" in the dialog | The question again | 10 s |
 | 10 | Click "Add server" in the question | The dialog closes and "qa" is listed with "Yours", "Ready", a switch, "Test", "Tools" and "Remove" | 15 s |
 | 11 | Click "Test" | A red line that it could not connect: `node` is no such server. A real one says "Connected in" with a time and the number of tools | 40 s |
@@ -341,7 +341,7 @@ First run: to confirm
 | 38 | Input limits | Type `qa two` in "Name" | The words are there | 2 s |
 | 39 | Input limits | Click "Server address" | The field "Address" | 2 s |
 | 40 | Input limits | Type `http://example.com/mcp` in "Address" | The words are there | 2 s |
-| 41 | Input limits | Click "Add server" in the dialog | A red line on the page: "Use an https address, or http only on this computer." or that the name does not fit. Write which | 10 s |
+| 41 | Input limits | Click "Add server" in the dialog | A red line in the dialog: "Use an https address, or http only on this computer." or that the name does not fit. Write which | 10 s |
 | 42 | Input limits | Press Escape | The dialog closes | 2 s |
 | 43 | Empty | Look at a server that came with a project | "Project" and "From a project. Review it in the Code rail before it can run.", without a switch or "Remove". BLOCKED unless a folder has one | 3 s |
 | 44 | Error | Look at a server that a workspace forbids | BLOCKED: "Blocked by policy" and a red reason need a workspace rule | 2 s |
@@ -349,6 +349,10 @@ First run: to confirm
 | 46 | Offline | Click the switch "Copy on select" | It changes | 5 s |
 | 47 | Offline | Set up GATE-NORMAL | The gate's page says "Network gate: Normal" | 2 s |
 | 48 | Refresh | Reload | The same servers and the same four terminal rows | 20 s |
+| 49 | Refresh | Quit AGI Desktop | The program is gone | 10 s |
+| 50 | Refresh | Set up DESK-START, then DESK-SETTINGS "Developer" | "Allow a folder to see and add MCP servers." with the folder and "Allow"; "Add server" is greyed out | 40 s |
+| 51 | Refresh | Click "Allow" | A question of the program about running the CLI in the folder | 5 s |
+| 52 | Refresh | Click the button that allows it in the question | The same servers, and "Add server" can be pressed | 20 s |
 
 ### Pass
 
@@ -389,8 +393,8 @@ First run: to confirm
 | 9 | Click "Delete" beside "Temporary command files" | "Delete temporary command files?" with "Your projects are not touched." | 3 s |
 | 10 | Click "Delete" in the question | The sizes are read again. While a command runs: "A command is running. Clear temporary command files after it finishes." | 20 s |
 | 11 | Click "Delete" beside "Old archived sessions" | "Delete old archived sessions?" about sessions archived more than 30 days ago | 3 s |
-| 12 | Click "Delete" in the question | "No session was archived more than 30 days ago." in red | 20 s |
-| 13 | Look at a Mac with such sessions | A second question of the program, "Delete 1 coding session archived more than a month ago?" or "Delete 3 coding sessions archived more than a month ago?" with their number, "Cancel" and "Delete sessions". On your own sessions press only "Cancel". BLOCKED without old ones | 5 s |
+| 12 | Click "Delete" in the question | "No session was archived more than 30 days ago." in red. When a folder is not allowed to run commands since the program started: "No session archived more than 30 days ago was found in the folders that were checked. Not checked, because commands are not allowed there:" with its name | 20 s |
+| 13 | Look at a Mac with such sessions | A second question of the program, "Delete 1 coding session archived more than a month ago?" or "Delete 3 coding sessions archived more than a month ago?" with their number, "Cancel" and "Delete sessions". After "Delete sessions" a line under the rows says how many were deleted, how many could not be, and which folders were not checked. On your own sessions press only "Cancel". BLOCKED without old ones | 5 s |
 | 14 | Click "Refresh" | The sizes are read again | 30 s |
 
 ### Edge cases
