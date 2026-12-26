@@ -627,7 +627,7 @@ separately, on every action.
 
 **Authority** is whether AGI may act on this tab's page now. The tab must be one
 of the task's tabs (the tab the task started on, a tab the user attached, a tab
-the task opened), and the site the tab is on is read from the browser at the
+the task opened, a tab its own click opened), and the site the tab is on is read from the browser at the
 moment of the action, never from a model argument and never from the address the
 task began on. That address goes through `authorizeBrowserToolCapability` and
 the same site plan as the start of a task (`planSiteAccessForUrl`): account
@@ -643,6 +643,15 @@ classes, the all-sites record. The decision for a move is
 | Either, to the AGI account or sign-in pages               | The page is handed to the user; AGI never acts there.                                              |
 | The user, within the same site                            | The task re-observes and continues.                                                                |
 | The user, to another site                                 | The task pauses with one line and one button, "Continue on <site>?"; it never acts there silently. |
+
+A tab a page opens joins the task only on evidence from the browser: the page the
+task was acting on asked for it (`Page.windowOpen`) while the task's action ran,
+and the tab Chrome then made names that page as its opener and has that address
+([`openedTabs.ts`](../src/features/browser-tools/openedTabs.ts)). A tab the
+person opens, a Command-click on the same page included, asks for nothing and
+never joins. A joined tab is only listed, by the address the page gave: it is not
+attached to or read until the task switches to it, and that goes through the same
+site authority as any other move. A window of its own does not join.
 
 The agent's own move is told from the user's by the lease: an action in flight,
 or one that ended within `AGENT_NAVIGATION_WINDOW_MS`. A site is the host with
