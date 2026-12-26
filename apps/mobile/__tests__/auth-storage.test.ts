@@ -36,6 +36,8 @@ jest.mock('../src/features/accounts/deviceAccounts', () => ({
   readDeviceAccounts: () => ({ multiSession: false, accounts: [] }),
   planSignOutHandover: () => null,
   endDeviceSession: (...args: unknown[]) => mockEndDeviceSession(...args),
+  deviceAccountErrorMessage: () => 'Could not log out of this account. Try again.',
+  DeviceAccountError: class DeviceAccountError extends Error {},
 }));
 const mockGetAuthToken = _cloudAuthMock.getAuthToken;
 
@@ -300,13 +302,13 @@ describe('authStore, secure storage persistence', () => {
     });
   });
 
-  it('clears the signed-in account when cloud-session cleanup fails (always-clear guarantee)', async () => {
+  it('clears the signed-in account and still rejects when cloud-session cleanup fails (always-clear guarantee)', async () => {
     mockEndDeviceSession.mockRejectedValue(new Error('Network error'));
 
     useAuthStore.setState({ isClerkSignedIn: true, clerkUserId: 'user-123' });
 
     await act(async () => {
-      await getState().signOut();
+      await expect(getState().signOut()).rejects.toThrow('Could not log out of this account.');
     });
 
     expect(getState().isClerkSignedIn).toBe(false);
