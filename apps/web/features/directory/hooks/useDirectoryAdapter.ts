@@ -421,6 +421,8 @@ export function useDirectoryAdapter(options: DirectoryAdapterOptions = {}): Dire
   );
   const skillManageActionsRef = useRef<readonly DirectoryManageAction[]>(skillManageActions);
   skillManageActionsRef.current = skillManageActions;
+  const createSkillLabelRef = useRef(createSkillLabel);
+  createSkillLabelRef.current = createSkillLabel;
   const [skills, setSkills] = useState<DirectorySection>(initialSkillSection);
   const [connectors, setConnectors] = useState<DirectorySection>(initialConnectorSection);
   const [plugins, setPlugins] = useState<DirectorySection>(initialPluginSection);
@@ -506,7 +508,7 @@ export function useDirectoryAdapter(options: DirectoryAdapterOptions = {}): Dire
           actions: skillManageActionsRef.current,
           retry: loadSkills,
         },
-        ...(createSkillLabel ? { createLabel: createSkillLabel } : {}),
+        ...(createSkillLabelRef.current ? { createLabel: createSkillLabelRef.current } : {}),
         retry: loadSkills,
       });
     } catch {
@@ -525,7 +527,7 @@ export function useDirectoryAdapter(options: DirectoryAdapterOptions = {}): Dire
         retry: loadSkills,
       }));
     }
-  }, [createSkillLabel, publishSkillCatalog]);
+  }, [publishSkillCatalog]);
 
   useEffect(() => {
     const refresh = () => {
@@ -540,10 +542,12 @@ export function useDirectoryAdapter(options: DirectoryAdapterOptions = {}): Dire
   }, [loadSkills]);
 
   useEffect(() => {
-    setSkills((prev) =>
-      prev.manage ? { ...prev, manage: { ...prev.manage, actions: skillManageActions } } : prev,
-    );
-  }, [skillManageActions]);
+    setSkills(({ createLabel: _previousLabel, ...prev }) => ({
+      ...prev,
+      ...(prev.manage ? { manage: { ...prev.manage, actions: skillManageActions } } : {}),
+      ...(prev.manage && createSkillLabel ? { createLabel: createSkillLabel } : {}),
+    }));
+  }, [createSkillLabel, skillManageActions]);
 
   useEffect(() => {
     setPlugins((prev) =>
