@@ -791,7 +791,7 @@ const STORED_SETTINGS = [
     auditLabel: 'support assistant second try changed',
     store: 'platform_settings',
     consumer: 'The support model call (lib/support/agent/answer/model-route.ts)',
-  } satisfies EnumSetting,
+  } as const satisfies EnumSetting,
   refundSetting(
     'REFUND_UNUSED_WINDOW_DAYS',
     'Refund window for unused purchases',
@@ -950,7 +950,7 @@ const STORED_SETTINGS = [
     default: 'triage',
     auditLabel: 'agent autonomy changed',
     consumer: 'The improvement engine’s task planner (lib/improvement/tasks)',
-  } satisfies EnumSetting & ImprovementSettingText,
+  } as const satisfies EnumSetting & ImprovementSettingText,
   {
     ...IMPROVEMENT_SETTING,
     key: IMPROVEMENT_AUTO_MERGE_KEY,
@@ -963,7 +963,7 @@ const STORED_SETTINGS = [
     default: 'none',
     auditLabel: 'automatic merge limit changed',
     consumer: 'The improvement engine’s merge policy (lib/improvement/delivery)',
-  } satisfies EnumSetting & ImprovementSettingText,
+  } as const satisfies EnumSetting & ImprovementSettingText,
   {
     ...IMPROVEMENT_SETTING,
     key: IMPROVEMENT_AUTO_DEPLOY_KEY,
@@ -976,7 +976,7 @@ const STORED_SETTINGS = [
     default: 'none',
     auditLabel: 'automatic deploy limit changed',
     consumer: 'The improvement engine’s deployment policy (lib/improvement/delivery)',
-  } satisfies EnumSetting & ImprovementSettingText,
+  } as const satisfies EnumSetting & ImprovementSettingText,
   {
     ...IMPROVEMENT_SETTING,
     key: IMPROVEMENT_LINK_CONFIDENCE_KEY,
@@ -991,7 +991,7 @@ const STORED_SETTINGS = [
     default: 0.8,
     auditLabel: 'report grouping threshold changed',
     consumer: 'The feedback analyst (lib/improvement/intake)',
-  } satisfies DecimalSetting & ImprovementSettingText,
+  } as const satisfies DecimalSetting & ImprovementSettingText,
   {
     ...IMPROVEMENT_SETTING,
     key: IMPROVEMENT_TASK_BUDGET_KEY,
@@ -1005,7 +1005,7 @@ const STORED_SETTINGS = [
     default: 5_000_000,
     auditLabel: 'task budget changed',
     consumer: 'The improvement engine’s task queue (lib/improvement/tasks)',
-  } satisfies IntegerSetting & ImprovementSettingText,
+  } as const satisfies IntegerSetting & ImprovementSettingText,
   {
     ...IMPROVEMENT_SETTING,
     key: IMPROVEMENT_TASK_ATTEMPTS_KEY,
@@ -1019,7 +1019,7 @@ const STORED_SETTINGS = [
     default: 2,
     auditLabel: 'task attempts changed',
     consumer: 'The improvement engine’s task queue (lib/improvement/tasks)',
-  } satisfies IntegerSetting & ImprovementSettingText,
+  } as const satisfies IntegerSetting & ImprovementSettingText,
   {
     ...IMPROVEMENT_SETTING,
     key: IMPROVEMENT_OPEN_TASKS_KEY,
@@ -1032,7 +1032,7 @@ const STORED_SETTINGS = [
     default: 2,
     auditLabel: 'parallel task limit changed',
     consumer: 'The improvement engine’s task queue (lib/improvement/tasks)',
-  } satisfies IntegerSetting & ImprovementSettingText,
+  } as const satisfies IntegerSetting & ImprovementSettingText,
   {
     ...IMPROVEMENT_SETTING,
     key: IMPROVEMENT_MONITOR_HOURS_KEY,
@@ -1046,7 +1046,7 @@ const STORED_SETTINGS = [
     default: 72,
     auditLabel: 'watch time changed',
     consumer: 'The improvement engine’s release watch (lib/improvement/delivery)',
-  } satisfies IntegerSetting & ImprovementSettingText,
+  } as const satisfies IntegerSetting & ImprovementSettingText,
   {
     ...IMPROVEMENT_SETTING,
     key: IMPROVEMENT_NOTIFY_REPORTERS_KEY,
@@ -1058,7 +1058,7 @@ const STORED_SETTINGS = [
     default: false,
     auditLabel: 'reporter notices changed',
     consumer: 'The improvement engine’s reporter notices (lib/improvement/notices)',
-  } satisfies BooleanSetting & ImprovementSettingText,
+  } as const satisfies BooleanSetting & ImprovementSettingText,
 ] as const satisfies readonly SettingDefinition[];
 
 export const SETTING_DEFINITIONS: readonly SettingDefinition[] = [
