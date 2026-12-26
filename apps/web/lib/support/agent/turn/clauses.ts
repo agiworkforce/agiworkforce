@@ -117,6 +117,31 @@ export function isSupposed(claim: ClaimAt): boolean {
   return describesAKind(before, text);
 }
 
+/** "These are the usual causes:" and "this can have several reasons:" open a list of what may be. */
+const LISTS_POSSIBILITIES =
+  /\b(?:usual|common|possible|typical|frequent|likely|other) (?:causes|reasons|explanations)\b|\b(?:causes|reasons|explanations) (?:can|may|might|could)\b|\b(?:can|may|might|could) (?:be|have|mean|come|happen)\b/;
+const LIST_ITEM = /^\s*(?:[-*•]|\d+[.)])\s/;
+
+/** The sentences of a reply. `possible` marks those of a list that is said to name possibilities. */
+export function sentencesOf(text: string): { sentence: string; possible: boolean }[] {
+  let possible = false;
+  return text.split(/\n+/).flatMap((line) => {
+    const item = LIST_ITEM.test(line);
+    const sentences = line.split(/(?<=[.!?])\s+/).filter((sentence) => sentence.trim());
+    const found = sentences.map((sentence) => ({ sentence, possible: item && possible }));
+    if (!item && line.trim()) possible = /:\s*$/.test(line) && LISTS_POSSIBILITIES.test(line);
+    return found;
+  });
+}
+
+const NOT_FOUND =
+  /\b(?:can't|cannot|can not|couldn't|could not|don't|do not|didn't|did not)(?: \S+){0,2}? (?:see|find|match|confirm|verify)\b/;
+
+/** "I can't see the two charges" speaks of what was not found, so it counts nothing. */
+export function isNotFound(sentence: string, at: number): boolean {
+  return NOT_FOUND.test(ownClause(sentence, at).clause);
+}
+
 /** A sentence that asks: "Has your refund been issued?" */
 export function asksSomething(sentence: string): boolean {
   return (

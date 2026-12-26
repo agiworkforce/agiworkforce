@@ -16,6 +16,7 @@
 
 import { normalizeText } from '../retrieval/tokenize';
 import type { SupportToolFindings } from '@/lib/support/tools/types';
+import { isNotFound, sentencesOf } from './clauses';
 
 export { unsupportedAccountState } from './account-state';
 export { stateValues, unprovenDoneClaims } from './claim-evidence';
@@ -69,9 +70,12 @@ function withDigits(text: string): string {
 }
 
 function smallCounts(answer: string): string[] {
-  return [...withDigits(normalizeText(answer)).matchAll(SMALL_COUNT)].flatMap((match) =>
-    // "One month" and "1 hour" are how people write a period; every other small count is a claim.
-    match[2] === '1' ? [] : [match[1] ?? match[2] ?? ''],
+  const text = withDigits(normalizeText(answer)).replace(/[’]/g, "'");
+  return sentencesOf(text).flatMap(({ sentence }) =>
+    [...sentence.matchAll(SMALL_COUNT)].flatMap((match) =>
+      // "One month" and "1 hour" are how people write a period; every other small count is a claim.
+      match[2] === '1' || isNotFound(sentence, match.index) ? [] : [match[1] ?? match[2] ?? ''],
+    ),
   );
 }
 

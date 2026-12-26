@@ -1,5 +1,5 @@
 import { normalizeText } from '../retrieval/tokenize';
-import { asksSomething, isDenied, isSupposed, type ClaimAt } from './clauses';
+import { asksSomething, isDenied, isSupposed, sentencesOf, type ClaimAt } from './clauses';
 
 /**
  * What a reply claims was done, is fixed or will happen, read from its own words. A claim is a
@@ -404,17 +404,10 @@ export interface DoneClaim {
   earlier: readonly string[];
 }
 
-function sentencesOf(text: string): string[] {
-  return normalizeText(text)
-    .replace(/[’]/g, "'")
-    .split(/(?<=[.!?])\s+|\n+/)
-    .filter((sentence) => sentence.trim());
-}
-
 /** The claims in a reply, except what it only supposes, asks about, denies or describes. */
 export function doneClaims(answer: string): DoneClaim[] {
-  const sentences = sentencesOf(answer);
-  return sentences.flatMap((sentence, index) => {
+  const sentences = sentencesOf(normalizeText(answer).replace(/[’]/g, "'"));
+  return sentences.flatMap(({ sentence, possible }, index) => {
     if (asksSomething(sentence)) return [];
     const found: DoneClaim[] = [];
     for (const { family, pattern, byUs, firstPerson, denial } of PATTERNS) {
@@ -425,7 +418,7 @@ export function doneClaims(answer: string): DoneClaim[] {
         const read = found.some(
           (other) => claim.at < other.at + other.text.length && claim.at + text.length > other.at,
         );
-        if (read || isSupposed(claim)) continue;
+        if (read || isSupposed(claim) || (possible && !claim.byUs)) continue;
         if (denial ? ON_CONFIRMING.test(sentence) : isDenied(claim)) continue;
         if (!byUs && !ABOUT_THE_PRODUCT.has(family) && describesTheWay(claim)) continue;
         if (!byUs && namesAReset(text)) continue;
@@ -435,7 +428,10 @@ export function doneClaims(answer: string): DoneClaim[] {
           firstPerson: firstPerson === true,
           sentence,
           at: claim.at,
-          earlier: sentences.slice(0, index).reverse(),
+          earlier: sentences
+            .slice(0, index)
+            .map((entry) => entry.sentence)
+            .reverse(),
         });
       }
     }

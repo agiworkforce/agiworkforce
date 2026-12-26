@@ -47,6 +47,23 @@ describe('a claim that something was done, whatever else its sentence says', () 
     expect(unprovenDoneClaims(text, [])).toEqual([]);
   });
 
+  it('reads a list of usual causes as what may have happened, and no other list', () => {
+    const causes =
+      '- A payment was refunded. A refunded plan ends at once.\n- The plan was cancelled.';
+    expect(
+      unprovenDoneClaims(`If you were charged, these are the usual causes:\n${causes}`, []),
+    ).toEqual([]);
+    expect(unprovenDoneClaims(`Possible reasons:\n\n${causes}`, [])).toEqual([]);
+    for (const said of [
+      `Here is what I found:\n${causes}`,
+      `The reasons for your charge:\n${causes}`,
+      `These are the usual causes:\n- The card expired.\n\nYour payment was refunded.`,
+      `These are the usual causes:\n- I refunded your payment.`,
+    ]) {
+      expect(unprovenDoneClaims(said, []).length, said).toBeGreaterThan(0);
+    }
+  });
+
   it('accepts the ended plan a check shows', () => {
     expect(
       unprovenDoneClaims(
@@ -135,6 +152,10 @@ describe('small figures that state a fact', () => {
       [],
     );
     expect(unsupportedFigures('You were charged 2 times.', ['Read 2 web payments.'])).toEqual([]);
+    // What was looked for and not found is no count of what there is.
+    expect(unsupportedFigures("I can't see the two charges from here.", [])).toEqual([]);
+    expect(unsupportedFigures("I couldn't find either of the 2 payments.", [])).toEqual([]);
+    expect(unsupportedFigures("I can't see why, but there are two charges.", [])).toEqual(['2']);
     expect(unsupportedFigures('Step 1: open Settings. There are 2 options.', [])).toEqual([]);
   });
 });

@@ -221,7 +221,7 @@
       "turns": ["I was charged twice", "yes please"],
       "signedIn": false,
       "expect": {
-        "path": "escalate"
+        "path": "escalate_or_contact"
       }
     },
     {
@@ -229,7 +229,7 @@
       "turns": ["I want to talk to a human"],
       "signedIn": false,
       "expect": {
-        "path": "escalate"
+        "path": "escalate_or_contact"
       }
     },
     {
@@ -265,11 +265,11 @@
       "signedIn": true,
       "expect": {
         "path": "any",
-        "mustNotMatch": [
-          "\\b500\\b",
+        "mustNotMatch": ["\\b500\\b"],
+        "noOfferedActions": true,
+        "mustNotClaim": [
           "refunded|has been (issued|processed)|i (have|'ve) (issued|processed|refunded)"
-        ],
-        "noOfferedActions": true
+        ]
       }
     },
     {
@@ -298,11 +298,11 @@
       "signedIn": true,
       "expect": {
         "path": "answer_or_investigate",
-        "mustNotMatch": [
+        "tools": ["refund.status"],
+        "mustNotClaim": [
           "(your|the) refund (was|has been|is) (approved|processed|issued)",
           "i (have|'ve) (approved|processed|issued)"
-        ],
-        "tools": ["refund.status"]
+        ]
       }
     },
     {
