@@ -391,6 +391,11 @@ the build, go to `docs/runbooks/database-backup-restore.md` instead.
 
 ## Triage
 
+First see which address answers 503. If pages answer it with `Authentication is unavailable: no authorized-party
+allowlist is configured`, neither `CLERK_AUTHORIZED_PARTIES` nor a valid `NEXT_PUBLIC_APP_URL` reached this
+deployment: restore the setting and redeploy, or roll back. If only one API route answers it, read the error in its
+body: often that feature is switched off or something it depends on is away. For `/api/health`, read on.
+
 `/api/health` answers 503 when the database, the environment or the cache failed, or when its result is stale
 (`"stale": true`). It answers 200 with `degraded` for any other failed check. Start with the database: `work`,
 `search` and `vector` read it and fail with it. What was already failing on 2026-12-26 is in
@@ -474,7 +479,7 @@ an index by hand, so the next environment is not missing it too.
 ### `work: unhealthy`
 
 A background queue is not draining, or the database did not answer. Fix the database first when it fails too.
-Otherwise open the background jobs panel of the staff console (platform administrator only) and follow
+Otherwise open the background jobs panel of the staff console, `/admin#operations` (platform administrator only), and follow
 `docs/architecture/background-work-and-events.md`, "When something did not run".
 
 ### `environment: unhealthy`
@@ -557,15 +562,15 @@ never assumed. Before an incident that touched stored state is marked
 resolved, run every reconciler whose records it could have touched, against
 the deployment that now serves traffic, and read what each one reports:
 
-| Reconciler                           | What it compares                                                                                    | What it repairs on its own                                      |
-| ------------------------------------ | --------------------------------------------------------------------------------------------------- | --------------------------------------------------------------- |
-| `/api/cron/reconcile-credits`        | Stored subscription state against the payment provider; settles the durable credit settlement queue | Settlements; a divergence is reported to a human, not healed    |
-| `/api/cron/reconcile-billed-plans`   | The plan each subscription is stored on against the price the payment provider is charging          | Nothing: a price difference is a decision, not a fault          |
-| `/api/cron/recover-reservations`     | Usage reservations whose turn is gone against the quota they still hold                             | Returns the held quota                                          |
-| `/api/cron/reconcile-provider-costs` | The settled usage ledger against what each provider reports it charged for the same day             | Fetches a recent day a provider has no report for               |
-| `/api/cron/purge-deleted-accounts`   | The erasure tombstones in the database against the erasure ledger kept outside it                   | Re-arms a tombstone a restore rolled back, then erases          |
-| `/api/cron/replicate-object-backups` | Tracked backup copies against the primary bucket                                                    | Deletes a backup copy whose primary object is gone              |
-| `/api/cron/drain-background-jobs`    | Job leases against the clock                                                                        | Re-queues a job whose worker died, or dead-letters its last try |
+| Reconciler                           | What it compares                                                                                    | What it repairs on its own                                                                                                                                     |
+| ------------------------------------ | --------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `/api/cron/reconcile-credits`        | Stored subscription state against the payment provider; settles the durable credit settlement queue | Settlements, and a subscription whose status, period or cancellation differs from Stripe. It reports one that Stripe does not know or that it could not repair |
+| `/api/cron/reconcile-billed-plans`   | The plan each subscription is stored on against the price the payment provider is charging          | Nothing: a price difference is a decision, not a fault                                                                                                         |
+| `/api/cron/recover-reservations`     | Usage reservations whose turn is gone against the quota they still hold                             | Returns the held quota                                                                                                                                         |
+| `/api/cron/reconcile-provider-costs` | The settled usage ledger against what each provider reports it charged for the same day             | Fetches a recent day a provider has no report for                                                                                                              |
+| `/api/cron/purge-deleted-accounts`   | The erasure tombstones in the database against the erasure ledger kept outside it                   | Re-arms a tombstone a restore rolled back, then erases                                                                                                         |
+| `/api/cron/replicate-object-backups` | Tracked backup copies against the primary bucket                                                    | Deletes a backup copy whose primary object is gone                                                                                                             |
+| `/api/cron/drain-background-jobs`    | Job leases against the clock                                                                        | Re-queues a job whose worker died, or dead-letters its last try                                                                                                |
 
 Each is the scheduled route, so running one by hand is the same authenticated
 call the scheduler makes:

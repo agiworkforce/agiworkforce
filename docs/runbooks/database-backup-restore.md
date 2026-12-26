@@ -89,7 +89,8 @@ below has passed against a branch made the first way.
 3. **Point a preview at the restored branch and verify.** Git deployments are off, so make the preview
    by hand from a clean worktree at the commit production serves. Put the drill branch's connection URI into
    the shell variable `DRILL_DATABASE_URL` without printing it, then run
-   `vercel deploy --env AGI_DATABASE_URL="$DRILL_DATABASE_URL"`, without `--prod`. The address then belongs to
+   `vercel deploy --env AGI_RELEASE_SHA=<full commit> --env AGI_DATABASE_URL="$DRILL_DATABASE_URL"`, without `--prod`.
+   Without `AGI_RELEASE_SHA` the deployment can report its commit as "unknown", and the check below then fails. The address then belongs to
    that one deployment, never to Production and never to the whole project. This way of making it was
    not rehearsed. Vercel protects previews, so without the bypass secret every call gets Vercel's own 401. Set `VERCEL_TOKEN`, `VERCEL_ORG_ID`, `VERCEL_PROJECT_ID` and
    `VERCEL_AUTOMATION_BYPASS_SECRET`, then run the same checks a real deployment gets:
@@ -255,7 +256,9 @@ curl -i -H "Authorization: Bearer $CRON_SECRET" \
 `reconcile-billed-plans` names every subscription whose stored plan differs
 from what the provider is charging; `reconcile-credits` compares stored
 subscription state with the provider and alerts a human past its threshold.
-Neither heals a divergence on its own. The restore is not finished until each
+It repairs a subscription whose status, period or cancellation differs from
+Stripe, and its answer counts the ones it could not repair; the log names them. `reconcile-billed-plans`
+repairs nothing. The restore is not finished until each
 account either reports clean or has been corrected against the provider, and
 the "Data integrity: reconcile before calling it resolved" section of
 `docs/runbooks/incident-response.md` lists the other reconcilers to run.
@@ -283,8 +286,18 @@ app. Not for a bad release: that is `live.sh update` with the earlier commit.
 
 1. **Say that it is an incident** and note the time: `docs/runbooks/incident-response.md`. A loss of data is also a
    personal data breach: `docs/runbooks/personal-data-breach.md`.
-2. On a new machine: steps 1 to 7 of `docs/MAC_STUDIO_SETUP.md`, with the backup key from the password manager in
-   the keychain first. On the same machine: `live.sh backup` if it still works, so today's state is kept too.
+2. On the same machine: `live.sh backup` if it still works, so today's state is kept too. On a new machine: steps 1 to 7
+   of `docs/MAC_STUDIO_SETUP.md`, with the existing bucket `agi-backups`. `prepare` makes a new backup key and replaces
+   the one in the keychain. Save the new key in the password manager beside the old one, not over it. Then, before
+   step 3, put the old key in the keychain and paste it when asked:
+
+   ```sh
+   security add-generic-password -U -a agi-live -s "AGI backup key" -w
+   ```
+
+   After `recover`, put the new key back the same way, because the next backups are locked with it. Keep the old key
+   for as long as copies made with it are stored. Read in `create_backup_key` of `infrastructure/self-host/live.sh`, not run.
+
 3. ```sh
    bash infrastructure/self-host/live.sh recover
    ```

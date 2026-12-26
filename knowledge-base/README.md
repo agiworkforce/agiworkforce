@@ -82,7 +82,7 @@ The pages were written from the code as it stood on 2026-11-24. The competitor p
 | Open gaps | 10644 |
 | Relationship map | 25176 nodes, 88189 edges |
 | Links checked / broken | 28380 / 0 |
-| References to project files checked / not found | 37845 / 206 |
+| References to project files checked / not found | 37846 / 206 |
 
 **How far to trust it.** Almost everything here was written by reading code; very little has been run. A second reader of the same model checked 535 statements on 48 sampled feature pages: 356 fully correct, 153 partly wrong, 16 wrong. Those pages were corrected. The other feature pages have not been re-read, so expect about one statement in three to be imprecise and about one in thirty to be wrong until they are. Details: [90-meta/review.md](90-meta/review.md).
 

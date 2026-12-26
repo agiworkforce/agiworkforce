@@ -29,8 +29,10 @@ leaves a hole. `reconcile-credits` was recorded on 2026-09-10 as answering 500 e
 live Stripe account does not know (`audit/decisions/founder-actions.md`, "[Billing / Stripe] Live-mode cutover"); it was not
 read since.
 
-**Everything before launch is test data.** On launch day the founder deletes subscriptions, credits,
-cost rows, adjustments and vendor bills (`scripts/ops/wipe-test-billing.mjs`, `docs/runbooks/billing-catalog-migration.md`).
+**Everything before launch is test data, except the vendor bills.** On launch day the founder deletes
+subscriptions, credits, usage rows, cost rows and adjustments (`scripts/ops/wipe-test-billing.mjs`,
+`docs/runbooks/billing-catalog-migration.md`, section 7). The recorded vendor bills in `infrastructure_vendor_bills`
+are real and stay; the rows that spread them over accounts are cost rows and go.
 Start every series on that day.
 
 ## The words

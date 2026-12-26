@@ -74,7 +74,9 @@ A surface joins the launch when all six are true. One "no" keeps it at "Coming s
 5. Its label in `apps/web/lib/surface-status.ts`, its help article and its store text say the same thing.
 6. `node scripts/check-audit-progress.mjs` shows no release-blocking row for the surface, or each one has
    a reviewed line in `audit/registers/release-classification.csv`. The check reads all surfaces together.
-   On 2026-12-26 it fails, with 362 release-blocking rows and 10 blocker files.
+   On 2026-12-26 it fails, with 362 release-blocking rows and 10 blocker files; the count by app is in
+   `docs/standards/qa-governance.md`, section 16. Whether rows of the shared sections and of other apps
+   count is not decided; the founder answers.
 
 Closing line 2 needs the founder's word: Free checks were limited to local builds on 2026-12-04
 (`docs/work/engineering-org/README.md`, decision log).
@@ -227,3 +229,4 @@ nothing in version 1.
 2. Whether Free checks may run on released builds and in production. The surface gate needs it.
 3. Whether the CLI and VS Code keep the label "Available now" before a fixed CLI is out.
 4. The day the public date label changes.
+5. Whether release-blocking rows of the shared sections and of other apps hold a surface back (gate 6).

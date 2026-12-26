@@ -244,13 +244,20 @@ audit record, and no control puts a hold back.
 
 **Goodwill.** In the console, Accounts, "Give credits" with a reason.
 
-- For support and finance it counts against the limit for one grant and for the day.
+- For support and finance it counts against the limit for one grant and for the day. The limits are in dollars
+  and the field asks for credits: 200 credits are $1 ([credits.md](../architecture/credits.md)), so a limit of
+  $50 is 10,000 credits. The starting limits are in `docs/specs/ceo-dashboard/staff-roles.md`.
 - It cannot be taken back.
 - The credits last 90 days (`BONUS_CREDIT_EXPIRY_DAYS`), although the question on the screen speaks of the end of the credit period.
 - An account with no open credit period gets nothing and the screen says so.
 - **If the answer is lost, look at the account before you try again.** A repeated grant is given twice
   (STAFF-CONSOLE-GRANT-RETRY-01).
 - Goodwill is not a refund. When money is owed, refund it.
+
+**A usage reset as goodwill.** Support and the founder can also give a banked reset, which the customer uses
+later. Each one takes one of Support's usage resets for the day. One grant holds at most
+`MAX_OPERATOR_RESETS_PER_GRANT` (`apps/web/features/admin/services/founder-accounts.ts`). The control appears
+in Accounts only while a reset promotion is enabled; the founder creates one.
 
 ## 9. App Store and Google Play
 

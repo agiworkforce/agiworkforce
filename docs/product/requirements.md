@@ -580,6 +580,9 @@ the vocabulary and eventual IA are locked. The shared vocabulary is `SETTINGS_NA
 `apps/web/features/settings/lib/web-settings-sections.ts`, which the public Desktop window
 shows as well (`AGENTS.md` section 5). How the Web groups them into twelve entries is
 D-2026-12-09-14; the code has more sections than this list, such as Help, Slack and Workspace.
+The phone's Settings list is a separate decision, D-2026-12-04-02 in
+`docs/decisions/2026-12-04-founder-decisions.md`, built in
+`apps/mobile/src/features/settings/index.tsx`.
 
 | Item                                    | In the code | Where                                                                                                                                     |
 | --------------------------------------- | ----------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
@@ -1207,6 +1210,11 @@ dark and light appearance.
 | M-CLOUD-005 | Cloud cannot hijack Local chats.        | Cloud continuation is a fork/branch.                      |
 
 ### 10.12 Mobile Settings Requirements
+
+How the phone's Settings is arranged is D-2026-12-04-02 in
+`docs/decisions/2026-12-04-founder-decisions.md`, built in
+`apps/mobile/src/features/settings/index.tsx`. The list below is the older minimum of what it must
+reach.
 
 Mobile v1 settings must include at minimum:
 

@@ -264,8 +264,8 @@ Start an agent with: "Read docs/qa/README.md and docs/qa/chat/composer-new-chat.
 ## After a run
 
 1. Reset the accounts you used: `pnpm dev:accounts reset <name>`. Chats, projects and files stay after that, so delete what you made, as each Reset says.
-2. A FAIL that came twice becomes a row in `audit/registers/known-flaws.md`, or adds to the row that exists.
-3. A flow that passed: `pnpm evidence:record --id <ledger id, for example S5.10> --surface <app> --method runtime --outcome pass --evidence agi-qa-runs/<run folder>/run.md --by <who>`. The name of a part is refused; find the item in `docs/product/requirements.md` or `knowledge-base/70-qa/test-plans/`. Write the evidence path without your home folder, because the record is public.
+2. A FAIL that came twice becomes a row in `audit/registers/known-flaws.md`, or adds to the row that exists. Fill the columns of the table there: id, severity, summary, where, first seen, owner, still open because. The severity scale is in `docs/standards/qa-governance.md`, section 15. Then record the run with the command in step 3 and `--outcome fail`, or the older pass stays the newest result. For a flow you could not do, use `--outcome blocked`.
+3. A flow that passed: `pnpm evidence:record --id <ledger id, for example S5.10> --surface <app> --method runtime --outcome pass --evidence agi-qa-runs/<run folder>/run.md --by <who>`. The name of a part is refused; find the item in `knowledge-base/70-qa/test-plans/<app>/`, where each heading starts with the id. Write the evidence path without your home folder, because the record is public.
 4. Screenshots stay in your run folder. They never go into the repository, which other people can read.
 
 ## For writers

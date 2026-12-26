@@ -216,7 +216,7 @@ Founder business decisions, from the visual QA of 2026-12-06:
 
 ## From the security fix program of 2026-12-05
 
-Item 38 (refund wording for seated Team charges) is closed: `apps/web/app/refund-policy/page.tsx` now says a person settles those refunds within 14 days (commit `e520c80d94`, read on origin/main 2026-12-12). Numbers are not reused, because other documents cite them.
+Item 38 (refund wording for seated Team charges) is closed: `apps/web/app/refund-policy/page.tsx` now says a person settles those refunds within 14 days (read 2026-12-12). Numbers are not reused, because other documents cite them.
 
 The fixes of this program changed behaviour in the places below. Each needs an
 answer before the work that depends on it can claim to be finished.
@@ -422,3 +422,16 @@ Legal and compliance review:
 84. **Copyright holder.** Which name belongs in `LICENSE`: the product name printed there, or the
     registered company in `LEGAL_ENTITY`?
 85. **Known limitations.** Is the published list acceptable as written?
+
+Founder business decision, found when the pages were read again on 2026-12-26:
+
+86. **Recording vendor invoices.** May the founder, or a named finance person, open the production
+    database once a month only to record vendor invoices
+    (`docs/runbooks/infrastructure-cost-allocation.md`)? Options: add it to the allowed reasons in
+    `docs/runbooks/break-glass-production-access.md`, or build a console form. Recommended: add the
+    reason now, because the step reads no personal data. The next run is on 2027-01-05.
+87. **One app at a time, or all six.** Is the one-app-at-a-time order of 2026-09-21 (Decision 20 in
+    `docs/decisions/README.md`) retired, now that the Free launch covers all six apps (CX-009 in
+    `audit/registers/contradictions.md`)? Options: retire it, or keep it for work after the launch.
+    Until it is answered, `PLAN.md` holds the current work, and the old order is no reason to refuse
+    work on another app.

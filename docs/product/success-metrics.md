@@ -24,7 +24,7 @@ This page holds definitions only. The repository is public, so no result, user c
 5. **Local use is invisible.** Local chats and chats on a person's own key are not meant to be counted. One leak exists: Stop and Regenerate in a local chat inside the Desktop window still send an event, see [data-and-analytics.md](../architecture/data-and-analytics.md).
 6. **Small groups can point to a person.** Do not report a group so small that somebody could be recognised. No minimum size is recorded; it is listed under "Decisions the founder must make".
 
-7. **Everything before launch is test data.** The founder deletes it on launch day (`scripts/ops/wipe-test-billing.mjs`). Start every series on that day.
+7. **Everything before launch is test data.** On launch day the founder deletes the billing, usage and cost rows (`scripts/ops/wipe-test-billing.mjs`). Product events, daily metrics, accounts and messages stay, so start every series on that day and leave out older dates.
 
 **Status words in the tables**
 

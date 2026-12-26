@@ -39,7 +39,7 @@ A new or changed table needs a spec first (`docs/specs/README.md`, When a featur
 
 **Apply locally:** export `AGI_DATABASE_URL` (or `DATABASE_URL` or `NEON_DATABASE_URL`) for a local database, then `pnpm db:migrate -- apply`. A localhost host infers target `local`. [code] (scripts/neon-migrate.mjs:86-120)
 
-**Apply to production (by hand):** only when the founder asks for it in the current request (AGENTS.md section 6). Build the candidate without promoting it (R-03), take no backup or rehearsal branch (D-2026-12-03-02), run `pnpm db:migrate -- status`, then `pnpm db:migrate -- apply --target production --confirm-production`, record the new number in `scripts/config/production-migrations-applied.json`, then probe and promote the code. [requirement] (docs/runbooks/release-rollback.md, "Deploying by hand: migrations first"; docs/decisions/2026-11-28-recorded-founder-instructions.md R-03)
+**Apply to production (by hand):** only when the founder asks for it in the current request (AGENTS.md section 6). Build the candidate without promoting it (R-03), take no backup or rehearsal branch (D-2026-12-03-02), read the address with `neonctl connection-string` into `AGI_DATABASE_URL` without printing it (`docs/architecture/release-architecture.md`, section 12, step 4), run `pnpm db:migrate -- status`, then `pnpm db:migrate -- apply --target production --confirm-production`, record the new number in `scripts/config/production-migrations-applied.json`, then probe and promote the code. [requirement] (docs/runbooks/release-rollback.md, "Deploying by hand: migrations first"; docs/decisions/2026-11-28-recorded-founder-instructions.md R-03)
 
 Two migrations make that order a must, because code without them fails at once: 0453, which production has, and 0488, which it does not have yet. What breaks without 0488 is listed in the same section of docs/runbooks/release-rollback.md. No program refuses a deploy made in the wrong order. [requirement]
 
@@ -106,9 +106,7 @@ Related knowledge pages: `knowledge-base/40-systems/data-model-and-migrations.md
 ## Gaps in the documents
 
 - The runner help text and the runbook example list targets `local|ci|branch|production`, but the code also accepts `staging`, and the staging workflow uses it. [code] (neon-migrate.mjs:126 vs neon-migrations.mjs:16)
-- How the production connection string is held is not written down here. The runner reads it from the environment and never prints it. [code]
 - The watermark file records a number and a date. It does not record who ran the apply or how long it took. [code]
-- The backup runbook does not say which retention window the hosted database uses; it says the repo does not record it. [requirement]
 - The watermark file is updated by hand after each apply; nothing compares it with the real ledger. [requirement] (docs/runbooks/release-rollback.md, step 1)
 
 ## Key facts
@@ -144,8 +142,6 @@ Related knowledge pages: `knowledge-base/40-systems/data-model-and-migrations.md
 
 ## Open questions
 
-- How is the production connection string supplied to the person who applies? Not stated in the repo.
-- Which Neon history retention window does production use? The runbook says the repo does not record it.
 - Do non-web surfaces (gateway) have their own migrations? DEPLOYMENT_SURFACES lists gateway, but I found no separate chain.
 - Non-transactional statements (CONCURRENTLY) in up files: the runner always wraps a file in a transaction, so how such a change should ship was not established.
 - Nothing was run for this page, so no command here is verified by execution.

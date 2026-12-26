@@ -144,13 +144,13 @@ files as local-only; a few `known-flaws.md` evidence cells cite
    fresh clone has, which `pnpm check:verification-records` checks: a commit in
    the branch's history, so never amend or rebase a commit a record names, or a
    commit held by a tag named `evidence/<its first characters>` and pushed to
-   origin. One such tag exists: `refs/tags/evidence/271690cb` is the only ref on
-   origin that holds `271690cb6189`, the build of the record of
+   origin. One such tag exists: `refs/tags/evidence/7037588c`, which holds the build of the record of
    `test:apps/mobile/__tests__/LaunchSplashRelease.test.tsx` (a cold launch of the
    Play candidate bundle, Android AGI Mobile 0.0.1 build 16, on an Android 14
-   emulator, recorded by Codex on 2026-11-30 and added to the ledger in
-   `3b39c2a621`); no branch on origin holds it. The tag is lightweight and was made
-   by hand, since nothing in `scripts/` or the workflows creates evidence tags.
+   emulator, recorded by Codex on 2026-11-30). No branch on origin holds that commit. The tag is
+   lightweight and was made by hand, since nothing in `scripts/` or the workflows creates evidence
+   tags. A clone that was made without tags fails `pnpm check:verification-records` until it runs
+   `git fetch origin 'refs/tags/evidence/*:refs/tags/evidence/*'`.
    Deleting it fails the check on main.
 3. Run `pnpm audit:worklist`, and `pnpm generate:surface-feature-matrix` when the cell is one a
    feature row answers for (`ledger/feature-surface-map.json` names the rows and their code

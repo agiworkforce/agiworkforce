@@ -116,8 +116,8 @@ database, live Stripe keys, provider keys.
 
 **First tasks**
 
-1. Run the web app locally with a seeded account (`docs/development/local-test-accounts.md`), send one
-   message, and follow it through the code.
+1. Set up and run the web app locally (`knowledge-base/60-engineering/development-setup.md`, steps 1 to 7) with
+   a seeded account (`docs/development/local-test-accounts.md`), send one message, and follow it through the code.
 2. Close one Low or Medium row of your area, with a test that failed first. The sections are "Web",
    "Billing", "Connectors", and "Models, routing and providers".
 3. Read the waiting founder steps of your area in `audit/decisions/founder-actions.md`, and check that

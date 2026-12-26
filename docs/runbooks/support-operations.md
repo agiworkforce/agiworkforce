@@ -110,9 +110,11 @@ and the outbox row says `blocked`.
 **Answering an email.** An email never becomes a case, so no deadline runs and nothing in the product measures it. The
 Team plan's published channel is email, so apply the plan's target (section 2) by hand:
 
-1. Note when the email arrived.
-2. Reply from the mailbox and ask for the **User ID** (section 5).
-3. Ask the person to open a request in the messenger or a form, so that it is recorded in the desk.
+1. Keep the email in the mailbox and mark it open. Its own date is the arrival time. Never copy a name or an address
+   into this repository.
+2. Reply from the mailbox and ask for the **User ID** (section 5). The words are in section 7, "An email from somebody we cannot identify".
+3. Ask the person to open a request in the messenger or a form, so that it is recorded in the desk. While the
+   database is paused, skip this step and keep the work in the mailbox.
 4. Move the work to that case once it exists.
 
 **The live wait is retired** (D-2026-12-13-04 in
@@ -228,6 +230,9 @@ Write an internal note with the facts under "What to attach", set the assignee t
 open. No email is sent for an assignment (section 15), so tell the CEO directly as well. Which direct channel that is has
 not been agreed: settle it on your first day.
 
+Finance cannot be chosen as assignee, and opens only the cases on Refund review (`/admin/support/refunds`). Nobody is
+recorded in the Finance role, so hand a case for Finance to the CEO in the same way.
+
 ### The path upwards
 
 1. **Customer to support.** A form, or a person asked for in the messenger (section 1), is a case in the
@@ -284,11 +289,15 @@ in the product.
   break-glass grant: requested with a reason, approved by a second operator,
   expiring, and written to a hash-chained trail
   (`docs/runbooks/break-glass-production-access.md`).
-- **A person cannot sign in.** Take the first that fits; the customer text is
+- **A person cannot sign in.** First open `/status`. While the database fails nobody can use an account, and the answer
+  is the outage text in section 7. Otherwise take the first that fits; the customer text is
   `apps/web/content/support/account-security.md`, "If you cannot sign in".
   1. Forgotten password: **Forgot password?** on the sign-in page.
   2. Lost authenticator: one of the backup codes.
   3. Lost authenticator and codes, or the email address: <https://agiworkforce.com/recover>.
+     While the database is paused do not send anybody there: the form says received and the request is lost. Keep the
+     email open in the mailbox and write: "Account recovery is not working at the moment. I have kept your message and
+     will write to you when you can send the request."
   4. Advanced Account Security is on: only a recovery key works.
 - **Lost every sign-in factor.** A person who has lost the authenticator and
   every backup code files an access recovery request without signing in
@@ -352,6 +361,12 @@ Basic is being removed and that no plan is on sale.
 > Yes, some parts are not working now. The status page shows which:
 > https://agiworkforce.com/status. I do not have a time yet, and I will tell you
 > when I do.
+
+**An email from somebody we cannot identify.** Authority: section 5, "Email".
+
+> Thank you for writing. I cannot tell from an email which account is yours. If you can sign in, please send me the
+> User ID from Settings, Account; it gives me no access. Please do not send a password, a code or an identity
+> document. If you have no account, tell me what you need and I will answer here.
 
 **Account: "I lost my authenticator and my backup codes."** Authority:
 `apps/web/content/support/account-security.md`, "If you cannot sign in". Use it once a request is in the desk.

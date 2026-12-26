@@ -17,6 +17,8 @@ production or another person's account.
 | `pnpm dev:accounts reset <name>` | Puts one account back to its seed: plan, usage, credits and settings. `all` resets every account. |
 | `pnpm dev:accounts list`         | Prints each account, its seed, its live state as the meters read it, and how to sign in as it.    |
 
+The database must be running and migrated first: `knowledge-base/60-engineering/development-setup.md`, step 4.
+
 Run them from the repository root. They read `apps/web/.env.local`, the same
 file the local web server reads. Conversations, projects and files survive a
 reset; only what an account has used, bought and chosen goes back.

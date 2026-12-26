@@ -28,7 +28,7 @@ again and when.
 
 ## Summary
 
-299 subjects: 245 complete, 50 partial, 1 missing, 3 private.
+299 subjects: 246 complete, 49 partial, 1 missing, 3 private.
 
 | Department                                                                                  | Subjects | Complete | Partial | Missing | Private |
 | ------------------------------------------------------------------------------------------- | -------- | -------- | ------- | ------- | ------- |
@@ -36,12 +36,12 @@ again and when.
 | [Product management](#product-management)                                                   | 18       | 9        | 9       | 0       | 0       |
 | [System architecture](#system-architecture)                                                 | 21       | 20       | 1       | 0       | 0       |
 | [Backend and API](#backend-and-api)                                                         | 17       | 15       | 2       | 0       | 0       |
-| [AI models, providers and inference](#ai-models-providers-and-inference)                    | 22       | 18       | 4       | 0       | 0       |
+| [AI models, providers and inference](#ai-models-providers-and-inference)                    | 22       | 20       | 2       | 0       | 0       |
 | [Agents, tools and automation](#agents-tools-and-automation)                                | 21       | 20       | 1       | 0       | 0       |
 | [Product surfaces](#product-surfaces)                                                       | 9        | 4        | 5       | 0       | 0       |
 | [Subscriptions, billing and monetization](#subscriptions-billing-and-monetization)          | 20       | 16       | 3       | 0       | 1       |
 | [Administration and company operations](#administration-and-company-operations)             | 20       | 20       | 0       | 0       | 0       |
-| [Quality assurance and testing](#quality-assurance-and-testing)                             | 23       | 22       | 1       | 0       | 0       |
+| [Quality assurance and testing](#quality-assurance-and-testing)                             | 23       | 21       | 2       | 0       | 0       |
 | [Security, privacy and compliance](#security-privacy-and-compliance)                        | 21       | 17       | 4       | 0       | 0       |
 | [Infrastructure, deployment and SRE](#infrastructure-deployment-and-sre)                    | 18       | 15       | 3       | 0       | 0       |
 | [Data and analytics](#data-and-analytics)                                                   | 17       | 15       | 2       | 0       | 0       |
@@ -49,7 +49,7 @@ again and when.
 | [Marketing, product marketing and sales](#marketing-product-marketing-and-sales)            | 15       | 13       | 2       | 0       | 0       |
 | [Finance, legal and vendor management](#finance-legal-and-vendor-management)                | 14       | 10       | 2       | 0       | 2       |
 | [Cross-cutting](#cross-cutting)                                                             | 10       | 8        | 2       | 0       | 0       |
-| **All**                                                                                     | 299      | 245      | 50      | 1       | 3       |
+| **All**                                                                                     | 299      | 246      | 49      | 1       | 3       |
 
 ## Company strategy and organization
 
@@ -77,26 +77,26 @@ The mission sentence and the measurable objectives are the founder's to write; n
 
 ## Product management
 
-| Subject                     | Where it is written                                                                                                         | State    | What is missing                                                                                            |
-| --------------------------- | --------------------------------------------------------------------------------------------------------------------------- | -------- | ---------------------------------------------------------------------------------------------------------- |
-| Master product vision       | `docs/product/definition.md`                                                                                                | Complete |                                                                                                            |
-| Product strategy            | `docs/product/definition.md`, `PLAN.md`, `docs/product/suite.md`                                                            | Partial  | One surface at a time, or one launch on six, is open (CX-009)                                              |
-| Product roadmap             | `docs/product/roadmap.md`, `audit/plan/waves.md`                                                                            | Complete |                                                                                                            |
-| Complete feature inventory  | `knowledge-base/20-features/README.md`, `knowledge-base/20-features/catalog.json`, `docs/product/surface-feature-matrix.md` | Partial  | Feature pages were read from the code on 2026-11-24 and only corrected in places since                     |
-| Product capability catalog  | `audit/ledger/ecosystem-capability-ledger.jsonl`, `docs/product/surface-feature-matrix.md`                                  | Complete |                                                                                                            |
-| Product requirements        | `docs/product/requirements.md`, `knowledge-base/10-requirements/README.md`                                                  | Partial  | Requirement IDs are not joined to feature IDs; sections 6 to 22 were last checked as a whole on 2026-12-05 |
-| Feature briefs              | `docs/specs/README.md`                                                                                                      | Complete |                                                                                                            |
-| PRDs for major features     | `docs/specs/README.md`, `docs/product/requirements.md`                                                                      | Partial  | Features built before the spec template have requirements but no PRD of their own                          |
-| User stories                | `docs/product/requirements.md`, `docs/specs/README.md`                                                                      | Partial  | Written for the mobile app; other surfaces have personas and journeys only                                 |
-| Functional requirements     | `docs/product/requirements.md`                                                                                              | Partial  | Same as product requirements                                                                               |
-| Non-functional requirements | `docs/product/non-functional-requirements.md`                                                                               | Complete |                                                                                                            |
-| Acceptance criteria         | `audit/ledger/ecosystem-capability-ledger.jsonl`, `docs/product/requirements.md`                                            | Complete |                                                                                                            |
-| Feature dependencies        | `knowledge-base/graph/README.md`, `knowledge-base/20-features/README.md`                                                    | Complete |                                                                                                            |
-| Prioritization framework    | `docs/product/roadmap.md`, `audit/registers/release-classification.csv`                                                     | Complete |                                                                                                            |
-| Product success metrics     | `docs/product/success-metrics.md`                                                                                           | Partial  | Every metric is defined; no target and no main measure is decided                                          |
-| Product decision log        | `docs/decisions/README.md`                                                                                                  | Complete |                                                                                                            |
-| Release plans               | `docs/runbooks/public-launch.md`, `docs/architecture/release-architecture.md`                                               | Partial  | Four events share 2027-01-01 and their order is not decided                                                |
-| Feature deprecation policy  | `docs/standards/deprecation-policy.md`                                                                                      | Partial  | No minimum notice is set for a feature people pay for                                                      |
+| Subject                     | Where it is written                                                                                                         | State    | What is missing                                                                                                   |
+| --------------------------- | --------------------------------------------------------------------------------------------------------------------------- | -------- | ----------------------------------------------------------------------------------------------------------------- |
+| Master product vision       | `docs/product/definition.md`                                                                                                | Complete |                                                                                                                   |
+| Product strategy            | `docs/product/definition.md`, `PLAN.md`, `docs/product/suite.md`                                                            | Partial  | One surface at a time, or one launch on six, is open (CX-009, question 87 in `audit/decisions/open-questions.md`) |
+| Product roadmap             | `docs/product/roadmap.md`, `audit/plan/waves.md`                                                                            | Complete |                                                                                                                   |
+| Complete feature inventory  | `knowledge-base/20-features/README.md`, `knowledge-base/20-features/catalog.json`, `docs/product/surface-feature-matrix.md` | Partial  | Feature pages were read from the code on 2026-11-24 and only corrected in places since                            |
+| Product capability catalog  | `audit/ledger/ecosystem-capability-ledger.jsonl`, `docs/product/surface-feature-matrix.md`                                  | Complete |                                                                                                                   |
+| Product requirements        | `docs/product/requirements.md`, `knowledge-base/10-requirements/README.md`                                                  | Partial  | Requirement IDs are not joined to feature IDs; sections 6 to 22 were last checked as a whole on 2026-12-05        |
+| Feature briefs              | `docs/specs/README.md`                                                                                                      | Complete |                                                                                                                   |
+| PRDs for major features     | `docs/specs/README.md`, `docs/product/requirements.md`                                                                      | Partial  | Features built before the spec template have requirements but no PRD of their own                                 |
+| User stories                | `docs/product/requirements.md`, `docs/specs/README.md`                                                                      | Partial  | Written for the mobile app; other surfaces have personas and journeys only                                        |
+| Functional requirements     | `docs/product/requirements.md`                                                                                              | Partial  | Same as product requirements                                                                                      |
+| Non-functional requirements | `docs/product/non-functional-requirements.md`                                                                               | Complete |                                                                                                                   |
+| Acceptance criteria         | `audit/ledger/ecosystem-capability-ledger.jsonl`, `docs/product/requirements.md`                                            | Complete |                                                                                                                   |
+| Feature dependencies        | `knowledge-base/graph/README.md`, `knowledge-base/20-features/README.md`                                                    | Complete |                                                                                                                   |
+| Prioritization framework    | `docs/product/roadmap.md`, `audit/registers/release-classification.csv`                                                     | Complete |                                                                                                                   |
+| Product success metrics     | `docs/product/success-metrics.md`                                                                                           | Partial  | Every metric is defined; no target and no main measure is decided                                                 |
+| Product decision log        | `docs/decisions/README.md`                                                                                                  | Complete |                                                                                                                   |
+| Release plans               | `docs/runbooks/public-launch.md`, `docs/architecture/release-architecture.md`                                               | Partial  | Four events share 2027-01-01 and their order is not decided                                                       |
+| Feature deprecation policy  | `docs/standards/deprecation-policy.md`                                                                                      | Partial  | No minimum notice is set for a feature people pay for                                                             |
 
 ## System architecture
 
@@ -150,30 +150,30 @@ The mission sentence and the measurable objectives are the founder's to write; n
 
 A model, its developer, the provider that answers, the host and the plan that allows it are separate facts. `docs/architecture/model-registry.md` explains the separation first.
 
-| Subject                                   | Where it is written                                                                                                | State    | What is missing                                              |
-| ----------------------------------------- | ------------------------------------------------------------------------------------------------------------------ | -------- | ------------------------------------------------------------ |
-| Master model registry documentation       | `docs/architecture/model-registry.md`                                                                              | Complete |                                                              |
-| Model family and version catalog          | `packages/ai/model-registry/catalog/model-families.json`, `docs/architecture/model-registry.md`                    | Complete |                                                              |
-| Provider catalog                          | `knowledge-base/40-systems/inference-providers.md`, `docs/architecture/model-registry.md`                          | Complete |                                                              |
-| Provider integration specifications       | `packages/ai/providers/README.md`, `docs/development/add-a-gateway.md`                                             | Complete |                                                              |
-| Inference routing architecture            | `docs/architecture/provider-routing.md`, `docs/architecture/model-selection.md`, `packages/ai/routing/README.md`   | Complete |                                                              |
-| Regional routing architecture             | `docs/architecture/provider-routing.md`                                                                            | Complete |                                                              |
-| Model availability management             | `docs/architecture/model-registry.md`, `docs/runbooks/model-lifecycle.md`, `docs/runbooks/free-quota-models.md`    | Complete |                                                              |
-| Model capability definitions              | `docs/architecture/model-registry.md`, `docs/generated/provider-capability-matrix.md`                              | Complete |                                                              |
-| Model pricing and cost metadata           | `docs/architecture/model-registry.md`, `docs/architecture/cost-accounting.md`                                      | Complete |                                                              |
-| Context limit documentation               | `docs/architecture/model-registry.md`, `docs/specs/plan-context-window/spec.md`                                    | Complete |                                                              |
-| Tool-calling compatibility                | `docs/generated/provider-capability-matrix.md`, `docs/architecture/model-registry.md`                              | Complete |                                                              |
-| Structured output compatibility           | `docs/architecture/model-registry.md`                                                                              | Partial  | The generated provider matrix does not show response formats |
-| Multimodal capability support             | `docs/architecture/model-registry.md`                                                                              | Partial  | The generated provider matrix does not show media input      |
-| Rate limit handling                       | `docs/architecture/provider-routing.md`                                                                            | Complete |                                                              |
-| Provider fallback policies                | `docs/architecture/provider-routing.md`, `docs/runbooks/provider-outage.md`                                        | Complete |                                                              |
-| Provider outage procedures                | `docs/runbooks/provider-outage.md`                                                                                 | Complete |                                                              |
-| Model evaluation methodology              | `tools/evals/README.md`, `tools/evals/gate-policy.json`                                                            | Complete |                                                              |
-| Model benchmarking reports                | `tools/evals/README.md`                                                                                            | Partial  | Most models in use have no measured baseline                 |
-| Model updates and deprecation procedures  | `docs/runbooks/model-lifecycle.md`, `docs/standards/deprecation-policy.md`                                         | Partial  | The notice owed to API customers is undecided                |
-| Model security and privacy considerations | `docs/architecture/trust-boundaries.md`, `docs/architecture/provider-routing.md`                                   | Complete |                                                              |
-| Model observability                       | `docs/architecture/provider-routing.md`, `docs/architecture/data-and-analytics.md`                                 | Complete |                                                              |
-| Model usage accounting                    | `docs/architecture/billing-and-pricing.md`, `docs/architecture/credits.md`, `docs/architecture/cost-accounting.md` | Complete |                                                              |
+| Subject                                   | Where it is written                                                                                                | State    | What is missing                               |
+| ----------------------------------------- | ------------------------------------------------------------------------------------------------------------------ | -------- | --------------------------------------------- |
+| Master model registry documentation       | `docs/architecture/model-registry.md`                                                                              | Complete |                                               |
+| Model family and version catalog          | `packages/ai/model-registry/catalog/model-families.json`, `docs/architecture/model-registry.md`                    | Complete |                                               |
+| Provider catalog                          | `knowledge-base/40-systems/inference-providers.md`, `docs/architecture/model-registry.md`                          | Complete |                                               |
+| Provider integration specifications       | `packages/ai/providers/README.md`, `docs/development/add-a-gateway.md`                                             | Complete |                                               |
+| Inference routing architecture            | `docs/architecture/provider-routing.md`, `docs/architecture/model-selection.md`, `packages/ai/routing/README.md`   | Complete |                                               |
+| Regional routing architecture             | `docs/architecture/provider-routing.md`                                                                            | Complete |                                               |
+| Model availability management             | `docs/architecture/model-registry.md`, `docs/runbooks/model-lifecycle.md`, `docs/runbooks/free-quota-models.md`    | Complete |                                               |
+| Model capability definitions              | `docs/architecture/model-registry.md`, `docs/generated/provider-capability-matrix.md`                              | Complete |                                               |
+| Model pricing and cost metadata           | `docs/architecture/model-registry.md`, `docs/architecture/cost-accounting.md`                                      | Complete |                                               |
+| Context limit documentation               | `docs/architecture/model-registry.md`, `docs/specs/plan-context-window/spec.md`                                    | Complete |                                               |
+| Tool-calling compatibility                | `docs/generated/provider-capability-matrix.md`, `docs/architecture/model-registry.md`                              | Complete |                                               |
+| Structured output compatibility           | `docs/architecture/model-registry.md`, `docs/generated/provider-capability-matrix.md`                              | Complete |                                               |
+| Multimodal capability support             | `docs/architecture/model-registry.md`, `docs/generated/provider-capability-matrix.md`                              | Complete |                                               |
+| Rate limit handling                       | `docs/architecture/provider-routing.md`                                                                            | Complete |                                               |
+| Provider fallback policies                | `docs/architecture/provider-routing.md`, `docs/runbooks/provider-outage.md`                                        | Complete |                                               |
+| Provider outage procedures                | `docs/runbooks/provider-outage.md`                                                                                 | Complete |                                               |
+| Model evaluation methodology              | `tools/evals/README.md`, `tools/evals/gate-policy.json`                                                            | Complete |                                               |
+| Model benchmarking reports                | `tools/evals/README.md`                                                                                            | Partial  | Most models in use have no measured baseline  |
+| Model updates and deprecation procedures  | `docs/runbooks/model-lifecycle.md`, `docs/standards/deprecation-policy.md`                                         | Partial  | The notice owed to API customers is undecided |
+| Model security and privacy considerations | `docs/architecture/trust-boundaries.md`, `docs/architecture/provider-routing.md`                                   | Complete |                                               |
+| Model observability                       | `docs/architecture/provider-routing.md`, `docs/architecture/data-and-analytics.md`                                 | Complete |                                               |
+| Model usage accounting                    | `docs/architecture/billing-and-pricing.md`, `docs/architecture/credits.md`, `docs/architecture/cost-accounting.md` | Complete |                                               |
 
 ## Agents, tools and automation
 
@@ -269,31 +269,31 @@ Page design and the design system belong to `docs/standards/public-site-design.m
 
 ## Quality assurance and testing
 
-| Subject                          | Where it is written                                                                         | State    | What is missing                            |
-| -------------------------------- | ------------------------------------------------------------------------------------------- | -------- | ------------------------------------------ |
-| Master QA strategy               | `docs/standards/qa-governance.md`                                                           | Complete |                                            |
-| Testing architecture             | `docs/standards/qa-governance.md`, `knowledge-base/60-engineering/build-and-test.md`        | Complete |                                            |
-| Test plan templates              | `docs/qa/TEMPLATE.md`, `docs/standards/qa-governance.md`                                    | Complete |                                            |
-| Feature test plans               | `docs/qa/INDEX.md`, `knowledge-base/70-qa/test-plans/README.md`                             | Complete |                                            |
-| Functional test cases            | `docs/qa/README.md`, `docs/qa/INDEX.md`                                                     | Complete |                                            |
-| API testing                      | `docs/standards/qa-governance.md`                                                           | Complete |                                            |
-| Integration testing              | `docs/standards/qa-governance.md`                                                           | Complete |                                            |
-| Database testing                 | `docs/standards/qa-governance.md`                                                           | Complete |                                            |
-| AI model evaluation              | `tools/evals/README.md`                                                                     | Complete |                                            |
-| Agent behavior evaluation        | `tools/evals/README.md`                                                                     | Partial  | No test set covers a whole multi-step task |
-| Regression testing               | `docs/standards/qa-governance.md`                                                           | Complete |                                            |
-| Cross-surface testing            | `docs/standards/qa-governance.md`, `.github/cross-surface-e2e-chain.json`                   | Complete |                                            |
-| Compatibility testing            | `docs/standards/qa-governance.md`                                                           | Complete |                                            |
-| Security testing                 | `docs/security/vulnerability-management.md`, `docs/standards/qa-governance.md`              | Complete |                                            |
-| Performance testing              | `docs/runbooks/capacity-and-load-testing.md`, `docs/product/non-functional-requirements.md` | Complete |                                            |
-| Load testing                     | `docs/runbooks/capacity-and-load-testing.md`, `tools/load-test/README.md`                   | Complete |                                            |
-| Reliability testing              | `docs/standards/qa-governance.md`, `docs/runbooks/business-continuity.md`                   | Complete |                                            |
-| Acceptance testing               | `docs/standards/qa-governance.md`, `docs/qa/INDEX.md`                                       | Complete |                                            |
-| Test data management             | `docs/standards/qa-governance.md`, `docs/development/local-test-accounts.md`                | Complete |                                            |
-| Bug severity classification      | `docs/standards/qa-governance.md`                                                           | Complete |                                            |
-| Defect lifecycle                 | `docs/standards/qa-governance.md`, `audit/registers/known-flaws.md`                         | Complete |                                            |
-| Release quality gates            | `docs/standards/qa-governance.md`, `scripts/check-audit-progress.mjs`                       | Complete |                                            |
-| Requirement-to-test traceability | `docs/generated/feature-traceability-matrix.md`, `docs/standards/qa-governance.md`          | Complete |                                            |
+| Subject                          | Where it is written                                                                         | State    | What is missing                                      |
+| -------------------------------- | ------------------------------------------------------------------------------------------- | -------- | ---------------------------------------------------- |
+| Master QA strategy               | `docs/standards/qa-governance.md`                                                           | Complete |                                                      |
+| Testing architecture             | `docs/standards/qa-governance.md`, `knowledge-base/60-engineering/build-and-test.md`        | Complete |                                                      |
+| Test plan templates              | `docs/qa/TEMPLATE.md`, `docs/standards/qa-governance.md`                                    | Complete |                                                      |
+| Feature test plans               | `docs/qa/INDEX.md`, `knowledge-base/70-qa/test-plans/README.md`                             | Complete |                                                      |
+| Functional test cases            | `docs/qa/README.md`, `docs/qa/INDEX.md`                                                     | Complete |                                                      |
+| API testing                      | `docs/standards/qa-governance.md`                                                           | Complete |                                                      |
+| Integration testing              | `docs/standards/qa-governance.md`                                                           | Complete |                                                      |
+| Database testing                 | `docs/standards/qa-governance.md`                                                           | Complete |                                                      |
+| AI model evaluation              | `tools/evals/README.md`                                                                     | Complete |                                                      |
+| Agent behavior evaluation        | `tools/evals/README.md`                                                                     | Partial  | No test set covers a whole multi-step task           |
+| Regression testing               | `docs/standards/qa-governance.md`                                                           | Complete |                                                      |
+| Cross-surface testing            | `docs/standards/qa-governance.md`, `.github/cross-surface-e2e-chain.json`                   | Complete |                                                      |
+| Compatibility testing            | `docs/standards/qa-governance.md`                                                           | Complete |                                                      |
+| Security testing                 | `docs/security/vulnerability-management.md`, `docs/standards/qa-governance.md`              | Complete |                                                      |
+| Performance testing              | `docs/runbooks/capacity-and-load-testing.md`, `docs/product/non-functional-requirements.md` | Complete |                                                      |
+| Load testing                     | `docs/runbooks/capacity-and-load-testing.md`, `tools/load-test/README.md`                   | Complete |                                                      |
+| Reliability testing              | `docs/standards/qa-governance.md`, `docs/runbooks/business-continuity.md`                   | Complete |                                                      |
+| Acceptance testing               | `docs/standards/qa-governance.md`, `docs/qa/INDEX.md`                                       | Complete |                                                      |
+| Test data management             | `docs/standards/qa-governance.md`, `docs/development/local-test-accounts.md`                | Complete |                                                      |
+| Bug severity classification      | `docs/standards/qa-governance.md`                                                           | Complete |                                                      |
+| Defect lifecycle                 | `docs/standards/qa-governance.md`, `audit/registers/known-flaws.md`                         | Complete |                                                      |
+| Release quality gates            | `docs/standards/qa-governance.md`, `scripts/check-audit-progress.mjs`                       | Complete |                                                      |
+| Requirement-to-test traceability | `docs/standards/qa-governance.md`, `docs/generated/feature-traceability-matrix.md`          | Partial  | No machine link from a requirement to one named test |
 
 ## Security, privacy and compliance
 
@@ -386,7 +386,7 @@ Two documents share this department: how data is collected is in the architectur
 | Developer documentation               | `apps/web/content/docs/api`, `cookbook/README.md`, `docs/development/README.md`          | Partial  | The cookbook has not been run against the live API                |
 | FAQs                                  | `apps/web/lib/support/static-data.ts`, `apps/web/app/faq/page.tsx`                       | Complete |                                                                   |
 | Known limitations                     | `apps/web/content/support/known-limitations.md`                                          | Partial  | Written and on main; not published until the next web deployment  |
-| Release notes                         | `apps/web/lib/changelog-entries.ts`, `CHANGELOG.md`                                      | Partial  | The newest public note is dated 2026-11-30                        |
+| Release notes                         | `docs/runbooks/public-launch.md`, `apps/web/lib/changelog-entries.ts`, `CHANGELOG.md`    | Partial  | The newest public note is dated 2026-11-30                        |
 | Changelogs                            | `CHANGELOG.md`                                                                           | Partial  | The end of the Basic plan has no entry yet                        |
 
 ## Marketing, product marketing and sales

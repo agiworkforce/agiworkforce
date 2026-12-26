@@ -14528,7 +14528,7 @@
    "type": "engineering",
    "title": "Development setup",
    "path": "60-engineering/development-setup.md",
-   "words": 3321,
+   "words": 3421,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -14538,7 +14538,7 @@
    "type": "engineering",
    "title": "Database migrations",
    "path": "60-engineering/migrations.md",
-   "words": 2776,
+   "words": 2708,
    "has_metadata": true,
    "last_reviewed": "2026-12-05",
    "revision": "a331aff2e6"

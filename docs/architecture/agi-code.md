@@ -178,12 +178,14 @@ down (`apps/cli/src/cloud/code_teleport.rs`). VS Code can also continue a chat i
 What each local mode does without asking (`mode_words` in `apps/cli/src/app_server/acp_options.rs`, and
 the descriptions in `packages/contracts/local-runtime/src/developer-session.ts`):
 
-| Mode               | Runs without asking                                                                       | Asks                                                    |
-| ------------------ | ----------------------------------------------------------------------------------------- | ------------------------------------------------------- |
-| Plan               | Reading                                                                                   | Changes nothing                                         |
-| Ask first          | Reading, and commands the person already allowed                                          | Each edit and every other command                       |
-| Edit and run       | Ordinary edits in the workspace, and commands classified as safe (`apps/cli/src/safety/`) | Other commands, and changes to git hooks or MCP servers |
-| Bypass permissions | Everything, git hooks and MCP servers included. It must be turned on and confirmed        | Nothing                                                 |
+| Mode               | Runs without asking                                                                                                                                                                                           | Asks                                                                                                                                                                              |
+| ------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Plan               | Reading                                                                                                                                                                                                       | Changes nothing                                                                                                                                                                   |
+| Ask first          | Reading, commands classified as safe (`SAFE_COMMANDS` in `apps/cli/src/safety/dangerous_commands.rs` and the rules beside it, such as `ls`, `grep` and `git status`), and commands the person already allowed | Each edit, every other command, and a fetch from a website not yet allowed                                                                                                        |
+| Edit and run       | Ordinary edits in the workspace, and the same commands as Ask first                                                                                                                                           | Other commands, a command that reads outside the workspace or reads a file that may hold secrets, changes to git hooks or MCP servers, and a fetch from a website not yet allowed |
+| Bypass permissions | Everything, git hooks and MCP servers included. It must be turned on and confirmed                                                                                                                            | Nothing                                                                                                                                                                           |
+
+Per tool: [agent-runtime.md](agent-runtime.md), "Approve and run".
 
 The CLI starts in Ask first and VS Code in Edit and run (`agentMode` in
 `apps/extension-vscode/src/platform/config.ts`). A Desktop session with no mode of its own starts in Ask first. In

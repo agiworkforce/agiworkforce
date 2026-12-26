@@ -218,11 +218,20 @@ sequenceDiagram
 
    | Mode                            | Change a file                             | Run a command                                      | Fetch a web page                                              |
    | ------------------------------- | ----------------------------------------- | -------------------------------------------------- | ------------------------------------------------------------- |
-   | Plan                            | Refused until the person accepts the plan | Refused until the person accepts the plan          | Asks                                                          |
-   | Ask first (the default)         | Asks                                      | Runs when it is classed as safe; otherwise asks    | Asks                                                          |
-   | Edit and run                    | Runs                                      | The same as Ask first                              | Runs; an address on this computer or its private network asks |
+   | Plan                            | Refused until the person accepts the plan | Refused until the person accepts the plan          | Asks, unless a saved or session `domain:` rule names the site |
+   | Ask first (the default)         | Asks                                      | Runs when it is classed as safe; otherwise asks    | Asks, unless a saved or session `domain:` rule names the site |
+   | Edit and run                    | Runs                                      | The same as Ask first                              | Asks, unless a saved or session `domain:` rule names the site |
    | Bypass permissions              | Runs                                      | Runs                                               | Runs                                                          |
-   | Headless, with no person to ask | Refused                                   | Runs when it is classed as safe; otherwise refused | As in Edit and run                                            |
+   | Headless, with no person to ask | Refused                                   | Runs when it is classed as safe; otherwise refused | Refused, unless a saved `domain:` rule names the site         |
+
+   No rule can allow an address on this computer, its private network or a cloud metadata service ahead of
+   time (`website_allow_error` in `apps/cli/src/permissions.rs`), so each such
+   fetch asks, except in Bypass permissions.
+
+   In Ask first and Edit and run, two things ask even where the table says "Runs": a change to a protected
+   file, such as a git hook or an MCP server file, and a command that names a path outside the project or a
+   file that may hold secrets, also when the command is classed as safe (`is_protected_path` in
+   `apps/cli/src/path_security.rs`; `docs/security/security.md`, section 1.6b).
 
    The names people see are in [agi-code.md](agi-code.md). VS Code uses the same modes through the CLI.
 

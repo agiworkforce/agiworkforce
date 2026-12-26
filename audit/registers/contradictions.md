@@ -163,9 +163,9 @@ only the map from each CR ID to its CX row or its closure.
 
 ### CX-009 One active surface at a time against six-surface parity
 
-- **Statement A.** `docs/product/requirements.md:352` to `:358`, `docs/product/definition.md:66`
-  to `:69` and `docs/decisions/README.md:124` (item 20, founder decision 2026-09-21): one surface
-  is active at a time; the next begins only after the active one passes its release gates.
+- **Statement A.** `docs/product/requirements.md`, section 2.2, the CX-009 note under Launch Lock in
+  `docs/product/definition.md`, and Decision 20 in `docs/decisions/README.md` (founder decision
+  2026-09-21): one surface is active at a time; the next begins only after the active one passes its release gates.
 - **Statement B.** `docs/decisions/2026-12-02-founder-decisions.md:25` (D-2026-12-02-03): the
   harness works alike on all six surfaces; `apps/web/lib/surface-status.ts:7` to `:12` marks Web,
   CLI, VS Code and Chrome Available now.
@@ -173,8 +173,9 @@ only the map from each CR ID to its CX row or its closure.
   not been declared through its gates).
 - **Impact.** Agents following the product documents or the decision log may refuse
   cross-surface work the founder now directs.
-- **Resolution.** Founder confirms whether the 2026-09-21 serial order is retired; product then
-  corrects `requirements.md`, `definition.md` and item 20 of `docs/decisions/README.md`.
+- **Resolution.** Founder confirms whether the 2026-09-21 serial order is retired (question 87 in
+  `audit/decisions/open-questions.md`); product then corrects `requirements.md`, `definition.md` and
+  Decision 20 of `docs/decisions/README.md`.
 
 ### CX-011 How price changes are announced and when they apply
 

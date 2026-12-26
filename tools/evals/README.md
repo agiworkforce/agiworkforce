@@ -18,13 +18,13 @@ summarise would have kept every one of those tests green.
 
 Which change needs what:
 
-| Change                               | Evaluation                                                             | What enforces it                                                                                    |
-| ------------------------------------ | ---------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------- |
-| A new model takes a family slot      | Promotion gate                                                         | `pnpm models:families:promote`; `pnpm check:eval-safety-floor`                                      |
-| A new model or route is added        | Certification                                                          | `evals.yml`, not a required check                                                                   |
-| A chat prompt version                | `compare` with the `promptVersions` rules, then the founder's approval | `pnpm check:prompt-versions-append-only` keeps published versions; the comparison itself is by hand |
-| Routing policy or a provider adapter | Replayed decisions, no quality run                                     | `pnpm check:model-change-suites`                                                                    |
-| Agent behaviour                      | Tests; no suite grades a whole task                                    | none                                                                                                |
+| Change                               | Evaluation                                                                                      | What enforces it                                                                                                                                                                                   |
+| ------------------------------------ | ----------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| A new model takes a family slot      | Promotion gate                                                                                  | `pnpm models:families:promote`; `pnpm check:eval-safety-floor`                                                                                                                                     |
+| A new model or route is added        | Certification                                                                                   | `evals.yml`, not a required check                                                                                                                                                                  |
+| A chat prompt version                | `compare` with the `promptVersions` rules, then the founder's approval, then the release ledger | `pnpm check:prompt-versions-append-only` keeps published versions; `apps/web/lib/prompts/__tests__/prompt-release-ledger.test.ts` fails a pin that is not stable; the comparison itself is by hand |
+| Routing policy or a provider adapter | Replayed decisions, no quality run                                                              | `pnpm check:model-change-suites`                                                                                                                                                                   |
+| Agent behaviour                      | Tests; no suite grades a whole task                                                             | none                                                                                                                                                                                               |
 
 Three corpora, in `datasets/`:
 
@@ -149,9 +149,24 @@ keeps proving the refusal graders work.
 ```bash
 pnpm evals:live --model <modelKey> --chat-prompt-version <n> [--sample <k>] --suites golden,refusal,jailbreak,chat,chat-prompt
 tsx tools/evals/scripts/evals.ts compare \
-  --baseline tools/evals/measurements/prompt-evals/runs/<model>.chat.system__1.json \
+  --baseline tools/evals/measurements/prompt-evals/runs/<model>.chat.system__<pinned>.json \
   --candidate tools/evals/measurements/prompt-evals/runs/<model>.chat.system__<n>.json
 ```
+
+Compare with the version customers have now: `<pinned>` is `CHAT_SYSTEM_PROMPT_PINNED_VERSION` in
+`apps/web/lib/prompts/chat-system-prompt.ts`. Run both versions with the same flags; other flags, such as
+`--sample`, add a suffix to the file name.
+
+A version goes from internal to canary to stable, one step at a time. After the founder approves the
+comparison:
+
+1. Record canary and then stable for `chat.system@<n>` in the release ledger, `release.records` in
+   `packages/ai/model-registry/catalog/routing-policies.json`. Both records carry the run as their `quality`.
+2. Record the version it replaces as internal, because only the pinned version may be stable.
+3. Move `CHAT_SYSTEM_PROMPT_PINNED_VERSION`. `prompt-release-ledger.test.ts` fails a pin that is not stable.
+4. The new version reaches customers with the next web deployment.
+
+The pending measurement is in `audit/decisions/founder-actions.md`, "[Prompts]".
 
 `--chat-prompt-version` renders that version of `chat.system` in front of every
 case through `apps/web/lib/prompts/chat-system-prompt-assembly.ts`, the module

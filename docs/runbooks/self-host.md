@@ -62,7 +62,8 @@ Works at any time while the Vercel project and the Neon project exist.
 
 If the machine is dead, there is nothing to run `move-back` on. Prepare another Mac (steps 1 to 7 of
 `docs/MAC_STUDIO_SETUP.md`) or a rented server (below), run `recover` and `update` there, then `move-back` if you still want
-Vercel. Putting a stored backup straight into Neon is not built.
+Vercel. `recover` needs the old machine's backup key from the password manager in this Mac's keychain, and `prepare`
+replaces what is there: follow `docs/runbooks/database-backup-restore.md`, "On the Mac Studio", step 2. Putting a stored backup straight into Neon is not built.
 
 ## Moving to a rented server
 

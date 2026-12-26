@@ -73,8 +73,9 @@ usual meaning.
 
 **Approval modes you choose.** **Ask first** asks before file edits and before
 commands that need approval; read-only actions and commands classified as safe,
-such as running your tests, can run without a prompt. **Edit automatically**
-applies ordinary edits and asks before every shell command. **Edit and run** (the
+such as listing files, searching, or `git status`, can run without a prompt.
+Running your tests asks the first time; you can allow that command from then on.
+**Edit automatically** applies ordinary edits and asks before every shell command. **Edit and run** (the
 default) applies ordinary edits and runs commands classified as safe, while other
 commands, reads outside the workspace, files that may hold secrets, git hooks and
 MCP settings still ask first. **Plan** proposes a plan before editing, and

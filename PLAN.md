@@ -25,7 +25,8 @@ announced" (open question 21 in `audit/decisions/open-questions.md`).
   decision record yet holds this scope. Two older sources still state a serial order, one surface at a time (Decision
   20 in `docs/decisions/README.md` and the Launch Lock in `docs/product/definition.md`), and
   D-2026-11-28-36 sets web first, then Mobile and the other surfaces. This conflict is not
-  settled here; it is reported for a decision record.
+  settled here. The founder decides (CX-009 in `audit/registers/contradictions.md`, question 87 in
+  `audit/decisions/open-questions.md`).
 - **Order of work.** Release blockers first (`audit/blockers/`, gated by
   `scripts/check-audit-progress.mjs` under D-2026-11-28-31), then demo journeys
   (`docs/product/demo-journeys.md`), then parity and polish (AGENTS.md section 13). How single items are

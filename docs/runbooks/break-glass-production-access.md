@@ -47,7 +47,8 @@ Two rules hold on every host:
   customer's workspace is never one of them without the grant below.
 - **Not settled:** recording a vendor invoice each month
   (`docs/runbooks/infrastructure-cost-allocation.md`) is also a production write and is not in that list. It
-  reads no personal data. The founder has to add it as a reason or choose another way.
+  reads no personal data. The founder has to add it as a reason or choose another way:
+  question 86 in `audit/decisions/open-questions.md`.
 - With one operator nobody can approve a grant, because a second person must. Until there is one, a
   workspace's content is not read at all; ask its owner to send what is needed.
 

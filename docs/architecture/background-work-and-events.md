@@ -339,7 +339,7 @@ These jobs exist because a process can die at any moment. Each one finds work no
    `bash infrastructure/self-host/live.sh logs scheduler`. No call at all, for every job, means the timer or the secret.
 2. **What did the route answer?** 401: `CRON_SECRET` is missing or differs. `skipped` with `db_low_power`: low-power mode,
    wait for the next hour. 500 or 503: read the log line; the database may be paused.
-3. **Is it one queue?** The staff console has a background jobs panel, fed by `/api/admin/background-jobs`. It shows
+3. **Is it one queue?** The staff console has a background jobs panel at `/admin#operations`, fed by `/api/admin/background-jobs`. It shows
    waiting, running and dead jobs for each queue, the reason a job died, and a retry button. Fix the cause before you
    retry. Only the platform administrator can open it ([`administration.md`](administration.md)). With the Engineering
    role, ask the founder to read or retry the job.

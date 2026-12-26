@@ -52,11 +52,18 @@ on 2026-12-19, and the test named above keeps its list of stores equal to the co
 
 The question asked most, answered in one place:
 
-1. A file stays until its owner deletes it, or deletes the account.
+1. A personal file has no age limit: it stays until its owner deletes it or the account. A workspace
+   file is also deleted by age when the workspace enforces a retention window for files
+   (`/api/cron/enforce-domain-retention`, `apps/web/lib/services/domain-retention-service.ts`), and
+   with the workspace (`apps/web/lib/server/organization-erasure.ts`).
 2. After a deletion it stays in Recently deleted for 30 days (`RECOVERY_WINDOW_DAYS` in
    `apps/web/app/api/cron/purge-deleted-media/route.ts`). Then that daily job deletes the stored
    bytes and the row. This job is always on, unlike the purge of chats and projects.
-3. A file from a temporary chat goes with the chat (`apps/web/app/api/cron/purge-temporary-chats`).
+   The owner can end the 30 days early with Delete permanently in the Library.
+3. A file from a temporary chat is deleted about 30 days after it was uploaded or made
+   (`TEMPORARY_CHAT_RETENTION_DAYS` in `apps/web/lib/server/temporary-files/retention.ts`), by the job
+   `apps/web/app/api/cron/purge-temporary-chats`. It never passes through Recently deleted. Saving it
+   to the Library makes it an ordinary file.
 4. Deleting the account deletes the bytes and the rows (`eraseUserMedia` in
    `apps/web/lib/server/account-erasure.ts`). The `media_assets` row below names the workspace path only.
 5. A legal hold stops all of this for the files it covers (`docs/compliance/legal-hold-and-ediscovery.md`).

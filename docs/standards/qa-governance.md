@@ -160,7 +160,15 @@ From a requirement to its proof, every link is a file rather than a record in a 
 | Screen or control to test steps          | `scripts/qa/modules.json`, read by `docs/qa/INDEX.md`                    | Yes, `check:qa-coverage`                         |
 | Changed file to its tests and results    | `pnpm evidence:affected`                                                 | Yes, through imports only                        |
 | Requirement to result                    | `audit/ledger/verification-records.jsonl`                                | Yes, that the id and the evidence exist          |
+| Feature to its automated tests           | Section 9, Verification, of its page in `knowledge-base/20-features/`    | No. Read from the code, not from a run           |
 | Requirement to one named test            | Nowhere                                                                  | No. A test does not have to name its requirement |
+
+To follow one requirement, take `S5.10`. It is in the ledger. `catalog.json` lists it under feature
+`F005-04`, whose page lists the tests of that feature. This prints its recorded results:
+
+```bash
+grep '"id":"S5.10"' audit/ledger/verification-records.jsonl
+```
 
 `docs/generated/feature-traceability-matrix.md` joins these per major feature and lists the missing
 links. Read it to find a feature without test steps or without a passing run. It says whether a link
@@ -422,10 +430,44 @@ founder starts every release (`docs/company/roles/release.md`).
 on GitHub (read 2026-12-26). A deploy by hand skips what the workflow would have refused, so work
 through this table instead.
 
-`check-audit-progress.mjs` covers all apps at once and has no filter by app. On 2026-12-26 it fails with
-362 release-blocking rows. For one app, read the rows of its section in
-`audit/registers/known-flaws.md`. Whether a row of another app holds a release back is not decided; ask
-the founder.
+**Read the first gate** with `gh run list --commit <full commit id> --limit 20`. On 2026-12-26 "CI",
+"CodeQL analysis", "Priority Level 1 tests" and "Security scanning" were green on the merge of pull
+request 742.
+
+**Read the second gate for one app.** `check-audit-progress.mjs` covers all apps at once, has no filter
+by app and prints only the first 20 rows. On 2026-12-26 it fails with 362 release-blocking rows:
+
+| Section of the register                | Rows |
+| -------------------------------------- | ---- |
+| Web                                    | 144  |
+| Infrastructure, release and compliance | 54   |
+| Billing                                | 52   |
+| Mobile                                 | 27   |
+| CLI                                    | 22   |
+| Chrome extension                       | 19   |
+| Desktop                                | 17   |
+| Connectors                             | 11   |
+| Models, routing and providers          | 7    |
+| VS Code extension                      | 6    |
+| Cross-surface parity                   | 2    |
+| Documentation                          | 1    |
+
+To count again or list one section, run this from the repository root. Send `--json` to a file outside
+the repository, never through a pipe: a pipe cuts it off without an error.
+
+```bash
+node scripts/check-audit-progress.mjs --json > /tmp/audit.json
+node -e '
+const { rows } = JSON.parse(require("fs").readFileSync("/tmp/audit.json", "utf8"));
+const open = rows.filter((row) => row.release === "release-blocking");
+console.table(Object.fromEntries(Object.entries(Object.groupBy(open, (row) => row.section)).map(([name, list]) => [name, list.length])));
+console.log(open.filter((row) => row.section === "Desktop").map((row) => row.id).join("\n"));
+'
+```
+
+The release runbooks ask for no open row "for this app": read that as the app's own section, at least.
+Whether rows of the shared sections, or of another app, also hold a release back is not decided; the
+founder answers.
 
 **What no gate covers.** Behaviour in production after the deploy, capacity, Safari and Firefox beyond
 the smoke path, and Android end to end. State these as unknown in every verdict.

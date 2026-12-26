@@ -19,8 +19,10 @@ It does not own these subjects:
 Everything described here is implemented on main unless a line says otherwise. That is a statement about code: no run that checked this pipeline in production is recorded. The production database is recorded as paused until about 2027-01-01 (`docs/work/mac-studio-first-run.md`). While it is paused no event can be stored and no nightly job can finish. Expect a gap in every series, and do not read it as a fall in use.
 
 Everything before launch is test data. On launch day the founder deletes subscriptions, credits,
-cost rows, adjustments and vendor bills (`scripts/ops/wipe-test-billing.mjs`, `docs/runbooks/billing-catalog-migration.md`). Active accounts and
-retention read the cost rows too, so start every series on that day and recompute nothing older.
+usage rows, cost rows and adjustments (`scripts/ops/wipe-test-billing.mjs`, `docs/runbooks/billing-catalog-migration.md`, section 7).
+Vendor bills stay, because they are real. `product_analytics_events` and `product_metric_days` are not deleted either: leave out
+every date before launch yourself. Active accounts and retention read the cost rows too, so start every series on that day and
+recompute nothing older.
 
 ## What we decided
 
@@ -190,6 +192,9 @@ Service dashboards are text until a metrics backend is connected; the answer say
 **Access.** Both analytics tables are closed to the customer database role. They are read by server code after a capability check, never by a browser. There is no reporting account and no export of these numbers. An export from production needs the founder.
 
 ## How to add an event
+
+**Stopped on 2026-12-26:** add no event until Legal has corrected the consent text
+(`WEB-ANALYTICS-CONSENT-TEXT-NARROWER-01`). The steps below are for afterwards.
 
 1. Write the question it answers, and check that no source above already answers it for every account.
 2. Add the name to `PRODUCT_ANALYTICS_EVENT_NAMES`, and to the outcome list if it can fail. Keep each list a plain list of strings: the CLI reads this file as text.

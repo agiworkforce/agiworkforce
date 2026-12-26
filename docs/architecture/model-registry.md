@@ -183,8 +183,9 @@ Where to look for one kind of compatibility:
 | Can it hear or speak?        | `audioInput`, `audioOutput`, `realtime` | The harness of the voice route                                                               | `F076-03-voice-input-and-spoken-replies.md`                                      |
 | Can it search or run code?   | Never enough alone                      | `features.webSearch`, `features.codeExecution`; generated matrix                             | `F076-04-tool-calls-and-multi-step-tool-use.md`                                  |
 
-The generated matrix lists the wired features of every harness. It does not print `responseFormats`,
-`mediaInput` or `requestParameters`; read those in `harnesses.json`. A capability in the registry says
+The generated matrix lists the wired features, `responseFormats` and `mediaInput` of every harness. A route
+can declare its own `responseFormats`. The matrix does not print `requestParameters`; read those in
+`harnesses.json`. A capability in the registry says
 what the provider documents and what the adapter implements. It does not say that anyone has seen it
 work in an app; the evidence records do.
 
