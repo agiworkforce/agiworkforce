@@ -21,6 +21,8 @@ const HEARTBEAT_TIMEOUT_MS = 10 * 1000;
 const HEARTBEAT_RETRIES_BEFORE_WAIT = 3;
 /** Nobody is there to press Retry, so a sign-out that did not end the session repeats itself. */
 const SIGN_OUT_RETRY_INTERVAL_MS = 15 * 1000;
+/** A request that never settles is a sign-out that did not end the session. */
+const SIGN_OUT_ATTEMPT_LIMIT_MS = 20 * 1000;
 
 const ACTIVITY_EVENTS: (keyof WindowEventMap)[] = [
   'mousedown',
@@ -136,6 +138,21 @@ function clearLastActivity(): void {
     localStorage.removeItem(ACTIVITY_STORAGE_KEY);
   } catch {
     // localStorage might not be available
+  }
+}
+
+async function withinSignOutLimit(attempt: Promise<void>): Promise<void> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const expired = new Promise<never>((_, reject) => {
+    timer = setTimeout(
+      () => reject(new Error('The sign-out did not settle in time.')),
+      SIGN_OUT_ATTEMPT_LIMIT_MS,
+    );
+  });
+  try {
+    await Promise.race([attempt, expired]);
+  } finally {
+    clearTimeout(timer);
   }
 }
 
@@ -302,8 +319,9 @@ export function useSessionTimeout(options: UseSessionTimeoutOptions = {}): UseSe
           ? undefined
           : accountRef.current.logout({ endedByItself: true });
       callbacksRef.current.onTimeout?.();
-      await clearing;
-      await accountRef.current.signOut({ redirectUrl: '/login' });
+      await withinSignOutLimit(
+        Promise.resolve(clearing).then(() => accountRef.current.signOut({ redirectUrl: '/login' })),
+      );
       setUnended(null);
       callbacksRef.current.onSignedOut?.();
     } catch (error) {

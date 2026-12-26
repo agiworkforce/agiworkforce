@@ -3,6 +3,7 @@
 import { useEffect, useRef } from 'react';
 import { toast } from 'sonner';
 import { translateUi } from '@agiworkforce/ui';
+import { clerkSessionEnded } from '@/lib/clerk-session';
 import { logOutFailedMessage } from '@shared/hooks/useLogOut';
 import { useSessionTimeout } from '@shared/hooks/useSessionTimeout';
 import { keptUnsentWorkSentence } from '@shared/lib/kept-unsent-work-sentence';
@@ -66,7 +67,9 @@ export function SessionTimeoutGuard() {
   // A page that loads, or a tab that is shown, after a sign-out for inactivity says why.
   useEffect(() => {
     const showWaitingNotice = () => {
-      if (pageIsShown() && !endingRef.current && signOutAwaitingNotice(true)) announceSignOut();
+      if (!pageIsShown() || endingRef.current || !signOutAwaitingNotice(true)) return;
+      // The reason is kept when the sign-out starts, and a page can load before it has ended.
+      if (clerkSessionEnded()) announceSignOut();
     };
     showWaitingNotice();
     document.addEventListener('visibilitychange', showWaitingNotice);

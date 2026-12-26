@@ -19,18 +19,23 @@ export interface EndSessionOptions {
 /**
  * Ends the session, then moves the page. The SDK carries on with a sign-out whose request never
  * arrived, and moves the page before it resolves, so whether the session really ended is read
- * between the two, in the callback the SDK runs instead of its own move.
+ * between the two, in the callback the SDK runs instead of its own move. For a session that is not
+ * the active one the SDK runs no callback, so it is read once more at the end.
  */
 export async function endSession(
   clerk: SessionEndingClient,
   { onEnded, ...options }: EndSessionOptions = {},
 ): Promise<void> {
   const { sessionId, redirectUrl } = options;
-  await clerk.signOut(async () => {
+  const requireEnded = (): void => {
     const alive = clerk.client?.signedInSessions ?? [];
     if (sessionId === undefined ? alive.length > 0 : alive.some(({ id }) => id === sessionId))
       throw new Error('The session could not be ended.');
+  };
+  await clerk.signOut(async () => {
+    requireEnded();
     if (onEnded) onEnded();
     else await clerk.redirectWithAuth(redirectUrl ?? clerk.buildAfterSignOutUrl());
   }, options);
+  requireEnded();
 }

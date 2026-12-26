@@ -42,6 +42,16 @@ describe('ending a session', () => {
     expect(move).toHaveBeenCalledExactlyOnceWith('/login');
   });
 
+  it('fails for a session that is not the active one when the request never arrived', async () => {
+    const { clerk, state } = signOutSdk(['session-1', 'session-2']);
+    state.requestsArrive = false;
+    await expect(endSession(clerk, { sessionId: 'session-2' })).rejects.toThrow();
+
+    state.requestsArrive = true;
+    await endSession(clerk, { sessionId: 'session-2' });
+    expect(state.alive).toEqual([{ id: 'session-1' }]);
+  });
+
   it('stays on the page for a caller that carries on there, and still fails for it', async () => {
     const { clerk, state, move } = signOutSdk();
     const onEnded = vi.fn();

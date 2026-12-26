@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, cleanup, render } from '@testing-library/react';
 
 // The real hook and the real activity tracker run under fake timers: a guard that is only given a
@@ -59,6 +59,9 @@ function showPage(next: DocumentVisibilityState) {
   visibility = next;
   document.dispatchEvent(new Event('visibilitychange'));
 }
+
+// Loaded on the first sign-out, which real time spends outside the fake clock.
+beforeAll(() => import('@/features/notifications/lib/web-push-client'));
 
 beforeEach(() => {
   vi.useFakeTimers();
@@ -273,6 +276,34 @@ describe('SessionTimeoutGuard when the sign-out request is lost', () => {
     await advance(0);
 
     expect(sdk.state.alive).toEqual([]);
+  });
+
+  it('does not claim a sign-out on a reload while the request still hangs', async () => {
+    sdk.clerk.signOut = () => new Promise(() => undefined);
+    document.cookie = '__client_uat=1767000000; path=/';
+    const first = render(<SessionTimeoutGuard />);
+    await advance(15 * MINUTE_MS + 5000);
+
+    first.unmount();
+    render(<SessionTimeoutGuard />);
+    document.cookie = '__client_uat=; max-age=0; path=/';
+
+    expect(mocks.info).not.toHaveBeenCalled();
+    expect(sessionStorage.getItem('agi.notice.signed-out-inactivity')).toBeNull();
+  });
+
+  it('gives up on a request that never settles, says so, and tries again', async () => {
+    const signOut = vi.fn(() => new Promise<void>(() => undefined));
+    sdk.clerk.signOut = signOut;
+    render(<SessionTimeoutGuard />);
+    await advance(15 * MINUTE_MS + 40_000);
+
+    expect(mocks.error).toHaveBeenCalledWith(
+      'We could not log you out. Check your connection and try again.',
+      expect.objectContaining({ id: 'sign-out-inactivity-failed' }),
+    );
+    await advance(MINUTE_MS);
+    expect(signOut.mock.calls.length).toBeGreaterThan(1);
   });
 
   it('stops trying once somebody else is signed in here', async () => {
