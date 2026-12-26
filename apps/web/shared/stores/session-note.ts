@@ -1,4 +1,4 @@
-import { clerkSessionId } from '@/lib/clerk-session';
+import { clerkSessionEnded, clerkSessionId } from '@/lib/clerk-session';
 import { logger } from '@shared/lib/logger';
 
 /**
@@ -27,6 +27,8 @@ interface SessionNote {
   lifetimeEndsAt?: number;
   /** The person's own inactivity limit. */
   idleLimitMs?: number;
+  /** The session this limit has ended the use of. No time, which a clock set back would undo. */
+  usedUpSessionId?: string;
 }
 
 function readNote(): SessionNote | null {
@@ -83,7 +85,13 @@ function noteOfSession(accountId: unknown, sessionId: string | undefined): Sessi
   const current = clerkSessionId();
   if (current !== null && sessionId !== undefined && current !== sessionId) return null;
   if (note.sessionId === sessionId) return note;
-  const { endsAt: _endsAt, lifetimeEndsAt: _lifetimeEndsAt, sessionId: _earlier, ...rest } = note;
+  const {
+    endsAt: _endsAt,
+    lifetimeEndsAt: _lifetimeEndsAt,
+    usedUpSessionId: _usedUpSessionId,
+    sessionId: _earlier,
+    ...rest
+  } = note;
   return sessionId === undefined ? rest : { ...rest, sessionId };
 }
 
@@ -108,36 +116,29 @@ export function noteSessionEnd(): void {
   writeNote({ ...note, endsAt: Math.max(Math.min(...ends), timeOf(note.endsAt) ?? 0) });
 }
 
-/**
- * The end this product sets itself, as the server names it with the account. It never moves back:
- * the inactivity limit can have ended the session's use before that.
- */
+/** The end this product sets itself, as the server names it with the account. */
 export function noteSessionLifetime(accountId: string, session: { id: string; endsAt: number }) {
   const note = noteOfSession(accountId, session.id);
-  if (note === null) return;
-  const endsAt = Math.min(session.endsAt, timeOf(note.lifetimeEndsAt) ?? session.endsAt);
-  writeNote({ ...note, lifetimeEndsAt: endsAt });
+  if (note !== null) writeNote({ ...note, lifetimeEndsAt: session.endsAt });
 }
 
 /** The inactivity limit is up, so this product's use of the session ends now, in every tab. */
 export function noteInactivityLimitPassed(accountId: string): void {
   const sessionId = clerkSessionId() ?? readNote()?.sessionId;
-  if (sessionId !== undefined)
-    noteSessionLifetime(accountId, { id: sessionId, endsAt: Date.now() });
+  const note = noteOfSession(accountId, sessionId);
+  if (note !== null && sessionId !== undefined) writeNote({ ...note, usedUpSessionId: sessionId });
 }
 
 /**
- * Whether this product already ended the use of the session that is signed in: a page loaded again,
+ * The signed-in session when the inactivity limit has already ended its use: a page loaded again,
  * or another tab, must not open an account that is only waiting for its log out to go through.
+ * `ACCOUNT_COVER_SCRIPT` says the same before the page has any code.
  */
-export function sessionUseHasEnded(accountId: string): boolean {
-  const note = readNote();
-  if (note === null || note.accountId !== accountId || note.sessionId === undefined) return false;
+export function usedUpSessionId(): string | null {
+  const usedUp = readNote()?.usedUpSessionId;
+  if (usedUp === undefined || clerkSessionEnded()) return null;
   const current = clerkSessionId();
-  if (current !== null && current !== note.sessionId) return false;
-  if (note.idleLimitMs === undefined) return false;
-  const endsAt = timeOf(note.lifetimeEndsAt);
-  return endsAt !== null && Date.now() >= endsAt;
+  return current === null || current === usedUp ? usedUp : null;
 }
 
 /** This page was showing an account when its session was found to be over, and the person did not end it here. */
@@ -185,6 +186,7 @@ function lastActivityAt(): number | null {
 export function sessionReachedItsEnd(accountId: string, now: number): boolean {
   const note = readNote();
   if (note === null || note.accountId !== accountId) return false;
+  if (note.usedUpSessionId !== undefined) return true;
   const activity = lastActivityAt();
   const ends = [
     timeOf(note.endsAt),

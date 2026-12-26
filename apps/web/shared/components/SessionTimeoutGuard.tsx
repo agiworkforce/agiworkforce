@@ -1,9 +1,10 @@
 'use client';
 
-import { useEffect, useRef } from 'react';
+import { useEffect, useLayoutEffect, useRef } from 'react';
 import { toast } from 'sonner';
 import { IdleAccountCover } from '@shared/components/IdleAccountCover';
 import { useSessionTimeout } from '@shared/hooks/useSessionTimeout';
+import { ACCOUNT_COVERED_ATTRIBUTE } from '@shared/lib/account-cover';
 import { useAuthStore } from '@shared/stores/authentication-store';
 import { hasClerkSessionCookie } from '@/lib/clerk-session';
 import { keptUnsentWorkSentence } from '@shared/lib/kept-unsent-work-sentence';
@@ -108,6 +109,13 @@ export function SessionTimeoutGuard() {
       if (announcedRef.current) announceSignOut();
     },
   });
+
+  // Takes over from `AccountCoverScript`, which can have set it before this ran.
+  useLayoutEffect(() => {
+    const root = document.documentElement;
+    root.toggleAttribute(ACCOUNT_COVERED_ATTRIBUTE, isTimedOut);
+    return () => root.removeAttribute(ACCOUNT_COVERED_ATTRIBUTE);
+  }, [isTimedOut]);
 
   if (!isTimedOut) return null;
   return <IdleAccountCover failed={logOutFailed} onRetry={forceLogout} />;

@@ -1,4 +1,4 @@
-import { useEffect, useCallback, useRef, useState } from 'react';
+import { useEffect, useCallback, useLayoutEffect, useRef, useState } from 'react';
 import { useAuthStore } from '@shared/stores/authentication-store';
 import { useUserSettings } from '@features/settings/hooks/use-settings-queries';
 import {
@@ -14,9 +14,10 @@ import {
   SESSION_NOTE_KEY,
   noteInactivityLimit,
   noteInactivityLimitPassed,
-  sessionUseHasEnded,
+  usedUpSessionId,
 } from '@shared/stores/session-note';
 import { clearCsrfToken, getCsrfToken } from '@/lib/client/csrf';
+import { clerkSessionId } from '@/lib/clerk-session';
 
 const WARNING_TIME_BEFORE_TIMEOUT_MS = 2 * 60 * 1000;
 const ACTIVITY_CHECK_INTERVAL_MS = 30 * 1000;
@@ -170,13 +171,17 @@ export function useSessionTimeout(options: UseSessionTimeoutOptions = {}): UseSe
   const wasWarningActiveRef = useRef<boolean>(false);
   const timedOutRef = useRef<boolean>(false);
   const loggingOutRef = useRef<boolean>(false);
+  /** The session whose limit is up. The cookie can come to name another one before that one is over. */
+  const usedUpSessionRef = useRef<string | null>(null);
   const nextHeartbeatAtRef = useRef<number>(0);
   const heartbeatInFlightRef = useRef<boolean>(false);
   const consecutiveFailuresRef = useRef<number>(0);
   const callbacksRef = useRef({ onTimeout, onWarning, onSessionExtended });
+  const isAuthenticatedRef = useRef<boolean>(isAuthenticated);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     callbacksRef.current = { onTimeout, onWarning, onSessionExtended };
+    isAuthenticatedRef.current = isAuthenticated;
   });
 
   const timeoutMs = idleMinutes * 60 * 1000;
@@ -208,14 +213,31 @@ export function useSessionTimeout(options: UseSessionTimeoutOptions = {}): UseSe
     });
   }, []);
 
+  /** Another session is signed in here by now, and its time has not run out. */
+  const openAgain = useCallback(() => {
+    timedOutRef.current = false;
+    loggingOutRef.current = false;
+    recordActivity(Date.now());
+    setState((prev) => ({ ...prev, isTimedOut: false }));
+  }, [recordActivity]);
+
   const forceLogout = useCallback(async () => {
     if (loggingOutRef.current) return;
-    loggingOutRef.current = true;
+    const current = clerkSessionId();
     if (!timedOutRef.current) {
       logger.auth('[SessionTimeout] Session timed out after inactivity');
       timedOutRef.current = true;
       if (accountId !== null) noteInactivityLimitPassed(accountId);
+      usedUpSessionRef.current = current ?? usedUpSessionId();
+    } else if (
+      usedUpSessionRef.current !== null &&
+      current !== null &&
+      current !== usedUpSessionRef.current
+    ) {
+      openAgain();
+      return;
     }
+    loggingOutRef.current = true;
     setState((prev) => ({
       ...prev,
       isTimedOut: true,
@@ -228,6 +250,10 @@ export function useSessionTimeout(options: UseSessionTimeoutOptions = {}): UseSe
     try {
       await logout({
         endedByItself: true,
+        // Where the cookie names nobody, only this one may end: the next to sign in is somebody else.
+        ...(current === null && usedUpSessionRef.current !== null
+          ? { sessionId: usedUpSessionRef.current }
+          : {}),
         onEnded: () => {
           ended = true;
           clearLastActivity();
@@ -236,17 +262,23 @@ export function useSessionTimeout(options: UseSessionTimeoutOptions = {}): UseSe
           callbacksRef.current.onTimeout?.();
         },
       });
-      if (ended) return;
-      // Another session is signed in here by now, and its time has not run out.
-      timedOutRef.current = false;
-      recordActivity(Date.now());
+      if (!ended) {
+        openAgain();
+        return;
+      }
       setState((prev) => ({ ...prev, isTimedOut: false }));
+      // Nothing changes any more for a page that never learned who was signed in.
+      if (!isAuthenticatedRef.current) {
+        timedOutRef.current = false;
+        loggingOutRef.current = false;
+      }
+      return;
     } catch (error) {
       logger.error('[SessionTimeout] Logging out did not end the session:', error);
       setState((prev) => ({ ...prev, logOutFailed: true }));
     }
     loggingOutRef.current = false;
-  }, [accountId, logout, recordActivity]);
+  }, [accountId, logout, openAgain]);
 
   const limitIsUp = useCallback(
     (now: number) => {
@@ -427,11 +459,12 @@ export function useSessionTimeout(options: UseSessionTimeoutOptions = {}): UseSe
     };
   }, [idleLimitActive, checkTimeout]);
 
-  // Before the limit itself is known: a page loaded again, or another tab, is told by the note.
-  useEffect(() => {
-    if (!enabled || !isAuthenticated || accountId === null) return;
+  // Before the first paint, and before anybody knows whose session it is or what the limit was: a
+  // page loaded again, or another tab, is told by the note.
+  useLayoutEffect(() => {
+    if (!enabled) return;
     const followEarlierTimeout = () => {
-      if (!timedOutRef.current && sessionUseHasEnded(accountId)) void forceLogout();
+      if (!timedOutRef.current && usedUpSessionId() !== null) void forceLogout();
     };
     const handleNote = (event: StorageEvent) => {
       if (event.key === SESSION_NOTE_KEY) followEarlierTimeout();
@@ -439,11 +472,13 @@ export function useSessionTimeout(options: UseSessionTimeoutOptions = {}): UseSe
     followEarlierTimeout();
     window.addEventListener('storage', handleNote);
     return () => window.removeEventListener('storage', handleNote);
-  }, [accountId, enabled, forceLogout, isAuthenticated]);
+  }, [enabled, forceLogout]);
 
   useEffect(() => {
     if (!state.isTimedOut) return;
-    const retry = () => void forceLogout();
+    const retry = () => {
+      if (timedOutRef.current) void forceLogout();
+    };
     const timer = setInterval(retry, ACTIVITY_CHECK_INTERVAL_MS);
     window.addEventListener('online', retry);
     return () => {
@@ -492,7 +527,8 @@ export function useSessionTimeout(options: UseSessionTimeoutOptions = {}): UseSe
   }, [state.isWarningActive, forceLogout]);
 
   useEffect(() => {
-    if (!isAuthenticated) {
+    // A lookup that has no answer yet says nothing about a session whose use has ended.
+    if (!isAuthenticated && usedUpSessionId() === null) {
       timedOutRef.current = false;
       loggingOutRef.current = false;
       wasWarningActiveRef.current = false;

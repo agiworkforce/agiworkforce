@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useRef } from 'react';
+import { accountIsCovered } from '@shared/lib/account-cover';
 import { useDesktopHost } from '../lib/host';
 
 /**
@@ -16,7 +17,9 @@ export function useDesktopVoiceHotkey(onToggle: () => void): void {
 
   useEffect(() => {
     if (!host) return undefined;
-    return host.onVoiceHotkey(() => handler.current());
+    return host.onVoiceHotkey(() => {
+      if (!accountIsCovered()) handler.current();
+    });
   }, [host]);
 }
 

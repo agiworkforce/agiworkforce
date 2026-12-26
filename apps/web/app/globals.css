@@ -1297,6 +1297,13 @@ body:not(:has([data-site='page'])) [data-cookie-banner] {
   }
 }
 
+/* While the inactivity limit is up nothing of the account may be seen, printed,
+   selected, found or reached, whatever opens later or lies in another window of
+   the app, so it is taken off the page and not painted over. */
+html[data-account-covered] > body > :not([data-account-cover]) {
+  display: none !important;
+}
+
 /* ─── Print ─────────────────────────────────────────────────────────────────
  *
  * Printing a conversation produced the app chrome, sidebar, composer, floating
