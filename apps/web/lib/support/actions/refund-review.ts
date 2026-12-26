@@ -20,6 +20,7 @@ import {
   readRefundRequestForCase,
   recordStoreRefund,
   type RefundReviewRecord,
+  type RefundedPlan,
 } from '@/lib/services/billing-refund-service';
 import { refundWithinLimit, resolveStaffRefundExposure } from '@/lib/services/billing-refund-staff';
 import { recordCaseEvent } from '@/lib/support/tickets/case-service';
@@ -221,6 +222,7 @@ export async function decideRefundReview(
     { required: true },
   );
 
+  let plan: RefundedPlan = 'unknown';
   try {
     if (input.decision === 'decline') {
       await declineRefundRequest(db, {
@@ -239,7 +241,8 @@ export async function decideRefundReview(
         }),
       );
     } else {
-      await refundWithinLimit(
+      const endPlan = beforeView.chargeKind === 'plan' && input.endPlan;
+      const receipt = await refundWithinLimit(
         auth,
         exposure,
         () =>
@@ -250,7 +253,7 @@ export async function decideRefundReview(
             note: input.note,
             stripeReason: 'requested_by_customer',
             requestId: input.requestId,
-            endPlan: beforeView.chargeKind === 'plan' && input.endPlan,
+            endPlan,
             idempotencyKey: input.idempotencyKey,
             statutoryOverrideReason: input.statutoryOverride,
           }),
@@ -263,6 +266,7 @@ export async function decideRefundReview(
             }),
         },
       );
+      plan = receipt.planEnded ? 'ended' : endPlan ? 'unknown' : 'kept';
     }
   } catch (error) {
     // Lost a race with another reviewer, or the engine refused: report what stands now.
@@ -288,7 +292,7 @@ export async function decideRefundReview(
   const after = await readOrRefuse(db, input.ticketId, input.requestId);
   const view = toView(input.ticketId, after);
   const outcome = outcomeOf(view) ?? 'processing';
-  await postDecision(db, input, auth.userId, after, view, outcome);
+  await postDecision(db, input, auth.userId, after, view, outcome, plan);
   await logSecurityEvent({
     ...audit,
     details: {
@@ -316,6 +320,7 @@ async function postDecision(
   record: RefundReviewRecord,
   view: RefundReviewView,
   outcome: RefundReviewDecisionResult['outcome'],
+  plan: RefundedPlan,
 ): Promise<void> {
   try {
     await db.transaction(async (tx) => {
@@ -330,6 +335,7 @@ async function postDecision(
               : outcome === 'processing'
                 ? 'provider_pending'
                 : 'existing',
+          plan,
           openReview: false,
           issue: '',
           actor: 'system',

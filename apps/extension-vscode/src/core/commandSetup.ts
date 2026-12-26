@@ -114,7 +114,7 @@ import { getAccountMemoryStore } from '../memory/accountMemoryStore';
 import { ChatEditorPanel } from '../providers/chatEditorPanel';
 import { type LocalRuntimePool } from '../integrations/localRuntimePool';
 import { installCli } from '../integrations/cliInstaller';
-import { submitFeedback, type FeedbackKind } from '../features/feedback/submitFeedback';
+import { FeedbackDesk } from '../features/feedback/feedbackDesk';
 import { t, tPlural, type PluralKey } from '../l10n';
 import { PROPOSAL_SCHEME } from '../platform/lastTextEditor';
 import {
@@ -989,6 +989,8 @@ export function setupCommands(context: vscode.ExtensionContext, deps: CommandDep
     );
   };
   void settleProjectOwner('start');
+  const feedbackDesk = new FeedbackDesk(context);
+  void feedbackDesk.start();
   const projectDetailHost = {
     webOrigin: getCloudWebOrigin(),
     workspaceState: context.workspaceState,
@@ -1582,7 +1584,9 @@ export function setupCommands(context: vscode.ExtensionContext, deps: CommandDep
     }),
 
     register('agi-workforce.signOut', async () => {
+      if (!(await feedbackDesk.confirmSignOut())) return;
       await signOutOfAgiCloud(context.secrets);
+      await feedbackDesk.forgetSignedIn();
       const cliSignOut = await cliCapabilities.logout();
       // The editor signed out either way; say when the CLI may still hold its own session
       // (VSCODE-SIGNOUT-CLI-FAILURE-FEEDBACK-01).
@@ -1894,67 +1898,7 @@ export function setupCommands(context: vscode.ExtensionContext, deps: CommandDep
       }
     }),
 
-    register('agi-workforce.sendFeedback', async () => {
-      const FEEDBACK_TYPES: vscode.QuickPickItem[] = [
-        {
-          label: '$(bug) Report a Bug',
-          description: 'Something is broken or not working as expected',
-        },
-        {
-          label: '$(lightbulb) Feature Request',
-          description: 'Suggest a new feature or improvement',
-        },
-        { label: '$(comment) General Feedback', description: 'Share thoughts about the extension' },
-      ];
-
-      const picked = await vscode.window.showQuickPick(FEEDBACK_TYPES, {
-        title: `${PRODUCT_NAMES.code}, Send Feedback`,
-        placeHolder: 'What kind of feedback?',
-      });
-
-      if (picked === undefined) return;
-
-      const feedbackText = await vscode.window.showInputBox({
-        title: `${PRODUCT_NAMES.code}, Send Feedback`,
-        prompt: `${picked.label.replace(/\$\([^)]+\)\s*/, '')}: Describe your feedback`,
-        placeHolder: 'Your feedback here…',
-        ignoreFocusOut: true,
-        validateInput: (v) => (v.trim() === '' ? 'Feedback cannot be empty.' : undefined),
-      });
-
-      if (feedbackText === undefined) return;
-
-      const feedbackType: FeedbackKind = picked.label.includes('Bug')
-        ? 'bug'
-        : picked.label.includes('Feature')
-          ? 'feature'
-          : 'general';
-
-      const outcome = await vscode.window.withProgress(
-        {
-          location: vscode.ProgressLocation.Notification,
-          title: `${PRODUCT_NAMES.code}: sending feedback`,
-        },
-        () => submitFeedback(context.secrets, feedbackType, feedbackText),
-      );
-      if (outcome.status === 'sent') {
-        void vscode.window.showInformationMessage(
-          `${PRODUCT_NAMES.code}: thanks, your feedback reached the team.`,
-        );
-        return;
-      }
-      if (outcome.status === 'signed-out') {
-        const choice = await vscode.window.showWarningMessage(
-          `${PRODUCT_NAMES.code}: sign in to AGI Cloud to send feedback from VS Code.`,
-          'Sign in',
-        );
-        if (choice === 'Sign in') await vscode.commands.executeCommand('agi-workforce.signIn');
-        return;
-      }
-      void vscode.window.showErrorMessage(
-        `${PRODUCT_NAMES.code}: your feedback was not sent, ${outcome.reason}. Try again in a moment.`,
-      );
-    }),
+    register('agi-workforce.sendFeedback', () => feedbackDesk.write()),
 
     register('agi.git.status', async () => {
       if (!vscode.workspace.isTrusted) {

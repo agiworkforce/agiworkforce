@@ -5752,7 +5752,7 @@ mod tests {
         let seen = scratch.path().join("seen.jsonl");
         let mut session = live_session();
         session.hooks_config = stop_hook(&format!(
-            r#"input=$(cat); echo "$input" >> {seen}; case "$input" in *'"stop_hook_active":true'*) ;; *) echo 'run the tests first' >&2; exit 2;; esac"#,
+            r#"input=$(cat); echo "$input" >> '{seen}'; case "$input" in *'"stop_hook_active":true'*) ;; *) echo 'run the tests first' >&2; exit 2;; esac"#,
             seen = seen.display()
         ));
         let shown = std::sync::Arc::new(std::sync::Mutex::new(Vec::new()));

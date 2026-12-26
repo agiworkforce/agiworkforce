@@ -130,7 +130,7 @@ function context(
     conversationId: '00000000-0000-4000-8000-000000000000',
     ticketId: null,
     thread,
-    viewer: { isSignedIn: true, userId: 'user_free', organizationId: null, planTier: 'free' },
+    viewer: { isSignedIn: true, userId: 'user_free', organizationId: null },
     surface: 'app',
     page: '/help',
     admitModelCall: async () => true,

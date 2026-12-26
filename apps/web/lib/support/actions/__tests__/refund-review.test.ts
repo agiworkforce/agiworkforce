@@ -151,7 +151,7 @@ describe('refund review decisions', () => {
     mocks.readRefundRequestForCase
       .mockResolvedValueOnce(record('pending'))
       .mockResolvedValueOnce(record('refunded', 'succeeded'));
-    mocks.issueOperatorRefund.mockResolvedValue({});
+    mocks.issueOperatorRefund.mockResolvedValue({ planEnded: false });
 
     const result = await decideRefundReview(db, input());
 
@@ -176,6 +176,10 @@ describe('refund review decisions', () => {
       }),
     );
     expect(mocks.postRefundOutcomeIn).toHaveBeenCalledTimes(1);
+    expect(mocks.postRefundOutcomeIn).toHaveBeenCalledWith(
+      {},
+      expect.objectContaining({ settlement: 'refunded', plan: 'kept' }),
+    );
     expect(mocks.recordCaseEvent).toHaveBeenCalledWith(
       {},
       TICKET,

@@ -7508,6 +7508,7 @@ pub async fn run(
     // bleeding raw stderr into the alternate screen. `setup_terminal` sets it
     // again (idempotent).
     super::set_tui_active(true);
+    crate::feedback_queue::send_saved(session.privacy_mode);
 
     // MCP connect, browser OAuth included, runs in the background so a repo
     // `.mcp.json` naming an OAuth server cannot hold startup for
@@ -12293,7 +12294,17 @@ mod tests {
         let mut app = app_in(crate::agent::PrivacyMode::Local);
         assert!(matches!(
             handle_slash("/bug it hangs", &mut app),
-            SlashResult::RunFeedback(FeedbackKind::Bug, ref text) if text == "it hangs"
+            SlashResult::RunFeedback(FeedbackKind::Bug { diagnostics: true }, ref text)
+                if text == "it hangs"
+        ));
+        assert!(matches!(
+            handle_slash("/bug --no-diagnostics it hangs", &mut app),
+            SlashResult::RunFeedback(FeedbackKind::Bug { diagnostics: false }, ref text)
+                if text == "it hangs"
+        ));
+        assert!(matches!(
+            handle_slash("/feedback feature a dark theme", &mut app),
+            SlashResult::RunFeedback(FeedbackKind::Feature, ref text) if text == "a dark theme"
         ));
         assert!(matches!(
             handle_slash("/feedback nice", &mut app),

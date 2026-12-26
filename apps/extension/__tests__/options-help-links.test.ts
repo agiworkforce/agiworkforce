@@ -238,6 +238,13 @@ describe('options page, Help', () => {
     expect(paths).toEqual(expect.arrayContaining(['/help', '/docs', '/support']));
   });
 
+  it('offers a report form inside Help, where the side panel menu leads', () => {
+    const help = document.getElementById('opt-help')!;
+    const open = help.querySelector<HTMLButtonElement>('[aria-controls=opt-report-form]');
+    expect(open?.textContent).toBe('Write a report');
+    expect(help.querySelector('#opt-report-form')).not.toBeNull();
+  });
+
   it('opens help destinations in a new tab without leaking the opener', () => {
     const anchors = Array.from(document.querySelectorAll<HTMLAnchorElement>('a.opt-link'));
     expect(anchors.length).toBeGreaterThan(0);

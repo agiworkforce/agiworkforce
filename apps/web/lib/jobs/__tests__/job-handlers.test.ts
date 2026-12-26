@@ -646,6 +646,8 @@ describe('the registry', () => {
         'email.schedule-completed',
         'event-triggers.fire',
         'file-processing.purge-upload-object',
+        'improvement.analyze-report',
+        'improvement.notify-reporter',
         'media-generation.image-attempt',
         'mcp-tasks.poll',
         'notifications.deferred-push',
