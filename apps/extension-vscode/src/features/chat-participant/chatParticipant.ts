@@ -24,8 +24,13 @@ import { classifyDeveloperTurn, isAutoRoutingModel } from '../../integrations/ro
 import { buildMemoryContextInput } from '../../memory/memoryStore';
 import { getAccountMemoryStore } from '../../memory/accountMemoryStore';
 import { buildCustomInstructionInput } from '../instructions';
+import { type ActiveCloudProject } from '../projects/activeProject';
 import { CliCapabilityAdapter } from '../surfaces/cliCapabilities';
 import {
+  chatApartReason,
+  chatStandingFor,
+  projectAddedBy,
+  projectTurnParams,
   pausedProjectReason,
   resolveTurnAccountContext,
   turnMemoryFacts,
@@ -235,6 +240,20 @@ function authorityFromThread(
     ...(thread.provider === undefined ? {} : { provider: thread.provider }),
     trustMode: thread.trustMode,
   };
+}
+
+/** What of the chat does not reach the account, or of the project does not reach the chat. */
+async function chatApartNotice(
+  runtime: LocalRuntimeClient,
+  threadId: string,
+  project: ActiveCloudProject | undefined,
+): Promise<string | undefined> {
+  const read = await runtime.readThread(threadId).catch(() => undefined);
+  const standing = chatStandingFor(read?.thread, project);
+  if (standing === undefined) return undefined;
+  return standing.kind !== 'not_shown' && project !== undefined
+    ? chatApartReason(project.name, standing)
+    : t('chatNotice.notInAccount');
 }
 
 function sameThreadAuthority(
@@ -628,8 +647,7 @@ export function createChatHandler(
               { globalState, workspaceState },
               {
                 project: activeProject ?? null,
-                projectAppliedByServer:
-                  activeProject !== undefined && threadAuthority?.trustMode === 'managed',
+                projectAddedBy: await projectAddedBy(runtime, threadAuthority?.trustMode),
               },
             );
       const turn = await runtime.startTurn({
@@ -644,7 +662,7 @@ export function createChatHandler(
         agentMode: planOnly ? 'plan' : Config.agentMode() === 'plan' ? 'auto' : Config.agentMode(),
         reasoningEffort: Config.agentEffort(),
         ...(await contextFilesParam(cwd)),
-        ...(activeProject === undefined ? {} : { cloudProjectId: activeProject.id }),
+        ...projectTurnParams(activeProject),
         ...(isAutoRoutingModel(model)
           ? {
               model: routingProfileForModel(model) === undefined ? model : 'auto',
@@ -675,6 +693,10 @@ export function createChatHandler(
     // collapsed steps, where nobody reads a boundary.
     if (threadAuthority !== undefined) {
       stream.markdown(`\n\n*${describeParticipantBoundary(threadAuthority)}*`);
+      if (threadAuthority.trustMode === 'managed') {
+        const apart = await chatApartNotice(runtime, threadAuthority.id, activeProject);
+        if (apart !== undefined) stream.markdown(`\n\n*${apart}*`);
+      }
     }
 
     if (request.command === 'fix' || request.command === 'refactor') {

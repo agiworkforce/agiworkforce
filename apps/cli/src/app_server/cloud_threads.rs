@@ -65,6 +65,7 @@ fn summary(session: &CodeSession) -> ThreadSummary {
         writer: None,
         pinned: None,
         location: Some(ThreadLocation::Cloud),
+        account_standing: None,
     }
 }
 
