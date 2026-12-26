@@ -151,6 +151,19 @@ function readTotpSecret(persona: SupportPersona): string | null {
   return (JSON.parse(readFileSync(path, 'utf8')) as { secret: string }).secret;
 }
 
+const lastCodes = new Map<string, string>();
+
+/** The identity provider refuses a code used once already, so a second sign-in waits for the next. */
+async function unusedTotpCode(secret: string): Promise<string> {
+  let code = totpCode(secret);
+  while (lastCodes.get(secret) === code) {
+    await new Promise((resolve) => setTimeout(resolve, 1_000));
+    code = totpCode(secret);
+  }
+  lastCodes.set(secret, code);
+  return code;
+}
+
 /**
  * Completes the product's own step-up dialog (StepUpDialog) the way a person would:
  * the authenticator code when the persona has one enrolled, otherwise the emailed
@@ -194,7 +207,7 @@ export async function completeStepUpDialog(
   const secret = readTotpSecret(persona);
   const authenticator = dialog.getByLabel('Code from your authenticator app');
   if (secret && (await authenticator.isVisible().catch(() => false))) {
-    await authenticator.fill(totpCode(secret));
+    await authenticator.fill(await unusedTotpCode(secret));
   } else {
     const emailInstead = dialog.getByRole('button', { name: 'Email me a code instead' });
     if (await emailInstead.isVisible().catch(() => false)) await emailInstead.click();
@@ -229,20 +242,23 @@ export async function enrollTotp(page: Page, persona: SupportPersona): Promise<v
     return totp.secret;
   });
   writeFileSync(totpSecretPath(persona), JSON.stringify({ secret }), { mode: 0o600 });
-  await page.evaluate(async (code) => {
-    const clerk = (
-      window as unknown as {
-        Clerk: {
-          user: {
-            verifyTOTP: (p: { code: string }) => Promise<unknown>;
-            reload: () => Promise<unknown>;
+  await page.evaluate(
+    async (code) => {
+      const clerk = (
+        window as unknown as {
+          Clerk: {
+            user: {
+              verifyTOTP: (p: { code: string }) => Promise<unknown>;
+              reload: () => Promise<unknown>;
+            };
           };
-        };
-      }
-    ).Clerk;
-    await clerk.user.verifyTOTP({ code });
-    await clerk.user.reload();
-  }, totpCode(secret));
+        }
+      ).Clerk;
+      await clerk.user.verifyTOTP({ code });
+      await clerk.user.reload();
+    },
+    await unusedTotpCode(secret),
+  );
 }
 
 // --- Sign-in, step-up, contexts --------------------------------------------------
@@ -280,7 +296,7 @@ export async function signInAsPersona(page: Page, persona: SupportPersona): Prom
       if (attempt.createdSessionId) await clerk.setActive({ session: attempt.createdSessionId });
       return attempt.status;
     },
-    { ticket, code: secret ? totpCode(secret) : null },
+    { ticket, code: secret ? await unusedTotpCode(secret) : null },
   );
   if (status !== 'complete') {
     throw new Error(`Sign-in for persona ${persona} stopped at ${status}`);
@@ -378,7 +394,7 @@ export async function stepUp(
       if (done.status !== 'complete') throw new Error(`Reverification stopped at ${done.status}`);
     },
     // 424242 is the fixed code a Clerk development instance accepts for +clerk_test addresses.
-    { code: secret ? totpCode(secret) : null, emailCode: '424242' },
+    { code: secret ? await unusedTotpCode(secret) : null, emailCode: '424242' },
   );
   const csrf = await csrfToken(page);
   return page.evaluate(
