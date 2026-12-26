@@ -2310,7 +2310,7 @@ export class ChatStateManager {
         if (modelId.startsWith('__local_setup__')) break;
         const normalized = this._normalizeModelSelection(modelId);
         if (this._isUnlistedLocalModel(normalized)) {
-          this._postError(localModelNotRunningMessage(normalized), MODEL_UNAVAILABLE);
+          this._refuseChoice(localModelNotRunningMessage(normalized), MODEL_UNAVAILABLE);
           break;
         }
         const tier = await resolveTier(this._context);
@@ -3472,10 +3472,7 @@ export class ChatStateManager {
       return this._rejectResume(t('chatNotice.trustBeforeResume'), PERMISSION_REFUSAL);
     }
     if (this._turnLifecycleActive || this._activeTurn !== undefined) {
-      // An error in the panel would end the reply that is still running there.
-      void vscode.window.showWarningMessage(
-        `${PRODUCT_NAMES.code}: ${t('chatNotice.stopBeforeOpening')}`,
-      );
+      this._refuseChoice(t('chatNotice.stopBeforeOpening'));
       return false;
     }
     if (this._conversationTreeProvider === undefined) {
@@ -3810,6 +3807,13 @@ export class ChatStateManager {
         ...(refusedSend === undefined ? {} : { refusedSend }),
       },
     });
+  }
+
+  /** Refuses a choice made beside the chat. An error in the panel would end a reply running there. */
+  private _refuseChoice(message: string, hint?: ChatErrorHint): void {
+    if (this.turnInFlight()) {
+      void vscode.window.showWarningMessage(`${PRODUCT_NAMES.code}: ${message}`);
+    } else this._postError(message, hint);
   }
 
   private _postSessionBoundary(
@@ -4168,22 +4172,25 @@ export class ChatStateManager {
       request === undefined
         ? undefined
         : { clientMessageId: request.clientMessageId, text: request.text };
+    const refuse = (message: string, hint: ChatErrorHint): void =>
+      refusedSend === undefined
+        ? this._refuseChoice(message, hint)
+        : this._postError(message, hint, refusedSend);
     // Without the CLI no model runs at all, so signing in or changing plan
     // would not help; say what would.
     if (this._cliMissingMessage !== undefined) {
-      this._postError(this._cliMissingMessage, RUNTIME_REFUSAL, refusedSend);
+      refuse(this._cliMissingMessage, RUNTIME_REFUSAL);
       return;
     }
     if ((await getAccountToken(this._secrets)) === undefined) {
-      this._postError(t('chatError.signInToRun'), SIGN_IN_REFUSAL, refusedSend);
+      refuse(t('chatError.signInToRun'), SIGN_IN_REFUSAL);
       return;
     }
-    this._postError(
+    refuse(
       DEVELOPER_ACCESS_PLAN_LABEL === undefined
         ? t('chatNotice.modelNotOnPlan')
         : `This model needs ${DEVELOPER_ACCESS_PLAN_LABEL} or above. Upgrade, or use your own key or a local model.`,
       PLAN_REFUSAL,
-      refusedSend,
     );
   }
 
@@ -5498,7 +5505,7 @@ export class ChatStateManager {
       return;
     }
     if (!this._runtimeReady) return;
-    this._postError(localModelNotRunningMessage(model), MODEL_UNAVAILABLE);
+    this._refuseChoice(localModelNotRunningMessage(model), MODEL_UNAVAILABLE);
   }
 
   private _describeLocalRuntimeSetupError(error: unknown): string {

@@ -7896,6 +7896,15 @@ describe('ChatStateManager session compaction', () => {
     expect(vscode.window.showWarningMessage).toHaveBeenCalledExactlyOnceWith(
       expect.stringContaining('Stop the current response before opening another developer session'),
     );
+
+    vi.mocked(vscode.window.showWarningMessage).mockClear();
+    vi.spyOn(harness.manager as never, '_isUnlistedLocalModel').mockReturnValueOnce(true as never);
+    await harness.manager.handleMessage({
+      type: 'selectModel',
+      payload: { modelId: 'synthetic-local' },
+    });
+    expect(harness.posted.filter(({ type }) => type === 'error')).toEqual([]);
+    expect(vscode.window.showWarningMessage).toHaveBeenCalledOnce();
     await completeTurnFor(harness);
     await send;
   });
