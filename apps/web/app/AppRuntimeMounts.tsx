@@ -11,8 +11,10 @@ import { OfflineIndicator } from '@shared/components/OfflineIndicator';
 import { WebPushOptIn } from '@/features/notifications';
 import { PendingCheckoutConfirmation } from '@/features/billing/components/PendingCheckoutConfirmation';
 import { ProductNotices } from '@shared/components/ProductNotices';
+import { useAccountReadRetry } from '@shared/hooks/use-account-read-retry';
 
 export default function AppRuntimeMounts() {
+  useAccountReadRetry();
   return (
     <>
       <AppearancePreferences />

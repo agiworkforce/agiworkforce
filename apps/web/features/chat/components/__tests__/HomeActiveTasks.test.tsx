@@ -2,6 +2,7 @@ import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-li
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { CloudAgentRun } from '@agiworkforce/cloud-contracts';
 import { useAuthStore } from '@shared/stores/authentication-store';
+import { useBillingStore } from '@shared/stores/web-auth-store';
 import { HomeActiveTasks, HOME_ACTIVE_VISIBLE_LIMIT } from '../HomeActiveTasks';
 
 type ReactI18nextModule = typeof import('react-i18next');
@@ -92,6 +93,31 @@ describe('HomeActiveTasks', () => {
     const { container } = render(<HomeActiveTasks />);
     expect(mocks.listRuns).not.toHaveBeenCalled();
     expect(container).toBeEmptyDOMElement();
+  });
+
+  it('says the tasks could not load when the account could not be read, and lists them after Retry', async () => {
+    useAuthStore.setState({ user: null });
+    useBillingStore.setState({ user: null, error: '/api/me returned 503', initialized: true });
+    const reread = vi.fn(async () => {
+      useBillingStore.setState({ user: { id: 'user-1' }, error: null });
+      useAuthStore.setState({ user: { id: 'user-1' } as never });
+    });
+    const { refreshUser } = useBillingStore.getState();
+    const { fetchUser } = useAuthStore.getState();
+    useBillingStore.setState({ refreshUser: reread });
+    useAuthStore.setState({ fetchUser: async () => undefined });
+    serve([run({ conversationTitle: 'Compile vendor list' })]);
+    render(<HomeActiveTasks />);
+
+    expect(screen.getByText('Could not load your active tasks.')).toBeInTheDocument();
+    expect(mocks.listRuns).not.toHaveBeenCalled();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Retry' }));
+    expect(await screen.findByText('Compile vendor list')).toBeInTheDocument();
+    expect(reread).toHaveBeenCalledTimes(1);
+
+    useBillingStore.setState({ refreshUser, user: null });
+    useAuthStore.setState({ fetchUser });
   });
 
   it('lists active tasks with their state and a live marker on running ones', async () => {

@@ -9,6 +9,7 @@ import { Button } from '@agiworkforce/ui';
 import type { CloudAgentRun } from '@agiworkforce/cloud-contracts';
 import { isLiveTaskState, taskStateLabel } from '@agiworkforce/unified-chat';
 import { useAuthStore } from '@shared/stores/authentication-store';
+import { useAccountReadFailed, useRereadAccount } from '@shared/hooks/use-account-read-retry';
 import { conversationHref } from '@shared/components/layout/sidebar-session-actions';
 import { cn } from '@shared/lib/utils';
 import {
@@ -68,6 +69,8 @@ interface HomeActiveTasksProps {
 export function HomeActiveTasks({ className }: HomeActiveTasksProps) {
   const { t } = useTranslation('v3');
   const userId = useAuthStore((state) => state.user?.id ?? null);
+  const accountFailed = useAccountReadFailed();
+  const rereadAccount = useRereadAccount();
   const client = useMemo(() => createWebCloudTasksClient(), []);
   const [runs, setRuns] = useState<CloudAgentRun[] | null>(null);
   const [loadFailed, setLoadFailed] = useState(false);
@@ -149,9 +152,9 @@ export function HomeActiveTasks({ className }: HomeActiveTasksProps) {
     if (failed > 0) toast.error(failedClearMessage(failed));
   }, [clearing, finishedRuns, restore]);
 
-  if (!userId) return null;
+  if (!userId && !accountFailed) return null;
 
-  if (loadFailed && !runs) {
+  if (!userId || (loadFailed && !runs)) {
     return (
       <section
         aria-label={t('agiWork.home.active')}
@@ -164,7 +167,7 @@ export function HomeActiveTasks({ className }: HomeActiveTasksProps) {
           variant="ghost"
           size="sm"
           className="h-8 rounded-full px-3"
-          onClick={() => void load()}
+          onClick={() => (userId ? void load() : rereadAccount())}
         >
           Retry
         </Button>
