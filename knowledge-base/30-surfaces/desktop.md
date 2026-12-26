@@ -179,7 +179,7 @@ DESKTOP-ELECTRON-TESTS-UNTYPECHECKED-01 (Medium): Electron test files are never 
 | Possible missing right-click menu (Copy, Paste, Look Up) | [unknown] DESKTOP-NATIVE-CONTEXT-MENU-01 (verify) |
 | System dictation was unwired in the retained renderer; Electron `voiceDictation.ts` exists | [requirement] DESKTOP-SYSTEM-DICTATION-UNWIRED-01; [code] |
 | Code tab behind Claude's desktop app: panes side by side, task panel, browser sign-in import, agent in browser pane, simulator tap and type | [requirement] `audit/flows/desktop-code-tab-parity-2026-11-13.md` |
-| Browser pane sets no rule for page-started downloads; simulator pane screen not seen in a built app | [requirement] same file |
+| Browser pane save question for page-started downloads (`paneDownloads.ts`) and the simulator pane screen not seen in a built app | [requirement] same file |
 | Linux and Windows integration thin; computer use pointer steps missing on Linux | [requirement] DESKTOP-LINUX-PLATFORM-GAP-01, DESKTOP-COMPUTER-USE-POINTER-HIT-TEST-01 |
 | GPUI: accessibility acceptance open (DESKTOP-GPUI-ACCESSIBILITY-01, High), Windows private storage and ConPTY, native end-to-end acceptance pending | [requirement] `apps/desktop/README.md`; `docs/architecture/desktop.md`; `audit/plan/desktop-gpui-migration.md` |
 | Package id named for the trust mode (`com.agiworkforce.desktop.cloud`); name rename done, id kept | [code] `electron-builder.yml`; D-2026-09-15-04 derived note |

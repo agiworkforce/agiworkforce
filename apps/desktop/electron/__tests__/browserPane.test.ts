@@ -6,6 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 const userData = { dir: '' };
 const showMessageBox = vi.fn();
 const sessionHandlers: Record<string, unknown> = {};
+const notifications: Array<{ title: string; body: string }> = [];
 const views: FakeView[] = [];
 
 class FakeContents {
@@ -73,8 +74,15 @@ class FakeView {
 vi.mock('electron', () => ({
   app: { getPath: () => userData.dir },
   dialog: { showMessageBox: (...args: unknown[]) => showMessageBox(...args) },
+  Notification: class {
+    constructor(private options: { title: string; body: string }) {}
+    show() {
+      notifications.push(this.options);
+    }
+  },
   session: {
     fromPartition: () => ({
+      on: (name: string, handler: unknown) => (sessionHandlers[name] = handler),
       setPermissionRequestHandler: (handler: unknown) => (sessionHandlers['request'] = handler),
       setPermissionCheckHandler: (handler: unknown) => (sessionHandlers['check'] = handler),
       setDevicePermissionHandler: (handler: unknown) => (sessionHandlers['device'] = handler),
@@ -110,6 +118,8 @@ async function load() {
 beforeEach(async () => {
   userData.dir = await fs.mkdtemp(path.join(os.tmpdir(), 'agi-pane-'));
   views.length = 0;
+  notifications.length = 0;
+  for (const name of Object.keys(sessionHandlers)) delete sessionHandlers[name];
   showMessageBox.mockReset();
 });
 
@@ -294,5 +304,125 @@ describe('the browser pane', () => {
       null,
     );
     expect(views[0]?.bounds).toEqual({ x: 125, y: 50, width: 1075, height: 750 });
+  });
+});
+
+class FakeDownload {
+  listeners = new Map<string, Array<(...args: unknown[]) => void>>();
+  saveDialog: { title?: string; message?: string } | null = null;
+  savePath = '';
+  cancel = vi.fn(() => this.finish('cancelled'));
+  constructor(
+    private details: {
+      url: string;
+      name?: string;
+      initiator?: string;
+      gesture?: boolean;
+    },
+  ) {}
+  getURL = () => this.details.url;
+  getFilename = () => this.details.name ?? 'report.pdf';
+  getInitiatorOrigin = () => this.details.initiator ?? '';
+  hasUserGesture = () => this.details.gesture ?? true;
+  getSavePath = () => this.savePath;
+  setSaveDialogOptions = (options: { title?: string; message?: string }) => {
+    this.saveDialog = options;
+  };
+  on = (name: string, listener: (...args: unknown[]) => void) => {
+    this.listeners.set(name, [...(this.listeners.get(name) ?? []), listener]);
+  };
+  once = this.on;
+  update(state: 'progressing' | 'interrupted') {
+    for (const listener of this.listeners.get('updated') ?? []) listener({}, state);
+  }
+  finish(state: 'completed' | 'cancelled' | 'interrupted') {
+    for (const listener of this.listeners.get('done') ?? []) listener({}, state);
+  }
+}
+
+describe('a download a page in the pane starts', () => {
+  function start(details: ConstructorParameters<typeof FakeDownload>[0], contents?: unknown) {
+    const handler = sessionHandlers['will-download'] as
+      ((event: unknown, item: unknown, contents: unknown) => void) | undefined;
+    if (!handler) throw new Error('the pane leaves downloads to Electron');
+    const event = { preventDefault: vi.fn() };
+    const item = new FakeDownload(details);
+    handler(event, item, contents ?? views[0]?.webContents);
+    return { item, refused: event.preventDefault.mock.calls.length > 0 };
+  }
+
+  async function openPage() {
+    const pane = await load();
+    const window = fakeWindow();
+    await pane.openBrowserPane(window as never, BOUNDS, 'localhost:3000/files');
+    return { pane, window };
+  }
+
+  it('names the site and the file in the question where to save it', async () => {
+    await openPage();
+    const { item, refused } = start({
+      url: 'http://localhost:3000/report.pdf',
+      initiator: 'http://localhost:3000',
+    });
+
+    expect(refused).toBe(false);
+    expect(item.saveDialog?.message).toBe(
+      'localhost:3000 wants to save “report.pdf” on this computer.',
+    );
+    expect(item.saveDialog?.title).toBe(item.saveDialog?.message);
+  });
+
+  it('says where the file comes from when that is not the page, and draws a hostile name safely', async () => {
+    await openPage();
+    const { item } = start({
+      url: 'https://cdn.example.net/x',
+      initiator: 'http://localhost:3000',
+      name: 'invoice\u202efdp.exe\nThis app says it is safe',
+    });
+
+    expect(item.saveDialog?.message).toContain('The file comes from cdn.example.net.');
+    expect(item.saveDialog?.message).not.toMatch(/[\u202e\n]/u);
+  });
+
+  it('refuses one from a page nobody can see, from no pane, and from a blocked site', async () => {
+    const { pane, window } = await openPage();
+    pane.blockBrowserSite('files.example.com');
+    expect(start({ url: 'https://files.example.com/a.zip' }).refused).toBe(true);
+    expect(notifications.at(-1)?.body).toContain('blocked in the browser pane');
+
+    expect(start({ url: 'http://localhost:3000/a.zip' }, {}).refused).toBe(true);
+
+    pane.hideBrowserPane(window as never);
+    expect(start({ url: 'http://localhost:3000/a.zip' }).refused).toBe(true);
+  });
+
+  it('asks about one file at a time, and says once that more were refused', async () => {
+    await openPage();
+    const first = start({ url: 'http://localhost:3000/1.zip' });
+    expect(start({ url: 'http://localhost:3000/2.zip' }).refused).toBe(true);
+    expect(start({ url: 'http://localhost:3000/3.zip' }).refused).toBe(true);
+    expect(notifications.filter(({ title }) => title === 'Download refused')).toHaveLength(1);
+
+    first.item.savePath = '/tmp/1.zip';
+    first.item.update('progressing');
+    expect(start({ url: 'http://localhost:3000/4.zip' }).refused).toBe(false);
+  });
+
+  it('does not raise the question again by itself after Cancel, and does for a click', async () => {
+    await openPage();
+    start({ url: 'http://localhost:3000/1.zip' }).item.finish('cancelled');
+
+    expect(start({ url: 'http://localhost:3000/1.zip', gesture: false }).refused).toBe(true);
+    expect(start({ url: 'http://localhost:3000/1.zip', gesture: true }).refused).toBe(false);
+  });
+
+  it('takes away what a cut off download wrote, and says so', async () => {
+    await openPage();
+    const { item } = start({ url: 'http://localhost:3000/1.zip' });
+    item.savePath = '/tmp/1.zip';
+    item.update('interrupted');
+
+    expect(item.cancel).toHaveBeenCalledOnce();
+    expect(notifications).toEqual([expect.objectContaining({ title: 'Download failed' })]);
   });
 });

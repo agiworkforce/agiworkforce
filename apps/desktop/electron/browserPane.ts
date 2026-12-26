@@ -20,6 +20,7 @@ import {
   type PreviewConsoleReport,
 } from '@agiworkforce/local-runtime-contract';
 import { isPrivatePort } from './agiCode/privatePort';
+import { askToSaveDownload } from './paneDownloads';
 import { PreviewConsoleBuffer } from './previewConsole';
 import { showNativeMessage } from './runtime/nativeSurface';
 
@@ -148,6 +149,20 @@ function ensureSession(): Session {
       (entry) => entry.view.webContents === details.webContents,
     );
     if (pane) refuse(pane, hostOf(details.url));
+  });
+  created.on('will-download', (event, item, contents) => {
+    const pane = [...panes.values()].find(
+      (entry) => !viewIsGone(entry.view) && entry.view.webContents === contents,
+    );
+    if (!pane) {
+      event.preventDefault();
+      return;
+    }
+    askToSaveDownload(pane, event, item, {
+      url: contents.getURL(),
+      onScreen: pane.visibleRequested && pane.refusedHost === null,
+      mayLoad: (url) => browserPaneDecision(url, readBrowserSites()) !== 'blocked',
+    });
   });
   paneSession = created;
   return created;
