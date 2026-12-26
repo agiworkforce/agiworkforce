@@ -31,6 +31,13 @@ const DIST_DIR_ENV_VAR = 'AGI_NEXT_DIST_DIR';
 const distDirOverride = process.env[DIST_DIR_ENV_VAR]?.trim();
 const distDir = distDirOverride ? { distDir: distDirOverride } : {};
 
+// A tab opened on an older deployment reloads when it meets this id changed, instead of asking for
+// page parts that are gone. The platform's own id wins. Unset, as in a local build, Next has none.
+const BUILD_MARK_ENV_VAR = 'AGI_BUILD_MARK';
+const buildMark = process.env[BUILD_MARK_ENV_VAR]?.trim();
+const deployment =
+  buildMark && !process.env['NEXT_DEPLOYMENT_ID'] ? { deploymentId: buildMark } : {};
+
 const TRACED_ROUTE_GLOB = '/**';
 const OPEN_SOURCE_ROUTE = '/legal/open-source';
 
@@ -71,6 +78,7 @@ const nextConfig: NextConfig = {
   },
   ...standaloneOutput,
   ...distDir,
+  ...deployment,
   devIndicators: false,
   poweredByHeader: false,
   outputFileTracingRoot: workspaceRoot,

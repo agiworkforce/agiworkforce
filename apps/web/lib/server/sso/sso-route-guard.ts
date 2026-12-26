@@ -6,6 +6,7 @@ import {
   ENTERPRISE_SSO_COMING_SOON_CODE,
   ENTERPRISE_SSO_COMING_SOON_MESSAGE,
   enterpriseSsoReleased,
+  type BillingPlanTier,
 } from '@agiworkforce/types';
 import { getClerkAuthUser } from '@/lib/api-auth';
 import { getNeonDb } from '@/lib/server/neon-db';
@@ -13,6 +14,7 @@ import { logger } from '@/lib/logger';
 import { logSecurityEvent } from '@/lib/security-audit';
 import type { OrganizationMemberRow } from '@/lib/server/neon-types';
 import { resolveOrganizationEntitlementPlan } from '@/lib/services/org-entitlements';
+import { resolveOrganizationPermissions } from '@/lib/services/organization-permission-service';
 import {
   canManageSSOOnPlan,
   requireSSOAdminAccess,
@@ -41,23 +43,72 @@ export function ssoComingSoonRefusal(): Response | null {
   );
 }
 
+async function identifySSOCaller(
+  request: NextRequest,
+  endpoint: string,
+): Promise<{ userId: string; response: null } | { userId: null; response: Response }> {
+  const comingSoon = ssoComingSoonRefusal();
+  if (comingSoon) return { userId: null, response: comingSoon };
+
+  try {
+    const { userId } = await getClerkAuthUser(request);
+    return { userId, response: null };
+  } catch (error) {
+    logger.warn({ error, endpoint }, 'Unauthorized SSO request');
+    return {
+      userId: null,
+      response: NextResponse.json({ error: 'Unauthorized' }, { status: 401 }),
+    };
+  }
+}
+
+/**
+ * Admits anyone whose role in this workspace includes seeing its single sign-on settings, a
+ * custom role too. It reads one workspace only; changing a connection asks for the owner role.
+ */
+export async function authorizeSSORead(
+  request: NextRequest,
+  endpoint: string,
+  organizationId: string,
+): Promise<{ principal: SSOPrincipal; response: null } | { principal: null; response: Response }> {
+  const { userId, response } = await identifySSOCaller(request, endpoint);
+  if (response) return { principal: null, response };
+
+  try {
+    const permissions = await resolveOrganizationPermissions(organizationId, userId);
+    if (!permissions.has('identity.read')) {
+      await logSecurityEvent({
+        userId,
+        eventType: 'authorization_failed',
+        severity: 'medium',
+        endpoint,
+        details: { action: 'list-sso-connections', organization_id: organizationId },
+      });
+      return {
+        principal: null,
+        response: NextResponse.json(
+          { error: 'Your workspace role does not allow viewing single sign-on settings.' },
+          { status: 403 },
+        ),
+      };
+    }
+    const { plan, denial } = await requireSSOPlan(userId, organizationId, endpoint);
+    if (denial) return { principal: null, response: denial };
+    return {
+      principal: { userId, access: { plan, canManageSSO: true }, db: getNeonDb() },
+      response: null,
+    };
+  } catch (error) {
+    return { principal: null, response: ssoErrorResponse(error, { userId, endpoint }) };
+  }
+}
+
 export async function authorizeSSORequest(
   request: NextRequest,
   endpoint: string,
 ): Promise<{ principal: SSOPrincipal; response: null } | { principal: null; response: Response }> {
-  const comingSoon = ssoComingSoonRefusal();
-  if (comingSoon) return { principal: null, response: comingSoon };
-
-  let userId: string;
-  try {
-    ({ userId } = await getClerkAuthUser(request));
-  } catch (error) {
-    logger.warn({ error, endpoint }, 'Unauthorized SSO request');
-    return {
-      principal: null,
-      response: NextResponse.json({ error: 'Unauthorized' }, { status: 401 }),
-    };
-  }
+  const { userId, response } = await identifySSOCaller(request, endpoint);
+  if (response) return { principal: null, response };
 
   const db = getNeonDb();
   let gate: Awaited<ReturnType<typeof requireSSOAdminAccess>>;
@@ -133,20 +184,25 @@ export async function requireOrgRole(
     );
   }
 
-  const plan = await resolveOrganizationEntitlementPlan(organizationId);
-  if (!canManageSSOOnPlan(plan)) {
-    await logSecurityEvent({
-      userId: principal.userId,
-      eventType: 'authorization_failed',
-      severity: 'low',
-      endpoint,
-      details: { action: 'sso-entitlement-denied', organization_id: organizationId, plan },
-    });
-    const denial = ssoEntitlementDenial(plan);
-    return NextResponse.json(denial.body, { status: denial.status });
-  }
+  return (await requireSSOPlan(principal.userId, organizationId, endpoint)).denial;
+}
 
-  return null;
+async function requireSSOPlan(
+  userId: string,
+  organizationId: string,
+  endpoint: string,
+): Promise<{ plan: BillingPlanTier; denial: Response | null }> {
+  const plan = await resolveOrganizationEntitlementPlan(organizationId);
+  if (canManageSSOOnPlan(plan)) return { plan, denial: null };
+  await logSecurityEvent({
+    userId,
+    eventType: 'authorization_failed',
+    severity: 'low',
+    endpoint,
+    details: { action: 'sso-entitlement-denied', organization_id: organizationId, plan },
+  });
+  const denial = ssoEntitlementDenial(plan);
+  return { plan, denial: NextResponse.json(denial.body, { status: denial.status }) };
 }
 
 export function ssoErrorResponse(error: unknown, context: Record<string, unknown>): Response {

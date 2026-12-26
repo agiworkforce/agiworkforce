@@ -2,6 +2,7 @@ import { act, fireEvent, render, screen, waitFor, within } from '@testing-librar
 import userEvent from '@testing-library/user-event';
 import type { ComponentProps } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { SCHEDULE_RUN_REPLAYED_NOTICE } from '@agiworkforce/cloud-contracts';
 import { describeSweepCadence, SWEEP_INTERVAL_MS } from '@/lib/schedules/schedule-time';
 import { IN_FLIGHT_TURN_SETTLED_EVENT } from '@/lib/hooks/inFlightTurnRecovery';
 import { SchedulesPage as ProductionSchedulesPage } from './SchedulesPage';
@@ -760,6 +761,25 @@ describe('SchedulesPage', () => {
 
     await waitFor(() => expect(runNow).toHaveBeenCalledWith(schedule.id, 'request-key'));
     expect(screen.getByRole('status', { name: 'Result' })).toHaveTextContent('The task finished.');
+  });
+
+  it('says no new run started when Run now is answered with an earlier run', async () => {
+    const api = createApi({
+      listSchedules: vi.fn(async () => page([schedule])),
+      runNow: vi.fn(async () => ({ run: successfulRun, replay: true })),
+    });
+    const user = userEvent.setup();
+    render(<SchedulesPage api={api} onOpenChat={() => undefined} />);
+    await screen.findByRole('heading', { name: 'Morning brief' });
+
+    await user.click(screen.getByRole('button', { name: 'More actions for Morning brief' }));
+    await user.click(screen.getByRole('menuitem', { name: 'Run now' }));
+
+    await waitFor(() =>
+      expect(screen.getByRole('status', { name: 'Schedule action result' })).toHaveTextContent(
+        SCHEDULE_RUN_REPLAYED_NOTICE,
+      ),
+    );
   });
 
   it('loads paginated run history and renders structured result and failure output honestly', async () => {

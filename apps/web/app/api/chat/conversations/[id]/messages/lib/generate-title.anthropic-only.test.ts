@@ -24,6 +24,7 @@ vi.mock('@/lib/server/managed-cloud-routing/policy-source', async (importOrigina
     productionPolicySource: {
       trainingOptOut: async () => false,
       conversationKeepsOutOfTraining: async () => false,
+      conversationModel: async () => null,
       zeroDataRetentionRequired: async () => false,
       workspaceModelPolicy: async () => null,
       workspaceRegion: async () => null,

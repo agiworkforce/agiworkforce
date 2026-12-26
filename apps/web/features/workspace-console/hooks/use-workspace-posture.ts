@@ -46,7 +46,7 @@ export interface WorkspacePostureResult {
 export const WORKSPACE_POSTURE_QUERY_KEY = ['workspace', 'posture'] as const;
 
 /**
- * `null` means the caller is not an owner or admin of an entitled workspace.
+ * `null` means the caller's role does not include the audit permission here.
  * a 403, which is a legitimate state for a personal account or a plain member,
  * not an error worth a red banner.
  */

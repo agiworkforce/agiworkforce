@@ -150,6 +150,8 @@ function admin(id: string, email: string, verified = true): IdentityUser {
     createdAt: null,
     lastSignInAt: null,
     enterpriseAccounts: [],
+    linkedAccounts: [],
+    passwordUpdatedAt: null,
   };
 }
 

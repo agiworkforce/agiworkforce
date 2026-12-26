@@ -754,6 +754,9 @@ pub fn adopt_hosted_conversation(
         session.workspace_root = copy.workspace_root;
     }
     account_copy.adopt(rows);
+    if let Some(owner) = &conversation.owner {
+        account_copy.is_shown_to(owner, conversation.project_id.clone());
+    }
     session.account_copy = account_copy;
     session.version = crate::platform::runtime::session::MANAGED_SESSION_VERSION;
     session.touch();
@@ -1269,6 +1272,7 @@ fn format_date_only(ms: i64) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::runtime::account_copy::Whereabouts;
     use chrono::TimeZone;
     use tempfile::tempdir;
 
@@ -1280,6 +1284,7 @@ mod tests {
 
     fn account_conversation(turns: &[(&str, &str)]) -> crate::cloud::chat::HostedConversation {
         crate::cloud::chat::HostedConversation {
+            owner: Some("me".to_string()),
             id: "797344c5-5eb4-4e1c-a268-4a01d656c16d".to_string(),
             title: "Started on the web".to_string(),
             model: Some("auto".to_string()),
@@ -1315,7 +1320,8 @@ mod tests {
     fn a_web_conversation_becomes_a_thread_of_the_folder_that_opened_it() {
         let (_tempdir, conn) = temp_connection();
         let workspace = tempdir().unwrap();
-        let conversation = account_conversation(&[("user", "q"), ("assistant", "a")]);
+        let mut conversation = account_conversation(&[("user", "q"), ("assistant", "a")]);
+        conversation.project_id = Some("work".to_string());
 
         let adoption =
             adopt_hosted_conversation(&conn, &conversation, first_copy(workspace.path())).unwrap();
@@ -1337,6 +1343,9 @@ mod tests {
             ["system", "user", "assistant"]
         );
         assert_eq!(held_rows(&session), ["hosted-0", "hosted-1"]);
+        let copy = &session.account_copy;
+        assert_eq!(copy.project_kept_by("me"), Some("work"));
+        assert_eq!(copy.seen_from("another"), Whereabouts::Anothers);
         assert_eq!(
             session.require_routing_authority().unwrap().privacy_mode,
             crate::platform::runtime::session::PrivacyMode::Managed

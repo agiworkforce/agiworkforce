@@ -121,6 +121,7 @@ import {
   WORKBOOK_PREVIEW_TOO_LARGE,
 } from '../../lib/office-file-preview';
 import { storedOfficeArchive } from '../../lib/office-archive';
+import { toastCopied } from '../../lib/copied-toast';
 import { StudyDocument } from './study/StudyDocument';
 import { replaceImageInHtml } from './design/design-edits';
 import { ArtifactChangesReview } from './review/ArtifactChangesReview';
@@ -2559,6 +2560,16 @@ export function ArtifactPreview({
         testId: 'artifact-publish',
       });
     }
+    const sourceEditNote =
+      sourceDraft !== null &&
+      canEditSource &&
+      (!showPreview || isMarkdownDoc) &&
+      !showChanges &&
+      draftStatus
+        ? draftStatus === 'saved'
+          ? 'Draft kept on this device'
+          : 'Draft not kept'
+        : null;
     const headerEditShown = canEditSource && isMarkdownDoc && showPreview && sourceDraft === null;
     if (
       canEditSource &&
@@ -2878,7 +2889,22 @@ export function ArtifactPreview({
                 }}
                 onDone={() => setRenaming(false)}
               />
-              <div className="flex h-5 min-w-0 items-center gap-x-1 overflow-hidden whitespace-nowrap text-xs leading-5 text-muted-foreground">
+              {/* A narrow panel has no room for this beside Save, so it takes this line. */}
+              {sourceEditNote ? (
+                <p
+                  className="h-5 truncate text-xs leading-5 text-muted-foreground @[30rem]:hidden"
+                  role="status"
+                  data-testid="artifact-draft-status-narrow"
+                >
+                  {sourceEditNote}
+                </p>
+              ) : null}
+              <div
+                className={cn(
+                  'flex h-5 min-w-0 items-center gap-x-1 overflow-hidden whitespace-nowrap text-xs leading-5 text-muted-foreground',
+                  sourceEditNote && '@max-[30rem]:hidden',
+                )}
+              >
                 <TypeIcon type={artifact.type} className="h-3 w-3 shrink-0" />
                 <span className="min-w-0 truncate">{typeLabel}</span>
                 {showVersionChip && versionTimeline.total > 1 && (
@@ -2972,12 +2998,12 @@ export function ArtifactPreview({
                     <Check className="h-3.5 w-3.5" />
                     <span className="ms-1 hidden text-xs @[30rem]:inline">Save</span>
                   </Button>
-                  {draftStatus ? (
+                  {sourceEditNote ? (
                     <span
                       className="hidden text-xs text-muted-foreground @[30rem]:inline"
                       role="status"
                     >
-                      {draftStatus === 'saved' ? 'Draft kept on this device' : 'Draft not kept'}
+                      {sourceEditNote}
                     </span>
                   ) : null}
                   <Button
@@ -3169,7 +3195,7 @@ export function ArtifactPreview({
                 if (!publicationView.active) return;
                 void writeToClipboard(shownPublishedUrl).then((ok) => {
                   if (!publicationView.active) return;
-                  if (ok) toast.success('Link copied');
+                  if (ok) toastCopied('Link copied');
                   else toast.error('Could not copy the link');
                 });
               }}

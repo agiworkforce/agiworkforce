@@ -5,7 +5,7 @@ import { deploymentEnvironment } from '@/lib/config/runtime-environment';
 import { logger } from '@/lib/logger';
 import { getKeyValueStore } from '@/lib/server/key-value';
 import { verifyCronRequest } from '@/lib/server/cron-auth';
-import { lowPowerCronSkip } from '@/lib/server/cron-low-power';
+import { dbLowPowerEnabled, lowPowerCronSkip } from '@/lib/server/cron-low-power';
 import {
   runHealthChecks,
   type CapabilityCheck,
@@ -13,6 +13,7 @@ import {
 } from '@/lib/server/health-check';
 import { clearIncident, notifyIncident } from '@/lib/server/incident/dispatch';
 import type { AlertSeverity, PageOutcome } from '@/lib/server/incident/pager';
+import { reportMissingMigrations } from '@/lib/server/schema-version';
 import {
   heartbeatSignalBeforeAlert,
   heartbeatSignalForProbe,
@@ -120,7 +121,14 @@ async function dispatchAlert(
   const { subject, text } = buildAlert(severity, result, failed);
   const earlySignal = heartbeatSignalBeforeAlert(severity);
   const [dispatched] = await Promise.all([
-    notifyIncident({ key: INCIDENT_KEY, severity, subject, text }),
+    notifyIncident({
+      key: INCIDENT_KEY,
+      severity,
+      subject,
+      text,
+      conditions: Object.fromEntries(failed.map((name) => [name, 1])),
+      publishStatus: true,
+    }),
     earlySignal ? sendUptimeHeartbeat(earlySignal) : null,
   ]);
 
@@ -226,6 +234,9 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
 
   const lowPower = lowPowerCronSkip();
   if (lowPower) return lowPower;
+
+  // A server start leaves this out in low power, and this run wakes the database anyway.
+  if (dbLowPowerEnabled()) void reportMissingMigrations();
 
   let result: HealthCheckResult;
   try {

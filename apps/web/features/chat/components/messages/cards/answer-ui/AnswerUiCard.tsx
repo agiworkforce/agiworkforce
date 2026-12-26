@@ -53,6 +53,7 @@ import {
   type InteractiveCardRenderContext,
 } from '@agiworkforce/types';
 import { cn } from '@shared/lib/utils';
+import { toastCopied } from '../../../../lib/copied-toast';
 import { MapCardFallback } from '../MapCardFallback';
 import { AnswerUiChart } from './AnswerUiChart';
 import type { AnswerUiMapProps } from './AnswerUiMap';
@@ -111,7 +112,7 @@ const LIVE_READOUT = 'text-sm text-[color:var(--chat-text-secondary)]';
 async function copyText(value: string): Promise<void> {
   try {
     await navigator.clipboard.writeText(value);
-    toast.success(ANSWER_UI_COPIED_MESSAGE);
+    toastCopied(ANSWER_UI_COPIED_MESSAGE);
   } catch {
     toast.error(ANSWER_UI_COPY_FAILED_MESSAGE);
   }

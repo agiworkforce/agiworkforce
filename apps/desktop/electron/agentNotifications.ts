@@ -146,6 +146,8 @@ export interface AgentNotifierDeps {
     pending: Pick<DeveloperApprovalAnswer, 'rootId' | 'threadId' | 'turnId' | 'requestId'>,
   ) => Promise<PendingApprovalReview | null>;
   openSession: (rootId: string, threadId: string) => void;
+  /** Where a click goes for a local routine that has no session yet; the folder's sessions without it. */
+  openSchedules?: () => void;
   sessionLabel: (rootId: string) => string;
   /** Bounces the Dock icon or flashes the taskbar button; called only while no window is in front. */
   drawAttention: () => void;
@@ -243,14 +245,12 @@ export function createAgentNotifier(deps: AgentNotifierDeps) {
   const seen = new Set<string>();
   const shown = new Map<string, NotificationLike>();
 
-  const remember = (key: string): boolean => {
-    if (seen.has(key)) return false;
+  const remember = (key: string): void => {
     seen.add(key);
     if (seen.size > MAX_REMEMBERED) {
       const oldest = seen.values().next().value;
       if (oldest !== undefined) seen.delete(oldest);
     }
-    return true;
   };
 
   const withdraw = (key: string): void => {
@@ -266,13 +266,14 @@ export function createAgentNotifier(deps: AgentNotifierDeps) {
     options: Omit<NotificationOptionsLike, 'silent'>,
     onClick: () => void,
     onAction?: (index: number) => void,
-  ): void => {
-    if (!remember(key)) return;
+  ): boolean => {
+    if (seen.has(key)) return true;
     const preferences = deps.preferences();
     const focused = deps.appFocused();
-    if (!shouldNotify(preferences, kind, focused)) return;
+    if (!shouldNotify(preferences, kind, focused)) return false;
+    remember(key);
     if (preferences.drawAttention === true && !focused) deps.drawAttention();
-    if (!deps.supported()) return;
+    if (!deps.supported()) return true;
     const notification = deps.create({ ...options, silent: !preferences.sound });
     notification.onClick(() => {
       shown.delete(key);
@@ -289,6 +290,7 @@ export function createAgentNotifier(deps: AgentNotifierDeps) {
     });
     shown.set(key, notification);
     notification.show();
+    return true;
   };
 
   const send = (approval: PendingApproval, decision: 'approve_once' | 'deny'): Promise<unknown> =>
@@ -324,11 +326,18 @@ export function createAgentNotifier(deps: AgentNotifierDeps) {
     });
   };
 
+  const openWhereItRuns = (rootId: string, threadId: string): void => {
+    if (threadId === '' && deps.openSchedules) deps.openSchedules();
+    else deps.openSession(rootId, threadId);
+  };
+
+  /** False when focus or the settings held the notification back; the same event may be sent again. */
   const handle = (
     rootId: string,
     event: DeveloperSessionEvent,
     notificationAllowed = true,
-  ): void => {
+  ): boolean => {
+    let settled = true;
     const changed = tracker.apply(rootId, event);
     const label = (): string => deps.sessionLabel(rootId);
 
@@ -340,7 +349,7 @@ export function createAgentNotifier(deps: AgentNotifierDeps) {
         requestId: event.requestId,
         summary: event.summary,
       };
-      const presentApproval = (answerable: boolean): void =>
+      const presentApproval = (answerable: boolean): boolean =>
         present(
           `approval\u0000${approvalKey(rootId, event.threadId, event.requestId)}`,
           'approval',
@@ -384,14 +393,17 @@ export function createAgentNotifier(deps: AgentNotifierDeps) {
     } else if (event.type === 'approval-answered') {
       withdraw(`approval\u0000${approvalKey(rootId, event.threadId, event.requestId)}`);
     } else if (event.type === 'user-input-requested' && notificationAllowed) {
-      present(
+      settled = present(
         `question\u0000${approvalKey(rootId, event.threadId, event.requestId)}`,
         'question',
         {
-          title: `The agent has a question in ${label()}`,
+          title:
+            event.threadId === ''
+              ? `A local routine is waiting in ${label()}`
+              : `The agent has a question in ${label()}`,
           body: questionBody(event),
         },
-        () => deps.openSession(rootId, event.threadId),
+        () => openWhereItRuns(rootId, event.threadId),
       );
     } else if (event.type === 'user-input-answered') {
       withdraw(`question\u0000${approvalKey(rootId, event.threadId, event.requestId)}`);
@@ -400,13 +412,14 @@ export function createAgentNotifier(deps: AgentNotifierDeps) {
         `approval\u0000${rootId}\u0000${event.threadId}\u0000`,
         `question\u0000${rootId}\u0000${event.threadId}\u0000`,
       ];
-      for (const [key, notification] of shown) {
+      // A routine that failed before it had a session answers no other routine's wait.
+      for (const [key, notification] of event.threadId === '' ? [] : shown) {
         if (!waiting.some((prefix) => key.startsWith(prefix))) continue;
         shown.delete(key);
         notification.close();
       }
       if (event.outcome === 'completed' && notificationAllowed) {
-        present(
+        settled = present(
           `finished\u0000${turnKey(rootId, event.threadId, event.turnId)}`,
           'turn-complete',
           {
@@ -416,19 +429,20 @@ export function createAgentNotifier(deps: AgentNotifierDeps) {
           () => deps.openSession(rootId, event.threadId),
         );
       } else if (event.outcome === 'failed' && notificationAllowed) {
-        present(
+        settled = present(
           `finished\u0000${turnKey(rootId, event.threadId, event.turnId)}`,
           'turn-failed',
           {
             title: `Agent stopped with an error in ${label()}`,
             body: clip(redactSecrets(event.failure?.message ?? '')) || 'The turn did not finish.',
           },
-          () => deps.openSession(rootId, event.threadId),
+          () => openWhereItRuns(rootId, event.threadId),
         );
       }
     }
 
     if (changed) deps.onActivityChanged(tracker.snapshot());
+    return settled;
   };
 
   return {

@@ -32,10 +32,6 @@ Three parts were built at the same time and stopped before their last tests and 
 Then have a second reader try all of it, run the guard chain and every package's own lint and types, and
 renew the picture baseline of the desktop sign-in page from the runner's own render.
 
-## To add to the same pull request
-
-- `main.ts`, `createAgentNotifier`: pass `openSchedules` once the notifier in main takes it.
-
 ## After it
 
 1. The mobile app: Expo SDK 58, then the same look.

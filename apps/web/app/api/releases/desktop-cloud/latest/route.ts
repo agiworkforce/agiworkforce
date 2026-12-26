@@ -84,4 +84,6 @@ async function handleGetLatestCloudDesktopRelease(request: NextRequest): Promise
   );
 }
 
-export const GET = withErrorHandler(handleGetLatestCloudDesktopRelease);
+export const GET = withErrorHandler(handleGetLatestCloudDesktopRelease, {
+  answersOutdatedClients: true,
+});

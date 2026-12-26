@@ -1,18 +1,33 @@
 'use client';
 
 import { useEffect, useRef } from 'react';
+import dynamic from 'next/dynamic';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { toast } from 'sonner';
 import { RouteLoading } from '@shared/components/RouteLoading';
 import { getGitHubCallbackNotice } from '@/features/connectors/lib/github-callback-notice';
 import { SETTINGS_DEEP_LINK_QUERY_KEY } from '@/features/settings/lib/web-settings-sections';
+import { ACCOUNT_DATA_SECTIONS, useAccountDataSection } from './AccountDataOnlySettings';
+
+const EmbeddedAccountPage = dynamic(() =>
+  import('./EmbeddedAccountPage').then((module) => module.EmbeddedAccountPage),
+);
 
 interface SettingsModalRedirectProps {
   section: string;
   returnTo?: string;
 }
 
-export function SettingsModalRedirect({ section, returnTo = '/chat' }: SettingsModalRedirectProps) {
+export function SettingsModalRedirect(props: SettingsModalRedirectProps) {
+  const accountDataSection = useAccountDataSection(props.section);
+  return accountDataSection ? (
+    <EmbeddedAccountPage section={accountDataSection} sections={ACCOUNT_DATA_SECTIONS} />
+  ) : (
+    <OpenSettingsInChat {...props} />
+  );
+}
+
+function OpenSettingsInChat({ section, returnTo = '/chat' }: SettingsModalRedirectProps) {
   const router = useRouter();
   const searchParams = useSearchParams();
   const handledGitHubStatus = useRef<string | null>(null);

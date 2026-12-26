@@ -278,6 +278,9 @@ async function handleCreateUpload(request: NextRequest): Promise<NextResponse> {
     checksumSha256: body.checksumSha256.toLowerCase(),
     projectId,
     sourceSurface: body.kind === 'knowledge-file' ? body.sourceSurface : null,
+    ...(body.kind === 'knowledge-file' && body.replacesFileId !== undefined
+      ? { replacesFileId: body.replacesFileId }
+      : {}),
   });
 
   return sessionResponse(

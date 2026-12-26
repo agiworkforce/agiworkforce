@@ -3,12 +3,12 @@ import type { ReactNode } from 'react';
 import Link from 'next/link';
 import { BackToChatRow } from '@shared/components/BackToChatRow';
 import { Building2, AlertTriangle, Lock } from 'lucide-react';
+import type { OrganizationPermission } from '@agiworkforce/types';
 
+import { consolePagesFor } from '../lib/console-access';
 import { WorkspaceConsoleNav } from './WorkspaceConsoleNav';
 
 export type ConsoleRole = 'owner' | 'admin' | 'member' | 'viewer';
-
-const ADMIN_ROLES: ConsoleRole[] = ['owner', 'admin'];
 
 function EmptyFrame({
   icon,
@@ -56,11 +56,13 @@ function PrimaryLink({ href, children }: { href: string; children: ReactNode }) 
 
 export function WorkspaceConsoleShell({
   role,
+  permissions,
   organizationId,
   membershipUnavailable,
   children,
 }: {
   role: ConsoleRole | null;
+  permissions: readonly OrganizationPermission[];
   organizationId: string | null;
   membershipUnavailable: boolean;
   children: ReactNode;
@@ -87,12 +89,13 @@ export function WorkspaceConsoleShell({
     );
   }
 
-  if (!ADMIN_ROLES.includes(role)) {
+  const pages = consolePagesFor(role, permissions);
+  if (pages.length === 0) {
     return (
       <EmptyFrame
         icon={<Lock aria-hidden className="h-5 w-5" />}
         title="You do not administer this workspace"
-        body={`Workspace administration is limited to owners and admins. Your role here is "${role}". An owner can change that from the Members page.`}
+        body={`Workspace administration is for owners, admins and people whose role includes it. Your role here is "${role}". An owner or admin can change that.`}
         action={<PrimaryLink href="/chat">Back to chat</PrimaryLink>}
       />
     );
@@ -103,7 +106,7 @@ export function WorkspaceConsoleShell({
       <BackToChatRow />
       <div className="mx-auto flex w-full max-w-content flex-col gap-4 px-gutter-compact py-4 md:flex-row md:gap-10 md:px-gutter-regular md:py-10">
         <aside className="w-full shrink-0 md:w-60">
-          <WorkspaceConsoleNav />
+          <WorkspaceConsoleNav pages={pages} />
         </aside>
         <main className="min-w-0 flex-1">{children}</main>
       </div>

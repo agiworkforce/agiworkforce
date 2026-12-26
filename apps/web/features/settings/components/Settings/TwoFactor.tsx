@@ -20,6 +20,7 @@ import {
   FormLabel,
   FormMessage,
 } from '@shared/ui/Form';
+import { ENGLISH_ONLY } from '@shared/lib/english-only';
 import { Save, Key, Eye, EyeOff } from 'lucide-react';
 import {
   SESSION_TIMEOUT_MINUTES,
@@ -73,7 +74,7 @@ export const TwoFactorPanel: React.FC<TwoFactorPanelProps> = ({
                       <SelectValue />
                     </SelectTrigger>
                   </FormControl>
-                  <SelectContent className="border-border bg-popover">
+                  <SelectContent {...ENGLISH_ONLY} className="border-border bg-popover">
                     {timeoutOptions(field.value).map((minutes) => (
                       <SelectItem key={minutes} value={minutes.toString()}>
                         {formatSessionTimeout(minutes)}

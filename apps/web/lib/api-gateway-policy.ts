@@ -14,6 +14,7 @@ import {
   type CircuitBreaker,
 } from '@agiworkforce/utils';
 
+import { outdatedClient } from './client-version-floor';
 import { AppError, createError } from './errors';
 
 export {
@@ -35,6 +36,8 @@ const SERVER_ERROR_STATUS = 500;
 
 export type ApiGatewayPolicy = {
   idempotencyKey?: 'optional' | 'required';
+  /** Set on the routes a client reads its own update from, which must answer the builds told to update. */
+  answersOutdatedClients?: boolean;
 } & ({ deadlineMs?: number; circuit?: undefined } | { deadlineMs: number; circuit: string });
 
 export interface InboundRequestFacts {
@@ -54,10 +57,13 @@ export const SERVER_VERSION_ADVERTISEMENT: ServerVersionAdvertisement = Object.f
   unsupportedBelow: MINIMUM_SUPPORTED_API_CONTRACT_VERSION,
 });
 
-export function assertInboundContract(
-  request: InboundRequestFacts,
-  policy: ApiGatewayPolicy,
-): void {
+function assertClientIsCurrentEnough(request: InboundRequestFacts): void {
+  const outdated = outdatedClient(request.header);
+  if (outdated) {
+    throw createError.clientUpdateRequired(
+      `Version ${outdated.version} of this app is too old to use with AGI. Update to ${outdated.minimum} or newer to continue.`,
+    );
+  }
   const requestedVersion = request.header(API_VERSION_REQUEST_HEADER)?.trim();
   if (requestedVersion) {
     if (!resolveClientUpgrade(SERVER_VERSION_ADVERTISEMENT, requestedVersion).usable) {
@@ -71,6 +77,13 @@ export function assertInboundContract(
       );
     }
   }
+}
+
+export function assertInboundContract(
+  request: InboundRequestFacts,
+  policy: ApiGatewayPolicy,
+): void {
+  if (!policy.answersOutdatedClients) assertClientIsCurrentEnough(request);
 
   if (!policy.idempotencyKey) return;
   const method = request.method?.toUpperCase();

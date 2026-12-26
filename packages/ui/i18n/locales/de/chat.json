@@ -708,6 +708,13 @@
     "shareText": "Antworttext teilen",
     "failed": "Diese Antwort konnte nicht geteilt werden"
   },
+  "messageActions": {
+    "notDeleted": "Die Nachricht wurde nicht gelöscht",
+    "notRated": "Ihre Bewertung wurde nicht gespeichert",
+    "notPinned": "Die Nachricht wurde nicht angeheftet",
+    "notUnpinned": "Die Nachricht wurde nicht gelöst",
+    "tryAgain": "Versuchen Sie es erneut."
+  },
   "composerPaste": {
     "tooLong": "Dieser eingefügte Text hat {{count}} Zeichen, mehr als die {{limit}}, die eine Nachricht fassen kann. Er wurde daher nicht in die Nachricht übernommen.",
     "attachInstead": "Hängen Sie ihn als Datei an, um alles zu senden.",

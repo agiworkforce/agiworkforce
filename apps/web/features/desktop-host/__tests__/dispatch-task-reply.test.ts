@@ -1,4 +1,6 @@
+import { renderHook, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { hostBridgeStub } from '@/test/host-bridge-stub';
 import type { DispatchTaskStepReply } from '@agiworkforce/types';
 import type { Message } from '@shared/stores/web-chat-store';
 
@@ -13,7 +15,8 @@ vi.mock('@/lib/identity/client', () => ({
   useCurrentUser: () => ({ isLoaded: true, isSignedIn: true }),
 }));
 
-const { answerReplies, replyFieldIssue } = await import('../hooks/use-dispatch-task-runner');
+const { answerReplies, replyFieldIssue, useDispatchTaskRunner } =
+  await import('../hooks/use-dispatch-task-runner');
 
 const FORM = {
   form: {
@@ -221,5 +224,45 @@ describe('answering a dispatched task from the phone', () => {
     expect(run.runtime.resolveToolInput).toHaveBeenCalledWith('assistant-1', 'call-input', {
       form: { action: 'accept', content: { email: 'ada@example.com', room: 'south' } },
     });
+  });
+});
+
+describe('starting a dispatched task', () => {
+  it('reports why the server refused the chat', async () => {
+    reportDispatchTask.mockClear();
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () =>
+        Response.json(
+          {
+            error: {
+              code: 'workspace_changed',
+              message: 'Your workspace changed. Reload this page.',
+            },
+          },
+          { status: 409 },
+        ),
+      ),
+    );
+    const onRuntimeEvent = vi.fn();
+    renderHook(() =>
+      useDispatchTaskRunner(hostBridgeStub({ onRuntimeEvent }), runWith().runtime as never),
+    );
+    const listener = onRuntimeEvent.mock.calls[0]?.[0] as (event: object) => void;
+    listener({
+      kind: 'dispatch-task',
+      task: { requestId: 'task-refused', title: 'Tidy up', prompt: 'Tidy up' },
+    });
+
+    await waitFor(() =>
+      expect(reportDispatchTask).toHaveBeenCalledWith(
+        expect.objectContaining({
+          requestId: 'task-refused',
+          status: 'failed',
+          error: 'Your workspace changed. Reload this page.',
+        }),
+      ),
+    );
+    vi.unstubAllGlobals();
   });
 });

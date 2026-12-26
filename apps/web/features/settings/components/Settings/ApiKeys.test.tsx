@@ -257,6 +257,7 @@ describe('ApiKeysManager', () => {
     await user.click(screen.getByRole('button', { name: 'New Key' }));
 
     expect(screen.getByRole('alertdialog')).toHaveClass('max-w-[calc(100vw-2rem)]');
+    expect(screen.getByRole('alertdialog')).toHaveAttribute('lang', 'en');
     expect(
       consoleError.mock.calls.some(([message]) =>
         /Cannot update a component.*while rendering a different component/.test(String(message)),

@@ -223,4 +223,4 @@ async function handleGetLatestRelease(
   return NextResponse.json(manifest, { headers });
 }
 
-export const GET = withErrorHandler(handleGetLatestRelease);
+export const GET = withErrorHandler(handleGetLatestRelease, { answersOutdatedClients: true });

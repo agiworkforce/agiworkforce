@@ -5,11 +5,16 @@ import { getUserScopedDb } from '@/lib/server/rls-db';
 import { withErrorHandler } from '@/lib/error-handler';
 import { withAdmittedRateLimitHeaders } from '@/lib/rate-limit-headers';
 import { withRateLimit } from '@/lib/rate-limit';
-import { CreditService } from '@/lib/services/credit-service';
-import { resolveEntitlementBundle } from '@/lib/services/entitlement-resolution';
+import {
+  resolveEntitlementBundle,
+  type EntitlementBundle,
+} from '@/lib/services/entitlement-resolution';
+import {
+  getManagedUsageSummary,
+  type AccountUsageSummary,
+} from '@/lib/services/managed-usage-summary-service';
 import { getCorsHeaders } from '@/lib/cors';
 import { logger } from '@/lib/logger';
-import { toPublicUsagePercentage } from '@/lib/server/managed-usage-policy';
 import { unrecognizedPlanGatewayResponse } from '@/lib/billing/unrecognized-plan';
 import {
   isFreeBillingPlanTier,
@@ -18,7 +23,6 @@ import {
   seatTypeField,
   wirePlanOf,
 } from '@agiworkforce/types';
-import { getFreeTrialPublicUsage } from '@/lib/services/free-trial-service';
 
 async function handleGetBalance(request: NextRequest) {
   if (request.method === 'OPTIONS') {
@@ -35,36 +39,20 @@ async function handleGetBalance(request: NextRequest) {
 
   const { db, userId } = await getUserScopedDb(request, { apiKeyScope: 'usage:read' });
 
-  const [entitlementResult, balanceResult] = await Promise.allSettled([
-    resolveEntitlementBundle(db, userId),
-    CreditService.getBalance(db, userId),
-  ]);
-
-  const entitlement = entitlementResult.status === 'fulfilled' ? entitlementResult.value : null;
-  const subscription = entitlement?.subscription ?? null;
-  const balance = balanceResult.status === 'fulfilled' ? balanceResult.value : null;
-
-  if (
-    entitlementResult.status === 'rejected' &&
-    isUnrecognizedBillingPlanError(entitlementResult.reason)
-  ) {
-    const refusal = unrecognizedPlanGatewayResponse(entitlementResult.reason, { userId });
-    for (const [name, value] of Object.entries(getCorsHeaders(request))) {
-      refusal.headers.set(name, value);
+  let entitlement: EntitlementBundle;
+  let usage: AccountUsageSummary;
+  try {
+    entitlement = await resolveEntitlementBundle(db, userId);
+    usage = await getManagedUsageSummary(db, userId);
+  } catch (error) {
+    if (isUnrecognizedBillingPlanError(error)) {
+      const refusal = unrecognizedPlanGatewayResponse(error, { userId });
+      for (const [name, value] of Object.entries(getCorsHeaders(request))) {
+        refusal.headers.set(name, value);
+      }
+      return refusal;
     }
-    return refusal;
-  }
-  if (entitlementResult.status === 'rejected') {
-    logger.error(
-      { error: entitlementResult.reason, userId: userId },
-      'Failed to fetch subscription',
-    );
-  }
-  if (balanceResult.status === 'rejected') {
-    logger.error({ error: balanceResult.reason, userId: userId }, 'Failed to fetch balance');
-  }
-
-  if (!entitlement) {
+    logger.error({ error, userId }, 'Failed to read the plan or its usage');
     return NextResponse.json(
       {
         error: {
@@ -77,30 +65,10 @@ async function handleGetBalance(request: NextRequest) {
     );
   }
 
-  const now = new Date();
-
-  const billingPeriodEnd =
-    balance?.period_end ??
-    subscription?.current_period_end?.toISOString?.() ??
-    subscription?.current_period_end ??
-    null;
-  const nextMonthReset = billingPeriodEnd ? new Date(billingPeriodEnd) : null;
-  const secondsUntilMonthlyReset =
-    nextMonthReset != null
-      ? Math.max(0, Math.floor((nextMonthReset.getTime() - now.getTime()) / 1000))
-      : 0;
-
-  const allocated = balance?.credits_allocated_cents ?? 0;
-  const used = balance?.credits_used_cents ?? 0;
-  const remaining = balance?.credits_remaining_cents ?? 0;
+  const subscription = entitlement.subscription;
   const isFreePlan = isFreeBillingPlanTier(entitlement.plan);
-  const freeUsage = isFreePlan ? await getFreeTrialPublicUsage(db, userId) : null;
-  const resetAt = freeUsage?.resetAt ?? nextMonthReset?.toISOString() ?? null;
-  const resetDate = resetAt ? new Date(resetAt) : null;
-  const secondsUntilReset =
-    resetDate && !Number.isNaN(resetDate.getTime())
-      ? Math.max(0, Math.floor((resetDate.getTime() - now.getTime()) / 1000))
-      : 0;
+  const resetAt = usage.usage_reset_at;
+  const resetsInMs = resetAt ? Date.parse(resetAt) - Date.now() : 0;
 
   // No plan states its allowance in credits (owner decision 2026-12-02): every
   // caller gets the percentage, the reset and whether anything is left.
@@ -124,12 +92,12 @@ async function handleGetBalance(request: NextRequest) {
           current_period_end: null,
         },
     credits: {
-      usage_percentage: isFreePlan ? null : toPublicUsagePercentage(used, allocated),
+      usage_percentage: isFreePlan ? null : usage.usage_percentage,
       usage_visible: !isFreePlan,
       reset_at: resetAt,
-      seconds_until_reset: freeUsage ? secondsUntilReset : secondsUntilMonthlyReset,
-      has_usage_remaining: freeUsage?.hasUsageRemaining ?? (allocated > 0 && remaining > 0),
-      ...(isFreePlan ? {} : { usage_allocation: allocated > 0 ? 'provisioned' : 'pending' }),
+      seconds_until_reset: Math.max(0, Math.floor(resetsInMs / 1000)),
+      has_usage_remaining: usage.has_usage_remaining,
+      ...(usage.usage_allocation ? { usage_allocation: usage.usage_allocation } : {}),
     },
   };
 

@@ -171,10 +171,11 @@ export type ArtifactWireDelta = z.infer<typeof ArtifactWireDeltaSchema>;
 
 export const CHAT_SYNC_PATH = '/api/chat/sync';
 export const CHAT_SYNC_CONVERSATIONS_SCOPE = 'conversations';
+export const CHAT_SYNC_ARTIFACTS_SCOPE = 'artifacts';
 
 export function chatSyncPullPath(
   since: string,
-  scope?: typeof CHAT_SYNC_CONVERSATIONS_SCOPE,
+  scope?: typeof CHAT_SYNC_CONVERSATIONS_SCOPE | typeof CHAT_SYNC_ARTIFACTS_SCOPE,
 ): string {
   const query = new URLSearchParams({ since, ...(scope ? { scope } : {}) });
   return `${CHAT_SYNC_PATH}?${query.toString()}`;
@@ -186,6 +187,7 @@ export const ChatSyncPullResponseSchema = z.object({
   artifacts: z.array(ArtifactWireDeltaSchema),
   cursor: ServerVersionSchema,
   hasMore: z.boolean(),
+  workspaceScope: z.string().min(1).optional(),
 });
 export type ChatSyncPullResponse = z.infer<typeof ChatSyncPullResponseSchema>;
 
@@ -301,6 +303,7 @@ export const MemorySyncPullResponseSchema = z.object({
   cursor: ServerVersionSchema,
   hasMore: z.boolean(),
   memoryEnabled: z.boolean().optional(),
+  workspaceScope: z.string().min(1).optional(),
 });
 export type MemorySyncPullResponse = z.infer<typeof MemorySyncPullResponseSchema>;
 

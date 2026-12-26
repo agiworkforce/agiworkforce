@@ -12,6 +12,7 @@ import {
 } from 'react-native';
 import * as Clipboard from 'expo-clipboard';
 import { KeyRound, ShieldCheck, ShieldOff } from 'lucide-react-native';
+import { toAsciiDigits } from '@agiworkforce/types';
 import { PressableBox as Pressable } from '@/components/ui/PressableBox';
 import { Text } from '@/components/ui/Text';
 import { useThemeColors } from '@/src/ui/theme';
@@ -379,7 +380,7 @@ export function TwoFactorSection({
                       !isCloudAccountEpochCurrent(stage.account)
                     )
                       return;
-                    setCode(next.replace(/\D/g, '').slice(0, 6));
+                    setCode(toAsciiDigits(next).replace(/\D/g, '').slice(0, 6));
                   }}
                   placeholder="6-digit code"
                   placeholderTextColor={colors.textMuted}

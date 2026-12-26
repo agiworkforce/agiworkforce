@@ -9,6 +9,7 @@ vi.mock('@/lib/server/neon-db', async (importOriginal) => ({
 }));
 
 import {
+  countContentReportsInHourFrom,
   parseReportAsset,
   parseReportSubject,
   readContentReportQueue,
@@ -77,6 +78,17 @@ describe('the media a content report carries', () => {
       url: `https://cdn.example/${'a'.repeat(5000)}`,
     });
     expect(parsed?.reference.length).toBe(2048);
+  });
+});
+
+describe('the reports of one hour', () => {
+  it('counts them as a number, and an empty hour as none', async () => {
+    query.mockReset();
+    query.mockResolvedValueOnce([{ reports: '7' }]).mockResolvedValueOnce([]);
+
+    expect(await countContentReportsInHourFrom('2026-12-26T03:00:00.000Z')).toBe(7);
+    expect(query.mock.calls[0]?.[1]).toEqual(['2026-12-26T03:00:00.000Z']);
+    expect(await countContentReportsInHourFrom('2026-12-26T04:00:00.000Z')).toBe(0);
   });
 });
 

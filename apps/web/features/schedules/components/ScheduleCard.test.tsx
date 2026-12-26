@@ -1,6 +1,10 @@
-import { fireEvent, render, screen, within } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { SCHEDULE_PAUSED_CHAT_REMOVED_NOTICE } from '@agiworkforce/cloud-contracts';
+import {
+  SCHEDULE_APPROVAL_WITH_TRIGGERS_NOTE,
+  SCHEDULE_PAUSED_CHAT_REMOVED_NOTICE,
+  SCHEDULE_PAUSED_EVENT_APPROVAL_NOTICE,
+} from '@agiworkforce/cloud-contracts';
 import { ScheduleCard } from './ScheduleCard';
 import type { ScheduleHistoryState } from './ScheduleRunHistory';
 import type { ScheduleTask } from '../types';
@@ -151,6 +155,30 @@ describe('ScheduleCard paused because its chat was removed', () => {
     });
 
     expect(screen.getByRole('status')).toHaveTextContent(SCHEDULE_PAUSED_CHAT_REMOVED_NOTICE);
+  });
+});
+
+describe('ScheduleCard paused because a run waits for approval', () => {
+  it('says what happens to new events, on an event schedule and on a timed one', () => {
+    const paused: ScheduleTask = {
+      ...baseSchedule,
+      isEnabled: false,
+      status: 'paused',
+      pausedReason: 'approval_required',
+    };
+    renderCard({
+      ...paused,
+      scheduleType: 'event',
+      cronExpression: null,
+      metadata: { productRecurrence: 'event' },
+    });
+    expect(screen.getByText(SCHEDULE_PAUSED_EVENT_APPROVAL_NOTICE)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Review' })).toBeInTheDocument();
+    cleanup();
+
+    renderCard(paused);
+    const note = screen.getByText(/resume the schedule to run it again/);
+    expect(note).toHaveTextContent(SCHEDULE_APPROVAL_WITH_TRIGGERS_NOTE);
   });
 });
 

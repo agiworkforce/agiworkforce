@@ -2,6 +2,7 @@ import 'server-only';
 
 import { readStoredMedia } from '@/lib/server/media-storage';
 import { getMediaAssetById } from '@/lib/server/media-assets';
+import { holdNamedChatFile } from '@/lib/server/staged-chat-copies';
 import { getNeonDb } from '@/lib/server/neon-db';
 import { StoredObjectTooLargeError } from '@/lib/server/object-storage';
 import {
@@ -538,6 +539,9 @@ async function lookupAttachment(
   if (!isSupportedChatAttachment(filename, asset.mimeType)) {
     return { kind: 'unsupported', filename };
   }
+
+  // Another device can name a file a web draft still holds, before any message is saved.
+  if (!(await holdNamedChatFile(getNeonDb(), asset))) return { kind: 'removed', filename };
 
   return { kind: 'candidate', filename, asset, pathname: asset.storagePathname };
 }

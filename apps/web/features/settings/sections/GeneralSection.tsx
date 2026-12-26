@@ -1,5 +1,6 @@
 'use client';
 
+import { IMAGE_METADATA_FORMATS } from '@agiworkforce/utils';
 import { emailDisplayName } from '@agiworkforce/utils/display-name';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
@@ -54,7 +55,11 @@ import { toUserMessage } from '@/lib/user-error-message';
 import { SignInAgain } from '@/features/settings/components/SignInAgain';
 
 const AVATAR_MAX_MB = MAX_AVATAR_BYTES / (1024 * 1024);
-const AVATAR_ACCEPT = IMAGE_ATTACHMENT_MIME_TYPES.join(',');
+// Only kinds whose location and camera details can be removed, since the photo is public.
+const AVATAR_MIME_TYPES = IMAGE_ATTACHMENT_MIME_TYPES.filter((mime) =>
+  IMAGE_METADATA_FORMATS.some((format) => mime === `image/${format}`),
+);
+const AVATAR_ACCEPT = AVATAR_MIME_TYPES.join(',');
 
 export function GeneralSection() {
   const user = useBillingStore((s) => s.user);
@@ -114,8 +119,8 @@ export function GeneralSection() {
       return;
     }
     const mime = file.type.split(';', 1)[0]?.trim().toLowerCase() ?? '';
-    if (!IMAGE_ATTACHMENT_MIME_TYPES.includes(mime)) {
-      setAvatarError('Pick a PNG, JPEG, GIF, WebP, or HEIC image.');
+    if (!AVATAR_MIME_TYPES.includes(mime)) {
+      setAvatarError('Pick a PNG, JPEG, GIF, or WebP image.');
       return;
     }
     setAvatarBusy(true);
@@ -226,7 +231,7 @@ export function GeneralSection() {
                 )}
               </div>
               <span className="text-xs text-muted-foreground">
-                PNG, JPEG, GIF, WebP, or HEIC. Up to {AVATAR_MAX_MB} MB.
+                PNG, JPEG, GIF, or WebP. Up to {AVATAR_MAX_MB} MB.
               </span>
               {avatarError && (
                 <span role="alert" className="text-sm text-danger">

@@ -150,6 +150,8 @@ First run: to confirm
 | 80 | Refresh | Set up PHONE-KILL | AGI Mobile is gone from the list of open apps | 30 s |
 | 81 | Refresh | Run `xcrun simctl openurl booted agiworkforce:///artifacts` (on Android the `adb` line of step 2) | The tile "Test page" is there | 20 s |
 | 82 | Refresh | Tap the tile "Test page" | The page, and "Private. Only you can open it until you publish it."; the unconfirmed words are gone | 15 s |
+| 83 | Refresh | Tap the three dots on an artifact of a Local chat that an earlier version of the app deleted (BLOCKED on a new install: a deleted Local chat now takes its artifacts with it) | The sheet ends with a red "Delete". It is not there while the chat is on the phone | 3 s |
+| 84 | Refresh | Tap "Delete" | "Delete this artifact?" with the name, "is deleted from this device and cannot be restored.", "Cancel" and "Delete". "Delete" removes the tile | 5 s |
 
 ### Pass
 

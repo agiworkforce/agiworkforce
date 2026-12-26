@@ -125,6 +125,7 @@ import { WEB_SEARCH_TOOL } from '@/lib/web-search/web-search-tool';
 import {
   buildScheduledToolPlan,
   executeScheduledAgent,
+  lateRunDirective,
   unattendedKillSwitchSubject,
 } from '../scheduled-agent-executor';
 import type { ScheduleTask } from '../schedule-service';
@@ -259,11 +260,16 @@ function fakeDb(options: FakeDbOptions = {}) {
   };
 }
 
-function run(task: ScheduleTask, db: ReturnType<typeof fakeDb>['db']) {
+function run(
+  task: ScheduleTask,
+  db: ReturnType<typeof fakeDb>['db'],
+  extra: { lateFor?: string } = {},
+) {
   return executeScheduledAgent(task, new AbortController().signal, 'run-1', {
     userId: OWNER,
     organizationId: null,
     db,
+    ...extra,
   } as unknown as Parameters<typeof executeScheduledAgent>[3]);
 }
 
@@ -527,6 +533,21 @@ describe('a monitor run', () => {
     const { db } = fakeDb();
     await run(makeTask(), db);
     expect(JSON.stringify(stream.mock.calls[0])).not.toContain('This run is a monitor');
+  });
+});
+
+describe('a late run', () => {
+  it('is told the time it was planned for, and an on-time run is not', () => {
+    expect(lateRunDirective('2026-12-25T09:00:00.000Z')).toContain(
+      'planned for 2026-12-25T09:00:00.000Z',
+    );
+    expect(lateRunDirective(undefined)).toBeNull();
+  });
+
+  it('gets that line in its prompt', async () => {
+    const { db } = fakeDb();
+    await run(makeTask(), db, { lateFor: '2026-12-25T09:00:00.000Z' });
+    expect(JSON.stringify(stream.mock.calls[0])).toContain('This run is late');
   });
 });
 

@@ -92,12 +92,25 @@ function startOfUtcDay(now: Date): Date {
   return new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate()));
 }
 
+/**
+ * A cancelled video is not charged, but one its provider had started and did not
+ * stop is still billed to the company, so it keeps the seconds it was asked for.
+ */
+const VIDEO_USES_ITS_SECONDS = `(
+               status <> 'failed'
+               or (
+                 cancel_requested_at is not null
+                 and provider_task_id is not null
+                 and provider_cancel_acknowledged_at is null
+               )
+             )`;
+
 const CONSUMPTION_QUERIES: Readonly<Record<TierMeteredUnit, ConsumptionReader>> = Object.freeze({
   video_seconds: {
     sql: `select coalesce(sum(duration_secs), 0)::double precision as consumed
             from public.video_generation_jobs
            where user_id = $1
-             and status <> 'failed'
+             and ${VIDEO_USES_ITS_SECONDS}
              and created_at >= date_trunc('month', now())`,
     toUnits: (raw: number) => Math.ceil(raw),
   },

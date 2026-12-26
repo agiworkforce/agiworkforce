@@ -1162,6 +1162,19 @@ describe('the monthly voice allowance refusal', () => {
     expect(isUsageLimitError(error)).toBe(true);
   });
 
+  it('reads a spent workspace seat as a usage limit, in the server’s words', async () => {
+    const message = 'People who left your workspace have used the usage its seats include.';
+    const error = await readLiveSessionError(
+      new Response(
+        JSON.stringify({ error: { code: 'organization_seat_allowance_reached', message } }),
+        { status: 402 },
+      ),
+    );
+
+    expect(error.message).toBe(message);
+    expect(isUsageLimitError(error)).toBe(true);
+  });
+
   it('keeps an unrelated session refusal out of the usage limits', () => {
     expect(isUsageLimitError(new LiveVoiceSessionError('rejected', 'http_400'))).toBe(false);
   });

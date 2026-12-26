@@ -46,7 +46,7 @@ First run: to confirm. First run: seen in part on 2026-12-25 (Linux, signed out 
 | 3 | Run `agi schedules edit ID --name QA2` | The row now named "QA2" | 30 s |
 | 4 | Run `agi schedules pause ID` | The row with a paused status | 30 s |
 | 5 | Run `agi schedules resume ID` | The row active, with "next:" and a time | 30 s |
-| 6 | Run `agi schedules run ID` | A run row with "started" and how long it took | 180 s |
+| 6 | Run `agi schedules run ID` | A run row with "started" and how long it took. When the network fails during the run: the reason, then "the run may have started: check `agi schedules runs ID` before you run it again" | 180 s |
 | 7 | Run `agi schedules runs ID --limit 5` | That run, or "This schedule has not run yet." | 30 s |
 | 8 | Run `agi schedules approve ID --run ID` | With nothing waiting: "is not waiting for approval" | 30 s |
 | 9 | Run `agi schedules deny ID` | "No run of this schedule is waiting for approval" | 30 s |

@@ -158,7 +158,7 @@ describe('registerProjectKnowledgeFile writes', () => {
       expect(sql).toContain('f.project_id = p.id');
     }
     const [, supersede, anchors, reference] = statements;
-    expect(supersede!.params.slice(3)).toEqual(['spec.pdf', FILE_ID]);
+    expect(supersede!.params.slice(3)).toEqual(['spec.pdf', FILE_ID, null]);
     expect(anchors!.sql).toContain('f.added_by_user_id = $2');
     expect(anchors!.params.slice(3)).toEqual([JSON.stringify([{ page: 1 }]), FILE_ID]);
     expect(reference!.sql).toContain('f.added_by_user_id = $2');

@@ -12,6 +12,7 @@ import {
 
 const recordConfigurationState = vi.fn();
 const buildCmekProviderRegistry = vi.fn();
+const reportMissingMigrations = vi.fn(async () => 'current');
 
 vi.mock('@sentry/nextjs', () => ({
   init: vi.fn(() => ({})),
@@ -37,6 +38,10 @@ vi.mock('@/lib/server/db-pool-tuning', () => ({
 vi.mock('@/lib/observability/metrics', async (importOriginal) => ({
   ...(await importOriginal<Record<string, unknown>>()),
   recordConfigurationState: (...args: unknown[]) => recordConfigurationState(...args) as unknown,
+}));
+
+vi.mock('@/lib/server/schema-version', () => ({
+  reportMissingMigrations: () => reportMissingMigrations(),
 }));
 
 vi.mock('@/lib/server/organization-encryption-keys', () => ({
@@ -128,6 +133,23 @@ describe('startup under the environment key provider, which is what production r
 
     const { platformSecret } = await import('@/lib/crypto/platform-keys');
     expect(platformSecret(TOTP_ENV)).toBe(TOTP_KEY);
+  });
+});
+
+describe('the migration check at start', () => {
+  it.each([
+    ['0', 1],
+    ['1', 0],
+  ])('with low power %s asks the database %i times', async (lowPower, times) => {
+    vi.stubEnv(PLATFORM_KEY_PROVIDER_ENV, '');
+    vi.stubEnv(TOTP_ENV, TOTP_KEY);
+    vi.stubEnv('AGI_DB_LOW_POWER', lowPower);
+    reportMissingMigrations.mockClear();
+
+    const { register } = await loadInstrumentation();
+    await register();
+
+    expect(reportMissingMigrations).toHaveBeenCalledTimes(times);
   });
 });
 

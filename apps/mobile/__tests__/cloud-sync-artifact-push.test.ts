@@ -281,8 +281,27 @@ describe('pushing an edited Cloud artifact', () => {
     expect(state.versionsById[ARTIFACT_ID]?.map((version) => version.content)).toContain(EDITED);
   });
 
-  it('drops an edit the server refused with no row', async () => {
+  it('keeps an edit whose row was only looked for in the selected workspace', async () => {
     seedEditedArtifact();
+    mockPost.mockImplementation((async (_path: string, body: SyncPushBody) =>
+      pushResponse(body, { conflicts: [{ id: ARTIFACT_ID, current: null }] })) as never);
+
+    await syncNow();
+
+    expect(Object.keys(useArtifactStore.getState().pendingCloudPushes)).toEqual([ARTIFACT_ID]);
+  });
+
+  it('drops an edit whose row its own workspace no longer has', async () => {
+    seedEditedArtifact();
+    useChatCloudMessageStore.getState().addCloudConversation({
+      id: CONVERSATION_ID,
+      title: 'Total',
+      createdAt: T,
+      updatedAt: T,
+      messageCount: 0,
+      pinned: false,
+      organizationId: null,
+    });
     mockPost.mockImplementation((async (_path: string, body: SyncPushBody) =>
       pushResponse(body, { conflicts: [{ id: ARTIFACT_ID, current: null }] })) as never);
 

@@ -58,6 +58,30 @@ describe('project source download', () => {
     expect(window.open).not.toHaveBeenCalled();
   });
 
+  it('says which download limit refused the file', async () => {
+    const reason = 'Free includes 25 MB of file downloads a day, and today’s is used up.';
+    fetchMock.mockResolvedValue(
+      new Response(JSON.stringify({ error: { message: reason } }), { status: 429 }),
+    );
+    render(<FilePreviewModal file={file} onClose={vi.fn()} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Download source.bin' }));
+    await waitFor(() => expect(toast.error).toHaveBeenCalledWith(reason));
+  });
+
+  it('says it in the preview of a text file too', async () => {
+    const reason = 'This month’s downloads are used up.';
+    fetchMock.mockResolvedValue(
+      new Response(JSON.stringify({ error: { message: reason } }), { status: 429 }),
+    );
+    render(
+      <FilePreviewModal
+        file={{ ...file, fileName: 'notes.txt', mimeType: 'text/plain' }}
+        onClose={vi.fn()}
+      />,
+    );
+    expect(await screen.findByText(reason)).toBeTruthy();
+  });
+
   it('reports a network failure and allows a successful retry', async () => {
     const content = new Blob(['abc']);
     fetchMock.mockRejectedValueOnce(new TypeError('Network unavailable'));

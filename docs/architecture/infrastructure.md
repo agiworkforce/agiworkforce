@@ -26,7 +26,7 @@ runbooks that say "see where production runs today" then stay true.
 | --------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Which home serves production?     | **Vercel and Neon.** The Mac Studio is decided and prepared, not done                                                                                                                | This table                                                                                                                                                    |
 | Which version is served?          | The merge of pull request 732 (2026-12-21)                                                                                                                                           | `GET https://agiworkforce.com/api/version`                                                                                                                    |
-| How far is its database migrated? | Through 0486. 0487 to 0490 are on `main` and not applied                                                                                                                             | `scripts/config/production-migrations-applied.json`                                                                                                           |
+| How far is its database migrated? | Through 0486. 0487 to 0506 are on `main` and not applied                                                                                                                             | `scripts/config/production-migrations-applied.json`                                                                                                           |
 | Is the database answering?        | **No.** It is recorded as paused until about 2027-01-01, because the month's allowance at Neon is used up. `/api/health` answered 503 that day and named the database as unavailable | `GET https://agiworkforce.com/api/health`; `docs/work/mac-studio-first-run.md`                                                                                |
 | What else fails?                  | Stripe also reads unhealthy. Its check asks only Stripe, so the paused database does not explain it. The cause that day is not known                                                 | `docs/runbooks/incident-response.md`, `stripe: unhealthy`; `audit/decisions/founder-actions.md`, "[Billing / Stripe] Price behind the failing payments check" |
 | Does anything deploy by itself?   | No. `git.deploymentEnabled` is `false` in `vercel.json`, and the production, staging and relay deploy workflows are disabled by hand on GitHub                                       | `gh workflow list --all`                                                                                                                                      |
@@ -161,12 +161,13 @@ password.
 4. Read the legal pages that describe the new home (step 9). The versions on `main` already describe it, and the version
    started in step 11 brings them. They must not go live while production is still on Vercel: `docs/compliance/policy-versions.json`
    says so for each page.
-5. Prove the machine, its backup and the outside alarm (step 10).
-6. Switch: stop Vercel's scheduled jobs, take the names away, copy the database again, bring it to the version's migrations again,
-   start, give the names to the tunnel (step 11). Two homes must never run the scheduled jobs at once; both would send mail and charge cards.
-7. Restart the machine once on purpose (step 12). Keep Vercel and Neon for two calm weeks as the way back.
+5. Prove the machine, a restart, its backup and the outside alarm (step 10).
+6. Switch: stop Vercel's scheduled jobs and pause the project there, copy the database again, bring it to the version's migrations again, start the version,
+   give the names to the tunnel one by one, start the scheduled jobs (step 11). Two homes must never run the scheduled jobs at once;
+   both would send mail and charge cards.
+7. On the next quiet day, restart the machine once with live data (step 12). Keep Vercel and Neon for two calm weeks as the way back.
 
-If the move comes before the next hosted release, 0487 to 0490 run on the Mac's copy with `live.sh migrate`, not on Neon.
+If the move comes before the next hosted release, 0487 to 0506 run on the Mac's copy with `live.sh migrate`, not on Neon.
 
 Every `live.sh` command is typed by the founder in the AGI Server account; no agent signs in there.
 

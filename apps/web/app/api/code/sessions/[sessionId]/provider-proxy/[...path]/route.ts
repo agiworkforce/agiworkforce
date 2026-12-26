@@ -98,7 +98,9 @@ const STREAM_SETTLE_MARGIN_MS = 15_000;
 
 // An upstream that accepts the connection and then says nothing holds a
 // reservation nothing settles. Well under any platform ceiling, and cleared as
-// soon as headers arrive so a long generation still streams.
+// soon as headers arrive so a long generation still streams. A metered call that
+// asked for the whole answer at once gets its headers only when that answer is
+// ready, so it waits as long as a stream may run instead.
 const PROVIDER_CONNECT_TIMEOUT_MS = 30_000;
 
 type RouteContext = { params: Promise<{ sessionId: string; path: string[] }> };
@@ -243,11 +245,15 @@ interface ProviderProxyMetering {
  *   provider may still have been generating, whose bill cannot be below the hold.
  * - `unmetered`: the provider accepted the call (a 2xx) but its usage could not
  *   be read, so the call settles at the hold rather than at nothing.
+ * - `cut_off`: the route's own deadline ended a call whose answer never came.
+ *   The customer got nothing and pays nothing; the provider may still bill it,
+ *   so the hold is booked as the company's own cost.
  */
 type ProviderProxySettlement =
   | { kind: 'unserved' }
   | { kind: 'observed'; usage: ProviderProxyUsage; estimated: boolean; atLeastHold: boolean }
-  | { kind: 'unmetered' };
+  | { kind: 'unmetered' }
+  | { kind: 'cut_off' };
 
 type ProviderProxyUsageSource = 'provider_reported' | 'stream_estimate' | 'reservation_hold';
 
@@ -301,7 +307,7 @@ function priceObservedUsage(
 
 function chargeFor(
   metering: ProviderProxyMetering,
-  settlement: Exclude<ProviderProxySettlement, { kind: 'unserved' }>,
+  settlement: Exclude<ProviderProxySettlement, { kind: 'unserved' | 'cut_off' }>,
 ): ProviderProxyCharge {
   const holdMicrousd = estimateMicrousdOf(metering.reservation);
   const atHold: ProviderProxyCharge = {
@@ -332,6 +338,15 @@ async function settleProviderProxyUsage(
   let finalization: Parameters<typeof finalizeManagedUsageRequest>[0];
   if (settlement.kind === 'unserved') {
     finalization = { ...metering.reservation, outcome: 'failed', actualCostMicrousd: 0 };
+  } else if (settlement.kind === 'cut_off') {
+    finalization = {
+      ...metering.reservation,
+      outcome: 'failed',
+      actualCostMicrousd: 0,
+      absorbedProviderCostMicrousd: estimateMicrousdOf(metering.reservation),
+      absorbedReason: 'provider_call_cut_off',
+      usage: { codeSessionId: metering.sessionId },
+    };
   } else {
     const usage = settlement.kind === 'observed' ? settlement.usage : null;
     const servedModel = servedModelOf(metering, usage);
@@ -617,7 +632,7 @@ interface ReserveInput {
 }
 
 type ReserveOutcome =
-  | { ok: true; metering: ProviderProxyMetering; forwardBody: string }
+  | { ok: true; metering: ProviderProxyMetering; forwardBody: string; streams: boolean }
   | { ok: false; response: NextResponse };
 
 /**
@@ -791,7 +806,12 @@ async function reserveProxiedCall(input: ReserveInput): Promise<ReserveOutcome> 
     };
   }
 
-  return { ok: true, metering, forwardBody: parsed.forwardBody };
+  return {
+    ok: true,
+    metering,
+    forwardBody: parsed.forwardBody,
+    streams: parsed.body['stream'] === true,
+  };
 }
 
 async function handleProxy(
@@ -933,6 +953,7 @@ async function handleProxy(
 
   let metering: ProviderProxyMetering | null = null;
   let meteredBody: string | null = null;
+  let awaitsWholeAnswer = false;
   if (meteredEndpoint) {
     if (!forwardsBody) {
       return providerNativeError(
@@ -956,16 +977,21 @@ async function handleProxy(
     if (!reserved.ok) return reserved.response;
     metering = reserved.metering;
     meteredBody = reserved.forwardBody;
+    awaitsWholeAnswer = !reserved.streams;
   }
 
   let upstreamResponse: Response;
-  // Bounds the connect phase only. The timer is cleared the moment headers
+  const settleBy = startedAt + maxDuration * 1000 - STREAM_SETTLE_MARGIN_MS;
+  // Bounds the wait for headers only. The timer is cleared the moment they
   // arrive, because a generation streams for minutes and a deadline that
   // outlived the connect would cut off every long answer.
+  const headerTimeoutMs = awaitsWholeAnswer
+    ? Math.max(0, settleBy - Date.now())
+    : PROVIDER_CONNECT_TIMEOUT_MS;
   const connect = new AbortController();
   const connectDeadline = setTimeout(() => {
-    connect.abort(new Error(`upstream sent no response within ${PROVIDER_CONNECT_TIMEOUT_MS}ms`));
-  }, PROVIDER_CONNECT_TIMEOUT_MS);
+    connect.abort(new Error(`upstream sent no response within ${headerTimeoutMs}ms`));
+  }, headerTimeoutMs);
   try {
     upstreamResponse = await fetch(validated.url, {
       method,
@@ -979,7 +1005,11 @@ async function handleProxy(
     } as RequestInit);
   } catch (err) {
     logger.error({ err, providerId, sessionId }, '[e2b] provider-proxy upstream request failed');
-    releaseUnservedReservation(metering);
+    if (metering && awaitsWholeAnswer && connect.signal.aborted) {
+      after(settleProviderProxyUsage(metering, { kind: 'cut_off' }));
+    } else {
+      releaseUnservedReservation(metering);
+    }
     return proxyError(
       502,
       'provider_proxy_unavailable',
@@ -997,8 +1027,7 @@ async function handleProxy(
   const responseHeaders = new Headers(upstreamResponse.headers);
   responseHeaders.delete('content-encoding');
   responseHeaders.delete('content-length');
-  const streamDeadlineAt = startedAt + maxDuration * 1000 - STREAM_SETTLE_MARGIN_MS;
-  return new Response(attachUsageSettlement(upstreamResponse, metering, streamDeadlineAt), {
+  return new Response(attachUsageSettlement(upstreamResponse, metering, settleBy), {
     status: upstreamResponse.status,
     statusText: upstreamResponse.statusText,
     headers: responseHeaders,

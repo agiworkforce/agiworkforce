@@ -10,7 +10,10 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
  */
 import { NextRequest } from 'next/server';
 import { requireProviderDefaultModel } from '@agiworkforce/types';
+import { CloudAgentCapabilityRefusedError } from '@/lib/workflows/cloud-agent-capability-refusal';
 import { CloudAgentWorkflowUncertainStartError } from '@/lib/workflows/start-cloud-agent-workflow';
+import { admitDeepResearchContinuation } from '@/lib/server/deep-research-count';
+import { transitionCloudAgentRun } from '@/lib/services/cloud-agent-run-service';
 type ScanModule0 = typeof import('@/lib/server/terms');
 type ScanModule1 = typeof import('@/lib/server/neon-db');
 type ScanModule2 = typeof import('@/lib/services/cloud-agent-run-service');
@@ -198,8 +201,13 @@ const durable = vi.hoisted(() => {
     }),
   };
 });
+const persistQuestion = vi.hoisted(() => vi.fn());
+vi.mock('@/app/api/chat/conversations/[id]/messages/lib/persist-message', () => ({
+  persistConversationMessage: persistQuestion,
+}));
 const workflowMocks = vi.hoisted(() => ({
   start: vi.fn(),
+  assertWork: vi.fn(async () => undefined),
   loadMcpTools: vi.fn(),
   loadConnectorTools: vi.fn(),
 }));
@@ -212,6 +220,7 @@ vi.mock('@/lib/server/rls-db', async (importOriginal) => ({
 }));
 vi.mock('@/lib/workflows/start-cloud-agent-workflow', async (importOriginal) => ({
   ...(await importOriginal<Record<string, unknown>>()),
+  assertWorkAdmitted: workflowMocks.assertWork,
   startCloudAgentWorkflowExecution: workflowMocks.start,
   handOverStalledCloudAgentWorkflow: durable.handOver,
 }));
@@ -684,6 +693,163 @@ describe('falling back from a silent durable research run', () => {
     expect(durable.runResearchLoop).not.toHaveBeenCalled();
     await expectDetachedFromRun(response);
     expect(managedUsageMocks.finalize).not.toHaveBeenCalled();
+  });
+});
+
+describe('a turn that replaces an earlier one', () => {
+  const REPLACED = ['00000000-0000-4000-8000-0000000000a1', '00000000-0000-4000-8000-0000000000a2'];
+
+  async function replacing(request: NextRequest, signal?: AbortSignal): Promise<Response> {
+    const body = (await request.json()) as Record<string, unknown>;
+    return POST(
+      new NextRequest(request.url, {
+        method: 'POST',
+        headers: request.headers,
+        ...(signal ? { signal } : {}),
+        body: JSON.stringify({
+          ...body,
+          user_message: {
+            id: '00000000-0000-4000-8000-0000000000b1',
+            metadata: {},
+            replaces_message_ids: REPLACED,
+          },
+        }),
+      }),
+    );
+  }
+
+  function holdEveryTurn(): void {
+    const query = async (sql: string) =>
+      /count\(\*\)::int as active/.test(sql)
+        ? [{ active: 999 }]
+        : /web_conversations/i.test(sql)
+          ? [{ id: CONVERSATION_ID, user_id: USER_ID }]
+          : [];
+    const tx = { query, execute: async () => 0 };
+    const db = {
+      ...tx,
+      transaction: async <T>(fn: (scoped: unknown) => Promise<T>) => fn(tx),
+      withUser() {
+        return this;
+      },
+      withOrg() {
+        return this;
+      },
+      dispose: async () => undefined,
+    };
+    rlsMocks.getUserScopedDb.mockResolvedValue({ db, userId: USER_ID, organizationId: null });
+  }
+
+  beforeEach(() => {
+    arrangeTurn();
+    persistQuestion.mockReset();
+    persistQuestion.mockImplementation(async () => {
+      durable.order.push('replaced');
+      return { id: 'saved', content: '' };
+    });
+    workflowMocks.assertWork.mockReset();
+    workflowMocks.assertWork.mockResolvedValue(undefined);
+  });
+
+  const turns: Array<[string, (key: string) => NextRequest]> = [
+    ['research', approvedResearchRequest],
+    ['task', (key) => agiWorkRequest(key)],
+  ];
+  const refusals: Array<[string, number, () => void]> = [
+    ['the plan already runs every response it allows', 429, holdEveryTurn],
+    [
+      'the chat already has a response running',
+      409,
+      () => runServiceMocks.findActive.mockResolvedValue({ id: 'other', state: 'running' }),
+    ],
+    [
+      'the run cannot be recorded',
+      503,
+      () => runServiceMocks.createRun.mockRejectedValue(new Error('database unavailable')),
+    ],
+  ];
+  it.each(
+    turns.flatMap(([kind, request]) =>
+      refusals.map(([why, status, arrange]) => [kind, why, status, arrange, request] as const),
+    ),
+  )('keeps the earlier turn of a %s when %s', async (kind, _why, status, arrange, request) => {
+    arrange();
+
+    const response = await replacing(request(`replace-${kind}-${status}`));
+
+    expect(response.status).toBe(status);
+    expect(persistQuestion).not.toHaveBeenCalled();
+  });
+
+  it('keeps the earlier turn when multi-step tasks are switched off', async () => {
+    const refusal = Object.assign(new Error('Multi-step tasks are off.'), { statusCode: 503 });
+    const refused = new CloudAgentCapabilityRefusedError(refusal as never);
+    workflowMocks.assertWork.mockRejectedValue(refused);
+    workflowMocks.start.mockRejectedValue(refused);
+
+    await expect(replacing(agiWorkRequest('replace-switched-off'))).rejects.toBe(refusal);
+
+    expect(persistQuestion).not.toHaveBeenCalled();
+  });
+
+  it.each(turns)('replaces the earlier turn before the %s starts', async (kind, request) => {
+    const response = await replacing(request(`replace-${kind}-admitted`));
+
+    expect(response.status).toBe(200);
+    expect(durable.order).toEqual(['replaced', 'handover', 'inline']);
+    expect(persistQuestion).toHaveBeenCalledExactlyOnceWith(
+      expect.objectContaining({
+        message: expect.objectContaining({ replacesMessageIds: REPLACED }),
+      }),
+    );
+  });
+
+  it.each(turns)(
+    'keeps the earlier turn when the reader stops before the %s starts',
+    async (kind, request) => {
+      const reader = new AbortController();
+      const created = await runServiceMocks.createRun();
+      runServiceMocks.createRun.mockImplementation(async () => {
+        reader.abort();
+        return created;
+      });
+
+      const response = await replacing(request(`replace-${kind}-stopped`), reader.signal);
+
+      expect(response.status).toBe(499);
+      expect(persistQuestion).not.toHaveBeenCalled();
+      expect(workflowMocks.start).not.toHaveBeenCalled();
+      expect(durable.order).toEqual([]);
+      expect(transitionCloudAgentRun).toHaveBeenCalledExactlyOnceWith(
+        expect.anything(),
+        expect.objectContaining({ runId: 'run-durable-1', state: 'cancelled' }),
+      );
+      expect(managedUsageMocks.finalize).toHaveBeenCalledExactlyOnceWith(
+        expect.objectContaining({ outcome: 'failed', actualCostCents: 0 }),
+      );
+    },
+  );
+
+  it('gives the hold and the research run back when the question cannot be saved', async () => {
+    const release = vi.fn(async () => undefined);
+    vi.mocked(admitDeepResearchContinuation).mockResolvedValueOnce({
+      runId: '00000000-0000-4000-8000-000000000001',
+      release,
+    });
+    persistQuestion.mockRejectedValue(new Error('database unavailable'));
+
+    const response = await replacing(approvedResearchRequest('replace-unsaved'));
+
+    expect(response.status).toBe(503);
+    expect(durable.order).toEqual([]);
+    expect(release).toHaveBeenCalledOnce();
+    expect(transitionCloudAgentRun).toHaveBeenCalledExactlyOnceWith(
+      expect.anything(),
+      expect.objectContaining({ runId: 'run-durable-1', state: 'failed' }),
+    );
+    expect(managedUsageMocks.finalize).toHaveBeenCalledExactlyOnceWith(
+      expect.objectContaining({ outcome: 'failed', actualCostCents: 0 }),
+    );
   });
 });
 

@@ -16,6 +16,7 @@ import { getIdentityProvider } from '@/lib/server/identity';
 import {
   listActiveIdentitySessions,
   revokeEveryOtherSession,
+  unfinishedSweep,
   revokeInBatches,
   type IdentitySessionOperations,
 } from '@/lib/server/session-revocation';
@@ -270,7 +271,9 @@ async function handleRevokeAll(request: NextRequest) {
   });
 
   const identity = getIdentityProvider();
-  const result = await revokeEveryOtherSession(identity, userId, currentSessionId);
+  const result = await revokeEveryOtherSession(identity, userId, currentSessionId).catch(
+    (error: unknown) => unfinishedSweep(error, userId),
+  );
   const currentSession = result.currentSession;
   const deviceCredentialsRevoked = await revokeEveryDeviceRefreshCredential(db, userId);
 
@@ -300,7 +303,10 @@ async function handleRevokeAll(request: NextRequest) {
         // What actually happened, not a generic apology: the provider rate
         // limits a large account part way through, and the caller needs to know
         // the run made progress and that another one finishes it.
-        error: `Ended ${settled} of ${Math.max(result.targetCount, settled + result.failed.length)} sessions, try again to finish.`,
+        error:
+          result.targetCount === 0 && settled + result.failed.length === 0
+            ? 'Your sessions could not be read, so none of them ended. Try again.'
+            : `Ended ${settled} of ${Math.max(result.targetCount, settled + result.failed.length)} sessions, try again to finish.`,
         revokedCount: result.ended.length,
         failedCount: result.failed.length,
         currentSessionRevoked: false,

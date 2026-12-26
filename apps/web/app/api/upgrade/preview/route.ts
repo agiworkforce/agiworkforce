@@ -11,6 +11,9 @@ import { createError, isAppError } from '@/lib/errors';
 import { withRateLimit } from '@/lib/rate-limit';
 import { logger } from '@/lib/logger';
 import {
+  PLAN_ENDING_CODE,
+  SCHEDULED_CHANGE_PENDING_CODE,
+  SCHEDULED_CHANGE_PENDING_MESSAGE,
   UpgradePreviewRequestSchema,
   resolveCheckoutQuantity,
   type UpgradePreviewRequest,
@@ -42,15 +45,13 @@ import {
   immediateProrationBreakdown,
   planChangeItems,
   seatChangeBasis,
-  isUpgrade,
+  isSetToEnd,
   planChangeAnchor,
   planChangeProration,
+  upgradeRefusal,
 } from '@/lib/server/stripe-plan-change';
-import {
-  currentPlanKey,
-  grandfatheredYearlyBillingNotice,
-  isPerSeatBillingPlan,
-} from '@agiworkforce/types';
+import { readScheduleHold, type ScheduleHold } from '@/lib/server/stripe-subscription-schedule';
+import { currentPlanKey, grandfatheredYearlyBillingNotice } from '@agiworkforce/types';
 import {
   getSubscriptionBillingOwnerPolicy,
   stripeBillingOwnershipMessage,
@@ -223,12 +224,8 @@ async function handleUpgradePreview(request: NextRequest): Promise<NextResponse>
   }
 
   const currentTier = currentPlanKey(sub.plan_tier ?? 'free');
-  const sameTierSeatChange = currentTier === targetPlan && isPerSeatBillingPlan(targetPlan);
-  if (!sameTierSeatChange && !isUpgrade(currentTier, targetPlan)) {
-    throw createError.validation(
-      `Cannot upgrade from ${currentTier} to ${targetPlan}. Use the billing portal to change or downgrade your plan.`,
-    );
-  }
+  const refusal = upgradeRefusal(currentTier, targetPlan);
+  if (refusal) throw createError.validation(refusal);
 
   let stripeCustomerId = sub.stripe_customer_id;
   if (!isStripeCustomerId(stripeCustomerId)) {
@@ -306,15 +303,12 @@ async function handleUpgradePreview(request: NextRequest): Promise<NextResponse>
   const customerId =
     typeof stripeSub.customer === 'string' ? stripeSub.customer : stripeSub.customer.id;
   const subscriptionCurrency = stripeSub.currency;
-  const cancelAtPeriodEnd = stripeSub.cancel_at_period_end === true;
   const subscriptionEndsAt = stripeSub.cancel_at ?? stripeItem?.current_period_end ?? null;
-  const scheduleId =
-    typeof stripeSub.schedule === 'string' ? stripeSub.schedule : (stripeSub.schedule?.id ?? null);
   if (!seatBasis || !stripeItemId || !customerId) {
     throw createError.internal('Subscription has no items');
   }
 
-  if (cancelAtPeriodEnd) {
+  if (isSetToEnd(stripeSub)) {
     return NextResponse.json(
       {
         error: {
@@ -322,8 +316,32 @@ async function handleUpgradePreview(request: NextRequest): Promise<NextResponse>
             'This plan is scheduled to end and cannot be changed while a cancellation is pending. ' +
             'Resume the subscription from billing, then change plans.',
           type: 'invalid_request_error',
-          code: 'subscription_pending_cancellation',
+          code: PLAN_ENDING_CODE,
           ...(subscriptionEndsAt ? { ends_at: subscriptionEndsAt } : {}),
+        },
+      },
+      { status: 409 },
+    );
+  }
+
+  let scheduleHold: ScheduleHold;
+  try {
+    scheduleHold = await readScheduleHold(stripe, stripeSub);
+  } catch (err) {
+    logger.error({ err, userId, stripeSubId }, 'The plan change schedule could not be checked');
+    throw createError
+      .serviceUnavailable(
+        'Your scheduled plan change could not be checked. No upgrade was prepared; please retry.',
+      )
+      .asUserSafe();
+  }
+  if (scheduleHold === 'pending') {
+    return NextResponse.json(
+      {
+        error: {
+          message: SCHEDULED_CHANGE_PENDING_MESSAGE,
+          type: 'invalid_request_error',
+          code: SCHEDULED_CHANGE_PENDING_CODE,
         },
       },
       { status: 409 },
@@ -427,7 +445,6 @@ async function handleUpgradePreview(request: NextRequest): Promise<NextResponse>
     recurringTaxBehavior: quote.recurringTaxBehavior,
     seats: requestedSeats,
     promotion,
-    replacesScheduledChange: scheduleId !== null,
     previewToken: createUpgradePreviewToken(
       {
         userId,

@@ -366,7 +366,7 @@ export function WorkspacePolicySection() {
         <div
           style={{ padding: 'var(--space-3) var(--space-5)', fontSize: 12, color: 'var(--text-3)' }}
         >
-          Only an owner or admin can change these. You are a {overview.currentUserRole}.
+          Your role can see these but not change them. Ask an owner or admin.
         </div>
       ) : null}
 
@@ -557,7 +557,7 @@ export function WorkspacePolicySection() {
 
       <Row
         title="Audit export"
-        description="Owners and admins can download the audit trail as JSONL. Each export is logged."
+        description="Anyone whose role includes the audit trail can download it as JSONL. Each export is logged."
         control={
           <Toggle
             checked={draft.auditExportEnabled}

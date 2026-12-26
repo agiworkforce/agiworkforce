@@ -63,7 +63,7 @@ function dbWithDeduction(microusd: number, overageMicrousd = 0) {
           return [{ overage_microusd: String(overageMicrousd) }];
         }
         if (sql.includes('credit_transactions')) {
-          return [{ used_microusd: String(microusd), oldest_at: '2026-09-14T00:00:00.000Z' }];
+          return [{ used_microusd: String(microusd), half_used_at: '2026-09-14T00:00:00.000Z' }];
         }
         return [];
       }),
@@ -126,7 +126,7 @@ describe('managed usage summary, metered auxiliary spend', () => {
     const summary = await getManagedUsageSummary(db, 'user-1');
 
     const windowQueries = seen.filter(
-      (sql) => sql.includes('credit_transactions') && sql.includes('min(created_at)'),
+      (sql) => sql.includes('credit_transactions') && sql.includes('as half_used_at'),
     );
     expect(windowQueries.length).toBeGreaterThan(0);
     for (const sql of windowQueries) {

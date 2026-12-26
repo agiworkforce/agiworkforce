@@ -60,6 +60,7 @@ vi.mock('@/lib/api-auth', () => ({
   getSuspendedAccountUser: vi.fn(),
   isAccountUnavailableError: vi.fn(),
   assertAccountActive: (...args: unknown[]) => mockAssertAccountActive(...args),
+  getSessionHolder: vi.fn(),
 }));
 vi.mock('@/lib/server/require-current-terms', () => ({
   requireCurrentTermsAcceptance: (...args: unknown[]) => mockRequireCurrentTerms(...args),

@@ -4,6 +4,7 @@ import { useCallback, useLayoutEffect, useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { ConfirmDialog, translateUiPlural } from '@agiworkforce/ui';
 import { useChatStore } from '@shared/stores/web-chat-store';
+import { ENGLISH_ONLY } from '@shared/lib/english-only';
 import { useSessionSnapshot } from '@/lib/identity/useSessionSnapshot';
 import { createRequestAuthority, type RequestAuthority } from '@/lib/identity/request-authority';
 import { useAccountWorkspaces } from '@/features/workspaces/hooks/use-workspaces';
@@ -327,6 +328,7 @@ function OwnedBulkControls({
       />
       {intent?.phase === 'confirming' ? (
         <ConfirmDialog
+          {...ENGLISH_ONLY}
           open
           title={
             intent.action === 'archive_all'

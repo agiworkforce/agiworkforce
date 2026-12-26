@@ -229,39 +229,62 @@ const PICKER_QUERY_LABEL = 'Matching';
 const PICKER_COMPOSER_CARD_ID = 'chat-composer';
 const PICKER_COMPOSER_CARD_GAP_PX = 8;
 const PICKER_MAX_HEIGHT_PX = 544;
+/** The heading, search, filters and footer rows, and four model rows under them. */
+const PICKER_MIN_HEIGHT_PX = 456;
 const PICKER_UNMEASURED_MAX_HEIGHT = `min(34rem,var(--radix-popover-content-available-height))`;
 
 type PickerPlacement = {
-  side: 'top' | 'bottom';
+  side: 'top' | 'bottom' | 'left' | 'right';
   shiftPx: number;
   maxHeightPx: number | null;
+  maxWidthPx: number | null;
 };
 
-const PICKER_UNMEASURED_PLACEMENT: PickerPlacement = { side: 'top', shiftPx: 0, maxHeightPx: null };
+const PICKER_UNMEASURED_PLACEMENT: PickerPlacement = {
+  side: 'top',
+  shiftPx: 0,
+  maxHeightPx: null,
+  maxWidthPx: null,
+};
 
 function pickerPlacementFor(
-  trigger: Pick<DOMRect, 'top' | 'bottom'>,
+  trigger: Pick<DOMRect, 'top' | 'bottom' | 'left' | 'right'>,
   card: Pick<DOMRect, 'top' | 'bottom' | 'width'>,
-  viewportHeight: number,
+  viewport: { height: number; width: number },
 ): PickerPlacement {
   if (card.width === 0) return PICKER_UNMEASURED_PLACEMENT;
   const clear = PICKER_COMPOSER_CARD_GAP_PX - PICKER_ANCHOR_OFFSET_PX;
   const roomAbove = Math.max(0, card.top - PICKER_COMPOSER_CARD_GAP_PX - PICKER_VIEWPORT_INSET_PX);
   const roomBelow = Math.max(
     0,
-    viewportHeight - card.bottom - PICKER_COMPOSER_CARD_GAP_PX - PICKER_VIEWPORT_INSET_PX,
+    viewport.height - card.bottom - PICKER_COMPOSER_CARD_GAP_PX - PICKER_VIEWPORT_INSET_PX,
   );
+  // A composer in the middle of the page leaves too little on either side of it for a list, so the
+  // menu opens beside its trigger, over the message box, and has the height of the page.
+  if (Math.max(roomAbove, roomBelow) < PICKER_MIN_HEIGHT_PX) {
+    const roomLeft = trigger.left;
+    const roomRight = viewport.width - trigger.right;
+    return {
+      side: roomLeft >= roomRight ? 'left' : 'right',
+      shiftPx: 0,
+      maxHeightPx: Math.min(PICKER_MAX_HEIGHT_PX, viewport.height - 2 * PICKER_VIEWPORT_INSET_PX),
+      maxWidthPx:
+        Math.max(roomLeft, roomRight) - PICKER_ANCHOR_OFFSET_PX - PICKER_VIEWPORT_INSET_PX,
+    };
+  }
   if (roomAbove >= PICKER_MAX_HEIGHT_PX || roomAbove >= roomBelow) {
     return {
       side: 'top',
       shiftPx: -Math.max(0, trigger.top - card.top + clear),
       maxHeightPx: Math.min(PICKER_MAX_HEIGHT_PX, roomAbove),
+      maxWidthPx: null,
     };
   }
   return {
     side: 'bottom',
     shiftPx: Math.max(0, card.bottom - trigger.bottom + clear),
     maxHeightPx: Math.min(PICKER_MAX_HEIGHT_PX, roomBelow),
+    maxWidthPx: null,
   };
 }
 const MANAGED_CLOUD_PROVIDER_KEY = 'managed_cloud';
@@ -952,7 +975,12 @@ export function ComposerFooter({
       }
       const triggerRect = trigger.getBoundingClientRect();
       const cardRect = card.getBoundingClientRect();
-      setPickerPlacement(pickerPlacementFor(triggerRect, cardRect, window.innerHeight));
+      setPickerPlacement(
+        pickerPlacementFor(triggerRect, cardRect, {
+          height: window.innerHeight,
+          width: window.innerWidth,
+        }),
+      );
       setCatalogueAnchor({
         alignOffsetPx: -(cardRect.right - triggerRect.right),
         widthPx: cardRect.width,
@@ -2094,10 +2122,12 @@ export function ComposerFooter({
                   <PopoverContent
                     ref={pickerPanelRef}
                     side={pickerPlacement.side}
-                    align="end"
+                    align={pickerPlacement.maxWidthPx === null ? 'end' : 'center'}
                     sideOffset={PICKER_ANCHOR_OFFSET_PX}
                     alignOffset={
-                      catalogueOpen && catalogueAnchor ? catalogueAnchor.alignOffsetPx : 0
+                      catalogueOpen && catalogueAnchor && pickerPlacement.maxWidthPx === null
+                        ? catalogueAnchor.alignOffsetPx
+                        : 0
                     }
                     collisionPadding={PICKER_VIEWPORT_INSET_PX}
                     data-picker-side={pickerPlacement.side}
@@ -2109,6 +2139,9 @@ export function ComposerFooter({
                             ? PICKER_UNMEASURED_MAX_HEIGHT
                             : `${pickerPlacement.maxHeightPx}px`,
                         '--picker-catalogue-width': `${catalogueAnchor?.widthPx ?? 0}px`,
+                        ...(pickerPlacement.maxWidthPx === null
+                          ? {}
+                          : { maxWidth: pickerPlacement.maxWidthPx }),
                       } as CSSProperties
                     }
                     data-catalogue-open={catalogueOpen ? 'true' : 'false'}

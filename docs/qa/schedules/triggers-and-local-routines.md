@@ -224,7 +224,7 @@ First run: to confirm
 
 - Start: AGI Desktop against the local stack, signed in as `lane-desktop`, on the "Scheduled" page. The test model server is running.
 - State: no local routines. An empty folder `agi-qa-files/routine` exists.
-- Anchors: above the list a box "On this computer" with "Runs while the Desktop app is open. The model may still run in the cloud." and the button "New local routine".
+- Anchors: above the list a box "On this computer" with "Runs while the Desktop app is open. After the app restarts, allow the agent in the folder again. The model may still run in the cloud." and the button "New local routine".
 
 ### Steps
 
@@ -260,33 +260,34 @@ First run: to confirm
 | Step | Case | Do | See | Wait |
 | --- | --- | --- | --- | --- |
 | 25 | Refresh | Quit AGI Desktop | The app is closed | 5 s |
-| 26 | Refresh | Open AGI Desktop on the "Scheduled" page | The row "QA local" is still there | 30 s |
-| 27 | Input limits | Click "New local routine" | An empty dialog | 3 s |
-| 28 | Input limits | Click "Allow and create routine" | The browser's message under "Name" asks you to fill in the field, and nothing is made | 10 s |
-| 29 | Input limits | Type 200 letters `a` in "Name" | The field takes 200 and not one more | 15 s |
-| 30 | Input limits | Clear the field "Name" | The field is empty | 2 s |
-| 31 | Input limits | Type `QA <b>😀 سلام` in "Name" | The characters stand as typed | 2 s |
-| 32 | Loading | Type `QA short` in "Instructions" | The words stand in the box | 2 s |
-| 33 | Input limits | Clear the field "Minutes" | The field is empty | 2 s |
-| 34 | Input limits | Type `0` in "Minutes" | The field shows 0 | 2 s |
-| 35 | Input limits | Click "Allow and create routine" | The browser's message under "Minutes" says the number is too small, and nothing is made | 3 s |
-| 36 | Input limits | Clear the field "Minutes" | The field is empty | 2 s |
-| 37 | Input limits | Type `60` in "Minutes" | The field shows 60 | 2 s |
-| 38 | Repeated press | Rapid-click "Allow and create routine" | One row "QA <b>😀 سلام" only, its name shown as text | 15 s |
-| 39 | Empty | Click "Remove" on that row | A question Remove QA <b>😀 سلام? with "The active run will be stopped. Its coding session remains available in Code." and "Remove routine" | 3 s |
-| 40 | Empty | Click "Remove routine" | The row is gone | 5 s |
-| 41 | Error | Set up GATE-FAILING | The gate's page says "Network gate: Server errors" | 2 s |
-| 42 | Error | Click "Pause" on "QA local" | The row says "Paused" with no red line, because the routine is kept on this computer | 10 s |
-| 43 | Offline | Set up GATE-OFFLINE | The gate's page says "Network gate: No connection" | 2 s |
-| 44 | Offline | Click "Resume" | The row says "Scheduled" again with no red line | 10 s |
-| 45 | Offline | Set up GATE-NORMAL | The gate's page says "Network gate: Normal" | 2 s |
-| 46 | Session ends while idle | Set up SESSION-REVOKED | AGI Desktop still shows the page | 15 s |
-| 47 | Session ends mid-action | Click "Pause" on "QA local" | The row says "Paused": it is changed on this computer and no sign-in is asked | 10 s |
-| 48 | Session ends mid-action | Set up SIGN-IN lane-desktop | AGI Desktop signed in again with "QA local" listed | 30 s |
+| 26 | Refresh | Open AGI Desktop on the "Scheduled" page | The row "QA local" says "Waiting for permission" with the button "Allow agent" and "Allow the agent in this folder again to run this routine. The permission ends when the app quits." It is not "Paused". Bring another program to the front: the Mac shows one notification, "A local routine is waiting in routine", that names the routine | 30 s |
+| 27 | Refresh | Click "Allow agent" and answer the program's question with the choice that allows it | "Waiting for permission" and "Allow agent" are gone, and "Next:" shows a date | 15 s |
+| 28 | Input limits | Click "New local routine" | An empty dialog | 3 s |
+| 29 | Input limits | Click "Allow and create routine" | The browser's message under "Name" asks you to fill in the field, and nothing is made | 10 s |
+| 30 | Input limits | Type 200 letters `a` in "Name" | The field takes 200 and not one more | 15 s |
+| 31 | Input limits | Clear the field "Name" | The field is empty | 2 s |
+| 32 | Input limits | Type `QA <b>😀 سلام` in "Name" | The characters stand as typed | 2 s |
+| 33 | Loading | Type `QA short` in "Instructions" | The words stand in the box | 2 s |
+| 34 | Input limits | Clear the field "Minutes" | The field is empty | 2 s |
+| 35 | Input limits | Type `0` in "Minutes" | The field shows 0 | 2 s |
+| 36 | Input limits | Click "Allow and create routine" | The browser's message under "Minutes" says the number is too small, and nothing is made | 3 s |
+| 37 | Input limits | Clear the field "Minutes" | The field is empty | 2 s |
+| 38 | Input limits | Type `60` in "Minutes" | The field shows 60 | 2 s |
+| 39 | Repeated press | Rapid-click "Allow and create routine" | One row "QA <b>😀 سلام" only, its name shown as text | 15 s |
+| 40 | Empty | Click "Remove" on that row | A question Remove QA <b>😀 سلام? with "The active run will be stopped. Its coding session remains available in Code." and "Remove routine" | 3 s |
+| 41 | Empty | Click "Remove routine" | The row is gone | 5 s |
+| 42 | Error | Set up GATE-FAILING | The gate's page says "Network gate: Server errors" | 2 s |
+| 43 | Error | Click "Pause" on "QA local" | The row says "Paused" with no red line, because the routine is kept on this computer | 10 s |
+| 44 | Offline | Set up GATE-OFFLINE | The gate's page says "Network gate: No connection" | 2 s |
+| 45 | Offline | Click "Resume" | The row says "Scheduled" again with no red line | 10 s |
+| 46 | Offline | Set up GATE-NORMAL | The gate's page says "Network gate: Normal" | 2 s |
+| 47 | Session ends while idle | Set up SESSION-REVOKED | AGI Desktop still shows the page | 15 s |
+| 48 | Session ends mid-action | Click "Pause" on "QA local" | The row says "Paused": it is changed on this computer and no sign-in is asked | 10 s |
+| 49 | Session ends mid-action | Set up SIGN-IN lane-desktop | AGI Desktop signed in again with "QA local" listed | 30 s |
 
 ### Pass
 
-The routine was made once, paused, resumed, kept across a restart and removed only after the question.
+The routine was made once, paused, resumed, kept on across a restart until the folder was allowed again, and removed only after the question.
 
 ### Fail
 
@@ -305,4 +306,6 @@ Take a screenshot of the whole window, and write the step number, the words you 
 | "Post this code in the workspace to verify it:" and "Waiting until this account is verified; nothing fires until then." | A Slack or GitHub connection is needed to verify. BLOCKED |
 | A posted event that starts a run | Sending the "Example request" from Terminal needs the server to run the queued task; nothing on the local stack is known to do that. Write the answer Terminal shows if you try |
 | "Open run", a run's state on a local routine, "Ended" | A routine must reach its time while Desktop stays open. Choose "Once" two minutes ahead when there is time |
+| "Due since" on a routine that waits, with "The run that was due starts as soon as you allow it." | The routine must reach its time after AGI Desktop was opened again and before the folder is allowed. Choose "Once" two minutes ahead, quit, open and wait when there is time |
+| "Agent stopped with an error in …" with the routine's name and "The app stopped before this run settled.", then "Resume" asking for the folder first | The program must end by force while a routine runs. A normal Quit keeps the routine on, with "Last run: interrupted" |
 | "Local runs are suspended until this computer wakes." | The Mac must go to sleep, which would stop the test. BLOCKED |

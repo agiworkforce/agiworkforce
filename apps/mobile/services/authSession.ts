@@ -1,6 +1,12 @@
 import { getClerkInstance } from '@clerk/expo';
 import { SURFACE_TOKEN_HEADER } from '@agiworkforce/types';
 import {
+  clearSignOutPending,
+  finishInterruptedSignOut,
+  markSignOutPending,
+} from '@/src/features/auth/services/clerkCredential';
+import { markEveryClerkSessionLoggedOut } from '@/src/features/auth/services/clerkSessionRecord';
+import {
   getClerkSurfaceToken,
   getClerkToken,
   getClerkTokenFresh,
@@ -35,11 +41,20 @@ export async function refreshAuthSession(): Promise<boolean> {
 }
 
 export async function clearAuthSession(): Promise<void> {
+  markSignOutPending();
+  let ended = false;
+  let listed: string[] = [];
   try {
-    await getClerkInstance({ publishableKey: CLERK_PUBLISHABLE_KEY }).signOut();
-  } catch {
-    // Best-effort sign-out; Clerk clears its own SecureStore cache.
+    const clerk = getClerkInstance({ publishableKey: CLERK_PUBLISHABLE_KEY });
+    listed = clerk.client?.signedInSessions.map((session) => session.id) ?? [];
+    await clerk.signOut();
+    ended = clerk.client?.signedInSessions.length === 0;
+  } catch (error) {
+    console.warn('[auth] Clerk could not end the session:', error);
   }
+  await markEveryClerkSessionLoggedOut(listed);
+  if (ended) clearSignOutPending();
+  else await finishInterruptedSignOut();
 }
 
 export async function getCurrentUserId(): Promise<string | null> {

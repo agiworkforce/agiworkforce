@@ -93,6 +93,7 @@ vi.mock('@/lib/services/cloud-code-session-sharing', () => ({
 }));
 
 import { createError } from '@/lib/errors';
+import { GitHubTemporarilyUnavailableError } from '@/lib/github-app';
 import { CloudCodeSharedRepositoryError } from '@/lib/services/cloud-code-session-sharing';
 import { GET } from '../route';
 
@@ -145,12 +146,24 @@ describe('GET /api/code/shared/[token]', () => {
 
   it('answers 403 when the viewer cannot read the repository', async () => {
     mocks.openSharedCloudCodeSession.mockRejectedValue(
-      new CloudCodeSharedRepositoryError('You need access to acme/app'),
+      new CloudCodeSharedRepositoryError('acme/app', 'Reconnect GitHub to use acme/app.'),
     );
 
     const response = await call();
 
     expect(response.status).toBe(403);
+  });
+
+  it('answers try again, not a refusal, while GitHub cannot say who may read it', async () => {
+    mocks.openSharedCloudCodeSession.mockRejectedValue(
+      new GitHubTemporarilyUnavailableError(503, 120),
+    );
+
+    const response = await call();
+
+    expect(response.status).toBe(503);
+    expect(response.headers.get('retry-after')).toBe('120');
+    expect(JSON.stringify(await response.json())).toContain('GitHub is not answering right now');
   });
 
   it('opens the shared session for the viewer', async () => {

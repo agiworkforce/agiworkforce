@@ -16,6 +16,7 @@ import {
   useConfirmAction,
 } from '@agiworkforce/ui';
 import { Check, Copy, Download, Printer, ShieldCheck, ShieldOff } from 'lucide-react';
+import { toAsciiDigits } from '@agiworkforce/types';
 import type { TwoFactorStatus } from '@features/settings/services/user-preferences';
 import { isStepUpCancelled } from '@/features/auth/step-up-fetch';
 import { useStepUp } from '@features/settings/hooks/useStepUp';
@@ -27,6 +28,7 @@ import {
 import { useSessionSnapshot } from '@/lib/identity/useSessionSnapshot';
 import { invalidateMfaReaders } from '@features/settings/hooks/use-mfa-readers';
 import { toUserMessage } from '@/lib/user-error-message';
+import { ENGLISH_ONLY } from '@shared/lib/english-only';
 import {
   readTwoFactorStatus,
   sendTwoFactorMutation,
@@ -184,7 +186,7 @@ function OwnedTwoFactorEnrollment({
   const owns = (intent: Intent) =>
     current() && lane.intent === intent && lane.generation === intent.generation;
   const { withStepUp, dialog: stepUpDialog } = useStepUp();
-  const { confirm, dialog: confirmDialog } = useConfirmAction();
+  const { confirm, dialog: confirmDialog } = useConfirmAction(ENGLISH_ONLY);
   const changeStage = (next: Stage) => {
     if (!current()) return;
     lane.stage = next;
@@ -289,7 +291,7 @@ function OwnedTwoFactorEnrollment({
     if (action === 'setup' && (status.enabled || !status.enrollmentAvailable)) return;
     if ((action === 'regenerate' || action === 'disable') && !status.enabled) return;
     if (action === 'regenerate' && !status.enrollmentAvailable) return;
-    const draft = code.trim();
+    const draft = toAsciiDigits(code.trim());
     if (action === 'verify' && !/^\d{6}$/.test(draft)) {
       setActionError('Enter the current 6-digit code from your authenticator app.');
       return;

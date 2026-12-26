@@ -40,7 +40,7 @@ First run: to confirm
 ### Preconditions and visual anchors
 
 - Start: `http://localhost:3000/workspace`, signed in as `team` (Set up SIGN-IN team), window 1280 by 800, gate on Normal.
-- State: the seeded workspace with `team` and `team-member`. Change nothing on the Members page in this flow.
+- State: the seeded workspace with `team` and `team-member`. Change nothing on the Members page in this flow. Steps 31 to 33 need a custom role made and given as WORKSPACE-PEOPLE-02 does, and taken back after.
 - Anchors: a left column headed "Workspace" with "Overview", "Members", "Roles", "Identity", "Policy", "Models", "Connectors", "Code", "MCP servers", "Plugins", "Sharing", "Audit", "Data", "Usage", "Billing".
 
 ### Steps
@@ -82,10 +82,13 @@ First run: to confirm
 | 28 | Offline | Set up BROWSER-OFFLINE | The page on screen stays | 10 s |
 | 29 | Offline | Set up BROWSER-ONLINE | The page on screen stays | 10 s |
 | 30 | Refresh | Reload | The same page, with a newer date in "Read live" | 30 s |
+| 31 | Error | Open `http://localhost:3000/workspace` as `team-member` holding a role with only "Read the audit trail and usage" | The overview with the values `team` sees, and only "Overview", "Audit" and "Data" in the column | 60 s |
+| 32 | Error | Open `http://localhost:3000/workspace` as `team-member` holding a role with only "See the contract and invoices" | The Usage page with the totals `team` sees, and only "Usage" and "Billing" in the column | 60 s |
+| 33 | Error | Look at the settings of `team-member` while the role is held | The row "Workspace administration" is there, and gone once the role is taken back | 30 s |
 
 ### Pass
 
-Only an owner or admin saw the console, and a failed read said so and offered another try.
+Only an owner, an admin or someone whose custom role opens a page saw the console, and a failed read said so and offered another try.
 
 ### Fail
 
@@ -345,6 +348,7 @@ First run: to confirm
 | 44 | Offline | Click "Save exception" after choosing a person and "Off" | "Saving…" and no new line | 10 s |
 | 45 | Offline | Set up BROWSER-ONLINE | The exception appears once | 30 s |
 | 46 | Refresh | Reload | The saved switches and exceptions, empty exception fields | 30 s |
+| 47 | Empty | Look for a line ending "(retired)" or "(not available)" in "Default model" | BLOCKED: it shows only when the saved default model has been retired or is not offered now; a feature still saves, and "Auto" can be chosen | 5 s |
 
 ### Pass
 

@@ -1,5 +1,6 @@
 import { settingsSectionPath } from '@/features/settings/lib/web-settings-sections';
 import { CLOUD_CODE_ENVIRONMENT_NOT_PROVISIONED_MESSAGE } from '@/lib/cloud-code-provisioning';
+import { SANDBOX_MAX_AGE_MS } from '@/lib/e2b/reclaim-schedule';
 import {
   GITHUB_ACCESS_APPROVAL_REQUIRED_REASON,
   GITHUB_ACCESS_REVIEW_REQUIRED_REASON,
@@ -145,6 +146,8 @@ export const CODE_TIMING = {
   minutesPerHour: 60,
 } as const;
 
+const FILES_KEPT_HOURS = SANDBOX_MAX_AGE_MS / 3_600_000;
+
 export const CODE_COPY = {
   surface: 'Code',
   loading: 'Loading Code',
@@ -210,8 +213,8 @@ export const CODE_COPY = {
   harnessModelDefault: 'Automatic',
   harnessCredentialHelp:
     'Uses your own key, kept in this session’s sandbox and not saved to your account.',
-  extraHostsPlaceholder: 'api.example.com, *.internal.example.com',
-  extraHostsHelp: 'Comma separated, one leading wildcard allowed, up to 10 hosts.',
+  extraHostsPlaceholder: 'api.example.com, docs.example.com',
+  extraHostsHelp: 'Comma separated, each host in full, up to 10 hosts.',
   fullNetworkAcknowledgement:
     'I understand commands in this session can contact any internet host. The environment stays isolated and receives no AGI credentials.',
   environmentPromotedToTrusted:
@@ -237,6 +240,8 @@ export const CODE_COPY = {
   closeSessionConfirm: 'Close session',
   commitLabel: 'Commit message',
   commitAction: 'Commit and push',
+  keepByPushing: `Push what you want to keep. Files you have not pushed are deleted after ${FILES_KEPT_HOURS} hours without use.`,
+  keepByDownloading: `Download what you want to keep. This session's files are deleted after ${FILES_KEPT_HOURS} hours without use.`,
   commitPushed: 'Pushed to the repository.',
   commitNoFilesChosen: 'Choose at least one file to commit.',
   commitChosenPrefix: 'Commits',
@@ -339,7 +344,8 @@ export const CODE_COPY = {
     'The installed app can reach no repositories yet. Give it access to one on GitHub.',
   repositoryLoadFailed: 'Repositories could not be loaded.',
   repositoryTruncated: 'More repositories exist. Search to narrow the list.',
-  repositoryUnreachablePrefix: 'These installations could not be read:',
+  repositoryUnreachablePrefix:
+    'Some repositories in these accounts could not be read. If one is missing, reconnect GitHub:',
   repositoryPrivate: 'Private',
   repositoryRefresh: 'Refresh repositories',
   repositoryClose: 'Close repository picker',
@@ -521,7 +527,7 @@ export const CODE_NETWORK_OPTIONS: ReadonlyArray<{
   {
     id: 'none',
     label: 'Isolated',
-    description: 'Commands cannot reach the internet.',
+    description: 'Commands can reach only AGI, nothing else on the internet.',
   },
   {
     id: 'trusted',

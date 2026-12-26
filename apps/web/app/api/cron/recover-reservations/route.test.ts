@@ -8,6 +8,7 @@ const {
   mockProcessPendingSettlements,
   mockReleaseExpiredFree,
   mockSettleAbandonedVoice,
+  mockReleaseImageFailures,
   mockLogger,
   mockGetKeyValueStore,
   mockFlagOutliers,
@@ -19,6 +20,7 @@ const {
   mockProcessPendingSettlements: vi.fn(),
   mockReleaseExpiredFree: vi.fn(),
   mockSettleAbandonedVoice: vi.fn(),
+  mockReleaseImageFailures: vi.fn(),
   mockLogger: { info: vi.fn(), warn: vi.fn(), error: vi.fn(), debug: vi.fn() },
 }));
 
@@ -28,6 +30,7 @@ vi.mock('@/lib/server/cron-auth', () => ({ verifyCronRequest: mockVerifyCron }))
 vi.mock('@/lib/server/neon-db', () => ({ getNeonDb: mockGetNeonDb }));
 vi.mock('@/lib/early-access/free-usage-program', () => ({
   admitFreeUsage: vi.fn(),
+  readStoredFreeWindows: vi.fn(),
   recordFreeBudgetStop: vi.fn(),
   reserveFreeNetworkSpend: vi.fn(),
   raiseFreeUsageAlerts: vi.fn(async () => 2),
@@ -54,6 +57,10 @@ vi.mock('@/app/api/voice/live/sessions/lib/voice-session-reconcile', async (impo
   ...(await importOriginal<Record<string, unknown>>()),
   settleAbandonedVoiceSessions: mockSettleAbandonedVoice,
 }));
+vi.mock('@/app/api/media/image/lib/image-job-executor', async (importOriginal) => ({
+  ...(await importOriginal<Record<string, unknown>>()),
+  releaseUnresumedImageFailures: mockReleaseImageFailures,
+}));
 
 import { GET } from './route';
 
@@ -69,6 +76,7 @@ beforeEach(() => {
   mockGetNeonDb.mockReturnValue(SERVICE_DB);
   mockReleaseExpiredFree.mockResolvedValue({ released: 0, absorbedMicrousd: 0 });
   mockSettleAbandonedVoice.mockResolvedValue(0);
+  mockReleaseImageFailures.mockResolvedValue(0);
   mockFlagOutliers.mockResolvedValue(1);
   mockGetKeyValueStore.mockReturnValue(null);
   mockProcessPendingSettlements.mockResolvedValue({
@@ -90,6 +98,7 @@ describe('GET /api/cron/recover-reservations', () => {
       terminal: 0,
       free: { released: 0, absorbedMicrousd: 0 },
       voice: 0,
+      images: 0,
       freeAlerts: 2,
       freeOutliers: 1,
     });
@@ -198,5 +207,17 @@ describe('GET /api/cron/recover-reservations', () => {
       expect.objectContaining({ db: SERVICE_DB, userId: null, claimOwner: true, limit: 500 }),
     );
     expect(await response.json()).toMatchObject({ voice: 2 });
+  });
+
+  it('releases failed images nobody tried again before lease recovery takes their holds', async () => {
+    mockReleaseImageFailures.mockResolvedValue(2);
+
+    const response = await GET(cronRequest());
+
+    expect(mockReleaseImageFailures).toHaveBeenCalledWith(SERVICE_DB, 500);
+    expect(mockReleaseImageFailures.mock.invocationCallOrder[0]!).toBeLessThan(
+      mockProcessPendingSettlements.mock.invocationCallOrder[0]!,
+    );
+    expect(await response.json()).toMatchObject({ images: 2 });
   });
 });

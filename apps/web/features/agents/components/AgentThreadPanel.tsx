@@ -19,6 +19,7 @@ import {
   type AgentPanelSection,
   type AgentPanelTab,
 } from '@agiworkforce/unified-chat';
+import { pollWhileWatched } from '@agiworkforce/client-runtime';
 import { cn } from '@shared/lib/utils';
 import { useOverlayLayout } from '@features/chat/hooks/use-overlay-dialog';
 import {
@@ -104,8 +105,10 @@ function AgentPanelBody({
     activity.status === 'ready' && activity.items.some((run) => isCloudAgentRunSteerable(run));
   useEffect(() => {
     if (tab !== 'activity' || !anyActive) return;
-    const timer = window.setInterval(reloadActivity, ACTIVE_RUN_POLL_MS);
-    return () => window.clearInterval(timer);
+    return pollWhileWatched(reloadActivity, {
+      intervalMs: ACTIVE_RUN_POLL_MS,
+      selfAdvancing: true,
+    });
   }, [anyActive, reloadActivity, tab]);
 
   const loadUpcoming = useCallback(async () => {

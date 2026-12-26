@@ -100,6 +100,7 @@ beforeEach(() => {
     checked: 0,
     deleted: 0,
     retained: 0,
+    missingPrimary: 0,
     failed: 0,
   });
   mocks.backupReplicaSummary.mockResolvedValue({
@@ -137,6 +138,21 @@ describe(`GET ${ROUTE}`, () => {
     });
     expect(mocks.error).toHaveBeenCalled();
     expect(mocks.replicateObject).not.toHaveBeenCalled();
+  });
+
+  it('fails the run when a file the product still lists is gone from the main store', async () => {
+    mocks.reconcileBackupDeletions.mockResolvedValue({
+      checked: 5,
+      deleted: 0,
+      retained: 4,
+      missingPrimary: 1,
+      failed: 0,
+    });
+
+    const response = await GET(request());
+
+    expect(response.status).toBe(500);
+    await expect(response.json()).resolves.toMatchObject({ missingPrimary: 1 });
   });
 
   it('says so, and still copies, when the backup shares the primary storage key', async () => {
@@ -217,6 +233,7 @@ describe(`GET ${ROUTE}`, () => {
       checked: 5,
       deleted: 2,
       retained: 3,
+      missingPrimary: 0,
       failed: 0,
     });
 
@@ -240,6 +257,7 @@ describe(`GET ${ROUTE}`, () => {
       checked: 5,
       deleted: 2,
       retained: 2,
+      missingPrimary: 0,
       failed: 1,
     });
 

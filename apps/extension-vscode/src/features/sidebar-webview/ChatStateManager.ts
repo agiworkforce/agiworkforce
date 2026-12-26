@@ -93,6 +93,7 @@ import {
   type LocalModelListResponse,
   type LocalModelSummary,
   type ThreadReadResponse,
+  type ThreadAccountStanding,
   type ThreadSummary,
   type UsageMeter,
   type UserInput,
@@ -235,6 +236,11 @@ import {
   resolveAccountPresence,
 } from '../surfaces/accountAccess';
 import {
+  chatApartReason,
+  chatStandingFor,
+  copyBringsChatBack,
+  projectAddedBy,
+  projectTurnParams,
   pausedProjectReason,
   resolveTurnAccountContext,
   turnMemoryFacts,
@@ -1121,6 +1127,7 @@ interface DeveloperThreadState {
   provider?: string;
   runtime: LocalRuntimeClient;
   updatedAt: string;
+  accountStanding?: ThreadAccountStanding;
   disconnected?: boolean;
 }
 
@@ -1128,6 +1135,11 @@ function describeError(error: unknown): string {
   return (
     connectionFailureMessage(error) ?? (error instanceof Error ? error.message : String(error))
   );
+}
+
+function standingKey(standing: ThreadAccountStanding | undefined): string {
+  if (standing === undefined) return '';
+  return 'projectId' in standing ? `${standing.kind}\n${standing.projectId}` : standing.kind;
 }
 
 interface ConversationNavigation {
@@ -1238,6 +1250,10 @@ export class ChatStateManager {
   private _activeProjectSeq = 0;
   /** The accounts the project strip last named as the reason it is paused; '' when not paused. */
   private _projectPausedFor = '';
+  /** As the last turn, or the strip, was given it. */
+  private _appliedProject: TurnAccountContext['appliedProject'];
+  private _shownChatStanding = '';
+  private readonly _toldChatStandings = new Map<string, string>();
   private _lastMeterBoundary: string | undefined;
   private _dictation?: { id: number; controller: AbortController };
   private readonly _servedModelByTurn = new Map<string, string>();
@@ -2688,6 +2704,7 @@ export class ChatStateManager {
    */
   private _postActiveProject(turn: TurnAccountContext): boolean {
     const applied = turn.appliedProject;
+    this._appliedProject = applied;
     const withheld = turn.withheldFor;
     const accounts = withheld?.accounts;
     const pausedFor =
@@ -2696,20 +2713,90 @@ export class ChatStateManager {
         : accounts === undefined
           ? 'unconfirmed'
           : `${accounts.editor}\n${accounts.cli}`;
-    const reason = applied === undefined ? undefined : pausedProjectReason(applied.name, withheld);
+    const apart = chatStandingFor(this._thread, applied);
+    this._shownChatStanding = standingKey(apart);
+    let paused: { label: string; reason: string } | null = null;
+    if (applied !== undefined) {
+      const reason = pausedProjectReason(applied.name, withheld);
+      if (reason !== undefined) paused = { label: t('project.paused'), reason };
+      else if (apart !== undefined) {
+        paused = {
+          label: t('project.instructionsOnly'),
+          reason: chatApartReason(applied.name, apart),
+        };
+      }
+    }
     const changed = pausedFor !== this._projectPausedFor;
     this._projectPausedFor = pausedFor;
     this._post({
       type: 'activeProject',
       payload: {
         name: applied?.name ?? null,
-        paused:
-          applied === undefined || reason === undefined
-            ? null
-            : { label: t('project.paused'), reason },
+        paused,
       },
     });
     return changed;
+  }
+
+  /** The runtime says how the chat stands with the account whenever it is read. */
+  private _adoptAccountStanding(thread: DeveloperThreadState, summary: ThreadSummary): void {
+    if (summary.accountStanding === undefined) delete thread.accountStanding;
+    else thread.accountStanding = summary.accountStanding;
+    this._refreshChatStanding();
+  }
+
+  private _refreshChatStanding(): void {
+    const standing = chatStandingFor(this._thread, this._appliedProject);
+    if (standingKey(standing) !== this._shownChatStanding) this.pushActiveProject();
+  }
+
+  /**
+   * After an answer, say once what of the chat does not reach the account, or of the project does
+   * not reach the chat, and offer the way out (CLI-PROJECT-DROPPED-WITHOUT-NOTICE-01).
+   */
+  private _tellChatStanding(thread: DeveloperThreadState): void {
+    const project = this._appliedProject;
+    const standing = chatStandingFor(thread, project);
+    const told = standingKey(standing);
+    if (told === (this._toldChatStandings.get(thread.id) ?? '')) return;
+    if (standing === undefined) {
+      this._toldChatStandings.delete(thread.id);
+      return;
+    }
+    this._toldChatStandings.set(thread.id, told);
+    const continueInCopy = t('chatNotice.continueInCopy');
+    const message =
+      standing.kind !== 'not_shown' && project !== undefined
+        ? chatApartReason(project.name, standing)
+        : `${t('chatNotice.notInAccount')} ${t('chatNotice.copyIsSaved')}`;
+    void vscode.window
+      .showWarningMessage(
+        `${PRODUCT_NAMES.code}: ${message}`,
+        ...(copyBringsChatBack(standing) ? [continueInCopy] : []),
+      )
+      .then((choice) => (choice === continueInCopy ? this._continueInCopy(thread) : undefined));
+  }
+
+  private async _continueInCopy(thread: DeveloperThreadState): Promise<void> {
+    if (this.turnInFlight()) {
+      this._toldChatStandings.delete(thread.id);
+      void vscode.window.showWarningMessage(t('messageActions.stopFirst'));
+      return;
+    }
+    try {
+      const { thread: original } = await thread.runtime.readThread(thread.id);
+      const copy = await thread.runtime.forkThread(
+        thread.id,
+        t('messageActions.branchTitle', { title: original.title }),
+      );
+      this._conversationTreeProvider?.refresh();
+      await this.resumeConversation(copy.id);
+    } catch (error) {
+      this._toldChatStandings.delete(thread.id);
+      void vscode.window.showErrorMessage(
+        t('messageActions.failed', { reason: describeError(error) }),
+      );
+    }
   }
 
   private async _reconnectMcpServer(server: string): Promise<void> {
@@ -3602,6 +3689,7 @@ export class ChatStateManager {
         runtime: resolved.runtime,
         updatedAt: resolved.response.thread.updatedAt,
       };
+      this._adoptAccountStanding(this._thread, resumed);
       this._rememberOpenThread();
       void this._rememberMode(resumed.id);
       this._postAgentMode();
@@ -5334,6 +5422,7 @@ export class ChatStateManager {
     this._rememberOpenThread();
     this._pendingAttachments.splice(0);
     this._post({ type: 'conversationCleared' });
+    this._refreshChatStanding();
 
     this._startWithConfiguredMode();
     this._setActiveModel(this._normalizeModelSelection(Config.model()));
@@ -6355,6 +6444,7 @@ export class ChatStateManager {
           runtime,
           updatedAt: thread.updatedAt,
         };
+        this._adoptAccountStanding(this._thread, thread);
         threadCreated = true;
         this._unansweredThreadId = thread.id;
         this._post({ type: 'composerThreadStarted', payload: { threadId: thread.id } });
@@ -6550,7 +6640,7 @@ export class ChatStateManager {
         const styleInput = outputStyleInput(this._context.globalState);
         const customInstructionInput = buildCustomInstructionInput(this._context, {
           project: activeProject ?? null,
-          projectAppliedByServer: activeProject !== undefined && thread.trustMode === 'managed',
+          projectAddedBy: await projectAddedBy(runtime, thread.trustMode),
         });
         const memoryInput = buildMemoryContextInput(
           await turnMemoryFacts(turnAccount, getAccountMemoryStore()),
@@ -6614,7 +6704,7 @@ export class ChatStateManager {
           reasoningEffort,
           ...(contextFiles.length === 0 ? {} : { contextFiles }),
           ...(filtersTools ? { disallowedTools: [...disallowedTools] } : {}),
-          ...(activeProject === undefined ? {} : { cloudProjectId: activeProject.id }),
+          ...projectTurnParams(activeProject),
           ...(isAutoRoutingModel(requestedModel)
             ? {
                 model: routingProfile === undefined ? requestedModel : 'auto',
@@ -6714,6 +6804,7 @@ export class ChatStateManager {
         if (this._activeTurn?.turnId === activeTurnId) delete this._activeTurn;
         this._replyMode = undefined;
       }
+      if (this._thread === thread) this._tellChatStanding(thread);
       return true;
     } catch (error) {
       const holder = writerConflictHolder(error);
@@ -6758,6 +6849,7 @@ export class ChatStateManager {
       else current.provider = response.thread.provider;
       current.providerBoundary = this._providerBoundaryForSession(response.thread, current.model);
       current.updatedAt = response.thread.updatedAt;
+      this._adoptAccountStanding(current, response.thread);
       this._loadedConversation = this._conversationPayload(
         { ...response.thread, model: current.model },
         response.thread.trustMode,
@@ -7713,6 +7805,7 @@ export class ChatStateManager {
     try {
       const response = await thread.runtime.readThread(thread.id);
       if (this._thread === thread && !this.turnInFlight()) {
+        if (response.thread.id === thread.id) this._adoptAccountStanding(thread, response.thread);
         this._adoptStoredTranscript(thread, response);
       }
     } catch (error) {
@@ -7737,6 +7830,7 @@ export class ChatStateManager {
       return this._thread === thread;
     }
     if (this._thread !== thread) return false;
+    if (response.thread.id === thread.id) this._adoptAccountStanding(thread, response.thread);
     this._adoptStoredTranscript(thread, response);
     const writer = response.thread.writer;
     if (writer === undefined || writer.heldByThisHost || writer.stale) return true;

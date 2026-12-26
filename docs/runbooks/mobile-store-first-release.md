@@ -708,8 +708,8 @@ subscriptions, so the third check is that none is live:
    Variables, Production:
    - `STRIPE_CHECKOUT_ENABLED` must be `false` (`0` and `off` also close it).
      It closes plan checkout (`/api/checkout`) and credit top-ups
-     (`/api/billing/top-up`). An unset value leaves both open whenever
-     `STRIPE_SECRET_KEY` is set.
+     (`/api/billing/top-up`). An unset value leaves them to the console switch
+     "Checkout and top-ups", which is off until someone turns it on.
    - `NEXT_PUBLIC_CHECKOUT_ENABLED` must also be `false`, so the pricing page
      shows checkout as unavailable instead of offering a button the server
      refuses (`apps/web/features/billing/lib/localized-pricing.ts`).

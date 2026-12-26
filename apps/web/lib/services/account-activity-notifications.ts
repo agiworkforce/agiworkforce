@@ -5,7 +5,7 @@ import { notificationTargetHref } from '@/features/notifications/lib/notificatio
 import { logger } from '@/lib/logger';
 import { SITE_URL } from '@/lib/seo/site';
 import { sendSecurityAlertEmail } from './notification-email-service';
-import { recordNotification } from './notification-service';
+import { recordNotification, type NotificationInput } from './notification-service';
 import {
   identitySecurityEventSpec,
   type IdentitySecurityEventKey,
@@ -30,29 +30,42 @@ export async function notifyIdentitySecurityEvent(
   const context = input.context?.trim();
   const subjectRef = input.subjectRef?.trim();
   const message = context ? `${spec.message} ${context}` : spec.message;
-  const dedupeKey = `identity:${input.event}:${subjectRef || 'account'}`;
-  const { recorded, failed } = await recordNotification(db, {
+  const notice: SecurityNotice = {
     userId: input.userId,
     category: spec.category,
     severity: spec.severity,
     title: spec.title,
     message,
     target: { kind: 'settings', id: spec.settingsSection },
-    dedupeKey,
-  });
+    dedupeKey: `identity:${input.event}:${subjectRef || 'account'}`,
+  };
+  await emailSecurityNotice(db, notice, await recordNotification(db, notice));
+}
+
+type SecurityNotice = NotificationInput & {
+  target: { kind: 'settings'; id: string };
+  dedupeKey: string;
+};
+
+/** Emails a security notice where the person keeps those emails on, once per notice. */
+async function emailSecurityNotice(
+  db: DatabaseAdapter,
+  notice: SecurityNotice,
+  { recorded, failed }: Awaited<ReturnType<typeof recordNotification>>,
+): Promise<void> {
   // Not recorded means one of two things. A duplicate was already announced, and its email went
   // with it. A failed insert announced nothing, so the email is the only notice this change gets.
   if (!recorded && !failed) return;
 
-  const address = await securityAlertEmailAddress(db, input.userId);
+  const address = await securityAlertEmailAddress(db, notice.userId);
   if (!address) return;
-  const href = notificationTargetHref('settings', spec.settingsSection) ?? '/chat';
+  const href = notificationTargetHref(notice.target.kind, notice.target.id) ?? '/chat';
   await sendSecurityAlertEmail({
     to: address,
-    title: spec.title,
-    message,
+    title: notice.title,
+    message: notice.message,
     settingsUrl: `${SITE_URL}${href}`,
-    idempotencyKey: `${input.userId}:${dedupeKey}`,
+    idempotencyKey: `${notice.userId}:${notice.dedupeKey}`,
   });
 }
 
@@ -106,7 +119,7 @@ export async function notifyAccountCompromiseContained(
     cleanupIncomplete: boolean;
   },
 ): Promise<void> {
-  await recordNotification(db, {
+  const notice: SecurityNotice = {
     userId: input.userId,
     category: 'security',
     severity: 'error',
@@ -121,14 +134,15 @@ export async function notifyAccountCompromiseContained(
         : ''),
     target: { kind: 'settings', id: 'security' },
     dedupeKey: `account-compromise:${input.responseId}`,
-  });
+  };
+  await emailSecurityNotice(db, notice, await recordNotification(db, notice));
 }
 
 export async function notifyDeviceSignInApproved(
   db: DatabaseAdapter,
   input: { userId: string; deviceRef: string },
 ): Promise<void> {
-  await recordNotification(db, {
+  const notice: SecurityNotice = {
     userId: input.userId,
     category: 'security',
     severity: 'warning',
@@ -137,7 +151,8 @@ export async function notifyDeviceSignInApproved(
       'You approved a device sign-in code. If this was not you, unlink the device and review your account security.',
     target: { kind: 'settings', id: DEVICES_SETTINGS_SECTION },
     dedupeKey: `device-sign-in:${input.deviceRef}`,
-  });
+  };
+  await emailSecurityNotice(db, notice, await recordNotification(db, notice));
 }
 
 const SURFACE_LABEL: Readonly<Record<string, string>> = {
@@ -148,6 +163,7 @@ const SURFACE_LABEL: Readonly<Record<string, string>> = {
   mobile: 'The mobile app',
 };
 
+/** In the app only: the sign-in that let this device register was already emailed. */
 export async function notifyNewDeviceRegistered(
   db: DatabaseAdapter,
   input: { userId: string; deviceId: string; surface: string; name: string | null; os: string },
@@ -173,7 +189,7 @@ export async function notifyDeviceCredentialCompromised(
   input: { userId: string; sessionRef: string; deviceName: string | null },
 ): Promise<void> {
   const label = input.deviceName?.trim() || 'A signed-in device';
-  await recordNotification(db, {
+  const notice: SecurityNotice = {
     userId: input.userId,
     category: 'security',
     severity: 'error',
@@ -183,7 +199,8 @@ export async function notifyDeviceCredentialCompromised(
       'Sign in on that device again, and if you did not expect this, review your account security.',
     target: { kind: 'settings', id: DEVICES_SETTINGS_SECTION },
     dedupeKey: `device-credential-compromised:${input.sessionRef}`,
-  });
+  };
+  await emailSecurityNotice(db, notice, await recordNotification(db, notice));
 }
 
 export async function notifyDeviceDisconnected(

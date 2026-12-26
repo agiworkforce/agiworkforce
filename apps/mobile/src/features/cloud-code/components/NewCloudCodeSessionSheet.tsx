@@ -45,8 +45,8 @@ const COPY = Object.freeze({
   fullNetworkAcknowledgement:
     'I understand commands in this session can contact any internet host. The environment stays isolated and receives no AGI credentials.',
   extraHostsLabel: 'Extra allowed hosts',
-  extraHostsPlaceholder: 'registry.example.com, *.internal.example.com',
-  extraHostsHelp: 'Comma separated, one leading wildcard allowed, up to 10 hosts.',
+  extraHostsPlaceholder: 'registry.example.com, docs.example.com',
+  extraHostsHelp: 'Comma separated, each host in full, up to 10 hosts.',
   runtimeHeading: 'Coding harness',
   defaultRuntime: 'No agent, Python 3, Node.js, git, curl, build-essential, GitHub CLI',
   runtimeFixed: 'This cannot be changed after the session is created.',
@@ -55,7 +55,8 @@ const COPY = Object.freeze({
   firstRunCopy: 'Choose which repositories the environment may clone and push.',
   firstRunAction: 'Connect GitHub',
   repositoryTruncated: 'More repositories exist. Search to narrow the list.',
-  repositoryUnreachable: 'These installations could not be read:',
+  repositoryUnreachable:
+    'Some repositories in these accounts could not be read. If one is missing, reconnect GitHub:',
   repositoryUrlToggle: 'Use a public repository URL',
   repositoryUrlHide: 'Choose from GitHub instead',
   repositoryUrlLabel: 'Repository URL',

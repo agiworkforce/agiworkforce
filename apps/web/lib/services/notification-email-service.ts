@@ -3,6 +3,7 @@ import 'server-only';
 import { escapeHtml } from '@/lib/html-escape';
 import { logger } from '@/lib/logger';
 import {
+  SCHEDULE_EVENTS_DURING_APPROVAL_TEXT,
   SCHEDULE_PAUSED_FOR_CREDIT_CAP_TEXT,
   scheduleSkipReasonText,
   type ScheduleNoticeReason,
@@ -26,17 +27,22 @@ export interface ScheduleEmailInput {
   status: 'success' | 'failed' | 'timeout' | 'awaiting_approval' | 'paused' | 'skipped';
   reason?: ScheduleNoticeReason;
   approvalSummary?: string;
+  startsOnEvents?: boolean;
   scheduleUrl?: string;
 }
 
 function scheduleEmailCopy(input: ScheduleEmailInput): { subject: string; statement: string } {
   const task = `Your scheduled task “${input.taskName}”`;
   switch (input.status) {
-    case 'awaiting_approval':
+    case 'awaiting_approval': {
+      const step = `approve or deny its next step${input.approvalSummary ? `: ${input.approvalSummary}` : ''}.`;
       return {
         subject: `Scheduled task needs your approval: ${input.taskName}`,
-        statement: `${task} is paused until you approve or deny its next step${input.approvalSummary ? `: ${input.approvalSummary}` : ''}. Open Scheduled to review it.`,
+        statement: input.startsOnEvents
+          ? `A run of your scheduled task “${input.taskName}” is waiting for you to ${step} ${SCHEDULE_EVENTS_DURING_APPROVAL_TEXT} Open Scheduled to review it.`
+          : `${task} is paused until you ${step} Open Scheduled to review it.`,
       };
+    }
     case 'success':
       return {
         subject: `Scheduled task completed: ${input.taskName}`,
@@ -201,6 +207,48 @@ export async function sendSecurityAlertEmail(
     logger.warn({ reason: result.reason }, '[notifications] security alert email failed to send');
   }
   return result;
+}
+
+export interface WorkspaceDeletionEmailInput {
+  to: string;
+  title: string;
+  message: string;
+  exportUrl: string | null;
+  idempotencyKey: string;
+}
+
+export async function sendWorkspaceDeletionEmail(
+  input: WorkspaceDeletionEmailInput,
+): Promise<SendEmailResult> {
+  const from = notificationsFromEmail();
+  if (!isNotificationEmailConfigured()) {
+    return {
+      delivered: false,
+      reason: 'not_configured',
+      detail: 'RESEND_API_KEY and AGI_NOTIFICATIONS_FROM_EMAIL are required',
+    };
+  }
+
+  const footer = 'You are receiving this because you are a member of this workspace.';
+  return sendTransactionalEmail({
+    from,
+    to: input.to,
+    subject: input.title,
+    text: [
+      input.message,
+      '',
+      ...(input.exportUrl ? [`Export your data: ${input.exportUrl}`, ''] : []),
+      footer,
+    ].join('\n'),
+    html: [
+      `<p>${escapeHtml(input.message)}</p>`,
+      input.exportUrl ? `<p><a href="${escapeHtml(input.exportUrl)}">Export your data</a></p>` : '',
+      `<p style="${TRANSACTIONAL_EMAIL_FOOTER_STYLE}">${escapeHtml(footer)}</p>`,
+    ]
+      .filter(Boolean)
+      .join(''),
+    idempotencyKey: input.idempotencyKey,
+  });
 }
 
 export interface AccountSecurityCodeEmailInput {

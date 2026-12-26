@@ -216,6 +216,24 @@
   ],
   "readExemptions": [
     {
+      "file": "apps/web/app/api/chat/conversations/[id]/route.ts",
+      "table": "web_messages",
+      "class": "tombstone-sync",
+      "why": "The transcript version sums the versions of every message, deleted ones too: a deletion raises its row's version, so the client learns its copy is old. It returns a count and a sum, never a message; the statements that return messages filter the marker."
+    },
+    {
+      "file": "apps/web/lib/server/project-drive-import.ts",
+      "table": "project_knowledge_files",
+      "class": "ownership-check",
+      "why": "Asks whether a later import from the same Drive file moved the shared reference's version on. Removing that later source does not move it back, so leaving it out would report a version this source never had. The probe returns nothing of the later row, and the source itself is filtered."
+    },
+    {
+      "file": "apps/web/lib/services/published-artifact-service.ts",
+      "table": "media_assets",
+      "class": "ownership-check",
+      "why": "Resolves the live chat a published Library file came from, so the page goes when that chat is deleted. A removed file still came from that chat; leaving it out would store the page without its chat and let it outlive the deletion. Only the chat id is returned."
+    },
+    {
       "file": "apps/web/app/api/chat/conversations/route.ts",
       "table": "web_conversations",
       "class": "tombstone-check",
@@ -304,6 +322,12 @@
       "table": "web_conversations",
       "class": "purge",
       "why": "The sweep collects expired temporary chats whatever state they are in; a withdrawn one still has to go."
+    },
+    {
+      "file": "apps/web/app/api/cron/purge-temporary-chats/route.ts",
+      "table": "media_assets",
+      "class": "purge",
+      "why": "Asks whether an ended temporary chat still has a file to delete, so the chat keeps the link its files are found by. A file already in Recently deleted still has to go, so leaving it out would drop the chat and strand the file. The probe returns nothing of the file."
     },
     {
       "file": "apps/web/app/api/cron/replicate-object-backups/route.ts",
@@ -724,6 +748,18 @@
       "table": "web_conversations",
       "class": "write-path",
       "why": "Before a server step pays for work it will insert under a client-minted conversation id, the probe asks whether the account already holds that id. A withdrawn chat still holds its primary key, so the probe must see it or the insert fails on the key after the work is paid for; it returns only a flag, never content."
+    },
+    {
+      "file": "apps/web/lib/server/staged-chat-copies.ts",
+      "table": "web_conversations",
+      "class": "ownership-check",
+      "why": "Asks whether any message still names a file before a draft discards it. A conversation in Recently deleted can be restored with its files, so it still holds them; the probe returns only whether one exists, never content."
+    },
+    {
+      "file": "apps/web/lib/server/staged-chat-copies.ts",
+      "table": "web_messages",
+      "class": "ownership-check",
+      "why": "Asks whether any message still names a file before a draft discards it. A withdrawn message still counts, because discarding its file would leave it broken once restored; the probe returns only whether one exists, never content."
     }
   ],
   "hardDeleteStores": {

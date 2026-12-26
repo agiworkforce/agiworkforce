@@ -1,6 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import { ENGLISH_ONLY } from '@shared/lib/english-only';
 import { useSettingsStore } from '@shared/stores/web-settings-store';
 import { Switch } from '@agiworkforce/ui';
 import { useBillingStore } from '@shared/stores/web-auth-store';
@@ -418,7 +419,10 @@ export function PrivacySection() {
   }
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-6)' }}>
+    <div
+      {...ENGLISH_ONLY}
+      style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-6)' }}
+    >
       <div>
         <PaneTitle className="mb-1">Privacy</PaneTitle>
         <div style={{ marginTop: 'var(--space-2)' }}>

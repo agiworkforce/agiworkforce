@@ -8,7 +8,9 @@ import { Trash2 } from '@agiworkforce/icons';
 import { Spinner, useConfirmAction, PageFrame, PageHeader, EmptyState } from '@agiworkforce/ui';
 
 import { toUserMessage } from '@/lib/user-error-message';
+import { apiErrorMessage } from '@/lib/client/api-error-message';
 import { addCsrfHeaders } from '@/lib/client/csrf';
+import { shownWorkspace } from '@/features/workspaces/lib/workspace-admission';
 import { useConversations } from '@/lib/hooks/useConversations';
 import {
   conversationDeleteConfirm,
@@ -54,7 +56,11 @@ async function createConversationForStudy(
     method: 'POST',
     credentials: 'include',
     headers: await addCsrfHeaders({ 'Content-Type': 'application/json' }),
-    body: JSON.stringify({ title, ...(options ? { projectId: options.projectId } : {}) }),
+    body: JSON.stringify({
+      title,
+      ...(options ? { projectId: options.projectId } : {}),
+      shownWorkspace: shownWorkspace(),
+    }),
   });
   const body: unknown = await response.json().catch(() => null);
   const id =
@@ -63,7 +69,12 @@ async function createConversationForStudy(
         (body as { conversation?: { id?: unknown } }).conversation?.id)
       : null;
   if (!response.ok || typeof id !== 'string') {
-    throw new Error('The study conversation could not be created.');
+    throw new Error(
+      apiErrorMessage(
+        response.status < 500 ? body : null,
+        'The study conversation could not be created.',
+      ),
+    );
   }
   return id;
 }

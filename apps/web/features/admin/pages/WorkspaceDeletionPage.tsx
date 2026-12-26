@@ -58,11 +58,15 @@ function deletionConsequence(workspace: WorkspaceSummary): string {
           },
           { members: workspace.memberCount },
         );
+  const membersTold =
+    others === 0
+      ? ''
+      : ' We tell every member now and again before that date, so they can export what they need.';
   return (
     `Every chat, project, file, connector and API key in ${workspace.name} is scheduled for ` +
     `permanent erasure. The audit trail is kept without its link to the workspace. ` +
     `${whoLosesAccess} Nothing is deleted today: you can ` +
-    'cancel from this page until the scheduled date, and after it nobody can restore any of it.'
+    `cancel from this page until the scheduled date, and after it nobody can restore any of it.${membersTold}`
   );
 }
 

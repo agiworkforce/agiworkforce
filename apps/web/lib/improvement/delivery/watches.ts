@@ -16,8 +16,8 @@ const CLOSE_BATCH = 50;
  * would have reopened the problem, so what is left at the end of the time held. That is known
  * only once every report written in that time was read and production was looked at after it,
  * so a watch that ended while the engine, the analyst or the runner was off stays open until
- * both happened. While a service level is failing sharply nothing is closed either: an outage
- * hides the reports that would have said otherwise.
+ * both happened. While a service level is failing sharply, or cannot be read, nothing is closed
+ * either: an outage hides the reports that would have said otherwise.
  */
 export async function closeFinishedWatches(db: DatabaseAdapter): Promise<{ resolved: number }> {
   const due = await db.query<{ id: string }>(
@@ -26,13 +26,16 @@ export async function closeFinishedWatches(db: DatabaseAdapter): Promise<{ resol
       order by monitor_until limit ${CLOSE_BATCH}`,
   );
   if (due.length === 0) return { resolved: 0 };
-  const burning = (await evaluateBurnRates(new Date(), db)).filter(
-    (alert) => alert.severity === 'critical',
-  );
-  if (burning.length > 0) {
+  const { alerts, failed } = await evaluateBurnRates(new Date(), db);
+  const burning = alerts.filter((alert) => alert.severity === 'critical');
+  if (burning.length > 0 || failed.length > 0) {
     logger.warn(
-      { objectives: burning.map((alert) => alert.id), waiting: due.length },
-      '[improvement] watches kept open while a service level is failing',
+      {
+        objectives: burning.map((alert) => alert.id),
+        unread: failed.map(({ id }) => id),
+        waiting: due.length,
+      },
+      '[improvement] watches kept open while a service level is failing or cannot be read',
     );
     return { resolved: 0 };
   }

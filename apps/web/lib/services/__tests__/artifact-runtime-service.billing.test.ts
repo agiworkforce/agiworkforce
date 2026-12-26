@@ -1,11 +1,17 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { AGENT_EVENT_SCHEMA_VERSION } from '@agiworkforce/types';
+import {
+  AGENT_EVENT_SCHEMA_VERSION,
+  getDefaultModelFor,
+  getModelMetadataById,
+  type StreamChunk,
+} from '@agiworkforce/types';
 
 const mocks = vi.hoisted(() => ({
   reserve: vi.fn(),
   started: vi.fn(),
   finalize: vi.fn(),
   runToolLoop: vi.fn(),
+  providerStream: vi.fn(),
 }));
 
 vi.mock('server-only', () => ({}));
@@ -26,10 +32,18 @@ vi.mock('@/lib/services/aggregator-routing', async (importOriginal) => ({
 vi.mock('@/app/api/llm/v1/chat/completions/lib/adapter-providers', async (importOriginal) => ({
   ...(await importOriginal<Record<string, unknown>>()),
   ADAPTER_PROVIDERS: { 'tool-provider': {} },
+  resolveWireMode: () => 'legacy-web',
 }));
 vi.mock('@/app/api/llm/v1/chat/completions/lib/tool-loop', async (importOriginal) => ({
   ...(await importOriginal<Record<string, unknown>>()),
   runToolLoop: mocks.runToolLoop,
+}));
+
+vi.mock('@/lib/services/provider-adapter-service', async (importOriginal) => ({
+  ...(await importOriginal<Record<string, unknown>>()),
+  buildServerProviderAdapter: () => ({
+    stream: (_request: unknown, signal: AbortSignal) => mocks.providerStream(signal),
+  }),
 }));
 
 const { completeArtifactPrompt } = await import('../artifact-runtime-service');
@@ -253,5 +267,76 @@ describe('completeArtifactPrompt and the operator switches (S-F57)', () => {
       clientVersion: null,
       unknownFacts: ['country', 'clientVersion'],
     });
+  });
+});
+
+describe('what an artifact call that ends early settles at', () => {
+  const PRICED_MODEL = getDefaultModelFor('premium', 'chat');
+  const PRICED_ROUTE = {
+    provider: getModelMetadataById(PRICED_MODEL)!.provider,
+    providerModelId: PRICED_MODEL,
+    modelKey: PRICED_MODEL,
+    routeId: undefined,
+  };
+  const USAGE: StreamChunk = { type: 'usage', inputTokens: 25_000, outputTokens: 4_000 };
+  const TEXT: StreamChunk = {
+    type: 'text-delta',
+    delta: 'The answer so far, long enough to count.',
+  };
+  const STOP: StreamChunk = { type: 'stop', reason: 'end_turn' };
+
+  async function settledAfter(chunks: StreamChunk[], ending: 'done' | 'aborted') {
+    const controller = new AbortController();
+    mocks.reserve.mockResolvedValue({ userId: 'viewer-1', idempotencyKey: 'key-1' });
+    mocks.providerStream.mockImplementation(async function* () {
+      yield* chunks;
+      if (ending === 'aborted') {
+        controller.abort(new Error('the tab closed'));
+        controller.signal.throwIfAborted();
+      }
+    });
+    const run = completeArtifactPrompt(
+      input({ route: PRICED_ROUTE, signal: controller.signal, prompt: 'x'.repeat(3_500) }),
+    );
+    await run.catch(() => undefined);
+    expect(mocks.finalize).toHaveBeenCalledTimes(1);
+    return mocks.finalize.mock.calls[0]![0] as Record<string, unknown>;
+  }
+
+  it('charges a viewer who leaves after the model answered what the full answer costs', async () => {
+    const full = await settledAfter([TEXT, USAGE, STOP], 'done');
+    mocks.finalize.mockClear();
+    const left = await settledAfter([TEXT, USAGE], 'aborted');
+
+    expect(full['actualCostMicrousd']).toBeGreaterThan(0);
+    expect(left).toMatchObject({
+      outcome: 'completed',
+      stopped: true,
+      actualCostMicrousd: full['actualCostMicrousd'],
+    });
+  });
+
+  it('prices the prompt and the text that arrived when no counts did', async () => {
+    const left = await settledAfter([TEXT], 'aborted');
+
+    expect(left).toMatchObject({ outcome: 'completed', stopped: true });
+    expect(left['actualCostMicrousd']).toBeGreaterThan(0);
+  });
+
+  it('charges nothing to a viewer who leaves before the model wrote anything', async () => {
+    expect(await settledAfter([], 'aborted')).toMatchObject({
+      outcome: 'failed',
+      actualCostMicrousd: 0,
+    });
+  });
+
+  it('records what a failed provider call cost without charging the viewer', async () => {
+    const failed = await settledAfter(
+      [TEXT, USAGE, { type: 'error', message: 'upstream failed', retryable: false } as StreamChunk],
+      'done',
+    );
+
+    expect(failed).toMatchObject({ outcome: 'failed', actualCostMicrousd: 0 });
+    expect(failed['absorbedProviderCostMicrousd']).toBeGreaterThan(0);
   });
 });

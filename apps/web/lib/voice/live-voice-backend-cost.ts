@@ -17,11 +17,11 @@ import { nativeServerToolMicrousdPerRequest } from '@/lib/web-search/native-sear
  * cost, inside the reservation it already holds, so the cost row written here
  * carries `customerCanonicalCents: 0` and is never billed a second time.
  *
- * The counts are reported by the client that held the WebRTC session, so they
- * are untrusted input: they are clamped to sane bounds before being priced, and
- * a report that claims nothing writes nothing. The model is never taken from
- * the report: a client naming a cheaper model would otherwise set its own rate,
- * so the price always comes from the backend the server delegated to.
+ * The counts come from the provider, read by the server, or from the client
+ * that held the WebRTC session when the server could not listen. The client's
+ * are untrusted input, so counts are clamped to sane bounds before being priced,
+ * and a report that claims nothing writes nothing. The model is never taken from
+ * the client: naming a cheaper one would otherwise set its own rate.
  */
 
 export const LIVE_VOICE_BACKEND_COST_SOURCE = 'live_voice_backend';
@@ -49,7 +49,13 @@ export interface RecordLiveVoiceBackendCostInput {
   sessionId: string;
   surface?: string | null;
   backendModel: string;
-  reported: LiveVoiceBackendUsage;
+  /**
+   * What each reply used, or the client's one total for them all. Replies are
+   * priced one by one, because the provider's long-prompt rate is per request.
+   */
+  reported: LiveVoiceBackendUsage | readonly LiveVoiceBackendUsage[];
+  /** One of several models the session delegated to, which then has a row of its own. */
+  secondaryModel?: boolean;
 }
 
 export interface LiveVoiceBackendCost {
@@ -67,21 +73,28 @@ export function priceLiveVoiceBackend(
   input: Pick<RecordLiveVoiceBackendCostInput, 'provider' | 'backendModel' | 'reported'>,
 ): LiveVoiceBackendCost {
   const model = input.backendModel.trim() || null;
-  const promptTokens = clamp(input.reported.inputTokens, MAX_TOKENS_PER_SESSION);
-  const completionTokens = clamp(input.reported.outputTokens, MAX_TOKENS_PER_SESSION);
-  const cachedTokens = Math.min(
-    clamp(input.reported.cachedTokens, MAX_TOKENS_PER_SESSION),
-    promptTokens,
-  );
-  const searchCalls = clamp(input.reported.webSearchCalls, MAX_SEARCH_CALLS_PER_SESSION);
-  const tokenCostMicrousd =
-    model && (promptTokens > 0 || completionTokens > 0)
-      ? LLMCostCalculator.calculateCostMicrousd(input.provider, model, {
-          promptTokens,
-          completionTokens,
-          totalTokens: promptTokens + completionTokens,
-        })
-      : 0;
+  let promptTokens = 0;
+  let completionTokens = 0;
+  let cachedTokens = 0;
+  let searchCalls = 0;
+  let tokenCostMicrousd = 0;
+  for (const reply of [input.reported].flat()) {
+    const prompt = clamp(reply.inputTokens, MAX_TOKENS_PER_SESSION);
+    const completion = clamp(reply.outputTokens, MAX_TOKENS_PER_SESSION);
+    const cached = Math.min(clamp(reply.cachedTokens, MAX_TOKENS_PER_SESSION), prompt);
+    promptTokens += prompt;
+    completionTokens += completion;
+    cachedTokens += cached;
+    searchCalls += clamp(reply.webSearchCalls, MAX_SEARCH_CALLS_PER_SESSION);
+    if (model && (prompt > 0 || completion > 0)) {
+      tokenCostMicrousd += LLMCostCalculator.calculateCostMicrousd(input.provider, model, {
+        promptTokens: prompt,
+        completionTokens: completion,
+        totalTokens: prompt + completion,
+        cacheReadInputTokens: cached,
+      });
+    }
+  }
   const providerId = normalizeProviderId(input.provider);
   const searchCostMicrousd =
     searchCalls > 0 && providerId
@@ -100,8 +113,8 @@ export function priceLiveVoiceBackend(
 }
 
 /**
- * Writes the backend model's spend as its own cost event, keyed on the session
- * so a retried close cannot double-count it.
+ * Writes a backend model's spend as its own cost event, keyed on the session,
+ * and on the model past the first, so a retried close cannot double-count it.
  */
 export async function recordLiveVoiceBackendCost(
   input: RecordLiveVoiceBackendCostInput,
@@ -133,7 +146,9 @@ export async function recordLiveVoiceBackendCost(
       model: cost.model,
       actualCostCents: ledgerCentsFromMicrousd(cost.totalMicrousd),
       providerEstimatedCostMicrousd: cost.totalMicrousd,
-      sourceRef: `${LIVE_VOICE_BACKEND_COST_SOURCE}:${input.sessionId}`,
+      sourceRef: `${LIVE_VOICE_BACKEND_COST_SOURCE}:${input.sessionId}${
+        input.secondaryModel ? `:${input.backendModel}` : ''
+      }`,
       taskOutcome: 'delivered',
       taskRef: `voice-live:${input.sessionId}`,
       surface: input.surface ?? null,

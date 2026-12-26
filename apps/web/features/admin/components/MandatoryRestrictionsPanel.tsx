@@ -44,6 +44,7 @@ function isKind(value: string): value is MandatorySubjectKind {
  */
 export default function MandatoryRestrictionsPanel() {
   const [subjects, setSubjects] = useState<Subject[] | null>(null);
+  const [choices, setChoices] = useState<Partial<Record<MandatorySubjectKind, string[]>>>({});
   const [revision, setRevision] = useState<number | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
@@ -57,9 +58,20 @@ export default function MandatoryRestrictionsPanel() {
 
   const load = useCallback(async () => {
     try {
-      const body = await requestJson<{ revision: number; subjects: Subject[] }>(ENDPOINT);
-      setSubjects(body.subjects);
-      setRevision(body.revision);
+      const { revision, subjects, choices } = await requestJson<
+        Partial<{
+          revision: number;
+          subjects: Subject[];
+          choices: Record<MandatorySubjectKind, string[]>;
+        }>
+      >(ENDPOINT);
+      if (revision === undefined || !subjects || !choices) {
+        setError('Could not load the mandatory restrictions.');
+        return;
+      }
+      setSubjects(subjects);
+      setChoices(choices);
+      setRevision(revision);
       setError(null);
     } catch (e) {
       setError(toUserMessage(e, 'Could not load the mandatory restrictions.'));
@@ -87,8 +99,8 @@ export default function MandatoryRestrictionsPanel() {
 
   const impose = () =>
     confirm({
-      title: `Restrict ${kind} ${id.trim()}?`,
-      description: `Every request that would reach ${kind} ${id.trim()} is refused from the next request on, for every account, and no deploy rollback reopens it. Lifting it later needs a typed phrase.`,
+      title: `Restrict ${kind} ${id}?`,
+      description: `Every model request that would reach ${kind} ${id} is refused from the next request on, for every account, and no deploy rollback reopens it. Lifting it later needs a typed phrase.`,
       confirmLabel: 'Restrict',
       destructive: true,
       onConfirm: () =>
@@ -98,14 +110,14 @@ export default function MandatoryRestrictionsPanel() {
               withStepUp,
               ENDPOINT,
               'POST',
-              { kind, id: id.trim(), reason: reason.trim() },
-              mandatoryRestrictionResource(kind, id.trim()),
+              { kind, id, reason: reason.trim() },
+              mandatoryRestrictionResource(kind, id),
               'The restriction was not imposed.',
             );
             setId('');
             setReason('');
           },
-          `${kind} ${id.trim()} is restricted.`,
+          `${kind} ${id} is restricted.`,
           'The restriction was not imposed.',
         ),
     });
@@ -145,7 +157,8 @@ export default function MandatoryRestrictionsPanel() {
         <h2 className="text-h5">Mandatory restrictions</h2>
         <p className="mt-1 text-sm text-muted-foreground">
           Legal, privacy or security holds on a route, model, developer, operator or gateway
-          {revision !== null ? `, revision ${revision}` : ''}.
+          {revision !== null ? `, revision ${revision}` : ''}. A hold stops model requests only; web
+          search is switched off under Kill switches.
         </p>
       </div>
       {dialog}
@@ -228,7 +241,10 @@ export default function MandatoryRestrictionsPanel() {
             Kind
             <select
               value={kind}
-              onChange={(event) => isKind(event.target.value) && setKind(event.target.value)}
+              onChange={(event) => {
+                if (isKind(event.target.value)) setKind(event.target.value);
+                setId('');
+              }}
               className={FIELD_CLASS}
             >
               {KINDS.map((value) => (
@@ -240,12 +256,18 @@ export default function MandatoryRestrictionsPanel() {
           </label>
           <label className="flex min-w-0 flex-1 flex-col gap-1 text-sm text-muted-foreground">
             The id from the catalog
-            <input
+            <select
               value={id}
               onChange={(event) => setId(event.target.value)}
-              autoComplete="off"
-              className={FIELD_CLASS}
-            />
+              className={`${FIELD_CLASS} min-w-0`}
+            >
+              <option value="">Choose one</option>
+              {(choices[kind] ?? []).map((value) => (
+                <option key={value} value={value}>
+                  {value}
+                </option>
+              ))}
+            </select>
           </label>
         </div>
         <label className="flex flex-col gap-1 text-sm text-muted-foreground">
@@ -259,7 +281,7 @@ export default function MandatoryRestrictionsPanel() {
         </label>
         <button
           type="submit"
-          disabled={busy || !id.trim() || !reason.trim()}
+          disabled={busy || !id || !reason.trim()}
           className={`${DESTRUCTIVE_CLASS} self-start`}
         >
           Restrict

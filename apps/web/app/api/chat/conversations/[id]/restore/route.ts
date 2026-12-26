@@ -38,6 +38,7 @@ async function handleRestoreConversation(request: NextRequest, context: RouteCon
           and user_id = $2
           and organization_id is not distinct from $3
           and ${restorableScopeSql('web_conversations')}
+          and not is_temporary
         returning id, title, model, project_id, pinned, starred, archived, is_temporary,
                   created_at, updated_at, deleted_at
       `,

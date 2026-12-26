@@ -162,6 +162,8 @@ export interface ConversationSummary {
   executionMode?: 'local' | 'cloud';
   tags?: string[];
   projectId?: string;
+  /** The workspace the chat belongs to: null is Personal, absent means the server has not said. */
+  organizationId?: string | null;
   temporary?: boolean;
   unread?: boolean;
   serverVersion?: string;

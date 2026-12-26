@@ -22,6 +22,12 @@ vi.mock('@/lib/services/managed-usage-request-service', async (importOriginal) =
   };
 });
 
+const reportProviderAccountWorks = vi.hoisted(() => vi.fn());
+vi.mock('@/lib/server/incident/provider-account', () => ({
+  reportProviderAccountWorks,
+  reportProviderAccountFault: vi.fn(),
+}));
+
 const mockRecordRouteOutcome = vi.fn(async (..._args: unknown[]) => undefined);
 const mockRecordServedRouteAffinity = vi.fn(async (..._args: unknown[]) => undefined);
 vi.mock('@/lib/services/free-lane/runtime-state-service', () => ({
@@ -120,6 +126,21 @@ describe('runToolLoop, route outcome recording', () => {
       expect.objectContaining({ class: 'success', durationMs: expect.any(Number) }),
       expect.any(Number),
     );
+  });
+
+  it('says the account works, unless another credential on the same provider paid', async () => {
+    mockBuildToolLoopStream.mockImplementation(async () => textStream('Hi.'));
+    reportProviderAccountWorks.mockClear();
+
+    const promoted = {
+      ...makeProcessed(),
+      freeTrial: { promotion: { isolated: true } },
+    } as unknown as ProcessedRequest;
+    await drain(runToolLoop(promoted, { approvalMode: 'auto' }));
+    expect(reportProviderAccountWorks).not.toHaveBeenCalled();
+
+    await drain(runToolLoop(makeProcessed(), { approvalMode: 'auto' }));
+    expect(reportProviderAccountWorks).toHaveBeenCalledExactlyOnceWith('openrouter');
   });
 
   it('records affinity for the served route only when the turn has a conversation', async () => {

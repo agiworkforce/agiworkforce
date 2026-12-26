@@ -7,6 +7,10 @@ import { toUserMessage } from '@agiworkforce/unified-chat/network-error';
 import { getAuthToken } from '@shared/lib/get-auth-token';
 import { apiErrorMessage } from '@shared/utils/api-error';
 import { getCsrfToken } from '@/lib/client/csrf';
+import {
+  pictureMetadataUploadRefusal,
+  prepareChatAttachment,
+} from '@features/chat/lib/attachment-metadata';
 import type { ApiKeyScope } from '@/lib/api-key-scopes';
 import type { RequestAuthority } from '@/lib/identity/request-authority';
 import { invalidatePreferencesSnapshot } from '@/app/settings/_lib/preferences-client';
@@ -349,12 +353,18 @@ class SettingsService {
     }
   }
 
-  async uploadAvatar(file: File): Promise<{ data: string; error?: string }> {
+  async uploadAvatar(chosen: File): Promise<{ data: string; error?: string }> {
     try {
       const token = await getAuthToken();
       if (!token) {
         return { data: '', error: 'User not authenticated' };
       }
+
+      const prepared = await prepareChatAttachment(chosen);
+      if (prepared.status === 'refused') {
+        return { data: '', error: pictureMetadataUploadRefusal(chosen.name) };
+      }
+      const { file } = prepared;
 
       const csrfToken = await getCsrfToken();
       const presignRes = await fetch('/api/uploads/presign', {

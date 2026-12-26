@@ -219,7 +219,7 @@ describe('an error on the pages an account link reaches', () => {
   it('offers only a retry and the marked sign-in page', () => {
     const { container } = renderAt(
       MARKED_ACCOUNT,
-      <RootError error={new Error('401 unauthorized')} reset={vi.fn()} />,
+      <RootError error={new Error('401 unauthorized')} retry={vi.fn()} />,
     );
 
     expect(screen.getByRole('button', { name: 'Try again' })).toBeInTheDocument();
@@ -229,7 +229,7 @@ describe('an error on the pages an account link reaches', () => {
   it('drops the home link from a sign-in error', () => {
     const { container } = renderAt(
       MARKED_SIGN_IN,
-      <LoginError error={new Error('boom')} reset={vi.fn()} />,
+      <LoginError error={new Error('boom')} retry={vi.fn()} />,
     );
 
     expect(hrefs(container)).toEqual([]);
@@ -238,7 +238,7 @@ describe('an error on the pages an account link reaches', () => {
   it('keeps the home, sign-in and contact links for an ordinary visitor', () => {
     const { container } = renderAt(
       '/settings/account',
-      <RootError error={new Error('401 unauthorized')} reset={vi.fn()} />,
+      <RootError error={new Error('401 unauthorized')} retry={vi.fn()} />,
     );
 
     expect(hrefs(container)).toEqual(expect.arrayContaining(['/login', '/contact']));

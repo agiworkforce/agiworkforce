@@ -11,7 +11,7 @@ function isActive(pathname: string, href: string): boolean {
   return pathname === href || pathname.startsWith(`${href}/`);
 }
 
-export function WorkspaceConsoleNav() {
+export function WorkspaceConsoleNav({ pages }: { pages: readonly string[] }) {
   const pathname = usePathname() ?? '/workspace';
   const mobileDetailsRef = useRef<HTMLDetailsElement>(null);
   const mobileSummaryRef = useRef<HTMLElement>(null);
@@ -32,9 +32,14 @@ export function WorkspaceConsoleNav() {
     mobileSummaryRef.current?.focus();
   };
 
+  const sections = WORKSPACE_CONSOLE_SECTIONS.map((section) => ({
+    ...section,
+    links: section.links.filter((link) => pages.includes(link.href)),
+  })).filter((section) => section.links.length > 0);
+
   const navigation = (
     <nav aria-label="Workspace administration" className="flex flex-col gap-6">
-      {WORKSPACE_CONSOLE_SECTIONS.map((section) => (
+      {sections.map((section) => (
         <div key={section.title} className="flex flex-col gap-1">
           <p className="px-3 pb-1 text-caption font-medium" style={{ color: 'var(--text-3)' }}>
             {section.title}

@@ -167,7 +167,7 @@ function ProjectEditor({
               <p id={`${fieldId}-limit-help`} className="text-xs text-muted-foreground">
                 {!parsedLimit.valid
                   ? 'Enter a whole number of credits, or leave it empty for no limit.'
-                  : 'Once the project has used this many credits in a calendar month, its keys are refused until the month ends. Leave it empty for no limit.'}
+                  : 'Once the project has used this many bought or given credits in a calendar month, its keys are refused until the month ends. Usage your plan covers does not count. Leave it empty for no limit.'}
               </p>
             </div>
           </div>

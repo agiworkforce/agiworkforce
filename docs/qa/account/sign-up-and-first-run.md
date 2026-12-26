@@ -95,7 +95,7 @@ First run: to confirm
 | 46 | Error | Click "Continue" | "We could not check your age. Try again." above "Continue", and the number stays | 30 s |
 | 47 | Error | Set up GATE-NORMAL | The gate's page says "Network gate: Normal" | 30 s |
 | 48 | Error | Click "Continue" | The next screen | 30 s |
-| 49 | Error | Look | Three screens cannot be forced here and are BLOCKED: "We could not record your agreement to the terms. Try again to continue." with "Try again" (the terms save fails after the age was saved), "The policies changed after this page loaded. Reload to review and accept the current version." with "Reload and review current policies", and "Something went wrong" with "Try Again" and "Go Home" | 3 s |
+| 49 | Error | Look | Three screens cannot be forced here and are BLOCKED: "We could not record your agreement to the terms. Try again to continue." with "Try again" (the terms save fails after the age was saved), "The policies changed after this page loaded. Reload to review and accept the current version." with "Reload and review current policies", and "Something went wrong" with "Try Again", "Go Home" and the "contact@agiworkforce.com" link, which during an outage reads "We are having a problem right now" and links the "status page" | 3 s |
 | 50 | Offline | Set up BROWSER-OFFLINE on "Confirm your age" | Chrome's Network panel says "Offline" | 5 s |
 | 51 | Offline | Type `30` | The words stand in the field | 2 s |
 | 52 | Offline | Click "Continue" | "We could not check your age. Try again." above "Continue", and the number stays | 30 s |
@@ -103,6 +103,10 @@ First run: to confirm
 | 54 | Offline | Click "Continue" | The next screen | 30 s |
 | 55 | Refresh | Reload on "Confirm your age" | "Confirm your age" again with an empty "Your age" | 20 s |
 | 56 | Refresh | Look | "This account can't be used" with "Contact support if this is a mistake" shows only to an account the server refused for age. A number under 18 typed on screen does not set it: BLOCKED unless such an account exists | 3 s |
+| 57 | Empty | Type `17` on "Confirm your age" | The words stand in the field | 2 s |
+| 58 | Empty | Click "Continue" | "You must be at least 18 years old to continue." and the three links | 5 s |
+| 59 | Empty | Click "delete your account" | The page "Account" on its own, with "Delete account" and the tabs "Account", "Security", "Privacy" and "Billing"; never the age screen again | 30 s |
+| 60 | Empty | Click the tab "Privacy" | "Export data" is on screen | 30 s |
 
 ### Pass
 

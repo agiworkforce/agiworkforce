@@ -366,7 +366,7 @@ First run: to confirm
 | 2 | Look on an artifact card in a chat for "Open" with its name, and "Download artifact" | BLOCKED until the test stack shows this card | 3 s |
 | 3 | Look on an artifact tile in the Library | BLOCKED without a made artifact: a click opens it under the tile ("Loading preview", or "This artifact would not open" with "Retry"), with "Export as PDF" and "Export as Word", which save files | 3 s |
 | 4 | Look in its three dots for "Open chat" and "Share link" | BLOCKED for the same reason: "Share link" asks "Create a public link to" the name with "Create link", then says "Link copied" or "Link created" | 3 s |
-| 5 | Look for the list "Generations" while a picture or video is being made | BLOCKED: it shows "Queued", "Generating", "Failed", "Cancelled" with "Open chat", "Try again", "Cancel"; a "Done" one is not listed | 3 s |
+| 5 | Look for the list "Generations" while a picture or video is being made | BLOCKED: it shows "Queued", "Generating", "Failed", "Cancelled" with "Open chat", "Try again", "Cancel"; a "Done" one is not listed. A picture that failed reads "Failed" with its reason and stays that way until you press "Try again", which is offered for one hour. One whose chat was deleted for good is not listed | 3 s |
 | 6 | Look in the viewer of a Word or Excel file | BLOCKED without such a test file: a button "Download as text" (read aloud "Download the text of" the name) | 3 s |
 | 7 | Look for a video, a PDF and a file the server has lost | BLOCKED: a video plays in the viewer, a PDF opens in it, and a lost file reads "This file is unavailable right now. Try again later, or remove this entry." | 3 s |
 

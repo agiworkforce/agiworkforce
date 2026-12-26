@@ -39,4 +39,28 @@ describe('ResearchActivityView', () => {
     expect(screen.getByText('refed.org')).toBeInTheDocument();
     expect(screen.queryByText(/RUNNING|COMPLETED/)).toBeNull();
   });
+
+  it('gives a reason only for a step that has ended', () => {
+    const note = 'The search failed, so this was not researched';
+    const step = (id: string, status: 'running' | 'pending' | 'failed') => ({
+      id,
+      type: 'search' as const,
+      description: id,
+      status,
+      note,
+    });
+    render(
+      <ResearchActivityView
+        live
+        research={{
+          phase: 'searching',
+          steps: [step('plan-1', 'running'), step('plan-2', 'pending'), step('plan-3', 'failed')],
+        }}
+      />,
+    );
+    const [running, pending, failed] = screen.getAllByTestId('research-activity-step');
+    expect(running).not.toHaveTextContent(note);
+    expect(pending).not.toHaveTextContent(note);
+    expect(failed).toHaveTextContent(note);
+  });
 });

@@ -449,6 +449,72 @@ describe('TeamSection', () => {
     expect(notice.closest('[role="alert"]')).toBe(notice);
   });
 
+  it('keeps Remove and Revoke, and nothing that adds access, once the plan has lapsed', () => {
+    state.organization = {
+      id: 'org-1',
+      name: 'Demo Team',
+      slug: 'demo-team',
+      plan: 'free',
+      memberCount: 2,
+      maxMembers: null,
+      currentUserRole: 'owner',
+    };
+    state.access = {
+      plan: 'free',
+      canManageTeam: false,
+      maxMembers: null,
+      seatsConsumed: null,
+      seatsAvailable: null,
+      seatSource: 'unknown',
+    };
+    state.members = [
+      {
+        id: 'org-1:dismissed',
+        userId: 'dismissed',
+        organizationId: 'org-1',
+        avatarUrl: null,
+        name: 'Dismissed',
+        email: 'dismissed@example.com',
+        role: 'member',
+        status: 'active',
+        provisionedAt: null,
+        joinedAt: null,
+        lastActiveAt: null,
+        permissions: [],
+        isCurrentUser: false,
+      },
+    ];
+    state.invitations = [
+      {
+        id: 'invite-1',
+        organizationId: 'org-1',
+        email: 'wrong@example.com',
+        role: 'member',
+        status: 'pending',
+        expiresAt: '2026-09-01T00:00:00.000Z',
+        resentAt: null,
+        createdAt: '2026-08-20T00:00:00.000Z',
+        updatedAt: '2026-08-20T00:00:00.000Z',
+        invitedByUserId: 'owner',
+        acceptedByUserId: null,
+        resendCount: 0,
+      },
+    ];
+
+    render(<TeamSection />);
+
+    expect(screen.getByRole('button', { name: 'Remove Dismissed' })).toBeEnabled();
+    expect(
+      screen.getByRole('button', { name: 'Revoke invitation for wrong@example.com' }),
+    ).toBeEnabled();
+    expect(
+      screen.getByText(/You can still remove people and revoke invitations\./),
+    ).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Renew invitation/ })).toBeNull();
+    expect(screen.queryByLabelText('Role for Dismissed')).toBeNull();
+    expect(screen.queryByLabelText('Invitee email')).toBeNull();
+  });
+
   it('shows an honest gated empty state to plans without team_admin', () => {
     state.access = {
       plan: 'ultra',
@@ -939,6 +1005,9 @@ describe('TeamSection', () => {
     });
     expect(leaveButton).toBeEnabled();
     fireEvent.click(leaveButton);
+    expect(screen.getByRole('alertdialog')).toHaveTextContent(
+      'If you bought the plan, your card keeps being charged until you cancel it',
+    );
     fireEvent.click(screen.getByRole('button', { name: 'Transfer and leave' }));
     expect(state.leaveOrganization).toHaveBeenCalledWith({
       organizationId: 'org-1',
@@ -1033,7 +1102,11 @@ describe('TeamSection', () => {
 
     const description = screen.getByText(/becomes the owner of Acme/i);
     expect(description.textContent).toContain('Successor');
-    expect(description.textContent).toContain('billing');
+    expect(description.textContent).not.toContain('with billing');
+    expect(description.textContent).toContain('Billing does not move.');
+    expect(description.textContent).toContain(
+      'If you bought the plan, your card keeps being charged until you cancel it in Settings > Billing',
+    );
     expect(description.textContent).toContain('You become Admin');
     expect(state.transferOwnership).not.toHaveBeenCalled();
   });

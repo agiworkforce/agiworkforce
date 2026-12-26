@@ -65,7 +65,8 @@ interface BackupSource {
 /**
  * Every table that holds a key into object storage. A class of object missing
  * from this list has no second copy at all, which is indistinguishable from a
- * working backup until a restore is attempted.
+ * working backup until a restore is attempted. `keysStillListed` in object-backup.ts reads the
+ * same tables before it deletes a copy, so a new one belongs there too.
  */
 const BACKUP_SOURCES: readonly BackupSource[] = [
   {
@@ -247,6 +248,7 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
         tooLarge: counts['too-large'],
         reconciled: reconciled.checked,
         backupDeletesPropagated: reconciled.deleted,
+        missingPrimary: reconciled.missingPrimary,
         reconcileFailed: reconciled.failed,
         tracked: summary.tracked,
         newestReplicatedAt: summary.newestReplicatedAt,
@@ -255,7 +257,15 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
         independentCredential: readiness.independentCredential,
         cursors,
       },
-      { status: failed > 0 || reconciled.failed > 0 || cursorUnreadable > 0 ? 500 : 200 },
+      {
+        status:
+          failed > 0 ||
+          reconciled.failed > 0 ||
+          reconciled.missingPrimary > 0 ||
+          cursorUnreadable > 0
+            ? 500
+            : 200,
+      },
     );
   } catch (error) {
     logger.error(

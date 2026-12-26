@@ -82,7 +82,7 @@ const OWNER_SEAT_SQL = `
     on organization.id = membership.organization_id
   where membership.user_id = $1
     and membership.status = 'active'
-    and organization.owner_user_id = $1
+    and (organization.owner_user_id = $1 or organization.stripe_subscription_id = $2::text)
     and (
       $2::text is null
       or organization.stripe_subscription_id is null

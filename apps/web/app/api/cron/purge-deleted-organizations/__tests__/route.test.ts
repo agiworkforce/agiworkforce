@@ -5,6 +5,8 @@ const mocks = vi.hoisted(() => ({
   query: vi.fn(),
   eraseOrganizationData: vi.fn(),
   recordAuditEvent: vi.fn(async () => undefined),
+  startNotice: vi.fn(async (..._args: unknown[]) => undefined),
+  startReminders: vi.fn(async (..._args: unknown[]) => 0),
 }));
 
 vi.mock('server-only', () => ({}));
@@ -18,8 +20,15 @@ vi.mock('@/lib/server/neon-db', () => ({
 vi.mock('@/lib/server/organization-erasure', () => ({
   eraseOrganizationData: (...args: unknown[]) => mocks.eraseOrganizationData(...args),
 }));
+type DeletionNoticeModule = typeof import('@/lib/services/workspace-deletion-notice-service');
+vi.mock('@/lib/services/workspace-deletion-notice-service', async (importOriginal) => ({
+  ...(await importOriginal<DeletionNoticeModule>()),
+  startWorkspaceDeletionNotice: mocks.startNotice,
+  startWorkspaceDeletionReminders: mocks.startReminders,
+}));
 vi.mock('@/lib/security-audit', () => ({ recordAuditEvent: mocks.recordAuditEvent }));
 
+import { logger } from '@/lib/logger';
 import { GET } from '../route';
 
 function request(): Request {
@@ -134,6 +143,43 @@ describe('GET /api/cron/purge-deleted-organizations', () => {
         detail: expect.objectContaining({ reason: 'legal_hold' }),
       }),
     );
+  });
+
+  it('reports a workspace kept because its plan was bought again, and does not call it a failure', async () => {
+    mocks.query.mockResolvedValue([{ id: 'org-paid' }]);
+    mocks.eraseOrganizationData.mockResolvedValue(
+      baseReport('org-paid', {
+        complete: false,
+        organizationRetained: true,
+        blockedByLivePlan: true,
+      }),
+    );
+
+    const res = await GET(request() as never);
+    const body = (await res.json()) as { purged: number; kept: number; failed: number };
+    expect(body).toMatchObject({ purged: 0, kept: 1, failed: 0 });
+    expect(logger.error).toHaveBeenCalled();
+    expect(mocks.recordAuditEvent).toHaveBeenCalledWith(
+      expect.objectContaining({
+        eventType: 'organization_deletion_blocked',
+        organizationId: 'org-paid',
+        detail: expect.objectContaining({ reason: 'live_plan' }),
+      }),
+    );
+    expect(mocks.startNotice).toHaveBeenCalledExactlyOnceWith(
+      expect.anything(),
+      expect.objectContaining({ organizationId: 'org-paid', phase: 'cancelled' }),
+    );
+  });
+
+  it('reminds the members of workspaces whose erasure is close, on every run', async () => {
+    mocks.query.mockResolvedValue([]);
+    mocks.startReminders.mockResolvedValueOnce(2);
+
+    const res = await GET(request() as never);
+
+    expect(await res.json()).toMatchObject({ purged: 0, reminders: 2 });
+    expect(mocks.startNotice).not.toHaveBeenCalled();
   });
 
   it('hands erasure the exact deadline it selected, so a changed schedule can be refused', async () => {

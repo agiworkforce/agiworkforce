@@ -98,13 +98,83 @@ describe('mounted local routine controls', () => {
     );
     expect(screen.queryByText(/Asia\/Kolkata/)).not.toBeInTheDocument();
 
+    mocks.allowed.mockRejectedValueOnce(new Error('The folder was not allowed.'));
+    await user.click(screen.getByRole('button', { name: 'Resume' }));
+    expect(await screen.findByRole('alert')).toBeVisible();
+    expect(screen.getByText('Paused', { exact: true })).toBeVisible();
+
     await user.click(screen.getByRole('button', { name: 'Resume' }));
     expect(await screen.findByText(/Asia\/Kolkata/)).toHaveAttribute('datetime', nextRun);
+    expect(mocks.allowed).toHaveBeenCalledWith('root');
     expect(screen.getByRole('link', { name: 'Open run' })).toBeVisible();
     expect(mocks.invoke).toHaveBeenCalledWith('local_routine_set_enabled', {
       id: routine.id,
       enabled: true,
     });
+  });
+
+  it('shows a routine that waits for its folder and allows the agent from its row', async () => {
+    const user = userEvent.setup();
+    let allowed = false;
+    mocks.allowed.mockImplementation(async () => (allowed = true));
+    mocks.invoke.mockImplementation(async () => ({
+      ok: true,
+      value: {
+        ...empty,
+        routines: [
+          {
+            id: 'routine',
+            name: 'Daily project check',
+            rootId: 'root',
+            schedule: { type: 'cron', cron: '0 7 * * *', enabled: true, timezone: 'UTC' },
+            executionCount: 1,
+            nextExecutionAt: '2032-01-15T07:00:00.000Z',
+            pausedReason: allowed ? null : 'Allow the agent in this folder again.',
+            runs: [{ id: 'run', state: 'completed', threadId: 'thread' }],
+          },
+        ],
+      },
+    }));
+    render(<LocalRoutinesSection />);
+
+    expect(await screen.findByText(/^Waiting for permission/)).toBeVisible();
+    expect(screen.getByText('Allow the agent in this folder again.')).toBeVisible();
+    expect(screen.getByText('Last run: completed')).toBeVisible();
+    await user.click(screen.getByRole('button', { name: 'Allow agent' }));
+
+    expect(mocks.allowed).toHaveBeenCalledWith('root');
+    await waitFor(() =>
+      expect(screen.queryByRole('button', { name: 'Allow agent' })).not.toBeInTheDocument(),
+    );
+    expect(screen.queryByText(/^Waiting for permission/)).not.toBeInTheDocument();
+  });
+
+  it.each([
+    ['2020-01-15T07:00:00.000Z', /Due since/, /Next:/],
+    ['2099-01-15T07:00:00.000Z', /Next:/, /Due since/],
+  ])('labels the time of a waiting routine at %s', async (nextExecutionAt, label, other) => {
+    mocks.invoke.mockResolvedValue({
+      ok: true,
+      value: {
+        ...empty,
+        routines: [
+          {
+            id: 'routine',
+            name: 'Daily project check',
+            rootId: 'root',
+            schedule: { type: 'cron', cron: '0 7 * * *', enabled: true, timezone: 'UTC' },
+            executionCount: 0,
+            nextExecutionAt,
+            pausedReason: 'Allow the agent in this folder again.',
+            runs: [],
+          },
+        ],
+      },
+    });
+    render(<LocalRoutinesSection />);
+    const status = await screen.findByText(/^Waiting for permission/);
+    expect(status).toHaveTextContent(label);
+    expect(status).not.toHaveTextContent(other);
   });
 
   it('offers local routines only with a host bridge', async () => {

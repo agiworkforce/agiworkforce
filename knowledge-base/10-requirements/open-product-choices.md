@@ -751,9 +751,8 @@ Decisions the product needs that nobody has made. Nothing on this page is decide
 
 ### [Database migrations](../60-engineering/migrations.md)
 
-- Who is allowed to run a production apply, and how is the production connection string supplied? Not stated in the repo.
+- Who is allowed to run a production apply? Not stated in the repo.
 - Is production-migrations-applied.json updated by a script or by hand after each apply? The runbook only says to record it.
-- Which Neon history retention window does production use? The runbook says the repo does not record it.
 - Do non-web surfaces (gateway) have their own migrations? DEPLOYMENT_SURFACES lists gateway, but I found no separate chain.
 - Non-transactional statements (CONCURRENTLY) in up files: the runner always wraps a file in a transaction, so how such a change should ship was not established.
 - I ran nothing, so no command here is verified by execution.
@@ -787,7 +786,6 @@ Decisions the product needs that nobody has made. Nothing on this page is decide
 ### [Recovery](../60-engineering/recovery.md)
 
 - Is the Deploy Production Surfaces workflow enabled now, or is production still deployed only by hand with the Vercel CLI?
-- What is the Neon history_retention_seconds of the production project today? (One drill saw 21,600 seconds on 2026-09-19.)
 - Is SOFT_DELETED_RESOURCE_PURGE_ENABLED set in production, and are soft-deleted rows therefore still kept forever?
 - What are the recovery windows for memory restore and custom-agent restore (routes read only by name)?
 - Do desktop, mobile, CLI, VS Code and Chrome show any restore control for deleted chats, or is it web only?

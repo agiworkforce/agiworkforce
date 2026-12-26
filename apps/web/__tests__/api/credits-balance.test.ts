@@ -1,5 +1,8 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
+import type * as RollingUsageModule from '@/lib/server/rolling-usage';
+import type * as BonusCreditModule from '@/lib/services/bonus-credit-service';
 import { NextRequest } from 'next/server';
+import { MICROUSD_PER_CREDIT } from '@agiworkforce/types';
 
 vi.mock('@/lib/rate-limit', () => ({
   withRateLimit: vi.fn(() => null),
@@ -41,6 +44,31 @@ vi.mock('@/lib/services/free-trial-service', () => ({
   getFreeTrialPublicUsage: (...args: unknown[]) => mockGetFreeTrialPublicUsage(...args),
 }));
 
+const mockGetSpendableCredits = vi.fn();
+vi.mock('@/lib/server/spendable-credits', () => ({
+  getSpendableCredits: () => mockGetSpendableCredits(),
+}));
+
+const mockGetPrepaidCreditBalances = vi.fn();
+vi.mock('@/lib/services/bonus-credit-service', async (importOriginal) => ({
+  ...(await importOriginal<typeof BonusCreditModule>()),
+  getPrepaidCreditBalances: () => mockGetPrepaidCreditBalances(),
+}));
+
+const mockGetRollingUsage = vi.fn();
+const mockGetAccountOverage = vi.fn();
+vi.mock('@/lib/server/rolling-usage', async (importOriginal) => ({
+  ...(await importOriginal<typeof RollingUsageModule>()),
+  getRollingUsage: (...args: unknown[]) => mockGetRollingUsage(...args),
+  getAccountOverageMicrousd: () => mockGetAccountOverage(),
+}));
+
+const mockPreviewFreeUsageStop = vi.fn();
+vi.mock('@/lib/early-access/free-usage-program', async (importOriginal) => ({
+  ...(await importOriginal<FreeUsageProgramModule>()),
+  previewFreeUsageStop: () => mockPreviewFreeUsageStop(),
+}));
+
 vi.mock('@/lib/errors', async () => {
   const actual = await vi.importActual<ImportedModule0>('@/lib/errors');
   return {
@@ -62,8 +90,26 @@ vi.mock('@/lib/neon-db', () => ({
 }));
 
 import { GET, OPTIONS } from '@/app/api/llm/v1/credits/balance/route';
+import {
+  getPlanUsageBudgetMicrousd,
+  toPublicUsagePercentage,
+} from '@/lib/server/managed-usage-policy';
 import { CreditService } from '@/lib/services/credit-service';
 import { SubscriptionService } from '@/lib/services/subscription-service';
+
+const NO_PREPAID_CREDITS = {
+  periodOpen: true,
+  bonusCredits: 0,
+  purchasedCredits: 0,
+  expiringPurchasedCredits: 0,
+  overageHeadroomMicrousd: 0,
+  nextBonusExpiry: null,
+  nextPurchaseExpiry: null,
+  bonusGrants: [],
+  expiringPurchases: [],
+};
+
+const PLAN_ALLOWANCE = getPlanUsageBudgetMicrousd('premium');
 
 describe('Credits Balance API', () => {
   const mockUser = {
@@ -116,6 +162,17 @@ describe('Credits Balance API', () => {
       resetAt: null,
       hasUsageRemaining: true,
     });
+    mockGetSpendableCredits.mockResolvedValue({
+      availableMicrousd: 0,
+      availableCents: 0,
+      overageEnabled: false,
+      selfServe: true,
+      onHold: false,
+    });
+    mockGetPrepaidCreditBalances.mockResolvedValue(NO_PREPAID_CREDITS);
+    mockGetRollingUsage.mockResolvedValue({ usedMicrousd: 0, usedCents: 0, halfUsedAt: null });
+    mockGetAccountOverage.mockResolvedValue(0);
+    mockPreviewFreeUsageStop.mockResolvedValue(null);
   });
 
   describe('GET /api/llm/v1/credits/balance', () => {
@@ -216,7 +273,9 @@ describe('Credits Balance API', () => {
         const response = await GET(request);
         const data = await response.json();
 
-        expect(data.credits.usage_percentage).toBe(33.33);
+        expect(data.credits.usage_percentage).toBe(
+          toPublicUsagePercentage(mockBalance.credits_used_microusd, PLAN_ALLOWANCE),
+        );
         expect(data.credits.has_usage_remaining).toBe(true);
         expect(data.credits.reset_at).toBeDefined();
         expect(data.credits.seconds_until_reset).toBeGreaterThanOrEqual(0);
@@ -282,6 +341,68 @@ describe('Credits Balance API', () => {
       });
     });
 
+    describe('A plan whose allowance is used up while bought credits are left', () => {
+      const read = async () =>
+        (
+          await (
+            await GET(
+              new NextRequest('http://localhost/api/llm/v1/credits/balance', {
+                headers: { Authorization: 'Bearer valid-token' },
+              }),
+            )
+          ).json()
+        ).credits;
+
+      beforeEach(() => {
+        vi.mocked(CreditService.getBalance).mockResolvedValue({
+          ...mockBalance,
+          credits_allocated_microusd: PLAN_ALLOWANCE * 2,
+          credits_used_microusd: PLAN_ALLOWANCE,
+          credits_remaining_microusd: PLAN_ALLOWANCE,
+          credits_allocated_cents: (PLAN_ALLOWANCE * 2) / 10_000,
+          credits_used_cents: PLAN_ALLOWANCE / 10_000,
+          credits_remaining_cents: PLAN_ALLOWANCE / 10_000,
+        });
+        mockGetPrepaidCreditBalances.mockResolvedValue({
+          ...NO_PREPAID_CREDITS,
+          purchasedCredits: PLAN_ALLOWANCE / MICROUSD_PER_CREDIT,
+        });
+      });
+
+      it('says the plan is used up and nothing is left while credits are switched off', async () => {
+        expect(await read()).toMatchObject({ usage_percentage: 100, has_usage_remaining: false });
+      });
+
+      it('says usage is left once credits are switched on', async () => {
+        mockGetSpendableCredits.mockResolvedValue({
+          availableMicrousd: PLAN_ALLOWANCE,
+          availableCents: PLAN_ALLOWANCE / 10_000,
+          overageEnabled: true,
+          selfServe: true,
+          onHold: false,
+        });
+        mockGetPrepaidCreditBalances.mockResolvedValue({
+          ...NO_PREPAID_CREDITS,
+          purchasedCredits: PLAN_ALLOWANCE / MICROUSD_PER_CREDIT,
+          overageHeadroomMicrousd: PLAN_ALLOWANCE,
+        });
+
+        expect(await read()).toMatchObject({ usage_percentage: 100, has_usage_remaining: true });
+      });
+
+      it('says nothing is left while a rolling window is full', async () => {
+        vi.mocked(CreditService.getBalance).mockResolvedValue(mockBalance);
+        mockGetPrepaidCreditBalances.mockResolvedValue(NO_PREPAID_CREDITS);
+        mockGetRollingUsage.mockResolvedValue({
+          usedMicrousd: PLAN_ALLOWANCE,
+          usedCents: 0,
+          halfUsedAt: '2026-01-10T00:00:00.000Z',
+        });
+
+        expect(await read()).toMatchObject({ has_usage_remaining: false });
+      });
+    });
+
     describe('Error Handling', () => {
       it('refuses an unrecognised stored plan as unrecognised, never as Free or unavailable', async () => {
         vi.mocked(SubscriptionService.getSubscription).mockResolvedValue({
@@ -314,7 +435,7 @@ describe('Credits Balance API', () => {
         expect((await response.json()).error.code).toBe('entitlement_unavailable');
       });
 
-      it('should handle balance service errors gracefully', async () => {
+      it('answers unavailable, never an unused plan with nothing left, when the balance cannot be read', async () => {
         vi.mocked(CreditService.getBalance).mockRejectedValue(new Error('Balance error'));
 
         const request = new NextRequest('http://localhost/api/llm/v1/credits/balance', {
@@ -322,11 +443,8 @@ describe('Credits Balance API', () => {
         });
 
         const response = await GET(request);
-        expect(response.status).toBe(200);
-
-        const data = await response.json();
-        expect(data.credits.usage_percentage).toBe(0);
-        expect(data.credits.has_usage_remaining).toBe(false);
+        expect(response.status).toBe(503);
+        expect((await response.json()).error.code).toBe('entitlement_unavailable');
       });
 
       it('should handle null balance', async () => {
@@ -383,6 +501,26 @@ describe('Credits Balance API', () => {
           has_usage_remaining: true,
         });
         expect(mockGetFreeTrialPublicUsage).toHaveBeenCalledWith(scopedDb, mockUser.id);
+      });
+
+      it('says nothing is left on Free while the shared daily budget is spent', async () => {
+        vi.mocked(SubscriptionService.getSubscription).mockResolvedValue({
+          ...mockSubscription,
+          plan_tier: 'free',
+        });
+        vi.mocked(CreditService.getBalance).mockResolvedValue(null);
+        mockPreviewFreeUsageStop.mockResolvedValue({
+          reason: 'public_budget_exhausted',
+          resetAt: '2026-07-20T00:00:00.000Z',
+        });
+
+        const response = await GET(
+          new NextRequest('http://localhost/api/llm/v1/credits/balance', {
+            headers: { Authorization: 'Bearer valid-token' },
+          }),
+        );
+
+        expect((await response.json()).credits.has_usage_remaining).toBe(false);
       });
 
       it('omits the allocation signal entirely on Free', async () => {
@@ -457,3 +595,4 @@ describe('Credits Balance API', () => {
 });
 
 type ImportedModule0 = typeof import('@/lib/errors');
+type FreeUsageProgramModule = typeof import('@/lib/early-access/free-usage-program');

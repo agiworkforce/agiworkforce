@@ -3,6 +3,7 @@ import { persist, createJSONStorage } from 'zustand/middleware';
 import { bigintGreater } from '@agiworkforce/sync';
 import type { ManagedCloudProject } from '@agiworkforce/cloud-contracts';
 import { mmkvStorage, rehydrateWhenMmkvReady } from '@/lib/mmkv';
+import { moveRowsToWorkspace, type HeldWorkspaceRow } from '@/stores/workspaceRows';
 
 export interface CloudProject {
   id: string;
@@ -61,6 +62,10 @@ function invalidateProjectFetch(id: string): void {
 
 interface CloudProjectState {
   projects: CloudProject[];
+  /** The workspace `projects` were pulled from; null until a pull has named it. */
+  workspaceScope: string | null;
+  /** Projects of other workspaces with a change still to send. Never shown. */
+  heldProjects: HeldWorkspaceRow<CloudProject>[];
 
   activeProjectId: string | null;
   details: Record<string, CloudProjectDetails>;
@@ -68,6 +73,7 @@ interface CloudProjectState {
   upsertCloudProject: (project: CloudProject) => void;
   hardDeleteCloudProject: (id: string) => void;
   applyCloudProjectDeltas: (deltas: CloudProject[]) => void;
+  moveCloudProjectsToWorkspace: (scope: string, pendingIds: readonly string[]) => void;
   setActiveCloudProject: (id: string | null) => void;
   clearCloudProjectData: () => void;
   setCloudProjectDetails: (projects: readonly ManagedCloudProject[]) => void;
@@ -78,11 +84,20 @@ export const useCloudProjectStore = create<CloudProjectState>()(
   persist(
     (set) => ({
       projects: [],
+      workspaceScope: null,
+      heldProjects: [],
       activeProjectId: null,
       details: {},
 
       upsertCloudProject: (project) => {
         set((state) => {
+          if (state.heldProjects.some((held) => held.row.id === project.id)) {
+            return {
+              heldProjects: state.heldProjects.map((held) =>
+                held.row.id === project.id ? { ...held, row: project } : held,
+              ),
+            };
+          }
           const idx = state.projects.findIndex((p) => p.id === project.id);
           const projects =
             idx === -1
@@ -100,6 +115,7 @@ export const useCloudProjectStore = create<CloudProjectState>()(
         invalidateProjectFetch(id);
         set((state) => ({
           projects: state.projects.filter((p) => p.id !== id),
+          heldProjects: state.heldProjects.filter((held) => held.row.id !== id),
           activeProjectId: state.activeProjectId === id ? null : state.activeProjectId,
         }));
       },
@@ -129,6 +145,27 @@ export const useCloudProjectStore = create<CloudProjectState>()(
         });
       },
 
+      moveCloudProjectsToWorkspace: (scope, pendingIds) => {
+        for (const entry of pendingProjectFetches.values()) entry.generation += 1;
+        set((state) => {
+          const { rows, held } = moveRowsToWorkspace(
+            {
+              rows: state.projects,
+              held: state.heldProjects,
+              workspaceScope: state.workspaceScope,
+            },
+            scope,
+            pendingIds,
+          );
+          return {
+            projects: rows,
+            heldProjects: held,
+            workspaceScope: scope,
+            activeProjectId: state.workspaceScope === null ? state.activeProjectId : null,
+          };
+        });
+      },
+
       setActiveCloudProject: (id) => {
         set((state) => {
           if (id === null) return { activeProjectId: null };
@@ -139,7 +176,13 @@ export const useCloudProjectStore = create<CloudProjectState>()(
 
       clearCloudProjectData: () => {
         for (const entry of pendingProjectFetches.values()) entry.generation += 1;
-        set({ projects: [], activeProjectId: null, details: {} });
+        set({
+          projects: [],
+          heldProjects: [],
+          workspaceScope: null,
+          activeProjectId: null,
+          details: {},
+        });
       },
 
       setCloudProjectDetails: (projects) => {
@@ -180,12 +223,18 @@ export const useCloudProjectStore = create<CloudProjectState>()(
       // would put every later chat into that project.
       partialize: (state) => ({
         projects: state.projects,
+        workspaceScope: state.workspaceScope,
+        heldProjects: state.heldProjects,
       }),
-      merge: (persisted, current) => ({
-        ...current,
-        projects:
-          (persisted as Partial<CloudProjectState> | undefined)?.projects ?? current.projects,
-      }),
+      merge: (persisted, current) => {
+        const stored = persisted as Partial<CloudProjectState> | undefined;
+        return {
+          ...current,
+          projects: stored?.projects ?? current.projects,
+          workspaceScope: stored?.workspaceScope ?? current.workspaceScope,
+          heldProjects: stored?.heldProjects ?? current.heldProjects,
+        };
+      },
     },
   ),
 );

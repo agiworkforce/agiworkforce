@@ -255,6 +255,7 @@ export function LibraryView() {
         await uploadProjectKnowledgeFile({
           projectId: folder.id,
           file: await readLibraryItemFile(item),
+          onNotice: (notice) => toast.info(notice),
         });
         toast.success(`Added to ${folder.name}`);
       },

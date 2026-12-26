@@ -200,7 +200,7 @@ export const LOCAL_CODE_COPY = {
   filesFailed: 'The files in this folder could not be listed.',
   deleteFile: 'Delete file',
   deleteFileTitle: 'Delete file?',
-  deleteFileDescription: (name: string): string => `${name} is removed from this folder.`,
+  deleteFileDescription: (name: string): string => `${name} moves to the Trash.`,
   openFiles: 'Open files',
   closeTab: (name: string): string => `Close ${name}`,
   discardEditsTitle: 'Discard your edits?',

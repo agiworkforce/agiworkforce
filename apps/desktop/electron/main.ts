@@ -1900,6 +1900,7 @@ const agentNotifier = createAgentNotifier({
   answerApproval: answerDeveloperApproval,
   reviewApproval: readPendingApproval,
   openSession: openLocalSession,
+  openSchedules: () => openRoute('/chat/schedules'),
   sessionLabel: sessionFolderName,
   drawAttention,
   onActivityChanged: (activity: AgentActivity) => {

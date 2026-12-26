@@ -15,6 +15,7 @@ import {
   useConfirmAction,
 } from '@agiworkforce/ui';
 import { ShieldCheck } from 'lucide-react';
+import { toAsciiDigits } from '@agiworkforce/types';
 import {
   ACCOUNT_SECURITY_CREDENTIAL_NAME_MAX_LENGTH,
   ACCOUNT_SECURITY_ENROLLMENT_CODE_LENGTH,
@@ -31,6 +32,7 @@ import { isStepUpCancelled } from '@/features/auth/step-up-fetch';
 import { useStepUp } from '@features/settings/hooks/useStepUp';
 import { isPasskeyCancellation } from '@features/settings/lib/passkey-cancellation';
 import { toUserMessage } from '@/lib/user-error-message';
+import { ENGLISH_ONLY } from '@shared/lib/english-only';
 import {
   AccountSecurityRequestError,
   addCredential,
@@ -220,7 +222,7 @@ function OwnedAdvancedAccountSecurityPanel({ session }: { session: SessionAuthor
   const isCurrent = useCallback(() => mounted.current && session.isCurrent(), [session]);
   const [emailCode, setEmailCode] = useState('');
   const { withStepUp, dialog: stepUpDialog } = useStepUp();
-  const { confirm, dialog: confirmDialog } = useConfirmAction();
+  const { confirm, dialog: confirmDialog } = useConfirmAction(ENGLISH_ONLY);
 
   const refresh = useCallback(async () => {
     try {
@@ -629,7 +631,9 @@ function OwnedAdvancedAccountSecurityPanel({ session }: { session: SessionAuthor
               maxLength={CODE_LENGTH}
               value={emailCode}
               disabled={busy}
-              onChange={(event) => setEmailCode(event.target.value.replace(/\D/g, ''))}
+              onChange={(event) =>
+                setEmailCode(toAsciiDigits(event.target.value).replace(/\D/g, ''))
+              }
               className="max-w-40 tracking-widest"
             />
             <div className="flex flex-wrap gap-2">

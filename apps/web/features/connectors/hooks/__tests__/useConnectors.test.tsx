@@ -935,6 +935,41 @@ describe('useBrokerOutcome for a directory record', () => {
     expect(replaceState).toHaveBeenCalledWith(null, '', '/chat');
   });
 
+  it.each([
+    ['removed', 'The account you used before was disconnected'],
+    ['remains', "Remove it in that account's settings."],
+    ['in_use', 'stays signed in for another connector'],
+    ['unknown', 'the approvals you saved for it were cleared'],
+  ])('says what became of a replaced account (%s)', (previous, sentence) => {
+    stubLocation(
+      `https://app.example.com/chat?connector=notion&status=connected&previous=${previous}`,
+    );
+    const onConnected = vi.fn();
+
+    renderHook(() => useBrokerOutcome(onConnected));
+
+    expect(toastSuccess).toHaveBeenCalledWith(expect.stringContaining('Notion is connected. '));
+    expect(toastSuccess).toHaveBeenCalledWith(expect.stringContaining(sentence));
+    expect(onConnected).toHaveBeenCalledTimes(1);
+    expect(replaceState).toHaveBeenCalledWith(null, '', '/chat');
+  });
+
+  it.each(['constructor', 'toString'])(
+    'takes no built-in name from the address for an outcome or an account state (%s)',
+    (name) => {
+      stubLocation(`https://app.example.com/chat?connector=notion&status=${name}`);
+      renderHook(() => useBrokerOutcome(vi.fn()));
+      expect(toastSuccess).not.toHaveBeenCalled();
+      expect(toastError).not.toHaveBeenCalled();
+
+      stubLocation(
+        `https://app.example.com/chat?connector=notion&status=connected&previous=${name}`,
+      );
+      renderHook(() => useBrokerOutcome(vi.fn()));
+      expect(toastSuccess).toHaveBeenCalledExactlyOnceWith('Notion is connected.');
+    },
+  );
+
   it('announces a connected directory record by its real name', async () => {
     vi.stubGlobal(
       'fetch',

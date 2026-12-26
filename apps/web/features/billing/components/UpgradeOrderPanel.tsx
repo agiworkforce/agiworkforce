@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { Button } from '@agiworkforce/ui';
+import { ENGLISH_ONLY } from '@shared/lib/english-only';
 import { useAuthStore } from '@shared/stores/authentication-store';
 import { useBillingStore, type SubscriptionPlan } from '@shared/stores/web-auth-store';
 import { isBillingPolicyReady } from '@shared/stores/billing-policy';
@@ -13,6 +14,7 @@ import {
 } from '@agiworkforce/types';
 import {
   CheckoutRequiredError,
+  PlanChangeBlockedError,
   fetchSavedPaymentMethods,
   openBillingPortal,
   previewUpgrade,
@@ -153,7 +155,7 @@ export function UpgradeOrderPanel({ plan, returnPath, onUpgraded }: UpgradeOrder
   const [paymentMethodsLoaded, setPaymentMethodsLoaded] = useState(false);
   const [paymentMethodError, setPaymentMethodError] = useState<string | null>(null);
   const [previewKey, setPreviewKey] = useState(0);
-  const [replacesScheduledChange, setReplacesScheduledChange] = useState(false);
+  const [settleInBilling, setSettleInBilling] = useState(false);
   const [grandfatheredNotice, setGrandfatheredNotice] = useState<string | null>(null);
   const [promotion, setPromotion] = useState<UpgradePromotionSummary | null>(null);
   const [promotionPending, setPromotionPending] = useState(false);
@@ -205,6 +207,7 @@ export function UpgradeOrderPanel({ plan, returnPath, onUpgraded }: UpgradeOrder
     orderRun.current += 1;
     setPreviewing(true);
     setError(null);
+    setSettleInBilling(false);
     setPromotion(null);
     setPromotionError(null);
     setPromotionPending(false);
@@ -221,7 +224,6 @@ export function UpgradeOrderPanel({ plan, returnPath, onUpgraded }: UpgradeOrder
           charge: r.charge,
           recurring: r.recurring,
         });
-        setReplacesScheduledChange(r.replacesScheduledChange);
         setGrandfatheredNotice(r.grandfatheredNotice);
       })
       .catch((e) => {
@@ -237,6 +239,7 @@ export function UpgradeOrderPanel({ plan, returnPath, onUpgraded }: UpgradeOrder
             setError('Could not verify the full checkout price. Please refresh and try again.');
           }
         } else {
+          setSettleInBilling(e instanceof PlanChangeBlockedError);
           setError(toUserMessage(e, 'Could not calculate the upgrade cost.'));
         }
       })
@@ -313,7 +316,6 @@ export function UpgradeOrderPanel({ plan, returnPath, onUpgraded }: UpgradeOrder
         charge: result.charge,
         recurring: result.recurring,
       });
-      setReplacesScheduledChange(result.replacesScheduledChange);
       setPromotion(result.promotion);
     } catch (cause) {
       if (run !== orderRun.current) return;
@@ -336,6 +338,7 @@ export function UpgradeOrderPanel({ plan, returnPath, onUpgraded }: UpgradeOrder
     if (!agreed) return;
     setConfirming(true);
     setError(null);
+    setSettleInBilling(false);
     setStaleQuote(null);
     try {
       if (checkoutRequired) {
@@ -366,6 +369,7 @@ export function UpgradeOrderPanel({ plan, returnPath, onUpgraded }: UpgradeOrder
         });
         setPreviewKey((value) => value + 1);
       } else {
+        setSettleInBilling(e instanceof PlanChangeBlockedError);
         setError(toUserMessage(e, 'Upgrade failed. Your current plan is unchanged.'));
       }
       setConfirming(false);
@@ -382,7 +386,7 @@ export function UpgradeOrderPanel({ plan, returnPath, onUpgraded }: UpgradeOrder
   const staleNotice = staleQuote?.plan === plan ? staleQuote.message : null;
 
   return (
-    <div className="flex flex-col gap-4">
+    <div {...ENGLISH_ONLY} className="flex flex-col gap-4">
       {access === 'order' ? <ServiceNotices scope="billing" /> : null}
       <section
         aria-label="Order details"
@@ -562,12 +566,6 @@ export function UpgradeOrderPanel({ plan, returnPath, onUpgraded }: UpgradeOrder
             />
           ) : null}
 
-          {!previewing && replacesScheduledChange ? (
-            <p className="text-sm text-muted-foreground">
-              Upgrading cancels the plan change you scheduled for your renewal.
-            </p>
-          ) : null}
-
           {!previewing && grandfatheredNotice && !checkoutRequired ? (
             <p className="text-sm text-muted-foreground">{grandfatheredNotice}</p>
           ) : null}
@@ -629,6 +627,14 @@ export function UpgradeOrderPanel({ plan, returnPath, onUpgraded }: UpgradeOrder
             <p role="alert" className="text-sm text-danger">
               {error ?? staleNotice}
             </p>
+          ) : null}
+          {error && settleInBilling ? (
+            <Link
+              href="/settings/billing"
+              className="self-start text-sm font-medium underline underline-offset-2"
+            >
+              Go to billing settings
+            </Link>
           ) : null}
 
           {/*

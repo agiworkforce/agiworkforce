@@ -708,6 +708,13 @@
     "shareText": "Compartir texto de la respuesta",
     "failed": "No se pudo compartir esta respuesta"
   },
+  "messageActions": {
+    "notDeleted": "El mensaje no se eliminó",
+    "notRated": "Tu valoración no se guardó",
+    "notPinned": "El mensaje no se fijó",
+    "notUnpinned": "El mensaje no se desfijó",
+    "tryAgain": "Inténtalo de nuevo."
+  },
   "composerPaste": {
     "tooLong": "Este texto pegado tiene {{count}} caracteres, más de los {{limit}} que admite un mensaje, así que se dejó fuera del mensaje.",
     "attachInstead": "Adjúntalo como archivo para enviarlo completo.",

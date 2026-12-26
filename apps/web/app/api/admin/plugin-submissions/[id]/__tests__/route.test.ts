@@ -64,10 +64,8 @@ vi.mock('@/lib/csrf', () => ({
 }));
 vi.mock('@/lib/security-audit', () => ({
   BLOCK_APPEAL_PATH: '/support',
-  SECURITY_EVENT_ACTIVITY_REDIS_KEY: 'agi-security-audit:pending-anomaly-check',
   auditEnvelopeFields: vi.fn(),
   auditRetentionClassFor: vi.fn(),
-  consumePendingSecurityAnomalyCheck: vi.fn(),
   getClientIp: vi.fn(),
   logAuthFailure: vi.fn(),
   logAuthorizationFailure: vi.fn(),

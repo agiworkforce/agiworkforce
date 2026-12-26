@@ -1,7 +1,10 @@
 import 'server-only';
 
 import type { DatabaseAdapter } from '@agiworkforce/data-layer';
-import { revokeMobileIntentTokens } from '@/lib/server/mobile-intent-tokens';
+import {
+  revokeMobileIntentTokens,
+  revokeMobileIntentTokensIssuedBefore,
+} from '@/lib/server/mobile-intent-tokens';
 
 export const REFRESH_FAMILY_COMPROMISE_REASONS = [
   'replayed',
@@ -113,6 +116,32 @@ const REVOKE_EVERY = `
      set revoked_at = coalesce(revoked_at, now())
    where user_id = $1
      and revoked_at is null
+   returning id`;
+
+// By the family's first row: every renewal adds a newer one, and the sign-in is as old
+// as the first.
+const FENCE_STARTED_BEFORE = `
+  insert into public.device_refresh_token_families (family_id, user_id, revoked_at)
+  select distinct family_id, user_id, now()
+    from device_refresh_tokens
+   where user_id = $1
+     and revoked_at is null
+     and family_id in (
+       select family_id from device_refresh_tokens
+        where user_id = $1 and created_at < $2
+     )
+   order by family_id
+  ${FENCE_CONFLICT}`;
+
+const REVOKE_STARTED_BEFORE = `
+  update device_refresh_tokens
+     set revoked_at = coalesce(revoked_at, now())
+   where user_id = $1
+     and revoked_at is null
+     and family_id in (
+       select family_id from device_refresh_tokens
+        where user_id = $1 and created_at < $2
+     )
    returning id`;
 
 const FENCE_WORKSPACE = `
@@ -256,6 +285,30 @@ export async function revokeEveryDeviceRefreshCredential(
   await db.execute(REVOKE_APPROVED_DEVICE_CODES, [userId]);
   await db.execute(DELETE_UNCONSUMED_DESKTOP_GRANTS, [userId]);
   return revokeEveryDeviceRefreshFamily(db, userId);
+}
+
+const REVOKE_CODES_APPROVED_BEFORE = `
+  update public.device_authorization_codes
+     set status = 'revoked', revoked_at = now(), updated_at = now()
+   where user_id = $1
+     and status = 'approved'
+     and coalesce(authorized_at, created_at) < $2`;
+
+/** Device credentials that began before `before`; later ones are left alone. */
+export async function revokeDeviceCredentialsIssuedBefore(
+  db: DatabaseAdapter,
+  userId: string,
+  before: Date,
+): Promise<number> {
+  const intentTokens = await revokeMobileIntentTokensIssuedBefore(db, userId, before);
+  const codes = await db.execute(REVOKE_CODES_APPROVED_BEFORE, [userId, before]);
+  const refreshTokens = await endFamiliesThenRevoke(
+    db,
+    FENCE_STARTED_BEFORE,
+    REVOKE_STARTED_BEFORE,
+    [userId, before],
+  );
+  return intentTokens + codes + refreshTokens;
 }
 
 /**

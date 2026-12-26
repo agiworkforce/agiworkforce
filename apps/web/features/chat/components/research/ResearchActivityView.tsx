@@ -119,7 +119,7 @@ export function ResearchActivityView({
                 )}
               >
                 {step.description}
-                {step.note ? (
+                {step.note && step.status !== 'pending' && step.status !== 'running' ? (
                   <span className="block text-sm text-[var(--chat-text-secondary)]">
                     {step.note}
                   </span>

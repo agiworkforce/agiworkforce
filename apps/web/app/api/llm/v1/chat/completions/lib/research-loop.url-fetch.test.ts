@@ -72,13 +72,23 @@ vi.mock('@/lib/web-search/search-budget', async (importOriginal) => ({
   reserveSearchCharge: searchBudgetMocks.reserve,
 }));
 import { buildToolLoopStream } from './tool-loop-anthropic';
-import { runResearchLoop, READY_MARKER } from './research-loop';
+import {
+  runResearchLoop,
+  READY_MARKER,
+  type ResearchOperationExecutor,
+  type ResearchRunReport,
+} from './research-loop';
 import { isProviderWebFetchTool, urlFetchToolDef } from '@/lib/url-fetch/url-fetch-tool';
 import { webSearchToolDef, WEB_SEARCH_MAX_CALLS_PER_TURN } from '@/lib/web-search/web-search-tool';
 import { requireProviderDefaultModel } from '@agiworkforce/types';
+import { applyAgentActivityEvent, type AgentActivityState } from '@agiworkforce/client-runtime';
+import { parseAgentEventDelta } from '@agiworkforce/cloud-contracts';
+import type { AgentEventEnvelope } from '@agiworkforce/types/protocol';
+import { approvedResearchSteps } from '@/features/chat/utils/research-plan';
 import type { ProcessedRequest } from './request-processor';
 import { assertCapabilityAvailable } from '@/lib/feature-flags/capability-gate';
 import { createError } from '@/lib/errors';
+import { ManagedUsageRequestError } from '@/lib/services/managed-usage-request-service';
 import { TEST_KILL_SWITCH_SUBJECT } from './__fixtures__/kill-switch-subject';
 type DeepResearchCountModule = typeof import('@/lib/server/deep-research-count');
 type CapabilityGateModule = typeof import('@/lib/feature-flags/capability-gate');
@@ -464,19 +474,25 @@ function makeGenericSearchProcessed(tools: unknown[]): ProcessedRequest {
   } as unknown as ProcessedRequest;
 }
 
-function researchStatuses(raw: string): Array<Record<string, unknown>> {
-  const statuses: Array<Record<string, unknown>> = [];
+function deltasOf(raw: string, key: string): unknown[] {
+  const found: unknown[] = [];
   for (const line of raw.split('\n')) {
     const trimmed = line.trim();
     if (!trimmed.startsWith('data: ') || trimmed === 'data: [DONE]') continue;
     const event = JSON.parse(trimmed.slice(6)) as {
       choices?: Array<{ delta?: Record<string, unknown> }>;
     };
-    const status = event.choices?.[0]?.delta?.['x_research_status'];
-    if (status) statuses.push(status as Record<string, unknown>);
+    const value = event.choices?.[0]?.delta?.[key];
+    if (value) found.push(value);
   }
-  return statuses;
+  return found;
 }
+
+const researchStatuses = (raw: string) =>
+  deltasOf(raw, 'x_research_status') as Array<Record<string, unknown>>;
+
+const agentEventsOf = (raw: string): AgentEventEnvelope[] =>
+  deltasOf(raw, 'x_agent_event').flatMap((value) => parseAgentEventDelta(value) ?? []);
 
 function perplexityResponse(results: Array<{ url: string; title: string; snippet?: string }>) {
   return new Response(JSON.stringify({ results }), {
@@ -643,6 +659,267 @@ describe('research loop runtime web_search', () => {
     expect(raw).not.toContain('"status_phrase":"Searching the web"');
     expect(raw).not.toContain('"x_search_results"');
     expect(raw).toContain('data: [DONE]');
+  });
+});
+
+describe('research loop when a search does not run', () => {
+  const PLANNED = ['alpha reactor safety', 'beta turbine cost'];
+  const searchTurn = (queries: readonly string[], prefix: string) =>
+    toolCallsTurn(
+      queries.map((query, index) => ({
+        id: `${prefix}${index + 1}`,
+        name: 'web_search',
+        args: { query },
+      })),
+    );
+
+  /** Answers every search but the ones `fails` names, which the backend refuses outright. */
+  function stubSearchBackend(fails: (query: string) => boolean) {
+    vi.stubEnv('PERPLEXITY_API_KEY', 'test-key');
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (url: unknown, init?: { body?: unknown }) => {
+        if (url !== PERPLEXITY_URL) return new Response('', { status: 404 });
+        const { query } = JSON.parse(String(init?.body)) as { query: string };
+        if (fails(query)) return new Response('bad request', { status: 400 });
+        return perplexityResponse([
+          { url: `https://${query.split(' ')[0]}.example/`, title: query, snippet: query },
+        ]);
+      }),
+    );
+  }
+
+  async function run(options: Parameters<typeof runResearchLoop>[2] = {}) {
+    const reports: ResearchRunReport[] = [];
+    const raw = await collectRaw(
+      runResearchLoop(
+        makeGenericSearchProcessed([webSearchToolDef(), urlFetchToolDef()]),
+        { userId: 'user-1', token: 't' },
+        {
+          ...SKIP_APPROVALS,
+          persistReport: async (report) => {
+            reports.push(report);
+          },
+          ...options,
+        },
+      ),
+    );
+    return { raw, report: reports[0] };
+  }
+
+  const lastMessage = (call: number) =>
+    (
+      streamRequestMock.mock.calls[call]?.[2] as { messages: Array<{ content: string }> }
+    ).messages.at(-1)?.content;
+  const stepOf = (report: ResearchRunReport | undefined, description: string) =>
+    report?.steps.find((step) => step.description === description);
+
+  beforeEach(() => {
+    streamRequestMock.mockReset();
+    return () => {
+      vi.unstubAllGlobals();
+      vi.unstubAllEnvs();
+    };
+  });
+
+  it('asks again for a planned search that failed and completes it once it runs', async () => {
+    let betaCalls = 0;
+    stubSearchBackend((query) => query === PLANNED[1] && (betaCalls += 1) === 1);
+    streamRequestMock
+      .mockResolvedValueOnce(sseStream([contentEvent(JSON.stringify(PLANNED)), finishEvent()]))
+      .mockResolvedValueOnce(searchTurn(PLANNED, 'a'))
+      .mockResolvedValueOnce(notesTurn('Alpha is covered.'))
+      .mockResolvedValueOnce(searchTurn([PLANNED[1]!], 'b'))
+      .mockResolvedValueOnce(notesTurn('Beta is covered.'))
+      .mockResolvedValueOnce(sseStream([contentEvent('Report. [1][2]'), finishEvent()]));
+
+    const { raw, report } = await run();
+
+    expect(lastMessage(3)).toContain(PLANNED[1]);
+    expect(lastMessage(3)).not.toContain(PLANNED[0]);
+    expect(stepOf(report, PLANNED[1]!)).toMatchObject({ status: 'completed' });
+    expect(stepOf(report, PLANNED[1]!)?.note).toBeUndefined();
+    expect(researchStatuses(raw).at(-1)?.['phase']).toBe('complete');
+
+    let activity: AgentActivityState | undefined;
+    for (const event of agentEventsOf(raw)) activity = applyAgentActivityEvent(activity, event);
+    expect(
+      activity?.entries.find((entry) => entry.kind === 'progress' && entry.summary === PLANNED[1]),
+    ).toMatchObject({ status: 'completed' });
+    expect(JSON.stringify(activity?.entries)).not.toContain('so this was not researched');
+  });
+
+  it('never reports a search that kept failing as answered', async () => {
+    stubSearchBackend((query) => query === PLANNED[1]);
+    streamRequestMock
+      .mockResolvedValueOnce(sseStream([contentEvent(JSON.stringify(PLANNED)), finishEvent()]))
+      .mockResolvedValueOnce(searchTurn(PLANNED, 'a'))
+      .mockResolvedValueOnce(notesTurn(`Alpha is covered.\nDROP ${PLANNED[1]}: no results`))
+      .mockResolvedValueOnce(
+        sseStream([
+          contentEvent(`Alpha is safe. [1] We could not confirm the ${PLANNED[1]}.`),
+          finishEvent(),
+        ]),
+      );
+
+    const { report } = await run();
+
+    expect(stepOf(report, PLANNED[0]!)?.status).toBe('completed');
+    expect(stepOf(report, PLANNED[1]!)).toMatchObject({
+      status: 'failed',
+      note: expect.stringContaining('The search failed'),
+    });
+    expect(report?.gaps.find((gap) => gap.question === PLANNED[1])).toMatchObject({
+      status: 'open',
+      reason: expect.stringContaining('The search failed'),
+    });
+    expect(lastMessage(3)).toContain(`- ${PLANNED[1]} (The search failed`);
+  });
+
+  it('ends as an error, not as a finished report, when every search failed', async () => {
+    stubSearchBackend(() => true);
+    streamRequestMock
+      .mockResolvedValueOnce(sseStream([contentEvent(JSON.stringify(PLANNED)), finishEvent()]))
+      .mockResolvedValueOnce(searchTurn(PLANNED, 'a'))
+      .mockResolvedValueOnce(notesTurn('Nothing came back.'))
+      .mockResolvedValueOnce(sseStream([contentEvent('Report from memory.'), finishEvent()]));
+
+    const { raw, report } = await run({ maxIterations: 3 });
+
+    expect(streamRequestMock).toHaveBeenCalledTimes(3);
+    expect(raw).not.toContain('Report from memory.');
+    expect(researchStatuses(raw).at(-1)?.['phase']).toBe('error');
+    expect(raw).toContain('Deep research could not search the web');
+    expect(report?.status).toBe('failed');
+    expect(report?.steps.map((step) => step.status)).toEqual(['failed', 'failed']);
+  });
+
+  it('names the usage limit when it is what stopped every search', async () => {
+    stubSearchBackend(() => false);
+    searchBudgetMocks.reserve.mockResolvedValue({
+      outcome: 'refused',
+      error: new ManagedUsageRequestError('You are out of credits.', 402, 'insufficient_credits'),
+    } as never);
+    streamRequestMock
+      .mockResolvedValueOnce(sseStream([contentEvent(JSON.stringify(PLANNED)), finishEvent()]))
+      .mockResolvedValueOnce(searchTurn(PLANNED, 'a'))
+      .mockResolvedValueOnce(notesTurn('Nothing came back.'))
+      .mockResolvedValueOnce(sseStream([contentEvent('Report from memory.'), finishEvent()]));
+
+    try {
+      const { raw, report } = await run({ maxIterations: 3 });
+
+      expect(raw).not.toContain('Report from memory.');
+      expect(raw).toContain('"code":"insufficient_credits"');
+      expect(report?.status).not.toBe('completed');
+      expect(report?.steps.every((step) => step.status === 'failed')).toBe(true);
+    } finally {
+      searchBudgetMocks.reserve.mockResolvedValue({
+        outcome: 'admitted',
+        admission: { kind: 'included' },
+      });
+    }
+  });
+
+  it('names the usage limit again when a refused search is replayed from its stored result', async () => {
+    stubSearchBackend(() => false);
+    const stored = new Map<string, string>();
+    const operations = {
+      turn: (operation) => operation.execute(),
+      steers: (operation) => operation.execute(),
+      tool: async (operation) => {
+        const kept = stored.get(operation.operationKey);
+        if (kept) return JSON.parse(kept);
+        const record = await operation.execute();
+        stored.set(operation.operationKey, JSON.stringify(record));
+        return record;
+      },
+    } satisfies ResearchOperationExecutor;
+    const refusal = new ManagedUsageRequestError(
+      'You are out of credits.',
+      402,
+      'insufficient_credits',
+    );
+    refusal.limitContext = { resetsAt: '2027-02-01T00:00:00.000Z', alternativeModel: null };
+    searchBudgetMocks.reserve.mockResolvedValue({ outcome: 'refused', error: refusal } as never);
+    const oneRound = () =>
+      streamRequestMock
+        .mockResolvedValueOnce(sseStream([contentEvent(JSON.stringify(PLANNED)), finishEvent()]))
+        .mockResolvedValueOnce(searchTurn(PLANNED, 'a'))
+        .mockResolvedValueOnce(notesTurn('Nothing came back.'));
+
+    try {
+      oneRound();
+      const first = await run({ operations });
+      expect(first.raw).toContain('"resets_at":"2027-02-01T00:00:00.000Z"');
+      expect(searchBudgetMocks.reserve).toHaveBeenCalledTimes(2);
+
+      streamRequestMock.mockReset();
+      oneRound();
+      const { raw } = await run({ operations });
+
+      expect(searchBudgetMocks.reserve).toHaveBeenCalledTimes(2);
+      expect(streamRequestMock).toHaveBeenCalledTimes(3);
+      expect(raw).toContain('"code":"insufficient_credits"');
+      expect(raw).toContain('"resets_at":"2027-02-01T00:00:00.000Z"');
+      expect(raw).not.toContain('Try again in a few minutes');
+    } finally {
+      searchBudgetMocks.reserve.mockResolvedValue({
+        outcome: 'admitted',
+        admission: { kind: 'included' },
+      });
+    }
+  });
+
+  const SIX_PLANNED = [
+    ...PLANNED,
+    'gamma ray shielding',
+    'delta grid storage',
+    'epsilon solar yield',
+    'zeta wind permits',
+  ];
+
+  it('hands a retry every approved question when the usage limit refused the first searches', async () => {
+    stubSearchBackend(() => false);
+    searchBudgetMocks.reserve.mockResolvedValue({
+      outcome: 'refused',
+      error: new ManagedUsageRequestError('You are out of credits.', 402, 'insufficient_credits'),
+    } as never);
+    streamRequestMock
+      .mockResolvedValueOnce(sseStream([contentEvent(JSON.stringify(SIX_PLANNED)), finishEvent()]))
+      .mockResolvedValueOnce(searchTurn(SIX_PLANNED.slice(0, 3), 'a'))
+      .mockResolvedValueOnce(notesTurn('Nothing came back.'));
+
+    try {
+      const { raw, report } = await run();
+
+      expect(researchStatuses(raw).at(-1)?.['phase']).toBe('error');
+      expect(approvedResearchSteps(report?.steps).map((step) => step.description)).toEqual(
+        SIX_PLANNED,
+      );
+    } finally {
+      searchBudgetMocks.reserve.mockResolvedValue({
+        outcome: 'admitted',
+        admission: { kind: 'included' },
+      });
+    }
+  });
+
+  it('hands a retry the questions an outage kept the run from, but not one the model dropped', async () => {
+    stubSearchBackend(() => true);
+    streamRequestMock
+      .mockResolvedValueOnce(sseStream([contentEvent(JSON.stringify(SIX_PLANNED)), finishEvent()]))
+      .mockResolvedValueOnce(searchTurn(SIX_PLANNED.slice(0, 3), 'a'))
+      .mockResolvedValueOnce(
+        notesTurn(`Nothing came back.\nDROP ${SIX_PLANNED[5]}: outside the question`),
+      );
+
+    const { raw, report } = await run({ maxIterations: 3 });
+
+    expect(researchStatuses(raw).at(-1)?.['phase']).toBe('error');
+    expect(approvedResearchSteps(report?.steps).map((step) => step.description)).toEqual(
+      SIX_PLANNED.slice(0, 5),
+    );
   });
 });
 

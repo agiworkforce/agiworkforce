@@ -5,8 +5,10 @@ import {
   beginWorkspaceSwitch,
   finishWorkspaceSwitch,
   observeWorkspaceOwner,
+  shownWorkspace,
   workspaceOwnerIsCurrent,
   workspaceQueryKey,
+  workspaceScopeKey,
 } from './workspace-admission';
 
 function session(userId = 'account', sessionId = 'session') {
@@ -56,6 +58,37 @@ describe('canonical workspace admission', () => {
     expect(owner.phase).toBe('uncertain');
     expect(() => beginWorkspaceSwitch(owner, owner.epoch)).toThrow();
     identity.retire();
+  });
+
+  it('names the workspace the page was built for, also once another tab has switched', () => {
+    const personal = workspaceScopeKey({
+      scope: 'personal',
+      activeWorkspaceId: 'personal',
+      activeOrganizationId: null,
+    });
+    const organizationId = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
+    const organization = workspaceScopeKey({
+      scope: 'organization',
+      activeWorkspaceId: organizationId,
+      activeOrganizationId: organizationId,
+    });
+
+    const identity = session('shown-personal');
+    const owner = observeWorkspaceOwner(identity.identity)!;
+    expect(shownWorkspace()).toBeUndefined();
+    admitWorkspace(owner, owner.epoch, personal);
+    expect(shownWorkspace()).toBe('personal');
+    admitWorkspace(owner, owner.epoch, organization);
+    expect(owner.phase).toBe('uncertain');
+    expect(shownWorkspace()).toBe('personal');
+    identity.retire();
+    expect(shownWorkspace()).toBeUndefined();
+
+    const next = session('shown-organization');
+    const nextOwner = observeWorkspaceOwner(next.identity)!;
+    admitWorkspace(nextOwner, nextOwner.epoch, organization);
+    expect(shownWorkspace()).toBe(organizationId);
+    next.retire();
   });
 
   it('never reuses a query key for a replacement session with the same IDs', () => {

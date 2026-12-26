@@ -70,7 +70,9 @@ There is no Responses, Assistants, Batch, Files, Images or fine-tuning endpoint.
 
 ## Retries and cost
 
-Send an `Idempotency-Key` header with each request. A retry with the same key and the same body is counted once, and the key lets you look up what the request cost afterwards. In Python pass it in `extra_headers`; in TypeScript, in the request options' `headers`.
+Send an `Idempotency-Key` header with each request. The key lets you look up what the model's work cost afterwards. Web searches and sandbox time are charged apart from it, and that figure leaves them out. In Python pass it in `extra_headers`; in TypeScript, in the request options' `headers`.
+
+After a 429 or a 5xx, send the same key and the same body again. The retry runs as a new attempt, and the model's work on a request that failed is not charged, so you pay for one answer. Web searches and sandbox time that ran before the failure are charged, and the retry can run them again. If the first attempt did finish and only its response was lost, the retry answers 409 `idempotency_replay`: you are not charged twice, but the answer cannot be fetched again. Send a new key to ask again.
 
 ```bash sample=http/Settled cost
 

@@ -4,10 +4,12 @@ import { stripCitationMarkup } from '@agiworkforce/provider-protocol';
 import type { ArtifactType } from '@agiworkforce/types';
 import { markSyncedConversationsGoogleUserData } from '@/lib/connectors/google-user-data';
 import {
+  CHAT_SYNC_ARTIFACTS_SCOPE,
   CHAT_SYNC_CONVERSATIONS_SCOPE,
   ChatSyncPullResponseSchema,
   ChatSyncPushRequestSchema,
   ChatSyncPushResponseSchema,
+  MANAGED_CLOUD_PERSONAL_WORKSPACE_HEADER_VALUE,
   SYNC_PROTOCOL_VERSION,
   ServerVersionSchema,
   resolveSyncProtocolVersion,
@@ -112,7 +114,7 @@ async function handlePull(request: NextRequest) {
   const rateLimitResponse = await withRateLimit(request, 'chat-conversation-read');
   if (rateLimitResponse) return rateLimitResponse;
 
-  const { db, userId, surface } = await getUserScopedDb(request);
+  const { db, userId, organizationId, surface } = await getUserScopedDb(request);
 
   const syncGate = await buildChatSyncGateResponse(userId, request, surface ?? 'unknown');
   if (syncGate) return syncGate;
@@ -124,19 +126,23 @@ async function handlePull(request: NextRequest) {
     throw createError.validation('Invalid chat sync cursor', parsedSince.error);
   }
   const since = parsedSince.data;
-  const conversationsOnly = url.searchParams.get('scope') === CHAT_SYNC_CONVERSATIONS_SCOPE;
+  const scope = url.searchParams.get('scope');
+  const conversationsOnly = scope === CHAT_SYNC_CONVERSATIONS_SCOPE;
+  const artifactsOnly = scope === CHAT_SYNC_ARTIFACTS_SCOPE;
 
   try {
     // Asked beside the pulls, not after them; cached, so most pulls pay nothing.
-    const continuationReady = conversationContinuationSchemaReady(db, { cached: true }).catch(
-      (error: unknown) => {
-        logger.warn({ error, userId }, 'Conversation continuation schema probe failed');
-        return false;
-      },
-    );
+    const continuationReady = artifactsOnly
+      ? Promise.resolve(false)
+      : conversationContinuationSchemaReady(db, { cached: true }).catch((error: unknown) => {
+          logger.warn({ error, userId }, 'Conversation continuation schema probe failed');
+          return false;
+        });
     const [conversations, messages, artifacts] = await Promise.all([
-      db.query<ConversationDelta>(
-        `
+      artifactsOnly
+        ? Promise.resolve<ConversationDelta[]>([])
+        : db.query<ConversationDelta>(
+            `
         select id, title, model, project_id, pinned, starred, archived,
                active_leaf_message_id::text as active_leaf_message_id,
                created_at, updated_at, deleted_at, server_version
@@ -146,9 +152,9 @@ async function handlePull(request: NextRequest) {
         order by server_version asc
         limit ${MAX_CONVERSATIONS_PULL}
       `,
-        [userId, since],
-      ),
-      conversationsOnly
+            [userId, since],
+          ),
+      conversationsOnly || artifactsOnly
         ? Promise.resolve<MessageDelta[]>([])
         : db.query<MessageDelta>(
             `
@@ -232,6 +238,7 @@ async function handlePull(request: NextRequest) {
         artifacts: withIsoTimestamps(artifacts.map(withoutStoredCitationMarkupArtifact)),
         cursor,
         hasMore,
+        workspaceScope: organizationId ?? MANAGED_CLOUD_PERSONAL_WORKSPACE_HEADER_VALUE,
       }),
     );
   } catch (error) {

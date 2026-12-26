@@ -12,7 +12,11 @@ import { SubscriptionService } from '@/lib/services/subscription-service';
 
 export type AccountDeletionPlanRenewal = 'restored' | 'not_restored';
 
-async function recordStoredRenewal(
+/**
+ * While a card dispute is open the stored flag marks the hold on the plan, and the
+ * dispute's end rereads it from Stripe, so nothing else may write it.
+ */
+export async function recordStoredRenewal(
   db: DatabaseAdapter,
   userId: string,
   subscriptionId: string,
@@ -23,7 +27,11 @@ async function recordStoredRenewal(
     await db.execute(
       `update public.subscriptions
           set cancel_at_period_end = $3, canceled_at = $4, updated_at = now()
-        where user_id = $1 and stripe_subscription_id = $2`,
+        where user_id = $1 and stripe_subscription_id = $2
+          and not exists (
+            select 1 from public.billing_disputes dispute
+             where dispute.stripe_customer_id = subscriptions.stripe_customer_id
+               and dispute.outcome = 'open')`,
       [userId, subscriptionId, cancelAtPeriodEnd, canceledAt],
     );
   } catch (error) {

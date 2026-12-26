@@ -17,18 +17,13 @@ import {
   assertDriveImportableProject,
   driveImportLimits,
   importDriveFileIntoProject,
+  readDriveSource,
   resolveDriveAccess,
 } from '@/lib/server/project-drive-import';
 import { assertMemberConnectorAllowed } from '@/lib/connectors/member-connector-policy';
 import { GOOGLE_DRIVE_CONNECTOR_ID } from '@/lib/connectors/google-drive-files';
 
 type RouteContext = { params: Promise<{ id: string; fileId: string }> };
-
-interface SourceRow {
-  provider: string;
-  external_id: string | null;
-  version: string | null;
-}
 
 async function handleRefresh(request: NextRequest, context: RouteContext): Promise<NextResponse> {
   const csrfError = await requireCsrfToken(request);
@@ -46,18 +41,7 @@ async function handleRefresh(request: NextRequest, context: RouteContext): Promi
   const scope = { db, userId, organizationId, projectId };
   await assertDriveImportableProject(scope);
 
-  const [source] = await db.query<SourceRow>(
-    `select ref.provider, ref.external_id, ref.version
-       from project_knowledge_files file
-       join external_resource_references ref on ref.id = file.external_reference_id
-      where file.id = $1
-        and file.project_id = $2
-        and file.deleted_at is null
-        and file.superseded_at is null
-        and ref.user_id = $3
-      limit 1`,
-    [fileId, projectId, userId],
-  );
+  const source = await readDriveSource(scope, fileId);
   if (!source) throw createError.notFound('Source not found');
   if (source.provider !== 'google_drive' || !source.external_id) {
     throw createError.conflict('Only sources added from Google Drive can be refreshed.');
@@ -79,7 +63,7 @@ async function handleRefresh(request: NextRequest, context: RouteContext): Promi
       access,
       await driveImportLimits(scope),
       source.external_id,
-      { skipIfVersion: source.version },
+      { skipIfVersion: source.version, replacesFileId: fileId },
     );
     if (outcome.status === 'unchanged') {
       return NextResponse.json({

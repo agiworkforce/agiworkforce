@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { DatabaseAdapter } from '@agiworkforce/data-layer';
 import {
   assertAssistantContinuationSeed,
+  readContinuedAssistantContent,
   refuseEditedAssistantOverwrite,
 } from './assistant-content-edits';
 import { ASSISTANT_CONTENT_CHANGED_REASON } from '@agiworkforce/cloud-contracts';
@@ -154,5 +155,25 @@ describe('edited assistant continuation admission', () => {
       statusCode: 409,
       details: { reason: ASSISTANT_CONTENT_CHANGED_REASON },
     });
+  });
+});
+
+describe('an answer a Continue picks up', () => {
+  it('returns the saved text of an owned reply nobody edited', async () => {
+    query.mockResolvedValue([{ content: 'First half' }]);
+
+    await expect(readContinuedAssistantContent(scope)).resolves.toBe('First half');
+    expect(query).toHaveBeenCalledWith(
+      expect.stringMatching(
+        /conversation.user_id = \$3[\s\S]*organization_id is not distinct from \$4/,
+      ),
+      [scope.messageId, scope.conversationId, scope.userId, scope.organizationId],
+    );
+  });
+
+  it.each([[[]], [[{ content: '' }]]])('returns nothing for %j', async (rows) => {
+    query.mockResolvedValue(rows);
+
+    await expect(readContinuedAssistantContent(scope)).resolves.toBeNull();
   });
 });

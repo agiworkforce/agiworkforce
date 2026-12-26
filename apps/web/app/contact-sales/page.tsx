@@ -1,4 +1,4 @@
-import { ENTERPRISE_SSO_COMING_SOON_LABEL } from '@agiworkforce/types';
+import { enterpriseSsoAvailabilityNote, enterpriseSsoListLabel } from '@agiworkforce/types';
 import { buildMetadata } from '@/lib/seo/metadata';
 import { Action } from '@/features/site/components/Action';
 import { ContactField } from '@/features/site/components/ContactField';
@@ -31,7 +31,7 @@ const SURFACES = ['Desktop', 'Mobile', 'Web', 'CLI', 'Extensions'] as const;
 
 const CONTROLS = [
   'Directory provisioning',
-  'Single sign-on',
+  enterpriseSsoListLabel(),
   'Audit export',
   'Retention and legal holds',
   'No cloud compute',
@@ -91,9 +91,9 @@ export default function ContactSalesPage() {
               title: 'Which controls matter first',
               note: (
                 <>
-                  SCIM provisioning is implemented and configured by your org owner; single sign-on
-                  is {ENTERPRISE_SSO_COMING_SOON_LABEL}; audit events are recorded append-only and
-                  your owner can read, filter and export them as JSONL; per-organization retention
+                  SCIM provisioning is implemented and configured by your org owner.{' '}
+                  {enterpriseSsoAvailabilityNote()} Audit events are recorded append-only and your
+                  owner can read, filter and export them as JSONL; per-organization retention
                   windows and legal holds are shipped, with enforcement off until your owner turns
                   it on; your owner can disallow cloud compute for the whole workspace so every seat
                   runs local or on your own keys. Dedicated capacity is not built: every plan draws

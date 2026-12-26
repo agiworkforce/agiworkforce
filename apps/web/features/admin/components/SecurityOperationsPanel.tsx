@@ -24,9 +24,9 @@ const ACTION_LABELS: Record<AdminAccountAction, string> = {
 
 const ACTION_CONSEQUENCE: Partial<Record<AdminAccountAction, string>> = {
   'suspend-user':
-    'Every app refuses their requests and shows the suspension notice until an operator reactivates the account. They can still sign in to read it and appeal. Their data is kept.',
+    'Every app refuses their requests and shows the suspension notice until an operator reactivates the account. They can still sign in to read it and appeal. Their data is kept. Their web plan stops renewing and nothing is refunded; a plan bought in an app store keeps charging until they cancel it there. If they pay for a team, everyone with a seat on it loses the plan when the current period ends.',
   'ban-user':
-    'They are signed out everywhere and permanently locked out. Their data is kept, but this is not part of the normal support flow.',
+    'They are signed out everywhere and permanently locked out. Their data is kept, but this is not part of the normal support flow. Their web plan stops renewing and nothing is refunded; a plan bought in an app store keeps charging until they cancel it there. If they pay for a team, everyone with a seat on it loses the plan when the current period ends.',
 };
 
 function formatTimestamp(value: string): string {

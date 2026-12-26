@@ -61,7 +61,7 @@ First run: to confirm
 | 16 | Press Escape | The dialog closes; the file on disk is "other" | 3 s |
 | 17 | Click "Reload" | "Discard your edits?" or the text reads "other". Write which | 5 s |
 | 18 | Click "Close the file" | The tab closes | 3 s |
-| 19 | Click the delete button of "a.txt" ("Delete file") | "Delete file?" with "a.txt is removed from this folder." | 3 s |
+| 19 | Click the delete button of "a.txt" ("Delete file") | "Delete file?" with "a.txt moves to the Trash." | 3 s |
 | 20 | Press Escape | The file stays | 3 s |
 | 21 | Click "Close files" | The panel closes | 3 s |
 

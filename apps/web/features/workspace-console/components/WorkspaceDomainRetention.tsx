@@ -81,7 +81,9 @@ function DomainRow({
         </p>
         <p className="mt-1 text-xs" style={{ color: 'var(--text-3)' }}>
           {policy.enforced
-            ? `Deleted after ${policy.retentionDays} days`
+            ? policy.domain === 'projects'
+              ? `Deleted ${policy.retentionDays} days after the last chat, source or settings change, unless a schedule uses it`
+              : `Deleted after ${policy.retentionDays} days`
             : 'Kept until someone deletes it'}
         </p>
       </div>
@@ -188,7 +190,10 @@ export function WorkspaceDomainRetention() {
     }
     const label = RETENTION_DOMAIN_LABELS[next.domain];
     confirm({
-      title: `Delete ${label.toLowerCase()} older than ${next.retentionDays} days?`,
+      title:
+        next.domain === 'projects'
+          ? `Delete projects unused for ${next.retentionDays} days?`
+          : `Delete ${label.toLowerCase()} older than ${next.retentionDays} days?`,
       description: `The nightly sweep permanently deletes ${label.toLowerCase()} past the window, including stored files, for every member not under a legal hold. Deleted records cannot be recovered.`,
       confirmLabel: 'Enforce retention',
       destructive: true,

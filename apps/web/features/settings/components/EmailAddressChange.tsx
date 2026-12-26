@@ -15,6 +15,7 @@ import {
   Spinner,
   useConfirmAction,
 } from '@agiworkforce/ui';
+import { toAsciiDigits } from '@agiworkforce/types';
 import { useEmailAddressVerification } from '@/lib/identity/client';
 import { useSessionSnapshot } from '@/lib/identity/useSessionSnapshot';
 import {
@@ -32,6 +33,7 @@ import { useAuthCopy } from '@/features/auth/authCopy';
 import { isStepUpCancelled } from '@/features/auth/step-up-fetch';
 import { useStepUp } from '@features/settings/hooks/useStepUp';
 import { toUserMessage } from '@/lib/user-error-message';
+import { ENGLISH_ONLY } from '@shared/lib/english-only';
 
 const ENDPOINT = '/api/settings/email';
 const addressSchema = z.string().trim().email().max(254);
@@ -87,6 +89,13 @@ export interface EmailAddressChangeCompletion {
   readonly isCurrent: () => boolean;
 }
 
+interface EditorError {
+  text: string;
+  /** Set when the text is translated; everything else in this dialog is English. */
+  lang?: string;
+  outcome?: string;
+}
+
 interface EmailAddressChangeProps {
   active: boolean;
   accountId: string | null;
@@ -123,10 +132,10 @@ function OwnedEmailAddressChange({
   const verification = useEmailAddressVerification();
   const copy = useAuthCopy();
   const { withStepUp, dialog: stepUpDialog } = useStepUp();
-  const { confirm, dialog: confirmDialog } = useConfirmAction();
+  const { confirm, dialog: confirmDialog } = useConfirmAction(ENGLISH_ONLY);
   const [stage, setStage] = useState<Stage>({ name: 'address' });
   const [value, setValue] = useState('');
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<EditorError | null>(null);
   const [busy, setBusy] = useState(false);
   const lane = useMemo(
     () => ({ active: false, generation: {} as object, intent: null as EmailIntent | null }),
@@ -169,11 +178,11 @@ function OwnedEmailAddressChange({
     return retire;
   }, [lane, owner, replace]);
 
-  const describe = (cause: unknown, fallback: string): string => {
+  const describe = (cause: unknown, fallback: string): EditorError => {
     const descriptor = classifyAuthError(cause);
-    if (descriptor.vendorMessage) return descriptor.vendorMessage;
-    if (descriptor.kind === 'unexpected') return toUserMessage(cause, fallback);
-    return copy.errorCopy(descriptor.kind).message;
+    if (descriptor.vendorMessage) return { text: descriptor.vendorMessage };
+    if (descriptor.kind === 'unexpected') return { text: toUserMessage(cause, fallback) };
+    return { text: copy.errorCopy(descriptor.kind).message, lang: copy.language };
   };
   const release = (intent: EmailIntent) => {
     if (!owns(intent)) return;
@@ -191,11 +200,14 @@ function OwnedEmailAddressChange({
       if (!owns(intent)) return;
       if (intent.dispatched) replace(UNCERTAIN, true);
       else if (!isStepUpCancelled(cause)) {
-        const message = describe(cause, fallback);
+        const reason = describe(cause, fallback);
         setError(
           intent.nativeDispatched
-            ? `${message} ${intent.phase === 'sending' ? 'Code delivery' : 'Address verification'} was not confirmed. You can try the code step again; no primary-address change was requested.`
-            : message,
+            ? {
+                ...reason,
+                outcome: `${intent.phase === 'sending' ? 'Code delivery' : 'Address verification'} was not confirmed. You can try the code step again; no primary-address change was requested.`,
+              }
+            : reason,
         );
       }
     } finally {
@@ -386,7 +398,7 @@ function OwnedEmailAddressChange({
           if (submittedStage.name === 'code') {
             await verification.verifyCode(
               submittedStage.emailAddressId,
-              entered,
+              toAsciiDigits(entered),
               scope(intent, submittedStage.emailAddress),
             );
             intent.request.assertCurrent();
@@ -419,7 +431,7 @@ function OwnedEmailAddressChange({
           if (!next) close();
         }}
       >
-        <DialogContent className="sm:max-w-md">
+        <DialogContent {...ENGLISH_ONLY} className="sm:max-w-md">
           <DialogHeader>
             <DialogTitle className="text-base font-semibold text-foreground">
               Change email address
@@ -508,7 +520,8 @@ function OwnedEmailAddressChange({
           )}
           {error ? (
             <p role="alert" className="text-sm text-danger-text">
-              {error}
+              <span lang={error.lang}>{error.text}</span>
+              {error.outcome ? ` ${error.outcome}` : null}
             </p>
           ) : null}
           <DialogFooter>
@@ -718,7 +731,7 @@ export function EmailAddressChange({
           if (!next) close();
         }}
       >
-        <DialogContent>
+        <DialogContent {...ENGLISH_ONLY}>
           <DialogHeader>
             <DialogTitle>Change email address</DialogTitle>
             <DialogDescription>

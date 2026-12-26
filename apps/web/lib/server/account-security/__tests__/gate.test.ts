@@ -43,10 +43,8 @@ vi.mock('@/lib/server/key-value', () => ({
   getKeyValueRateLimiter: () => null,
 }));
 vi.mock('@/lib/security-audit', () => ({
-  SECURITY_EVENT_ACTIVITY_REDIS_KEY: vi.fn(),
   auditEnvelopeFields: vi.fn(),
   auditRetentionClassFor: vi.fn(),
-  consumePendingSecurityAnomalyCheck: vi.fn(),
   logAuthorizationFailure: vi.fn(),
   logCsrfFailure: vi.fn(),
   logInvalidSignature: vi.fn(),

@@ -9,13 +9,23 @@ import { cn } from '@shared/lib/utils';
 
 export interface EditableMessageProps {
   message: { id: string; content: string };
+  /** Text an earlier mount of this editor left behind; it does not take the focus back. */
+  draft?: string;
+  onDraftChange?: (draft: string) => void;
   onSave: (newContent: string) => void;
   onCancel: () => void;
   className?: string;
 }
 
-export function EditableMessage({ message, onSave, onCancel, className }: EditableMessageProps) {
-  const [content, setContent] = useState(message.content);
+export function EditableMessage({
+  message,
+  draft,
+  onDraftChange,
+  onSave,
+  onCancel,
+  className,
+}: EditableMessageProps) {
+  const [content, setContent] = useState(draft ?? message.content);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const [isSaving, setIsSaving] = useState(false);
   const tooLongId = useId();
@@ -37,7 +47,7 @@ export function EditableMessage({ message, onSave, onCancel, className }: Editab
 
   useEffect(() => {
     const textarea = textareaRef.current;
-    if (textarea) {
+    if (textarea && draft === undefined) {
       textarea.focus();
       textarea.setSelectionRange(content.length, content.length);
     }
@@ -80,7 +90,10 @@ export function EditableMessage({ message, onSave, onCancel, className }: Editab
       <textarea
         ref={textareaRef}
         value={content}
-        onChange={(event) => setContent(event.target.value)}
+        onChange={(event) => {
+          setContent(event.target.value);
+          onDraftChange?.(event.target.value);
+        }}
         onKeyDown={handleKeyDown}
         placeholder="Edit your message..."
         disabled={isSaving}

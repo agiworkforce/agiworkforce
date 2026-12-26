@@ -1,5 +1,8 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { ManagedCloudMessageWireSchema } from '@agiworkforce/cloud-contracts';
+import {
+  MANAGED_CLOUD_TRANSCRIPT_VERSION_HEADER,
+  ManagedCloudMessageWireSchema,
+} from '@agiworkforce/cloud-contracts';
 import { withErrorHandler } from '@/lib/error-handler';
 import { CONVERSATION_API_ROUTE_DEADLINE_MS } from '@/lib/deadline-policy';
 import { withRateLimit } from '@/lib/rate-limit';
@@ -86,6 +89,14 @@ const PENDING_REVOCATION_SQL = `
      )
 `;
 
+// Every write gives its row a higher version, so the sum moves with an edit, a
+// soft delete or a new message even when an older version commits after a newer one.
+const TRANSCRIPT_VERSION_SQL = `
+  select count(*)::text as rows, coalesce(sum(server_version), 0)::text as versions
+    from web_messages
+   where conversation_id = $1
+`;
+
 type RouteContext = { params: Promise<{ id: string }> };
 
 type VersionedConversationRow = ChatConversationRow & { server_version: string };
@@ -111,8 +122,10 @@ async function handleGetConversation(request: NextRequest, context: RouteContext
   const limit = Math.min(Math.max(Number.isFinite(rawLimit) ? rawLimit : 100, 1), 500);
   const offset = Number.isFinite(rawOffset) && rawOffset >= 0 ? rawOffset : 0;
 
-  const [versionedConversation] = await db.query<VersionedConversationRow>(
-    `
+  const heldTranscript = request.headers.get(MANAGED_CLOUD_TRANSCRIPT_VERSION_HEADER);
+  const [[versionedConversation], [messageVersions]] = await Promise.all([
+    db.query<VersionedConversationRow>(
+      `
       select id, organization_id, title, model, selected_route_id, project_id, pinned, starred, archived, is_temporary, active_leaf_message_id, draft, draft_updated_at, instructions, created_at, updated_at,
         server_version::text as server_version,
         ${CONVERSATION_WORK_MODE_SELECT}
@@ -123,13 +136,28 @@ async function handleGetConversation(request: NextRequest, context: RouteContext
         and deleted_at is null
       limit 1
     `,
-    [id, userId, organizationId],
-  );
+      [id, userId, organizationId],
+    ),
+    // Read before the messages: a write landing in between leaves the reader
+    // with an older version than its rows, which costs one more read and hides nothing.
+    heldTranscript === null
+      ? Promise.resolve<{ rows: string; versions: string }[]>([])
+      : db.query<{ rows: string; versions: string }>(TRANSCRIPT_VERSION_SQL, [id]),
+  ]);
 
   if (!versionedConversation) {
     throw createError.notFound('Conversation not found');
   }
   const { conversation, version } = withoutVersion(versionedConversation);
+  const transcriptVersion = messageVersions
+    ? `${version}.${messageVersions.rows}.${messageVersions.versions}`
+    : null;
+  if (transcriptVersion !== null && heldTranscript === transcriptVersion) {
+    return new NextResponse(null, {
+      status: 304,
+      headers: { [MANAGED_CLOUD_TRANSCRIPT_VERSION_HEADER]: transcriptVersion },
+    });
+  }
 
   try {
     const [messages, countRows, continuation] = await Promise.all([
@@ -178,6 +206,9 @@ async function handleGetConversation(request: NextRequest, context: RouteContext
       hasMore,
     });
     if (version) response.headers.set('etag', versionEtag(version));
+    if (transcriptVersion) {
+      response.headers.set(MANAGED_CLOUD_TRANSCRIPT_VERSION_HEADER, transcriptVersion);
+    }
     return response;
   } catch (error) {
     logger.error({ error, conversationId: id }, 'Failed to fetch messages');

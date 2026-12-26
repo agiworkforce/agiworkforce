@@ -21,11 +21,11 @@ const CONFIG = { token: 'token', orgId: 'team_abc', projectId: 'prj_1' };
 
 const SERVING = { id: 'dpl_new', createdAt: 3000 };
 const DEPLOYMENTS = [
-  { uid: 'dpl_rejected', readyState: 'READY', createdAt: 4000 },
-  { uid: 'dpl_new', readyState: 'READY', createdAt: 3000 },
-  { uid: 'dpl_good', readyState: 'READY', createdAt: 2000 },
+  { uid: 'dpl_rejected', readyState: 'READY', readySubstate: 'PROMOTED', createdAt: 4000 },
+  { uid: 'dpl_new', readyState: 'READY', readySubstate: 'PROMOTED', createdAt: 3000 },
+  { uid: 'dpl_good', readyState: 'READY', readySubstate: 'PROMOTED', createdAt: 2000 },
   { uid: 'dpl_broken', readyState: 'ERROR', createdAt: 2500 },
-  { uid: 'dpl_older', readyState: 'READY', createdAt: 1000 },
+  { uid: 'dpl_older', readyState: 'READY', readySubstate: 'PROMOTED', createdAt: 1000 },
 ];
 
 test('a rollback without a reason is refused', () => {
@@ -69,7 +69,7 @@ test('a deployment that was already rolled back away from is never the target', 
 test('a failed build is never the target', () => {
   const target = chooseRollbackTarget({ id: 'dpl_new', createdAt: 3000 }, [
     { uid: 'dpl_broken', readyState: 'ERROR', createdAt: 2900 },
-    { uid: 'dpl_good', readyState: 'READY', createdAt: 2000 },
+    { uid: 'dpl_good', readyState: 'READY', readySubstate: 'PROMOTED', createdAt: 2000 },
   ]);
   assert.equal(target.uid, 'dpl_good');
 });
@@ -88,14 +88,54 @@ test('a project with no earlier deployment refuses rather than picking the curre
   assert.throws(
     () =>
       chooseRollbackTarget({ id: 'dpl_only', createdAt: 1 }, [
-        { uid: 'dpl_only', readyState: 'READY', createdAt: 1 },
+        { uid: 'dpl_only', readyState: 'READY', readySubstate: 'PROMOTED', createdAt: 1 },
       ]),
     RollbackError,
   );
   assert.throws(() => chooseRollbackTarget(null, DEPLOYMENTS), RollbackError);
 });
 
-test('the deployment listing asks only for ready production builds', async () => {
+test('a build that was uploaded and never made live is not a way back', () => {
+  const staged = {
+    uid: 'dpl_staged',
+    readyState: 'READY',
+    readySubstate: 'STAGED',
+    createdAt: 2900,
+  };
+  const rolling = { ...staged, uid: 'dpl_rolling', readySubstate: 'ROLLING', createdAt: 2800 };
+  const refused = {
+    uid: 'dpl_refused',
+    readyState: 'READY',
+    readySubstate: 'PROMOTED',
+    isRollbackCandidate: false,
+    createdAt: 2700,
+  };
+  const listing = [staged, rolling, refused, ...DEPLOYMENTS];
+
+  assert.equal(chooseRollbackTarget(SERVING, listing).uid, 'dpl_good');
+  for (const requested of ['dpl_staged', 'dpl_rolling', 'dpl_refused']) {
+    assert.throws(
+      () => chooseRollbackTarget(SERVING, listing, requested),
+      (error) => error instanceof RollbackError && error.message.includes(requested),
+    );
+  }
+});
+
+test('a build that may never have been live is only used when a person names it', () => {
+  const unknown = { uid: 'dpl_unknown', readyState: 'READY', createdAt: 2900 };
+  const listing = [unknown, ...DEPLOYMENTS];
+
+  assert.throws(
+    () => chooseRollbackTarget(SERVING, listing),
+    (error) =>
+      error instanceof RollbackError &&
+      error.message.includes('dpl_unknown') &&
+      error.message.includes('--to'),
+  );
+  assert.equal(chooseRollbackTarget(SERVING, listing, 'dpl_unknown').uid, 'dpl_unknown');
+});
+
+test('the deployment listing asks only for ready production builds that can be gone back to', async () => {
   let seen = null;
   await listProductionDeployments(async (url) => {
     seen = new URL(url);
@@ -104,6 +144,7 @@ test('the deployment listing asks only for ready production builds', async () =>
 
   assert.equal(seen.searchParams.get('target'), 'production');
   assert.equal(seen.searchParams.get('state'), 'READY');
+  assert.equal(seen.searchParams.get('rollbackCandidate'), 'true');
   assert.equal(seen.searchParams.get('projectId'), 'prj_1');
   assert.equal(seen.searchParams.get('teamId'), 'team_abc');
 });
@@ -140,7 +181,7 @@ function recordingFetch(calls) {
     if (url.includes('/v9/projects/')) {
       return { ok: true, status: 200, json: async () => ({ targets: { production: SERVING } }) };
     }
-    if (url.includes('/v6/deployments')) {
+    if (url.includes('/v7/deployments')) {
       return { ok: true, status: 200, json: async () => ({ deployments: DEPLOYMENTS }) };
     }
     return { ok: true, status: 200, json: async () => ({}) };
@@ -370,7 +411,7 @@ test("with no floor recorded the choice is today's", () => {
   assert.throws(
     () =>
       chooseRollbackTarget({ id: 'dpl_only', createdAt: 1 }, [
-        { uid: 'dpl_only', readyState: 'READY', createdAt: 1 },
+        { uid: 'dpl_only', readyState: 'READY', readySubstate: 'PROMOTED', createdAt: 1 },
       ]),
     /No earlier ready production deployment exists/u,
   );
@@ -401,7 +442,7 @@ test('a requested target with no creation time cannot be shown to be at or after
     () =>
       chooseRollbackTarget(
         SERVING,
-        [{ uid: 'dpl_undated', readyState: 'READY' }],
+        [{ uid: 'dpl_undated', readyState: 'READY', readySubstate: 'PROMOTED' }],
         'dpl_undated',
         FLOOR,
       ),
@@ -422,10 +463,10 @@ test('automatic choice skips deployments older than the floor and refuses when n
   const skipped = chooseRollbackTarget(
     SERVING,
     [
-      { uid: 'dpl_new', readyState: 'READY', createdAt: 3000 },
-      { uid: 'dpl_below', readyState: 'READY', createdAt: 2500 },
-      { uid: 'dpl_at', readyState: 'READY', createdAt: 2000 },
-      { uid: 'dpl_old', readyState: 'READY', createdAt: 1000 },
+      { uid: 'dpl_new', readyState: 'READY', readySubstate: 'PROMOTED', createdAt: 3000 },
+      { uid: 'dpl_below', readyState: 'READY', readySubstate: 'PROMOTED', createdAt: 2500 },
+      { uid: 'dpl_at', readyState: 'READY', readySubstate: 'PROMOTED', createdAt: 2000 },
+      { uid: 'dpl_old', readyState: 'READY', readySubstate: 'PROMOTED', createdAt: 1000 },
     ],
     null,
     FLOOR,
@@ -435,9 +476,9 @@ test('automatic choice skips deployments older than the floor and refuses when n
   const atFloor = chooseRollbackTarget(
     { id: 'dpl_new', createdAt: 3000 },
     [
-      { uid: 'dpl_new', readyState: 'READY', createdAt: 3000 },
-      { uid: 'dpl_at', readyState: 'READY', createdAt: 2000 },
-      { uid: 'dpl_old', readyState: 'READY', createdAt: 1000 },
+      { uid: 'dpl_new', readyState: 'READY', readySubstate: 'PROMOTED', createdAt: 3000 },
+      { uid: 'dpl_at', readyState: 'READY', readySubstate: 'PROMOTED', createdAt: 2000 },
+      { uid: 'dpl_old', readyState: 'READY', readySubstate: 'PROMOTED', createdAt: 1000 },
     ],
     null,
     FLOOR,
@@ -449,8 +490,8 @@ test('automatic choice skips deployments older than the floor and refuses when n
       chooseRollbackTarget(
         { id: 'dpl_at', createdAt: 2000 },
         [
-          { uid: 'dpl_at', readyState: 'READY', createdAt: 2000 },
-          { uid: 'dpl_old', readyState: 'READY', createdAt: 1000 },
+          { uid: 'dpl_at', readyState: 'READY', readySubstate: 'PROMOTED', createdAt: 2000 },
+          { uid: 'dpl_old', readyState: 'READY', readySubstate: 'PROMOTED', createdAt: 1000 },
         ],
         null,
         FLOOR,
@@ -582,9 +623,24 @@ test('a floor time that disagrees with the listed floor deployment stops every c
 test('a floor recorded in epoch seconds cannot disable the floor while its deployment is listed', () => {
   const nowSeconds = 1_795_000_000;
   const listing = [
-    { uid: 'dpl_new', readyState: 'READY', createdAt: 1_795_000_300_000 },
-    { uid: 'dpl_floor', readyState: 'READY', createdAt: 1_795_000_000_000 },
-    { uid: 'dpl_before', readyState: 'READY', createdAt: 1_794_000_000_000 },
+    {
+      uid: 'dpl_new',
+      readyState: 'READY',
+      readySubstate: 'PROMOTED',
+      createdAt: 1_795_000_300_000,
+    },
+    {
+      uid: 'dpl_floor',
+      readyState: 'READY',
+      readySubstate: 'PROMOTED',
+      createdAt: 1_795_000_000_000,
+    },
+    {
+      uid: 'dpl_before',
+      readyState: 'READY',
+      readySubstate: 'PROMOTED',
+      createdAt: 1_794_000_000_000,
+    },
   ];
   const floor = { deploymentId: 'dpl_floor', createdAt: nowSeconds, reason: 'size check' };
   assert.throws(
@@ -601,9 +657,24 @@ test('a floor recorded in epoch seconds cannot disable the floor while its deplo
 
 test('the floor deployment itself is always an allowed target', () => {
   const listing = [
-    { uid: 'dpl_new', readyState: 'READY', createdAt: 1_795_000_300_000 },
-    { uid: 'dpl_floor', readyState: 'READY', createdAt: 1_795_000_000_000 },
-    { uid: 'dpl_before', readyState: 'READY', createdAt: 1_794_000_000_000 },
+    {
+      uid: 'dpl_new',
+      readyState: 'READY',
+      readySubstate: 'PROMOTED',
+      createdAt: 1_795_000_300_000,
+    },
+    {
+      uid: 'dpl_floor',
+      readyState: 'READY',
+      readySubstate: 'PROMOTED',
+      createdAt: 1_795_000_000_000,
+    },
+    {
+      uid: 'dpl_before',
+      readyState: 'READY',
+      readySubstate: 'PROMOTED',
+      createdAt: 1_794_000_000_000,
+    },
   ];
   const floor = {
     deploymentId: 'dpl_floor',
@@ -618,9 +689,14 @@ test('the floor deployment itself is always an allowed target', () => {
 
 test('a listed deployment whose creation time is not a number is below the floor', () => {
   const listing = [
-    { uid: 'dpl_new', readyState: 'READY', createdAt: 3000 },
-    { uid: 'dpl_text', readyState: 'READY', createdAt: 'not a number' },
-    { uid: 'dpl_iso', readyState: 'READY', createdAt: '1970-01-01T00:00:02.500Z' },
+    { uid: 'dpl_new', readyState: 'READY', readySubstate: 'PROMOTED', createdAt: 3000 },
+    { uid: 'dpl_text', readyState: 'READY', readySubstate: 'PROMOTED', createdAt: 'not a number' },
+    {
+      uid: 'dpl_iso',
+      readyState: 'READY',
+      readySubstate: 'PROMOTED',
+      createdAt: '1970-01-01T00:00:02.500Z',
+    },
   ];
   for (const requested of ['dpl_text', 'dpl_iso']) {
     assert.throws(() => chooseRollbackTarget(SERVING, listing, requested, FLOOR), RollbackError);
@@ -643,4 +719,5 @@ test('a dry run prints the floor time as an ISO instant', async () => {
     console.log = originalLog;
   }
   assert.ok(lines.some((line) => line.includes('1970-01-01T00:00:02.000Z')));
+  assert.ok(lines.includes('production serves dpl_new, createdAt 3000'));
 });

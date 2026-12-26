@@ -17,6 +17,7 @@ import { useMemorySyncStateStore } from '@/stores/memory/memorySyncStateStore';
 import { useCloudSettingsStore } from '@/stores/settings/cloudSettingsStore';
 import { api } from '@/services/api';
 import { markMemoryForSync, syncNow } from '@/services/cloudSyncEngine';
+import { workspaceRequest, type WorkspaceScope } from '@/services/workspaceScope';
 import {
   captureAccountScopedUiState,
   isAccountScopedUiStateCurrent,
@@ -46,7 +47,8 @@ interface MemoryState {
   addMemory: (fact: string) => Promise<string | null>;
   updateMemory: (id: string, fact: string) => Promise<string | null>;
   deleteMemory: (id: string) => Promise<void>;
-  resetMemories: () => Promise<boolean>;
+  /** `workspaceScope` is the workspace the person was told about; the listed one when left out. */
+  resetMemories: (workspaceScope?: WorkspaceScope) => Promise<boolean>;
   togglePin: (id: string) => Promise<void>;
   setSearchQuery: (query: string) => void;
   bulkInsert: (
@@ -337,20 +339,28 @@ export const useMemoryStore = create<MemoryState>()((set, get) => ({
     }
   },
 
-  resetMemories: async () => {
+  resetMemories: async (workspaceScope = useCloudMemoryStore.getState().workspaceScope) => {
     const operationScope = captureMemoryOperationScope();
     if (!operationScope) {
       set({ error: 'Sign in to manage Cloud memories' });
       return false;
     }
     set({ error: null });
+    let listCleared = true;
     try {
       if (operationScope.scope === 'cloud') {
-        await api.delete('/api/memory');
+        await api.delete('/api/memory', ...workspaceRequest(workspaceScope));
         const dirtyIds = new Set(useMemorySyncStateStore.getState().dirtyMemoryIds);
         const cloudMemory = useCloudMemoryStore.getState();
+        const listedScope = cloudMemory.workspaceScope;
+        listCleared = listedScope === null || listedScope === workspaceScope;
+        const deletedEntries = listCleared
+          ? cloudMemory.entries
+          : cloudMemory.heldEntries
+              .filter((held) => held.workspaceScope === workspaceScope)
+              .map((held) => held.row);
         const now = new Date().toISOString();
-        for (const entry of cloudMemory.entries) {
+        for (const entry of deletedEntries) {
           if (dirtyIds.has(entry.id)) {
             cloudMemory.upsertCloudMemory({ ...entry, isDeleted: true, updatedAt: now });
           } else {
@@ -361,7 +371,7 @@ export const useMemoryStore = create<MemoryState>()((set, get) => ({
       } else {
         await deleteAllMemoryFacts();
       }
-      if (isMemoryOperationScopeCurrent(operationScope)) {
+      if (listCleared && isMemoryOperationScopeCurrent(operationScope)) {
         set({ entries: [], filteredEntries: [] });
       }
       return true;

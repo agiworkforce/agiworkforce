@@ -1,5 +1,9 @@
 'use client';
 
+import {
+  MANAGED_CLOUD_PERSONAL_WORKSPACE_HEADER_VALUE,
+  type ManagedCloudAccountWorkspaces,
+} from '@agiworkforce/cloud-contracts';
 import type { SessionAuthority } from '@/lib/identity/request-authority';
 
 export interface WorkspaceOwner {
@@ -54,6 +58,23 @@ export function observeWorkspaceOwner(session: SessionAuthority | null): Workspa
     : null;
   queueMicrotask(publish);
   return owner;
+}
+
+export function workspaceScopeKey(
+  data: Pick<ManagedCloudAccountWorkspaces, 'scope' | 'activeWorkspaceId' | 'activeOrganizationId'>,
+): string {
+  return JSON.stringify([data.scope, data.activeWorkspaceId, data.activeOrganizationId]);
+}
+
+/**
+ * The workspace this page was built for, as the server names it, or undefined
+ * before it is known. It stays the one the page shows after another tab or device has
+ * switched, which is what lets a write say where the person thinks they are.
+ */
+export function shownWorkspace(): string | undefined {
+  if (!owner?.scopeKey || !owner.session.isCurrent()) return undefined;
+  const [, , organizationId] = JSON.parse(owner.scopeKey) as [string, string, string | null];
+  return organizationId ?? MANAGED_CLOUD_PERSONAL_WORKSPACE_HEADER_VALUE;
 }
 
 export function workspaceOwnerIsCurrent(candidate: WorkspaceOwner, epoch: number): boolean {

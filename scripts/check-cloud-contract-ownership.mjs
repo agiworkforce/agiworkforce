@@ -108,6 +108,7 @@ const cloudModules = [
   'bank-accounts',
   'billing-dispute',
   'billing-refunds',
+  'billing-resync',
   'waitlist',
   'operator-console',
   'localized-pricing',

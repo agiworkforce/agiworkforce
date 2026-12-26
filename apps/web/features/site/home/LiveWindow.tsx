@@ -221,8 +221,8 @@ export function LiveWindow({
               <div className={styles['thread']}>
                 <WebThread />
                 <div className={styles['receipt']} aria-live="polite">
-                  Sent on <strong>Auto</strong>. In the app, every answer names the model that wrote
-                  it.
+                  Sent on <strong>Auto</strong>. In the web app, each answer names the model that
+                  wrote it, except in Research.
                   <button type="button" className={styles['again']} onClick={() => answer(false)}>
                     <RotateCcw aria-hidden="true" />
                     Ask again

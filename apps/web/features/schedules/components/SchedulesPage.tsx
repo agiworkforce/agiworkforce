@@ -67,6 +67,7 @@ import { ScheduleApiError, scheduleApi, type ScheduleApi } from '../services/sch
 import {
   MANAGED_CLOUD_SCHEDULES_DEFAULT_PAGE_SIZE,
   MANAGED_CLOUD_SCHEDULE_RUNS_DEFAULT_PAGE_SIZE,
+  SCHEDULE_RUN_REPLAYED_NOTICE,
   managedCloudScheduleShareUrlPath,
   type ManagedCloudScheduleShare,
 } from '@agiworkforce/cloud-contracts';
@@ -688,9 +689,11 @@ export function SchedulesPage({
         setRowError(schedule.id, 'The run finished, but the list could not be refreshed.');
       }
       setActionMessage(
-        result.run.status === 'success'
-          ? 'The task finished.'
-          : `The task ended with status ${result.run.status}.`,
+        result.replay
+          ? SCHEDULE_RUN_REPLAYED_NOTICE
+          : result.run.status === 'success'
+            ? 'The task finished.'
+            : `The task ended with status ${result.run.status}.`,
       );
     } catch (error) {
       setRowError(schedule.id, errorMessage(error, 'The task could not be run.'));

@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
+import { toast } from 'sonner';
 import { sourceFaviconPathFor } from '@agiworkforce/unified-chat/message-sources';
 import {
   Download,
@@ -154,7 +155,7 @@ const EXPORT_FORMATS: Array<{ id: DocumentFormat; label: string }> = [
 ];
 
 async function defaultSaveReportToProject(projectId: string, file: File): Promise<void> {
-  await uploadProjectKnowledgeFile({ projectId, file });
+  await uploadProjectKnowledgeFile({ projectId, file, onNotice: (notice) => toast.info(notice) });
 }
 
 interface ResearchReportViewProps {

@@ -736,6 +736,8 @@ export function ScheduleForm({
                 <p id="schedule-missed-helper" className="text-xs text-muted-foreground">
                   A missed occurrence is recorded on the run history and written to the audit log
                   either way.
+                  {draft.recurrence === 'once' &&
+                    ' A one-time task that is more than a day late is paused instead of run.'}
                 </p>
               </div>
 

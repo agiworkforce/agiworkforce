@@ -294,7 +294,7 @@ First run: to confirm
 | 45 | Refresh | Click the microphone | Moving bars with an x, a square and an arrow | 5 s |
 | 46 | Refresh | Reload | The message box, no strip, no words added | 10 s |
 
-"Try again" after a failed transcription sends the same recording again. A recording that reaches the length limit says "Recording stopped at the length limit. What you said so far is being transcribed." States that need their own set-up, each BLOCKED if you cannot make it: refuse the microphone in Chrome, and the strip says "Microphone permission denied. Please allow access in your browser settings."; with no microphone, "No microphone found. Connect one and try again."; a browser that cannot record greys the button, "Voice input not supported in this browser", with the hint "Voice input is not supported in this browser. Try Chrome or Edge."; a used-up allowance shows "Upgrade" in the strip.
+"Try again" after a failed transcription sends the same recording again. A recording that reaches the length limit says "Recording stopped at the length limit. What you said so far is being transcribed." States that need their own set-up, each BLOCKED if you cannot make it: refuse the microphone in Chrome, and the strip says "Microphone permission denied. Please allow access in your browser settings."; with no microphone, "No microphone found. Connect one and try again."; a browser that cannot record greys the button, "Voice input not supported in this browser", with the hint "Voice input is not supported in this browser. Try Chrome or Edge."; a used-up allowance shows "Upgrade" in the strip; a new member of a workspace whose seats are used up reads "The usage included with your workspace’s seats is used up for this billing period."
 
 ### Pass
 

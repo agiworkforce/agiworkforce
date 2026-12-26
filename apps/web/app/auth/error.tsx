@@ -4,10 +4,10 @@ import { Action } from '@/features/site/components/Action';
 import { Trouble } from '@/features/site/entry/Trouble';
 
 export default function AuthError({
-  reset,
+  retry,
 }: {
   error: Error & { digest?: string };
-  reset: () => void;
+  retry: () => void;
 }) {
   return (
     <Trouble
@@ -15,7 +15,7 @@ export default function AuthError({
       title="Authentication Error"
       actions={
         <>
-          <button type="button" onClick={reset} className="s-btn">
+          <button type="button" onClick={retry} className="s-btn">
             Try again
           </button>
           <Action href="/login" kind="line">

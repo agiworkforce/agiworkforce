@@ -50,7 +50,7 @@ const CHECK_LABELS = [
   'Search',
   'Semantic search',
   'Sign-in',
-  'Account email',
+  'Email',
 ];
 
 function passing(): HealthCheckResult {
@@ -164,7 +164,7 @@ describe('/status', () => {
       'Work',
       'Voice routing',
       'Search',
-      'Account email',
+      'Email',
       'Sign-in',
     ]) {
       expect(rowValue(signal, label)).toContain('Passing');
@@ -246,8 +246,8 @@ describe('/status', () => {
 
     const signal = await renderStatus();
 
-    expect(rowValue(signal, 'Account email')).toContain('Not configured');
-    expect(rowValue(signal, 'Account email')).not.toContain('Passing');
+    expect(rowValue(signal, 'Email')).toContain('Not configured');
+    expect(rowValue(signal, 'Email')).not.toContain('Passing');
     expect(stateSentence()).toBe('Checks passing');
     expect(summary()).toHaveTextContent('Failing: none.');
   });

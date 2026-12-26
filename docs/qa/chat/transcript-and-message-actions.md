@@ -84,7 +84,7 @@ First run: to confirm
 | 27 | Click a suggestion, where there is one | It is sent as your next message | 10 s |
 | 28 | Click "Hide", where there is one | The suggestions are gone | 2 s |
 
-A chat that cannot be drawn shows "Chat could not be displayed" (offline: "You are offline") with "Try again" and "Back to chat". No step here can make it happen; report it word for word if you see it.
+A chat that cannot be drawn shows "Chat could not be displayed" (offline: "You are offline") with "Try again" and "Back to chat". A tab that was open while the site was updated can show "Reload to continue" with "Reload page" instead; press it once. No step here can make it happen; report it word for word if you see it.
 
 ### Edge cases
 
@@ -254,7 +254,7 @@ First run: to confirm
 | 16 | Click "Read message aloud" | Speech starts and the line says "Stop reading message"; where unavailable, a greyed line says why | 5 s |
 | 17 | Click "Share answer text" | The system share sheet, or the answer is copied; a failure says "This answer could not be shared" | 5 s |
 | 18 | Click "Save to project" | The list of your projects | 5 s |
-| 19 | Click your project | "Saving to project…", then "Saved to" the project | 10 s |
+| 19 | Click your project | "Saving to project…", then "Saved to" the project. The project's sources show "Answer from" the chat's title and a short code; a second answer saved from the same chat is a second source | 10 s |
 | 20 | Open "More" | "Run this on a schedule" is on screen | 5 s |
 | 21 | Click "Run this on a schedule" | A schedule form with this request filled in. Close it without saving | 5 s |
 | 22 | Open "More" | "Save as skill" is on screen | 5 s |
@@ -353,7 +353,7 @@ First run: to confirm
 | 8 | Type `QA tool write_file {"path":"a.txt","content":"hi"}` | The words stand in the field | 2 s |
 | 9 | Press Return | A step row for the tool; if it asks for approval, see `chat/tools-approvals-and-tasks.md`. A failed or refused one says the tool name then "failed" or "denied" | 20 s |
 | 10 | Look for code run steps | With a code sandbox: "Code Execution" or "Code execution" with its output, "Run again" and "Stop". BLOCKED otherwise | 30 s |
-| 11 | Look for files the answer made | A card with the file's name and "Download", under "Files this session produced". BLOCKED when no file was made | 30 s |
+| 11 | Look for files the answer made | A card with the file's name and "Download", under "Files this session produced". When the code made more than 8 files, a last line starts "Note:", says how many are not attached and names them. BLOCKED when no file was made | 30 s |
 | 12 | Type `/` in the box | A menu of commands and skills; a skill's row says "skill" | 3 s |
 | 13 | Press Escape | The menu closes | 2 s |
 
