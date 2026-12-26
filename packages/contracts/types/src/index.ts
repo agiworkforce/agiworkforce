@@ -459,3 +459,4 @@ export * from './connector-connect-required';
 export * from './image-jobs';
 export * from './media-jobs';
 export * from './media-aspect';
+export * from './dense-script';
