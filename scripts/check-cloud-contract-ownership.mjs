@@ -61,6 +61,7 @@ const cloudModules = [
   'tool-events',
   'agent-events',
   'cloud-agent-runs',
+  'council',
   'managed-cloud-agent-runs-client',
   'tool-approval-resume',
   'tool-approval-presentation',

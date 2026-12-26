@@ -1,0 +1,327 @@
+import 'server-only';
+
+import { createHash } from 'node:crypto';
+
+import type { DatabaseAdapter } from '@agiworkforce/data-layer';
+import type { CouncilTaskKind } from '@agiworkforce/cloud-contracts';
+
+import { logger } from '@/lib/logger';
+import { recordCloudAgentRunAlive } from '@/lib/services/cloud-agent-run-liveness';
+import { resolveEntitlementBundle } from '@/lib/services/entitlement-resolution';
+
+import {
+  callCouncilModel,
+  releaseCouncilHold,
+  settleCouncilReceipt,
+  type CouncilCallOutcome,
+} from './model-call';
+import { visibleDraft } from './parse';
+import { roomWithin, shapeOf } from './pricing';
+import { buildCouncilPrompt, COUNCIL_PROMPT_VERSION, type CouncilPrompt } from './prompts';
+import { readReply } from './reply';
+import { readCouncilSettings } from './settings';
+import { agentById, type CouncilAgentState, type CouncilState } from './state';
+import { loadCouncil, type CouncilKey } from './store';
+import {
+  claimTask,
+  endTask,
+  findReusableResult,
+  markSettled,
+  recordAnswer,
+  recordHold,
+  recordReuse,
+  recordStarted,
+  renewTask,
+  returnTask,
+  startNextAttempt,
+  type TaskClaim,
+} from './task-store';
+
+/** What a task tells the step after it. The answer itself is in the database, never here. */
+export type CouncilTaskReport =
+  | { taskId: string; outcome: 'done' }
+  /** The plan or credits do not cover this now, so the council waits for the person. */
+  | { taskId: string; outcome: 'usage_limit'; message: string };
+
+const RENEW_INTERVAL_MS = 4_000;
+const LIVENESS_EVERY = 7;
+const RETRY_BASE_MS = 5_000;
+const RETRY_MOST_MS = 120_000;
+/** The table’s own bound. Each attempt has its own key in the ledger. */
+const MOST_ATTEMPTS = 20;
+/** Shown to the person beside an answer that stopped at its length limit. */
+export const CUT_NOTE = 'This stopped at its length limit.';
+
+/**
+ * Calls whose whole input is the request and the roster, so the same input asks
+ * for the same thing. Answers and judgements are never reused: they are worth
+ * having because they are made afresh.
+ */
+const REUSABLE_KINDS: ReadonlySet<CouncilTaskKind> = new Set(['plan', 'challenge']);
+
+/** Calls that end work already paid for. A full usage window does not stop them. */
+const FINISHING_KINDS: ReadonlySet<CouncilTaskKind> = new Set(['decide', 'correct', 'verify']);
+
+function inputHash(input: {
+  agent: CouncilAgentState;
+  prompt: CouncilPrompt;
+  effort: string | undefined;
+  maxTokens: number;
+}): string {
+  return createHash('sha256')
+    .update(
+      JSON.stringify([
+        COUNCIL_PROMPT_VERSION,
+        input.agent.model,
+        input.effort ?? null,
+        input.maxTokens,
+        input.prompt.system,
+        input.prompt.messages,
+        input.prompt.tools,
+        input.prompt.json,
+      ]),
+    )
+    .digest('hex');
+}
+
+function retryDelay(attempt: number, retryAfterMs: number | null): number {
+  return Math.min(RETRY_MOST_MS, Math.max(retryAfterMs ?? 0, RETRY_BASE_MS * 3 ** (attempt - 1)));
+}
+
+/** Ends what an earlier process left behind, and says what is still to do. */
+async function recover(
+  db: DatabaseAdapter,
+  key: CouncilKey,
+  claim: TaskClaim,
+  task: { taskId: string; kind: CouncilTaskKind; conversationId: string | null },
+): Promise<number> {
+  if (claim.billingState === 'none' || claim.billingState === 'released') return claim.attempt;
+  if (claim.hold) {
+    await releaseCouncilHold({
+      db,
+      userId: key.userId,
+      hold: claim.hold,
+      started: claim.billingState === 'started',
+      reason: 'process_lost',
+    }).catch((error: unknown) => {
+      // The lease on the hold ends it when this cannot.
+      logger.warn({ error, runId: key.runId }, '[council] a lost hold was not released');
+    });
+  }
+  const attempt = claim.attempt + 1;
+  await startNextAttempt(db, key, { taskId: task.taskId, leaseToken: claim.leaseToken }, attempt);
+  return attempt;
+}
+
+export async function runCouncilTask(input: {
+  db: DatabaseAdapter;
+  key: CouncilKey;
+  launchId: string;
+  taskId: string;
+}): Promise<CouncilTaskReport> {
+  const { db, key, launchId, taskId } = input;
+  const done: CouncilTaskReport = { taskId, outcome: 'done' };
+  const claim = await claimTask(db, key, { taskId, launchId });
+  if (!claim) return done;
+  const owned = { taskId, leaseToken: claim.leaseToken, launchId };
+
+  const state = await loadCouncil(db, key);
+  const task = state?.tasks.find((entry) => entry.id === taskId);
+  const agent = state && task ? agentById(state, task.agentId) : undefined;
+  if (!state || !task || !agent) return done;
+
+  const settings = await readCouncilSettings();
+  const attempt = await recover(db, key, claim, {
+    taskId,
+    kind: task.kind,
+    conversationId: state.conversationId,
+  });
+  // Only lost processes count here: waiting for usage to come back is not a try.
+  if (attempt !== claim.attempt && attempt > settings.callAttempts) {
+    await endTask(db, key, owned, 'failed', 'This was interrupted too many times.');
+    return done;
+  }
+
+  const { plan: planTier } = await resolveEntitlementBundle(db, key.userId, {
+    ...(key.organizationId ? { workspaceOrganizationId: key.organizationId } : {}),
+    throwOnSeatLookupError: true,
+  });
+  const prompt = buildCouncilPrompt(state, task);
+  const shape = shapeOf(state, task, planTier, prompt);
+  const allowance = task.allowanceMicrousd ?? state.spendLimitMicrousd;
+  const room = roomWithin(agent.model, prompt, shape, allowance);
+  if (!room) {
+    await endTask(db, key, owned, 'failed', 'There was not enough left of the limit for this.');
+    return done;
+  }
+
+  const reusable = REUSABLE_KINDS.has(task.kind) && !shape.tools;
+  const hash = reusable
+    ? inputHash({ agent, prompt, effort: shape.effort, maxTokens: shape.maxTokens })
+    : null;
+  if (hash) {
+    const earlier = await findReusableResult(db, key, {
+      inputHash: hash,
+      kind: task.kind,
+      withinMinutes: settings.reuseMinutes,
+    });
+    if (earlier && (await recordReuse(db, key, owned, earlier))) return done;
+  }
+
+  const outcome = await callWhileOwned(
+    { db, key, launchId, owned, state, planTier, timeoutMs: settings.callTimeoutMs },
+    (signal, onText) =>
+      callCouncilModel({
+        db,
+        userId: key.userId,
+        organizationId: key.organizationId,
+        planTier,
+        conversationId: state.conversationId,
+        runId: key.runId,
+        taskId,
+        attempt,
+        leaseToken: claim.leaseToken,
+        model: agent.model,
+        prompt,
+        shape,
+        room,
+        timeoutMs: settings.callTimeoutMs,
+        signal,
+        finishing: FINISHING_KINDS.has(task.kind) && state.funding === 'plan',
+        onText,
+        onHeld: (hold) => recordHold(db, key, owned, hold),
+        onStarted: () => recordStarted(db, key, owned),
+        onAnswered: (receipt) => {
+          const reply = readReply(task, receipt.text);
+          const shares = task.kind === 'work' || task.kind === 'lead';
+          return recordAnswer(
+            db,
+            key,
+            owned,
+            {
+              ...reply,
+              note: receipt.cut ? CUT_NOTE : null,
+              inputHash: receipt.cut ? null : hash,
+              artifact: shares ? { agentId: agent.id, name: task.title } : null,
+            },
+            receipt,
+          );
+        },
+      }),
+  );
+
+  switch (outcome.kind) {
+    case 'answered':
+      if (outcome.settled) await markSettled(db, key, taskId);
+      return done;
+    case 'usage_limit':
+      await returnTask(db, key, owned, {
+        attempt: Math.min(MOST_ATTEMPTS, attempt + 1),
+        delayMs: 0,
+        note: null,
+      });
+      return { taskId, outcome: 'usage_limit', message: outcome.message };
+    case 'stopped':
+      await endTask(db, key, owned, 'cancelled', 'This was stopped.');
+      return done;
+    case 'failed':
+      if (outcome.retryable && attempt < settings.callAttempts) {
+        await returnTask(db, key, owned, {
+          attempt: attempt + 1,
+          delayMs: retryDelay(attempt, outcome.retryAfterMs),
+          note: `${outcome.message} Trying again.`,
+        });
+      } else {
+        await endTask(db, key, owned, 'failed', outcome.message);
+      }
+      return done;
+  }
+}
+
+/**
+ * Makes the call while its lease is renewed, what it writes is shown, and a stop
+ * reaches it. A failed look at the database does not end a paid call; losing the
+ * lease does.
+ */
+async function callWhileOwned(
+  scope: {
+    db: DatabaseAdapter;
+    key: CouncilKey;
+    launchId: string;
+    owned: { taskId: string; leaseToken: string; launchId: string };
+    state: CouncilState;
+    planTier: string;
+    timeoutMs: number;
+  },
+  call: (signal: AbortSignal, onText: (text: string) => void) => Promise<CouncilCallOutcome>,
+): Promise<CouncilCallOutcome> {
+  const { db, key, owned } = scope;
+  const controller = new AbortController();
+  let written = '';
+  let stored = '';
+  let beats = 0;
+  let busy = false;
+  const beat = async (): Promise<void> => {
+    if (busy) return;
+    busy = true;
+    try {
+      const draft = visibleDraft(written);
+      const goesOn = await renewTask(db, key, owned, draft === stored ? null : draft);
+      stored = draft;
+      if (!goesOn) controller.abort();
+      beats += 1;
+      if (beats % LIVENESS_EVERY === 1) {
+        await recordCloudAgentRunAlive(db, {
+          userId: key.userId,
+          organizationId: key.organizationId,
+          runId: key.runId,
+        });
+      }
+    } catch (error) {
+      logger.warn({ error, runId: key.runId }, '[council] a task could not be renewed');
+    } finally {
+      busy = false;
+    }
+  };
+  const timer = setInterval(() => void beat(), RENEW_INTERVAL_MS);
+  try {
+    await beat();
+    return await call(controller.signal, (text) => {
+      written = text;
+    });
+  } finally {
+    clearInterval(timer);
+  }
+}
+
+/** Finishes the ledger’s side of answers that are already stored. */
+export async function settleCouncilAnswers(
+  db: DatabaseAdapter,
+  key: CouncilKey,
+  answers: ReadonlyArray<{
+    taskId: string;
+    kind: string;
+    hold: Parameters<typeof settleCouncilReceipt>[0]['hold'];
+    usage: Parameters<typeof settleCouncilReceipt>[0]['usage'];
+  }>,
+  conversationId: string | null,
+): Promise<void> {
+  for (const answer of answers) {
+    try {
+      await settleCouncilReceipt({
+        db,
+        userId: key.userId,
+        hold: answer.hold,
+        usage: answer.usage,
+        conversationId,
+        kind: answer.kind,
+      });
+      await markSettled(db, key, answer.taskId);
+    } catch (error) {
+      logger.error(
+        { error, runId: key.runId, taskId: answer.taskId },
+        '[council] a stored answer is still not settled',
+      );
+    }
+  }
+}
